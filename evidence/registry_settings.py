@@ -42,6 +42,10 @@ REGISTRY_DASHBOARD_TRACKED_SYSTEMS = ("GPS", "GLONASS", "Galileo")
 REGISTRY_LEFT_OUT_FILE = "left_out.csv"
 REGISTRY_LEFT_OUT_COLUMNS = ["svn", "name", "reason", "source"]
 NEW_ON_DASHBOARD_DAYS = 30  # a tracked satellite is shown as "new" on the dashboard for this many days
+# Kept by hand: per NavIC signal ID, the bands its operator declares (space-separated), where it says so, and what the
+# team must still confirm (blank = nothing). ISRO says this only in prose, so nothing builds this table.
+REGISTRY_DECLARED_SIGNALS_FILE = "declared_signals.csv"
+REGISTRY_DECLARED_SIGNAL_COLUMNS = ["signal_id", "satellite", "bands", "source", "to_confirm"]
 
 # Built from the General Catalog of Artificial Space Objects (GCAT): owner and status per satellite.
 REGISTRY_CATALOGUE_FILE = "catalogue.csv"

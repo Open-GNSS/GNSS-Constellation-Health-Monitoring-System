@@ -17,7 +17,8 @@ from evidence.registry_settings import (
     REGISTRY_SATELLITES_FILE,
     REGISTRY_SIGHTINGS_FILE,
     NEW_ON_DASHBOARD_DAYS,
-    REGISTRY_LEFT_OUT_FILE
+    REGISTRY_LEFT_OUT_FILE,
+    REGISTRY_DECLARED_SIGNALS_FILE,
 )
 
 LAUNCHED_WORDS_FORMAT = "Launched {day}"
@@ -61,6 +62,11 @@ def write_table(name, columns, rows):
 def constellation_names():
     """{'C': 'BeiDou', ...}: the first letter of an SVN to its constellation."""
     return {row["svn_letter"]: row["constellation"] for row in read_table(REGISTRY_CONSTELLATIONS_FILE)}
+
+
+def declared_signals():
+    """{'I02': ['L5', 'S'], ...}: the bands each NavIC signal ID's operator declares (registry/declared_signals.csv)."""
+    return {row["signal_id"]: row["bands"].split() for row in read_table(REGISTRY_DECLARED_SIGNALS_FILE)}
 
 
 def dashboard_systems():

@@ -1,0 +1,12 @@
+signal_id,satellite,bands,source,to_confirm
+I01,IRNSS-1A,L5 S,"ISRO, IRNSS-1A page: ""operating in L5-band and S-band"", https://www.isro.gov.in/IRNSS_1A.html",
+I02,IRNSS-1B,L5 S,"ISRO, IRNSS-1B page: ""operating in L5-band and S-band"", https://www.isro.gov.in/IRNSS_1B.html",
+I03,IRNSS-1C,L5 S,"ISRO, IRNSS-1C page: ""operating in L5-band and S-band"", https://www.isro.gov.in/IRNSS_1C.html",
+I04,IRNSS-1D,L5 S,"ISRO, IRNSS SPS ICD version 1.1 (2017), which gives L5 and S for every first-generation satellite, https://www.isro.gov.in/media_isro/pdf/Missions/irnss_sps_icd_version1.1-2017.pdf",its own ISRO page (https://www.isro.gov.in/IRNSS_1D.html) does not name its bands
+I05,IRNSS-1E,L5 S,"ISRO, IRNSS-1E page: ""operating in L5-band and S-band"", https://www.isro.gov.in/IRNSS_1E.html",
+I06,IRNSS-1F,L5 S,"ISRO, IRNSS-1F page: ""operating in L5-band and S-band"", https://www.isro.gov.in/IRNSS_1F.html",
+I07,IRNSS-1G,L5 S,"ISRO, IRNSS-1G page: ""operating in L5-band and S-band"", https://www.isro.gov.in/IRNSS_1G.html",
+I09,IRNSS-1I,L5 S,"ISRO, IRNSS-1I page: ""operating in L5-band and S-band"", https://www.isro.gov.in/IRNSS_1I.html",
+I10,NVS-01,L5 S L1,"ISRO, NVS-02 page: the NVS series adds L1 to L5 and S, https://www.isro.gov.in/NVS-02_Advancing_Navigation_Capabilities.html; GSLV-F12/NVS-01 page, https://www.isro.gov.in/GSLV_F12_Landingpage.html",
+I11,NVS-02,L5 S L1,"ISRO, NVS-02 page: ""Navigation payload in L1, L5 and S bands"", https://www.isro.gov.in/NVS-02_Advancing_Navigation_Capabilities.html",
+I12,NVS-03,L5 S L1,"ISRO, NVS-02 page: the NVS series adds L1 to L5 and S, https://www.isro.gov.in/NVS-02_Advancing_Navigation_Capabilities.html",no ISRO page for NVS-03 found; that I12 is NVS-03 is read from the observation files and is not yet in the IGS file

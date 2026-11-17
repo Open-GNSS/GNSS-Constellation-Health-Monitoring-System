@@ -18,6 +18,7 @@ International GNSS Service (IGS) satellite metadata file by `scripts/build_regis
 | `dashboard_satellites.csv` | a person | Which satellites the dashboard tracks, and its name for each |
 | `dashboard_systems.csv` | a person | Which dashboard page each system is, its registry name, block prefixes, orbit kind and order |
 | `left_out.csv` | a person | Satellites with a signal ID today that the dashboard leaves out on purpose, each with why and a source; every other one must be tracked (`tests/test_registry_coverage.py`) |
+| `declared_signals.csv` | a person | Per NavIC signal ID, the bands its operator declares, where it says so, and what the team must still confirm |
 
 Code reads and writes these tables through `evidence/registry_tables.py`; file names
 and column names are written down once, in `evidence/registry_settings.py`.
@@ -134,6 +135,19 @@ satellite and shows a notice naming it. A test fails on any proposal that would 
 | `orbit_kind` | `regional` for the GEO and IGSO pages, `global` for the MEO pages. |
 | `order` | The order the dashboard shows the systems in. |
 | `generation_prefix` | The registry `block` start for the 3D view's "All" generation; blank takes every block. |
+
+## declared_signals.csv: the bands each NavIC satellite should be heard on
+
+ISRO states a satellite's bands only in prose (its IRNSS satellite pages: "operating in L5-band and S-band"; the NVS
+series adds L1), so this table is kept by hand. `scripts/signals_check.py` compares it with what IGS stations heard.
+
+| Column | Meaning |
+|---|---|
+| `signal_id` | The signal ID (PRN). |
+| `satellite` | The satellite's name, for a reader. |
+| `bands` | The declared bands, space-separated: `L5`, `S`, `L1`. |
+| `source` | Where the operator says so, with a link. |
+| `to_confirm` | What the team must still confirm before relying on the row. Blank means nothing. |
 
 ## What these tables do not say
 
