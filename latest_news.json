@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-11-28T03:35:56Z",
+ "generated_at": "2026-11-28T12:27:53Z",
  "items": [
   {
    "address": "https://news.google.com/rss/articles/CBMigwJBVV95cUxOcURkQUxFMjRGWnhjd3B2WHZJMGVBSlVZcnRmTTh5QnVRODJUN09wQnE4NDNNVzFuQ1FvaFJFSmJlWkY5dWxCVXdhNWxqSE04NWU0Z3hueGdfZTlreDhHaFJxdUxEbzVfcm4xRUVVLXdlUkh6enVjbVZEQUdSTTk0Rm9VYmVYLW41YVhSLUJyUW9RRk15dFdKWVpvMzRQV2o0OUR0Qnd1UHpISHFDeEdoV1R2MVBGNzlQRV9NS2JHOXZyQ3l5T0ViOXRlQ0Z0TlF4VTUxQ3U0aUZ4QndJckJTcmhwUjJJVUE5TWJna3VsRFFXZEl1Zll6MUxYZUZSY3VYQy1V?oc=5",
@@ -8584,6 +8584,22 @@
    "summary": "",
    "title": "Launch Postponement of MICHIBIKI No. 5, Quasi-Zenith Satellite System (QZS-5) aboard H3 Launch Vehicle flight No.8",
    "via": "https://news.google.com/rss/search?q=QZSS+OR+Michibiki+satellite&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMiSEFVX3lxTE5lQVZoWEo0Rjc4d0ptZlR5Wm9sdUFqZFhyTUpicDlXUWNCSTduWkUyOEpGMTlNV0U3OS1KcmU4RVg0YnpCZHpldQ?oc=5",
+   "category": "launch",
+   "constellations": [
+    "QZSS"
+   ],
+   "fetched_at": "2026-11-28T12:27:12Z",
+   "grade": "",
+   "grade_standing": "not graded",
+   "outlet": "NEWS.am TECH",
+   "published_at": "2025-12-03T08:00:00Z",
+   "source_id": "tech.news.am",
+   "summary": "",
+   "title": "Japan completes creation of its own GPS: Launch of the final “Michibiki” satellite scheduled for 1 February 2026",
+   "via": "https://news.google.com/rss/search?q=QZSS+OR+Michibiki+satellite&hl=en-IN&gl=IN&ceid=IN:en"
   }
  ],
  "rules": {
@@ -10691,6 +10707,15 @@
    "graded_by": "",
    "kind": "",
    "name": "tech-insider.org",
+   "note": "",
+   "reason": ""
+  },
+  "tech.news.am": {
+   "grade": "",
+   "grade_standing": "not graded",
+   "graded_by": "",
+   "kind": "",
+   "name": "tech.news.am",
    "note": "",
    "reason": ""
   },
