@@ -51,7 +51,7 @@ within the free tier; a $1 budget alert emails if anything is ever billed. Every
 Secrets are never in git. The dashboard's settings (`CONTACT_FORM_URL`, `CONTACT_FORM_TOKEN`, `SPACETRACK_USERNAME` /
 `SPACETRACK_PASSWORD`) are in `/etc/opengnss/dashboard.env`. The console's `secrets.toml`, laid out as
 `.streamlit/secrets.example.toml`, is `/etc/opengnss/console-secrets.toml`; setup copies it to
-`/var/lib/opengnss-console/.streamlit/secrets.toml`, the console's own home, so the dashboard cannot read it. Its
+`/var/lib/opengnss-console/.streamlit/secrets.toml`, the home of the console's own user `opengnss-console`, so the dashboard's user `opengnss` cannot read it. Its
 `[auth] redirect_uri` is `https://console.opengnss.org/oauth2callback`, and the Google OAuth client lists that address
 as an authorised redirect URI.
 
