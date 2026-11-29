@@ -1,0 +1,10 @@
+# Every 5 minutes: a push to main reaches the server within about 5 minutes.
+[Unit]
+Description=Check main for new commits every 5 minutes
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=5min
+
+[Install]
+WantedBy=timers.target

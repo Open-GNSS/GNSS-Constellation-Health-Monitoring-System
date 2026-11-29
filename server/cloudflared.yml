@@ -1,0 +1,10 @@
+# Cloudflare Tunnel: the server dials out to Cloudflare, and Cloudflare serves both names over HTTPS (WebSockets
+# included). setup.sh writes this to /etc/cloudflared/config.yml with TUNNEL_ID filled in.
+tunnel: TUNNEL_ID
+credentials-file: /etc/cloudflared/TUNNEL_ID.json
+ingress:
+  - hostname: dashboard.opengnss.org
+    service: http://127.0.0.1:8501
+  - hostname: console.opengnss.org
+    service: http://127.0.0.1:8502
+  - service: http_status:404

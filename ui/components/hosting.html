@@ -45,7 +45,7 @@ html, body { overflow-x: hidden; }
 <body>
 <div class="diagram">
 <svg id="hostmap" viewBox="0 0 1000 420" role="group" aria-labelledby="hostmap-t">
-<title id="hostmap-t">Hosting: DNS, Render apps, newsletters Worker, GitHub deploys and scheduled jobs</title>
+<title id="hostmap-t">Hosting: DNS and the tunnel, the apps on the server, newsletters Worker, GitHub deploys and scheduled jobs</title>
 <defs>
 <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--axis)"/></marker>
 </defs>
@@ -53,30 +53,30 @@ html, body { overflow-x: hidden; }
 <path data-e="brw-dns" d="M142 62H168"/>
 <path data-e="dns-dhost" d="M318 44H348"/>
 <path data-e="dns-chost" d="M318 96H348"/>
-<path data-e="dhost-rdash" d="M478 44H528"/>
-<path data-e="chost-rcon" d="M478 96H528"/>
+<path data-e="dhost-sdash" d="M478 44H528"/>
+<path data-e="chost-scon" d="M478 96H528"/>
 <path data-e="sub-mail" d="M142 152H168"/>
 <path data-e="mail-wrk" d="M318 152H348"/>
 <path data-e="wrk-feed" d="M508 152H528"/>
-<path data-e="repo-rdash" d="M148 304V36H528"/>
-<path data-e="repo-rcon" d="M88 304V96H528"/>
+<path data-e="repo-sdash" d="M148 304V36H528"/>
+<path data-e="repo-scon" d="M88 304V96H528"/>
 <path data-e="jobs-arc" d="M338 304H388"/>
 <path data-e="jobs-news" d="M338 304H618"/>
 <path data-e="feed-jobs" class="data" d="M635 178V248H255V304"/>
-<path data-e="news-rdash" class="data" d="M725 304V44H688"/>
+<path data-e="news-sdash" class="data" d="M725 304V44H688"/>
 </g>
 <g id="nodes">
 <g data-n="brw" class="built"><title>A visitor's browser</title><rect x="8" y="38" width="134" height="48"/><text x="18" y="58">A visitor's browser</text><text x="18" y="74" class="s">HTTPS</text></g>
-<g data-n="dns" class="built"><title>Cloudflare DNS</title><rect x="168" y="32" width="150" height="56"/><text x="178" y="52">Cloudflare DNS</text><text x="178" y="68" class="s">opengnss.org · DNS only</text><text x="178" y="82" class="s">no proxy for apps</text></g>
+<g data-n="dns" class="built"><title>Cloudflare DNS</title><rect x="168" y="32" width="150" height="56"/><text x="178" y="52">Cloudflare DNS</text><text x="178" y="68" class="s">opengnss.org · proxied</text><text x="178" y="82" class="s">apps via the tunnel</text></g>
 <g data-n="dhost" class="built"><title>dashboard.opengnss.org</title><rect x="348" y="24" width="130" height="40"/><text x="358" y="42">dashboard.</text><text x="358" y="56" class="s">opengnss.org</text></g>
 <g data-n="chost" class="built"><title>console.opengnss.org</title><rect x="348" y="76" width="130" height="40"/><text x="358" y="94">console.</text><text x="358" y="108" class="s">opengnss.org</text></g>
-<g data-n="rdash" class="built"><title>Render dashboard</title><rect x="528" y="24" width="168" height="40"/><text x="538" y="42">Render: dashboard</text><text x="538" y="56" class="s">opengnss-dashboard · free</text></g>
-<g data-n="rcon" class="built key"><title>Render console</title><rect x="528" y="76" width="168" height="40"/><text x="538" y="94">Render: console</text><text x="538" y="108" class="s">admin.py · secrets.toml</text></g>
+<g data-n="sdash" class="built"><title>Dashboard on the server</title><rect x="528" y="24" width="168" height="40"/><text x="538" y="42">Server: dashboard</text><text x="538" y="56" class="s">e2-micro · 127.0.0.1:8501</text></g>
+<g data-n="scon" class="built key"><title>Console on the server</title><rect x="528" y="76" width="168" height="40"/><text x="538" y="94">Server: console</text><text x="538" y="108" class="s">admin.py · secrets.toml</text></g>
 <g data-n="sub" class="built"><title>Substack email</title><rect x="8" y="128" width="134" height="48"/><text x="18" y="148">Substack newsletter</text><text x="18" y="164" class="s">email, not HTTP</text></g>
 <g data-n="mail" class="built"><title>Email routing</title><rect x="168" y="124" width="150" height="56"/><text x="178" y="144">Email Routing</text><text x="178" y="160" class="s">newsletters@feeds…</text><text x="178" y="174" class="s">only this address</text></g>
 <g data-n="wrk" class="built"><title>Newsletters Worker</title><rect x="348" y="124" width="160" height="56"/><text x="358" y="144">Newsletters Worker</text><text x="358" y="160" class="s">DKIM · raw mail in KV</text><text x="358" y="174" class="s">public feeds out</text></g>
 <g data-n="feed" class="built"><title>Substack feeds</title><rect x="528" y="124" width="210" height="56"/><text x="538" y="144">feeds.opengnss.org</text><text x="538" y="160" class="s">/substack/…/feed</text><text x="538" y="174" class="s">archive job reads it</text></g>
-<g data-n="repo" class="built"><title>GitHub main</title><rect x="8" y="280" width="140" height="48"/><text x="18" y="300">GitHub: main</text><text x="18" y="316" class="s">push redeploys Render</text></g>
+<g data-n="repo" class="built"><title>GitHub main</title><rect x="8" y="280" width="140" height="48"/><text x="18" y="300">GitHub: main</text><text x="18" y="316" class="s">pulled every 5 min</text></g>
 <g data-n="jobs" class="built"><title>GitHub Actions</title><rect x="168" y="276" width="170" height="48"/><text x="178" y="296">GitHub Actions</text><text x="178" y="312" class="s">archive · registry · news…</text></g>
 <g data-n="arc" class="built"><title>Archive repository</title><rect x="388" y="276" width="175" height="48"/><text x="398" y="296">GitHub: -archive repo</text><text x="398" y="312" class="s">copies and run logs</text></g>
 <g data-n="news" class="built"><title>news-data branch</title><rect x="618" y="276" width="210" height="48"/><text x="628" y="296">news-data branch</text><text x="628" y="312" class="s">latest_news.json</text></g>

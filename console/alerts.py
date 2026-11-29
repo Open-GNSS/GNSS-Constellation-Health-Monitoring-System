@@ -116,8 +116,8 @@ with body:
             console.notice(
                 "No Healthchecks.io key is set, so the checks cannot be read. To add one: on healthchecks.io open the project, "
                 "then Settings, API Access, and create a read-only API key. Put it in the console's secrets as [alerts] key = "
-                "\"...\": on Render in the console's secret file secrets.toml; on a computer in .streamlit/secrets.toml. "
-                "Healthchecks.io still emails on failures without it.",
+                "\"...\": on the server in the console's secrets.toml (/etc/opengnss/console-secrets.toml); on a computer in "
+                ".streamlit/secrets.toml. Healthchecks.io still emails on failures without it.",
                 "info",
             )
         )

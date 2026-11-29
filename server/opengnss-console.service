@@ -1,0 +1,21 @@
+# The administration console (admin.py) behind console.opengnss.org, on 127.0.0.1:8502. Optional: setup.sh starts it
+# only when its secrets file exists. Capped at 450 MB and first in line for the out-of-memory killer, so it can never
+# take the dashboard down with it.
+[Unit]
+Description=OpenGNSS administration console (console.opengnss.org)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=opengnss
+WorkingDirectory=/opt/opengnss
+# Streamlit reads $HOME/.streamlit/secrets.toml; a separate home keeps the console's secrets out of the dashboard's reach
+Environment=HOME=/var/lib/opengnss-console
+ExecStart=/opt/opengnss/.venv/bin/streamlit run admin.py --server.port 8502 --server.address 127.0.0.1 --server.headless true
+Restart=always
+RestartSec=5
+MemoryMax=450M
+OOMScoreAdjust=500
+
+[Install]
+WantedBy=multi-user.target

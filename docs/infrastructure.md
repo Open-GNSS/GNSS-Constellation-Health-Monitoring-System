@@ -27,30 +27,60 @@ Administrator re-invites the person; if none is left, Cloudflare support recover
 |---|---|
 | `feeds.opengnss.org` (web) | The newsletters Worker: `https://feeds.opengnss.org/substack/<publication>/feed` |
 | `feeds.opengnss.org` (mail) | Cloudflare Email Routing. Only `newsletters@feeds.opengnss.org` is accepted; all other addresses bounce |
-| `dashboard.opengnss.org` | The dashboard (`dashboard.py`) on Render: a DNS-only CNAME to `opengnss-dashboard.onrender.com` |
-| `console.opengnss.org` | The administration console (`admin.py`) on Render: a DNS-only CNAME to `opengnss-console.onrender.com` |
+| `dashboard.opengnss.org` | The dashboard (`dashboard.py`) on the server `opengnss`: a proxied CNAME to the Cloudflare Tunnel `opengnss` (`<tunnel-id>.cfargotunnel.com`) |
+| `console.opengnss.org` | The administration console (`admin.py`) on the server `opengnss`: a proxied CNAME to the same tunnel |
 | `opengnss.org` (mail) | Cloudflare Email Routing. Only `contact@opengnss.org` is accepted, handed to the Worker `opengnss-newsletters` for the console's Contact inbox; all other addresses bounce |
 | `opengnss.org` (web) | Unused for now; kept free for the project's site |
 
-## The dashboard and the console on Render
+## The dashboard and the console on the server
 
-Streamlit Community Cloud cannot use our own domain, so both apps run on Render's free plan from
-[render.yaml](../render.yaml): `opengnss-dashboard` and `opengnss-console`. Each redeploys on every commit to `main`,
-except commits that only touch files it never reads (the dashboard skips docs, tests, the console and the Worker;
-the console, whose assistant reads the docs and the code, skips only tests and the Worker). Each sleeps after 15
-minutes with no visitors and takes about a minute to wake, so open them a minute before a demo. Free workspaces get
-750 instance hours a month; sleeping services use none, so two mostly idle services fit. The 750 are shared by the
-workspace: one service kept awake all month (by a ping every few minutes, say) uses about 730 of them, and when they
-run out Render suspends every free service until the next month. A free instance has 512 MB and a tenth of a CPU,
-so even awake a page takes 5 to 10 seconds to show, and the first visit after waking about 20 more.
+Both apps run on one Google Compute Engine **e2-micro** virtual machine, `opengnss`, in the Google Cloud project
+`gnss-health-monitor`, zone `us-central1-a` (Iowa), on
+Google Cloud's always-free tier: Debian 12, 1 GB of memory plus 1 GB of swap, a 30 GB standard persistent disk, 2
+shared vCPUs that can burst. It runs all the time: no sleep, no wake-up delay, no monthly hour limit. It costs $0
+within the free tier; a $1 budget alert emails if anything is ever billed. Everything it runs is in [server/](../server/).
 
-The console's settings are a secret file in Render (**opengnss-console → Environment → Secret Files**, named
-`secrets.toml`, laid out as `.streamlit/secrets.example.toml`); the start command copies it to where Streamlit reads
-it. Its `[auth] redirect_uri` is `https://console.opengnss.org/oauth2callback`, and the Google OAuth client lists that
-address as an authorised redirect URI.
+| Part | What it does |
+|---|---|
+| Cloudflare Tunnel `opengnss` | `cloudflared` on the server dials out to Cloudflare, so no port is open. `dashboard.opengnss.org` goes to 127.0.0.1:8501, `console.opengnss.org` to 127.0.0.1:8502 ([server/cloudflared.yml](../server/cloudflared.yml)). Both DNS records are proxied (orange cloud) CNAMEs to the tunnel, made by `cloudflared tunnel route dns`; Cloudflare issues the HTTPS certificates |
+| `opengnss-dashboard` (systemd) | The dashboard. It comes first: it restarts itself if it stops and is protected from the out-of-memory killer |
+| `opengnss-console` (systemd) | The console. Optional: started only if its secrets file exists. Capped at 450 MB and stopped first if memory runs short, so it can never take the dashboard down |
+| `opengnss-update.timer` | Every 5 minutes runs [server/update.sh](../server/update.sh): it pulls `main`, reinstalls the requirements only when `requirements.txt` changed, and restarts the dashboard only when a path it reads changed (not `docs/`, `tests/`, `console/`, `admin.py`, `cloudflare/`, `server/` or `*.md`). If the dashboard is not healthy (`/_stcore/health`) within a minute, it goes back to the previous commit and skips the bad one until `main` moves on. The console restarts on every change except test-only and Worker-only ones. A push reaches the live sites within about 5 minutes |
+| Uptime check | Google Cloud Monitoring checks <https://dashboard.opengnss.org/_stcore/health> and emails when it fails |
 
-To recreate them: in Render, **New → Blueprint**, pick this repository, apply, then add the console's secret file.
-Each CNAME must stay DNS-only (grey cloud) so Render can issue its certificate.
+Secrets are never in git. The dashboard's settings (`CONTACT_FORM_URL`, `CONTACT_FORM_TOKEN`, `SPACETRACK_USERNAME` /
+`SPACETRACK_PASSWORD`) are in `/etc/opengnss/dashboard.env`. The console's `secrets.toml`, laid out as
+`.streamlit/secrets.example.toml`, is `/etc/opengnss/console-secrets.toml`; setup copies it to
+`/var/lib/opengnss-console/.streamlit/secrets.toml`, the console's own home, so the dashboard cannot read it. Its
+`[auth] redirect_uri` is `https://console.opengnss.org/oauth2callback`, and the Google OAuth client lists that address
+as an authorised redirect URI.
+
+To recreate them, from a computer with `gcloud` and `cloudflared` signed in, and the two secrets files at hand:
+
+```
+gcloud compute instances create opengnss --zone us-central1-a --machine-type e2-micro \
+  --image-family debian-12 --image-project debian-cloud --boot-disk-size 30GB --boot-disk-type pd-standard
+cloudflared tunnel login                     # pick opengnss.org
+cloudflared tunnel create opengnss           # prints the tunnel id, writes ~/.cloudflared/<id>.json
+cloudflared tunnel route dns --overwrite-dns opengnss dashboard.opengnss.org
+cloudflared tunnel route dns --overwrite-dns opengnss console.opengnss.org
+gcloud compute scp ~/.cloudflared/<id>.json server/setup.sh dashboard.env console-secrets.toml opengnss:/tmp/ --zone us-central1-a
+gcloud compute ssh opengnss --zone us-central1-a   # then:
+sudo install -d /etc/cloudflared /etc/opengnss
+sudo mv /tmp/<id>.json /etc/cloudflared/ && sudo mv /tmp/dashboard.env /tmp/console-secrets.toml /etc/opengnss/
+sudo bash /tmp/setup.sh <id>
+```
+
+Day to day, on the server: `sudo journalctl -u opengnss-dashboard -n 50` (the dashboard's log),
+`sudo journalctl -u opengnss-update -n 20` (the last deploys), `systemctl status opengnss-dashboard cloudflared`.
+After changing `dashboard.env`: `sudo systemctl restart opengnss-dashboard`. After changing `console-secrets.toml`:
+`sudo install -o opengnss -m 600 /etc/opengnss/console-secrets.toml /var/lib/opengnss-console/.streamlit/secrets.toml`,
+then `sudo systemctl restart opengnss-console`.
+
+Until 29 Nov 2026 both apps ran on Render's free plan. Render suspended both on 19 Nov 2026 at 21:46 UTC ("Free Tier
+Usage Exceeded"): its 750 free instance hours a month are shared across a workspace, and two services awake most of the
+time used them up. They stayed down until the move. Render's $7 paid plan needed its $25 a month Pro workspace plan,
+because the workspace has more than one member.
 
 ## The newsletters Worker
 
@@ -65,9 +95,10 @@ Substack refuses GitHub's servers (403), so Substack posts reach the archive by 
 
 The same Worker keeps the contact inbox: mail to `contact@opengnss.org` and the dashboard's Contact us form (`POST
 /contact`, token `CONTACT_WRITE_TOKEN`) land privately in KV, at most 30 a day. The console reads it with
-`CONTACT_READ_TOKEN` (env var `CONTACT_READ_TOKEN` on Render); attachments wait for a ClamAV scan that the console
-starts when the inbox is opened (`.github/workflows/contact-scan.yml`, token `CONTACT_SCAN_TOKEN`). The three tokens
-must all differ, or the contact routes refuse to work. Replies go from your own mail until Email Sending is set up.
+`CONTACT_READ_TOKEN` (`[admin] contact_read_token` in the console's secrets.toml on the server); attachments wait
+for a ClamAV scan that the console starts when the inbox is opened (`.github/workflows/contact-scan.yml`, token
+`CONTACT_SCAN_TOKEN`). The three tokens must all differ, or the contact routes refuse to work. Replies go from your
+own mail until Email Sending is set up.
 
 Deploy a change from `cloudflare/newsletters/`: `npm ci`, `npm test`, then `npx wrangler deploy`. This needs a
 Cloudflare sign-in (`npx wrangler login`) with access to the OpenGNSS account. Settings live in its `wrangler.toml`.
@@ -86,7 +117,7 @@ its grace time (8 hours). The run logs and copies live in the private archive re
 | Orbit ages | Archive `runs/orbit-ages.csv`; checks `orbit-ages` (the run) and `orbit-fresh` (every satellite's record under 2 days) | Both up after 03:30 UTC each day |
 | RINEX check and fitted records | Archive `runs/rinex-check.csv`; branch `orbit-checks`, `orbit_gap.json` and `fitted_orbits.json`; check `rinex-check` | A new commit each day, by about 12:45 UTC (scheduled 06:00 UTC; GitHub starts it about 6 hours late, 11:35–12:40 UTC) |
 | Registry and source record | Archive `runs/registry-update.csv`; checks `registry-update` and `source-record`; Console › Approvals | Each Sunday's run ends well; a change arrives as a pull request to decide |
-| Dashboard and console | `dashboard.opengnss.org`, `console.opengnss.org` | Each opens (after about a minute if it was asleep) |
+| Dashboard and console | `dashboard.opengnss.org`, `console.opengnss.org`; the uptime check; `sudo journalctl -u opengnss-update -n 20` on the server | Each opens; the uptime check is passing; the last deploy did not roll back |
 
 ## Other accounts the project uses
 
@@ -95,5 +126,5 @@ its grace time (8 hours). The run logs and copies live in the private archive re
 | GitHub (private mirror) | `SumanthVarma798/GNSS-Constellation-Health-Monitoring-System` and its `-archive` | repository secrets |
 | twitterapi.io (X posts) | key named `TWITTERAPI_IO_KEY` | repository secret, given only to the archive job's `x` and `all` runs |
 | Healthchecks.io | ping key `HEALTHCHECKS_PING_KEY` | repository secret |
-| Render | the dashboard, service `opengnss-dashboard` | none needed yet |
-| Render | the console, service `opengnss-console` | its secret file `secrets.toml` (sign-in, GitHub token, Space-Track, Healthchecks.io); see `.streamlit/secrets.example.toml` |
+| Google Cloud (Compute Engine, always-free tier) | the server `opengnss` (e2-micro, `us-central1-a`): the dashboard and the console; the $1 budget alert; the uptime check | on the server: `/etc/opengnss/dashboard.env` (contact form, Space-Track) and `/etc/opengnss/console-secrets.toml` (sign-in, GitHub token, Space-Track, Healthchecks.io; see `.streamlit/secrets.example.toml`) |
+| Cloudflare (OpenGNSS account) | the tunnel `opengnss` | its credentials, `/etc/cloudflared/<tunnel-id>.json` on the server |

@@ -13,8 +13,11 @@ dashboard.
 | The team's earlier app (`app.py`) | <https://gnss-health-monitor.streamlit.app/> |
 | What is planned, built and assumed | [docs/system-design.md](docs/system-design.md) |
 
-Both sites run on Render's free plan from `main` ([render.yaml](render.yaml)). Each sleeps after 15
-minutes without a visitor and takes about a minute to wake.
+Both sites run on one Google Compute Engine e2-micro on Google Cloud's always-free tier, reached
+through a Cloudflare Tunnel ([server/](server/), [docs/infrastructure.md](docs/infrastructure.md)).
+They run all the time, with no sleep, and a push to `main` reaches them within about 5 minutes.
+Until 29 Nov 2026 they ran on Render's free plan, which suspended both on 19 Nov 2026 when the
+workspace's free instance hours ran out; `render.yaml` is gone.
 
 > **About this copy.** This repository is Sumanth Varma's working copy of the team's project at
 > `ElectricPlant19/GNSS-Constellation-Health-Monitoring-System`. It is publicly readable on GitHub,

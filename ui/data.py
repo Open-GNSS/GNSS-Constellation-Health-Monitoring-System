@@ -79,7 +79,7 @@ def fitted_by_norad():
 
 
 # Keyed by the hour, so a new entry (2 to 4 MB) every hour per constellation: without a bound they pile up past the
-# 512 MB Render gives the dashboard within about a day awake. 24 holds every constellation at a few time ranges.
+# server's 1 GB, shared with the console, within a few days. 24 holds every constellation at a few time ranges.
 @st.cache_data(show_spinner=False, max_entries=24)
 def _assess(constellation, window_days, params, now, fresh):
     assess_any = assess_meo if judged_by_plane(constellation) else assess_constellation

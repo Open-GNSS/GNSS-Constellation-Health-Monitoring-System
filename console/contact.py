@@ -128,9 +128,9 @@ with body:
     if not token:
         st.html(console.notice(
             f"The contact inbox is not connected: the console has no token to read it. Set [{SECRETS_SECTION}] "
-            f"{CONTACT_TOKEN_KEY} in the console's secrets (on Render the secret file secrets.toml; on a computer "
-            ".streamlit/secrets.toml), or the environment variable CONTACT_READ_TOKEN, to the same value as the "
-            "Worker's secret CONTACT_READ_TOKEN.", "info"))
+            f"{CONTACT_TOKEN_KEY} in the console's secrets (on the server in the console's secrets.toml, "
+            "/etc/opengnss/console-secrets.toml; on a computer .streamlit/secrets.toml), or the environment variable "
+            "CONTACT_READ_TOKEN, to the same value as the Worker's secret CONTACT_READ_TOKEN.", "info"))
     else:
         try:
             found = contact.threads(_inbox(token))
