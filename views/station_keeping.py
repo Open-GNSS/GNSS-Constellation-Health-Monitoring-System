@@ -77,7 +77,7 @@ def _counts(results, chosen, window_days, today):
 # building it did. The figure is never changed after it is made.
 @st.cache_resource(show_spinner=False, max_entries=16)
 def _timeline(burns, satellites, start, end, kinds=None):
-    """The burn timeline, made once per set of burns: on Render's share of a CPU it takes seconds to build."""
+    """The burn timeline, made once per set of burns: on a small shared CPU it takes seconds to build."""
     return burn_timeline(burns, satellites, start, end, kinds)
 
 

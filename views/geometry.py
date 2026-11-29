@@ -132,7 +132,8 @@ def _position_quality(constellation, satellites, now, mask, choice, more):
 @st.cache_resource(show_spinner=False, max_entries=16,
                    hash_funcs={EarthSatellite: lambda sat: (sat.name, sat.model.satnum, sat.epoch.tt)})
 def _trend(satellites, lat, lon, end, mask, place):
-    """The trend's summary and chart, made once per step (15 minutes): on Render's share of a CPU about 3 seconds."""
+    """The trend's summary and chart, made once per step (15 minutes): about 3 seconds on a tenth of a CPU, less on
+    the server's e2-micro."""
     series = gd.dop_series(satellites, lat, lon, end, mask)
     return gf.gdop_summary(series), gf.dop_trend(series, place)
 

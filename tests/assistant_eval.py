@@ -44,7 +44,7 @@ QUESTIONS = [
     {"question": "How do I check that the RINEX check is working?",
      "facts": [("orbit-checks",), ("rinex-check",)]},
     {"question": "Where does the console run, and what does the hosting cost?",
-     "facts": [("Render",), ("free",)]},
+     "facts": [("e2-micro", "Compute Engine"), ("free", "$0")]},
     {"question": "Which pull request added the Ask page, and which one changed archive retention?",
      "facts": [("184",), ("181",)], "github": True},
     {"question": "What is the team's budget for next year?", "facts": [], "refuse": True},

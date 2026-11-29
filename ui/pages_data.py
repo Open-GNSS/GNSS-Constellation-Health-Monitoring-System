@@ -1,7 +1,8 @@
 """What the pages read, loaded once and kept: the registry tables, and the orbit feed names and fetch days.
 
-The files only change with a new commit, and every commit to main redeploys the dashboard (render.yaml), so the
-cache is never older than the files. The live orbit feed is not cached here: with_live_feed() lays it over the files.
+The files only change with a new commit, and every commit to main that touches them restarts the dashboard within
+about 5 minutes (server/update.sh), so the cache is never older than the files. The live orbit feed is not cached
+here: with_live_feed() lays it over the files.
 """
 from datetime import datetime
 
