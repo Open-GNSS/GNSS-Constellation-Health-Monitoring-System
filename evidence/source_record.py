@@ -241,7 +241,9 @@ def findings(record, grades, today):
         if dropping_a:
             found.append({**_finding_drop_from_a(source_id, current, stats), "target_grade": "B"})
         if set_by_person:
-            if not dropping_a and stats.claims >= DISAGREEMENT_MIN_CLAIMS and _grade_distance(current, signal) >= DISAGREEMENT_STEPS:
+            lower = _grade_index(signal) > _grade_index(current)   # a disagreement that would lower the grade needs
+            if (not dropping_a and stats.claims >= DISAGREEMENT_MIN_CLAIMS and _grade_distance(current, signal) >= DISAGREEMENT_STEPS
+                    and (not lower or stats.failed >= GRADE_DROP_MIN_FAILED)):   # as many claims found wrong as a drop
                 found.append({**_finding_disagreement(source_id, current, signal, stats, rows, today), "target_grade": signal})
             continue
         if proposed != current and proposed != "A":

@@ -134,6 +134,8 @@ def test_findings_cover_moves_shortlists_and_person_grade_disagreement():
     record += [record_row("drop.example", 10 + i, "failed") for i in range(3)]
     record += [record_row("few.example", 1, "held")]                            # A and B with 1 checked claim
     record += [record_row("fewb.example", 1, "held")]
+    record += [record_row("twowrong.example", i, "held") for i in range(3)]      # person's B, only 2 found wrong
+    record += [record_row("twowrong.example", 10 + i, "failed") for i in range(2)]
     record += [record_row("person.example", i, "failed") for i in range(5)]     # disagrees with a person's B
     grades = {
         "move.example": ("F", False),
@@ -142,6 +144,7 @@ def test_findings_cover_moves_shortlists_and_person_grade_disagreement():
         "person.example": ("B", True),
         "few.example": ("A", False),
         "fewb.example": ("B", False),
+        "twowrong.example": ("B", True),
     }
 
     found = source_record.findings(record, grades, TODAY)
@@ -152,7 +155,7 @@ def test_findings_cover_moves_shortlists_and_person_grade_disagreement():
     assert "source-grade-drop-a-drop-example" in by_id
     assert "source-grade-disagree-person-example" in by_id
     assert "source-grade-move-person-example" not in by_id
-    assert not any(k.endswith(("-few-example", "-fewb-example")) for k in by_id)   # too few checked: no finding
+    assert not any(k.endswith(("-few-example", "-fewb-example", "-twowrong-example")) for k in by_id)   # too few checked: no finding
 
     seen = set()
     for finding in found:
