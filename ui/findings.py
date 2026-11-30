@@ -87,7 +87,7 @@ def _lon(degrees):
 
 def slot(summary):
     """The IGS satellite metadata file lists a satellite's slot away from our slot table (past its whole-degree
-    rounding), from summary["listed_slots"], which takes in satellites still settling. Each finding says where the
+    rounding of 0.5°), from summary["listed_slots"], which takes in satellites still settling. Each finding says where the
     satellite's orbit record keeps it, and which of the two that is nearer."""
     found = []
     for sat in summary.get("listed_slots") or []:
@@ -97,7 +97,8 @@ def slot(summary):
         apart = _apart(listed, ours)
         kept = "" if actual is None else (
             f" · its orbit record keeps it at {_lon(round(actual, 2))}, "
-            + ("nearer our slot table" if _apart(actual, ours) < _apart(actual, listed) else "nearer the IGS listing"))
+            + ("nearer our slot table" if _apart(actual, ours) < _apart(actual, listed) else
+               "nearer the IGS listing" if _apart(actual, listed) < _apart(actual, ours) else "midway between the two"))
         found += _each("slot", summary["name"], [sat["name"]], lambda names: _finding(
             "slot", summary["name"],
             f"{names[0]}: the IGS satellite metadata file lists its slot at {_lon(listed)}; our slot table says {_lon(ours)}",

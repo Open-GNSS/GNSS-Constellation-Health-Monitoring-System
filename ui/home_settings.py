@@ -38,8 +38,8 @@ RULES = {
 ODD_SPREADS = 3.0        # a score this many spreads under its system's median is the odd one out. Our choice.
 ODD_SPREAD_FLOOR = 5.0   # the spread is never taken as less than this many points, so a system of all 100s does
                          # not raise a 99. Our choice.
-SLOT_LISTED_APART_DEG = 1.0   # the IGS file lists slots in whole degrees (111.75 is "112E"), so up to 0.5° is its
-                              # rounding: a listing this far from our slot table is a finding. Our choice.
+SLOT_LISTED_APART_DEG = 0.5   # the IGS file lists slots in whole degrees (111.75 is "112E", 32.5 is "033E"), so up to
+                              # 0.5° is its rounding: a listing further than this from our slot table is a finding.
 ODD_NEEDS = 5            # fewer scored satellites than this is too few to call one odd
 FINDINGS_SHOWN = 5       # the rest sit in the expandable section
 

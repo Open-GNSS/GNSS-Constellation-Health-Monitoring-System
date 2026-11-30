@@ -381,5 +381,6 @@ def assess_constellation(constellation, now, window_days=90, params=None, fresh=
         'burns_detailed': (detailed := burns_detailed(df_all_full, p, moving)),
         'burns': detailed[BURN_COLUMNS],
         'data_time': gp_meta['timestamp'],
+        'now': now,   # the time the health table's mean longitudes end at
         'warnings': warnings,
     }

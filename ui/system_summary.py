@@ -58,7 +58,8 @@ def listed_slots(name, result):
     listed = {sat: listed_longitude(row.get("slot")) for sat, row in dashboard_registry_rows(name).items()}
     names = [str(row["Satellite"]) for row in result["health"].to_dict("records")] + list(result.get("moving") or {})
     measured = {str(row["Satellite"]): as_number(row.get("Current Mean Lon (°)")) for row in result["health"].to_dict("records")}
-    history, now = result.get("history"), datetime.now(timezone.utc)
+    history = result.get("history")
+    now = result.get("now") or datetime.now(timezone.utc).replace(minute=0, second=0, microsecond=0)   # as the table's
     out = []
     for sat in dict.fromkeys(names):
         actual = measured.get(sat)

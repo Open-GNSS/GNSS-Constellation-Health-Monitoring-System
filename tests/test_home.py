@@ -174,7 +174,11 @@ def test_slot_listed_elsewhere_fires_past_the_igs_rounding_and_names_where_the_r
     assert [f["about"] for f in fired] == [["NVS-03"], ["QZS-7"]]
     assert "lists its slot at 117° E; our slot table says 111.75° E" in fired[0]["line"]
     assert fired[0]["numbers"] == "5.25° apart · its orbit record keeps it at 111.76° E, nearer our slot table"
-    assert fired[0]["pair"] == (("listed apart, °", 5.25), ("rounding allowed, °", 1.0))
+    assert fired[0]["pair"] == (("listed apart, °", 5.25), ("rounding allowed, °", 0.5))
+    edge = {"name": "IRNSS-1F", "slot_lon": 32.5, "listed_lon": 33, "actual_lon": 32.4}            # "033E": 0.5° is rounding
+    tie = {"name": "T1", "slot_lon": 100.0, "listed_lon": 102, "actual_lon": 101.0}
+    tied = findings.slot({**system([], name="NavIC"), "listed_slots": [edge, tie]})
+    assert [f["about"] for f in tied] == [["T1"]] and tied[0]["numbers"].endswith("midway between the two")
     assert fired[1]["numbers"] == "10.00° apart" and "175° E" in fired[1]["line"] and "175° W" in fired[1]["line"]
     assert findings.slot(system([sat("GPS-1")])) == []   # a system judged by plane has no listed slots
 
