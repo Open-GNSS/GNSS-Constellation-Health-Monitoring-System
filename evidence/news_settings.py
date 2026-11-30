@@ -39,6 +39,9 @@ GRADE_BARS = OrderedDict([("B", (10, 0.90)), ("C", (5, 0.75)), ("D", (3, 0.50))]
 GRADE_E_MIN_CLAIMS = 3
 # A grade drops only once score falls this far below that grade's score bar.
 GRADE_DROP_MARGIN = 0.05
+# A grade drops only after at least this many of the source's claims were checked and found wrong. Too few checked
+# claims never lowers a grade: a missing record is not a bad record (owner, 30 Nov 2026).
+GRADE_DROP_MIN_FAILED = 3
 # Source-record scoring looks back this many days.
 RECORD_WINDOW_DAYS = 365
 # A launch claim may be this many days before the launch date and still hold.

@@ -9,7 +9,7 @@ from typing import NamedTuple
 from evidence import decisions
 from evidence.registry_tables import launch_date
 from evidence.news_settings import (CHECK_GIVE_UP_DAYS, CORROBORATING_GRADES, CORROBORATION_DAYS, CORROBORATION_WEIGHT,
-                                    DISAGREEMENT_MIN_CLAIMS, DISAGREEMENT_STEPS, GRADE_BARS, GRADE_DROP_MARGIN,
+                                    DISAGREEMENT_MIN_CLAIMS, DISAGREEMENT_STEPS, GRADE_BARS, GRADE_DROP_MARGIN, GRADE_DROP_MIN_FAILED,
                                     GRADE_E_MIN_CLAIMS, LAUNCH_DAYS_AFTER, LAUNCH_DAYS_BEFORE, RECORD_GRADED_BY,
                                     RECORD_WINDOW_DAYS, REJECTED_WAIT_CLAIMS, SHORTLIST_FOR_A)
 from evidence.registry_tables import read_table
@@ -378,14 +378,10 @@ def _target_grade(claims, value):
 
 
 def _drop_allowed(current, stats):
-    if current in GRADE_BARS:
-        need_claims, need_score = GRADE_BARS[current]
-        if stats.claims < need_claims:
-            return True
-        return stats.score < need_score - GRADE_DROP_MARGIN
-    if current == "E":
-        return stats.claims < GRADE_E_MIN_CLAIMS
-    return False
+    """Only claims found wrong lower a grade; too few checked claims never do."""
+    if current not in GRADE_BARS or stats.failed < GRADE_DROP_MIN_FAILED:
+        return False
+    return stats.score < GRADE_BARS[current][1] - GRADE_DROP_MARGIN
 
 
 def _shortlisted_for_a(rows, stats, today):
@@ -394,8 +390,8 @@ def _shortlisted_for_a(rows, stats, today):
 
 
 def _below_b_bar(stats):
-    need_claims, need_score = GRADE_BARS["B"]
-    return stats.claims < need_claims or stats.score < need_score
+    """An A source is shortlisted to drop only when enough of its claims were found wrong."""
+    return stats.failed >= GRADE_DROP_MIN_FAILED and stats.score < GRADE_BARS["B"][1]
 
 
 def _failed_since(rows, today, days):
