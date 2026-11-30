@@ -16,7 +16,7 @@ from datetime import timedelta, timezone
 
 import numpy as np
 import pandas as pd
-from skyfield.api import EarthSatellite, load, wgs84
+from skyfield.api import EarthSatellite, load
 
 from analysis import commissioning
 from analysis.burn_classes import classify
@@ -25,6 +25,7 @@ from analysis.dop_calculations import parse_tle_data
 from analysis.drift_analysis import calculate_longitudinal_drift
 from analysis.health_assessment import assess_satellite_health_with_drift
 from analysis.maneuver_detection import detect_navik_maneuvers
+from analysis.mean_longitude import mean_longitude
 from config.config import (
     BEIDOU3_SATS, BEIDOU3_SERVICE_REQUIREMENTS, DEFAULT_PARAMS, GRAVEYARD_ORBIT_MIN,
     NAVIK_SATS, QZSS_SATS, QZSS_SERVICE_REQUIREMENTS, R_EARTH,
@@ -145,16 +146,7 @@ def _add_longitude(health_df, satellites_dop, now, warnings):
         if sat_name not in satellites_dop or designated_lon == "N/A":
             continue
         try:
-            sat_obj = satellites_dop[sat_name]
-
-            longitudes = []
-            for i in range(96):
-                dt = now - timedelta(hours=24) + timedelta(minutes=i * 15)
-                geocentric = sat_obj.at(_ts.from_datetime(dt))
-                longitudes.append(wgs84.subpoint(geocentric).longitude.degrees)
-
-            lons_rad = np.deg2rad(longitudes)
-            current_mean_lon = np.rad2deg(np.arctan2(np.mean(np.sin(lons_rad)), np.mean(np.cos(lons_rad))))
+            current_mean_lon = mean_longitude(satellites_dop[sat_name], now)
 
             diff = current_mean_lon - float(designated_lon)
             while diff > 180:
@@ -389,5 +381,6 @@ def assess_constellation(constellation, now, window_days=90, params=None, fresh=
         'burns_detailed': (detailed := burns_detailed(df_all_full, p, moving)),
         'burns': detailed[BURN_COLUMNS],
         'data_time': gp_meta['timestamp'],
+        'now': now,   # the time the health table's mean longitudes end at
         'warnings': warnings,
     }

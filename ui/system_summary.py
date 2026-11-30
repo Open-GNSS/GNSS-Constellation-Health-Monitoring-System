@@ -3,10 +3,12 @@ broadcast themselves as healthy. The counts are the ones the system's own Overvi
 the same rules (in_slot_and_healthy here, meo_overview.healthy for the systems judged by plane).
 """
 from analysis import commissioning
+from analysis.mean_longitude import mean_longitude_of
 from analysis.meo_geometry import plane_drift
+from datetime import datetime, timezone
 from statistics import median
 
-from evidence.registry_tables import judged_by_plane
+from evidence.registry_tables import dashboard_registry_rows, judged_by_plane, listed_longitude
 from ui import burn_record, limits, meo_overview, orbit_age, orbit_section, palette, systems
 from ui.figures.slot_rows import as_number
 
@@ -47,6 +49,28 @@ def _slot_satellites(result):
                      "ok": in_slot_and_healthy(score, state), "parts": parts, "orbit": orbit, "station": station})
     return sats + [{"name": name, "group": "set aside", "score": None, "state": palette.SLOT_LEFT, "ok": False,
                     "parts": {}, "orbit": None, "station": None} for name in result["set_aside"]]
+
+
+def listed_slots(name, result):
+    """[{name, slot_lon, actual_lon, listed_lon}] for each satellite of a slot system, scored or still settling: our
+    slot table's longitude, its mean longitude from its newest orbit record, and the slot the IGS satellite metadata
+    file lists, each in degrees east or None. A listing is compared before a new satellite is scored (NVS-03, Nov 2026)."""
+    listed = {sat: listed_longitude(row.get("slot")) for sat, row in dashboard_registry_rows(name).items()}
+    names = [str(row["Satellite"]) for row in result["health"].to_dict("records")] + list(result.get("moving") or {})
+    measured = {str(row["Satellite"]): as_number(row.get("Current Mean Lon (°)")) for row in result["health"].to_dict("records")}
+    history = result.get("history")
+    now = result.get("now") or datetime.now(timezone.utc).replace(minute=0, second=0, microsecond=0)   # as the table's
+    out = []
+    for sat in dict.fromkeys(names):
+        actual = measured.get(sat)
+        if actual is None and history is not None and "satellite" in history.columns:   # still settling: not in the table
+            own = history[history["satellite"] == sat]
+            if not own.empty:
+                newest = own.loc[own["EPOCH"].idxmax()]
+                actual = mean_longitude_of(newest["TLE_LINE1"], newest["TLE_LINE2"], now)
+        out.append({"name": sat, "slot_lon": orbit_section.designated_longitude(sat), "actual_lon": actual,
+                    "listed_lon": listed.get(sat)})
+    return out
 
 
 def _plane_satellites(result):
@@ -152,6 +176,7 @@ def summary(name, result, gap=None):
             "burn_record": record,
             "settling": {new: _when_scored(result, new, first) for new, first in (result.get("moving") or {}).items()},
             "planes": plane_drift(name, result["rows"]) if by_plane else {},
+            "listed_slots": [] if by_plane else listed_slots(name, result),
             "in_file": sum(sat["broadcast"] != "silent" for sat in checked) if checked else None,
             "flagged_healthy": sum(sat["broadcast"] == "ok" for sat in checked) if checked else None,
             "checked": len(checked), "broadcast_day": (gap or {}).get("day") if checked else None,
