@@ -15,6 +15,7 @@ from datetime import datetime, timedelta
 from datetime import timezone
 from skyfield.api import load, EarthSatellite, wgs84
 from config.config import NAVIK_SATS
+from data.catalogue_number import line_one_number
 
 
 def parse_tle_data(tle_text, sat_dict):
@@ -33,7 +34,7 @@ def parse_tle_data(tle_text, sat_dict):
         line2 = lines[i + 2].strip()
         
         try:
-            norad_id = int(line1[2:7])
+            norad_id = line_one_number(line1)
             sat_name = None
             for s_name, s_id in sat_dict.items():
                 if s_id == norad_id:
