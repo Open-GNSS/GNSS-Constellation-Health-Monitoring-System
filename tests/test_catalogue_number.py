@@ -23,7 +23,7 @@ def test_the_geometry_parser_keeps_a_satellite_with_a_six_digit_number():
 
 
 def test_no_code_reads_the_catalogue_field_with_int():
-    # The 29 Nov 2026 weekly orbit job died on int(line1[2:7]) == int("A1228"). Read it with data.catalogue_number.
+    # The 29 Nov 2026 weekly orbit job died reading "A1228" (NVS-03) as an integer. Read it with data.catalogue_number.
     files = subprocess.run(["git", "ls-files", "*.py"], cwd=ROOT, capture_output=True, text=True, check=True).stdout
     found = [f"{name}:{n}" for name in files.split() for n, line in
              enumerate((ROOT / name).read_text(encoding="utf-8").splitlines(), 1)
