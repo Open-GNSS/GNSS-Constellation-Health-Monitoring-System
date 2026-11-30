@@ -94,7 +94,7 @@ NAVIK_SERVICE_REQUIREMENTS = {
     "IRNSS-1G": {"longitude": 129.5, "inclination": 5.1},      # GEO (messaging-only; navigation services via NVS-1)
     "IRNSS-1I": {"longitude": 55.0, "inclination": 29.0},      # GEO
     "NVS-01": {"longitude": 131.5, "inclination": 5.0},        # GEO
-    "NVS-03": {"longitude": 117.0, "inclination": 30.0},       # IGSO: IGS metadata slot "117E"; ISRO gives 29.98° (4 Nov 2026). To confirm: docs/team-confirm-slots.md
+    "NVS-03": {"longitude": 111.75, "inclination": 30.0},      # IGSO: ISRO's stated slot and 29.98°; its record kept it at 111.76° E (28 Nov 2026). The IGS file says "117E": docs/team-confirm-slots.md
 }
 
 QZSS_SATS = dashboard_satellites("QZSS")

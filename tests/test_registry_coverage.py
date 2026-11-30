@@ -54,8 +54,8 @@ def test_the_pages_say_who_is_left_out_and_why():
 
 def test_every_tracked_regional_satellite_with_a_slot_has_its_targets():
     """A satellite added to the tracked list but not to the targets is scored with no longitude or inclination target
-    (QZS-7 and the three BeiDou IGSO satellites were, for a day). One the registry gives no slot for yet (NVS-03,
-    still a sighting) cannot have a target and is let through."""
+    (QZS-7 and the three BeiDou IGSO satellites were, for a day). One the registry gives no slot for yet (NVS-03 was,
+    while still a sighting) cannot have a target and is let through."""
     from config.config import (BEIDOU3_SATS, BEIDOU3_SERVICE_REQUIREMENTS, NAVIK_SATS, NAVIK_SERVICE_REQUIREMENTS,
                                QZSS_SATS, QZSS_SERVICE_REQUIREMENTS)
     from evidence.registry_tables import dashboard_registry_rows
