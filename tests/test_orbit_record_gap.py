@@ -285,7 +285,9 @@ def test_every_tracked_satellite_the_registry_lists_is_checked_including_one_sti
     expected = {row["dashboard_name"] for row in read_table("dashboard_satellites.csv") if row["svn"] in listed}
 
     assert names == expected and "NVS-03" in names
-    assert orbit_record_gap.cospar_ids()["I-101228"] == "2026-245A"
+    # NVS-03 was a sighting (I-101228) until the IGS file listed it as I012 on 29 Nov 2026: look it up by name.
+    svn = next(row["svn"] for row in read_table("dashboard_satellites.csv") if row["dashboard_name"] == "NVS-03")
+    assert orbit_record_gap.cospar_ids()[svn] == "2026-245A"
 
 
 def test_a_rows_clock_is_published_and_a_row_without_one_has_no_clock_key():
