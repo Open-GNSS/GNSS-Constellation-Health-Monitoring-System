@@ -8,7 +8,7 @@ A finding: {rule, system, line, numbers, pair, size, about, explained}. `pair` i
 from statistics import median
 
 from ui import reveal
-from ui.home_settings import EXPLAINED, ODD_NEEDS, ODD_SPREAD_FLOOR, ODD_SPREADS, RULES
+from ui.home_settings import EXPLAINED, ODD_NEEDS, ODD_SPREAD_FLOOR, ODD_SPREADS, RULES, SLOT_LISTED_APART_DEG
 from ui.limits import CLOCK_STEADY_NS
 
 
@@ -75,6 +75,38 @@ def disagree(summary):
         len(names) / len(sats), names))
 
 
+def _apart(a, b):
+    """Degrees between two longitudes, the short way round."""
+    return abs((a - b + 180) % 360 - 180)
+
+
+def _lon(degrees):
+    """'111.75° E' or '175° W'."""
+    return f"{abs(degrees):g}° {'E' if degrees >= 0 else 'W'}"
+
+
+def slot(summary):
+    """The IGS satellite metadata file lists a satellite's slot away from our slot table (past its whole-degree
+    rounding), from summary["listed_slots"], which takes in satellites still settling. Each finding says where the
+    satellite's orbit record keeps it, and which of the two that is nearer."""
+    found = []
+    for sat in summary.get("listed_slots") or []:
+        listed, ours, actual = sat.get("listed_lon"), sat.get("slot_lon"), sat.get("actual_lon")
+        if listed is None or ours is None or _apart(listed, ours) <= SLOT_LISTED_APART_DEG:
+            continue
+        apart = _apart(listed, ours)
+        kept = "" if actual is None else (
+            f" · its orbit record keeps it at {_lon(round(actual, 2))}, "
+            + ("nearer our slot table" if _apart(actual, ours) < _apart(actual, listed) else "nearer the IGS listing"))
+        found += _each("slot", summary["name"], [sat["name"]], lambda names: _finding(
+            "slot", summary["name"],
+            f"{names[0]}: the IGS satellite metadata file lists its slot at {_lon(listed)}; our slot table says {_lon(ours)}",
+            f"{apart:.2f}° apart{kept}",
+            (("listed apart, °", round(apart, 2)), ("rounding allowed, °", SLOT_LISTED_APART_DEG)),
+            apart / SLOT_LISTED_APART_DEG, names))
+    return found
+
+
 def clock(summary):
     """A clock whose broadcast offset stepped further in the day than a steady clock's does."""
     def step(name):
@@ -131,7 +163,7 @@ def odd(summary):
         (middle - min(sat["score"] for sat in low if sat["name"] in names)) / (ODD_SPREADS * spread), names))
 
 
-FINDERS = {"silent": silent, "disagree": disagree, "clock": clock, "plane": plane, "odd": odd}
+FINDERS = {"silent": silent, "disagree": disagree, "slot": slot, "clock": clock, "plane": plane, "odd": odd}
 assert list(FINDERS) == list(RULES)
 
 

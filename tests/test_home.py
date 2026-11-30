@@ -164,6 +164,27 @@ def system(sats, planes=None, name="Test"):
     return {"name": name, "sats": sats, "planes": planes or {}, "broadcast_day": "2026-11-13"}
 
 
+def test_slot_listed_elsewhere_fires_past_the_igs_rounding_and_names_where_the_record_keeps_it():
+    nvs03 = {"name": "NVS-03", "slot_lon": 111.75, "listed_lon": 117, "actual_lon": 111.762}   # settling, not scored
+    rounded = {"name": "IRNSS-1D", "slot_lon": 111.75, "listed_lon": 112, "actual_lon": 111.7}  # "112E": rounding only
+    across = {"name": "QZS-7", "slot_lon": -175.0, "listed_lon": 175, "actual_lon": None}         # 10° across 180°
+    unlisted = {"name": "G4", "slot_lon": 140.0, "listed_lon": None, "actual_lon": 140.1}
+    fired = findings.slot({**system([], name="NavIC"), "listed_slots": [nvs03, rounded, across, unlisted]})
+
+    assert [f["about"] for f in fired] == [["NVS-03"], ["QZS-7"]]
+    assert "lists its slot at 117° E; our slot table says 111.75° E" in fired[0]["line"]
+    assert fired[0]["numbers"] == "5.25° apart · its orbit record keeps it at 111.76° E, nearer our slot table"
+    assert fired[0]["pair"] == (("listed apart, °", 5.25), ("rounding allowed, °", 1.0))
+    assert fired[1]["numbers"] == "10.00° apart" and "175° E" in fired[1]["line"] and "175° W" in fired[1]["line"]
+    assert findings.slot(system([sat("GPS-1")])) == []   # a system judged by plane has no listed slots
+
+
+def test_the_igs_slot_reads_as_a_longitude_only_when_it_is_one():
+    from evidence.registry_tables import listed_longitude
+    assert (listed_longitude("117E"), listed_longitude("175W"), listed_longitude("055E")) == (117, -175, 55)
+    assert [listed_longitude(slot) for slot in ("GTO", "01", "", None, "1170E")] == [None] * 5
+
+
 def test_tracked_but_silent_fires_for_a_satellite_missing_from_the_file_and_not_for_one_set_aside():
     fired = findings.silent(system([sat("A1"), sat("A2", broadcast="silent")]))
     quiet = findings.silent(system([sat("A1"), sat("A2", broadcast="silent", group="set aside")]))

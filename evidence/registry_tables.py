@@ -181,6 +181,13 @@ def dashboard_registry_rows(constellation):
     return {name: found for name, found in _tracked(constellation) if found}
 
 
+def listed_longitude(slot):
+    """The longitude in degrees east the IGS satellite metadata file lists as a slot ("117E", "175W"), or None when the
+    slot is not a longitude (a plane letter's slot such as "01", "GTO", or blank). The file gives whole degrees."""
+    found = re.fullmatch(r"(\d{3})([EW])", slot or "")
+    return None if not found else int(found[1]) * (1 if found[2] == "E" else -1)
+
+
 def dashboard_satellites_not_in_registry(constellation):
     """Names of tracked satellites the registry does not list. Normally none; a test
     keeps it so at the point of approval. The dashboard shows these in a notice."""

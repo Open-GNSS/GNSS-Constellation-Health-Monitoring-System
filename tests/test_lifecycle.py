@@ -73,7 +73,7 @@ def test_the_table_reads_as_nvs01_in_service_nvs02_stopped_and_nvs03_on_its_way(
     state = lambda name, step: next(c["state"] for c in records[name]["checklist"] if c["step"] == step)
     assert state("NVS-01", "service") == DONE and 0 < records["NVS-01"]["life_used"] < 1
     assert state("NVS-02", "burn") == FAILED_STATE and state("NVS-02", "service") == MISSED
-    assert state("NVS-03", "gso") == DONE and state("NVS-03", "slot") == AHEAD
+    assert state("NVS-03", "gso") == DONE and state("NVS-03", "slot") == DONE   # reached 13 Nov 2026
     for record in records.values():
         dated = [e["at"] for e in record["events"] if e["at"]]
         assert dated == sorted(dated)
