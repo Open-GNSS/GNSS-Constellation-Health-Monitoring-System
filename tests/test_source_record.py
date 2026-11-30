@@ -110,8 +110,11 @@ def test_record_grade_uses_bars_one_step_moves_and_drop_margin():
     assert source_record.record_grade(b_rows, "C", TODAY) == "B"
     assert source_record.record_grade(b_rows, "B", TODAY) == "B"   # record never proposes A
     assert source_record.record_grade(c_border_rows, "C", TODAY) == "C"   # below C bar, but not past drop margin
-    assert source_record.record_grade(c_low_rows, "C", TODAY) == "D"
-    assert source_record.record_grade(c_low_rows[:2], "E", TODAY) == "F"
+    assert source_record.record_grade(c_low_rows, "C", TODAY) == "C"   # below the margin, but only 2 claims found wrong
+    c_wrong_rows = c_low_rows + [record_row("bar.example", 20, "failed")]
+    assert source_record.record_grade(c_wrong_rows, "C", TODAY) == "D"  # 3 found wrong: drops one step
+    assert source_record.record_grade(c_low_rows[:2], "E", TODAY) == "E"   # too few checked never lowers a grade
+    assert source_record.record_grade(b_rows[:1], "B", TODAY) == "B"   # 1 of 1 held: an official site stays B
     assert source_record.record_grade(c_low_rows, "A", TODAY) == "A"
 
 
@@ -127,13 +130,21 @@ def test_findings_cover_moves_shortlists_and_person_grade_disagreement():
     record = []
     record += [record_row("move.example", i, "held") for i in range(3)]         # F -> E move
     record += [record_row("short.example", i, "held") for i in range(20)]       # shortlisted for A
-    record += [record_row("drop.example", i, "held") for i in range(4)]         # below B bar
+    record += [record_row("drop.example", i, "held") for i in range(4)]         # below B bar, 3 found wrong
+    record += [record_row("drop.example", 10 + i, "failed") for i in range(3)]
+    record += [record_row("few.example", 1, "held")]                            # A and B with 1 checked claim
+    record += [record_row("fewb.example", 1, "held")]
+    record += [record_row("twowrong.example", i, "held") for i in range(3)]      # person's B, only 2 found wrong
+    record += [record_row("twowrong.example", 10 + i, "failed") for i in range(2)]
     record += [record_row("person.example", i, "failed") for i in range(5)]     # disagrees with a person's B
     grades = {
         "move.example": ("F", False),
         "short.example": ("B", False),
         "drop.example": ("A", False),
         "person.example": ("B", True),
+        "few.example": ("A", False),
+        "fewb.example": ("B", False),
+        "twowrong.example": ("B", True),
     }
 
     found = source_record.findings(record, grades, TODAY)
@@ -144,6 +155,7 @@ def test_findings_cover_moves_shortlists_and_person_grade_disagreement():
     assert "source-grade-drop-a-drop-example" in by_id
     assert "source-grade-disagree-person-example" in by_id
     assert "source-grade-move-person-example" not in by_id
+    assert not any(k.endswith(("-few-example", "-fewb-example", "-twowrong-example")) for k in by_id)   # too few checked: no finding
 
     seen = set()
     for finding in found:
