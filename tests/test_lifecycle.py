@@ -123,8 +123,13 @@ def test_the_registry_gives_launch_signal_ids_and_the_end_of_operations():
 
 def test_every_registry_satellite_has_a_lifecycle_and_hand_rows_keep_their_own_steps():
     registry = _registry()
-    records = {r["name"]: r for r in timelines(ROWS, TODAY, registry)}
-    assert len(records) == len(registry["satellites"]) + 1   # and NVS-03, which only the hand-kept table has yet
+    made = timelines(ROWS, TODAY, registry)
+    records = {r["name"]: r for r in made}
+    # Each satellite once, whether it is in the registry, the hand-kept table, or both. No fixed count: a new
+    # satellite (NVS-03, 29 Nov 2026) is in the hand-kept table first and joins the registry with a later proposal.
+    assert len(records) == len(made)                                              # no name twice
+    assert {s["svn"] for s in registry["satellites"]} <= {r["svn"] for r in made}  # every registry satellite
+    assert {row["satellite"] for row in ROWS} <= set(records)                      # every hand-kept satellite
     assert {r["system"] for r in records.values()} == {"GPS", "GLONASS", "Galileo", "BeiDou", "QZSS", "NavIC"}
     assert all(any(e["step"] == "launch" for e in r["events"]) for r in records.values())
     # NVS-02 had a signal ID but never entered service: from the registry that is a note, never its service step.
