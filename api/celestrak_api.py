@@ -6,6 +6,8 @@ With Space-Track fallback for cloud environments where CelesTrak may be blocked
 import requests
 import time
 
+from data.catalogue_number import line_one_number
+
 # Make streamlit optional so this module works in CI/scripts without streamlit
 try:
     import streamlit as st
@@ -74,7 +76,7 @@ def fetch_tles_from_celestrak(norad_ids, timeout=10):
                             line1 = lines[i + 1].strip()
                             # Extract NORAD ID from line 1 (columns 3-7)
                             if line1.startswith('1 '):
-                                norad = int(line1[2:7])
+                                norad = line_one_number(line1)
                                 if norad in [int(n) for n in norad_ids]:
                                     tle_block = '\n'.join([lines[i].strip(), line1, lines[i + 2].strip()])
                                     all_tles.append(tle_block)

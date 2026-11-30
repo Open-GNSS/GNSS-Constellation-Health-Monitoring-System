@@ -37,6 +37,7 @@ import tomllib
 
 from config.config import BEIDOU3_SATS, MEO_SATS, NAVIK_SATS, QZSS_SATS
 from data import celestrak, spacetrack
+from data.catalogue_number import line_one_number
 from data.tle_cache import (
     bundle_key,
     load_bundled_gp_history,
@@ -207,7 +208,7 @@ def update_constellation_tles(constellation_name: str, sat_dict: dict, verbose: 
               for norad, row in found.items()}
     held = (load_bundled_tles(constellation_name).get("tle_data") or "").splitlines()
     for name, line1, line2 in zip(held[0::3], held[1::3], held[2::3]):
-        norad = int(line1[2:7])
+        norad = line_one_number(line1)
         if norad in names:
             blocks.setdefault(norad, f"{name}\n{line1}\n{line2}")
     tle_data = "\n".join(block for _, block in sorted(blocks.items()))

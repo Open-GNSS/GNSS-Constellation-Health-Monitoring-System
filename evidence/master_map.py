@@ -14,6 +14,7 @@ import re
 from datetime import date
 from pathlib import Path
 
+from data.catalogue_number import tle_catalogue_number
 from evidence.registry_settings import SIGNAL_ID_MOVE_DAYS, SIGNAL_ID_SWAP_DAYS
 from evidence.settings import (GCAT_MISSION_FAILED, GCAT_STILL_OPERATING, IDENTITY_AGREE, IDENTITY_DIFFER,
                                IDENTITY_ONE_SOURCE, MAP_ACCENT, MAP_IDLE, MAP_OK, MAP_WARN, NOT_RECORDED, NOT_YET_KNOWN,
@@ -301,21 +302,6 @@ def summary(satellites, catalogue, signal_ids):
             "confirmed": sum(line["identity"] == IDENTITY_AGREE for line in agreement(satellites, catalogue)),
             "signal_ids": len(holders),
             "signal_ids_reused": sum(len(svns) > 1 for svns in holders.values())}
-
-
-# A catalogue number past 99999 is written in a TLE's five characters as Alpha-5: a letter for its first two digits
-# (A = 10 ... Z = 33, skipping I and O, which look like 1 and 0), then the last four. NVS-03's 101228 is "A1228".
-ALPHA5 = "ABCDEFGHJKLMNPQRSTUVWXYZ"
-
-
-def tle_catalogue_number(field):
-    """The catalogue number in a TLE's five-character field (digits, or Alpha-5), or None if it is neither."""
-    field = field.strip()
-    if field.isdigit():
-        return int(field)
-    if len(field) == 5 and field[0] in ALPHA5 and field[1:].isdigit():
-        return (ALPHA5.index(field[0]) + 10) * 10000 + int(field[1:])
-    return None
 
 
 def _feed_names_in(text):

@@ -7,6 +7,7 @@ import requests
 from requests.exceptions import Timeout, ConnectionError, RequestException
 import streamlit as st
 from config.config import LOGIN_URL
+from data.catalogue_number import line_one_number
 
 
 @st.cache_resource
@@ -65,8 +66,8 @@ def fetch_multiple_tles(norad_ids, username: str, password: str):
         if line1.startswith('1 ') and line2.startswith('2 '):
             try:
                 # Extract NORAD ID from line 1 columns 2-7
-                norad_id = int(line1[2:7])
-                if norad_id not in latest_tles:
+                norad_id = line_one_number(line1)
+                if norad_id is not None and norad_id not in latest_tles:
                     latest_tles[norad_id] = [line1, line2]
             except ValueError:
                 pass
