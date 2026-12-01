@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-11-30T14:34:17Z",
+ "generated_at": "2026-12-01T06:12:12Z",
  "items": [
   {
    "address": "https://news.google.com/rss/articles/CBMid0FVX3lxTE5IZk5RRkZaZmd4UjgyRm1yVFlFQktURGxYakNJQXg0dVNCNDN2SXkzQVZnbWZ1aFMxUFJ5Yk5TU094aWZWTzRNenJrN1lYaFJMV0g2U3Q0a3o3UE5rVTgxQnMzSUVXSGthUmN4MzRJWFRiLXhJVDVn?oc=5",
@@ -7006,6 +7006,23 @@
    "via": "https://news.google.com/rss/search?q=%22GPS+III%22+OR+%22GPS+satellite%22+launch&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
+   "address": "https://news.google.com/rss/articles/CBMiogFBVV95cUxOdnZHTnNmTXZtcndVSjRuenJiWl9aNFZPQzEtdXByU1d0ejYzT2psUGFzNHZjU2NKY0ZOQjBuN09yNkNBU2Fld3E2NF9CcFU5UEV5WUtIZ2pxbkNHcV9HMHBJeUx2RkpQa3llbk0wWWdrZGpyUjBHWDFYZHo2aW9rTER2UWttVFNVWnpmZzlEN0l5YmRkVE85ajZ6ZzZEVEhXeHc?oc=5",
+   "category": "launch",
+   "constellations": [
+    "GPS"
+   ],
+   "fetched_at": "2026-12-01T06:11:41Z",
+   "grade": "F",
+   "grade_from": "record",
+   "grade_standing": "provisional",
+   "outlet": "DVIDS",
+   "published_at": "2026-04-29T07:00:00Z",
+   "source_id": "dvidshub.net",
+   "summary": "",
+   "title": "Video - GPS III-8 Mission Launches from Cape Canaveral Space Force Station",
+   "via": "https://news.google.com/rss/search?q=%22GPS+III%22+OR+%22GPS+satellite%22+launch&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
    "address": "https://news.google.com/rss/articles/CBMiX0FVX3lxTFBRMU5HN3BQLXJvN3FxUmdGWFFBTms5czBkMHE2ZHlsV25UY1BOanVCMzJ5WHpmSnVZRUcxR3hoN1duUFUycDFMemVLN1h5RE1KV0tCMUwzZmRmLTQ1Tk9n?oc=5",
    "category": "signal and service",
    "constellations": [
@@ -7725,22 +7742,6 @@
    "source_id": "techiexpert.com",
    "summary": "",
    "title": "SpaceX Launched New GPS Satellite for the US Space Force in Record Time",
-   "via": "https://news.google.com/rss/search?q=%22GPS+III%22+OR+%22GPS+satellite%22+launch&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
-   "address": "https://news.google.com/rss/articles/CBMi5AFBVV95cUxOOE5scFIweFZhMGhnbXAyaTZjQVhTOFhDVWpyZC1xUVpxRDRBUTBUa0JINHJ4UVprMDhnaHo3bmNXWlE0Q0IyUjE4QzU2ZUJFRVZ3bmY3YWVOZ3lSczh2MlA2QlVmblFiWXpfZnI3TFl6cjZqSFUweFhVX09yNm0yeWpqWFlzZ1JhSFM3VHVSS3RiU09oSVpIVkg3SVFac3VMbWFvOGxXU3BvVnI2MDlrVzBMY1lIYWZuNnNjX04wSG1GaVhoYkVzdm0ydF9BaURjUDZia0p2ek9sUFhPQ2Y2ZndnTTY?oc=5",
-   "category": "launch",
-   "constellations": [
-    "GPS"
-   ],
-   "fetched_at": "2026-10-19T22:40:29Z",
-   "grade": "B",
-   "grade_standing": "confirmed",
-   "outlet": "Space Force — Space Systems Command (.mil)",
-   "published_at": "2026-03-20T07:00:00Z",
-   "source_id": "ssc.spaceforce.mil",
-   "summary": "",
-   "title": "USSF prioritizes GPS III capability delivery timeline, executes launch provider exchange f",
    "via": "https://news.google.com/rss/search?q=%22GPS+III%22+OR+%22GPS+satellite%22+launch&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
