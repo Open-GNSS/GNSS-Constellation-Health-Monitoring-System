@@ -1,6 +1,22 @@
 {
- "generated_at": "2026-12-01T06:12:12Z",
+ "generated_at": "2026-12-02T03:44:13Z",
  "items": [
+  {
+   "address": "https://rntfnd.org/2026/12/01/re-launched-gps-caucus-holds-capitol-hill-briefing-inside-gnss/",
+   "category": "launch",
+   "constellations": [
+    "GPS"
+   ],
+   "fetched_at": "2026-12-02T03:42:44Z",
+   "grade": "D",
+   "grade_standing": "confirmed",
+   "outlet": "Resilient Navigation and Timing Foundation",
+   "published_at": "2026-12-01T11:50:21Z",
+   "source_id": "rntfnd.org",
+   "summary": "Image: RNT Foundation What’s new: The GPS Caucus in Congress held an event for the first time in a while. Why it’s important: It is an indicator of renewed interest in GPS and PNT on the Hill along with mentions in the draft of the National Defense Authorization Act (NDAA) for 2027 which we have…",
+   "title": "Re-Launched GPS Caucus Holds Capitol Hill Briefing – Inside GNSS",
+   "via": "https://rntfnd.org/feed/"
+  },
   {
    "address": "https://news.google.com/rss/articles/CBMid0FVX3lxTE5IZk5RRkZaZmd4UjgyRm1yVFlFQktURGxYakNJQXg0dVNCNDN2SXkzQVZnbWZ1aFMxUFJ5Yk5TU094aWZWTzRNenJrN1lYaFJMV0g2U3Q0a3o3UE5rVTgxQnMzSUVXSGthUmN4MzRJWFRiLXhJVDVn?oc=5",
    "category": "other",
@@ -6813,6 +6829,22 @@
    "via": "https://news.google.com/rss/search?q=%22GPS+III%22+OR+%22GPS+satellite%22+launch&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
+   "address": "https://news.google.com/rss/articles/CBMibEFVX3lxTFBGNDJFdFZyRnl5UDc3X3ZNZVNnSzVxWUlBZGhSdUtZbDVuTm5wNG5td2JaWmkzaHQ0Rmw5TUJ0TWdkOEJ6TXF4dGNLRUN6TGdFZmF4UUlOQkpGcE1DNC0zNlZnRzR2VGdYN0txbg?oc=5",
+   "category": "other",
+   "constellations": [
+    "Galileo"
+   ],
+   "fetched_at": "2026-12-02T03:43:52Z",
+   "grade": "",
+   "grade_standing": "not graded",
+   "outlet": "Springer Nature Link",
+   "published_at": "2026-05-22T07:00:00Z",
+   "source_id": "link.springer.com",
+   "summary": "",
+   "title": "Low cost GNSS instruments for monitoring applications using Galileo",
+   "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
    "address": "https://news.google.com/rss/articles/CBMiywFBVV95cUxNSG5zUXhQWThrU3ZDVUFENXBQb3R4X05LYUFnbkZCdnI5QnpJZnRiX1Q4c0FrVXB2VUNTaHFLZGFocUpNcXpFOWJTMG1rU05pNG9lN0pzakFGYlR1SG9mTUxtS3FGam5yLVJuVjZLdVhhZHRBcmRiQTdNNUtqWkhEcS03ZGdyMlhhdVI2SE9QYjIyNnNTMXZma1U4VWtUQ2ZKaFNKcG90azdIekdyUFJVUVZJZmtWb1o1YURNWktLRkhBQTlBcjNjd00xUdIBywFBVV95cUxOcUVRUXdwbEIyZHI1S3MwUFpHaW1ncTBnVGZvLXNrODNrbDYybFJsMGlKRkxYWWllRXlkOXJ0M0JBNHlvNWF1TU13eDBWRGQ2RTJxalphQTlpeDZ0MWhaTlVBdEJwNUNZRnRlSkpYZzFMYjdfbE4tbzNzck5CWmhHZ0ZqWFFXMEpadFRRbGh1bjI5UlhzTk5sc0ktWW53WmRxaTJnZEJjcHRxdFNCXzFvLUt0ZUJ4bVBtYjhZTE1HOUZfWkhBYjJIaGM4Zw?oc=5",
    "category": "other",
    "constellations": [
@@ -7729,22 +7761,6 @@
    "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
-   "address": "https://news.google.com/rss/articles/CBMinAFBVV95cUxOR2JaUVBvY3hEYS03ZlhlaXhHbFF3b3A0aG5PamNoTElNUDR5d1hfcWNTNE84OF9ienVPUzlWZmR0bWgtbmc2dURWRHIxeE54VW5hMVpaaHBYRTh4dktxalk5VlA4djMyTElXSEpXNklqazV1c2d1dkF5bkNKX3hXWHpGWWFBZEtUbWoyWUlNUURwQVVxeWxiMk4zV18?oc=5",
-   "category": "launch",
-   "constellations": [
-    "GPS"
-   ],
-   "fetched_at": "2026-10-19T22:40:29Z",
-   "grade": "",
-   "grade_standing": "not graded",
-   "outlet": "Techiexpert.com",
-   "published_at": "2026-03-21T07:00:00Z",
-   "source_id": "techiexpert.com",
-   "summary": "",
-   "title": "SpaceX Launched New GPS Satellite for the US Space Force in Record Time",
-   "via": "https://news.google.com/rss/search?q=%22GPS+III%22+OR+%22GPS+satellite%22+launch&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
    "address": "https://news.google.com/rss/articles/CBMiuAFBVV95cUxOX3RGME05MDF5TEE2UXltU2F6d0Z5YmpKeXZSdmZzNW45ZW1DNlNoVGxET3JMeF9ER2ZOSC1OZTVkLTBEY2pJdnZRY2pqeUgtcHFwZE5nMFB0NUdQUlhybkZsT1RwMXV0WW1sM2FsU1p6ZVFISTJRVUFqdUxQSTNVcGxMd3ctaFROTk1odEdaTmRzZ21aTFQySjBnWWtiX3Q2Nm1GajBQSjhGa3dlLV9qYWNoN1NHVy05?oc=5",
    "category": "other",
    "constellations": [
@@ -8471,6 +8487,22 @@
    "source_id": "electronicsmedia.info",
    "summary": "",
    "title": "Galileo adds two new satellites in launch supported by GMV technology",
+   "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMilwFBVV95cUxPaHpuUXY5ckU3RlltTmhxeGI0QTNoSk9jbk8wZmViYUF2UGhPelhMRFV5REpXVnJxSTVVRmdwaVJQVm42aHVyaUdnb3Njc24zUldLRGdmUE9qTmRQaUVpRnV1RmI5Tms0ZG9QQnptcXE2amNVNnNqZnp4cFRDbkZaZmVCOW9wOUdLUEh4TUE0THJKMVBRV3lF?oc=5",
+   "category": "launch",
+   "constellations": [
+    "Galileo"
+   ],
+   "fetched_at": "2026-12-02T03:43:52Z",
+   "grade": "B",
+   "grade_standing": "confirmed",
+   "outlet": "ESA",
+   "published_at": "2025-12-17T08:00:00Z",
+   "source_id": "esa.int",
+   "summary": "",
+   "title": "Galileo’s first Ariane 6 launch strengthens European resilience",
    "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
@@ -9895,6 +9927,15 @@
    "note": "",
    "reason": ""
   },
+  "link.springer.com": {
+   "grade": "",
+   "grade_standing": "not graded",
+   "graded_by": "",
+   "kind": "",
+   "name": "link.springer.com",
+   "note": "",
+   "reason": ""
+  },
   "livemint.com": {
    "grade": "",
    "grade_standing": "not graded",
@@ -10735,15 +10776,6 @@
    "graded_by": "",
    "kind": "",
    "name": "techbriefs.com",
-   "note": "",
-   "reason": ""
-  },
-  "techiexpert.com": {
-   "grade": "",
-   "grade_standing": "not graded",
-   "graded_by": "",
-   "kind": "",
-   "name": "techiexpert.com",
    "note": "",
    "reason": ""
   },
