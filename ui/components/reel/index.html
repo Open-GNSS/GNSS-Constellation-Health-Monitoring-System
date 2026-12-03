@@ -27,6 +27,11 @@ body { padding: 3px; color: var(--ink); font-family: system-ui, sans-serif; }   
   font-size: var(--fs-body); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--ink);
   backface-visibility: hidden; will-change: transform; }
 .face.mid { font-weight: 600; }
+/* At rest the picked face grows a little, as if it stood out of the drum. scale is its own property, so the transform
+   draw() sets every frame is untouched; the origin on the left keeps the text inside the reel. */
+.face { transform-origin: 0 50%; transition: scale 180ms ease; }
+.field.still .face.mid:not(.hint) { scale: 1.12; }
+@media (prefers-reduced-motion: reduce) { .face { transition: none; } }
 .face.off { text-decoration: line-through; color: var(--muted); }
 .face.hint { color: var(--muted); font-weight: 400; }
 .arrows { position: absolute; right: 0; top: 0; bottom: 0; width: 44px; display: grid; grid-template-rows: 1fr 1fr; }
@@ -74,6 +79,7 @@ body { padding: 3px; color: var(--ink); font-family: system-ui, sans-serif; }   
   function draw() {
     faces.forEach((face, i) => { place(face, i - pos); face.setAttribute("aria-selected", String(i === committed)); });
     if (hintFace) place(hintFace, -1 - pos);   // the placeholder sits just before the first option
+    field.classList.toggle("still", !drag && !anim);   // not turning: the picked face stands out
     const shown = Math.round(pos);
     if (usable(shown)) field.setAttribute("aria-activedescendant", "opt-" + shown);
     else field.removeAttribute("aria-activedescendant");
@@ -140,6 +146,7 @@ body { padding: 3px; color: var(--ink); font-family: system-ui, sans-serif; }   
     field.setPointerCapture(ev.pointerId);
     field.classList.add("dragging");
     drag = { y: ev.clientY, pos, moved: false, track: [[ev.timeStamp, ev.clientY]] };
+    draw();   // the face sinks back into the drum as soon as it is grabbed
   });
   field.addEventListener("pointermove", (ev) => {
     if (!drag) return;
