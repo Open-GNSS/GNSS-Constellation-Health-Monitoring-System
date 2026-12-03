@@ -64,8 +64,8 @@ def htmls(at):
 
 
 def wheel(at, key):
-    """What a ferris-wheel picker (ui/components/ferris.py) was drawn with, or None when it was not drawn."""
-    found = [json.loads(e.proto.json_args) for e in at.get("component_instance") if e.proto.component_name.endswith("ferris")]
+    """What a slot reel picker (ui/components/reel.py) was drawn with, or None when it was not drawn."""
+    found = [json.loads(e.proto.json_args) for e in at.get("component_instance") if e.proto.component_name.endswith("reel")]
     return next((args for args in found if args["key"] == f"{key}__wheel"), None)
 
 
@@ -342,7 +342,7 @@ def test_a_custom_start_sets_the_range_to_now_on_every_page():
 
 
 def test_a_preset_picked_on_the_wheel_sets_the_range():
-    at = run(lambda at: at.session_state.__setitem__("window_days", 182))   # as the wheel's pick does (tests/test_ferris.py)
+    at = run(lambda at: at.session_state.__setitem__("window_days", 182))   # as the wheel's pick does (tests/test_reel.py)
 
     assert wheel(at, "window_days")["index"] == 2
     assert any("6 months" in body and "182 d · " in body for body in htmls(at))

@@ -20,7 +20,7 @@ import pandas as pd
 import streamlit as st
 
 from ui import data
-from ui.components.ferris import ferris
+from ui.components.reel import reel
 
 # Quick choices, in days up to today, with their words.
 PRESETS = {30: "30 days", 90: "90 days", 182: "6 months", 365: "1 year"}
@@ -103,7 +103,7 @@ def control(names, params):
             st.html('<p class="range-title" tabindex="-1" data-autofocus>Time range, ending now</p>')
             if held >= MIN_DAYS:   # a preset longer than what is held is struck through; the note below says how much is held
                 unheld = [days for days in PRESETS if too_long(days, held, names)]
-                ferris("Last", sorted({*PRESETS, window_days}), key="window_days", format_func=words, disabled=unheld)
+                reel("Last", sorted({*PRESETS, window_days}), key="window_days", format_func=words, disabled=unheld)
             bounds = from_bounds(first, today)
             if bounds:
                 earliest, latest = bounds
