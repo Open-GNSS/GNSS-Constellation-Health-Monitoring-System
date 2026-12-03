@@ -1,6 +1,54 @@
 {
- "generated_at": "2026-12-02T03:44:13Z",
+ "generated_at": "2026-12-03T03:13:49Z",
  "items": [
+  {
+   "address": "https://rntfnd.org/2026/12/02/gps-backup-at-home-dod-needs-it-and-its-in-their-mission-inside-gnss/",
+   "category": "other",
+   "constellations": [
+    "GPS"
+   ],
+   "fetched_at": "2026-12-03T03:12:08Z",
+   "grade": "D",
+   "grade_standing": "confirmed",
+   "outlet": "Resilient Navigation and Timing Foundation",
+   "published_at": "2026-12-02T11:21:34Z",
+   "source_id": "rntfnd.org",
+   "summary": "Image: Inside GNSS+ What’s new: The Washington View column for the Nov/Dec edition of Inside GNSS+ Why it’s important: GPS and PNT vulnerability in the homeland is an under-appreciated national security threat the Dept of Defense must address to defend the nation. What else to know: The column is…",
+   "title": "GPS Backup at Home: DoD Needs it, and it’s in Their Mission – Inside GNSS+",
+   "via": "https://rntfnd.org/feed/"
+  },
+  {
+   "address": "https://www.euspa.europa.eu/publications-multimedia/resources/galileo-emergency-warning-satellite-service-ewss-diagram",
+   "category": "signal and service",
+   "constellations": [
+    "Galileo"
+   ],
+   "fetched_at": "2026-12-03T03:11:58Z",
+   "grade": "A",
+   "grade_standing": "confirmed",
+   "outlet": "EU Agency for the Space Programme (EUSPA): news",
+   "published_at": "2026-12-02T10:48:22Z",
+   "source_id": "euspa.europa.eu",
+   "summary": "",
+   "title": "Galileo Emergency Warning Satellite Service (EWSS) diagram",
+   "via": "https://www.euspa.europa.eu/rss.xml"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMiigFBVV95cUxNSl91YkNQOW9fRy1fU0ZPTFhVemN5Szd5OUluaE5OMHF2MnBtQ0VoeXpmclB2Y05DZnRINy1fb1ZobUw4TXVOZ2xCYzd6NlVWR0hMX2xUTU9iclYyVEJKeEc4NVpBaHVXVGw5S2d1VWFUWTFjSVpMMnJ5RmJzM3pZZVVUdm9oVy1OM2c?oc=5",
+   "category": "satellite status and outages",
+   "constellations": [
+    "Galileo"
+   ],
+   "fetched_at": "2026-12-03T03:13:18Z",
+   "grade": "C",
+   "grade_standing": "confirmed",
+   "outlet": "Inside GNSS",
+   "published_at": "2026-12-01T23:10:58Z",
+   "source_id": "insidegnss.com",
+   "summary": "",
+   "title": "Galileo Funding: The Public-Private Partnership That Failed",
+   "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
+  },
   {
    "address": "https://rntfnd.org/2026/12/01/re-launched-gps-caucus-holds-capitol-hill-briefing-inside-gnss/",
    "category": "launch",
@@ -7745,22 +7793,6 @@
    "via": "https://news.google.com/rss/search?q=%22GPS+III%22+OR+%22GPS+satellite%22+launch&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
-   "address": "https://news.google.com/rss/articles/CBMif0FVX3lxTE1udWZlV0R5WTVCQmVib215QXRsX0xPNzM4OEJrWElUdnR4c2pyTUVybzFhcUNpSEpxU2laSEJGRFc5SDgyVnJlV29mU0F4ejlDbXpEci1DMVI2QjkzT0tZZmZjeERfLTREcXJXNTZYZy1RNHF6dUdmMkdBNzhxXzQ?oc=5",
-   "category": "other",
-   "constellations": [
-    "GPS"
-   ],
-   "fetched_at": "2026-11-19T21:02:54Z",
-   "grade": "",
-   "grade_standing": "not graded",
-   "outlet": "El Mundo America",
-   "published_at": "2026-03-23T07:00:00Z",
-   "source_id": "mundoamerica.com",
-   "summary": "",
-   "title": "Celeste, a Satellite Network to Strengthen Europe's 'GPS': \"We Want to Reduce Dependence on Foreign Systems\"",
-   "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
    "address": "https://news.google.com/rss/articles/CBMiuAFBVV95cUxOX3RGME05MDF5TEE2UXltU2F6d0Z5YmpKeXZSdmZzNW45ZW1DNlNoVGxET3JMeF9ER2ZOSC1OZTVkLTBEY2pJdnZRY2pqeUgtcHFwZE5nMFB0NUdQUlhybkZsT1RwMXV0WW1sM2FsU1p6ZVFISTJRVUFqdUxQSTNVcGxMd3ctaFROTk1odEdaTmRzZ21aTFQySjBnWWtiX3Q2Nm1GajBQSjhGa3dlLV9qYWNoN1NHVy05?oc=5",
    "category": "other",
    "constellations": [
@@ -10097,15 +10129,6 @@
    "graded_by": "",
    "kind": "",
    "name": "mptc.gov.kh",
-   "note": "",
-   "reason": ""
-  },
-  "mundoamerica.com": {
-   "grade": "",
-   "grade_standing": "not graded",
-   "graded_by": "",
-   "kind": "",
-   "name": "mundoamerica.com",
    "note": "",
    "reason": ""
   },
