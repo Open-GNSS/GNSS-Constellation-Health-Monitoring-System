@@ -212,8 +212,9 @@ body { padding: 3px; color: var(--ink); font-family: system-ui, sans-serif; }   
     const key = JSON.stringify([a.labels, a.disabled, a.placeholder]);
     const rebuilt = key !== lastKey;
     if (rebuilt) { lastKey = key; labels = a.labels; off = a.disabled; build(a.placeholder); }
+    const moved = a.index !== committed;   // the caller set another value: it wins over a turn, though not a held drag
     committed = a.index;
-    if (rebuilt || (!drag && !anim && !idle)) {   // not while the reader is turning it, unless the options changed
+    if (rebuilt || (!drag && (moved || (!anim && !idle)))) {   // else not while the reader is turning it
       cancelAnimationFrame(anim);
       anim = 0;
       pos = target = usable(committed) ? committed : (hintFace ? -1 : Math.max(0, off.indexOf(false)));
