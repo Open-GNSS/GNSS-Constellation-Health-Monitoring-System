@@ -1,28 +1,14 @@
-<svg viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg">
+<svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
   <title>OpenGNSS tab icon: the logo (ui/opengnss_logo.svg) in the dashboard's ink (ui/palette.py INK) on its surface (PLATFORM), so it reads on a light or a dark tab bar</title>
-  <rect width="1024" height="1024" rx="224" fill="#20242b"/>
-  <g transform="translate(48 22) scale(0.92)">
-  
-  
-  <defs>
-    <clipPath id="globe-clip">
-      <path clip-rule="evenodd" d="M0 0H1024V1024H0Z M102 643C120 758 356 737 572 623C718 546 832 447 878 361L918 384C862 487 740 590 594 667C357 792 92 813 57 657Z" />
-    </clipPath>
-  </defs>
-  <g fill="#e8ebf1">
-    <g clip-path="url(#globe-clip)">
-      <circle cx="470" cy="574" r="278" />
-    </g>
-    <path d="M176 398C105 476 57 567 68 635C81 719 219 734 392 675C581 611 781 468 862 347C890 305 898 272 879 254C857 232 810 234 764 244C826 219 883 216 909 244C942 280 912 345 871 401C773 534 586 665 400 727C213 790 66 770 49 672C35 593 92 481 176 398Z" />
-    <path d="M315 278C419 231 548 204 662 209C551 218 440 248 344 297Z" />
-    <g transform="translate(704 382) rotate(30) scale(1)">
-      <path fill-rule="evenodd" d="M0 0C-25-37-104-121-104-181A104 104 0 0 1 104-181C104-121 25-37 0 0ZM0-226A45 45 0 1 0 0-136A45 45 0 1 0 0-226Z" />
-    </g>
-    <g transform="translate(150 270) rotate(-38) scale(1.35)">
-      <rect x="-30" y="-33" width="60" height="66" rx="8" />
-      <path d="M-113-43H-46V43H-113ZM46-43H113V43H46Z" />
-      <rect x="-49" y="-8" width="98" height="16" />
+  <rect width="48" height="48" rx="10.5" fill="#20242b"/>
+  <g transform="translate(4 4) scale(.84)" fill="none" stroke="#e8ebf1" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="16" cy="33" r="11"/>
+    <path d="M5 33a11 3.8 0 0 0 22 0M16 22a4.5 11 0 0 0 0 22"/>
+    <path d="M31.3 20.3A6.5 6.5 0 0 1 27.1 16.7M30.3 23.6A10 10 0 0 1 23.9 18.2"/>
+    <g transform="translate(33 14) rotate(35)">
+      <rect x="-2.5" y="-2.5" width="5" height="5" rx=".8"/>
+      <path d="M-2.5 0h-3M2.5 0h3"/>
+      <path d="M-15.5-3h10v6h-10zM5.5-3h10v6h-10zM-10.5-3v6M10.5-3v6"/>
     </g>
   </g>
-</g>
 </svg>

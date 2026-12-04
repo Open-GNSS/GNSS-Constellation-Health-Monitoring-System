@@ -3,6 +3,7 @@
 Every colour comes from ui/palette.py, every text size from ui/type_scale.py. The rules that use them are in ui/theme.css.
 The reader picks the theme in Settings (ui/shell.py): System follows the computer's own light or dark setting.
 """
+import base64
 import json
 from pathlib import Path
 
@@ -10,6 +11,16 @@ from ui import icons, marks, palette, type_scale
 from ui.tooltip import CARD_CSS
 
 CSS_FILE = Path(__file__).with_name("theme.css")
+# The OpenGNSS mark, drawn as a mask (ui/theme.css .st-key-brand), so it takes the theme's colour. A data address,
+# as st.html drops <svg>.
+LOGO_FILE = Path(__file__).with_name("opengnss_logo.svg")
+# The top bar's typeface (palette.FONT_BRAND), as a data address so the page asks no other server for it.
+BRAND_FONT_FILE = Path(__file__).parent / "assets" / "fonts" / "Orbitron.woff2"
+
+
+def _data_url(path, kind):
+    return f"url(data:{kind};base64,{base64.b64encode(path.read_bytes()).decode()})"
+
 
 # The faint light edge on raised things. Not a palette colour: it is white at low strength.
 EDGE = "rgba(255,255,255,.06)"
@@ -34,6 +45,7 @@ VARIABLES = {
     **{f"ic-{name}": icons.mask_url(name) for name in icons.MASKED},
     # Each constellation's mark for CSS masks (ui/marks.py): --mk-navic and the rest.
     **{f"mk-{key.lower()}": marks.mask_url(key) for key in marks.SHAPES},
+    "logo": _data_url(LOGO_FILE, "image/svg+xml"),
 }
 
 
@@ -84,7 +96,10 @@ def figure_rules():
 def font_rules():
     """Typefaces, taken from the palette so no font is named twice."""
     return (
+        f'@font-face {{ font-family: "Orbitron"; src: {_data_url(BRAND_FONT_FILE, "font/woff2")} format("woff2"); '
+        'font-weight: 400 900; font-display: swap; }\n'
         f'.stApp, [data-testid="stSidebar"], button, input, textarea {{ font-family: {palette.FONT}; }}\n'
+        f'.st-key-brand button p {{ font-family: {palette.FONT_BRAND}; }}\n'
         f'.num, .big, [data-testid="stMetricValue"] {{ font-family: {palette.FONT_NUMBERS}; }}\n'
     )
 

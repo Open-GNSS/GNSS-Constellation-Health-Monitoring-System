@@ -90,3 +90,20 @@ def test_every_part_belongs_to_one_system_in_the_top_bars_order():
     assert [part for parts in systems.SYSTEMS.values() for part in parts] == list(shell.CONSTELLATIONS)
     assert systems.system_of("BeiDou-3 MEO") == "BeiDou-3" and systems.part_name("BeiDou-3 MEO") == "MEO"
     assert systems.system_of("GPS") == "GPS" and systems.part_name("GPS") == ""
+
+
+def test_the_brand_is_one_button_holding_the_name_and_the_mark_and_it_opens_home():
+    from ui import theme
+
+    def brand_clicked_on_a_systems_page(at):
+        on("GPS", "Geometry")(at)
+        at.button(key="brand").click()
+
+    at = run(brand_clicked_on_a_systems_page)
+
+    assert at.session_state["page"] == shell.HOME
+    assert at.button(key="brand").label == "GNSS Health Monitor"   # the name is the button's own label
+    assert not any('class="brand' in html.proto.body for html in at.get("html"))   # no second, unclickable copy
+    css = theme.theme_css()
+    assert '.st-key-brand [data-testid="stButton"] button::before' in css   # the mark is drawn on the same button
+    assert "mask: var(--logo)" in css and "--logo: url(data:image/svg+xml;base64," in css

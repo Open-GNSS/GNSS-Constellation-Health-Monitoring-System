@@ -249,7 +249,7 @@ button:focus-visible, [role="tab"]:focus-visible, summary:focus-visible, .tt-tri
 .st-key-bar_grid { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); grid-template-areas: "brand clock right";
   align-items: center; gap: 10px 16px; }
 .st-key-bar_grid > * { width: auto !important; min-width: 0; }
-.st-key-bar_grid > :has(.brand) { grid-area: brand; }
+.st-key-bar_grid > :is(.st-key-brand, :has(.st-key-brand)) { grid-area: brand; }
 .st-key-bar_grid > :is(.st-key-bar_clock, :has(.st-key-bar_clock)) { grid-area: clock; }
 .st-key-bar_grid > :is(.st-key-bar_right, :has(.st-key-bar_right)) { grid-area: right; justify-self: end; }
 .st-key-bar_right { flex-direction: row; flex-wrap: nowrap; align-items: center; gap: 12px; }
@@ -267,19 +267,25 @@ button:focus-visible, [role="tab"]:focus-visible, summary:focus-visible, .tt-tri
 @media (max-width: 639.98px) {
   .st-key-range button span:has(> [data-testid="stIconMaterial"]) { display: none; }   /* room for the menu, Compare and the range in one row */
 }
-/* the OpenGNSS mark and the name, big; a transparent button over both opens Home from any page */
-.brand { display: inline-flex; align-items: center; gap: 10px; font-size: 22px; font-weight: 800; line-height: 1.15;
-  letter-spacing: -.01em; color: var(--fc-section); white-space: nowrap; }
-.brand-mark { width: 34px; height: 34px; flex: none; background: var(--fc-section);   /* one colour, the name's */
-  -webkit-mask: var(--logo) center / contain no-repeat; mask: var(--logo) center / contain no-repeat; }
-.st-key-brand { position: relative; gap: 0; width: max-content !important; }
-.st-key-brand [data-testid="stElementContainer"]:has([data-testid="stButton"]) { height: 0; }
-.st-key-brand [data-testid="stButton"] button { position: absolute; inset: -4px; width: auto; height: auto; min-height: 0; opacity: 0; cursor: pointer; }
-.st-key-brand:has(button:focus-visible) .brand { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 8px; }
-.st-key-brand:has(button:hover) .brand > span { color: var(--accent); }
-@media (max-width: 479.98px) {   /* a phone: only the mark, so the buttons and the bell keep their row */
-  .brand > span:not(.brand-mark) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .brand-mark { width: 36px; height: 36px; }
+/* The OpenGNSS mark and the name: one button (ui/shell.py top_bar) that opens Home from any page. The mark is the
+   button's ::before, so the mark, the gap and the name are one box that takes the click, with a little padding round it;
+   nothing in it is selectable text. The name's typeface is set in ui/theme.py font_rules. */
+.st-key-brand { width: max-content !important; }
+.st-key-brand [data-testid="stButton"] button { display: inline-flex; align-items: center; gap: 12px; padding: 6px 10px;
+  margin: -6px -10px; min-height: 0; background: transparent; border: 0; border-radius: 12px; box-shadow: none;
+  color: var(--fc-section); cursor: pointer; user-select: none; -webkit-user-select: none; transform: none; }
+.st-key-brand [data-testid="stButton"] button * { cursor: inherit; user-select: none; -webkit-user-select: none; }
+.st-key-brand [data-testid="stButton"] button::before { content: ""; width: 40px; height: 40px; flex: none;
+  background: currentColor; -webkit-mask: var(--logo) center / contain no-repeat; mask: var(--logo) center / contain no-repeat; }
+.st-key-brand [data-testid="stButton"] button p { margin: 0; font-size: 22px; font-weight: 700; line-height: 1.15;
+  letter-spacing: .02em; white-space: nowrap; }
+.st-key-brand [data-testid="stButton"] button:is(:hover, :active) { color: var(--accent); background: transparent; box-shadow: none; }
+.st-key-brand [data-testid="stButton"] button:focus:not(:focus-visible) { box-shadow: none; }
+.st-key-brand [data-testid="stButton"] button:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; }
+@media (max-width: 679.98px) {   /* a phone or a narrow window: only the mark, so the buttons and the bell keep their row */
+  .st-key-brand [data-testid="stButton"] button p { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+@media (max-width: 479.98px) {
   .st-key-bar_buttons { width: max-content !important; }   /* only as wide as its buttons */
 }
 .right { display: flex; justify-content: flex-end; }

@@ -79,5 +79,7 @@ def css(colour):
 
 
 FONT = '"Avenir Next", "Segoe UI", system-ui, -apple-system, sans-serif'
-FONT_NUMBERS = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace'
+# The name in the top bar only: Orbitron (OFL), self-hosted in ui/assets/fonts and put on the page by ui/theme.py.
+FONT_BRAND = '"Orbitron", ' + FONT
+FONT_NUMBERS ='ui-monospace, "SF Mono", Menlo, Consolas, monospace'
 RADIUS_PX = 20         # surfaces; chips and buttons are fully rounded

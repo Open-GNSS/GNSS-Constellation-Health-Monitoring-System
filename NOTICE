@@ -38,3 +38,9 @@ These keep their owners' terms. Neither licence above applies to them.
   - ui/figures/land.json: Natural Earth 110 m land, public domain (CC0).
   - latest_news.json on the news-data branch: headlines and excerpts belong
     to the publishers they came from.
+
+Typeface
+--------
+  - ui/assets/fonts/Orbitron.woff2: the Orbitron typeface, copyright 2018 The
+    Orbitron Project Authors, under the SIL Open Font License 1.1
+    (ui/assets/fonts/OFL.txt). Converted to WOFF2 unchanged.
