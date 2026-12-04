@@ -14,7 +14,7 @@ import streamlit.components.v1 as components
 
 from ui import (burn_record, data, home_data, icons, library, library_shelves, marks, next_step, palette, reveal, sat_grid, shelf, shell,
                 surfaces, three_measures, time_range, tooltip)
-from ui.home_settings import (CAVEATS, CONTACT_ADDRESS, HEAT_KEY, HEAT_MATCH, HEAT_NOT_SCORED, HEAT_ROWS, HEAT_SAYS, HEAT_SET_ASIDE,
+from ui.home_settings import (CAVEATS, CONTACT_ADDRESS, HEAT_KEY, HEAT_MATCH, HEAT_MEASURE, HEAT_NOT_SCORED, HEAT_ROWS, HEAT_SAYS, HEAT_SET_ASIDE,
                               HEAT_WEIGHT_HEAD, HOW, HOW_LINKS,
                               SYSTEMS, WEIGHT_TONES)
 from ui.limits import CARE_MAX_SHARE, CARE_RECENT_DAYS, MEASURE_WEIGHTS, MISSION
@@ -66,13 +66,19 @@ MEASURE_WORDS = {"clock": ("Clock steady", "no clock step past 30 ns in the day"
                  "care": ("Burn record", f"no irregular burn in {CARE_RECENT_DAYS} days, at most {CARE_MAX_SHARE:.0%} in a year")}
 
 
+def _weights(system):
+    """{measure: its weight in the score}: the constellation's mission weights (ui/limits.py MEASURE_WEIGHTS). One
+    with no burn record (a medium-orbit one) has three measures, the weights scaled back up to 100%."""
+    mission = MISSION.get(system["name"], "global")
+    applies = {key: weight for key, weight in MEASURE_WEIGHTS[mission].items() if key != "care" or system.get("burn_record")}
+    return {key: weight / sum(applies.values()) for key, weight in applies.items()}
+
+
 def _how_scored(system, index):
     """'how this is scored', dotted, with a card that says it in a few lines: each measure with how much it counts
     for this constellation's mission (ui/limits.py MEASURE_WEIGHTS), heaviest first."""
     used, mission = len(system["score_parts"]), MISSION.get(system["name"], "global")
-    # a constellation with no burn record (a medium-orbit one) has three measures, the weights scaled back up to 100%
-    applies = {key: weight for key, weight in MEASURE_WEIGHTS[mission].items() if key != "care" or system.get("burn_record")}
-    weights = sorted(((key, weight / sum(applies.values())) for key, weight in applies.items()), key=lambda item: -item[1])
+    weights = sorted(_weights(system).items(), key=lambda item: -item[1])
     return tooltip.tip_html('how this is scored', tooltip.glance(
         f"{len(weights)} measures, weighed for a {mission} constellation", [
             ("", f"{MEASURE_WORDS[key][0]} {weight:.0%}", MEASURE_WORDS[key][1]) for key, weight in weights],
@@ -109,15 +115,17 @@ def _heat(system, index):
     sats = sorted(system["sats"], key=lambda sat: (sat["group"] == "set aside", sat["name"]))
     aside = ("out", HEAT_SET_ASIDE)
 
-    weights = {key: weight for key, _, weight in system.get("score_parts") or []}
+    weights = _weights(system)   # the same weights as its "how this is scored" card
 
     def row(words, cells, key=None):
-        """A check's row: its name, how many pass of those judged, the squares, then its weight in the score (the
-        constellation's own, by mission; a check that is not read or not scored says so)."""
+        """A check's row: its name, how many pass of those judged, the squares, then its weight in the score: the
+        constellation's own, by mission. A check judged on no satellite today keeps its weight and says so (the others
+        then count for its share); the two rows outside the score say that instead."""
         judged = [state for state, _ in cells if state in ("ok", "drop")]
         count = f"{judged.count('ok')} of {len(judged)}" if judged else "not read"
-        weight = (f"{weights[key]:.0%}" if key in weights
-                  else f'<span class="muted">{HEAT_NOT_SCORED if key is None else "not read today"}</span>')
+        measure = HEAT_MEASURE.get(key, key)   # the row's key is the satellite's field; the score's may differ
+        weight = (f'<span class="muted">{HEAT_NOT_SCORED}</span>' if measure not in weights
+                  else f"{weights[measure]:.0%}" + ("" if judged else ' <span class="muted">· not read today</span>'))
         return (_explained(words), count, weight), cells
 
     state = {True: "ok", False: "drop", None: "idle"}

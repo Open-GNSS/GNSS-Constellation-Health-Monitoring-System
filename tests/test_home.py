@@ -639,6 +639,6 @@ def test_each_constellations_heat_map_gives_each_checks_weight_in_its_score():
     maps = re.findall(r'<div class="sg counted after">.*?</div></div>(?=<ul class="sg-key">|$)', page, re.S) or \
         page.split('<div class="sg counted after">')[1:]
     assert maps and all(HEAT_WEIGHT_HEAD in m and HEAT_NOT_SCORED in m for m in maps)
-    for m in maps:   # the scored rows' weights add up to 100% (a check not read today is left out of the score)
-        weights = [int(w) for w in re.findall(r'<div class="sg-w">(\d+)%</div>', m)]
+    for m in maps:   # every scored check keeps its weight, read today or not: they add up to 100%
+        weights = [int(w) for w in re.findall(r'<div class="sg-w">(\d+)%', m)]
         assert weights and 98 <= sum(weights) <= 102, weights
