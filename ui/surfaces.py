@@ -72,7 +72,7 @@ def share_tone(fraction):
 
 
 def tile(name, orbit="", score=None, status="", slot="", slot_status="idle", weakest=None, age_html="",
-         unscored="set aside", name_html=""):
+         unscored="set aside", name_html="", lines_html=""):
     """One satellite: its name and orbit type, overall score, status word, slot state, weakest part.
 
     A score of None is a satellite set aside, or one with nothing to score it against: the tile reads `unscored`
@@ -80,7 +80,9 @@ def tile(name, orbit="", score=None, status="", slot="", slot_status="idle", wea
     weakest is (label, score) or None, drawn as a small chip naming the part by its technical term
     (ui/overview_settings.py PART_TERMS), its score in the shared tooltip. The score decides the tile's colour; a
     satellite set aside takes the slot state's. age_html, when given, is one more tag drawn in the tile's tag row after
-    the state words. name_html, when given, is drawn after the name (a mark such as the clock record's).
+    the state words. name_html, when given, is drawn after the name (a mark such as the clock record's). lines_html
+    is the tile's own rows under its tags (the next step, the signals, the checks), each a block whose class sets its
+    row, so in a grid of tiles (.tiles.sat, ui/theme.css) the same kind of line sits at the same height in every tile.
     """
     _check_status(slot_status)
     edge = slot_status if score is None else band(score)
@@ -90,7 +92,7 @@ def tile(name, orbit="", score=None, status="", slot="", slot_status="idle", wea
     chips = chip(slot, slot_status) if score is None else chip(status, edge) + chip(slot, slot_status)
     low = _weakest(name, *weakest) if weakest and weakest[1] < 100 else ""
     return (f'<div class="tile {edge}"><div class="n">{escape(name)}{kind}{name_html}</div>{big}'
-            f'<div class="r">{chips}{age_html}</div>{low}</div>')
+            f'<div class="r">{chips}{age_html}</div>{lines_html}{low}</div>')
 
 
 def _weakest(name, label, score):

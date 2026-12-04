@@ -67,9 +67,10 @@ def healthy(row):
     return row["score"] is not None and row["score"] >= HEALTHY_FROM and state_of(row)[0] != palette.SLOT_OFF
 
 
-def tiles(result, tags=None):
-    """{name: (tile html, counts as healthy, health row)}, in the order of result["rows"]."""
-    tags = tags or {}
+def tiles(result, tags=None, lines=None):
+    """{name: (tile html, counts as healthy, health row)}, in the order of result["rows"]. lines: {satellite: its rows
+    under the tags (ui/surfaces.py tile)}."""
+    tags, lines = tags or {}, lines or {}
     health = {h["Satellite"]: h for h in result["health"].to_dict("records")}
     out = {}
     for row in result["rows"]:
@@ -77,7 +78,7 @@ def tiles(result, tags=None):
         weakest = min(((LABELS[m], s) for m, s in row["parts"].items()), key=lambda part: part[1], default=None)
         html = surfaces.tile(row["name"], row["signal_id"], row["score"], row["status"].split(" ", 1)[-1], words,
                              orbit_section.CHIP_STATUS[state], weakest if weakest and weakest[1] < 100 else None,
-                             age_html=tags.get(row["name"], ""), unscored="no score")
+                             age_html=tags.get(row["name"], ""), unscored="no score", lines_html=lines.get(row["name"], ""))
         out[row["name"]] = (html, healthy(row), health[row["name"]])
     return out
 
@@ -227,10 +228,11 @@ def page(name, result, measured, verdict, funnel_html=""):
     from ui import three_measures   # it reads this module's labels
 
     tags = orbit_age.tags(name, result)
+    lines = {}
     for extra in (signals_view.tile_tags(name), three_measures.tile_tags(measured)):
         for satellite, html in extra.items():
-            tags[satellite] = tags.get(satellite, "") + html
-    shown = tiles(result, tags)
+            lines[satellite] = lines.get(satellite, "") + html
+    shown = tiles(result, tags, lines)
     healthy = sum(ok for _, ok, _ in shown.values())
     today = datetime.now(timezone.utc).date()
     surfaces.show(verdict(three_measures.header(measured, healthy, len(shown), "healthy and in step",
@@ -248,7 +250,7 @@ def page(name, result, measured, verdict, funnel_html=""):
             line = reveal.count(len(members), "satellite") + ("" if plane in NOT_PLANES
                                                              else f" · {_counts(members)[0]} in step")
             surfaces.show(surfaces.group_head(NOT_PLANES.get(plane, f"Plane {plane}"), line)
-                          + f'<div class="tiles meo">{"".join(shown[row["name"]][0] for row in members)}</div>')
+                          + f'<div class="tiles meo sat">{"".join(shown[row["name"]][0] for row in members)}</div>')
     in_order = [row for members in planes.values() for row in members]
     rows = [{"name": row["name"], "slot_lon": None, "actual_lon": None, "note": "", "state": state,
              "deviation_deg": off} for row in in_order for state, _, off in [state_of(row)]]

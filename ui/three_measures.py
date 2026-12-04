@@ -7,7 +7,7 @@ from html import escape
 from evidence.registry_tables import clock_record, judged_by_plane
 from ui import icons, limits, meo_overview, palette, surfaces, systems, tooltip
 from ui.measures import status_counts
-from ui.overview_settings import PART_TERMS, STATE_CLASS
+from ui.overview_settings import PART_TERMS, STATE_CLASS, TILE_CHECKS
 
 # (key in ui.system_summary's counts, the words on the page), in the order shown everywhere.
 MEASURES = [("orbit", "Orbit kept"), ("station", "Station held"), ("clock", "Clock steady"), ("care", "Burn record")]
@@ -237,14 +237,14 @@ def tile_tags(summary):
     burns = bool(summary.get("burn_record"))
     tags = {}
     for sat in summary["sats"]:
-        checks = ([("orbit", "Orbit kept", _judged(sat, "orbit", kind, "kept", "not kept", labels)),
-                   ("station", "Station held", _station(sat, kind, labels)), ("clock", "Clock steady", _clock(sat))]
-                  + [("burns", "Burn record", _care(sat))] * burns
-                  + [("flag", "Says healthy", _cell(*FLAG[sat["broadcast"]]))])
+        checks = ([("orbit", _judged(sat, "orbit", kind, "kept", "not kept", labels)),
+                   ("station", _station(sat, kind, labels)), ("clock", _clock(sat))]
+                  + [("burns", _care(sat))] * burns + [("flag", _cell(*FLAG[sat["broadcast"]]))])
         squares = "".join(tooltip.tip_html(
-            f'<span class="tc"><i class="sg-sq {SQUARE[cell["status"]]}"></i>{short}</span>',
-            f'<b>{escape(sat["name"])}</b> · {escape(words)}: {escape(cell["now"])}'
-            + "".join(f"<br>{escape(line)}" for line in (cell["should"] and f"passes at {cell['should']}", cell["note"]) if line),
-            key=f"tc_{sat['name']}_{short}") for short, words, cell in checks)
+            f'<span class="tc"><i class="sg-sq {SQUARE[cell["status"]]}"></i>{escape(TILE_CHECKS[key][0])}</span>',
+            f'<span class="tt-lead">{escape(sat["name"])} · {escape(TILE_CHECKS[key][1])}: <b>{escape(cell["now"])}</b></span>'
+            f'<span class="tt-note">{escape(TILE_CHECKS[key][2])}.'
+            + "".join(f"<br>{escape(line)}" for line in (cell["should"] and f"Passes at {cell['should']}.", cell["note"]) if line)
+            + "</span>", key=f"tc_{sat['name']}_{key}") for key, cell in checks)
         tags[sat["name"]] = f'<div class="tile-checks">{squares}</div>'
     return tags

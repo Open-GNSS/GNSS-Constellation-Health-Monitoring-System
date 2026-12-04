@@ -81,8 +81,8 @@ def _declared_tag(name, row, rows, can, day, place):
     body = (f'<span class="tt-lead">{escape(name)} ({escape(row["signal_id"])}) on {escape(day)}: the signals its operator '
             f'declares, against what IGS stations recorded</span><span class="tt-items">{lines}</span>'
             f'<span class="tt-note">{served}<br>Declared in: {escape(documents)}.<br>{escape(MEANING)}</span>')
-    return tooltip.tip_html(f'<span class="sig-row" aria-label="signals declared and heard">{chips}</span>', body,
-                            key=f"sig_{name}")
+    return ('<div class="tr-sig">' + tooltip.tip_html(f'<span class="sig-row" aria-label="signals declared and heard">'
+                                                      f'{chips}</span>', body, key=f"sig_{name}") + "</div>")
 
 
 def tile_tags(constellation):
@@ -118,6 +118,6 @@ def tile_tags(constellation):
         body = (f"<b>{escape(name)}</b> ({escape(row['signal_id'])}) on {escape(day)}: "
                 + (f"heard by{heard}" if signals else f"not heard by any of the {read} IGS stations read")
                 + f"<br><br>{escape(MEANING)}")
-        tags[name] = tooltip.tip_html(f'<span class="sig-tag{"" if signals else " off"}">{escape(words)}</span>', body,
-                                      key=f"sig_{name}")
+        tags[name] = ('<div class="tr-sig">' + tooltip.tip_html(
+            f'<span class="sig-tag{"" if signals else " off"}">{escape(words)}</span>', body, key=f"sig_{name}") + "</div>")
     return tags

@@ -366,7 +366,7 @@ def test_a_constellations_own_page_declares_the_three_measures_and_each_tile_car
         counted = int(HEADLINE.search(strip).group(1).split(" of ")[1])
         if name == "NavIC":   # Galileo opens on its planes, without tiles
             assert page.count('class="tile-checks"') >= counted   # each counted satellite's tile carries its checks
-            assert "Clock steady: not heard" in page and "Says healthy: not read" in page   # each square says its result
+            assert "Clock steady: <b>not heard</b>" in page and "Says healthy: <b>not read</b>" in page   # each square says its result
         assert "The score, satellite by satellite" not in page
 
 
