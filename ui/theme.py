@@ -123,10 +123,38 @@ FADE_FRAME = ("<script>const doc = window.parent.document; if (!doc.getElementBy
               f" s.textContent = {json.dumps(FADE_JS)}; doc.head.appendChild(s); }}</script>")
 
 
+ORDINALS_KEY = "_ordinal_dates"   # session_state: set on a visit to the dashboard (the console shares the process in tests)
+
+
+def _ordinal_dates():
+    """From here on every st.html body, wherever it is called from, leaves for the page with the ordinal of each day
+    of the month raised beside it (ui/dates.py html): "16 Dec" is shown as 16th Dec. Set once for the process, on
+    Streamlit's own html element, so no formatter of dates has to know."""
+    import streamlit as st
+    from streamlit.elements.html import HtmlMixin
+
+    from ui import dates
+
+    st.session_state[ORDINALS_KEY] = True   # this visit is to the dashboard: only its pages are changed
+    if getattr(HtmlMixin.html, "ordinals", False):
+        return
+    unchanged = HtmlMixin.html
+
+    def html(self, body, *args, **kwargs):
+        ours = isinstance(body, str) and st.session_state.get(ORDINALS_KEY)
+        return unchanged(self, dates.html(body) if ours else body, *args, **kwargs)
+
+    html.ordinals = True
+    HtmlMixin.html = html
+    st.html = st._main.html   # st.html was bound to the element as it was
+
+
 def apply_theme():
     """Put the stylesheet on the current page. Call once, near the top of the page."""
     import streamlit as st
     from streamlit.components.v1 import html
+
+    _ordinal_dates()
 
     if SCHEME_KEY not in st.session_state:
         # A page change drops the widget's own state; ui/shell.py segment keeps a copy. A new visit has only the address.

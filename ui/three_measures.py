@@ -1,13 +1,13 @@
 """Orbit kept, station held, clock steady and the burn record: the four measures on one constellation's own page, one step deeper than
-Home. A strip at the top declares the counts; a section lists every satellite with what each measure read and the
-figure behind it. What counts for each measure is in ui/limits.py (MEASURES, CLOCK_STEADY_NS).
+Home. A strip at the top declares the counts; each satellite's tile carries what each measure read, with the figure
+behind it in the square's tooltip. What counts for each measure is in ui/limits.py (MEASURES, CLOCK_STEADY_NS).
 """
 from html import escape
 
 from evidence.registry_tables import clock_record, judged_by_plane
-from ui import icons, limits, meo_overview, palette, reveal, surfaces, systems, tooltip
+from ui import icons, limits, meo_overview, palette, surfaces, systems, tooltip
 from ui.measures import status_counts
-from ui.overview_settings import PART_TERMS, STATE_CLASS
+from ui.overview_settings import PART_TERMS, STATE_CLASS, TILE_CHECKS
 
 # (key in ui.system_summary's counts, the words on the page), in the order shown everywhere.
 MEASURES = [("orbit", "Orbit kept"), ("station", "Station held"), ("clock", "Clock steady"), ("care", "Burn record")]
@@ -81,10 +81,11 @@ def part_scores(system, current=""):
             f'<p class="small">{escape(PARTS_WORDS.format(system=system["name"]))}</p></div>')
 
 
-def header(summary, healthy, total, words, meta_html="", official_html=""):
+def header(summary, healthy, total, words, meta_html="", official_html="", with_sum=True):
     """The page's one header: the score large in its band's colour, the count beside it ("2 of 8 healthy and in their
     slot"), then small chips (its own flag, the clock record, the window) and the operator's status link; under it
-    the score's sum (score_sum, without its total). Every satellite's result is in the section under the page."""
+    the score's sum (score_sum, without its total) unless with_sum is False (Overview draws it with its what-ifs).
+    Every satellite's result is in the section under the page."""
     part = systems.part_name(summary["name"])   # on one part's page the score names the part, never the whole
     score = summary["score"]
     band = surfaces.band(score) if score is not None else "idle"
@@ -96,7 +97,7 @@ def header(summary, healthy, total, words, meta_html="", official_html=""):
             f'<div class="ovh-main"><div class="ovh-count"><span class="big num">{healthy} of {total}</span>'
             f'<span class="muted">{escape(words)}</span></div>'
             f'<div class="ovh-meta">{flag}{record_line(summary["name"])}{meta_html}{official_html}</div></div></div>'
-            + (score_sum(summary, total=False) if score is not None else ""))
+            + (score_sum(summary, total=False) if score is not None and with_sum else ""))
 
 
 def states(health, weights=None):
@@ -218,33 +219,32 @@ def _care(sat):
 def _clock(sat):
     clock = sat.get("clock")
     if not clock or sat["clock_steady"] is None:
-        return _cell("not heard" if sat["broadcast"] in (None, "silent") else "too few messages", "idle")
+        return _cell("not in the broadcast file" if sat["broadcast"] in (None, "silent") else "too few messages", "idle")
     return _cell("steady" if sat["clock_steady"] else "stepped", "ok" if sat["clock_steady"] else "bad",
                  should=f"up to {limits.CLOCK_STEADY_NS:g} ns",
                  note=f"largest step {clock['largest_step_ns']:,.1f} ns · typical {clock['typical_step_ns']:.2f} ns · "
                       f"drift {clock['drift_ns_per_day']:,.0f} ns a day")
 
 
-def table(summary):
-    """Every satellite against the three measures and its own flag, with the figure behind each."""
+SQUARE = {"ok": "ok", "warn": "drop", "bad": "drop", "idle": "idle"}   # a cell's status as a heat map square (ui/sat_grid.py)
+
+
+def tile_tags(summary):
+    """{satellite: its checks as a row of squares for its tile}: the checks, colours and order of the heat map on
+    Home's card (ui/sat_grid.py), each square's tooltip saying what it read and the figure behind it."""
     kind = "plane" if judged_by_plane(summary["name"]) else "slot"
     labels = meo_overview.LABELS if kind == "plane" else {"Inclination": "inclination", "Drift": "drift"}
-    columns = [("Satellite", ""), ("Orbit kept", "on the orbit it should be on"),
-               ("Station held", STATION_LINE[kind]),
-               ("Clock steady", f"no step past {limits.CLOCK_STEADY_NS:g} ns in the day"),
-               ("Says healthy", "its own broadcast flag")]
     burns = bool(summary.get("burn_record"))
-    if burns:
-        columns.insert(4, ("Burn record", "how regularly it is looked after"))
-    rows = [(sat["name"], [_judged(sat, "orbit", kind, "kept", "not kept", labels), _station(sat, kind, labels),
-                           _clock(sat)] + [_care(sat)] * burns + [_cell(*FLAG[sat["broadcast"]])])
-            for sat in summary["sats"]]
-    return surfaces.table(columns, rows)
-
-
-def section(summary):
-    """The section under the page: every satellite, measure by measure."""
-    said = " · ".join(f"{words.lower()} {count} of {of}" if of else f"{words.lower()} not read"
-                      for (key, words) in _read(summary) for count, of in [summary[key]])
-    reveal.section(f"three_measures_{summary['name']}", "The score, satellite by satellite",
-                   said, table(summary))
+    tags = {}
+    for sat in summary["sats"]:
+        checks = ([("orbit", _judged(sat, "orbit", kind, "kept", "not kept", labels)),
+                   ("station", _station(sat, kind, labels)), ("clock", _clock(sat))]
+                  + [("burns", _care(sat))] * burns + [("flag", _cell(*FLAG[sat["broadcast"]]))])
+        squares = "".join(tooltip.tip_html(
+            f'<span class="tc"><i class="sg-sq {SQUARE[cell["status"]]}"></i>{escape(TILE_CHECKS[key][0])}</span>',
+            f'<span class="tt-lead">{escape(sat["name"])} · {escape(TILE_CHECKS[key][1])}: <b>{escape(cell["now"])}</b></span>'
+            f'<span class="tt-note">{escape(TILE_CHECKS[key][2])}.'
+            + "".join(f"<br>{escape(line)}" for line in (cell["should"] and f"Passes at {cell['should']}.", cell["note"]) if line)
+            + "</span>", key=f"tc_{sat['name']}_{key}") for key, cell in checks)
+        tags[sat["name"]] = f'<div class="tile-checks">{squares}</div>'
+    return tags

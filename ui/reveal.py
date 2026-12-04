@@ -6,8 +6,9 @@ view; then the details, each in one of these sections. Notices (warnings) go to 
 which opens by default:
   Overview         the "Measured against limits" table: one per orbit type for NavIC, QZSS and BeiDou-3, one for every
                    satellite for BeiDou-3 MEO, GPS, GLONASS and Galileo, one for the satellites picked under Compare
-  Station-keeping  burns per satellite
+  Station-keeping  none: each satellite's pattern is a picture, always in view; the score's table is a detail
   Geometry         position quality by place; in "Sky and ground", when each satellite is in view (the question asked)
+                   and each satellite's node under plane spacing
   Library          the count per system, and the lifecycles (a picture, not a table)
   Master map       none: the map is the page
 
@@ -17,10 +18,15 @@ left it on every visit. The body is always on the page and only hidden by height
 (ui/theme.css), at once for a reader who asks for reduced motion. A click reruns the header alone, as a fragment.
 """
 import re
+from contextlib import nullcontext
 
 import streamlit as st
 
+from ui import dates, surfaces
+from ui.theme import ORDINALS_KEY
+
 MEMORY = "reveal_open"   # session_state: {section key: open}
+_REDRAW = "reveal_redraw"   # session_state: set when a lazy section is opened, so the page draws its body
 # Characters Streamlit's markdown would read as formatting, a colour, an icon or a formula.
 _MARKDOWN = re.compile(r"([\\`*_{}\[\]()#+\-.!|~<>$:])")
 
@@ -31,7 +37,8 @@ def _markdown_text(text):
 
 def label(title, summary=""):
     """The header's words as Streamlit markdown: the title in bold, then the one-line summary."""
-    return f"**{_markdown_text(title)}**" + (f" {_markdown_text(summary)}" if summary else "")
+    words = f"**{_markdown_text(title)}**" + (f" {_markdown_text(summary)}" if summary else "")
+    return dates.plain(words) if st.session_state.get(ORDINALS_KEY) else words
 
 
 def count(n, word):
@@ -44,21 +51,90 @@ def body(body_html):
     return f'<div class="rv-body">{body_html}</div>'
 
 
-def section(key, title, summary, body_html, open=False):
+def section(key, title, summary, body_html, open=False, group=None, lazy=False):
     """Draw one section. key must be unique on the page; open is the state until the reader changes it.
-    body_html may instead be a function that draws a component frame there."""
+    body_html may instead be a function that draws a component frame there.
+
+    group: sections of one group open one at a time. The page's script (links()) closes the others in the browser
+    the moment one opens, each by its own header, so all move at once and no page run is waited for.
+    lazy: a heavy body (a large frame) is drawn only while the section is open; opening it draws the page again,
+    the body showing a loading bar until it arrives."""
     key = re.sub(r"\W", "_", key)
-    with st.container(key=f"rv_{key}"):
-        _header(key, label(title, summary), open)
-        body_html() if callable(body_html) else st.html(body(body_html))
+    shown = st.session_state.get(MEMORY, {}).get(key, open)
+    with st.container(key=f"rvg_{re.sub(r'[^A-Za-z0-9]', '', group)}__{key}") if group else nullcontext():
+        with st.container(key=f"rv_{key}"):
+            _header(key, label(title, summary), open, lazy)
+            if lazy and not shown:
+                st.html(body(surfaces.skeleton()))
+            else:
+                body_html() if callable(body_html) else st.html(body(body_html))
+
+
+def anchor(key):
+    """A section's key as section() writes it, for a link to it: <a href="#key" data-open="key"> (see links)."""
+    return re.sub(r"\W", "_", key)
+
+
+# Run once in the page itself: opening a section of a group closes the group's others, and a link with data-open opens
+# that section (by its own header, so the state stays the reader's) and brings it into view. st.html drops scripts, so
+# a frame of no height adds it to the page.
+_LINKS_SCRIPT = """<script>
+const page = window.parent.document;
+if (!page.getElementById("reveal-links-2")) {   // a new id with each change, so an open page takes the new one
+  const script = page.createElement("script"); script.id = "reveal-links-2";
+  script.textContent = `document.addEventListener("click", event => {
+    // on the click, not the change: Streamlit's checkbox is controlled, so by "change" it reads unchecked again until
+    // its own state comes back; on the click it already reads the state the reader asked for
+    const input = event.target;
+    if (!(input instanceof HTMLInputElement) || !input.checked) return;
+    const grouped = input.closest("[class*='st-key-rvx_']") && input.closest("[class*='st-key-rvg_']");
+    if (!grouped) return;
+    const group = [...grouped.classList].find(name => name.startsWith("st-key-rvg_")).split("__")[0];
+    setTimeout(() => document.querySelectorAll("[class*='" + group + "__']").forEach(other => {
+      const header = other !== grouped && other.querySelector("[class*='st-key-rvx_'] input");
+      if (header && header.checked) header.click();   // closed by its own header, so its state stays the reader's
+    }), 0);
+  }, true);
+  document.addEventListener("click", event => {
+    const link = event.target.closest && event.target.closest("a[data-open]");
+    if (!link) return;
+    const key = link.dataset.open, header = document.querySelector(".st-key-rvx_" + key + " input");
+    const section = document.querySelector(".st-key-rv_" + key);
+    if (!section) return;
+    event.preventDefault();
+    if (header && !header.checked) header.click();
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    setTimeout(() => section.scrollIntoView({behavior: calm ? "auto" : "smooth", block: "start"}), 260);
+  });`;
+  page.head.appendChild(script);
+}
+</script>"""
+
+
+def links():
+    """On this page, close a group's other sections when one opens, and make every link with data-open open its section
+    and go to it. Once per page, on every page with a group or such a link."""
+    import streamlit.components.v1 as components
+    components.html(_LINKS_SCRIPT, height=0)
+
+
+def footer(key, summary, body_html, title="Need help reading this page?"):
+    """A page's help, at its foot and set apart from the details above it (a groove across, then a pressed panel with
+    a ? before its title; ui/theme.css): one look on every page that has one."""
+    with st.container(key="help_" + re.sub(r"\W", "_", key)):
+        section(key, title, summary, body_html)
 
 
 @st.fragment
-def _header(key, text, default):
+def _header(key, text, default, lazy=False):
     widget = f"rvx_{key}"
     st.session_state[widget] = st.session_state.setdefault(MEMORY, {}).get(key, default)
-    st.checkbox(text, key=widget, on_change=_remember, args=(key, widget))
+    st.checkbox(text, key=widget, on_change=_remember, args=(key, widget, lazy))
+    if st.session_state.pop(_REDRAW, False):   # a lazy body was opened: the page draws it
+        st.rerun()
 
 
-def _remember(key, widget):
-    st.session_state[MEMORY][key] = st.session_state[widget]
+def _remember(key, widget, lazy=False):
+    opened = st.session_state[MEMORY][key] = st.session_state[widget]
+    if opened and lazy:
+        st.session_state[_REDRAW] = True

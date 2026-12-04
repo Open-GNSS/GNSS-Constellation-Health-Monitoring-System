@@ -1,5 +1,6 @@
 """The Geometry page: its numbers (ui/geometry_data.py), its pictures and grids (ui/figures/geometry.py), and the page."""
 import json
+import re
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 from zoneinfo import ZoneInfo
@@ -124,6 +125,18 @@ def test_view_windows_find_each_stretch_above_the_mask():
     assert rows["at the mask"]["windows"] == []   # exactly on the mask is not above it
     assert gd.next_rise(rows["rises"]) == at(150) and gd.next_rise(rows["twice"]) == at(100)
     assert gd.next_rise(rows["sets"]) is None and gd.next_rise(rows["never"]) is None   # a set one does not rise again in the day
+    assert [name for name, row in rows.items() if row["throughout"]] == ["always"]   # it neither rises nor sets in the span
+
+
+def test_a_pass_before_now_is_drawn_but_never_the_next_rise():
+    made = {"was up": _Made(lambda m: 20 if -120 <= m < -60 else 0), "up": _Made(lambda m: 20 if -30 <= m < 30 else 0)}
+    at = lambda minutes: WHEN + timedelta(minutes=minutes)   # noqa: E731
+
+    rows = {r["satellite"]: r for r in gd.view_windows(made, 0, 0, WHEN, MASK, hours=2, before_hours=3)}
+
+    assert rows["was up"]["windows"] == [(at(-120), at(-60))] and not rows["was up"]["in_view"]
+    assert gd.next_rise(rows["was up"], WHEN) is None and rows["up"]["in_view"] and rows["up"]["windows"] == [(at(-30), at(30))]
+    assert [r["satellite"] for r in gd.timeline_order(list(rows.values()), WHEN)] == ["up", "was up"]
 
 
 def test_view_windows_for_real_satellites_stay_inside_the_day(beidou):
@@ -244,11 +257,18 @@ def test_should_be_comes_from_the_bands_and_tdop_has_none():
     assert gf.should_be("TDOP") == ""
 
 
-def test_the_key_names_every_measure_with_its_meaning():
-    key = gf.dop_key()
+def test_the_help_names_every_measure_with_its_meaning_and_says_once_what_a_metre_figure_is():
+    from ui import geometry_help
 
-    assert all(f"<b>{k}</b>" in key for k, _, _ in gs.DOP_MEASURES)
-    assert key.count("Should be") == 4 and "No set target." in key
+    body = geometry_help.body()
+
+    assert all(f"<b>{k}</b>" in body for k, _, _ in gs.DOP_MEASURES)
+    assert body.count(">Should be</span>") == 5 and "no set target" in body
+    assert body.count("Selective Availability ended on 2 May 2000") == 1 and "about 9 m horizontal" in body
+    assert f"× {gs.UERE_M:g} m" in body and "not a phone that mixes several constellations" in body
+    assert body.count('class="how well') == len(gs.HELP) and "<svg" not in body   # the sketches as images
+    for heading in ("Spread across the sky", "Bunched together", "Ground map", "Sky", "Plane spacing", "The map"):
+        assert f">{heading}<" in body
 
 
 def test_the_grid_has_a_line_per_place_escapes_names_and_marks_too_few():
@@ -386,21 +406,46 @@ def test_trends_mark_readings_outside_the_band_and_name_them_when_the_latest_is_
 
 # ---- when each satellite is in view ----
 
-def test_the_timeline_has_a_bar_per_stretch_with_the_rise_time_and_a_lane_for_every_satellite():
+def test_the_timeline_has_a_bar_per_stretch_with_its_rise_or_set_time_and_a_lane_for_every_satellite():
     at = lambda hours: WHEN + timedelta(hours=hours)   # noqa: E731
     rows = [{"satellite": "never <b>", "in_view": False, "windows": []},
             {"satellite": "QZS-2 (Michibiki-2)", "in_view": False, "windows": [(at(1.5), at(3)), (at(20), at(24))]},
-            {"satellite": "up", "in_view": True, "windows": [(WHEN, at(2))]}]
+            {"satellite": "up", "in_view": True, "windows": [(WHEN, at(2))]},
+            {"satellite": "always", "in_view": True, "windows": [(WHEN, at(24))]}]
+    lanes = ("up · GEO", "always · GEO", f"QZS-2 · {gs.OTHER_ORBIT}", f"never <b> · {gs.OTHER_ORBIT}")
 
-    fig = gf.view_timeline(rows, {"up": "GEO"}, WHEN, INDIA)
+    fig = gf.view_timeline(rows, {"up": "GEO", "always": "GEO"}, WHEN, INDIA)
 
-    bars = fig.data[0]
-    assert list(bars.y) == ["up · GEO", f"QZS-2 · {gs.OTHER_ORBIT}", f"QZS-2 · {gs.OTHER_ORBIT}"] and list(bars.text) == ["in view", "13:00", "07:30"]
-    assert list(bars.base)[0] == datetime(2026, 10, 4, 6, 0) and bars.x[0] == 2 * 3600 * 1000   # placed in UTC; labels in the viewer's clock
-    assert fig.layout.yaxis.categoryarray == ("up · GEO", f"QZS-2 · {gs.OTHER_ORBIT}", f"never <b> · {gs.OTHER_ORBIT}") and fig.layout.yaxis.autorange == "reversed"
-    assert any(t.type == "scatter" and t.mode == "text" and list(t.y) == [f"never <b> · {gs.OTHER_ORBIT}"] for t in fig.data)   # a lane without a bar says so
-    assert fig.layout.height == gf.LANE_PX * 3 + 70 and fig.layout.xaxis.fixedrange   # a lane each: the page scrolls
+    rises, sets = fig.data   # a rise time at its bar's start; a set time, for a bar already under way, at its end
+    assert list(rises.y) == [lanes[2]] * 2 and list(rises.text) == ["rises 13:00", "rises 07:30"] and rises.insidetextanchor == "start"
+    assert list(sets.y) == [lanes[0]] and list(sets.text) == ["sets 13:30"] and sets.insidetextanchor == "end"
+    assert list(sets.base)[0] == datetime(2026, 10, 4, 6, 0) and sets.x[0] == 2 * 3600 * 1000   # placed in UTC; words in the viewer's clock
+    assert sets.customdata[0][2] == "before 04 Oct 11:30" and rises.customdata[1][3] == "after 05 Oct 11:30"   # neither a rise nor a set
+    assert fig.layout.yaxis.categoryarray == lanes and list(fig.layout.yaxis.range) == [3.5, -0.5]
+    # every lane is named above its bar, the orbit type in full; one without a bar says why, and none is a full unlabelled bar
+    names = [a.text for a in fig.layout.annotations]
+    assert names[0] == "<b>up</b> · geostationary" and names[2] == "<b>QZS-2</b> · inclined geosynchronous"
+    assert names[1].startswith("<b>always</b> · geostationary<br>") and gs.IN_VIEW_THROUGHOUT in names[1]
+    assert names[3].startswith("<b>never &lt;b&gt;</b>") and gs.BELOW_THROUGHOUT in names[3]
+    assert [a.y for a in fig.layout.annotations] == [0, 1, 2, 3] and not fig.layout.yaxis.showticklabels
+    assert fig.layout.height == gf.LANE_PX * 4 + gf.TIME_AXIS_PX + 8 and fig.layout.xaxis.fixedrange   # a lane each: the page scrolls
+    assert fig.layout.uniformtext.mode == "hide"   # a time that does not fit its bar is left to the hover
     assert any(s.line.color == palette.ACCENT for s in fig.layout.shapes)               # the line for now
+    assert "<b>now</b>" in fig.layout.xaxis.ticktext[0] and "11:30" in fig.layout.xaxis.ticktext[0]   # and its word, on the axis
+
+
+def test_the_bar_under_way_now_is_two_parts_that_meet_at_now_so_the_line_crosses_no_time():
+    at = lambda hours: WHEN + timedelta(hours=hours)   # noqa: E731
+    rows = [{"satellite": "up", "in_view": True, "windows": [(at(-3), at(5))]},
+            {"satellite": "since before", "in_view": True, "windows": [(at(-24), at(2))]}]
+
+    rises, sets = gf.view_timeline(rows, {}, WHEN, timezone.utc, hours=24, before_hours=24).data
+
+    now = datetime(2026, 10, 4, 6, 0)
+    assert list(rises.text) == ["", "rises 03:00"] and list(sets.text) == ["sets 08:00", "sets 11:00"]
+    assert [base + timedelta(milliseconds=x) for base, x in zip(rises.base, rises.x)] == [now, now]   # each ends at now...
+    assert list(sets.base) == [now, now]                                                              # ...where its other part starts
+    assert rises.customdata[1] == sets.customdata[1]   # either part's hover is the whole pass
 
 
 def test_the_timelines_one_line_says_how_many_are_in_view_and_the_next_to_rise():
@@ -409,6 +454,26 @@ def test_the_timelines_one_line_says_how_many_are_in_view_and_the_next_to_rise()
             {"satellite": "up", "in_view": True, "windows": [(WHEN, WHEN + timedelta(hours=1))]}]
 
     assert gf.next_summary(rows, WHEN, timezone.utc) == "1 of 3 in view now · next: soon 4 Oct 07:00 UTC"
+    rows[2]["throughout"] = True
+    assert gf.next_summary(rows, WHEN, timezone.utc) == "1 of 3 in view now · 1 in view throughout · next: soon 4 Oct 07:00 UTC"
+
+
+def test_when_nothing_rises_or_sets_one_line_says_so_with_the_numbers():
+    up = {"in_view": True, "windows": [(WHEN, WHEN)], "throughout": True}
+    down = {"in_view": False, "windows": [], "throughout": False}
+    passing = {"in_view": False, "windows": [(WHEN, WHEN)], "throughout": False}
+    three = [{"satellite": name, **up} for name in ("IRNSS-1B", "IRNSS-1I", "NVS-01")]
+
+    assert gf.nothing_rises_or_sets(three) and gf.nothing_rises_or_sets([*three, {"satellite": "far", **down}])
+    assert not gf.nothing_rises_or_sets([*three, {"satellite": "MEO", **passing}]) and not gf.nothing_rises_or_sets([])
+    assert gf.steady_view_line("NavIC", three, 5, "Hyderabad, India", "In service") == (
+        "All 3 NavIC satellites in service stay above the 5° elevation mask at Hyderabad, India for the whole 48 hours "
+        "(24 h back, 24 h ahead): none rises or sets.", "ok")
+    words, status = gf.steady_view_line("NavIC", [*three[:2], {"satellite": "NVS-01 (x)", **down}], 10.0, "Istanbul", "All")
+    assert words.startswith("2 of 3 NavIC satellites stay above the 10° elevation mask at Istanbul for the whole 48 hours")
+    assert words.endswith("; NVS-01 stays below it. None rises or sets.") and status == "idle"
+    assert gf.steady_view_line("QZSS", [{"satellite": "a", **down}, {"satellite": "b", **down}], 5, "Lima", "All")[0].startswith(
+        "None of the 2 QZSS satellites rises above the 5° elevation mask at Lima in the whole 48 hours")
 
 
 # ---- position quality in metres ----
@@ -455,9 +520,10 @@ def test_bunched_satellites_leave_a_bigger_patch_where_the_receiver_could_be():
     assert gf.overlap_area(gs.BUNCHED_ANGLES) > 2 * gf.overlap_area(gs.SPREAD_ANGLES) > 0
     corners = gf.where_you_could_be(gs.SPREAD_ANGLES)
     assert len(corners) == 4 and all(abs(x) < 0.3 and abs(y) < 0.3 for x, y in corners)   # the patch sits round the receiver
-    fig = gf.spread_sketch(gs.BUNCHED_ANGLES)
-    assert [t.fillcolor for t in fig.data if t.fill == "toself"] == [palette.TRACK, palette.TRACK, palette.WARN]
-    assert "times bigger when they are bunched" in gf.spread_words()
+    sketch = gf.spread_svg(gs.BUNCHED_ANGLES, "Bunched together")
+    assert re.findall(r'<polygon points="[^"]*" fill="([^"]+)"', sketch)[:3] == [palette.TRACK, palette.TRACK, palette.WARN]
+    assert 'aria-label="Bunched together: the patch where the receiver could be is ' in sketch
+    assert gf.spread_pictures().count('<figure class="geo-sketch">') == 2 and "<svg" not in gf.spread_pictures()
 
 
 def test_the_quality_map_draws_a_dot_per_city_by_its_band_and_rings_the_two_chosen(beidou):
@@ -568,7 +634,129 @@ def test_sky_and_ground_starts_at_your_place_and_says_when_each_satellite_is_in_
     timeline = next(chart.proto.spec for chart in at.get("plotly_chart") if '"categoryarray"' in chart.proto.spec)
     assert len(json.loads(timeline)["layout"]["yaxis"]["categoryarray"]) == len(BEIDOU3_SATS) - len(no_data)   # a lane each
     assert set(no_data) <= {"BeiDou-2 IGSO-6", "BeiDou-2 IGSO-7", "BeiDou-3S IGSO-2S"}
-    assert any("in view now" in body and "position error about" in body for body in htmls(at))   # the place, in a line
+    assert any("in view now" in body and "position error</span>" in body and "Selective Availability" in body
+               for body in htmls(at))   # the place, in a line, the metre figure's caveat behind its words
+
+
+# ---- the two places: where each starts ----
+
+def _two_places(scope, **session):
+    """(your place, the place to compare, the line under each) on Position quality for one constellation, with the
+    session as given: "_zone" is the browser's time zone as ui.shell keeps it, "viewer_position" the browser's answer."""
+    def setup(at):
+        at.session_state["scope"] = scope
+        for key, value in session.items():
+            at.session_state[key] = value
+        _on("Geometry")(at)
+
+    at = run(setup)
+    stands = [args["labels"][args["index"]] for args in (wheel(at, f"geo_{who}_{scope}") for who in ("you", "vs"))]
+    why = [body.split(">")[1].split("<")[0] for body in htmls(at) if body.startswith('<p class="geo-why">')]
+    return at, stands, why
+
+
+def test_your_place_is_the_default_when_the_browser_gives_neither_a_position_nor_a_time_zone():
+    at, stands, why = _two_places("BeiDou-3")   # in tests the frame that asks the browser answers nothing
+
+    assert stands[0] == "Beijing, China" and why[0] == "default"
+    assert "viewer_position" not in at.session_state   # nothing kept until the browser answers
+    assert any(e.proto.component_name.endswith("browser_position") for e in at.get("component_instance"))   # it was asked
+
+
+def test_your_place_follows_the_time_zone_and_says_so():
+    _, stands, why = _two_places("NavIC", _zone="Asia/Tokyo")
+    assert stands[0] == "Tokyo, Japan" and why[0] == "from your time zone: Asia/Tokyo"
+
+    at, stands, why = _two_places("NavIC", _zone="America/Denver")   # no listed city near: the zone's own, by its name
+    assert stands[0] == f"Denver ({gs.ZONE_CITY})" and why[0] == "from your time zone: America/Denver"
+    assert any('<b class="gp">Denver (your time zone&#x27;s city)</b><small>39.74° N, 104.98° W</small>' in body for body in htmls(at))
+
+
+def test_your_place_is_the_browsers_position_once_given_and_sky_and_ground_follows_it():
+    def setup(at):
+        at.session_state["viewer_position"] = (12.3, 77.6)   # as the frame's answer leaves it: to 0.1°, in the session
+        at.session_state["_zone"] = "Asia/Tokyo"
+        at.session_state["geo_section"] = "Sky and ground"
+        _on("Geometry")(at)
+
+    _, stands, why = _two_places("NavIC", viewer_position=(12.3, 77.6), _zone="Asia/Tokyo")
+    assert stands[0] == "Your location (12.3° N, 77.6° E)" and why[0] == "from your browser&#x27;s location"
+
+    sky = run(setup)
+    assert _heads(sky)[0] == '<div class="geo-head">The sky above Your location (12.3° N, 77.6° E)</div>'
+    assert sky.text_input(key="geo_coords_NavIC").value == "12.3, 77.6"
+    assert not any(e.proto.component_name.endswith("browser_position") for e in sky.get("component_instance"))   # not asked twice
+    assert not sky.query_params   # never in the address
+
+
+def test_sky_and_ground_moves_with_your_place_until_another_place_is_picked_there():
+    def setup(at):
+        at.session_state["geo_section"] = "Sky and ground"
+        _on("Geometry")(at)
+        at.run()   # drawn first for the default, as before the browser has answered
+        at.switch_page("views/geometry.py")
+        at.session_state["viewer_position"] = (12.3, 77.6)
+
+    def picked_first(at):
+        setup(at)
+        at.session_state["geo_where_NavIC"] = ("Capital (Delhi)", 28.61, 77.21)   # the reader's own pick in this section
+
+    assert _heads(run(setup))[0] == '<div class="geo-head">The sky above Your location (12.3° N, 77.6° E)</div>'
+    assert _heads(run(picked_first))[0] == '<div class="geo-head">The sky above Capital (Delhi)</div>'
+
+
+def test_a_place_picked_by_hand_stands_for_the_session_whatever_the_browser_says():
+    _, stands, why = _two_places("BeiDou-3", viewer_position=(12.3, 77.6), geo_you_picked="Lima, Peru",
+                                 **{"geo_vs_picked_BeiDou-3": "Cairo, Egypt"})
+
+    assert stands == ["Lima, Peru", "Cairo, Egypt"] and why == ["chosen by you", "chosen by you"]
+    _, other, why = _two_places("QZSS", geo_you_picked="Lima, Peru", **{"geo_vs_picked_BeiDou-3": "Cairo, Egypt"})
+    assert other[0] == "Lima, Peru" and other[1] != "Cairo, Egypt"   # your place for every constellation; the other, for its own
+    assert why[1] == "lowest position error from QZSS alone now"
+
+
+def test_the_place_with_the_lowest_position_error_is_the_first_of_the_lowest_and_none_without_a_position():
+    rows = [_row("far", 4, 9.0), _row("none", 3, None), _row("best", 9, 1.2), _row("as good", 9, 1.2)]
+
+    assert gd.best_place(rows) == "best" and gd.best_place(rows[:2]) == "far"
+    assert gd.best_place([_row("none", 3, None)]) is None and gd.best_place([]) is None
+
+
+@pytest.mark.parametrize("scope", ["QZSS", "BeiDou-3"])
+def test_compare_with_starts_at_the_listed_place_with_the_lowest_position_error_now(scope):
+    at, stands, why = _two_places(scope)
+
+    assert why[1] == f"lowest position error from {scope} alone now" and stands[1] in gs.CITIES and stands[1] != stands[0]
+    cards = next(body for body in htmls(at) if body.startswith('<div class="geo-places">'))
+    metres = [float(m.replace(",", "")) for m in re.findall(r"&asymp; ([\d.,]+) m<", cards)]
+    assert len(metres) == 2 and metres[1] <= metres[0]   # no worse than your place, which is a listed place too
+
+
+def test_compare_with_keeps_the_default_and_says_why_when_no_listed_place_has_a_position():
+    _, stands, why = _two_places("NavIC")   # fewer than 4 NavIC satellites in service in the test data
+
+    assert stands == ["Hyderabad, India", "Chongqing, China"]
+    assert why[1] == "default: no listed place has a position from NavIC alone now"
+    _, stands, _ = _two_places("NavIC", geo_you_picked="Chongqing, China")   # never the same place twice
+    assert stands == ["Chongqing, China", "Hyderabad, India"]
+
+
+def test_navic_from_inside_its_service_area_says_all_stay_in_view_and_draws_no_timeline():
+    def setup(at):
+        at.session_state["geo_section"] = "Sky and ground"
+        _on("Geometry")(at)
+
+    at = run(setup)
+
+    lines = [body for body in htmls(at) if "none rises or sets" in body]
+    assert len(lines) == 1 and lines[0].startswith('<div class="notice ok" role="status">All ')
+    assert "NavIC satellites in service stay above the 5° elevation mask at Hyderabad, India for the whole 48 hours" in lines[0]
+    specs = [chart.proto.spec for chart in at.get("plotly_chart")]
+    assert not any('"categoryarray"' in spec for spec in specs)   # no lanes and no bands: nothing rises or sets
+    assert not any("is in view above" in str(box.label) for box in at.checkbox)
+    nodes = [box for box in at.checkbox if "Each satellite's node" in str(box.label)]
+    assert nodes and all(box.value for box in nodes)   # the node table is open until the reader closes it
+    assert any("--map-wide:" in body and 'aria-label="Map key"' in body for body in htmls(at))   # the map's key and its shape
 
 
 def test_a_typed_place_moves_the_sky_there_and_a_bad_one_says_why():
@@ -614,7 +802,8 @@ def test_too_few_satellites_say_so_once_for_the_constellation_and_name_them():
     line = gf.too_few_line("NavIC", ["IRNSS-1B", "NVS-01", "<x>"], "In service", more=True)
 
     assert "NavIC has" in line and "3 satellites</span>" in line and "needs 4" in line and "Choose All" in line
-    assert "IRNSS-1B<br>NVS-01<br>&lt;x&gt;" in line
+    assert "NavIC: 3 satellites in service now</span>" in line   # the count opens their names under a lead line
+    assert all(f"<b>{name}</b>" in line for name in ("IRNSS-1B", "NVS-01", "&lt;x&gt;"))
     assert "Choose All" not in gf.too_few_line("NavIC", ["A"], "In service") and "1 satellite<" in gf.too_few_line("NavIC", ["A"], "All")
     assert gf.too_few_line("NavIC", list("ABCD"), "All") == ""
 
@@ -633,7 +822,8 @@ def test_the_maps_key_is_a_row_of_marks_with_words_and_no_hex():
     key = gf.quality_legend_html()
 
     assert key.count("<li>") == 5 and "swatch diamond" in key and "swatch square" in key and "swatch ring" in key
-    assert "under 25 m" in key and "Your place" in key and "#" not in key
+    assert "under 25 m" in key and "Your place" in key and not re.search(r"#[0-9a-fA-F]{3,6}\b", key)
+    assert 'class="lead"' in key and "Position error now" in key and "Selective Availability" in key   # said behind the words
 
 
 def test_a_one_step_pass_has_a_width_and_a_stretch_ends_at_the_first_step_below():
@@ -661,7 +851,7 @@ def test_a_pass_seen_only_at_the_last_step_still_has_a_bar():
 
 def test_the_timeline_axis_is_labelled_in_the_viewers_clock():
     fig = gf.view_timeline([{"satellite": "up", "in_view": True, "windows": [(WHEN, WHEN + timedelta(hours=2))]}], {}, WHEN, INDIA)
-    assert fig.layout.xaxis.ticktext[0].startswith(f"{WHEN.astimezone(INDIA):%H:%M}")
+    assert fig.layout.xaxis.ticktext[1].startswith(f"{(WHEN + timedelta(hours=6)).astimezone(INDIA):%H:%M}")
 
 
 def test_a_bar_keeps_its_length_across_a_clock_change():
@@ -675,4 +865,91 @@ def test_a_bar_keeps_its_length_across_a_clock_change():
     fig = gf.view_timeline(rows, {}, now, ZoneInfo("America/New_York"))
     bars = fig.data[0]
     assert bars.x[0] == 4 * 3600 * 1000 and bars.base[0] == datetime(2026, 11, 1, 4, 0)
-    assert list(bars.text) == ["00:00"]   # 04:00 UTC is midnight in New York, still on daylight time
+    assert list(bars.text) == ["rises 00:00"]   # 04:00 UTC is midnight in New York, still on daylight time
+
+
+# ---- in view by plane, and planes in colour ----
+
+def test_each_planes_share_in_view_runs_from_a_day_before_now_to_a_day_after():
+    satellites = {"A1": _Made(lambda m: 20 if m >= 0 else 0), "A2": _Made(lambda m: 20 if m < 0 else 0),   # rises, sets at now
+                  "B1": _Made(lambda m: 40), "B2": _Made(lambda m: -5), "B3": _Made(lambda m: -5)}
+    groups = [("MEO · plane A", ["A1", "A2", "gone"]), ("MEO · plane B", ["B1", "B2", "B3"]), ("MEO · plane C", ["gone"])]
+
+    times, shares = gd.share_in_view(satellites, groups, 0, 0, WHEN, MASK)
+
+    assert times[0] == WHEN - timedelta(hours=gs.SHARE_HOURS) and times[-1] == WHEN + timedelta(hours=gs.SHARE_HOURS)
+    assert len(times) == 2 * gs.SHARE_HOURS * 60 // gs.SHARE_STEP_MINUTES + 1
+    assert [s["group"] for s in shares] == ["MEO · plane A", "MEO · plane B"]   # a plane with no positions is left out
+    assert shares[0]["names"] == ["A1", "A2"] and set(shares[0]["share"]) == {0.5}   # one of the two up at every step
+    assert set(shares[1]["share"]) == {1 / 3}
+
+    fig = gf.share_bands(times, shares, WHEN, INDIA)
+
+    assert [t.name for t in fig.data] == ["plane A", "plane B"] and fig.data[0].line.color == palette.PLANE_COLOURS[0]
+    # each band's name and count above it, never in a column beside it where a long name was cut off
+    assert [a.text for a in fig.layout.annotations] == ["<b>plane A</b>  1 of 2 in view now", "<b>plane B</b>  1 of 3 in view now"]
+    assert [a.y for a in fig.layout.annotations] == [fig.layout.yaxis.domain[1], fig.layout.yaxis2.domain[1]]
+    assert not fig.layout.yaxis.showticklabels and fig.layout.yaxis.domain[0] > fig.layout.yaxis2.domain[1]   # room for the words
+    assert any(s.line.color == palette.ACCENT for s in fig.layout.shapes)
+    assert fig.layout.height == (gf.BAND_PX + gf.BAND_LABEL_PX) * 2 + gf.TIME_AXIS_PX + 8
+    now_tick = fig.layout.xaxis.ticktext[len(fig.layout.xaxis.ticktext) // 2]
+    assert "<b>now</b>" in now_tick and palette.ACCENT in now_tick and not any("now" == a.text for a in fig.layout.annotations)
+    lanes = gf.view_timeline([], {}, WHEN, INDIA, hours=gs.SHARE_HOURS, before_hours=gs.SHARE_HOURS)
+    assert lanes.layout.margin.l == fig.layout.margin.l and not lanes.layout.margin.autoexpand   # one time axis for both
+    assert lanes.layout.xaxis.range[0] == fig.layout.xaxis.range[0] and lanes.layout.xaxis.tickvals == fig.layout.xaxis.tickvals
+
+
+def test_the_ground_map_has_no_height_of_its_own_and_its_card_takes_the_shape_of_its_degrees(beidou):
+    tracks, here = gd.ground_tracks(beidou, WHEN, gs.TRACK_WINDOWS[1])
+
+    fig = gf.ground_map(tracks, here, TYPES, CHINA_KEY_POINTS, ("Lhasa", 29.7, 91.1), [("Beijing", 39.9, 116.4)])
+    style = gf.map_shape_style(fig, "geo_gmap_BeiDou_3")
+    key = gf.ground_map_key(list(tracks), TYPES)
+
+    assert fig.layout.height is None and fig.layout.showlegend is False and fig.layout.yaxis.scaleanchor == "x"
+    (west, east), (south, north) = fig.layout.xaxis.range, fig.layout.yaxis.range
+    assert f"--map-wide:{(east - west) / (north - south):.4f}" in style and style.startswith("<style>.st-key-geo_gmap_BeiDou_3{")
+    assert f"--map-sides:{gf.MAP_MARGIN['l'] + gf.MAP_MARGIN['r']}px" in style and f"--map-ends:{gf.MAP_MARGIN['t'] + gf.MAP_MARGIN['b']}px" in style
+    assert key.count("<li>") == 5 and "swatch diamond" in key and "geostationary" in key and "inclined geosynchronous" in key
+    assert gs.MAP_KEY["places"] in key and gs.MAP_KEY["places"] not in gf.ground_map_key(list(tracks), TYPES, places=False)
+    assert not re.search(r"#[0-9a-fA-F]{3,6}\b", key)
+
+
+def test_every_tooltip_body_is_a_lead_line_and_short_lines_in_spans():
+    bands = {"INCLINATION": (27.0, 31.0), "central_lon": (55.0, 55.0)}
+    series = {"INCLINATION": _readings("INCLINATION", [28.9, 29.125])}
+    cards = [gf.trends_key(series, "A", bands), gf.trends_key({}, "A", {}, gs.MEO_TRENDS), gf.dop_tip("GDOP"), gf.dop_tip("TDOP"),
+             gf.dop_grid([]), gf.too_few_line("NavIC", ["IRNSS-1B"], "All"), gf.error_tip("position error")]
+
+    for card in cards:
+        assert '<span class="tt-lead">' in card and '<span class="tt-item">' in card
+        assert not re.search(r'role="tooltip"[^>]*>(?:(?!</span></span></span>).)*<(?:ul|p|div|li)\b', card)   # spans only
+    assert "; now 29.125 degrees; target 27 to 31 degrees" in cards[0]   # the latest reading, then what it should be
+    assert "target 55 degrees east" in cards[0] and cards[0].count("tt-item\"") == 4
+    assert cards[1].count("tt-item\"") == len(gs.MEO_TRENDS) and "; target" not in cards[1] and "; now" not in cards[1]
+    assert "GDOP: geometric dilution of precision" in cards[2] and "Should be" in cards[2] and "Should be" not in cards[3]
+
+
+def test_a_plane_has_one_colour_on_the_map_in_the_sky_and_in_the_lanes(beidou):
+    names = list(beidou)
+    types = {name: f"MEO · plane {'ABC'[i % 3]}" for i, name in enumerate(names)}
+    tracks, here = gd.ground_tracks(beidou, WHEN, gs.TRACK_WINDOWS[1], hours=gs.TAIL_HOURS)
+
+    fig = gf.ground_map(tracks, here, types, {}, ("Delhi", 28.6, 77.2), labels=False)
+
+    drawn = fig.data[1:1 + len(tracks)]
+    assert {t.name: t.line.color for t in drawn} == {"plane A": palette.PLANE_COLOURS[0], "plane B": palette.PLANE_COLOURS[1],
+                                                     "plane C": palette.PLANE_COLOURS[2]}
+    assert sum(t.showlegend for t in drawn) == 3   # one legend entry per plane
+    now = next(t for t in fig.data if t.name == "now")
+    assert now.mode == "markers" and "key places" not in {t.name for t in fig.data}   # names on hover only; no key places
+    assert gf.colour("MEO · plane 2") == palette.PLANE_COLOURS[1] and gf.colour("MEO · plane Extended") == palette.INK
+    from ui.components.sky_view import sky_payload
+    payload = sky_payload(gd.sky_frames(beidou, 28.6, 77.2, WHEN, MASK, hours=0),
+                          gd.sky_paths(beidou, 28.6, 77.2, WHEN, hours=0), types, MASK, INDIA)
+    assert [k["words"] for k in payload["key"]] == ["plane A", "plane B", "plane C"]
+    assert payload["labels"] == (len(beidou) <= gs.LABEL_MAX)   # with many satellites, names on hover only
+    assert [k["colour"] for k in payload["key"]] == ["var(--plane-1)", "var(--plane-2)", "var(--plane-3)"]
+    rows = [{"satellite": name, "in_view": False, "windows": []} for name in names]
+    planes = [lane.split(" · ")[1] for lane in gf.view_timeline(rows, types, WHEN, INDIA).layout.yaxis.categoryarray]
+    assert planes == sorted(planes)   # each satellite's lane under its plane

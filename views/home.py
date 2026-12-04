@@ -2,8 +2,9 @@
 satellites' states.
 
 The page reads in the order the whole dashboard follows: all the satellites (the count), each system (the cards),
-what stands out (Worth a look), then what is measured, how, what is left out and what comes next (the section).
-A card opens in place to what makes its score, with a button on to that system's Overview.
+the newest stories and the satellites' lives (ui/library_shelves.py), then what is measured, how, what is left out
+and what comes next (the section). A card opens in place to a heat map of its satellites against each check (_heat),
+with a button on to that system's Overview.
 """
 import re
 from html import escape
@@ -11,9 +12,10 @@ from html import escape
 import streamlit as st
 import streamlit.components.v1 as components
 
-from ui import (burn_record, data, findings, home_data, icons, marks, next_step, palette, reveal, shell, surfaces, three_measures, time_range,
-                tooltip)
-from ui.home_settings import CAVEATS, CONTACT_ADDRESS, FINDINGS_SHOWN, HOW, HOW_LINKS, RULES, SYSTEMS
+from ui import (burn_record, data, home_data, icons, library, library_shelves, marks, next_step, palette, reveal, sat_grid, shelf, shell,
+                surfaces, three_measures, time_range, tooltip)
+from ui.home_settings import (CAVEATS, CONTACT_ADDRESS, HEAT_KEY, HEAT_MATCH, HEAT_ROWS, HEAT_SAYS, HEAT_SET_ASIDE, HOW, HOW_LINKS,
+                              SYSTEMS, WEIGHT_TONES)
 from ui.limits import CARE_MAX_SHARE, CARE_RECENT_DAYS, MEASURE_WEIGHTS, MISSION
 from ui.system_summary import whole
 from ui.systems import SYSTEMS as SYSTEMS_PARTS, part_name
@@ -100,17 +102,27 @@ def _explained(words):
             f'title="What this means: opens Need help reading this page?">{escape(words)}</a>')
 
 
-def _tile(words, count, of):
-    """One measure as a small tile: its words, the count out of how many were judged, a bar. With nothing judged
-    (no broadcast check read, or no part scored) it says so."""
-    if not of:
-        return (f'<div class="tile"><span class="small">{_explained(words)}</span>'
-                '<b class="idle">not read</b><i class="hbar"></i></div>')
-    share = 100 * count / of
-    tone = surfaces.share_tone(share)
-    return (f'<div class="tile"><span class="small">{_explained(words)}</span>'
-            f'<b class="num {tone}">{count} <small>of {of}</small></b>'
-            f'<i class="hbar"><i class="{tone}" style="width:{share:.0f}%"></i></i></div>')
+def _heat(system, index):
+    """The opened card's checks as a heat map (ui/sat_grid.py): a row per check, a column per satellite in name order,
+    the set-aside ones last. Each row says how many pass of those judged; each square, the satellite and why."""
+    sats = sorted(system["sats"], key=lambda sat: (sat["group"] == "set aside", sat["name"]))
+    aside = ("out", HEAT_SET_ASIDE)
+
+    def row(words, cells):
+        judged = [state for state, _ in cells if state in ("ok", "drop")]
+        count = f"{judged.count('ok')} of {len(judged)}" if judged else "not read"
+        return (_explained(words), count), cells
+
+    state = {True: "ok", False: "drop", None: "idle"}
+    keys = [key for key in HEAT_ROWS if key != "care" or system["burn_record"]]   # no burn record where no burns were found
+    rows = [row(HEAT_ROWS[key][0], [aside if sat["group"] == "set aside" else (state[sat.get(key)], HEAT_ROWS[key][1][sat.get(key)])
+                                    for sat in sats]) for key in keys]
+    says, said = HEAT_SAYS
+    rows.append(row(says, [aside if sat["group"] == "set aside" else said[sat.get("broadcast")] for sat in sats]))
+    match, matched = HEAT_MATCH
+    agree = [None if sat.get("broadcast") not in ("ok", "bad") else (sat["broadcast"] == "ok") == sat["ok"] for sat in sats]
+    rows.append(row(match, [aside if sat["group"] == "set aside" else (state[a], matched[a]) for sat, a in zip(sats, agree)]))
+    return sat_grid.grid([sat["name"] for sat in sats], rows, f"home_heat_{index}", HEAT_KEY)
 
 
 def _burns_tile(system):
@@ -155,22 +167,15 @@ def _row(system, unread=None, index=0, steps=""):
     # in the card's head nothing is a link, so a click there always opens the card; the words link once it is open
     counted = "".join(f'<span><i class="{kind}"></i>{count} {escape(meaning)}</span>' for kind, meaning, count in split)
     key = "".join(f'<span><i class="{kind}"></i>{_explained(meaning)}</span>' for kind, meaning, _ in split)
-    # the score's four measures raised, the rest pressed in: what counts and what is only seen, told apart by shape
-    in_score = "".join(_tile(*line) for line in [
-        ("orbit kept", *system["orbit"]), ("station held", *system["station"]), ("clock steady", *system["clock"]),
-        *[("burn record", *system["care"])] * bool(system["burn_record"])])   # not where no burns were found
-    seen = (_tile("says healthy", system["flagged_healthy"], system["checked"])
-            + _tile("flag matches our check", *system["flag_agrees"]) + (_burns_tile(system) if system["burn_record"] else ""))
     return (f'<details class="sys card {surfaces.band(system["score"]) if system["score"] is not None else "idle"}">'
             f'<summary><div class="sys-id"><b>{marks.mark(name)}{escape(name)}</b>'
             f'<span class="small">{escape(" · ".join(filter(None, [who, where])))}</span>'
             f'<div class="dots mixw small">{counted}</div>'
             f'<span class="small">{_how_scored(system, index)}</span></div>'
             f'{_gauge(system, split)}<span class="sys-go" aria-hidden="true">&rsaquo;</span></summary>'
-            f'<div class="card-more">{steps}<h4>Key health attributes</h4>{three_measures.score_sum(system)}'
-            f'{three_measures.part_scores(system)}{three_measures.record_line(name)}'
-            f'<div class="tiles in">{in_score}</div>'
-            f'<div class="tiles seen">{seen}</div>'
+            f'<div class="card-more">{three_measures.record_line(name)}{steps}<h4>Key health attributes</h4>'
+            f'{_heat(system, index)}'
+            + (f'<div class="tiles seen">{_burns_tile(system)}</div>' if system["burn_record"] else "")
             + (f'<div class="card-chips">{"".join(chips)}</div>' if chips else "")
             + ('<div class="card-notes">' + "".join(f'<div class="small">{note}</div>' for note in notes)
                + "</div>" if notes else "")
@@ -228,29 +233,6 @@ def _why(error):
     return str(error) if isinstance(error, ValueError) else f"{type(error).__name__}: {error}"
 
 
-def _pair(pair):
-    """The two things a finding compares, as two bars on one scale."""
-    top = max(value for _, value in pair) or 1
-    return '<div class="pair">' + "".join(
-        f'<span class="small">{escape(label)}</span><i class="hbar"><i class="{kind}" style="width:{100 * value / top:.0f}%"></i></i>'
-        f'<b class="num">{value:g}</b>' for (label, value), kind in zip(pair, ("idle", "accent"))) + '</div>'
-
-
-def _finding(finding):
-    rule = RULES[finding["rule"]][0]
-    why = f'<div class="small">Expected: {escape(finding["explained"])}</div>' if finding["explained"] else ""
-    return (f'<div class="find"><div class="find-w">{surfaces.chip(rule, "idle" if finding["explained"] else "warn")}'
-            f'<b>{marks.mark(finding["system"])}{escape(finding["system"])}</b> <span>{escape(finding["line"])}</span>'
-            f'<div class="small">{escape(finding["numbers"])}</div>{why}</div>{_pair(finding["pair"])}</div>')
-
-
-def _open(key, part):
-    """The button laid over a finding (ui/theme.css): the whole finding opens the Overview of `part`."""
-    st.button(f"Open {part}'s overview", key=key, on_click=shell.open_system, args=(part,))
-
-
-WEIGHT_TONES = {"clock": "accent", "orbit": "ok", "station": "warn", "care": "idle"}   # one colour per attribute in the weight bars
-
 
 def _picture(name):
     """What stands before a term in Need help reading this page? (see HOW): an icon, a state's mark, a small score ring, or
@@ -291,7 +273,8 @@ def _point(term, words, picture=""):
         lines += f' <a href="mailto:{escape(CONTACT_ADDRESS)}">{escape(CONTACT_ADDRESS)}</a>'
     below = _picture(picture) if picture == "weights" else ""
     side = "" if picture == "weights" else _picture(picture)
-    return (f'<div class="how-p" id="{_anchor(term)}"><span class="how-pic">{side}</span>'
+    wide = " wide" if not isinstance(words, str) and len(words) >= 5 else ""   # a long point lays its parts across
+    return (f'<div class="how-p{wide}" id="{_anchor(term)}"><span class="how-pic">{side}</span>'
             f'<div><b>{escape(term)}</b>{lines}{below}</div></div>')
 
 
@@ -413,25 +396,15 @@ def page():
                           args=(next((name for name in names if name in parts), names[0]),))
     head.html(_headline(wholes, made if set(parts) <= set(ready) else None))
 
-    listed, explained = findings.find(list(parts.values()))
-    line = (f"{reveal.count(len(listed), 'thing')} stand{'s' if len(listed) == 1 else ''} out today" if listed
-            else "nothing stands out today") + (f" · {len(explained)} more expected" if explained else "")
-    surfaces.show(surfaces.group_head("Worth a look", line, tooltip.tip_html(
-        '<span class="small">how these are found</span>', tooltip.glance("Each comes from a rule, never a hand pick", [
-            ("", name, compares) for name, compares in RULES.values()]), key="home_rules")))
-    with st.container(key="home_findings"):
-        for index, finding in enumerate(listed[:FINDINGS_SHOWN]):
-            with st.container(key=f"home_row_f{index}"):
-                st.html(_finding(finding))
-                _open(f"home_open_f{index}", finding["system"])   # the part the finding is about
-    rest = listed[FINDINGS_SHOWN:] + explained
-    if rest:
-        reveal.section("home_more", "The rest", " · ".join(filter(None, [
-            f"{len(listed) - FINDINGS_SHOWN} more" if len(listed) > FINDINGS_SHOWN else "",
-            f"{len(explained)} expected" if explained else ""])), "".join(_finding(finding) for finding in rest))
-    reveal.section("home_how", "Need help reading this page?",
-                   "what is measured, how, and what we are working towards", _how())
+    # what is new and what each satellite has lived through (ui/library_shelves.py; Library has them too)
+    surfaces.show(library.CSS)
+    surfaces.show(shelf.CSS)
+    news_file, news_problem = shelf.published()["news"]
+    library_shelves.stories("home", library_shelves.newest(news_file, news_problem), news_problem)
+    library_shelves.lives("home", library_shelves.load())
+    reveal.footer("home_how", "what is measured, how, and what we are working towards", _how())
     components.html(_HOW_LINKS_SCRIPT + _CARDS_SCRIPT, height=0)
+    reveal.links()   # the satellites' lives open one at a time
 
 
 page()

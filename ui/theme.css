@@ -16,7 +16,7 @@ html, body, .stApp, [data-testid="stApp"] { background: var(--platform); color: 
 [data-testid="stMain"], [data-testid="stMain"] p, [data-testid="stMain"] li, [data-testid="stMarkdownContainer"] { color: var(--ink); }
 /* 1560px wide at most, centred: a table or a row of four tiles still reads as one block on a
    2560px screen. Running text is held to a readable length on its own (see p below). */
-[data-testid="stMain"] .block-container, [data-testid="stMainBlockContainer"] { max-width: 1560px; padding: 32px 20px 90px; }
+[data-testid="stMain"] .block-container, [data-testid="stMainBlockContainer"] { max-width: 1560px; padding: 32px 20px 110px; }
 [data-testid="stMain"] p { max-width: 90ch; }
 /* ---- type: one scale, ui/type_scale.py. Levels differ in size, weight and colour together, and grow from a phone to
    a desktop. ".stApp h1" outranks Streamlit's own heading sizes, so st.title, st.header, st.subheader and markdown
@@ -133,7 +133,23 @@ button:focus-visible, [role="tab"]:focus-visible, summary:focus-visible, .tt-tri
 
 /* ---- our own parts ---- */
 .small { font-size: var(--fs-small); color: var(--fc-small); }
-.footer { margin-top: 32px; padding-top: 12px; border-top: 1px solid var(--edge); font-size: var(--fs-small); line-height: 1.6; }
+/* The page's foot (ui/shell.py footer): fixed to the bottom of the window. One slim bar: the credits line, and the
+   Contact us header at its right. Opened, the contact section takes the full width above the credits, so the form
+   grows upwards. The credits stay on one line, cut with an ellipsis, and open in full on hover, focus or tap. */
+.st-key-page_foot { position: fixed; left: 0; right: 0; bottom: 0; z-index: 800; width: auto !important; max-height: 82vh; overflow-y: auto;
+  display: flex; flex-flow: row wrap; align-items: center; gap: 4px 16px;
+  padding: 6px max(20px, calc((100vw - 1560px) / 2 + 20px)); background: var(--platform);
+  box-shadow: 0 -1px 0 var(--edge), 0 -10px 24px -12px var(--sink); }
+.st-key-page_foot > * { width: auto !important; min-width: 0; }
+.st-key-page_foot > :has(.footer) { flex: 1 1 200px; order: 1; }
+.st-key-page_foot > :has([class*="st-key-rv_"]) { flex: 0 0 auto; order: 2; }
+.st-key-page_foot > :has([class*="st-key-rvx_"] input:checked) { flex: 1 0 100%; order: 0; }
+/* closed: only the section's name shows on the bar */
+.st-key-page_foot [class*="st-key-rvx_"]:not(:has(input:checked)) label { padding: 6px 14px; min-height: 0; }
+.st-key-page_foot [class*="st-key-rvx_"]:not(:has(input:checked)) label p { font-size: 0; }
+.st-key-page_foot [class*="st-key-rvx_"]:not(:has(input:checked)) label p strong { font-size: var(--fs-small); margin: 0; }
+.footer { font-size: var(--fs-small); line-height: 1.6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: default; }
+.footer:is(:hover, :focus, :focus-within) { white-space: normal; }
 .footer a { color: var(--muted); text-decoration: underline dotted; text-underline-offset: 3px; }
 .num { font-variant-numeric: tabular-nums; }
 
@@ -185,6 +201,11 @@ button:focus-visible, [role="tab"]:focus-visible, summary:focus-visible, .tt-tri
 .tt-item { display: grid; grid-template-columns: 16px minmax(0, 1fr); column-gap: 8px; align-items: start; }
 .tt-item .ic { width: 16px; height: 16px; margin-top: 1px; color: var(--muted); }
 .tt-item b { color: var(--accent); font-weight: 600; }
+/* a line with no icon starts at the card's edge, under the lead */
+.tt-card .tt-item > span:first-child:empty { display: none; }
+.tt-item:has(> span:first-child:empty) { grid-template-columns: minmax(0, 1fr); }
+/* a card keeps its own type wherever its trigger sits: a tile sets its own b large (.tile b), which is not the card's */
+.tt-card .tt-item b { font-size: inherit; font-weight: 600; line-height: inherit; }
 .tt-note { display: block; margin-top: 8px; color: var(--muted); }
 /* ---- Plotly's hover labels take the card's look (colours and type: tooltip.PLOTLY_HOVER). Plotly draws the box as an
    SVG path with sharp corners and inline colours, so: a thick stroke in the box's own colour, joined round, rounds the
@@ -346,7 +367,6 @@ button:focus-visible, [role="tab"]:focus-visible, summary:focus-visible, .tt-tri
 .tile .s { font-size: var(--fs-num); font-weight: var(--fw-num); line-height: 1.1; margin: 6px 0; }   /* coloured by its status below */
 .tile .s.ok { color: var(--ok); } .tile .s.warn { color: var(--warn); } .tile .s.bad { color: var(--bad); } .tile .s.idle { color: var(--idle); font-size: var(--fs-section); font-family: inherit; }
 .tile .r { display: flex; gap: 6px; flex-wrap: wrap; }
-.tile .r .tt-trigger { text-decoration: none; }
 .tile .low { font-size: var(--fs-small); margin-top: 8px; }
 .muted { color: var(--muted); font-weight: 400; }
 
@@ -372,20 +392,96 @@ button:focus-visible, [role="tab"]:focus-visible, summary:focus-visible, .tt-tri
   [data-testid="stButton"] button:active { transform: none; }
 }
 
-/* station-keeping rhythm: one line per satellite */
-.rh { display: grid; grid-template-columns: minmax(120px, 1.3fr) minmax(150px, 1.4fr) minmax(140px, 2.4fr) 90px; gap: 16px; align-items: center; padding: 10px 0; font-size: var(--fs-body); }
+/* ---- Station-keeping's three chapters (ui/station_story.py): a number and a name, then the finding as the heading ---- */
+.ch { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 14px; align-items: center; margin: 36px 0 2px; }
+.ch.first { margin-top: 4px; }
+.ch-n { grid-row: 1 / 3; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--well); box-shadow: var(--pressed);
+  color: var(--accent); font-size: var(--fs-section); font-weight: 700; font-variant-numeric: tabular-nums; }
+.ch-name { font-size: var(--fs-small); font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); }
+.stApp .ch h2 { margin: 0; padding: 0; text-wrap: balance; }
+.ch-claim { margin: 0 0 8px; font-size: var(--fs-side); font-weight: var(--fw-side); color: var(--fc-side); text-wrap: balance; }
+.ch-line { margin: 12px 0 0; max-width: 96ch; color: var(--muted); font-size: var(--fs-body); line-height: 1.5; }
+/* how a manoeuvre is found: the two panels side by side, each at a size its words stay readable at, the plain line
+   beside them where there is room and under them where there is not */
+.dt-row { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 32px; }
+.dt { flex: 0 1 700px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 14px; }
+.dt-row .ch-line { flex: 1 1 300px; margin: 0; }
+.how > .dt-row { grid-column: 1 / -1; margin: 0 0 16px; }   /* in the page's help: across its card, over the rule */
+/* the burn timeline in one raised card with its heading, how to read it and its key (the chart itself is Plotly's) */
+.st-key-sk_timeline { gap: 6px; padding: 18px 20px 10px; background: var(--platform); border: 1px solid var(--edge); border-radius: var(--r); box-shadow: var(--raised); }
+.st-key-sk_timeline [data-testid="stPlotlyChart"] { background: none; box-shadow: none; padding: 0; border-radius: 0; }
+/* its key: a group per kind of sign, each mark drawn as the chart draws it (ui/burn_groups.py GROUP_SYMBOL) */
+.tk { display: flex; flex-wrap: wrap; gap: 8px 28px; margin-top: 12px; font-size: var(--fs-small); color: var(--muted); }
+.tk-g { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; }
+.tk-g > b { color: var(--ink); font-weight: 600; }
+.tk-i { display: inline-flex; align-items: center; gap: 7px; }
+.tm { flex: none; box-sizing: border-box; width: 11px; height: 11px; border-radius: 50%; border: 1.5px solid var(--c, var(--ink)); }
+.tm.kind { background: var(--ink); }
+.tm.ns { width: 9px; height: 9px; margin: 0 1px; border-radius: 1px; transform: rotate(45deg); }
+.tm.routine { --c: var(--ok); background: var(--ok); }
+.tm.planned { --c: var(--idle); }
+.tm.response { --c: var(--bad); background: linear-gradient(45deg, transparent 42%, var(--bad) 42% 58%, transparent 58%), linear-gradient(-45deg, transparent 42%, var(--bad) 42% 58%, transparent 58%); }
+.tm.off { --c: var(--warn); background: linear-gradient(0deg, transparent 40%, var(--warn) 40% 60%, transparent 60%), linear-gradient(90deg, transparent 40%, var(--warn) 40% 60%, transparent 60%); }
+.tm.open { background: radial-gradient(circle, var(--ink) 0 1.6px, transparent 2.2px); }
+.tm.exp { width: 12px; height: 10px; border: 0; border-radius: 0; background: var(--accent); clip-path: polygon(0 0, 100% 0, 50% 100%); }
+.tm.latest { border: 0; border-radius: 0; background: linear-gradient(45deg, transparent 43%, var(--warn) 43% 57%, transparent 57%), linear-gradient(-45deg, transparent 43%, var(--warn) 43% 57%, transparent 57%); }
+/* a new satellite's manoeuvre before it parked: an open triangle, point up (a filled one with the platform cut out of it) */
+.tm.comm { position: relative; width: 12px; height: 11px; border: 0; border-radius: 0; background: var(--muted); clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.tm.comm::after { content: ""; position: absolute; inset: 4px 3px 1.5px; background: var(--platform); clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.tl { flex: none; width: 22px; height: 3px; border-radius: 2px; background: var(--fill); }
+.tl.over { background: var(--warn); }
+.tl.now { width: 0; height: 14px; border-radius: 0; background: none; border-left: 2px dotted var(--muted); }
+/* the pattern table (ui/station_story.py patterns): a row per satellite; each cell a bar and its number (.fu-cell),
+   each head its term and its bar's scale (.fu-h). Narrower than a desktop, a satellite's cells stack under its name,
+   each under its own label. */
+.rh { display: grid; grid-template-columns: minmax(84px, 9em) minmax(140px, .9fr) repeat(2, minmax(0, 1.3fr)) minmax(0, 1.7fr); gap: 0 20px; align-items: stretch; font-size: var(--fs-small); }
 .rh + .rh { border-top: 1px solid var(--edge); }
-.rh.hd { color: var(--fc-small); font-size: var(--fs-small); font-weight: 500; padding-top: 0; }
-.rh .ev { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.rh > * { padding-block: 9px; min-width: 0; }
+.rh > b { display: flex; align-items: center; font-size: var(--fs-body); }
+/* a groove down the left of every column after the names, heads and rows alike, so the columns read apart */
+.rh > :not(:first-child) { padding-left: 20px; box-shadow: inset 1px 0 0 var(--sink), inset 2px 0 0 var(--lift); }
+.rh.hd { color: var(--muted); } .rh.hd > * { align-content: end; padding-top: 0; }
+.rh.hd > span:first-child { display: flex; align-items: flex-end; }
+.rh .ev { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: var(--fs-body); }
+.rh :is(.fu-cell.cl, .fu-h:last-child) { grid-template-columns: minmax(0, 1fr) 10.5em; }
+.rh .fu-v { text-align: right; white-space: nowrap; } .rh .ev .fu-v { font-weight: 700; }
+.rh .gg { max-width: none; margin: 0; }
+/* the manoeuvre classes column: one key in its head (over the rows where the heads are not drawn); each satellite's
+   bar thin until the pointer, the keyboard or a finger is on it, when it opens to show each class's count, as the
+   Library's outcome bars do (ui/library.py .gen-bar) */
+.rh .fu-h :is(.lb-key, .cl-read) { grid-column: 1 / -1; } .rh .lb-key { gap: 2px 12px; }
+.cl-read { color: var(--muted); font-weight: 400; }
+.rh-key { display: none; }
+.cl-track { display: flex; align-items: center; height: 24px; min-width: 0; }
+.cl-track > .tt, .cl-track .tt-trigger { display: block; width: 100%; text-decoration: none; }
+.cl-track .tt-trigger { display: flex; align-items: center; height: 24px; border-radius: 6px; cursor: pointer; }
+.rh .lb-bar { width: 100%; height: 10px; border-radius: 999px; }
+.rh .lb-seg b { opacity: 0; }
+.cl-track .tt-trigger:is(:hover, :focus) .lb-bar { height: 24px; border-radius: 6px; }
+.cl-track .tt-trigger:is(:hover, :focus) .lb-seg { min-width: 1.9em; }
+.cl-track .tt-trigger:is(:hover, :focus) .lb-seg b { opacity: 1; }
+@media (prefers-reduced-motion: no-preference) { .rh .lb-bar { transition: height 150ms ease; } .rh .lb-seg b { transition: opacity 150ms ease; } }
+/* under the timeline: what is true of a new satellite's row, one line each */
+.cm-lines { display: grid; gap: 4px; margin-top: 4px; } .cm-lines b { margin-right: 6px; color: var(--ink); font-weight: 600; }
 .cycle { position: relative; height: 8px; border-radius: 999px; background: var(--well); box-shadow: var(--pressed); }
 .cycle em { position: absolute; top: 0; bottom: 0; border-radius: 999px; background: var(--fill); opacity: .45; }
 .cycle i { position: absolute; left: 0; top: 2px; bottom: 2px; border-radius: 999px; background: var(--accent); max-width: 100%; }
 .cycle b { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--ink); opacity: .5; }
+.cycle u { position: absolute; top: 50%; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: var(--ink); }   /* now */
 .cycle.late i { background: var(--warn); }
-.due small { display: block; font-weight: 400; font-size: var(--fs-small); }
-.due { font-weight: 600; } .due.ok { color: var(--ok); } .due.warn { color: var(--warn); } .due.idle { color: var(--idle); } .due.accent { color: var(--accent); }
-@media (max-width: 900px) { .rh { grid-template-columns: 1fr 1fr; } .rh.hd { display: none; }
-  .rh .due[data-l]::before { content: attr(data-l); display: block; font-weight: 400; font-size: var(--fs-small); color: var(--fc-small); } }
+/* words under a small picture, each centred at its share of the width; and a small picture in a tooltip */
+.sk-axis { position: relative; display: block; height: 16px; font-size: 11px; font-weight: 400; color: var(--muted); white-space: nowrap; }
+.sk-axis span { position: absolute; transform: translateX(-50%); }
+.tt-pic { display: block; margin-top: 12px; padding: 12px 12px 4px; border-radius: 10px; background: var(--well); }
+.tt-pic > :is(.ol-track, .cycle, .gg) { display: block; max-width: none; margin: 0 0 6px; }
+@media (max-width: 1000px) {
+  .rh { grid-template-columns: 1fr 1fr; gap: 10px 18px; align-items: start; padding: 9px 0; } .rh.hd { display: none; } .rh > b { grid-column: 1 / -1; }
+  .rh > * { padding-block: 0; } .rh > :not(:first-child) { padding-left: 0; box-shadow: none; }
+  .rh > [data-l]::before { content: attr(data-l); grid-column: 1 / -1; flex: 1 0 100%; font-size: var(--fs-small); color: var(--fc-small); }
+  .rh-key { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; padding-bottom: 10px; font-size: var(--fs-small); color: var(--muted); }
+  .rh-key > b { color: var(--ink); font-weight: 600; }
+}
+@media (max-width: 640px) { .rh .fu-cell.cl { grid-template-columns: minmax(0, 1fr); } .rh .fu-v { text-align: left; } }   /* phones: the number under its bar */
 /* station-keeping: every burn in the window, a group per satellite in the timeline's order and with its marks
    (ui/figures/burns.py KIND_SYMBOL): a dot for east-west, an open diamond for north-south */
 .bl { font-size: 14px; }
@@ -453,7 +549,7 @@ table.grid .nt { margin-top: 2px; color: var(--idle); font-size: var(--fs-small)
 /* phones: a 16px gutter, the components shorter than the screen so the page can still be scrolled past them,
    and every control at least 40px tall for a finger */
 @media (max-width: 639.98px) {
-  [data-testid="stMain"] .block-container, [data-testid="stMainBlockContainer"] { padding: 16px 16px 60px; }
+  [data-testid="stMain"] .block-container, [data-testid="stMainBlockContainer"] { padding: 16px 16px 100px; }
   .stApp:has(.st-key-topbar) [data-testid="stMainBlockContainer"] { padding-top: 16px; }
   .st-key-topbar { padding: 10px 12px; margin-bottom: 16px; }
   [data-testid="stMain"] iframe[data-testid="stIFrame"] { max-height: 72vh; }
@@ -491,6 +587,15 @@ table.grid .nt { margin-top: 2px; color: var(--idle); font-size: var(--fs-small)
 [class*="st-key-rvx_"] label strong { color: var(--fc-side); font-size: var(--fs-side); font-weight: var(--fw-side); margin-right: 10px; }
 [class*="st-key-rvx_"] label:hover strong { color: var(--accent); }
 [class*="st-key-rvx_"] label:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: -2px; }
+/* a page's help at its foot (ui/reveal.py footer): set apart by a groove across the page, sunk into it, a ? before
+   its title. .groove is the same line wherever one divides parts of a panel. */
+.groove, [class*="st-key-help_"]::before { content: ""; display: block; height: 3px; border-radius: 3px;
+  box-shadow: inset 1px 1px 2px var(--sink), inset -1px -1px 2px var(--lift); }
+[class*="st-key-help_"] { margin-top: 40px; gap: 22px; }
+[class*="st-key-help_"] [class*="st-key-rv_"] { background: var(--well); box-shadow: var(--pressed); }
+[class*="st-key-help_"] [class*="st-key-rvx_"] label strong::before { content: "?"; display: inline-grid; place-items: center;
+  width: 22px; height: 22px; margin-right: 10px; border-radius: 50%; background: var(--platform); box-shadow: var(--raised-sm);
+  color: var(--accent); font-size: var(--fs-small); vertical-align: 1px; }
 /* one chevron for every section: down when closed, up when open, turning in 200 ms */
 [class*="st-key-rvx_"] label::after {
   content: ""; flex: none; width: 8px; height: 8px; margin: -3px 4px 0; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor;
@@ -499,22 +604,41 @@ table.grid .nt { margin-top: 2px; color: var(--idle); font-size: var(--fs-small)
 [class*="st-key-rvx_"] label::after { color: var(--muted); }
 [class*="st-key-rvx_"] label:has(input:checked)::after { transform: translateY(4px) rotate(225deg); }
 /* the body: always on the page, closed to no height; it opens and closes in 200 ms */
-[class*="st-key-rv_"] > [data-testid="stElementContainer"]:has(.rv-body, iframe) {
+[class*="st-key-rv_"] > [data-testid="stElementContainer"]:has(.rv-body, iframe, [data-testid="stPlotlyChart"]) {
   display: grid; grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows 200ms ease, visibility 0s linear 200ms;
 }
-[class*="st-key-rv_"]:has([class*="st-key-rvx_"] input:checked) > [data-testid="stElementContainer"]:has(.rv-body, iframe) {
+[class*="st-key-rv_"]:has([class*="st-key-rvx_"] input:checked) > [data-testid="stElementContainer"]:has(.rv-body, iframe, [data-testid="stPlotlyChart"]) {
   grid-template-rows: 1fr; visibility: visible; transition: grid-template-rows 200ms ease, visibility 0s;
 }
-[class*="st-key-rv_"] > [data-testid="stElementContainer"]:has(.rv-body, iframe) > * { min-height: 0; overflow: hidden; }
+[class*="st-key-rv_"] > [data-testid="stElementContainer"]:has(.rv-body, iframe, [data-testid="stPlotlyChart"]) > * { min-height: 0; overflow: hidden; }
 /* a component frame sets its own height, which a 0fr row cannot shrink: closed, it takes none */
 [class*="st-key-rv_"]:not(:has([class*="st-key-rvx_"] input:checked)) > [data-testid="stElementContainer"] > iframe { height: 0 !important; }
-.rv-body { padding: 0 20px 16px; }
+.rv-body { padding: 8px 20px 16px; }
+/* Loading: a blank outline of what is coming (a heading line, the picture's block, lines of words), a sheen passing
+   over it from left to right; still for a reader who asks for less motion. ui/surfaces.py skeleton draws it in place
+   of a section's body until the body is ready. */
+.skel { display: grid; gap: 12px; padding-top: 4px; }
+.skel i { display: block; border-radius: 8px;
+  background: linear-gradient(100deg, var(--well) 30%, color-mix(in srgb, var(--ink) 12%, var(--well)) 50%, var(--well) 70%) 100% 0 / 300% 100%;
+  animation: skel-sheen 1.4s linear infinite; }
+.skel .sk-line { height: 12px; width: 62%; } .skel .sk-line.short { width: 34%; } .skel .sk-head { height: 16px; width: 28%; }
+.skel .sk-block { height: clamp(120px, 20vw, 220px); border-radius: var(--r); }
+.skel .sk-row { display: grid; grid-template-columns: minmax(80px, 16%) minmax(0, 1fr) minmax(48px, 9%); gap: 12px; }
+.skel .sk-row i { height: 14px; }
+@keyframes skel-sheen { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+/* While the page is being drawn again, what is still the last drawing gets the same sheen over it, so a part that is
+   about to change says so instead of sitting still. */
+[data-testid="stElementContainer"][data-stale="true"] { position: relative; }
+[data-testid="stElementContainer"][data-stale="true"]::after { content: ""; position: absolute; inset: 0; z-index: 5; border-radius: var(--r);
+  pointer-events: none; background: linear-gradient(100deg, transparent 30%, color-mix(in srgb, var(--ink) 10%, transparent) 50%, transparent 70%) 100% 0 / 300% 100%;
+  animation: skel-sheen 1.4s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .skel i, [data-testid="stElementContainer"][data-stale="true"]::after { animation: none; } }
 /* a table or card inside a section takes the section's card instead of its own */
 .rv-body :is(.tablewrap, .raised) { margin: 0; padding: 0; border: 0; background: transparent; box-shadow: none; }
 @media (max-width: 639.98px) {
   [class*="st-key-rvx_"] label { padding: 12px 16px; min-height: 48px; }
   [class*="st-key-rvx_"] label strong { display: block; margin: 0 0 2px; }
-  .rv-body { padding: 0 16px 14px; }
+  .rv-body { padding: 8px 16px 14px; }
 }
 
 /* the time range's panel: the presets in a pressed track, the chosen one raised in the accent colour; a greyed preset
@@ -690,7 +814,12 @@ details.sys.card { display: block; padding: 0; }
 .find { border-left-color: var(--warn); }
 .find-w { flex: 1 1 320px; } .find-w .chip { margin-right: 10px; } .find-w .small { margin-top: 4px; }
 .pair { flex: 0 1 300px; display: grid; grid-template-columns: auto minmax(60px, 1fr) auto; gap: 4px 10px; align-items: center; }
-.how-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 14px; }
+/* the help's cards stack, each the full width; a card's points run across it, so no side is left empty */
+.how-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.how:not(.wide) { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 0 28px; align-items: start; }
+.how:not(.wide) > :is(.how-h, .how-groups) { grid-column: 1 / -1; }
+.how:not(.wide) .how-g { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 14px 28px; align-items: start; }
+.how:not(.wide) .how-g .how-p { margin: 0; }
 .how { font-size: var(--fs-body); line-height: 1.55; }
 .how-h { display: flex; align-items: center; gap: 10px; font-size: var(--fs-section); font-weight: var(--fw-section); margin-bottom: 10px; }
 .how-h .ic { width: 1.25em; height: 1.25em; color: var(--accent); }
@@ -704,6 +833,23 @@ details.sys.card { display: block; padding: 0; }
 /* a long card reads in parts: its groups side by side, each under a small heading */
 .how.wide { grid-column: 1 / -1; }
 .how-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 6px 28px; }
+/* "What is measured": the score, the states round it and the key health attributes as three columns parted by grooves,
+   then a groove across and the extra details under them, the full width */
+.how.wide .how-groups { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; }
+.how.wide .how-g { padding: 0 24px; } .how.wide .how-g:first-child { padding-left: 0; } .how.wide .how-g:nth-child(3) { padding-right: 0; }
+.how.wide .how-g:is(:nth-child(2), :nth-child(3)) { box-shadow: inset 1px 0 0 var(--sink), inset 2px 0 0 var(--lift); }
+.how.wide .how-g:nth-child(n+4) { grid-column: 1 / -1; padding: 24px 0 0; margin-top: 24px; display: grid; gap: 0 28px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); align-items: start;
+  box-shadow: inset 0 1px 0 var(--sink), inset 0 2px 0 var(--lift); }
+.how.wide .how-g:nth-child(n+4) > h4 { grid-column: 1 / -1; }
+/* a point with many parts (the burn record) takes the row and sets its parts side by side, so it is one short block
+   rather than one long column; its parts stay together under its name */
+.how-g > .how-p.wide { grid-column: 1 / -1; }
+.how-p.wide ul.how-labelled { grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 10px 24px; }
+@media (max-width: 760px) {
+  .how.wide .how-groups { grid-template-columns: minmax(0, 1fr); }
+  .how.wide .how-g { padding: 0; } .how.wide .how-g + .how-g { padding-top: 20px; margin-top: 20px; box-shadow: inset 0 1px 0 var(--sink), inset 0 2px 0 var(--lift); }
+}
 .how-g h4 { margin: 0 0 10px; font-size: var(--fs-small); font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--accent); }
 .how-p { scroll-margin-top: 96px; border-radius: 8px; transition: background-color 300ms ease;
   display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 10px; align-items: start; margin: 0 0 14px; color: var(--muted); }
@@ -829,12 +975,9 @@ details.sys.card { display: block; padding: 0; }
 /* ---- the look ahead drawn (ui/outlook.py): figures, then a track per satellite or a gauge per plane ---- */
 .ol { margin: 0 0 18px; padding: 14px 16px 10px; border-radius: var(--r); background: var(--platform); border: 1px solid var(--edge); box-shadow: var(--raised); }
 .sys .ol { box-shadow: none; border: 0; padding: 0; background: none; margin: 0 0 12px; }
-/* how the forecasts are made (ui/forecast_explainer.py): the picture at its own size, then a tile per rule */
-.fx-pic { max-width: 640px; margin: 0 0 12px; }
-.fx-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
-.fx-tile { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border-radius: 14px; background: var(--well); box-shadow: var(--pressed); font-size: var(--fs-small); }
-.fx-tile b { color: var(--accent); } .fx-tile span { font-variant-numeric: tabular-nums; line-height: 1.45; }
-.fx-src { margin: 10px 0 0; font-size: 11px; color: var(--muted); }
+/* how the next manoeuvre is dated (ui/forecast_explainer.py): the picture at its own size across its help card */
+.fx-pic { grid-column: 1 / -1; max-width: 640px; margin: 0 0 14px; }
+.how-p.bare { grid-template-columns: minmax(0, 1fr); }   /* a point with no picture of its own takes the full width */
 .ol-title { display: block; margin: 4px 0 6px; font-size: var(--fs-side); font-weight: var(--fw-side); }
 .ol > .ol-title { margin-top: 0; }
 .ol-figs { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 12px; }
@@ -863,13 +1006,25 @@ details.sys.card { display: block; padding: 0; }
               font-style: normal; font-size: 10px; line-height: 14px; text-align: center; color: var(--platform); }
 .ol-row.ok .ol-gauge i { background: var(--ok); } .ol-row.accent .ol-gauge i { background: var(--accent); } .ol-row.warn .ol-gauge i { background: var(--warn); }
 .ol-asof { display: block; margin-top: 8px; font-size: 11px; color: var(--muted); }
-/* Δv, years left and north-south per satellite (ui/outlook.py fuel) */
-.fu-row { display: grid; grid-template-columns: minmax(84px, 9em) repeat(3, minmax(0, 1fr)); align-items: center; gap: 12px; padding: 6px 0; border-top: 1px solid var(--edge); font-size: var(--fs-small); }
-.fu-row.hd { border-top: 0; color: var(--muted); font-size: 11px; }
-.fu-cell { display: grid; grid-template-columns: minmax(0, 1fr) 4.2em; align-items: center; gap: 8px; min-width: 0; }
-.fu-cell .num, .fu-cell .muted { text-align: right; } .fu-cell .tt { display: contents; } .fu-cell .tt-trigger { display: contents; }
+/* Δv spent, years left and inclination per satellite (ui/outlook.py fuel): a table of bars, each column's head its term
+   and its scale's ends lined up over the bars, each number beside its own bar */
+.fu-row { display: grid; grid-template-columns: minmax(84px, 9em) repeat(3, minmax(0, 1fr)); align-items: center; gap: 16px; padding: 6px 0; border-top: 1px solid var(--edge); font-size: var(--fs-small); }
+.fu-row.hd { border-top: 0; align-items: end; color: var(--muted); }
+/* under the heads: what each column is worked out from, in words; on a narrow screen each under its column's name */
+.fu-row.notes { border-top: 0; padding-top: 0; align-items: start; color: var(--muted); line-height: 1.45; }
+.fu-own { grid-column: 1 / -1; color: var(--muted); }
+@media (max-width: 860px) {
+  .fu-row.notes { display: block; } .fu-row.notes > span { display: block; margin: 0 0 6px; } .fu-row.notes > span:empty { display: none; }
+  .fu-row.notes > span[data-l]::before { content: attr(data-l) ": "; color: var(--ink); font-weight: 600; }
+}
+.fu-cell, .fu-h { display: grid; grid-template-columns: minmax(0, 1fr) 5.4em; align-items: center; gap: 2px 8px; min-width: 0; }
+.fu-h > .tt { grid-column: 1 / -1; justify-self: start; color: var(--ink); font-weight: 600; }
+.fu-scale { display: flex; justify-content: space-between; gap: 4px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.fu-cell .num, .fu-cell .muted { text-align: right; white-space: nowrap; }
 .fu-bar, .fu-gauge { position: relative; height: 10px; border-radius: 999px; background: var(--well); box-shadow: var(--pressed); }
+.fu-gauge { margin: 0 5px; }   /* the dot at either end stays inside the cell */
 .fu-bar i { position: absolute; left: 0; top: 2px; bottom: 2px; border-radius: 999px; background: var(--accent); }
+.fu-bar.over i { background: var(--warn); }
 .fu-bar.band em { position: absolute; top: 2px; bottom: 2px; border-radius: 999px; background: var(--ok); }
 .fu-gauge em { position: absolute; left: 25%; width: 50%; top: 2px; bottom: 2px; border-radius: 999px; background: color-mix(in srgb, var(--ok) 35%, transparent); }
 .fu-gauge i { position: absolute; top: 50%; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: var(--ok); }
@@ -878,7 +1033,8 @@ details.sys.card { display: block; padding: 0; }
   .ol-row, .ol-head { grid-template-columns: minmax(64px, 6.5em) minmax(0, 1fr) 4.8em; gap: 8px; }
   .ol-axis span:nth-child(2), .ol-axis span:nth-child(4) { display: none; }
   .fu-row { grid-template-columns: minmax(64px, 6em) repeat(3, minmax(0, 1fr)); gap: 6px; }
-  .fu-cell { grid-template-columns: minmax(0, 1fr); } .fu-cell .num { text-align: left; }
+  .fu-cell, .fu-h { grid-template-columns: minmax(0, 1fr); } .fu-cell :is(.num, .muted) { text-align: left; }
+  .fu-scale span:nth-child(2):not(:last-child) { display: none; }   /* "target": the gauge's middle says it */
 }
 .sysline b { font-size: var(--fs-section); font-weight: var(--fw-section); }
 .sysline .num { font-size: var(--fs-section); font-weight: var(--fw-num); color: var(--accent); }
@@ -940,7 +1096,23 @@ details.sys.card { display: block; padding: 0; }
 .sx-g { display: inline-grid; place-items: center; flex: none; width: 20px; height: 20px; border-radius: 50%; background: var(--ink);
   color: var(--platform); font-size: 12px; font-weight: 700; line-height: 1; }
 .unknown .sx-g { background: var(--platform); color: var(--muted); box-shadow: inset 0 0 0 1.5px var(--muted); }
-.sx-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr)); align-items: start; gap: 16px; margin-bottom: 18px; }
+/* the list: a group per constellation, under it a side heading per orbit type over a faint groove; each signal ID a
+   row that opens into a lane per spacecraft that held it */
+.sx-type + .sx-type { margin-top: 16px; padding-top: 14px; box-shadow: inset 0 1px 0 var(--sink), inset 0 2px 0 var(--lift); }
+.sx-th { display: flex; align-items: baseline; gap: 10px; margin: 0 0 8px; font-size: var(--fs-small); font-weight: 600;
+  letter-spacing: .04em; text-transform: uppercase; color: var(--accent); }
+.sx-rows { display: grid; gap: 6px; }
+.sx-item > summary, .sx-rows > .sx-axisrow, .sx-open .sx-lane { display: grid; grid-template-columns: 120px minmax(0, 1fr);
+  gap: 12px; align-items: center; }
+.sx-item > summary { list-style: none; cursor: pointer; border-radius: 8px; }
+.sx-item > summary::-webkit-details-marker { display: none; }
+.sx-item > summary:hover .sx-who b, .sx-item[open] > summary .sx-who b { color: var(--accent); }
+.sx-item > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.sx-open { display: grid; gap: 6px; margin: 6px 0 12px; padding: 10px 12px; border-radius: var(--r); background: var(--well); box-shadow: var(--pressed); }
+.sx-open .sx-tallies { margin: 0 0 4px; justify-content: flex-start; }
+/* the mark or bar under the pointer comes to the front, so its card is never under a neighbour's glyph */
+.sx-at:is(:hover, :focus-within) { z-index: 30; }
+@media (max-width: 479.98px) { .sx-item > summary, .sx-rows > .sx-axisrow, .sx-open .sx-lane { grid-template-columns: 64px minmax(0, 1fr); } }
 .sx-card { display: flex; flex-direction: column; gap: 14px; padding: 16px 18px; }
 .sx-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .sx-tallies { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-left: auto; color: var(--muted); font-size: var(--fs-small); }
@@ -983,36 +1155,26 @@ details.sys.card { display: block; padding: 0; }
 /* Signals heard (ui/signals_view.py): the chips of one satellite wrap in their own cell */
 .sig-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 
-/* ---- burn ledger (ui/burn_ledger.py): a 100% bar of what the burns were, and a row of marks per satellite.
-   Fill says what the burn was; planned moves are hatched and burns not judged are outlined and empty, so colour is never alone. ---- */
+/* ---- burn ledger (ui/burn_ledger.py): a 100% bar of what the burns were; the same bar, thin, in each satellite's row
+   of the pattern table. Fill says what the burn was; relocations and end-of-life raises are hatched and burns whose
+   class is uncertain are outlined and empty, so colour is never alone. ---- */
 .lb { display: grid; gap: 8px; }
+.lb + .lb { margin-top: 18px; }
 .lb-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; }
+.lb-head b { font-size: var(--fs-side); font-weight: var(--fw-side); }
 .lb-bar { display: flex; gap: 2px; height: 30px; border-radius: 8px; overflow: hidden; background: var(--well); box-shadow: var(--pressed); }
 .lb-seg { display: grid; place-items: center; min-width: 0; overflow: hidden; color: var(--platform); font-size: var(--fs-small); font-weight: 700; }
 .lb-seg b { padding: 0 3px; border-radius: 6px; }
-.lb-seg.routine, .lb-sw.routine, .bm.routine { background: var(--ok); }
-.lb-seg.response, .lb-sw.response, .bm.response { background: var(--bad); }
-.lb-seg.off, .lb-sw.off, .bm.off { background: var(--warn); }
-.lb-seg.planned, .lb-sw.planned, .bm.planned { background: repeating-linear-gradient(45deg, var(--idle) 0 3px, var(--platform) 3px 5px); }
+.lb-seg.routine, .lb-sw.routine { background: var(--ok); }
+.lb-seg.response, .lb-sw.response { background: var(--bad); }
+.lb-seg.off, .lb-sw.off { background: var(--warn); }
+.lb-seg.planned, .lb-sw.planned { background: repeating-linear-gradient(45deg, var(--idle) 0 3px, var(--platform) 3px 5px); }
 .lb-seg.planned { color: var(--ink); } .lb-seg.planned b { background: var(--platform); }
-.lb-seg.open, .lb-sw.open, .bm.open { background: transparent; box-shadow: inset 0 0 0 1.5px var(--muted); }
+.lb-seg.open, .lb-sw.open { background: transparent; box-shadow: inset 0 0 0 1.5px var(--muted); }
 .lb-seg.open { color: var(--ink); }
 .lb-key { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; color: var(--muted); }
-.lb-key span { display: inline-flex; align-items: center; gap: 6px; } .lb-key b { color: var(--ink); }
+.lb-key > span { display: inline-flex; align-items: center; gap: 6px; } .lb-key > span > span > b { color: var(--ink); }
 .lb-sw { display: inline-block; flex: none; width: 16px; height: 10px; border-radius: 3px; }
-.lm { display: grid; gap: 2px; margin-top: 8px; }
-.lm-row { display: grid; grid-template-columns: minmax(110px, 1fr) minmax(0, 4fr) minmax(150px, 1.2fr); gap: 4px 14px; align-items: center; padding: 6px 0; }
-.lm-row + .lm-row { border-top: 1px solid var(--edge); }
-.lm-marks { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.lm-marks .tt-trigger { display: inline-flex; padding: 3px; text-decoration: none; cursor: help; }
-.lm-sum { display: grid; color: var(--muted); text-align: right; }
-.bm { display: inline-block; flex: none; width: 11px; height: 11px; border-radius: 50%; box-sizing: border-box; }
-.bm.ns { width: 9px; height: 9px; margin: 1px; border-radius: 1px; transform: rotate(45deg); }
-.bm.shape { background: var(--ink); }
-.bm.planned { box-shadow: inset 0 0 0 1.5px var(--idle); }
-@media (max-width: 639.98px) {
-  .lm-row { grid-template-columns: 1fr; } .lm-sum { text-align: left; }
-}
 
 /* ---- the Overview's header (ui/three_measures.py header): the score large, the count beside it, small chips ---- */
 .ovh { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 20px; margin: 8px 0 16px; }
@@ -1030,7 +1192,7 @@ details.sys.card { display: block; padding: 0; }
 a.chip.ext { text-decoration: none; cursor: pointer; }
 a.chip.ext:is(:hover, :focus-visible) { background: var(--platform); box-shadow: var(--raised-sm); }
 .clk-mark { display: inline-flex; margin-left: 6px; vertical-align: -3px; color: var(--muted); } .clk-mark .ic { width: 16px; height: 16px; }
-.tile .n .tt-trigger, .tile .low .tt-trigger { text-decoration: none; }
+.tile .n .tt-trigger { text-decoration: none; }   /* the clock mark: an icon, no words to underline */
 .tile .low .chip { white-space: normal; max-width: 100%; }   /* a long term wraps inside a narrow tile */
 .lb.ovs { margin: 18px 0 16px; }
 .lb-seg.st.ok, .lb-sw.st.ok { background: var(--ok); } .lb-seg.st.warn, .lb-sw.st.warn { background: var(--warn); }
@@ -1058,3 +1220,37 @@ table.grid td .tt-trigger { display: block; text-decoration: none; }
 .sbelt-spot .tt-trigger:hover { box-shadow: 0 0 0 2px var(--accent); }
 /* a picture's two copies (ui/surfaces.py picture): the one in the page's theme shows */
 img.pic-dark { display: var(--pic-dark, block); } img.pic-light { display: var(--pic-light, none); }
+
+/* a heat map of satellites (ui/sat_grid.py): a column per satellite, a row per check; a square opens its tooltip */
+.sg { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 14px; align-items: center; font-size: var(--fs-small); }
+.sg.counted { grid-template-columns: max-content max-content minmax(0, 1fr); }
+.sg-n { text-align: right; white-space: nowrap; font-weight: 600; font-family: var(--font-numbers, ui-monospace, monospace); }
+.sg-row { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 24px)); gap: 3px; }
+.sg-row .tt, .sg-row .tt-trigger { display: block; text-decoration: none; border-radius: 4px; }
+/* Overview's satellite tiles read as one table: every tile spans the same seven rows of the grid (a subgrid), so the
+   name, the score, the tags, the signals, the checks, the weakest part and what is due next each sit at the same height
+   in every tile of a line, and a row a tile lacks stays empty rather than pulling the rest up. */
+.tiles.sat { row-gap: 0; }
+.tiles.sat > .tile { display: grid; grid-row: span 7; grid-template-rows: subgrid; row-gap: 6px; align-content: start; margin-bottom: 16px; }
+.tiles.sat > .tile > * { min-width: 0; margin: 0; }
+.tiles.sat > .tile > .n { grid-row: 1; } .tiles.sat > .tile > .s { grid-row: 2; } .tiles.sat > .tile > .r { grid-row: 3; align-self: start; }
+.tiles.sat > .tile > .tr-sig { grid-row: 4; } .tiles.sat > .tile > .tile-checks { grid-row: 5; }
+.tiles.sat > .tile > .low { grid-row: 6; align-self: start; justify-self: start; }
+.tiles.sat > .tile > .nx { grid-row: 7; align-self: end; }   /* what is due next, at the foot */
+/* each satellite's checks on its Overview tile (ui/three_measures.py tile_tags): a square per check, its short name */
+.tile-checks { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: var(--fs-small); color: var(--muted); }
+.tile-checks .tc { display: inline-flex; align-items: center; gap: 4px; }
+.tile-checks .sg-sq { width: 11px; height: 11px; }
+.sg-sq { display: block; aspect-ratio: 1; border-radius: 4px; background: var(--platform); box-shadow: var(--pressed); }
+.sg-sq.ok { background: var(--ok); box-shadow: none; opacity: .85; }
+.sg-sq.drop { background: var(--warn); box-shadow: none; }
+.sg-sq.idle { background: var(--idle); box-shadow: none; opacity: .55; }
+.sg-sq.out { background: none; box-shadow: inset 0 0 0 1.5px var(--idle); opacity: .6; }
+.sg-sq.bad { background: var(--bad); box-shadow: none; } .sg-sq.accent { background: none; box-shadow: inset 0 0 0 2px var(--accent); }
+.sg-sq.na { background: none; box-shadow: none; outline: 1px dashed var(--edge); outline-offset: -2px; }
+.sg-row .tt-trigger:is(:hover, :focus-visible) .sg-sq { outline: 2px solid var(--ink); outline-offset: 1px; }
+.sg-key { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: var(--fs-small); color: var(--muted); }
+.sg-key li { display: inline-flex; align-items: center; gap: 6px; } .sg-key .sg-sq { width: 12px; }
+
+/* Master map: the line under the reassignment sections for when the map's filters hide them all (the map shows it) */
+.mm-none { display: none; }

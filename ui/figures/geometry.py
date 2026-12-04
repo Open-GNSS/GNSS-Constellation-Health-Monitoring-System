@@ -19,7 +19,7 @@ from ui import geometry_data as gd
 from ui import geometry_settings as gs
 from ui import palette, surfaces, type_scale
 from ui.figures.orbits_3d import LAND_FILE
-from ui.tooltip import PLOTLY_HOVER, tip_html, plotly_label_backing, plotly_line, plotly_template
+from ui.tooltip import PLOTLY_HOVER, glance, tip_html, plotly_label_backing, plotly_line, plotly_template
 
 CLEAR = "rgba(0,0,0,0)"
 AXIS = {"linecolor": palette.TRACK, "tickcolor": palette.TRACK, "gridcolor": palette.WELL, "zeroline": False}
@@ -32,8 +32,17 @@ TREND_FORMAT = {"altitude_km": ",.1f"}   # hover numbers: km to a tenth, the res
 MAP_PAD_DEG = 12
 MAP_MIN_WIDE = 1.6     # the map is at least this many times as wide as it is tall
 MAP_ASPECT = 2.0       # the city map's width over its height: the whole world fits it exactly (360 by 180 degrees)
-MAP_PX = 500
-LANE_PX = 30            # each satellite's lane in the timeline: tall enough to read and to touch on a phone
+# The ground map's room for its degrees, fixed (Plotly would otherwise widen it as it sees fit), so the card's height can
+# be worked out from its width (map_shape_style); the rest is the map itself.
+MAP_MARGIN = {"l": 44, "r": 8, "t": 6, "b": 38, "autoexpand": False}
+LANE_PX = 50            # each satellite's lane in the timeline: its name, and under it a bar tall enough to read and to touch
+LANE_BAR = 0.5          # the share of a lane its bar takes, under the name
+BAND_PX = 30            # each plane's band in the in-view share...
+BAND_LABEL_PX = 24      # ...and the line above it: its name in full and how many are in view now
+TIME_AXIS_PX = 46       # the times above the bands and above the lanes: two lines, the hour and the date
+TIME_SIDES = {"l": 24, "r": 24}  # both pictures' side margins, the same so their times line up: half a time's width, for
+                                 # the first and the last time on the axis. Names sit above a band or bar, never beside it
+SKETCH_PX = 60          # the spread sketches: pixels to one unit of range
 
 
 def _layout(fig, height, **extra):
@@ -43,10 +52,20 @@ def _layout(fig, height, **extra):
 
 
 def colour(orbit):
-    return gs.ORBIT_COLOURS.get(orbit, gs.ORBIT_COLOURS[gs.OTHER_ORBIT])
+    """An orbit type's colour (GEO, IGSO, QZO), or a medium-orbit plane's ('MEO · plane B': palette.PLANE_COLOURS in
+    gs.PLANE_ORDER, so a plane has the same colour on the map, in the sky and in the bands)."""
+    if orbit in gs.ORBIT_COLOURS:
+        return gs.ORBIT_COLOURS[orbit]
+    plane = orbit[len(gs.PLANE_PREFIX):] if orbit.startswith(gs.PLANE_PREFIX) else None
+    if plane in gs.PLANE_ORDER:
+        return palette.PLANE_COLOURS[gs.PLANE_ORDER.index(plane) % len(palette.PLANE_COLOURS)]
+    return gs.ORBIT_COLOURS[gs.OTHER_ORBIT]
 
 
-def _symbol(orbit):
+def symbol(orbit):
+    """An orbit type's mark (GEO a circle, inclined orbits a diamond); a medium-orbit plane's satellites are circles."""
+    if orbit.startswith(gs.PLANE_PREFIX):
+        return "circle"
     return gs.ORBIT_SYMBOLS.get(orbit, gs.ORBIT_SYMBOLS[gs.OTHER_ORBIT])
 
 
@@ -84,14 +103,20 @@ def should_be(key):
     return f"below {bands['Good'][1]:g}, {bands['Excellent'][1]:g} excellent"
 
 
-def dop_key():
-    """What each DOP measure means and what it should be, one line each."""
-    lines = "".join(
-        f'<li><b>{key}</b> <span>{escape(name)}: {escape(meaning)}.</span>'
-        f'<span class="muted">{"Should be " + should_be(key) + "." if should_be(key) else "No set target."}</span></li>'
-        for key, name, meaning in gs.DOP_MEASURES)
-    return (f'<p>{escape(gs.DOP_LINE)}</p><ul class="geo-key">{lines}</ul>'
-            f'<p class="muted">{escape(gs.SEEN_WORDS)} {escape(gs.DOP_SOURCE)}</p>')
+def error_tip(words, key=""):
+    """words, dotted, opening what every metre figure on the page is: an approximation from this constellation alone
+    (gs.POSITION_ERROR). Said once, behind the words, never as a paragraph on the page."""
+    return tip_html(escape(words), glance(gs.POSITION_ERROR_LEAD, [("", label, text) for label, text in gs.POSITION_ERROR]),
+                    key=key)
+
+
+def dop_tip(key, tag=""):
+    """A DOP measure's short name, dotted, opening a card: its name in full, what it measures and what it should be
+    (the configured bands). tag tells apart the same measure shown more than once on the page."""
+    name, meaning = next((name, meaning) for k, name, meaning in gs.DOP_MEASURES if k == key)
+    should = should_be(key)
+    return tip_html(key, glance(f"{key}: {name.lower()} dilution of precision",
+                                [("", "Measures", meaning)] + ([("", "Should be", should)] if should else [])), key=tag)
 
 
 def _cell(key, value, seen):
@@ -102,9 +127,10 @@ def _cell(key, value, seen):
 
 def dop_grid(rows):
     """One line per place: satellites in view, then each DOP value with its band word."""
-    head = "".join(f'<span>{key}<small>{escape(should_be(key)) or "&nbsp;"}</small></span>'
+    head = "".join(f'<span>{dop_tip(key, "grid")}<small>{escape(should_be(key)) or "&nbsp;"}</small></span>'
                    for key, _, _ in gs.DOP_MEASURES)
-    lines = [f'<div class="gr hd"><span>Place</span><span>In view<small>4 or more</small></span>{head}</div>']
+    seen = tip_html("In view", glance("Satellites in view", [("", term, words) for term, words in gs.SEEN_POINTS]), key="grid")
+    lines = [f'<div class="gr hd"><span>Place</span><span>{seen}<small>4 or more</small></span>{head}</div>']
     for row in rows:
         seen = "ok" if row["seen"] >= 4 else "bad"
         lines.append(f'<div class="gr"><span class="gp">{escape(row["place"])}</span>'
@@ -139,14 +165,6 @@ def band_table():
     return f'<div class="geo-bands">{head}{lines}</div>'
 
 
-def dop_steps_html():
-    """First principles, one step at a time, then the four DOPs in a line each and the bands in metres."""
-    steps = "".join(f"<li>{escape(step)}</li>" for step in gs.DOP_STEPS)
-    plain = "".join(f"<li><b>{key}</b> {escape(words)}</li>" for key, words in gs.PLAIN_DOP)
-    return (f'<ol class="geo-steps">{steps}</ol><ul class="geo-key">{plain}</ul>'
-            f'<p class="small">{escape(gs.UERE_WORDS)}</p>{band_table()}<p class="small">{escape(gs.DOP_SOURCE)}</p>')
-
-
 def _error_class(row):
     return quality("PDOP", row["PDOP"], row["seen"])
 
@@ -160,7 +178,7 @@ def place_card(label, row):
     return (f'<div class="geo-place {status}"><small>{escape(label)}</small><b class="gp">{escape(row["place"])}</b>'
             f'<small>{latlon_words(row["lat"], row["lon"])}</small>'
             f'<span class="geo-metres num {status}">{"&asymp; " if row["metres"] is not None else ""}{escape(metres)}</span>'
-            f'<small>expected position error</small>'
+            f'<small>{error_tip("expected position error", key=label)}</small>'
             f'<span>{row["seen"]} satellite{"" if row["seen"] == 1 else "s"} in view {surfaces.chip(fix, status)}</span></div>')
 
 
@@ -228,7 +246,8 @@ def quality_legend_html():
     shape = {"circle": "swatch", "diamond": "swatch diamond", "square": "swatch square", "ring": "swatch ring"}
     items = "".join(f'<li><span class="{shape[mark]}" style="--c:{colour};background:{colour}"></span>{escape(words)}</li>'
                     for colour, words, mark in marks)
-    return f'<ul class="geo-legend" aria-label="Map key">{items}</ul>'
+    lead = f'<li class="lead">{error_tip("Position error now", key="legend")}</li>'
+    return f'<ul class="geo-legend" aria-label="Map key">{lead}{items}</ul>'
 
 
 def map_ranges(key_points, picks):
@@ -247,16 +266,6 @@ def map_ranges(key_points, picks):
         start = max(-limit, min(limit - span, start))
         return [start, start + span]
     return fit(min(lons), max(lons), width, 180), fit(min(lats), max(lats), height, 90)
-
-
-def quality_map_deeper():
-    """What the map's colours stand for, in metres, and where the cities are drawn."""
-    ok, warn = (gs.DOP_BANDS["PDOP"][band][1] * gs.UERE_M for band in ("Good", "Moderate"))
-    return (f'<p>Colour and shape are always together, so neither is the only signal: a circle is under {ok:g} m, a diamond '
-            f'{ok:g} to {warn:g} m, a square over {warn:g} m or no position. The error is the position quality (PDOP) of '
-            f'the satellites above the elevation mask now, times {gs.UERE_M:g} m. The two rings are your places. The map '
-            f'shows the cities that fall in the constellation\'s area; a constellation with satellites all round the '
-            f'world shows them everywhere.</p>')
 
 
 def _satellite(angle, size):
@@ -298,39 +307,49 @@ def _ring(angle, size, spread_m, steps=60):
     return outer + inner + outer[:1]
 
 
-def spread_sketch(angles, size=2.0, spread_m=0.16):
-    """Two satellites at these angles above the horizon, each with its ring of distance (the measurement's error as
-    the ring's width), the receiver on the ground at the middle, and the patch where the rings cross lit up: where the
-    receiver could be. Drawn as filled shapes, so the browser's theme reaches them."""
-    fig = go.Figure()
-    for angle in angles:
-        ring = _ring(angle, size, spread_m)
-        fig.add_trace(go.Scatter(x=[x for x, _ in ring], y=[y for _, y in ring], mode="lines", fill="toself",
-                                 fillcolor=palette.TRACK, line={"width": 0}, opacity=0.8, hoverinfo="skip", showlegend=False))
-    corners = where_you_could_be(angles, size, spread_m)
-    fig.add_trace(go.Scatter(x=[x for x, _ in corners + corners[:1]], y=[y for _, y in corners + corners[:1]], mode="lines",
-                             fill="toself", fillcolor=palette.WARN, line={"color": palette.WARN, "width": 2},
-                             hoverinfo="skip", showlegend=False))
-    fig.add_shape(type="line", x0=-size * 1.2, x1=size * 1.2, y0=0, y1=0, line={"color": palette.MUTED, "width": 1})
+def spread_svg(angles, title, size=2.0, spread_m=0.16):
+    """Two satellites at these angles above the horizon, each with its ring of range (the range error as the ring's
+    width), the receiver on the ground line, and the lit patch where the rings cross: where the receiver could be. An
+    SVG for surfaces.picture (the page's st.html drops inline SVG), in palette colours so the light copy swaps them."""
+    left, top, bottom = -size * 1.7, size * 1.25, -size * 0.35
+
+    def xy(x, y):
+        return f"{(x - left) * SKETCH_PX:.1f},{(top - y) * SKETCH_PX:.1f}"
+
+    def shape(points, fill, extra=""):
+        return f'<polygon points="{" ".join(xy(x, y) for x, y in points)}" fill="{fill}"{extra}/>'
+
+    def text(x, y, words, anchor="middle"):
+        return (f'<text x="{(x - left) * SKETCH_PX:.1f}" y="{(top - y) * SKETCH_PX:.1f}" text-anchor="{anchor}" '
+                f'font-size="13" fill="{palette.INK}">{escape(words)}</text>')
+
+    width, height = 2 * -left * SKETCH_PX, (top - bottom) * SKETCH_PX
+    parts = [shape(_ring(angle, size, spread_m), palette.TRACK) for angle in angles]
+    parts.append(shape(where_you_could_be(angles, size, spread_m), palette.WARN, f' stroke="{palette.WARN}" stroke-width="2"'))
+    (x0, y0), (x1, y1) = (xy(left, 0).split(","), xy(-left, 0).split(","))
+    parts.append(f'<line x1="{x0}" y1="{y0}" x2="{x1}" y2="{y1}" stroke="{palette.MUTED}"/>')
     for n, angle in enumerate(angles, 1):
         x, y = _satellite(angle, size)
-        fig.add_shape(type="line", x0=0, y0=0, x1=x, y1=y, line={"color": palette.MUTED, "width": 1, "dash": "dot"})
-        fig.add_trace(go.Scatter(x=[x], y=[y], mode="markers+text", text=[f"satellite {n}"],
-                                 textposition="top right" if x >= 0 else "top left", showlegend=False, hoverinfo="skip",
-                                 textfont={"color": palette.INK, "size": 11},
-                                 marker={"symbol": "diamond", "size": 12, "color": palette.ACCENT}))
-    fig.add_trace(go.Scatter(x=[0], y=[0], mode="markers+text", text=["receiver"], textposition="bottom center",
-                             showlegend=False, hoverinfo="skip", textfont={"color": palette.INK, "size": 11},
-                             marker={"symbol": "circle", "size": 9, "color": palette.INK}))
-    fig.update_xaxes(visible=False, range=[-size * 1.2, size * 1.2], constrain="domain", fixedrange=True)
-    fig.update_yaxes(visible=False, range=[-size * 0.4, size * 1.2], scaleanchor="x", fixedrange=True)
-    return _layout(fig, 250, margin={"l": 4, "r": 4, "t": 4, "b": 4}, dragmode=False, showlegend=False)
+        (ax, ay), (bx, by) = xy(0, 0).split(","), xy(x, y).split(",")
+        parts.append(f'<line x1="{ax}" y1="{ay}" x2="{bx}" y2="{by}" stroke="{palette.MUTED}" stroke-dasharray="2 4"/>')
+        corner = 0.09
+        parts.append(shape([(x, y + corner), (x + corner, y), (x, y - corner), (x - corner, y)], palette.ACCENT))
+        parts.append(text(x + (0.12 if x >= 0 else -0.12), y + 0.1, f"satellite {n}", "start" if x >= 0 else "end"))
+    cx, cy = xy(0, 0).split(",")
+    parts.append(f'<circle cx="{cx}" cy="{cy}" r="5" fill="{palette.INK}"/>')
+    parts.append(text(0, -0.5, "receiver"))
+    times = overlap_area(angles) / overlap_area(gs.SPREAD_ANGLES)
+    label = f"{title}: the patch where the receiver could be is {times:.0f} times the spread one's area"
+    return (f'<svg viewBox="0 0 {width:.0f} {height:.0f}" font-family="{escape(palette.FONT, quote=True)}" role="img" '
+            f'aria-label="{escape(label, quote=True)}">{"".join(parts)}</svg>')
 
 
-def spread_words():
-    """The sketches' one line, with the sizes of their patches worked out: how many times bigger the patch is bunched."""
-    times = overlap_area(gs.BUNCHED_ANGLES) / overlap_area(gs.SPREAD_ANGLES)
-    return f"{gs.SPREAD_LINE} Here the patch is about {times:.0f} times bigger when they are bunched."
+def spread_pictures():
+    """The two sketches side by side, each under its title: spread across the sky, then bunched together."""
+    cells = "".join(f'<figure class="geo-sketch"><figcaption>{escape(title)}</figcaption>'
+                    f'{surfaces.picture(spread_svg(angles, title))}</figure>'
+                    for title, angles in zip(gs.SPREAD_TITLES, (gs.SPREAD_ANGLES, gs.BUNCHED_ANGLES)))
+    return f'<div class="geo-sketches">{cells}</div>'
 
 
 def too_few_line(constellation, names, choice, more=False):
@@ -340,19 +359,21 @@ def too_few_line(constellation, names, choice, more=False):
         return ""
     count = f"{len(names)} satellite{'' if len(names) == 1 else 's'}"
     kind = "in service" if choice == gs.SATELLITE_CHOICES[0] else "counted"
-    listed = tip_html(escape(count), "<br>".join(escape(n) for n in names) or "none", key=constellation)
+    listed = tip_html(escape(count), glance(f"{constellation}: {count} {kind} now", [("", n, "") for n in names]),
+                      key=constellation)
     hint = f" {gs.CHOOSE_ALL}" if more and choice == gs.SATELLITE_CHOICES[0] else ""
     return (f'<p class="geo-say">{escape(constellation)} has {listed} {kind} now, and a position needs {gs.MIN_FOR_FIX}, '
             f'so no place gets a position from {escape(constellation)} alone today.{escape(hint)}</p>')
 
 
 def place_line(row):
-    """One place's state in a line: satellites in view, the error in metres and its band."""
+    """One place's state in a line, as markup: satellites in view, the error in metres (its words opening what that
+    figure is) and its band."""
     word, _ = _error_class(row)
+    start = f"{escape(row['place'])}: {row['seen']} in view now, "
     if row["PDOP"] is None:
-        return f"{row['place']}: {row['seen']} in view now, " + ("fewer than the 4 a position needs." if row["seen"] < 4
-                                                                  else "but spread too poorly for a position.")
-    return f"{row['place']}: {row['seen']} in view now, position error about {metres_words(row['metres'])} ({word})."
+        return start + ("fewer than the 4 a position needs." if row["seen"] < 4 else "but spread too poorly for a position.")
+    return start + f"{error_tip('position error', key=row['place'])} about {metres_words(row['metres'])} ({word})."
 
 
 def gdop_summary(series):
@@ -363,7 +384,7 @@ def gdop_summary(series):
     tiles = []
     for label, value in (("Best", values.min()), ("Worst", values.max()), ("Average", values.mean())):
         word, status = quality("GDOP", value)
-        tiles.append(f'<div class="tile {status}"><div class="n">{label} GDOP</div>'
+        tiles.append(f'<div class="tile {status}"><div class="n">{label} {dop_tip("GDOP", label)}</div>'
                      f'<div class="s num {status}">{value:.2f}</div>{surfaces.chip(word, status)}</div>')
     return f'<div class="tiles geo-three">{"".join(tiles)}</div>'
 
@@ -418,11 +439,40 @@ def clock_words(when, zone):
 
 
 def next_summary(rows, now, zone):
-    """The timeline's one line: how many are in view now and the next to come into view."""
+    """The timeline's one line: how many are in view now, how many never set in the span, and the next to come into view."""
     seen = sum(r["in_view"] for r in rows)
-    rising = sorted(((gd.next_rise(r), r) for r in rows if not r["in_view"] and r["windows"]), key=lambda pair: pair[0])
+    always = sum(bool(r.get("throughout")) for r in rows)
+    rising = sorted(((rise, r) for r in rows if not r["in_view"] for rise in [gd.next_rise(r, now)] if rise),
+                    key=lambda pair: pair[0])
     soonest = f" · next: {short(rising[0][1]['satellite'])} {clock_words(rising[0][0], zone)}" if rising else ""
-    return f"{seen} of {len(rows)} in view now{soonest}"
+    return f"{seen} of {len(rows)} in view now" + (f" · {always} {gs.IN_VIEW_THROUGHOUT}" if always else "") + soonest
+
+
+def nothing_rises_or_sets(rows):
+    """True when no satellite rises or sets in the span: each is above the elevation mask throughout it or below the
+    mask throughout it (and there is at least one). Then there is nothing for the in-view pictures to draw."""
+    return bool(rows) and all(row.get("throughout") or not row["windows"] for row in rows)
+
+
+def steady_view_line(constellation, rows, mask, place, choice):
+    """(words, status): the one line that stands in for the in-view pictures when nothing_rises_or_sets (a regional
+    constellation seen from inside its service area: all in view, all the time). How many stay above the elevation
+    mask for the whole span, with the mask used and the span in hours, and which stay below it. choice:
+    gs.SATELLITE_CHOICES' word."""
+    kind = " in service" if choice == gs.SATELLITE_CHOICES[0] else ""
+    below = [short(row["satellite"]) for row in rows if not row["windows"]]
+    up, total = len(rows) - len(below), len(rows)
+    span = f"the whole {2 * gs.SHARE_HOURS} hours ({gs.SHARE_HOURS} h back, {gs.SHARE_HOURS} h ahead)"
+    at = f"the {mask:g}° elevation mask at {place}"
+    if not up:
+        none = f"None of the {total} {constellation} satellites" if total > 1 else f"The one {constellation} satellite"
+        return f"{none}{kind} {'rises' if total > 1 else 'never rises'} above {at} in {span}.", "idle"
+    if below:
+        stay = "stays" if len(below) == 1 else "stay"
+        return (f"{up} of {total} {constellation} satellites{kind} stay{'s' if up == 1 else ''} above {at} for {span}; "
+                f"{', '.join(below)} {stay} below it. None rises or sets."), "idle"
+    who = f"All {total} {constellation} satellites{kind} stay" if total > 1 else f"The one {constellation} satellite{kind} stays"
+    return f"{who} above {at} for {span}: none rises or sets.", "ok"
 
 
 def _wall(when, zone):
@@ -436,59 +486,101 @@ def _utc(when):
     return when.astimezone(timezone.utc).replace(tzinfo=None)
 
 
+def _tick_hours(span):
+    """A time under the axis every 6 hours over a day, every 12 over longer, so a phone's width holds them."""
+    return 6 if span <= 24 else 12
+
+
+def _time_axis(now, zone, hours, before_hours):
+    """The in-view pictures' time axis: (tick values, tick words), a tick every _tick_hours counted from now, so one
+    falls on now, in the reader's clock. That one reads "now" in the accent colour over its time: the word is at the
+    top of the axis, on the line for now, where no other picture can reach it."""
+    step = _tick_hours(before_hours + hours)
+    whens = [now + timedelta(hours=h) for h in range(-(before_hours // step) * step, hours + 1, step)]
+    words = [f"{_wall(t, zone):%H:%M<br>%d %b}" for t in whens]
+    words[before_hours // step] = f"<span style='color:{palette.ACCENT}'><b>now</b><br>{_wall(now, zone):%H:%M}</span>"
+    return [_utc(t) for t in whens], words
+
+
+def _now_line(fig, now):
+    """The line for now, down the whole picture: the accent colour on a wider edge of the surface colour, so it shows
+    on a band or a bar of any colour (a geostationary one is the accent colour itself)."""
+    for tint, width in ((palette.PLATFORM, 6), (palette.ACCENT, 2)):
+        fig.add_shape(type="line", x0=_utc(now), x1=_utc(now), y0=0, y1=1, yref="paper", line={"color": tint, "width": width})
+
+
 def _lane_names(rows):
     names = [short(r["satellite"]) for r in rows]
     return [r["satellite"] if names.count(n) > 1 else n for r, n in zip(rows, names)]
 
 
-def view_timeline(rows, types, now, zone, hours=gs.NEXT_HOURS):
-    """One lane per satellite, a bar for each stretch above the elevation mask over the next `hours`, the rise time
-    written at the start of each bar, a line for now. Lanes in gd.timeline_order: in view now first, then the next rise.
-    Each lane is LANE_PX tall, so the picture grows with the number of satellites and the page scrolls."""
-    rows = gd.timeline_order(rows)
-    # each lane names its orbit too, so colour is never the only sign of it
-    lanes = [f"{lane} · {types.get(row['satellite'], gs.OTHER_ORBIT)}" for row, lane in zip(rows, _lane_names(rows))]
-    start, end = _utc(now), _utc(now + timedelta(hours=hours))
-    bars = {"y": [], "base": [], "x": [], "text": [], "colour": [], "hover": []}
-    for row, lane in zip(rows, lanes):
+def view_timeline(rows, types, now, zone, hours=gs.NEXT_HOURS, before_hours=0):
+    """One lane per satellite from `before_hours` before now to `hours` after it: its name and its orbit type or plane
+    in full above, and under them a bar for each stretch above the elevation mask. A bar carries one time, said for
+    what it is: "rises 20:38" at its start, or "sets 04:10" at its end when the satellite was already in view as the
+    picture starts. The bar under way now is drawn in two parts that meet at the line for now, its rise before the line
+    and its set after it, so the line never runs through a time. A time that does not fit its bar is left to the
+    hover. A satellite that never sets in the span has no bar, only the words "in view throughout". Lanes grouped by
+    orbit type or plane (by_orbit), in
+    gd.timeline_order within each: in view now first, then the next rise. Each lane is LANE_PX tall, so the picture
+    grows with the number of satellites and the page scrolls. The side margins are share_bands' own, so the two
+    pictures' times line up."""
+    rows = gd.timeline_order(rows, now)
+    groups = [group for group, _ in by_orbit([row["satellite"] for row in rows], types)]
+    rows = sorted(rows, key=lambda row: groups.index(types.get(row["satellite"], gs.OTHER_ORBIT)))   # by plane, kept in order
+    names = _lane_names(rows)
+    lanes = [f"{name} · {gs.group_short(types.get(row['satellite'], gs.OTHER_ORBIT))}" for row, name in zip(rows, names)]
+    first, last = now - timedelta(hours=before_hours), now + timedelta(hours=hours)
+    small = type_scale.LEVELS["small"][1]
+    fig = go.Figure()
+    # a rise time is written at its bar's start, a set time at its bar's end: a trace for each
+    bars = {anchor: {"y": [], "base": [], "x": [], "text": [], "colour": [], "hover": []} for anchor in ("start", "end")}
+    for at, (row, lane, name) in enumerate(zip(rows, lanes, names)):
         orbit = types.get(row["satellite"], gs.OTHER_ORBIT)
+        state = gs.IN_VIEW_THROUGHOUT if row["windows"] else gs.BELOW_THROUGHOUT   # until a bar is drawn
         for rise, set_ in row["windows"]:
+            began, still = rise <= first, set_ >= last   # in view as the picture starts; still in view as it ends
+            if began and still:
+                continue   # it neither rises nor sets: the lane says so in words
             a, b = _wall(rise, zone), _wall(set_, zone)
-            now_up = rise == now
-            bars["y"].append(lane)
-            bars["base"].append(_utc(rise))   # placed in UTC; the words on it are the reader's clock (a)
-            # elapsed time (right across a clock change), never under one step, so a pass seen once still shows
-            bars["x"].append(max((set_ - rise).total_seconds(), gs.NEXT_STEP_MINUTES * 60) * 1000)
-            bars["text"].append("in view" if now_up else f"{a:%H:%M}")
-            bars["colour"].append(colour(orbit))
-            bars["hover"].append([escape(row["satellite"]), gs.ORBIT_WORDS.get(orbit, orbit),
-                                  "now" if now_up else f"{a:%d %b %H:%M}",
-                                  f"{b:%d %b %H:%M}" + (" or later" if set_ >= now + timedelta(hours=hours) else "")])
-    fig = go.Figure(go.Bar(
-        orientation="h", y=bars["y"], base=bars["base"], x=bars["x"], text=bars["text"], customdata=bars["hover"],
-        marker={"color": bars["colour"], "line": {"width": 0}}, textposition="inside", insidetextanchor="start",
-        constraintext="none", textfont={"color": palette.PLATFORM, "size": type_scale.LEVELS["small"][1]},
-        showlegend=False,
-        hovertemplate=plotly_template("%{customdata[0]}", ("Kind", "%{customdata[1]}"), ("Rises", "%{customdata[2]}"),
-                                      ("Sets", "%{customdata[3]}"))))
-    empty = [lane for row, lane in zip(rows, lanes) if not row["windows"]]
-    if empty:   # a lane without a bar says so, instead of looking forgotten
-        fig.add_trace(go.Scatter(x=[start + (end - start) / 2] * len(empty), y=empty, mode="text", hoverinfo="skip",
-                                 text=["below the mask all day"] * len(empty), showlegend=False,
-                                 textfont={"color": palette.MUTED, "size": type_scale.LEVELS["small"][1]}))
-    fig.add_shape(type="line", x0=start, x1=start, y0=0, y1=1, yref="paper",
-                  line={"color": palette.ACCENT, "width": 2})
-    fig.add_annotation(text="now", x=start, y=1, yref="paper", xanchor="left", yanchor="bottom", showarrow=False,
-                       font={"color": palette.ACCENT, "size": type_scale.LEVELS["small"][1]})
-    ticks = [start + timedelta(hours=h) for h in range(0, hours + 1, 6)]
+            state = ""
+            for start, end in ([(rise, now), (now, set_)] if rise < now < set_ else [(rise, set_)]):
+                rises, sets = start == rise and not began, end == set_ and not still   # what this part's two ends are
+                bar = bars["start" if rises or not sets else "end"]
+                bar["y"].append(lane)
+                bar["base"].append(_utc(start))   # placed in UTC; the words on it are the reader's clock
+                # elapsed time (right across a clock change), never under one step, so a pass seen once still shows
+                bar["x"].append(max((end - start).total_seconds(), gs.NEXT_STEP_MINUTES * 60) * 1000)
+                bar["text"].append(f"{gs.RISES} {a:%H:%M}" if rises else f"{gs.SETS} {b:%H:%M}" if sets else "")
+                bar["colour"].append(colour(orbit))
+                bar["hover"].append([escape(row["satellite"]), gs.group_words(orbit),
+                                     f"before {a:%d %b %H:%M}" if began else f"{a:%d %b %H:%M}",
+                                     f"after {b:%d %b %H:%M}" if still else f"{b:%d %b %H:%M}"])
+        words = f"<b>{escape(name)}</b> · {escape(gs.group_words(orbit))}"
+        if state:
+            words += f"<br><span style='color:{palette.MUTED}'>{state}</span>"
+        # an annotation, so the line for now dims behind the words instead of cutting through them; placed by the
+        # lane's number, which holds for a lane without a bar too
+        fig.add_annotation(text=words, xref="paper", x=0, y=at, xanchor="left", yanchor="middle" if state else "bottom",
+                           align="left", showarrow=False, font={"color": palette.INK, "size": small}, **plotly_label_backing())
+    for anchor, bar in bars.items():
+        fig.add_trace(go.Bar(
+            orientation="h", y=bar["y"], base=bar["base"], x=bar["x"], text=bar["text"], customdata=bar["hover"],
+            offset=0, width=LANE_BAR, marker={"color": bar["colour"], "line": {"width": 0}}, textposition="inside",
+            insidetextanchor=anchor, textangle=0, textfont={"color": palette.PLATFORM, "size": small}, showlegend=False,
+            hovertemplate=plotly_template("%{customdata[0]}", ("Orbit", "%{customdata[1]}"), ("Rises", "%{customdata[2]}"),
+                                          ("Sets", "%{customdata[3]}"))))
+    _now_line(fig, now)
+    ticks, tick_words = _time_axis(now, zone, hours, before_hours)
     # one step past the end, so a pass first seen at the last step still draws inside the axis
-    fig.update_xaxes(type="date", range=[start, end + timedelta(minutes=gs.NEXT_STEP_MINUTES)], side="top", tickvals=ticks,
-                     ticktext=[f"{_wall(t.replace(tzinfo=timezone.utc), zone):%H:%M<br>%d %b}" for t in ticks],
-                     fixedrange=True, showgrid=True, **AXIS)
-    fig.update_yaxes(autorange="reversed", categoryorder="array", categoryarray=lanes, fixedrange=True, showgrid=False,
-                     tickfont={"size": type_scale.LEVELS["small"][1]}, **{k: v for k, v in AXIS.items() if k != "gridcolor"})
-    return _layout(fig, LANE_PX * len(rows) + 70, bargap=0.25, dragmode=False, hovermode="closest",
-                   margin={"l": 8, "r": 12, "t": 46, "b": 8, "autoexpand": True})
+    fig.update_xaxes(type="date", range=[_utc(first), _utc(last) + timedelta(minutes=gs.NEXT_STEP_MINUTES)], side="top",
+                     tickvals=ticks, ticktext=tick_words, fixedrange=True, showgrid=True, **AXIS)
+    fig.update_yaxes(type="category", range=[max(len(lanes), 1) - 0.5, -0.5], categoryorder="array", categoryarray=lanes, fixedrange=True,
+                     showgrid=False, showticklabels=False, ticks="", **{k: v for k, v in AXIS.items() if k != "gridcolor"})
+    # a time shows on its bar only at full size: one that would have to shrink to fit is hidden, and the hover has it
+    return _layout(fig, LANE_PX * len(rows) + TIME_AXIS_PX + 8, dragmode=False, hovermode="closest",
+                   uniformtext={"minsize": small, "mode": "hide"},
+                   margin={**TIME_SIDES, "t": TIME_AXIS_PX, "b": 8, "autoexpand": False})
 
 
 # ---- ground tracks ----
@@ -531,10 +623,14 @@ def click_cells(x_range, y_range, step=gs.CLICK_GRID_DEG):
     return [(w, s) for w in wests for s in souths]
 
 
-def ground_map(tracks, here, types, places, chosen=None, marked=()):
+def ground_map(tracks, here, types, places, chosen=None, marked=(), labels=True):
     """Each satellite's ground track, where it is now, the key places, and the chosen place (name, lat, lon).
 
-    marked: [(label, lat, lon)], other places the reader chose, ringed and named on the map.
+    marked: [(label, lat, lon)], other places the reader chose, ringed and named on the map. Tracks and marks are
+    coloured by orbit type or plane (colour()); what each means is in ground_map_key, a row above the map. labels:
+    names beside the marks; without them (many satellites) a name shows on hover only, so none overlap. places: {}
+    draws no key places. No height is set: the map's card takes the shape of the degrees drawn (map_shape_style), so
+    with equal degrees on both axes the land fills it at any width.
 
     Hovering a track says which satellite, when, the point on the ground under it and its height. A click anywhere
     on the map picks that point, to the nearest square of CLICK_GRID_DEG (Plotly reports clicks on drawn things only)."""
@@ -543,7 +639,8 @@ def ground_map(tracks, here, types, places, chosen=None, marked=()):
                                line={"color": palette.TRACK, "width": 0.5}, hoverinfo="skip", showlegend=False, opacity=0.5))
     hidden = {"marker": {"opacity": 0}}
     shown = set()
-    for name, track in tracks.items():
+    order = [name for _, group in by_orbit(list(tracks), types) for name in group]   # the legend in plane order
+    for name, track in ((name, tracks[name]) for name in order):
         orbit = types.get(name, gs.OTHER_ORBIT)
         words = [[f"{t:%d %b %H:%M} UTC", latlon_words(lat, lon, 1), h]
                  for t, lat, lon, h in zip(track["time"], track["lat"], track["lon"], track["height"])]
@@ -551,7 +648,7 @@ def ground_map(tracks, here, types, places, chosen=None, marked=()):
         # big invisible markers: a hover near the line finds the track before the click grid under it
         fig.add_trace(go.Scatter(x=lons, y=lats, customdata=info, mode="lines+markers", opacity=0.8,
                                  line={"color": colour(orbit), "width": 2}, marker={"size": 16, "opacity": 0},
-                                 selected=hidden, unselected=hidden, name=orbit, legendgroup=orbit,
+                                 selected=hidden, unselected=hidden, name=gs.group_words(orbit), legendgroup=orbit,
                                  showlegend=orbit not in shown,
                                  hovertemplate=plotly_template(name, ("When", "%{customdata[0]}"), ("Over", "%{customdata[1]}"),
                                                                ("Altitude", "%{customdata[2]:,.0f} km"))))
@@ -560,15 +657,19 @@ def ground_map(tracks, here, types, places, chosen=None, marked=()):
     keep = {"marker": {"opacity": 1}}
     fig.add_trace(go.Scatter(
         x=[lon for _, _, lon in now], y=[lat for _, lat, _ in now], text=[escape(short(n)) for n, _, _ in now],
-        customdata=[[escape(n), latlon_words(lat, lon, 1)] for n, lat, lon in now],
-        mode="markers+text", textposition="top center", textfont={"color": palette.INK, "size": 11}, showlegend=False,
+        customdata=[[escape(n), latlon_words(lat, lon, 1), gs.group_words(types.get(n, gs.OTHER_ORBIT))] for n, lat, lon in now],
+        mode="markers+text" if labels else "markers", textposition="top center", textfont={"color": palette.INK, "size": 11},
+        showlegend=False, name="now",
         marker={"size": 10, "color": [colour(types.get(n, gs.OTHER_ORBIT)) for n, _, _ in now],
-                "symbol": [_symbol(types.get(n, gs.OTHER_ORBIT)) for n, _, _ in now], "line": {"color": palette.PLATFORM, "width": 1}},
-        selected=keep, unselected=keep, hovertemplate=plotly_template("%{customdata[0]}", ("Now over", "%{customdata[1]}"))))
-    fig.add_trace(go.Scatter(x=[lon for lat, lon in places.values()], y=[lat for lat, lon in places.values()],
-                             text=[escape(p) for p in places], mode="markers", name="key places", selected=keep, unselected=keep,
-                             marker={"symbol": "x-thin", "size": 10, "color": palette.MUTED, "line": {"color": palette.MUTED, "width": 2}},
-                             hovertemplate=plotly_template("%{text}", ("Click", "to see its sky"))))
+                "symbol": [symbol(types.get(n, gs.OTHER_ORBIT)) for n, _, _ in now], "line": {"color": palette.PLATFORM, "width": 1}},
+        selected=keep, unselected=keep,
+        hovertemplate=plotly_template("%{customdata[0]}", ("Orbit", "%{customdata[2]}"), ("Now over", "%{customdata[1]}"))))
+    if places:
+        fig.add_trace(go.Scatter(x=[lon for lat, lon in places.values()], y=[lat for lat, lon in places.values()],
+                                 text=[escape(p) for p in places], mode="markers", name="key places", selected=keep,
+                                 unselected=keep, hovertemplate=plotly_template("%{text}", ("Click", "to see its sky")),
+                                 marker={"symbol": "x-thin", "size": 10, "color": palette.MUTED,
+                                         "line": {"color": palette.MUTED, "width": 2}}))
     picked = ([chosen[1:]] if chosen else []) + [(lat, lon) for _, lat, lon in marked]
     lons = [x for t in tracks.values() for x in t["lon"]] + [lon for _, lon in [*places.values(), *picked]]
     lats = [y for t in tracks.values() for y in t["lat"]] + [lat for lat, _ in [*places.values(), *picked]]
@@ -592,8 +693,31 @@ def ground_map(tracks, here, types, places, chosen=None, marked=()):
                                  selected=keep, unselected=keep))
     fig.update_xaxes(range=x_range, ticksuffix="°", showgrid=True, constrain="domain", **AXIS)
     fig.update_yaxes(range=y_range, ticksuffix="°", showgrid=True, scaleanchor="x", constrain="domain", **AXIS)
-    return _layout(fig, MAP_PX, margin={"l": 50, "r": 16, "t": 10, "b": 40}, hovermode="closest", hoverdistance=16,
-                   legend={"orientation": "h", "x": 0, "y": 1.06, "bgcolor": CLEAR})
+    return _layout(fig, None, margin=MAP_MARGIN, hovermode="closest", hoverdistance=16, showlegend=False)
+
+
+def ground_map_key(names, types, places=True, marked=True):
+    """What the ground map's marks mean, in a row above it that wraps on a phone (as the city map's key): each orbit
+    type or plane drawn, in its colour and shape, then the key places, the place whose sky is shown and the reader's
+    two places. names: the satellites drawn."""
+    marks = [(palette.css(colour(orbit)), gs.group_words(orbit), "swatch diamond" if symbol(orbit) == "diamond" else "swatch")
+             for orbit, _ in by_orbit(names, types)]
+    marks += [(palette.css(palette.ACCENT), gs.MAP_KEY["chosen"], "swatch ring")]
+    marks += [(palette.css(palette.INK), gs.MAP_KEY["marked"], "swatch ring")] if marked else []
+    items = "".join(f'<li><span class="{shape}" style="--c:{tint};background:{tint}"></span>{escape(words)}</li>'
+                    for tint, words, shape in marks)
+    cross = f'<li><span class="geo-cross" aria-hidden="true">×</span>{escape(gs.MAP_KEY["places"])}</li>' if places else ""
+    return f'<ul class="geo-legend" aria-label="Map key">{items}{cross}</ul>'
+
+
+def map_shape_style(fig, key):
+    """A <style> that gives the ground map's card (st.container(key=key)) the shape of the degrees it draws: its width
+    over its height is the longitude span over the latitude span, once the margins are taken off (ui/geometry.css
+    works the height out from the card's width). So nothing is left empty above or below the land on any screen."""
+    (west, east), (south, north) = fig.layout.xaxis.range, fig.layout.yaxis.range
+    margin = fig.layout.margin
+    return (f"<style>.st-key-{key}{{--map-wide:{(east - west) / (north - south):.4f};"
+            f"--map-sides:{margin.l + margin.r}px;--map-ends:{margin.t + margin.b}px}}</style>")
 
 
 # ---- orbit trends ----
@@ -721,14 +845,58 @@ def trend_line(series, name, bands, days, measures=gs.TRENDS):
     return f"Over the last {days} days: " + "; ".join(clauses) + "." if clauses else ""
 
 
-def trends_key():
-    """What each trend column means, and how the picture marks a reading out of bounds."""
-    lines = "".join(f'<li><b>{escape(name)}</b> <span>{escape(meaning)}.</span></li>' for _, name, _, meaning in gs.TRENDS)
-    return (f'<ul class="geo-key">{lines}</ul><p class="muted">Each line is one measure over the window, one reading '
-            "per element set. The pressed-in band is what it should be, where a target is set; a reading outside it is "
-            "marked red. The number at the right of a name is the latest reading. Hover to read every strip at one time.</p>"
-            '<p class="muted">Medium-orbit constellations show inclination and altitude only: drift and centre are measured against one turn '
-            "a day over one longitude, and a medium-orbit satellite circles the globe.</p>")
+def share_bands(times, groups, now, zone):
+    """In view by plane: a band per plane (or orbit type) over gd.share_in_view's steps, shaded up to the share of its
+    satellites above the elevation mask at each step; above each band its name in full and how many are in view now,
+    never beside it, where a long name was cut off and a phone lost half its width. One time axis over them all, a
+    line for now. Hovering reads every band at one time. groups: gd.share_in_view's. Each band BAND_PX tall under
+    BAND_LABEL_PX of words."""
+    count, pitch = max(len(groups), 1), BAND_LABEL_PX + BAND_PX
+    small = type_scale.LEVELS["small"][1]
+    fig = go.Figure()
+    x = [_utc(t) for t in times]
+    at_now = min(range(len(times)), key=lambda i: abs(times[i] - now))
+    for i, group in enumerate(groups):
+        axis = "" if i == 0 else str(i + 1)
+        name, tint, size = gs.group_words(group["group"]), colour(group["group"]), len(group["names"])
+        seen = [round(share * size) for share in group["share"]]
+        top = 1 - (i * pitch + BAND_LABEL_PX) / (count * pitch)
+        fig.update_layout({f"yaxis{axis}": {"domain": [1 - (i + 1) / count, top], "range": [0, 100], "showgrid": False,
+                                            "zeroline": False, "fixedrange": True, "showticklabels": False, "ticks": ""}})
+        red, green, blue = (int(tint[at:at + 2], 16) for at in (1, 3, 5))
+        fig.add_trace(go.Scatter(x=x, y=[share * 100 for share in group["share"]], mode="lines", line={"color": tint, "width": 1.5},
+                                 fill="tozeroy", fillcolor=f"rgba({red},{green},{blue},0.45)", showlegend=False,
+                                 name=name, yaxis=f"y{axis}", customdata=seen,
+                                 hovertemplate=plotly_line(name, f"%{{customdata}} of {size} (%{{y:.0f}}%)") + "<extra></extra>"))
+        fig.add_annotation(text=f"<b>{escape(name)}</b>  {seen[at_now]} of {size} in view now", xref="paper", yref="paper",
+                           x=0, y=top, xanchor="left", yanchor="bottom", showarrow=False,
+                           font={"color": palette.INK, "size": small}, **plotly_label_backing())
+    ticks, tick_words = _time_axis(now, zone, gs.SHARE_HOURS, gs.SHARE_HOURS)
+    # the axis is placed in UTC and the times written on it are the reader's clock, so the hover names its zone
+    fig.update_xaxes(type="date", range=[x[0], x[-1]], anchor="free", position=1, side="top", tickvals=ticks,
+                     ticktext=tick_words, fixedrange=True, showgrid=True, gridcolor=palette.TRACK, zeroline=False,
+                     hoverformat="<b>%d %b %H:%M UTC</b>", showspikes=True, spikemode="across", spikesnap="cursor",
+                     spikecolor=palette.MUTED, spikethickness=1, spikedash="solid")
+    _now_line(fig, now)
+    # each band a pressed-in well, so an empty stretch still reads as a band
+    return _layout(fig, pitch * count + TIME_AXIS_PX + 8, dragmode=False, hovermode="x unified", hoversubplots="axis",
+                   spikedistance=-1, margin={**TIME_SIDES, "t": TIME_AXIS_PX, "b": 8, "autoexpand": False}
+                   ).update_layout(plot_bgcolor=palette.WELL)
+
+
+def trends_key(series, name, bands, measures=gs.TRENDS):
+    """A trend card's key, as a tooltip card's body (spans only): a lead line, then each strip drawn in a short line:
+    what the measure is, this satellite's latest reading (the number at the right of the strip) and, where a target is
+    set for it, the range it should stay in. series, name, bands and measures as for satellite_trends."""
+    items = []
+    for column, label, unit, meaning in measures:
+        table = series.get(column)
+        own = table[table["satellite"] == name].sort_values("EPOCH") if table is not None else []
+        now = f"; now {own.iloc[-1][column]:{TREND_FORMAT.get(column, '.3f')}} {unit}" if len(own) else ""
+        low, high = bands.get(column) or (None, None)
+        target = "" if low is None else f"; target {low:,.6g} {unit}" if low == high else f"; target {low:,.6g} to {high:,.6g} {unit}"
+        items.append(("", label, meaning + now + target))
+    return glance(gs.TREND_KEY_LEAD, items, gs.TREND_KEY_NOTE)
 
 
 # ---- orbit plane spacing ----

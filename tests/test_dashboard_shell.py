@@ -7,6 +7,7 @@ import re
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
+import pandas as pd
 import pytest
 import requests
 import time_machine
@@ -137,11 +138,11 @@ def test_the_overview_groups_satellites_by_orbit_type_each_with_its_table():
     at = run()
 
     assert groups(at) == ["GEO", "IGSO"]
-    tables = table_rows(at)
-    assert len(tables[0]) == len(NAVIK_SATS) and "IRNSS-1D" in tables[0]   # orbit record age: every satellite, set-aside and not yet in the data too
-    assert tables[1:3] == [["IRNSS-1C", "IRNSS-1F", "IRNSS-1G", "NVS-01"],
+    tables = table_rows(at)   # the evidence, under the satellites: each orbit type against its limits first
+    assert tables[0:2] == [["IRNSS-1C", "IRNSS-1F", "IRNSS-1G", "NVS-01"],
                            ["IRNSS-1B", "IRNSS-1E", "IRNSS-1I"]]   # IRNSS-1D is set aside
-    assert len(tables[3]) == 8   # how each was classed from the window, the set-aside one too
+    assert any(len(t) == len(NAVIK_SATS) and "IRNSS-1D" in t for t in tables)   # orbit record age: every satellite, set-aside and not yet in the data too
+    assert not any("How each satellite was classed" in str(box.label) for box in at.checkbox)   # the tiles say the type
     assert len(tiles(at)) == 8
 
 
@@ -152,12 +153,20 @@ def test_qzss_has_its_quasi_zenith_satellites_in_their_own_group():
 
 
 def test_the_overview_says_the_window_and_the_status_counts():
-    body = next(b for b in htmls(run()) if 'class="ovh"' in b)
+    bodies = htmls(run())
+    body = next(b for b in bodies if 'class="ovh"' in b)
 
-    # the window in a small chip, its dates and the year the scores read in its tooltip; the states as one bar
+    # the window in a small chip, its dates and the year the scores read in its tooltip
     assert re.search(r"90 d · [\d,]+ records", body) and "90 days" in body and "Scores read" in body
-    assert 'aria-label="Satellite scores: ' in body
-    assert all(word in body for word in ("healthy", "fair", "degraded", "critical"))
+    # no separate bar of satellite scores: the funnel says who is scored, in position and healthy, the tiles each band
+    assert 'aria-label="Satellite scores: ' not in "".join(bodies)
+    # the funnel, a heat map of satellites, in the health section with the score: each step's count as "x of y"
+    assert 'class="sg counted"' in body and all(step in body for step in ("Tracked", "Scored", "In position"))
+    assert len(re.findall(r'<div class="sg-n"><b>\d+</b> of \d+</div>', body)) == 4
+    # the satellites' tiles come first, the health section after them; the finding is at its foot, not a page heading
+    tiles_at = next(i for i, b in enumerate(bodies) if 'class="tiles sat"' in b)
+    assert tiles_at < bodies.index(body) and "<h2>" not in body
+    assert body.index('class="nut-finding"') > body.index('class="sg counted"') > body.index('class="ovh"')
 
 
 def _compare(picks=None, constellations=None):
@@ -261,8 +270,8 @@ def test_the_data_chip_turns_warn_then_bad_at_the_orbit_age_limits():
     fresh = " ".join(htmls(run()))
     stale = " ".join(htmls(run(now=FROZEN + timedelta(days=8))))
 
-    assert 'class="chip warn">Orbit data 4 Oct, 2 days old' in fresh
-    assert 'class="chip bad">Orbit data 4 Oct, 10 days old' in stale
+    assert 'class="chip warn">Orbit data 4<sup>th</sup> Oct, 2 days old' in fresh
+    assert 'class="chip bad">Orbit data 4<sup>th</sup> Oct, 10 days old' in stale
     assert "failing" not in fresh
 
 
@@ -272,7 +281,7 @@ def test_rows_from_celestrak_make_the_chip_say_today_and_its_time(monkeypatch):
     at = run()
     chips = " ".join(htmls(at))
 
-    assert 'class="chip ok">Orbit data 6 Oct 12:00' in chips   # the frozen clock's time, in UTC without a browser
+    assert 'class="chip ok">Orbit data 6<sup>th</sup> Oct 12:00' in chips   # the frozen clock's time, in UTC without a browser
     assert len(tiles(at)) == 8
 
 
@@ -334,7 +343,7 @@ def test_a_custom_start_sets_the_range_to_now_on_every_page():
     at = run(lambda at: at.date_input(key="_window_from").set_value(date(2026, 8, 20)))
 
     assert at.session_state["window_days"] == 47
-    assert any("47 days" in body and "20 Aug 2026 to 6 Oct 2026" in body for body in htmls(at))
+    assert any("47 days" in body and "20<sup>th</sup> Aug 2026 to 6<sup>th</sup> Oct 2026" in body for body in htmls(at))
     at.session_state["page"] = "Station-keeping"
     with time_machine.travel(FROZEN, tick=False):   # the same frozen now as run(): the range ends at now
         at.run()
@@ -361,7 +370,7 @@ def test_a_failed_copy_read_keeps_the_archive_and_says_so(monkeypatch):
     at = run(lambda at: at.button(key="refresh_button").click())
     chips = " ".join(htmls(at))
 
-    assert 'class="chip warn">Orbit data 4 Oct, 2 days old' in chips
+    assert 'class="chip warn">Orbit data 4<sup>th</sup> Oct, 2 days old' in chips
     assert 'class="chip warn">Orbit fetch failing since 12:00' in chips   # the frozen clock's time, in UTC
     assert len(tiles(at)) == 8
 
@@ -372,7 +381,7 @@ def test_while_the_archive_jobs_copy_stands_in_the_chip_says_so_not_failing(monk
 
     assert "<b>Source</b> Orbits from " in chips   # in the data chip's tip, so the bar keeps one chip
     assert "CelesTrak failing" not in chips
-    assert 'class="chip ok">Orbit data 6 Oct 11:00' in chips   # the copy's own age, not the bundled history's
+    assert 'class="chip ok">Orbit data 6<sup>th</sup> Oct 11:00' in chips   # the copy's own age, not the bundled history's
 
 
 def test_the_copy_chip_says_which_copy_and_when_the_next_orbital_run_is_due(monkeypatch):
@@ -406,8 +415,8 @@ def test_a_failing_copy_read_since_yesterday_says_since_when(monkeypatch):
     celestrak.state.update(tried=FROZEN, ok=False, failing_since=FROZEN)
     chips = " ".join(htmls(run(now=FROZEN + timedelta(days=1))))   # due again: tried, and refused again
 
-    assert 'class="chip warn">Orbit fetch failing since 6 Oct 12:00' in chips
-    assert 'class="chip bad">Orbit data 4 Oct, 3 days old' in chips   # the saved copies stay in use
+    assert 'class="chip warn">Orbit fetch failing since 6<sup>th</sup> Oct 12:00' in chips
+    assert 'class="chip bad">Orbit data 4<sup>th</sup> Oct, 3 days old' in chips   # the saved copies stay in use
 
 
 def test_age_words():
@@ -456,6 +465,91 @@ def test_station_keeping_shows_a_rhythm_line_per_satellite_and_the_timeline():
     assert len(at.get("plotly_chart")) == 1
     counts = table_rows(at)[0]
     assert len(counts) == 8 and "IRNSS-1D" in counts   # burns in the window, the set-aside one included
+
+
+def test_station_keeping_reads_as_three_chapters_each_opening_with_a_finding_from_the_data():
+    at = run(_on("Station-keeping"))
+    bodies = htmls(at)
+    chapters = [body for body in bodies if '<span class="ch-n">' in body]
+    page = " ".join(body for body in bodies if "<style" not in body)
+
+    assert [body.split('class="ch-name">')[1].split("<")[0] for body in chapters] == [
+        "Burn detection and history", "Burn patterns and safety limits", "Projections, estimates and analysis"]
+    findings = [body.split("<h2>")[1].split("</h2>")[0] for body in chapters]
+    assert re.fullmatch(r"NavIC: \d+ manoeuvres found in the last 90 days, \d+ east-west and \d+ north-south", findings[0])
+    assert findings[1].startswith("NavIC, over the last 365 days: ") and "east-west rhythm" in findings[1]
+    assert findings[2] and "last chance" not in findings[2].lower()
+    # in order down the page: the timeline's key (chapter 1 opens straight on the timeline), each satellite's pattern,
+    # the burn record, the look ahead, the Δv table; how a manoeuvre is found is in the help at the foot
+    marks = ['class="tk"', 'class="rhythm"', 'class="lb"', 'class="ol"', 'class="fu"', 'class="dt-row"']
+    places = [page.index(mark) for mark in marks if mark in page]
+    assert places == sorted(places) and len(places) >= 4 and 'class="dt-row"' in page
+    help_ = next(body for body in bodies if "How a manoeuvre is found" in body)
+    assert 'class="dt-row"' in help_ and "how-p" in help_
+    assert "One row per satellite" not in page and "Every orbit record held is drawn" not in page   # the two lines he cut
+    spec = json.loads(at.get("plotly_chart")[0].proto.spec)["layout"]
+    assert pd.Timestamp(spec["xaxis"]["range"][0]) == pd.Timestamp(FROZEN.date()) - pd.Timedelta(days=90)   # the range chosen
+    lines = [s for s in spec["shapes"] if s.get("xref") == "paper"]
+    assert len(lines) == 8 and {(s["x0"], s["x1"], s["line"]["width"]) for s in lines} == {(0, 1, 1)}   # a full line per satellite
+    assert "since last<br>east-west" in [a["text"] for a in spec["annotations"]]
+    # the words the owner asked not to see again, and the help's three methods
+    lower = re.sub(r'(class|id|aria-describedby|data-l)="[^"]*"', "", page.lower())
+    assert "not judged" not in lower and "last chance" not in lower and "response" not in lower
+    assert any("How a manoeuvre is found" in body and "how-p" in body for body in bodies)
+    assert not any("Pick satellites" in body for body in bodies)
+
+
+def test_the_time_range_chosen_at_the_top_governs_all_of_chapter_one_and_chapter_two_keeps_the_year():
+    at = run(lambda at: (_on("Station-keeping")(at), at.session_state.__setitem__("window_days", 30)))
+    bodies = htmls(at)
+    findings = [body.split("<h2>")[1].split("</h2>")[0] for body in bodies if '<span class="ch-n">' in body]
+    spec = json.loads(at.get("plotly_chart")[0].proto.spec)
+
+    assert "found in the last 30 days" in findings[0] and findings[1].startswith("NavIC, over the last 365 days: ")
+    start = pd.Timestamp(FROZEN.date()) - pd.Timedelta(days=30)
+    assert pd.Timestamp(spec["layout"]["xaxis"]["range"][0]) == start
+    drawn = [pd.Timestamp(x) for trace in spec["data"] if trace["name"] in ("East-west", "North-south") for x in trace["x"]]
+    assert drawn and min(drawn) >= start                                            # nothing is drawn before the range
+    assert int(findings[0].split(": ")[1].split(" ")[0]) == len(drawn)             # the heading counts what the timeline draws
+    assert any("in the last 30 days" in body and 'class="ch-claim"' in body for body in bodies)
+    quiet = [a["text"] for a in spec["layout"]["annotations"] if a.get("name") == "no burn"]
+    assert quiet and all(re.fullmatch(r"no manoeuvre found in the last \d+ days", text) for text in quiet)
+    assert any("Every station-keeping manoeuvre found in the last 30 days" in str(e.label).replace("\\", "") for e in at.checkbox)
+
+
+def test_a_new_satellites_manoeuvres_before_it_parked_are_drawn_and_it_never_says_no_manoeuvre_found(monkeypatch):
+    from ui import data
+
+    load, parked = data.load, pd.Timestamp(FROZEN.date()) - pd.Timedelta(days=21)
+
+    def with_a_new_satellite(name, *args, **kwargs):
+        """The same result with IRNSS-1D (no station-keeping manoeuvre found) raised and parked three weeks ago."""
+        result = load(name, *args, **kwargs)
+        rows = [{"satellite": "IRNSS-1D", "kind": "east-west", "window_start": parked - pd.Timedelta(days=d, hours=6),
+                 "window_end": parked - pd.Timedelta(days=d), "d_sma_km": km, "d_inc_deg": 0.0, "parked": parked}
+                for d, km in ((11, 12120.0), (10, 4062.0), (9, 743.0), (4, -78.0), (0, -99.0))]
+        return {**result, "commissioning_burns": pd.DataFrame(rows)}
+
+    monkeypatch.setattr(data, "load", with_a_new_satellite)
+    at = run(_on("Station-keeping"))
+    bodies = htmls(at)
+    page = " ".join(body for body in bodies if "<style" not in body)
+    spec = json.loads(at.get("plotly_chart")[0].proto.spec)
+
+    new = next(trace for trace in spec["data"] if trace["name"] == "orbit raising or drift to its slot")
+    assert len(new["x"]) == 5 and new["marker"]["symbol"] == "triangle-up-open"
+    row = spec["layout"]["yaxis"]["tickvals"][spec["layout"]["yaxis"]["ticktext"].index("IRNSS-1D")]
+    assert set(new["y"]) == {row}
+    assert "found, not station-keeping, not scored" in new["hovertext"][0] and "+12,120.0 km" in new["hovertext"][0]
+    quiet = [a["y"] for a in spec["layout"]["annotations"] if a.get("name") == "no burn"]
+    assert row not in quiet                                                         # never "no manoeuvre found" on its row
+    assert [a["y"] for a in spec["layout"]["annotations"] if a.get("name") == "parked"] == [row]
+    heading = next(body for body in bodies if '<span class="ch-n">1</span>' in body)
+    assert re.search(r"station-keeping manoeuvres found in the last 90 days, .* and 5 while IRNSS-1D was raised and parked", heading)
+    assert re.search(r"<b>IRNSS-1D</b> 5 manoeuvres on its way to its slot, [^;]+; no station-keeping manoeuvre since it "
+                     r"parked on \d+(<sup>\w\w</sup>)? \w+ \(21 days\)", page)
+    assert "orbit raising or drift to its slot: found, not station-keeping, not scored" in page      # its mark, in the key
+    assert "no manoeuvre found for IRNSS-1D" not in page and "IRNSS-1D: east-west interval not known yet" in page
 
 
 def test_every_burn_is_grouped_under_its_satellite_in_the_timelines_order():
@@ -532,3 +626,15 @@ def test_the_tab_icon_is_the_logo_on_the_dashboards_surface():
     icon = ROOT / "ui" / "opengnss_tab_icon.png"
     assert icon.read_bytes()[:8] == b"\x89PNG\r\n\x1a\n"
     assert 'page_icon=str(Path(__file__).parent / "ui" / "opengnss_tab_icon.png")' in (ROOT / "dashboard.py").read_text()
+
+
+def test_a_day_of_the_month_is_written_with_its_ordinal_raised_and_plain_in_a_label():
+    from ui import dates
+
+    assert dates.html('<b title="3 Dec">by 3 Dec</b>, 4–5 Dec, 21 January, 22 Mar, 11 Nov 2026') == (
+        '<b title="3 Dec">by 3<sup>rd</sup> Dec</b>, 4<sup>th</sup>–5<sup>th</sup> Dec, 21<sup>st</sup> January, '
+        '22<sup>nd</sup> Mar, 11<sup>th</sup> Nov 2026')
+    assert dates.html("2026-11-29, 1.5 Dec, 12:30 May") == "2026-11-29, 1.5 Dec, 12:30 May"   # not days of a month
+    assert dates.html("<style>a::after { content: '3 Dec' }</style>") == "<style>a::after { content: '3 Dec' }</style>"
+    assert dates.html(dates.html("on 3 Dec")) == "on 3<sup>rd</sup> Dec"   # said once, however often it passes
+    assert dates.plain("newest 29 Nov 2026") == "newest 29th Nov 2026"

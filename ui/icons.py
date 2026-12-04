@@ -48,6 +48,12 @@ TABLER = {
     "mail": ['M3 7a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-10z', 'M3 7l9 6l9 -6'],
 }
 
+# Hugeicons free set 4.4.0 (stroke rounded), MIT licence, Copyright (c) 2025 Hugeicons,
+# https://unpkg.com/@hugeicons/core-free-icons/LICENSE.md. Drawn like Tabler's: 24 x 24, stroke only.
+HUGEICONS = {
+    "arrow-right-01": ['M9.00005 6C9.00005 6 15 10.4189 15 12C15 13.5812 9 18 9 18'],
+}
+
 # Each lifecycle step's icon (the Library's lifecycles); a step not listed has none.
 LIFECYCLE_STEP_ICONS = {"built": "tool", "launch": "rocket", "separation": "arrows-split-2", "burn": "flame",
                         "gso": "satellite", "slot": "satellite", "payload": "broadcast", "service": "broadcast",
@@ -65,12 +71,14 @@ MASKED = ("bell", "check", *dict.fromkeys(STATUS_ICONS.values()), "map", "click"
           # the Library's shelves (ui/shelf_settings.py)
           "satellite", "search", "download", "quote", "tool", "mail",
           # the Overview: the clock record's mark, the operator's status link
-          "clock-x", "external-link")
+          "clock-x", "external-link",
+          # Overview's cards: "Show the method"
+          "arrow-right-01")
 
 
 def mask_url(name):
     """The icon as a CSS url() of an SVG data URI, for a mask. Base64, so the style block holds no angle bracket."""
-    paths = "".join(f'<path d="{d}"/>' for d in TABLER[name])
+    paths = "".join(f'<path d="{d}"/>' for d in TABLER.get(name) or HUGEICONS[name])
     svg = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2" '
            f'stroke-linecap="round" stroke-linejoin="round">{paths}</svg>')
     return f'url("data:image/svg+xml;base64,{base64.b64encode(svg.encode()).decode("ascii")}")'

@@ -100,13 +100,15 @@ def master_map_records(data):
     return records
 
 
-def master_map_html(data, focus=None, records=None):
+def master_map_html(data, focus=None, records=None, sections=None):
     """The finished page: colours and fonts first, the data last so it is never searched for placeholders.
 
     focus names a constellation the map opens filtered to (chosen on the page around it), or None for every one.
-    records is master_map_records(data) when the caller has made it already."""
+    records is master_map_records(data) when the caller has made it already. sections: {constellation: the class of
+    its section on the page around the map}, which the map's filters hide and show with its cards."""
     payload = {"records": records if records is not None else master_map_records(data),
-               "colours": {key: palette.css(c) for key, c in palette.CONSTELLATION_COLOURS.items()}, "focus": focus}
+               "colours": {key: palette.css(c) for key, c in palette.CONSTELLATION_COLOURS.items()}, "focus": focus,
+               "sections": sections or {}}
     return fill(
         PAGE_FILE.read_text(encoding="utf-8"),
         payload,
@@ -117,9 +119,9 @@ def master_map_html(data, focus=None, records=None):
     )
 
 
-def master_map_canvas(data, focus=None, records=None, height=560):
+def master_map_canvas(data, focus=None, records=None, height=560, sections=None):
     """Show the map. data is ui.pages_data.load_master_map_data(), with the live feed laid over it. height is only a
-    first guess: the frame then fits the page it holds."""
+    first guess: the frame then fits the page it holds. sections: see master_map_html."""
     from streamlit.components.v1 import html
 
-    html(master_map_html(data, focus, records), height=height, scrolling=False)
+    html(master_map_html(data, focus, records, sections), height=height, scrolling=False)

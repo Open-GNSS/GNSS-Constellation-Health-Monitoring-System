@@ -117,7 +117,7 @@ function paint() {
   shown = SATS.map(s => placeOf(s, at)).filter(Boolean);
   for (const p of shown) {
     mark(p, p.s === hovered ? 8 : 6);
-    ctx.fillStyle = C("ink"); ctx.textBaseline = "bottom"; ctx.fillText(p.s.label, p.x, p.y - 9);
+    if (DATA.labels) { ctx.fillStyle = C("ink"); ctx.textBaseline = "bottom"; ctx.fillText(p.s.label, p.x, p.y - 9); }   // many: on hover only
   }
   card();   // also takes the card down once the pointer is off every satellite
 }

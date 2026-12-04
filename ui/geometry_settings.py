@@ -61,6 +61,14 @@ CITY_STEP_MINUTES = 5     # the cities' position quality is worked out on the cl
 MAP_REGION_PAD_DEG = 14   # a regional constellation's map shows its key places and this much around them
 MAP_MIN_SPAN_DEG = 70     # ...and is never narrower than this, so a small region still shows its surroundings
 YOU_LABEL, COMPARE_LABEL = "Your place", "Compare with"
+YOUR_LOCATION = "Your location"   # the reader's own position among the places, written with its latitude and longitude
+ZONE_CITY = "your time zone's city"   # written after a time zone's city that is not a listed one: "Denver (...)"
+# The line under each of the two pickers: why it stands at that place (ui/viewer_place.py for your place's three sources).
+PLACE_SOURCES = {"browser": "from your browser's location", "zone": "from your time zone: {zone}", "default": "default",
+                 "picked": "chosen by you"}
+COMPARE_SOURCES = {"best": "lowest position error from {constellation} alone now",
+                   "none": "default: no listed place has a position from {constellation} alone now",
+                   "picked": "chosen by you"}
 
 
 def default_places(constellation):
@@ -68,8 +76,9 @@ def default_places(constellation):
 
 
 def city_short(name):
-    """'Chongqing' for 'Chongqing, China': the word drawn beside a mark on a map."""
-    return name.split(",")[0]
+    """'Chongqing' for 'Chongqing, China', 'Your location' for the reader's own position: the word drawn beside a
+    mark on a map."""
+    return name.split(" (")[0].split(",")[0]
 
 
 # Satellites the team marks as not in service. "In service" leaves them out, as app.py did by default.
@@ -94,8 +103,9 @@ TRACK_WINDOWS = ["Next 24 hours", "Past 24 hours"]
 CLICK_GRID_DEG = 2        # a click on the map picks the nearest point of a grid this fine
 # A place of the reader's own: typed as latitude, longitude, or clicked on the map.
 PLACE_EXAMPLE = "28.61, 77.21"
-PLACE_HELP = ("Latitude, then longitude, in degrees: for example 28.61, 77.21. South and west are negative, "
-              "or write N, S, E or W after the number (28.61 N, 77.21 E).")
+# Streamlit's own tooltip (markdown): a bold lead line, then short lines, as the page's other tooltip cards.
+PLACE_HELP = ("**Latitude, then longitude, in degrees**\n\nFor example 28.61, 77.21\n\nSouth and west are negative, "
+              "or write N, S, E or W after the number (28.61 N, 77.21 E)")
 CENTRAL_LON_HALF_HOURS = 12        # central longitude: a day of track around each element set...
 CENTRAL_LON_STEP_MINUTES = 15      # ...as app.py's historical central longitude, one element set a week
 
@@ -107,88 +117,120 @@ DOP_MEASURES = [
     ("VDOP", "Vertical", "where you are up and down"),
     ("TDOP", "Time", "the receiver's own clock"),
 ]
-# What a distance measurement is worth. ASSUMPTION, ours: about 5 m (one standard deviation) of error in each
-# satellite's measured distance for a single-frequency civil receiver. Its size is in the few-metre range of the user
-# range error budgets in Kaplan and Hegarty, Understanding GPS/GNSS (3rd ed., 2017); GPS.gov quotes about 4.9 m
-# (95 %) for a phone in the open. Not measured here: change it and every metre figure follows.
+# What a distance measurement is worth. ASSUMPTION, ours: about 5 m (one standard deviation) of user equivalent range
+# error (UERE) in each satellite's measured range for a single-frequency civil receiver. Its size is in the few-metre
+# range of the user range error budgets in Kaplan and Hegarty, Understanding GPS/GNSS (3rd ed., 2017); GPS.gov quotes
+# about 4.9 m (95 %) for a phone in the open. Not measured here: change it and every metre figure follows.
 UERE_M = 5.0
-UERE_WORDS = (f"{UERE_M:g} m is our assumption for the error of one distance measurement (one standard deviation, a "
-              "single-frequency civil receiver): the few-metre budgets in Kaplan and Hegarty, Understanding GPS/GNSS, "
-              "and GPS.gov's 4.9 m (95 %) for a phone in the open sky. A two-frequency receiver does better.")
-DOP_LINE = ("DOP says how much the satellites' layout multiplies the error of one distance measurement: "
-            f"position error is about PDOP × {UERE_M:g} m (HDOP × {UERE_M:g} m horizontally), and 1 is the best layout there can be.")
-# From first principles, one step at a time (the first is the line always shown, the rest one step deeper).
+# What every metre figure on the page is, said once: behind "position error" wherever it is written, and in the help.
+# (label, words). Facts: civil GPS is not degraded (Selective Availability ended 2 May 2000); GPS.gov's SPS
+# Performance Standard gives about 9 m horizontal, 95 %, worldwide.
+POSITION_ERROR_LEAD = "Position error: an approximation, not a measurement"
+POSITION_ERROR = [
+    ("Worked out", f"PDOP of the satellites above the elevation mask × {UERE_M:g} m, the assumed user equivalent "
+                   "range error (UERE: one standard deviation, single frequency)"),
+    ("Counts", "this constellation alone, on its open civil signals: not a phone that mixes several constellations, "
+               "nor the authorized or precise signals some constellations also offer"),
+    ("For scale", "GPS.gov's SPS Performance Standard gives about 9 m horizontal (95 %) worldwide for civil GPS, "
+                  "which has not been degraded since Selective Availability ended on 2 May 2000"),
+]
+# From first principles, one step at a time: (term, words), in the help.
 DOP_STEPS = [
-    "A receiver times a radio signal from each satellite; time × the speed of light is its distance from that satellite.",
-    "One distance puts you somewhere on a sphere around that satellite. Three spheres cross at two points, one of them "
-    "out in space; a fourth satellite also settles the receiver's clock. So at least 4 satellites are needed.",
-    "Every distance is a little off. Where the spheres cross at wide angles they pin the position tightly; where they "
-    "cross at shallow angles, as satellites bunched in one part of the sky do, the position smears along the crossing.",
-    "DOP (dilution of precision) is that smearing as one number: position error is about DOP × the error of one "
-    "distance measurement. DOP 1 is the best case; DOP 4 makes the error four times bigger.",
+    ("Range", "a receiver times a radio signal from each satellite; time × the speed of light is its range to that "
+              "satellite"),
+    ("Four satellites", "one range puts you on a sphere round that satellite; three spheres cross at two points, one "
+                        "out in space; a fourth satellite also settles the receiver's clock"),
+    ("Crossing angles", "every range is a little off: spheres crossing at wide angles pin the position tightly; "
+                        "satellites bunched in one part of the sky leave it smeared along the crossing"),
+    ("DOP", "dilution of precision: that smearing as one number; position error ≈ DOP × the range error, and 1 is "
+            "the best layout there can be"),
 ]
 SPREAD_ANGLES = (45, 135)      # the sketch: two satellites this many degrees above the horizon, left and right...
 BUNCHED_ANGLES = (80, 100)     # ...and two bunched together overhead
-SPREAD_LINE = ("Same distance error each time; the highlighted patch is where the receiver could be. Satellites spread "
-               "apart pin it to a small patch; satellites bunched together leave a long smear.")
+SPREAD_TITLES = ("Spread across the sky", "Bunched together")
+SPREAD_WORDS = [("Rings", "each satellite's range, as wide as its error: the same error for all four"),
+                ("Lit patch", "where the receiver could be: small when spread, a long smear when bunched")]
 # What each band's metres are like, to the upper edge of the band (roughly: 5 m a car, 10 m a bus, 25 m a swimming pool).
 BAND_LIKE = {"Ideal": "a large car", "Excellent": "a bus", "Good": "a swimming pool", "Moderate": "an Olympic pool",
              "Fair": "a football pitch", "Poor": "more than a football pitch"}
-PLAIN_DOP = [("GDOP", "all of it: position and clock"), ("PDOP", "3D position: horizontal and vertical"),
-             ("HDOP", "horizontal position"), ("VDOP", "vertical position")]
 DOP_BANDS = DOP_QUALITY_THRESHOLDS
-SEEN_WORDS = "Satellites in view: above the elevation mask. A position needs at least 4."
-DOP_SOURCE = "Bands from Isik and others (2020), Robotics 9(3) 66."
+SEEN_WORDS = "above the elevation mask; a position needs at least 4"
+SEEN_POINTS = [("Counted", "above the elevation mask"), ("Needed", f"at least {MIN_FOR_FIX} for a position")]   # the same, in a tooltip
+DOP_SOURCE = "Isik and others (2020), Robotics 9(3) 66"
+ELEVATION_MASK_WORDS = "a satellite lower in the sky than this angle above the horizon is not counted"
+ELEVATION_MASK_HELP = (f"**Elevation mask, {ELEVATION_MASK_DEG:g}° by default**\n\n{ELEVATION_MASK_WORDS.capitalize()}\n\n"
+                       f"Can be set from {ELEVATION_MASK_RANGE[0]}° to {ELEVATION_MASK_RANGE[1]}°")
 # A quality band's status colour. The band's own word is always shown with it.
 QUALITY_STATUS = {"Ideal": "ok", "Excellent": "ok", "Good": "ok", "Moderate": "warn", "Fair": "bad", "Poor": "bad"}
 
-# Sky and ground's "What this shows" (ui/tooltip.glance): a lead, then (icon in ui/icons.py, key term, words), then
-# a note. Plane spacing is from analysis/raan_analysis.py.
-SKY_GROUND_LEAD = "Where the satellites are over the ground, and in the sky above one place."
+# Sky and ground: how its pictures read, in the help. (icon in ui/icons.py, term, words). Plane spacing is from
+# analysis/raan_analysis.py and analysis/meo_geometry.py.
 SKY_GROUND_KEY = [
-    ("map", "Map", "each satellite's ground track and where it is now; the crosses are the key places."),
-    ("click", "Pick a place", "click the map, choose a key place or type a latitude and longitude to see its sky."),
-    ("radar", "Sky", "overhead in the middle, the horizon at the edge; the dotted ring is the elevation mask."),
-    ("player-play", "Next 24 hours", "play or drag through them."),
-    ("planet", "Plane spacing", "satellites sharing one ground track should cross the equator northward at evenly "
-                                "spaced points around Earth's axis (the node, or right ascension of the ascending "
-                                "node): N satellites, 360 ÷ N degrees apart. Uneven spacing leaves gaps in the sky "
-                                "and worsens position quality."),
+    ("map", "Ground map", "each satellite over the ground now: a regional constellation's whole 24-hour track, a "
+                          "medium-orbit one's last 2 hours; colour is the orbit type or the orbital plane"),
+    ("click", "Pick a place", "click the map, choose a city or key place, or type a latitude and longitude"),
+    ("radar", "Sky", "overhead in the middle, the horizon at the edge, north up; the dotted ring is the elevation mask"),
+    ("player-play", "Next 24 hours", "play or drag the sky through them"),
+    ("planet", "Plane spacing", "N satellites sharing one ground track, or N planes, should have nodes (right "
+                                "ascension of the ascending node) 360 ÷ N degrees apart; uneven spacing leaves gaps"),
 ]
-# Why a medium-orbit constellation's planes are checked differently from inclined ones, said once on the page.
-PLANE_WHY_INCLINED = ("Inclined orbits go round once a day, so satellites sharing a ground track are checked "
-                      "against each other: N of them should have nodes 360 ÷ N degrees apart.")
-PLANE_WHY_MEO = ("Medium orbits go round about twice a day and share no ground track, so each plane's node is "
-                 "checked against planes spaced {spacing:g}° apart ({planes} planes), as on the Overview.")
-GROUND_LINE = ("Each line is where one satellite passes over the ground; its dot is where it is now. The rings mark "
-               "your place and the place you compare with.")
-GROUND_DEEPER = ("A geostationary satellite hangs over one point of the equator, so its track is a dot. An inclined "
-                 "geosynchronous or quasi-zenith satellite goes round once a day and traces a figure of eight "
-                 "north and south of the equator. The crosses are the constellation's key places. Click anywhere "
-                 "on the map to see the sky from there. Hover a track for the time, the point under it and its altitude.")
-SKY_LINE = ("The sky as you would see it lying on your back at this place: the middle is straight overhead, the edge "
-            "is the horizon, and each mark is a satellite.")
-SKY_DEEPER = ("A satellite near the middle is high and its signal crosses little air; near the edge it is low and "
-              "less reliable. The dotted ring is the elevation mask: a satellite below it is not counted. The count "
-              "above the picture is how many are in view and the DOP they give at that moment. Press play to run "
-              "the next 24 hours, or drag the line. Hover or tap a mark for the satellite's name and its "
-              "elevation.")
-TIMELINE_LINE = ("One row per satellite: a bar is a stretch of the next 24 hours when it is above the elevation mask, "
-                 "and the time on a bar is when it rises.")
-TIMELINE_DEEPER = ("The line marked now is the present. Rows are sorted: satellites in view now first (the ones "
-                   "setting soonest at the top), then by the next rise. A row with no bar stays below the mask for "
-                   "the whole day. A geostationary satellite stays at one point in the sky, so it is either in view "
-                   "all day or never. Times are in your own time zone. Scroll down for the rest of the rows.")
-PLANE_LINE_DEEPER = ("Plane spacing is worked out from the orbits' nodes: the points where each orbit crosses the "
-                     "equator going north, measured round Earth's axis. Even spacing leaves no big gap in the sky.")
-DOP_TREND_LINE = ("The line is how well spread the satellites were over your place in the last 24 hours (lower is better); "
-                  "the bars under it count how many were in view.")
-DOP_TREND_DEEPER = ("GDOP is the heavy line; PDOP, HDOP and VDOP are the thinner ones. The dotted lines are the band "
-                    "edges: below the top line is excellent, below the middle one good, below the lowest moderate. "
-                    "The bars should stay at 4 or more; fewer and no position can be worked out. The tiles give the "
-                    "best, worst and average of the day.")
-SKY_GROUND_NOTE = ("Plane spacing of inclined orbits is shown for information; it is not part of the health score. "
-                   "A medium orbit's plane node is: the Overview scores it.")
+TAIL_HOURS = 2      # a medium-orbit satellite's track on the ground map: the last two hours, so the map stays readable
+LABEL_MAX = 10      # with more satellites than this, names show on hover only, so labels do not overlap
+# The ground map's key, after the orbit types or planes: what the other three marks are.
+MAP_KEY = {"chosen": "the place whose sky is shown", "marked": "your place and the place compared", "places": "key place"}
+SHARE_HOURS = 24    # in view by plane: the day before now and the day after...
+SHARE_STEP_MINUTES = 10   # ...ten minutes a step
+# When each satellite is in view: what a lane without a bar says, and what the time written on a bar is.
+IN_VIEW_THROUGHOUT = "in view throughout"
+BELOW_THROUGHOUT = "below the elevation mask throughout"
+RISES, SETS = "rises", "sets"
+# How a medium-orbit satellite's type is written ("MEO · plane A", analysis/meo_run.py), and the planes in colour order
+# (palette.PLANE_COLOURS; GLONASS's planes 1 to 3 take the first three colours, as A to C).
+PLANE_PREFIX = "MEO · plane "
+PLANE_ORDER = ("A", "B", "C", "D", "E", "F", "1", "2", "3")
+
+# "Need help reading this page?" (ui/geometry_help.py), as on Home: (icon in ui/icons.py MASKED, heading, points). A
+# plain string among the points starts a group under that small heading. A point is (term, words, picture): words one
+# line, or short bullets, (label, words) for a labelled one. picture: an icon name, "spread" (the two sketches) or
+# "bands" (the quality bands in metres), drawn with the point; "" for none. "Each DOP" is filled from DOP_MEASURES.
+HELP = [
+    ("radar", "Position quality", [
+        ("Position error", POSITION_ERROR, "satellite"),
+        ("The map", [("Dots", "each city, by its position error now; colour and shape always agree"),
+                     ("Rings", "your place and the place you compare with"),
+                     ("Cities", "those in the constellation's service area; all of them for a global constellation")],
+         "map"),
+        ("Satellites in view", SEEN_WORDS, "satellite"),
+        ("Elevation mask", ELEVATION_MASK_WORDS, "radar"),
+        ("The 24 hours", [("Lines", "GDOP heavy; PDOP, HDOP and VDOP thinner; lower is better"),
+                          ("Dotted lines", "the band edges: excellent, good, moderate"),
+                          ("Bars", "satellites in view; under 4, no position"),
+                          ("Tiles", "best, worst and average GDOP of the day")], "hourglass"),
+    ]),
+    ("calculator", "What DOP means", [
+        "From first principles",
+        *[(term, words, "") for term, words in DOP_STEPS],
+        ("Spread or bunched", SPREAD_WORDS, "spread"),
+        "Each DOP",
+        "In metres",
+        ("Quality bands", [("Bands", DOP_SOURCE), ("Metres", f"PDOP × {UERE_M:g} m, to the band's upper edge")], "bands"),
+    ]),
+    ("planet", "Sky and ground", [
+        *[(term, words, icon) for icon, term, words in SKY_GROUND_KEY],
+        ("In view by plane", [("Band", "one per orbital plane, or per orbit type for a regional constellation"),
+                              ("Shade", "the share of its satellites above the elevation mask, from 24 hours ago to "
+                                        "24 hours ahead"),
+                              ("Under it", "each satellite on the same hours, grouped by plane: a bar from rise to "
+                                           "set, the time written on it where it fits"),
+                              ("No chart", "when every satellite stays above the elevation mask for all 48 hours, one "
+                                           "line says so: nothing rises or sets")],
+         "hourglass"),
+        ("Scored?", "plane spacing of inclined orbits is shown, not scored; a medium-orbit plane's node is scored on "
+                    "the Overview", "info-circle"),
+    ]),
+]
+HELP_SUMMARY = "position error, DOP, the sky and ground, the orbit trends"
+
 SPACING_STATUS = {"Ideal": "ok", "Good": "ok", "Moderate": "warn", "Poor": "bad", "N/A": "idle"}
 
 # Orbit trends: one row per satellite, one column per measure. (column in the history, name, unit, what it means).
@@ -206,6 +248,9 @@ MEO_TRENDS = [trend for trend in TRENDS if trend[0] not in GEOSYNCHRONOUS_ONLY]
 # as steady, decimals). Our choice of "steady": about what the figure moves by from one element set to the next.
 TREND_WORDS = {"INCLINATION": ("inclination", "°", 0.05, 2), "altitude_km": ("altitude", " km", 2.0, 1),
                "LonDrift_deg_per_day": ("drift", "° a day", 0.02, 3), "central_lon": ("centre", "°", 0.05, 2)}
+# A trend card's tooltip: its lead line and its closing note; each strip's own line is made from TRENDS and the targets.
+TREND_KEY_LEAD = "One strip per measure, one reading per element set"
+TREND_KEY_NOTE = "Pressed-in band: the target range. Red: a reading outside it. At the right: the latest reading."
 DRIFT_TOLERANCE_IGSO = DRIFT_TOLERANCE_TILTED   # degrees a day: analysis.health_assessment's default for inclined orbits
 
 # How each orbit type is drawn. Colour is backed by the shape and the name, never alone.
@@ -213,3 +258,21 @@ ORBIT_COLOURS = {"GEO": palette.ACCENT, "IGSO": palette.INK, "QZO": palette.INK}
 ORBIT_SYMBOLS = {"GEO": "circle", "IGSO": "diamond", "QZO": "diamond"}
 ORBIT_WORDS = {"GEO": "geostationary", "IGSO": "inclined geosynchronous", "QZO": "quasi-zenith"}
 OTHER_ORBIT = "IGSO"
+HELP.append(("hourglass", "Orbit trends", [
+    *[(name, meaning, "") for _, name, _, meaning in TRENDS],
+    ("Reading a card", [("Line", "one reading per element set over the window"),
+                        ("Pressed-in band", "what it should be, where a target is set; a reading outside it is red"),
+                        ("Number at the right", "the latest reading"),
+                        ("Medium orbits", "inclination and altitude only: drift and centre assume one turn a day over "
+                                          "one longitude")], "info-circle"),
+]))
+
+
+def group_short(orbit):
+    """'plane A' for a medium-orbit satellite's 'MEO · plane A'; an orbit type ('GEO') as it is."""
+    return orbit.replace(PLANE_PREFIX, "plane ", 1) if orbit.startswith(PLANE_PREFIX) else orbit
+
+
+def group_words(orbit):
+    """'geostationary' for GEO, 'plane A' for a medium-orbit plane: how a satellite's group is written out."""
+    return ORBIT_WORDS.get(orbit) or group_short(orbit)

@@ -116,3 +116,25 @@ def test_a_new_satellites_note_says_when_it_will_be_scored_so_it_ends_on_its_own
         f"on its way to its slot, scored {SETTLING_DAYS} days after it parks, or from 30 Dec 2026 if it is still on its "
         "way then")
     assert COMMISSIONING_DAYS == 90
+
+
+def test_the_manoeuvres_that_raised_a_new_satellite_are_kept_apart_from_station_keeping():
+    """NVS-03, 4 Dec 2026: the page said "no burn found in 33 days" of a satellite raised from a transfer orbit three
+    weeks before. Its raising and drift-stop manoeuvres are found, kept in their own list, and never in burns()."""
+    from analysis.bundled_run import DEFAULT_PARAMS, burns, commissioning_burns
+
+    days = pd.date_range("2026-10-30", "2026-11-20", freq="D")
+    raised = pd.Timestamp("2026-11-03")
+    frame = pd.DataFrame([{"satellite": "NEW", "EPOCH": day, "LonDrift_deg_per_day": 0.01,
+                           "ECCENTRICITY": 0.74 if day < raised else 0.002, "MEAN_MOTION": 2.14 if day < raised else 1.0027,
+                           "SEMIMAJOR_AXIS": 25414.0 if day < raised else 42164.0 + 0.1 * (day - raised).days,
+                           "INCLINATION": 20.7 if day < raised else 29.9} for day in days])
+    moving = commissioning.moving_to_slot(frame, dt.datetime(2026, 11, 20, tzinfo=dt.timezone.utc))
+    assert list(moving) == ["NEW"]   # parked 3 Nov, still settling in
+
+    found = commissioning_burns(frame, DEFAULT_PARAMS, moving)
+    assert set(found["kind"]) == {"east-west", "north-south"} and (found["parked"] == raised).all()
+    assert pd.Timestamp(found["window_end"].min()) == raised and (found["d_sma_km"] > 1000).all()
+    assert burns(frame, DEFAULT_PARAMS, moving).empty   # not station-keeping: nothing to score
+    # once it has settled in, the same manoeuvres stay out of the station-keeping list and in this one
+    assert burns(frame, DEFAULT_PARAMS).empty and len(commissioning_burns(frame, DEFAULT_PARAMS)) == len(found)

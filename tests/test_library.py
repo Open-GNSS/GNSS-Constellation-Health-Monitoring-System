@@ -153,6 +153,8 @@ def test_each_comparison_answers_its_question_and_cites_gcat():
     upkeep, experience = library.upkeep(counts), library.experience(counts)
     for html in (upkeep, experience):
         assert GCAT_CITATION in html and "<sup>" not in html
+    # two rings: each constellation's share of the satellite-years, and its retired satellites' average service
+    assert experience.count('class="dn"') == 2 and experience.count("conic-gradient") == 2 and 'class="rail"' not in experience
     rows = {row["system"]: row for row in library.system_rows(counts)}
     assert rows["GPS"]["launched"] >= 82   # GCAT is rebuilt weekly: only ever more launches
     order = [row["system"] for row in library.upkeep_order(counts)]
@@ -178,8 +180,10 @@ def test_money_keeps_each_currency_and_colours_by_the_publishers_grade():
     assert library.grade_of({"source_link": "https://www.insidegnss.com/x"}, grades) == "C"
     assert library.grade_of({"source_link": "https://spacenews.com/x"}, grades) == ""
     html = library.costs(figures, grades)
-    assert "not known" in html and "grade C" in html and "not graded" in html   # BeiDou has no stated cost
-    assert "US dollars</h4>" in html and "Yen</h4>" in html   # one group per currency, nothing converted
+    assert "no public figure found" in html and "grade C" in html and "not graded" in html   # BeiDou has no stated cost
+    # a tile per figure, each in its own currency, nothing converted; no bar to compare what cannot be compared
+    assert html.count('class="cost"') == len(figures) and "billion US dollars" in html and "billion yen" in html
+    assert 'class="rail"' not in html and "90% of the sanction spent" in html   # NavIC: spent, as a share of its sanction
     assert "BeiDou: none found" in library.costs_answer(figures)
 
 
@@ -207,10 +211,12 @@ def test_each_generation_bar_carries_its_counts_for_hover_and_no_zero_part():
     assert GCAT_CITATION in html and "<sup>" not in html
     assert html.count('class="gen-row') == len(counts) and html.count("gen-row worst") == 1
     iif = html[html.index("<b>GPS IIF</b>"):]
-    bar = iif[:iif.index("</div></div>")]
+    bar = iif[:iif.index('<div class="gen-n">')]
     launched = next(row["launched"] for row in counts if row["programme"] == "GPS IIF")   # 12 in Oct 2026
-    assert f"<b>{launched}</b>" in bar and f'aria-label="{launched} launched: ' in bar
+    assert f"<b>{launched}</b>" in bar and f'aria-label="GPS IIF, {launched} launched: ' in bar
     assert "retired" not in bar.split("aria-label")[1].split('"')[1]               # a zero part is not drawn
+    assert "title=" not in bar and 'class="tt-card"' in bar   # the shared tooltip, not the browser's
+    assert f"GPS IIF: {launched} launched" in bar and "100%" in bar   # names the generation, gives each share
 
 
 def test_library_review_edge_cases():

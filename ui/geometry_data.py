@@ -65,6 +65,13 @@ def dop_rows(satellites, places, when, mask_deg):
     return rows
 
 
+def best_place(rows):
+    """The place with the lowest position error among dop_rows' rows (the first of equals); None when none of them
+    has a position."""
+    fixed = [row for row in rows if row["metres"] is not None]
+    return min(fixed, key=lambda row: row["metres"])["place"] if fixed else None
+
+
 def _steps(start, hours, step_minutes):
     return [start + timedelta(minutes=i * step_minutes) for i in range(int(hours * 60 / step_minutes) + 1)]
 
@@ -129,32 +136,63 @@ def windows_from(above, times):
     return [(times[start], times[min(end, last)]) for start, end in zip(edges[0::2], edges[1::2])]
 
 
-def view_windows(satellites, lat, lon, start, mask_deg, hours=gs.NEXT_HOURS, step_minutes=gs.NEXT_STEP_MINUTES):
-    """When each satellite is above the elevation mask at one place over the next `hours`, to the step.
+def view_windows(satellites, lat, lon, start, mask_deg, hours=gs.NEXT_HOURS, step_minutes=gs.NEXT_STEP_MINUTES,
+                 before_hours=0):
+    """When each satellite is above the elevation mask at one place over the next `hours` (and the `before_hours`
+    before `start`), to the step.
 
-    [{"satellite", "in_view" (above the mask at `start`), "windows": [(rise, set), ...]}]; a window of a satellite in
-    view now starts at `start`, and one still going at the end of the day ends there."""
-    times = _steps(start, hours, step_minutes)
+    [{"satellite", "in_view" (above the mask at `start`), "windows": [(rise, set), ...], "throughout" (one window
+    covers the whole span: it neither rises nor sets in it)}]; a window under way when the span starts starts there,
+    and one still going at its end ends there."""
+    times = _steps(start - timedelta(hours=before_hours), hours + before_hours, step_minutes)
+    at_start = before_hours * 60 // step_minutes
     steps, observer = _ts.from_datetimes(times), wgs84.latlon(lat, lon)
     rows = []
     for name, sat in satellites.items():
         above = (sat - observer).at(steps).altaz()[0].degrees > mask_deg   # strictly above, as position quality counts
-        rows.append({"satellite": name, "in_view": bool(above[0]), "windows": windows_from(above, times)})
+        windows = windows_from(above, times)
+        rows.append({"satellite": name, "in_view": bool(above[at_start]), "windows": windows,
+                     "throughout": windows == [(times[0], times[-1])]})
     return rows
 
 
-def next_rise(row):
+def share_in_view(satellites, groups, lat, lon, now, mask_deg, hours=gs.SHARE_HOURS, step_minutes=gs.SHARE_STEP_MINUTES):
+    """What share of each group's satellites is above the elevation mask at one place, a step at a time from `hours`
+    before `now` to `hours` after it. groups: [(group, [names])], as figures.geometry.by_orbit gives them.
+
+    (times, [{"group", "names" (those with a position), "share": [0 to 1 per step]}]); a group with none is left out."""
+    times = _steps(now - timedelta(hours=hours), 2 * hours, step_minutes)
+    steps, observer = _ts.from_datetimes(times), wgs84.latlon(lat, lon)
+    above = {}
+    for name, sat in satellites.items():
+        above[name] = np.asarray((sat - observer).at(steps).altaz()[0].degrees) > mask_deg   # strictly, as everywhere
+    out = []
+    for group, names in groups:
+        names = [n for n in names if n in above]
+        if names:
+            out.append({"group": group, "names": names, "share": list(np.mean([above[n] for n in names], axis=0))})
+    return times, out
+
+
+def _from(row, now):
+    """The windows under way at `now` or still to come (all of them without a `now`): those that set after it."""
+    return [window for window in row["windows"] if now is None or window[1] > now]
+
+
+def next_rise(row, now=None):
     """When a satellite next comes into view (after the window it is in now, if it is in view): None if it does not."""
-    later = row["windows"][1:] if row["in_view"] else row["windows"]
+    ahead = _from(row, now)
+    later = ahead[1:] if row["in_view"] else ahead
     return later[0][0] if later else None
 
 
-def timeline_order(rows):
-    """In view now first (setting soonest first), then the rest by their next rise; those never in view last."""
+def timeline_order(rows, now=None):
+    """In view now first (setting soonest first), then the rest by their next rise; those not in view again last."""
     def key(row):
+        ahead = _from(row, now)
         if row["in_view"]:
-            return (0, row["windows"][0][1])
-        return (1, row["windows"][0][0]) if row["windows"] else (2, 0)
+            return (0, ahead[0][1])
+        return (1, ahead[0][0]) if ahead else (2, 0)
     return sorted(rows, key=key)
 
 

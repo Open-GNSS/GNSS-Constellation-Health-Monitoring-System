@@ -56,7 +56,7 @@ CLOCK_TICK_SECONDS = 15
 
 # Under every page: the licences (LICENSE, LICENSE-DATA) and whose data the pages draw on, as NOTICE lists them.
 FOOTER_HTML = (
-    '<div class="footer small">'
+    '<div class="footer small" tabindex="0">'
     'Code <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache-2.0</a> · '
     'Our data <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> · '
     'Orbits from CelesTrak and Space-Track · Navigation messages from the IGS, via BKG · '
@@ -66,11 +66,13 @@ FOOTER_HTML = (
 
 
 def footer(page=None):
-    """The licence and credits line, after the page, and the contact form under it, except on the Library page,
-    which has its own (views/library.py)."""
-    st.html(FOOTER_HTML)
-    if getattr(page, "title", None) != "Library":
-        contact.section("footer_contact", "footer")
+    """The page's foot, fixed to the bottom of the window (.st-key-page_foot in ui/theme.css): the licence and credits
+    line, and above it the contact form in its section, which opens upwards. The Library page has the form on the page
+    itself (views/library.py), so the foot leaves it out there."""
+    with st.container(key="page_foot"):
+        if getattr(page, "title", None) != "Library":
+            contact.section("footer_contact", "footer")
+        st.html(FOOTER_HTML)
 
 
 def pages():

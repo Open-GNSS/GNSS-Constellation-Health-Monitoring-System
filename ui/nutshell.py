@@ -1,0 +1,141 @@
+"""Overview's cards: one per section, under today's satellite cards, each a finding with its number and a picture.
+
+A card is a heading that states the finding, then one panel holding the picture and its plain line side by side.
+"Show the method" turns that panel over: the method's tiles share the panel's grid cell, so the card is the same size
+either way. Cards stack full width, each with a button down its right side to the section it sums up. What-ifs are CSS radio buttons over panels drawn in advance: no rerun to try one.
+
+The cards' words and the tooltips' text are in ui/nutshell_settings.py; each card's numbers come from its own module
+(ui/nutshell_health.py, nutshell_geometry.py, nutshell_station.py, nutshell_news.py). This module only lays them out.
+"""
+import itertools
+import re
+from html import escape
+from pathlib import Path
+
+import streamlit as st
+
+from ui import nutshell_settings as ns
+from ui import icons, palette, shell, surfaces, tooltip
+
+CSS = Path(__file__).with_name("nutshell.css")
+_ATTR = re.compile(r"^[a-z][a-z0-9-]*$")
+_TIP_IDS = itertools.count()
+
+
+def el(tag, attrs=None, text=None):
+    """One SVG element as a string. Attribute names are checked, values and text escaped; `text` may be None."""
+    parts = []
+    for name, value in (attrs or {}).items():
+        name = name.rstrip("_").replace("_", "-")   # class_ -> class, font_weight -> font-weight
+        assert _ATTR.match(name), name
+        parts.append(f'{name}="{escape(str(value), quote=True)}"')
+    head = f"<{tag}{' ' if parts else ''}{' '.join(parts)}"
+    return f"{head}/>" if text is None else f"{head}>{escape(str(text))}</{tag}>"
+
+
+def svg(viewbox, body, label, marks=()):
+    """A picture that scales with its card; `label` is read aloud in place of its parts.
+
+    st.html drops inline svg, so it becomes a themed image (ui/surfaces.py picture): draw with ui/palette's dark
+    colours, which the light copy swaps. An image takes no hover, so anything to hover or tap (a dot that opens its
+    story, a ?) is a mark laid over it: [(x, y, html)] in the viewBox's units, placed by percentage."""
+    _, _, width, height = (float(v) for v in viewbox.split())
+    picture = surfaces.picture(f'<svg viewBox="{viewbox}" font-family="{escape(palette.FONT, quote=True)}" role="img" '
+                               f'aria-label="{escape(label, quote=True)}">{"".join(body)}</svg>')
+    over = "".join(f'<span class="nut-mark" style="left:{100 * x / width:.2f}%;top:{100 * y / height:.2f}%">{html}</span>'
+                   for x, y, html in marks)
+    return f'<div class="nut-svg" style="--aspect:{width / height:.3f}">{picture}{over}</div>'
+
+
+# A small picture for a term's tooltip, drawn in CSS from spans (ui/nutshell.css .tt-pic): the card may sit inside a
+# line of text, and st.html drops inline svg. {key: (class, the parts, the caption's words left to right)}
+PICTURES = {
+    "deadband": ("tp-db", "<i></i><b></b><u></u>", ("west edge", "slot", "east edge")),
+    "inclination": ("tp-inc", "<i></i>", ("equator", "orbit, tilted by its inclination")),
+    "pdop": ("tp-pdop", "<i></i><b></b>", ("1.5 spread out", "6 limit", "bunched")),
+    "dv": ("tp-dv", "<i></i>", ("Δv spent", "left in the tank")),
+}
+
+
+def q(key):
+    """A ? beside a term: the shared tooltip with the term explained in short lines with its numbers and, where one
+    helps, a picture. Each ? gets its own tooltip id, so the same term may have a ? in more than one card."""
+    from ui import limits   # the deadband's numbers
+
+    lead, items, note, picture = ns.TIPS[key]
+    values = {"geo": limits.SLOT_ALLOWED["GEO"], "tilted": limits.SLOT_ALLOWED_TILTED,
+              "geo_km": round(limits.SLOT_ALLOWED["GEO"] * ns.BELT_KM_PER_DEGREE, -1)}
+    body = tooltip.glance(lead, [("", term, words.format(**values)) for term, words in items], note)
+    if picture:
+        cls, parts, caption = PICTURES[picture]
+        body += (f'<span class="tt-pic {cls}" aria-hidden="true">{parts}</span><span class="tt-cap" aria-hidden="true">'
+                 + "".join(f"<span>{escape(words)}</span>" for words in caption) + "</span>")
+    return tooltip.tip_html('<span class="nut-q" aria-label="What does this mean?">?</span>', body,
+                            key=f"nut_q_{key}_{next(_TIP_IDS)}")
+
+
+def what_if(key, options):
+    """A row of what-if buttons over panels drawn in advance: [(button label, panel html)], the first chosen.
+
+    CSS radio buttons, so trying one needs no rerun; the panels share one grid cell, so the card keeps its height."""
+    if len(options) == 1:   # nothing to switch to: the panel as it is (no hidden panel waiting for a choice)
+        return f"<div>{options[0][1]}</div>"
+    buttons = "".join(
+        f'<input type="radio" name="{key}" id="{key}_{i}"{" checked" if i == 0 else ""}>'
+        f'<label for="{key}_{i}">{escape(label)}</label>' for i, (label, _) in enumerate(options))
+    panels = "".join(f"<div>{panel}</div>" for _, panel in options)
+    return f'<div class="nut-wi" role="group" aria-label="What if">{buttons}<div class="nut-panels">{panels}</div></div>'
+
+
+def split(picture_html, words_html):
+    """A panel with the picture left and its words right, for a card whose words switch with its what-ifs."""
+    return f'<div class="nut-split"><div class="nut-pic">{picture_html}</div><div class="nut-why">{words_html}</div></div>'
+
+
+def method(steps):
+    """The method's steps as numbered tiles, for card(): each step is html."""
+    tiles = "".join(f'<div class="nut-step"><span class="nut-n">{i}</span><div>{step}</div></div>'
+                    for i, step in enumerate(steps, 1))
+    return f'<div class="nut-steps">{tiles}</div>'
+
+
+def card(rank, title, chip, pic_html, why_html, method_html):
+    """One card's html: heading (the finding), then the panel with the picture and its words beside it (headline
+    numbers first), which "Show the method" turns over to the method. A card whose words switch with a what-if puts
+    them inside its panels (nutshell.split) and passes no why_html. A CSS checkbox, so turning needs no rerun; both sides share one grid cell, so the card
+    keeps its size. `rank` is unused: the page orders them."""
+    flip = f"nut_flip_{next(_TIP_IDS)}"
+    turn = (f'<input type="checkbox" class="nut-flip" id="{flip}">'
+            f'<label class="nut-turn" for="{flip}"><span class="nut-arrow">{icons.mask("arrow-right-01")}</span><span class="nut-show">{escape(ns.METHOD_BUTTON)} '
+            f'<span class="nut-hint">{escape(ns.METHOD_HINT)}</span></span>'
+            f'<span class="nut-shut">{escape(ns.METHOD_BACK)}</span></label>') if method_html else ""
+    return (f'<section class="nut raised"><div class="nut-head"><h3>{escape(title)}</h3>'
+            f'<span class="nut-chip">{escape(chip)}</span></div>{turn}'
+            f'<div class="nut-face"><div class="nut-pic">{pic_html}</div>'
+            + (f'<div class="nut-why">{why_html}</div>' if why_html else "") + '</div>'
+            f'<div class="nut-back">{method_html}</div></section>')
+
+
+def styles():
+    """The cards' style rules, put on the page once before anything that uses them."""
+    st.html(f"<style>{CSS.read_text(encoding='utf-8')}</style>")
+
+
+def row(cards):
+    """What the constellation means for users: the section cards stacked full width, [(key, page title, card html)],
+    each with a button to its page down its right side. A card that could not be made is None and is left out; its
+    page says why."""
+    for key, page, html in [c for c in cards if c[2]]:
+        with st.container(key=f"nut_card_{key}"):
+            card_col, button_col = st.columns([1, 0.04], gap="small")
+            card_col.html(html)
+            if button_col.button(ns.OPEN, key=f"nut_open_{key}", help=f"Open the {page} page", use_container_width=True):
+                st.switch_page(next(p for p in shell.pages() if p.title == page))
+
+
+def attempt(make, *args):
+    """A card's html, or None when its data cannot be read: a card is extra, so the page stands without it."""
+    try:
+        return make(*args)
+    except Exception:   # noqa: BLE001 - the section's own page shows the error
+        return None

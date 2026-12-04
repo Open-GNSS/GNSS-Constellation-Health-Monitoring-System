@@ -95,48 +95,32 @@ def page_html(at):
     return "".join(part.proto.body for part in at.get("html"))
 
 
-def test_the_library_draws_every_shelf_with_a_tile_each_and_no_page_blurb(library_page):
+def test_the_library_draws_every_shelf_with_our_datasets_open_and_no_tiles_or_page_blurb(library_page):
     open_page, _ = library_page
     at = open_page(FILES)
     page = page_html(at)
-    for title, _, _ in SHELVES.values():
-        assert f"<h2>{title}</h2>" in page
-    assert sorted(button.key for button in at.button if button.key.startswith("tile_")) == sorted(f"tile_{k}" for k in SHELVES)
+    for key in ("datasets", "cite"):   # the stories and the satellites' lives are on Home
+        assert f"<h2>{SHELVES[key][0]}</h2>" in page
+    for key in ("stories", "satellites"):
+        assert f"<h2>{SHELVES[key][0]}</h2>" not in page
+    assert not [button.key for button in at.button if button.key.startswith("tile_")]   # no tiles of counts
+    assert next(box for box in at.checkbox if "Our datasets" in box.label).value   # open as the page opens
     labels = [button.proto.label for button in at.get("download_button")]
     assert "Download orbit_gap.json" in labels and "Download lifecycle_events.csv" in labels
     assert "Download fitted_orbits.json" not in labels   # could not be read: said on its card instead
     assert not any(label.endswith(".zip") for label in labels)
-    assert "Everything the dashboard knows" not in page and "NVS-03 reaches its slot" in page
-    assert any("Lifecycles" in box.label for box in at.checkbox)
+    assert "Everything the dashboard knows" not in page and "NVS-03 reaches its slot" not in page
+    assert not any("Lifecycles" in box.label for box in at.checkbox)
+    assert any("Which source says what about each satellite" in box.label for box in at.checkbox)
+    assert "IGS satellite metadata file" in page and "mm-src" in page   # where each fact comes from, and how fresh
 
 
-def test_a_tile_opens_its_shelf(library_page):
+def test_a_jump_from_another_page_opens_its_shelf_and_one_to_a_shelf_now_on_home_is_ignored(library_page):
     open_page, _ = library_page
-    at = open_page(FILES)
-    assert not at.session_state[reveal.MEMORY].get("library_cite")
-    next(button for button in at.button if button.key == "tile_cite").click().run()
-    assert at.session_state[reveal.MEMORY]["library_cite"] is True and "library_jump" not in at.session_state
-
-
-def test_a_jump_from_another_page_opens_the_lifecycles_with_its_constellation(library_page):
-    open_page, shown = library_page
-    at = open_page(FILES, {"shelf": "satellites", "constellation": "BeiDou-3"})
-    assert at.session_state[reveal.MEMORY]["library_lifecycles"] is True
-    assert "library_jump" not in at.session_state
-    assert shown[-1] == "BeiDou"   # the timelines' own name for BeiDou-3's satellites
-
-
-def test_a_jump_to_stories_for_one_constellation_shows_only_its_stories(library_page):
-    open_page, _ = library_page
-    page = page_html(open_page(FILES, {"shelf": "stories", "constellation": "Galileo"}))
-    assert "Galileo L14 launched" in page and "NVS-03 reaches its slot" not in page
-
-
-def test_the_library_still_draws_when_the_news_cannot_be_read(library_page):
-    open_page, _ = library_page
-    at = open_page({**FILES, "news": ({}, "the news file could not be read")})
-    assert "The stories cannot be read right now: the news file could not be read." in page_html(at)
-    assert "Download orbit_gap.json" in [button.proto.label for button in at.get("download_button")]
+    at = open_page(FILES, {"shelf": "datasets"})
+    assert at.session_state[reveal.MEMORY]["library_ours"] is True and "library_jump" not in at.session_state
+    at = open_page(FILES, {"shelf": "stories", "constellation": "Galileo"})
+    assert "library_jump" not in at.session_state and "Galileo L14 launched" not in page_html(at)
 
 
 def test_the_library_has_its_own_contact_shelf_and_the_footer_leaves_its_copy_out_there(library_page, monkeypatch):
