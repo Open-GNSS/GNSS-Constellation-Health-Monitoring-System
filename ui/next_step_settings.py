@@ -33,6 +33,17 @@ YEARS_CAP = 30                  # "years left" above this is shown as "more than
 # The burn timeline's ghost marks
 GHOST_HORIZON_DAYS = 45
 
+# The two dates the look ahead gives a satellite, as every picture and tooltip names them (ui/outlook.py,
+# ui/figures/forecast_marks.py, ui/station_settings.py). Never "last chance" on its own: it is the last day an
+# east-west manoeuvre can still keep the satellite inside its longitude deadband.
+EXPECTED_WORDS = {"expected": "expected east-west manoeuvre", "latest": "latest date for an east-west manoeuvre"}
+EXPECTED_TERM, LATEST_TERM, EDGE_TERM = "Expected east-west manoeuvre", "Latest date to manoeuvre", "Deadband edge reached"
+LATEST_MEANS = "the last day an east-west manoeuvre still keeps it inside its longitude deadband"
+# The outlook's key (ui/outlook.py): (colour, what the mark is, its shape)
+OUTLOOK_KEY = [("var(--accent)", "expected east-west manoeuvre: the date its own cycle puts it, give or take"),
+               ("var(--warn)", "latest date to manoeuvre: " + LATEST_MEANS, "square"),
+               ("var(--bad)", "deadband edge reached, if it does not manoeuvre", "diamond")]
+
 # Medium orbit: years until a plane reaches its limit
 STEADY_DEG_PER_YEAR = 0.005     # a plane moving slower than this is "steady"
 MEO_YEARS_CAP = 50

@@ -6,7 +6,7 @@ view; then the details, each in one of these sections. Notices (warnings) go to 
 which opens by default:
   Overview         the "Measured against limits" table: one per orbit type for NavIC, QZSS and BeiDou-3, one for every
                    satellite for BeiDou-3 MEO, GPS, GLONASS and Galileo, one for the satellites picked under Compare
-  Station-keeping  burns per satellite
+  Station-keeping  none: each satellite's pattern is a picture, always in view; the score's table is a detail
   Geometry         position quality by place; in "Sky and ground", when each satellite is in view (the question asked)
   Library          the count per system, and the lifecycles (a picture, not a table)
   Master map       none: the map is the page

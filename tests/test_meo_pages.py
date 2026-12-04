@@ -118,6 +118,32 @@ def test_station_keeping_says_how_much_history_there_is():
     assert not any('<div class="rh">' in body or 'class="fu"' in body for body in bodies)
     assert not at.get("plotly_chart")
     assert any("Medium-orbit constellations" in body and "how-p" in body for body in bodies)
+    # the same three chapters, where they apply: the manoeuvres found, its planes, and why nothing is projected
+    chapters = [body.split('class="ch-name">')[1].split("<")[0] for body in bodies if '<span class="ch-n">' in body]
+    assert chapters == ["Burn detection and history", "Burn patterns and safety limits", "Projections, estimates and analysis"]
+    assert any("<h2>Galileo: too little orbit history to find a manoeuvre yet</h2>" in body for body in bodies)
+    assert any("<h2>Galileo: nothing to project yet</h2>" in body and "holds no longitude deadband" in body for body in bodies)
+    assert any("one along-track manoeuvre" in body and "one out-of-plane manoeuvre" in body for body in bodies)   # how one is found
+
+
+def test_station_keeping_says_no_manoeuvre_found_for_a_medium_orbit_constellation_with_records_but_no_burns(monkeypatch):
+    import pandas as pd
+    from ui import data
+
+    load = data.load
+
+    def with_weeks_of_records(name, *args, **kwargs):
+        """The same result with each satellite's element set also held from 40 days before: records, and no burn."""
+        result = load(name, *args, **kwargs)
+        earlier = result["history"].assign(EPOCH=pd.to_datetime(result["history"]["EPOCH"]) - pd.Timedelta(days=40))
+        return {**result, "history": pd.concat([earlier, result["history"]], ignore_index=True)}
+
+    monkeypatch.setattr(data, "load", with_weeks_of_records)
+    bodies = htmls(run(scope("Galileo", "Station-keeping")))
+
+    assert any("<h2>No manoeuvre found for Galileo in any of its orbit records</h2>" in body for body in bodies)
+    assert not any("Burns show here once weeks of it have built up." in body for body in bodies)
+    assert not any('class="bl"' in body or '<div class="rh">' in body for body in bodies)   # nothing drawn empty
 
 
 def test_the_dashboard_asks_for_the_meo_satellites_it_tracks_and_not_the_retired_ones(monkeypatch):

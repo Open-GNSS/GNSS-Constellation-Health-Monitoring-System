@@ -85,14 +85,40 @@ def test_hover_card_gives_the_title_then_when_how_much_and_the_gap():
     assert "inclination +0.200°" in marks(fig, "north-south").hovertext[0]
 
 
+def written(fig, name):
+    return [a for a in fig.layout.annotations if a.name == name]
+
+
 def test_row_end_gives_the_days_since_the_last_east_west_burn_in_the_warning_colour_only_when_late():
     on_time, late = B.burn_timeline(SMALL, SATS, T0, T0 + 50 * DAY), B.burn_timeline(SMALL, SATS, T0, T0 + 70 * DAY)
-    assert [a.text for a in on_time.layout.annotations] == ["10 d", "47 d", "–"]   # nothing else written on it
-    assert {a.font.color for a in on_time.layout.annotations} == {palette.MUTED}
-    first = late.layout.annotations[0]
+    assert [a.text for a in written(on_time, B.SINCE)] == ["10 d", "47 d", "–"]
+    assert {a.font.color for a in written(on_time, B.SINCE)} == {palette.MUTED}
+    first = written(late, B.SINCE)[0]
     assert first.text == "30 d" and first.font.color == palette.WARN and "Late" in first.hovertext
     stretch = next(s for s in late.layout.shapes if s.line.width == 3)               # A's, from its last burn
     assert stretch.line.color == palette.WARN and pd.Timestamp(stretch.x0) == T0 + 40 * DAY
+
+
+def test_the_days_at_the_rows_end_sit_right_aligned_under_one_heading_that_says_what_they_are():
+    fig = B.burn_timeline(SMALL, SATS, T0, END)
+    head, = written(fig, B.SINCE_HEAD)
+    assert head.text == "since last<br>east-west" and "last east-west manoeuvre" in head.hovertext
+    column = written(fig, B.SINCE) + [head]
+    assert {(a.xref, a.x, a.xshift, a.xanchor) for a in column} == {("paper", 1, B.END_PX - 10, "right")}
+
+
+def test_every_satellites_line_runs_the_full_width_at_one_weight_and_one_with_no_burn_says_so():
+    fig = B.burn_timeline(SMALL, SATS, T0, END, records={"C": 33})
+    lines = [s for s in fig.layout.shapes if s.xref == "paper"]
+    assert [s.y0 for s in lines] == [0, -1, -2]                                      # one per satellite, C's too
+    assert {(s.x0, s.x1, s.line.width, s.line.color) for s in lines} == {(0, 1, 1, palette.TRACK)}
+    # each satellite's name over its own line, inside the plot, so a phone keeps the plot's width
+    assert [(a.text, a.y, a.xref, a.x) for a in written(fig, B.NAME)] == [("A", 0, "paper", 0), ("B", -1, "paper", 0), ("C", -2, "paper", 0)]
+    assert fig.layout.yaxis.showticklabels is False and fig.layout.margin.l == 8
+    none, = written(fig, B.NO_BURN)                                                  # only C has no burn at all
+    assert none.y == -2 and none.text == "no burn found in 33 days of records"
+    assert written(B.burn_timeline(SMALL, SATS, T0, END), B.NO_BURN)[0].text == "no burn found in 100 days of records"
+    assert fig.layout.height == B.ROW_PX * 3 + B.HEAD_PX + B.AXIS_PX                 # its height follows its rows
 
 
 def test_satellite_names_are_escaped_for_plotly():
@@ -145,7 +171,8 @@ def test_every_colour_comes_from_the_palette():
 
 @pytest.mark.parametrize("burns", [pd.DataFrame(), pd.DataFrame(columns=B.COLUMNS)])
 def test_empty_frame_still_draws(burns):
-    assert len(B.burn_timeline(burns, SATS, T0, END).layout.annotations) == len(SATS)
+    fig = B.burn_timeline(burns, SATS, T0, END)
+    assert len(written(fig, B.SINCE)) == len(written(fig, B.NO_BURN)) == len(SATS)
     assert [r["count"] for r in B.cadence_summary(burns, SATS)] == [0] * 6
 
 
