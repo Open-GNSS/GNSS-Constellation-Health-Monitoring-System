@@ -277,8 +277,8 @@ def _plane_card(name, ahead, rank):
         head += _headline("now" if years == 0 else f"{years * 12:.0f} mo" if years < 1 else f"{years:.0f} yr",
                           f"until plane {escape(first)} reaches its limit at today's rate",
                           "bad" if years == 0 else "warn" if years < 1 else "")
-    pic = head + plane_picture(drift, ahead["now"]) + _as_of(next_step._day(ahead["as_of"]))
-    why = ("<div>Earth's flattening turns every orbital plane slowly westward. A plane whose satellites differ in tilt "
+    pic = plane_picture(drift, ahead["now"]) + _as_of(next_step._day(ahead["as_of"]))
+    why = head + ("<div>Earth's flattening turns every orbital plane slowly westward. A plane whose satellites differ in tilt "
            "or height turns at its own rate, so it drifts out of the equally spaced pattern towards its "
            "<mark>RAAN limit</mark>. Each bar runs from the pattern to where the plane sits <mark>today</mark>.</div>")
     return nutshell.card(rank, plane_title(name, drift), CHIP, pic, why, _plane_method(name, limit))
@@ -306,8 +306,8 @@ def _slot_card(name, ahead, rank):
     confirm = [r["name"] for r in drawn if r["confirm"]]
     notes = ((f" Grey: {', '.join(confirm)}, {ns.SK_CONFIRM}." if confirm else "")
              + (f" Not drawn: {', '.join(left)}." if left else ""))
-    pic = head + slot_picture(drawn, now) + _as_of(as_of, notes)
-    why = ("<div>The Sun, the Moon and Earth's uneven gravity push each satellite toward the edge of its "
+    pic = slot_picture(drawn, now) + _as_of(as_of, notes)
+    why = head + ("<div>The Sun, the Moon and Earth's uneven gravity push each satellite toward the edge of its "
            f"<mark>longitude deadband</mark>{nutshell.q('deadband')}. At the edge it needs a burn, and fuel cannot be "
            "refilled. Each bar runs from <mark>today</mark> to the day it reaches its edge.</div>")
     return nutshell.card(rank, slot_title(name, drawn), CHIP, pic, why, _slot_method())

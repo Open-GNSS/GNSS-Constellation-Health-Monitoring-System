@@ -125,6 +125,6 @@ def card(name, result, params, rank):
               f'{escape(_facts(service[0]))}{nutshell.q("grade")}</div>') if service else ""
     key = "".join(f'<div><b class="{tone}">{escape(label)}</b><span>{what.format(name=escape(system))}</span></div>'
                   for _, label, what, tone in ns.NEWS_ROWS)
-    why = f'<div>{ns.NEWS_KEY_LEAD}</div><div class="nut-news-key">{key}</div>'
-    return nutshell.card(rank, title(found, system), "News", count + picture(found, system, now) + newest, why,
+    why = f'{count}{newest}<div>{ns.NEWS_KEY_LEAD}</div><div class="nut-news-key">{key}</div>'
+    return nutshell.card(rank, title(found, system), "News", picture(found, system, now), why,
                          nutshell.method([escape(ns.NEWS_METHOD)]))

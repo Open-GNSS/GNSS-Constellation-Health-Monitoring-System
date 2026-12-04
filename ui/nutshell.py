@@ -44,7 +44,7 @@ def svg(viewbox, body, label, marks=()):
                                f'aria-label="{escape(label, quote=True)}">{"".join(body)}</svg>')
     over = "".join(f'<span class="nut-mark" style="left:{100 * x / width:.2f}%;top:{100 * y / height:.2f}%">{html}</span>'
                    for x, y, html in marks)
-    return f'<div class="nut-svg">{picture}{over}</div>'
+    return f'<div class="nut-svg" style="--aspect:{width / height:.3f}">{picture}{over}</div>'
 
 
 def q(key):
@@ -67,6 +67,11 @@ def what_if(key, options):
     return f'<div class="nut-wi" role="group" aria-label="What if">{buttons}<div class="nut-panels">{panels}</div></div>'
 
 
+def split(picture_html, words_html):
+    """A panel with the picture left and its words right, for a card whose words switch with its what-ifs."""
+    return f'<div class="nut-split"><div class="nut-pic">{picture_html}</div><div class="nut-why">{words_html}</div></div>'
+
+
 def method(steps):
     """The method's steps as numbered tiles, for card(): each step is html."""
     tiles = "".join(f'<div class="nut-step"><span class="nut-n">{i}</span><div>{step}</div></div>'
@@ -75,8 +80,9 @@ def method(steps):
 
 
 def card(rank, title, chip, pic_html, why_html, method_html):
-    """One card's html: heading (the finding), then the panel with the picture and its line, which "Show the method"
-    turns over to the method. A CSS checkbox, so turning needs no rerun; both sides share one grid cell, so the card
+    """One card's html: heading (the finding), then the panel with the picture and its words beside it (headline
+    numbers first), which "Show the method" turns over to the method. A card whose words switch with a what-if puts
+    them inside its panels (nutshell.split) and passes no why_html. A CSS checkbox, so turning needs no rerun; both sides share one grid cell, so the card
     keeps its size. `rank` is unused: the page orders them."""
     flip = f"nut_flip_{next(_TIP_IDS)}"
     turn = (f'<input type="checkbox" class="nut-flip" id="{flip}">'
@@ -85,7 +91,8 @@ def card(rank, title, chip, pic_html, why_html, method_html):
             f'<span class="nut-shut">{escape(ns.METHOD_BACK)}</span></label>') if method_html else ""
     return (f'<section class="nut raised"><div class="nut-head"><h3>{escape(title)}</h3>'
             f'<span class="nut-chip">{escape(chip)}</span></div>{turn}'
-            f'<div class="nut-face"><div class="nut-pic">{pic_html}</div><div class="nut-why">{why_html}</div></div>'
+            f'<div class="nut-face"><div class="nut-pic">{pic_html}</div>'
+            + (f'<div class="nut-why">{why_html}</div>' if why_html else "") + '</div>'
             f'<div class="nut-back">{method_html}</div></section>')
 
 

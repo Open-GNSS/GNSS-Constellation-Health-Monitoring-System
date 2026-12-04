@@ -293,6 +293,15 @@ def four_svg():
     return nutshell.svg("0 0 330 92", body, "Four satellites in view give a position; three do not")
 
 
+def _line(words, satellites, mask):
+    """Why the share is what it is: too few satellites for a position, or what "served" asks. Its ? is its own."""
+    if len(satellites) < ns.GEO_MIN_SATS:
+        return f"<div>{ns.GEO_SHORT.format(need=ns.GEO_MIN_SATS, name=escape(words), n=len(satellites))}</div>"
+    served = ns.GEO_SERVED.format(need=ns.GEO_MIN_SATS, mask=mask, q=nutshell.q("pdop"), pdop=ns.GEO_MAX_PDOP,
+                                  metres=ns.GEO_MAX_PDOP * gs.UERE_M)
+    return f"<div>{served}</div>"
+
+
 def card(name, result, params, rank):
     """The Geometry card's html, or None when the constellation has no places or no satellites to count."""
     if name not in gs.PLACES:
@@ -326,19 +335,13 @@ def card(name, result, params, rank):
         picture = map_svg(name, lats, lons, cell, [(c, la, lo, s) for (c, la, lo), s in zip(outside, ring)],
                           f"Map of {area}, each cell coloured by the share of the 24 h to {when} that {words} alone "
                           f"gave a position there")
-        panels.append((label, top + picture))
-    pic = nutshell.what_if(f"nut_geo_{re.sub(r'[^a-z0-9]', '_', name.lower())}", panels) + _legend(bool(outside))
-    q = nutshell.q("pdop")   # once in the card, where PDOP is first named: the tooltip's id is fixed
-    n_in = len(options[0][2])
-    short = (ns.GEO_SHORT.format(need=ns.GEO_MIN_SATS, name=escape(options[0][1]), n=n_in) if n_in < ns.GEO_MIN_SATS else
-             ns.GEO_SERVED.format(need=ns.GEO_MIN_SATS, mask=mask, q=q, pdop=ns.GEO_MAX_PDOP,
-                                  metres=ns.GEO_MAX_PDOP * gs.UERE_M))
-    method_q = "" if q in short else q
-    why = f'<div>{short}</div>'
+        panels.append((label, nutshell.split(picture + _legend(bool(outside)), top + _line(words, satellites, mask))))
+    pic = nutshell.what_if(f"nut_geo_{re.sub(r'[^a-z0-9]', '_', name.lower())}", panels)
+    method_q = "" if len(options[0][2]) >= ns.GEO_MIN_SATS else nutshell.q("pdop")   # PDOP named in the line, or here
     how = {"grid": ns.GEO_GRID_DEG["regional" if regional else "global"], "area": area, "step": ns.GEO_STEP_MINUTES,
            "hours": ns.GEO_HOURS, "need": ns.GEO_MIN_SATS, "mask": mask, "pdop": ns.GEO_MAX_PDOP}
     steps = [f"<div>{ns.GEO_FOUR}</div>{four_svg()}",
              f"<div>{ns.GEO_PDOP.format(q=method_q, uere=gs.UERE_M)}</div>",
              '<dl class="nut-kv">' + "".join(f"<dt>{k}</dt><dd>{v.format(**how)}</dd>" for k, v in ns.GEO_HOW.items())
              + "</dl>"]
-    return nutshell.card(rank, title(options[0][1], shares_of_area[0], regional), "Geometry", pic, why, nutshell.method(steps))
+    return nutshell.card(rank, title(options[0][1], shares_of_area[0], regional), "Geometry", pic, "", nutshell.method(steps))
