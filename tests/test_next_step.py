@@ -226,6 +226,38 @@ def test_fuel_draws_each_number_beside_its_bar_with_the_scale_and_says_what_is_a
     assert outlook.fuel({NAME: {"status": "stale"}}, {}, NOW) == ""   # nothing worked out: no table at all
 
 
+def test_the_fuel_table_says_on_the_page_what_a_full_bar_is_and_what_years_left_is_worked_out_from():
+    from ui import outlook
+    html = outlook.fuel({NAME: {"status": "ok"}}, {NAME: {"rate": 27.5, "years": (12.2, 18.7), "from_budget": False}}, NOW)
+    notes = html.split('<div class="fu-row notes">')[1].split("</div>")[0]
+
+    # under the heads, in words and not in a tooltip: full scale is the class's yearly budget, not the largest value
+    assert ("Full bar: 55 m/s a year, the yearly station-keeping budget assumed for this class of satellite "
+            "(50 m/s + 10% reserve). Not this satellite&#x27;s own figure") in notes and "tt-card" not in notes
+    assert ("(15-year design life × 55 m/s = 825 m/s, ±35%) − Δv spent since launch at this year&#x27;s rate − the "
+            "end-of-life raise (7–11 m/s), ÷ this year&#x27;s rate. An estimate, not a measurement.") in notes
+    assert 'data-l="Δv spent a year"' in notes and 'data-l="Years left"' in notes
+    assert '<i style="width:50.0%"></i>' in html and "fu-own" not in html          # 27.5 of the class's 55 m/s
+
+
+def test_a_satellites_own_budget_from_the_registry_is_its_bars_full_scale_and_its_row_says_so(monkeypatch):
+    from ui import outlook
+    monkeypatch.setattr(N, "_budgets", lambda: {NAME: {"satellite": NAME, "design_life_years": "10", "budget_m_s": "400"}})
+    launched = NOW - pd.Timedelta(days=5 * 365.25)
+    frame = history(NAME, days=200)[0].assign(LAUNCH_DATE=launched)
+    made = burns(NAME, [-2.0, -2.0, -2.0, -2.0])
+    f = N.fuel_forecast(NAME, frame, made, NOW)
+
+    assert f["from_budget"] and f["yearly"] == pytest.approx(40.0)                  # 400 m/s over its 10 years
+    assert f["years"][0] == f["years"][1] == pytest.approx((400 - f["rate"] * 5) / f["rate"], rel=0.01)
+    html = outlook.fuel({NAME: {"status": "ok"}}, {NAME: {**f, "rate": 10.0}}, NOW)
+    assert '<i style="width:25.0%"></i>' in html                                    # 10 of its own 40 m/s a year
+    assert "of 40 m/s a year: its operator&#x27;s own budget over its design life" in html
+    assert "1 here use their operator&#x27;s own budget instead" in html
+    monkeypatch.setattr(N, "_budgets", lambda: {})
+    assert N.fuel_forecast(NAME, frame, made, NOW)["yearly"] is None                # none in the registry: the class's
+
+
 def test_the_line_always_says_as_of():
     html = N.line_html(("x", "ok", "15 Nov"))
     assert "as of 15 Nov" in html and "it changes if the operator manoeuvres" in html

@@ -11,7 +11,7 @@
 """
 from html import escape
 
-from analysis.forecast_settings import FUEL_PRIOR_M_S_PER_YEAR, FUEL_PRIOR_RESERVE
+from analysis.forecast_settings import EOL_RAISE_M_S, FUEL_PRIOR_M_S_PER_YEAR, FUEL_PRIOR_RESERVE
 from ui import next_step, tooltip
 from ui import next_step_settings as N
 
@@ -156,7 +156,8 @@ def _head(term, card, ends):
 
 
 def _heads(forecasts, fuel_by_satellite):
-    """The header row: each column's term (its tooltip says what it measures) and its scale's ends."""
+    """The header row, each column's term (its tooltip says what it measures) and its scale's ends; then a row saying
+    what each column is worked out from, so the bars can be read without a tooltip."""
     tolerances = {f["tolerance"] for f in forecasts.values() if f.get("ns")}
     edge = f"{2 * next(iter(tolerances)):g}°" if len(tolerances) == 1 else "2× tolerance"
     operator = sum(bool(fl and fl["from_budget"]) for fl in fuel_by_satellite.values())
@@ -177,25 +178,38 @@ def _heads(forecasts, fuel_by_satellite):
                                        "degree, the costliest kind"),
         ("", "East-west manoeuvres", "hold the longitude: a few m/s or less each"),
         ("", "Gauge", "middle: the target; green: its tolerance; ends: twice the tolerance off")])
-    return ('<div class="fu-row hd"><span>Satellite</span>'
-            + _head("Δv spent a year", spent, ("0", f"{YEARLY_SHARE:g} m/s"))
-            + _head("Years left", left, ("0", f"{N.YEARS_CAP}+ yr"))
-            + _head("Inclination", tilt, (f"−{edge}", "target", f"+{edge}")) + "</div>")
+    facts = {"yearly": YEARLY_SHARE, "prior": FUEL_PRIOR_M_S_PER_YEAR, "reserve": FUEL_PRIOR_RESERVE - 1,
+             "life": N.DESIGN_LIFE_YEARS, "budget": N.DESIGN_LIFE_YEARS * YEARLY_SHARE,
+             "raise_": "–".join(f"{v:g}" for v in EOL_RAISE_M_S)}
+    notes = {key: words.format(**facts) for key, words in N.FUEL_NOTES.items()}
+    notes["spent"] += N.FUEL_OWN_NOTE.format(n=operator) if operator else ""
+    heads = [("Δv spent a year", spent, ("0", f"{YEARLY_SHARE:g} m/s"), "spent"),
+             ("Years left", left, ("0", f"{N.YEARS_CAP}+ yr"), "left"),
+             ("Inclination", tilt, (f"−{edge}", "target", f"+{edge}"), "tilt")]
+    # under the heads, what each column is worked out from, in words on the page: no tooltip needed to read a bar
+    return ('<div class="fu-row hd"><span>Satellite</span>' + "".join(_head(*head[:3]) for head in heads) + "</div>"
+            + '<div class="fu-row notes"><span></span>'
+            + "".join(f'<span data-l="{escape(term)}">{escape(notes[key])}</span>' for term, _, _, key in heads) + "</div>")
 
 
 def fuel(forecasts, fuel_by_satellite, now):
-    """One row per satellite, its number beside each bar: the Δv it spends a year against a typical budget's yearly
-    share (YEARLY_SHARE fills the bar), the years of station-keeping budget left as a band on 0 to N.YEARS_CAP, and its
-    inclination on a gauge centred on the target (the band its tolerance, the ends twice it). '' with no rows."""
+    """One row per satellite, its number beside each bar: the Δv it spends a year against the yearly station-keeping
+    budget assumed for its class (YEARLY_SHARE fills the bar; its operator's own yearly budget fills it instead where
+    the registry has one, and the row says so), the years of station-keeping budget left as a band on 0 to
+    N.YEARS_CAP, and its inclination on a gauge centred on the target (the band its tolerance, the ends twice it).
+    Under the heads, what each column is worked out from, in words (N.FUEL_NOTES). '' with no rows."""
     names = [n for n, f in forecasts.items() if f.get("status") in ("ok", "weak") or fuel_by_satellite.get(n)]
     if not names:
         return ""
     cap, rows = N.YEARS_CAP, []
     for n in names:
         fl, f = fuel_by_satellite.get(n), forecasts[n]
-        rate = (f'<span class="fu-bar{" over" if fl["rate"] > YEARLY_SHARE else ""}">'
-                f'<i style="width:{min(100, 100 * fl["rate"] / YEARLY_SHARE):.1f}%"></i></span>'
-                f'<span class="num">{fl["rate"]:.1f} m/s</span>') if fl else NONE
+        own = fl.get("yearly") if fl else None   # its operator's own yearly budget, where the registry has one
+        full = own or YEARLY_SHARE
+        rate = (f'<span class="fu-bar{" over" if fl["rate"] > full else ""}">'
+                f'<i style="width:{min(100, 100 * fl["rate"] / full):.1f}%"></i></span>'
+                f'<span class="num">{fl["rate"]:.1f} m/s</span>'
+                + (f'<span class="fu-own">{escape(N.FUEL_OWN.format(yearly=own))}</span>' if own else "")) if fl else NONE
         if fl and fl["years"]:
             low, high = (min(y, cap) for y in fl["years"])
             width = max(6, 100 * (high - low) / cap)   # at least a visible stub, ending at the scale's end when past it

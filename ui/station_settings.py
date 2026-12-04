@@ -7,8 +7,7 @@ analysis/forecast_settings.py, ui/figures/burns_settings.py, ui/limits.py), neve
 """
 from analysis import burn_class_settings as S
 from analysis.forecast_settings import (
-    DASHBOARD_BOX_GEO_DEG, DASHBOARD_BOX_TILTED_DEG, FUEL_PRIOR_M_S_PER_YEAR, FUEL_PRIOR_RESERVE, NS_DV_PER_DEG,
-    PLANNING_LEAD_DAYS,
+    DASHBOARD_BOX_GEO_DEG, DASHBOARD_BOX_TILTED_DEG, NS_DV_PER_DEG, PLANNING_LEAD_DAYS,
 )
 from ui import limits
 from ui import next_step_settings as N
@@ -19,10 +18,10 @@ from ui.figures import burns_settings as B
 HISTORY, PATTERNS, AHEAD = (1, "Burn detection and history"), (2, "Burn patterns and safety limits"), \
     (3, "Projections, estimates and analysis")
 
-# ---- chapter 1: how a burn is found, and every burn found ------------------------------------------------------------
-FOUND = "{names}: {found} found in {days} days of orbit records, {ew} east-west and {ns} north-south"
-FOUND_NONE = "{names}: no manoeuvre found in {days} days of orbit records"
-DETECT_TITLE = "A manoeuvre is found as a step in the orbit records"
+# ---- chapter 1: every burn found in the time range chosen at the top ({window}: "90 days"). The heading, the timeline's
+# axis, its finding and the list under it all take that one range. How a burn is found is in the page's help. ----------
+FOUND = "{names}: {found} found in the last {window}, {ew} east-west and {ns} north-south"
+FOUND_NONE = "{names}: no {what} found in the last {window}"   # what: "manoeuvre", or "station-keeping manoeuvre"
 DETECT_LINE = ("A manoeuvre changes the orbit at once, so it shows as a step between two consecutive element sets "
                "(CelesTrak, Space-Track GP history): a step in the semi-major axis is the {ew} kind, a step in the "
                "inclination the {ns} kind.")
@@ -41,17 +40,30 @@ DETECT_RULE = [
               "threshold, so a single bad record is not a manoeuvre"),
     ("Dated", "between the two element sets the step lies across: the manoeuvre is somewhere inside that window"),
 ]
-TIMELINE_MOST = "{name} manoeuvred most often: {n} times in {days} days"
+TIMELINE_MOST = "{name} manoeuvred most often: {times} in the last {window}"
 TIMELINE_QUIET = "no manoeuvre found for {names}"
-TIMELINE_NONE = "No manoeuvre found for any satellite shown"
-TIMELINE_READ = ("One row per satellite, time running left to right up to now; each mark is one manoeuvre found. Right "
-                 "of now are the east-west manoeuvres expected next. Hover or tap a mark for its date, its size and "
-                 "why it has its class.")
-TIMELINE_RANGE = "Every orbit record held is drawn; the time range chosen at the top, {window}, sets the list under it."
-NO_BURN = "no burn found in {days} days of records"
+TIMELINE_NONE = "No manoeuvre found for any satellite shown in the last {window}"
+NO_BURN = "no manoeuvre found in the last {days} days"   # days: the range, or the satellite's own records when shorter
+# A new satellite's manoeuvres before it parked (analysis/bundled_run.commissioning_burns): found the same way, but
+# they raised its orbit and stopped its drift at its slot, so they are not station-keeping and are not scored.
+COMMISSIONING = "orbit raising or drift to its slot"
+COMMISSIONING_COUNTED = "found, not station-keeping, not scored"
+COMMISSIONING_KEY = ("Before it parked", [("tm comm", f"{COMMISSIONING}: {COMMISSIONING_COUNTED}", "commissioning")])
+PARKED = "parked {day}"
+FOUND_ALSO = ", and {n} while {names} {was} raised and parked"          # after the heading's station-keeping count
+# one line per such satellite under the timeline: what is true of its row, with the numbers
+RAISED = "{found} on its way to its slot, {days}"
+RAISED_PARKED = "; {since} since it parked on {day} ({ago} days)"      # since: "no station-keeping manoeuvre", or how many
+RAISED_ON_WAY = "; it has not parked yet"
+# why its usual east-west interval is not known yet (the pattern table's tooltip): (term, words)
+NEW_LEAD = "{name}: east-west interval not known yet"
+NEW_PARKED = [("Station-keeping record", "starts on the day it parked, {day}"),
+              ("Scored", "from {scored}, {days} days after it parked: about one station-keeping cycle of settled records")]
+NEW_ON_WAY = [("Station-keeping record", "starts on the day it parks: it is still on its way to its slot"),
+              ("Scored", "{days} days after it parks")]
 SINCE_HEAD = "since last<br>east-west"
 SINCE_MEANS = "Days from the last east-west manoeuvre of each satellite to its newest element set"
-EVERY_BURN = "Every manoeuvre found in the last {window}"
+EVERY_BURN = "Every station-keeping manoeuvre found in the last {window}"
 
 # The timeline's key, group by group: (heading, [(mark's class, words, key into TERMS)]). The marks are drawn by
 # ui/theme.css (.tm) as Plotly draws them on the timeline (ui/burn_groups.py GROUP_SYMBOL).
@@ -107,6 +119,12 @@ TERMS = {
                           "usual range"),
         ("Undecided", "its drift before the burn was too small to give a direction")],
         "It is a manoeuvre found in the records, so it is drawn; each mark's card names which of these applies."),
+    "commissioning": ("Orbit raising or drift to its slot: a new satellite's manoeuvres before it parked", [
+        ("Orbit raising", "large steps up in the semi-major axis, from its transfer orbit"),
+        ("Drift to its slot", "the steps that stop its drift along the belt at its longitude"),
+        ("Found", "the same way as every other manoeuvre: a step in the orbit records"),
+        ("Counted", "not station-keeping: not classed, and not scored")],
+        "Its station-keeping record starts on the day it parked."),
     "cycle": ("Current cycle", [
         ("From", "its last east-west manoeuvre"),
         ("To", "its newest element set"),
@@ -140,16 +158,23 @@ TERMS = {
         ("Shaded", "its usual interval: the middle half of its earlier intervals"),
         ("Line", "its median interval"),
         ("Amber", "now is past its usual interval")], ""),
-    "classes": ("What its manoeuvres were, last 365 days", [
+    "classes": (f"Manoeuvre classes: what each satellite's manoeuvres of the last {S.WINDOW_DAYS} days were", [
+        ("Bar", "that satellite's part of the constellation's bar under the table, in the same colours"),
+        ("On hover or tap", "the bar opens to show each class's count; its card adds each share"),
         ("Passes", f"no correction or atypical manoeuvre in the last {limits.CARE_RECENT_DAYS} days, and at most "
                    f"{limits.CARE_MAX_SHARE:.0%} of those counted"),
         ("Too few", f"fewer than {limits.CARE_MIN_JUDGED} manoeuvres counted"),
         ("Counted", "routine, correction and atypical; not a relocation, an end-of-life raise or a class uncertain")], ""),
 }
 
-# ---- chapter 2: the rhythm, the deadband, and what was routine --------------------------------------------------------
-RHYTHM = "{names}: {steady} of {n} satellites on a steady east-west rhythm, every {span} days"
-RHYTHM_NONE = "{names}: no satellite has a steady east-west rhythm in these records"
+# ---- chapter 2: the rhythm, the deadband, and what was routine. It reads the year the score reads ({days}: 365),
+# whatever time range is chosen at the top, and its heading says so. ---------------------------------------------------
+RHYTHM = "{names}, over the last {days} days: {steady} of {n} satellites on a steady east-west rhythm, every {span} days"
+RHYTHM_NONE = "{names}, over the last {days} days: no satellite has a steady east-west rhythm"
+# The manoeuvre classes column: what a bar is (under the column's key), and each bar's card
+CLASSES_READ = "Each bar is that satellite's part of the bar under the table. Hover or tap it for its counts."
+CLASSES_LEAD = "{name}: {found} in the last {days} days"
+CLASSES_NOTE = "Burn record: {verdict}. This bar is its part of the constellation's bar under the table."
 INSIDE = "; {inside} of {known} inside the longitude deadband today"
 PATTERN_WORDS = {"regular": ("steady", "ok"), "irregular": ("uneven", "warn"), "too few": ("too few", "idle")}
 PATTERN_HEADS = [("East-west interval", "interval"), ("This cycle", "this-cycle"), ("Longitude deadband", "deadband"),
@@ -174,10 +199,7 @@ AHEAD_NONE = "{names}: no next manoeuvre can be dated from these orbit records y
 FUEL_LEAST = "{name} has the least station-keeping propellant left by this estimate: {years}"
 FUEL_PLENTY = "Every satellite has more than {years} years of station-keeping propellant left by this estimate"
 FUEL_RATE = "Δv spent on station-keeping in the last 365 days, per satellite"
-FUEL_LINE = (f"Years left is an estimate, not a measurement. It assumes a typical station-keeping budget for the class "
-             f"({N.DESIGN_LIFE_YEARS}-year design life at {FUEL_PRIOR_M_S_PER_YEAR * FUEL_PRIOR_RESERVE:g} m/s a year, "
-             "±35%), less what this year's Δv rate would have spent since launch. An operator's own budget replaces "
-             "it where one is published.")
+# what each column of that table is worked out from is written under its head (ui/next_step_settings.py FUEL_NOTES)
 
 # ---- a medium-orbit constellation: the same three chapters, where they apply ------------------------------------------
 MEDIUM_WORDS = {"east-west": "along-track", "north-south": "out-of-plane"}

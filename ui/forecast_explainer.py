@@ -101,17 +101,20 @@ def _card(icon, title, points, picture=""):
             f'<div class="how-groups"><div class="how-g">{rows}</div></div></div>')
 
 
-def body(slot=True, medium=False, thresholds=None):
-    """The page's help cards: the rule a manoeuvre is found by, with the `thresholds` in use (ui.measures.thresholds;
-    left out when not given); for slot-keeping constellations what the Δv columns measure and how the next manoeuvre is
-    dated (the picture, then its rules and sources); for medium-orbit ones what applies to them."""
-    from ui import surfaces
+def body(slot=True, medium=False, thresholds=None, words=None):
+    """The page's help cards: how a manoeuvre is found, drawn as a step in the orbit records (ui/station_story.py
+    detection) and then as its rule, with the `thresholds` in use (ui.measures.thresholds; left out when not given;
+    words: what the two kinds are called, a medium orbit's when only such are shown); for slot-keeping constellations
+    what the Δv columns measure and how the next manoeuvre is dated (the picture, then its rules and sources); for
+    medium-orbit ones what applies to them."""
+    from ui import station_story, surfaces
 
     cards = []
     if thresholds:
         p = {"sma": thresholds["sma_threshold"], "inc": thresholds["inc_threshold"], "z": thresholds["z_threshold"],
              "n": int(thresholds["persist_window"])}
-        cards.append(_card("radar", "How a manoeuvre is found", [(term, rule.format(**p)) for term, rule in W.DETECT_RULE]))
+        cards.append(_card("radar", "How a manoeuvre is found", [(term, rule.format(**p)) for term, rule in W.DETECT_RULE],
+                           station_story.detection(thresholds, words)))
     if medium:
         cards.append(_card("planet", "Medium-orbit constellations", MEDIUM))
     if slot:
