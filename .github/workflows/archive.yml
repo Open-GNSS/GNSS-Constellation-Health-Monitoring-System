@@ -59,7 +59,7 @@ jobs:
       - name: Check out the archive
         uses: actions/checkout@v4
         with:
-          repository: SumanthVarma798/GNSS-Constellation-Health-Monitoring-System-archive
+          repository: Open-GNSS/GNSS-Constellation-Health-Monitoring-System-archive
           ssh-key: ${{ secrets.ARCHIVE_DEPLOY_KEY }}
           path: archive
       - uses: actions/setup-python@v5
@@ -164,7 +164,7 @@ jobs:
       - name: Check out the archive
         uses: actions/checkout@v4
         with:
-          repository: SumanthVarma798/GNSS-Constellation-Health-Monitoring-System-archive
+          repository: Open-GNSS/GNSS-Constellation-Health-Monitoring-System-archive
           ssh-key: ${{ secrets.ARCHIVE_DEPLOY_KEY }}
           path: archive
       - name: Check out news-data
@@ -207,7 +207,7 @@ jobs:
       - name: Check out the archive
         uses: actions/checkout@v4
         with:
-          repository: SumanthVarma798/GNSS-Constellation-Health-Monitoring-System-archive
+          repository: Open-GNSS/GNSS-Constellation-Health-Monitoring-System-archive
           ssh-key: ${{ secrets.ARCHIVE_DEPLOY_KEY }}
           path: archive
       - uses: actions/setup-python@v5

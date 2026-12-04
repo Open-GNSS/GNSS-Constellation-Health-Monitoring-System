@@ -90,7 +90,7 @@ def test_flow_repository_nodes_use_short_names_with_full_paths():
     repositories = [node for node in news["flow"]["nodes"] if node["id"].startswith("repo_")]
     assert [node["label"] for node in repositories] == ["project repository", "archive repository"]
     assert repositories[0]["path"] == "Open-GNSS/GNSS-Constellation-Health-Monitoring-System"
-    assert repositories[1]["path"] == "SumanthVarma798/GNSS-Constellation-Health-Monitoring-System-archive"
+    assert repositories[1]["path"] == "Open-GNSS/GNSS-Constellation-Health-Monitoring-System-archive"
 
 
 def test_payload_carries_schedule_marks_for_daily_weekly_and_event_stages():
