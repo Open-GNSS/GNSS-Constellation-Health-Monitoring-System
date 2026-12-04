@@ -227,8 +227,9 @@ def page(name, result, measured, verdict, funnel_html=""):
     from ui import three_measures   # it reads this module's labels
 
     tags = orbit_age.tags(name, result)
-    for satellite, html in signals_view.tile_tags(name).items():
-        tags[satellite] = tags.get(satellite, "") + html
+    for extra in (signals_view.tile_tags(name), three_measures.tile_tags(measured)):
+        for satellite, html in extra.items():
+            tags[satellite] = tags.get(satellite, "") + html
     shown = tiles(result, tags)
     healthy = sum(ok for _, ok, _ in shown.values())
     today = datetime.now(timezone.utc).date()
@@ -255,17 +256,16 @@ def page(name, result, measured, verdict, funnel_html=""):
 
 
 def evidence(name, result):
-    """A medium-orbit Overview's evidence, each in its section, closed: orbit record age, signals heard, measured
-    against limits, along-track rate and plane offset."""
+    """A medium-orbit Overview's evidence, each in its section: orbit record age (closed), each satellite against its
+    limits (open), along-track rate and plane offset (closed). The signals heard are on each tile."""
     orbit_age.show(name, result)
-    signals_view.show(name)
     planes = by_plane(result["rows"])
     in_order = [row for members in planes.values() for row in members]
     look = sum(_counts(members)[1] for members in planes.values())
-    reveal.section("meo_should_be", "Measured against limits, every satellite",
+    reveal.section("meo_should_be", "Every satellite against its limits",
                    f"{reveal.count(len(in_order), 'satellite')} · "
                    + (f"{look} need{'s' if look == 1 else ''} a look" if look else "all within limits"),
-                   _should_be_table(name, in_order) + f'<ul class="small meanings">{_sources(name)}</ul>')
+                   _should_be_table(name, in_order) + f'<ul class="small meanings">{_sources(name)}</ul>', open=True)
     fastest = max(in_order, key=lambda row: abs(row["along_track_km_day"]))
     reveal.section("meo_diagnostics", "Along-track rate and plane offset, every satellite",
                    f"diagnostics, not scored · fastest along-track: {fastest['name']} "

@@ -356,17 +356,19 @@ def test_clock_stepped_fires_for_a_step_past_the_line_and_not_for_steady_clocks(
     assert quiet == []
 
 
-def test_a_constellations_own_page_declares_the_three_measures_and_lists_every_satellite_against_them():
-    for name, station_words in (("NavIC", "in its slot and not drifting"), ("Galileo", "in step with its plane")):
+def test_a_constellations_own_page_declares_the_three_measures_and_each_tile_carries_them():
+    for name in ("NavIC", "Galileo"):
         bodies = htmls(run(scope(name)))
 
         strip = next(body for body in bodies if 'class="ovh"' in body)   # the header declares the measures in its sum
         assert re.search(r"Orbit kept \d+% of its", strip) and re.search(r"Station held \d+% of its", strip)
         assert "says healthy: not read" in strip   # no broadcast check in tests
-        table = next(body for body in bodies if "Orbit kept<small>" in body)
-        assert station_words in table and "Clock steady<small>no step past 30 ns in the day" in table
+        page = "".join(bodies)
         counted = int(HEADLINE.search(strip).group(1).split(" of ")[1])
-        assert table.count("<tr>") - 1 == counted   # a line per satellite the page counts
+        if name == "NavIC":   # Galileo opens on its planes, without tiles
+            assert page.count('class="tile-checks"') >= counted   # each counted satellite's tile carries its checks
+            assert "Clock steady: not heard" in page and "Says healthy: not read" in page   # each square says its result
+        assert "The score, satellite by satellite" not in page
 
 
 def published_copy(made, window_days=90, **changes):

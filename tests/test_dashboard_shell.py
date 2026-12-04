@@ -137,11 +137,11 @@ def test_the_overview_groups_satellites_by_orbit_type_each_with_its_table():
     at = run()
 
     assert groups(at) == ["GEO", "IGSO"]
-    tables = table_rows(at)   # the evidence, under the satellites: measured against limits first, the classes last
+    tables = table_rows(at)   # the evidence, under the satellites: each orbit type against its limits first
     assert tables[0:2] == [["IRNSS-1C", "IRNSS-1F", "IRNSS-1G", "NVS-01"],
                            ["IRNSS-1B", "IRNSS-1E", "IRNSS-1I"]]   # IRNSS-1D is set aside
     assert any(len(t) == len(NAVIK_SATS) and "IRNSS-1D" in t for t in tables)   # orbit record age: every satellite, set-aside and not yet in the data too
-    assert len(tables[-1]) == 8   # how each was classed from the window, the set-aside one too
+    assert not any("How each satellite was classed" in str(box.label) for box in at.checkbox)   # the tiles say the type
     assert len(tiles(at)) == 8
 
 

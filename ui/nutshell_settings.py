@@ -7,12 +7,11 @@ from ui import palette
 
 METHOD_BUTTON = "Show the method"
 METHOD_HINT = "· how we get this number"
-METHOD_BACK = "Back to the picture"
+METHOD_BACK = "Back"
 OPEN = "Explore more →"
 # What the constellation means for users: the section cards side by side under the satellites, in this order, as
 # (key, the page each opens).
 ORDER = [("geometry", "Geometry"), ("station", "Station-keeping"), ("news", "News")]
-METHOD_TITLE = "How the score is made"
 # What the score takes for granted or leaves out, said under its method. Our choices, for the team to confirm.
 LIMITS = ["The weights are our choice, by mission, for the team to confirm.",
           "The clock check judges only the satellites in service today; clocks lost in orbit are counted beside the score.",

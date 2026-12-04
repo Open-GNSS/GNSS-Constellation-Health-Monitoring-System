@@ -1,8 +1,8 @@
 """Overview: is each satellite healthy and in its slot? One constellation, or satellites picked across constellations.
 
 The count first, then the tiles grouped by orbit type and the slot picture; then the details, each in a section
-(ui/reveal.py): per orbit type a table of what each measure is against what it should be, open, then what the checks
-found (ui/checks.py) and how each satellite was classed, closed. What is missing or left out goes to the notices
+(ui/reveal.py): per orbit type a table of each satellite's numbers against its limits, open, then the orbit records'
+age, closed; the page's help at its foot. What is missing or left out goes to the notices
 inbox (ui/notices.py), not the page.
 """
 import re
@@ -15,7 +15,7 @@ import streamlit as st
 from analysis.commissioning import SETTLING_DAYS
 from config.config import TRACKED_NOT_IN_REGISTRY
 from evidence.registry_tables import judged_by_plane, left_out_notice, new_on_dashboard
-from ui import (checks, data, limits, measures, meo_overview, nutshell, nutshell_geometry,
+from ui import (data, limits, measures, meo_overview, nutshell, nutshell_geometry,
                 nutshell_health, nutshell_news, nutshell_station, official_status, orbit_age, orbit_section, marks,
                 next_step_data, palette, reveal, shell, signals_view, surfaces, systems, three_measures, time_range,
                 tooltip)
@@ -26,9 +26,6 @@ from ui.orbit_section import CHIP_STATUS, PARTS
 from ui.overview_settings import SLOT_CONFIRM, SLOT_CONFIRM_WHY
 from ui.picker import picker
 from ui.system_summary import _stage, in_slot_and_healthy, summary, whole
-CLASS_COLUMNS = [("Satellite", ""), ("Type", "From the mean inclination: GEO under 10°"),
-                 ("Mean inclination", "Over the window"), ("Mean altitude", "Over the window"),
-                 ("Longitude drift rate", "Newest, degrees a day")]
 
 
 def _tile(health, slot, age_html="", name_html="", confirm=False):
@@ -150,22 +147,13 @@ def _table_rows(chosen, params, window, confirm=None):
     return out
 
 
-def _measures(key, rows, title="Measured against limits"):
-    """The "Measured against limits" table in its section, closed with the summary saying how many satellites need a
-    look (the tiles above carry each satellite's result)."""
+def _measures(key, rows, title="Each satellite against its limits"):
+    """The table of each satellite's numbers against its limits, open, with the summary saying how many need a look
+    (the tiles above carry each satellite's result)."""
     look = sum(any(c["status"] in ("warn", "bad") for c in cells) for _, cells in rows)
     summary = f"{reveal.count(len(rows), 'satellite')} · " + (f"{look} need{'s' if look == 1 else ''} a look" if look
                                                               else "all within limits")
-    reveal.section(key, title, summary, surfaces.table([("Satellite", "")] + measures.COLUMNS, rows, head_tips=True))
-
-
-def _classes_table(classes):
-    cell = measures.cell
-    rows = [(c["satellite"], [cell(c["type"]),
-                              cell("–" if c["tilt"] is None else f"{c['tilt']:.3f}°"),
-                              cell("–" if c["height"] is None else f"{c['height']:,.1f} km"),
-                              cell("–" if c["drift"] is None else f"{c['drift']:+.4f}°")]) for c in classes]
-    return surfaces.table(CLASS_COLUMNS, rows, head_tips=True)
+    reveal.section(key, title, summary, surfaces.table([("Satellite", "")] + measures.COLUMNS, rows, head_tips=True), open=True)
 
 
 def _slot_picture(rows, result, name):
@@ -223,9 +211,11 @@ def _sections(name, result, params):
 
 
 def _method(measured):
+    """The page's help at its foot: what this constellation's score weighs and takes for granted (Home's help says
+    the rest)."""
     if measured.get("score") is not None:
         summary, body = nutshell_health.method(measured)
-        reveal.section("overview_method", nutshell.ns.METHOD_TITLE, summary, body)
+        reveal.footer("overview_method", summary, body)
 
 
 def constellation(name, window_days, params):
@@ -243,14 +233,14 @@ def constellation(name, window_days, params):
         meo_overview.page(name, result, measured, verdict, nutshell_health.funnel(measured, result))
         _sections(name, result, params)
         meo_overview.evidence(name, result)
-        three_measures.section(measured)
         _method(measured)
         return
     today = pd.Timestamp(datetime.now(timezone.utc).date())
     window = measures.in_window(result["history"], window_days, today)
     classes = measures.classified(window, name)
     tags = orbit_age.tags(name, result)
-    for extra in (ahead, signals_view.tile_tags(name)):   # a line on each tile: what is due soon, the signals heard
+    for extra in (ahead, signals_view.tile_tags(name), three_measures.tile_tags(measured)):
+        # a line on each tile: what is due soon, the signals heard, each check's result
         for satellite, html in extra.items():
             tags[satellite] = tags.get(satellite, "") + html
     tiles, rows = _tiles(result, tags, three_measures.clock_marks(name), confirm)
@@ -272,16 +262,8 @@ def constellation(name, window_days, params):
         scored = [(name, result, tiles[n][2]) for n in names if tiles[n][2] is not None]
         if scored:
             _measures(f"overview_measures_{kind}", _table_rows(scored, params, window, confirm),
-                      f"Measured against limits: {kind}")
-    three_measures.section(measured)
-    grouped = checks.by_outcome(result["health"])
-    reveal.section("overview_checks", "What the checks found", checks.summary(grouped, len(result["health"])),
-                   checks.body(grouped))
-    signals_view.show(name)
+                      f"{kind} satellites against their limits")
     orbit_age.show(name, result)
-    kinds = measures.grouped({c["satellite"]: c["type"] for c in classes})
-    reveal.section("overview_classes", "How each satellite was classed",
-                   " · ".join(f"{len(n)} {kind}" for kind, n in kinds.items()), _classes_table(classes))
     _method(measured)
 
 

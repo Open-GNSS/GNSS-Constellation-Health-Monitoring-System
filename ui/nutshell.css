@@ -50,17 +50,21 @@
 .nut-turn { grid-row: 3; justify-self: start; cursor: pointer; display: inline-flex; align-items: center; gap: 8px;
   padding: 7px 14px 7px 10px; border-radius: 999px; background: var(--platform); color: var(--accent); font-weight: 600;
   font-size: var(--fs-small); box-shadow: var(--raised-sm); transition: box-shadow 150ms ease; }
-.nut-turn::before { content: "›"; display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%;
-  background: var(--accent); color: var(--platform); font-size: var(--fs-body); line-height: 1; transition: rotate 180ms ease; }
+.nut-arrow { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; flex: none;
+  background: var(--accent); color: var(--platform); transition: rotate 220ms ease; }
+.nut-arrow .ic { width: 14px; height: 14px; }
 .nut-turn:hover, .nut-flip:focus-visible + .nut-turn { box-shadow: var(--pressed); }
 .nut-flip:focus-visible + .nut-turn { outline: 2px solid var(--accent); outline-offset: 2px; }
 .nut-hint { color: var(--muted); font-weight: 400; }
 .nut-shut, .nut-flip:checked + .nut-turn .nut-show { display: none; }
 .nut-flip:checked + .nut-turn .nut-shut { display: inline; }
-.nut-flip:checked + .nut-turn::before { rotate: 180deg; }
-.nut-back, .nut-flip:checked ~ .nut-face { visibility: hidden; }
-.nut-flip:checked ~ .nut-face * { visibility: hidden !important; }   /* over a what-if's chosen panel, which sets visible */
-.nut-flip:checked ~ .nut-back { visibility: visible; }
+.nut-flip:checked + .nut-turn .nut-arrow { rotate: 180deg; }
+/* the two sides cross-fade: the side going out fades, then hides (its visibility waits for the fade), so neither
+   side's tooltips or what-if buttons can be reached while it is out of sight */
+.nut-face, .nut-back { transition: opacity 260ms ease, visibility 0s linear 0s; }
+.nut-back, .nut-flip:checked ~ .nut-face { visibility: hidden; opacity: 0; transition: opacity 260ms ease, visibility 0s linear 260ms; }
+.nut-flip:checked ~ .nut-face * { visibility: hidden !important; transition: visibility 0s linear 260ms; }   /* over a what-if's chosen panel, which sets visible */
+.nut-flip:checked ~ .nut-back { visibility: visible; opacity: 1; transition: opacity 260ms ease, visibility 0s linear 0s; }
 .nut-steps { display: grid; gap: 12px 18px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); align-items: start; }
 .nut-step { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 10px; padding: 12px 14px; border-radius: 12px;
   background: var(--platform); box-shadow: var(--raised-sm); font-size: var(--fs-body); line-height: 1.5; }
@@ -79,7 +83,7 @@
 [class*="st-key-nut_open_"] button:hover, [class*="st-key-nut_open_"] button:focus-visible { box-shadow: var(--pressed); color: var(--accent); }
 
 @media (max-width: 760px) { .nut-face, .nut-split { grid-template-columns: minmax(0, 1fr); } }
-@media (prefers-reduced-motion: reduce) { .nut-turn::before, .nut-turn { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .nut-arrow, .nut-turn, .nut-face, .nut-back, .nut-face * { transition: none !important; } }
 
 /* news card */
 .nut-news-dot { display: block; width: 22px; height: 22px; border-radius: 50%; cursor: pointer; }

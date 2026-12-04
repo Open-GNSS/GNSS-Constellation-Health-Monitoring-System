@@ -1,11 +1,9 @@
 """Which signals a receiver recorded, from a hand-written RINEX 3 observation file. No network."""
 import json
 
-from test_dashboard_shell import (celestrak_answers_with_nothing_new, run,  # noqa: F401 (fixtures)
-                                  segmented_controls_rerun)
 from analysis.observed_signals import combine, read_observations
 from scripts import signals_heard
-from ui import shell, signal_settings, signals_view
+from ui import signal_settings, signals_view
 from ui.signal_settings import signal_name
 
 
@@ -106,49 +104,6 @@ def test_measure_leaves_out_a_station_it_cannot_read_and_fails_when_none_can_be_
         raise AssertionError("expected a RuntimeError")
 
 
-def test_the_section_says_heard_silent_and_missing_in_words():
-    payload = {"day": "2026-11-16", "folder": "https://igs.bkg.bund.de/root_ftp/IGS/obs/2026/320/", "sample_every": 20,
-               "stations": [{"code": "IISC00IND", "name": "IISC", "place": "Bengaluru, India", "read": True},
-                            {"code": "WTZR00DEU", "name": "WTZR", "place": "Wettzell, Germany", "read": True}],
-               "satellites": [{"satellite": "A", "signal_id": "G05", "signals": {"L1 C/A": ["IISC"], "L5": ["IISC", "WTZR"]}},
-                              {"satellite": "B", "signal_id": "G06", "signals": {}},
-                              {"satellite": "C", "signal_id": None, "signals": {}}]}
-    summary, body = signals_view.section_markup(payload, ["A", "B", "C", "D"])
-    assert summary == "1 of 4 satellites heard · 1 not heard by any of 2 stations · 16 Nov"
-    assert "L1 C/A" in body and "L5" in body and "IISC, WTZR" in body
-    assert "not heard by any of the 2 stations that day" in body and "no signal ID that day" in body
-    assert "not in the signals check" in body and "16 Nov" in body and "https://igs.bkg.bund.de" in body
-    assert "#" not in body.replace("&#x27;", "")   # no colour written into the markup
-
-
-def test_show_draws_the_closed_section_or_says_the_result_is_missing(monkeypatch):
-    drawn, said = [], []
-    monkeypatch.setattr(signals_view.reveal, "section", lambda *args, **kwargs: drawn.append((args, kwargs)))
-    monkeypatch.setattr(signals_view.surfaces, "notice", lambda text, status: said.append(text) or "")
-    monkeypatch.setattr(signals_view.surfaces, "show", lambda html: None)
-    signals_view.show("NavIC")
-    assert not drawn and said == ["Signals heard: the daily result is not available right now."]
-    monkeypatch.setattr(signals_view.dashboard_data, "signals_heard",
-                        lambda: {"day": "2026-11-16", "stations": [], "satellites": [{"satellite": "NVS-01", "signal_id": "I10",
-                                                                                      "signals": {"L5": ["IISC"]}}]})
-    signals_view.show("NavIC")
-    assert drawn[0][0][0] == "signals_NavIC" and drawn[0][1] == {"open": False}   # each tile carries the result
-    assert drawn[0][0][1] == f"Signals heard on {signals_view._day_words('2026-11-16')}"   # its day, never "today"
-
-
-def test_the_regional_overview_carries_the_section(monkeypatch):
-    """The medium-orbit page calls the same signals_view.show; it has no data in AppTest, so only this one renders."""
-    from ui import data
-
-    monkeypatch.setattr(shell, "DEFAULT_PAGE", "Overview")
-    payload = {"day": "2026-11-16", "stations": [{"code": "IISC00IND", "name": "IISC", "place": "Bengaluru, India", "read": True}],
-               "satellites": [{"satellite": next(iter(data.SATELLITES["NavIC"])), "signal_id": "I02", "signals": {"L5": ["IISC"]}}]}
-    monkeypatch.setattr(data, "signals_heard", lambda: payload)
-    at = run(lambda at: at.session_state.__setitem__("scope", "NavIC"))
-    assert any("Signals heard on" in box.proto.label for box in at.get("checkbox"))
-    assert "IISC" in "".join(part.proto.body for part in at.get("html"))
-
-
 def test_each_tile_says_what_was_heard(monkeypatch):
     monkeypatch.setattr(signals_view.dashboard_data, "signals_heard", lambda: {"satellites": [
         {"satellite": "NVS-01", "signal_id": "I10", "signals": {"S": ["IISC"], "L5": ["IISC", "MIZU"]}},
@@ -156,3 +111,4 @@ def test_each_tile_says_what_was_heard(monkeypatch):
     tags = signals_view.tile_tags("NavIC")
     assert "L5 · S heard" in tags["NVS-01"] and "not heard" in tags["IRNSS-1D"] and 'class="sig-tag off"' in tags["IRNSS-1D"]
     assert "IRNSS-1B" not in tags   # not in the file: no mark rather than a guess
+    assert "S: IISC" in tags["NVS-01"] and "L5: IISC, MIZU" in tags["NVS-01"]   # who heard each, in its tooltip
