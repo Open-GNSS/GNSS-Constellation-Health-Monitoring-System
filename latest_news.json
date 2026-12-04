@@ -1,6 +1,38 @@
 {
- "generated_at": "2026-12-03T03:13:49Z",
+ "generated_at": "2026-12-04T04:52:28Z",
  "items": [
+  {
+   "address": "https://news.google.com/rss/articles/CBMimwFBVV95cUxNc3BHSlRJcXFIY3Q5d2Rxa01hY0hOYmRBcVptX0lndmFUREFhVWxlT3FNYU1fRnQ2Qi1xVzlJWmZhMzkyUHViemtCUUtYVldPdFdmT1lVZjR3OTltWk5nd1N1WGZNZ2ZiYnIxcU1EMl9zbG5xRDVUcDNnWGdVMzI3TmUzSEozNGlGUGkydmVrR2hKN01xQ2RQUDZ2OA?oc=5",
+   "category": "signal and service",
+   "constellations": [
+    "Galileo"
+   ],
+   "fetched_at": "2026-12-04T04:52:07Z",
+   "grade": "B",
+   "grade_standing": "confirmed",
+   "outlet": "ESA",
+   "published_at": "2026-12-02T22:21:40Z",
+   "source_id": "esa.int",
+   "summary": "",
+   "title": "Galileo satellite recovered and transmitting navigation signals",
+   "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMickFVX3lxTE5keXhKTGNFRnRLQTBoTDJUNVhqSWh5RUxLbF94SVFLQUQxR1REZmMyUk1aZzVkVnd5ZzlIN3oxbHh6bjlrQU5SaUY0TU1BbVBkU1hQVmZOYWpkenlGb3dMU1RUNmNSZC1RcG0yeWlHN29kdw?oc=5",
+   "category": "launch",
+   "constellations": [
+    "NavIC"
+   ],
+   "fetched_at": "2026-12-04T04:52:28Z",
+   "grade": "B",
+   "grade_standing": "confirmed",
+   "outlet": "pib.gov.in",
+   "published_at": "2026-12-02T15:13:00Z",
+   "source_id": "pib.gov.in",
+   "summary": "",
+   "title": "GSLV-F18/NVS-03 Mission",
+   "via": "https://news.google.com/rss/search?q=site%3Apib.gov.in+ISRO+OR+NavIC+OR+satellite&hl=en-IN&gl=IN&ceid=IN:en"
+  },
   {
    "address": "https://rntfnd.org/2026/12/02/gps-backup-at-home-dod-needs-it-and-its-in-their-mission-inside-gnss/",
    "category": "other",
@@ -32,6 +64,23 @@
    "summary": "",
    "title": "Galileo Emergency Warning Satellite Service (EWSS) diagram",
    "via": "https://www.euspa.europa.eu/rss.xml"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMilgFBVV95cUxOd2ZNcVExb1RzNHdBYzg1RXdCTG9YcGVmY2xWRkFsMGl2VThqUUZyVjFSdXQwS0pGQlZyTy12STZscjNqUzJiSjVGaUdDNkhSeWNQZnZ1VG9lWWNGREpkcDFPYUVkVGlpcldtQjRmWHdlU1ljc2J4blJPdzZVQlMzSXI3MXdrallBb3R2djdBRkhHU2Q0Q0E?oc=5",
+   "category": "other",
+   "constellations": [
+    "GPS",
+    "BeiDou-3"
+   ],
+   "fetched_at": "2026-12-04T04:51:47Z",
+   "grade": "",
+   "grade_standing": "not graded",
+   "outlet": "Envanter Medya",
+   "published_at": "2026-12-02T06:00:00Z",
+   "source_id": "envantermedya.com",
+   "summary": "",
+   "title": "Analysis: How China Broke Free of GPS – What Is Documented and What Is Myth in the BeiDou Story",
+   "via": "https://news.google.com/rss/search?q=BeiDou+satellite&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
    "address": "https://news.google.com/rss/articles/CBMiigFBVV95cUxNSl91YkNQOW9fRy1fU0ZPTFhVemN5Szd5OUluaE5OMHF2MnBtQ0VoeXpmclB2Y05DZnRINy1fb1ZobUw4TXVOZ2xCYzd6NlVWR0hMX2xUTU9iclYyVEJKeEc4NVpBaHVXVGw5S2d1VWFUWTFjSVpMMnJ5RmJzM3pZZVVUdm9oVy1OM2c?oc=5",
@@ -1013,22 +1062,6 @@
    "summary": "The Russians actually listed this launch (seems to be of yet another GLONASS navigation satellite) in NOTAMs yesterday but I have forgotten about it…",
    "title": "The Russians actually listed this launch (seems to be of yet another GLONASS navigation satellite) in NOTAMs yesterday…",
    "via": "https://x.com/Cosmic_Penguin"
-  },
-  {
-   "address": "https://news.google.com/rss/articles/CBMihwFBVV95cUxOZmp5VlhGQW8zeE8wNktJMFBCb3NNMVkwU3NZME5WQ24yQ0FpdHlTaUhINDFCT3VhMEhfaDJuWkZnbndEYVl2VjlfUWhucXl5V3VhMWpxMU1ZYmFld2laMTNYcG52Rjc4R1JHc0RxbG9BNlhSUlRlZUdveU9iZVF0SU5tX2lneHc?oc=5",
-   "category": "launch",
-   "constellations": [
-    "NavIC"
-   ],
-   "fetched_at": "2026-11-07T17:53:23Z",
-   "grade": "B",
-   "grade_standing": "confirmed",
-   "outlet": "pib.gov.in",
-   "published_at": "2026-11-07T13:13:44Z",
-   "source_id": "pib.gov.in",
-   "summary": "",
-   "title": "GSLV-F18/NVS-03 Mission",
-   "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
    "address": "https://rntfnd.org/2026/11/07/korea-to-build-precision-time-and-frequency-network-to-reduce-reliance-on-gps/",
@@ -2945,6 +2978,22 @@
    "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
+   "address": "https://news.google.com/rss/articles/CBMiY0FVX3lxTFBfb29JREd5MmpvWDB0MWVIMDNURjZibHhkdVVjaGl1M29VZnZOSlc1cndQb0FuOTFPZnJabUdBUmRNWWt4cGQzOHRzdnRLRTYzanp6SDdaLU40dUhFRFFsZElBcw?oc=5",
+   "category": "launch",
+   "constellations": [
+    "NavIC"
+   ],
+   "fetched_at": "2026-12-04T04:52:28Z",
+   "grade": "B",
+   "grade_standing": "confirmed",
+   "outlet": "pib.gov.in",
+   "published_at": "2026-10-31T07:00:00Z",
+   "source_id": "pib.gov.in",
+   "summary": "",
+   "title": "U myntri rangbahduh ka ri ula ai khublei ïa ki stad saian bad ïa ki barikor jong ka ISRO halor ka jingseisoh jong ka jingpynher ïa u GSLV-F18 uba kit ïa u NVS-03",
+   "via": "https://news.google.com/rss/search?q=site%3Apib.gov.in+ISRO+OR+NavIC+OR+satellite&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
    "address": "https://news.google.com/rss/articles/CBMijwFBVV95cUxNOV9MOWhweTd1clh4STRlZDJ5ZHJoQnRBZnlDN3ZCR3JEVS1tTTF0UEs1QnhlbGlTdHh3aGxKNUtrdkljaUlCX19nQlRkRkFxVlN6SGFpQXdmRVBWMXNkRS10cWdMUlNaeTgtY3oxcDVkd1c4amR4THhqU1l3dTNPQkFjMzJ6UjZGZ1FBNE5VMA?oc=5",
    "category": "launch",
    "constellations": [
@@ -3635,22 +3684,6 @@
    "source_id": "mid-day.com",
    "summary": "",
    "title": "ISRO's GSLV launches NVS-03 satellite, restoring NavIC to its minimum operational configuration",
-   "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
-   "address": "https://news.google.com/rss/articles/CBMivAFBVV95cUxNS2ZpOW5pUXZvbVd5c0NJMEU4Tk1GUjJ6N0FzVXpsVUVtYTBCU0FGdVpSLVlaa0ZFeF96aWljWk03cllhYXluV2hHbnlDNnU5aTIySDFXbzhJT0dEMkJtaVFpaW5hQkZTQ1N6Z3pmbmV2NlQyMWF2OTZnWTcwRlBmQTBWbVhPcE5BdWhtUi1LaExvOTdlNm96dEM4dnpCZmMwRFhhUVNVZDAxYi13dmtFXzZWVC1JMEEtTG5rSA?oc=5",
-   "category": "other",
-   "constellations": [
-    "NavIC"
-   ],
-   "fetched_at": "2026-10-31T09:59:34Z",
-   "grade": "",
-   "grade_standing": "not graded",
-   "outlet": "DT Next",
-   "published_at": "2026-10-31T02:30:55Z",
-   "source_id": "dtnext.in",
-   "summary": "",
-   "title": "NavIC constellation restored to operational configuration of 4 satellites: ISRO chief V Narayanan",
    "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
@@ -7776,23 +7809,6 @@
    "via": "https://news.google.com/rss/search?q=%22GPS+III%22+OR+%22GPS+satellite%22+launch&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
-   "address": "https://news.google.com/rss/articles/CBMihAFBVV95cUxPR0paMXFkWEFWMFU2TDNxLWJheVJsWmZDY3JhRlRlQmdKUl9YaHRpaDVMRHJvdHZGOWJPdmd0d0VqQ0JRVk5EM0I1X1I4OWNFNm15UVhVX0JSNnE2LVQ2WVJnbHl3WFhMcWxuMVhnQ2tfaWFkN3lJejl6b2N5eHdyVktYYW0?oc=5",
-   "category": "launch",
-   "constellations": [
-    "GPS"
-   ],
-   "fetched_at": "2026-10-21T12:28:55Z",
-   "grade": "F",
-   "grade_from": "record",
-   "grade_standing": "provisional",
-   "outlet": "ExecutiveGov",
-   "published_at": "2026-03-23T07:00:00Z",
-   "source_id": "executivegov.com",
-   "summary": "",
-   "title": "Space Force Reassigns GPS III Launch to SpaceX's Falcon 9 Amid ULA Vulcan Review",
-   "via": "https://news.google.com/rss/search?q=%22GPS+III%22+OR+%22GPS+satellite%22+launch&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
    "address": "https://news.google.com/rss/articles/CBMiuAFBVV95cUxOX3RGME05MDF5TEE2UXltU2F6d0Z5YmpKeXZSdmZzNW45ZW1DNlNoVGxET3JMeF9ER2ZOSC1OZTVkLTBEY2pJdnZRY2pqeUgtcHFwZE5nMFB0NUdQUlhybkZsT1RwMXV0WW1sM2FsU1p6ZVFISTJRVUFqdUxQSTNVcGxMd3ctaFROTk1odEdaTmRzZ21aTFQySjBnWWtiX3Q2Nm1GajBQSjhGa3dlLV9qYWNoN1NHVy05?oc=5",
    "category": "other",
    "constellations": [
@@ -8633,38 +8649,6 @@
    "summary": "",
    "title": "Sky EV01, China’s first BeiDou-only car ditches GPS for fully local navigation",
    "via": "https://news.google.com/rss/search?q=BeiDou+satellite&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
-   "address": "https://news.google.com/rss/articles/CBMiZEFVX3lxTE1Gck12VTloekFKbWtRMDUzQThvY0pOSTMzT2RxWTZxM2p1M2J5a3dBb0dZTHI4a2g1Y3pvZXR2dG5mM2Zyc3JIN0RSRE5EUjBRS1B2YzFPYVBpOXk5UEtwcVo5bGU?oc=5",
-   "category": "launch",
-   "constellations": [
-    "QZSS"
-   ],
-   "fetched_at": "2026-10-24T11:40:54Z",
-   "grade": "B",
-   "grade_standing": "confirmed",
-   "outlet": "Japan Aerospace Exploration Agency",
-   "published_at": "2025-12-03T08:00:00Z",
-   "source_id": "global.jaxa.jp",
-   "summary": "",
-   "title": "Launch Postponement of MICHIBIKI No. 5, Quasi-Zenith Satellite System (QZS-5) aboard H3 Launch Vehicle flight No.8",
-   "via": "https://news.google.com/rss/search?q=QZSS+OR+Michibiki+satellite&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
-   "address": "https://news.google.com/rss/articles/CBMiSEFVX3lxTE5lQVZoWEo0Rjc4d0ptZlR5Wm9sdUFqZFhyTUpicDlXUWNCSTduWkUyOEpGMTlNV0U3OS1KcmU4RVg0YnpCZHpldQ?oc=5",
-   "category": "launch",
-   "constellations": [
-    "QZSS"
-   ],
-   "fetched_at": "2026-11-28T12:27:12Z",
-   "grade": "",
-   "grade_standing": "not graded",
-   "outlet": "NEWS.am TECH",
-   "published_at": "2025-12-03T08:00:00Z",
-   "source_id": "tech.news.am",
-   "summary": "",
-   "title": "Japan completes creation of its own GPS: Launch of the final “Michibiki” satellite scheduled for 1 February 2026",
-   "via": "https://news.google.com/rss/search?q=QZSS+OR+Michibiki+satellite&hl=en-IN&gl=IN&ceid=IN:en"
   }
  ],
  "rules": {
@@ -9179,15 +9163,6 @@
    "graded_by": "",
    "kind": "",
    "name": "digitimes.com",
-   "note": "",
-   "reason": ""
-  },
-  "dtnext.in": {
-   "grade": "",
-   "grade_standing": "not graded",
-   "graded_by": "",
-   "kind": "",
-   "name": "dtnext.in",
    "note": "",
    "reason": ""
   },
@@ -10781,15 +10756,6 @@
    "graded_by": "",
    "kind": "",
    "name": "tech-insider.org",
-   "note": "",
-   "reason": ""
-  },
-  "tech.news.am": {
-   "grade": "",
-   "grade_standing": "not graded",
-   "graded_by": "",
-   "kind": "",
-   "name": "tech.news.am",
    "note": "",
    "reason": ""
   },
