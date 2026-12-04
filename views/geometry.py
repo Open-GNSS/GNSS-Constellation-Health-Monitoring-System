@@ -3,9 +3,10 @@ sky and over the ground, how their orbits trend, and how evenly inclined orbits 
 
 Position quality: the reader picks "your place" and a place to compare from a list of world cities (ui/geometry_settings.py;
 no location is asked of the browser); each gets its satellites in view and its position error in metres, on a map of
-cities coloured by theirs, with DOP explained from first principles one step at a time. Sky and ground starts at your
-place; when each satellite is in view is a timeline, a lane each. Orbit trends: a card per satellite, full width, each
-opening with one computed line. Each picture has one line of what it shows and a section one step deeper (ui/reveal.py).
+cities coloured by theirs. Sky and ground follows your place until another is picked there; in view by plane is a band
+per plane over the day either side of now, each satellite's passes under it. Orbit trends: a card per satellite, full
+width, each opening with one computed line. How to read every picture, and DOP from first principles, is in the help at
+the page's foot (ui/geometry_help.py); words on the page that it defines open a tooltip.
 """
 import re
 from datetime import datetime, timedelta, timezone
@@ -20,6 +21,7 @@ from analysis.raan_analysis import analyze_raan_spacing
 from evidence.registry_tables import judged_by_plane
 from ui import limits, data, next_step, next_step_data, reveal, shell, surfaces, tooltip
 from ui import geometry_data as gd
+from ui import geometry_help
 from ui import geometry_settings as gs
 from ui.components.ferris import ferris
 from ui.components.sky_view import sky_view
@@ -31,12 +33,6 @@ CHART = {"use_container_width": True, "config": {"displayModeBar": False}}
 ALL_SATELLITES_NOTE = ("Position quality, the sky, when each satellite is in view and plane spacing count every "
                        "satellite of each constellation; the ground tracks only the picks.")
 WHOLE_CONSTELLATION = ("Position quality", "Sky and ground")
-# What each section shows, behind a pill above it.
-SECTION_KEYS = {
-    "Position quality": gf.dop_key(),
-    "Sky and ground": tooltip.glance(gs.SKY_GROUND_LEAD, gs.SKY_GROUND_KEY, gs.SKY_GROUND_NOTE),
-    "Orbit trends": gf.trends_key(),
-}
 
 
 def _heading(text):
@@ -51,7 +47,9 @@ def _params(constellation):
 
 
 def _remember_place(constellation, who):
-    st.session_state[f"geo_places_{constellation}"][who] = st.session_state[f"geo_{who}_{constellation}"]
+    city = st.session_state[f"geo_places_{constellation}"][who] = st.session_state[f"geo_{who}_{constellation}"]
+    if who == "you":   # Sky and ground follows your place, until the reader picks another there
+        _go(constellation, city, *gs.CITIES[city], key_place=city)
 
 
 def _chosen_places(constellation):
@@ -71,11 +69,6 @@ def _place_pickers(constellation):
             ferris(label, sorted(gs.CITIES), key=f"geo_{who}_{constellation}", on_change=_remember_place,
                    args=(constellation, who))
     return _chosen_places(constellation)
-
-
-def _explained(key, title, line, deeper_html):
-    """What a picture shows and how to read it: one line always, the rest one step deeper."""
-    reveal.section(key, title, line, deeper_html)
 
 
 # cache_resource, as the trend: the satellites count by their element set; the clock is on five-minute steps.
@@ -99,17 +92,6 @@ def _position_quality(constellation, satellites, now, mask, choice, more):
     surfaces.show(gf.quality_legend_html())
     with st.container(key="geo_qmap"):
         st.plotly_chart(gf.quality_map(rows, by_name[you], by_name[vs], (x_range, y_range)), **CHART)
-    _explained(f"geo_map_say_{constellation}", "The map",
-               "Each dot is a city: its colour and shape say how well the satellites pin its position down now.",
-               gf.quality_map_deeper())
-    spread, bunched = st.columns(2)
-    for column, angles, words in ((spread, gs.SPREAD_ANGLES, "Spread across the sky"), (bunched, gs.BUNCHED_ANGLES, "Bunched together")):
-        with column:
-            surfaces.show(f'<div class="geo-head tight">{words}</div>')
-            st.plotly_chart(gf.spread_sketch(angles), **CHART)
-    surfaces.show(f'<p class="geo-say">{escape(gf.spread_words())}</p>')
-    reveal.section(f"geo_dop_how_{constellation}", "What DOP means",
-                   gs.DOP_LINE, gf.dop_steps_html())
     key_rows = gd.dop_rows(satellites, gs.PLACES[constellation], now, mask)
     unfixed = sum(row["GDOP"] is None for row in key_rows)
     reveal.section(f"geo_dop_{constellation}", "Every DOP value at the key places",
@@ -125,7 +107,6 @@ def _position_quality(constellation, satellites, now, mask, choice, more):
     if summary:
         surfaces.show(summary)
     st.plotly_chart(figure, **CHART)
-    _explained(f"geo_trend_say_{constellation}", "The 24 hours", gs.DOP_TREND_LINE, f"<p>{escape(gs.DOP_TREND_DEEPER)}</p>")
 
 
 # cache_resource, as Station-keeping's timeline: never changed after they are made. A satellite counts by its element set.
@@ -202,31 +183,41 @@ def _place_controls(constellation):
 
 
 def _sky_and_ground(constellation, satellites, own, types, now, mask, window, result):
-    """The map and the sky above the chosen place side by side (one under the other on a phone), when each satellite
-    is next in view there as a timeline, then plane spacing. Each picture has its one line and a step deeper."""
+    """The map and the sky above the chosen place side by side (one under the other on a phone), in view by plane over
+    the day either side of now, with each satellite's passes under it, then plane spacing. A medium-orbit
+    constellation's map draws each satellite's last few hours, not a day of tangled tracks; names show on hover once
+    there are many."""
     name, lat, lon = _where(constellation)
     you, vs = _chosen_places(constellation)
     _place_controls(constellation)
     zone = shell.viewer_zone()
+    by_plane = judged_by_plane(constellation)
     _heading(f"The sky above {escape(name)}")
     here = gd.dop_rows(satellites, {name: (lat, lon)}, now, mask)[0]
-    surfaces.show(f'<p class="geo-say">{escape(gf.place_line(here))} {gf.latlon_words(lat, lon)}.</p>')
+    surfaces.show(f'<p class="geo-say">{gf.place_line(here)} {gf.latlon_words(lat, lon)}.</p>')
     ground, sky = st.columns([3, 2])
     with ground:
-        tracks, now_at = gd.ground_tracks({n: satellites[n] for n in own if n in satellites}, now, window)
+        drawn = {n: satellites[n] for n in own if n in satellites}
+        tracks, now_at = (gd.ground_tracks(drawn, now, gs.TRACK_WINDOWS[1], hours=gs.TAIL_HOURS) if by_plane
+                          else gd.ground_tracks(drawn, now, window))
         marked = [(gs.city_short(city), *gs.CITIES[city]) for city in (you, vs)]
-        st.plotly_chart(gf.ground_map(tracks, now_at, types, gs.PLACES[constellation], (name, lat, lon), marked),
+        st.plotly_chart(gf.ground_map(tracks, now_at, types, {} if by_plane else gs.PLACES[constellation], (name, lat, lon),
+                                      marked, labels=len(tracks) <= gs.LABEL_MAX),
                         key=f"geo_map_{constellation}", on_select=lambda: _clicked(constellation),
                         selection_mode="points", **CHART)
-        _explained(f"geo_ground_{constellation}", "The ground map", gs.GROUND_LINE, f"<p>{escape(gs.GROUND_DEEPER)}</p>")
     with sky:
         sky_view(gd.sky_frames(satellites, lat, lon, now, mask), gd.sky_paths(satellites, lat, lon, now), types, mask, zone)
-        _explained(f"geo_sky_{constellation}", "The sky", gs.SKY_LINE, f"<p>{escape(gs.SKY_DEEPER)}</p>")
-    rows = gd.view_windows(satellites, lat, lon, now, mask)
-    _heading(f"When each satellite is in view above {escape(name)}")
-    surfaces.show(f'<p class="geo-say">{escape(gf.next_summary(rows, now, zone))}</p>')
-    st.plotly_chart(gf.view_timeline(rows, types, now, zone), **CHART)
-    _explained(f"geo_next_{constellation}", "The timeline", gs.TIMELINE_LINE, f"<p>{escape(gs.TIMELINE_DEEPER)}</p>")
+    rows = gd.view_windows(satellites, lat, lon, now, mask, hours=gs.SHARE_HOURS, before_hours=gs.SHARE_HOURS)
+
+    def in_view():   # the section's body: the bands per plane first, each satellite's passes under them, one time axis
+        groups = gf.by_orbit(list(satellites), types)
+        times, shares = gd.share_in_view(satellites, groups, lat, lon, now, mask)
+        st.plotly_chart(gf.share_bands(times, shares, now, zone), **CHART)
+        st.plotly_chart(gf.view_timeline(rows, types, now, zone, hours=gs.SHARE_HOURS, before_hours=gs.SHARE_HOURS,
+                                         label_px=gf.LABEL_PX), **CHART)
+
+    reveal.section(f"geo_view_{constellation}", f"When each satellite is in view above {name}",
+                   gf.next_summary(rows, now, zone), in_view, open=True)
     _heading("Plane spacing")
     _spacing(constellation, satellites, result)
 
@@ -260,13 +251,9 @@ def _trends(constellation, result, names, types, now, ahead=None):
 def _spacing(constellation, satellites, result):
     if judged_by_plane(constellation):
         rows = gd.plane_rows(constellation, result["rows"])
-        spacing = rows[0]["spacing_deg"] if rows else 0
-        _explained(f"geo_plane_{constellation}", "How it is checked", gs.PLANE_WHY_MEO.format(spacing=spacing, planes=len(rows)),
-                   f"<p>{escape(gs.PLANE_LINE_DEEPER)}</p>")
         for row in rows:
             surfaces.show(gf.plane_card(row))
         return
-    _explained(f"geo_plane_{constellation}", "How it is checked", gs.PLANE_WHY_INCLINED, f"<p>{escape(gs.PLANE_LINE_DEEPER)}</p>")
     groups = analyze_raan_spacing(satellites)
     if not groups:
         surfaces.show(surfaces.notice("No inclined orbits here share a ground track, so there is no spacing to check.",
@@ -330,17 +317,16 @@ left, middle, right = st.columns([2, 2, 1], vertical_alignment="bottom")
 if any(n in gs.NOT_IN_SERVICE for c in chosen for n in data.SATELLITES[c]):
     with left:
         choice = shell.segment("geo_satellites", gs.SATELLITE_CHOICES, label="Satellites")
-if section == "Sky and ground":
+# a medium-orbit constellation's map draws the last few hours only, so the window is offered for the others
+if section == "Sky and ground" and not all(judged_by_plane(name) for name in chosen):
     with middle:
         window = shell.segment("geo_track_window", gs.TRACK_WINDOWS, label="Window")
 if section in ("Position quality", "Sky and ground"):
     with right:
         mask = st.number_input("Elevation mask (degrees)", *gs.ELEVATION_MASK_RANGE, gs.ELEVATION_MASK_DEG, 1,
-                               key="geo_mask", help="A satellite lower in the sky than this is not counted")
-if any(name in gs.PLACES for name in chosen):   # nothing to explain where the page says it does not cover them yet
-    surfaces.show(f'<div class="facts">{tooltip.tip_html("What this shows", SECTION_KEYS[section], pill=True)}'
-                  + (f"<span>{ALL_SATELLITES_NOTE}</span>" if st.session_state["compare"] and section in WHOLE_CONSTELLATION
-                     else "") + "</div>")
+                               key="geo_mask", help=gs.ELEVATION_MASK_WORDS.capitalize())
+if st.session_state["compare"] and section in WHOLE_CONSTELLATION and any(name in gs.PLACES for name in chosen):
+    surfaces.show(f'<div class="facts"><span>{ALL_SATELLITES_NOTE}</span></div>')
 try:
     for name, picks in chosen.items():
         if st.session_state["compare"]:
@@ -348,3 +334,4 @@ try:
         constellation(name, picks, section, choice, mask, window, now)
 except ValueError as error:
     surfaces.show(surfaces.notice(str(error), "warn", inline=True))
+reveal.footer("geo_how", gs.HELP_SUMMARY, geometry_help.body())

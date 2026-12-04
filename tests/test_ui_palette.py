@@ -40,3 +40,10 @@ def test_each_theme_choice_gives_its_colours():
     assert root_block("light").rindex("--platform: #e4e8ee") > root_block("light").rindex("--platform: #20242b")
     assert "@media (prefers-color-scheme: light)" in root_block("system")
     assert "--fs-body" in root_block("light")   # the light block adds colours to the full set, never replaces it
+
+
+@pytest.mark.parametrize("dark, light", list(zip(palette.PLANE_COLOURS, palette.LIGHT_PLANE_COLOURS)))
+def test_plane_colours_stand_out_as_marks_in_both_themes(dark, light):
+    # 3 to 1 is the guideline's minimum for a mark that carries meaning.
+    assert min(contrast(dark, palette.PLATFORM), contrast(dark, palette.WELL)) >= 3
+    assert min(contrast(light, palette.LIGHT["platform"]), contrast(light, palette.LIGHT["well"])) >= 3
