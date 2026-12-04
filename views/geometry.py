@@ -1,9 +1,13 @@
 """Geometry: how well the satellites' layout serves places the reader knows (position quality), where they sit in the
 sky and over the ground, how their orbits trend, and how evenly inclined orbits share a track.
 
-Position quality: the reader picks "your place" and a place to compare from a list of world cities (ui/geometry_settings.py;
-no location is asked of the browser); each gets its satellites in view and its position error in metres, on a map of
-cities coloured by theirs. Sky and ground follows your place until another is picked there; in view by plane is a band
+Position quality: "your place" and a place to compare it with, each with its satellites in view and its position error
+in metres, on a map of cities coloured by theirs. Your place starts where the reader is: the browser's own position if
+the reader allows it (asked once a session, kept to 0.1° and in the session only: ui/components/browser_position.py),
+else the listed city nearest their time zone's city, else the constellation's default (ui/viewer_place.py). The place
+to compare starts at the listed city where this constellation alone gives the lowest position error now. A place the
+reader picks stands for the rest of the session, and a line under each picker says which of these it is showing.
+Sky and ground follows your place until another is picked there; in view by plane is a band
 per plane over the day either side of now, each satellite's passes under it. Orbit trends: a card per satellite, full
 width, each opening with one computed line. How to read every picture, and DOP from first principles, is in the help at
 the page's foot (ui/geometry_help.py); words on the page that it defines open a tooltip.
@@ -19,10 +23,11 @@ from skyfield.api import EarthSatellite
 
 from analysis.raan_analysis import analyze_raan_spacing
 from evidence.registry_tables import judged_by_plane
-from ui import limits, data, next_step, next_step_data, reveal, shell, surfaces, tooltip
+from ui import limits, data, next_step, next_step_data, reveal, shell, surfaces, tooltip, viewer_place
 from ui import geometry_data as gd
 from ui import geometry_help
 from ui import geometry_settings as gs
+from ui.components.browser_position import KEY as POSITION, browser_position
 from ui.components.ferris import ferris
 from ui.components.sky_view import sky_view
 from ui.figures import geometry as gf
@@ -48,29 +53,79 @@ def _params(constellation):
     return params
 
 
+def _zone():
+    """The browser's time zone by name; None without a browser, or for a zone Python does not know."""
+    return getattr(shell.viewer_zone(), "key", None)
+
+
+def _cities():
+    """The places the pickers offer, {name: (latitude, longitude)}: the reader's own position, under its own name,
+    once the browser has given it; their time zone's city when it is not a listed one; then the world cities."""
+    own, position, city = {}, st.session_state.get(POSITION), viewer_place.zone_place(_zone(), gs.CITIES)
+    if position:
+        own[f"{gs.YOUR_LOCATION} ({gf.latlon_words(*position, 1)})"] = position
+    if city and city[0] not in gs.CITIES:
+        own[f"{city[0]} ({gs.ZONE_CITY})"] = city[1]
+    return {**own, **{name: gs.CITIES[name] for name in sorted(gs.CITIES)}}
+
+
 def _remember_place(constellation, who):
-    city = st.session_state[f"geo_places_{constellation}"][who] = st.session_state[f"geo_{who}_{constellation}"]
-    if who == "you":   # Sky and ground follows your place, until the reader picks another there
-        _go(constellation, city, *gs.CITIES[city], key_place=city)
+    """A place picked by hand stands for the rest of the session: your place for every constellation, the place to
+    compare for this one."""
+    city = st.session_state[f"geo_{who}_{constellation}"]
+    if who == "you":
+        st.session_state["geo_you_picked"] = city
+        _go(constellation, city, *_cities()[city], key_place=city)   # Sky and ground goes there too
+        st.session_state[f"geo_followed_{constellation}"] = city
+    else:
+        st.session_state[f"geo_vs_picked_{constellation}"] = city
 
 
-def _chosen_places(constellation):
-    """The two cities the reader chose, (your place, the place to compare with), kept between sections."""
-    kept = st.session_state.setdefault(f"geo_places_{constellation}", dict(zip(("you", "vs"), gs.default_places(constellation))))
-    return kept["you"], kept["vs"]
+def _your_place(constellation, cities):
+    """(your place, why it is that one). The place the reader picked this session; else where the reader is: the
+    browser's position, their time zone's city, or the constellation's default (ui/viewer_place.py). cities: _cities()."""
+    picked = st.session_state.get("geo_you_picked")
+    if picked in cities:
+        return picked, gs.PLACE_SOURCES["picked"]
+    source, at = viewer_place.choose(st.session_state.get(POSITION), _zone(), gs.CITIES, gs.default_places(constellation)[0])
+    name = next(place for place, where in cities.items() if where == at)   # the place offered at that position
+    return name, gs.PLACE_SOURCES[source].format(zone=_zone())
 
 
-def _place_pickers(constellation):
-    """Your place and a second place to compare it with, from the list of world cities. No location is asked of the browser."""
-    you, vs = _chosen_places(constellation)
-    st.session_state.setdefault(f"geo_you_{constellation}", you)   # the pickers start at the places kept
-    st.session_state.setdefault(f"geo_vs_{constellation}", vs)
+def _compare_place(constellation, you, by_name):
+    """(the place to compare with, why it is that one). The place the reader picked for this constellation; else the
+    listed city, other than your place, where this constellation alone gives the lowest position error now; else,
+    when none of them has a position, the constellation's default. by_name: {place: its gd.dop_rows row}."""
+    picked = st.session_state.get(f"geo_vs_picked_{constellation}")
+    if picked in by_name:
+        return picked, gs.COMPARE_SOURCES["picked"]
+    best = gd.best_place([by_name[name] for name in gs.CITIES if name != you])
+    if best:
+        return best, gs.COMPARE_SOURCES["best"].format(constellation=constellation)
+    default = next(name for name in reversed(gs.default_places(constellation)) if name != you)
+    return default, gs.COMPARE_SOURCES["none"].format(constellation=constellation)
+
+
+def _places(constellation, satellites, now, mask):
+    """(your place, the place to compare, why your place, why the other, {place: row}): the two places and every
+    offered place's position quality now, on the clock's five-minute steps, so it is worked out once and kept."""
+    cities = _cities()
+    when = now - timedelta(minutes=now.minute % gs.CITY_STEP_MINUTES)
+    by_name = {row["place"]: row for row in _city_rows(satellites, tuple(cities.items()), when, mask)}
+    you, why_you = _your_place(constellation, cities)
+    vs, why_vs = _compare_place(constellation, you, by_name)
+    return you, vs, why_you, why_vs, by_name
+
+
+def _place_pickers(constellation, you, vs, why_you, why_vs):
+    """Your place and a second place to compare it with, each over the line that says why it is that one."""
     left, right = st.columns(2)
-    for column, who, label in ((left, "you", gs.YOU_LABEL), (right, "vs", gs.COMPARE_LABEL)):
+    for column, who, label, place, why in ((left, "you", gs.YOU_LABEL, you, why_you), (right, "vs", gs.COMPARE_LABEL, vs, why_vs)):
         with column:
-            ferris(label, sorted(gs.CITIES), key=f"geo_{who}_{constellation}", on_change=_remember_place,
+            st.session_state[f"geo_{who}_{constellation}"] = place   # the picker stands at the place in use
+            ferris(label, list(_cities()), key=f"geo_{who}_{constellation}", on_change=_remember_place,
                    args=(constellation, who))
-    return _chosen_places(constellation)
+            surfaces.show(f'<p class="geo-why">{escape(why)}</p>')
 
 
 # cache_resource, as the trend: the satellites count by their element set; the clock is on five-minute steps.
@@ -82,14 +137,12 @@ def _city_rows(satellites, cities, when, mask):
 
 def _position_quality(constellation, satellites, now, mask, choice, more):
     surfaces.show(gf.too_few_line(constellation, list(satellites), choice, more))
-    you, vs = _place_pickers(constellation)
-    here, there = gs.CITIES[you], gs.CITIES[vs]
+    you, vs, why_you, why_vs, by_name = _places(constellation, satellites, now, mask)
+    _place_pickers(constellation, you, vs, why_you, why_vs)
+    here, there = ((by_name[place]["lat"], by_name[place]["lon"]) for place in (you, vs))
     x_range, y_range = gf.map_ranges(list(gs.PLACES[constellation].values()), [here, there])
-    shown = {name: at for name, at in gs.CITIES.items() if name in (you, vs)
-             or (x_range[0] <= at[1] <= x_range[1] and y_range[0] <= at[0] <= y_range[1])}
-    when = now - timedelta(minutes=now.minute % gs.CITY_STEP_MINUTES)
-    rows = _city_rows(satellites, tuple(shown.items()), when, mask)
-    by_name = {row["place"]: row for row in rows}
+    rows = [row for name, row in by_name.items() if name in (you, vs)   # the map's cities: those inside it
+            or (x_range[0] <= row["lon"] <= x_range[1] and y_range[0] <= row["lat"] <= y_range[1])]
     surfaces.show(gf.place_cards(by_name[you], by_name[vs]))
     surfaces.show(gf.quality_legend_html())
     with st.container(key="geo_qmap"):
@@ -122,15 +175,20 @@ def _trend(satellites, lat, lon, end, mask, place):
 
 
 def _choices(constellation):
-    """The places the sky can be shown for by name: the world cities, then the constellation's key places."""
-    return {**gs.CITIES, **gs.PLACES[constellation]}
+    """The places the sky can be shown for by name: the reader's own position and the world cities, then the
+    constellation's key places."""
+    return {**_cities(), **gs.PLACES[constellation]}
 
 
-def _where(constellation):
-    """The place the sky is shown for: (name, latitude, longitude). Your place until the reader picks another."""
+def _where(constellation, you):
+    """The place the sky is shown for: (name, latitude, longitude). Your place, moving with it (the browser's answer
+    can come after the first draw), until the reader picks another here."""
     choices = _choices(constellation)
-    you, _ = _chosen_places(constellation)
-    name, lat, lon = st.session_state.setdefault(f"geo_where_{constellation}", (you, *choices[you]))
+    state, key, followed = st.session_state, f"geo_where_{constellation}", f"geo_followed_{constellation}"
+    if key not in state or state[key][0] == state.get(followed) != you:
+        _go(constellation, you, *choices[you], key_place=you)
+        state[followed] = you
+    name, lat, lon = state[key]
     # the two inputs show the place; Streamlit forgets them while another section is shown, so they are put back
     st.session_state.setdefault(f"geo_pick_{constellation}", name if name in choices else None)
     st.session_state.setdefault(f"geo_coords_{constellation}", f"{lat:g}, {lon:g}")
@@ -190,8 +248,8 @@ def _sky_and_ground(constellation, satellites, own, types, now, mask, window, re
     sets there in those two days (a regional constellation seen from inside its service area), one line says so and
     no picture is drawn. A medium-orbit constellation's map draws each satellite's last few hours, not a day of
     tangled tracks; names show on hover once there are many."""
-    name, lat, lon = _where(constellation)
-    you, vs = _chosen_places(constellation)
+    you, vs, _, _, by_name = _places(constellation, satellites, now, mask)
+    name, lat, lon = _where(constellation, you)
     _place_controls(constellation)
     zone = shell.viewer_zone()
     by_plane = judged_by_plane(constellation)
@@ -203,7 +261,7 @@ def _sky_and_ground(constellation, satellites, own, types, now, mask, window, re
         drawn = {n: satellites[n] for n in own if n in satellites}
         tracks, now_at = (gd.ground_tracks(drawn, now, gs.TRACK_WINDOWS[1], hours=gs.TAIL_HOURS) if by_plane
                           else gd.ground_tracks(drawn, now, window))
-        marked = [(gs.city_short(city), *gs.CITIES[city]) for city in (you, vs)]
+        marked = [(gs.city_short(place), by_name[place]["lat"], by_name[place]["lon"]) for place in (you, vs)]
         figure = gf.ground_map(tracks, now_at, types, {} if by_plane else gs.PLACES[constellation], (name, lat, lon),
                                marked, labels=len(tracks) <= gs.LABEL_MAX)
         card = "geo_gmap_" + re.sub(r"\W", "_", constellation)   # the map's card, as tall as its degrees make it
@@ -313,6 +371,8 @@ def constellation(name, picks, section, choice, mask, window, now):
 
 
 st.html(f"<style>{CSS.read_text(encoding='utf-8')}</style>")
+with st.container(key="geo_ask"):   # no room on the page (ui/geometry.css): the frame draws nothing
+    browser_position()   # asked once a session; its answer, when it comes, draws the page again
 chosen = chosen_constellations()
 if not chosen:
     surfaces.show('<p class="small">Pick satellites on the Overview to compare.</p>')

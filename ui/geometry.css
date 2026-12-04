@@ -36,6 +36,10 @@
 .geo-metres { font-size: var(--fs-num); font-weight: var(--fw-num); line-height: 1.1; margin-top: 6px; }
 .geo-metres.ok { color: var(--ok); } .geo-metres.warn { color: var(--warn); } .geo-metres.bad { color: var(--bad); }
 .geo-place > span:last-child { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; margin-top: 4px; }
+/* under each of the two place pickers: why it stands at that place */
+.geo-why { margin: -10px 0 6px 2px; font-size: var(--fs-small); color: var(--fc-small); overflow-wrap: anywhere; }
+/* the frame that asks the browser for the reader's position draws nothing and takes no room */
+.st-key-geo_ask { position: absolute; width: 0; height: 0; overflow: hidden; }
 /* the one plain line under a picture or a card's head: what it says right now */
 .geo-say { margin: 4px 0 8px; font-size: var(--fs-body); color: var(--ink); font-weight: 600; overflow-wrap: anywhere; }
 .geo-bands .br { display: grid; grid-template-columns: minmax(80px, 1fr) minmax(70px, 1fr) minmax(90px, 1.2fr) minmax(0, 2fr); gap: 10px;

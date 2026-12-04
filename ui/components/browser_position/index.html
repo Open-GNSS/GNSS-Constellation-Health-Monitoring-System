@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Browser position</title></head>
+<body>
+<script>
+// Asks the browser where the reader is, once, and tells Streamlit: {ok: true, lat, lon} rounded to a tenth of a degree
+// here, before anything leaves the browser, or {ok: false} when the reader refuses, the browser has no position, or
+// nothing has come within WAIT_MS (a prompt left unanswered). Draws nothing (height 0). No network, no storage.
+// Talks to Streamlit by its component messages: componentReady, setFrameHeight, setComponentValue.
+(() => {
+  "use strict";
+  const WAIT_MS = 8000;
+  const send = (type, data) => parent.postMessage(Object.assign({ isStreamlitMessage: true, type }, data), "*");
+  const tenth = degrees => Math.round(degrees * 10) / 10;
+  let asked = false, answered = false;
+  const answer = value => {
+    if (answered) return;
+    answered = true;
+    send("streamlit:setComponentValue", { value, dataType: "json" });
+  };
+  window.addEventListener("message", ev => {
+    if (!ev.data || ev.data.type !== "streamlit:render" || asked) return;
+    asked = true;
+    if (!navigator.geolocation) return answer({ ok: false });
+    setTimeout(() => answer({ ok: false }), WAIT_MS);
+    navigator.geolocation.getCurrentPosition(
+      at => answer({ ok: true, lat: tenth(at.coords.latitude), lon: tenth(at.coords.longitude) }),
+      () => answer({ ok: false }),
+      { enableHighAccuracy: false, timeout: WAIT_MS, maximumAge: 3600000 });
+  });
+  send("streamlit:componentReady", { apiVersion: 1 });
+  send("streamlit:setFrameHeight", { height: 0 });
+})();
+</script>
+</body>
+</html>

@@ -638,6 +638,109 @@ def test_sky_and_ground_starts_at_your_place_and_says_when_each_satellite_is_in_
                for body in htmls(at))   # the place, in a line, the metre figure's caveat behind its words
 
 
+# ---- the two places: where each starts ----
+
+def _two_places(scope, **session):
+    """(your place, the place to compare, the line under each) on Position quality for one constellation, with the
+    session as given: "_zone" is the browser's time zone as ui.shell keeps it, "viewer_position" the browser's answer."""
+    def setup(at):
+        at.session_state["scope"] = scope
+        for key, value in session.items():
+            at.session_state[key] = value
+        _on("Geometry")(at)
+
+    at = run(setup)
+    stands = [args["labels"][args["index"]] for args in (wheel(at, f"geo_{who}_{scope}") for who in ("you", "vs"))]
+    why = [body.split(">")[1].split("<")[0] for body in htmls(at) if body.startswith('<p class="geo-why">')]
+    return at, stands, why
+
+
+def test_your_place_is_the_default_when_the_browser_gives_neither_a_position_nor_a_time_zone():
+    at, stands, why = _two_places("BeiDou-3")   # in tests the frame that asks the browser answers nothing
+
+    assert stands[0] == "Beijing, China" and why[0] == "default"
+    assert "viewer_position" not in at.session_state   # nothing kept until the browser answers
+    assert any(e.proto.component_name.endswith("browser_position") for e in at.get("component_instance"))   # it was asked
+
+
+def test_your_place_follows_the_time_zone_and_says_so():
+    _, stands, why = _two_places("NavIC", _zone="Asia/Tokyo")
+    assert stands[0] == "Tokyo, Japan" and why[0] == "from your time zone: Asia/Tokyo"
+
+    at, stands, why = _two_places("NavIC", _zone="America/Denver")   # no listed city near: the zone's own, by its name
+    assert stands[0] == f"Denver ({gs.ZONE_CITY})" and why[0] == "from your time zone: America/Denver"
+    assert any('<b class="gp">Denver (your time zone&#x27;s city)</b><small>39.74° N, 104.98° W</small>' in body for body in htmls(at))
+
+
+def test_your_place_is_the_browsers_position_once_given_and_sky_and_ground_follows_it():
+    def setup(at):
+        at.session_state["viewer_position"] = (12.3, 77.6)   # as the frame's answer leaves it: to 0.1°, in the session
+        at.session_state["_zone"] = "Asia/Tokyo"
+        at.session_state["geo_section"] = "Sky and ground"
+        _on("Geometry")(at)
+
+    _, stands, why = _two_places("NavIC", viewer_position=(12.3, 77.6), _zone="Asia/Tokyo")
+    assert stands[0] == "Your location (12.3° N, 77.6° E)" and why[0] == "from your browser&#x27;s location"
+
+    sky = run(setup)
+    assert _heads(sky)[0] == '<div class="geo-head">The sky above Your location (12.3° N, 77.6° E)</div>'
+    assert sky.text_input(key="geo_coords_NavIC").value == "12.3, 77.6"
+    assert not any(e.proto.component_name.endswith("browser_position") for e in sky.get("component_instance"))   # not asked twice
+    assert not sky.query_params   # never in the address
+
+
+def test_sky_and_ground_moves_with_your_place_until_another_place_is_picked_there():
+    def setup(at):
+        at.session_state["geo_section"] = "Sky and ground"
+        _on("Geometry")(at)
+        at.run()   # drawn first for the default, as before the browser has answered
+        at.switch_page("views/geometry.py")
+        at.session_state["viewer_position"] = (12.3, 77.6)
+
+    def picked_first(at):
+        setup(at)
+        at.session_state["geo_where_NavIC"] = ("Capital (Delhi)", 28.61, 77.21)   # the reader's own pick in this section
+
+    assert _heads(run(setup))[0] == '<div class="geo-head">The sky above Your location (12.3° N, 77.6° E)</div>'
+    assert _heads(run(picked_first))[0] == '<div class="geo-head">The sky above Capital (Delhi)</div>'
+
+
+def test_a_place_picked_by_hand_stands_for_the_session_whatever_the_browser_says():
+    _, stands, why = _two_places("BeiDou-3", viewer_position=(12.3, 77.6), geo_you_picked="Lima, Peru",
+                                 **{"geo_vs_picked_BeiDou-3": "Cairo, Egypt"})
+
+    assert stands == ["Lima, Peru", "Cairo, Egypt"] and why == ["chosen by you", "chosen by you"]
+    _, other, why = _two_places("QZSS", geo_you_picked="Lima, Peru", **{"geo_vs_picked_BeiDou-3": "Cairo, Egypt"})
+    assert other[0] == "Lima, Peru" and other[1] != "Cairo, Egypt"   # your place for every constellation; the other, for its own
+    assert why[1] == "lowest position error from QZSS alone now"
+
+
+def test_the_place_with_the_lowest_position_error_is_the_first_of_the_lowest_and_none_without_a_position():
+    rows = [_row("far", 4, 9.0), _row("none", 3, None), _row("best", 9, 1.2), _row("as good", 9, 1.2)]
+
+    assert gd.best_place(rows) == "best" and gd.best_place(rows[:2]) == "far"
+    assert gd.best_place([_row("none", 3, None)]) is None and gd.best_place([]) is None
+
+
+@pytest.mark.parametrize("scope", ["QZSS", "BeiDou-3"])
+def test_compare_with_starts_at_the_listed_place_with_the_lowest_position_error_now(scope):
+    at, stands, why = _two_places(scope)
+
+    assert why[1] == f"lowest position error from {scope} alone now" and stands[1] in gs.CITIES and stands[1] != stands[0]
+    cards = next(body for body in htmls(at) if body.startswith('<div class="geo-places">'))
+    metres = [float(m.replace(",", "")) for m in re.findall(r"&asymp; ([\d.,]+) m<", cards)]
+    assert len(metres) == 2 and metres[1] <= metres[0]   # no worse than your place, which is a listed place too
+
+
+def test_compare_with_keeps_the_default_and_says_why_when_no_listed_place_has_a_position():
+    _, stands, why = _two_places("NavIC")   # fewer than 4 NavIC satellites in service in the test data
+
+    assert stands == ["Hyderabad, India", "Chongqing, China"]
+    assert why[1] == "default: no listed place has a position from NavIC alone now"
+    _, stands, _ = _two_places("NavIC", geo_you_picked="Chongqing, China")   # never the same place twice
+    assert stands == ["Chongqing, China", "Hyderabad, India"]
+
+
 def test_navic_from_inside_its_service_area_says_all_stay_in_view_and_draws_no_timeline():
     def setup(at):
         at.session_state["geo_section"] = "Sky and ground"

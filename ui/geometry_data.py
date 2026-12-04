@@ -65,6 +65,13 @@ def dop_rows(satellites, places, when, mask_deg):
     return rows
 
 
+def best_place(rows):
+    """The place with the lowest position error among dop_rows' rows (the first of equals); None when none of them
+    has a position."""
+    fixed = [row for row in rows if row["metres"] is not None]
+    return min(fixed, key=lambda row: row["metres"])["place"] if fixed else None
+
+
 def _steps(start, hours, step_minutes):
     return [start + timedelta(minutes=i * step_minutes) for i in range(int(hours * 60 / step_minutes) + 1)]
 

@@ -61,6 +61,14 @@ CITY_STEP_MINUTES = 5     # the cities' position quality is worked out on the cl
 MAP_REGION_PAD_DEG = 14   # a regional constellation's map shows its key places and this much around them
 MAP_MIN_SPAN_DEG = 70     # ...and is never narrower than this, so a small region still shows its surroundings
 YOU_LABEL, COMPARE_LABEL = "Your place", "Compare with"
+YOUR_LOCATION = "Your location"   # the reader's own position among the places, written with its latitude and longitude
+ZONE_CITY = "your time zone's city"   # written after a time zone's city that is not a listed one: "Denver (...)"
+# The line under each of the two pickers: why it stands at that place (ui/viewer_place.py for your place's three sources).
+PLACE_SOURCES = {"browser": "from your browser's location", "zone": "from your time zone: {zone}", "default": "default",
+                 "picked": "chosen by you"}
+COMPARE_SOURCES = {"best": "lowest position error from {constellation} alone now",
+                   "none": "default: no listed place has a position from {constellation} alone now",
+                   "picked": "chosen by you"}
 
 
 def default_places(constellation):
@@ -68,8 +76,9 @@ def default_places(constellation):
 
 
 def city_short(name):
-    """'Chongqing' for 'Chongqing, China': the word drawn beside a mark on a map."""
-    return name.split(",")[0]
+    """'Chongqing' for 'Chongqing, China', 'Your location' for the reader's own position: the word drawn beside a
+    mark on a map."""
+    return name.split(" (")[0].split(",")[0]
 
 
 # Satellites the team marks as not in service. "In service" leaves them out, as app.py did by default.
