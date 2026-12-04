@@ -271,8 +271,9 @@ def story_html(story):
     told = f'{len(items)} source{"" if len(items) == 1 else "s"}'
     return (f'<div class="obj story-obj"><span class="plinth">{icons.mask("broadcast")}</span>'
             f'<span class="lbl"><b>{head}</b><p class="small story-about">{"".join(marks.named(name) for name in constellations)}</p></span>'
-            f'<span class="facts"><span><i>Impact</i>{escape(story["impact"])}</span><span><i>Told by</i>{told}</span>'
-            f'<span><i>Latest</i>{escape(_day_words(newest) or "date not given")}</span></span></div>')
+            f'<span class="facts"><span><i>Impact</i><span>{escape(story["impact"])}</span></span>'
+            f'<span><i>Told by</i><span>{told}</span></span>'
+            f'<span><i>Latest</i><span>{escape(_day_words(newest) or "date not given")}</span></span></span></div>')
 
 
 def scroll_script(section, nonce):

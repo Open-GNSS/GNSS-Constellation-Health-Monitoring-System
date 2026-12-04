@@ -134,35 +134,44 @@ button:focus-visible, [role="tab"]:focus-visible, summary:focus-visible, .tt-tri
 /* ---- our own parts ---- */
 .small { font-size: var(--fs-small); color: var(--fc-small); }
 /* The page's foot (ui/shell.py footer): fixed to the bottom of the window. One slim bar: the credits line, and the
-   Contact us header at its right. Opened, the contact section takes the full width above the credits, so the form
-   grows upwards. The credits stay on one line, cut with an ellipsis, and open in full on hover, focus or tap. */
-.st-key-page_foot { position: fixed; left: 0; right: 0; bottom: 0; z-index: 800; width: auto !important; max-height: 82vh; overflow-y: auto;
-  display: flex; flex-flow: row wrap; align-items: center; gap: 4px 16px;
+   Contact us button at its right, which opens the form in a dialog. The credits stay on one line, cut with an
+   ellipsis, and open in full on hover, focus or tap. */
+.st-key-page_foot { position: fixed; left: 0; right: 0; bottom: 0; z-index: 800; width: auto !important;
+  display: flex; flex-flow: row nowrap; align-items: center; gap: 4px 16px;
   padding: 6px max(20px, calc((100vw - 1560px) / 2 + 20px)); background: var(--platform);
   box-shadow: 0 -1px 0 var(--edge), 0 -10px 24px -12px var(--sink); }
 .st-key-page_foot > * { width: auto !important; min-width: 0; }
 .st-key-page_foot > :has(.footer) { flex: 1 1 200px; order: 1; }
-.st-key-page_foot > :has([class*="st-key-rv_"]) { flex: 0 0 auto; order: 2; }
-.st-key-page_foot > :has([class*="st-key-rvx_"] input:checked) { flex: 1 0 100%; order: 0; }
-/* closed: only the section's name shows on the bar */
-/* closed: only the section's name shows, as a raised button with a mail mark */
-.st-key-page_foot [class*="st-key-rvx_"]:not(:has(input:checked)) label { padding: 11px 22px; min-height: 0; border-radius: 999px;
-  background: var(--platform); box-shadow: var(--raised-sm); transition: box-shadow 160ms ease, background 160ms ease; }
-.st-key-page_foot [class*="st-key-rvx_"]:not(:has(input:checked)) label:hover { box-shadow: var(--pressed); background: var(--well); }
-.st-key-page_foot [class*="st-key-rvx_"]:not(:has(input:checked)) label p { font-size: 0; }
-.st-key-page_foot [class*="st-key-rvx_"]:not(:has(input:checked)) label p strong { display: inline-flex; align-items: center; gap: 8px;
-  font-size: var(--fs-body); font-weight: 600; margin: 0; color: var(--accent); }
-.st-key-page_foot [class*="st-key-rvx_"]:not(:has(input:checked)) label p strong::before { content: ""; width: 18px; height: 18px;
-  background: currentColor; -webkit-mask: var(--ic-mail) center / contain no-repeat; mask: var(--ic-mail) center / contain no-repeat; }
-/* open: the form slides up into place, and the rest of the dashboard dims behind it so the form has the focus */
-.st-key-page_foot { transition: box-shadow 280ms ease; }
-.st-key-page_foot:has([class*="st-key-rvx_"] input:checked) {
-  box-shadow: 0 -1px 0 var(--edge), 0 0 0 100vmax color-mix(in srgb, var(--sink) 62%, transparent); }
-.st-key-page_foot .rv-body, .st-key-page_foot [class*="st-key-rv_"] [data-testid="stForm"] { animation: foot-open 280ms ease-out; }
-@keyframes foot-open { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+.st-key-page_foot > .st-key-contact_open { flex: 0 0 auto; order: 2; }   /* the button is its own container: right of the credits */
+.st-key-page_foot > :has(iframe) { position: absolute; width: 0 !important; height: 0; overflow: hidden; }   /* the close guard: no room */
+/* Contact us: a raised pill in the accent colour, its mail mark from the button's icon */
+.st-key-contact_open button { min-height: 0; padding: 10px 22px; border-radius: 999px; border: 0; background: var(--platform);
+  box-shadow: var(--raised-sm); color: var(--accent); font-weight: 600; transition: box-shadow 160ms ease, background 160ms ease; }
+.st-key-contact_open button:hover { box-shadow: var(--pressed); background: var(--well); color: var(--accent); }
+.st-key-contact_open button p { font-size: var(--fs-body); font-weight: 600; }
+/* The contact dialog (ui/contact.py dialog): in the middle of the screen at any size, faded in; the page behind it
+   dimmed so the form has the focus. */
+[data-baseweb="modal"]:has([class*="st-key-contact_form_"]) { background: color-mix(in srgb, var(--sink) 70%, transparent) !important;
+  animation: contact-dim 220ms ease-out; }
+[role="dialog"]:has([class*="st-key-contact_form_"]) { margin: auto !important; max-width: min(680px, calc(100vw - 24px)) !important;
+  max-height: calc(100vh - 48px); overflow-y: auto; border-radius: var(--r); background: var(--platform); box-shadow: var(--raised);
+  animation: contact-in 260ms cubic-bezier(.2, .8, .2, 1); }
+@keyframes contact-in { from { opacity: 0; transform: translateY(12px) scale(.98); } to { opacity: 1; transform: none; } }
+@keyframes contact-dim { from { opacity: 0; } to { opacity: 1; } }
+/* Closing it with something typed: the question over it */
+.contact-ask { position: fixed; inset: 0; z-index: 1000100;   /* over the dialog's own layer (1000060) */ display: grid; place-items: center; padding: 16px;
+  background: color-mix(in srgb, var(--sink) 40%, transparent); animation: contact-dim 160ms ease-out; }
+.contact-ask-box { max-width: 380px; padding: 20px 22px; border-radius: var(--r); background: var(--platform); box-shadow: var(--raised);
+  color: var(--ink); font-family: var(--font, sans-serif); animation: contact-in 200ms ease-out; }
+.contact-ask-box p { margin: 0 0 16px; font-size: var(--fs-body); }
+.contact-ask-box div { display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; }
+.contact-ask-box button { padding: 9px 16px; border-radius: 999px; border: 0; font: 600 var(--fs-small) var(--font, sans-serif); cursor: pointer;
+  background: var(--platform); color: var(--ink); box-shadow: var(--raised-sm); }
+.contact-ask-box button.send { background: var(--accent); color: var(--platform); }
+.contact-ask-box button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) {
-  .st-key-page_foot, .st-key-page_foot [class*="st-key-rvx_"] label { transition: none; }
-  .st-key-page_foot .rv-body, .st-key-page_foot [class*="st-key-rv_"] [data-testid="stForm"] { animation: none; } }
+  [data-baseweb="modal"]:has([class*="st-key-contact_form_"]), [role="dialog"]:has([class*="st-key-contact_form_"]),
+  .contact-ask, .contact-ask-box { animation: none; } }
 .footer { font-size: var(--fs-small); line-height: 1.6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: default; }
 .footer:is(:hover, :focus, :focus-within) { white-space: normal; }
 .footer a { color: var(--muted); text-decoration: underline dotted; text-underline-offset: 3px; }
@@ -879,7 +888,8 @@ details.sys.card { display: block; padding: 0; }
 .how-p ul { margin: 2px 0 0; padding-left: 16px; } .how-p li { margin: 1px 0; }
 /* a definition read the same way every time: a small label ("Means", "Passes when"), then its words */
 .how-p ul.how-labelled { list-style: none; padding-left: 0; display: grid; gap: 7px; margin-top: 5px; }
-.how-labelled li { display: grid; gap: 2px; justify-items: start; }
+.how-labelled li { display: grid; gap: 2px; justify-items: start; align-content: start; }   /* a tall row never stretches the label */
+.how-labelled .how-lab { align-self: start; }
 .how-lab { display: inline-block; padding: 1px 7px; border-radius: 999px; background: var(--well);
            box-shadow: var(--pressed); font-size: 11px; font-weight: 600; letter-spacing: .03em; color: var(--accent);
            vertical-align: 1px; }
