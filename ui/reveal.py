@@ -75,17 +75,21 @@ def anchor(key):
 # a frame of no height adds it to the page.
 _LINKS_SCRIPT = """<script>
 const page = window.parent.document;
-if (!page.getElementById("reveal-links")) {
-  const script = page.createElement("script"); script.id = "reveal-links";
-  script.textContent = `document.addEventListener("change", event => {
-    const input = event.target, grouped = input.closest && input.checked && input.closest("[class*='st-key-rvg_']");
+if (!page.getElementById("reveal-links-2")) {   // a new id with each change, so an open page takes the new one
+  const script = page.createElement("script"); script.id = "reveal-links-2";
+  script.textContent = `document.addEventListener("click", event => {
+    // on the click, not the change: Streamlit's checkbox is controlled, so by "change" it reads unchecked again until
+    // its own state comes back; on the click it already reads the state the reader asked for
+    const input = event.target;
+    if (!(input instanceof HTMLInputElement) || !input.checked) return;
+    const grouped = input.closest("[class*='st-key-rvx_']") && input.closest("[class*='st-key-rvg_']");
     if (!grouped) return;
     const group = [...grouped.classList].find(name => name.startsWith("st-key-rvg_")).split("__")[0];
-    document.querySelectorAll("[class*='" + group + "__']").forEach(other => {
+    setTimeout(() => document.querySelectorAll("[class*='" + group + "__']").forEach(other => {
       const header = other !== grouped && other.querySelector("[class*='st-key-rvx_'] input");
       if (header && header.checked) header.click();   // closed by its own header, so its state stays the reader's
-    });
-  });
+    }), 0);
+  }, true);
   document.addEventListener("click", event => {
     const link = event.target.closest && event.target.closest("a[data-open]");
     if (!link) return;
