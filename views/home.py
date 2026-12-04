@@ -13,6 +13,7 @@ import streamlit.components.v1 as components
 
 from ui import (burn_record, data, findings, home_data, icons, marks, next_step, palette, reveal, shell, surfaces, three_measures, time_range,
                 tooltip)
+from ui.home_settings import WEIGHT_TONES
 from ui.home_settings import CAVEATS, CONTACT_ADDRESS, FINDINGS_SHOWN, HOW, HOW_LINKS, RULES, SYSTEMS
 from ui.limits import CARE_MAX_SHARE, CARE_RECENT_DAYS, MEASURE_WEIGHTS, MISSION
 from ui.system_summary import whole
@@ -247,9 +248,6 @@ def _finding(finding):
 def _open(key, part):
     """The button laid over a finding (ui/theme.css): the whole finding opens the Overview of `part`."""
     st.button(f"Open {part}'s overview", key=key, on_click=shell.open_system, args=(part,))
-
-
-WEIGHT_TONES = {"clock": "accent", "orbit": "ok", "station": "warn", "care": "idle"}   # one colour per attribute in the weight bars
 
 
 def _picture(name):

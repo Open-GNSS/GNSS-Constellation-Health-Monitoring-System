@@ -52,3 +52,16 @@ def signal_name(system, code):
         if code[0] == band and code[1:2] in attributes:
             return name
     return f"band {code[0]}"
+
+
+# What a declared signal's day was, on its tile (ui/signals_view.py compare): {state: (colour, the word on the tile)}.
+# "missing" is the only one that points at the satellite: a station that recorded it records that signal from other
+# satellites, yet not from it. The others say what the data cannot tell.
+SIGNAL_STATES = {
+    "heard": ("ok", "heard"),
+    "missing": ("warn", "not heard where it should be: likely not sent"),
+    "unseen": ("idle", "no data: no station recorded the satellite that day"),
+    "untracked": ("idle", "no data: no station that records this signal had it in view"),
+    "closed": ("idle", "authorized: public receivers do not record it"),
+    "extra": ("accent", "heard, not in the declared list"),
+}

@@ -114,6 +114,17 @@
 .sig-tag { display: inline-block; font-size: var(--fs-small); color: var(--ok); margin-right: 6px; }
 .sig-tag::before { content: "●"; margin-right: 4px; }
 .sig-tag.off { color: var(--muted); } .sig-tag.off::before { content: "○"; }
+/* each declared signal as a chip in its state's colour: heard filled, not heard where it should be in amber, no data
+   and authorized outlined (the data cannot tell), heard but not declared in accent */
+.sig-row { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.sig-chip { padding: 1px 7px; border-radius: 999px; font-size: var(--fs-small); font-weight: 600; line-height: 1.5; }
+.sig-chip.ok { background: var(--ok); color: var(--sink); }
+.sig-chip.warn { background: var(--warn); color: var(--sink); }
+.sig-chip.idle { box-shadow: inset 0 0 0 1px var(--idle); color: var(--muted); }
+.sig-chip.accent { box-shadow: inset 0 0 0 1px var(--accent); color: var(--accent); }
+.sig-dot { width: 10px; height: 10px; border-radius: 50%; margin-top: 4px; }
+.sig-dot.ok { background: var(--ok); } .sig-dot.warn { background: var(--warn); }
+.sig-dot.idle { box-shadow: inset 0 0 0 1.5px var(--idle); } .sig-dot.accent { box-shadow: inset 0 0 0 1.5px var(--accent); }
 
 /* under "How the score is made": what it takes for granted */
 .nut-limits { margin: 12px 0 0; padding-left: 18px; display: grid; gap: 4px; }

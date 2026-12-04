@@ -44,6 +44,11 @@ REGISTRY_DASHBOARD_SYSTEMS_FILE = "dashboard_systems.csv"  # kept by hand: one r
 REGISTRY_DASHBOARD_TRACKED_SYSTEMS = ("GPS", "GLONASS", "Galileo")
 # Kept by hand: satellites with a signal ID today that the dashboard leaves out on purpose, each with why and a source.
 # Every satellite with a signal ID is either tracked or listed here (tests/test_registry_coverage.py).
+# Kept by hand: each signal and service an operator declares for one satellite design (block), with the document it
+# is declared in; the Overview's tiles set the signals heard against it (ui/signals_view.py).
+REGISTRY_SIGNALS_DECLARED_FILE = "signals_declared.csv"
+REGISTRY_SIGNALS_DECLARED_COLUMNS = ["constellation", "block", "kind", "name", "band_mhz", "access", "declared_by",
+                                     "source_link", "note"]
 REGISTRY_LEFT_OUT_FILE = "left_out.csv"
 REGISTRY_LEFT_OUT_COLUMNS = ["svn", "name", "reason", "source"]
 # Kept by hand: satellites that lost atomic clocks in orbit, each with what failed, when and a named source. The
