@@ -5,14 +5,19 @@
   manoeuvre window, the last chance and the edge itself. The numbers are in the shared tooltip on each row.
 - figures(): the figures alone, for a constellation card on Home.
 - planes(): a medium-orbit constellation's planes, each one's RAAN offset against its limit and the years to reach it.
-- fuel(): Δv per year, the years left as a band, and north-south inclination against its target, per satellite.
+- fuel(): per satellite, Δv spent a year against a typical budget's yearly share, the years of budget left as a band,
+  and the inclination against its target: every column says its scale and its ends, its number beside its bar.
 """
 from html import escape
 
-import pandas as pd
-
+from analysis.forecast_settings import FUEL_PRIOR_M_S_PER_YEAR, FUEL_PRIOR_RESERVE
 from ui import next_step, tooltip
 from ui import next_step_settings as N
+
+# A full Δv bar: a typical station-keeping budget's share for one year of design life (analysis/fuel_use.remaining_band
+# takes the budget as design life × this)
+YEARLY_SHARE = FUEL_PRIOR_M_S_PER_YEAR * FUEL_PRIOR_RESERVE
+NONE = '<span></span><span class="muted">–</span>'   # a cell with nothing worked out: no bar, the dash where its number goes
 
 TONE = {"ok": "ok", "accent": "accent", "warn": "warn", "idle": "idle"}
 
@@ -158,44 +163,83 @@ def planes(system, drift, as_of="", years_cap=N.MEO_YEARS_CAP, compact=False):
             '<span style="left:100%">+limit</span></span></div>' + "".join(rows) + _as_of(f"as of {next_step._day(as_of)}" if as_of else "") + "</div>")
 
 
+def _years(low, high, cap):
+    """'6–22 yr', '12 yr', or '> 30 yr' past the scale's end."""
+    if low >= cap:
+        return f"&gt; {cap} yr"
+    return f"{low:.0f}–{high:.0f} yr" if round(low) != round(high) else f"{low:.0f} yr"
+
+
+def _head(term, card, ends):
+    """A column's head: its term, dotted under, opening what it measures; under it the bar's scale, end to end."""
+    scale = "".join(f"<span>{escape(end)}</span>" for end in ends)
+    return (f'<span class="fu-h">{tooltip.tip_html(escape(term), card, key=f"fu-{term}")}'
+            f'<span class="fu-scale">{scale}</span></span>')
+
+
+def _heads(forecasts, fuel_by_satellite):
+    """The header row: each column's term (its tooltip says what it measures) and its scale's ends."""
+    tolerances = {f["tolerance"] for f in forecasts.values() if f.get("ns")}
+    edge = f"{2 * next(iter(tolerances)):g}°" if len(tolerances) == 1 else "2× tolerance"
+    operator = sum(bool(fl and fl["from_budget"]) for fl in fuel_by_satellite.values())
+    spent = tooltip.glance("Δv (delta-v) spent a year, m/s", [
+        ("", "Δv", "the change in speed a manoeuvre gives, in metres per second: the fuel burned grows with it"),
+        ("", "Counted", "its station-keeping manoeuvres found in the last 365 days, east-west and north-south; "
+                        "not relocations, end of life or record errors"),
+        ("", "Full bar", f"{YEARLY_SHARE:g} m/s a year, a typical budget's share for one year of design life; "
+                         "amber past it")])
+    left = tooltip.glance("Years of station-keeping budget left, at this year's rate", [
+        ("", "Station-keeping budget", "the Δv a satellite carries to hold its slot over its life"),
+        ("", "Estimate", f"a typical budget for the class ({N.DESIGN_LIFE_YEARS}-year design life, ±35%), less what "
+                         "this year's rate would have spent since launch"),
+        ("", "Operator's figure", "used instead where registry/bus_budgets.csv has one: "
+                                  + (f"{operator} satellites here" if operator else "none yet"))])
+    tilt = tooltip.glance("Inclination against its target", [
+        ("", "North-south manoeuvres", "hold the inclination (the orbit's tilt) near its target: about 54 m/s per "
+                                       "degree, the costliest kind"),
+        ("", "East-west manoeuvres", "hold the longitude: a few m/s or less each"),
+        ("", "Gauge", "middle: the target; green: its tolerance; ends: twice the tolerance off")])
+    return ('<div class="fu-row hd"><span>Satellite</span>'
+            + _head("Δv spent a year", spent, ("0", f"{YEARLY_SHARE:g} m/s"))
+            + _head("Years left", left, ("0", f"{N.YEARS_CAP}+ yr"))
+            + _head("Inclination", tilt, (f"−{edge}", "target", f"+{edge}")) + "</div>")
+
+
 def fuel(forecasts, fuel_by_satellite, now):
-    """One row per satellite: Δv a year as a bar, years left as a band (class-typical), north-south inclination
-    against its target ± tolerance as a gauge."""
+    """One row per satellite, its number beside each bar: the Δv it spends a year against a typical budget's yearly
+    share (YEARLY_SHARE fills the bar), the years of station-keeping budget left as a band on 0 to N.YEARS_CAP, and its
+    inclination on a gauge centred on the target (the band its tolerance, the ends twice it). '' with no rows."""
     names = [n for n, f in forecasts.items() if f.get("status") in ("ok", "weak") or fuel_by_satellite.get(n)]
-    rates = [fuel_by_satellite[n]["rate"] for n in names if fuel_by_satellite.get(n)]
     if not names:
         return ""
-    top = max(rates or [1.0])
-    cap = N.YEARS_CAP
-    rows = []
+    cap, rows = N.YEARS_CAP, []
     for n in names:
         fl, f = fuel_by_satellite.get(n), forecasts[n]
-        rate = (f'<span class="fu-bar"><i style="width:{100 * fl["rate"] / top:.1f}%"></i></span>'
-                f'<span class="num">{fl["rate"]:.1f}</span>') if fl else '<span class="muted">–</span>'
+        rate = (f'<span class="fu-bar{" over" if fl["rate"] > YEARLY_SHARE else ""}">'
+                f'<i style="width:{min(100, 100 * fl["rate"] / YEARLY_SHARE):.1f}%"></i></span>'
+                f'<span class="num">{fl["rate"]:.1f} m/s</span>') if fl else NONE
         if fl and fl["years"]:
             low, high = (min(y, cap) for y in fl["years"])
             width = max(6, 100 * (high - low) / cap)   # at least a visible stub, ending at the scale's end when past it
             years = (f'<span class="fu-bar band"><em style="left:{min(100 * low / cap, 100 - width):.1f}%;width:{width:.1f}%"></em></span>'
-                     f'<span class="num">{"&gt; " + str(cap) if low >= cap else f"{low:.0f}–{high:.0f}" if round(low) != round(high) else f"{low:.0f}"}</span>')
+                     f'<span class="num">{_years(low, high, cap)}</span>')
         else:
-            years = '<span class="muted">–</span>'
+            years = NONE
         ns = f.get("ns")
         if ns:
             off = (f["inclination"] - f["target"]) / (2 * f["tolerance"])
             out = abs(f["inclination"] - f["target"]) > f["tolerance"]
-            incl = (f'<span class="fu-gauge{" out" if out else ""}"><em></em><i style="left:{50 + 50 * max(-1, min(1, off)):.1f}%"></i></span>'
-                    f'<span class="num">{f["inclination"]:.2f}°</span>')
             card = tooltip.glance(f"{n} · north-south", [
-                ("", "Inclination", f"{f['inclination']:.2f}° against {f['target']:g}° ±{f['tolerance']:g}°"),
-                ("", "Correction", f"Δv ≈ {ns['correction_delta_v_m_s']:.0f} m/s"),
-                ("", "Delay cost", f"≈ {ns['delay_cost_m_s_per_day']:.2f} m/s per day")])
-            incl = tooltip.tip_html(incl, card, key=f"ns-{n}")
+                ("", "Target", f"{f['target']:g}° ±{f['tolerance']:g}°"),
+                ("", "Correction", f"Δv ≈ {ns['correction_delta_v_m_s']:.0f} m/s to bring it back"),
+                ("", "Delay cost", f"≈ {ns['delay_cost_m_s_per_day']:.2f} m/s more for each day it waits")])
+            value = tooltip.tip_html(f"{f['inclination']:.2f}°", card, key=f"ns-{n}")
+            incl = (f'<span class="fu-gauge{" out" if out else ""}"><em></em><i style="left:{50 + 50 * max(-1, min(1, off)):.1f}%"></i></span>'
+                    f'<span class="num">{value}</span>')
         else:
-            incl = '<span class="muted">–</span>'
+            incl = NONE
         rows.append(f'<div class="fu-row"><b>{escape(n)}</b><span class="fu-cell">{rate}</span>'
                     f'<span class="fu-cell">{years}</span><span class="fu-cell">{incl}</span></div>')
-    head = ('<div class="fu-row hd"><span></span><span>Δv per year, m/s</span><span>Years left at this rate</span>'
-            '<span>Inclination vs target</span></div>')
-    return (f'<div class="fu">{head}{"".join(rows)}'
-            + (f'<span class="ol-asof">Years left: typical for this class; the operator\'s Δv budget is not public.</span>'
-               if any(fl and not fl["from_budget"] for fl in fuel_by_satellite.values()) else "") + "</div>")
+    return f'<div class="fu">{_heads(forecasts, fuel_by_satellite)}{"".join(rows)}</div>'
+
+
