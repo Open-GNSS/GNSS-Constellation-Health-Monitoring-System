@@ -1,7 +1,8 @@
 """Master map: every spacecraft under every name, and how each signal ID passed from one spacecraft to another.
 
-The map first, always in view; then every signal ID that changed spacecraft, by constellation and orbit type, the
-cases brought forward first and open; the page's help at its foot. Which source says what about each
+The map first, always in view; then the signal ID reassignments, a section per constellation (which the map's filters
+show and hide), in each the signal IDs by orbit type, the cases brought forward first and open; the page's help at
+its foot. Which source says what about each
 spacecraft, and how fresh it is, is in the Library.
 """
 from datetime import datetime, timezone
@@ -12,29 +13,32 @@ from ui import master_map_page as mm, reveal, signal_id_history as sih, surfaces
 from ui.components.master_map import master_map_canvas, master_map_records
 from ui.pages_data import load_master_map_data, with_live_feed
 
-def _signal_ids(tables, records, today):
-    """Signal IDs that changed spacecraft: the key, then every one by constellation and orbit type, each opening into
-    a lane per spacecraft that held it; the ones brought forward first and open."""
+TITLE = "Signal ID reassignments: one PRN or slot number, several spacecraft over time"
+
+
+def _groups(tables, records, today):
+    """(every reassigned signal ID, [(constellation, its items, html)]) for the sections under the map."""
     constellations = {r["svn"]: r["constellation"] for r in records}
     names = {r["svn"]: r["name"] for r in records}
     types = {row["svn"]: sih.orbit_type(row.get("block")) for row in tables["satellites"]}
     items = sih.with_notices(signal_id_changes(tables["signal_ids"]))
-    featured = sih.featured(items)
-    reveal.section("mm_ids", "Signal IDs that changed spacecraft",
-                   f"{len(items)} signal IDs, by constellation and orbit type · {len(featured)} brought forward, open · "
-                   "tap a row for each spacecraft that held it",
-                   f'<div class="sx">{sih.key(items)}{sih.listing(items, names, constellations, types, today, featured)}</div>',
-                   open=True)
+    return items, sih.by_constellation(items, names, constellations, types, today, sih.featured(items))
 
 
 def page():
     tables = with_live_feed(load_master_map_data(), celestrak.state)
     records = master_map_records(tables)
+    items, groups = _groups(tables, records, datetime.now(timezone.utc).date())
+    keys = {constellation: reveal.anchor(f"mm_ids_{constellation}") for constellation, _, _ in groups}
     surfaces.show(surfaces.group_head(
         "Every spacecraft under every name",
         "drag to move, pinch or Ctrl and scroll to zoom, tap a card for its signal IDs over time"))
-    master_map_canvas(tables, None, records)
-    _signal_ids(tables, records, datetime.now(timezone.utc).date())
+    # the map's Constellation and Country filters also show and hide the sections under it
+    master_map_canvas(tables, None, records, sections={name: f"st-key-rv_{key}" for name, key in keys.items()})
+    surfaces.show(surfaces.group_head(TITLE, "a section per constellation, tap one to open it · the map's filters apply here too")
+                  + f'<div class="sx">{sih.key(items)}</div>')
+    for constellation, mine, html in groups:
+        reveal.section(keys[constellation], constellation, sih.summary(mine), html)
     reveal.footer("mm_how", "what is shown, how, what is left out, what comes next", mm.how())
 
 

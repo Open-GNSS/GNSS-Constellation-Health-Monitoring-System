@@ -47,10 +47,30 @@ def svg(viewbox, body, label, marks=()):
     return f'<div class="nut-svg" style="--aspect:{width / height:.3f}">{picture}{over}</div>'
 
 
+# A small picture for a term's tooltip, drawn in CSS from spans (ui/nutshell.css .tt-pic): the card may sit inside a
+# line of text, and st.html drops inline svg. {key: (class, the parts, the caption's words left to right)}
+PICTURES = {
+    "deadband": ("tp-db", "<i></i><b></b><u></u>", ("west edge", "slot", "east edge")),
+    "inclination": ("tp-inc", "<i></i>", ("equator", "orbit, tilted by its inclination")),
+    "pdop": ("tp-pdop", "<i></i><b></b>", ("1.5 spread out", "6 limit", "bunched")),
+    "dv": ("tp-dv", "<i></i>", ("Δv spent", "left in the tank")),
+}
+
+
 def q(key):
-    """A ? beside a term: the shared tooltip with the term explained in numbers and, where one helps, a picture.
-    Each ? gets its own tooltip id, so the same term may have a ? in more than one card."""
-    return tooltip.tip_html('<span class="nut-q" aria-label="What does this mean?">?</span>', ns.TIPS[key],
+    """A ? beside a term: the shared tooltip with the term explained in short lines with its numbers and, where one
+    helps, a picture. Each ? gets its own tooltip id, so the same term may have a ? in more than one card."""
+    from ui import limits   # the deadband's numbers
+
+    lead, items, note, picture = ns.TIPS[key]
+    values = {"geo": limits.SLOT_ALLOWED["GEO"], "tilted": limits.SLOT_ALLOWED_TILTED,
+              "geo_km": round(limits.SLOT_ALLOWED["GEO"] * ns.BELT_KM_PER_DEGREE, -1)}
+    body = tooltip.glance(lead, [("", term, words.format(**values)) for term, words in items], note)
+    if picture:
+        cls, parts, caption = PICTURES[picture]
+        body += (f'<span class="tt-pic {cls}" aria-hidden="true">{parts}</span><span class="tt-cap" aria-hidden="true">'
+                 + "".join(f"<span>{escape(words)}</span>" for words in caption) + "</span>")
+    return tooltip.tip_html('<span class="nut-q" aria-label="What does this mean?">?</span>', body,
                             key=f"nut_q_{key}_{next(_TIP_IDS)}")
 
 

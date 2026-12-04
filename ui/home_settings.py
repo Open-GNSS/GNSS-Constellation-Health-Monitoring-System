@@ -121,11 +121,11 @@ HOW = [
         ("Flag matches our check", [("Means", "the operator's flag says healthy exactly where our orbit check does"),
                                     ("Why it matters", "where they differ, one of the two needs a closer look")],
          "circle-check"),
-        ("Signals heard", [("Means", "the signals that IGS receivers around the world recorded from each satellite on the latest day"),
+        ("Signals tracked", [("Means", "the signals that IGS receivers around the world recorded from each satellite on the latest day"),
                            ("Measured by", "their 30-second observation files from BKG's IGS data centre, one reading in "
-                                           "ten minutes; heard by at least one station"),
-                           ("Limits", "heard means a receiver tracked it, not that the signal was good; a receiver that "
-                                      "does not track a signal (none of ours records NavIC's S band) cannot hear it; "
+                                           "ten minutes; tracked by at least one station"),
+                           ("Limits", "tracked means a receiver recorded a measurement on it, not that the signal was good; a "
+                                      "signal no station tracks (none of ours tracks NavIC's S band) shows as no data; "
                                       "shown, not scored")], "broadcast"),
         ("Burn record", [("Means", "how regularly the operator looks after the satellite, read from what kind each of its "
                                    "engine burns was"),
@@ -164,8 +164,8 @@ HOW = [
     ]),
     ("rocket", "What we are working towards", [
         ("Signals against the declared list", ["whether each satellite sends every signal its operator declares",
-                                               "heard signals are measured now; the declared list to compare them with "
-                                               "(for example NavIC's L5 and S) is not read yet"], "broadcast"),
+                                               "tracked signals are compared with the declared list now (Overview, each constellation); "
+                                               "a station that tracks NavIC's S band is still to be added"], "broadcast"),
         ("Measured accuracy", ["how accurate each signal and clock really are",
                                "needs precise orbit and clock products we do not read yet"], "radar"),
         ("New satellites", ["on its way to its slot, or there under 30 days", "named on its card, not yet scored"],

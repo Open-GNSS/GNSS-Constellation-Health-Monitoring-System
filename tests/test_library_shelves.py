@@ -95,7 +95,7 @@ def page_html(at):
     return "".join(part.proto.body for part in at.get("html"))
 
 
-def test_the_library_draws_every_shelf_with_a_tile_each_and_no_page_blurb(library_page):
+def test_the_library_draws_every_shelf_with_our_datasets_open_and_no_tiles_or_page_blurb(library_page):
     open_page, _ = library_page
     at = open_page(FILES)
     page = page_html(at)
@@ -103,7 +103,8 @@ def test_the_library_draws_every_shelf_with_a_tile_each_and_no_page_blurb(librar
         assert f"<h2>{SHELVES[key][0]}</h2>" in page
     for key in ("stories", "satellites"):
         assert f"<h2>{SHELVES[key][0]}</h2>" not in page
-    assert sorted(button.key for button in at.button if button.key.startswith("tile_")) == ["tile_cite", "tile_datasets"]
+    assert not [button.key for button in at.button if button.key.startswith("tile_")]   # no tiles of counts
+    assert next(box for box in at.checkbox if "Our datasets" in box.label).value   # open as the page opens
     labels = [button.proto.label for button in at.get("download_button")]
     assert "Download orbit_gap.json" in labels and "Download lifecycle_events.csv" in labels
     assert "Download fitted_orbits.json" not in labels   # could not be read: said on its card instead
@@ -112,14 +113,6 @@ def test_the_library_draws_every_shelf_with_a_tile_each_and_no_page_blurb(librar
     assert not any("Lifecycles" in box.label for box in at.checkbox)
     assert any("Which source says what about each satellite" in box.label for box in at.checkbox)
     assert "IGS satellite metadata file" in page and "mm-src" in page   # where each fact comes from, and how fresh
-
-
-def test_a_tile_opens_its_shelf(library_page):
-    open_page, _ = library_page
-    at = open_page(FILES)
-    assert not at.session_state[reveal.MEMORY].get("library_cite")
-    next(button for button in at.button if button.key == "tile_cite").click().run()
-    assert at.session_state[reveal.MEMORY]["library_cite"] is True and "library_jump" not in at.session_state
 
 
 def test_a_jump_from_another_page_opens_its_shelf_and_one_to_a_shelf_now_on_home_is_ignored(library_page):

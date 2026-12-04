@@ -124,8 +124,8 @@ def test_tag_and_table_add_the_broadcast_gap_when_one_is_published():
     summary, body, stale_notice = orbit_age.section_markup(rows, gap=GAP)
 
     assert "Orbit record from 25 Oct 09:12 UTC, CelesTrak · off by 3.2 km on 25 Oct · alert at 2 days, stale at 3" in _words(html)
-    assert summary.endswith(" · broadcast check 25 Oct")
-    assert "Off from its broadcast orbit" in body
+    assert "broadcast ephemeris of 25 Oct" in summary
+    assert "Position difference" in body
     assert 'class="num idle">3.2 km</b><span class="nt">25 Oct</span>' in body
     assert 'class="idle">–</b>' in body
     assert stale_notice == "Stale orbit records: IRNSS-1C since 23 Oct 09:12 UTC."
@@ -142,10 +142,10 @@ def test_section_markup_says_counts_space_track_note_and_stale_since_when():
 
     summary, body, stale_notice = orbit_age.section_markup(rows, spacetrack_note="busy")
 
-    assert summary == ("3 satellites · 1 under 2 days · 2 need a look · Space-Track: busy"
-                       " · broadcast check not available")
-    assert "Satellite" in body and "Record from (date and time, UTC)" in body and "Age" in body and "Source" in body
-    assert "Off from its broadcast orbit" in body
+    assert summary == ("3 satellites · broadcast ephemeris not available · 1 orbit records under 2 days old · "
+                       "2 need a look · Space-Track: busy")
+    assert "Satellite" in body and "Orbit record epoch (UTC)" in body and "Record age" in body and "Record source" in body
+    assert "Position difference" in body
     assert 'class="num bad"' in body and "3.1 days" in body
     assert stale_notice == "Stale orbit records: IRNSS-1C since 23 Oct 09:12 UTC."
 
@@ -236,7 +236,7 @@ def test_broadcast_health_accuracy_and_system_times_show_and_unhealthy_satellite
     posted = notices_for(monkeypatch, BROADCAST_ROWS, BROADCAST_GAP)
     irnss_1c = next(row for row in BROADCAST_GAP["satellites"] if row["satellite"] == "IRNSS-1C")
 
-    assert "Broadcast health" in body and "Signal accuracy" in body
+    assert "Broadcast health" in body and "Broadcast accuracy" in body
     assert "healthy</b>" in body and "unhealthy (code 130)" in body and "not in the IGS broadcast file" in body
     assert "2.0 m" in body and "3.1 m" in body
     assert "System times from the IGS daily broadcast file: GPS−UTC -1.86 ns · Galileo−GPS -0.32 ns · 18 leap seconds" in body

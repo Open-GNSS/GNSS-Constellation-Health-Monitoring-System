@@ -114,7 +114,7 @@ GEO_SERVED = ("A place is served when <mark>{need} or more satellites</mark> are
               "<mark>{pdop:g} or less</mark>, a position error of about {metres:g} m.")
 GEO_KEY = [("ok", "≥ 98% of the day"), ("warn", "90–98%"), ("bad", "under 90%, or none")]
 GEO_RING = "ring: a city outside the area, with its share"
-GEO_FOUR = ("A phone's blue dot comes from its GNSS receiver timing radio signals. Each satellite heard gives one "
+GEO_FOUR = ("A phone's blue dot comes from its GNSS receiver timing radio signals. Each satellite tracked gives one "
             "distance: <mark>3</mark> pin down the place, a <mark>4th</mark> corrects the receiver's own cheap clock.")
 GEO_FOUR_LABELS = ("4 in view: a position", "3 in view: none")
 GEO_PDOP = ("Where the satellites sit matters too: bunched in one patch of sky they blur the fix. That blur is "
@@ -176,26 +176,42 @@ NEWS_METHOD = ("The rows are placed by word rules today (evidence/news_settings.
                "a planned pull request: Cloudflare Workers AI, called only when the news job fetches new stories. The "
                "full method is written then.")
 
+# One degree of longitude along the geostationary belt, in km (radius 42,164 km × π / 180).
+BELT_KM_PER_DEGREE = 735.9
+
 # ---- Tooltips, by key (ui/nutshell.py q) ----
-# Each is markup for the shared tooltip card (spans only: it may sit inside a line of text). Pictures in a tooltip are
-# drawn as the cards' are, in the dark palette (ui/surfaces.py picture makes the light copy).
+# Each: (the term, [(what the line is about, the words)], a muted note or "", the picture's key in ui/nutshell.py
+# PICTURES or ""). Read at a glance: one short line each, the numbers in them. {geo}, {tilted}: the longitude deadband
+# half-widths in degrees (ui/limits.py); {geo_km}: the geostationary one in km along the belt.
 TIPS = {
-    "deadband": ("<b>Deadband</b>: how far a satellite may wander east or west of its assigned longitude, its slot, "
-                 "before a thruster burn must push it back. A geostationary satellite is allowed <b>±0.5°</b>, about 370 km "
-                 "either way; an inclined one <b>±5°</b>, measured at the centre of its figure of eight. Outside it, the "
-                 "satellite's coverage slides off the region until a burn brings it back."),
-    "inclination": ("<b>Inclination</b>: the tilt of a satellite's orbit to the equator. A geostationary satellite should "
-                    "sit near 0°; NavIC's inclined satellites near 29°. We count it right when it is within <b>1°</b> of "
-                    "what its slot is designed for: further off, its figure of eight grows and its ground track moves."),
-    "pdop": ("<b>PDOP</b>, position dilution of precision: how much the satellites' layout in the sky magnifies each "
-             "distance error into position error. Spread across the sky: PDOP about 1.5, an error near 8 m. Bunched in "
-             "one patch: PDOP 6, near 30 m. The error is about PDOP × 5 m; at <b>6</b> the GPS standard stops counting "
-             "a place as served."),
-    "dv": ("<b>Δv</b>, delta-v: the change in speed the thrusters give a satellite, in m/s. It stands for fuel spent, "
-           "and a satellite cannot refill: its tank, set at launch, is a fixed budget of Δv, so the bigger the yearly "
-           "spend, the sooner it runs out."),
-    "grade": ("<b>Source grade</b> (Admiralty code): how reliable the outlet has been, not the story. <b>A</b> the "
-              "operator itself; <b>B</b> an intergovernmental or scientific body; <b>C</b> specialist press. An outlet "
-              "drops a grade only after 3 of its checked claims are found wrong."),
+    "deadband": ("Longitude deadband",
+                 [("What", "the east-west range around its assigned longitude (its slot) a satellite must stay inside"),
+                  ("Geostationary", "±{geo:g}°, about {geo_km:.0f} km either way"),
+                  ("Inclined geosynchronous", "±{tilted:g}°, measured at the centre of its figure of eight"),
+                  ("At the edge", "an east-west manoeuvre must bring it back, or its coverage slides off the region")],
+                 "", "deadband"),
+    "inclination": ("Inclination",
+                    [("What", "the tilt of the orbit to the equator"),
+                     ("Geostationary", "designed near 0°"),
+                     ("Inclined geosynchronous", "NavIC's are designed near 29°"),
+                     ("Counted right", "within 1° of the design value")],
+                    "Further off, the figure of eight grows and the ground track moves.", "inclination"),
+    "pdop": ("PDOP, position dilution of precision",
+             [("What", "how much the satellites' spread across the sky multiplies each range error into position error"),
+              ("Spread out", "PDOP about 1.5: position error near 8 m"),
+              ("Bunched", "PDOP 6: near 30 m"),
+              ("Limit", "6: above it the GPS standard stops counting a place as served")],
+             "Position error ≈ PDOP × 5 m assumed range error.", "pdop"),
+    "dv": ("Δv, delta-v",
+           [("What", "the change in speed the thrusters give the satellite, in m/s"),
+            ("Stands for", "propellant spent: the tank is filled once, before launch"),
+            ("So", "the more Δv spent a year, the sooner the tank is empty")],
+           "", "dv"),
+    "grade": ("Source grade (Admiralty code)",
+              [("A", "the operator itself"),
+               ("B", "an intergovernmental or scientific body"),
+               ("C", "specialist press")],
+              "Grades the outlet's record, not the story. An outlet drops a grade only after 3 of its checked claims "
+              "are found wrong.", ""),
 }
 TIP_COLOURS = {"ok": palette.OK, "warn": palette.WARN, "bad": palette.BAD}

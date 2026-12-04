@@ -42,6 +42,11 @@ CARD_CSS = """
    canvases' cards follow the pointer and stay out of its way. */
 .tt:hover > .tt-card, .tt-trigger:focus + .tt-card, .tt > .tt-card:is(:focus-within, :hover) { pointer-events: auto; }
 .tt > .tt-card::before { content: ""; position: absolute; inset: -10px 0; z-index: -1; }
+/* A card keeps its own layout wherever it opens: a rule aimed at the spans around it (".key span { display: flex }")
+   must not reach inside and set its lines side by side. */
+.tt > .tt-card, .tt-card > .tt-lead, .tt-card > .tt-note { display: block; }
+.tt-card > .tt-items, .tt-card .tt-item { display: grid; }
+.tt-card span:not([class]) { display: inline; } .tt-card .tt-item > span:not([class]) { display: block; }
 .tt-card a.tt-src { color: inherit; cursor: pointer; text-decoration: underline dotted; text-decoration-thickness: 1px; text-underline-offset: 3px; }
 .tt-card a.tt-src:is(:hover, :focus-visible) { color: var(--accent); text-decoration-style: solid; }
 """

@@ -159,8 +159,13 @@ def test_the_overview_says_the_window_and_the_status_counts():
     assert re.search(r"90 d · [\d,]+ records", body) and "90 days" in body and "Scores read" in body
     # no separate bar of satellite scores: the funnel says who is scored, in position and healthy, the tiles each band
     assert 'aria-label="Satellite scores: ' not in "".join(bodies)
-    funnel = next(b for b in bodies if 'class="sg"' in b)   # the funnel, a heat map of satellites
-    assert all(step in funnel for step in ("Tracked", "Scored", "In position"))
+    # the funnel, a heat map of satellites, in the health section with the score: each step's count as "x of y"
+    assert 'class="sg counted"' in body and all(step in body for step in ("Tracked", "Scored", "In position"))
+    assert len(re.findall(r'<div class="sg-n"><b>\d+</b> of \d+</div>', body)) == 4
+    # the satellites' tiles come first, the health section after them; the finding is at its foot, not a page heading
+    tiles_at = next(i for i, b in enumerate(bodies) if 'class="tiles sat"' in b)
+    assert tiles_at < bodies.index(body) and "<h2>" not in body
+    assert body.index('class="nut-finding"') > body.index('class="sg counted"') > body.index('class="ovh"')
 
 
 def _compare(picks=None, constellations=None):

@@ -110,7 +110,7 @@ def test_each_tile_says_what_was_heard(monkeypatch):
         {"satellite": "NVS-01", "signal_id": "I10", "signals": {"S": ["IISC"], "L5": ["IISC", "MIZU"]}},
         {"satellite": "IRNSS-1D", "signal_id": "I04", "signals": {}}]})
     tags = signals_view.tile_tags("NavIC")
-    assert "L5 · S heard" in tags["NVS-01"] and "not heard" in tags["IRNSS-1D"] and 'class="sig-tag off"' in tags["IRNSS-1D"]
+    assert "L5 · S tracked" in tags["NVS-01"] and "not tracked" in tags["IRNSS-1D"] and 'class="sig-tag off"' in tags["IRNSS-1D"]
     assert "IRNSS-1B" not in tags   # not in the file: no mark rather than a guess
     assert "S: IISC" in tags["NVS-01"] and "L5: IISC, MIZU" in tags["NVS-01"]   # who heard each, in its tooltip
 
@@ -123,7 +123,7 @@ def test_each_declared_signal_is_heard_missing_or_no_data_and_says_why():
     states = {signal: state for signal, state, _ in heard}
     # IISC recorded this satellite and records S from others, yet not from it: likely not sent
     assert states == {"L5": "heard", "S": "missing", "L1": "untracked", "RS": "closed", "X": "extra"}
-    assert "IISC recorded this satellite" in dict((s, w) for s, _, w in heard)["S"]
+    assert "IISC tracked this satellite" in dict((s, w) for s, _, w in heard)["S"]
     # heard by none: no data, never "missing"
     silent = signals_view.compare(declared, {"signal_id": "I04", "signals": {}}, can)
     assert {state for _, state, _ in silent} == {"unseen", "closed"}
@@ -148,8 +148,8 @@ def test_a_tile_with_a_declared_list_shows_a_chip_per_declared_signal(monkeypatc
     tags = signals_view.tile_tags("NavIC")
     assert 'class="chip ok sig-link" href="#signals_NavIC" data-open="signals_NavIC">L5<' in tags["NVS-01"]
     assert 'class="chip bad sig-link"' in tags["NVS-01"] and ">S<" in tags["NVS-01"]
-    assert "1 heard · 1 not heard where it should be" in tags["NVS-01"]   # the tooltip counts; the section says why
-    assert "L5 · S heard" in tags["IRNSS-1F"]   # no declared list for its design: what was heard, as before
+    assert "1 tracked · 1 not tracked where a station should have" in tags["NVS-01"]   # the tooltip counts; the section says why
+    assert "L5 · S tracked" in tags["IRNSS-1F"]   # no declared list for its design: what was heard, as before
 
 
 def test_the_declared_list_names_known_designs_each_row_sourced_and_never_from_a_russian_or_chinese_site():
@@ -166,7 +166,7 @@ def test_the_declared_list_names_known_designs_each_row_sourced_and_never_from_a
     assert len({(r["block"], r["kind"], r["name"]) for r in rows}) == len(rows)   # one row per design and signal
 
 
-def test_the_signals_section_is_a_heat_map_of_declared_signals_with_services_and_documents(monkeypatch):
+def test_the_signals_section_is_a_bar_per_declared_signal_with_its_steps_services_and_documents(monkeypatch):
     drawn = []
     monkeypatch.setattr(signals_view.dashboard_data, "signals_heard", lambda: {"day": "2026-11-16", "stations": [
         {"name": "IISC", "place": "Bengaluru, India", "read": True}], "satellites": [
@@ -184,7 +184,10 @@ def test_the_signals_section_is_a_heat_map_of_declared_signals_with_services_and
     monkeypatch.setattr(signals_view.reveal, "links", lambda: None)
     signals_view.section("NavIC")
     key, title, summary, body = drawn[0]
-    assert key == "signals_NavIC" and title == "Signals: declared and heard"
-    assert body.count('class="sg-row"') == 3 and "S: heard, not in the declared list. heard by IISC" in body   # L5, L1, S extra
-    assert "L1: not declared for this satellite" in body and 'class="sg-sq na"' in body   # IRNSS-1F's design has no L1
+    assert key == "signals_NavIC" and title == "Signals: declared by the operator, tracked by IGS stations"
+    # a row per signal (L5, L1, and S tracked but not declared), each a bar cut by state; no filler for a design without it
+    assert body.count('class="sv-bar"') == 3 and "S: tracked, not declared on 1 satellite" in body
+    assert "L5: tracked on 2 satellites" in body and "not declared for this satellite" not in body
+    # how a signal comes to count as tracked: the three steps, the station read named
+    assert body.count("<li>") >= 3 and "2 documents from the operator" in body and "1 IGS ground station:" in body
     assert "Messaging" in body and "one-way broadcast" in body and 'href="https://a"' in body and 'href="https://b"' in body

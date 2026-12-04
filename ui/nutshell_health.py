@@ -1,14 +1,14 @@
-"""Overview's Health card: what the score adds up, where satellites drop out, and what one more passing would add.
+"""Overview's Health section: what the score adds up, where satellites drop out, and what one more passing would add.
 
 Its numbers are the ones today's Overview header already shows (ui/system_summary.py summary); the card only opens
-them. The heading names the check that costs the most points; the what-ifs are the two costliest checks, one more
+them. The finding at its foot names the check that costs the most points; the what-ifs are the two costliest checks, one more
 satellite passing each; the funnel names the satellites that drop out at each step.
 """
 from html import escape
 
 from analysis.commissioning import SETTLING_DAYS
 from evidence.registry_tables import judged_by_plane
-from ui import limits, nutshell, sat_grid, surfaces, systems, three_measures
+from ui import icons, limits, nutshell, sat_grid, surfaces, systems, three_measures
 from ui import nutshell_settings as ns
 from ui.home_settings import WEIGHT_TONES
 
@@ -77,8 +77,12 @@ def funnel(measured, result):
     in_pos = [placed(s) for s in sats] + gone
     well = [healthy(s) for s in sats] + gone
     q = "" if kind == "plane" else nutshell.q("deadband")
-    count = lambda cells: sum(state == "ok" for state, _ in cells)   # noqa: E731
-    label = lambda words, cells, tip="": f'{escape(words)}{tip} <b>{count(cells)}</b>'   # noqa: E731
+
+    def label(words, cells, tip=""):
+        """(the step's name, "x of y"): x pass, of the y satellites that reached this step."""
+        reached = sum(state != "out" for state, _ in cells)
+        return f"{escape(words)}{tip}", f'<b>{sum(state == "ok" for state, _ in cells)}</b> of {reached}'
+
     rows = [(label(ns.FUNNEL_STEPS["tracked"], tracked), tracked),
             (label(ns.FUNNEL_STEPS["scored"], scored), scored),
             (label(ns.FUNNEL_STEPS[kind], in_pos, q), in_pos),
@@ -95,11 +99,12 @@ def _asks(measured):
     return "".join(f"<dt>{ns.MEASURE_NAMES[k]}</dt><dd>{escape(ns.ASKS[kind][k].format(**values))}</dd>" for k in keys)
 
 
-def verdict(measured, header_html):
-    """The page's verdict: the finding as its heading, today's header (score, count, chips), then the score's sum with
-    what one more passing satellite would add for the two costliest checks, and which check costs the most."""
+def verdict(measured, header_html, funnel_html=""):
+    """The health section: today's header (score, count, chips), who drops out at each step (funnel_html), the
+    score's sum with what one more passing satellite would add for the two costliest checks, then the finding at its
+    foot: what the score comes to and which check costs the most."""
     if measured.get("score") is None:
-        return f'<div class="nut-verdict">{header_html}</div>'
+        return f'<div class="nut-verdict">{header_html}{funnel_html}</div>'
     options = [("Today", _headline(measured, "today") + three_measures.score_sum(measured, total=False))]
     for key in [key for key, lost in losses(measured) if lost > 0][:2]:
         scenario = one_more(measured, key)
@@ -109,11 +114,12 @@ def verdict(measured, header_html):
                         + three_measures.score_sum(scenario, total=False)))
     lost = losses(measured)[0]
     term = {"station": nutshell.q("deadband"), "orbit": nutshell.q("inclination")}.get(lost[0], "")
-    why = (f'<div class="nut-line">The {ns.MEASURE_NAMES[lost[0]].lower()} check{term} costs the most today: '
-           f'<mark class="warn">{lost[1]:.1f} points</mark> of 100.</div>') if lost[1] > 0 else ""
+    why = (f'<span class="nut-line">The {ns.MEASURE_NAMES[lost[0]].lower()} check{term} costs the most today: '
+           f'<mark class="warn">{lost[1]:.1f} points</mark> of 100.</span>') if lost[1] > 0 else ""
     what_ifs = nutshell.what_if(f"nut_health_{measured['name']}", options)
-    return (f'<section class="nut-verdict raised"><h2>{escape(title(measured))}</h2>{header_html}'
-            f'{what_ifs}{why}</section>')
+    finding = (f'<div class="nut-finding">{icons.mask("info-circle")}<div><b>{escape(title(measured))}</b>{why}</div></div>')
+    return (f'<section class="nut-verdict raised" aria-label="Health">{header_html}{funnel_html}'
+            f'{what_ifs}{finding}</section>')
 
 
 def method(measured):

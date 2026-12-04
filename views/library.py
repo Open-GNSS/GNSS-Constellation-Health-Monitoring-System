@@ -1,9 +1,9 @@
 """Library: the datasets (ours, offered to everyone; others' that we use, and which source says what about each
-satellite and how fresh it is; others who collect and share GNSS data), and how to cite. A tile per shelf opens that
-shelf and brings it into view. The newest stories and the satellites' lives are on Home.
+satellite and how fresh it is; others who collect and share GNSS data), how to cite, and the contact form, open.
+The newest stories and the satellites' lives are on Home.
 
 What each shelf holds is in ui/shelf_settings.py; the cards are built in ui/shelf.py. Details sit in sections
-(ui/reveal.py), all closed, so the page opens on the tiles.
+(ui/reveal.py); our datasets open, so the page opens on what we offer.
 
 Another page can send the reader to a shelf: before this page runs it sets st.session_state["library_jump"] to
 {"shelf": "datasets" | "cite"}. This page takes it, opens that shelf and scrolls to it.
@@ -25,11 +25,7 @@ from ui.shelf_settings import COLLEAGUES, DASHBOARD_CITATION, DATASET_CITATION_N
 JUMP = LIBRARY_JUMP
 
 
-def jump_to(shelf_key):
-    st.session_state[JUMP] = {"shelf": shelf_key}
-
-
-# ---- a jump, from a tile here or from another page: open its section, and scroll to it once the page is drawn ----
+# ---- a jump from another page: open its section, and scroll to it once the page is drawn ----
 jump = st.session_state.pop(JUMP, None) or {}
 SHOWN = ("datasets", "cite")   # the shelves on this page; stories and the satellites' lives are on Home
 jump_section = SHELVES[jump["shelf"]][2] if jump.get("shelf") in SHOWN else None
@@ -41,12 +37,6 @@ states = {key: shelf.item_state(key, files) for key in OURS}   # (bytes, date, p
 
 surfaces.show(library.CSS)
 surfaces.show(shelf.CSS)
-
-# ---- the shelves at a glance: each tile opens its shelf and goes to it ----
-tiles = {"datasets": (len(OURS), "Our datasets"), "cite": (1 + len(OUTSIDE_CITATIONS), "How to cite")}
-with st.container(key="shop_map"):
-    for key, (number, words) in tiles.items():
-        st.button(f"**{number}**\n\n{words}", key=f"tile_{key}", on_click=jump_to, args=(key,), use_container_width=True)
 
 # ---- Datasets: ours first, with how to get, use and cite each; then others', and others who share GNSS data ----
 surfaces.show(shelf.shelf_sign("datasets"))
@@ -68,7 +58,8 @@ def draw_ours():
 
 
 reveal.section("library_ours", "Our datasets",
-               f"{reveal.count(len(OURS), 'dataset')} we make and offer to everyone, free to reuse under CC BY 4.0", draw_ours)
+               f"{reveal.count(len(OURS), 'dataset')} we make and offer to everyone, free to reuse under CC BY 4.0", draw_ours,
+               open=True)
 reveal.section("library_others", "Others' data we use",
                f"{reveal.count(len(OTHERS), 'source')}, each kept by its owner; go to them for it", shelf.others_html(OTHERS))
 now = datetime.now(timezone.utc)
@@ -107,4 +98,4 @@ from ui import contact  # noqa: E402  (kept down here with the section it draws)
 
 if contact.config():
     surfaces.show(shelf.sign(contact.TITLE, "mail"))
-    contact.section("library_contact", "library")
+    contact.section("library_contact", "library", open=True)

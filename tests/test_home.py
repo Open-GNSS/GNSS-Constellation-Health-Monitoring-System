@@ -352,7 +352,7 @@ def test_clock_stepped_fires_for_a_step_past_the_line_and_not_for_steady_clocks(
     quiet = findings.clock(system([heard("A1", 2.0), heard("A2", 29.9), sat("A3")]))
 
     assert [f["about"] for f in fired] == [["A2", "A3"]] and fired[0]["pair"] == (("largest step, ns", 42009), ("steady up to, ns", 30.0))
-    assert "2 clocks stepped more than 30 ns" in fired[0]["line"] and "1 of 3 clocks heard were steady" in fired[0]["numbers"]
+    assert "2 clocks stepped more than 30 ns" in fired[0]["line"] and "1 of 3 clocks read were steady" in fired[0]["numbers"]
     assert quiet == []
 
 
@@ -367,7 +367,7 @@ def test_a_constellations_own_page_declares_the_three_measures_and_each_tile_car
         counted = int(HEADLINE.search(strip).group(1).split(" of ")[1])
         if name == "NavIC":   # Galileo opens on its planes, without tiles
             assert page.count('class="tile-checks"') >= counted   # each counted satellite's tile carries its checks
-            assert "Clock steady: <b>not heard</b>" in page and "Says healthy: <b>not read</b>" in page   # each square says its result
+            assert "Clock steady: <b>not in the broadcast file</b>" in page and "Says healthy: <b>not read</b>" in page   # each square says its result
         assert "The score, satellite by satellite" not in page
 
 

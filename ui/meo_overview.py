@@ -205,9 +205,9 @@ def _plane_card(plane, members, drift):
 
 
 def page(name, result, measured, verdict, funnel_html=""):
-    """The top of a medium-orbit Overview: the verdict (verdict(header html) gives the page's top: the finding, the
-    score with its sum), the history line, the funnel (who is scored, in step, healthy), the planes (cards or tiles,
-    by the switch), then the 3D view. Its tables
+    """The top of a medium-orbit Overview: the planes (cards or tiles, by the switch), the health section
+    (verdict(measured, header html, funnel html): the score with its sum, who is scored, in step and healthy, the
+    finding at its foot), the history line, then the 3D view. Its tables
     are in evidence(). measured: ui.system_summary's summary."""
     from ui import three_measures   # it reads this module's labels
 
@@ -219,13 +219,8 @@ def page(name, result, measured, verdict, funnel_html=""):
     shown = tiles(result, tags, lines)
     healthy = sum(ok for _, ok, _ in shown.values())
     today = datetime.now(timezone.utc).date()
-    surfaces.show(verdict(three_measures.header(measured, healthy, len(shown), "healthy and in step",
-                                                official_html=official_status.line(name), with_sum=False)))
-    surfaces.show(surfaces.notice(result["history_note"], "idle"))
-    _gaps(name, result, today)
-    surfaces.show(funnel_html)
     planes = by_plane(result["rows"])
-    if shell.segment("meo_view", VIEWS, label="Show planes or satellites") == "Planes":
+    if shell.segment("meo_view", VIEWS, label="Show planes or satellites") == "Planes":   # each satellite first
         drift = plane_drift(name, result["rows"])
         for plane, members in planes.items():
             surfaces.show(_plane_card(plane, members, drift.get(plane)))
@@ -235,6 +230,11 @@ def page(name, result, measured, verdict, funnel_html=""):
                                                              else f" · {_counts(members)[0]} in step")
             surfaces.show(surfaces.group_head(NOT_PLANES.get(plane, f"Plane {plane}"), line)
                           + f'<div class="tiles meo sat">{"".join(shown[row["name"]][0] for row in members)}</div>')
+    surfaces.show(verdict(measured, three_measures.header(measured, healthy, len(shown), "healthy and in step",
+                                                          official_html=official_status.line(name), with_sum=False),
+                          funnel_html))
+    surfaces.show(surfaces.notice(result["history_note"], "idle"))
+    _gaps(name, result, today)
     in_order = [row for members in planes.values() for row in members]
     rows = [{"name": row["name"], "slot_lon": None, "actual_lon": None, "note": "", "state": state,
              "deviation_deg": off} for row in in_order for state, _, off in [state_of(row)]]
@@ -243,7 +243,7 @@ def page(name, result, measured, verdict, funnel_html=""):
 
 def evidence(name, result):
     """A medium-orbit Overview's evidence, each in its section: orbit record age (closed), each satellite against its
-    limits (open). The signals heard are on each tile."""
+    limits (open). The signals tracked are on each tile."""
     orbit_age.show(name, result)
     planes = by_plane(result["rows"])
     in_order = [row for members in planes.values() for row in members]

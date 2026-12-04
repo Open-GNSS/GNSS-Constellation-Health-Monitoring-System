@@ -1,5 +1,6 @@
-"""Signal IDs that changed spacecraft, as pictures: one timeline per signal ID, a bar for each stretch a spacecraft
-held it, in the constellation's colour, and a mark where it passed on, which opens the shared tooltip with why.
+"""Signal ID reassignments, as pictures: one timeline per signal ID (a PRN or slot number), a bar for each stretch a
+spacecraft held it, in the constellation's colour, and a mark where it passed on, which opens the shared tooltip with
+why.
 
 Reads evidence/master_map.py signal_id_changes; the reason is what the IGS satellite metadata file shows, or a notice
 in ui/changes.py where ui/master_map_settings.py ID_NOTICES names one. Every builder returns HTML.
@@ -9,7 +10,7 @@ from collections import Counter
 from datetime import date
 from html import escape
 
-from ui import marks, palette, reveal, tooltip
+from ui import palette, reveal, tooltip
 from ui.limits import ORBIT_TYPES
 from ui.changes import CHANGES
 from ui.master_map_page import _day
@@ -155,16 +156,16 @@ def _row(item, x, names, colour, why=""):
             f'<div class="sx-open"><div class="sx-tallies">{flag}{tally}</div>{_lanes(item, x, names, colour)}</div></details>')
 
 
-def listing(items, names, constellations, types, today, featured=()):
-    """Every signal ID that changed spacecraft, grouped by constellation and, under it, by orbit type (a side heading
-    over a faint groove), each group on one time axis; the ones brought forward (featured: [(item, why)]) first in
-    their group, open. types: {svn: orbit type}."""
+def by_constellation(items, names, constellations, types, today, featured=()):
+    """Every reassigned signal ID, a part per constellation: [(constellation, its items, html)]. In each, the signal
+    IDs by orbit type (a side heading over a faint groove), each orbit type on one time axis; the ones brought forward
+    (featured: [(item, why)]) first in their group, open. types: {svn: orbit type}."""
     why = {item["signal_id"]: words for item, words in featured}
     groups = {}
     for item in sorted(items, key=lambda item: item["signal_id"] not in why):
         first = item["periods"][0]["svn"]
         groups.setdefault(constellations.get(first, ""), {}).setdefault(types.get(first, "MEO"), []).append(item)
-    html = ""
+    out = []
     for constellation, kinds in groups.items():
         parts = ""
         for kind in [k for k in ORBIT_TYPES if k in kinds]:
@@ -174,9 +175,20 @@ def listing(items, names, constellations, types, today, featured=()):
             words = tooltip.tip(kind, ORBIT_TYPES[kind], key=f"sx_{constellation}_{kind}")
             parts += (f'<div class="sx-type"><h5 class="sx-th">{words}<span class="muted small">{reveal.count(len(group), "signal ID")}'
                       f'</span></h5><div class="sx-rows">{rows}<div class="sx-lane sx-axisrow"><span></span>{axis}</div></div></div>')
-        html += (f'<div class="sx-group"><div class="sx-gh">{marks.mark(constellation)}<b>{escape(constellation)}</b></div>'
-                 f'{parts}</div>')
-    return f'<div class="sx-list">{html}</div>'
+        mine = [item for group in kinds.values() for item in group]
+        out.append((constellation, mine, f'<div class="sx"><div class="sx-list"><div class="sx-group">{parts}</div></div></div>'))
+    return out
+
+
+def summary(items):
+    """One constellation's reassignments in a line: how many signal IDs, each kind of change counted, and the signal ID
+    most spacecraft have held."""
+    kinds = Counter(c["kind"] for item in items for c in item["changes"])
+    most = max(items, key=lambda item: len(_holders(item)))
+    counted = " · ".join(reveal.count(n, CHANGE_KINDS[kind][1]) if kind in ("swap", "reassigned")
+                         else f"{n} {CHANGE_KINDS[kind][1]}" for kind, n in kinds.most_common())
+    return (f"{reveal.count(len(items), 'signal ID')} · {counted} · most holders: {most['signal_id']}, "
+            f"{len(_holders(most))} spacecraft")
 
 
 def key(items):

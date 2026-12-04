@@ -1,6 +1,6 @@
 """Overview: is each satellite healthy and in its slot? One constellation, or satellites picked across constellations.
 
-The count first, then the tiles grouped by orbit type and the slot picture; then the details, each in a section
+The tiles grouped by orbit type first, then the health section (score, count, heat map) and the slot picture; then the details, each in a section
 (ui/reveal.py): per orbit type a table of each satellite's numbers against its limits, open, then the orbit records'
 age, closed; the page's help at its foot. What is missing or left out goes to the notices
 inbox (ui/notices.py), not the page.
@@ -221,18 +221,17 @@ def _method(measured):
 
 
 def constellation(name, window_days, params):
-    """One constellation, in the order a reader thinks: the verdict (the finding, the score, what one more passing
-    satellite would add), each satellite (who is scored and healthy, the tiles per orbit type, the slot picture), what
-    it means for users (Geometry, Station-keeping, News), the evidence (every table, closed), then how the score is
+    """One constellation: each satellite first (the tiles per orbit type), then its health (the score, who is scored
+    and healthy as a heat map, what one more passing satellite would add, the finding at the foot), the slot picture,
+    what it means for users (Geometry, Station-keeping, News), the evidence (every table), then how the score is
     made."""
     result = data.load(name, window_days, params)
     nutshell.styles()
     surfaces.show(_system_line(name, window_days, params))
     ahead, confirm = _next_step(name, result, params)
     measured = summary(name, result, data.orbit_gap())
-    verdict = lambda header: nutshell_health.verdict(measured, header)   # noqa: E731 - the header is made per page
     if judged_by_plane(name):   # judged by orbital plane, not longitude slot
-        meo_overview.page(name, result, measured, verdict, nutshell_health.funnel(measured, result))
+        meo_overview.page(name, result, measured, nutshell_health.verdict, nutshell_health.funnel(measured, result))
         _sections(name, result, params)
         signals_view.section(name)
         meo_overview.evidence(name, result)
@@ -249,16 +248,17 @@ def constellation(name, window_days, params):
             lines[satellite] = lines.get(satellite, "") + html
     tiles, rows = _tiles(result, tags, three_measures.clock_marks(name), confirm, lines, typed=False)
     healthy = sum(healthy for _, healthy, _ in tiles.values())
-    surfaces.show(verdict(three_measures.header(measured, healthy, len(tiles) - len(result.get("moving", {})),
-                                                "healthy and in their slot", _meta(result, window, window_days, today),
-                                                official_status.line(name), with_sum=False)))
-    _gaps(name, result, today.date())
-    surfaces.show(nutshell_health.funnel(measured, result))
     groups = measures.grouped(_types(tiles, result, classes))
-    for kind, names in groups.items():
+    for kind, names in groups.items():   # each satellite first
         count = f"{len(names)} satellite{'s' if len(names) > 1 else ''}"
         surfaces.show(surfaces.group_head(kind, " · ".join(filter(None, [count, limits.ORBIT_TYPES.get(kind)]))))
         _grid(tiles[n][0] for n in names)
+    surfaces.show(nutshell_health.verdict(
+        measured, three_measures.header(measured, healthy, len(tiles) - len(result.get("moving", {})),
+                                        "healthy and in their slot", _meta(result, window, window_days, today),
+                                        official_status.line(name), with_sum=False),
+        nutshell_health.funnel(measured, result)))
+    _gaps(name, result, today.date())
     if rows:
         _slot_picture(rows, result, name)
     _sections(name, result, params)

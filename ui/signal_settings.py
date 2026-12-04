@@ -54,18 +54,36 @@ def signal_name(system, code):
     return f"band {code[0]}"
 
 
-# What a declared signal's day was (ui/signals_view.py compare): {state: (chip colour, heat map square, the words)}.
-# "missing" is the only one that points at the satellite: a station that recorded it records that signal from other
-# satellites, yet not from it. "No data" and "authorized" say what the data cannot tell.
+# What a declared signal's day was (ui/signals_view.py compare): {state: (chip colour, bar segment, the words)}.
+# "missing" is the only one that points at the satellite: a station that recorded it tracks that signal from other
+# satellites, yet not from it. "No data" and "authorized" say what the data cannot tell. A receiver "tracks" a signal
+# when it locks onto it and records measurements; the state keys keep their first names.
 SIGNAL_STATES = {
-    "heard": ("ok", "ok", "heard"),
-    "missing": ("bad", "bad", "not heard where it should be: likely not sent"),
-    "unseen": ("idle", "idle", "no data: no station recorded the satellite that day"),
-    "untracked": ("idle", "idle", "no data: no station that records this signal had it in view"),
-    "closed": ("idle", "out", "authorized: public receivers do not record it"),
-    "extra": ("accent", "accent", "heard, not in the declared list"),
+    "heard": ("ok", "ok", "tracked"),
+    "missing": ("bad", "bad", "not tracked where a station should have: likely not transmitted"),
+    "unseen": ("idle", "idle", "no data: no station tracked the satellite that day"),
+    "untracked": ("idle", "idle", "no data: no station that tracks this signal had it in view"),
+    "closed": ("idle", "out", "authorized: public receivers cannot track it"),
+    "extra": ("accent", "accent", "tracked, not in the declared list"),
 }
-NOT_DECLARED = ("na", "not declared for this satellite's design")   # a heat map square where its design has no such signal
-# The heat map's key, in this order: (square, words).
-SIGNAL_KEY = [("ok", "heard"), ("bad", "not heard where it should be (likely not sent)"), ("idle", "no data"),
-              ("out", "authorized: not recordable"), ("accent", "heard, not declared"), ("na", "not declared")]
+# The section's key, in the bar's order: (segment, short word, what it says about the satellite).
+SIGNAL_KEY = [
+    ("ok", "tracked", "at least one station recorded a pseudorange or carrier phase on it: the satellite was transmitting it"),
+    ("bad", "not tracked", "a station that tracks this signal from other satellites recorded this satellite, but not this "
+                           "signal: likely not transmitted"),
+    ("idle", "no data", "no station that can track it had the satellite in view: this says nothing about the satellite"),
+    ("out", "authorized", "an encrypted signal for authorized users: public receivers cannot track it"),
+    ("accent", "tracked, not declared", "recorded by a station, but not in the operator's documents we hold"),
+]
+# How a signal comes to count as tracked, as three steps drawn at the top of the section: (icon, step, words).
+# {documents}: "3 documents"; {stations}: "6 IGS ground stations"; {day}: the day read.
+SIGNAL_STEPS = [
+    ("quote", "Declared", "{documents} from the operator list the signals each satellite design transmits"),
+    ("radar", "Tracked", "{stations}: each records every signal its receiver locks onto, every 30 seconds"),
+    ("database", "Read", "their RINEX observation files for {day}: a measurement on a signal from a satellite shows it "
+                         "was transmitting that signal"),
+]
+SIGNAL_TITLE = "Signals: declared by the operator, tracked by IGS stations"
+SIGNAL_MEANING = ("A signal counts as tracked when at least one station's receiver recorded a pseudorange or carrier "
+                  "phase for it from that satellite during the day. It shows the satellite was transmitting that signal, "
+                  "not how good the signal was.")

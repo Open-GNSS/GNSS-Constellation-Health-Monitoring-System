@@ -1,10 +1,10 @@
-"""The signals on each Overview tile: every signal and service its operator declares for the satellite's design (block),
-and for each signal what the day's IGS observation files show: heard, not heard where a receiver should have heard
-it, or no data (no station had it in view, or none of the stations records that signal). Which station heard each
-signal is in the tooltip.
+"""The signals on each Overview tile and in the page's signals section: every signal and service its operator declares
+for the satellite's design (block), and for each signal what the day's IGS observation files show: tracked, not
+tracked where a receiver should have tracked it, or no data (no station had it in view, or none of the stations tracks
+that signal). Which station tracked each signal is in the tooltip.
 
 The declared list is registry/signals_declared.csv (kept by hand, each row with the operator document it comes from);
-what was heard comes from scripts/signals_heard.py (published to the orbit-checks branch, read by ui/data.py). The
+what was tracked comes from scripts/signals_heard.py (published to the orbit-checks branch, read by ui/data.py). The
 words are in ui/signal_settings.py.
 """
 from collections import Counter
@@ -13,12 +13,11 @@ from html import escape
 from evidence.registry_settings import REGISTRY_SIGNALS_DECLARED_FILE
 from evidence.registry_tables import dashboard_registry_rows, read_table
 from ui import data as dashboard_data
-from ui import reveal, sat_grid, tooltip
+from ui import icons, reveal, surfaces, tooltip
 from ui.orbit_age import _day_words
-from ui.signal_settings import NOT_DECLARED, SIGNAL_KEY, SIGNAL_STATES
+from ui.signal_settings import SIGNAL_KEY, SIGNAL_MEANING, SIGNAL_STATES, SIGNAL_STEPS, SIGNAL_TITLE, STATIONS
 
-MEANING = ("A signal counts as heard when at least one station's receiver recorded a code range or carrier phase for it "
-           "from that satellite during the day. It says the satellite was sending that signal, not how good it was.")
+MEANING = SIGNAL_MEANING
 
 
 def receivers(payload):
@@ -33,10 +32,10 @@ def receivers(payload):
 
 
 def compare(signals_declared, row, can, place=str):
-    """[(signal, state, why)] for one satellite's day: each declared signal as heard, missing (a station that recorded
-    this satellite records the signal from others, yet not from it: likely not sent), closed (an authorized signal
-    public receivers do not record), unseen (no station recorded the satellite at all) or untracked (no station that
-    records the signal had it in view); then any signal heard that is not declared, as extra. place(station) is how a
+    """[(signal, state, why)] for one satellite's day: each declared signal as heard (tracked), missing (a station
+    that recorded this satellite tracks the signal from others, yet not from it: likely not transmitted), closed (an
+    authorized signal public receivers cannot track), unseen (no station recorded the satellite at all) or untracked
+    (no station that tracks the signal had it in view); then any signal tracked that is not declared, as extra. place(station) is how a
     station is named in the words (its place added, say)."""
     def named(stations):
         return ", ".join(place(station) for station in sorted(stations))
@@ -48,20 +47,20 @@ def compare(signals_declared, row, can, place=str):
     for d in signals_declared:
         name, able = d["name"], can.get((letter, d["name"]), set())
         if name in signals:
-            out.append((name, "heard", "heard by " + named(signals[name])))
+            out.append((name, "heard", "tracked by " + named(signals[name])))
         elif d.get("access") == "authorized":
-            out.append((name, "closed", "an authorized signal: public receivers do not record it, so not hearing it says nothing"))
+            out.append((name, "closed", "an authorized signal: public receivers cannot track it, so its absence from the files says nothing"))
         elif not signals:
-            out.append((name, "unseen", "no station recorded anything from this satellite that day"))
+            out.append((name, "unseen", "no station tracked this satellite that day"))
         elif not able:
-            out.append((name, "untracked", f"none of the stations read records {name} from any satellite of this constellation"))
+            out.append((name, "untracked", f"none of the stations read tracks {name} from any satellite of this constellation"))
         elif saw & able:
-            out.append((name, "missing", f"{named(saw & able)} recorded this satellite, and records {name} from "
-                                         "others, but not from it: likely not sent"))
+            out.append((name, "missing", f"{named(saw & able)} tracked this satellite, and tracks {name} from "
+                                         "others, but not from it: likely not transmitted"))
         else:
-            out.append((name, "untracked", f"the stations that record {name} ({named(able)}) did not have it in view"))
+            out.append((name, "untracked", f"the stations that track {name} ({named(able)}) did not have it in view"))
     known = {d["name"] for d in signals_declared}
-    out += [(name, "extra", "heard by " + named(stations))
+    out += [(name, "extra", "tracked by " + named(stations))
             for name, stations in sorted(signals.items()) if name not in known]
     return out
 
@@ -80,7 +79,7 @@ def _declared_tag(constellation, name, row, rows, can):
                     for signal, state, _ in states)
     counted = Counter(SIGNAL_STATES[state][2].split(":")[0] for _, state, _ in states)
     body = (f"<b>{escape(name)}</b>: " + escape(" · ".join(f"{n} {words}" for words, n in counted.items()))
-            + "<br>Tap a band for every satellite's signals, and why.")
+            + "<br>Tap a signal for every satellite's signals, and why.")
     return '<div class="tr-sig">' + tooltip.tip_html(f'<span class="sig-row">{chips}</span>', body, key=f"sig_{name}") + "</div>"
 
 
@@ -94,50 +93,120 @@ def _read(constellation):
     return payload, by_name, receivers(payload), declared
 
 
+def _segment(constellation, signal, square, sats, at):
+    """One part of a signal's bar: the satellites in one state, as wide as their count, the count on it; its tooltip
+    names them, grouped by why."""
+    word = next(short for sq, short, _ in SIGNAL_KEY if sq == square)
+    by_why = {}
+    for name, why in sats:
+        by_why.setdefault(why if square != "ok" else "", []).append(name)
+    items = [("", ", ".join(names), why) for why, names in by_why.items()]
+    body = tooltip.glance(f"{signal}: {word} on {reveal.count(len(sats), 'satellite')}", items)
+    trigger = f'<span class="sv-seg {square}"><b class="num">{len(sats)}</b><span class="sr"> {escape(word)}</span></span>'
+    return (f'<span class="sv-part" style="flex:{len(sats)}">'
+            f'{tooltip.tip_html(trigger, body, key=f"sv_{constellation}_{signal}_{at}")}</span>')
+
+
+def _signal_row(constellation, signal, band, cells, first):
+    """One declared signal: its carrier (said once per carrier), its name, a bar of the satellites that declare it
+    cut by state, and the counts in words. cells: [(satellite, state, why)]."""
+    squares = {}
+    for name, state, why in cells:
+        squares.setdefault(SIGNAL_STATES[state][1], []).append((name, why))
+    order = [square for square, _, _ in SIGNAL_KEY if square in squares]
+    bar = "".join(_segment(constellation, signal, square, squares[square], at) for at, square in enumerate(order))
+    said = " · ".join(f'<b class="num">{len(squares[square])}</b> {escape(short)}'
+                      for square, short, _ in SIGNAL_KEY if square in squares)
+    carrier = f'<b class="num">{escape(band)}</b> MHz' if band and first else ""
+    return (f'<div class="sv-c">{carrier}</div><div class="sv-n">{escape(signal)}</div>'
+            f'<div class="sv-bar" role="img" aria-label="{escape(signal)}: {escape(_plain(said))}">{bar}</div>'
+            f'<div class="sv-w small">{said}</div>')
+
+
+def _plain(html):
+    return html.replace('<b class="num">', "").replace("</b>", "")
+
+
+def _steps(payload, documents, day):
+    """How a signal comes to count as tracked: the three steps as a chain, the stations read named under the second."""
+    read = [s for s in payload.get("stations", []) if isinstance(s, dict) and s.get("read")]
+    known = {short: (place, why) for short, place, why in STATIONS.values()}
+    chips = "".join(tooltip.tip_html(surfaces.chip(s.get("name", ""), "idle"), tooltip.glance(
+        f'{s.get("name", "")}: {s.get("place") or known.get(s.get("name"), ("",))[0]}',
+        [("", "Why this one", known[s["name"]][1])] if s.get("name") in known else []), key=f"sv_station_{s.get('name')}")
+        for s in read)
+    values = {"documents": reveal.count(len(documents), "document"), "stations": reveal.count(len(read), "IGS ground station"), "day": day}
+    steps = "".join(
+        f'<li>{icons.mask(icon)}<b>{escape(step)}</b><span>{escape(words.format(**values))}</span>'
+        + (f'<span class="sv-stations">{chips}</span>' if step == "Tracked" else "") + "</li>"
+        for icon, step, words in SIGNAL_STEPS)
+    return f'<ol class="sv-steps">{steps}</ol>'
+
+
 def section(constellation):
-    """Signals: declared and heard. A heat map, a column per satellite and a row per signal its operator declares for
-    any of its designs, each square heard, not heard where it should be, no data, authorized or not declared, its
-    tooltip saying why; then the services declared (not measured here) and the documents they are declared in."""
+    """The signals section: how a signal comes to count as tracked (three steps), then a row per signal the operator
+    declares for any of the constellation's designs, in order of carrier frequency: a bar of the satellites that
+    declare it, cut into tracked, not tracked where it should be, no data and authorized, each part's tooltip naming
+    its satellites and why; then the key, the services declared (not measured here) and the documents."""
     payload, by_name, can, declared = _read(constellation)
     names = [n for n in dashboard_data.SATELLITES[constellation] if (by_name.get(n) or {}).get("signal_id") and declared.get(n)]
     if not names:
         return
     places = {s.get("name"): s.get("place") for s in payload.get("stations", []) if isinstance(s, dict)}
     place = lambda station: f"{station} ({places[station]})" if places.get(station) else station   # noqa: E731
-    found = {n: {signal: (state, why) for signal, state, why in compare(
-        [d for d in declared[n] if d["kind"] == "signal"], by_name[n], can, place)} for n in names}
-    signals = list(dict.fromkeys(signal for n in names for signal in found[n]))
-    rows = [(escape(signal), [(SIGNAL_STATES[found[n][signal][0]][1], f"{signal}: {SIGNAL_STATES[found[n][signal][0]][2]}. "
-                                                                    f"{found[n][signal][1]}")
-                              if signal in found[n] else (NOT_DECLARED[0], f"{signal}: {NOT_DECLARED[1]}") for n in names])
-            for signal in signals]
-    grid = sat_grid.grid(names, rows, f"sig_{constellation}", SIGNAL_KEY)
+    found = {n: compare([d for d in declared[n] if d["kind"] == "signal"], by_name[n], can, place) for n in names}
+    bands = {d["name"]: d.get("band_mhz", "") for n in names for d in declared[n] if d["kind"] == "signal"}
+    cells = {}   # {signal: [(satellite, state, why)]}
+    for n in names:
+        for signal, state, why in found[n]:
+            cells.setdefault(signal, []).append((n, state, why))
+
+    def carrier(signal):   # declared signals by carrier frequency; one tracked but not declared goes last
+        try:
+            return float(bands.get(signal) or "inf")
+        except ValueError:
+            return float("inf")
+
+    signals = sorted(cells, key=lambda signal: (carrier(signal), list(cells).index(signal)))
+    rows, before = "", None
+    for signal in signals:
+        rows += _signal_row(constellation, signal, bands.get(signal, ""), cells[signal], bands.get(signal) != before)
+        before = bands.get(signal)
+    key = "".join(f'<li><i class="sv-seg {square}"></i><span><b>{escape(short)}</b> {escape(words)}</span></li>'
+                  for square, short, words in SIGNAL_KEY if any(SIGNAL_STATES[state][1] == square
+                                                               for found_cells in cells.values() for _, state, _ in found_cells))
     services = {}
     for n in names:
         for d in declared[n]:
             if d["kind"] == "service":
                 services.setdefault((d["name"], d.get("note", "")), []).append(n)
-    served = "".join(f'<li>{tooltip.tip_html(escape(service), escape(note or service), key=f"svc_{constellation}_{i}")}'
-                     f' <span class="muted">{escape(", ".join(who))}</span></li>'
-                     for i, ((service, note), who) in enumerate(services.items()))
-    documents = {(d["declared_by"], d["source_link"]) for n in names for d in declared[n] if d.get("declared_by")}
+    served = "".join(
+        tooltip.tip_html(surfaces.chip(service, "idle"), tooltip.glance(
+            service, ([("", "What", note)] if note else []) + [("", "On", ", ".join(who))]), key=f"svc_{constellation}_{i}")
+        for i, ((service, note), who) in enumerate(services.items()))
+    documents = sorted({(d["declared_by"], d["source_link"]) for n in names for d in declared[n] if d.get("declared_by")})
     cited = "; ".join(f'<a href="{escape(link, quote=True)}" target="_blank" rel="noopener noreferrer">{escape(doc)}</a>'
-                      for doc, link in sorted(documents))
+                      for doc, link in documents)
     day = _day_words(payload.get("day")) or "the latest day"
-    missing = sum(state == "missing" for n in names for state, _ in found[n].values())
-    summary = (f"{len(signals)} signals declared across {len(names)} satellites · heard on {day}"
-               + (f" · {missing} not heard where they should be" if missing else ""))
-    body = (grid + (f'<h4 class="sig-h">Services declared (not measured here)</h4><ul class="sig-services">{served}</ul>'
-                    if served else "")
-            + f'<p class="small">Declared in: {cited}. Heard: the day\'s IGS observation files. {escape(MEANING)}</p>')
-    reveal.section(section_key(constellation), "Signals: declared and heard", summary, body)
+    states = Counter(state for found_cells in cells.values() for _, state, _ in found_cells)
+    whole = sum(all(state == "heard" for _, state, _ in found_cells) for found_cells in cells.values())
+    summary = (f"{reveal.count(len(signals), 'signal')} declared · {whole} tracked on every satellite on {day}"
+               + (f" · {states['missing']} not tracked where a station should have" if states["missing"] else ""))
+    body = (_steps(payload, documents, day)
+            + '<div class="sv" role="table" aria-label="Declared signals by carrier frequency"><div class="sv-h">Carrier</div>'
+              f'<div class="sv-h">Signal</div><div class="sv-h">Satellites that declare it, on {escape(day)}</div><div class="sv-h"></div>'
+            + rows + "</div>" + f'<ul class="sv-key">{key}</ul>'
+            + (f'<div class="sv-services"><span class="small muted">Services declared on these signals (not measured here)</span>'
+               f'{served}</div>' if served else "")
+            + f'<p class="small">Declared in: {cited}.</p>')
+    reveal.section(section_key(constellation), SIGNAL_TITLE, summary, body)
     reveal.links()
 
 
 def tile_tags(constellation):
-    """{satellite: a mark for its tile}: each signal its operator declares for its design, as heard, not heard where it
-    should be, or no data, with why in the tooltip; where no declared list is kept for its design, the signals heard
-    that day ("L5 · S heard") with the stations that heard each. A satellite the day's file does not list gets none.
+    """{satellite: a mark for its tile}: each signal its operator declares for its design, as tracked, not tracked where
+    it should be, or no data, with why in the tooltip; where no declared list is kept for its design, the signals
+    tracked that day ("L5 · S tracked") with the stations that tracked each. A satellite the day's file does not list gets none.
     {} when the published file cannot be read."""
     payload = dashboard_data.signals_heard()
     by_name = {row["satellite"]: row for row in payload.get("satellites", []) if isinstance(row, dict) and "satellite" in row}
@@ -161,11 +230,11 @@ def tile_tags(constellation):
             tags[name] = _declared_tag(constellation, name, row, rows, can)
             continue
         signals = row.get("signals") or {}
-        words = f"{' · '.join(sorted(signals))} heard" if signals else "not heard"
+        words = f"{' · '.join(sorted(signals))} tracked" if signals else "not tracked"
         heard = "".join(f"<br>{escape(signal)}: {escape(', '.join(map(place, stations)))}"
                         for signal, stations in sorted(signals.items()))
         body = (f"<b>{escape(name)}</b> ({escape(row['signal_id'])}) on {escape(day)}: "
-                + (f"heard by{heard}" if signals else f"not heard by any of the {read} IGS stations read")
+                + (f"tracked by{heard}" if signals else f"not tracked by any of the {read} IGS stations read")
                 + f"<br><br>{escape(MEANING)}")
         tags[name] = ('<div class="tr-sig">' + tooltip.tip_html(
             f'<span class="sig-tag{"" if signals else " off"}">{escape(words)}</span>', body, key=f"sig_{name}") + "</div>")

@@ -61,14 +61,19 @@ def test_every_source_says_how_fresh_it_is_in_words_and_colour():
     assert missing["status"] == "warn" and missing["when"].startswith("weekly copy of ") and "only" in missing["how"]
 
 
-def test_the_map_comes_first_then_every_signal_id_by_constellation_and_orbit_type_then_the_help():
+def test_the_map_comes_first_then_a_section_of_reassigned_signal_ids_per_constellation_then_the_help():
     at = open_page()
     text = "\n".join(body for body in htmls(at) if "<style" not in body)
     assert "Every spacecraft under every name" in text
-    for gone in ('class="sys mm-sys"', "navigation spacecraft on record", "Where this comes from", "mm-sources", "sx-card"):
-        assert gone not in text   # no rows per constellation; the sources are in the Library; one list, no cards
+    for gone in ('class="sys mm-sys"', "navigation spacecraft on record", "Where this comes from", "mm-sources", "sx-card",
+                 "Signal IDs that changed spacecraft"):
+        assert gone not in text   # no rows per constellation; the sources are in the Library; no cards; the old title
+    assert "Signal ID reassignments: one PRN or slot number, several spacecraft over time" in text
     labels = [str(box.label).split("**")[1] for box in at.checkbox]
-    assert labels == ["Signal IDs that changed spacecraft", "Need help reading this page?"]
+    # a section per constellation (the map's filters show and hide them), closed, then the help
+    assert labels[-1] == "Need help reading this page?" and {"GPS", "GLONASS", "BeiDou"} <= set(labels[:-1])
+    assert all(not box.value for box in at.checkbox)
+    assert "most holders" in "".join(str(box.label) for box in at.checkbox)
     heads = re.findall(r'<h5 class="sx-th">.*?>(GEO|IGSO|QZO|MEO)<', text)
     assert {"GEO", "MEO"} <= set(heads)   # BeiDou's signal IDs split by orbit type
     assert '<details class="sx-item" open>' in text and 'class="sx-open"' in text   # brought forward: first and open
