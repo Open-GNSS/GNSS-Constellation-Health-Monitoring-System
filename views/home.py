@@ -15,7 +15,7 @@ import streamlit.components.v1 as components
 from ui import (burn_record, data, home_data, icons, library, library_shelves, marks, next_step, palette, reveal, sat_grid, shelf, shell,
                 surfaces, three_measures, time_range, tooltip)
 from ui.home_settings import (CAVEATS, CONTACT_ADDRESS, HEAT_KEY, HEAT_MATCH, HEAT_ROWS, HEAT_SAYS, HEAT_SET_ASIDE, HOW, HOW_LINKS,
-                              SYSTEMS)
+                              SYSTEMS, WEIGHT_TONES)
 from ui.limits import CARE_MAX_SHARE, CARE_RECENT_DAYS, MEASURE_WEIGHTS, MISSION
 from ui.system_summary import whole
 from ui.systems import SYSTEMS as SYSTEMS_PARTS, part_name
@@ -233,7 +233,6 @@ def _why(error):
     return str(error) if isinstance(error, ValueError) else f"{type(error).__name__}: {error}"
 
 
-WEIGHT_TONES = {"clock": "accent", "orbit": "ok", "station": "warn", "care": "idle"}   # one colour per attribute in the weight bars
 
 
 def _picture(name):

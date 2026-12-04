@@ -112,3 +112,40 @@ def test_each_tile_says_what_was_heard(monkeypatch):
     assert "L5 · S heard" in tags["NVS-01"] and "not heard" in tags["IRNSS-1D"] and 'class="sig-tag off"' in tags["IRNSS-1D"]
     assert "IRNSS-1B" not in tags   # not in the file: no mark rather than a guess
     assert "S: IISC" in tags["NVS-01"] and "L5: IISC, MIZU" in tags["NVS-01"]   # who heard each, in its tooltip
+
+
+def test_each_declared_signal_is_heard_missing_or_no_data_and_says_why():
+    can = {("I", "L5"): {"IISC", "MIZU"}, ("I", "S"): {"IISC"}}
+    declared = [{"name": "L5", "access": "open"}, {"name": "S", "access": "open"}, {"name": "L1", "access": "open"},
+                {"name": "RS", "access": "authorized"}]
+    heard = signals_view.compare(declared, {"signal_id": "I10", "signals": {"L5": ["IISC"], "X": ["MIZU"]}}, can)
+    states = {signal: state for signal, state, _ in heard}
+    # IISC recorded this satellite and records S from others, yet not from it: likely not sent
+    assert states == {"L5": "heard", "S": "missing", "L1": "untracked", "RS": "closed", "X": "extra"}
+    assert "IISC recorded this satellite" in dict((s, w) for s, _, w in heard)["S"]
+    # heard by none: no data, never "missing"
+    silent = signals_view.compare(declared, {"signal_id": "I04", "signals": {}}, can)
+    assert {state for _, state, _ in silent} == {"unseen", "closed"}
+    # MIZU records L5 but did not see the satellite; IISC saw it but records no L1 from anyone: no data either way
+    elsewhere = signals_view.compare([{"name": "L5", "access": "open"}], {"signal_id": "I05", "signals": {"S": ["IISC"]}},
+                                     {("I", "L5"): {"MIZU"}, ("I", "S"): {"IISC"}})
+    assert elsewhere[0][1] == "untracked" and "MIZU" in elsewhere[0][2]
+
+
+def test_a_tile_with_a_declared_list_shows_a_chip_per_declared_signal(monkeypatch):
+    monkeypatch.setattr(signals_view.dashboard_data, "signals_heard", lambda: {"day": "2026-11-16", "stations": [
+        {"name": "IISC", "place": "Bengaluru, India", "read": True}], "satellites": [
+        {"satellite": "NVS-01", "signal_id": "I10", "signals": {"L5": ["IISC"]}},
+        {"satellite": "IRNSS-1F", "signal_id": "I06", "signals": {"L5": ["IISC"], "S": ["IISC"]}}]})
+    monkeypatch.setattr(signals_view, "read_table", lambda name: [
+        {"block": "IRS-2G", "kind": "signal", "name": "L5", "access": "open", "declared_by": "NavIC SPS ICD", "note": ""},
+        {"block": "IRS-2G", "kind": "signal", "name": "S", "access": "open", "declared_by": "NavIC SPS ICD", "note": ""},
+        {"block": "IRS-2G", "kind": "service", "name": "Messaging service", "access": "open", "declared_by": "NavIC SPS ICD",
+         "note": "one-way broadcast"}])
+    monkeypatch.setattr(signals_view, "dashboard_registry_rows", lambda c: {"NVS-01": {"block": "IRS-2G"},
+                                                                            "IRNSS-1F": {"block": "IRS-1G"}})
+    tags = signals_view.tile_tags("NavIC")
+    assert 'class="sig-chip ok">L5<' in tags["NVS-01"] and 'class="sig-chip warn">S<' in tags["NVS-01"]
+    assert "IISC (Bengaluru, India) recorded this satellite" in tags["NVS-01"]
+    assert "Messaging service (one-way broadcast)" in tags["NVS-01"] and "NavIC SPS ICD" in tags["NVS-01"]
+    assert "L5 · S heard" in tags["IRNSS-1F"]   # no declared list for its design: what was heard, as before

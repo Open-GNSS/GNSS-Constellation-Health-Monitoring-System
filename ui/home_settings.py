@@ -196,3 +196,6 @@ HOW_LINKS = {
     "says healthy": "What is measured",
     "not scored yet": "What we are working towards",
 }
+
+# One colour per key health attribute in the weight bars: Home's help and each Overview's help.
+WEIGHT_TONES = {"clock": "accent", "orbit": "ok", "station": "warn", "care": "idle"}

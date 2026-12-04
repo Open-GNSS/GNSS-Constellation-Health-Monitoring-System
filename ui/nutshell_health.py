@@ -10,6 +10,7 @@ from analysis.commissioning import SETTLING_DAYS
 from evidence.registry_tables import judged_by_plane
 from ui import limits, nutshell, sat_grid, surfaces, systems, three_measures
 from ui import nutshell_settings as ns
+from ui.home_settings import WEIGHT_TONES
 
 def losses(measured):
     """[(measure, points lost of 100)] from the score's parts (rate in percent, weight a fraction), costliest first."""
@@ -122,9 +123,11 @@ def method(measured):
     system = systems.system_of(measured["name"])
     mission = limits.MISSION.get(system, "global")
     design = ns.DESIGN.get(system, "")
+    summary_words = " · ".join(f"{ns.MEASURE_NAMES[k].lower()} {w:.0%}" for k, _, w in measured.get("score_parts") or [])
+    weights = "".join(f'<span class="{WEIGHT_TONES.get(k, "idle")}" style="flex:{w}">{escape(ns.MEASURE_NAMES[k])}'
+                      f'<small>{w:.0%}</small></span>' for k, _, w in measured.get("score_parts") or [])
     steps = [f'<div>{escape(ns.WHY_WEIGHTS[mission].format(design=design))}</div>'
-             + "".join(f'<div class="nut-hl"><span class="nut-num">{w:.0%}</span><span>{escape(ns.MEASURE_NAMES[k])}</span></div>'
-                       for k, _, w in measured.get("score_parts") or []),
+             f'<div class="wbar" role="img" aria-label="Weights: {escape(summary_words, quote=True)}">{weights}</div>',
              f'<div>What each check asks of a {escape(system)} satellite:</div><dl class="nut-kv">{_asks(measured)}</dl>',
              '<div>What the score takes for granted:</div><ul class="nut-limits small">'
              + "".join(f"<li>{escape(line.format(settling=SETTLING_DAYS))}</li>" for line in ns.LIMITS) + "</ul>"]
@@ -132,6 +135,5 @@ def method(measured):
                     for i, step in enumerate(steps, 1))
     home = ('<p class="small">How any score is made, and what each state and check means, is on Home, under '
             '<b>Need help reading this page?</b></p>')
-    summary = f"{mission} constellation · " + " · ".join(
-        f"{ns.MEASURE_NAMES[k].lower()} {w:.0%}" for k, _, w in measured.get("score_parts") or [])
+    summary = f"{mission} constellation · {summary_words}"
     return summary, f'<div class="nut-steps">{tiles}</div>{home}'

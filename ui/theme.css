@@ -517,13 +517,13 @@ table.grid .nt { margin-top: 2px; color: var(--idle); font-size: var(--fs-small)
 [class*="st-key-rv_"] > [data-testid="stElementContainer"]:has(.rv-body, iframe) > * { min-height: 0; overflow: hidden; }
 /* a component frame sets its own height, which a 0fr row cannot shrink: closed, it takes none */
 [class*="st-key-rv_"]:not(:has([class*="st-key-rvx_"] input:checked)) > [data-testid="stElementContainer"] > iframe { height: 0 !important; }
-.rv-body { padding: 0 20px 16px; }
+.rv-body { padding: 8px 20px 16px; }   /* room at the top for raised tiles' shadows, which the sliding body would clip */
 /* a table or card inside a section takes the section's card instead of its own */
 .rv-body :is(.tablewrap, .raised) { margin: 0; padding: 0; border: 0; background: transparent; box-shadow: none; }
 @media (max-width: 639.98px) {
   [class*="st-key-rvx_"] label { padding: 12px 16px; min-height: 48px; }
   [class*="st-key-rvx_"] label strong { display: block; margin: 0 0 2px; }
-  .rv-body { padding: 0 16px 14px; }
+  .rv-body { padding: 8px 16px 14px; }
 }
 
 /* the time range's panel: the presets in a pressed track, the chosen one raised in the accent colour; a greyed preset
