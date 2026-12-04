@@ -102,7 +102,7 @@ def _segment(constellation, signal, square, sats, at):
         by_why.setdefault(why if square != "ok" else "", []).append(name)
     items = [("", ", ".join(names), why) for why, names in by_why.items()]
     body = tooltip.glance(f"{signal}: {word} on {reveal.count(len(sats), 'satellite')}", items)
-    trigger = f'<span class="sv-seg {square}"><b class="num">{len(sats)}</b><span class="sr"> {escape(word)}</span></span>'
+    trigger = f'<span class="sv-seg {square}"><b class="num">{len(sats)}</b></span>'
     return (f'<span class="sv-part" style="flex:{len(sats)}">'
             f'{tooltip.tip_html(trigger, body, key=f"sv_{constellation}_{signal}_{at}")}</span>')
 
