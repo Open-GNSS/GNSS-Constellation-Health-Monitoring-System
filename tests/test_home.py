@@ -7,7 +7,7 @@ import pytest
 from test_dashboard_shell import (celestrak_answers_with_nothing_new, htmls, run,  # noqa: F401 (fixtures)
                                   segmented_controls_rerun)
 from test_meo_pages import celestrak_answers_with_two_galileo_satellites, scope  # noqa: F401 (a fixture)
-from ui import burn_groups, data, findings, home_data, home_settings, limits, palette, shell, system_summary, systems
+from ui import burn_groups, data, findings, home_data, home_settings, limits, palette, scores, shell, system_summary, systems
 
 COUNT = re.compile(r"(\d+ of \d+) satellites healthy and in place")   # said with a card's score
 HEADLINE = re.compile(r"(\d+ of \d+)</span>")   # a constellation's own page leads with it
@@ -377,32 +377,10 @@ def published_copy(made, window_days=90, **changes):
     parts = {}
     for name in (name for names in systems.SYSTEMS.values() for name in names):
         try:
-            parts[name] = home_data.part_summary(name, time_range.DEFAULT_DAYS, "h", "f", "c")
+            parts[name] = scores.summary(name, time_range.DEFAULT_DAYS)
         except ValueError:   # no orbit data for it in the test's copy: the job would leave it out too
             pass
     return {"made": made, "window_days": window_days, "parts": {**parts, **changes}}
-
-
-def test_home_reads_the_published_count_while_it_is_fresh_and_says_when_it_was_counted(monkeypatch):
-    from datetime import datetime, timedelta, timezone
-    made = (datetime.now(timezone.utc) - timedelta(hours=2)).strftime("%Y-%m-%dT%H:%M:%SZ")
-    copy = published_copy(made)
-    copy["parts"]["NavIC"] = {**copy["parts"]["NavIC"], "healthy": 1}   # so the page shows the copy's number
-    monkeypatch.setattr(home_data, "_snapshot", lambda: copy)
-    counted = []
-
-    def count_here(*args):   # as the real one does for a part with no orbit data in the test's copy
-        counted.append(args)
-        raise ValueError("no orbit data")
-    monkeypatch.setattr(home_data, "part_summary", count_here)
-
-    bodies = htmls(run())
-
-    assert {args[0] for args in counted} == {name for names in systems.SYSTEMS.values() for name in names} - set(copy["parts"])
-    assert "NavIC" in copy["parts"]   # only the parts the copy leaves out are counted on the server
-    navic = next(row for row in rows_of(bodies) if "NavIC</b>" in row)
-    assert re.search(r"; 1 of \d+ satellites healthy and in place", navic)
-    assert any(f"counted {made[8:10]}<sup>" in body for body in bodies if 'class="head"' in body)
 
 
 def test_a_published_count_that_is_old_for_another_time_range_or_malformed_is_counted_here_instead(monkeypatch):
@@ -642,3 +620,17 @@ def test_each_constellations_heat_map_gives_each_checks_weight_in_its_score():
     for m in maps:   # every scored check keeps its weight, read today or not: they add up to 100%
         weights = [int(w) for w in re.findall(r'<div class="sg-w">(\d+)%', m)]
         assert weights and 98 <= sum(weights) <= 102, weights
+
+
+@pytest.mark.parametrize("name", ["NavIC", "QZSS"])
+def test_home_and_the_constellations_overview_show_the_same_score(name):
+    """5 Dec 2026: Home said NavIC 75 while NavIC's Overview said 82 (tests/test_scores.py says why). Both read
+    ui/scores.py now, so they cannot differ."""
+    card = next(row for row in rows(run()) if f"{systems.system_of(name)}</b>" in row)
+    on_home = re.search(r'Score (\d+) out of 100', card).group(1)
+
+    def overview(at):
+        at.session_state["scope"], at.session_state["page"] = name, "Overview"
+    head = next(body for body in htmls(run(overview)) if 'class="ovh"' in body)
+    on_overview = re.search(r'<div class="ovh-score[^"]*"[^>]*><b class="num">(\d+)</b>', head).group(1)
+    assert on_home == on_overview

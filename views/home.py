@@ -12,7 +12,7 @@ from html import escape
 import streamlit as st
 import streamlit.components.v1 as components
 
-from ui import (burn_record, data, home_data, icons, library, library_shelves, marks, next_step, palette, reveal, sat_grid, shelf, shell,
+from ui import (burn_record, home_data, scores, icons, library, library_shelves, marks, next_step, palette, reveal, sat_grid, shelf, shell,
                 surfaces, three_measures, time_range, tooltip)
 from ui.home_settings import (CAVEATS, CONTACT_ADDRESS, HEAT_KEY, HEAT_MATCH, HEAT_MEASURE, HEAT_NOT_SCORED, HEAT_ROWS, HEAT_SAYS, HEAT_SET_ASIDE,
                               HEAT_WEIGHT_HEAD, HOW, HOW_LINKS,
@@ -387,8 +387,7 @@ def page():
     """The rows are drawn as each constellation is counted, so a first visit (when nothing is kept yet and the
     counting takes a while) shows every name at once and fills in row by row; the count across all of them comes last."""
     window_days = st.session_state.get("window_days", time_range.DEFAULT_DAYS)
-    made, ready = home_data.published(window_days)
-    kept = home_data.keys(data.orbit_gap()) if home_data.PARTS - set(ready) else None
+    params = st.session_state.get("params")   # the reader's limits: the same as on each constellation's own page
     head = st.empty()
     head.html(_headline())
     parts, failed, wholes = {}, {}, {}
@@ -399,7 +398,7 @@ def page():
         for index, (system, names) in enumerate(SYSTEMS_PARTS.items()):
             for name in names:   # one that fails says why in its row; the others still show (issue 39)
                 try:
-                    parts[name] = ready[name] if name in ready else home_data.part_summary(name, window_days, *kept)
+                    parts[name] = scores.summary(name, window_days, params)   # the one source of every score
                 except Exception as error:
                     failed[name] = error
             if any(name in parts for name in names):
@@ -412,7 +411,7 @@ def page():
                 st.button(f"Explore {system} further", key=f"home_explore_{index}", type="primary",
                           icon=":material/arrow_forward:", on_click=shell.open_system,
                           args=(next((name for name in names if name in parts), names[0]),))
-    head.html(_headline(wholes, made if set(parts) <= set(ready) else None))
+    head.html(_headline(wholes))
 
     # what is new and what each satellite has lived through (ui/library_shelves.py; Library has them too)
     surfaces.show(library.CSS)
