@@ -1,6 +1,54 @@
 {
- "generated_at": "2026-12-04T04:52:28Z",
+ "generated_at": "2026-12-04T08:12:56Z",
  "items": [
+  {
+   "address": "https://x.com/Stellarixorine/status/2128725881866846478",
+   "category": "launch",
+   "constellations": [
+    "GPS"
+   ],
+   "fetched_at": "2026-12-04T08:12:42Z",
+   "grade": "D",
+   "grade_standing": "confirmed",
+   "outlet": "Stellarix (@Stellarixorine)",
+   "published_at": "2026-12-04T05:39:34Z",
+   "source_id": "x.com/Stellarixorine",
+   "summary": "@dreamsNscience Spot on. A great example of this is GPS satellites—we use Newton to launch the rockets, but we have to use Einstein to adjust the clocks on the satellites, or your map would drift by miles every day. ❤️❤️",
+   "title": "@dreamsNscience Spot on. A great example of this is GPS satellites—we use Newton to launch the rockets, but we have to…",
+   "via": "https://x.com/Stellarixorine"
+  },
+  {
+   "address": "https://x.com/ispaceflight_in/status/2128695952114593839",
+   "category": "signal and service",
+   "constellations": [
+    "NavIC"
+   ],
+   "fetched_at": "2026-12-04T08:12:56Z",
+   "grade": "D",
+   "grade_standing": "confirmed",
+   "outlet": "indianspaceflight.in (@iSpaceFlight_in)",
+   "published_at": "2026-12-04T03:40:38Z",
+   "source_id": "x.com/iSpaceFlight_in",
+   "summary": "✅ NVS-03 is now operational, ISRO confirms Following up on our 20 Nov report: NVS-03 has completed in-orbit testing and has been operational since 3 Dec 2026. From ISRO: • Geosynchronous slot: 111.75°E • Satellite health normal, atomic clocks working well • NavIC PNT service restored with 4…",
+   "title": "✅ NVS-03 is now operational, ISRO confirms Following up on our 20 Nov report: NVS-03 has completed in-orbit testing and…",
+   "via": "https://x.com/iSpaceFlight_in"
+  },
+  {
+   "address": "https://x.com/Septentrio/status/2128502067698315714",
+   "category": "signal and service",
+   "constellations": [
+    "Galileo"
+   ],
+   "fetched_at": "2026-12-04T08:12:54Z",
+   "grade": "E",
+   "grade_standing": "confirmed",
+   "outlet": "Septentrio (@Septentrio)",
+   "published_at": "2026-12-03T14:50:13Z",
+   "source_id": "x.com/Septentrio",
+   "summary": "Our ultra-compact #mosaic-G5 modules are Galileo HAS compatible. This High Accuracy Service provides decimeter accuracy free of charge with worldwide coverage. Take advantage of easily accessible high accuracy positioning out of the box. https://t.co/VnvH5Ba9EE https://t.co/t8AetXtPUK",
+   "title": "Our ultra-compact #mosaic-G5 modules are Galileo HAS compatible. This High Accuracy Service provides decimeter accuracy…",
+   "via": "https://x.com/Septentrio"
+  },
   {
    "address": "https://news.google.com/rss/articles/CBMimwFBVV95cUxNc3BHSlRJcXFIY3Q5d2Rxa01hY0hOYmRBcVptX0lndmFUREFhVWxlT3FNYU1fRnQ2Qi1xVzlJWmZhMzkyUHViemtCUUtYVldPdFdmT1lVZjR3OTltWk5nd1N1WGZNZ2ZiYnIxcU1EMl9zbG5xRDVUcDNnWGdVMzI3TmUzSEozNGlGUGkydmVrR2hKN01xQ2RQUDZ2OA?oc=5",
    "category": "signal and service",
@@ -3668,22 +3716,6 @@
    "source_id": "telanganatoday.com",
    "summary": "",
    "title": "Modi congratulates ISRO on successful launch of NVS-03",
-   "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
-   "address": "https://news.google.com/rss/articles/CBMi5AFBVV95cUxNUEg2b0dkSE1LdDkwYkJ0YVJpVEpsclhhclpCdDZ6c3RES1NmNUVWWmk1Tmc4MWZpbkdfNnE3cmljMXhQbWFhN2N1Vmp1ZDFOOGNkdEVvMTdxSk9XZ2ctRmJkTzF6VHY1NTllaHVFRGhqTGFDZnY1eWZGT3RjT1dGVnBKYmZRMEVmRzc3XzRyaVR3b1ZjM19semU2M1hMakxrNGp6YVJZQS1NbEtYc2x5MU5ib0p3UEItZHhhYlVlQ2daS2hXMVlnM01sYkFPWmE5MDZ2bXhVd1FNajVkSkxBQW9pTy0?oc=5",
-   "category": "launch",
-   "constellations": [
-    "NavIC"
-   ],
-   "fetched_at": "2026-10-31T09:59:34Z",
-   "grade": "",
-   "grade_standing": "not graded",
-   "outlet": "Mid-Day",
-   "published_at": "2026-10-31T02:34:00Z",
-   "source_id": "mid-day.com",
-   "summary": "",
-   "title": "ISRO's GSLV launches NVS-03 satellite, restoring NavIC to its minimum operational configuration",
    "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
@@ -7790,22 +7822,6 @@
    "source_id": "insidegnss.com",
    "summary": "",
    "title": "Space Force Shifts Final GPS III Launch to SpaceX Amid Vulcan Pause",
-   "via": "https://news.google.com/rss/search?q=%22GPS+III%22+OR+%22GPS+satellite%22+launch&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
-   "address": "https://news.google.com/rss/articles/CBMirwFBVV95cUxPRjBBN2UyLUpsd1g5dVVzTUhSaUFfUmdVeEVsWHhKcTNZSElwbUdKRmotZUNpQ25FTE9NekJFUHM3ODRTT1NaNjg0QXByVWNDWmxSekFoTV9mTmNDWVJOZUNfZWR5bVdNWmZXc2NfSTlpV2xYSHk3dG9JdjJzcU8wZjBFNC1lT2pMMU1QQ0ZiN2xycVRPV1BpU0t2Y3NtWkNiQWYyTjhJeDdyVTdaR204?oc=5",
-   "category": "launch",
-   "constellations": [
-    "GPS"
-   ],
-   "fetched_at": "2026-10-19T22:40:29Z",
-   "grade": "",
-   "grade_standing": "not graded",
-   "outlet": "SatNews Publishers",
-   "published_at": "2026-03-24T07:00:00Z",
-   "source_id": "satnews.com",
-   "summary": "",
-   "title": "Space Force Reassigns Final GPS III Mission to SpaceX Following Vulcan Anomaly",
    "via": "https://news.google.com/rss/search?q=%22GPS+III%22+OR+%22GPS+satellite%22+launch&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
