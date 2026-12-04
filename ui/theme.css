@@ -879,7 +879,8 @@ details.sys.card { display: block; padding: 0; }
 .how-p ul { margin: 2px 0 0; padding-left: 16px; } .how-p li { margin: 1px 0; }
 /* a definition read the same way every time: a small label ("Means", "Passes when"), then its words */
 .how-p ul.how-labelled { list-style: none; padding-left: 0; display: grid; gap: 7px; margin-top: 5px; }
-.how-labelled li { display: grid; gap: 2px; justify-items: start; }
+.how-labelled li { display: grid; gap: 2px; justify-items: start; align-content: start; }   /* a tall row never stretches the label */
+.how-labelled .how-lab { align-self: start; }
 .how-lab { display: inline-block; padding: 1px 7px; border-radius: 999px; background: var(--well);
            box-shadow: var(--pressed); font-size: 11px; font-weight: 600; letter-spacing: .03em; color: var(--accent);
            vertical-align: 1px; }
