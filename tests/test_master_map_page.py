@@ -61,20 +61,24 @@ def test_every_source_says_how_fresh_it_is_in_words_and_colour():
     assert missing["status"] == "warn" and missing["when"].startswith("weekly copy of ") and "only" in missing["how"]
 
 
-def test_the_map_comes_first_then_the_signal_id_sections_one_open_at_a_time_then_the_help():
+def test_the_map_comes_first_then_every_signal_id_by_constellation_and_orbit_type_then_the_help():
     at = open_page()
     text = "\n".join(body for body in htmls(at) if "<style" not in body)
     assert "Every spacecraft under every name" in text
-    for gone in ('class="sys mm-sys"', "navigation spacecraft on record", "Where this comes from", "mm-sources"):
-        assert gone not in text   # no rows per constellation; the sources are in the Library
-    labels = [str(box.label) for box in at.checkbox]
-    assert [label.split("**")[1] for label in labels] == ["Signal IDs that changed spacecraft",
-                                                           "Every signal ID that changed spacecraft",
-                                                           "Need help reading this page?"]
-    assert at.checkbox(key="rvx_mm_cases").value and not at.checkbox(key="rvx_mm_ids").value
+    for gone in ('class="sys mm-sys"', "navigation spacecraft on record", "Where this comes from", "mm-sources", "sx-card"):
+        assert gone not in text   # no rows per constellation; the sources are in the Library; one list, no cards
+    labels = [str(box.label).split("**")[1] for box in at.checkbox]
+    assert labels == ["Signal IDs that changed spacecraft", "Need help reading this page?"]
+    heads = re.findall(r'<h5 class="sx-th">.*?>(GEO|IGSO|QZO|MEO)<', text)
+    assert {"GEO", "MEO"} <= set(heads)   # BeiDou's signal IDs split by orbit type
+    assert '<details class="sx-item" open>' in text and 'class="sx-open"' in text   # brought forward: first and open
 
-    at.checkbox(key="rvx_mm_ids").check().run()   # opening one closes the other
-    assert at.checkbox(key="rvx_mm_ids").value and not at.checkbox(key="rvx_mm_cases").value
+
+def test_a_design_names_its_orbit_type():
+    from ui.signal_id_history import orbit_type
+    assert [orbit_type(b) for b in ("BDS-3G", "BDS-3SI-CAST", "BDS-3M-SECM-A", "IRS-1I", "IRS-2G", "QZS-2A", "QZS-3G",
+                                     "GPS-IIF", "", None)] == ["GEO", "IGSO", "MEO", "IGSO", "GEO", "QZO", "GEO", "MEO",
+                                                               "MEO", "MEO"]
 
 
 def test_a_card_says_what_was_compared_with_what_and_never_judges_what_no_one_checked():

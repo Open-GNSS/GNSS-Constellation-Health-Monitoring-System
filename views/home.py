@@ -273,7 +273,8 @@ def _point(term, words, picture=""):
         lines += f' <a href="mailto:{escape(CONTACT_ADDRESS)}">{escape(CONTACT_ADDRESS)}</a>'
     below = _picture(picture) if picture == "weights" else ""
     side = "" if picture == "weights" else _picture(picture)
-    return (f'<div class="how-p" id="{_anchor(term)}"><span class="how-pic">{side}</span>'
+    wide = " wide" if not isinstance(words, str) and len(words) >= 5 else ""   # a long point lays its parts across
+    return (f'<div class="how-p{wide}" id="{_anchor(term)}"><span class="how-pic">{side}</span>'
             f'<div><b>{escape(term)}</b>{lines}{below}</div></div>')
 
 
@@ -403,6 +404,7 @@ def page():
     library_shelves.lives("home", library_shelves.load())
     reveal.footer("home_how", "what is measured, how, and what we are working towards", _how())
     components.html(_HOW_LINKS_SCRIPT + _CARDS_SCRIPT, height=0)
+    reveal.links()   # the satellites' lives open one at a time
 
 
 page()

@@ -74,3 +74,12 @@ ID_NOTICES = {
     "beidou3-slot-swap": {"month": "2026-04", "svns": ("C217", "C231")},   # BeiDou-3 G1 and G4
 }
 FEATURED_MAX = 4   # cards brought forward: most spacecraft on one ID, a swap, a notice, then the most per constellation
+
+# Each satellite design (registry/satellites.csv block) to its orbit type (ui/limits.py ORBIT_TYPES), the first pattern
+# that matches: the signal-ID timelines are grouped by it under each constellation.
+ORBIT_TYPE_OF_BLOCK = [
+    (r"^(BDS-\d+S?G|IRS-\d+G|QZS-\d+G)", "GEO"),
+    (r"^(BDS-\d+S?I|IRS-\d+I)", "IGSO"),
+    (r"^QZS-", "QZO"),
+    (r"", "MEO"),
+]

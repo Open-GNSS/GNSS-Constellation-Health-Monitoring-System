@@ -4,14 +4,16 @@ held it, in the constellation's colour, and a mark where it passed on, which ope
 Reads evidence/master_map.py signal_id_changes; the reason is what the IGS satellite metadata file shows, or a notice
 in ui/changes.py where ui/master_map_settings.py ID_NOTICES names one. Every builder returns HTML.
 """
+import re
 from collections import Counter
 from datetime import date
 from html import escape
 
-from ui import marks, palette, tooltip
+from ui import marks, palette, reveal, tooltip
+from ui.limits import ORBIT_TYPES
 from ui.changes import CHANGES
 from ui.master_map_page import _day
-from ui.master_map_settings import CHANGE_KINDS, FEATURED_MAX, ID_NOTICES
+from ui.master_map_settings import CHANGE_KINDS, FEATURED_MAX, ID_NOTICES, ORBIT_TYPE_OF_BLOCK
 
 _NOTICES = {change.id: change for change in CHANGES}
 
@@ -75,7 +77,7 @@ def _axis(start, today):
     return x, f'<div class="sx-axis">{"".join(ticks)}<span class="end">now</span></div>'
 
 
-def _bar(period, x, name, colour, alt):
+def _bar(period, x, name, colour, alt, where="row"):
     left, right = x(period["start"]), x(period["end"])
     held = f"{_day(period['start'])} to {_day(period['end']) if period['end'] else 'now'}"
     lines = [("", "Held", f"{period['label']}, {held}")]
@@ -85,7 +87,7 @@ def _bar(period, x, name, colour, alt):
     trigger = f'<span class="sr">{escape(period["svn"])}, {escape(held)}</span>'
     return (f'<span class="sx-at sx-bar{" alt" if alt else ""}{" now" if period["current"] else ""}" '
             f'style="left:{left:.2f}%;width:max(5px,{right - left:.2f}%);--c:{colour}">'
-            f'{tooltip.tip_html(trigger, body, key=period["label"] + period["start"])}</span>')
+            f'{tooltip.tip_html(trigger, body, key=period["label"] + period["start"] + where)}</span>')
 
 
 def _says(item, change):
@@ -102,7 +104,7 @@ def _says(item, change):
     return f"{old} took {then} more than a month later" if then else ""
 
 
-def _mark(item, change, x, names):
+def _mark(item, change, x, names, where="row"):
     glyph, words, meaning = CHANGE_KINDS[change["kind"]]
     lines = [("", "When", _day(change["on"])),
              ("", "Passed", f"{change['from']} {names.get(change['from'], '')} → {change['to']} {names.get(change['to'], '')}")]
@@ -113,56 +115,67 @@ def _mark(item, change, x, names):
     trigger = (f'<span class="sx-g" aria-hidden="true">{glyph}</span>'
                f'<span class="sr">{escape(item["signal_id"])} {escape(words)}, {escape(_day(change["on"]))}</span>')
     return (f'<span class="sx-at sx-mk {change["kind"]}" style="left:{x(change["on"]):.2f}%">'
-            f'{tooltip.tip_html(trigger, body, key=item["signal_id"] + change["on"])}</span>')
+            f'{tooltip.tip_html(trigger, body, key=item["signal_id"] + change["on"] + where)}</span>')
 
 
 def _colour(constellation):
     return palette.css(palette.CONSTELLATION_COLOURS.get(constellation, palette.FILL))
 
 
-def card(item, why, names, constellations, today):
-    """One signal ID brought forward: a lane per spacecraft that held it, each change marked in the new holder's lane."""
-    holders, constellation = _holders(item), constellations.get(item["periods"][0]["svn"], "")
-    x, axis = _axis(item["periods"][0]["start"], today)
-    colour = _colour(constellation)
+def orbit_type(block):
+    """The orbit type of a satellite design (ORBIT_TYPE_OF_BLOCK)."""
+    return next(kind for pattern, kind in ORBIT_TYPE_OF_BLOCK if re.match(pattern, block or ""))
+
+
+def _lanes(item, x, names, colour):
+    """Under a signal ID's row, opened: a lane per spacecraft that held it, each change marked in the new holder's lane."""
     lanes = ""
-    for svn in holders:
-        bars = "".join(_bar(p, x, names.get(svn, svn), colour, False) for p in item["periods"] if p["svn"] == svn)
-        marks_html = "".join(_mark(item, c, x, names) for c in item["changes"] if c["to"] == svn)
+    for svn in _holders(item):
+        bars = "".join(_bar(p, x, names.get(svn, svn), colour, False, "lane") for p in item["periods"] if p["svn"] == svn)
+        marks_html = "".join(_mark(item, c, x, names, "lane") for c in item["changes"] if c["to"] == svn)
         lanes += (f'<div class="sx-lane"><span class="sx-who"><b class="num">{escape(svn)}</b>'
                   f'<span class="small muted">{escape(names.get(svn, ""))}</span></span>'
                   f'<div class="sx-track">{bars}{marks_html}</div></div>')
-    kinds = Counter(c["kind"] for c in item["changes"])
-    tally = "".join(f'<span class="sx-tally {kind}"><span class="sx-g" aria-hidden="true">{CHANGE_KINDS[kind][0]}</span>'
-                    f'<b class="num">{n}</b> {escape(CHANGE_KINDS[kind][1])}</span>' for kind, n in kinds.items())
-    return (f'<div class="raised sx-card"><div class="sx-head">{marks.mark(constellation)}'
-            f'<b class="big num">{escape(item["signal_id"])}</b><span class="chip accent">{escape(why)}</span>'
-            f'<span class="sx-tallies">{tally}</span></div>'
-            f'<div class="sx-lanes">{lanes}<div class="sx-lane"><span></span>{axis}</div></div></div>')
+    return lanes
 
 
-def _row(item, x, names, colour):
-    """One signal ID in the full list: all its holders on one track, neighbours told apart by shade."""
+def _row(item, x, names, colour, why=""):
+    """One signal ID: all its holders on one track, neighbours told apart by shade; it opens into a lane per holder.
+    A signal ID brought forward (featured) says why and starts open."""
     order = {svn: i for i, svn in enumerate(_holders(item))}
     bars = "".join(_bar(p, x, names.get(p["svn"], p["svn"]), colour, order[p["svn"]] % 2) for p in item["periods"])
     marks_html = "".join(_mark(item, c, x, names) for c in item["changes"])
-    return (f'<div class="sx-lane"><span class="sx-who"><b class="num">{escape(item["signal_id"])}</b>'
-            f'<span class="small muted">{len(order)} spacecraft</span></span>'
-            f'<div class="sx-track">{bars}{marks_html}</div></div>')
+    kinds = Counter(c["kind"] for c in item["changes"])
+    tally = "".join(f'<span class="sx-tally {kind}"><span class="sx-g" aria-hidden="true">{CHANGE_KINDS[kind][0]}</span>'
+                    f'<b class="num">{n}</b> {escape(CHANGE_KINDS[kind][1])}</span>' for kind, n in kinds.items())
+    flag = f'<span class="chip accent">{escape(why)}</span>' if why else ""
+    return (f'<details class="sx-item"{" open" if why else ""}><summary class="sx-lane"><span class="sx-who">'
+            f'<b class="num">{escape(item["signal_id"])}</b><span class="small muted">{len(order)} spacecraft</span></span>'
+            f'<div class="sx-track">{bars}{marks_html}</div></summary>'
+            f'<div class="sx-open"><div class="sx-tallies">{flag}{tally}</div>{_lanes(item, x, names, colour)}</div></details>')
 
 
-def listing(items, names, constellations, today):
-    """Every signal ID that changed spacecraft, grouped by constellation, each group on one time axis."""
+def listing(items, names, constellations, types, today, featured=()):
+    """Every signal ID that changed spacecraft, grouped by constellation and, under it, by orbit type (a side heading
+    over a faint groove), each group on one time axis; the ones brought forward (featured: [(item, why)]) first in
+    their group, open. types: {svn: orbit type}."""
+    why = {item["signal_id"]: words for item, words in featured}
     groups = {}
-    for item in items:
-        groups.setdefault(constellations.get(item["periods"][0]["svn"], ""), []).append(item)
+    for item in sorted(items, key=lambda item: item["signal_id"] not in why):
+        first = item["periods"][0]["svn"]
+        groups.setdefault(constellations.get(first, ""), {}).setdefault(types.get(first, "MEO"), []).append(item)
     html = ""
-    for constellation, group in groups.items():
-        x, axis = _axis(min(p["start"] for i in group for p in i["periods"]), today)
-        rows = "".join(_row(item, x, names, _colour(constellation)) for item in group)
-        html += (f'<div class="sx-group"><div class="sx-gh">{marks.mark(constellation)}<b>{escape(constellation)}</b>'
-                 f'<span class="muted small">{len(group)} signal IDs</span></div>'
-                 f'<div class="sx-lanes">{rows}<div class="sx-lane"><span></span>{axis}</div></div></div>')
+    for constellation, kinds in groups.items():
+        parts = ""
+        for kind in [k for k in ORBIT_TYPES if k in kinds]:
+            group = kinds[kind]
+            x, axis = _axis(min(p["start"] for i in group for p in i["periods"]), today)
+            rows = "".join(_row(item, x, names, _colour(constellation), why.get(item["signal_id"], "")) for item in group)
+            words = tooltip.tip(kind, ORBIT_TYPES[kind], key=f"sx_{constellation}_{kind}")
+            parts += (f'<div class="sx-type"><h5 class="sx-th">{words}<span class="muted small">{reveal.count(len(group), "signal ID")}'
+                      f'</span></h5><div class="sx-rows">{rows}<div class="sx-lane sx-axisrow"><span></span>{axis}</div></div></div>')
+        html += (f'<div class="sx-group"><div class="sx-gh">{marks.mark(constellation)}<b>{escape(constellation)}</b></div>'
+                 f'{parts}</div>')
     return f'<div class="sx-list">{html}</div>'
 
 

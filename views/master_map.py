@@ -1,7 +1,7 @@
 """Master map: every spacecraft under every name, and how each signal ID passed from one spacecraft to another.
 
-The map first, always in view; then the signal IDs that changed spacecraft (the cases brought forward, then every
-one), each in a section of which one opens at a time; the page's help at its foot. Which source says what about each
+The map first, always in view; then every signal ID that changed spacecraft, by constellation and orbit type, the
+cases brought forward first and open; the page's help at its foot. Which source says what about each
 spacecraft, and how fresh it is, is in the Library.
 """
 from datetime import datetime, timezone
@@ -12,22 +12,19 @@ from ui import master_map_page as mm, reveal, signal_id_history as sih, surfaces
 from ui.components.master_map import master_map_canvas, master_map_records
 from ui.pages_data import load_master_map_data, with_live_feed
 
-GROUP = "master_map"   # the sections under the map open one at a time
-
-
 def _signal_ids(tables, records, today):
-    """Signal IDs that changed spacecraft: the cases brought forward as cards, the full width each, then every one."""
+    """Signal IDs that changed spacecraft: the key, then every one by constellation and orbit type, each opening into
+    a lane per spacecraft that held it; the ones brought forward first and open."""
     constellations = {r["svn"]: r["constellation"] for r in records}
     names = {r["svn"]: r["name"] for r in records}
+    types = {row["svn"]: sih.orbit_type(row.get("block")) for row in tables["satellites"]}
     items = sih.with_notices(signal_id_changes(tables["signal_ids"]))
     featured = sih.featured(items)
-    cards = "".join(sih.card(item, why, names, constellations, today) for item, why in featured)
-    reveal.section("mm_cases", "Signal IDs that changed spacecraft",
-                   f"{len(featured)} cases brought forward · tap a bar for who held it, a round mark for why it passed on",
-                   f'<div class="sx">{sih.key(items)}<div class="sx-cards">{cards}</div></div>', open=True, group=GROUP)
-    reveal.section("mm_ids", "Every signal ID that changed spacecraft",
-                   f"{len(items)} timelines, by constellation, each change marked",
-                   f'<div class="sx">{sih.listing(items, names, constellations, today)}</div>', group=GROUP)
+    reveal.section("mm_ids", "Signal IDs that changed spacecraft",
+                   f"{len(items)} signal IDs, by constellation and orbit type · {len(featured)} brought forward, open · "
+                   "tap a row for each spacecraft that held it",
+                   f'<div class="sx">{sih.key(items)}{sih.listing(items, names, constellations, types, today, featured)}</div>',
+                   open=True)
 
 
 def page():

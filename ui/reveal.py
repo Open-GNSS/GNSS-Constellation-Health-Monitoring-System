@@ -17,12 +17,12 @@ left it on every visit. The body is always on the page and only hidden by height
 (ui/theme.css), at once for a reader who asks for reduced motion. A click reruns the header alone, as a fragment.
 """
 import re
+from contextlib import nullcontext
 
 import streamlit as st
 
 MEMORY = "reveal_open"   # session_state: {section key: open}
-GROUPS = "reveal_groups"   # session_state: {group: [section keys]}, the sections of which one opens at a time
-_REDRAW = "reveal_redraw"   # session_state: set when opening one section closed others, so the page is drawn again
+_REDRAW = "reveal_redraw"   # session_state: set when a lazy section is opened, so the page draws its body
 # Characters Streamlit's markdown would read as formatting, a colour, an icon or a formula.
 _MARKDOWN = re.compile(r"([\\`*_{}\[\]()#+\-.!|~<>$:])")
 
@@ -46,18 +46,23 @@ def body(body_html):
     return f'<div class="rv-body">{body_html}</div>'
 
 
-def section(key, title, summary, body_html, open=False, group=None):
+def section(key, title, summary, body_html, open=False, group=None, lazy=False):
     """Draw one section. key must be unique on the page; open is the state until the reader changes it.
-    body_html may instead be a function that draws a component frame there. Sections given the same group open one
-    at a time: opening one closes the others (for large, independent sections read one by one)."""
+    body_html may instead be a function that draws a component frame there.
+
+    group: sections of one group open one at a time. The page's script (links()) closes the others in the browser
+    the moment one opens, each by its own header, so all move at once and no page run is waited for.
+    lazy: a heavy body (a large frame) is drawn only while the section is open; opening it draws the page again,
+    the body showing a loading bar until it arrives."""
     key = re.sub(r"\W", "_", key)
-    if group:
-        members = st.session_state.setdefault(GROUPS, {}).setdefault(group, [])
-        if key not in members:
-            members.append(key)
-    with st.container(key=f"rv_{key}"):
-        _header(key, label(title, summary), open, group)
-        body_html() if callable(body_html) else st.html(body(body_html))
+    shown = st.session_state.get(MEMORY, {}).get(key, open)
+    with st.container(key=f"rvg_{re.sub(r'[^A-Za-z0-9]', '', group)}__{key}") if group else nullcontext():
+        with st.container(key=f"rv_{key}"):
+            _header(key, label(title, summary), open, lazy)
+            if lazy and not shown:
+                st.html(body('<div class="rv-loading" role="progressbar" aria-label="Loading"></div>'))
+            else:
+                body_html() if callable(body_html) else st.html(body(body_html))
 
 
 def anchor(key):
@@ -65,13 +70,23 @@ def anchor(key):
     return re.sub(r"\W", "_", key)
 
 
-# Run once in the page itself: a link with data-open opens that section (by its own header, so the state stays the
-# reader's) and brings it into view. st.html drops scripts, so a frame of no height adds it to the page.
+# Run once in the page itself: opening a section of a group closes the group's others, and a link with data-open opens
+# that section (by its own header, so the state stays the reader's) and brings it into view. st.html drops scripts, so
+# a frame of no height adds it to the page.
 _LINKS_SCRIPT = """<script>
 const page = window.parent.document;
 if (!page.getElementById("reveal-links")) {
   const script = page.createElement("script"); script.id = "reveal-links";
-  script.textContent = `document.addEventListener("click", event => {
+  script.textContent = `document.addEventListener("change", event => {
+    const input = event.target, grouped = input.closest && input.checked && input.closest("[class*='st-key-rvg_']");
+    if (!grouped) return;
+    const group = [...grouped.classList].find(name => name.startsWith("st-key-rvg_")).split("__")[0];
+    document.querySelectorAll("[class*='" + group + "__']").forEach(other => {
+      const header = other !== grouped && other.querySelector("[class*='st-key-rvx_'] input");
+      if (header && header.checked) header.click();   // closed by its own header, so its state stays the reader's
+    });
+  });
+  document.addEventListener("click", event => {
     const link = event.target.closest && event.target.closest("a[data-open]");
     if (!link) return;
     const key = link.dataset.open, header = document.querySelector(".st-key-rvx_" + key + " input");
@@ -88,7 +103,8 @@ if (!page.getElementById("reveal-links")) {
 
 
 def links():
-    """Make every link with data-open on the page open its section and go to it (once per page is enough)."""
+    """On this page, close a group's other sections when one opens, and make every link with data-open open its section
+    and go to it. Once per page, on every page with a group or such a link."""
     import streamlit.components.v1 as components
     components.html(_LINKS_SCRIPT, height=0)
 
@@ -101,18 +117,15 @@ def footer(key, summary, body_html, title="Need help reading this page?"):
 
 
 @st.fragment
-def _header(key, text, default, group=None):
+def _header(key, text, default, lazy=False):
     widget = f"rvx_{key}"
     st.session_state[widget] = st.session_state.setdefault(MEMORY, {}).get(key, default)
-    st.checkbox(text, key=widget, on_change=_remember, args=(key, widget, group))
-    if st.session_state.pop(_REDRAW, False):   # the others' headers are fragments of their own: draw the page again
+    st.checkbox(text, key=widget, on_change=_remember, args=(key, widget, lazy))
+    if st.session_state.pop(_REDRAW, False):   # a lazy body was opened: the page draws it
         st.rerun()
 
 
-def _remember(key, widget, group=None):
+def _remember(key, widget, lazy=False):
     opened = st.session_state[MEMORY][key] = st.session_state[widget]
-    if opened and group:
-        for other in st.session_state.get(GROUPS, {}).get(group, []):
-            if other != key and st.session_state.get(f"rvx_{other}"):   # open, by the reader or by default
-                st.session_state[MEMORY][other] = False
-                st.session_state[_REDRAW] = True
+    if opened and lazy:
+        st.session_state[_REDRAW] = True

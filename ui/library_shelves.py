@@ -25,11 +25,17 @@ def load():
                                           REGISTRY_DASHBOARD_SATELLITES_FILE)]
 
 
-def newest(news_file, news_problem, parts=frozenset()):
-    """The stories, newest first; only those about one of `parts` when it is given (ui/systems.py parts)."""
-    told = sorted(news_stories.stories(news_file.get("items", [])) if not news_problem else [],
+@st.cache_data(show_spinner=False)
+def _stories(items):
+    """The news items grouped into stories, newest first: kept, since grouping compares every pair of items."""
+    return sorted(news_stories.stories(list(items)),
                   key=lambda story: max(item.get("published_at") or item.get("fetched_at") or "" for item in story["items"]),
                   reverse=True)
+
+
+def newest(news_file, news_problem, parts=frozenset()):
+    """The stories, newest first; only those about one of `parts` when it is given (ui/systems.py parts)."""
+    told = _stories(tuple(news_file.get("items", []))) if not news_problem else []
     if parts:
         told = [story for story in told if any(parts & set(item.get("constellations", [])) for item in story["items"])]
     return told
@@ -68,7 +74,8 @@ def lives(key, tables, lifecycle_constellation=None):
     detailed = sorted({row["satellite"] for row in lifecycle_rows})
     reveal.section(f"{key}_lifecycles", "Lifecycles", "every satellite in the IGS satellite metadata file, from launch "
                    f"to end of service · {' · '.join(detailed)} step by step",
-                   lambda: lifecycle.lifecycle_frame(lifecycle_rows, datetime.now(timezone.utc), registry, lifecycle_constellation), group=f"{key}_lives")
+                   lambda: lifecycle.lifecycle_frame(lifecycle_rows, datetime.now(timezone.utc), registry, lifecycle_constellation), group=f"{key}_lives",
+                   lazy=True)   # a large frame: drawn only while open
     reveal.section(f"{key}_generations", "Did one design generation keep failing?", library.generations_answer(counts),
                    library.generations(counts), group=f"{key}_lives")
     reveal.section(f"{key}_money", "What do public sources say each constellation cost?", library.costs_answer(figures),

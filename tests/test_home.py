@@ -258,7 +258,7 @@ def test_the_words_a_row_explains_are_links_to_the_point_in_how_to_read_that_exp
     how = next(b for b in bodies if 'class="how-grid"' in b)
     cards = set(re.findall(r'<div class="how well(?: wide)?" id="([^"]+)"', how))
     assert cards == {"how-what-is-measured", "how-how", "how-what-we-are-working-towards"}
-    targets = cards | set(re.findall(r'<div class="how-p" id="([^"]+)"', how))
+    targets = cards | set(re.findall(r'<div class="how-p(?: wide)?" id="([^"]+)"', how))
     for words, heading in home_settings.HOW_LINKS.items():
         assert heading in {title for _, title, _ in home_settings.HOW}   # each points at a card that exists
     navic = next(row for row in rows_of(bodies) if "NavIC</b>" in row)
