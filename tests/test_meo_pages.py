@@ -108,9 +108,16 @@ def test_a_plane_card_says_which_way_its_node_drifts():
 
 
 def test_station_keeping_says_how_much_history_there_is():
-    bodies = htmls(run(scope("Galileo", "Station-keeping")))
+    at = run(scope("Galileo", "Station-keeping"))
+    bodies = htmls(at)
 
-    assert any("Galileo. Orbit history: only the newest element set" in body for body in bodies)
+    assert any("Galileo. Orbit history: only the newest element set" in body
+               and "Burns show here once weeks of it have built up." in body for body in bodies)
+    # a medium orbit holds no slot: one line says so, and the slot-keeping sections are not drawn empty
+    assert any("holds no longitude slot (medium orbit)" in body for body in bodies)
+    assert not any('<div class="rh">' in body or 'class="fu"' in body for body in bodies)
+    assert not at.get("plotly_chart")
+    assert any("Medium-orbit constellations" in body and "how-p" in body for body in bodies)
 
 
 def test_the_dashboard_asks_for_the_meo_satellites_it_tracks_and_not_the_retired_ones(monkeypatch):
