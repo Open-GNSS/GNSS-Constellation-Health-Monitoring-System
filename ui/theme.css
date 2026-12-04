@@ -145,9 +145,24 @@ button:focus-visible, [role="tab"]:focus-visible, summary:focus-visible, .tt-tri
 .st-key-page_foot > :has([class*="st-key-rv_"]) { flex: 0 0 auto; order: 2; }
 .st-key-page_foot > :has([class*="st-key-rvx_"] input:checked) { flex: 1 0 100%; order: 0; }
 /* closed: only the section's name shows on the bar */
-.st-key-page_foot [class*="st-key-rvx_"]:not(:has(input:checked)) label { padding: 6px 14px; min-height: 0; }
+/* closed: only the section's name shows, as a raised button with a mail mark */
+.st-key-page_foot [class*="st-key-rvx_"]:not(:has(input:checked)) label { padding: 11px 22px; min-height: 0; border-radius: 999px;
+  background: var(--platform); box-shadow: var(--raised-sm); transition: box-shadow 160ms ease, background 160ms ease; }
+.st-key-page_foot [class*="st-key-rvx_"]:not(:has(input:checked)) label:hover { box-shadow: var(--pressed); background: var(--well); }
 .st-key-page_foot [class*="st-key-rvx_"]:not(:has(input:checked)) label p { font-size: 0; }
-.st-key-page_foot [class*="st-key-rvx_"]:not(:has(input:checked)) label p strong { font-size: var(--fs-small); margin: 0; }
+.st-key-page_foot [class*="st-key-rvx_"]:not(:has(input:checked)) label p strong { display: inline-flex; align-items: center; gap: 8px;
+  font-size: var(--fs-body); font-weight: 600; margin: 0; color: var(--accent); }
+.st-key-page_foot [class*="st-key-rvx_"]:not(:has(input:checked)) label p strong::before { content: ""; width: 18px; height: 18px;
+  background: currentColor; -webkit-mask: var(--ic-mail) center / contain no-repeat; mask: var(--ic-mail) center / contain no-repeat; }
+/* open: the form slides up into place, and the rest of the dashboard dims behind it so the form has the focus */
+.st-key-page_foot { transition: box-shadow 280ms ease; }
+.st-key-page_foot:has([class*="st-key-rvx_"] input:checked) {
+  box-shadow: 0 -1px 0 var(--edge), 0 0 0 100vmax color-mix(in srgb, var(--sink) 62%, transparent); }
+.st-key-page_foot .rv-body, .st-key-page_foot [class*="st-key-rv_"] [data-testid="stForm"] { animation: foot-open 280ms ease-out; }
+@keyframes foot-open { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .st-key-page_foot, .st-key-page_foot [class*="st-key-rvx_"] label { transition: none; }
+  .st-key-page_foot .rv-body, .st-key-page_foot [class*="st-key-rv_"] [data-testid="stForm"] { animation: none; } }
 .footer { font-size: var(--fs-small); line-height: 1.6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: default; }
 .footer:is(:hover, :focus, :focus-within) { white-space: normal; }
 .footer a { color: var(--muted); text-decoration: underline dotted; text-underline-offset: 3px; }
@@ -1010,6 +1025,10 @@ details.sys.card { display: block; padding: 0; }
    and its scale's ends lined up over the bars, each number beside its own bar */
 .fu-row { display: grid; grid-template-columns: minmax(84px, 9em) repeat(3, minmax(0, 1fr)); align-items: center; gap: 16px; padding: 6px 0; border-top: 1px solid var(--edge); font-size: var(--fs-small); }
 .fu-row.hd { border-top: 0; align-items: end; color: var(--muted); }
+/* a groove between the columns, heads and notes included, so each column reads on its own */
+.fu-row > :not(:first-child) { padding-left: 16px; box-shadow: inset 1px 0 0 var(--sink), inset 2px 0 0 var(--lift); align-self: stretch;
+  display: grid; align-items: center; }
+.fu-row.hd > :not(:first-child) { align-items: end; }
 /* under the heads: what each column is worked out from, in words; on a narrow screen each under its column's name */
 .fu-row.notes { border-top: 0; padding-top: 0; align-items: start; color: var(--muted); line-height: 1.45; }
 .fu-own { grid-column: 1 / -1; color: var(--muted); }
