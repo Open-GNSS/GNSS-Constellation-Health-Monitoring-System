@@ -346,7 +346,6 @@ button:focus-visible, [role="tab"]:focus-visible, summary:focus-visible, .tt-tri
 .tile .s { font-size: var(--fs-num); font-weight: var(--fw-num); line-height: 1.1; margin: 6px 0; }   /* coloured by its status below */
 .tile .s.ok { color: var(--ok); } .tile .s.warn { color: var(--warn); } .tile .s.bad { color: var(--bad); } .tile .s.idle { color: var(--idle); font-size: var(--fs-section); font-family: inherit; }
 .tile .r { display: flex; gap: 6px; flex-wrap: wrap; }
-.tile .r .tt-trigger { text-decoration: none; }
 .tile .low { font-size: var(--fs-small); margin-top: 8px; }
 .muted { color: var(--muted); font-weight: 400; }
 
@@ -1057,7 +1056,7 @@ details.sys.card { display: block; padding: 0; }
 a.chip.ext { text-decoration: none; cursor: pointer; }
 a.chip.ext:is(:hover, :focus-visible) { background: var(--platform); box-shadow: var(--raised-sm); }
 .clk-mark { display: inline-flex; margin-left: 6px; vertical-align: -3px; color: var(--muted); } .clk-mark .ic { width: 16px; height: 16px; }
-.tile .n .tt-trigger, .tile .low .tt-trigger { text-decoration: none; }
+.tile .n .tt-trigger { text-decoration: none; }   /* the clock mark: an icon, no words to underline */
 .tile .low .chip { white-space: normal; max-width: 100%; }   /* a long term wraps inside a narrow tile */
 .lb.ovs { margin: 18px 0 16px; }
 .lb-seg.st.ok, .lb-sw.st.ok { background: var(--ok); } .lb-seg.st.warn, .lb-sw.st.warn { background: var(--warn); }
@@ -1093,6 +1092,15 @@ img.pic-dark { display: var(--pic-dark, block); } img.pic-light { display: var(-
 .sg-n { text-align: right; white-space: nowrap; font-weight: 600; font-family: var(--font-numbers, ui-monospace, monospace); }
 .sg-row { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 24px)); gap: 3px; }
 .sg-row .tt, .sg-row .tt-trigger { display: block; text-decoration: none; border-radius: 4px; }
+/* Overview's satellite tiles read as one table: every tile spans the same seven rows of the grid (a subgrid), so the
+   name, the score, the tags, the next step, the signals, the checks and the weakest part each sit at the same height
+   in every tile of a line, and a row a tile lacks stays empty rather than pulling the rest up. */
+.tiles.sat { row-gap: 0; }
+.tiles.sat > .tile { display: grid; grid-row: span 7; grid-template-rows: subgrid; row-gap: 6px; align-content: start; margin-bottom: 16px; }
+.tiles.sat > .tile > * { min-width: 0; margin: 0; }
+.tiles.sat > .tile > .n { grid-row: 1; } .tiles.sat > .tile > .s { grid-row: 2; } .tiles.sat > .tile > .r { grid-row: 3; align-self: start; }
+.tiles.sat > .tile > .nx { grid-row: 4; align-self: start; } .tiles.sat > .tile > .tr-sig { grid-row: 5; }
+.tiles.sat > .tile > .tile-checks { grid-row: 6; } .tiles.sat > .tile > .low { grid-row: 7; align-self: start; justify-self: start; }
 /* each satellite's checks on its Overview tile (ui/three_measures.py tile_tags): a square per check, its short name */
 .tile-checks { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: var(--fs-small); color: var(--muted); }
 .tile-checks .tc { display: inline-flex; align-items: center; gap: 4px; }

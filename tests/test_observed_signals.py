@@ -105,6 +105,7 @@ def test_measure_leaves_out_a_station_it_cannot_read_and_fails_when_none_can_be_
 
 
 def test_each_tile_says_what_was_heard(monkeypatch):
+    monkeypatch.setattr(signals_view, "read_table", lambda name: [])   # no declared list: what was heard, as it is
     monkeypatch.setattr(signals_view.dashboard_data, "signals_heard", lambda: {"satellites": [
         {"satellite": "NVS-01", "signal_id": "I10", "signals": {"S": ["IISC"], "L5": ["IISC", "MIZU"]}},
         {"satellite": "IRNSS-1D", "signal_id": "I04", "signals": {}}]})
@@ -149,3 +150,17 @@ def test_a_tile_with_a_declared_list_shows_a_chip_per_declared_signal(monkeypatc
     assert "IISC (Bengaluru, India) recorded this satellite" in tags["NVS-01"]
     assert "Messaging service (one-way broadcast)" in tags["NVS-01"] and "NavIC SPS ICD" in tags["NVS-01"]
     assert "L5 · S heard" in tags["IRNSS-1F"]   # no declared list for its design: what was heard, as before
+
+
+def test_the_declared_list_names_known_designs_each_row_sourced_and_never_from_a_russian_or_chinese_site():
+    from urllib.parse import urlparse
+    from evidence.registry_settings import REGISTRY_SATELLITES_FILE, REGISTRY_SIGNALS_DECLARED_COLUMNS, REGISTRY_SIGNALS_DECLARED_FILE
+    from evidence.registry_tables import read_table
+    rows = read_table(REGISTRY_SIGNALS_DECLARED_FILE)
+    blocks = {row["block"] for row in read_table(REGISTRY_SATELLITES_FILE)}
+    assert rows and list(rows[0]) == REGISTRY_SIGNALS_DECLARED_COLUMNS
+    for row in rows:
+        assert row["block"] in blocks and row["kind"] in ("signal", "service") and row["access"] in ("open", "authorized")
+        host = urlparse(row["source_link"]).hostname or ""
+        assert row["declared_by"] and row["source_link"].startswith("https://") and not host.endswith((".ru", ".cn")), row
+    assert len({(r["block"], r["kind"], r["name"]) for r in rows}) == len(rows)   # one row per design and signal

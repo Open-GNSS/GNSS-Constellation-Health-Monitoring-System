@@ -78,9 +78,18 @@
 /* "Explore more": down each card's right side, as tall as the card */
 [class*="st-key-nut_card_"] [data-testid="stColumn"] { align-self: stretch; }
 [class*="st-key-nut_card_"] [data-testid="stColumn"]:last-child div:has(button) { height: 100%; }   /* every wrapper down to the button */
-[class*="st-key-nut_open_"] button { height: 100%; min-height: 64px; padding: 8px 6px; border-radius: var(--r); background: var(--platform);
-  border: 1px solid var(--edge); box-shadow: var(--raised); color: var(--accent); font-weight: 600; white-space: normal; }
-[class*="st-key-nut_open_"] button:hover, [class*="st-key-nut_open_"] button:focus-visible { box-shadow: var(--pressed); color: var(--accent); }
+/* a slim strip, its words read upward; it answers like Home's "Explore ... further" (accent edge on hover, pressed in
+   on a click). On a phone the columns stack, so it lies under the card and its words run across again. */
+[class*="st-key-nut_open_"] button { height: 100%; min-height: 64px; padding: 14px 4px; border-radius: var(--r); background: var(--platform);
+  border: 1px solid var(--edge); box-shadow: var(--raised); color: var(--accent); font-weight: 700; white-space: nowrap; }
+[class*="st-key-nut_open_"] button :is(p, span) { color: inherit; writing-mode: vertical-rl; transform: rotate(180deg); }
+[class*="st-key-nut_open_"] button:hover { border-color: var(--accent); color: var(--accent); }
+[class*="st-key-nut_open_"] button:active { box-shadow: var(--pressed); background: var(--well); }
+[class*="st-key-nut_open_"] button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (max-width: 639.98px) {
+  [class*="st-key-nut_open_"] button { min-height: 48px; padding: 8px 14px; border-radius: 999px; }
+  [class*="st-key-nut_open_"] button :is(p, span) { writing-mode: horizontal-tb; transform: none; }
+}
 
 @media (max-width: 760px) { .nut-face, .nut-split { grid-template-columns: minmax(0, 1fr); } }
 @media (prefers-reduced-motion: reduce) { .nut-arrow, .nut-turn, .nut-face, .nut-back, .nut-face * { transition: none !important; } }

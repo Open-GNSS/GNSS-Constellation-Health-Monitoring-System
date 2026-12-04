@@ -64,11 +64,11 @@ def test_due_soon_says_when_it_reaches_the_edge_and_the_last_chance():
     frame, _ = history(NAME, x0=0.0, v0=-0.04)    # about 12 days to the edge
     f = N.satellite_forecast(NAME, frame, NO_BURNS, NOW, constellation="NavIC")
     text, tone, _ = N.satellite_line(f, NOW)
-    assert f"{NAME} reaches the ±0.5° deadband edge in 1" in text and "last chance" in text
+    assert f"{NAME} reaches the ±0.5° deadband edge in 1" in text and "the last day a manoeuvre can still keep it inside" in text
     assert tone in ("warn", "accent")
     assert "1 of 1 satellites needs an east-west manoeuvre within 30 days to stay inside the ±0.5° deadband" in N.constellation_line([f], NOW)[0]
     short = N.tile_line(f, NOW)
-    assert short and short[0].startswith("Deadband edge in")
+    assert short and short[0].startswith("Leaves its deadband in")
 
 
 def test_already_outside_our_box_is_said_without_blame():

@@ -253,7 +253,7 @@ def satellite_line(f, now):
     ideal_days, last_days = _row_days(f, "ideal", now), _row_days(f, "last_chance", now)
     if edge is not None and last_days is not None and last_days <= N.NEAR_DAYS:
         text = (f"{name} reaches the {box} deadband edge in {edge} days uncorrected. Ideal manoeuvre {when} ({dv}); "
-                f"last chance {_day(last['date'])}.")
+                f"the last day a manoeuvre can still keep it inside is {_day(last['date'])}.")
         tone = "warn" if last_days <= N.SOON_DAYS else "accent"
     elif ideal_days is not None and ideal_days <= N.NEAR_DAYS:
         text = f"{name}'s next east-west manoeuvre is expected {when} ({dv}). Nothing else due in {N.NEAR_DAYS} days."
@@ -275,7 +275,7 @@ def tile_line(f, now):
         return "Outside its deadband", "warn"
     edge, last = _edge_days(f, now), _row_days(f, "last_chance", now)
     if edge is not None and last is not None and last <= N.NEAR_DAYS:
-        return f"Deadband edge in {edge} d · last chance {_day(f['rows']['last_chance']['date'])}", \
+        return f"Leaves its deadband in {edge} d unless it manoeuvres by {_day(f['rows']['last_chance']['date'])}", \
             "warn" if last <= N.SOON_DAYS else "accent"
     ideal = _row_days(f, "ideal", now)
     if ideal is not None and ideal <= N.SOON_DAYS:

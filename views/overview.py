@@ -28,51 +28,53 @@ from ui.picker import picker
 from ui.system_summary import _stage, in_slot_and_healthy, summary, whole
 
 
-def _tile(health, slot, age_html="", name_html="", confirm=False):
-    """(tile html, whether it counts as healthy and in its slot) for one health row and its slot row."""
+def _tile(health, slot, age_html="", name_html="", confirm=False, lines_html="", typed=True):
+    """(tile html, whether it counts as healthy and in its slot) for one health row and its slot row. typed: say the
+    orbit type on the tile (not where the tiles are already grouped by it)."""
     score = as_number(health.get("Overall Score"))
     scored = [(label, as_number(health.get(column))) for label, column in PARTS]
     scored = [part for part in scored if part[1] is not None]
     state = slot["state"] if slot else palette.SLOT_UNKNOWN
     html = surfaces.tile(
-        str(health["Satellite"]), str(health.get("Type", "")), score,
+        str(health["Satellite"]), str(health.get("Type", "")) if typed else "", score,
         re.sub(r"^[^A-Za-z]+", "", str(health.get("Health Status", ""))),
         SLOT_CONFIRM if confirm else slot_words(slot), "idle" if confirm else CHIP_STATUS[state],
-        min(scored, key=lambda part: part[1]) if scored else None, age_html=age_html, name_html=name_html)
+        min(scored, key=lambda part: part[1]) if scored else None, age_html=age_html, name_html=name_html,
+        lines_html=lines_html)
     return html, in_slot_and_healthy(score, state)
 
 
-def _tiles(result, tags=None, name_marks=None, confirm=()):
+def _tiles(result, tags=None, name_marks=None, confirm=(), lines=None, typed=True):
     """Everything the page draws from one constellation's result.
 
     Returns {name: (tile html, counts as healthy, health row or None)} in the order shown, and the slot rows
     (with the satellites set aside) for the picture. Satellites set aside have no health row. name_marks:
     {satellite: a mark after its name} (the clock record's); confirm: the satellites whose slot is to confirm, said so
-    on their tile and in the slot picture instead of "off its slot".
+    on their tile and in the slot picture instead of "off its slot". lines: {satellite: its rows under the tags}.
     """
     positions_rows = orbit_section.attempt("slot rows", orbit_section.positions_and_rows, result["health"],
                                            result["set_aside"], orbit_section.designated_longitude, result["history"])
     rows = [{**row, "confirm": row["name"] in confirm} for row in (positions_rows[1] if positions_rows else [])]
     slots = {row["name"]: row for row in rows}
-    tags, name_marks = tags or {}, name_marks or {}
+    tags, name_marks, lines = tags or {}, name_marks or {}, lines or {}
     tiles = {}
     for health in result["health"].to_dict("records"):
         name = str(health["Satellite"])
-        tiles[name] = (*_tile(health, slots.get(name), tags.get(name, ""), name_marks.get(name, ""), name in confirm),
-                       health)
+        tiles[name] = (*_tile(health, slots.get(name), tags.get(name, ""), name_marks.get(name, ""), name in confirm,
+                              lines.get(name, ""), typed), health)
     for name in result["set_aside"]:
         html = surfaces.tile(name, slot=palette.SLOT_LEFT, slot_status=CHIP_STATUS[palette.SLOT_LEFT],
-                             age_html=tags.get(name, ""), name_html=name_marks.get(name, ""))
+                             age_html=tags.get(name, ""), name_html=name_marks.get(name, ""), lines_html=lines.get(name, ""))
         tiles[name] = (html, False, None)
     for name in result.get("moving", {}):
         html = surfaces.tile(name, slot=_stage(result, name), slot_status="accent", unscored="new, not scored yet",
-                             age_html=tags.get(name, ""), name_html=name_marks.get(name, ""))
+                             age_html=tags.get(name, ""), name_html=name_marks.get(name, ""), lines_html=lines.get(name, ""))
         tiles[name] = (html, False, None)
     return tiles, rows
 
 
 def _grid(htmls):
-    surfaces.show(f'<div class="tiles">{"".join(htmls)}</div>')
+    surfaces.show(f'<div class="tiles sat">{"".join(htmls)}</div>')
 
 
 def _gaps(constellation, result, today):
@@ -239,11 +241,12 @@ def constellation(name, window_days, params):
     window = measures.in_window(result["history"], window_days, today)
     classes = measures.classified(window, name)
     tags = orbit_age.tags(name, result)
+    lines = {}
     for extra in (ahead, signals_view.tile_tags(name), three_measures.tile_tags(measured)):
-        # a line on each tile: what is due soon, the signals heard, each check's result
+        # a row each on the tile, in this order: what is due soon, the signals, each check's result
         for satellite, html in extra.items():
-            tags[satellite] = tags.get(satellite, "") + html
-    tiles, rows = _tiles(result, tags, three_measures.clock_marks(name), confirm)
+            lines[satellite] = lines.get(satellite, "") + html
+    tiles, rows = _tiles(result, tags, three_measures.clock_marks(name), confirm, lines, typed=False)
     healthy = sum(healthy for _, healthy, _ in tiles.values())
     surfaces.show(verdict(three_measures.header(measured, healthy, len(tiles) - len(result.get("moving", {})),
                                                 "healthy and in their slot", _meta(result, window, window_days, today),

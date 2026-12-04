@@ -107,7 +107,7 @@ def row(cards):
     page says why."""
     for key, page, html in [c for c in cards if c[2]]:
         with st.container(key=f"nut_card_{key}"):
-            card_col, button_col = st.columns([1, 0.075], gap="small")
+            card_col, button_col = st.columns([1, 0.04], gap="small")
             card_col.html(html)
             if button_col.button(ns.OPEN, key=f"nut_open_{key}", help=f"Open the {page} page", use_container_width=True):
                 st.switch_page(next(p for p in shell.pages() if p.title == page))
