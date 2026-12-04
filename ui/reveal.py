@@ -53,6 +53,39 @@ def section(key, title, summary, body_html, open=False):
         body_html() if callable(body_html) else st.html(body(body_html))
 
 
+def anchor(key):
+    """A section's key as section() writes it, for a link to it: <a href="#key" data-open="key"> (see links)."""
+    return re.sub(r"\W", "_", key)
+
+
+# Run once in the page itself: a link with data-open opens that section (by its own header, so the state stays the
+# reader's) and brings it into view. st.html drops scripts, so a frame of no height adds it to the page.
+_LINKS_SCRIPT = """<script>
+const page = window.parent.document;
+if (!page.getElementById("reveal-links")) {
+  const script = page.createElement("script"); script.id = "reveal-links";
+  script.textContent = `document.addEventListener("click", event => {
+    const link = event.target.closest && event.target.closest("a[data-open]");
+    if (!link) return;
+    const key = link.dataset.open, header = document.querySelector(".st-key-rvx_" + key + " input");
+    const section = document.querySelector(".st-key-rv_" + key);
+    if (!section) return;
+    event.preventDefault();
+    if (header && !header.checked) header.click();
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    setTimeout(() => section.scrollIntoView({behavior: calm ? "auto" : "smooth", block: "start"}), 260);
+  });`;
+  page.head.appendChild(script);
+}
+</script>"""
+
+
+def links():
+    """Make every link with data-open on the page open its section and go to it (once per page is enough)."""
+    import streamlit.components.v1 as components
+    components.html(_LINKS_SCRIPT, height=0)
+
+
 def footer(key, summary, body_html, title="Need help reading this page?"):
     """A page's help, at its foot and set apart from the details above it (a groove across, then a pressed panel with
     a ? before its title; ui/theme.css): one look on every page that has one."""

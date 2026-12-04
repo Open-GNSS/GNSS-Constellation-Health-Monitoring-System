@@ -129,7 +129,7 @@ def method(measured):
     steps = [f'<div>{escape(ns.WHY_WEIGHTS[mission].format(design=design))}</div>'
              f'<div class="wbar" role="img" aria-label="Weights: {escape(summary_words, quote=True)}">{weights}</div>',
              f'<div>What each check asks of a {escape(system)} satellite:</div><dl class="nut-kv">{_asks(measured)}</dl>',
-             '<div>What the score takes for granted:</div><ul class="nut-limits small">'
+             '<div>What the score takes for granted:</div><ul class="nut-limits">'
              + "".join(f"<li>{escape(line.format(settling=SETTLING_DAYS))}</li>" for line in ns.LIMITS) + "</ul>"]
     tiles = "".join(f'<div class="nut-step"><span class="nut-n">{i}</span><div>{step}</div></div>'
                     for i, step in enumerate(steps, 1))

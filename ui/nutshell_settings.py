@@ -118,7 +118,7 @@ GEO_FOUR = ("A phone's blue dot comes from its GNSS receiver timing radio signal
             "distance: <mark>3</mark> pin down the place, a <mark>4th</mark> corrects the receiver's own cheap clock.")
 GEO_FOUR_LABELS = ("4 in view: a position", "3 in view: none")
 GEO_PDOP = ("Where the satellites sit matters too: bunched in one patch of sky they blur the fix. That blur is "
-            "<b>PDOP</b>{q}, and the error is about <mark>PDOP × {uere:g} m</mark>.")
+            "<b>PDOP</b>{q}, and the error is about <span class=\"nut-mono\">PDOP × {uere:g} m</span>.")
 GEO_HOW = {"Where": "a point every {grid}° over {area}, every {step} minutes over the last {hours} h",
            "Served": "{need} or more satellites above {mask:g}° elevation and PDOP ≤ {pdop:g}, the GPS Standard "
                      "Positioning Service line",

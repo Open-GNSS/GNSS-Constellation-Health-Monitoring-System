@@ -162,13 +162,11 @@ def test_geometry_covers_a_meo_system_at_the_global_places(section):
         assert not any("Drift" in spec or "Centre" in spec for spec in specs)
 
 
-def test_the_meo_page_shows_along_track_and_tilt_diagnostics_without_scoring_them():
+def test_the_meo_page_leaves_out_the_along_track_and_tilt_diagnostics_and_never_scores_them():
     from analysis.meo_geometry import WEIGHTS
 
     at = run(scope("Galileo"))
-    bodies = htmls(at)
-
     labels = [str(e.label) for e in at.checkbox]
-    assert any("and plane offset, every satellite" in label and "not scored" in label for label in labels)   # labels escape "-"
-    assert any("km/day</td>" in body and "GSAT0101" in body for body in bodies)
-    assert "along_track" not in WEIGHTS and "tilt" not in " ".join(WEIGHTS)   # shown, never scored
+    assert not any("plane offset" in label for label in labels)   # the owner asked for it out (4 Dec): it said little
+    assert not any("km/day</td>" in body for body in htmls(at))
+    assert "along_track" not in WEIGHTS and "tilt" not in " ".join(WEIGHTS)

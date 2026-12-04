@@ -146,9 +146,9 @@ def test_a_tile_with_a_declared_list_shows_a_chip_per_declared_signal(monkeypatc
     monkeypatch.setattr(signals_view, "dashboard_registry_rows", lambda c: {"NVS-01": {"block": "IRS-2G"},
                                                                             "IRNSS-1F": {"block": "IRS-1G"}})
     tags = signals_view.tile_tags("NavIC")
-    assert 'class="sig-chip ok">L5<' in tags["NVS-01"] and 'class="sig-chip warn">S<' in tags["NVS-01"]
-    assert "IISC (Bengaluru, India) recorded this satellite" in tags["NVS-01"]
-    assert "Messaging service (one-way broadcast)" in tags["NVS-01"] and "NavIC SPS ICD" in tags["NVS-01"]
+    assert 'class="chip ok sig-link" href="#signals_NavIC" data-open="signals_NavIC">L5<' in tags["NVS-01"]
+    assert 'class="chip bad sig-link"' in tags["NVS-01"] and ">S<" in tags["NVS-01"]
+    assert "1 heard · 1 not heard where it should be" in tags["NVS-01"]   # the tooltip counts; the section says why
     assert "L5 · S heard" in tags["IRNSS-1F"]   # no declared list for its design: what was heard, as before
 
 
@@ -164,3 +164,27 @@ def test_the_declared_list_names_known_designs_each_row_sourced_and_never_from_a
         host = urlparse(row["source_link"]).hostname or ""
         assert row["declared_by"] and row["source_link"].startswith("https://") and not host.endswith((".ru", ".cn")), row
     assert len({(r["block"], r["kind"], r["name"]) for r in rows}) == len(rows)   # one row per design and signal
+
+
+def test_the_signals_section_is_a_heat_map_of_declared_signals_with_services_and_documents(monkeypatch):
+    drawn = []
+    monkeypatch.setattr(signals_view.dashboard_data, "signals_heard", lambda: {"day": "2026-11-16", "stations": [
+        {"name": "IISC", "place": "Bengaluru, India", "read": True}], "satellites": [
+        {"satellite": "NVS-01", "signal_id": "I10", "signals": {"L5": ["IISC"]}},
+        {"satellite": "IRNSS-1F", "signal_id": "I06", "signals": {"L5": ["IISC"], "S": ["IISC"]}}]})
+    monkeypatch.setattr(signals_view, "read_table", lambda name: [
+        {"block": "IRS-2G", "kind": "signal", "name": "L5", "access": "open", "declared_by": "Doc A", "source_link": "https://a", "note": ""},
+        {"block": "IRS-2G", "kind": "signal", "name": "L1", "access": "open", "declared_by": "Doc A", "source_link": "https://a", "note": ""},
+        {"block": "IRS-1G", "kind": "signal", "name": "L5", "access": "open", "declared_by": "Doc B", "source_link": "https://b", "note": ""},
+        {"block": "IRS-1G", "kind": "service", "name": "Messaging", "access": "open", "declared_by": "Doc B", "source_link": "https://b",
+         "note": "one-way broadcast"}])
+    monkeypatch.setattr(signals_view, "dashboard_registry_rows", lambda c: {"NVS-01": {"block": "IRS-2G"},
+                                                                            "IRNSS-1F": {"block": "IRS-1G"}})
+    monkeypatch.setattr(signals_view.reveal, "section", lambda *args, **kwargs: drawn.append(args))
+    monkeypatch.setattr(signals_view.reveal, "links", lambda: None)
+    signals_view.section("NavIC")
+    key, title, summary, body = drawn[0]
+    assert key == "signals_NavIC" and title == "Signals: declared and heard"
+    assert body.count('class="sg-row"') == 3 and "S: heard, not in the declared list. heard by IISC" in body   # L5, L1, S extra
+    assert "L1: not declared for this satellite" in body and 'class="sg-sq na"' in body   # IRNSS-1F's design has no L1
+    assert "Messaging" in body and "one-way broadcast" in body and 'href="https://a"' in body and 'href="https://b"' in body
