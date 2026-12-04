@@ -12,6 +12,7 @@ dashboard.
 | Administration console (`admin.py`), for the team | <https://console.opengnss.org> |
 | The team's earlier app (`app.py`) | <https://gnss-health-monitor.streamlit.app/> |
 | What is planned, built and assumed | [docs/system-design.md](docs/system-design.md) |
+| Source code, issues and pull requests | <https://github.com/Open-GNSS/GNSS-Constellation-Health-Monitoring-System> |
 
 Both sites run on one Google Compute Engine e2-micro on Google Cloud's always-free tier, reached
 through a Cloudflare Tunnel ([server/](server/), [docs/infrastructure.md](docs/infrastructure.md)).
