@@ -51,6 +51,6 @@ DAILY_FULL = f"the inbox is full for today. Please try again tomorrow, or write 
 NO_ANSWER = f"the inbox did not answer. Try again in a few minutes, or write to {CONTACT_ADDRESS}."
 
 # Closing the contact dialog with something typed or attached asks first (ui/contact.py CLOSE_GUARD).
-CLOSE_ASK = "What you entered will be cleared."
+CLOSE_ASK = "Warning! Entered information will be cleared on exit."
 CLOSE_SEND = "Send it instead"
 CLOSE_CLEAR = "Close and clear"
