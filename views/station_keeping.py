@@ -198,4 +198,4 @@ if forecasts:
     reveal.section("fuel_per_satellite", "Δv, years left and north-south, per satellite",
                    f"{reveal.count(sum(n in forecasts for n in satellites), 'satellite')} · Δv per year, years left typical for the class",
                    outlook.fuel({n: forecasts[n] for n in satellites if n in forecasts}, fuel, now))
-reveal.section("forecast_how", "How these forecasts are made", forecast_explainer.ONE_LINE, forecast_explainer.body())
+reveal.footer("forecast_how", "how these forecasts are made", forecast_explainer.body())

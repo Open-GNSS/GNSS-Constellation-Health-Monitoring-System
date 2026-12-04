@@ -1,10 +1,5 @@
 """The Master map page's words and mappings, in one place. Change a value here by pull request; nothing else needs editing.
-
-Rows follow the constellations as the other pages name them (ui/systems.py SYSTEMS). The registry's name for a
-constellation is read from registry/dashboard_systems.csv (evidence/registry_tables.py).
 """
-
-from ui.home_settings import SYSTEMS as WHO
 
 # Every source named in full wherever a reader meets it on this page, never "the catalogue" or "the file":
 # {short name the evidence code uses (evidence/settings.py): the name a reader sees}.
@@ -23,9 +18,6 @@ SCHEME_SHORT = {"US catalogue number (NORAD)": "catalogue number (NORAD)", "Laun
                 "Orbit feed name (CelesTrak)": "CelesTrak name", "Dashboard name": "dashboard name"}
 SIGHTING_WORDS ="Stand-in SVN: seen in CelesTrak's GNSS group, not yet in the IGS satellite metadata file"
 
-# What a row's count holds beyond what the other pages follow, said under its dots: {name: one plain sentence}.
-NOTES = {"BeiDou-3": "Counts every BeiDou generation on record; the other pages follow BeiDou-3 only."}
-
 # The weekly job that rebuilds the registry tables (in .github/workflows/).
 REGISTRY_WORKFLOW = "registry-update.yml"
 
@@ -42,8 +34,8 @@ HOW = [
         ("Three sources", "The IGS satellite metadata file says which spacecraft exist and which signal ID each holds. "
          "GCAT, J. McDowell's catalogue of space objects, says who owns each one and whether it still works. "
          "CelesTrak's orbit feed gives the name each orbit is published under."),
-        ("Disagreements", "Where two of those three disagree, the spacecraft is marked and listed with the two names "
-         "and what each says. Neither is taken as right."),
+        ("Disagreements", "Where two of those three disagree, the spacecraft is marked on the map; its card gives the "
+         "two names and what each says. Neither is taken as right."),
         ("Approved changes", "We update the tables weekly from the IGS satellite metadata file and GCAT. Each change is "
          "a proposal a person approves, so an addition or a removal can show here a week or more after the source "
          "changed."),
@@ -51,8 +43,7 @@ HOW = [
     ("alert-triangle", "What is left out", [
         ("Service", "Whether a satellite gives a navigation service is not on this page: the IGS satellite metadata file "
          "does not say, and GCAT's \"still operating\" is not the same thing. It is measured on each constellation's "
-         "Overview, under Signals heard (its title names the day): which signals IGS receivers recorded from each satellite on the latest "
-         "day. Heard means a receiver tracked it, not that the signal was good."),
+         "Overview, on each satellite's tile: which signals IGS receivers recorded from it on the latest day. Heard means a receiver tracked it, not that the signal was good."),
         ("Very new satellites", "One the IGS satellite metadata file does not list yet appears only once CelesTrak's "
          "GNSS group names it, under a stand-in SVN."),
         ("GPS names", "CelesTrak writes a GPS satellite's signal ID as \"(PRN 25)\"; that form is not compared with "

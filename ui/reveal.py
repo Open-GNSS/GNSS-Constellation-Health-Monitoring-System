@@ -21,6 +21,8 @@ import re
 import streamlit as st
 
 MEMORY = "reveal_open"   # session_state: {section key: open}
+GROUPS = "reveal_groups"   # session_state: {group: [section keys]}, the sections of which one opens at a time
+_REDRAW = "reveal_redraw"   # session_state: set when opening one section closed others, so the page is drawn again
 # Characters Streamlit's markdown would read as formatting, a colour, an icon or a formula.
 _MARKDOWN = re.compile(r"([\\`*_{}\[\]()#+\-.!|~<>$:])")
 
@@ -44,12 +46,17 @@ def body(body_html):
     return f'<div class="rv-body">{body_html}</div>'
 
 
-def section(key, title, summary, body_html, open=False):
+def section(key, title, summary, body_html, open=False, group=None):
     """Draw one section. key must be unique on the page; open is the state until the reader changes it.
-    body_html may instead be a function that draws a component frame there."""
+    body_html may instead be a function that draws a component frame there. Sections given the same group open one
+    at a time: opening one closes the others (for large, independent sections read one by one)."""
     key = re.sub(r"\W", "_", key)
+    if group:
+        members = st.session_state.setdefault(GROUPS, {}).setdefault(group, [])
+        if key not in members:
+            members.append(key)
     with st.container(key=f"rv_{key}"):
-        _header(key, label(title, summary), open)
+        _header(key, label(title, summary), open, group)
         body_html() if callable(body_html) else st.html(body(body_html))
 
 
@@ -61,11 +68,18 @@ def footer(key, summary, body_html, title="Need help reading this page?"):
 
 
 @st.fragment
-def _header(key, text, default):
+def _header(key, text, default, group=None):
     widget = f"rvx_{key}"
     st.session_state[widget] = st.session_state.setdefault(MEMORY, {}).get(key, default)
-    st.checkbox(text, key=widget, on_change=_remember, args=(key, widget))
+    st.checkbox(text, key=widget, on_change=_remember, args=(key, widget, group))
+    if st.session_state.pop(_REDRAW, False):   # the others' headers are fragments of their own: draw the page again
+        st.rerun()
 
 
-def _remember(key, widget):
-    st.session_state[MEMORY][key] = st.session_state[widget]
+def _remember(key, widget, group=None):
+    opened = st.session_state[MEMORY][key] = st.session_state[widget]
+    if opened and group:
+        for other in st.session_state.get(GROUPS, {}).get(group, []):
+            if other != key and st.session_state.get(f"rvx_{other}"):   # open, by the reader or by default
+                st.session_state[MEMORY][other] = False
+                st.session_state[_REDRAW] = True

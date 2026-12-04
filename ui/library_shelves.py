@@ -62,17 +62,17 @@ def lives(key, tables, lifecycle_constellation=None):
     grades = {row["source_id"]: row["reliability"] for row in read_source_grades()}
     surfaces.show(shelf.shelf_sign("satellites"))
     reveal.section(f"{key}_systems", "Who maintains their constellation best?", library.upkeep_answer(counts),
-                   library.upkeep(counts))
+                   library.upkeep(counts), group=f"{key}_lives")
     reveal.section(f"{key}_experience", "Who has done this longest, and how well?", library.experience_answer(counts),
-                   library.experience(counts))
+                   library.experience(counts), group=f"{key}_lives")
     detailed = sorted({row["satellite"] for row in lifecycle_rows})
     reveal.section(f"{key}_lifecycles", "Lifecycles", "every satellite in the IGS satellite metadata file, from launch "
                    f"to end of service · {' · '.join(detailed)} step by step",
-                   lambda: lifecycle.lifecycle_frame(lifecycle_rows, datetime.now(timezone.utc), registry, lifecycle_constellation))
+                   lambda: lifecycle.lifecycle_frame(lifecycle_rows, datetime.now(timezone.utc), registry, lifecycle_constellation), group=f"{key}_lives")
     reveal.section(f"{key}_generations", "Did one design generation keep failing?", library.generations_answer(counts),
-                   library.generations(counts))
+                   library.generations(counts), group=f"{key}_lives")
     reveal.section(f"{key}_money", "What do public sources say each constellation cost?", library.costs_answer(figures),
-                   library.costs(figures, grades))
+                   library.costs(figures, grades), group=f"{key}_lives")
     surfaces.show(surfaces.notice(library.matching(matched), "idle"))
     lag = library.registry_lag_note(matched, satellites)
     if lag:

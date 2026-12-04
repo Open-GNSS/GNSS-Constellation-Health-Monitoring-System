@@ -332,7 +332,7 @@ def test_an_open_card_is_a_heat_map_of_its_satellites_a_column_each_in_name_orde
     navic = next(row for row in rows(run()) if "NavIC</b>" in row)
     body = navic.split("</summary>")[1]
     assert '<div class="tiles in">' not in body and body.count('class="sg-row"') == 6   # 4 checks, says healthy, matches
-    labels = re.findall(r'<div class="sg-l">.*?>([a-z ]+)</a> <b>([^<]+)</b></div>', body)
+    labels = re.findall(r'<div class="sg-l">.*?>([a-z ]+)</a></div><div class="sg-n">([^<]+)</div>', body)
     assert [words for words, _ in labels] == ["orbit kept", "station held", "clock steady", "burn record", "says healthy",
                                               "flag matches our check"]
     assert re.fullmatch(r"\d+ of 7", labels[0][1]) and labels[2][1] == "not read"   # 7 scored; no broadcast check in tests

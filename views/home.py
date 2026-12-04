@@ -111,7 +111,7 @@ def _heat(system, index):
     def row(words, cells):
         judged = [state for state, _ in cells if state in ("ok", "drop")]
         count = f"{judged.count('ok')} of {len(judged)}" if judged else "not read"
-        return f"{_explained(words)} <b>{count}</b>", cells
+        return (_explained(words), count), cells
 
     state = {True: "ok", False: "drop", None: "idle"}
     keys = [key for key in HEAT_ROWS if key != "care" or system["burn_record"]]   # no burn record where no burns were found
@@ -173,8 +173,8 @@ def _row(system, unread=None, index=0, steps=""):
             f'<div class="dots mixw small">{counted}</div>'
             f'<span class="small">{_how_scored(system, index)}</span></div>'
             f'{_gauge(system, split)}<span class="sys-go" aria-hidden="true">&rsaquo;</span></summary>'
-            f'<div class="card-more">{steps}<h4>Key health attributes</h4>{_heat(system, index)}'
-            f'{three_measures.record_line(name)}'
+            f'<div class="card-more">{three_measures.record_line(name)}{steps}<h4>Key health attributes</h4>'
+            f'{_heat(system, index)}'
             + (f'<div class="tiles seen">{_burns_tile(system)}</div>' if system["burn_record"] else "")
             + (f'<div class="card-chips">{"".join(chips)}</div>' if chips else "")
             + ('<div class="card-notes">' + "".join(f'<div class="small">{note}</div>' for note in notes)
@@ -403,8 +403,7 @@ def page():
     news_file, news_problem = shelf.published()["news"]
     library_shelves.stories("home", library_shelves.newest(news_file, news_problem), news_problem)
     library_shelves.lives("home", library_shelves.load())
-    reveal.section("home_how", "Need help reading this page?",
-                   "what is measured, how, and what we are working towards", _how())
+    reveal.footer("home_how", "what is measured, how, and what we are working towards", _how())
     components.html(_HOW_LINKS_SCRIPT + _CARDS_SCRIPT, height=0)
 
 
