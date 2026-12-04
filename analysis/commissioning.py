@@ -39,20 +39,25 @@ def _records(history, name):
 
 
 def moving_to_slot(history, now):
-    """{satellite: its first orbit record} for each one on its way, or parked less than SETTLING_DAYS ago, from the whole
-    bundled history. `now` is timezone-aware."""
+    """{satellite: its first orbit record} for each one still on its way to its slot, from the whole bundled history.
+    `now` is timezone-aware. One parked already is scored, with only its burn pattern held while it settles (settling_in)."""
     moving, today = {}, pd.Timestamp(now).tz_localize(None)
     for name in history["satellite"].unique():
         sat = _records(history, name)
-        if sat.empty:
-            continue
-        first = sat["EPOCH"].iloc[0]
-        if under_way(sat.iloc[-1]):
-            if today - first <= pd.Timedelta(days=COMMISSIONING_DAYS):
-                moving[name] = first
-        elif (parked := commissioned_on(history, name)) is not None and today - parked < pd.Timedelta(days=SETTLING_DAYS):
-            moving[name] = first
+        if not sat.empty and under_way(sat.iloc[-1]) and today - sat["EPOCH"].iloc[0] <= pd.Timedelta(days=COMMISSIONING_DAYS):
+            moving[name] = sat["EPOCH"].iloc[0]
     return moving
+
+
+def settling_in(history, now):
+    """{satellite: the day its burn pattern is scored from} for each one parked less than SETTLING_DAYS ago. It is
+    scored on everything else now: only its upkeep and regularity, which need weeks of station-keeping, are held."""
+    today, out = pd.Timestamp(now).tz_localize(None), {}
+    for name in history["satellite"].unique():
+        parked = commissioned_on(history, name)
+        if parked is not None and today - parked < pd.Timedelta(days=SETTLING_DAYS):
+            out[name] = parked + pd.Timedelta(days=SETTLING_DAYS)
+    return out
 
 
 def commissioned_on(history, name):

@@ -15,7 +15,8 @@ ORDER = [("geometry", "Geometry"), ("station", "Station-keeping"), ("news", "New
 # What the score takes for granted or leaves out, said under its method. Our choices, for the team to confirm.
 LIMITS = ["The weights are our choice, by mission, for the team to confirm.",
           "The clock check judges only the satellites in service today; clocks lost in orbit are counted beside the score.",
-          "A new satellite is not scored until it has been parked in its slot {settling} days; one set aside is not scored.",
+          "A new satellite is scored once it is parked in its slot; its burn pattern (upkeep and regularity) waits until "
+          "it has been parked {settling} days. One set aside is not scored.",
           "Every measure reads the latest orbit records; when they are old, the score is as old as they are."]
 
 # ---- Health (ui/nutshell_health.py) ----
