@@ -116,9 +116,41 @@ def test_every_satellites_line_runs_the_full_width_at_one_weight_and_one_with_no
     assert [(a.text, a.y, a.xref, a.x) for a in written(fig, B.NAME)] == [("A", 0, "paper", 0), ("B", -1, "paper", 0), ("C", -2, "paper", 0)]
     assert fig.layout.yaxis.showticklabels is False and fig.layout.margin.l == 8
     none, = written(fig, B.NO_BURN)                                                  # only C has no burn at all
-    assert none.y == -2 and none.text == "no burn found in 33 days of records"
-    assert written(B.burn_timeline(SMALL, SATS, T0, END), B.NO_BURN)[0].text == "no burn found in 100 days of records"
+    assert none.y == -2 and none.text == "no manoeuvre found in the last 33 days"
+    assert written(B.burn_timeline(SMALL, SATS, T0, END), B.NO_BURN)[0].text == "no manoeuvre found in the last 100 days"
     assert fig.layout.height == B.ROW_PX * 3 + B.HEAD_PX + B.AXIS_PX                 # its height follows its rows
+
+
+def test_the_axis_is_the_time_range_given_and_earlier_burns_still_give_the_gap_and_the_current_cycle():
+    fig = B.burn_timeline(SMALL, SATS, T0 + 20 * DAY, END)                           # A's first three burns and B's are before it
+    ew, ns = marks(fig, "east-west"), marks(fig, "north-south")
+    assert [pd.Timestamp(x) for x in fig.layout.xaxis.range] == [T0 + 20 * DAY, END]
+    assert [pd.Timestamp(x) for x in ew.x] == [T0 + 40 * DAY] and [pd.Timestamp(x) for x in ns.x] == [T0 + 25 * DAY]
+    assert "30 d after the one before" in ew.hovertext[0]                             # the one before it is not drawn, but counts
+    assert [a.text for a in written(fig, B.SINCE)] == ["60 d", "97 d", "–"]           # B's last east-west burn, before the range
+    assert [(a.y, a.text) for a in written(fig, B.NO_BURN)] == [(-1, "no manoeuvre found in the last 80 days"),
+                                                                (-2, "no manoeuvre found in the last 80 days")]
+
+
+def test_a_new_satellites_manoeuvres_before_it_parked_get_their_own_mark_and_never_no_manoeuvre_found():
+    parked = T0 + 46 * DAY
+    raised = pd.DataFrame([{**burn("C", "east-west", day, sma=km), "parked": parked}
+                           for day, km in ((10, 12120.0), (30, 4062.0), (31, 743.0), (45, -99.0))])
+    fig = B.burn_timeline(SMALL, SATS, T0 + 20 * DAY, END, commissioning=raised)
+
+    new = next(t for t in fig.data if t.name == "orbit raising or drift to its slot")
+    assert list(new.y) == [-2, -2, -2] and new.marker.symbol == "triangle-up-open"    # those in the range, on C's row
+    assert not {new.marker.symbol} & {*marks(fig, "east-west").marker.symbol, *marks(fig, "north-south").marker.symbol}
+    card = new.hovertext[0]
+    assert "found, not station-keeping, not scored" in card and "semi-major axis +4,062.0 km · inclination +0.000°" in card
+    assert "it parked on 16 Feb 2026 00:00 UTC" in card
+    assert [a.y for a in written(fig, B.NO_BURN)] == [-1]                              # B still has none in the range; C never says so
+    tick, = [s for s in fig.layout.shapes if s.name == B.PARKED]
+    assert pd.Timestamp(tick.x0) == parked and [(a.text, a.y) for a in written(fig, B.PARKED)] == [("parked 16 Feb", -2)]
+    # still on its way: no day to mark, and its card says so; with nothing given, nothing is added
+    on_way = B.burn_timeline(SMALL, SATS, T0 + 20 * DAY, END, commissioning=raised.assign(parked=pd.NaT))
+    assert not written(on_way, B.PARKED) and "it is still on its way to its slot" in on_way.data[2].hovertext[0]
+    assert [t.name for t in B.burn_timeline(SMALL, SATS, T0, END, commissioning=raised.iloc[:0]).data] == ["East-west", "North-south"]
 
 
 def test_satellite_names_are_escaped_for_plotly():

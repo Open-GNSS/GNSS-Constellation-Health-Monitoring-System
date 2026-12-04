@@ -48,7 +48,8 @@ HEAD_PX = 40                  # above the rows: the heading of the column at the
 AXIS_PX = 36                  # the date axis under them
 END_PX = 78                   # room after a row for the days since its last east-west burn, under their heading
 # The names of what is written on the chart (layout.annotations), so each can be told from the others
-NAME, SINCE, SINCE_HEAD, NO_BURN = "satellite", "since", "since head", "no burn"
+NAME, SINCE, SINCE_HEAD, NO_BURN, PARKED = "satellite", "since", "since head", "no burn", "parked"
+COMMISSIONING_SYMBOL = "triangle-up-open"   # a shape no station-keeping burn and no expected mark takes
 
 
 def burns_from_detections(detected_by_satellite):
@@ -133,6 +134,29 @@ def _mark_hover(row):
     return plotly_card(f"{row.satellite} · {row.kind} burn", *lines)
 
 
+def _commissioning(frame, satellites):
+    """The manoeuvres that raised a new satellite's orbit and stopped its drift at its slot
+    (analysis/bundled_run.commissioning_burns), for the satellites drawn: in time order, times as naive UTC, with the
+    middle of each window and the day the satellite parked (NaT while it is on its way). None when there are none."""
+    if frame is None or not len(frame):
+        return None
+    c = frame[frame["satellite"].isin(satellites)].copy()
+    for column in ("window_start", "window_end", "parked"):
+        c[column] = pd.to_datetime(c[column], utc=True).dt.tz_localize(None)
+    c["middle"] = c["window_start"] + (c["window_end"] - c["window_start"]) / 2
+    return c.sort_values("middle") if len(c) else None
+
+
+def _commissioning_hover(row):
+    """One of them: when, how much it changed the orbit, and that it came before the satellite parked."""
+    when = (f"{_when(row.window_start)} – {_when_after(row.window_start, row.window_end)} UTC "
+            f"({_width_words(row.window_end - row.window_start)})")
+    before = "it is still on its way to its slot" if pd.isna(row.parked) else f"it parked on {_when(row.parked)} UTC"
+    return plotly_card(f"{row.satellite} · {W.COMMISSIONING}", ("What", W.COMMISSIONING_COUNTED), ("When", when),
+                       ("Change", f"semi-major axis {row.d_sma_km:+,.1f} km · inclination {row.d_inc_deg:+.3f}°"),
+                       ("Before", before))
+
+
 def _since_hover(r):
     """The row's end: days since its last east-west burn, the usual interval, and whether that has run out."""
     if r["since_days"] is None:
@@ -145,22 +169,31 @@ def _since_hover(r):
     return plotly_card(r["satellite"], *lines)
 
 
-def burn_timeline(burns, satellites, start, end, kinds=None, records=None):
-    """One row per satellite on a shared time axis over [start, end]: each burn a small mark (east-west a dot,
-    north-south a diamond). Every row's line runs the full width of the plot at one weight, whatever the axis is
-    lengthened to later (ui/figures/forecast_marks.py), the satellite's name written over it, inside the plot, so the
-    plot keeps its width on a phone; a satellite with no burn says so under its line, with the days of orbit records
-    looked in (`records`: {satellite: days}; the axis's own span when not given). The stretch from a
+def burn_timeline(burns, satellites, start, end, kinds=None, records=None, commissioning=None):
+    """One row per satellite on a shared time axis over [start, end]: each burn from `start` on a small mark (east-west
+    a dot, north-south a diamond); `burns` may reach back before `start`, and those earlier ones are not drawn but
+    still give each burn its gap and each satellite its current cycle. Every row's line runs the full width of the
+    plot at one weight, whatever the axis is lengthened to later (ui/figures/forecast_marks.py), the satellite's name
+    written over it, inside the plot, so the plot keeps its width on a phone; a satellite with no burn in view says so
+    under its line, with the days looked in (`records`: {satellite: days}; the axis's own span when not given). The stretch from a
     satellite's last east-west burn to the end, its current cycle, is a thicker line, in the warning colour once it has
     run past the usual window (rhythm's late); the days it has run are written at the row's end, right-aligned under
     one heading. Every mark, every end value and the heading open a hover card.
     With `kinds` (the classified burns, KIND_COLUMNS) each mark is filled by what the burn was (ui/burn_groups.py
     COLOURS and GROUP_SYMBOL), and its hover card says what, why (ui/burn_groups.py why), how sure, and the tests.
+    With `commissioning` (analysis/bundled_run.commissioning_burns: the manoeuvres that raised a new satellite's orbit
+    and stopped its drift at its slot) each of those is an open triangle on the satellite's row, its card saying it
+    is not station-keeping and not scored; the day the satellite parked is ticked and named on its row; and such a
+    satellite never says it has no manoeuvre. They carry no size here, so their large steps stretch no scale.
     The figure carries no legend: the page draws the key (ui/station_story.py timeline_key)."""
     start, end = _naive_utc(start), _naive_utc(end)
     satellites = list(satellites)
     b = _with_classes(_with_gaps(_clean(burns)), kinds)
     b["usual_days"] = b.groupby(["satellite", "kind"])["gap_days"].transform("median")
+    # earlier burns are not drawn; they still count for the gaps and the current cycle. In view: found (its window's
+    # end) from `start` on, as the page counts and lists them; one whose window began before `start` is drawn at the
+    # start of the axis, never off it
+    b = b[b["window_end"] >= start]
     row_of = {name: -i for i, name in enumerate(satellites)}
     fig = go.Figure()
     for kind in KINDS:
@@ -173,12 +206,29 @@ def burn_timeline(burns, satellites, start, end, kinds=None, records=None):
             marker.update(symbol=[shape + GROUP_SYMBOL.get(g, "-open") for g in rows["group"]], color=ink,
                           line={"color": ink, "width": 1.5})
         fig.add_trace(go.Scatter(
-            x=rows["middle"], y=[row_of[s] for s in rows["satellite"]], mode="markers", name=KIND_LABEL[kind],
+            x=rows["middle"].clip(lower=start), y=[row_of[s] for s in rows["satellite"]], mode="markers", name=KIND_LABEL[kind],
             cliponaxis=False, hoverinfo="text", hovertext=[_mark_hover(r) for r in rows.itertuples()], marker=marker))
     label = {"showarrow": False, "hoverlabel": {k: v for k, v in PLOTLY_HOVER.items() if k != "align"}}
     at_end = {"xref": "paper", "x": 1, "xshift": END_PX - 10, "xanchor": "right", "align": "right"}
     at_start = {"xref": "paper", "x": 0, "xanchor": "left"}
     with_burns = set(b["satellite"])
+    raised = _commissioning(commissioning, satellites)
+    if raised is not None:   # what raised and parked a new satellite: its own mark, never one of the station-keeping ones
+        rows = raised[raised["window_end"] >= start]
+        with_burns |= set(rows["satellite"])   # one with these in view never says "no manoeuvre found": the page says what is true
+        fig.add_trace(go.Scatter(
+            x=rows["middle"].clip(lower=start), y=[row_of[s] for s in rows["satellite"]], mode="markers", name=W.COMMISSIONING,
+            cliponaxis=False, hoverinfo="text", hovertext=[_commissioning_hover(r) for r in rows.itertuples()],
+            marker={"symbol": COMMISSIONING_SYMBOL, "size": MARK_PX + 1, "color": palette.MUTED,
+                    "line": {"color": palette.MUTED, "width": 1.5}}))
+        for name, parked in raised.groupby("satellite")["parked"].first().dropna().items():
+            if start <= parked <= end:   # the day it parked, on its row
+                y = row_of[name]
+                fig.add_shape(name=PARKED, type="line", x0=parked, x1=parked, y0=y - 0.2, y1=y + 0.2,
+                              line={"color": palette.MUTED, "width": 1.5})
+                fig.add_annotation(name=PARKED, x=parked, xanchor="left", xshift=4, yref="y", y=y, yshift=-NAME_UP_PX,
+                                   text=W.PARKED.format(day=f"{parked.day} {parked:%b}"),
+                                   font={"color": palette.MUTED, "size": 11}, **label)
     for r in rhythm(burns, satellites, end):
         y, late = row_of[r["satellite"]], bool(r["late"])
         # the row's line: across the whole plot (paper), so every row has the same one whatever the dates shown

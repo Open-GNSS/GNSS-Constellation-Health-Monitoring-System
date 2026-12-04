@@ -1,16 +1,19 @@
 """Station-keeping, told as three chapters, each opening with a finding from today's data, then its picture, then one
 plain line (the words: ui/station_settings.py; the parts: ui/station_story.py):
 
-1. Burn detection and history: how a manoeuvre is found in the orbit records, drawn with the thresholds in use, and
-   every manoeuvre found, per satellite, on one time axis up to now, with what is expected after it.
+1. Burn detection and history: every manoeuvre found in the time range chosen at the top, per satellite, on one time
+   axis from the start of that range to now, with what is expected after it. The heading's count, the axis, the
+   timeline's finding and the list under it all take that one range. A new satellite's manoeuvres before it parked
+   (result["commissioning_burns"]) are drawn with their own mark and counted apart: they are not station-keeping.
 2. Burn patterns and safety limits: each satellite's usual interval between east-west manoeuvres and how even it is,
-   where it sits in its longitude deadband today, and which manoeuvres were routine and which were not.
+   where it sits in its longitude deadband today, and which manoeuvres were routine and which were not. It reads the
+   last 365 days, as the score does, whatever the range, and its heading says so.
 3. Projections, estimates and analysis: when the next east-west manoeuvre is expected and the latest date it can
    still keep the satellite inside its deadband; Δv spent, years of propellant left (an estimate) and inclination.
 
-The method behind each chapter is in the help at the page's foot (ui/forecast_explainer.py). A medium-orbit
-constellation holds no slot: the same three chapters where they apply (the manoeuvres found; its planes against their
-limits; nothing to project yet).
+The method behind each chapter, the picture of how a manoeuvre is found first, is in the help at the page's foot
+(ui/forecast_explainer.py). A medium-orbit constellation holds no slot: the same three chapters where they apply (the
+manoeuvres found; its planes against their limits; nothing to project yet).
 """
 from datetime import datetime, timezone
 from html import escape
@@ -18,6 +21,7 @@ from html import escape
 import pandas as pd
 import streamlit as st
 
+from analysis import burn_class_settings
 from analysis.burn_classes import ARTEFACT
 from evidence.registry_tables import judged_by_plane
 from ui import (burn_ledger, burn_record, data, forecast_explainer, measures, next_step, next_step_data,
@@ -49,6 +53,18 @@ def _found(result, table):
     return burns[[tuple(row) not in errors for row in stamp(burns).to_numpy()]]
 
 
+def _raised(result, mine):
+    """The manoeuvres that raised and parked the new satellites among `mine` (analysis/bundled_run.commissioning_burns),
+    times as naive UTC; None when the result has none (a medium-orbit one never has)."""
+    frame = result.get("commissioning_burns")
+    if frame is None or not len(frame):
+        return None
+    frame = frame[frame["satellite"].isin(mine)].copy()
+    for column in ("window_start", "window_end", "parked"):
+        frame[column] = pd.to_datetime(frame[column], utc=True).dt.tz_localize(None)
+    return frame if len(frame) else None
+
+
 def _counts(results, chosen, window_days, today):
     """The score's view of each satellite shown: burns in the window and the pattern the score reads."""
     rows, start = [], today - pd.Timedelta(days=window_days)
@@ -66,9 +82,9 @@ def _counts(results, chosen, window_days, today):
 # cache_resource, not cache_data: a pickled Plotly figure is checked over again as it is read back, which costs what
 # building it did. The figure is never changed after it is made.
 @st.cache_resource(show_spinner=False, max_entries=16)
-def _timeline(burns, satellites, start, end, kinds=None, records=None):
-    """The burn timeline, made once per set of burns: on a small shared CPU it takes seconds to build."""
-    return burn_timeline(burns, satellites, start, end, kinds, records)
+def _timeline(burns, satellites, start, end, kinds=None, records=None, raised=None):
+    """The burn timeline, made once per set of burns and time range: on a small shared CPU it takes seconds to build."""
+    return burn_timeline(burns, satellites, start, end, kinds, records, raised)
 
 
 def _kinds(tables):
@@ -127,7 +143,6 @@ def _medium(name, result, mine, window_days, today, params):
     along = tooltip.tip("along-track manoeuvres", dict(forecast_explainer.MEDIUM)["Along-track manoeuvre"],
                         key=f"along-{name}")
     surfaces.show(f'<div class="notice idle" role="status">{W.MEDIUM_LINE.format(name=escape(name), along=along)}</div>')
-    surfaces.show(surfaces.raised(story.detection(measures.thresholds(None, params), W.MEDIUM_WORDS)))
     if found.empty:   # how much was looked in
         tail = "Burns show here once weeks of it have built up." if _too_short(result["history"]) else ""
         surfaces.show(surfaces.notice(f"{name}. {result.get('history_note') or ''} {tail}".strip(), "idle", inline=True))
@@ -167,12 +182,12 @@ for name, result in medium.items():
     _medium(name, result, chosen[name] or list(dict.fromkeys(result["history"]["satellite"])), window_days, today, params)
 if not results:
     reveal.footer("forecast_how", "how a manoeuvre is found, and what applies to a medium orbit",
-                  forecast_explainer.body(slot=False, medium=True, thresholds=thresholds))
+                  forecast_explainer.body(slot=False, medium=True, thresholds=thresholds, words=W.MEDIUM_WORDS))
     st.stop()
 
 # ---- what the chapters are drawn from --------------------------------------------------------------------------------
 tables = {name: burn_record.classified(name, result) for name, result in results.items()}
-satellites, burns, epochs, records = [], [], [], {}
+satellites, burns, epochs, records, raised = [], [], [], {}, []
 for name, result in results.items():
     mine = chosen[name] or list(dict.fromkeys(result["history"]["satellite"]))
     found = _found(result, tables[name])
@@ -180,11 +195,19 @@ for name, result in results.items():
     burns.append(found[found["satellite"].isin(mine)])
     epochs.append(pd.to_datetime(result["history"]["EPOCH"]))
     records.update(_days(result["history"]))
+    raised.append(_raised(result, mine))
 burns = pd.concat(burns, ignore_index=True)
-start, end = min(e.min() for e in epochs), max(e.max() for e in epochs)
-days = (end - start).days
-recent = burns[pd.to_datetime(burns["window_end"]) >= today - pd.Timedelta(days=window_days)]
-rhythm_rows = rhythm(burns, satellites, end)
+raised = [frame for frame in raised if frame is not None]
+raised = pd.concat(raised, ignore_index=True) if raised else None
+end, clock = max(e.max() for e in epochs), burn_record._now(None)
+# chapter 1 takes the time range chosen at the top: from its first day (never later than the day before the newest
+# element set) to now. Chapter 2 takes the year the score reads.
+window = time_range.words(window_days).removeprefix("1 ")   # "the last year", not "the last 1 year"
+start = min(today - pd.Timedelta(days=window_days), end.normalize() - pd.Timedelta(days=1))
+recent = burns[pd.to_datetime(burns["window_end"]) >= start]
+raised_recent = raised[raised["window_end"] >= start] if raised is not None else None
+year = burns[pd.to_datetime(burns["window_end"]) > clock - pd.Timedelta(days=burn_class_settings.WINDOW_DAYS)]
+rhythm_rows = rhythm(year, satellites, end)
 try:
     ahead = {name: next_step_data.look_ahead(name, result, params) for name, result in results.items()}
 except Exception as error:   # the look ahead is extra: the page's own pictures stand without it
@@ -193,29 +216,30 @@ except Exception as error:   # the look ahead is extra: the page's own pictures 
 forecasts = {n: f for a in ahead.values() for n, f in a.get("forecasts", {}).items() if n in satellites}
 fuel = {n: f for a in ahead.values() for n, f in a.get("fuel", {}).items()}
 now = next((a["now"] for a in ahead.values()), None)
-clock = burn_record._now(None)
 
-# ---- 1. burn detection and history -----------------------------------------------------------------------------------
-surfaces.show(story.chapter(W.HISTORY, story.found_claim(results, burns, days), first=not medium))
-surfaces.show(surfaces.raised(story.detection(thresholds)))
+# ---- 1. burn detection and history: the time range chosen at the top -------------------------------------------------
+surfaces.show(story.chapter(W.HISTORY, story.found_claim(results, recent, window, raised_recent), first=not medium))
 with st.container(key="sk_timeline"):
-    surfaces.show(story.claim(story.timeline_claim(burns, satellites, days)) + story.line(escape(W.TIMELINE_READ))
-                  + story.timeline_key())
-    figure = _timeline(burns, satellites, start, end, _kinds(tables), {name: records.get(name, days) for name in satellites})
+    surfaces.show(story.claim(story.timeline_claim(recent, satellites, window, raised_recent))
+                  + story.timeline_key(raised_recent is not None and len(raised_recent)))
+    looked_in = {name: min(window_days, records.get(name, window_days)) for name in satellites}
+    # every burn held goes in: those before the range are not drawn, but give the gaps and each current cycle
+    figure = _timeline(burns, satellites, start, end, _kinds(tables), looked_in, raised)
     st.plotly_chart(forecast_marks.add_expected(figure, next_step.expected_burns(forecasts, now) if now is not None else [],
                                                 satellites, end, now), **CHART)
-    surfaces.show(f'<div class="small">{escape(W.TIMELINE_RANGE.format(window=time_range.words(window_days)))}</div>')
+    surfaces.show(story.raised_lines(raised_recent, recent, clock))
 if len(recent):
     newest = pd.Timestamp(recent["window_end"].max())
-    reveal.section("every_burn", W.EVERY_BURN.format(window=time_range.words(window_days)),
+    reveal.section("every_burn", W.EVERY_BURN.format(window=window),
                    f"{reveal.count(len(recent), 'burn')} · newest {newest.day} {newest:%b %Y}",
                    _events(recent, satellites, rhythm_rows))
 
-# ---- 2. burn patterns and safety limits ------------------------------------------------------------------------------
+# ---- 2. burn patterns and safety limits: the year the score reads ----------------------------------------------------
 class_counts = story.class_counts(tables.values(), clock)
 care = {name: passes for table in tables.values() if table is not None for name, passes in burn_record.care_of(table).items()}
+parked = dict(raised.groupby("satellite")["parked"].first()) if raised is not None else {}
 surfaces.show(story.chapter(W.PATTERNS, story.rhythm_claim(results, rhythm_rows, forecasts.values())))
-surfaces.show(surfaces.raised(story.patterns(rhythm_rows, forecasts, class_counts, care, now)
+surfaces.show(surfaces.raised(story.patterns(rhythm_rows, forecasts, class_counts, care, now, parked)
                               + story.line(escape(W.PATTERN_LINE))))
 ledger = ""
 for name, table in tables.items():
@@ -243,6 +267,6 @@ for name, result in results.items():   # what should happen next, drawn once for
 surfaces.show(story.line(escape(W.AHEAD_LINE)))
 if fuel_html := outlook.fuel(forecasts, fuel, now):
     shown = {name: fuel.get(name) for name in forecasts}
-    surfaces.show(surfaces.raised(story.claim(story.fuel_claim(shown)) + fuel_html + story.line(escape(W.FUEL_LINE))))
+    surfaces.show(surfaces.raised(story.claim(story.fuel_claim(shown)) + fuel_html))   # each column's working is under its head
 reveal.footer("forecast_how", "how a manoeuvre is found, what Δv and years left mean, and how the next manoeuvre is dated",
               forecast_explainer.body(slot=True, medium=bool(medium), thresholds=thresholds))

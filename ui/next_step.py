@@ -129,7 +129,7 @@ def _budgets():
 
 
 def fuel_forecast(name, history, classes, now):
-    """{rate, years (low, high) or None, from_budget} for one satellite, or None when too little history for a rate.
+    """{rate, years (low, high) or None, from_budget, yearly} for one satellite, or None when too little history for a rate.
 
     The yearly rate is the delta-v of its station-keeping burns (not relocations, end of life or artefacts) in the last
     year over the days seen. The band takes a typical design life (registry/bus_budgets.csv when it names one) and
@@ -149,21 +149,28 @@ def fuel_forecast(name, history, classes, now):
               {"type": "ns", "delta_i_deg": float(b.delta_i_deg)}) for b in mine.itertuples()
              if np.isfinite(b.delta_a_km if b.kind == EAST_WEST else b.delta_i_deg)]
     rate = annual_rate(burns, days)
-    out = {"rate": rate, "years": None, "from_budget": False}
+    budget = _budgets().get(name) or {}
+    life, own = _number(budget.get("design_life_years")) or N.DESIGN_LIFE_YEARS, _number(budget.get("budget_m_s"))
+    # yearly: the satellite's own budget for one year of its design life, when the registry has its budget (else None,
+    # and the pages measure its rate against the class's: analysis/forecast_settings.py FUEL_PRIOR_M_S_PER_YEAR)
+    out = {"rate": rate, "years": None, "from_budget": bool(own), "yearly": own / life if own else None}
     launched = pd.to_datetime(sat["LAUNCH_DATE"], errors="coerce").dropna()
     if not len(launched) or rate <= 0:
         return out
     used = rate * (end - launched.iloc[0]).days / 365.25
-    budget = _budgets().get(name) or {}
-    try:
-        if budget.get("budget_m_s"):
-            left = (float(budget["budget_m_s"]) - used) / rate
-            return {**out, "years": (max(left, 0.0), max(left, 0.0)), "from_budget": True}
-        life = float(budget.get("design_life_years") or N.DESIGN_LIFE_YEARS)
-    except ValueError:
-        life = N.DESIGN_LIFE_YEARS
+    if own:
+        left = max((own - used) / rate, 0.0)
+        return {**out, "years": (left, left)}
     low, high, _ = remaining_band(life, used, rate)
     return {**out, "years": (low, high)}
+
+
+def _number(text):
+    """A registry cell as a positive number, or None when it is empty or not one."""
+    try:
+        return float(text) if text and float(text) > 0 else None
+    except ValueError:
+        return None
 
 
 # ---- saying it ---------------------------------------------------------------------------------------------------

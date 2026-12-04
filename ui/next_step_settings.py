@@ -30,6 +30,20 @@ DESIGN_LIFE_YEARS = 15          # typical for a GEO or IGSO navigation satellite
 FUEL_MIN_DAYS = 90              # fewer days of history than this: no yearly rate
 YEARS_CAP = 30                  # "years left" above this is shown as "more than 30"
 
+# What each column of the Δv table (ui/outlook.py fuel) is worked out from, written under its head so the page says it
+# without a tooltip: {column: words}. yearly: the class's yearly budget in m/s; prior and reserve: what it is made of;
+# budget: that over the design life; raise_: the end-of-life raise kept back.
+FUEL_NOTES = {
+    "spent": ("Full bar: {yearly:g} m/s a year, the yearly station-keeping budget assumed for this class of satellite "
+              "({prior:g} m/s + {reserve:.0%} reserve). Not this satellite's own figure, which operators do not publish. "
+              "Amber: over it."),
+    "left": ("({life}-year design life × {yearly:g} m/s = {budget:g} m/s, ±35%) − Δv spent since launch at this year's "
+             "rate − the end-of-life raise ({raise_} m/s), ÷ this year's rate. An estimate, not a measurement."),
+    "tilt": "Its inclination now against its target. Green: within its tolerance; ends: twice the tolerance off.",
+}
+FUEL_OWN = "of {yearly:.0f} m/s a year: its operator's own budget over its design life"   # a row with its own budget
+FUEL_OWN_NOTE = " {n} here use their operator's own budget instead, said on their row."
+
 # The burn timeline's ghost marks
 GHOST_HORIZON_DAYS = 45
 

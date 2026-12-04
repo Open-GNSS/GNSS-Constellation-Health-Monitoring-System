@@ -7,6 +7,7 @@ import re
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
+import pandas as pd
 import pytest
 import requests
 import time_machine
@@ -475,14 +476,19 @@ def test_station_keeping_reads_as_three_chapters_each_opening_with_a_finding_fro
     assert [body.split('class="ch-name">')[1].split("<")[0] for body in chapters] == [
         "Burn detection and history", "Burn patterns and safety limits", "Projections, estimates and analysis"]
     findings = [body.split("<h2>")[1].split("</h2>")[0] for body in chapters]
-    assert re.fullmatch(r"NavIC: \d+ manoeuvres found in \d+ days of orbit records, \d+ east-west and \d+ north-south", findings[0])
-    assert findings[1].startswith("NavIC: ") and "east-west rhythm" in findings[1]
+    assert re.fullmatch(r"NavIC: \d+ manoeuvres found in the last 90 days, \d+ east-west and \d+ north-south", findings[0])
+    assert findings[1].startswith("NavIC, over the last 365 days: ") and "east-west rhythm" in findings[1]
     assert findings[2] and "last chance" not in findings[2].lower()
-    # in order down the page: how a manoeuvre is found, the timeline's key, each satellite's pattern, the look ahead
-    marks = ['class="dt"', 'class="tk"', 'class="rhythm"', 'class="lb"', 'class="ol"', 'class="fu"']
+    # in order down the page: the timeline's key (chapter 1 opens straight on the timeline), each satellite's pattern,
+    # the burn record, the look ahead, the Δv table; how a manoeuvre is found is in the help at the foot
+    marks = ['class="tk"', 'class="rhythm"', 'class="lb"', 'class="ol"', 'class="fu"', 'class="dt-row"']
     places = [page.index(mark) for mark in marks if mark in page]
-    assert places == sorted(places) and len(places) >= 3
+    assert places == sorted(places) and len(places) >= 4 and 'class="dt-row"' in page
+    help_ = next(body for body in bodies if "How a manoeuvre is found" in body)
+    assert 'class="dt-row"' in help_ and "how-p" in help_
+    assert "One row per satellite" not in page and "Every orbit record held is drawn" not in page   # the two lines he cut
     spec = json.loads(at.get("plotly_chart")[0].proto.spec)["layout"]
+    assert pd.Timestamp(spec["xaxis"]["range"][0]) == pd.Timestamp(FROZEN.date()) - pd.Timedelta(days=90)   # the range chosen
     lines = [s for s in spec["shapes"] if s.get("xref") == "paper"]
     assert len(lines) == 8 and {(s["x0"], s["x1"], s["line"]["width"]) for s in lines} == {(0, 1, 1)}   # a full line per satellite
     assert "since last<br>east-west" in [a["text"] for a in spec["annotations"]]
@@ -491,6 +497,59 @@ def test_station_keeping_reads_as_three_chapters_each_opening_with_a_finding_fro
     assert "not judged" not in lower and "last chance" not in lower and "response" not in lower
     assert any("How a manoeuvre is found" in body and "how-p" in body for body in bodies)
     assert not any("Pick satellites" in body for body in bodies)
+
+
+def test_the_time_range_chosen_at_the_top_governs_all_of_chapter_one_and_chapter_two_keeps_the_year():
+    at = run(lambda at: (_on("Station-keeping")(at), at.session_state.__setitem__("window_days", 30)))
+    bodies = htmls(at)
+    findings = [body.split("<h2>")[1].split("</h2>")[0] for body in bodies if '<span class="ch-n">' in body]
+    spec = json.loads(at.get("plotly_chart")[0].proto.spec)
+
+    assert "found in the last 30 days" in findings[0] and findings[1].startswith("NavIC, over the last 365 days: ")
+    start = pd.Timestamp(FROZEN.date()) - pd.Timedelta(days=30)
+    assert pd.Timestamp(spec["layout"]["xaxis"]["range"][0]) == start
+    drawn = [pd.Timestamp(x) for trace in spec["data"] if trace["name"] in ("East-west", "North-south") for x in trace["x"]]
+    assert drawn and min(drawn) >= start                                            # nothing is drawn before the range
+    assert int(findings[0].split(": ")[1].split(" ")[0]) == len(drawn)             # the heading counts what the timeline draws
+    assert any("in the last 30 days" in body and 'class="ch-claim"' in body for body in bodies)
+    quiet = [a["text"] for a in spec["layout"]["annotations"] if a.get("name") == "no burn"]
+    assert quiet and all(re.fullmatch(r"no manoeuvre found in the last \d+ days", text) for text in quiet)
+    assert any("Every station-keeping manoeuvre found in the last 30 days" in str(e.label).replace("\\", "") for e in at.checkbox)
+
+
+def test_a_new_satellites_manoeuvres_before_it_parked_are_drawn_and_it_never_says_no_manoeuvre_found(monkeypatch):
+    from ui import data
+
+    load, parked = data.load, pd.Timestamp(FROZEN.date()) - pd.Timedelta(days=21)
+
+    def with_a_new_satellite(name, *args, **kwargs):
+        """The same result with IRNSS-1D (no station-keeping manoeuvre found) raised and parked three weeks ago."""
+        result = load(name, *args, **kwargs)
+        rows = [{"satellite": "IRNSS-1D", "kind": "east-west", "window_start": parked - pd.Timedelta(days=d, hours=6),
+                 "window_end": parked - pd.Timedelta(days=d), "d_sma_km": km, "d_inc_deg": 0.0, "parked": parked}
+                for d, km in ((11, 12120.0), (10, 4062.0), (9, 743.0), (4, -78.0), (0, -99.0))]
+        return {**result, "commissioning_burns": pd.DataFrame(rows)}
+
+    monkeypatch.setattr(data, "load", with_a_new_satellite)
+    at = run(_on("Station-keeping"))
+    bodies = htmls(at)
+    page = " ".join(body for body in bodies if "<style" not in body)
+    spec = json.loads(at.get("plotly_chart")[0].proto.spec)
+
+    new = next(trace for trace in spec["data"] if trace["name"] == "orbit raising or drift to its slot")
+    assert len(new["x"]) == 5 and new["marker"]["symbol"] == "triangle-up-open"
+    row = spec["layout"]["yaxis"]["tickvals"][spec["layout"]["yaxis"]["ticktext"].index("IRNSS-1D")]
+    assert set(new["y"]) == {row}
+    assert "found, not station-keeping, not scored" in new["hovertext"][0] and "+12,120.0 km" in new["hovertext"][0]
+    quiet = [a["y"] for a in spec["layout"]["annotations"] if a.get("name") == "no burn"]
+    assert row not in quiet                                                         # never "no manoeuvre found" on its row
+    assert [a["y"] for a in spec["layout"]["annotations"] if a.get("name") == "parked"] == [row]
+    heading = next(body for body in bodies if '<span class="ch-n">1</span>' in body)
+    assert re.search(r"station-keeping manoeuvres found in the last 90 days, .* and 5 while IRNSS-1D was raised and parked", heading)
+    assert re.search(r"<b>IRNSS-1D</b> 5 manoeuvres on its way to its slot, [^;]+; no station-keeping manoeuvre since it "
+                     r"parked on \d+ \w+ \(21 days\)", page)
+    assert "orbit raising or drift to its slot: found, not station-keeping, not scored" in page      # its mark, in the key
+    assert "no manoeuvre found for IRNSS-1D" not in page and "IRNSS-1D: east-west interval not known yet" in page
 
 
 def test_every_burn_is_grouped_under_its_satellite_in_the_timelines_order():

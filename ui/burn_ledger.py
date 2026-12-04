@@ -25,10 +25,13 @@ def _term(group, words, uid):
 
 
 def key(counts=None, uid=""):
-    """The words for each part of the picture, each opening what it means, with its count when `counts` is given.
+    """The words for each part of the picture, each opening what it means, with its count when `counts` is given: a
+    count is never a bare number, it says what it counts and its share ("65 manoeuvres, 72%").
     uid tells apart two keys on one page (one per constellation)."""
+    total = sum(counts[group] for group, _ in GROUPS) if counts is not None else 0
+    said = lambda n: f'<span><b class="num">{n}</b> manoeuvre{"" if n == 1 else "s"}, {n / total:.0%}</span>'
     parts = "".join(f'<span>{_swatch(group)}{_term(group, words, uid)}'
-                    + (f' <b class="num">{counts[group]}</b>' if counts is not None else "") + "</span>"
+                    + (said(counts[group]) if counts is not None else "") + "</span>"
                     for group, words in GROUPS if counts is None or counts[group])
     return f'<div class="lb-key small">{parts}</div>'
 

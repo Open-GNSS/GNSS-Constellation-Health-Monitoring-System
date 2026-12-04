@@ -10,6 +10,7 @@ from html import escape
 import pandas as pd
 
 from analysis import burn_class_settings as S
+from analysis.commissioning import SETTLING_DAYS
 from ui import next_step, palette, surfaces, tooltip
 from ui import next_step_settings as N
 from ui import station_settings as W
@@ -111,45 +112,89 @@ def _step(kind, threshold, unit, holds, word):
 
 
 def detection(thresholds, words=None):
-    """How a manoeuvre is found, drawn: a step in the semi-major axis and a step in the inclination, each with the
-    threshold in use (ui.measures.thresholds), then the one plain line. words: what the two kinds are called (a medium
-    orbit's: W.MEDIUM_WORDS). The rule itself is in the page's help (ui/forecast_explainer.py)."""
+    """How a manoeuvre is found, drawn, for the page's help (ui/forecast_explainer.py): a step in the semi-major axis
+    and a step in the inclination, each with the threshold in use (ui.measures.thresholds), then the one plain line.
+    words: what the two kinds are called (a medium orbit's: W.MEDIUM_WORDS)."""
     words, holds = words or {}, int(thresholds["persist_window"])
     panels = "".join(f'<div class="dt-p">{surfaces.picture(_step(kind, thresholds[key], unit, holds, words.get(kind, kind)))}</div>'
                      for kind, key, unit in ((EAST_WEST, "sma_threshold", " km"), (NORTH_SOUTH, "inc_threshold", "°")))
     said = W.DETECT_LINE.format(ew=words.get(EAST_WEST, EAST_WEST), ns=words.get(NORTH_SOUTH, NORTH_SOUTH))
-    return f'{claim(W.DETECT_TITLE)}<div class="dt-row"><div class="dt">{panels}</div>{line(escape(said))}</div>'
+    return f'<div class="dt-row"><div class="dt">{panels}</div>{line(escape(said))}</div>'
 
 
-def timeline_key():
+def _day(when):
+    """'13 Nov', as the look ahead writes a day (ui/next_step.py)."""
+    return next_step._day(when)
+
+
+def _days(first, last):
+    """'13 Nov', '2 to 13 Nov' or '28 Oct to 2 Nov'."""
+    if first.date() == last.date():
+        return _day(last)
+    same_month = (first.month, first.year) == (last.month, last.year)
+    return f"{first.day} to {_day(last)}" if same_month else f"{_day(first)} to {_day(last)}"
+
+
+def timeline_key(raised=False):
     """The burn timeline's key, group by group, each word opening what it means. It is HTML, not the chart's own
-    legend, so it wraps on a phone and each entry can say what was tested."""
+    legend, so it wraps on a phone and each entry can say what was tested. raised: the timeline also draws a new
+    satellite's manoeuvres before it parked, so their mark is in the key."""
     groups = ""
-    for heading, entries in W.KEY:
+    for heading, entries in W.KEY + [W.COMMISSIONING_KEY] * bool(raised):
         items = "".join(f'<span class="tk-i"><i class="{cls}" aria-hidden="true"></i>{term(words, key, cls)}</span>'
                         for cls, words, key in entries)
         groups += f'<div class="tk-g"><b>{escape(heading)}</b>{items}</div>'
     return f'<div class="tk">{groups}</div>'
 
 
-def found_claim(names, burns, days):
-    """Chapter 1's finding: how many manoeuvres were found in how many days of records, by kind."""
+def _new(raised):
+    """The satellites with manoeuvres before they parked in `raised` (None or empty: none), in the order found."""
+    return [] if raised is None else list(dict.fromkeys(raised["satellite"]))
+
+
+def found_claim(names, burns, window, raised=None):
+    """Chapter 1's finding: how many station-keeping manoeuvres were found in the time range chosen at the top
+    (`burns`: those in it; `window`: the range in words, "90 days"), by kind; then, as a second figure, how many more
+    raised and parked a new satellite in that range (`raised`: analysis/bundled_run.commissioning_burns, those in it)."""
+    new = _new(raised)
+    what = "station-keeping manoeuvre" if new else "manoeuvre"   # said in full once the other kind is counted beside it
+    also = W.FOUND_ALSO.format(n=len(raised), names=listed(new), was="was" if len(new) == 1 else "were") if new else ""
     east_west = int((burns["kind"] == EAST_WEST).sum())
     if not len(burns):
-        return W.FOUND_NONE.format(names=listed(names), days=days)
-    return W.FOUND.format(names=listed(names), found=count(len(burns), "manoeuvre"), days=days, ew=east_west,
-                          ns=len(burns) - east_west)
+        return W.FOUND_NONE.format(names=listed(names), what=what, window=window) + also
+    return W.FOUND.format(names=listed(names), found=count(len(burns), what), window=window, ew=east_west,
+                          ns=len(burns) - east_west) + also
 
 
-def timeline_claim(burns, satellites, days):
-    """The timeline's finding: which satellite manoeuvred most often, and which not at all."""
+def timeline_claim(burns, satellites, window, raised=None):
+    """The timeline's finding, over the same time range: which satellite manoeuvred most often, and which not at all
+    (never one being raised and parked in that range: raised_lines says what is true of it)."""
     counts = burns["satellite"].value_counts()
     counts = counts[counts.index.isin(satellites)]
     if counts.empty:
-        return W.TIMELINE_NONE
-    quiet = [name for name in satellites if name not in counts.index]
-    return (W.TIMELINE_MOST.format(name=counts.idxmax(), n=int(counts.max()), days=days)
+        return W.TIMELINE_NONE.format(window=window)
+    quiet = [name for name in satellites if name not in counts.index and name not in _new(raised)]
+    return (W.TIMELINE_MOST.format(name=counts.idxmax(), times=count(int(counts.max()), "time"), window=window)
             + ("; " + W.TIMELINE_QUIET.format(names=listed(quiet)) if quiet else ""))
+
+
+def raised_lines(raised, burns, now):
+    """One line under the timeline for each new satellite with manoeuvres before it parked in the time range: how
+    many and over which days, then how many station-keeping manoeuvres since it parked and how long ago that was, or
+    that it has not parked yet. raised and burns: those in the range; '' with none."""
+    lines = ""
+    for name in _new(raised):
+        own = raised[raised["satellite"] == name]
+        ends, parked = pd.to_datetime(own["window_end"]), pd.to_datetime(own["parked"]).iloc[0]
+        said = W.RAISED.format(found=count(len(own), "manoeuvre"), days=_days(ends.min(), ends.max()))
+        if pd.isna(parked):
+            said += W.RAISED_ON_WAY
+        else:
+            since = int((burns["satellite"] == name).sum())
+            said += W.RAISED_PARKED.format(since=count(since, "station-keeping manoeuvre") if since else "no station-keeping manoeuvre",
+                                           day=_day(parked), ago=(pd.Timestamp(now) - parked).days)
+        lines += f'<div><b>{escape(name)}</b> {escape(said)}</div>'
+    return f'<div class="cm-lines small">{lines}</div>' if lines else ""
 
 
 # ---- chapter 2: each satellite's pattern ---------------------------------------------------------------------------
@@ -176,10 +221,10 @@ def rhythm_claim(names, rows, forecasts):
     steady = [row["median_days"] for row in rows if row["pattern"] == "regular"]
     if steady:
         low, high = round(min(steady)), round(max(steady))
-        said = W.RHYTHM.format(names=listed(names), steady=len(steady), n=len(rows),
+        said = W.RHYTHM.format(names=listed(names), days=S.WINDOW_DAYS, steady=len(steady), n=len(rows),
                                span=f"{low}" if low == high else f"{low} to {high}")
     else:
-        said = W.RHYTHM_NONE.format(names=listed(names))
+        said = W.RHYTHM_NONE.format(names=listed(names), days=S.WINDOW_DAYS)
     known = [f for f in forecasts if f["status"] in ("ok", "weak") and not f["confirm"]]
     inside = sum(abs(f["pos"]) <= f["box"] for f in known)
     return said + (W.INSIDE.format(inside=inside, known=len(known)) if known else "")
@@ -207,9 +252,18 @@ def _value(number, card, key):
     return f'<span class="fu-v">{tooltip.tip_html(trigger, card, key=key)}</span>'
 
 
-def _interval(row):
+def _interval(row, parked=None):
+    """The satellite's usual interval and how even it is. parked: for a new satellite (one with manoeuvres before it
+    parked), the day it parked, NaT while it is on its way: with no interval yet, its dash opens why."""
     words, tone = W.PATTERN_WORDS[row["pattern"]]
     chip = surfaces.chip(words, tone)
+    if row["median_days"] is None and parked is not None:
+        said = W.NEW_ON_WAY if pd.isna(parked) else W.NEW_PARKED
+        facts = {"days": SETTLING_DAYS} if pd.isna(parked) else {
+            "days": SETTLING_DAYS, "day": _day(parked), "scored": _day(parked + pd.Timedelta(days=SETTLING_DAYS))}
+        card = tooltip.glance(W.NEW_LEAD.format(name=row["satellite"]), [("", what, line_.format(**facts)) for what, line_ in said])
+        dash = _value("–", card, "iv-" + row["satellite"])
+        return f'<span class="ev" data-l="{W.PATTERN_HEADS[0][0]}">{dash}{chip}</span>'
     if row["median_days"] is None:
         return f'<span class="ev" data-l="{W.PATTERN_HEADS[0][0]}"><span class="muted">–</span>{chip}</span>'
     spread = row["iqr_days"] / row["median_days"] if row["median_days"] else 0.0
@@ -267,37 +321,54 @@ def _deadband(name, f, now):
 
 
 def _classes(name, counts, care):
-    """What the satellite's manoeuvres of the last 365 days were: a bar cut by class, and how many of those counted
-    were routine; its tooltip gives each class's count and whether the satellite passes."""
+    """What the satellite's manoeuvres of the last 365 days were: its part of the constellation's burn record bar
+    (ui/burn_ledger.py bar), in the same colours and words. Thin until the pointer or the keyboard is on it, when it
+    opens to show each class's count; its tooltip lists each class with its count and share and says whether the
+    satellite passes. Beside it, how many of them were routine."""
     label = W.PATTERN_HEADS[3][0]
-    if not counts or not sum(counts.values()):
+    total = sum(counts.values()) if counts else 0
+    if not total:
         return f'<span class="fu-cell cl" data-l="{label}">{DASH}</span>'
-    segments = "".join(f'<span class="lb-seg {group}" style="flex:{n}"></span>' for group, n in counts.items() if n)
-    decided = counts[ROUTINE] + counts[RESPONSE] + counts[OFF]
-    verdict, _ = W.CARE_WORDS[care.get(name)]
-    card = tooltip.glance(f"{name} · manoeuvres, last {S.WINDOW_DAYS} days",
-                          [("", words.capitalize(), str(counts[group])) for group, words in GROUPS if counts[group]],
-                          f"Burn record: {verdict}.")
-    value = _value(f"{counts[ROUTINE]} of {decided} routine", card, f"cl-{name}")
-    return f'<span class="fu-cell cl" data-l="{label}"><span class="lb-bar">{segments}</span>{value}</span>'
+    shown = [(group, words, counts[group]) for group, words in GROUPS if counts[group]]
+    segments = "".join(f'<span class="lb-seg {group}" style="flex:{n}"><b class="num">{n}</b></span>' for group, _, n in shown)
+    said = ", ".join(f"{n} {words}" for _, words, n in shown)
+    bar = f'<span class="lb-bar" role="img" aria-label="{escape(name, quote=True)}: {escape(said, quote=True)}">{segments}</span>'
+    card = tooltip.glance(W.CLASSES_LEAD.format(name=name, found=count(total, "manoeuvre"), days=S.WINDOW_DAYS),
+                          [("", words.capitalize(), f"{count(n, 'manoeuvre')}, {n / total:.0%}") for _, words, n in shown],
+                          W.CLASSES_NOTE.format(verdict=W.CARE_WORDS[care.get(name)][0]))
+    return (f'<span class="fu-cell cl" data-l="{label}"><span class="cl-track">{tooltip.tip_html(bar, card, key=f"cl-{name}")}</span>'
+            f'<span class="fu-v"><span class="num">{counts[ROUTINE]} of {total} routine</span></span></span>')
 
 
-def patterns(rows, forecasts, counts, care, now):
-    """One row per satellite, in the timeline's order: its usual interval between east-west manoeuvres and how even it
-    is; where it is in this cycle, every row on one scale of days; where it sits in its longitude deadband today; and
-    what its manoeuvres of the last 365 days were. rows: ui.figures.burns.rhythm; forecasts: {satellite:
-    next_step.satellite_forecast}; counts: class_counts; care: {satellite: passes} (ui.burn_record.care_of)."""
+def classes_key(counts, uid):
+    """The one key for the manoeuvre classes column: each class some satellite has, as the bars colour it, its word
+    opening what was tested; then what a bar is. counts: class_counts."""
+    present = [(group, words) for group, words in GROUPS if any(c[group] for c in counts.values())]
+    marks = "".join(f'<span><i class="lb-sw {group}" aria-hidden="true"></i>{term(words, group, uid)}</span>'
+                    for group, words in present)
+    return f'<span class="lb-key">{marks}</span><span class="cl-read">{escape(W.CLASSES_READ)}</span>' if present else ""
+
+
+def patterns(rows, forecasts, counts, care, now, parked=None):
+    """One row per satellite, in the timeline's order, its columns parted by grooves: its usual interval between
+    east-west manoeuvres and how even it is; where it is in this cycle, every row on one scale of days; where it sits
+    in its longitude deadband today; and what its manoeuvres of the last 365 days were, under the column's one key.
+    rows: ui.figures.burns.rhythm; forecasts: {satellite: next_step.satellite_forecast}; counts: class_counts; care:
+    {satellite: passes} (ui.burn_record.care_of); parked: {new satellite: the day it parked, NaT while on its way}."""
+    parked = parked or {}
     longest = max([max(row["since_days"] or 0, row["q3_days"] or 0) for row in rows] + [1])
     scale = 10 * math.ceil(longest * 1.05 / 10)
     days = "".join(f"<span>{d:g}{' d' if d else ''}</span>" for d in (0, scale / 2, scale))
     sides = _axis([(25, "west"), (50, "slot"), (75, "east")])   # the deadband's two edges, either side of the slot
     heads = ('<div class="rh hd"><span>Satellite</span>' + _head(*W.PATTERN_HEADS[0])
              + _head(*W.PATTERN_HEADS[1], f'<span class="fu-scale">{days}</span>') + _head(*W.PATTERN_HEADS[2], sides)
-             + _head(*W.PATTERN_HEADS[3]) + "</div>")
-    lines = "".join(f'<div class="rh"><b>{escape(row["satellite"])}</b>{_interval(row)}{_cycle(row, scale)}'
+             + _head(*W.PATTERN_HEADS[3], classes_key(counts, "head")) + "</div>")
+    lines = "".join(f'<div class="rh"><b>{escape(row["satellite"])}</b>{_interval(row, parked.get(row["satellite"]))}{_cycle(row, scale)}'
                     f'{_deadband(row["satellite"], forecasts.get(row["satellite"]), now)}'
                     f'{_classes(row["satellite"], counts.get(row["satellite"]), care)}</div>' for row in rows)
-    return f'<div class="rhythm">{heads}{lines}</div>'
+    # narrower than a desktop the heads are not drawn, so the column's key stands once over the rows
+    narrow = f'<div class="rh-key"><b>{escape(W.PATTERN_HEADS[3][0])}</b>{classes_key(counts, "top")}</div>'
+    return f'<div class="rhythm">{narrow}{heads}{lines}</div>'
 
 
 # ---- chapter 3: what the estimate says -----------------------------------------------------------------------------
