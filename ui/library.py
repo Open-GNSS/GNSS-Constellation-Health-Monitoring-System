@@ -36,9 +36,12 @@ CSS = """<style>
 .gen-bar i { display: grid; place-items: center; height: 100%; border-radius: 3px; min-width: 3px; overflow: hidden; }
 .gen-bar i b { font-size: var(--fs-small); font-weight: 700; font-style: normal; font-variant-numeric: tabular-nums; color: var(--sink); opacity: 0; }
 /* hovered or focused, the bar grows to hold each part's count; a part too thin for its number widens to fit it */
-.gen-bar:is(:hover, :focus-visible) { height: 22px; }
-.gen-bar:is(:hover, :focus-visible) i { min-width: 1.9em; }
-.gen-bar:is(:hover, :focus-visible) i b { opacity: 1; }
+.gen-track > .tt, .gen-track .tt-trigger { display: block; width: 100%; text-decoration: none; }
+.gen-track .tt-trigger { display: flex; align-items: center; height: 22px; border-radius: 3px; }
+.gen-dot { width: 10px; height: 10px; border-radius: 3px; margin-top: 4px; }
+.gen-track .tt-trigger:is(:hover, :focus-visible) .gen-bar { height: 22px; }
+.gen-track .tt-trigger:is(:hover, :focus-visible) .gen-bar i { min-width: 1.9em; }
+.gen-track .tt-trigger:is(:hover, :focus-visible) .gen-bar i b { opacity: 1; }
 .gen-bar i[style*="gradient"] b { color: var(--ink); text-shadow: 0 0 3px var(--sink); }
 @media (prefers-reduced-motion: no-preference) { .gen-bar { transition: height 150ms ease; } .gen-bar i b { transition: opacity 150ms ease; } }
 .gen-n { text-align: right; white-space: nowrap; } .gen-n b { font-size: var(--fs-body); margin-right: 4px; }
@@ -143,15 +146,20 @@ def _parts_key(rows, updated, length_help=True):
         for name, words, colour, help in GENERATION_PARTS if any(row[name] for row in rows)) + "</div>"
 
 
-def _outcome_bar(row, width):
+def _outcome_bar(row, width, name):
     """One bar of what became of a row's satellites, split by part; a part that is zero is not drawn. Each part
-    carries its count, shown when the bar is hovered or focused (the bar grows to hold it)."""
-    parts = [(row[name], words, colour) for name, words, colour, _ in GENERATION_PARTS if row[name]]
+    carries its count, shown when the bar is hovered or focused (the bar grows to hold it); the shared tooltip names
+    the row and gives each part's count and share, in the parts' own colours."""
+    parts = [(row[key], words, colour) for key, words, colour, _ in GENERATION_PARTS if row[key]]
     said = ", ".join(f"{n} {words}" for n, words, _ in parts)
-    segments = "".join(f'<i style="flex: {n} 1 0; background: {colour}" title="{n} {words}"><b>{n}</b></i>'
-                       for n, words, colour in parts)
-    return (f'<div class="gen-track"><div class="gen-bar" tabindex="0" role="img" '
-            f'aria-label="{row["launched"]} launched: {escape(said, quote=True)}" style="width: {width:.1f}%">{segments}</div></div>')
+    segments = "".join(f'<i style="flex: {n} 1 0; background: {colour}"><b>{n}</b></i>' for n, words, colour in parts)
+    launched = row["launched"] or 1
+    body = (f'<span class="tt-lead">{escape(name)}: {row["launched"]} launched</span><span class="tt-items">'
+            + "".join(f'<span class="tt-item"><i class="gen-dot" style="background: {colour}"></i><span><b>{n} {escape(words)}</b> '
+                      f'{round(100 * n / launched)}%</span></span>' for n, words, colour in parts) + "</span>")
+    bar = (f'<div class="gen-bar" role="img" aria-label="{escape(name, quote=True)}, {row["launched"]} launched: '
+           f'{escape(said, quote=True)}" style="width: {width:.1f}%">{segments}</div>')
+    return f'<div class="gen-track">{tooltip.tip_html(bar, body, key=f"gen_{name}")}</div>'
 
 
 def _origin(row):
@@ -189,7 +197,7 @@ def upkeep(counts):
         return '<div class="lib"><p class="small">Nothing counted.</p></div>'
     updated = rows[0]["updated"]
     body = "".join(f'<div class="gen-row"><div class="gen-name">{_who(row["system"], _origin(row))}</div>'
-                   f'{_outcome_bar(row, 100)}{_failed_cell(row)}</div>' for row in rows)
+                   f'{_outcome_bar(row, 100, row["system"])}{_failed_cell(row)}</div>' for row in rows)
     return (f'<div class="lib">{_parts_key(rows, updated, length_help=False)}{body}'
             f'<p class="gen-caption">Each bar is every satellite the constellation launched; hover it for the counts. '
             f'{_cited(updated)}</p></div>')
@@ -270,7 +278,8 @@ def generations(counts):
         body += (f'<div class="gen-row{" worst" if marked else ""}"><div class="gen-name"><b>{escape(label)}</b>'
                  f'<span class="small">launched {_span(row["first_launch"], row["last_launch"])}</span>'
                  + (surfaces.chip("most failures", "bad") if marked else "") + "</div>"
-                 + _outcome_bar(row, row["launched"] / longest * 100)
+                 + _outcome_bar(row, row["launched"] / longest * 100,
+                               label if row["system"].lower() in label.lower() else f'{label} ({row["system"]})')
                  + f'<div class="gen-n"><b class="num">{row["launched"]}</b><span class="small">launched</span>'
                  + (f'<span class="small bad-count block">{failures(row)} failed</span>' if failures(row) else "") + "</div></div>")
     return (f'<div class="lib gen">{_parts_key(rows, updated)}{body}'

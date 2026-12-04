@@ -207,10 +207,12 @@ def test_each_generation_bar_carries_its_counts_for_hover_and_no_zero_part():
     assert GCAT_CITATION in html and "<sup>" not in html
     assert html.count('class="gen-row') == len(counts) and html.count("gen-row worst") == 1
     iif = html[html.index("<b>GPS IIF</b>"):]
-    bar = iif[:iif.index("</div></div>")]
+    bar = iif[:iif.index('<div class="gen-n">')]
     launched = next(row["launched"] for row in counts if row["programme"] == "GPS IIF")   # 12 in Oct 2026
-    assert f"<b>{launched}</b>" in bar and f'aria-label="{launched} launched: ' in bar
+    assert f"<b>{launched}</b>" in bar and f'aria-label="GPS IIF, {launched} launched: ' in bar
     assert "retired" not in bar.split("aria-label")[1].split('"')[1]               # a zero part is not drawn
+    assert "title=" not in bar and 'class="tt-card"' in bar   # the shared tooltip, not the browser's
+    assert f"GPS IIF: {launched} launched" in bar and "100%" in bar   # names the generation, gives each share
 
 
 def test_library_review_edge_cases():
