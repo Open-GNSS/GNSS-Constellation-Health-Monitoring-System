@@ -116,22 +116,22 @@ def verdict(measured, header_html):
 
 
 def method(measured):
-    """(summary, body html) for "How the score is made": the method in three steps, then what it takes for granted."""
+    """(summary, body html) for the page's help: what this constellation's score weighs, what each check asks of a
+    satellite here, and what the score takes for granted. How any score is made, and every state and check, is in
+    Home's help, so it is linked, not repeated."""
     system = systems.system_of(measured["name"])
     mission = limits.MISSION.get(system, "global")
     design = ns.DESIGN.get(system, "")
-    steps = [
-        ('A GNSS receiver times each satellite\'s signal to get a distance. A satellite clock off by <mark>1 ns</mark> '
-         'puts that distance off by <mark>30 cm</mark>. The receiver mixes every satellite it hears, so '
-         '<mark class="warn">one bad satellite blurs every fix</mark>.'),
-        f'<div>{escape(ns.WHY_WEIGHTS[mission].format(design=design))} What each check asks of a satellite:</div>'
-        f'<dl class="nut-kv">{_asks(measured)}</dl>',
-        '<dl class="nut-kv"><dt>Score</dt><dd><span class="nut-mono">Σ weight × share of scored satellites that pass</span></dd>'
-        f'<dt>Scored</dt><dd>settled in its slot {SETTLING_DAYS} days or more, not set aside</dd>'
-        f'<dt>Healthy</dt><dd>its own score {ns.HEALTHY_FROM} or more, and in position</dd></dl>']
+    steps = [f'<div>{escape(ns.WHY_WEIGHTS[mission].format(design=design))}</div>'
+             + "".join(f'<div class="nut-hl"><span class="nut-num">{w:.0%}</span><span>{escape(ns.MEASURE_NAMES[k])}</span></div>'
+                       for k, _, w in measured.get("score_parts") or []),
+             f'<div>What each check asks of a {escape(system)} satellite:</div><dl class="nut-kv">{_asks(measured)}</dl>',
+             '<div>What the score takes for granted:</div><ul class="nut-limits small">'
+             + "".join(f"<li>{escape(line.format(settling=SETTLING_DAYS))}</li>" for line in ns.LIMITS) + "</ul>"]
     tiles = "".join(f'<div class="nut-step"><span class="nut-n">{i}</span><div>{step}</div></div>'
                     for i, step in enumerate(steps, 1))
-    limits_html = "".join(f"<li>{escape(line.format(settling=SETTLING_DAYS))}</li>" for line in ns.LIMITS)
+    home = ('<p class="small">How any score is made, and what each state and check means, is on Home, under '
+            '<b>Need help reading this page?</b></p>')
     summary = f"{mission} constellation · " + " · ".join(
         f"{ns.MEASURE_NAMES[k].lower()} {w:.0%}" for k, _, w in measured.get("score_parts") or [])
-    return summary, f'<div class="nut-steps">{tiles}</div><ul class="nut-limits small">{limits_html}</ul>'
+    return summary, f'<div class="nut-steps">{tiles}</div>{home}'

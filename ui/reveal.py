@@ -53,6 +53,13 @@ def section(key, title, summary, body_html, open=False):
         body_html() if callable(body_html) else st.html(body(body_html))
 
 
+def footer(key, summary, body_html, title="Need help reading this page?"):
+    """A page's help, at its foot and set apart from the details above it (a groove across, then a pressed panel with
+    a ? before its title; ui/theme.css): one look on every page that has one."""
+    with st.container(key="help_" + re.sub(r"\W", "_", key)):
+        section(key, title, summary, body_html)
+
+
 @st.fragment
 def _header(key, text, default):
     widget = f"rvx_{key}"

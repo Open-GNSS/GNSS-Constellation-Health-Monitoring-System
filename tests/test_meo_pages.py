@@ -70,7 +70,7 @@ def test_gps_opens_on_its_planes_without_tiles_and_the_switch_shows_the_tiles(mo
     assert tiles(at) == []
     card = next(body for body in bodies if '<div class="part-title">Plane D · 2</div>' in body)
     assert all(words in card for words in ("2 of 2", "none", "0.0° · within 5°", "steady", "· within 8°"))
-    assert any("Measured against limits, every satellite" in str(e.label) for e in at.checkbox)
+    assert any("Every satellite against its limits" in str(e.label) for e in at.checkbox)
 
     at.button_group(key="meo_view").set_value("Satellites").run()
     assert len(tiles(at)) == 2

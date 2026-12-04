@@ -15,7 +15,7 @@ from pathlib import Path
 import streamlit as st
 
 from ui import nutshell_settings as ns
-from ui import palette, shell, surfaces, tooltip
+from ui import icons, palette, shell, surfaces, tooltip
 
 CSS = Path(__file__).with_name("nutshell.css")
 _ATTR = re.compile(r"^[a-z][a-z0-9-]*$")
@@ -86,7 +86,7 @@ def card(rank, title, chip, pic_html, why_html, method_html):
     keeps its size. `rank` is unused: the page orders them."""
     flip = f"nut_flip_{next(_TIP_IDS)}"
     turn = (f'<input type="checkbox" class="nut-flip" id="{flip}">'
-            f'<label class="nut-turn" for="{flip}"><span class="nut-show">{escape(ns.METHOD_BUTTON)} '
+            f'<label class="nut-turn" for="{flip}"><span class="nut-arrow">{icons.mask("arrow-right-01")}</span><span class="nut-show">{escape(ns.METHOD_BUTTON)} '
             f'<span class="nut-hint">{escape(ns.METHOD_HINT)}</span></span>'
             f'<span class="nut-shut">{escape(ns.METHOD_BACK)}</span></label>') if method_html else ""
     return (f'<section class="nut raised"><div class="nut-head"><h3>{escape(title)}</h3>'
