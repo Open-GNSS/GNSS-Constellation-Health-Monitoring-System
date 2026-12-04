@@ -56,9 +56,9 @@ CSS = """<style>
   background: var(--well); box-shadow: var(--pressed); }
 .dn-ring > * { grid-area: 1 / 1; }
 .dn-ring > i { width: calc(100% - 16px); aspect-ratio: 1; border-radius: 50%;
-  mask: radial-gradient(farthest-side, transparent calc(64% - 1px), #000 64%); -webkit-mask: radial-gradient(farthest-side, transparent calc(64% - 1px), #000 64%); }
+  mask: radial-gradient(farthest-side, transparent calc(70% - 1px), #000 70%); -webkit-mask: radial-gradient(farthest-side, transparent calc(70% - 1px), #000 70%); }
 .dn-mid { display: grid; justify-items: center; text-align: center; line-height: 1.15; max-width: 58%; }
-.dn-mid b { font-size: var(--fs-num); } .dn-mid span { font-size: 11px; color: var(--fc-small); }
+.dn-mid b { font-size: 22px; line-height: 1.1; } .dn-mid span { font-size: 11px; color: var(--fc-small); }
 .dn-key { flex: 1 1 180px; list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: max-content max-content minmax(0, 1fr);
   gap: 6px 12px; align-items: baseline; font-size: var(--fs-small); min-width: 0; }
 .dn-key li { display: contents; }
@@ -275,7 +275,7 @@ def experience(counts):
         tooltip.tip_html("Satellite-years in service", _help("satellite_years")),
         [(row["system"], satellite_years(row), f'<b class="num">{satellite_years(row):,.0f}</b>',
           f'{satellite_years(row) / all_years:.0%} · since {escape(row["first"])}') for row in rows],
-        (f"{all_years:,.0f}", "satellite-years, all constellations"),
+        (f"{all_years:,.0f}", "satellite-years in all"),
         "Satellite-years in service: " + ", ".join(f'{row["system"]} {satellite_years(row):,.0f}' for row in rows))
     retired = sorted(rows, key=lambda row: average_retired_years(row) or 0, reverse=True)
     gone = sum(row["retired"] for row in rows)
@@ -285,7 +285,7 @@ def experience(counts):
         [(row["system"], average_retired_years(row),
           f'<b class="num">{average_retired_years(row):,.1f}</b>' if row["retired"] else "<b>–</b>",
           f'years · {row["retired"]} retired' if row["retired"] else "none retired yet") for row in retired],
-        (f"{mean:,.1f}", f"years, over all {gone} retired"),
+        (f"{mean:,.1f}", f"years, all {gone} retired"),
         "Years a retired satellite served, on average: " + ", ".join(
             f'{row["system"]} {average_retired_years(row):.1f} years over {row["retired"]} retired' for row in retired if row["retired"]))
     return f'<div class="lib"><div class="dn-pair">{years}{served}</div><p class="gen-caption">{_cited(updated)}</p></div>'
