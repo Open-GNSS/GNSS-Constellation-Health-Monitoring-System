@@ -1,4 +1,4 @@
-"""The work in the private mirror, for the administration console: open issues and open pull requests, as rows.
+"""The work in OpenGNSS's repository, for the administration console: open issues and open pull requests, as rows.
 
 Read through evidence/github_api.py; nothing is kept. Pull requests are read by evidence/decisions.py (fetch_open),
 so the console asks GitHub for them once.

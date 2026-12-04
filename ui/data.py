@@ -23,11 +23,11 @@ OWN_ROWS = "_spacetrack_rows"
 OWN_TRIED = "_spacetrack_tried"
 OWN_NOTE = "_spacetrack_note"
 # The public copy the daily RINEX job publishes to the orbit-checks branch.
-ORBIT_GAP_URL = ("https://raw.githubusercontent.com/SumanthVarma798/"
+ORBIT_GAP_URL = ("https://raw.githubusercontent.com/Open-GNSS/"
                  "GNSS-Constellation-Health-Monitoring-System/orbit-checks/orbit_gap.json")
-FITTED_URL = ("https://raw.githubusercontent.com/SumanthVarma798/"
+FITTED_URL = ("https://raw.githubusercontent.com/Open-GNSS/"
               "GNSS-Constellation-Health-Monitoring-System/orbit-checks/fitted_orbits.json")
-SIGNALS_URL = ("https://raw.githubusercontent.com/SumanthVarma798/"
+SIGNALS_URL = ("https://raw.githubusercontent.com/Open-GNSS/"
                "GNSS-Constellation-Health-Monitoring-System/orbit-checks/signals_heard.json")
 # Every registry satellite of the generation each constellation shows, tracked or not (the 3D view's "All").
 # A MEO system's is the satellites it tracks: CelesTrak's GNSS group holds them, and asking for each

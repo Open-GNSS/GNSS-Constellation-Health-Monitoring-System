@@ -20,7 +20,7 @@ permissions:
 jobs:
   propose:
     # Only in the private working copy. Anyone who copies this file elsewhere must opt in.
-    if: github.repository == 'SumanthVarma798/GNSS-Constellation-Health-Monitoring-System'
+    if: github.repository == 'Open-GNSS/GNSS-Constellation-Health-Monitoring-System'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

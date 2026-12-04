@@ -28,7 +28,7 @@ concurrency:
 
 jobs:
   drill:
-    if: github.repository == 'SumanthVarma798/GNSS-Constellation-Health-Monitoring-System'
+    if: github.repository == 'Open-GNSS/GNSS-Constellation-Health-Monitoring-System'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
