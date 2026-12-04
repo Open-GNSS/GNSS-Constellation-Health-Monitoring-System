@@ -49,6 +49,9 @@ CARD_CSS = """
 .tt-card span:not([class]) { display: inline; } .tt-card .tt-item > span:not([class]) { display: block; }
 .tt-card a.tt-src { color: inherit; cursor: pointer; text-decoration: underline dotted; text-decoration-thickness: 1px; text-underline-offset: 3px; }
 .tt-card a.tt-src:is(:hover, :focus-visible) { color: var(--accent); text-decoration-style: solid; }
+/* A card keeps its own text size wherever it opens: the size a page gives the bold text around the trigger (a tile's
+   figure, a card's name) stops at the card, so a term in it is never drawn as a heading. */
+.tt > .tt-card b { font-size: inherit; line-height: inherit; }
 """
 
 

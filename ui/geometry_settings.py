@@ -94,8 +94,9 @@ TRACK_WINDOWS = ["Next 24 hours", "Past 24 hours"]
 CLICK_GRID_DEG = 2        # a click on the map picks the nearest point of a grid this fine
 # A place of the reader's own: typed as latitude, longitude, or clicked on the map.
 PLACE_EXAMPLE = "28.61, 77.21"
-PLACE_HELP = ("Latitude, then longitude, in degrees: for example 28.61, 77.21. South and west are negative, "
-              "or write N, S, E or W after the number (28.61 N, 77.21 E).")
+# Streamlit's own tooltip (markdown): a bold lead line, then short lines, as the page's other tooltip cards.
+PLACE_HELP = ("**Latitude, then longitude, in degrees**\n\nFor example 28.61, 77.21\n\nSouth and west are negative, "
+              "or write N, S, E or W after the number (28.61 N, 77.21 E)")
 CENTRAL_LON_HALF_HOURS = 12        # central longitude: a day of track around each element set...
 CENTRAL_LON_STEP_MINUTES = 15      # ...as app.py's historical central longitude, one element set a week
 
@@ -145,8 +146,11 @@ BAND_LIKE = {"Ideal": "a large car", "Excellent": "a bus", "Good": "a swimming p
              "Fair": "a football pitch", "Poor": "more than a football pitch"}
 DOP_BANDS = DOP_QUALITY_THRESHOLDS
 SEEN_WORDS = "above the elevation mask; a position needs at least 4"
+SEEN_POINTS = [("Counted", "above the elevation mask"), ("Needed", f"at least {MIN_FOR_FIX} for a position")]   # the same, in a tooltip
 DOP_SOURCE = "Isik and others (2020), Robotics 9(3) 66"
 ELEVATION_MASK_WORDS = "a satellite lower in the sky than this angle above the horizon is not counted"
+ELEVATION_MASK_HELP = (f"**Elevation mask, {ELEVATION_MASK_DEG:g}° by default**\n\n{ELEVATION_MASK_WORDS.capitalize()}\n\n"
+                       f"Can be set from {ELEVATION_MASK_RANGE[0]}° to {ELEVATION_MASK_RANGE[1]}°")
 # A quality band's status colour. The band's own word is always shown with it.
 QUALITY_STATUS = {"Ideal": "ok", "Excellent": "ok", "Good": "ok", "Moderate": "warn", "Fair": "bad", "Poor": "bad"}
 
@@ -163,8 +167,14 @@ SKY_GROUND_KEY = [
 ]
 TAIL_HOURS = 2      # a medium-orbit satellite's track on the ground map: the last two hours, so the map stays readable
 LABEL_MAX = 10      # with more satellites than this, names show on hover only, so labels do not overlap
+# The ground map's key, after the orbit types or planes: what the other three marks are.
+MAP_KEY = {"chosen": "the place whose sky is shown", "marked": "your place and the place compared", "places": "key place"}
 SHARE_HOURS = 24    # in view by plane: the day before now and the day after...
 SHARE_STEP_MINUTES = 10   # ...ten minutes a step
+# When each satellite is in view: what a lane without a bar says, and what the time written on a bar is.
+IN_VIEW_THROUGHOUT = "in view throughout"
+BELOW_THROUGHOUT = "below the elevation mask throughout"
+RISES, SETS = "rises", "sets"
 # How a medium-orbit satellite's type is written ("MEO · plane A", analysis/meo_run.py), and the planes in colour order
 # (palette.PLANE_COLOURS; GLONASS's planes 1 to 3 take the first three colours, as A to C).
 PLANE_PREFIX = "MEO · plane "
@@ -201,8 +211,10 @@ HELP = [
         ("In view by plane", [("Band", "one per orbital plane, or per orbit type for a regional constellation"),
                               ("Shade", "the share of its satellites above the elevation mask, from 24 hours ago to "
                                         "24 hours ahead"),
-                              ("Under it", "each satellite's passes on the same hours, its rise time on each bar, "
-                                           "grouped by plane")],
+                              ("Under it", "each satellite on the same hours, grouped by plane: a bar from rise to "
+                                           "set, the time written on it where it fits"),
+                              ("No chart", "when every satellite stays above the elevation mask for all 48 hours, one "
+                                           "line says so: nothing rises or sets")],
          "hourglass"),
         ("Scored?", "plane spacing of inclined orbits is shown, not scored; a medium-orbit plane's node is scored on "
                     "the Overview", "info-circle"),
@@ -227,6 +239,9 @@ MEO_TRENDS = [trend for trend in TRENDS if trend[0] not in GEOSYNCHRONOUS_ONLY]
 # as steady, decimals). Our choice of "steady": about what the figure moves by from one element set to the next.
 TREND_WORDS = {"INCLINATION": ("inclination", "°", 0.05, 2), "altitude_km": ("altitude", " km", 2.0, 1),
                "LonDrift_deg_per_day": ("drift", "° a day", 0.02, 3), "central_lon": ("centre", "°", 0.05, 2)}
+# A trend card's tooltip: its lead line and its closing note; each strip's own line is made from TRENDS and the targets.
+TREND_KEY_LEAD = "One strip per measure, one reading per element set"
+TREND_KEY_NOTE = "Pressed-in band: the target range. Red: a reading outside it. At the right: the latest reading."
 DRIFT_TOLERANCE_IGSO = DRIFT_TOLERANCE_TILTED   # degrees a day: analysis.health_assessment's default for inclined orbits
 
 # How each orbit type is drawn. Colour is backed by the shape and the name, never alone.

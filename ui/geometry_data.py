@@ -134,15 +134,18 @@ def view_windows(satellites, lat, lon, start, mask_deg, hours=gs.NEXT_HOURS, ste
     """When each satellite is above the elevation mask at one place over the next `hours` (and the `before_hours`
     before `start`), to the step.
 
-    [{"satellite", "in_view" (above the mask at `start`), "windows": [(rise, set), ...]}]; a window under way when the
-    span starts starts there, and one still going at its end ends there."""
+    [{"satellite", "in_view" (above the mask at `start`), "windows": [(rise, set), ...], "throughout" (one window
+    covers the whole span: it neither rises nor sets in it)}]; a window under way when the span starts starts there,
+    and one still going at its end ends there."""
     times = _steps(start - timedelta(hours=before_hours), hours + before_hours, step_minutes)
     at_start = before_hours * 60 // step_minutes
     steps, observer = _ts.from_datetimes(times), wgs84.latlon(lat, lon)
     rows = []
     for name, sat in satellites.items():
         above = (sat - observer).at(steps).altaz()[0].degrees > mask_deg   # strictly above, as position quality counts
-        rows.append({"satellite": name, "in_view": bool(above[at_start]), "windows": windows_from(above, times)})
+        windows = windows_from(above, times)
+        rows.append({"satellite": name, "in_view": bool(above[at_start]), "windows": windows,
+                     "throughout": windows == [(times[0], times[-1])]})
     return rows
 
 

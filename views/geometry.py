@@ -30,6 +30,8 @@ from ui.picker import chosen_constellations
 
 CSS = Path(__file__).resolve().parent.parent / "ui" / "geometry.css"
 CHART = {"use_container_width": True, "config": {"displayModeBar": False}}
+# A map's height is worked out from its card's width (ui/geometry.css), so it is measured again when the window changes.
+MAP_CHART = {**CHART, "config": {**CHART["config"], "responsive": True}}
 ALL_SATELLITES_NOTE = ("Position quality, the sky, when each satellite is in view and plane spacing count every "
                        "satellite of each constellation; the ground tracks only the picks.")
 WHOLE_CONSTELLATION = ("Position quality", "Sky and ground")
@@ -182,11 +184,12 @@ def _place_controls(constellation):
         surfaces.show(surfaces.notice(error, "bad", inline=True))
 
 
-def _sky_and_ground(constellation, satellites, own, types, now, mask, window, result):
+def _sky_and_ground(constellation, satellites, own, types, now, mask, window, result, choice):
     """The map and the sky above the chosen place side by side (one under the other on a phone), in view by plane over
-    the day either side of now, with each satellite's passes under it, then plane spacing. A medium-orbit
-    constellation's map draws each satellite's last few hours, not a day of tangled tracks; names show on hover once
-    there are many."""
+    the day either side of now, with each satellite's passes under it, then plane spacing. When no satellite rises or
+    sets there in those two days (a regional constellation seen from inside its service area), one line says so and
+    no picture is drawn. A medium-orbit constellation's map draws each satellite's last few hours, not a day of
+    tangled tracks; names show on hover once there are many."""
     name, lat, lon = _where(constellation)
     you, vs = _chosen_places(constellation)
     _place_controls(constellation)
@@ -201,10 +204,13 @@ def _sky_and_ground(constellation, satellites, own, types, now, mask, window, re
         tracks, now_at = (gd.ground_tracks(drawn, now, gs.TRACK_WINDOWS[1], hours=gs.TAIL_HOURS) if by_plane
                           else gd.ground_tracks(drawn, now, window))
         marked = [(gs.city_short(city), *gs.CITIES[city]) for city in (you, vs)]
-        st.plotly_chart(gf.ground_map(tracks, now_at, types, {} if by_plane else gs.PLACES[constellation], (name, lat, lon),
-                                      marked, labels=len(tracks) <= gs.LABEL_MAX),
-                        key=f"geo_map_{constellation}", on_select=lambda: _clicked(constellation),
-                        selection_mode="points", **CHART)
+        figure = gf.ground_map(tracks, now_at, types, {} if by_plane else gs.PLACES[constellation], (name, lat, lon),
+                               marked, labels=len(tracks) <= gs.LABEL_MAX)
+        card = "geo_gmap_" + re.sub(r"\W", "_", constellation)   # the map's card, as tall as its degrees make it
+        with st.container(key=card):
+            surfaces.show(gf.ground_map_key(list(tracks), types, places=not by_plane) + gf.map_shape_style(figure, card))
+            st.plotly_chart(figure, key=f"geo_map_{constellation}", on_select=lambda: _clicked(constellation),
+                            selection_mode="points", **MAP_CHART)
     with sky:
         sky_view(gd.sky_frames(satellites, lat, lon, now, mask), gd.sky_paths(satellites, lat, lon, now), types, mask, zone)
     rows = gd.view_windows(satellites, lat, lon, now, mask, hours=gs.SHARE_HOURS, before_hours=gs.SHARE_HOURS)
@@ -213,11 +219,13 @@ def _sky_and_ground(constellation, satellites, own, types, now, mask, window, re
         groups = gf.by_orbit(list(satellites), types)
         times, shares = gd.share_in_view(satellites, groups, lat, lon, now, mask)
         st.plotly_chart(gf.share_bands(times, shares, now, zone), **CHART)
-        st.plotly_chart(gf.view_timeline(rows, types, now, zone, hours=gs.SHARE_HOURS, before_hours=gs.SHARE_HOURS,
-                                         label_px=gf.LABEL_PX), **CHART)
+        st.plotly_chart(gf.view_timeline(rows, types, now, zone, hours=gs.SHARE_HOURS, before_hours=gs.SHARE_HOURS), **CHART)
 
-    reveal.section(f"geo_view_{constellation}", f"When each satellite is in view above {name}",
-                   gf.next_summary(rows, now, zone), in_view, open=True)
+    if gf.nothing_rises_or_sets(rows):   # the fact in one line, and no picture of full bars
+        surfaces.show(surfaces.notice(*gf.steady_view_line(constellation, rows, mask, name, choice), inline=True))
+    else:
+        reveal.section(f"geo_view_{constellation}", f"When each satellite is in view above {name}",
+                       gf.next_summary(rows, now, zone), in_view, open=True)
     _heading("Plane spacing")
     _spacing(constellation, satellites, result)
 
@@ -238,11 +246,11 @@ def _trends(constellation, result, names, types, now, ahead=None):
         orbit = types.get(name, gs.OTHER_ORBIT)
         bands = gd.targets(constellation, name, types.get(name), params)
         line = gf.trend_line(series, name, bands, window_days, measures) or "No orbit readings in this window."
+        key = tooltip.tip_html("What you are looking at", gf.trends_key(series, name, bands, measures), pill=True, key=name)
         slug = re.sub(r"\W", "_", name)
         with st.container(key=f"geo_card_{constellation}_{slug}"):
             surfaces.show(f'<div class="geo-card-head"><b>{escape(name)}</b> <span class="muted">'
-                          f'{escape(gs.ORBIT_WORDS.get(orbit, orbit))}</span>'
-                          f'{tooltip.tip_html("What you are looking at", gf.trends_key(), pill=True, key=name)}</div>'
+                          f'{escape(gs.ORBIT_WORDS.get(orbit, orbit))}</span>{key}</div>'
                           f'<p class="geo-say">{escape(line)}</p>'
                           + (next_step.line_html(ahead[name]) if ahead and name in ahead else ""))
             st.plotly_chart(gf.satellite_trends(series, name, bands, since, end, measures), **CHART)
@@ -263,7 +271,7 @@ def _spacing(constellation, satellites, result):
         with card:
             surfaces.show(gf.spacing_card(group))
             reveal.section(f"geo_spacing_{constellation}_{i}", "Each satellite's node", gf.spacing_title(group),
-                           gf.spacing_table(group))
+                           gf.spacing_table(group), open=True)
         with wheel:
             st.plotly_chart(gf.spacing_wheel(group), **CHART)
 
@@ -299,7 +307,7 @@ def constellation(name, picks, section, choice, mask, window, now):
     if section == "Position quality":
         _position_quality(name, satellites, now, mask, choice, bool(left_out))
     elif section == "Sky and ground":
-        _sky_and_ground(name, satellites, own, types, now, mask, window, result)
+        _sky_and_ground(name, satellites, own, types, now, mask, window, result, choice)
     else:
         _trends(name, result, own, types, now, ahead)
 
@@ -324,7 +332,7 @@ if section == "Sky and ground" and not all(judged_by_plane(name) for name in cho
 if section in ("Position quality", "Sky and ground"):
     with right:
         mask = st.number_input("Elevation mask (degrees)", *gs.ELEVATION_MASK_RANGE, gs.ELEVATION_MASK_DEG, 1,
-                               key="geo_mask", help=gs.ELEVATION_MASK_WORDS.capitalize())
+                               key="geo_mask", help=gs.ELEVATION_MASK_HELP)
 if st.session_state["compare"] and section in WHOLE_CONSTELLATION and any(name in gs.PLACES for name in chosen):
     surfaces.show(f'<div class="facts"><span>{ALL_SATELLITES_NOTE}</span></div>')
 try:
