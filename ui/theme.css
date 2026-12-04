@@ -142,7 +142,7 @@ button:focus-visible, [role="tab"]:focus-visible, summary:focus-visible, .tt-tri
   box-shadow: 0 -1px 0 var(--edge), 0 -10px 24px -12px var(--sink); }
 .st-key-page_foot > * { width: auto !important; min-width: 0; }
 .st-key-page_foot > :has(.footer) { flex: 1 1 200px; order: 1; }
-.st-key-page_foot > :has(.st-key-contact_open) { flex: 0 0 auto; order: 2; }
+.st-key-page_foot > .st-key-contact_open { flex: 0 0 auto; order: 2; }   /* the button is its own container: right of the credits */
 .st-key-page_foot > :has(iframe) { position: absolute; width: 0 !important; height: 0; overflow: hidden; }   /* the close guard: no room */
 /* Contact us: a raised pill in the accent colour, its mail mark from the button's icon */
 .st-key-contact_open button { min-height: 0; padding: 10px 22px; border-radius: 999px; border: 0; background: var(--platform);
@@ -159,7 +159,7 @@ button:focus-visible, [role="tab"]:focus-visible, summary:focus-visible, .tt-tri
 @keyframes contact-in { from { opacity: 0; transform: translateY(12px) scale(.98); } to { opacity: 1; transform: none; } }
 @keyframes contact-dim { from { opacity: 0; } to { opacity: 1; } }
 /* Closing it with something typed: the question over it */
-.contact-ask { position: fixed; inset: 0; z-index: 100000; display: grid; place-items: center; padding: 16px;
+.contact-ask { position: fixed; inset: 0; z-index: 1000100;   /* over the dialog's own layer (1000060) */ display: grid; place-items: center; padding: 16px;
   background: color-mix(in srgb, var(--sink) 40%, transparent); animation: contact-dim 160ms ease-out; }
 .contact-ask-box { max-width: 380px; padding: 20px 22px; border-radius: var(--r); background: var(--platform); box-shadow: var(--raised);
   color: var(--ink); font-family: var(--font, sans-serif); animation: contact-in 200ms ease-out; }
