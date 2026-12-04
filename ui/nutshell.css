@@ -59,10 +59,11 @@
 .nut-flip:checked + .nut-turn .nut-shut { display: inline; }
 .nut-flip:checked + .nut-turn::before { rotate: 180deg; }
 .nut-back, .nut-flip:checked ~ .nut-face { visibility: hidden; }
+.nut-flip:checked ~ .nut-face * { visibility: hidden !important; }   /* over a what-if's chosen panel, which sets visible */
 .nut-flip:checked ~ .nut-back { visibility: visible; }
 .nut-steps { display: grid; gap: 12px 18px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); align-items: start; }
 .nut-step { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 10px; padding: 12px 14px; border-radius: 12px;
-  background: var(--platform); box-shadow: var(--raised-sm); font-size: var(--fs-small); line-height: 1.5; }
+  background: var(--platform); box-shadow: var(--raised-sm); font-size: var(--fs-body); line-height: 1.5; }
 .nut-step > div { display: grid; gap: 8px; min-width: 0; }
 .nut-n { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: var(--platform);
   box-shadow: var(--raised-sm); color: var(--accent); font-weight: 600; font-size: var(--fs-small); }

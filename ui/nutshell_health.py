@@ -63,13 +63,15 @@ def funnel(measured, result):
         return {True: ("ok", says["in"][kind]), False: ("drop", says["off"][kind])}.get(s.get("station"),
                                                                                        ("idle", says["unjudged"]))
 
-    def healthy(s):
-        if s.get("station") is not True:
-            return "out", says["earlier"]
+    def healthy(s):   # the summary's own word ("ok"), so the row's count is the headline's
         score = s.get("score")
-        if score is not None and score >= ns.HEALTHY_FROM:
+        if s.get("ok"):
             return "ok", says["healthy"].format(score=score)
-        return "drop", says["low"].format(score="none" if score is None else score, low=ns.HEALTHY_FROM)
+        if s.get("station") is False:
+            return "out", says["earlier"]
+        if score is None or score < ns.HEALTHY_FROM:
+            return "drop", says["low"].format(score="none" if score is None else score, low=ns.HEALTHY_FROM)
+        return "drop", says["unjudged"]
 
     in_pos = [placed(s) for s in sats] + gone
     well = [healthy(s) for s in sats] + gone

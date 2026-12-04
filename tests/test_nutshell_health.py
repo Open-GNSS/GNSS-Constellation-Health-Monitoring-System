@@ -6,7 +6,7 @@ from ui import nutshell_health as nh
 
 
 def _measured(**over):
-    sats = [{"name": "A", "group": "IGSO", "score": 96, "station": True, "orbit": True, "clock_steady": True, "care": True},
+    sats = [{"name": "A", "group": "IGSO", "score": 96, "station": True, "orbit": True, "clock_steady": True, "care": True, "ok": True},
             {"name": "B", "group": "GEO", "score": 67, "station": True, "orbit": False, "clock_steady": None, "care": True},
             {"name": "C", "group": "GEO", "score": 58, "station": False, "orbit": False, "clock_steady": True, "care": True},
             {"name": "D", "group": "set aside", "score": None, "station": None, "orbit": None}]
