@@ -53,6 +53,8 @@ CARD_CSS = """
    figure, a card's name) stops at the card, so a term in it is never drawn as a heading. */
 .tt > .tt-card b { font-size: inherit; line-height: inherit; }
 """
+# The card's words are set in the page's typeface even when it opens from a number (set in the numbers typeface).
+CARD_CSS += f".tt > .tt-card {{ font-family: {palette.FONT}; }}\n"
 
 
 def _id(*parts):
