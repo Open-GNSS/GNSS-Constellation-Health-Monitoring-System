@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import NamedTuple
 
 WORKFLOWS_DIR = Path(__file__).resolve().parent.parent / ".github" / "workflows"
-ARCHIVE_REPOSITORY = "SumanthVarma798/GNSS-Constellation-Health-Monitoring-System-archive"   # private; holds the run logs
+ARCHIVE_REPOSITORY = "Open-GNSS/GNSS-Constellation-Health-Monitoring-System-archive"   # private; holds the run logs
 
 ARCHIVE_WORKFLOW = "archive.yml"
 REGISTRY_UPDATE_WORKFLOW = "registry-update.yml"

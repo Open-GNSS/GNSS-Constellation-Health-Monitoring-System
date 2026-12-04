@@ -55,7 +55,7 @@ jobs:
         if: inputs.drill == 'push-conflict'
         uses: actions/checkout@v4
         with:
-          repository: SumanthVarma798/GNSS-Constellation-Health-Monitoring-System-archive
+          repository: Open-GNSS/GNSS-Constellation-Health-Monitoring-System-archive
           ssh-key: ${{ secrets.ARCHIVE_DEPLOY_KEY }}
           path: first
 
@@ -63,7 +63,7 @@ jobs:
         if: inputs.drill == 'push-conflict'
         uses: actions/checkout@v4
         with:
-          repository: SumanthVarma798/GNSS-Constellation-Health-Monitoring-System-archive
+          repository: Open-GNSS/GNSS-Constellation-Health-Monitoring-System-archive
           ssh-key: ${{ secrets.ARCHIVE_DEPLOY_KEY }}
           path: second
 
