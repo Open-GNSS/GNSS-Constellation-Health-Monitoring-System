@@ -14,7 +14,8 @@ import streamlit.components.v1 as components
 
 from ui import (burn_record, data, home_data, icons, library, library_shelves, marks, next_step, palette, reveal, sat_grid, shelf, shell,
                 surfaces, three_measures, time_range, tooltip)
-from ui.home_settings import (CAVEATS, CONTACT_ADDRESS, HEAT_KEY, HEAT_MATCH, HEAT_ROWS, HEAT_SAYS, HEAT_SET_ASIDE, HOW, HOW_LINKS,
+from ui.home_settings import (CAVEATS, CONTACT_ADDRESS, HEAT_KEY, HEAT_MATCH, HEAT_NOT_SCORED, HEAT_ROWS, HEAT_SAYS, HEAT_SET_ASIDE,
+                              HEAT_WEIGHT_HEAD, HOW, HOW_LINKS,
                               SYSTEMS, WEIGHT_TONES)
 from ui.limits import CARE_MAX_SHARE, CARE_RECENT_DAYS, MEASURE_WEIGHTS, MISSION
 from ui.system_summary import whole
@@ -108,21 +109,30 @@ def _heat(system, index):
     sats = sorted(system["sats"], key=lambda sat: (sat["group"] == "set aside", sat["name"]))
     aside = ("out", HEAT_SET_ASIDE)
 
-    def row(words, cells):
+    weights = {key: weight for key, _, weight in system.get("score_parts") or []}
+
+    def row(words, cells, key=None):
+        """A check's row: its name, how many pass of those judged, the squares, then its weight in the score (the
+        constellation's own, by mission; a check that is not read or not scored says so)."""
         judged = [state for state, _ in cells if state in ("ok", "drop")]
         count = f"{judged.count('ok')} of {len(judged)}" if judged else "not read"
-        return (_explained(words), count), cells
+        weight = (f"{weights[key]:.0%}" if key in weights
+                  else f'<span class="muted">{HEAT_NOT_SCORED if key is None else "not read today"}</span>')
+        return (_explained(words), count, weight), cells
 
     state = {True: "ok", False: "drop", None: "idle"}
     keys = [key for key in HEAT_ROWS if key != "care" or system["burn_record"]]   # no burn record where no burns were found
     rows = [row(HEAT_ROWS[key][0], [aside if sat["group"] == "set aside" else (state[sat.get(key)], HEAT_ROWS[key][1][sat.get(key)])
-                                    for sat in sats]) for key in keys]
+                                    for sat in sats], key) for key in keys]
     says, said = HEAT_SAYS
     rows.append(row(says, [aside if sat["group"] == "set aside" else said[sat.get("broadcast")] for sat in sats]))
     match, matched = HEAT_MATCH
     agree = [None if sat.get("broadcast") not in ("ok", "bad") else (sat["broadcast"] == "ok") == sat["ok"] for sat in sats]
     rows.append(row(match, [aside if sat["group"] == "set aside" else (state[a], matched[a]) for sat, a in zip(sats, agree)]))
-    return sat_grid.grid([sat["name"] for sat in sats], rows, f"home_heat_{index}", HEAT_KEY)
+    head = (f'<div class="sg-l small muted">Check</div><div class="sg-n small muted">Pass</div>'
+            f'<div class="small muted">Satellites</div><div class="sg-w small muted">{HEAT_WEIGHT_HEAD}</div>')
+    return sat_grid.grid([sat["name"] for sat in sats], rows, f"home_heat_{index}", HEAT_KEY).replace(
+        '<div class="sg counted after">', '<div class="sg counted after">' + head, 1)
 
 
 def _burns_tile(system):

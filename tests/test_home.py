@@ -627,3 +627,18 @@ def test_a_new_satellite_is_a_small_chip_with_the_day_it_is_scored_from_and_its_
     chip = home._new_chip("NVS-03", "at its slot since 13 Nov 2026, scored from 13 Dec 2026", 0)
     assert "NVS-03 · new · scored from 13 Dec</span>" in chip and "at its slot since 13 Nov 2026" in chip
     assert "NVS-03 · new · not scored yet</span>" in home._new_chip("NVS-03", "on its way", 0)
+
+
+def test_each_constellations_heat_map_gives_each_checks_weight_in_its_score():
+    """5 Dec 2026: the key health attributes on Home showed each check's pass count but not its weight in the score."""
+    import re
+    from test_dashboard_shell import htmls, run
+    from ui.home_settings import HEAT_NOT_SCORED, HEAT_WEIGHT_HEAD
+
+    page = "".join(htmls(run()))
+    maps = re.findall(r'<div class="sg counted after">.*?</div></div>(?=<ul class="sg-key">|$)', page, re.S) or \
+        page.split('<div class="sg counted after">')[1:]
+    assert maps and all(HEAT_WEIGHT_HEAD in m and HEAT_NOT_SCORED in m for m in maps)
+    for m in maps:   # the scored rows' weights add up to 100% (a check not read today is left out of the score)
+        weights = [int(w) for w in re.findall(r'<div class="sg-w">(\d+)%</div>', m)]
+        assert weights and 98 <= sum(weights) <= 102, weights
