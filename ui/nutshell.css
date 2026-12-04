@@ -45,9 +45,13 @@
 .nut-method > summary::-webkit-details-marker { display: none; }
 .nut-method > summary::before { content: "›"; display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%;
   background: var(--accent); color: var(--platform); font-size: 15px; line-height: 1; transition: rotate 180ms ease; }
-.nut-method[open] > summary::before { rotate: 90deg; }
 .nut-method > summary:hover, .nut-method > summary:focus-visible { box-shadow: var(--pressed); outline: none; }
 .nut-hint { color: var(--muted); font-weight: 400; }
+/* opened, the method takes the place of the card's picture and line, so the card swaps rather than grows */
+.nut:has(> .nut-method[open]) > :is(.nut-pic, .nut-why) { display: none; }
+.nut-method > summary > .nut-back, .nut-method[open] > summary > .nut-show { display: none; }
+.nut-method[open] > summary > .nut-back { display: inline; }
+.nut-method[open] > summary::before { rotate: 180deg; }
 .nut-steps { margin-top: 12px; display: grid; gap: 12px 18px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); align-items: start; }
 .nut-step { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 10px; padding: 12px 14px; border-radius: 12px;
   background: var(--well); font-size: 13.5px; }
@@ -58,9 +62,13 @@
 .nut-kv dt { font-weight: 600; } .nut-kv dd { margin: 0; }
 .nut-mono { font-family: var(--font-numbers, ui-monospace, monospace); font-size: 12.5px; }
 
-/* the button under each card to its section */
-[class*="st-key-nut_"] { gap: 0; }
-[class*="st-key-nut_open_"] button { color: var(--accent); padding-left: 20px; }
+/* "Explore more": down each card's right side, as tall as the card */
+[class*="st-key-nut_card_"] [data-testid="stColumn"] { align-self: stretch; }
+[class*="st-key-nut_card_"] [data-testid="stColumn"]:last-child [data-testid="stVerticalBlock"],
+[class*="st-key-nut_open_"], [class*="st-key-nut_open_"] div { height: 100%; }
+[class*="st-key-nut_open_"] button { height: 100%; min-height: 64px; border-radius: var(--r); background: var(--platform);
+  border: 1px solid var(--edge); box-shadow: var(--raised); color: var(--accent); font-weight: 600; white-space: normal; }
+[class*="st-key-nut_open_"] button:hover, [class*="st-key-nut_open_"] button:focus-visible { box-shadow: var(--pressed); color: var(--accent); }
 
 @media (max-width: 760px) { .nut { grid-template-columns: minmax(0, 1fr); } }
 @media (prefers-reduced-motion: reduce) { .nut-method > summary::before, .nut-method > summary { transition: none; } }
@@ -100,10 +108,6 @@
 .nut-line { font-size: 13.5px; color: var(--muted); } .nut-line mark { background: none; font-weight: 600; }
 .nut-line mark.warn { color: var(--warn); }
 
-/* the section cards side by side: each card one column, picture above its line */
-[class*="st-key-nut_row"] .nut { grid-template-columns: minmax(0, 1fr); padding: 14px 16px; }
-[class*="st-key-nut_row"] .nut-head h3 { flex-basis: 100%; font-size: 15.5px; }
-[class*="st-key-nut_row"] .nut-steps { grid-template-columns: minmax(0, 1fr); }
 
 /* the signals heard that day, on each satellite's tile */
 .sig-tag { display: inline-block; font-size: 11px; color: var(--ok); margin-right: 6px; }

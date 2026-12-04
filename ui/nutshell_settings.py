@@ -7,7 +7,8 @@ from ui import palette
 
 METHOD_BUTTON = "Show the method"
 METHOD_HINT = "· how we get this number"
-OPEN = "Open {page} →"
+METHOD_BACK = "Back to the picture"
+OPEN = "Explore more →"
 # What the constellation means for users: the section cards side by side under the satellites, in this order, as
 # (key, the page each opens).
 ORDER = [("geometry", "Geometry"), ("station", "Station-keeping"), ("news", "News")]

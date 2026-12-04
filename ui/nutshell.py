@@ -68,11 +68,13 @@ def what_if(key, options):
 
 
 def method(steps):
-    """"Show the method": its steps side by side as tiles, numbered. Each step is html."""
+    """"Show the method": its steps as numbered tiles. Opened, they take the place of the card's picture and line
+    (ui/nutshell.css), so the card does not grow; the button then reads "Back to the picture". Each step is html."""
     tiles = "".join(f'<div class="nut-step"><span class="nut-n">{i}</span><div>{step}</div></div>'
                     for i, step in enumerate(steps, 1))
-    return (f'<details class="nut-method"><summary>{escape(ns.METHOD_BUTTON)} <span class="nut-hint">'
-            f'{escape(ns.METHOD_HINT)}</span></summary><div class="nut-steps">{tiles}</div></details>')
+    return (f'<details class="nut-method"><summary><span class="nut-show">{escape(ns.METHOD_BUTTON)} <span class="nut-hint">'
+            f'{escape(ns.METHOD_HINT)}</span></span><span class="nut-back">{escape(ns.METHOD_BACK)}</span></summary>'
+            f'<div class="nut-steps">{tiles}</div></details>')
 
 
 def card(rank, title, chip, pic_html, why_html, method_html):
@@ -88,17 +90,15 @@ def styles():
 
 
 def row(cards):
-    """What the constellation means for users: the section cards side by side, [(key, page title, card html)], each
-    with a button to its page under it. A card that could not be made is None and is left out; its page says why."""
-    cards = [c for c in cards if c[2]]
-    if not cards:
-        return
-    with st.container(key="nut_row"):
-        for column, (key, page, html) in zip(st.columns(len(cards)), cards):
-            with column, st.container(key=f"nut_{key}"):
-                st.html(html)
-                if st.button(ns.OPEN.format(page=page), key=f"nut_open_{key}", type="tertiary"):
-                    st.switch_page(next(p for p in shell.pages() if p.title == page))
+    """What the constellation means for users: the section cards stacked full width, [(key, page title, card html)],
+    each with a button to its page down its right side. A card that could not be made is None and is left out; its
+    page says why."""
+    for key, page, html in [c for c in cards if c[2]]:
+        with st.container(key=f"nut_card_{key}"):
+            card_col, button_col = st.columns([1, 0.13], gap="small")
+            card_col.html(html)
+            if button_col.button(ns.OPEN, key=f"nut_open_{key}", help=f"Open the {page} page", use_container_width=True):
+                st.switch_page(next(p for p in shell.pages() if p.title == page))
 
 
 def attempt(make, *args):
