@@ -505,6 +505,10 @@ function sections(filtered, shown) {
     const page = window.parent.document;
     let style = page.getElementById("mm-sections");
     if (!style) { style = page.createElement("style"); style.id = "mm-sections"; page.head.appendChild(style); }
+    // a number on the page that carries its count per constellation (data-mm) becomes the count for those shown
+    page.querySelectorAll("[data-mm]").forEach(el => {
+      el.textContent = Object.entries(JSON.parse(el.dataset.mm)).reduce((sum, [name, n]) => sum + (!filtered || shown.has(name) ? n : 0), 0);
+    });
     const all = Object.entries(DATA.sections || {}), hidden = all.filter(([name]) => filtered && !shown.has(name));
     style.textContent = hidden.map(([, cls]) => `.${CSS.escape(cls)} { display: none; }`).join("\n")
       + (all.length && hidden.length === all.length ? "\n.mm-none { display: block; }" : "");   // the page's line for "none to show"

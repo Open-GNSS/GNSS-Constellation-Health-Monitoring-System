@@ -127,6 +127,14 @@ def compare_grid(tile_htmls, matrix_html):
             + matrix_html)
 
 
+def skeleton(rows=3):
+    """What stands in place of a part of the page while it loads: the blank outline of a heading, a picture and
+    `rows` rows of a label, a bar and a number, with a sheen passing over them (.skel in ui/theme.css)."""
+    lines = '<div class="sk-row"><i></i><i></i><i></i></div>' * rows
+    return (f'<div class="skel" role="progressbar" aria-label="Loading" aria-busy="true"><i class="sk-head"></i>'
+            f'<i class="sk-block"></i>{lines}<i class="sk-line"></i><i class="sk-line short"></i></div>')
+
+
 def group_head(title, line, extra_html=""):
     """The heading of one group of satellites: a short name, one plain line after it, and optionally a tip."""
     return (f'<div class="group"><span class="gt">{escape(title)}</span><span class="muted">{escape(line)}</span>'

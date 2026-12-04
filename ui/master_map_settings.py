@@ -66,6 +66,8 @@ CHANGE_KINDS = {
     "unknown": ("?", "reason not recorded", "The IGS satellite metadata file and our notices give no reason for this "
                 "change."),
 }
+# A kind's word for a count of several, where it differs ("20 swaps").
+KIND_PLURALS = {"swap": "swaps", "reassigned": "reassignments"}
 # Notices (ui/changes.py CHANGES, by id) that bear on a change, matched by the month of the change and by signal ID or
 # SVN. "kind" is the reason the notice gives, which then stands over what the table alone shows; without one, the
 # notice is only quoted in the change's tooltip.

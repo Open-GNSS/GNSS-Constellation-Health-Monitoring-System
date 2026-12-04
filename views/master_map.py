@@ -35,8 +35,8 @@ def page():
         "drag to move, pinch or Ctrl and scroll to zoom, tap a card for its signal IDs over time"))
     # the map's Constellation and Country filters also show and hide the sections under it
     master_map_canvas(tables, None, records, sections={name: f"st-key-rv_{key}" for name, key in keys.items()})
-    surfaces.show(surfaces.group_head(TITLE, "a section per constellation, tap one to open it · the map's filters apply here too")
-                  + f'<div class="sx">{sih.key(items)}</div>')
+    surfaces.show(surfaces.group_head(TITLE, "")
+                  + f'<div class="sx">{sih.key(items, {r["svn"]: r["constellation"] for r in records})}</div>')
     for constellation, mine, html in groups:
         reveal.section(keys[constellation], constellation, sih.summary(mine), html)
     # shown by the map (ui/components/master_map.html sections) when its filters leave no section above

@@ -22,6 +22,8 @@ from contextlib import nullcontext
 
 import streamlit as st
 
+from ui import surfaces
+
 MEMORY = "reveal_open"   # session_state: {section key: open}
 _REDRAW = "reveal_redraw"   # session_state: set when a lazy section is opened, so the page draws its body
 # Characters Streamlit's markdown would read as formatting, a colour, an icon or a formula.
@@ -61,7 +63,7 @@ def section(key, title, summary, body_html, open=False, group=None, lazy=False):
         with st.container(key=f"rv_{key}"):
             _header(key, label(title, summary), open, lazy)
             if lazy and not shown:
-                st.html(body('<div class="rv-loading" role="progressbar" aria-label="Loading"></div>'))
+                st.html(body(surfaces.skeleton()))
             else:
                 body_html() if callable(body_html) else st.html(body(body_html))
 

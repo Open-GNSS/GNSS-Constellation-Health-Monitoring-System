@@ -5,6 +5,7 @@ why.
 Reads evidence/master_map.py signal_id_changes; the reason is what the IGS satellite metadata file shows, or a notice
 in ui/changes.py where ui/master_map_settings.py ID_NOTICES names one. Every builder returns HTML.
 """
+import json
 import re
 from collections import Counter
 from datetime import date
@@ -14,7 +15,7 @@ from ui import palette, reveal, tooltip
 from ui.limits import ORBIT_TYPES
 from ui.changes import CHANGES
 from ui.master_map_page import _day
-from ui.master_map_settings import CHANGE_KINDS, FEATURED_MAX, ID_NOTICES, ORBIT_TYPE_OF_BLOCK
+from ui.master_map_settings import CHANGE_KINDS, FEATURED_MAX, ID_NOTICES, KIND_PLURALS, ORBIT_TYPE_OF_BLOCK
 
 _NOTICES = {change.id: change for change in CHANGES}
 
@@ -185,19 +186,32 @@ def summary(items):
     most spacecraft have held."""
     kinds = Counter(c["kind"] for item in items for c in item["changes"])
     most = max(items, key=lambda item: len(_holders(item)))
-    counted = " · ".join(reveal.count(n, CHANGE_KINDS[kind][1]) if kind in ("swap", "reassigned")
-                         else f"{n} {CHANGE_KINDS[kind][1]}" for kind, n in kinds.most_common())
+    counted = " · ".join(f"{n} {KIND_PLURALS.get(kind, CHANGE_KINDS[kind][1]) if n != 1 else CHANGE_KINDS[kind][1]}"
+                         for kind, n in kinds.most_common())
     return (f"{reveal.count(len(items), 'signal ID')} · {counted} · most holders: {most['signal_id']}, "
             f"{len(_holders(most))} spacecraft")
 
 
-def key(items):
-    """The count of signal IDs and of each kind of change, each kind with its mark: the picture's legend."""
-    kinds = Counter(c["kind"] for item in items for c in item["changes"])
+def key(items, constellations=None):
+    """The count of signal IDs and of each kind of change, each kind with its mark: the picture's legend. Each number
+    carries its count per constellation (data-mm, read by the map: ui/components/master_map.html sections), so the map's
+    filters can make it the count for the constellations shown. constellations: {svn: constellation}."""
+    constellations = constellations or {}
+    of = lambda item: constellations.get(item["periods"][0]["svn"], "")   # noqa: E731
+    ids = Counter(of(item) for item in items)
+    kinds = {kind: Counter() for kind in CHANGE_KINDS}
+    for item in items:
+        for change in item["changes"]:
+            kinds[change["kind"]][of(item)] += 1
+
+    def number(counts, cls="num"):
+        return (f'<b class="{cls}" data-mm="{escape(json.dumps(dict(counts)), quote=True)}">'
+                f'{sum(counts.values())}</b>')
+
     tiles = "".join(
         f'<div class="sx-k {kind}">' + tooltip.tip_html(
-            f'<span class="sx-g" aria-hidden="true">{glyph}</span><b class="num">{kinds.get(kind, 0)}</b>'
-            f'<span class="small">{escape(words)}</span>', escape(meaning), key="key" + kind) + '</div>'
+            f'<span class="sx-g" aria-hidden="true">{glyph}</span>{number(kinds[kind])}'
+            f'<span class="small">{escape(KIND_PLURALS.get(kind, words))}</span>', escape(meaning), key="key" + kind) + '</div>'
         for kind, (glyph, words, meaning) in CHANGE_KINDS.items())
-    return (f'<div class="sx-key"><div class="sx-k total"><b class="big num">{len(items)}</b>'
+    return (f'<div class="sx-key"><div class="sx-k total">{number(ids, "big num")}'
             f'<span class="small">signal IDs held by more than one spacecraft</span></div>{tiles}</div>')
