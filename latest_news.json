@@ -1,6 +1,70 @@
 {
- "generated_at": "2026-12-04T15:25:47Z",
+ "generated_at": "2026-12-04T22:47:33Z",
  "items": [
+  {
+   "address": "https://news.google.com/rss/articles/CBMi8gFBVV95cUxPcE5aQjYtT2VkREJaUUR4MjZtVUtCR0t0RGUtZDA5bjdTZ1p4aDd0S203djhOUWNuYUdEcTNqZVFFQWs5MVAzRVVMYldEQXBHbFY4MWV4YXlyMmh1TWVEZV9RT3YyRUlCeFp0LXhTM0Q1UkRqazU0YzY4QkRYeUNjaGFwWXZpUW5aM0tzcTBaU3FhWlU4b0VxdmMtZkdLbkVtT1RBaUZCbG5VQlFGYzAxQTRHbVhkby1KaGV2M19DSmJxNldUUzBUSUY3NFNEcEIxc0MxRU1kSDUzQldnUk54R1BnMjBxdXVaZ0I5OC0yN3JyQdIB-AFBVV95cUxQZWoyVENFYWhoSlhQaGlpeDFzSVlYYmtzZHpOejNCbFdRVWlUVTFpS3g5NFRKOWNNTm9nNEpFbVBPeFE3SWxWNy1feTNuRGpCOTU1bzlzWEp0MFVRcl9PbUhUZHhDcWJXMXJXcmVKVVZJak04OXpxMnNaellidlNuV1p6V3BZdDRNV2xvTmo0SG5SVGtPZ1gwaFlTSWRNeFdXVl9mM1gwSFZWVWtUaDdocTYyX3JZdUpSQzQxbWl6cHdiUUc0Y255bzFxZTZrSU5HcGNqLXBVa1FIdjljc2xTYld5RDh6T1M5eExmdE5BZWM5ak5HX0lsVw?oc=5",
+   "category": "signal and service",
+   "constellations": [
+    "NavIC"
+   ],
+   "fetched_at": "2026-12-04T22:46:19Z",
+   "grade": "D",
+   "grade_standing": "confirmed",
+   "outlet": "The Hindu",
+   "published_at": "2026-12-04T19:20:10Z",
+   "source_id": "thehindu.com",
+   "summary": "",
+   "title": "India’s NVS-03 satellite operationalised; Position, Navigation and Timing services resorted",
+   "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMi1wFBVV95cUxNMkpWT0hZalJWRGdEd1dPRXYzY1U2akF1UmNnT0lEUldnUGRGaHVwVV94VlRGeUhtTnd3UmNoMkljMEhKT1R1MGhRQzF1LXp2a2NvQU1Rb1VmOTNvLThwcmhfQzdLd1ZzV1hEMjh1alBnQjFobFVrTXlNODh5SWl4U0c2d09ZZ1o2MlFnSkljcklORDY4OHpPRkFMVDE3X0djVjhLdWs4YkdrYktuRlloY2tmSVAxYWxTelFwTDJUN1k5dFROeVgyVmRaR243TEF5ODBxY3FHd9IB1wFBVV95cUxNMkpWT0hZalJWRGdEd1dPRXYzY1U2akF1UmNnT0lEUldnUGRGaHVwVV94VlRGeUhtTnd3UmNoMkljMEhKT1R1MGhRQzF1LXp2a2NvQU1Rb1VmOTNvLThwcmhfQzdLd1ZzV1hEMjh1alBnQjFobFVrTXlNODh5SWl4U0c2d09ZZ1o2MlFnSkljcklORDY4OHpPRkFMVDE3X0djVjhLdWs4YkdrYktuRlloY2tmSVAxYWxTelFwTDJUN1k5dFROeVgyVmRaR243TEF5ODBxY3FHdw?oc=5",
+   "category": "other",
+   "constellations": [
+    "NavIC"
+   ],
+   "fetched_at": "2026-12-04T22:46:19Z",
+   "grade": "D",
+   "grade_standing": "provisional",
+   "outlet": "EdexLive",
+   "published_at": "2026-12-04T17:40:01Z",
+   "source_id": "edexlive.com",
+   "summary": "",
+   "title": "Four satellites now power India's NavIC system as ISRO operationalises NVS-03 in geosynchronous orbit",
+   "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://www.gsc-europa.eu/notice-advisory-to-galileo-users-nagu-2026054",
+   "category": "signal and service",
+   "constellations": [
+    "Galileo"
+   ],
+   "fetched_at": "2026-12-04T22:45:36Z",
+   "grade": "B",
+   "grade_standing": "confirmed",
+   "outlet": "European GNSS Service Centre: news",
+   "published_at": "2026-12-04T16:01:50Z",
+   "source_id": "gsc-europa.eu",
+   "summary": "NOTICE ADVISORY TO GALILEO USERS (NAGU) 2026054 hernaom 04 December 2026 Fri, 12/04/2026 - 16:01 DATE GENERATED (UTC): 2026-12-04 16:30 NAGU TYPE: HAS PLN_OUTAGE NAGU NUMBER: 2026054 NAGU SUBJECT: HAS SERVICE UNAVAILABLE FROM 2026-12-10 UNTIL 2026-12-10 NAGU REFERENCED TO: N/A START DATE EVENT…",
+   "title": "NOTICE ADVISORY TO GALILEO USERS (NAGU) 2026054",
+   "via": "https://www.gsc-europa.eu/rss.xml"
+  },
+  {
+   "address": "https://www.gsc-europa.eu/notice-advisory-to-galileo-users-nagu-2026053",
+   "category": "satellite status and outages",
+   "constellations": [
+    "Galileo"
+   ],
+   "fetched_at": "2026-12-04T22:45:36Z",
+   "grade": "B",
+   "grade_standing": "confirmed",
+   "outlet": "European GNSS Service Centre: news",
+   "published_at": "2026-12-04T15:34:19Z",
+   "source_id": "gsc-europa.eu",
+   "summary": "NOTICE ADVISORY TO GALILEO USERS (NAGU) 2026053 hernaom 04 December 2026 Fri, 12/04/2026 - 15:34 DATE GENERATED (UTC): 2026-12-04 16:00 NAGU TYPE: OSNMA PLN_OUTAGE NAGU NUMBER: 2026053 NAGU SUBJECT: PLANNED OSNMA OUTAGE FROM 2026-12-10 UNTIL 2026-12-10 NAGU REFERENCED TO: N/A START DATE EVENT (UTC)…",
+   "title": "NOTICE ADVISORY TO GALILEO USERS (NAGU) 2026053",
+   "via": "https://www.gsc-europa.eu/rss.xml"
+  },
   {
    "address": "https://news.google.com/rss/articles/CBMivwFBVV95cUxQNVpKdnZERTR3U2FtVFIzdzJZbzh0aE9KTVp4V0lJWG1rUHB5Q2F0Zk54LVRnR0Y5WWtkTkxvc2duZ29MVDdJQzZrNW1ldnBWZWRzMHBva0hkYVRlNTZlNmg1b3IwVWs1a1RrQVY4TlY0OUFCOHU5MFV3Ym1IWjlPZWZrSHNBTFVCOV9CTnFvT3laTmhoMXplWEtBbjNwWExzVW5JeVEwRU5ITENjN0g5aDRrQ2ZLcG1wX2xVN1lCZ9IBxAFBVV95cUxQcDhtSHo3Y2xJU3BUcXdCMDZiUWpxamFka0hUcnVvWVA0N2FrWkM5WGxOa1VJR0dWREVYa0JkRkRPWkpkU0R2eHU1TDJyUzk0bGpteDd5UzFsay04eGJuUC1hWDlvU09pQ3A1ckFkSGhGdnJJWFAxTWRZYm56ekJiMVN5RWlVMGZfR2F6cWxKaUowV3dUZVlHSUNaYTFwZTB3S0FfTXhXeXlCcGRZemZEYzNoZkhROFZ2NWhsTGdYYllKNGZ6?oc=5",
    "category": "other",
@@ -130,6 +194,22 @@
    "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
+   "address": "https://news.google.com/rss/articles/CBMiowJBVV95cUxPSFBYMDBESDcyc08xeXA4STV0ek9kNXNTMjZPM2NFQjhVdUxwU2FvMHU3Tk8wSFBfMmEtb0FiN3RfR1d1ZHE1T0wyVnZLQW91VE5UMHJyZEo5OTd4eWpFWjVsdEVsZkNXZlNmQ1lJN2Nfei1QWVN6QlJsdDJTcTVFVzZkeng1SVZOdUtHOG5zMzVWUEJaTWMxd1ktQ0dZUmhDWS1tbHhrN283bUx3bzRuckg0ZkExWjBZMlU3N1l6Vkd6ZFZ0TG5nZ2FMb2NQT3ByNkFRd01Yd0p0Zi1lTTdzOXBwZ2RVUV9iQTRmU2J3Z3pLT2JYWGwwYVg0SER4bW5UaFBRRFdudmZZWmtWRE1Yc05BTDltZ0tLQS10Y2hiQ0hMVlk?oc=5",
+   "category": "programme and policy",
+   "constellations": [
+    "NavIC"
+   ],
+   "fetched_at": "2026-12-04T22:46:19Z",
+   "grade": "D",
+   "grade_standing": "provisional",
+   "outlet": "ANI News",
+   "published_at": "2026-12-04T09:38:00Z",
+   "source_id": "aninews.in",
+   "summary": "",
+   "title": "\"Another step towards realising PM's vision\": Union Minister Jitendra Singh lauds ISRO as NVS-03 navigation satellite becomes operational",
+   "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
    "address": "https://news.google.com/rss/articles/CBMif0FVX3lxTFBXM3NxUWRkc2RnTFR3T21Nb3pPR3pXY05QM2txeFE5Rkk1a0U1UXI5aVo0aTlvdlRQdG56TWRQcGt6WHl4eVdxbENCMlBqZ1BuME4tNWxkd0lKYUQ3YnNoTTA1cTRHMEtXcXVacUowRjBrbk1HVFFVVFg3RFM1a28?oc=5",
    "category": "signal and service",
    "constellations": [
@@ -177,22 +257,6 @@
    "summary": "",
    "title": "Jitendra Singh praises ISRO's NVS-03 achievement",
    "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
-   "address": "https://www.thehindu.com/sci-tech/indias-nvs-03-satellite-operationalised-position-navigation-and-timing-services-resorted-gps-navic/article71775827.ece",
-   "category": "signal and service",
-   "constellations": [
-    "NavIC"
-   ],
-   "fetched_at": "2026-12-04T15:24:15Z",
-   "grade": "D",
-   "grade_standing": "confirmed",
-   "outlet": "The Hindu: science",
-   "published_at": "2026-12-04T07:41:06Z",
-   "source_id": "thehindu.com",
-   "summary": "The operationalisation of the NVS-03 will restore functioning of the NavIC constellation, which has been weakened due to repeated failures of atomic clocks and ISRO’s inability to place NVS-02 in its intended orbit",
-   "title": "India’s NVS-03 satellite operationalised; Position, Navigation and Timing services resorted",
-   "via": "https://www.thehindu.com/sci-tech/science/feeder/default.rss"
   },
   {
    "address": "https://news.google.com/rss/articles/CBMisgFBVV95cUxNcUdEdThiZnNPUzdwOTdheEx2Z3BYbG9CaU5mVGloWUE1UkVwaUE0RkFkblo1TFFHN19xRm5PaW1vbExsSmhidWRCeUJVczZTSlRuZE4yOVRqZk93V1RTN3VTakFnYlNIRXMxWHNlNTBEWVdaa2JJLTdNRzZseF9kS2VXc2hoZ2ZFdzhpbVNKMFNOZmc4X0t5WVZ5WHZFR2VqaGNoZHFVbVh2djFUWW05Z1BR?oc=5",
@@ -324,6 +388,22 @@
    "summary": "Our ultra-compact #mosaic-G5 modules are Galileo HAS compatible. This High Accuracy Service provides decimeter accuracy free of charge with worldwide coverage. Take advantage of easily accessible high accuracy positioning out of the box. https://t.co/VnvH5Ba9EE https://t.co/t8AetXtPUK",
    "title": "Our ultra-compact #mosaic-G5 modules are Galileo HAS compatible. This High Accuracy Service provides decimeter accuracy…",
    "via": "https://x.com/Septentrio"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMifkFVX3lxTFBoWHpMRTBLanBDdjZaM293X0tPZmdVbVp6UDRDQXZVTDJMNmVmOGUyeW5Nd3F5VGp5RFVLVjAyRkpTRTVqSUFSRktUMmFyRUZCSlB0cXgtVVhMY2lIMlNxVUtXUGRDdkFhN1R6aDBWSDdqS1pyQ0QyN3JHUjN3dw?oc=5",
+   "category": "other",
+   "constellations": [
+    "NavIC"
+   ],
+   "fetched_at": "2026-12-04T22:46:19Z",
+   "grade": "",
+   "grade_standing": "not graded",
+   "outlet": "IMPRI Impact and Policy Research Institute",
+   "published_at": "2026-12-03T13:43:23Z",
+   "source_id": "impriindia.com",
+   "summary": "",
+   "title": "Navigation with Indian Constellation (NavIC), 2016",
+   "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
    "address": "https://news.google.com/rss/articles/CBMimwFBVV95cUxNc3BHSlRJcXFIY3Q5d2Rxa01hY0hOYmRBcVptX0lndmFUREFhVWxlT3FNYU1fRnQ2Qi1xVzlJWmZhMzkyUHViemtCUUtYVldPdFdmT1lVZjR3OTltWk5nd1N1WGZNZ2ZiYnIxcU1EMl9zbG5xRDVUcDNnWGdVMzI3TmUzSEozNGlGUGkydmVrR2hKN01xQ2RQUDZ2OA?oc=5",
@@ -3685,54 +3765,6 @@
    "source_id": "heraldgoa.in",
    "summary": "",
    "title": "ISRO Successfully Launches GSLV-F18 Carrying NVS-03 Navigation Satellite to Strengthen NavIC",
-   "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
-   "address": "https://news.google.com/rss/articles/CBMirgFBVV95cUxPNzY4aDgtbmFYdmdHaV8tbHV4WkNUOGJ3YV8zd3Q2QlB5eUpWYXRQMDFMRC1udXFaLWQzTk1XMGNyUDNQQ0VpalJzX0dzNFFOQXdtZlNhblBmZW5hUnA4aDNpajNlWHhTMWtIbGlWeFhmb0lIUE40VE1TcGZkbzZlWXJzWnRwUnVJMFNwT3JPNUl1Z1BGLUhpRldGTW5GMk1YSVZOUXBDenVWRWZhUkE?oc=5",
-   "category": "launch",
-   "constellations": [
-    "NavIC"
-   ],
-   "fetched_at": "2026-10-31T09:59:34Z",
-   "grade": "D",
-   "grade_standing": "provisional",
-   "outlet": "DD India",
-   "published_at": "2026-10-31T04:04:00Z",
-   "source_id": "ddindia.co.in",
-   "summary": "",
-   "title": "PM Modi Congratulates ISRO on Successful Launch of NVS-03 Navigation Satellite",
-   "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
-   "address": "https://news.google.com/rss/articles/CBMiyAFBVV95cUxPdWI4dktCLXdxTjJVczZldnBxaGVpdkJHUGVHQzRVb2JTWWRLek1KTlpDdDhNeGk4S0VTTzcxajB0elV4eFYtR3hva0VxTUNTMVh0QzhPQmtrWTEzbGZQNE1hMW5SbUp5YzBZVU93amZnZjE0WGotaGdxYVgzVTBvVFc1Q214Wnd2MDM0S2hsV3FfdEFHd1g5SXBrbWpCeHpjdmtZY0NhcExicUcxYmptV1cxbHFta1Y5cUtUbGt6N0xKTXNFb1hkVtIByAFBVV95cUxPdWI4dktCLXdxTjJVczZldnBxaGVpdkJHUGVHQzRVb2JTWWRLek1KTlpDdDhNeGk4S0VTTzcxajB0elV4eFYtR3hva0VxTUNTMVh0QzhPQmtrWTEzbGZQNE1hMW5SbUp5YzBZVU93amZnZjE0WGotaGdxYVgzVTBvVFc1Q214Wnd2MDM0S2hsV3FfdEFHd1g5SXBrbWpCeHpjdmtZY0NhcExicUcxYmptV1cxbHFta1Y5cUtUbGt6N0xKTXNFb1hkVg?oc=5",
-   "category": "launch",
-   "constellations": [
-    "NavIC"
-   ],
-   "fetched_at": "2026-10-31T09:59:34Z",
-   "grade": "D",
-   "grade_standing": "provisional",
-   "outlet": "The Economic Times",
-   "published_at": "2026-10-31T03:35:00Z",
-   "source_id": "m.economictimes.com",
-   "summary": "",
-   "title": "ISRO's NVS-03 launch: Third indigenous atomic clock now in orbit",
-   "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
-   "address": "https://news.google.com/rss/articles/CBMi7wFBVV95cUxQSy1ySTNEdFZSbzlWSWVmdUlKNWRfQVBDenlld0xqWjlZSWF0TUY0eGNScW55eHVMYnhyX3FZRDJHTXNzcm9Wcnh6Y3NlS1dUYlNaS0MwRmhVU1RkamU2U1VzajJaSVgyX0ljWk5mcnNaLUtubks2dHBZRXZmbFA0UUladE1SYk1BUXI4a2NpT2xJQ1NGRTVOcTI5Q09RNm9sRmZkVlA5aXgwRTFQUWlRMDJ0aHhHYllGbTVORVhQTWRZUW9ZVzVzSjR3RFNPa1M2dzRxY3Jjb3hldkRCcWlxX1BBZ0JPV3huMXVBYTNIb9IB9AFBVV95cUxPR2FWYWhDZDVWOVNORl9iQ3Bzc0p3WlItLTJuZkw1NTJpV01pelRYcmIxZWxWRTZaRUlDaDJiTEpGVEhoUGtUY2Fyc0tDMHBzOHlPbFFaeVRCblFsNzJnZkh5V1hMYzVfLWdySGZsb0h5SVVzQkYwYXBqNnB2Y2gyZnFZSEhYb3BaZFJjbjlSVjhFOGhETVdYakdOamdsdDF1YXgwNjE2d0d0N0xZNnJScFFCR1hlUGk2b3A5NHZhNGtOMWpKeFpGZTFMbzkxWTFiS1BOTjhhNXl1UmtReDU5LXB5dUZIUWhNclhrQnMtdzllS3JZ?oc=5",
-   "category": "launch",
-   "constellations": [
-    "NavIC"
-   ],
-   "fetched_at": "2026-11-07T22:20:52Z",
-   "grade": "D",
-   "grade_standing": "provisional",
-   "outlet": "India TV News",
-   "published_at": "2026-10-31T03:28:14Z",
-   "source_id": "indiatvnews.com",
-   "summary": "",
-   "title": "Watch: ISRO's NVS-03 launch restores NavIC's operational strength, boosts India's navigation capabilities",
    "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
@@ -7857,6 +7889,22 @@
    "via": "https://news.google.com/rss/search?q=BeiDou+satellite&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
+   "address": "https://news.google.com/rss/articles/CBMib0FVX3lxTE5vZFNCLUdGRFZ4aS1QRklRRDdLSnc3aDJHX09PN0I3MnpCYmFZS29BU1duenNoNGFxeGE3RzA0aHozSWtaRDBydzlUVzRYOGx1Wm9KSExUM2NnMkVCdi00TFRlcGVZV1ZlTkppdHhlRQ?oc=5",
+   "category": "signal and service",
+   "constellations": [
+    "BeiDou-3"
+   ],
+   "fetched_at": "2026-12-04T22:46:40Z",
+   "grade": "",
+   "grade_standing": "not graded",
+   "outlet": "联合日报",
+   "published_at": "2026-03-16T07:00:00Z",
+   "source_id": "uniteddaily.my",
+   "summary": "",
+   "title": "China Introduces Beidou Satellite Signals Underground, Enabling Navigation in Tunnels",
+   "via": "https://news.google.com/rss/search?q=BeiDou+satellite&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
    "address": "https://news.google.com/rss/articles/CBMivAFBVV95cUxPZEd2RWZUa1NUNG54X2xrVXQ0UjVMcHVRMWxPbHVCbGdvdXZpdklhYldXcDBTbUFUdEEybHZYQnhyMzR2cVJVLUQ5YVlwWmJlR2RkZzhiZ0dUdk1WdFFfNG5lSVoxUGZQUXJuYlJDQjFqRmpNT2MyM3RoZS1BamhPcFNQcXJEaVhTU3pEcEVxckJ6R0RhdU5tUzVja2c3SFcwc3J3VHh5aGlyRFBVR2NHckRvTG5WQTZ4QXRWVA?oc=5",
    "category": "other",
    "constellations": [
@@ -8190,6 +8238,22 @@
    "source_id": "gpsworld.com",
    "summary": "",
    "title": "China rolls out BeiDou-based short messaging service for emergencies",
+   "via": "https://news.google.com/rss/search?q=BeiDou+satellite&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMidEFVX3lxTE5ZT1BwRVBYcHc3Z0prQzRUcTJ1NEM4OGRFU3lGVllsdUtVNVBfN21MWk1xWndmUzJhaFg4Z21GREkxNXRqWGhncEZLZXJyLXZ2Y2Y4WUhEeXZHNzZUT0ZielVaMHRaVk1ldXd4SWh2Vk0xRlF3?oc=5",
+   "category": "signal and service",
+   "constellations": [
+    "BeiDou-3"
+   ],
+   "fetched_at": "2026-12-04T22:46:40Z",
+   "grade": "",
+   "grade_standing": "not graded",
+   "outlet": "Capital FM Africa",
+   "published_at": "2026-02-07T08:00:00Z",
+   "source_id": "capitalfm.africa",
+   "summary": "",
+   "title": "China rolls out Beidou Satellite Messaging Service for off-grid communication",
    "via": "https://news.google.com/rss/search?q=BeiDou+satellite&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
@@ -8618,39 +8682,6 @@
    "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
-   "address": "https://news.google.com/rss/articles/CBMieEFVX3lxTE5DZHVLbklQdDI5RjBGQUI4MF9lU3pIV1cyX0NBSmZjZjhnODNBVEhGNWxvbm1zenlWejVKSGRNM0FlQ0toanlwSmlENzF6SFlXVm8zNnA3emRSY0pUTVFkWlNHWUNTWVNJMFJjNmhLSGVpTkFGRmNHOA?oc=5",
-   "category": "launch",
-   "constellations": [
-    "Galileo"
-   ],
-   "fetched_at": "2026-10-27T00:53:25Z",
-   "grade": "F",
-   "grade_from": "record",
-   "grade_standing": "provisional",
-   "outlet": "Centre national d'études spatiales (CNES)",
-   "published_at": "2025-12-15T08:00:00Z",
-   "source_id": "cnes.fr",
-   "summary": "",
-   "title": "Mission VA266: Ariane 6 all set for new Galileo launch",
-   "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
-   "address": "https://news.google.com/rss/articles/CBMiowJBVV95cUxQMWdubmVFaEpGelRNNWVfd1A4Q0NwWUxOSFQ4Z0tKRmw5QUdRdHB0VEkwbXU4eXVvdHFTa2REUl9qUGhZaWdRaGtSQTZJVWlPR3dVV2ZoWUN6bHh3a1I1QXBuY2xvcEVyLWN0N1gxM3VQMWR1MF9NclZJYTRJVmZXUlNXLVJoQ3BIVzV2ZUdOVVk4U3BtTUNRbDZYR01BOVZVV1Bhd2ZBNkp0UUtSX3NkbmhvdHF6eDZiTC1kd0ZaUE9VYndHbDNCdzZMQVpjZ25FUGg0bGpwMGR2dEZVTWlQem9GUTVEMkFGOWY2YzIwZnJWVFo0Vkt5VDYwQzBvSlpmWmhlWGhoc0hTcVRhb0VUcDgwM05oU0tyVExpdGZwWTFPTzg?oc=5",
-   "category": "other",
-   "constellations": [
-    "Galileo"
-   ],
-   "fetched_at": "2026-10-19T22:40:40Z",
-   "grade": "C",
-   "grade_standing": "provisional",
-   "outlet": "RTX",
-   "published_at": "2025-12-12T05:05:34Z",
-   "source_id": "rtx.com",
-   "summary": "",
-   "title": "Multi-Mode Global Positioning System and Galileo MUGG Project",
-   "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
    "address": "https://news.google.com/rss/articles/CBMiW0FVX3lxTFBNMW9YWThqdnNLZE5fYmRVTkpaenZqSldEaUxSSXZmOFN1Mkw0V25oRkdVUGRNMUtzSGRCdE1POTR0OUotaUVST1htMzV3eXloZEFzeXJwanFWRVU?oc=5",
    "category": "other",
    "constellations": [
@@ -9014,6 +9045,15 @@
    "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
    "reason": "General news outlet"
   },
+  "capitalfm.africa": {
+   "grade": "",
+   "grade_standing": "not graded",
+   "graded_by": "",
+   "kind": "",
+   "name": "capitalfm.africa",
+   "note": "",
+   "reason": ""
+  },
   "ceo.com.pl": {
    "grade": "D",
    "grade_standing": "provisional",
@@ -9031,17 +9071,6 @@
    "name": "China Daily",
    "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
    "reason": "A Chinese state-owned newspaper: carries official statements; graded as general news"
-  },
-  "cnes.fr": {
-   "grade": "F",
-   "grade_from": "record",
-   "grade_standing": "provisional",
-   "graded_by": "",
-   "kind": "",
-   "name": "cnes.fr",
-   "note": "",
-   "reason": "From the checked-claims record, waiting for approval.",
-   "record_line": "F · cannot be judged yet: 1 of 3 claims checked"
   },
   "computerweekly.com": {
    "grade": "C",
@@ -9709,6 +9738,15 @@
    "name": "Hindustan Times",
    "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
    "reason": "General news outlet"
+  },
+  "impriindia.com": {
+   "grade": "",
+   "grade_standing": "not graded",
+   "graded_by": "",
+   "kind": "",
+   "name": "impriindia.com",
+   "note": "",
+   "reason": ""
   },
   "indexbox.io": {
    "grade": "F",
@@ -10502,15 +10540,6 @@
    "note": "",
    "reason": "An advocacy group for backups to GPS; useful pointers, but it has a stake in the story"
   },
-  "rtx.com": {
-   "grade": "C",
-   "grade_standing": "provisional",
-   "graded_by": "",
-   "kind": "outlet found through a discovery feed",
-   "name": "RTX",
-   "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
-   "reason": "A manufacturer's own announcements: first-hand on its products, not on a constellation's status"
-  },
   "russianspaceweb.com": {
    "grade": "C",
    "grade_standing": "confirmed",
@@ -11010,6 +11039,15 @@
    "name": "UkrMedia News",
    "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
    "reason": "General news outlet"
+  },
+  "uniteddaily.my": {
+   "grade": "",
+   "grade_standing": "not graded",
+   "graded_by": "",
+   "kind": "",
+   "name": "uniteddaily.my",
+   "note": "",
+   "reason": ""
   },
   "universemagazine.com": {
    "grade": "C",
