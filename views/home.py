@@ -234,7 +234,6 @@ def _why(error):
 
 
 
-
 def _picture(name):
     """What stands before a term in Need help reading this page? (see HOW): an icon, a state's mark, a small score ring, or
     the mission weights as bars."""
