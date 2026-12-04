@@ -37,22 +37,24 @@ def test_a_new_satellite_still_drifting_is_on_its_way():
     assert commissioning.commissioned_on(frame, "NEW") is None   # not parked yet
 
 
-def test_once_parked_it_settles_for_a_while_then_is_scored_from_the_first_parked_record():
+def test_once_parked_it_is_scored_and_only_its_burn_pattern_waits_while_it_settles():
     frame = history("NEW", ("2026-10-30", TRANSFER), ("2026-11-02", DRIFTING), ("2026-11-04", PARKED))
     settled = dt.datetime(2026, 12, 5, tzinfo=dt.timezone.utc)   # 31 days after it parked
 
-    assert list(commissioning.moving_to_slot(frame, NOW)) == ["NEW"]   # parked two days ago: no cadence to judge yet
-    assert commissioning.moving_to_slot(frame, settled) == {}
+    # parked two days ago: scored now; only its burn pattern waits, until 30 days after it parked (5 Dec, 4 Dec 2026)
+    assert commissioning.moving_to_slot(frame, NOW) == {}
+    assert commissioning.settling_in(frame, NOW) == {"NEW": pd.Timestamp("2026-12-04")}
+    assert commissioning.settling_in(frame, settled) == {}
     assert commissioning.commissioned_on(frame, "NEW") == pd.Timestamp("2026-11-04")
 
 
-def test_a_satellite_parked_after_the_allowed_days_still_settles_before_it_is_scored():
+def test_a_satellite_parked_after_the_allowed_days_still_has_its_burn_pattern_held():
     """QZS-7: first record 10 Aug 2026, parked 3 Nov, so past COMMISSIONING_DAYS while only days settled."""
     frame = history("QZS-7", ("2026-10-30", DRIFTING), ("2026-11-03", PARKED))
     first_plus_95 = dt.datetime(2027, 2, 2, tzinfo=dt.timezone.utc)   # 95 days after its first record, 91 after parking
 
-    assert list(commissioning.moving_to_slot(frame, dt.datetime(2026, 11, 8, tzinfo=dt.timezone.utc))) == ["QZS-7"]
-    assert commissioning.moving_to_slot(frame, first_plus_95) == {}
+    assert list(commissioning.settling_in(frame, dt.datetime(2026, 11, 8, tzinfo=dt.timezone.utc))) == ["QZS-7"]
+    assert commissioning.settling_in(frame, first_plus_95) == {} and commissioning.moving_to_slot(frame, first_plus_95) == {}
 
 
 def test_a_satellite_that_was_parked_from_its_first_record_has_nothing_to_skip():
@@ -129,8 +131,9 @@ def test_the_manoeuvres_that_raised_a_new_satellite_are_kept_apart_from_station_
                            "ECCENTRICITY": 0.74 if day < raised else 0.002, "MEAN_MOTION": 2.14 if day < raised else 1.0027,
                            "SEMIMAJOR_AXIS": 25414.0 if day < raised else 42164.0 + 0.1 * (day - raised).days,
                            "INCLINATION": 20.7 if day < raised else 29.9} for day in days])
-    moving = commissioning.moving_to_slot(frame, dt.datetime(2026, 11, 20, tzinfo=dt.timezone.utc))
-    assert list(moving) == ["NEW"]   # parked 3 Nov, still settling in
+    when = dt.datetime(2026, 11, 20, tzinfo=dt.timezone.utc)
+    assert list(commissioning.settling_in(frame, when)) == ["NEW"]   # parked 3 Nov, still settling in
+    moving = commissioning.moving_to_slot(frame, when)                 # but no longer on its way: {}
 
     found = commissioning_burns(frame, DEFAULT_PARAMS, moving)
     assert set(found["kind"]) == {"east-west", "north-south"} and (found["parked"] == raised).all()
@@ -138,3 +141,20 @@ def test_the_manoeuvres_that_raised_a_new_satellite_are_kept_apart_from_station_
     assert burns(frame, DEFAULT_PARAMS, moving).empty   # not station-keeping: nothing to score
     # once it has settled in, the same manoeuvres stay out of the station-keeping list and in this one
     assert burns(frame, DEFAULT_PARAMS).empty and len(commissioning_burns(frame, DEFAULT_PARAMS)) == len(found)
+
+
+def test_a_settling_satellite_is_scored_on_every_part_but_its_burn_pattern():
+    """5 Dec 2026: NVS-03, parked 13 Nov and declared operational 4 Dec, was left out of every section for 30 days.
+    Only the burn pattern needs those days: upkeep and regularity are held, the score comes from the other parts."""
+    from analysis.health_assessment import assess_satellite_health_with_drift
+
+    days = pd.date_range("2026-11-13", "2026-12-04", freq="D")
+    sat = pd.DataFrame({"EPOCH": days, "INCLINATION": 29.9, "ECCENTRICITY": 0.0018, "SEMIMAJOR_AXIS": 42164.0,
+                        "MEAN_MOTION": 1.0027, "LonDrift_deg_per_day": 0.001})
+    none = pd.DataFrame(columns=["EPOCH", "EW_MANEUVER", "NS_MANEUVER"])
+    args = ("NVS-03", sat, none, 1.0, 1, 8, 0.8)
+    held = assess_satellite_health_with_drift(*args, pattern_held_until="2026-12-13")
+    scored = assess_satellite_health_with_drift(*args)
+    assert held["_maintenance_score"] is None and held["_uniformity_score"] is None
+    assert scored["_uniformity_score"] == 0   # with no manoeuvres yet the burn pattern would drag the score down
+    assert held["Overall Score"] > scored["Overall Score"]

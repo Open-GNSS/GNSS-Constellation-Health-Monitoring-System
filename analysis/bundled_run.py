@@ -316,6 +316,7 @@ def assess_constellation(constellation, now, window_days=90, params=None, fresh=
         raise ValueError(f"No bundled {constellation} data between {start_date} and {end_date}")
     graveyard_sats = get_graveyard_satellites(df_all)
     moving = commissioning.moving_to_slot(df_all_full, now)   # new, and still being moved to its slot on purpose
+    settling = commissioning.settling_in(df_all_full, now)    # parked lately: scored, its burn pattern held
     df_all = df_all[~df_all['satellite'].isin(graveyard_sats | set(moving))]
 
     pattern_start_ts = pd.Timestamp((now - timedelta(days=365)).strftime("%Y-%m-%d"))
@@ -385,6 +386,7 @@ def assess_constellation(constellation, now, window_days=90, params=None, fresh=
             pattern_maneuvers=health_maneuvers,
             pattern_df=health_sat_df,
             commissioned=commissioning.commissioned_on(df_all_full, sat_name),
+            pattern_held_until=settling.get(sat_name),
         ))
     health_df = pd.DataFrame(health_assessments)
 
@@ -405,6 +407,7 @@ def assess_constellation(constellation, now, window_days=90, params=None, fresh=
         'health': health_df,
         'set_aside': sorted(graveyard_sats),
         'moving': {name: moving[name].strftime('%Y-%m-%d') for name in sorted(moving)},
+        'settling': {name: settling[name].strftime('%Y-%m-%d') for name in sorted(settling)},
         'history': df_all_full,
         'burns_detailed': (detailed := burns_detailed(df_all_full, p, moving)),
         'burns': detailed[BURN_COLUMNS],

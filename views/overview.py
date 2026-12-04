@@ -87,9 +87,14 @@ def _gaps(constellation, result, today):
     if moving:
         named = ", ".join(f"{name} ({_stage(result, name)}, first orbit record {_day(since)})" for name, since in moving.items())
         surfaces.show(surfaces.notice(
-            f"New and not scored yet: {named}. A new satellite is raised "
-            "and drifted along the belt for weeks, so its drift and burns are expected. It is left out of the scores until "
-            f"it has been parked {SETTLING_DAYS} days.", "accent"))
+            f"On its way to its slot, not scored yet: {named}. A new satellite is raised and drifted along the belt for "
+            "weeks, so its drift and burns are expected. It is scored once it is parked in its slot.", "accent"))
+    if settling := result.get("settling"):
+        held = ", ".join(f"{name} (from {_day(day)})" for name, day in settling.items())
+        surfaces.show(surfaces.notice(
+            f"Scored on every check except its burn pattern: {held}. A satellite parked under {SETTLING_DAYS} days ago "
+            "has too few days of station-keeping for its upkeep and regularity, so those two wait; its score is made "
+            "from the other parts.", "accent"))
     shown = set(result["health"]["Satellite"]) | set(result["set_aside"]) | set(moving)
     no_data = [name for name, norad in SATELLITES[constellation].items() if norad is not None and name not in shown]
     unlisted = TRACKED_NOT_IN_REGISTRY[constellation]

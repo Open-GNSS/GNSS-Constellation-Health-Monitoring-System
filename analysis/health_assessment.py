@@ -251,7 +251,8 @@ def assess_satellite_health_with_drift(sat_name, sat_df, maneuver_events, inc_to
                                        drift_tolerance_igso=score_rules.DRIFT_TOLERANCE_TILTED,
                                        service_requirements=None,
                                        constellation_name=None,
-                                       pattern_maneuvers=None, pattern_df=None, commissioned=None):
+                                       pattern_maneuvers=None, pattern_df=None, commissioned=None,
+                                       pattern_held_until=None):
     """
     Comprehensive health assessment for a satellite including drift analysis.
     
@@ -382,7 +383,12 @@ def assess_satellite_health_with_drift(sat_name, sat_df, maneuver_events, inc_to
     except Exception:
         days_since_last = None
     
-    if num_maneuvers >= 2:
+    if pattern_held_until is not None:
+        # Parked under SETTLING_DAYS ago (analysis/commissioning.py): too few station-keeping days for a burn pattern,
+        # so upkeep and regularity are held and the score is made from the other parts. Nothing else waits.
+        maintenance_score, uniformity_score, expected_interval_days = None, None, None
+        maintenance_status = f"Burn pattern held until {pd.Timestamp(pattern_held_until):%Y-%m-%d}: parked too recently"
+    elif num_maneuvers >= 2:
         maneuver_dates = pd.to_datetime(maneuver_events['EPOCH']).tolist()
         uniformity_cov = calculate_maneuver_uniformity(maneuver_dates)
         
@@ -398,6 +404,8 @@ def assess_satellite_health_with_drift(sat_name, sat_df, maneuver_events, inc_to
     else:
         uniformity_score = 50 if num_maneuvers == 1 else 0
         uniformity_cov = None
+    if pattern_held_until is not None:
+        uniformity_score, uniformity_cov = None, None
     
     if 'LonDrift_deg_per_day' in sat_df.columns:
         current_drift = sat_df['LonDrift_deg_per_day'].iloc[-1]  # Use instantaneous (latest) drift
