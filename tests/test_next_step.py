@@ -71,6 +71,39 @@ def test_due_soon_says_when_it_reaches_the_edge_and_the_last_chance():
     assert short and short[0].startswith("Leaves its deadband in")
 
 
+def test_a_tiles_next_step_opens_short_lines_with_every_number_of_the_sentence_not_a_paragraph():
+    import re
+    frame, _ = history(NAME, x0=0.0, v0=-0.04)    # about 12 days to the edge
+    f = N.satellite_forecast(NAME, frame, NO_BURNS, NOW, constellation="NavIC")
+    text, card = N.satellite_line(f, NOW)[0], N.satellite_card(f, NOW)
+
+    assert card.startswith(f'<span class="tt-lead">{NAME}</span>')          # the satellite, in bold, first
+    assert re.findall(r"<b>([^<]+)</b>", card) == ["Longitude now", "Deadband edge reached", "Expected east-west manoeuvre",
+                                                    "Latest date to manoeuvre", "Based on"]
+    days = re.search(r"deadband edge in (\d+) days", text).group(1)          # every number the sentence gives
+    speed = re.search(r"\(about ([\d.]+) m/s\)", text).group(1)
+    when, by = re.search(r"Ideal manoeuvre ([^(]+) \(", text).group(1), text.split("inside is ")[1].split(".")[0]
+    assert f"in {days} d, if it does not manoeuvre" in card and f"{when} · Δa" in card and f"Δv {speed} m/s" in card
+    assert f"<b>Latest date to manoeuvre</b> {by} · Δa" in card and "inside its ±0.5° deadband" in card
+    assert "° a day, fitted to its element sets up to 18 Nov" in card
+    assert "0.8 of ours assumed. It changes if the operator manoeuvres." in card
+    assert max(len(line) for line in re.findall(r"</b> ([^<]+)</span>", card)) < 80 and "<div" not in card and "<p" not in card
+    # the tile's tag opens that card, and no caller escapes it a second time
+    from ui import outlook
+    assert card in outlook.outlook([f], NOW) and "&lt;span" not in outlook.outlook([f], NOW)
+
+
+def test_the_card_of_a_satellite_outside_its_deadband_gives_the_correction_and_one_to_confirm_says_so():
+    frame, _ = history(NAME, x0=-0.8, days=60, kink=7.5)
+    outside = N.satellite_card(N.satellite_forecast(NAME, frame, NO_BURNS, NOW, constellation="NavIC"), NOW)
+    assert "west of its slot: outside its ±0.5° deadband" in outside and "<b>Correction</b> Δa" in outside
+    assert "turns it back" in outside and "Latest date to manoeuvre" not in outside and "Deadband edge reached" not in outside
+    frame, _ = history(NAME, station=-1.98, x0=0.0, days=100, kink=0.01)
+    confirm = N.satellite_card(N.satellite_forecast(NAME, frame, NO_BURNS, NOW, constellation="NavIC"), NOW)
+    assert "of its station: inside" in confirm and "<b>Latest date to manoeuvre</b> slot to confirm" in confirm
+    assert "the table may be out of date (to confirm). It changes if the operator manoeuvres." in confirm
+
+
 def test_already_outside_our_box_is_said_without_blame():
     frame, _ = history(NAME, x0=-0.8, days=60, kink=7.5)   # parked on its slot, then drifting west
     f = N.satellite_forecast(NAME, frame, NO_BURNS, NOW, constellation="NavIC")
@@ -90,7 +123,7 @@ def test_parked_steadily_off_the_slot_in_our_table_is_a_slot_to_confirm_not_a_fa
     assert "outside" not in text and "last chance" not in text and tone == "idle"
     assert N.geometry_line(f, NOW).endswith("(to confirm).")
     assert "slot to confirm" in outlook_html([f])
-    assert [m[1] for m in N.expected_burns({NAME: f}, NOW)] == ["ideal"]
+    assert [m["kind"] for m in N.expected_burns({NAME: f}, NOW)] == ["expected"]   # no latest date against a deadband it is not centred on
     line = N.constellation_line([f], NOW)[0]
     assert "slot to confirm" in line and "outside" not in line
 
@@ -129,13 +162,41 @@ def test_the_ghost_marks():
     frame, _ = history(NAME, x0=0.0, v0=-0.04)
     f = N.satellite_forecast(NAME, frame, NO_BURNS, NOW, constellation="NavIC")
     marks = N.expected_burns({NAME: f}, NOW)
-    assert {m[1] for m in marks} == {"ideal", "last chance"}
+    assert {m["kind"] for m in marks} == {"expected", "latest"}
     import plotly.graph_objects as go
     base = go.Figure(go.Scatter(x=[NOW - pd.Timedelta(days=90), NOW], y=[0, 0]))
     base.update_layout(xaxis={"range": [NOW - pd.Timedelta(days=90), NOW]})
-    out = forecast_marks.add_expected(base, marks, [NAME], NOW)
+    out = forecast_marks.add_expected(base, marks, [NAME], NOW, NOW)
     assert len(out.data) == 3 and len(base.data) == 1                    # the kept figure is left as it was
     assert pd.Timestamp(out.layout.xaxis.range[1]) > NOW
+
+
+def test_an_expected_mark_says_which_kind_when_how_large_and_what_its_date_rests_on():
+    frame, _ = history(NAME, x0=0.0, v0=-0.04)
+    f = N.satellite_forecast(NAME, frame, NO_BURNS, NOW, constellation="NavIC")
+    import plotly.graph_objects as go
+    out = forecast_marks.add_expected(go.Figure(layout={"xaxis": {"range": [NOW - pd.Timedelta(days=90), NOW]}}),
+                                      N.expected_burns({NAME: f}, NOW), [NAME], NOW, NOW)
+    expected, latest = (next(t for t in out.data if t.name == name) for name in
+                        ("expected east-west manoeuvre", "latest date for an east-west manoeuvre"))
+    for card in (expected.hovertext[0], latest.hovertext[0]):
+        assert "east-west: it holds the longitude" in card and "Δa" in card and "Δv" in card and "m/s" in card
+        assert "its drift, -0.0" in card and "° a day on 18 Nov 2026" in card and "if the operator manoeuvres first" in card
+    assert "0.8 of its deadband, assumed" in expected.hovertext[0]          # no routine burns to read its own from
+    assert "the last day an east-west manoeuvre still keeps it inside its ±0.5° longitude deadband" in latest.hovertext[0]
+    assert "reaching the deadband edge about" in latest.hovertext[0]
+    assert "last chance" not in str(out.to_dict()).lower()
+
+
+def test_now_is_marked_on_the_timeline_and_the_axis_reaches_it():
+    import plotly.graph_objects as go
+    base = go.Figure(layout={"xaxis": {"range": [NOW - pd.Timedelta(days=90), NOW - pd.Timedelta(days=3)]}})
+    out = forecast_marks.add_expected(base, [], [NAME], NOW - pd.Timedelta(days=3), NOW)
+    line, = [s for s in out.layout.shapes if s.name == forecast_marks.NOW]
+    assert pd.Timestamp(line.x0) == pd.Timestamp(line.x1) == NOW and (line.y0, line.y1, line.yref) == (0, 1, "paper")
+    assert [a.text for a in out.layout.annotations if a.name == forecast_marks.NOW] == ["now"]
+    assert pd.Timestamp(out.layout.xaxis.range[1]) > NOW and not base.layout.shapes   # the kept figure is left as it was
+    assert forecast_marks.add_expected(base, [], [NAME], NOW) is base                 # nothing to add: the same figure
 
 
 MEO = {"A": {"offset": 0.5, "offset_limit": 5.0, "rate": 0.6}, "B": {"offset": -0.2, "offset_limit": 5.0, "rate": -0.1}}
@@ -176,6 +237,10 @@ def test_the_explainer_is_one_line_a_picture_and_its_sources():
     assert E.diagram().count("<polyline") == 4 and "<svg" in E.diagram()
     body = E.body()
     assert "Soop, Handbook of Geostationary Orbits" in body and "Not knowable" in body and "box" not in body
+    assert "Latest date to manoeuvre" in body and "last chance" not in body.lower() and "How a manoeuvre is found" not in body
+    from config.config import DEFAULT_PARAMS
+    rule = E.body(slot=False, thresholds=DEFAULT_PARAMS)   # the rule a manoeuvre is found by, with the thresholds in use
+    assert "How a manoeuvre is found" in rule and "|Δa| ≥ 1.5 km" in rule and "|Δi| ≥ 0.1°" in rule and "z-score of the step ≥ 3.5" in rule
 
 
 def test_a_real_constellation_gets_a_line_per_satellite_and_for_the_constellation():
@@ -209,6 +274,10 @@ def test_outlook_draws_a_due_satellite_with_its_edge_and_counts_it():
     f = N.satellite_forecast(NAME, frame, NO_BURNS, NOW, constellation="NavIC")
     html = outlook.outlook([f], NOW, "as of 17 Nov")
     assert 'class="ol-edge"' in html and 'class="ol-ideal"' in html and 'class="ol-last"' in html
+    # each date by its full name, in the key and in the row's card; now marked where the axis starts
+    assert "Expected east-west manoeuvre" in html and "Latest date to manoeuvre" in html and "Deadband edge reached" in html
+    assert "the last day an east-west manoeuvre still keeps it inside its longitude deadband" in html
+    assert "last chance" not in html.lower() and '<span style="left:0.0%">now</span>' in html
     assert '<b class="num">1</b><span>E-W manoeuvres due' in outlook.figures([f], NOW)
     assert "box" not in html.lower().replace("box-", "")
 

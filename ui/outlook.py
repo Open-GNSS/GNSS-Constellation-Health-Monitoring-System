@@ -1,8 +1,9 @@
 """The look ahead drawn, not written: what ui/next_step.py works out, as pictures for the pages.
 
 - outlook(): a constellation's east-west station-keeping outlook. Figures first (manoeuvres due, the soonest deadband
-  edge, slots to confirm), then one track per satellite from today: the drift towards the deadband edge, the ideal
-  manoeuvre window, the last chance and the edge itself. The numbers are in the shared tooltip on each row.
+  edge, slots to confirm), then one track per satellite from now: the drift towards the deadband edge, the window of
+  its expected east-west manoeuvre, its latest date to manoeuvre and the edge itself (their names: ui/next_step_settings.py).
+  The numbers are in the shared tooltip on each row.
 - figures(): the figures alone, for a constellation card on Home.
 - planes(): a medium-orbit constellation's planes, each one's RAAN offset against its limit and the years to reach it.
 - fuel(): per satellite, Δv spent a year against a typical budget's yearly share, the years of budget left as a band,
@@ -35,8 +36,8 @@ def _figure(value, label, tone="idle"):
 
 
 def _summary(forecasts, now):
-    """(due, soonest, confirm): satellites whose last chance falls within NEAR_DAYS, the soonest deadband edge as
-    (days, name), the satellites whose slot is to confirm."""
+    """(due, soonest, confirm): satellites whose latest date to manoeuvre falls within NEAR_DAYS, the soonest deadband
+    edge as (days, name), the satellites whose slot is to confirm."""
     worked = [f for f in forecasts if f["status"] in ("ok", "weak") and not f["confirm"]]
     def is_due(f):
         if f["status"] == "weak":   # no manoeuvre worked out: due when its edge is near (or it is already past it)
@@ -64,34 +65,12 @@ def figures(forecasts, now):
     return '<div class="ol-figs">' + "".join(out) + "</div>"
 
 
-def _card(f, now):
-    """The row's tooltip: every number behind the track."""
-    items = []
-    if f["status"] == "ok":
-        for kind, words in (("ideal", "Ideal manoeuvre"), ("last_chance", "Last chance")):
-            row = f["rows"][kind]
-            if row["delta_lambda_dot_deg_per_day"] is None:
-                items.append(("", words, "none due on this drift"))
-            elif kind == "last_chance" and f["confirm"]:
-                items.append(("", words, "slot to confirm"))
-            else:
-                when = next_step._range(row["date"], now) if kind == "ideal" else next_step._day(row["date"])
-                items.append(("", words, f"{when} · Δa {row['delta_a_km']:+.1f} km · Δv {row['delta_v_m_s']:.2f} m/s"))
-    edge = next_step._edge_days(f, now)
-    items.append(("", "Deadband edge", f"in {edge} d, uncorrected" if edge is not None else "not reached on this drift"))
-    items.append(("", "Longitude", f"{f['pos']:+.2f}° from {'its station' if f['confirm'] else 'its slot'}, "
-                                   f"deadband ±{f['box']:g}°"))
-    note = next_step._confirm_words(f) or ("" if f["own_known"] else
-                                           f"Own deadband not yet known from its manoeuvres: {N.OWN_BOX_FALLBACK_SHARE:g} of ours assumed.")
-    return tooltip.glance(f["name"], items, note)
-
-
 def _row(f, now, horizon):
     edge = next_step._edge_days(f, now)
     marks = []
     if edge is not None and edge <= horizon:
         marks.append(f'<i class="ol-drift" style="width:{_at(edge, horizon)}"></i>')
-        marks.append(f'<u class="ol-edge" style="left:{_at(edge, horizon)}" title="deadband edge"></u>')
+        marks.append(f'<u class="ol-edge" style="left:{_at(edge, horizon)}"></u>')
     else:
         marks.append('<i class="ol-drift far" style="width:100%"></i>')
     if f["status"] == "ok":
@@ -109,7 +88,7 @@ def _row(f, now, horizon):
             else "accent" if edge is not None and edge <= N.NEAR_DAYS else "ok")
     value = ("slot to confirm" if f["confirm"] else f"{edge} d" if edge is not None and edge <= horizon
              else f"> {horizon} d")
-    name = tooltip.tip_html(escape(f["name"]), _card(f, now), key=f"ol-{f['name']}")
+    name = tooltip.tip_html(escape(f["name"]), next_step.satellite_card(f, now), key=f"ol-{f['name']}")   # every number behind the track
     return (f'<div class="ol-row {tone}"><span class="ol-name">{name}</span>'
             f'<span class="ol-track">{"".join(marks)}</span><span class="ol-val">{escape(value)}</span></div>')
 
@@ -122,11 +101,10 @@ def outlook(forecasts, now, as_of="", horizon=None):
         return ""
     order = sorted(shown, key=lambda f: (bool(f["confirm"]), next_step._edge_days(f, now) is None,
                                          next_step._edge_days(f, now) or 0))
-    ticks = "".join(f'<span style="left:{_at(d, horizon)}">{"today" if d == 0 else f"{d} d"}</span>'
+    ticks = "".join(f'<span style="left:{_at(d, horizon)}">{"now" if d == 0 else f"{d} d"}</span>'
                     for d in range(0, horizon + 1, horizon // 4))
-    key = tooltip.legend([("var(--accent)", "ideal manoeuvre window"), ("var(--warn)", "last chance"),
-                          ("var(--bad)", "deadband edge, uncorrected", "diamond")], label="Key")
-    return (f'<div class="ol"><b class="ol-title">East-west station-keeping · next {horizon} d</b>{figures(shown, now)}<div class="ol-head"><span class="ol-axis">{ticks}</span>{key}</div>'
+    key = tooltip.legend(N.OUTLOOK_KEY, label="Key")
+    return (f'<div class="ol"><b class="ol-title">East-west station-keeping · the {horizon} days from now</b>{figures(shown, now)}<div class="ol-head"><span class="ol-axis">{ticks}</span>{key}</div>'
             + "".join(_row(f, now, horizon) for f in order) + _as_of(as_of) + "</div>")
 
 

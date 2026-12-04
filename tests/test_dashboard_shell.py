@@ -466,6 +466,33 @@ def test_station_keeping_shows_a_rhythm_line_per_satellite_and_the_timeline():
     assert len(counts) == 8 and "IRNSS-1D" in counts   # burns in the window, the set-aside one included
 
 
+def test_station_keeping_reads_as_three_chapters_each_opening_with_a_finding_from_the_data():
+    at = run(_on("Station-keeping"))
+    bodies = htmls(at)
+    chapters = [body for body in bodies if '<span class="ch-n">' in body]
+    page = " ".join(body for body in bodies if "<style" not in body)
+
+    assert [body.split('class="ch-name">')[1].split("<")[0] for body in chapters] == [
+        "Burn detection and history", "Burn patterns and safety limits", "Projections, estimates and analysis"]
+    findings = [body.split("<h2>")[1].split("</h2>")[0] for body in chapters]
+    assert re.fullmatch(r"NavIC: \d+ manoeuvres found in \d+ days of orbit records, \d+ east-west and \d+ north-south", findings[0])
+    assert findings[1].startswith("NavIC: ") and "east-west rhythm" in findings[1]
+    assert findings[2] and "last chance" not in findings[2].lower()
+    # in order down the page: how a manoeuvre is found, the timeline's key, each satellite's pattern, the look ahead
+    marks = ['class="dt"', 'class="tk"', 'class="rhythm"', 'class="lb"', 'class="ol"', 'class="fu"']
+    places = [page.index(mark) for mark in marks if mark in page]
+    assert places == sorted(places) and len(places) >= 3
+    spec = json.loads(at.get("plotly_chart")[0].proto.spec)["layout"]
+    lines = [s for s in spec["shapes"] if s.get("xref") == "paper"]
+    assert len(lines) == 8 and {(s["x0"], s["x1"], s["line"]["width"]) for s in lines} == {(0, 1, 1)}   # a full line per satellite
+    assert "since last<br>east-west" in [a["text"] for a in spec["annotations"]]
+    # the words the owner asked not to see again, and the help's three methods
+    lower = re.sub(r'(class|id|aria-describedby|data-l)="[^"]*"', "", page.lower())
+    assert "not judged" not in lower and "last chance" not in lower and "response" not in lower
+    assert any("How a manoeuvre is found" in body and "how-p" in body for body in bodies)
+    assert not any("Pick satellites" in body for body in bodies)
+
+
 def test_every_burn_is_grouped_under_its_satellite_in_the_timelines_order():
     at = run(_on("Station-keeping"))
     burn_list = next(body for body in htmls(at) if '<div class="bl">' in body)
