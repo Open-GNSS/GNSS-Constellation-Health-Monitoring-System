@@ -8,6 +8,7 @@ which opens by default:
                    satellite for BeiDou-3 MEO, GPS, GLONASS and Galileo, one for the satellites picked under Compare
   Station-keeping  burns per satellite
   Geometry         position quality by place; in "Sky and ground", when each satellite is in view (the question asked)
+                   and each satellite's node under plane spacing
   Library          the count per system, and the lifecycles (a picture, not a table)
   Master map       none: the map is the page
 
