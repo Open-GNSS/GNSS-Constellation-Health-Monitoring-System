@@ -269,8 +269,8 @@ def test_the_data_chip_turns_warn_then_bad_at_the_orbit_age_limits():
     fresh = " ".join(htmls(run()))
     stale = " ".join(htmls(run(now=FROZEN + timedelta(days=8))))
 
-    assert 'class="chip warn">Orbit data 4 Oct, 2 days old' in fresh
-    assert 'class="chip bad">Orbit data 4 Oct, 10 days old' in stale
+    assert 'class="chip warn">Orbit data 4<sup>th</sup> Oct, 2 days old' in fresh
+    assert 'class="chip bad">Orbit data 4<sup>th</sup> Oct, 10 days old' in stale
     assert "failing" not in fresh
 
 
@@ -280,7 +280,7 @@ def test_rows_from_celestrak_make_the_chip_say_today_and_its_time(monkeypatch):
     at = run()
     chips = " ".join(htmls(at))
 
-    assert 'class="chip ok">Orbit data 6 Oct 12:00' in chips   # the frozen clock's time, in UTC without a browser
+    assert 'class="chip ok">Orbit data 6<sup>th</sup> Oct 12:00' in chips   # the frozen clock's time, in UTC without a browser
     assert len(tiles(at)) == 8
 
 
@@ -342,7 +342,7 @@ def test_a_custom_start_sets_the_range_to_now_on_every_page():
     at = run(lambda at: at.date_input(key="_window_from").set_value(date(2026, 8, 20)))
 
     assert at.session_state["window_days"] == 47
-    assert any("47 days" in body and "20 Aug 2026 to 6 Oct 2026" in body for body in htmls(at))
+    assert any("47 days" in body and "20<sup>th</sup> Aug 2026 to 6<sup>th</sup> Oct 2026" in body for body in htmls(at))
     at.session_state["page"] = "Station-keeping"
     with time_machine.travel(FROZEN, tick=False):   # the same frozen now as run(): the range ends at now
         at.run()
@@ -369,7 +369,7 @@ def test_a_failed_copy_read_keeps_the_archive_and_says_so(monkeypatch):
     at = run(lambda at: at.button(key="refresh_button").click())
     chips = " ".join(htmls(at))
 
-    assert 'class="chip warn">Orbit data 4 Oct, 2 days old' in chips
+    assert 'class="chip warn">Orbit data 4<sup>th</sup> Oct, 2 days old' in chips
     assert 'class="chip warn">Orbit fetch failing since 12:00' in chips   # the frozen clock's time, in UTC
     assert len(tiles(at)) == 8
 
@@ -380,7 +380,7 @@ def test_while_the_archive_jobs_copy_stands_in_the_chip_says_so_not_failing(monk
 
     assert "<b>Source</b> Orbits from " in chips   # in the data chip's tip, so the bar keeps one chip
     assert "CelesTrak failing" not in chips
-    assert 'class="chip ok">Orbit data 6 Oct 11:00' in chips   # the copy's own age, not the bundled history's
+    assert 'class="chip ok">Orbit data 6<sup>th</sup> Oct 11:00' in chips   # the copy's own age, not the bundled history's
 
 
 def test_the_copy_chip_says_which_copy_and_when_the_next_orbital_run_is_due(monkeypatch):
@@ -414,8 +414,8 @@ def test_a_failing_copy_read_since_yesterday_says_since_when(monkeypatch):
     celestrak.state.update(tried=FROZEN, ok=False, failing_since=FROZEN)
     chips = " ".join(htmls(run(now=FROZEN + timedelta(days=1))))   # due again: tried, and refused again
 
-    assert 'class="chip warn">Orbit fetch failing since 6 Oct 12:00' in chips
-    assert 'class="chip bad">Orbit data 4 Oct, 3 days old' in chips   # the saved copies stay in use
+    assert 'class="chip warn">Orbit fetch failing since 6<sup>th</sup> Oct 12:00' in chips
+    assert 'class="chip bad">Orbit data 4<sup>th</sup> Oct, 3 days old' in chips   # the saved copies stay in use
 
 
 def test_age_words():
@@ -567,3 +567,15 @@ def test_the_tab_icon_is_the_logo_on_the_dashboards_surface():
     icon = ROOT / "ui" / "opengnss_tab_icon.png"
     assert icon.read_bytes()[:8] == b"\x89PNG\r\n\x1a\n"
     assert 'page_icon=str(Path(__file__).parent / "ui" / "opengnss_tab_icon.png")' in (ROOT / "dashboard.py").read_text()
+
+
+def test_a_day_of_the_month_is_written_with_its_ordinal_raised_and_plain_in_a_label():
+    from ui import dates
+
+    assert dates.html('<b title="3 Dec">by 3 Dec</b>, 4–5 Dec, 21 January, 22 Mar, 11 Nov 2026') == (
+        '<b title="3 Dec">by 3<sup>rd</sup> Dec</b>, 4<sup>th</sup>–5<sup>th</sup> Dec, 21<sup>st</sup> January, '
+        '22<sup>nd</sup> Mar, 11<sup>th</sup> Nov 2026')
+    assert dates.html("2026-11-29, 1.5 Dec, 12:30 May") == "2026-11-29, 1.5 Dec, 12:30 May"   # not days of a month
+    assert dates.html("<style>a::after { content: '3 Dec' }</style>") == "<style>a::after { content: '3 Dec' }</style>"
+    assert dates.html(dates.html("on 3 Dec")) == "on 3<sup>rd</sup> Dec"   # said once, however often it passes
+    assert dates.plain("newest 29 Nov 2026") == "newest 29th Nov 2026"

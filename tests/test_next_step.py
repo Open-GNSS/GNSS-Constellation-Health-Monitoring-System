@@ -181,7 +181,7 @@ def test_an_expected_mark_says_which_kind_when_how_large_and_what_its_date_rests
                         ("expected east-west manoeuvre", "latest date for an east-west manoeuvre"))
     for card in (expected.hovertext[0], latest.hovertext[0]):
         assert "east-west: it holds the longitude" in card and "Δa" in card and "Δv" in card and "m/s" in card
-        assert "its drift, -0.0" in card and "° a day on 18 Nov 2026" in card and "if the operator manoeuvres first" in card
+        assert "its drift, -0.0" in card and "° a day on 18<sup>th</sup> Nov 2026" in card and "if the operator manoeuvres first" in card
     assert "0.8 of its deadband, assumed" in expected.hovertext[0]          # no routine burns to read its own from
     assert "the last day an east-west manoeuvre still keeps it inside its ±0.5° longitude deadband" in latest.hovertext[0]
     assert "reaching the deadband edge about" in latest.hovertext[0]

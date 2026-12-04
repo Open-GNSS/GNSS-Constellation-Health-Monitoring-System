@@ -20,7 +20,7 @@ import re
 from html import escape
 
 from evidence.settings import SOURCE_LINKS
-from ui import icons, palette, type_scale
+from ui import dates, icons, palette, type_scale
 
 # A legend swatch may only be a hex colour or one of the theme variables, nothing that could carry other CSS.
 _SWATCH = re.compile(r"#[0-9a-fA-F]{3,8}|var\(--[a-z-]+\)")
@@ -142,7 +142,7 @@ def plotly_label_backing(prefix=""):
 def plotly_line(label, value):
     """One "label value" line of a Plotly hover, the label muted. Escaped, as Plotly reads it as markup; Plotly's own
     placeholders (%{y:.2f}) pass through untouched."""
-    return f'<span style="color:{palette.MUTED}">{escape(label)}</span>  {escape(value)}'
+    return f'<span style="color:{palette.MUTED}">{escape(label)}</span>  {dates.html(escape(value))}'
 
 
 def plotly_card(title, *lines):

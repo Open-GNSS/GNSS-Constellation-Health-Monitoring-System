@@ -22,7 +22,8 @@ from contextlib import nullcontext
 
 import streamlit as st
 
-from ui import surfaces
+from ui import dates, surfaces
+from ui.theme import ORDINALS_KEY
 
 MEMORY = "reveal_open"   # session_state: {section key: open}
 _REDRAW = "reveal_redraw"   # session_state: set when a lazy section is opened, so the page draws its body
@@ -36,7 +37,8 @@ def _markdown_text(text):
 
 def label(title, summary=""):
     """The header's words as Streamlit markdown: the title in bold, then the one-line summary."""
-    return f"**{_markdown_text(title)}**" + (f" {_markdown_text(summary)}" if summary else "")
+    words = f"**{_markdown_text(title)}**" + (f" {_markdown_text(summary)}" if summary else "")
+    return dates.plain(words) if st.session_state.get(ORDINALS_KEY) else words
 
 
 def count(n, word):

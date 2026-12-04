@@ -40,7 +40,7 @@ def test_a_recent_addition_is_listed_in_the_inbox_in_the_accent_colour_before_wa
     missing_at = next(i for i, body in enumerate(bodies) if "No orbit data: GSAT0210" in body)
 
     assert "ic accent" in bodies[new_at]
-    assert "New on the dashboard: GSAT0999 (added 26 Oct 2026 after an approved registry proposal)." in bodies[new_at]
+    assert "New on the dashboard: GSAT0999 (added 26<sup>th</sup> Oct 2026 after an approved registry proposal)." in bodies[new_at]
     assert new_at < missing_at
 
 

@@ -402,7 +402,7 @@ def test_home_reads_the_published_count_while_it_is_fresh_and_says_when_it_was_c
     assert "NavIC" in copy["parts"]   # only the parts the copy leaves out are counted on the server
     navic = next(row for row in rows_of(bodies) if "NavIC</b>" in row)
     assert re.search(r"; 1 of \d+ satellites healthy and in place", navic)
-    assert any(f"counted {made[8:10]} " in body for body in bodies if 'class="head"' in body)
+    assert any(f"counted {made[8:10]}<sup>" in body for body in bodies if 'class="head"' in body)
 
 
 def test_a_published_count_that_is_old_for_another_time_range_or_malformed_is_counted_here_instead(monkeypatch):
