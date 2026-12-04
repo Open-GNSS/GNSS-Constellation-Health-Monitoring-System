@@ -865,12 +865,9 @@ details.sys.card { display: block; padding: 0; }
 /* ---- the look ahead drawn (ui/outlook.py): figures, then a track per satellite or a gauge per plane ---- */
 .ol { margin: 0 0 18px; padding: 14px 16px 10px; border-radius: var(--r); background: var(--platform); border: 1px solid var(--edge); box-shadow: var(--raised); }
 .sys .ol { box-shadow: none; border: 0; padding: 0; background: none; margin: 0 0 12px; }
-/* how the forecasts are made (ui/forecast_explainer.py): the picture at its own size, then a tile per rule */
-.fx-pic { max-width: 640px; margin: 0 0 12px; }
-.fx-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
-.fx-tile { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border-radius: 14px; background: var(--well); box-shadow: var(--pressed); font-size: var(--fs-small); }
-.fx-tile b { color: var(--accent); } .fx-tile span { font-variant-numeric: tabular-nums; line-height: 1.45; }
-.fx-src { margin: 10px 0 0; font-size: 11px; color: var(--muted); }
+/* how the next manoeuvre is dated (ui/forecast_explainer.py): the picture at its own size across its help card */
+.fx-pic { grid-column: 1 / -1; max-width: 640px; margin: 0 0 14px; }
+.how-p.bare { grid-template-columns: minmax(0, 1fr); }   /* a point with no picture of its own takes the full width */
 .ol-title { display: block; margin: 4px 0 6px; font-size: var(--fs-side); font-weight: var(--fw-side); }
 .ol > .ol-title { margin-top: 0; }
 .ol-figs { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 12px; }
@@ -899,13 +896,18 @@ details.sys.card { display: block; padding: 0; }
               font-style: normal; font-size: 10px; line-height: 14px; text-align: center; color: var(--platform); }
 .ol-row.ok .ol-gauge i { background: var(--ok); } .ol-row.accent .ol-gauge i { background: var(--accent); } .ol-row.warn .ol-gauge i { background: var(--warn); }
 .ol-asof { display: block; margin-top: 8px; font-size: 11px; color: var(--muted); }
-/* Δv, years left and north-south per satellite (ui/outlook.py fuel) */
-.fu-row { display: grid; grid-template-columns: minmax(84px, 9em) repeat(3, minmax(0, 1fr)); align-items: center; gap: 12px; padding: 6px 0; border-top: 1px solid var(--edge); font-size: var(--fs-small); }
-.fu-row.hd { border-top: 0; color: var(--muted); font-size: 11px; }
-.fu-cell { display: grid; grid-template-columns: minmax(0, 1fr) 4.2em; align-items: center; gap: 8px; min-width: 0; }
-.fu-cell .num, .fu-cell .muted { text-align: right; } .fu-cell .tt { display: contents; } .fu-cell .tt-trigger { display: contents; }
+/* Δv spent, years left and inclination per satellite (ui/outlook.py fuel): a table of bars, each column's head its term
+   and its scale's ends lined up over the bars, each number beside its own bar */
+.fu-row { display: grid; grid-template-columns: minmax(84px, 9em) repeat(3, minmax(0, 1fr)); align-items: center; gap: 16px; padding: 6px 0; border-top: 1px solid var(--edge); font-size: var(--fs-small); }
+.fu-row.hd { border-top: 0; align-items: end; color: var(--muted); }
+.fu-cell, .fu-h { display: grid; grid-template-columns: minmax(0, 1fr) 5.4em; align-items: center; gap: 2px 8px; min-width: 0; }
+.fu-h > .tt { grid-column: 1 / -1; justify-self: start; color: var(--ink); font-weight: 600; }
+.fu-scale { display: flex; justify-content: space-between; gap: 4px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.fu-cell .num, .fu-cell .muted { text-align: right; white-space: nowrap; }
 .fu-bar, .fu-gauge { position: relative; height: 10px; border-radius: 999px; background: var(--well); box-shadow: var(--pressed); }
+.fu-gauge { margin: 0 5px; }   /* the dot at either end stays inside the cell */
 .fu-bar i { position: absolute; left: 0; top: 2px; bottom: 2px; border-radius: 999px; background: var(--accent); }
+.fu-bar.over i { background: var(--warn); }
 .fu-bar.band em { position: absolute; top: 2px; bottom: 2px; border-radius: 999px; background: var(--ok); }
 .fu-gauge em { position: absolute; left: 25%; width: 50%; top: 2px; bottom: 2px; border-radius: 999px; background: color-mix(in srgb, var(--ok) 35%, transparent); }
 .fu-gauge i { position: absolute; top: 50%; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: var(--ok); }
@@ -914,7 +916,8 @@ details.sys.card { display: block; padding: 0; }
   .ol-row, .ol-head { grid-template-columns: minmax(64px, 6.5em) minmax(0, 1fr) 4.8em; gap: 8px; }
   .ol-axis span:nth-child(2), .ol-axis span:nth-child(4) { display: none; }
   .fu-row { grid-template-columns: minmax(64px, 6em) repeat(3, minmax(0, 1fr)); gap: 6px; }
-  .fu-cell { grid-template-columns: minmax(0, 1fr); } .fu-cell .num { text-align: left; }
+  .fu-cell, .fu-h { grid-template-columns: minmax(0, 1fr); } .fu-cell :is(.num, .muted) { text-align: left; }
+  .fu-scale span:nth-child(2):not(:last-child) { display: none; }   /* "target": the gauge's middle says it */
 }
 .sysline b { font-size: var(--fs-section); font-weight: var(--fw-section); }
 .sysline .num { font-size: var(--fs-section); font-weight: var(--fw-num); color: var(--accent); }

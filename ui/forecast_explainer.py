@@ -1,15 +1,39 @@
-"""How the "what should happen next" lines are made, from first principles: one line always visible (the section's
-summary), the picture and the reasoning one step deeper (ui/reveal.py). Used once, on Station-keeping.
+"""Station-keeping's "Need help reading this page?": cards in the design of Home's help (views/home.py _how,
+ui/theme.css .how-*), an icon and a heading, then a term and one short line per point. Which cards are drawn follows
+the constellations shown: slot-keeping ones get the Δv card and how the next manoeuvre is dated; medium-orbit ones what
+applies to them instead.
 """
 from html import escape
 
-from ui import palette
+from analysis.forecast_settings import FUEL_PRIOR_M_S_PER_YEAR, FUEL_PRIOR_RESERVE, NS_DV_PER_DEG
+from ui import icons, palette
+from ui import next_step_settings as N
 from ui.figures.slot_belt import text
 
-ONE_LINE = ("J₂₂ longitude acceleration bends each satellite's drift into a parabola; we fit where it is and how "
-            "fast it drifts, carry the parabola forward, and date the next east-west manoeuvre.")
+# (term, words): what the Δv, years left and inclination columns measure
+FUEL = [
+    ("Δv (delta-v)", "the change in speed a manoeuvre gives, in metres per second (m/s); the fuel burned grows with it"),
+    ("Station-keeping budget", "the Δv a satellite carries to hold its slot over its life"),
+    ("East-west manoeuvre", "changes the semi-major axis to hold the longitude: a few m/s or less each"),
+    ("North-south manoeuvre", f"changes the inclination to hold the orbit's tilt: about {NS_DV_PER_DEG:.0f} m/s per "
+                              "degree, the costliest kind"),
+    ("Δv spent a year", f"its station-keeping manoeuvres of the last 365 days; the bar is full at "
+                        f"{FUEL_PRIOR_M_S_PER_YEAR * FUEL_PRIOR_RESERVE:g} m/s, a typical budget's share for one year"),
+    ("Years left", f"an estimate: a typical budget ({N.DESIGN_LIFE_YEARS}-year design life, ±35%) less what this year's "
+                   "rate would have spent since launch; the operator's own figure in registry/bus_budgets.csv replaces it"),
+]
 
-# (term, formula or rule): one short line each, drawn as tiles under the picture
+# (term, words): what applies to a medium-orbit constellation instead
+MEDIUM = [
+    ("No slot to hold", "a medium-orbit satellite circles the Earth about twice a day, so it keeps no longitude: "
+                        "no east-west or north-south station-keeping"),
+    ("Along-track manoeuvre", "a rare, small burn that changes the semi-major axis to keep its place along its plane; "
+                              "found as a step in the element sets from CelesTrak and Space-Track"),
+    ("Plane drift", "each plane's node (RAAN) drifts under the Earth's flattening, the Moon and the Sun; drawn "
+                    "against its limit with the years to reach it"),
+]
+
+# (term, formula or rule): how the next east-west manoeuvre is dated, under the picture
 POINTS = [
     ("Longitude acceleration", "λ̈ ≈ −0.0017 sin 2(λ − 75.1°) °/d²: J₂₂ has stable points at 75° E and 105° W (Soop)"),
     ("Drift parabola", "λ = λ₀ + λ̇t + ½λ̈t²; one manoeuvre per cycle, Δλ̇ ≈ 4√(|λ̈|·h) for half-width h"),
@@ -61,11 +85,29 @@ def diagram():
             f'font-family="{escape(palette.FONT, quote=True)}">' + "".join(out) + "</svg>")
 
 
-def body():
-    """The picture, then one tile per point: its term, then its formula or rule; the sources under them."""
+SOURCES = ("Soop, Handbook of Geostationary Orbits (longitude acceleration, manoeuvre sizes); Wertz, Space Mission "
+           "Analysis and Design (north-south station-keeping). " + CONSTANTS)
+
+
+def _card(icon, title, points, picture=""):
+    """One help card as Home draws its own: an icon and a heading, a picture across it if any, then a term and its words
+    per point."""
+    rows = "".join(f'<div class="how-p bare"><div><b>{escape(term)}</b>'
+                   f'<span>{escape(words)}</span></div></div>' for term, words in points)
+    return (f'<div class="how well"><div class="how-h">{icons.mask(icon)}<span>{escape(title)}</span></div>{picture}'
+            f'<div class="how-groups"><div class="how-g">{rows}</div></div></div>')
+
+
+def body(slot=True, medium=False):
+    """The page's help cards: for slot-keeping constellations what the Δv columns measure and how the next manoeuvre is
+    dated (the picture, then its rules and sources); for medium-orbit ones what applies to them."""
     from ui import surfaces
 
-    tiles = "".join(f'<div class="fx-tile"><b>{escape(term)}</b><span>{escape(rule)}</span></div>' for term, rule in POINTS)
-    return (f'<div class="fx-pic">{surfaces.picture(diagram())}</div><div class="fx-tiles">{tiles}</div>'
-            f'<p class="fx-src">Sources: Soop, Handbook of Geostationary Orbits (longitude acceleration, manoeuvre sizes); '
-            f'Wertz, Space Mission Analysis and Design (north-south station-keeping). {escape(CONSTANTS)}</p>')
+    cards = []
+    if medium:
+        cards.append(_card("planet", "Medium-orbit constellations", MEDIUM))
+    if slot:
+        cards.append(_card("calculator", "Δv, budget and years left", FUEL))
+        cards.append(_card("hourglass", "How the next manoeuvre is dated", POINTS + [("Sources", SOURCES)],
+                           f'<div class="fx-pic">{surfaces.picture(diagram())}</div>'))
+    return '<div class="how-grid">' + "".join(cards) + "</div>"

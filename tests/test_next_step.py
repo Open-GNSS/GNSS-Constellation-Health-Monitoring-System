@@ -152,12 +152,17 @@ def test_a_plane_s_years_to_its_limit():
     assert "about 6 months" in text and tone == "warn"
 
 
-def test_fuel_draws_rate_and_years_band_and_says_what_is_a_guess():
+def test_fuel_draws_each_number_beside_its_bar_with_the_scale_and_says_what_is_a_guess():
     from ui import outlook
     f = {"status": "ok"}
     html = outlook.fuel({NAME: f}, {NAME: {"rate": 3.2, "years": (12.2, 18.7), "from_budget": False}}, NOW)
-    assert ">3.2<" in html and ">12–19<" in html and "typical for this class" in html
-    assert ">&gt; 30<" in outlook.fuel({NAME: f}, {NAME: {"rate": 0.5, "years": (40.0, 90.0), "from_budget": False}}, NOW)
+    assert ">3.2 m/s<" in html and ">12–19 yr<" in html
+    assert "<span>0</span><span>55 m/s</span>" in html and "<span>30+ yr</span>" in html   # each bar's ends
+    assert "a typical budget for the class" in html and "registry/bus_budgets.csv has one: none yet" in html
+    assert ">&gt; 30 yr<" in outlook.fuel({NAME: f}, {NAME: {"rate": 0.5, "years": (40.0, 90.0), "from_budget": False}}, NOW)
+    over = outlook.fuel({NAME: f}, {NAME: {"rate": 80.0, "years": (1.0, 2.0), "from_budget": True}}, NOW)
+    assert 'fu-bar over"><i style="width:100.0%"' in over and "1 satellites here" in over
+    assert outlook.fuel({NAME: {"status": "stale"}}, {}, NOW) == ""   # nothing worked out: no table at all
 
 
 def test_the_line_always_says_as_of():
