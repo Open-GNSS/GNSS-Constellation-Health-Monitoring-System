@@ -1,4 +1,6 @@
-"""Home's counts: read from the copy the scheduled job publishes, else counted here and kept.
+"""Home's look-ahead lines, read from the copy the scheduled job publishes while it is fresh, else made here. The
+scores themselves are never read from that copy: Home and each constellation's page take them from ui/scores.py, the
+one source, so the two can never disagree.
 
 Counting one part means assessing every satellite in it, which takes seconds on the dashboard's small server, and the
 server forgets everything it kept each time it restarts (each deploy). So the archive job counts every part when the orbit copy changes (and at least every 8 hours) and
@@ -12,7 +14,7 @@ import requests
 import streamlit as st
 
 from data import celestrak
-from ui import data, next_step_data, system_summary, systems
+from ui import data, next_step_data, systems
 from ui.home_settings import SNAPSHOT_MAX_AGE, SNAPSHOT_URL
 
 # What Home reads from each part's summary; a published part missing any of them is counted here instead.
@@ -27,12 +29,6 @@ def keys(gap):
     """What a kept count depends on, as words: the UTC hour, the last orbit fetch, the broadcast check read."""
     return (datetime.now(timezone.utc).strftime("%Y-%m-%dT%H"), str(celestrak.state.get("fetched")),
             str((gap or {}).get("checked")))
-
-
-@st.cache_data(show_spinner=False, max_entries=32)   # seven parts at a few time ranges
-def part_summary(name, window_days, hour_key, fetched_key, checked_key):
-    """ui.system_summary.summary() of one part at the default limits. The three keys are only the cache key (keys())."""
-    return system_summary.summary(name, data.load(name, window_days), data.orbit_gap())
 
 
 @st.cache_data(ttl=600, show_spinner=False)   # the job publishes a new one every few hours

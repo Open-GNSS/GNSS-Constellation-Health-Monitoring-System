@@ -1243,6 +1243,11 @@ img.pic-dark { display: var(--pic-dark, block); } img.pic-light { display: var(-
 /* a heat map of satellites (ui/sat_grid.py): a column per satellite, a row per check; a square opens its tooltip */
 .sg { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 14px; align-items: center; font-size: var(--fs-small); }
 .sg.counted { grid-template-columns: max-content max-content minmax(0, 1fr); }
+/* a column right of the squares (Home: each check's weight in the score), set off by a groove */
+.sg.counted.after { grid-template-columns: max-content max-content minmax(0, 1fr) max-content; }
+.sg-w { align-self: stretch; display: flex; align-items: center; justify-content: flex-end; gap: 4px; padding-left: 14px; white-space: nowrap;
+  box-shadow: inset 1px 0 0 var(--sink), inset 2px 0 0 var(--lift); font-family: var(--font-numbers, ui-monospace, monospace); font-weight: 600; }
+.sg-w.none, .sg-w .muted { color: var(--muted); font-weight: 400; font-family: inherit; }
 .sg-n { text-align: right; white-space: nowrap; font-weight: 600; font-family: var(--font-numbers, ui-monospace, monospace); }
 .sg-row { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 24px)); gap: 3px; }
 .sg-row .tt, .sg-row .tt-trigger { display: block; text-decoration: none; border-radius: 4px; }

@@ -37,6 +37,10 @@ HEAT_ROWS = {
     "care": ("burn record", {True: "no irregular burn", False: "made irregular burns", None: "too few burns judged"}),
 }
 # The broadcast rows: what the satellite says of itself in the IGS daily broadcast file, and whether that matches our count.
+# The heat map's weight column: its head, and what the two rows outside the score say there.
+HEAT_WEIGHT_HEAD = "Weight in score"
+HEAT_MEASURE = {"clock_steady": "clock"}   # a row's key where the score names that measure differently
+HEAT_NOT_SCORED = "shown, not scored"
 HEAT_SAYS = ("says healthy", {"ok": ("ok", "flags itself healthy"), "bad": ("drop", "flags itself unhealthy"),
                               "silent": ("drop", "not in the day's broadcast file"), None: ("idle", "no broadcast check read")})
 HEAT_MATCH = ("flag matches our check", {True: "its flag matches our count", False: "its flag and our count disagree",

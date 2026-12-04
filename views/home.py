@@ -12,9 +12,10 @@ from html import escape
 import streamlit as st
 import streamlit.components.v1 as components
 
-from ui import (burn_record, data, home_data, icons, library, library_shelves, marks, next_step, palette, reveal, sat_grid, shelf, shell,
+from ui import (burn_record, home_data, scores, icons, library, library_shelves, marks, next_step, palette, reveal, sat_grid, shelf, shell,
                 surfaces, three_measures, time_range, tooltip)
-from ui.home_settings import (CAVEATS, CONTACT_ADDRESS, HEAT_KEY, HEAT_MATCH, HEAT_ROWS, HEAT_SAYS, HEAT_SET_ASIDE, HOW, HOW_LINKS,
+from ui.home_settings import (CAVEATS, CONTACT_ADDRESS, HEAT_KEY, HEAT_MATCH, HEAT_MEASURE, HEAT_NOT_SCORED, HEAT_ROWS, HEAT_SAYS, HEAT_SET_ASIDE,
+                              HEAT_WEIGHT_HEAD, HOW, HOW_LINKS,
                               SYSTEMS, WEIGHT_TONES)
 from ui.limits import CARE_MAX_SHARE, CARE_RECENT_DAYS, MEASURE_WEIGHTS, MISSION
 from ui.system_summary import whole
@@ -65,13 +66,19 @@ MEASURE_WORDS = {"clock": ("Clock steady", "no clock step past 30 ns in the day"
                  "care": ("Burn record", f"no irregular burn in {CARE_RECENT_DAYS} days, at most {CARE_MAX_SHARE:.0%} in a year")}
 
 
+def _weights(system):
+    """{measure: its weight in the score}: the constellation's mission weights (ui/limits.py MEASURE_WEIGHTS). One
+    with no burn record (a medium-orbit one) has three measures, the weights scaled back up to 100%."""
+    mission = MISSION.get(system["name"], "global")
+    applies = {key: weight for key, weight in MEASURE_WEIGHTS[mission].items() if key != "care" or system.get("burn_record")}
+    return {key: weight / sum(applies.values()) for key, weight in applies.items()}
+
+
 def _how_scored(system, index):
     """'how this is scored', dotted, with a card that says it in a few lines: each measure with how much it counts
     for this constellation's mission (ui/limits.py MEASURE_WEIGHTS), heaviest first."""
     used, mission = len(system["score_parts"]), MISSION.get(system["name"], "global")
-    # a constellation with no burn record (a medium-orbit one) has three measures, the weights scaled back up to 100%
-    applies = {key: weight for key, weight in MEASURE_WEIGHTS[mission].items() if key != "care" or system.get("burn_record")}
-    weights = sorted(((key, weight / sum(applies.values())) for key, weight in applies.items()), key=lambda item: -item[1])
+    weights = sorted(_weights(system).items(), key=lambda item: -item[1])
     return tooltip.tip_html('how this is scored', tooltip.glance(
         f"{len(weights)} measures, weighed for a {mission} constellation", [
             ("", f"{MEASURE_WORDS[key][0]} {weight:.0%}", MEASURE_WORDS[key][1]) for key, weight in weights],
@@ -108,21 +115,32 @@ def _heat(system, index):
     sats = sorted(system["sats"], key=lambda sat: (sat["group"] == "set aside", sat["name"]))
     aside = ("out", HEAT_SET_ASIDE)
 
-    def row(words, cells):
+    weights = _weights(system)   # the same weights as its "how this is scored" card
+
+    def row(words, cells, key=None):
+        """A check's row: its name, how many pass of those judged, the squares, then its weight in the score: the
+        constellation's own, by mission. A check judged on no satellite today keeps its weight and says so (the others
+        then count for its share); the two rows outside the score say that instead."""
         judged = [state for state, _ in cells if state in ("ok", "drop")]
         count = f"{judged.count('ok')} of {len(judged)}" if judged else "not read"
-        return (_explained(words), count), cells
+        measure = HEAT_MEASURE.get(key, key)   # the row's key is the satellite's field; the score's may differ
+        weight = (f'<span class="muted">{HEAT_NOT_SCORED}</span>' if measure not in weights
+                  else f"{weights[measure]:.0%}" + ("" if judged else ' <span class="muted">· not read today</span>'))
+        return (_explained(words), count, weight), cells
 
     state = {True: "ok", False: "drop", None: "idle"}
     keys = [key for key in HEAT_ROWS if key != "care" or system["burn_record"]]   # no burn record where no burns were found
     rows = [row(HEAT_ROWS[key][0], [aside if sat["group"] == "set aside" else (state[sat.get(key)], HEAT_ROWS[key][1][sat.get(key)])
-                                    for sat in sats]) for key in keys]
+                                    for sat in sats], key) for key in keys]
     says, said = HEAT_SAYS
     rows.append(row(says, [aside if sat["group"] == "set aside" else said[sat.get("broadcast")] for sat in sats]))
     match, matched = HEAT_MATCH
     agree = [None if sat.get("broadcast") not in ("ok", "bad") else (sat["broadcast"] == "ok") == sat["ok"] for sat in sats]
     rows.append(row(match, [aside if sat["group"] == "set aside" else (state[a], matched[a]) for sat, a in zip(sats, agree)]))
-    return sat_grid.grid([sat["name"] for sat in sats], rows, f"home_heat_{index}", HEAT_KEY)
+    head = (f'<div class="sg-l small muted">Check</div><div class="sg-n small muted">Pass</div>'
+            f'<div class="small muted">Satellites</div><div class="sg-w small muted">{HEAT_WEIGHT_HEAD}</div>')
+    return sat_grid.grid([sat["name"] for sat in sats], rows, f"home_heat_{index}", HEAT_KEY).replace(
+        '<div class="sg counted after">', '<div class="sg counted after">' + head, 1)
 
 
 def _burns_tile(system):
@@ -369,8 +387,7 @@ def page():
     """The rows are drawn as each constellation is counted, so a first visit (when nothing is kept yet and the
     counting takes a while) shows every name at once and fills in row by row; the count across all of them comes last."""
     window_days = st.session_state.get("window_days", time_range.DEFAULT_DAYS)
-    made, ready = home_data.published(window_days)
-    kept = home_data.keys(data.orbit_gap()) if home_data.PARTS - set(ready) else None
+    params = st.session_state.get("params")   # the reader's limits: the same as on each constellation's own page
     head = st.empty()
     head.html(_headline())
     parts, failed, wholes = {}, {}, {}
@@ -381,7 +398,7 @@ def page():
         for index, (system, names) in enumerate(SYSTEMS_PARTS.items()):
             for name in names:   # one that fails says why in its row; the others still show (issue 39)
                 try:
-                    parts[name] = ready[name] if name in ready else home_data.part_summary(name, window_days, *kept)
+                    parts[name] = scores.summary(name, window_days, params)   # the one source of every score
                 except Exception as error:
                     failed[name] = error
             if any(name in parts for name in names):
@@ -394,7 +411,7 @@ def page():
                 st.button(f"Explore {system} further", key=f"home_explore_{index}", type="primary",
                           icon=":material/arrow_forward:", on_click=shell.open_system,
                           args=(next((name for name in names if name in parts), names[0]),))
-    head.html(_headline(wholes, made if set(parts) <= set(ready) else None))
+    head.html(_headline(wholes))
 
     # what is new and what each satellite has lived through (ui/library_shelves.py; Library has them too)
     surfaces.show(library.CSS)

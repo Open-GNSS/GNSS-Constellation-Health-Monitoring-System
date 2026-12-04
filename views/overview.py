@@ -17,7 +17,7 @@ from config.config import TRACKED_NOT_IN_REGISTRY
 from evidence.registry_tables import judged_by_plane, left_out_notice, new_on_dashboard
 from ui import (data, limits, measures, meo_overview, nutshell, nutshell_geometry,
                 nutshell_health, nutshell_news, nutshell_station, official_status, orbit_age, orbit_section, marks,
-                next_step_data, palette, reveal, shell, signals_view, surfaces, systems, three_measures, time_range,
+                next_step_data, palette, reveal, scores, shell, signals_view, surfaces, systems, three_measures, time_range,
                 tooltip)
 from ui.data import SATELLITES
 from ui.figures.constellation_3d import slot_legend
@@ -25,7 +25,7 @@ from ui.figures.slot_rows import as_number, slot_words
 from ui.orbit_section import CHIP_STATUS, PARTS
 from ui.overview_settings import SLOT_CONFIRM, SLOT_CONFIRM_WHY
 from ui.picker import picker
-from ui.system_summary import _stage, in_slot_and_healthy, summary, whole
+from ui.system_summary import _stage, in_slot_and_healthy, whole
 
 
 def _tile(health, slot, age_html="", name_html="", confirm=False, lines_html="", typed=True):
@@ -183,7 +183,7 @@ def _system_line(name, window_days, params):
     read = []
     for part in systems.SYSTEMS[system]:
         try:
-            read.append(summary(part, data.load(part, window_days, params if part == name else None), data.orbit_gap()))
+            read.append(scores.summary(part, window_days, params))   # the same limits for every part, as on Home
         except Exception:   # that part's own page says why it cannot be read
             pass
     both = whole(system, read)
@@ -234,7 +234,7 @@ def constellation(name, window_days, params):
     nutshell.styles()
     surfaces.show(_system_line(name, window_days, params))
     ahead, confirm = _next_step(name, result, params)
-    measured = summary(name, result, data.orbit_gap())
+    measured = scores.summary(name, window_days, params)   # the one source of the score Home shows too
     if judged_by_plane(name):   # judged by orbital plane, not longitude slot
         meo_overview.page(name, result, measured, nutshell_health.verdict, nutshell_health.funnel(measured, result))
         _sections(name, result, params)
