@@ -34,9 +34,11 @@ def test_one_more_passing_raises_that_part_only():
     assert after["score"] == round(45 + 27 + 18 / 3 + 10)
 
 
-def test_funnel_counts_and_names_who_drops_out():
+def test_funnel_is_a_column_per_satellite_with_why_in_each_square():
     result = {"health": pd.DataFrame({"Satellite": ["A", "B", "C"]}), "set_aside": ["D"], "moving": {"E": "2026-11-01"}}
     html = nh.funnel(_measured(), result)
-    for count in (">5<", ">3<", ">2<", ">1<"):   # tracked, scored, in position, healthy
+    for count in ("<b>5</b>", "<b>3</b>", "<b>2</b>", "<b>1</b>"):   # tracked, scored, in position, healthy
         assert count in html
-    assert "1 new: E" in html and "1 set aside: D" in html and "1 out: C" in html and "1 below 80: B" in html
+    assert html.count('class="sg-row"') == 4 and html.count("sg-sq ") == 4 * 5 + 4   # 4 rows of 5, then the key
+    assert "<b>D</b><br>set aside: not scored" in html and "<b>E</b><br>new since 2026-11-01" in html
+    assert "<b>C</b><br>outside its longitude deadband" in html and "<b>B</b><br>score 67: below 80" in html

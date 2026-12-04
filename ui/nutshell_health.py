@@ -8,12 +8,8 @@ from html import escape
 
 from analysis.commissioning import SETTLING_DAYS
 from evidence.registry_tables import judged_by_plane
-from ui import limits, nutshell, surfaces, systems, three_measures
+from ui import limits, nutshell, sat_grid, surfaces, systems, three_measures
 from ui import nutshell_settings as ns
-
-_FAILED = {"clock": lambda s: s.get("clock_steady") is False, "station": lambda s: s.get("station") is False,
-           "orbit": lambda s: s.get("orbit") is False, "care": lambda s: s.get("care") is False}
-
 
 def losses(measured):
     """[(measure, points lost of 100)] from the score's parts (rate in percent, weight a fraction), costliest first."""
@@ -48,34 +44,43 @@ def _headline(scenario, line):
     return (f'<div class="nut-line"><b class="nut-score {surfaces.band(score)}">{score}</b> / 100 · {escape(line)}</div>')
 
 
-def _names(sats, test):
-    return [s["name"] for s in sats if s.get("group") != "set aside" and test(s)]
-
-
 def funnel(measured, result):
-    """Tracked, scored, in position, healthy: a bar each, with who drops out and why beside it (html)."""
-    sats = measured["sats"]
-    moving, set_aside = list(result.get("moving", {})), list(result["set_aside"])
-    tracked = len(result["health"]) + len(set_aside) + len(moving)
-    in_pos, judged = measured["station"]
-    off = _names(sats, _FAILED["station"])
-    low = _names(sats, lambda s: s.get("station") and (s.get("score") or 0) < ns.HEALTHY_FROM)
-    plane = judged_by_plane(measured["name"])
-    steps = [("Tracked", tracked, ""),
-             ("Scored", len(result["health"]), "; ".join(filter(None, [
-                 f"{len(moving)} new: {', '.join(moving)}" if moving else "",
-                 f"{len(set_aside)} set aside: {', '.join(set_aside)}" if set_aside else ""]))),
-             ("In step in its plane" if plane else "In position", in_pos,
-              f"{len(off)} out: {', '.join(off)}" if off else (f"{judged} judged" if judged != len(result["health"]) else "")),
-             (f"Score ≥ {ns.HEALTHY_FROM}, in position", measured["healthy"],
-              f"{len(low)} below {ns.HEALTHY_FROM}: {', '.join(low)}" if low else "")]
-    q = "" if plane else nutshell.q("deadband")
-    rows = "".join(
-        f'<div class="nut-fl"><span class="nut-fl-l">{escape(label)}{q if i == 2 else ""}</span>'
-        f'<span class="nut-fl-bar"><i class="{"ok" if i == 3 else ""}" style="width:{100 * n / max(tracked, 1):.1f}%"></i>'
-        f'<b>{n}</b></span><span class="nut-fl-lost">{"− " + escape(lost) if lost else ""}</span></div>'
-        for i, (label, n, lost) in enumerate(steps))
-    return f'<div class="nut-funnel">{rows}</div>'
+    """Tracked, scored, in position, healthy as a heat map (ui/sat_grid.py): a row each, a column per satellite, so
+    one column is one satellite all the way down. Who drops out, and why, is in each square's tooltip (html)."""
+    kind = "plane" if judged_by_plane(measured["name"]) else "slot"
+    moving = result.get("moving", {})
+    sats = [s for s in measured["sats"] if s.get("group") != "set aside"]
+    set_aside = [s["name"] for s in measured["sats"] if s.get("group") == "set aside"]
+    set_aside += [n for n in result["set_aside"] if n not in set_aside]
+    columns = [s["name"] for s in sats] + set_aside + [n for n in moving if n not in set_aside]
+    says = ns.FUNNEL_SAYS
+    tracked = [("ok", says["tracked"])] * len(columns)
+    scored = ([("ok", says["scored"])] * len(sats) + [("drop", says["set_aside"])] * len(set_aside)
+              + [("drop", says["new"].format(date=moving[n])) for n in columns[len(sats) + len(set_aside):]])
+    gone = [("out", says["earlier"])] * (len(columns) - len(sats))
+
+    def placed(s):
+        return {True: ("ok", says["in"][kind]), False: ("drop", says["off"][kind])}.get(s.get("station"),
+                                                                                       ("idle", says["unjudged"]))
+
+    def healthy(s):
+        if s.get("station") is not True:
+            return "out", says["earlier"]
+        score = s.get("score")
+        if score is not None and score >= ns.HEALTHY_FROM:
+            return "ok", says["healthy"].format(score=score)
+        return "drop", says["low"].format(score="none" if score is None else score, low=ns.HEALTHY_FROM)
+
+    in_pos = [placed(s) for s in sats] + gone
+    well = [healthy(s) for s in sats] + gone
+    q = "" if kind == "plane" else nutshell.q("deadband")
+    count = lambda cells: sum(state == "ok" for state, _ in cells)   # noqa: E731
+    label = lambda words, cells, tip="": f'{escape(words)}{tip} <b>{count(cells)}</b>'   # noqa: E731
+    rows = [(label(ns.FUNNEL_STEPS["tracked"], tracked), tracked),
+            (label(ns.FUNNEL_STEPS["scored"], scored), scored),
+            (label(ns.FUNNEL_STEPS[kind], in_pos, q), in_pos),
+            (label(ns.FUNNEL_STEPS["healthy"], well), well)]
+    return sat_grid.grid(columns, rows, f"nut_funnel_{measured['name']}", ns.FUNNEL_KEY)
 
 
 def _asks(measured):

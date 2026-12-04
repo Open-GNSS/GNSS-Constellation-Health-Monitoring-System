@@ -1,8 +1,8 @@
 """Overview's cards: one per section, under today's satellite cards, each a finding with its number and a picture.
 
-A card is a heading that states the finding, a picture (left) and one plain line (right), then "Show the method" as
-its own full-width row of tiles, so opening it never stretches the picture (a bento grid). It ends in a button to
-the section it sums up. What-ifs are CSS radio buttons over panels drawn in advance: no rerun to try one.
+A card is a heading that states the finding, then one panel holding the picture and its plain line side by side.
+"Show the method" turns that panel over: the method's tiles share the panel's grid cell, so the card is the same size
+either way. Cards stack full width, each with a button down its right side to the section it sums up. What-ifs are CSS radio buttons over panels drawn in advance: no rerun to try one.
 
 The cards' words and the tooltips' text are in ui/nutshell_settings.py; each card's numbers come from its own module
 (ui/nutshell_health.py, nutshell_geometry.py, nutshell_station.py, nutshell_news.py). This module only lays them out.
@@ -58,8 +58,8 @@ def what_if(key, options):
     """A row of what-if buttons over panels drawn in advance: [(button label, panel html)], the first chosen.
 
     CSS radio buttons, so trying one needs no rerun; the panels share one grid cell, so the card keeps its height."""
-    if len(options) == 1:
-        return f'<div class="nut-panels"><div>{options[0][1]}</div></div>'
+    if len(options) == 1:   # nothing to switch to: the panel as it is (no hidden panel waiting for a choice)
+        return f"<div>{options[0][1]}</div>"
     buttons = "".join(
         f'<input type="radio" name="{key}" id="{key}_{i}"{" checked" if i == 0 else ""}>'
         f'<label for="{key}_{i}">{escape(label)}</label>' for i, (label, _) in enumerate(options))
@@ -68,20 +68,25 @@ def what_if(key, options):
 
 
 def method(steps):
-    """"Show the method": its steps as numbered tiles. Opened, they take the place of the card's picture and line
-    (ui/nutshell.css), so the card does not grow; the button then reads "Back to the picture". Each step is html."""
+    """The method's steps as numbered tiles, for card(): each step is html."""
     tiles = "".join(f'<div class="nut-step"><span class="nut-n">{i}</span><div>{step}</div></div>'
                     for i, step in enumerate(steps, 1))
-    return (f'<details class="nut-method"><summary><span class="nut-show">{escape(ns.METHOD_BUTTON)} <span class="nut-hint">'
-            f'{escape(ns.METHOD_HINT)}</span></span><span class="nut-back">{escape(ns.METHOD_BACK)}</span></summary>'
-            f'<div class="nut-steps">{tiles}</div></details>')
+    return f'<div class="nut-steps">{tiles}</div>'
 
 
 def card(rank, title, chip, pic_html, why_html, method_html):
-    """One card's html: heading (the finding), picture, plain line, method. `rank` is unused: the page orders them."""
+    """One card's html: heading (the finding), then the panel with the picture and its line, which "Show the method"
+    turns over to the method. A CSS checkbox, so turning needs no rerun; both sides share one grid cell, so the card
+    keeps its size. `rank` is unused: the page orders them."""
+    flip = f"nut_flip_{next(_TIP_IDS)}"
+    turn = (f'<input type="checkbox" class="nut-flip" id="{flip}">'
+            f'<label class="nut-turn" for="{flip}"><span class="nut-show">{escape(ns.METHOD_BUTTON)} '
+            f'<span class="nut-hint">{escape(ns.METHOD_HINT)}</span></span>'
+            f'<span class="nut-shut">{escape(ns.METHOD_BACK)}</span></label>') if method_html else ""
     return (f'<section class="nut raised"><div class="nut-head"><h3>{escape(title)}</h3>'
-            f'<span class="nut-chip">{escape(chip)}</span></div>'
-            f'<div class="nut-pic">{pic_html}</div><div class="nut-why">{why_html}</div>{method_html}</section>')
+            f'<span class="nut-chip">{escape(chip)}</span></div>{turn}'
+            f'<div class="nut-face"><div class="nut-pic">{pic_html}</div><div class="nut-why">{why_html}</div></div>'
+            f'<div class="nut-back">{method_html}</div></section>')
 
 
 def styles():
@@ -95,7 +100,7 @@ def row(cards):
     page says why."""
     for key, page, html in [c for c in cards if c[2]]:
         with st.container(key=f"nut_card_{key}"):
-            card_col, button_col = st.columns([1, 0.13], gap="small")
+            card_col, button_col = st.columns([1, 0.075], gap="small")
             card_col.html(html)
             if button_col.button(ns.OPEN, key=f"nut_open_{key}", help=f"Open the {page} page", use_container_width=True):
                 st.switch_page(next(p for p in shell.pages() if p.title == page))

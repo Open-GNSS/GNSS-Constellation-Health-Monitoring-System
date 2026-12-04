@@ -159,7 +159,7 @@ def test_the_overview_says_the_window_and_the_status_counts():
     assert re.search(r"90 d · [\d,]+ records", body) and "90 days" in body and "Scores read" in body
     # no separate bar of satellite scores: the funnel says who is scored, in position and healthy, the tiles each band
     assert 'aria-label="Satellite scores: ' not in "".join(bodies)
-    funnel = next(b for b in bodies if 'class="nut-funnel"' in b)
+    funnel = next(b for b in bodies if 'class="sg"' in b)   # the funnel, a heat map of satellites
     assert all(step in funnel for step in ("Tracked", "Scored", "In position"))
 
 

@@ -62,6 +62,16 @@ DESIGN = {"NavIC": "NavIC is designed for 7 satellites: 3 geostationary, fixed o
                     "geosynchronous satellites over Asia."}
 RANGE_M_PER_NS = 0.2998   # light travels 0.3 m in a nanosecond: a clock off by 1 ns puts a distance off by 30 cm
 HEALTHY_FROM = 80          # a satellite's own score from which it counts as healthy (ui/system_summary.py)
+# The funnel (ui/nutshell_health.py funnel): a row per step, a square per satellite; the words open on each square.
+FUNNEL_STEPS = {"tracked": "Tracked", "scored": "Scored", "slot": "In position", "plane": "In step in its plane",
+                "healthy": f"Score ≥ {HEALTHY_FROM}, in position"}
+FUNNEL_SAYS = {"tracked": "tracked", "scored": "scored", "set_aside": "set aside: not scored",
+               "new": "new since {date}: scored once settled in its slot",
+               "in": {"slot": "inside its longitude deadband", "plane": "in step in its plane"},
+               "off": {"slot": "outside its longitude deadband", "plane": "out of step in its plane"},
+               "unjudged": "position not judged", "healthy": "score {score}: healthy",
+               "low": "score {score}: below {low}", "earlier": "out at an earlier step"}
+FUNNEL_KEY = [("ok", "passes"), ("drop", "drops out here"), ("idle", "not judged"), ("out", "out at an earlier step")]
 
 # ---- Geometry (ui/nutshell_geometry.py) ----
 # Served: a GNSS receiver using this constellation alone gets a position. It needs GEO_MIN_SATS above the elevation
