@@ -1,0 +1,95 @@
+/* Overview's cards (ui/nutshell.py): a bento grid. Heading across; picture left, plain line right; the method opens as
+   its own full-width row of tiles, so a card only grows downward and the picture never stretches. */
+.nut-title { margin: 28px 0 4px; }
+.nut { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 16px 22px; align-items: start; margin: 0; }
+.nut-head { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: baseline; }
+.nut-head h3 { margin: 0; font-size: var(--fs-section); font-weight: var(--fw-section); flex: 1 1 320px; min-width: 0; }
+.nut-rank { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--well);
+  box-shadow: var(--pressed); color: var(--accent); font-weight: 600; font-size: 12.5px; }
+.nut-chip { font-size: 11.5px; color: var(--muted); padding: 2px 10px; border-radius: 999px; background: var(--well); }
+.nut-pic { background: var(--well); border-radius: 14px; box-shadow: var(--pressed); padding: 14px; min-width: 0; display: grid; gap: 10px; }
+.nut-why { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; align-content: start; min-width: 0; font-size: 14px; }
+.nut-why mark, .nut-step mark { background: none; color: var(--accent); font-weight: 600; }
+.nut-why mark.warn, .nut-step mark.warn { color: var(--warn); } .nut-why mark.bad { color: var(--bad); } .nut-why mark.ok { color: var(--ok); }
+.nut-hl { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.nut-num { font: 600 34px/1 var(--font-numbers, ui-monospace, monospace); }
+.nut-num.ok { color: var(--ok); } .nut-num.warn { color: var(--warn); } .nut-num.bad { color: var(--bad); }
+.nut-unit { color: var(--muted); font-size: 13px; }
+.nut-small { color: var(--muted); font-size: 12px; }
+
+/* a picture is an image (ui/surfaces.py picture); what can be hovered or tapped sits over it, placed by percentage */
+.nut-svg { position: relative; min-width: 0; }
+.nut-mark { position: absolute; transform: translate(-50%, -50%); line-height: 0; }
+
+/* the ? beside a term: the shared tooltip opens on hover, focus or tap */
+.nut-q { display: inline-grid; place-items: center; width: 17px; height: 17px; margin-left: 3px; border-radius: 50%;
+  background: var(--platform); box-shadow: var(--raised-sm); color: var(--accent); font: 600 11px/1 var(--font, sans-serif); cursor: help; vertical-align: 1px; }
+
+/* what-ifs: CSS radio buttons over panels that share one cell, so the card keeps its height */
+.nut-wi { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.nut-wi > input { position: absolute; opacity: 0; pointer-events: none; }
+.nut-wi > label { padding: 5px 12px; border-radius: 999px; font-size: 12.5px; cursor: pointer; color: var(--muted);
+  background: var(--platform); box-shadow: var(--raised-sm); }
+.nut-wi > input:checked + label { color: var(--accent); box-shadow: var(--pressed); background: var(--well); font-weight: 600; }
+.nut-wi > input:focus-visible + label { outline: 2px solid var(--accent); outline-offset: 2px; }
+.nut-panels { flex-basis: 100%; display: grid; min-width: 0; }
+.nut-panels > div { grid-area: 1 / 1; visibility: hidden; min-width: 0; }
+.nut-wi > input:nth-of-type(1):checked ~ .nut-panels > div:nth-child(1),
+.nut-wi > input:nth-of-type(2):checked ~ .nut-panels > div:nth-child(2),
+.nut-wi > input:nth-of-type(3):checked ~ .nut-panels > div:nth-child(3),
+.nut-wi > input:nth-of-type(4):checked ~ .nut-panels > div:nth-child(4),
+.nut-panels:only-child > div { visibility: visible; }
+
+/* "Show the method": a raised button with a turning arrow, then its steps as tiles in one full-width row */
+.nut-method { grid-column: 1 / -1; }
+.nut-method > summary { cursor: pointer; list-style: none; display: inline-flex; align-items: center; gap: 8px;
+  padding: 7px 14px 7px 10px; border-radius: 999px; background: var(--platform); color: var(--accent); font-weight: 600;
+  font-size: 13px; box-shadow: var(--raised-sm); transition: box-shadow 150ms ease; }
+.nut-method > summary::-webkit-details-marker { display: none; }
+.nut-method > summary::before { content: "›"; display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%;
+  background: var(--accent); color: var(--platform); font-size: 15px; line-height: 1; transition: rotate 180ms ease; }
+.nut-method[open] > summary::before { rotate: 90deg; }
+.nut-method > summary:hover, .nut-method > summary:focus-visible { box-shadow: var(--pressed); outline: none; }
+.nut-hint { color: var(--muted); font-weight: 400; }
+.nut-steps { margin-top: 12px; display: grid; gap: 12px 18px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); align-items: start; }
+.nut-step { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 10px; padding: 12px 14px; border-radius: 12px;
+  background: var(--well); font-size: 13.5px; }
+.nut-step > div { display: grid; gap: 8px; min-width: 0; }
+.nut-n { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: var(--platform);
+  box-shadow: var(--raised-sm); color: var(--accent); font-weight: 600; font-size: 12px; }
+.nut-kv { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 12px; font-size: 13px; margin: 0; }
+.nut-kv dt { font-weight: 600; } .nut-kv dd { margin: 0; }
+.nut-mono { font-family: var(--font-numbers, ui-monospace, monospace); font-size: 12.5px; }
+
+/* the button under each card to its section */
+[class*="st-key-nut_"] { gap: 0; }
+[class*="st-key-nut_open_"] button { color: var(--accent); padding-left: 20px; }
+
+@media (max-width: 760px) { .nut { grid-template-columns: minmax(0, 1fr); } }
+@media (prefers-reduced-motion: reduce) { .nut-method > summary::before, .nut-method > summary { transition: none; } }
+
+/* Health's funnel: tracked, scored, in position, healthy; who drops out beside each bar */
+.nut-funnel { display: grid; gap: 7px; font-size: 12.5px; }
+.nut-fl { display: grid; grid-template-columns: minmax(96px, 150px) minmax(0, 1fr); gap: 2px 10px; align-items: center; }
+.nut-fl-l { color: var(--ink); font-weight: 500; }
+.nut-fl-bar { position: relative; height: 22px; border-radius: 6px; background: var(--platform); box-shadow: var(--pressed); overflow: hidden; }
+.nut-fl-bar i { position: absolute; inset: 0 auto 0 0; border-radius: 6px; background: var(--fill); }
+.nut-fl-bar i.ok { background: var(--ok); opacity: .8; }
+.nut-fl-bar b { position: relative; padding-left: 8px; line-height: 22px; color: var(--ink); font-weight: 600; }
+.nut-fl-lost { grid-column: 2; color: var(--warn); font-size: 12px; }
+.nut-fl-lost:empty { display: none; }
+
+/* news card */
+.nut-news-dot { display: block; width: 22px; height: 22px; border-radius: 50%; cursor: pointer; }
+.nut-mark .tt-trigger:has(.nut-news-dot) { display: block; text-decoration: none; border-radius: 50%; }
+.nut-news-say { font-size: 13px; color: var(--ink); }
+.nut-news-key { display: grid; gap: 6px; }
+.nut-news-key > div { display: grid; grid-template-columns: minmax(96px, 150px) minmax(0, 1fr); gap: 8px; font-size: 12.5px; }
+.nut-news-key .bad { color: var(--bad); } .nut-news-key .warn { color: var(--warn); }
+.nut-news-key .accent { color: var(--accent); } .nut-news-key .idle { color: var(--idle); }
+
+/* geometry card */
+.nut-geo-key { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--muted); }
+.nut-geo-key li { display: inline-flex; align-items: center; gap: 6px; }
+.nut-geo-key i { width: 11px; height: 11px; border-radius: 2px; opacity: .8; }
+.nut-geo-key i.ring { border-radius: 50%; border: 2.5px solid var(--track); box-sizing: border-box; opacity: 1; }

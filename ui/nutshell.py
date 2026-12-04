@@ -1,0 +1,107 @@
+"""Overview's cards: one per section, under today's satellite cards, each a finding with its number and a picture.
+
+A card is a heading that states the finding, a picture (left) and one plain line (right), then "Show the method" as
+its own full-width row of tiles, so opening it never stretches the picture (a bento grid). It ends in a button to
+the section it sums up. What-ifs are CSS radio buttons over panels drawn in advance: no rerun to try one.
+
+The cards' words and the tooltips' text are in ui/nutshell_settings.py; each card's numbers come from its own module
+(ui/nutshell_health.py, nutshell_geometry.py, nutshell_station.py, nutshell_news.py). This module only lays them out.
+"""
+import itertools
+import re
+from html import escape
+from pathlib import Path
+
+import streamlit as st
+
+from ui import nutshell_settings as ns
+from ui import palette, shell, surfaces, tooltip
+
+CSS = Path(__file__).with_name("nutshell.css")
+_ATTR = re.compile(r"^[a-z][a-z0-9-]*$")
+_TIP_IDS = itertools.count()
+
+
+def el(tag, attrs=None, text=None):
+    """One SVG element as a string. Attribute names are checked, values and text escaped; `text` may be None."""
+    parts = []
+    for name, value in (attrs or {}).items():
+        name = name.rstrip("_").replace("_", "-")   # class_ -> class, font_weight -> font-weight
+        assert _ATTR.match(name), name
+        parts.append(f'{name}="{escape(str(value), quote=True)}"')
+    head = f"<{tag}{' ' if parts else ''}{' '.join(parts)}"
+    return f"{head}/>" if text is None else f"{head}>{escape(str(text))}</{tag}>"
+
+
+def svg(viewbox, body, label, marks=()):
+    """A picture that scales with its card; `label` is read aloud in place of its parts.
+
+    st.html drops inline svg, so it becomes a themed image (ui/surfaces.py picture): draw with ui/palette's dark
+    colours, which the light copy swaps. An image takes no hover, so anything to hover or tap (a dot that opens its
+    story, a ?) is a mark laid over it: [(x, y, html)] in the viewBox's units, placed by percentage."""
+    _, _, width, height = (float(v) for v in viewbox.split())
+    picture = surfaces.picture(f'<svg viewBox="{viewbox}" font-family="{escape(palette.FONT, quote=True)}" role="img" '
+                               f'aria-label="{escape(label, quote=True)}">{"".join(body)}</svg>')
+    over = "".join(f'<span class="nut-mark" style="left:{100 * x / width:.2f}%;top:{100 * y / height:.2f}%">{html}</span>'
+                   for x, y, html in marks)
+    return f'<div class="nut-svg">{picture}{over}</div>'
+
+
+def q(key):
+    """A ? beside a term: the shared tooltip with the term explained in numbers and, where one helps, a picture.
+    Each ? gets its own tooltip id, so the same term may have a ? in more than one card."""
+    return tooltip.tip_html('<span class="nut-q" aria-label="What does this mean?">?</span>', ns.TIPS[key],
+                            key=f"nut_q_{key}_{next(_TIP_IDS)}")
+
+
+def what_if(key, options):
+    """A row of what-if buttons over panels drawn in advance: [(button label, panel html)], the first chosen.
+
+    CSS radio buttons, so trying one needs no rerun; the panels share one grid cell, so the card keeps its height."""
+    if len(options) == 1:
+        return f'<div class="nut-panels"><div>{options[0][1]}</div></div>'
+    buttons = "".join(
+        f'<input type="radio" name="{key}" id="{key}_{i}"{" checked" if i == 0 else ""}>'
+        f'<label for="{key}_{i}">{escape(label)}</label>' for i, (label, _) in enumerate(options))
+    panels = "".join(f"<div>{panel}</div>" for _, panel in options)
+    return f'<div class="nut-wi" role="group" aria-label="What if">{buttons}<div class="nut-panels">{panels}</div></div>'
+
+
+def method(steps):
+    """"Show the method": its steps side by side as tiles, numbered. Each step is html."""
+    tiles = "".join(f'<div class="nut-step"><span class="nut-n">{i}</span><div>{step}</div></div>'
+                    for i, step in enumerate(steps, 1))
+    return (f'<details class="nut-method"><summary>{escape(ns.METHOD_BUTTON)} <span class="nut-hint">'
+            f'{escape(ns.METHOD_HINT)}</span></summary><div class="nut-steps">{tiles}</div></details>')
+
+
+def card(rank, title, chip, pic_html, why_html, method_html):
+    """One card's html: heading, picture, plain line, method."""
+    return (f'<section class="nut raised"><div class="nut-head"><span class="nut-rank">{rank}</span>'
+            f'<h3>{escape(title)}</h3><span class="nut-chip">{escape(chip)}</span></div>'
+            f'<div class="nut-pic">{pic_html}</div><div class="nut-why">{why_html}</div>{method_html}</section>')
+
+
+def show(cards, here="Overview"):
+    """Draw the cards under today's Overview: [(key, page title, card html)], each with a button to its page (none for
+    a card about the page it is on).
+
+    A card that could not be made is None and is left out; the section's own page still says why."""
+    cards = [c for c in cards if c[2]]
+    if not cards:
+        return
+    st.html(f"<style>{CSS.read_text(encoding='utf-8')}</style>")
+    st.html(f'<h2 class="nut-title">{escape(ns.HEADING)}</h2>')
+    for key, page, html in cards:
+        with st.container(key=f"nut_{key}"):
+            st.html(html)
+            if page != here and st.button(ns.OPEN.format(page=page), key=f"nut_open_{key}", type="tertiary"):
+                st.switch_page(next(p for p in shell.pages() if p.title == page))
+
+
+def attempt(make, *args):
+    """A card's html, or None when its data cannot be read: a card is extra, so the page stands without it."""
+    try:
+        return make(*args)
+    except Exception:   # noqa: BLE001 - the section's own page shows the error
+        return None

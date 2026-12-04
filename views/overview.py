@@ -15,8 +15,10 @@ import streamlit as st
 from analysis.commissioning import SETTLING_DAYS
 from config.config import TRACKED_NOT_IN_REGISTRY
 from evidence.registry_tables import judged_by_plane, left_out_notice, new_on_dashboard
-from ui import (burn_ledger, checks, data, limits, measures, meo_overview, official_status, orbit_age, orbit_section,
-                marks, next_step_data, palette, reveal, shell, signals_view, surfaces, systems, three_measures, time_range, tooltip)
+from ui import (burn_ledger, checks, data, limits, measures, meo_overview, nutshell, nutshell_geometry,
+                nutshell_health, nutshell_news, nutshell_station, official_status, orbit_age, orbit_section, marks,
+                next_step_data, palette, reveal, shell, signals_view, surfaces, systems, three_measures, time_range,
+                tooltip)
 from ui.data import SATELLITES
 from ui.figures.constellation_3d import slot_legend
 from ui.figures.slot_rows import as_number, slot_words
@@ -215,6 +217,18 @@ def _next_step(name, result, params):
         return {}, {}
 
 
+def _nutshell(name, result, measured):
+    """Each section in a nutshell, under everything above (ui/nutshell.py): a card each, in ui/nutshell_settings.py's
+    order, each ending in a button to its page. A card that cannot be made is left out."""
+    params = st.session_state.get("params")
+    makers = {"health": lambda rank: nutshell_health.card(measured, result, rank),
+              "geometry": lambda rank: nutshell_geometry.card(name, result, params, rank),
+              "station": lambda rank: nutshell_station.card(name, result, params, rank),
+              "news": lambda rank: nutshell_news.card(name, result, params, rank)}
+    ranked = [(key, page) for key, page in nutshell.ns.ORDER if key in makers]
+    nutshell.show([(key, page, nutshell.attempt(makers[key], rank)) for rank, (key, page) in enumerate(ranked, 1)])
+
+
 def constellation(name, window_days, params):
     """One constellation: one header (the score, the count, the scores' bar, the burn record), the tiles per orbit
     type, the slot picture, then the details: each orbit type's table, what the checks found, how each satellite was
@@ -226,6 +240,7 @@ def constellation(name, window_days, params):
     if judged_by_plane(name):   # judged by orbital plane, not longitude slot
         meo_overview.page(name, result, measured)
         three_measures.section(measured)
+        _nutshell(name, result, measured)
         return
     today = pd.Timestamp(datetime.now(timezone.utc).date())
     window = measures.in_window(result["history"], window_days, today)
@@ -261,6 +276,7 @@ def constellation(name, window_days, params):
     reveal.section("overview_classes", "How each satellite was classed",
                    " · ".join(f"{len(n)} {kind}" for kind, n in kinds.items()), _classes_table(classes))
     three_measures.section(measured)
+    _nutshell(name, result, measured)
 
 
 def compare(window_days, params):
