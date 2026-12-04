@@ -130,10 +130,14 @@ def test_without_a_broadcast_check_the_second_count_says_not_read():
     assert counted and all("not read" in row for row in counted)   # tests/conftest.py: no published check
 
 
-def test_a_day_with_no_findings_says_so(monkeypatch):
-    monkeypatch.setattr(findings, "find", lambda summaries: ([], []))
-
-    assert any("nothing stands out today" in body for body in htmls(run()))
+def test_under_the_cards_come_the_newest_stories_then_the_satellites_lives_not_worth_a_look():
+    at = run()
+    assert "stands out today" not in "".join(htmls(at))
+    sections = [box.key for box in at.checkbox]   # each section's header (ui/reveal.py)
+    shelves = [key for key in sections if key in ("rvx_home_stories", "rvx_home_systems", "rvx_home_lifecycles")]
+    assert shelves == ["rvx_home_stories", "rvx_home_systems", "rvx_home_lifecycles"] or (
+        "The stories cannot be read right now" in "".join(htmls(at)) and shelves == ["rvx_home_systems", "rvx_home_lifecycles"])
+    assert "rvx_home_more" not in sections
 
 
 # --- the count's parts ---
@@ -324,23 +328,20 @@ def test_a_satellite_is_judged_on_orbit_station_and_clock_and_not_judged_where_n
     assert system_summary.summary("NavIC", result)["clock"] == (0, 0)   # no broadcast check: no clock judged
 
 
-def test_an_open_card_shows_the_scores_measures_raised_then_what_is_only_seen_pressed_in():
+def test_an_open_card_is_a_heat_map_of_its_satellites_a_column_each_in_name_order():
     navic = next(row for row in rows(run()) if "NavIC</b>" in row)
     body = navic.split("</summary>")[1]
-
-    in_score, seen = body.split('<div class="tiles in">')[1].split('<div class="tiles seen">')
-    seen = re.split(r'<div class="(?:card-notes|dots)', seen)[0]
-    tile = r'class="how-link"[^>]*>([^<]+)</a>[^<]*</span><b class="[^"]*">(.*?)</b>'
-    assert [(words, re.sub(r"<[^>]+>", "", value)) for words, value in re.findall(tile, in_score)][:3] == [
-        ("orbit kept", re.findall(tile, in_score)[0][1].replace("<small>", "").replace("</small>", "")),
-        ("station held", re.findall(tile, in_score)[1][1].replace("<small>", "").replace("</small>", "")),
-        ("clock steady", "not read")]   # no broadcast check in tests
-    assert re.fullmatch(r"\d+ of 7", re.sub(r"<[^>]+>", "", re.findall(tile, in_score)[0][1]))   # 7 scored
-    assert [words for words, _ in re.findall(tile, seen)] == ["says healthy", "flag matches our check", "irregular burns"]
-    assert "too little history" not in seen   # NavIC is held by slot: its burns are found
-    # the burn record: as a measure of the score (satellites that pass) and, seen, how many of the burns were irregular
-    assert re.search(r'burn record</a></span><b class="num[^"]*">\d+ <small>of \d+</small>', in_score)
-    assert re.search(r"\d+ <small>of \d+ burns irregular</small></b><span class=\"small\">(\d+% \(\d+–\d+%\)|too few to rate)", seen)
+    assert '<div class="tiles in">' not in body and body.count('class="sg-row"') == 6   # 4 checks, says healthy, matches
+    labels = re.findall(r'<div class="sg-l">.*?>([a-z ]+)</a> <b>([^<]+)</b></div>', body)
+    assert [words for words, _ in labels] == ["orbit kept", "station held", "clock steady", "burn record", "says healthy",
+                                              "flag matches our check"]
+    assert re.fullmatch(r"\d+ of 7", labels[0][1]) and labels[2][1] == "not read"   # 7 scored; no broadcast check in tests
+    names = re.findall(r"<span class=\"tt-card\"[^>]*><b>([^<]+)</b><br>orbit", body)
+    scored = [n for n in names]
+    assert scored == sorted(scored) and len(scored) == 7
+    assert "set aside: not scored" in body   # the set-aside ones are columns too, last
+    # the burns judged in a year, beside the heat map
+    assert re.search(r"\d+ <small>of \d+ burns irregular</small></b><span class=\"small\">(\d+% \(\d+–\d+%\)|too few to rate)", body)
 
 
 def test_clock_stepped_fires_for_a_step_past_the_line_and_not_for_steady_clocks():

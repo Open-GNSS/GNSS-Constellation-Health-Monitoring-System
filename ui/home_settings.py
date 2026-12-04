@@ -25,6 +25,25 @@ SYSTEMS = {
 # What the page does not yet take into account for one system, said in its row: {name: one plain sentence}.
 CAVEATS = {}
 
+# An opened card's heat map (views/home.py _heat): a row per check, a square per satellite in name order, and the
+# words its tooltip says for each answer. {satellite key: (row words, {True: passes, False: fails, None: not judged})}.
+HEAT_ROWS = {
+    "orbit": ("orbit kept", {True: "orbit as designed", False: "orbit off its design", None: "orbit not judged"}),
+    "station": ("station held", {True: "holds its station: in its longitude deadband, or in step in its plane",
+                                 False: "has left its station: outside its longitude deadband, or out of step in its plane",
+                                 None: "station not judged"}),
+    "clock_steady": ("clock steady", {True: "clock steady: no step past 30 ns in the day",
+                                      False: "clock stepped past 30 ns in the day", None: "no clock figures today"}),
+    "care": ("burn record", {True: "no irregular burn", False: "made irregular burns", None: "too few burns judged"}),
+}
+# The broadcast rows: what the satellite says of itself in the IGS daily broadcast file, and whether that matches our count.
+HEAT_SAYS = ("says healthy", {"ok": ("ok", "flags itself healthy"), "bad": ("drop", "flags itself unhealthy"),
+                              "silent": ("drop", "not in the day's broadcast file"), None: ("idle", "no broadcast check read")})
+HEAT_MATCH = ("flag matches our check", {True: "its flag matches our count", False: "its flag and our count disagree",
+                                         None: "no flag to compare"})
+HEAT_SET_ASIDE = "set aside: not scored"
+HEAT_KEY = [("ok", "passes"), ("drop", "fails"), ("idle", "not judged"), ("out", "set aside")]
+
 # "Worth a look": the rules, in the order their findings are listed. {rule: (name, what it compares)}.
 RULES = {
     "silent": ("Tracked but silent", "the satellites we track against the IGS daily broadcast file"),
@@ -135,7 +154,7 @@ HOW = [
     ("calculator", "How", [
         ("Two sources, never mixed", ["orbit and station: public tracking records from CelesTrak and Space-Track",
                                       "clock and flag: the IGS daily broadcast file",
-                                      "where the two disagree, Worth a look says so"], "database"),
+                                      "where the two disagree, the flag matches our check row of an opened card shows it"], "database"),
         ("Counted ahead", ["Home's counts are made when the orbit data changes, and at least every 8 hours", "the headline says when they were made"],
          "hourglass"),
         ("Default limits", ["Home always uses the default limits",

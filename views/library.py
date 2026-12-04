@@ -10,39 +10,19 @@ Another page can send the reader to a shelf: before this page runs it sets st.se
 This page takes it, opens that shelf (for "satellites" with a constellation, the lifecycles with it chosen; for
 "stories", that constellation's stories) and scrolls to it.
 """
-from datetime import datetime, timezone
 from html import escape
 
 import streamlit as st
 import streamlit.components.v1 as components
 
-from evidence import news_stories
-from evidence.confidence import read_source_grades
-from evidence.library_settings import (LIBRARY_COUNTS_FILE, LIBRARY_FIGURES_FILE, LIBRARY_MATCHING_FILE,
-                                       LIFECYCLE_EVENTS_FILE)
-from evidence.registry_settings import (
-    REGISTRY_CATALOGUE_FILE,
-    REGISTRY_DASHBOARD_SATELLITES_FILE,
-    REGISTRY_SATELLITES_FILE,
-    REGISTRY_SIGNAL_IDS_FILE
-)
-from evidence.registry_tables import read_table, registry_name
-from ui import library, reveal, shelf, surfaces, systems
+from evidence.registry_tables import registry_name
+from ui import library, library_shelves, reveal, shelf, surfaces, systems
 from ui.components.citation import citation_frame
 from ui.components.copy_buttons import copy_buttons_frame
-from ui.components.lifecycle import lifecycle_frame
 from ui.session_keys import LIBRARY_JUMP
-from ui.shelf_settings import (COLLEAGUES, DASHBOARD_CITATION, DATASET_CITATION_NOTE, OTHERS, OURS, OUTSIDE_CITATIONS, SHELVES,
-                               STORIES_SHOWN)
+from ui.shelf_settings import COLLEAGUES, DASHBOARD_CITATION, DATASET_CITATION_NOTE, OTHERS, OURS, OUTSIDE_CITATIONS, SHELVES
 
 JUMP = LIBRARY_JUMP
-
-
-@st.cache_data(show_spinner=False)
-def load():
-    return [read_table(name) for name in (LIBRARY_COUNTS_FILE, LIBRARY_FIGURES_FILE, LIBRARY_MATCHING_FILE, LIFECYCLE_EVENTS_FILE,
-                                          REGISTRY_SATELLITES_FILE, REGISTRY_SIGNAL_IDS_FILE, REGISTRY_CATALOGUE_FILE,
-                                          REGISTRY_DASHBOARD_SATELLITES_FILE)]
 
 
 def jump_to(shelf_key):
@@ -58,20 +38,14 @@ if jump_shelf:
     jump_section = "library_lifecycles" if jump_shelf == "satellites" and jump_constellation else SHELVES[jump_shelf][2]
     st.session_state.setdefault(reveal.MEMORY, {})[jump_section] = True
 
-counts, figures, matched, lifecycle_rows, satellites, signal_ids, catalogue, tracked = load()
-registry = {"satellites": satellites, "signal_ids": signal_ids, "catalogue": catalogue, "tracked": tracked}
-constellations = library.system_rows(counts)
-grades = {row["source_id"]: row["reliability"] for row in read_source_grades()}
+tables = library_shelves.load()
+constellations = library.system_rows(tables[0])
 
 files = shelf.published()
 states = {key: shelf.item_state(key, files) for key in OURS}   # (bytes, date, problem)
 news_file, news_problem = files["news"]
-told = sorted(news_stories.stories(news_file.get("items", [])) if not news_problem else [],
-              key=lambda story: max(item.get("published_at") or item.get("fetched_at") or "" for item in story["items"]),
-              reverse=True)
 story_parts = set(systems.SYSTEMS.get(jump_constellation, ())) if jump_shelf == "stories" else set()
-if story_parts:
-    told = [story for story in told if any(story_parts & set(item.get("constellations", [])) for item in story["items"])]
+told = library_shelves.newest(news_file, news_problem, story_parts)
 
 surfaces.show(library.CSS)
 surfaces.show(shelf.CSS)
@@ -83,42 +57,10 @@ with st.container(key="shop_map"):
     for key, (number, words) in tiles.items():
         st.button(f"**{number}**\n\n{words}", key=f"tile_{key}", on_click=jump_to, args=(key,), use_container_width=True)
 
-# ---- Stories ----
-surfaces.show(shelf.shelf_sign("stories"))
-if news_problem:
-    surfaces.show(surfaces.notice(f"The stories cannot be read right now: {news_problem}. The other shelves are all here.",
-                                  "warn", inline=True))
-else:
-    def draw_stories():
-        with st.container(key="shelfbody_stories"), st.container(key="shelf_stories"):
-            for n, story in enumerate(told[:STORIES_SHOWN]):
-                with st.container(key=f"item_story_{n}"):
-                    st.html(shelf.story_html(story))
-
-    scope = f" about {jump_constellation}" if story_parts else ""
-    reveal.section("library_stories", "Newest stories",
-                   f"newest {min(len(told), STORIES_SHOWN)} of {len(told)} stories{scope} · {shelf.job_words(('archive.yml', 'news'))}",
-                   draw_stories, open=True)
-
-# ---- Satellites and their lives ----
-surfaces.show(shelf.shelf_sign("satellites"))
-reveal.section("library_systems", "Who maintains their constellation best?", library.upkeep_answer(counts),
-               library.upkeep(counts))
-reveal.section("library_experience", "Who has done this longest, and how well?", library.experience_answer(counts),
-               library.experience(counts))
-detailed = sorted({row["satellite"] for row in lifecycle_rows})
-lifecycle_constellation = registry_name(jump_constellation) if jump_section == "library_lifecycles" else None
-reveal.section("library_lifecycles", "Lifecycles",
-               f"every satellite in the IGS satellite metadata file, from launch to end of service · {' · '.join(detailed)} step by step",
-               lambda: lifecycle_frame(lifecycle_rows, datetime.now(timezone.utc), registry, lifecycle_constellation))
-reveal.section("library_generations", "Did one design generation keep failing?", library.generations_answer(counts),
-               library.generations(counts))
-reveal.section("library_money", "What do public sources say each constellation cost?", library.costs_answer(figures),
-               library.costs(figures, grades))
-surfaces.show(surfaces.notice(library.matching(matched), "idle"))
-lag = library.registry_lag_note(matched, satellites)
-if lag:
-    surfaces.show(surfaces.notice(lag, "warn"))
+# ---- Stories, then satellites and their lives (ui/library_shelves.py; Home draws them too) ----
+library_shelves.stories("library", told, news_problem, f" about {jump_constellation}" if story_parts else "")
+library_shelves.lives("library", tables,
+                      registry_name(jump_constellation) if jump_section == "library_lifecycles" else None)
 
 # ---- Datasets: ours first, with how to get, use and cite each; then others', and others who share GNSS data ----
 surfaces.show(shelf.shelf_sign("datasets"))
