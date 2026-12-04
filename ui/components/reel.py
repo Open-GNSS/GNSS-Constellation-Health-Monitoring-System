@@ -1,8 +1,9 @@
-"""The ferris-wheel picker: one choice from a list, for every single-choice picker on the dashboard.
+"""The slot reel picker: one choice from a list, for every dropdown on the dashboard.
 
-The page is ui/components/ferris/index.html (plain JavaScript, a two-way component: no build step). It shows the
-current option; hover, or press and hold on a touch screen, opens the wheel at it with its neighbours above and below;
-the mouse wheel, a swipe or the arrow keys turn it; a click, a tap or Enter picks.
+The page is ui/components/reel/index.html (plain JavaScript, a two-way component: no build step). The field keeps one
+size: the options are faces on a drum, the chosen one in the middle and its neighbours showing at the edges under a
+fade. A drag or a flick turns it, as do the mouse wheel, the arrow keys and the chevrons; it settles on a face and only
+then picks. The list does not wrap.
 
 It behaves as st.selectbox does for its callers: the value lives in st.session_state[key] (so a caller may set it, and
 it holds across reruns), `on_change(*args)` runs before the page is drawn again, and the first option (or None, with a
@@ -17,7 +18,7 @@ from streamlit.components.v1 import declare_component
 from ui import palette
 from ui.theme import root_block
 
-_wheel = declare_component("ferris", path=str(Path(__file__).with_name("ferris")))
+_wheel = declare_component("reel", path=str(Path(__file__).with_name("reel")))
 
 
 def chosen(options, value, placeholder=None, disabled=()):
@@ -36,7 +37,7 @@ def take(state, key, options, event, disabled=()):
     return True
 
 
-def ferris(label, options, key, *, format_func=str, disabled=(), placeholder=None, on_change=None, args=()):
+def reel(label, options, key, *, format_func=str, disabled=(), placeholder=None, on_change=None, args=()):
     """Draw the picker; returns the value it stands at. `disabled` options are shown struck through and skipped."""
     options = list(options)
     value = st.session_state[key] = chosen(options, st.session_state.get(key), placeholder, disabled)

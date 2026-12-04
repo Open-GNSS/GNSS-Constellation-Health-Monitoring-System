@@ -1,5 +1,5 @@
-"""The ferris-wheel picker's value handling (ui/components/ferris.py), as st.selectbox's callers expect it."""
-from ui.components.ferris import chosen, take
+"""The slot reel picker's value handling (ui/components/reel.py), as st.selectbox's callers expect it."""
+from ui.components.reel import chosen, take
 
 CITIES = ["Beijing", "Hyderabad", "Tokyo"]
 

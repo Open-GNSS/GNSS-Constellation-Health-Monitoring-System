@@ -28,7 +28,7 @@ from ui import geometry_data as gd
 from ui import geometry_help
 from ui import geometry_settings as gs
 from ui.components.browser_position import KEY as POSITION, browser_position
-from ui.components.ferris import ferris
+from ui.components.reel import reel
 from ui.components.sky_view import sky_view
 from ui.figures import geometry as gf
 from ui.picker import chosen_constellations
@@ -123,7 +123,7 @@ def _place_pickers(constellation, you, vs, why_you, why_vs):
     for column, who, label, place, why in ((left, "you", gs.YOU_LABEL, you, why_you), (right, "vs", gs.COMPARE_LABEL, vs, why_vs)):
         with column:
             st.session_state[f"geo_{who}_{constellation}"] = place   # the picker stands at the place in use
-            ferris(label, list(_cities()), key=f"geo_{who}_{constellation}", on_change=_remember_place,
+            reel(label, list(_cities()), key=f"geo_{who}_{constellation}", on_change=_remember_place,
                    args=(constellation, who))
             surfaces.show(f'<p class="geo-why">{escape(why)}</p>')
 
@@ -232,7 +232,7 @@ def _place_controls(constellation):
     """A city or key place, or a latitude and longitude typed in. The map takes clicks as well."""
     pick, typed = st.columns([1, 1])   # top: the wheel opens downward without moving the other input
     with pick:
-        ferris("City or key place", list(_choices(constellation)), key=f"geo_pick_{constellation}",
+        reel("City or key place", list(_choices(constellation)), key=f"geo_pick_{constellation}",
                placeholder="Choose a city or key place", on_change=_picked, args=(constellation,))
     with typed:
         st.text_input("Or a latitude, longitude", key=f"geo_coords_{constellation}", placeholder=gs.PLACE_EXAMPLE,
