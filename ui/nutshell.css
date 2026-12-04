@@ -64,8 +64,7 @@
 
 /* "Explore more": down each card's right side, as tall as the card */
 [class*="st-key-nut_card_"] [data-testid="stColumn"] { align-self: stretch; }
-[class*="st-key-nut_card_"] [data-testid="stColumn"]:last-child [data-testid="stVerticalBlock"],
-[class*="st-key-nut_open_"], [class*="st-key-nut_open_"] div { height: 100%; }
+[class*="st-key-nut_card_"] [data-testid="stColumn"]:last-child div:has(button) { height: 100%; }   /* every wrapper down to the button */
 [class*="st-key-nut_open_"] button { height: 100%; min-height: 64px; border-radius: var(--r); background: var(--platform);
   border: 1px solid var(--edge); box-shadow: var(--raised); color: var(--accent); font-weight: 600; white-space: normal; }
 [class*="st-key-nut_open_"] button:hover, [class*="st-key-nut_open_"] button:focus-visible { box-shadow: var(--pressed); color: var(--accent); }
