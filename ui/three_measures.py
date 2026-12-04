@@ -81,10 +81,11 @@ def part_scores(system, current=""):
             f'<p class="small">{escape(PARTS_WORDS.format(system=system["name"]))}</p></div>')
 
 
-def header(summary, healthy, total, words, meta_html="", official_html=""):
+def header(summary, healthy, total, words, meta_html="", official_html="", with_sum=True):
     """The page's one header: the score large in its band's colour, the count beside it ("2 of 8 healthy and in their
     slot"), then small chips (its own flag, the clock record, the window) and the operator's status link; under it
-    the score's sum (score_sum, without its total). Every satellite's result is in the section under the page."""
+    the score's sum (score_sum, without its total) unless with_sum is False (Overview draws it with its what-ifs).
+    Every satellite's result is in the section under the page."""
     part = systems.part_name(summary["name"])   # on one part's page the score names the part, never the whole
     score = summary["score"]
     band = surfaces.band(score) if score is not None else "idle"
@@ -96,7 +97,7 @@ def header(summary, healthy, total, words, meta_html="", official_html=""):
             f'<div class="ovh-main"><div class="ovh-count"><span class="big num">{healthy} of {total}</span>'
             f'<span class="muted">{escape(words)}</span></div>'
             f'<div class="ovh-meta">{flag}{record_line(summary["name"])}{meta_html}{official_html}</div></div></div>'
-            + (score_sum(summary, total=False) if score is not None else ""))
+            + (score_sum(summary, total=False) if score is not None and with_sum else ""))
 
 
 def states(health, weights=None):

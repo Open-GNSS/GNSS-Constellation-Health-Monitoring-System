@@ -219,22 +219,24 @@ def _plane_card(plane, members, drift):
                            title=f"Plane {plane} · {len(members)}")
 
 
-def page(name, result, measured):
-    """The header (the score, the count, the scores' bar), the history line, the planes (cards or tiles, by the
-    switch), the 3D view, then measured against limits in its section, open. measured: ui.system_summary's summary."""
+def page(name, result, measured, verdict, funnel_html=""):
+    """The top of a medium-orbit Overview: the verdict (verdict(header html) gives the page's top: the finding, the
+    score with its sum), the history line, the funnel (who is scored, in step, healthy), the planes (cards or tiles,
+    by the switch), then the 3D view. Its tables
+    are in evidence(). measured: ui.system_summary's summary."""
     from ui import three_measures   # it reads this module's labels
 
     tags = orbit_age.tags(name, result)
+    for satellite, html in signals_view.tile_tags(name).items():
+        tags[satellite] = tags.get(satellite, "") + html
     shown = tiles(result, tags)
     healthy = sum(ok for _, ok, _ in shown.values())
     today = datetime.now(timezone.utc).date()
-    surfaces.show(three_measures.header(measured, healthy, len(shown), "healthy and in step",
-                                        official_html=official_status.line(name))
-                  + three_measures.states(result["health"], MEO_SCORE_WEIGHTS))
+    surfaces.show(verdict(three_measures.header(measured, healthy, len(shown), "healthy and in step",
+                                                official_html=official_status.line(name), with_sum=False)))
     surfaces.show(surfaces.notice(result["history_note"], "idle"))
-    orbit_age.show(name, result)
-    signals_view.show(name)
     _gaps(name, result, today)
+    surfaces.show(funnel_html)
     planes = by_plane(result["rows"])
     if shell.segment("meo_view", VIEWS, label="Show planes or satellites") == "Planes":
         drift = plane_drift(name, result["rows"])
@@ -250,11 +252,20 @@ def page(name, result, measured):
     rows = [{"name": row["name"], "slot_lon": None, "actual_lon": None, "note": "", "state": state,
              "deviation_deg": off} for row in in_order for state, _, off in [state_of(row)]]
     orbit_section.render_belt(rows, "3D", result["history"], result["health"], name)
+
+
+def evidence(name, result):
+    """A medium-orbit Overview's evidence, each in its section, closed: orbit record age, signals heard, measured
+    against limits, along-track rate and plane offset."""
+    orbit_age.show(name, result)
+    signals_view.show(name)
+    planes = by_plane(result["rows"])
+    in_order = [row for members in planes.values() for row in members]
     look = sum(_counts(members)[1] for members in planes.values())
     reveal.section("meo_should_be", "Measured against limits, every satellite",
                    f"{reveal.count(len(in_order), 'satellite')} · "
                    + (f"{look} need{'s' if look == 1 else ''} a look" if look else "all within limits"),
-                   _should_be_table(name, in_order) + f'<ul class="small meanings">{_sources(name)}</ul>', open=True)
+                   _should_be_table(name, in_order) + f'<ul class="small meanings">{_sources(name)}</ul>')
     fastest = max(in_order, key=lambda row: abs(row["along_track_km_day"]))
     reveal.section("meo_diagnostics", "Along-track rate and plane offset, every satellite",
                    f"diagnostics, not scored · fastest along-track: {fastest['name']} "

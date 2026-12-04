@@ -137,11 +137,11 @@ def test_the_overview_groups_satellites_by_orbit_type_each_with_its_table():
     at = run()
 
     assert groups(at) == ["GEO", "IGSO"]
-    tables = table_rows(at)
-    assert len(tables[0]) == len(NAVIK_SATS) and "IRNSS-1D" in tables[0]   # orbit record age: every satellite, set-aside and not yet in the data too
-    assert tables[1:3] == [["IRNSS-1C", "IRNSS-1F", "IRNSS-1G", "NVS-01"],
+    tables = table_rows(at)   # the evidence, under the satellites: measured against limits first, the classes last
+    assert tables[0:2] == [["IRNSS-1C", "IRNSS-1F", "IRNSS-1G", "NVS-01"],
                            ["IRNSS-1B", "IRNSS-1E", "IRNSS-1I"]]   # IRNSS-1D is set aside
-    assert len(tables[3]) == 8   # how each was classed from the window, the set-aside one too
+    assert any(len(t) == len(NAVIK_SATS) and "IRNSS-1D" in t for t in tables)   # orbit record age: every satellite, set-aside and not yet in the data too
+    assert len(tables[-1]) == 8   # how each was classed from the window, the set-aside one too
     assert len(tiles(at)) == 8
 
 
@@ -152,12 +152,15 @@ def test_qzss_has_its_quasi_zenith_satellites_in_their_own_group():
 
 
 def test_the_overview_says_the_window_and_the_status_counts():
-    body = next(b for b in htmls(run()) if 'class="ovh"' in b)
+    bodies = htmls(run())
+    body = next(b for b in bodies if 'class="ovh"' in b)
 
-    # the window in a small chip, its dates and the year the scores read in its tooltip; the states as one bar
+    # the window in a small chip, its dates and the year the scores read in its tooltip
     assert re.search(r"90 d · [\d,]+ records", body) and "90 days" in body and "Scores read" in body
-    assert 'aria-label="Satellite scores: ' in body
-    assert all(word in body for word in ("healthy", "fair", "degraded", "critical"))
+    # no separate bar of satellite scores: the funnel says who is scored, in position and healthy, the tiles each band
+    assert 'aria-label="Satellite scores: ' not in "".join(bodies)
+    funnel = next(b for b in bodies if 'class="nut-funnel"' in b)
+    assert all(step in funnel for step in ("Tracked", "Scored", "In position"))
 
 
 def _compare(picks=None, constellations=None):

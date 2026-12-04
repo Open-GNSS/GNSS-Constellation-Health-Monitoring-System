@@ -70,12 +70,29 @@ def section_markup(payload, names):
     return summary, _how(payload, read) + table
 
 
-def show(constellation):
-    """The section for one constellation, open; a notice instead when the published file cannot be read."""
+def tile_tags(constellation):
+    """{satellite: a short mark for its tile}: the signals heard that day ("L5 · S heard"), or not heard by any station.
+    A satellite the file does not list gets none. {} when the published file cannot be read."""
+    by_name = {row["satellite"]: row for row in dashboard_data.signals_heard().get("satellites", [])
+               if isinstance(row, dict) and "satellite" in row}
+    tags = {}
+    for name in dashboard_data.SATELLITES[constellation]:
+        row = by_name.get(name)
+        if not row or not row.get("signal_id"):
+            continue
+        signals = sorted((row.get("signals") or {}))
+        words = f"{' · '.join(signals)} heard" if signals else "not heard"
+        tags[name] = f'<span class="sig-tag{"" if signals else " off"}">{escape(words)}</span>'
+    return tags
+
+
+def show(constellation, open=False):
+    """The section for one constellation, closed unless `open`; a notice instead when the published file cannot be
+    read. Overview carries each satellite's result on its tile (tile_tags), so the section is the detail."""
     payload = dashboard_data.signals_heard()
     if not payload.get("satellites"):
         surfaces.show(surfaces.notice("Signals heard: the daily result is not available right now.", "idle"))
         return
     summary, body = section_markup(payload, list(dashboard_data.SATELLITES[constellation]))
     # named by its day, not "today": the files are a day behind, and a failed run keeps the day before's result
-    reveal.section(f"signals_{constellation}", title(payload), summary, body, open=True)
+    reveal.section(f"signals_{constellation}", title(payload), summary, body, open=open)

@@ -43,9 +43,9 @@ def one_more(measured, key):
 
 
 def _headline(scenario, line):
+    """One small line over a what-if's score sum: the score it gives and why, so every panel is the same height."""
     score = scenario["score"]
-    return (f'<div class="nut-hl"><span class="nut-num {surfaces.band(score)}">{score}</span>'
-            f'<span class="nut-unit">/ 100 · {escape(line)}</span></div>')
+    return (f'<div class="nut-line"><b class="nut-score {surfaces.band(score)}">{score}</b> / 100 · {escape(line)}</div>')
 
 
 def _names(sats, test):
@@ -87,28 +87,31 @@ def _asks(measured):
     return "".join(f"<dt>{ns.MEASURE_NAMES[k]}</dt><dd>{escape(ns.ASKS[kind][k].format(**values))}</dd>" for k in keys)
 
 
-def card(measured, result, rank):
-    """The Health card's html, or None without a score."""
+def verdict(measured, header_html):
+    """The page's verdict: the finding as its heading, today's header (score, count, chips), then the score's sum with
+    what one more passing satellite would add for the two costliest checks, and which check costs the most."""
     if measured.get("score") is None:
-        return None
-    system = systems.system_of(measured["name"])
-    mission = limits.MISSION.get(system, "global")
-    worst = [key for key, lost in losses(measured) if lost > 0][:2]
-    count = f"{measured['healthy']} of {measured['total']} satellites healthy and in position"
-    options = [("Today", _headline(measured, count) + three_measures.score_sum(measured, total=False))]
-    for key in worst:
+        return f'<div class="nut-verdict">{header_html}</div>'
+    options = [("Today", _headline(measured, "today") + three_measures.score_sum(measured, total=False))]
+    for key in [key for key, lost in losses(measured) if lost > 0][:2]:
         scenario = one_more(measured, key)
-        gain = scenario["score"] - measured["score"]
-        options.append((f"What if one more passes {ns.MEASURE_NAMES[key].lower()}",
-                        _headline(scenario, f"+{gain} if one more satellite passes {ns.MEASURE_NAMES[key].lower()}")
+        word = ns.MEASURE_NAMES[key].lower()
+        options.append((f"What if one more passes {word}",
+                        _headline(scenario, f"+{scenario['score'] - measured['score']} if one more satellite passes {word}")
                         + three_measures.score_sum(scenario, total=False)))
-    pic = nutshell.what_if(f"nut_health_{measured['name']}", options) + funnel(measured, result)
     lost = losses(measured)[0]
     term = {"station": nutshell.q("deadband"), "orbit": nutshell.q("inclination")}.get(lost[0], "")
-    why = (f'<div>The score adds up <mark>{len(measured["score_parts"])} checks</mark>, each weighted by how much its '
-           f'failure costs users. The {ns.MEASURE_NAMES[lost[0]].lower()} check{term} costs the most today: '
-           f'<mark class="warn">{lost[1]:.1f} points</mark> of 100.</div>') if lost[1] > 0 else (
-           '<div>Every scored satellite passes every check.</div>')
+    why = (f'<div class="nut-line">The {ns.MEASURE_NAMES[lost[0]].lower()} check{term} costs the most today: '
+           f'<mark class="warn">{lost[1]:.1f} points</mark> of 100.</div>') if lost[1] > 0 else ""
+    what_ifs = nutshell.what_if(f"nut_health_{measured['name']}", options)
+    return (f'<section class="nut-verdict raised"><h2>{escape(title(measured))}</h2>{header_html}'
+            f'{what_ifs}{why}</section>')
+
+
+def method(measured):
+    """(summary, body html) for "How the score is made": the method in three steps, then what it takes for granted."""
+    system = systems.system_of(measured["name"])
+    mission = limits.MISSION.get(system, "global")
     design = ns.DESIGN.get(system, "")
     steps = [
         ('A GNSS receiver times each satellite\'s signal to get a distance. A satellite clock off by <mark>1 ns</mark> '
@@ -119,4 +122,9 @@ def card(measured, result, rank):
         '<dl class="nut-kv"><dt>Score</dt><dd><span class="nut-mono">Σ weight × share of scored satellites that pass</span></dd>'
         f'<dt>Scored</dt><dd>settled in its slot {SETTLING_DAYS} days or more, not set aside</dd>'
         f'<dt>Healthy</dt><dd>its own score {ns.HEALTHY_FROM} or more, and in position</dd></dl>']
-    return nutshell.card(rank, title(measured), "Health", pic, why, nutshell.method(steps))
+    tiles = "".join(f'<div class="nut-step"><span class="nut-n">{i}</span><div>{step}</div></div>'
+                    for i, step in enumerate(steps, 1))
+    limits_html = "".join(f"<li>{escape(line.format(settling=SETTLING_DAYS))}</li>" for line in ns.LIMITS)
+    summary = f"{mission} constellation · " + " · ".join(
+        f"{ns.MEASURE_NAMES[k].lower()} {w:.0%}" for k, _, w in measured.get("score_parts") or [])
+    return summary, f'<div class="nut-steps">{tiles}</div><ul class="nut-limits small">{limits_html}</ul>'

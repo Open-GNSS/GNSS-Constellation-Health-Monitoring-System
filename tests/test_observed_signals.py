@@ -121,7 +121,7 @@ def test_the_section_says_heard_silent_and_missing_in_words():
     assert "#" not in body.replace("&#x27;", "")   # no colour written into the markup
 
 
-def test_show_draws_the_open_section_or_says_the_result_is_missing(monkeypatch):
+def test_show_draws_the_closed_section_or_says_the_result_is_missing(monkeypatch):
     drawn, said = [], []
     monkeypatch.setattr(signals_view.reveal, "section", lambda *args, **kwargs: drawn.append((args, kwargs)))
     monkeypatch.setattr(signals_view.surfaces, "notice", lambda text, status: said.append(text) or "")
@@ -132,7 +132,7 @@ def test_show_draws_the_open_section_or_says_the_result_is_missing(monkeypatch):
                         lambda: {"day": "2026-11-16", "stations": [], "satellites": [{"satellite": "NVS-01", "signal_id": "I10",
                                                                                       "signals": {"L5": ["IISC"]}}]})
     signals_view.show("NavIC")
-    assert drawn[0][0][0] == "signals_NavIC" and drawn[0][1] == {"open": True}
+    assert drawn[0][0][0] == "signals_NavIC" and drawn[0][1] == {"open": False}   # each tile carries the result
     assert drawn[0][0][1] == f"Signals heard on {signals_view._day_words('2026-11-16')}"   # its day, never "today"
 
 
@@ -147,3 +147,12 @@ def test_the_regional_overview_carries_the_section(monkeypatch):
     at = run(lambda at: at.session_state.__setitem__("scope", "NavIC"))
     assert any("Signals heard on" in box.proto.label for box in at.get("checkbox"))
     assert "IISC" in "".join(part.proto.body for part in at.get("html"))
+
+
+def test_each_tile_says_what_was_heard(monkeypatch):
+    monkeypatch.setattr(signals_view.dashboard_data, "signals_heard", lambda: {"satellites": [
+        {"satellite": "NVS-01", "signal_id": "I10", "signals": {"S": ["IISC"], "L5": ["IISC", "MIZU"]}},
+        {"satellite": "IRNSS-1D", "signal_id": "I04", "signals": {}}]})
+    tags = signals_view.tile_tags("NavIC")
+    assert "L5 · S heard" in tags["NVS-01"] and "not heard" in tags["IRNSS-1D"] and 'class="sig-tag off"' in tags["IRNSS-1D"]
+    assert "IRNSS-1B" not in tags   # not in the file: no mark rather than a guess

@@ -15,7 +15,7 @@ import streamlit as st
 from analysis.commissioning import SETTLING_DAYS
 from config.config import TRACKED_NOT_IN_REGISTRY
 from evidence.registry_tables import judged_by_plane, left_out_notice, new_on_dashboard
-from ui import (burn_ledger, checks, data, limits, measures, meo_overview, nutshell, nutshell_geometry,
+from ui import (checks, data, limits, measures, meo_overview, nutshell, nutshell_geometry,
                 nutshell_health, nutshell_news, nutshell_station, official_status, orbit_age, orbit_section, marks,
                 next_step_data, palette, reveal, shell, signals_view, surfaces, systems, three_measures, time_range,
                 tooltip)
@@ -151,13 +151,12 @@ def _table_rows(chosen, params, window, confirm=None):
 
 
 def _measures(key, rows, title="Measured against limits"):
-    """The "Measured against limits" table in its section, open (the page's main table), the summary saying how many
-    satellites need a look."""
+    """The "Measured against limits" table in its section, closed with the summary saying how many satellites need a
+    look (the tiles above carry each satellite's result)."""
     look = sum(any(c["status"] in ("warn", "bad") for c in cells) for _, cells in rows)
     summary = f"{reveal.count(len(rows), 'satellite')} · " + (f"{look} need{'s' if look == 1 else ''} a look" if look
                                                               else "all within limits")
-    reveal.section(key, title, summary, surfaces.table([("Satellite", "")] + measures.COLUMNS, rows, head_tips=True),
-                   open=True)
+    reveal.section(key, title, summary, surfaces.table([("Satellite", "")] + measures.COLUMNS, rows, head_tips=True))
 
 
 def _classes_table(classes):
@@ -203,11 +202,9 @@ def _system_line(name, window_days, params):
 
 
 def _next_step(name, result, params):
-    """Show the constellation's "what should happen next" line; return ({satellite: tile line} for the tiles,
-    {satellite: degrees kept from its table slot} for those whose slot is to confirm). The look ahead is extra: when it
-    fails the page stands without it and the inbox says so."""
+    """({satellite: tile line} for the tiles, {satellite: degrees kept from its table slot} for those whose slot is to
+    confirm). The look ahead is extra: when it fails the page stands without it and the inbox says so."""
     try:
-        surfaces.show(next_step_data.outlook_html(name, result, params))
         forecasts = next_step_data.look_ahead(name, result, params).get("forecasts", {})
         confirm = {n: abs((f["station_lon"] - f["slot"] + 180) % 360 - 180)
                    for n, f in forecasts.items() if f.get("confirm")}
@@ -217,46 +214,52 @@ def _next_step(name, result, params):
         return {}, {}
 
 
-def _nutshell(name, result, measured):
-    """Each section in a nutshell, under everything above (ui/nutshell.py): a card each, in ui/nutshell_settings.py's
-    order, each ending in a button to its page. A card that cannot be made is left out."""
-    params = st.session_state.get("params")
-    makers = {"health": lambda rank: nutshell_health.card(measured, result, rank),
-              "geometry": lambda rank: nutshell_geometry.card(name, result, params, rank),
-              "station": lambda rank: nutshell_station.card(name, result, params, rank),
-              "news": lambda rank: nutshell_news.card(name, result, params, rank)}
-    ranked = [(key, page) for key, page in nutshell.ns.ORDER if key in makers]
-    nutshell.show([(key, page, nutshell.attempt(makers[key], rank)) for rank, (key, page) in enumerate(ranked, 1)])
+def _sections(name, result, params):
+    """What the constellation means for users: Geometry, Station-keeping and News side by side (ui/nutshell.py), each
+    ending in a button to its page. A card that cannot be made is left out."""
+    makers = {"geometry": nutshell_geometry.card, "station": nutshell_station.card, "news": nutshell_news.card}
+    nutshell.row([(key, page, nutshell.attempt(makers[key], name, result, params, None))
+                  for key, page in nutshell.ns.ORDER])
+
+
+def _method(measured):
+    if measured.get("score") is not None:
+        summary, body = nutshell_health.method(measured)
+        reveal.section("overview_method", nutshell.ns.METHOD_TITLE, summary, body)
 
 
 def constellation(name, window_days, params):
-    """One constellation: one header (the score, the count, the scores' bar, the burn record), the tiles per orbit
-    type, the slot picture, then the details: each orbit type's table, what the checks found, how each satellite was
-    classed."""
+    """One constellation, in the order a reader thinks: the verdict (the finding, the score, what one more passing
+    satellite would add), each satellite (who is scored and healthy, the tiles per orbit type, the slot picture), what
+    it means for users (Geometry, Station-keeping, News), the evidence (every table, closed), then how the score is
+    made."""
     result = data.load(name, window_days, params)
+    nutshell.styles()
     surfaces.show(_system_line(name, window_days, params))
-    ahead, confirm = _next_step(name, result, params)   # what should happen next, under the system line
+    ahead, confirm = _next_step(name, result, params)
     measured = summary(name, result, data.orbit_gap())
+    verdict = lambda header: nutshell_health.verdict(measured, header)   # noqa: E731 - the header is made per page
     if judged_by_plane(name):   # judged by orbital plane, not longitude slot
-        meo_overview.page(name, result, measured)
+        meo_overview.page(name, result, measured, verdict, nutshell_health.funnel(measured, result))
+        _sections(name, result, params)
+        meo_overview.evidence(name, result)
         three_measures.section(measured)
-        _nutshell(name, result, measured)
+        _method(measured)
         return
     today = pd.Timestamp(datetime.now(timezone.utc).date())
     window = measures.in_window(result["history"], window_days, today)
     classes = measures.classified(window, name)
     tags = orbit_age.tags(name, result)
-    for satellite, html in ahead.items():   # a short line on the tile of each satellite with something due soon
-        tags[satellite] = tags.get(satellite, "") + html
+    for extra in (ahead, signals_view.tile_tags(name)):   # a line on each tile: what is due soon, the signals heard
+        for satellite, html in extra.items():
+            tags[satellite] = tags.get(satellite, "") + html
     tiles, rows = _tiles(result, tags, three_measures.clock_marks(name), confirm)
     healthy = sum(healthy for _, healthy, _ in tiles.values())
-    surfaces.show(three_measures.header(measured, healthy, len(tiles) - len(result.get("moving", {})),
-                                        "healthy and in their slot", _meta(result, window, window_days, today),
-                                        official_status.line(name))
-                  + three_measures.states(result["health"]) + burn_ledger.bar(measured.get("burn_record")))
-    orbit_age.show(name, result)
-    signals_view.show(name)
+    surfaces.show(verdict(three_measures.header(measured, healthy, len(tiles) - len(result.get("moving", {})),
+                                                "healthy and in their slot", _meta(result, window, window_days, today),
+                                                official_status.line(name), with_sum=False)))
     _gaps(name, result, today.date())
+    surfaces.show(nutshell_health.funnel(measured, result))
     groups = measures.grouped(_types(tiles, result, classes))
     for kind, names in groups.items():
         count = f"{len(names)} satellite{'s' if len(names) > 1 else ''}"
@@ -264,19 +267,22 @@ def constellation(name, window_days, params):
         _grid(tiles[n][0] for n in names)
     if rows:
         _slot_picture(rows, result, name)
+    _sections(name, result, params)
     for kind, names in groups.items():
         scored = [(name, result, tiles[n][2]) for n in names if tiles[n][2] is not None]
         if scored:
             _measures(f"overview_measures_{kind}", _table_rows(scored, params, window, confirm),
                       f"Measured against limits: {kind}")
+    three_measures.section(measured)
     grouped = checks.by_outcome(result["health"])
     reveal.section("overview_checks", "What the checks found", checks.summary(grouped, len(result["health"])),
                    checks.body(grouped))
+    signals_view.show(name)
+    orbit_age.show(name, result)
     kinds = measures.grouped({c["satellite"]: c["type"] for c in classes})
     reveal.section("overview_classes", "How each satellite was classed",
                    " · ".join(f"{len(n)} {kind}" for kind, n in kinds.items()), _classes_table(classes))
-    three_measures.section(measured)
-    _nutshell(name, result, measured)
+    _method(measured)
 
 
 def compare(window_days, params):

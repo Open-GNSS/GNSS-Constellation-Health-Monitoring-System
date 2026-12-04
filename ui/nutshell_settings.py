@@ -5,12 +5,18 @@ one helps, a picture; a definition alone is not enough. Example values in a tool
 """
 from ui import palette
 
-HEADING = "Each section in a nutshell"
 METHOD_BUTTON = "Show the method"
 METHOD_HINT = "· how we get this number"
 OPEN = "Open {page} →"
-# The cards, in order: (key, the page each opens). Health first: it sits under the satellite cards it sums up.
-ORDER = [("health", "Overview"), ("geometry", "Geometry"), ("station", "Station-keeping"), ("news", "News")]
+# What the constellation means for users: the section cards side by side under the satellites, in this order, as
+# (key, the page each opens).
+ORDER = [("geometry", "Geometry"), ("station", "Station-keeping"), ("news", "News")]
+METHOD_TITLE = "How the score is made"
+# What the score takes for granted or leaves out, said under its method. Our choices, for the team to confirm.
+LIMITS = ["The weights are our choice, by mission, for the team to confirm.",
+          "The clock check judges only the satellites in service today; clocks lost in orbit are counted beside the score.",
+          "A new satellite is not scored until it has been parked in its slot {settling} days; one set aside is not scored.",
+          "Every measure reads the latest orbit records; when they are old, the score is as old as they are."]
 
 # ---- Health (ui/nutshell_health.py) ----
 # What a measure says when every scored satellite passes it, and when some do not ({n} of {of}). "slot": a satellite

@@ -76,27 +76,29 @@ def method(steps):
 
 
 def card(rank, title, chip, pic_html, why_html, method_html):
-    """One card's html: heading, picture, plain line, method."""
-    return (f'<section class="nut raised"><div class="nut-head"><span class="nut-rank">{rank}</span>'
-            f'<h3>{escape(title)}</h3><span class="nut-chip">{escape(chip)}</span></div>'
+    """One card's html: heading (the finding), picture, plain line, method. `rank` is unused: the page orders them."""
+    return (f'<section class="nut raised"><div class="nut-head"><h3>{escape(title)}</h3>'
+            f'<span class="nut-chip">{escape(chip)}</span></div>'
             f'<div class="nut-pic">{pic_html}</div><div class="nut-why">{why_html}</div>{method_html}</section>')
 
 
-def show(cards, here="Overview"):
-    """Draw the cards under today's Overview: [(key, page title, card html)], each with a button to its page (none for
-    a card about the page it is on).
+def styles():
+    """The cards' style rules, put on the page once before anything that uses them."""
+    st.html(f"<style>{CSS.read_text(encoding='utf-8')}</style>")
 
-    A card that could not be made is None and is left out; the section's own page still says why."""
+
+def row(cards):
+    """What the constellation means for users: the section cards side by side, [(key, page title, card html)], each
+    with a button to its page under it. A card that could not be made is None and is left out; its page says why."""
     cards = [c for c in cards if c[2]]
     if not cards:
         return
-    st.html(f"<style>{CSS.read_text(encoding='utf-8')}</style>")
-    st.html(f'<h2 class="nut-title">{escape(ns.HEADING)}</h2>')
-    for key, page, html in cards:
-        with st.container(key=f"nut_{key}"):
-            st.html(html)
-            if page != here and st.button(ns.OPEN.format(page=page), key=f"nut_open_{key}", type="tertiary"):
-                st.switch_page(next(p for p in shell.pages() if p.title == page))
+    with st.container(key="nut_row"):
+        for column, (key, page, html) in zip(st.columns(len(cards)), cards):
+            with column, st.container(key=f"nut_{key}"):
+                st.html(html)
+                if st.button(ns.OPEN.format(page=page), key=f"nut_open_{key}", type="tertiary"):
+                    st.switch_page(next(p for p in shell.pages() if p.title == page))
 
 
 def attempt(make, *args):
