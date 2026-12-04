@@ -39,8 +39,6 @@
 .geo-place > span:last-child { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; margin-top: 4px; }
 /* the one plain line under a picture or a card's head: what it says right now */
 .geo-say { margin: 4px 0 8px; font-size: var(--fs-body); color: var(--ink); font-weight: 600; overflow-wrap: anywhere; }
-.geo-head.tight { margin: 8px 0 0; }
-.geo-steps { margin: 8px 0; padding-left: 22px; display: grid; gap: 8px; }
 .geo-bands .br { display: grid; grid-template-columns: minmax(80px, 1fr) minmax(70px, 1fr) minmax(90px, 1.2fr) minmax(0, 2fr); gap: 10px;
   padding: 7px 0; font-size: var(--fs-body); }
 .geo-bands .br + .br { border-top: 1px solid var(--edge); }
@@ -62,3 +60,14 @@
 .st-key-geo_qmap [data-testid="stPlotlyChart"], .st-key-geo_qmap .js-plotly-plot, .st-key-geo_qmap .plot-container { aspect-ratio: 2 / 1; height: auto !important; width: 100%; }
 .geo-legend { list-style: none; margin: 4px 0 6px; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: var(--fs-small); color: var(--fc-small); }
 .geo-legend li { display: inline-flex; align-items: center; gap: 7px; }
+.geo-legend li.lead { color: var(--ink); font-weight: 600; }
+/* in view by plane: the charts sit inside the section's card, with its side padding */
+[class*="st-key-rv_geo_view_"] > [data-testid="stElementContainer"]:has([data-testid="stPlotlyChart"]) { padding: 0 12px; }
+/* the help's two sketches, spread and bunched, side by side; one under the other on a narrow phone */
+.geo-sketches { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 8px 20px; margin-top: 8px; }
+.geo-sketch { margin: 0; display: grid; gap: 4px; }
+/* the quality bands in a help column: band, PDOP and metres in a row, what that is like under them */
+.how .geo-bands .br { grid-template-columns: minmax(70px, 1fr) minmax(0, 1fr) minmax(0, 1.2fr); }
+.how .geo-bands .br > :last-child { grid-column: 1 / -1; color: var(--fc-small); }
+.how .geo-bands .br.hd > :last-child { display: none; }
+.geo-sketch figcaption { font-size: var(--fs-small); font-weight: 600; color: var(--ink); }

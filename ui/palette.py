@@ -56,11 +56,19 @@ CONSTELLATION_COLOURS = {"GPS": "#8f9cf0", "Galileo": "#6fc3cf", "GLONASS": "#d9
 LIGHT_CONSTELLATION_COLOURS = {"GPS": "#4a5bc7", "Galileo": "#1d7a87", "GLONASS": "#a4513a", "BeiDou": "#7f6212",
                                "NavIC": "#3a7f35", "QZSS": "#94457f"}
 
+# One colour per orbital plane of a medium-orbit constellation, in plane order (A to F, or 1 to 3), on the Geometry
+# page's map, sky and in-view bands. Never a status: the plane's name is always written with it. At least 3 to 1
+# against the platform and the well in each theme.
+PLANE_COLOURS = ("#79b4f2", "#ef9a5a", "#b993f5", "#5cc8c2", "#ee8fc0", "#b9d36b")
+LIGHT_PLANE_COLOURS = ("#2b63a8", "#a8541a", "#6b45b8", "#16797a", "#a3336f", "#5a7012")
+
 # Every colour that follows the theme, by its CSS variable's name (ui/theme.py defines both sets on :root).
 DARK = {"platform": PLATFORM, "lift": LIFT, "sink": SINK, "well": WELL, "track": TRACK, "fill": FILL, "ink": INK,
         "muted": MUTED, "accent": ACCENT, "ok": OK, "warn": WARN, "bad": BAD, "idle": IDLE}
-THEMED_DARK = {**DARK, **{f"sys-{key.lower()}": colour for key, colour in CONSTELLATION_COLOURS.items()}}
-THEMED_LIGHT = {**LIGHT, **{f"sys-{key.lower()}": colour for key, colour in LIGHT_CONSTELLATION_COLOURS.items()}}
+THEMED_DARK = {**DARK, **{f"sys-{key.lower()}": colour for key, colour in CONSTELLATION_COLOURS.items()},
+               **{f"plane-{n}": colour for n, colour in enumerate(PLANE_COLOURS, 1)}}
+THEMED_LIGHT = {**LIGHT, **{f"sys-{key.lower()}": colour for key, colour in LIGHT_CONSTELLATION_COLOURS.items()},
+                **{f"plane-{n}": colour for n, colour in enumerate(LIGHT_PLANE_COLOURS, 1)}}
 _AS_VARIABLE = {colour: f"var(--{name})" for name, colour in THEMED_DARK.items()}
 
 

@@ -507,13 +507,13 @@ table.grid .nt { margin-top: 2px; color: var(--idle); font-size: var(--fs-small)
 [class*="st-key-rvx_"] label::after { color: var(--muted); }
 [class*="st-key-rvx_"] label:has(input:checked)::after { transform: translateY(4px) rotate(225deg); }
 /* the body: always on the page, closed to no height; it opens and closes in 200 ms */
-[class*="st-key-rv_"] > [data-testid="stElementContainer"]:has(.rv-body, iframe) {
+[class*="st-key-rv_"] > [data-testid="stElementContainer"]:has(.rv-body, iframe, [data-testid="stPlotlyChart"]) {
   display: grid; grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows 200ms ease, visibility 0s linear 200ms;
 }
-[class*="st-key-rv_"]:has([class*="st-key-rvx_"] input:checked) > [data-testid="stElementContainer"]:has(.rv-body, iframe) {
+[class*="st-key-rv_"]:has([class*="st-key-rvx_"] input:checked) > [data-testid="stElementContainer"]:has(.rv-body, iframe, [data-testid="stPlotlyChart"]) {
   grid-template-rows: 1fr; visibility: visible; transition: grid-template-rows 200ms ease, visibility 0s;
 }
-[class*="st-key-rv_"] > [data-testid="stElementContainer"]:has(.rv-body, iframe) > * { min-height: 0; overflow: hidden; }
+[class*="st-key-rv_"] > [data-testid="stElementContainer"]:has(.rv-body, iframe, [data-testid="stPlotlyChart"]) > * { min-height: 0; overflow: hidden; }
 /* a component frame sets its own height, which a 0fr row cannot shrink: closed, it takes none */
 [class*="st-key-rv_"]:not(:has([class*="st-key-rvx_"] input:checked)) > [data-testid="stElementContainer"] > iframe { height: 0 !important; }
 .rv-body { padding: 8px 20px 16px; }

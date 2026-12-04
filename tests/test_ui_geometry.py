@@ -1,5 +1,6 @@
 """The Geometry page: its numbers (ui/geometry_data.py), its pictures and grids (ui/figures/geometry.py), and the page."""
 import json
+import re
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 from zoneinfo import ZoneInfo
@@ -126,6 +127,17 @@ def test_view_windows_find_each_stretch_above_the_mask():
     assert gd.next_rise(rows["sets"]) is None and gd.next_rise(rows["never"]) is None   # a set one does not rise again in the day
 
 
+def test_a_pass_before_now_is_drawn_but_never_the_next_rise():
+    made = {"was up": _Made(lambda m: 20 if -120 <= m < -60 else 0), "up": _Made(lambda m: 20 if -30 <= m < 30 else 0)}
+    at = lambda minutes: WHEN + timedelta(minutes=minutes)   # noqa: E731
+
+    rows = {r["satellite"]: r for r in gd.view_windows(made, 0, 0, WHEN, MASK, hours=2, before_hours=3)}
+
+    assert rows["was up"]["windows"] == [(at(-120), at(-60))] and not rows["was up"]["in_view"]
+    assert gd.next_rise(rows["was up"], WHEN) is None and rows["up"]["in_view"] and rows["up"]["windows"] == [(at(-30), at(30))]
+    assert [r["satellite"] for r in gd.timeline_order(list(rows.values()), WHEN)] == ["up", "was up"]
+
+
 def test_view_windows_for_real_satellites_stay_inside_the_day(beidou):
     rows = gd.view_windows(beidou, 39.9, 116.4, WHEN, MASK)
 
@@ -244,11 +256,18 @@ def test_should_be_comes_from_the_bands_and_tdop_has_none():
     assert gf.should_be("TDOP") == ""
 
 
-def test_the_key_names_every_measure_with_its_meaning():
-    key = gf.dop_key()
+def test_the_help_names_every_measure_with_its_meaning_and_says_once_what_a_metre_figure_is():
+    from ui import geometry_help
 
-    assert all(f"<b>{k}</b>" in key for k, _, _ in gs.DOP_MEASURES)
-    assert key.count("Should be") == 4 and "No set target." in key
+    body = geometry_help.body()
+
+    assert all(f"<b>{k}</b>" in body for k, _, _ in gs.DOP_MEASURES)
+    assert body.count(">Should be</span>") == 5 and "no set target" in body
+    assert body.count("Selective Availability ended on 2 May 2000") == 1 and "about 9 m horizontal" in body
+    assert f"× {gs.UERE_M:g} m" in body and "not a phone that mixes several constellations" in body
+    assert body.count('class="how well') == len(gs.HELP) and "<svg" not in body   # the sketches as images
+    for heading in ("Spread across the sky", "Bunched together", "Ground map", "Sky", "Plane spacing", "The map"):
+        assert f">{heading}<" in body
 
 
 def test_the_grid_has_a_line_per_place_escapes_names_and_marks_too_few():
@@ -455,9 +474,10 @@ def test_bunched_satellites_leave_a_bigger_patch_where_the_receiver_could_be():
     assert gf.overlap_area(gs.BUNCHED_ANGLES) > 2 * gf.overlap_area(gs.SPREAD_ANGLES) > 0
     corners = gf.where_you_could_be(gs.SPREAD_ANGLES)
     assert len(corners) == 4 and all(abs(x) < 0.3 and abs(y) < 0.3 for x, y in corners)   # the patch sits round the receiver
-    fig = gf.spread_sketch(gs.BUNCHED_ANGLES)
-    assert [t.fillcolor for t in fig.data if t.fill == "toself"] == [palette.TRACK, palette.TRACK, palette.WARN]
-    assert "times bigger when they are bunched" in gf.spread_words()
+    sketch = gf.spread_svg(gs.BUNCHED_ANGLES, "Bunched together")
+    assert re.findall(r'<polygon points="[^"]*" fill="([^"]+)"', sketch)[:3] == [palette.TRACK, palette.TRACK, palette.WARN]
+    assert 'aria-label="Bunched together: the patch where the receiver could be is ' in sketch
+    assert gf.spread_pictures().count('<figure class="geo-sketch">') == 2 and "<svg" not in gf.spread_pictures()
 
 
 def test_the_quality_map_draws_a_dot_per_city_by_its_band_and_rings_the_two_chosen(beidou):
@@ -568,7 +588,8 @@ def test_sky_and_ground_starts_at_your_place_and_says_when_each_satellite_is_in_
     timeline = next(chart.proto.spec for chart in at.get("plotly_chart") if '"categoryarray"' in chart.proto.spec)
     assert len(json.loads(timeline)["layout"]["yaxis"]["categoryarray"]) == len(BEIDOU3_SATS) - len(no_data)   # a lane each
     assert set(no_data) <= {"BeiDou-2 IGSO-6", "BeiDou-2 IGSO-7", "BeiDou-3S IGSO-2S"}
-    assert any("in view now" in body and "position error about" in body for body in htmls(at))   # the place, in a line
+    assert any("in view now" in body and "position error</span>" in body and "Selective Availability" in body
+               for body in htmls(at))   # the place, in a line, the metre figure's caveat behind its words
 
 
 def test_a_typed_place_moves_the_sky_there_and_a_bad_one_says_why():
@@ -633,7 +654,8 @@ def test_the_maps_key_is_a_row_of_marks_with_words_and_no_hex():
     key = gf.quality_legend_html()
 
     assert key.count("<li>") == 5 and "swatch diamond" in key and "swatch square" in key and "swatch ring" in key
-    assert "under 25 m" in key and "Your place" in key and "#" not in key
+    assert "under 25 m" in key and "Your place" in key and not re.search(r"#[0-9a-fA-F]{3,6}\b", key)
+    assert 'class="lead"' in key and "Position error now" in key and "Selective Availability" in key   # said behind the words
 
 
 def test_a_one_step_pass_has_a_width_and_a_stretch_ends_at_the_first_step_below():
@@ -676,3 +698,54 @@ def test_a_bar_keeps_its_length_across_a_clock_change():
     bars = fig.data[0]
     assert bars.x[0] == 4 * 3600 * 1000 and bars.base[0] == datetime(2026, 11, 1, 4, 0)
     assert list(bars.text) == ["00:00"]   # 04:00 UTC is midnight in New York, still on daylight time
+
+
+# ---- in view by plane, and planes in colour ----
+
+def test_each_planes_share_in_view_runs_from_a_day_before_now_to_a_day_after():
+    satellites = {"A1": _Made(lambda m: 20 if m >= 0 else 0), "A2": _Made(lambda m: 20 if m < 0 else 0),   # rises, sets at now
+                  "B1": _Made(lambda m: 40), "B2": _Made(lambda m: -5), "B3": _Made(lambda m: -5)}
+    groups = [("MEO · plane A", ["A1", "A2", "gone"]), ("MEO · plane B", ["B1", "B2", "B3"]), ("MEO · plane C", ["gone"])]
+
+    times, shares = gd.share_in_view(satellites, groups, 0, 0, WHEN, MASK)
+
+    assert times[0] == WHEN - timedelta(hours=gs.SHARE_HOURS) and times[-1] == WHEN + timedelta(hours=gs.SHARE_HOURS)
+    assert len(times) == 2 * gs.SHARE_HOURS * 60 // gs.SHARE_STEP_MINUTES + 1
+    assert [s["group"] for s in shares] == ["MEO · plane A", "MEO · plane B"]   # a plane with no positions is left out
+    assert shares[0]["names"] == ["A1", "A2"] and set(shares[0]["share"]) == {0.5}   # one of the two up at every step
+    assert set(shares[1]["share"]) == {1 / 3}
+
+    fig = gf.share_bands(times, shares, WHEN, INDIA)
+
+    assert [t.name for t in fig.data] == ["plane A", "plane B"] and fig.data[0].line.color == palette.PLANE_COLOURS[0]
+    assert [fig.layout.yaxis.ticktext, fig.layout.yaxis2.ticktext] == [("<b>plane A</b><br>1 of 2 now",),
+                                                                       ("<b>plane B</b><br>1 of 3 now",)]
+    assert any(s.line.color == palette.ACCENT for s in fig.layout.shapes) and fig.layout.height == gf.BAND_PX * 2 + 70
+    lanes = gf.view_timeline([], {}, WHEN, INDIA, hours=gs.SHARE_HOURS, before_hours=gs.SHARE_HOURS, label_px=gf.LABEL_PX)
+    assert lanes.layout.margin.l == fig.layout.margin.l and not lanes.layout.margin.autoexpand   # one time axis for both
+    assert lanes.layout.xaxis.range[0] == fig.layout.xaxis.range[0]
+
+
+def test_a_plane_has_one_colour_on_the_map_in_the_sky_and_in_the_lanes(beidou):
+    names = list(beidou)
+    types = {name: f"MEO · plane {'ABC'[i % 3]}" for i, name in enumerate(names)}
+    tracks, here = gd.ground_tracks(beidou, WHEN, gs.TRACK_WINDOWS[1], hours=gs.TAIL_HOURS)
+
+    fig = gf.ground_map(tracks, here, types, {}, ("Delhi", 28.6, 77.2), labels=False)
+
+    drawn = fig.data[1:1 + len(tracks)]
+    assert {t.name: t.line.color for t in drawn} == {"plane A": palette.PLANE_COLOURS[0], "plane B": palette.PLANE_COLOURS[1],
+                                                     "plane C": palette.PLANE_COLOURS[2]}
+    assert sum(t.showlegend for t in drawn) == 3   # one legend entry per plane
+    now = next(t for t in fig.data if t.name == "now")
+    assert now.mode == "markers" and "key places" not in {t.name for t in fig.data}   # names on hover only; no key places
+    assert gf.colour("MEO · plane 2") == palette.PLANE_COLOURS[1] and gf.colour("MEO · plane Extended") == palette.INK
+    from ui.components.sky_view import sky_payload
+    payload = sky_payload(gd.sky_frames(beidou, 28.6, 77.2, WHEN, MASK, hours=0),
+                          gd.sky_paths(beidou, 28.6, 77.2, WHEN, hours=0), types, MASK, INDIA)
+    assert [k["words"] for k in payload["key"]] == ["plane A", "plane B", "plane C"]
+    assert payload["labels"] == (len(beidou) <= gs.LABEL_MAX)   # with many satellites, names on hover only
+    assert [k["colour"] for k in payload["key"]] == ["var(--plane-1)", "var(--plane-2)", "var(--plane-3)"]
+    rows = [{"satellite": name, "in_view": False, "windows": []} for name in names]
+    planes = [lane.split(" · ")[1] for lane in gf.view_timeline(rows, types, WHEN, INDIA).layout.yaxis.categoryarray]
+    assert planes == sorted(planes)   # each satellite's lane under its plane
