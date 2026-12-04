@@ -54,14 +54,18 @@ def signal_name(system, code):
     return f"band {code[0]}"
 
 
-# What a declared signal's day was, on its tile (ui/signals_view.py compare): {state: (colour, the word on the tile)}.
+# What a declared signal's day was (ui/signals_view.py compare): {state: (chip colour, heat map square, the words)}.
 # "missing" is the only one that points at the satellite: a station that recorded it records that signal from other
-# satellites, yet not from it. The others say what the data cannot tell.
+# satellites, yet not from it. "No data" and "authorized" say what the data cannot tell.
 SIGNAL_STATES = {
-    "heard": ("ok", "heard"),
-    "missing": ("warn", "not heard where it should be: likely not sent"),
-    "unseen": ("idle", "no data: no station recorded the satellite that day"),
-    "untracked": ("idle", "no data: no station that records this signal had it in view"),
-    "closed": ("idle", "authorized: public receivers do not record it"),
-    "extra": ("accent", "heard, not in the declared list"),
+    "heard": ("ok", "ok", "heard"),
+    "missing": ("bad", "bad", "not heard where it should be: likely not sent"),
+    "unseen": ("idle", "idle", "no data: no station recorded the satellite that day"),
+    "untracked": ("idle", "idle", "no data: no station that records this signal had it in view"),
+    "closed": ("idle", "out", "authorized: public receivers do not record it"),
+    "extra": ("accent", "accent", "heard, not in the declared list"),
 }
+NOT_DECLARED = ("na", "not declared for this satellite's design")   # a heat map square where its design has no such signal
+# The heat map's key, in this order: (square, words).
+SIGNAL_KEY = [("ok", "heard"), ("bad", "not heard where it should be (likely not sent)"), ("idle", "no data"),
+              ("out", "authorized: not recordable"), ("accent", "heard, not declared"), ("na", "not declared")]

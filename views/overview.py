@@ -234,6 +234,7 @@ def constellation(name, window_days, params):
     if judged_by_plane(name):   # judged by orbital plane, not longitude slot
         meo_overview.page(name, result, measured, verdict, nutshell_health.funnel(measured, result))
         _sections(name, result, params)
+        signals_view.section(name)
         meo_overview.evidence(name, result)
         _method(measured)
         return
@@ -261,6 +262,7 @@ def constellation(name, window_days, params):
     if rows:
         _slot_picture(rows, result, name)
     _sections(name, result, params)
+    signals_view.section(name)
     for kind, names in groups.items():
         scored = [(name, result, tiles[n][2]) for n in names if tiles[n][2] is not None]
         if scored:
