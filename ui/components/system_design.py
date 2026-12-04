@@ -153,7 +153,7 @@ PARTS = {
             ["Waiting on a choice of model and a spending ceiling"], "issue 15"),
     "pr": ("Pull request", "key",
            "The one record of every change. A change is proposed, the tests run on it, a person approves it, and merging it is the moment it goes live.",
-           ["GitHub pull requests in the private mirror", "The tests run on every pull request, on Python 3.11",
+           ["GitHub pull requests in Open-GNSS/GNSS-Constellation-Health-Monitoring-System", "The tests run on every pull request, on Python 3.11",
             "Approving in this console writes the decision on it, then merges it"],
            ["Nothing in the system changes reference data without one"], "GitHub · evidence/decisions.py"),
     "tab": ("Registry tables", "built",

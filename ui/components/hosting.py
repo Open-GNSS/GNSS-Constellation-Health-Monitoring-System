@@ -82,7 +82,7 @@ PARTS = {
              ["If the Worker is down, Substack sources fail until it returns"],
              "cloudflare/newsletters/ · evidence/source_candidates.csv"),
     "repo": ("GitHub: this repository (main)", "built",
-             "The private mirror where code, registry tables, workflows and decisions live.",
+             "Open-GNSS/GNSS-Constellation-Health-Monitoring-System, the organisation's public repository: code, registry tables, workflows and decisions.",
              ["The server pulls main every 5 minutes (server/update.sh), so a push reaches both apps within about 5 minutes",
               "The dashboard skips commits that only touch docs, tests, Markdown, admin.py, the console, the Worker or server/; the console skips only test-only and Worker-only commits"],
              ["GitHub outage blocks deploys and what the console reads live"],

@@ -19,15 +19,17 @@ They run all the time, with no sleep, and a push to `main` reaches them within a
 Until 29 Nov 2026 they ran on Render's free plan, which suspended both on 19 Nov 2026 when the
 workspace's free instance hours ran out; `render.yaml` is gone.
 
-> **About this copy.** This repository is Sumanth Varma's working copy of the team's project at
-> `ElectricPlant19/GNSS-Constellation-Health-Monitoring-System`. It is publicly readable on GitHub,
-> and the hosted dashboard reads its data branches from here without a login. The licences described
-> below are in this copy only. The team's repository has none until all four contributors agree
+> **About this repository.** This is the OpenGNSS organisation's repository,
+> [`Open-GNSS/GNSS-Constellation-Health-Monitoring-System`](https://github.com/Open-GNSS/GNSS-Constellation-Health-Monitoring-System)
+> (moved there from Sumanth Varma's account on 5 Dec 2026; the old address redirects). It began as his working copy of
+> the team's project at `ElectricPlant19/GNSS-Constellation-Health-Monitoring-System`. It is public, and the hosted
+> dashboard reads its data branches from here without a login. The licences described below are in this repository
+> only. The team's original repository has none until all four contributors agree
 > ([open question](docs/system-design.md#10-open-questions)).
 
 **Contents:** [Using the code](#using-the-code) · [Using the data](#using-the-data) ·
 [Citing](#citing) · [Licences](#licences) · [Open questions](#open-questions-for-the-team) ·
-[Working in this copy](#working-in-this-copy)
+[Working in this repository](#working-in-this-repository)
 
 ## Using the code
 
@@ -118,7 +120,7 @@ into `main` or deleted. A run that changes nothing makes no commit, so the commi
 branch is its record of changes. Read a file directly at:
 
 ```
-https://raw.githubusercontent.com/SumanthVarma798/GNSS-Constellation-Health-Monitoring-System/<branch>/<file>
+https://raw.githubusercontent.com/Open-GNSS/GNSS-Constellation-Health-Monitoring-System/<branch>/<file>
 ```
 
 | Branch | File | Written by | How often | Whose data |
@@ -241,13 +243,15 @@ to decide together. The licence question itself is in
 | IGS | Its terms ask users to cite and attribute to providers and sponsors, but give no wording in the parts we could read. Its documents page has a Citation tab we could not read. Which wording do we use? Should it name the data centre (BKG, or ESA GSSC on the days it serves the files)? |
 | News | `latest_news.json` is public and carries each item's headline and an excerpt of up to about 300 characters. Is that the right amount to publish? |
 | Pictures | `NOTICE` lists neither the lifecycle pictures nor the console's sign-in picture. Should it? And may the two lifecycle pictures marked "licence review pending" be shown before Commons settles their licence? |
-| Citing the project | Which author order, and which address: the team's repository, this copy or `opengnss.org`? Once the licences are agreed, should we add a `CITATION.cff` (so GitHub shows "Cite this repository") and a DOI, for example from Zenodo? |
+| Citing the project | Which author order, and which address: the team's original repository, `Open-GNSS/GNSS-Constellation-Health-Monitoring-System` or `opengnss.org`? Once the licences are agreed, should we add a `CITATION.cff` (so GitHub shows "Cite this repository") and a DOI, for example from Zenodo? |
 
-## Working in this copy
+## Working in this repository
 
-- **Remotes:** `origin` is this copy. `upstream` is the team's repository and is fetch-only: its push
-  address is set to `DISABLED`. After a fresh clone, run `git remote set-url --push upstream DISABLED`
-  before anything else.
+- **Remotes:** `origin` is this repository, `https://github.com/Open-GNSS/GNSS-Constellation-Health-Monitoring-System.git`
+  (an old clone still pointing at `SumanthVarma798/…` works through GitHub's redirect; update it with
+  `git remote set-url origin https://github.com/Open-GNSS/GNSS-Constellation-Health-Monitoring-System.git`).
+  `upstream` is the team's original repository and is fetch-only: its push address is set to `DISABLED`.
+  After a fresh clone, run `git remote set-url --push upstream DISABLED` before anything else.
 - **Syncing:** `git fetch upstream`, then merge `upstream/main` into `main` through a pull request.
 - **Line endings:** some files use Windows (CRLF) endings and some Unix (LF). Keep each file as it is;
   check with `git ls-files --eol` before editing.

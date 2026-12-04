@@ -47,7 +47,7 @@ concurrency:
 jobs:
   archive:
     # Only in the private working copy. Anyone who copies this file elsewhere must opt in.
-    if: github.repository == 'SumanthVarma798/GNSS-Constellation-Health-Monitoring-System'
+    if: github.repository == 'Open-GNSS/GNSS-Constellation-Health-Monitoring-System'
     runs-on: ubuntu-latest
     outputs:
       group: ${{ steps.due.outputs.group }}
@@ -153,7 +153,7 @@ jobs:
   publish-news:
     # The dashboard reads this file from news-data; main gets no commit noise, history stays there, and no run
     # with unchanged news makes a commit.
-    if: github.repository == 'SumanthVarma798/GNSS-Constellation-Health-Monitoring-System' && always() && (needs.archive.outputs.group == 'news' || needs.archive.outputs.group == 'x' || needs.archive.outputs.group == 'all')
+    if: github.repository == 'Open-GNSS/GNSS-Constellation-Health-Monitoring-System' && always() && (needs.archive.outputs.group == 'news' || needs.archive.outputs.group == 'x' || needs.archive.outputs.group == 'all')
     needs: archive
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -196,7 +196,7 @@ jobs:
     # CelesTrak refuses the hosted dashboard but answers GitHub, so the dashboard reads only this copy from orbit-data
     # and never contacts CelesTrak itself (data/celestrak.py, COPY_URL). Never touches main. Runs only when the archive
     # job found the element sets changed (orbit_files step); the dashboard looks for a new copy every 20 minutes.
-    if: github.repository == 'SumanthVarma798/GNSS-Constellation-Health-Monitoring-System' && always() && needs.archive.outputs.orbits_changed == 'true'
+    if: github.repository == 'Open-GNSS/GNSS-Constellation-Health-Monitoring-System' && always() && needs.archive.outputs.orbits_changed == 'true'
     needs: archive
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -244,7 +244,7 @@ jobs:
     # (scripts/home_snapshot.py, ui/home_data.py). Runs after the orbit copy so it counts from the newest one. Never
     # touches main. Runs when the orbit copy changed, and otherwise when the last count is HOME_COUNT_EVERY old
     # (evidence/settings.py). A failed run only leaves the last copy, which Home stops using once it is SNAPSHOT_MAX_AGE old.
-    if: github.repository == 'SumanthVarma798/GNSS-Constellation-Health-Monitoring-System' && always() && needs.archive.outputs.home_due == 'true'
+    if: github.repository == 'Open-GNSS/GNSS-Constellation-Health-Monitoring-System' && always() && needs.archive.outputs.home_due == 'true'
     needs: [archive, publish-orbits]
     runs-on: ubuntu-latest
     timeout-minutes: 15  # a cold pip cache installs the whole requirements.txt

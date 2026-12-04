@@ -27,7 +27,7 @@ permissions:
 jobs:
   update-data:
     # Only in the private working copy. Anyone who copies this file elsewhere must opt in.
-    if: github.repository == 'SumanthVarma798/GNSS-Constellation-Health-Monitoring-System'
+    if: github.repository == 'Open-GNSS/GNSS-Constellation-Health-Monitoring-System'
     runs-on: ubuntu-latest
     timeout-minutes: 30  # about 40 satellites, 3 s apart, plus the tests
     

@@ -9,7 +9,7 @@
 # The checkout and its virtual environment belong to root; each app runs as its own user and can only read them.
 set -euo pipefail
 TUNNEL_ID=${1:?usage: setup.sh <tunnel-id>}
-REPO=https://github.com/SumanthVarma798/GNSS-Constellation-Health-Monitoring-System.git
+REPO=https://github.com/Open-GNSS/GNSS-Constellation-Health-Monitoring-System.git
 APP=/opt/opengnss
 
 apt-get update -q

@@ -42,7 +42,7 @@ MIN_GAP_BETWEEN_DOWNLOADS = {
 COPY_LOOK_GAP = timedelta(minutes=20)
 # Where the archive job publishes what the dashboard reads (branch orbit-data), and how often Home's counts are made
 # anyway when the orbit copy has not changed (the orbit-checks files and the clock still move them).
-ORBIT_DATA_URL = "https://raw.githubusercontent.com/SumanthVarma798/GNSS-Constellation-Health-Monitoring-System/orbit-data/"
+ORBIT_DATA_URL = "https://raw.githubusercontent.com/Open-GNSS/GNSS-Constellation-Health-Monitoring-System/orbit-data/"
 HOME_COUNT_EVERY = timedelta(hours=8)
 # A scheduled or manual run does not download from these sites when the archive's run log shows a run asked them less
 # than the site's FULL minimum gap ago (no slack: CelesTrak's rule is strict, and it blocked us on 17 Oct). A scheduled run

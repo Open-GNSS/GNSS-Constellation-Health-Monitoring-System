@@ -225,7 +225,7 @@ export default {
     if (path === "/contact/reply" && request.method === "POST") return reply(request, env);
     if (path === "/contact/attachments" || path.startsWith("/contact/attachments/")) return attachments(request, env, path);
     const found = path.match(/^\/substack\/([a-z0-9-]+)\/feed\/?$/);
-    if (!found) return new Response("OpenGNSS feeds. See https://github.com/SumanthVarma798/GNSS-Constellation-Health-Monitoring-System\n");
+    if (!found) return new Response("OpenGNSS feeds. See https://github.com/Open-GNSS/GNSS-Constellation-Health-Monitoring-System\n");
     const posts = await newest(env, `post:${found[1]}:`, FEED_ITEMS);
     return new Response(rss(found[1], posts), { headers: { "content-type": "application/rss+xml; charset=utf-8" } });
   },

@@ -289,7 +289,7 @@ def github_trouble(error, reading=False):
     if code in (401, 403):
         return "GitHub refused the console's token: it may have expired or lost its access."
     if reading and code == 404:   # how GitHub answers a token that cannot see a private repository
-        return ("GitHub cannot find the private mirror with the console's token: it may not have access to that "
+        return ("GitHub cannot find OpenGNSS's repository with the console's token: it may not have access to that "
                 "repository. Give it access under Repository access in the token's settings.")
     if code in (404, 405, 409, 422):
         return "GitHub would not do that. Nothing more was written; look at the pull request on GitHub."

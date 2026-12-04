@@ -1,4 +1,4 @@
-"""Issues and pull requests: the open work in the private mirror, with what each is and how old it is."""
+"""Issues and pull requests: the open work in OpenGNSS's repository, with what each is and how old it is."""
 from html import escape
 
 import streamlit as st
@@ -14,7 +14,7 @@ now = common.now()
 pulls = work.pull_rows(seen["prs"], now)
 issues = seen["issues"]
 
-body, actions = common.layout(PAGE.path, "The open work in the project's private mirror: what is being built, and what is "
+body, actions = common.layout(PAGE.path, "The open work in OpenGNSS's repository: what is being built, and what is "
                                          "waiting.")
 
 

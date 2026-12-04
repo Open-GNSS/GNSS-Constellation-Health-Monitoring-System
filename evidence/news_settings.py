@@ -7,7 +7,7 @@ NEWS_BRANCH = "news-data"
 # The latest-news file name on that branch.
 NEWS_FILE_NAME = "latest_news.json"
 # The public URL the dashboard reads, with no key.
-NEWS_URL = ("https://raw.githubusercontent.com/SumanthVarma798/GNSS-Constellation-Health-Monitoring-System/"
+NEWS_URL = ("https://raw.githubusercontent.com/Open-GNSS/GNSS-Constellation-Health-Monitoring-System/"
             f"{NEWS_BRANCH}/{NEWS_FILE_NAME}")
 
 # The newest items kept per constellation.

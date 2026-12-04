@@ -153,7 +153,7 @@ def test_the_workflow_publishes_latest_news_on_its_own_branch_with_write_access_
     assert "publish-news:" in ARCHIVE_WORKFLOW
     publish = ARCHIVE_WORKFLOW.split("publish-news:", 1)[1]
     assert "needs: archive" in publish
-    assert ("if: github.repository == 'SumanthVarma798/GNSS-Constellation-Health-Monitoring-System' && always() && "
+    assert ("if: github.repository == 'Open-GNSS/GNSS-Constellation-Health-Monitoring-System' && always() && "
             "(needs.archive.outputs.group == 'news' || needs.archive.outputs.group == 'x' || needs.archive.outputs.group == 'all')") in publish
     assert re.search(r"permissions:\s*contents:\s*write", publish)
     assert "git add latest_news.json" in publish and "git diff --cached --quiet" in publish

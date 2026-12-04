@@ -1,6 +1,6 @@
 """Settings for the admin page (issue 17): which pull requests wait on a decision, how they are grouped, who may sign in.
 
-Every item on the page is a pull request in the private mirror, and the pull request stays the only record. A pull
+Every item on the page is a pull request in OpenGNSS's repository, and the pull request stays the only record. A pull
 request waits on a decision when it carries a label "decision: <kind>". The reading is in evidence/decisions.py, the
 page in views/admin.py.
 
@@ -9,7 +9,7 @@ ignores it), under [admin], next to the [auth] block Google sign-in needs. .stre
 shape.
 """
 
-REPOSITORY = "SumanthVarma798/GNSS-Constellation-Health-Monitoring-System"   # the private mirror, never the team's
+REPOSITORY = "Open-GNSS/GNSS-Constellation-Health-Monitoring-System"   # OpenGNSS's repository, never the team's original
 LABEL_PREFIX = "decision: "
 
 # Each kind (the label after the prefix) and the group it is shown in. A pull request whose kind is not listed is
