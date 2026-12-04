@@ -185,6 +185,9 @@ button:focus-visible, [role="tab"]:focus-visible, summary:focus-visible, .tt-tri
 .tt-item { display: grid; grid-template-columns: 16px minmax(0, 1fr); column-gap: 8px; align-items: start; }
 .tt-item .ic { width: 16px; height: 16px; margin-top: 1px; color: var(--muted); }
 .tt-item b { color: var(--accent); font-weight: 600; }
+/* a line with no icon starts at the card's edge, under the lead */
+.tt-card .tt-item > span:first-child:empty { display: none; }
+.tt-item:has(> span:first-child:empty) { grid-template-columns: minmax(0, 1fr); }
 .tt-note { display: block; margin-top: 8px; color: var(--muted); }
 /* ---- Plotly's hover labels take the card's look (colours and type: tooltip.PLOTLY_HOVER). Plotly draws the box as an
    SVG path with sharp corners and inline colours, so: a thick stroke in the box's own colour, joined round, rounds the
@@ -1117,7 +1120,6 @@ img.pic-dark { display: var(--pic-dark, block); } img.pic-light { display: var(-
 /* a heat map of satellites (ui/sat_grid.py): a column per satellite, a row per check; a square opens its tooltip */
 .sg { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 14px; align-items: center; font-size: var(--fs-small); }
 .sg.counted { grid-template-columns: max-content max-content minmax(0, 1fr); }
-.sg-l b { margin-left: 4px; font-family: var(--font-numbers, ui-monospace, monospace); }
 .sg-n { text-align: right; white-space: nowrap; font-weight: 600; font-family: var(--font-numbers, ui-monospace, monospace); }
 .sg-row { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 24px)); gap: 3px; }
 .sg-row .tt, .sg-row .tt-trigger { display: block; text-decoration: none; border-radius: 4px; }
@@ -1145,3 +1147,6 @@ img.pic-dark { display: var(--pic-dark, block); } img.pic-light { display: var(-
 .sg-row .tt-trigger:is(:hover, :focus-visible) .sg-sq { outline: 2px solid var(--ink); outline-offset: 1px; }
 .sg-key { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: var(--fs-small); color: var(--muted); }
 .sg-key li { display: inline-flex; align-items: center; gap: 6px; } .sg-key .sg-sq { width: 12px; }
+
+/* Master map: the line under the reassignment sections for when the map's filters hide them all (the map shows it) */
+.mm-none { display: none; }

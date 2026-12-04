@@ -505,8 +505,9 @@ function sections(filtered, shown) {
     const page = window.parent.document;
     let style = page.getElementById("mm-sections");
     if (!style) { style = page.createElement("style"); style.id = "mm-sections"; page.head.appendChild(style); }
-    style.textContent = Object.entries(DATA.sections || {}).filter(([name]) => filtered && !shown.has(name))
-      .map(([, cls]) => `.${CSS.escape(cls)} { display: none; }`).join("\n");
+    const all = Object.entries(DATA.sections || {}), hidden = all.filter(([name]) => filtered && !shown.has(name));
+    style.textContent = hidden.map(([, cls]) => `.${CSS.escape(cls)} { display: none; }`).join("\n")
+      + (all.length && hidden.length === all.length ? "\n.mm-none { display: block; }" : "");   // the page's line for "none to show"
   } catch (e) { /* the map alone, outside the page: nothing to reach */ }
 }
 $("clear").addEventListener("click", () => { FILTERS.forEach(([key]) => chosen[key].clear()); refresh(true); });

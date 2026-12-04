@@ -107,9 +107,10 @@ def _segment(constellation, signal, square, sats, at):
             f'{tooltip.tip_html(trigger, body, key=f"sv_{constellation}_{signal}_{at}")}</span>')
 
 
-def _signal_row(constellation, signal, band, cells, first):
+def _signal_row(constellation, signal, band, cells, first, most):
     """One declared signal: its carrier (said once per carrier), its name, a bar of the satellites that declare it
-    cut by state, and the counts in words. cells: [(satellite, state, why)]."""
+    cut by state, and the counts in words. cells: [(satellite, state, why)]. most: the most satellites any signal
+    here has, so one satellite is as wide in every row and a signal fewer satellites declare has a shorter bar."""
     squares = {}
     for name, state, why in cells:
         squares.setdefault(SIGNAL_STATES[state][1], []).append((name, why))
@@ -117,9 +118,10 @@ def _signal_row(constellation, signal, band, cells, first):
     bar = "".join(_segment(constellation, signal, square, squares[square], at) for at, square in enumerate(order))
     said = " · ".join(f'<b class="num">{len(squares[square])}</b> {escape(short)}'
                       for square, short, _ in SIGNAL_KEY if square in squares)
-    carrier = f'<b class="num">{escape(band)}</b> MHz' if band and first else ""
+    carrier = f'<b class="num">{float(band):,.2f}</b> MHz' if band and first else ""
     return (f'<div class="sv-c">{carrier}</div><div class="sv-n">{escape(signal)}</div>'
-            f'<div class="sv-bar" role="img" aria-label="{escape(signal)}: {escape(_plain(said))}">{bar}</div>'
+            f'<div class="sv-bar" role="img" aria-label="{escape(signal)}: {escape(_plain(said))}">'
+            f'<div style="width:{100 * len(cells) / most:.1f}%">{bar}</div></div>'
             f'<div class="sv-w small">{said}</div>')
 
 
@@ -168,9 +170,9 @@ def section(constellation):
             return float("inf")
 
     signals = sorted(cells, key=lambda signal: (carrier(signal), list(cells).index(signal)))
-    rows, before = "", None
+    rows, before, most = "", None, max(len(found_cells) for found_cells in cells.values())
     for signal in signals:
-        rows += _signal_row(constellation, signal, bands.get(signal, ""), cells[signal], bands.get(signal) != before)
+        rows += _signal_row(constellation, signal, bands.get(signal, ""), cells[signal], bands.get(signal) != before, most)
         before = bands.get(signal)
     key = "".join(f'<li><i class="sv-seg {square}"></i><span><b>{escape(short)}</b> {escape(words)}</span></li>'
                   for square, short, words in SIGNAL_KEY if any(SIGNAL_STATES[state][1] == square
@@ -188,10 +190,14 @@ def section(constellation):
     cited = "; ".join(f'<a href="{escape(link, quote=True)}" target="_blank" rel="noopener noreferrer">{escape(doc)}</a>'
                       for doc, link in documents)
     day = _day_words(payload.get("day")) or "the latest day"
-    states = Counter(state for found_cells in cells.values() for _, state, _ in found_cells)
-    whole = sum(all(state == "heard" for _, state, _ in found_cells) for found_cells in cells.values())
-    summary = (f"{reveal.count(len(signals), 'signal')} declared · {whole} tracked on every satellite on {day}"
-               + (f" · {states['missing']} not tracked where a station should have" if states["missing"] else ""))
+    # each signal by the most telling state among its satellites: not tracked where it should be, then tracked, ...
+    told = Counter(next(state for state in ("missing", "heard", "extra", "closed", "unseen", "untracked")
+                        if any(s == state for _, s, _ in found_cells)) for found_cells in cells.values())
+    parts = [(told["heard"], "tracked"), (told["missing"], "not tracked where a station should have"),
+             (told["unseen"] + told["untracked"], "with no station data"), (told["closed"], "authorized"),
+             (told["extra"], "tracked but not declared")]
+    summary = (f"{reveal.count(len(signals) - told['extra'], 'signal')} declared · on {day}: "
+               + ", ".join(f"{n} {words}" for n, words in parts if n))
     body = (_steps(payload, documents, day)
             + '<div class="sv" role="table" aria-label="Declared signals by carrier frequency"><div class="sv-h">Carrier</div>'
               f'<div class="sv-h">Signal</div><div class="sv-h">Satellites that declare it, on {escape(day)}</div><div class="sv-h"></div>'

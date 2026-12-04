@@ -15,19 +15,27 @@ from ui.figures.burns import EAST_WEST, NORTH_SOUTH
 from ui.figures.slot_rows import as_number
 
 # (technical term, its definition for the shared tooltip) for each column of the Overview table, after the name.
-COLUMNS = [
-    ("Longitude drift rate", "How fast its mean longitude moves east (+) or west (−), in degrees a day. East-west "
-                             "station-keeping manoeuvres hold it near 0."),
-    ("Inclination", "The angle between its orbit plane and the equator: 0° is an equatorial orbit. North-south "
-                    "station-keeping manoeuvres hold it."),
-    ("Mean longitude", "Its longitude averaged over the last day, against its own slot and that slot's longitude "
-                       "deadband."),
-    ("Eccentricity", "How far the orbit is from a circle (0 is a circle). A geosynchronous satellite of eccentricity e "
-                     f"swings east and west of its mean longitude by about 2 × e × {limits.GEO_RADIUS_KM:,.0f} km a day."),
-    ("Altitude", f"Height above the equator: {limits.NOMINAL_HEIGHT_KM:,.0f} km is geostationary; from "
-                 f"{limits.SET_ASIDE_HEIGHT_KM:,.0f} km is the graveyard orbit."),
-    ("Last manoeuvre", f"Days since its last station-keeping manoeuvre, against its usual interval; overdue after "
-                       f"{limits.OVERDUE_AFTER:g} times it."),
+COLUMNS = [   # (heading, its tooltip read at a glance: (lead, [(icon, term, words)], note))
+    ("Longitude drift rate", ("Longitude drift rate", [
+        ("", "What", "how fast its mean longitude moves, in degrees a day: east +, west −"),
+        ("", "Held near 0 by", "east-west station-keeping manoeuvres")], "")),
+    ("Inclination", ("Inclination", [
+        ("", "What", "the angle between its orbit plane and the equator; 0° is an equatorial orbit"),
+        ("", "Held by", "north-south station-keeping manoeuvres")], "")),
+    ("Mean longitude", ("Mean longitude", [
+        ("", "What", "its longitude averaged over the last day"),
+        ("", "Against", "its own slot and that slot's longitude deadband")], "")),
+    ("Eccentricity", ("Eccentricity", [
+        ("", "What", "how far the orbit is from a circle; 0 is a circle"),
+        ("", "Effect", "a geosynchronous satellite swings east and west of its mean longitude by about "
+                       f"2 × e × {limits.GEO_RADIUS_KM:,.0f} km a day")], "")),
+    ("Altitude", ("Altitude", [
+        ("", "What", "height above the equator"),
+        ("", "Geostationary", f"{limits.NOMINAL_HEIGHT_KM:,.0f} km"),
+        ("", "Graveyard orbit", f"from {limits.SET_ASIDE_HEIGHT_KM:,.0f} km")], "")),
+    ("Last manoeuvre", ("Last manoeuvre", [
+        ("", "What", "days since its last station-keeping manoeuvre, against its usual interval"),
+        ("", "Overdue", f"after {limits.OVERDUE_AFTER:g} times the usual interval")], "")),
 ]
 # The Station-keeping table's columns: burns in the window, then the year the score reads.
 BURN_COLUMNS = [

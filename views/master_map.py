@@ -39,6 +39,9 @@ def page():
                   + f'<div class="sx">{sih.key(items)}</div>')
     for constellation, mine, html in groups:
         reveal.section(keys[constellation], constellation, sih.summary(mine), html)
+    # shown by the map (ui/components/master_map.html sections) when its filters leave no section above
+    surfaces.show('<p class="small mm-none">No signal ID of the constellations the map is filtered to has passed from one '
+                  'spacecraft to another.</p>')
     reveal.footer("mm_how", "what is shown, how, what is left out, what comes next", mm.how())
 
 

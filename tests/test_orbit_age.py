@@ -99,13 +99,13 @@ def test_tag_says_its_age_source_and_limits_and_is_coloured_by_status():
     idle = orbit_age.tag(rows[2])
 
     assert 'class="chip ok">orbit 1.4 days old' in ok
-    assert "Orbit record from 25 Oct 09:12 UTC, CelesTrak" in _words(ok)   # CelesTrak is a link to it
+    assert "Epoch 25 Oct 09:12 UTCRecord source CelesTrak" in _words(ok)   # CelesTrak is a link to it
     assert '<a class="tt-src" href="https://celestrak.org/"' in ok
     assert "alert at 2 days, stale at 3" in ok
     assert "off by" not in ok
 
     assert 'class="chip bad">orbit 3.1 days old' in bad
-    assert "Orbit record from 23 Oct 09:12 UTC, Space-Track" in _words(bad)
+    assert "Epoch 23 Oct 09:12 UTCRecord source Space-Track" in _words(bad)
     assert "alert at 2 days, stale at 3" in bad
 
     assert 'class="chip idle">no orbit record' in idle
@@ -123,7 +123,8 @@ def test_tag_and_table_add_the_broadcast_gap_when_one_is_published():
     html = orbit_age.tag(rows[0], gap=(3.2, "25 Oct"))
     summary, body, stale_notice = orbit_age.section_markup(rows, gap=GAP)
 
-    assert "Orbit record from 25 Oct 09:12 UTC, CelesTrak · off by 3.2 km on 25 Oct · alert at 2 days, stale at 3" in _words(html)
+    assert ("Epoch 25 Oct 09:12 UTCRecord source CelesTrakFrom its broadcast ephemeris 3.2 km apart on 25 Oct"
+            "Limits alert at 2 days, stale at 3") in _words(html)
     assert "broadcast ephemeris of 25 Oct" in summary
     assert "Position difference" in body
     assert 'class="num idle">3.2 km</b><span class="nt">25 Oct</span>' in body
@@ -205,7 +206,7 @@ def test_a_fitted_row_card_and_table_say_fit_and_leave_out_the_published_gap():
     html = orbit_age.tag(row)
     _, body, _ = orbit_age.section_markup([row], gap=GAP)
 
-    assert "Orbit record from 24 Oct 23:45 UTC, fitted to the broadcast orbit (within 0.1 km)" in html
+    assert "Epoch 24 Oct 23:45 UTCRecord source fitted to the broadcast ephemeris (within 0.1 km)" in _words(html)
     assert "off by" not in html
     assert '<span class="nt">fit</span>' in body
     assert "3.2 km" not in body
@@ -244,8 +245,8 @@ def test_broadcast_health_accuracy_and_system_times_show_and_unhealthy_satellite
         "Broadcasting unhealthy: IRNSS-1C (I03). From the IGS broadcast file of 25 Oct; "
         "work in progress, not yet part of the score.", "warn") in posted
     assert ("Not in the IGS daily broadcast file: IRNSS-1D (I04).", "idle") in posted
-    assert "Broadcast health: unhealthy (code 130) · accuracy 3.1 m" in orbit_age.tag(
-        BROADCAST_ROWS[1], status=irnss_1c)
+    assert "Broadcast health unhealthy (code 130)Broadcast accuracy 3.1 m" in _words(orbit_age.tag(
+        BROADCAST_ROWS[1], status=irnss_1c))
 
 
 def test_an_old_payload_without_broadcast_fields_still_renders_without_notices_or_system_times(monkeypatch):

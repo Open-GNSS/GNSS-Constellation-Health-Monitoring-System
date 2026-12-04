@@ -183,11 +183,14 @@ def table(columns, rows, head_tips=False):
 
     columns: (heading, one plain line or "") pairs, the first over the names. rows: (name, [cell, ...]),
     each cell a ui.measures cell drawn by measure(). head_tips: each heading's line opens from it in the shared
-    tooltip instead of standing under it.
+    tooltip instead of standing under it; it may then be (lead, [(icon, term, words)], note) for a card read at a glance.
     """
     from ui import tooltip
 
-    head = "".join(f"<th>{tooltip.tip(title, line) if head_tips and line else escape(title)}"
+    def tip(title, line):   # a heading's tooltip: one plain line, or (lead, items, note) read at a glance
+        return tooltip.tip(title, line) if isinstance(line, str) else tooltip.tip_html(escape(title), tooltip.glance(*line))
+
+    head = "".join(f"<th>{tip(title, line) if head_tips and line else escape(title)}"
                    f"{f'<small>{escape(line)}</small>' if line and not head_tips else ''}</th>" for title, line in columns)
     titles = [title for title, _ in columns[1:]]
     body = "".join(f"<tr><th scope=\"row\">{escape(name)}</th>"

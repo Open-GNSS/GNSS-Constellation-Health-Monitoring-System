@@ -177,7 +177,7 @@ a.chip.sig-link:hover { box-shadow: var(--raised-sm); background: var(--platform
 .sv-h { font-size: var(--fs-small); color: var(--muted); padding-bottom: 2px; }
 .sv-c { font-size: var(--fs-small); color: var(--muted); white-space: nowrap; } .sv-c b { color: var(--ink); font-size: var(--fs-body); }
 .sv-n { font-weight: 600; white-space: nowrap; }
-.sv-bar { display: flex; gap: 3px; min-width: 0; }
+.sv-bar { min-width: 0; } .sv-bar > div { display: flex; gap: 3px; min-width: min(100%, 60px); }
 .sv-part { min-width: 26px; } .sv-part > .tt, .sv-part .tt-trigger { display: block; text-decoration: none; border-radius: 6px; }
 .sv-seg { display: grid; place-items: center; height: 22px; border-radius: 6px; font-size: var(--fs-small); color: var(--sink); }
 .sv-seg.ok { background: var(--ok); } .sv-seg.bad { background: var(--bad); }
