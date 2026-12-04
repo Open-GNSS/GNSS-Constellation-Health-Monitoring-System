@@ -166,7 +166,7 @@ def form(prefix):
             surfaces.show(surfaces.notice(*st.session_state[status_key], inline=True))
 
 
-def section(key, prefix):
-    """The form in a closed section titled "Contact us", or nothing when there is nowhere to send."""
+def section(key, prefix, open=False):
+    """The form in a section titled "Contact us" (closed unless open), or nothing when there is nowhere to send."""
     if config():
-        reveal.section(key, TITLE, SUMMARY, lambda: form(prefix))
+        reveal.section(key, TITLE, SUMMARY, lambda: form(prefix), open=open)

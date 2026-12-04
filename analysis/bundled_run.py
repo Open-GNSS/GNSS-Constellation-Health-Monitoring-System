@@ -198,12 +198,35 @@ BURN_COLUMNS = ['satellite', 'kind', 'window_start', 'window_end', 'd_sma_km', '
 BURN_DETAIL_COLUMNS = BURN_COLUMNS + ['pre_sma_med', 'post_sma_med', 'pre_inc_med', 'post_inc_med']
 
 
+def _burn_rows(sat_name, det, keep):
+    """One row per manoeuvre the detector found in one satellite's records, for those keep(its time) holds for."""
+    rows = []
+    for i in det.index[det['MANEUVER']]:
+        if i == 0 or not keep(det.at[i, 'EPOCH']):
+            continue
+        for flag, kind in (('EW_MANEUVER', 'east-west'), ('NS_MANEUVER', 'north-south')):
+            if det.at[i, flag]:
+                rows.append({
+                    'satellite': sat_name,
+                    'kind': kind,
+                    'window_start': det.at[i - 1, 'EPOCH'],
+                    'window_end': det.at[i, 'EPOCH'],
+                    'd_sma_km': float(det.at[i, 'dSMA']),
+                    'd_inc_deg': float(det.at[i, 'dINC']),
+                    'pre_sma_med': float(det.at[i, 'pre_sma_med']),
+                    'post_sma_med': float(det.at[i, 'post_sma_med']),
+                    'pre_inc_med': float(det.at[i, 'pre_inc_med']),
+                    'post_inc_med': float(det.at[i, 'post_inc_med']),
+                })
+    return rows
+
+
 def burns_detailed(df_all_full, p, moving=()):
     """One row per detected manoeuvre in each satellite's whole bundled history, with the detector's before and after
     medians of the semi-major axis and inclination (signed persistent change = post - pre).
 
     A satellite on its way to its slot has none yet, and one that has parked has none from before it parked:
-    the burns that raised it are not station-keeping.
+    the burns that raised it are not station-keeping (they are in commissioning_burns).
     """
     rows = []
     for sat_name in df_all_full['satellite'].unique():
@@ -211,25 +234,29 @@ def burns_detailed(df_all_full, p, moving=()):
             continue
         sat_df = df_all_full[df_all_full['satellite'] == sat_name].sort_values('EPOCH').reset_index(drop=True)
         parked = commissioning.commissioned_on(df_all_full, sat_name)
-        det = _detect(sat_df, p)
-        for i in det.index[det['MANEUVER']]:
-            if i == 0 or (parked is not None and det.at[i, 'EPOCH'] < parked):
-                continue
-            for flag, kind in (('EW_MANEUVER', 'east-west'), ('NS_MANEUVER', 'north-south')):
-                if det.at[i, flag]:
-                    rows.append({
-                        'satellite': sat_name,
-                        'kind': kind,
-                        'window_start': det.at[i - 1, 'EPOCH'],
-                        'window_end': det.at[i, 'EPOCH'],
-                        'd_sma_km': float(det.at[i, 'dSMA']),
-                        'd_inc_deg': float(det.at[i, 'dINC']),
-                        'pre_sma_med': float(det.at[i, 'pre_sma_med']),
-                        'post_sma_med': float(det.at[i, 'post_sma_med']),
-                        'pre_inc_med': float(det.at[i, 'pre_inc_med']),
-                        'post_inc_med': float(det.at[i, 'post_inc_med']),
-                    })
+        # the step that ends at its first settled record is the one that parked it: not station-keeping
+        rows += _burn_rows(sat_name, _detect(sat_df, p), lambda at: parked is None or at > parked)
     return pd.DataFrame(rows, columns=BURN_DETAIL_COLUMNS)
+
+
+COMMISSIONING_COLUMNS = BURN_COLUMNS + ['parked']
+
+
+def commissioning_burns(df_all_full, p, moving=()):
+    """The manoeuvres burns_detailed leaves out: those that raised a new satellite's orbit and stopped its drift at its
+    slot, and any since it parked while it is still settling in (moving). Found the same way, but not station-keeping,
+    so never scored; kept so a page can show them as what they were instead of "no manoeuvre found". 'parked' is the
+    first settled record (commissioning.commissioned_on), or NaT while the satellite is still on its way.
+    """
+    rows = []
+    for sat_name in df_all_full['satellite'].unique():
+        parked = commissioning.commissioned_on(df_all_full, sat_name)
+        if sat_name not in moving and parked is None:
+            continue
+        sat_df = df_all_full[df_all_full['satellite'] == sat_name].sort_values('EPOCH').reset_index(drop=True)
+        found = _burn_rows(sat_name, _detect(sat_df, p), lambda at: sat_name in moving or at <= parked)
+        rows += [{**row, 'parked': parked if parked is not None else pd.NaT} for row in found]
+    return pd.DataFrame(rows, columns=BURN_DETAIL_COLUMNS + ['parked'])[COMMISSIONING_COLUMNS]
 
 
 def burns(df_all_full, p, moving=()):
@@ -253,7 +280,8 @@ def assess_constellation(constellation, now, window_days=90, params=None, fresh=
     `fresh` ({norad: [history rows]}, from data.celestrak) is merged onto the bundled history, and
     the newest of those rows places the satellite for the longitude step.
 
-    Returns {'health', 'set_aside', 'moving', 'history', 'burns', 'burns_detailed', 'data_time', 'warnings'};
+    Returns {'health', 'set_aside', 'moving', 'history', 'burns', 'burns_detailed', 'commissioning_burns', 'data_time',
+    'warnings'};
     `burns_detailed` is `burns` with the detector's before and after medians, for burn_classes_of (not run here: the pages that need
     the kinds run it once and keep it, ui/burn_record.py). `moving` is {satellite: day of
     its first orbit record} for each new one still being moved to its slot (analysis/commissioning.py): left out of the scores.
@@ -380,6 +408,7 @@ def assess_constellation(constellation, now, window_days=90, params=None, fresh=
         'history': df_all_full,
         'burns_detailed': (detailed := burns_detailed(df_all_full, p, moving)),
         'burns': detailed[BURN_COLUMNS],
+        'commissioning_burns': commissioning_burns(df_all_full, p, moving),
         'data_time': gp_meta['timestamp'],
         'now': now,   # the time the health table's mean longitudes end at
         'warnings': warnings,

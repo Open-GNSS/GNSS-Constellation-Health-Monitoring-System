@@ -98,13 +98,18 @@ LIBRARY_COLUMN_HELP = {
                  ("database", "From", "the end date GCAT gives.")], ""),
     "operating": ("GCAT believes it is still operating.",
                   [("broadcast", "Read as", "the catalogue author's latest word, not a live status: he updates it patchily.")], ""),
-    "satellite_years": ("Years in service, added up over the satellites.",
+    "satellite_years": ("Years in service, added up over every satellite a constellation has flown.",
                         [("power", "Retired", "launch to the end of regular operations."),
                          ("broadcast", "Operating", "launch to GCAT's update date."),
-                         ("hourglass", "Approximate", "a date known only to the month or year is taken mid-month or mid-year.")], ""),
-    "average_retired": ("Years in service of the retired satellites, per satellite.",
-                        [("calculator", "Worked out", "their years in service / how many retired.")],
-                        "Design life is not in GCAT, so service is not compared with it."),
+                         ("hourglass", "Approximate", "a date known only to the month or year is taken mid-month or mid-year."),
+                         ("calculator", "Each slice", "the constellation's share of all the satellite-years.")], ""),
+    "average_retired": ("How long a retired satellite of each constellation served, on average.",
+                        [("calculator", "Worked out", "years in service of its retired satellites ÷ how many retired."),
+                         ("hourglass", "Each slice", "as wide as that average, to compare constellations; the averages do "
+                                                     "not add up to a total."),
+                         ("database", "From", "launch and end-of-operations dates in GCAT.")],
+                        "Design life is not in GCAT, so service is not compared with it. Few retired (NavIC, QZSS: 1 each) "
+                        "means the average rests on little."),
     "money": ("Only figures a public source states, each with its source.",
               [("coin", "Not compared", "they cover different things, in different years and currencies.")], ""),
 }

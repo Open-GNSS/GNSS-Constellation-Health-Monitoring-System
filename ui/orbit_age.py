@@ -1,6 +1,7 @@
-"""Orbit record age tags and details section for one constellation."""
+"""Each satellite's orbit record against its broadcast ephemeris: the tiles' orbit-age tags and the details section
+for one constellation (the position difference between the two, the health and accuracy it broadcasts, and the
+record's age and source)."""
 from datetime import datetime
-from html import escape
 
 from data import spacetrack
 from evidence.settings import (
@@ -8,8 +9,10 @@ from evidence.settings import (
     ORBIT_STALE_DAYS
 )
 from ui.orbit_age_settings import (
+    COLUMNS,
     QZSS_HEALTH_BITS,
-    TIME_CORRECTION_WORDS
+    TIME_CORRECTION_WORDS,
+    TITLE
 )
 from ui import data as dashboard_data
 from ui import measures, reveal, surfaces, tooltip
@@ -119,16 +122,16 @@ def _accuracy_cell(status):
     return measures.cell("-")
 
 
-def _broadcast_words(status):
-    """One tooltip line for a satellite's broadcast health and accuracy."""
+def _broadcast_items(status):
+    """The tooltip lines for what a satellite broadcasts about itself: its health and its stated accuracy."""
     if not status:
-        return ""
+        return []
     words, _ = health_words(status)
-    line = f"Broadcast health: {'unknown' if words == '-' else words}"
+    items = [("", "Broadcast health", "unknown" if words == "-" else words)]
     accuracy = status.get("accuracy_m")
     if isinstance(accuracy, (int, float)) and not isinstance(accuracy, bool):
-        line += f" · accuracy {accuracy:.1f} m"
-    return line
+        items.append(("", "Broadcast accuracy", f"{accuracy:.1f} m"))
+    return items
 
 
 def _satellite_label(name, status):
@@ -194,25 +197,22 @@ def _fit_cell(fit_km):
 
 
 def _tag_card(row, gap=None, status=None):
-    """The tooltip card's words for one satellite, with the source, any published gap, and the age limits."""
+    """The tooltip card for one satellite, read at a glance: its orbit record's age, epoch and source, how far the
+    record is from its broadcast ephemeris where that is published, the age limits, and what it broadcasts."""
     if row["epoch"] is None:
-        card = "No orbit record"
-        broadcast = _broadcast_words(status)
-        return card + (f" · {broadcast}" if broadcast else "")
-    if row.get("source") == "fitted to broadcast":
-        card = f"Orbit record from {_when(row['epoch'])}, fitted to the broadcast orbit"
-        fit_km = row.get("fit_km")
+        return tooltip.glance("No orbit record", _broadcast_items(status))
+    fitted = row.get("source") == "fitted to broadcast"
+    fit_km = row.get("fit_km")
+    source = row["source"]
+    if fitted:
+        source = "fitted to the broadcast ephemeris"
         if isinstance(fit_km, (int, float)) and not isinstance(fit_km, bool):
-            card += f" (within {fit_km:.1f} km)"
-    else:
-        card = f"Orbit record from {_when(row['epoch'])}, {row['source']}"
-        if gap is not None:
-            card += f" · off by {gap[0]:.1f} km" + (f" on {gap[1]}" if gap[1] else "")
-    card += f" · alert at {ORBIT_ALERT_DAYS:g} days, stale at {ORBIT_STALE_DAYS:g}"
-    broadcast = _broadcast_words(status)
-    if broadcast:
-        card += f" · {broadcast}"
-    return card
+            source += f" (within {fit_km:.1f} km)"
+    items = [("", "Epoch", _when(row["epoch"])), ("", "Record source", source)]
+    if gap is not None and not fitted:
+        items.append(("", "From its broadcast ephemeris", f"{gap[0]:,.1f} km apart" + (f" on {gap[1]}" if gap[1] else "")))
+    items.append(("", "Limits", f"alert at {ORBIT_ALERT_DAYS:g} days, stale at {ORBIT_STALE_DAYS:g}"))
+    return tooltip.glance(f"Orbit record, {row['age_days']:.1f} days old", items + _broadcast_items(status))
 
 
 def tag(row, gap=None, scope="", status=None):
@@ -220,7 +220,7 @@ def tag(row, gap=None, scope="", status=None):
     constellation) keeps each card's id unique where tiles of several constellations share a page (Compare)."""
     shown_gap = None if row.get("source") == "fitted to broadcast" else gap
     trigger = surfaces.chip(_tag_words(row), row["status"])
-    return tooltip.tip_html(trigger, escape(_tag_card(row, shown_gap, status)), key=f"{scope}:{row['satellite']}")
+    return tooltip.tip_html(trigger, _tag_card(row, shown_gap, status), key=f"{scope}:{row['satellite']}")
 
 
 def section_markup(rows, spacetrack_note="ok", gap=None):
@@ -228,32 +228,27 @@ def section_markup(rows, spacetrack_note="ok", gap=None):
     total = len(rows)
     under = sum(row["status"] == "ok" for row in rows)
     look = sum(row["status"] in ("warn", "bad", "idle") for row in rows)
-    summary = f"{total} satellites · {under} under {ORBIT_ALERT_DAYS:g} days · {look} need a look"
+    gap_day = _day_words(gap.get("day")) if isinstance(gap, dict) else None
+    summary = (f"{total} satellites · " + (f"broadcast ephemeris of {gap_day}" if gap_day else "broadcast ephemeris not available")
+               + f" · {under} orbit records under {ORBIT_ALERT_DAYS:g} days old · {look} need a look")
     if spacetrack_note and spacetrack_note != "ok":
         summary += f" · Space-Track: {spacetrack_note}"
-    gap_day = _day_words(gap.get("day")) if isinstance(gap, dict) else None
-    summary += f" · broadcast check {gap_day}" if gap_day else " · broadcast check not available"
 
     gaps = _gap_by_satellite(gap or {})
     statuses = _status_by_satellite(gap or {})
     table_rows = []
     for row in rows:
         table_rows.append((row["satellite"], [
-            measures.cell(_when(row["epoch"])),
-            measures.cell("no record" if row["age_days"] is None else f"{row['age_days']:.1f} days", status=row["status"]),
-            measures.cell(row["source"] or "-"),
-            _broadcast_cell(statuses.get(row["satellite"])),
-            _accuracy_cell(statuses.get(row["satellite"])),
             (_fit_cell(row["fit_km"]) if row.get("source") == "fitted to broadcast"
              and isinstance(row.get("fit_km"), (int, float)) and not isinstance(row.get("fit_km"), bool)
              else _gap_cell(gaps.get(row["satellite"]))),
+            _broadcast_cell(statuses.get(row["satellite"])),
+            _accuracy_cell(statuses.get(row["satellite"])),
+            measures.cell(_when(row["epoch"])),
+            measures.cell("no record" if row["age_days"] is None else f"{row['age_days']:.1f} days", status=row["status"]),
+            measures.cell(row["source"] or "-"),
         ]))
-    body = surfaces.table(
-        [("Satellite", ""), ("Record from (date and time, UTC)", ""), ("Age", ""), ("Source", ""),
-         ("Broadcast health", ""), ("Signal accuracy", ""),
-         ("Off from its broadcast orbit", "Typical gap over the day")],
-        table_rows,
-    )
+    body = surfaces.table([("Satellite", "")] + COLUMNS, table_rows, head_tips=True)
     system_times = _system_times_html(gap)
     if system_times:
         body += f'<p class="small">{system_times}</p>'
@@ -288,4 +283,4 @@ def show(constellation, result):
     missing = _missing_notice(gap, rows)
     if missing:
         surfaces.show(surfaces.notice(missing, "idle"))
-    reveal.section(f"orbit_age_{constellation}", "Orbit record age and source", summary, body)
+    reveal.section(f"orbit_age_{constellation}", TITLE, summary, body)

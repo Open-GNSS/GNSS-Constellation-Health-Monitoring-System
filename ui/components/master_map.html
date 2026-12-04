@@ -495,6 +495,24 @@ function refresh(move) {
   $("totals").innerHTML = `<b>${hits.length}</b> / ${RECS.length} shown · <span class="mark" aria-hidden="true">!</span> <b>${look}</b> worth a look`;
   if (move) goTo(!filtered ? home() : hits.length ? fitTo(hits) : view);
   paint();
+  sections(filtered, new Set(hits.map(r => r.constellation)));
+}
+// The filters also reach the page around the map: a section named in DATA.sections ({constellation: its class on the
+// page}) is hidden while a filter is on and leaves none of its spacecraft showing. One style block on the page, so a
+// redraw of the page does not undo it.
+function sections(filtered, shown) {
+  try {
+    const page = window.parent.document;
+    let style = page.getElementById("mm-sections");
+    if (!style) { style = page.createElement("style"); style.id = "mm-sections"; page.head.appendChild(style); }
+    // a number on the page that carries its count per constellation (data-mm) becomes the count for those shown
+    page.querySelectorAll("[data-mm]").forEach(el => {
+      el.textContent = Object.entries(JSON.parse(el.dataset.mm)).reduce((sum, [name, n]) => sum + (!filtered || shown.has(name) ? n : 0), 0);
+    });
+    const all = Object.entries(DATA.sections || {}), hidden = all.filter(([name]) => filtered && !shown.has(name));
+    style.textContent = hidden.map(([, cls]) => `.${CSS.escape(cls)} { display: none; }`).join("\n")
+      + (all.length && hidden.length === all.length ? "\n.mm-none { display: block; }" : "");   // the page's line for "none to show"
+  } catch (e) { /* the map alone, outside the page: nothing to reach */ }
 }
 $("clear").addEventListener("click", () => { FILTERS.forEach(([key]) => chosen[key].clear()); refresh(true); });
 

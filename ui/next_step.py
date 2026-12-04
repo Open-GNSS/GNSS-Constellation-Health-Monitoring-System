@@ -30,6 +30,7 @@ from analysis.forecast_settings import (
 from analysis.fuel_use import annual_rate, remaining_band
 from analysis.slot_forecast import forecast, longitude_acceleration, ns_forecast, own_box_half_width, time_to_edge
 from ui import next_step_settings as N
+from ui import tooltip
 
 BUDGETS = Path(__file__).resolve().parent.parent / "registry" / "bus_budgets.csv"
 EAST_WEST = "east-west"
@@ -128,7 +129,7 @@ def _budgets():
 
 
 def fuel_forecast(name, history, classes, now):
-    """{rate, years (low, high) or None, from_budget} for one satellite, or None when too little history for a rate.
+    """{rate, years (low, high) or None, from_budget, yearly} for one satellite, or None when too little history for a rate.
 
     The yearly rate is the delta-v of its station-keeping burns (not relocations, end of life or artefacts) in the last
     year over the days seen. The band takes a typical design life (registry/bus_budgets.csv when it names one) and
@@ -148,21 +149,28 @@ def fuel_forecast(name, history, classes, now):
               {"type": "ns", "delta_i_deg": float(b.delta_i_deg)}) for b in mine.itertuples()
              if np.isfinite(b.delta_a_km if b.kind == EAST_WEST else b.delta_i_deg)]
     rate = annual_rate(burns, days)
-    out = {"rate": rate, "years": None, "from_budget": False}
+    budget = _budgets().get(name) or {}
+    life, own = _number(budget.get("design_life_years")) or N.DESIGN_LIFE_YEARS, _number(budget.get("budget_m_s"))
+    # yearly: the satellite's own budget for one year of its design life, when the registry has its budget (else None,
+    # and the pages measure its rate against the class's: analysis/forecast_settings.py FUEL_PRIOR_M_S_PER_YEAR)
+    out = {"rate": rate, "years": None, "from_budget": bool(own), "yearly": own / life if own else None}
     launched = pd.to_datetime(sat["LAUNCH_DATE"], errors="coerce").dropna()
     if not len(launched) or rate <= 0:
         return out
     used = rate * (end - launched.iloc[0]).days / 365.25
-    budget = _budgets().get(name) or {}
-    try:
-        if budget.get("budget_m_s"):
-            left = (float(budget["budget_m_s"]) - used) / rate
-            return {**out, "years": (max(left, 0.0), max(left, 0.0)), "from_budget": True}
-        life = float(budget.get("design_life_years") or N.DESIGN_LIFE_YEARS)
-    except ValueError:
-        life = N.DESIGN_LIFE_YEARS
+    if own:
+        left = max((own - used) / rate, 0.0)
+        return {**out, "years": (left, left)}
     low, high, _ = remaining_band(life, used, rate)
     return {**out, "years": (low, high)}
+
+
+def _number(text):
+    """A registry cell as a positive number, or None when it is empty or not one."""
+    try:
+        return float(text) if text and float(text) > 0 else None
+    except ValueError:
+        return None
 
 
 # ---- saying it ---------------------------------------------------------------------------------------------------
@@ -216,7 +224,7 @@ def _confirm_words(f):
 
 def satellite_line(f, now):
     """(text, tone, as_of) for one satellite_forecast. Tones: ok nothing due, accent a burn soon or in the plan,
-    warn a last chance or an edge close, idle a slot to confirm or not worked out."""
+    warn its latest date to manoeuvre or its deadband edge close, idle a slot to confirm or not worked out."""
     name = f["name"]
     status = f["status"]
     as_of = _day(f["as_of"]) if f.get("as_of") is not None else ""
@@ -243,7 +251,7 @@ def satellite_line(f, now):
     if ideal["delta_v_m_s"] is None:
         return f"No manoeuvre is due for {name} on its present drift: it stays inside the {box} deadband." + assumed, "ok", as_of
     dv = f"about {ideal['delta_v_m_s']:.2f} m/s"
-    if to_confirm:   # judged about its own station: its next burn only, no last chance against a box it is not centred on
+    if to_confirm:   # judged about its own station: its next burn only, no latest date against a deadband it is not centred on
         return f"{to_confirm} Its next east-west manoeuvre is expected {when} ({dv})." + assumed, "idle", as_of
     if abs(f["pos"]) > f["box"]:
         back = last["delta_v_m_s"]
@@ -253,7 +261,7 @@ def satellite_line(f, now):
     ideal_days, last_days = _row_days(f, "ideal", now), _row_days(f, "last_chance", now)
     if edge is not None and last_days is not None and last_days <= N.NEAR_DAYS:
         text = (f"{name} reaches the {box} deadband edge in {edge} days uncorrected. Ideal manoeuvre {when} ({dv}); "
-                f"last chance {_day(last['date'])}.")
+                f"the last day a manoeuvre can still keep it inside is {_day(last['date'])}.")
         tone = "warn" if last_days <= N.SOON_DAYS else "accent"
     elif ideal_days is not None and ideal_days <= N.NEAR_DAYS:
         text = f"{name}'s next east-west manoeuvre is expected {when} ({dv}). Nothing else due in {N.NEAR_DAYS} days."
@@ -262,6 +270,34 @@ def satellite_line(f, now):
         text = f"Nothing due for {name} in {N.NEAR_DAYS} days; its next east-west manoeuvre is expected {when} ({dv})."
         tone = "ok"
     return text + assumed, tone, as_of
+
+
+def satellite_card(f, now):
+    """One worked-out satellite_forecast ("ok" or "weak") as a tooltip's card (ui.tooltip.glance), read at a glance: the
+    satellite as the lead, then one short line per fact, with every number satellite_line gives in its sentence, then
+    what is assumed. A tile's next step (ui/next_step_data.py tile_tags) and the outlook's rows (ui/outlook.py) open it."""
+    box, kept = f"±{f['box']:g}°", "its station" if f["confirm"] else "its slot"
+    outside = not f["confirm"] and abs(f["pos"]) > f["box"]
+    items = [("", "Longitude now", f"{abs(f['pos']):.2f}° {_side(f['pos'])} of {kept}: "
+                                   f"{'outside' if outside else 'inside'} its {box} deadband")]
+    edge = _edge_days(f, now)
+    if not outside:
+        items.append(("", N.EDGE_TERM, f"in {edge} d, if it does not manoeuvre" if edge is not None else "not on this drift"))
+    if f["status"] == "ok":
+        size = lambda row: f"Δa {row['delta_a_km']:+.1f} km · Δv {row['delta_v_m_s']:.2f} m/s"
+        due = lambda row: row["delta_lambda_dot_deg_per_day"] is not None
+        ideal, last = f["rows"]["ideal"], f["rows"]["last_chance"]
+        if outside:
+            items.append(("", "Correction", f"{size(last)} turns it back" if due(last) else "no single manoeuvre brings it back"))
+        else:
+            items.append(("", N.EXPECTED_TERM, f"{_range(ideal['date'], now)} · {size(ideal)}" if due(ideal)
+                          else "none due on this drift"))
+            items.append(("", N.LATEST_TERM, "slot to confirm" if f["confirm"] else
+                          f"{_day(last['date'])} · {size(last)}" if due(last) else "none due on this drift"))
+    items.append(("", "Based on", f"its drift, {f['v0']:+.3f}° a day, fitted to its element sets up to {_day(f['as_of'])}"))
+    assumed = _confirm_words(f) or ("" if f["own_known"] else f"Own deadband not yet known from its manoeuvres: "
+                                    f"{N.OWN_BOX_FALLBACK_SHARE:g} of ours assumed.")
+    return tooltip.glance(f["name"], items, f"{assumed} It changes if the operator manoeuvres.".strip())
 
 
 def tile_line(f, now):
@@ -275,7 +311,7 @@ def tile_line(f, now):
         return "Outside its deadband", "warn"
     edge, last = _edge_days(f, now), _row_days(f, "last_chance", now)
     if edge is not None and last is not None and last <= N.NEAR_DAYS:
-        return f"Deadband edge in {edge} d · last chance {_day(f['rows']['last_chance']['date'])}", \
+        return f"Leaves its deadband in {edge} d unless it manoeuvres by {_day(f['rows']['last_chance']['date'])}", \
             "warn" if last <= N.SOON_DAYS else "accent"
     ideal = _row_days(f, "ideal", now)
     if ideal is not None and ideal <= N.SOON_DAYS:
@@ -326,7 +362,7 @@ def constellation_line(forecasts, now):
         parts.append(f"{_list(out)} {'is' if len(out) == 1 else 'are'} outside the {box} deadband.")
         tone = "warn"
     if edge:
-        # chosen by last chance (the edge less the lead), so an edge can fall a little past NEAR_DAYS
+        # chosen by the latest date to manoeuvre (the edge less the lead), so an edge can fall a little past NEAR_DAYS
         one = len(edge) == 1
         parts.append(f"{len(edge)} of {len(worked)} satellites {'needs' if one else 'need'} an east-west manoeuvre within {N.NEAR_DAYS} days "
                      f"to stay inside the {box} deadband; uncorrected, {'it reaches' if one else 'they reach'} its edge: "
@@ -378,21 +414,29 @@ def meo_line(system, drift, as_of, years_cap=N.MEO_YEARS_CAP):
 
 
 def expected_burns(forecast_by_satellite, now):
-    """[(satellite, 'ideal' or 'last chance', date)] inside the ghost marks' horizon, for the burn timeline."""
+    """The east-west manoeuvres expected inside the ghost marks' horizon, for the burn timeline: one dict per mark with
+    satellite, kind ("expected": where its own cycle puts the next one; "latest": the latest date a manoeuvre still
+    keeps it inside its longitude deadband), date, its size (delta_a_km, delta_v_m_s) and what the date rests on: the
+    fitted drift (drift_deg_per_day, as_of), the band it keeps (own_half, own_known), its deadband (box) and the day
+    its drift reaches the deadband edge (edge, None when it does not)."""
     now = pd.Timestamp(now).tz_localize(None)
     out = []
     for name, f in forecast_by_satellite.items():
         if f["status"] != "ok" or abs(f["pos"]) > f["box"]:
             continue
-        for kind, label in (("ideal", "ideal"), ("last_chance", "last chance")):
-            if kind == "last_chance" and f.get("confirm"):   # no last chance against a deadband it is not centred on
+        for kind, label in (("ideal", "expected"), ("last_chance", "latest")):
+            if kind == "last_chance" and f.get("confirm"):   # no latest date against a deadband it is not centred on
                 continue
             row = f["rows"][kind]
             if row["delta_lambda_dot_deg_per_day"] is None:
                 continue
             date = max(pd.Timestamp(row["date"]), now)
             if (date - now).days <= N.GHOST_HORIZON_DAYS:
-                out.append((name, label, date.to_pydatetime(), row["delta_v_m_s"]))
+                edge = None if f["edge_days"] is None else f["as_of"] + pd.Timedelta(days=f["edge_days"])
+                out.append({"satellite": name, "kind": label, "date": date.to_pydatetime(), "edge": edge,
+                            "delta_a_km": row["delta_a_km"], "delta_v_m_s": row["delta_v_m_s"],
+                            "drift_deg_per_day": f["v0"], "as_of": f["as_of"], "own_half": f["own_half"],
+                            "own_known": f["own_known"], "box": f["box"]})
     return out
 
 

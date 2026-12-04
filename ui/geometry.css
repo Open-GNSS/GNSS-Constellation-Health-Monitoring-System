@@ -1,8 +1,5 @@
-/* The Geometry page: measure keys (in a tooltip card), the position quality grid, the plane spacing tables.
+/* The Geometry page: the position quality grid, the maps and their keys, the plane spacing tables.
    Colours are theme variables. */
-.geo-key { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 6px; }
-.geo-key li { display: grid; grid-template-columns: 48px minmax(0, 1fr); column-gap: 10px; align-items: baseline; }
-.geo-key li > :nth-child(3) { grid-column: 2; }   /* "should be" under the meaning */
 .geo-head { font-size: var(--fs-side); font-weight: var(--fw-side); color: var(--fc-side); margin: 22px 0 6px; }
 .geo-grid { overflow-x: auto; }
 .geo-grid .gr { display: grid; grid-template-columns: minmax(170px, 2.2fr) repeat(var(--n), minmax(64px, 1fr)); gap: 12px;
@@ -14,6 +11,8 @@
 .gc b { font-weight: 700; }
 .gc.ok b { color: var(--ok); } .gc.warn b { color: var(--warn); } .gc.bad b { color: var(--bad); } .gc.idle b { color: var(--idle); }
 .tiles.geo-three { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 16px; }
+/* a word that opens a tooltip is always dotted under, in a tile's name too (elsewhere a tile's trigger is an icon) */
+.tiles.geo-three .tile .n .tt-trigger { text-decoration: underline dotted var(--muted); text-decoration-thickness: 1px; text-underline-offset: 3px; }
 .geo-facts { display: flex; flex-wrap: wrap; gap: 28px; margin-bottom: 12px; }
 .geo-facts span { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
 .geo-facts small { color: var(--fc-small); font-size: var(--fs-small); }
@@ -37,10 +36,12 @@
 .geo-metres { font-size: var(--fs-num); font-weight: var(--fw-num); line-height: 1.1; margin-top: 6px; }
 .geo-metres.ok { color: var(--ok); } .geo-metres.warn { color: var(--warn); } .geo-metres.bad { color: var(--bad); }
 .geo-place > span:last-child { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; margin-top: 4px; }
+/* under each of the two place pickers: why it stands at that place */
+.geo-why { margin: -10px 0 6px 2px; font-size: var(--fs-small); color: var(--fc-small); overflow-wrap: anywhere; }
+/* the frame that asks the browser for the reader's position draws nothing and takes no room */
+.st-key-geo_ask { position: absolute; width: 0; height: 0; overflow: hidden; }
 /* the one plain line under a picture or a card's head: what it says right now */
 .geo-say { margin: 4px 0 8px; font-size: var(--fs-body); color: var(--ink); font-weight: 600; overflow-wrap: anywhere; }
-.geo-head.tight { margin: 8px 0 0; }
-.geo-steps { margin: 8px 0; padding-left: 22px; display: grid; gap: 8px; }
 .geo-bands .br { display: grid; grid-template-columns: minmax(80px, 1fr) minmax(70px, 1fr) minmax(90px, 1.2fr) minmax(0, 2fr); gap: 10px;
   padding: 7px 0; font-size: var(--fs-body); }
 .geo-bands .br + .br { border-top: 1px solid var(--edge); }
@@ -49,8 +50,11 @@
 [class*="st-key-geo_card_"] { background: var(--platform); border-radius: var(--r); box-shadow: var(--raised); border: 1px solid var(--edge);
   padding: 14px 18px 8px; margin-bottom: 18px; }
 .geo-card-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
-.geo-card-head b { font-size: var(--fs-section); }
+.geo-card-head > b { font-size: var(--fs-section); }   /* the satellite's name only, never a term in the tooltip's card */
 .geo-card-head .tt { margin-left: auto; }
+/* the pill that opens a card's key says so with a "?", as the page's help does */
+.geo-card-head .tt-trigger.pill::before { content: "?"; display: inline-grid; place-items: center; width: 18px; height: 18px;
+  margin-right: 8px; border-radius: 50%; box-shadow: var(--pressed); color: var(--accent); font-size: var(--fs-small); font-weight: 700; }
 @media (max-width: 639.98px) {
   .geo-places { grid-template-columns: minmax(0, 1fr); }
   [class*="st-key-geo_card_"] { padding: 12px 8px 4px; }
@@ -62,3 +66,20 @@
 .st-key-geo_qmap [data-testid="stPlotlyChart"], .st-key-geo_qmap .js-plotly-plot, .st-key-geo_qmap .plot-container { aspect-ratio: 2 / 1; height: auto !important; width: 100%; }
 .geo-legend { list-style: none; margin: 4px 0 6px; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: var(--fs-small); color: var(--fc-small); }
 .geo-legend li { display: inline-flex; align-items: center; gap: 7px; }
+.geo-legend li.lead { color: var(--ink); font-weight: 600; }
+.geo-cross { font-weight: 700; font-size: var(--fs-body); line-height: 1; color: var(--muted); }
+/* the ground map takes the shape of the degrees it draws (ui/figures/geometry.py map_shape_style sets the three numbers
+   on its card): as tall as its width, less the side margins, over the map's width-to-height, plus the end margins */
+[class*="st-key-geo_gmap_"] { container-type: inline-size; }
+[class*="st-key-geo_gmap_"] :is([data-testid="stPlotlyChart"], .js-plotly-plot, .plot-container) {
+  height: calc((100cqw - var(--map-sides, 48px)) / var(--map-wide, 2) + var(--map-ends, 32px)) !important; width: 100%; }
+/* in view by plane: the pictures sit inside the section's card, with its side padding */
+[class*="st-key-rv_geo_view_"] > [data-testid="stElementContainer"]:has([data-testid="stPlotlyChart"]) { padding: 0 12px; }
+/* the help's two sketches, spread and bunched, side by side; one under the other on a narrow phone */
+.geo-sketches { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 8px 20px; margin-top: 8px; }
+.geo-sketch { margin: 0; display: grid; gap: 4px; }
+/* the quality bands in a help column: band, PDOP and metres in a row, what that is like under them */
+.how .geo-bands .br { grid-template-columns: minmax(70px, 1fr) minmax(0, 1fr) minmax(0, 1.2fr); }
+.how .geo-bands .br > :last-child { grid-column: 1 / -1; color: var(--fc-small); }
+.how .geo-bands .br.hd > :last-child { display: none; }
+.geo-sketch figcaption { font-size: var(--fs-small); font-weight: 600; color: var(--ink); }

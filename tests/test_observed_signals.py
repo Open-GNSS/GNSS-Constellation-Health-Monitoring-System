@@ -1,11 +1,9 @@
 """Which signals a receiver recorded, from a hand-written RINEX 3 observation file. No network."""
 import json
 
-from test_dashboard_shell import (celestrak_answers_with_nothing_new, run,  # noqa: F401 (fixtures)
-                                  segmented_controls_rerun)
 from analysis.observed_signals import combine, read_observations
 from scripts import signals_heard
-from ui import shell, signal_settings, signals_view
+from ui import signal_settings, signals_view
 from ui.signal_settings import signal_name
 
 
@@ -106,44 +104,90 @@ def test_measure_leaves_out_a_station_it_cannot_read_and_fails_when_none_can_be_
         raise AssertionError("expected a RuntimeError")
 
 
-def test_the_section_says_heard_silent_and_missing_in_words():
-    payload = {"day": "2026-11-16", "folder": "https://igs.bkg.bund.de/root_ftp/IGS/obs/2026/320/", "sample_every": 20,
-               "stations": [{"code": "IISC00IND", "name": "IISC", "place": "Bengaluru, India", "read": True},
-                            {"code": "WTZR00DEU", "name": "WTZR", "place": "Wettzell, Germany", "read": True}],
-               "satellites": [{"satellite": "A", "signal_id": "G05", "signals": {"L1 C/A": ["IISC"], "L5": ["IISC", "WTZR"]}},
-                              {"satellite": "B", "signal_id": "G06", "signals": {}},
-                              {"satellite": "C", "signal_id": None, "signals": {}}]}
-    summary, body = signals_view.section_markup(payload, ["A", "B", "C", "D"])
-    assert summary == "1 of 4 satellites heard · 1 not heard by any of 2 stations · 16 Nov"
-    assert "L1 C/A" in body and "L5" in body and "IISC, WTZR" in body
-    assert "not heard by any of the 2 stations that day" in body and "no signal ID that day" in body
-    assert "not in the signals check" in body and "16 Nov" in body and "https://igs.bkg.bund.de" in body
-    assert "#" not in body.replace("&#x27;", "")   # no colour written into the markup
+def test_each_tile_says_what_was_heard(monkeypatch):
+    monkeypatch.setattr(signals_view, "read_table", lambda name: [])   # no declared list: what was heard, as it is
+    monkeypatch.setattr(signals_view.dashboard_data, "signals_heard", lambda: {"satellites": [
+        {"satellite": "NVS-01", "signal_id": "I10", "signals": {"S": ["IISC"], "L5": ["IISC", "MIZU"]}},
+        {"satellite": "IRNSS-1D", "signal_id": "I04", "signals": {}}]})
+    tags = signals_view.tile_tags("NavIC")
+    assert "L5 · S tracked" in tags["NVS-01"] and "not tracked" in tags["IRNSS-1D"] and 'class="sig-tag off"' in tags["IRNSS-1D"]
+    assert "IRNSS-1B" not in tags   # not in the file: no mark rather than a guess
+    assert "S: IISC" in tags["NVS-01"] and "L5: IISC, MIZU" in tags["NVS-01"]   # who heard each, in its tooltip
 
 
-def test_show_draws_the_open_section_or_says_the_result_is_missing(monkeypatch):
-    drawn, said = [], []
-    monkeypatch.setattr(signals_view.reveal, "section", lambda *args, **kwargs: drawn.append((args, kwargs)))
-    monkeypatch.setattr(signals_view.surfaces, "notice", lambda text, status: said.append(text) or "")
-    monkeypatch.setattr(signals_view.surfaces, "show", lambda html: None)
-    signals_view.show("NavIC")
-    assert not drawn and said == ["Signals heard: the daily result is not available right now."]
-    monkeypatch.setattr(signals_view.dashboard_data, "signals_heard",
-                        lambda: {"day": "2026-11-16", "stations": [], "satellites": [{"satellite": "NVS-01", "signal_id": "I10",
-                                                                                      "signals": {"L5": ["IISC"]}}]})
-    signals_view.show("NavIC")
-    assert drawn[0][0][0] == "signals_NavIC" and drawn[0][1] == {"open": True}
-    assert drawn[0][0][1] == f"Signals heard on {signals_view._day_words('2026-11-16')}"   # its day, never "today"
+def test_each_declared_signal_is_heard_missing_or_no_data_and_says_why():
+    can = {("I", "L5"): {"IISC", "MIZU"}, ("I", "S"): {"IISC"}}
+    declared = [{"name": "L5", "access": "open"}, {"name": "S", "access": "open"}, {"name": "L1", "access": "open"},
+                {"name": "RS", "access": "authorized"}]
+    heard = signals_view.compare(declared, {"signal_id": "I10", "signals": {"L5": ["IISC"], "X": ["MIZU"]}}, can)
+    states = {signal: state for signal, state, _ in heard}
+    # IISC recorded this satellite and records S from others, yet not from it: likely not sent
+    assert states == {"L5": "heard", "S": "missing", "L1": "untracked", "RS": "closed", "X": "extra"}
+    assert "IISC tracked this satellite" in dict((s, w) for s, _, w in heard)["S"]
+    # heard by none: no data, never "missing"
+    silent = signals_view.compare(declared, {"signal_id": "I04", "signals": {}}, can)
+    assert {state for _, state, _ in silent} == {"unseen", "closed"}
+    # MIZU records L5 but did not see the satellite; IISC saw it but records no L1 from anyone: no data either way
+    elsewhere = signals_view.compare([{"name": "L5", "access": "open"}], {"signal_id": "I05", "signals": {"S": ["IISC"]}},
+                                     {("I", "L5"): {"MIZU"}, ("I", "S"): {"IISC"}})
+    assert elsewhere[0][1] == "untracked" and "MIZU" in elsewhere[0][2]
 
 
-def test_the_regional_overview_carries_the_section(monkeypatch):
-    """The medium-orbit page calls the same signals_view.show; it has no data in AppTest, so only this one renders."""
-    from ui import data
+def test_a_tile_with_a_declared_list_shows_a_chip_per_declared_signal(monkeypatch):
+    monkeypatch.setattr(signals_view.dashboard_data, "signals_heard", lambda: {"day": "2026-11-16", "stations": [
+        {"name": "IISC", "place": "Bengaluru, India", "read": True}], "satellites": [
+        {"satellite": "NVS-01", "signal_id": "I10", "signals": {"L5": ["IISC"]}},
+        {"satellite": "IRNSS-1F", "signal_id": "I06", "signals": {"L5": ["IISC"], "S": ["IISC"]}}]})
+    monkeypatch.setattr(signals_view, "read_table", lambda name: [
+        {"block": "IRS-2G", "kind": "signal", "name": "L5", "access": "open", "declared_by": "NavIC SPS ICD", "note": ""},
+        {"block": "IRS-2G", "kind": "signal", "name": "S", "access": "open", "declared_by": "NavIC SPS ICD", "note": ""},
+        {"block": "IRS-2G", "kind": "service", "name": "Messaging service", "access": "open", "declared_by": "NavIC SPS ICD",
+         "note": "one-way broadcast"}])
+    monkeypatch.setattr(signals_view, "dashboard_registry_rows", lambda c: {"NVS-01": {"block": "IRS-2G"},
+                                                                            "IRNSS-1F": {"block": "IRS-1G"}})
+    tags = signals_view.tile_tags("NavIC")
+    assert 'class="chip ok sig-link" href="#signals_NavIC" data-open="signals_NavIC">L5<' in tags["NVS-01"]
+    assert 'class="chip bad sig-link"' in tags["NVS-01"] and ">S<" in tags["NVS-01"]
+    assert "1 tracked · 1 not tracked where a station should have" in tags["NVS-01"]   # the tooltip counts; the section says why
+    assert "L5 · S tracked" in tags["IRNSS-1F"]   # no declared list for its design: what was heard, as before
 
-    monkeypatch.setattr(shell, "DEFAULT_PAGE", "Overview")
-    payload = {"day": "2026-11-16", "stations": [{"code": "IISC00IND", "name": "IISC", "place": "Bengaluru, India", "read": True}],
-               "satellites": [{"satellite": next(iter(data.SATELLITES["NavIC"])), "signal_id": "I02", "signals": {"L5": ["IISC"]}}]}
-    monkeypatch.setattr(data, "signals_heard", lambda: payload)
-    at = run(lambda at: at.session_state.__setitem__("scope", "NavIC"))
-    assert any("Signals heard on" in box.proto.label for box in at.get("checkbox"))
-    assert "IISC" in "".join(part.proto.body for part in at.get("html"))
+
+def test_the_declared_list_names_known_designs_each_row_sourced_and_never_from_a_russian_or_chinese_site():
+    from urllib.parse import urlparse
+    from evidence.registry_settings import REGISTRY_SATELLITES_FILE, REGISTRY_SIGNALS_DECLARED_COLUMNS, REGISTRY_SIGNALS_DECLARED_FILE
+    from evidence.registry_tables import read_table
+    rows = read_table(REGISTRY_SIGNALS_DECLARED_FILE)
+    blocks = {row["block"] for row in read_table(REGISTRY_SATELLITES_FILE)}
+    assert rows and list(rows[0]) == REGISTRY_SIGNALS_DECLARED_COLUMNS
+    for row in rows:
+        assert row["block"] in blocks and row["kind"] in ("signal", "service") and row["access"] in ("open", "authorized")
+        host = urlparse(row["source_link"]).hostname or ""
+        assert row["declared_by"] and row["source_link"].startswith("https://") and not host.endswith((".ru", ".cn")), row
+    assert len({(r["block"], r["kind"], r["name"]) for r in rows}) == len(rows)   # one row per design and signal
+
+
+def test_the_signals_section_is_a_bar_per_declared_signal_with_its_steps_services_and_documents(monkeypatch):
+    drawn = []
+    monkeypatch.setattr(signals_view.dashboard_data, "signals_heard", lambda: {"day": "2026-11-16", "stations": [
+        {"name": "IISC", "place": "Bengaluru, India", "read": True}], "satellites": [
+        {"satellite": "NVS-01", "signal_id": "I10", "signals": {"L5": ["IISC"]}},
+        {"satellite": "IRNSS-1F", "signal_id": "I06", "signals": {"L5": ["IISC"], "S": ["IISC"]}}]})
+    monkeypatch.setattr(signals_view, "read_table", lambda name: [
+        {"block": "IRS-2G", "kind": "signal", "name": "L5", "access": "open", "declared_by": "Doc A", "source_link": "https://a", "note": ""},
+        {"block": "IRS-2G", "kind": "signal", "name": "L1", "access": "open", "declared_by": "Doc A", "source_link": "https://a", "note": ""},
+        {"block": "IRS-1G", "kind": "signal", "name": "L5", "access": "open", "declared_by": "Doc B", "source_link": "https://b", "note": ""},
+        {"block": "IRS-1G", "kind": "service", "name": "Messaging", "access": "open", "declared_by": "Doc B", "source_link": "https://b",
+         "note": "one-way broadcast"}])
+    monkeypatch.setattr(signals_view, "dashboard_registry_rows", lambda c: {"NVS-01": {"block": "IRS-2G"},
+                                                                            "IRNSS-1F": {"block": "IRS-1G"}})
+    monkeypatch.setattr(signals_view.reveal, "section", lambda *args, **kwargs: drawn.append(args))
+    monkeypatch.setattr(signals_view.reveal, "links", lambda: None)
+    signals_view.section("NavIC")
+    key, title, summary, body = drawn[0]
+    assert key == "signals_NavIC" and title == "Signals: declared by the operator, tracked by IGS stations"
+    # a row per signal (L5, L1, and S tracked but not declared), each a bar cut by state; no filler for a design without it
+    assert body.count('class="sv-bar"') == 3 and "S: tracked, not declared on 1 satellite" in body
+    assert "L5: tracked on 2 satellites" in body and "not declared for this satellite" not in body
+    # how a signal comes to count as tracked: the three steps, the station read named
+    assert body.count("<li>") >= 3 and "2 documents from the operator" in body and "1 IGS ground station:" in body
+    assert "Messaging" in body and "one-way broadcast" in body and 'href="https://a"' in body and 'href="https://b"' in body

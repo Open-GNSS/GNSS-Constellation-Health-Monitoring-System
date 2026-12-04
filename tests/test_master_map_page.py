@@ -1,5 +1,5 @@
-"""The Master map page around the map: a row per constellation with ways onward, the live orbit-feed names, and how
-fresh each source is, said in words. No network."""
+"""The Master map page around the map: the signal-ID sections under it, the live orbit-feed names, and how fresh each
+source is, said in words (in the Library). No network."""
 import json
 import re
 from datetime import datetime, timezone
@@ -7,7 +7,7 @@ from datetime import datetime, timezone
 from test_dashboard_shell import (celestrak_answers_with_nothing_new, htmls, run,  # noqa: F401 (fixtures)
                                   segmented_controls_rerun)
 from evidence.settings import SCHEME_ORBIT_FEED, SCHEME_SIGNAL_ID
-from ui import master_map_page as mm, systems
+from ui import master_map_page as mm
 from ui.components.master_map import master_map_html
 from ui.pages_data import load_master_map_data, with_live_feed
 
@@ -28,24 +28,6 @@ def open_page(setup=lambda at: None):
         at.switch_page(PAGE)   # conftest opens the dashboard on the Overview
         setup(at)
     return run(go)
-
-
-def test_a_dot_says_its_kind_and_a_disagreement_wins():
-    assert mm.dot_kind(record("G1")) == "now"
-    assert mm.dot_kind(record("G2", signal="idle")) == "past"
-    assert mm.dot_kind(record("G3", signal="idle", sighting="seen")) == "seen"
-    assert mm.dot_kind(record("G4", disagreement="the catalogue says it ended")) == "look"
-    assert mm.dot_kind(record("G5", feed="warn")) == "look"
-
-
-def test_each_row_counts_its_own_constellation_and_beidou_takes_both_of_its_parts():
-    records = [record("G1"), record("G2", signal="idle"), record("G3", feed="warn"), record("C1", "BeiDou")]
-    rows = mm.constellations(records, {"GPS": ("GPS",), "BeiDou-3": ("BeiDou-3", "BeiDou-3 MEO")},
-                             {"GPS": 32, "BeiDou-3": 10, "BeiDou-3 MEO": 30})
-
-    gps, beidou = rows
-    assert (gps["total"], gps["now"], gps["look"], gps["tracked"]) == (3, 2, 1, 32)
-    assert (beidou["total"], beidou["tracked"]) == (1, 40)   # the registry's BeiDou is the pages' BeiDou-3
 
 
 def test_the_live_feed_names_every_tracked_satellite_and_wins_over_the_weekly_files():
@@ -79,51 +61,29 @@ def test_every_source_says_how_fresh_it_is_in_words_and_colour():
     assert missing["status"] == "warn" and missing["when"].startswith("weekly copy of ") and "only" in missing["how"]
 
 
-def test_the_page_reads_in_the_dashboards_order_with_a_row_per_constellation():
-    bodies = htmls(open_page())
-    text = "\n".join(bodies)
-
-    rows = [body for body in bodies if body.startswith('<div class="sys mm-sys"')]
-    assert [re.search(r"<b>(?:<span[^>]*></span>)?([^<]+)</b>", row).group(1) for row in rows] == list(systems.SYSTEMS)   # after its mark
-    order = ["navigation spacecraft on record", '<div class="sys mm-sys"', "Every spacecraft under every name",
-             "Where this comes from", "mm-sources"]
-    assert [text.index(words) for words in order] == sorted(text.index(words) for words in order)
-    # counts in words only: no strip of dots per constellation, so no key to explain them
-    assert "What a dot means" not in text and "mm-dots" not in text
-    for row in rows:
-        assert "with a signal ID today" in row and "followed on the other pages" in row
-    mine = [body for body in bodies if ("mm-" in body or "navigation spacecraft" in body) and "<style" not in body]
-    seen = re.sub(r"<[^>]+>", " ", "\n".join(mine))   # the words a reader sees: they say constellation, not system
-    assert "constellations" in seen and not re.search(r"\bsystems?\b", seen, re.I)
-
-
-def test_a_row_leads_to_its_part_of_the_map_and_to_each_parts_overview():
+def test_the_map_comes_first_then_a_section_of_reassigned_signal_ids_per_constellation_then_the_help():
     at = open_page()
-    labels = [button.label for button in at.button]
-    for part in systems.SYSTEMS["BeiDou-3"]:   # each part by its name in ui/systems.py PARTS, as it is spelt there
-        assert f"BeiDou-3 {systems.part_name(part)} overview" in labels
-    assert labels.count("Show on map") == len(systems.SYSTEMS)
+    text = "\n".join(body for body in htmls(at) if "<style" not in body)
+    assert "Every spacecraft under every name" in text
+    for gone in ('class="sys mm-sys"', "navigation spacecraft on record", "Where this comes from", "mm-sources", "sx-card",
+                 "Signal IDs that changed spacecraft"):
+        assert gone not in text   # no rows per constellation; the sources are in the Library; no cards; the old title
+    assert "Signal ID reassignments: one PRN or slot number, several spacecraft over time" in text
+    labels = [str(box.label).split("**")[1] for box in at.checkbox]
+    # a section per constellation (the map's filters show and hide them), closed, then the help
+    assert labels[-1] == "Need help reading this page?" and {"GPS", "GLONASS", "BeiDou"} <= set(labels[:-1])
+    assert all(not box.value for box in at.checkbox)
+    assert "most holders" in "".join(str(box.label) for box in at.checkbox)
+    heads = re.findall(r'<h5 class="sx-th">.*?>(GEO|IGSO|QZO|MEO)<', text)
+    assert {"GEO", "MEO"} <= set(heads)   # BeiDou's signal IDs split by orbit type
+    assert '<details class="sx-item" open>' in text and 'class="sx-open"' in text   # brought forward: first and open
 
-    at.button(key="mm_map_1").click().run()   # QZSS
-    assert at.session_state["master_map_focus"] == "QZSS"
-    assert "showing QZSS" in "\n".join(htmls(at))
-    assert any(button.label == "Show all constellations" for button in at.button)
 
-    at.button(key="mm_ov_BeiDou-3 MEO").click().run()
-    assert (at.session_state["scope"], at.session_state["page"]) == ("BeiDou-3 MEO", "Overview")
-
-
-def test_news_opens_on_the_rows_constellation_and_lifecycles_on_its_shelf_in_the_library():
-    at = open_page()
-    at.button(key="mm_news_1").click().run()   # QZSS
-    assert (at.session_state["scope"], at.session_state["page"]) == ("QZSS", "News")
-    assert any("for QZSS" in body for body in htmls(at)) or at.session_state["page"] == "News"
-
-    at = open_page()
-    at.button(key="mm_lib_2").click().run()   # BeiDou-3
-    assert at.session_state["page"] == "Library"
-    # the Library took the jump in the same run: it is used up, and one scroll to a shelf was asked for
-    assert "library_jump" not in at.session_state and at.session_state["_library_jumps"] == 1
+def test_a_design_names_its_orbit_type():
+    from ui.signal_id_history import orbit_type
+    assert [orbit_type(b) for b in ("BDS-3G", "BDS-3SI-CAST", "BDS-3M-SECM-A", "IRS-1I", "IRS-2G", "QZS-2A", "QZS-3G",
+                                     "GPS-IIF", "", None)] == ["GEO", "IGSO", "MEO", "IGSO", "GEO", "QZO", "GEO", "MEO",
+                                                               "MEO", "MEO"]
 
 
 def test_a_card_says_what_was_compared_with_what_and_never_judges_what_no_one_checked():

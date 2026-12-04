@@ -21,16 +21,6 @@ ROOT = Path(__file__).resolve().parent.parent
 _DAY = re.compile(r"\d{4}-\d{2}-\d{2}")
 
 CSS = """<style>
-/* the shelves at a glance: one raised tile per shelf, a button that opens the shelf and goes to it */
-.st-key-shop_map { display: grid !important; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; margin: 4px 0 18px; }
-.st-key-shop_map button { width: 100%; min-height: 112px; flex-direction: column; gap: 6px; padding: 14px 12px;
-  border-radius: var(--r); box-shadow: var(--raised); }
-.st-key-shop_map button::before { content: ""; width: 26px; height: 26px; background: var(--accent);
-  -webkit-mask: var(--tile-ic) center / contain no-repeat; mask: var(--tile-ic) center / contain no-repeat; }
-.st-key-shop_map button p { margin: 0; text-align: center; line-height: 1.3; }
-.st-key-shop_map button strong { display: block; font-size: var(--fs-num); font-weight: var(--fw-num); line-height: 1.1; }
-.st-key-tile_stories { --tile-ic: var(--ic-broadcast); } .st-key-tile_satellites { --tile-ic: var(--ic-rocket); }
-.st-key-tile_datasets { --tile-ic: var(--ic-database); } .st-key-tile_cite { --tile-ic: var(--ic-quote); }
 [class*="st-key-rv_library_"] { scroll-margin-top: 96px; }
 /* a picture: an icon resting on a pressed plinth */
 .plinth { display: grid; place-items: center; width: 56px; height: 56px; flex: 0 0 56px; border-radius: 50%; background: var(--well);

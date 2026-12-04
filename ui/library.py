@@ -21,7 +21,7 @@ CSS = """<style>
 .lib { padding-top: 2px; }
 .gen-caption { color: var(--fc-small); font-size: var(--fs-small); margin: 0 0 8px; }
 .gen-key { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: var(--fs-small); color: var(--fc-small); margin-bottom: 6px; }
-.gen-key span { display: inline-flex; align-items: center; gap: 6px; }
+.gen-key > span { display: inline-flex; align-items: center; gap: 6px; }
 .gen-key i { width: 14px; height: 8px; border-radius: 3px; }
 .gen-sys { margin: 18px 0 4px; font-size: var(--fs-side); font-weight: var(--fw-side); color: var(--fc-side); letter-spacing: .02em; }
 .gen-row { display: grid; grid-template-columns: minmax(150px, 300px) 1fr auto; align-items: center; gap: 4px 14px; padding: 8px 0;
@@ -36,24 +36,51 @@ CSS = """<style>
 .gen-bar i { display: grid; place-items: center; height: 100%; border-radius: 3px; min-width: 3px; overflow: hidden; }
 .gen-bar i b { font-size: var(--fs-small); font-weight: 700; font-style: normal; font-variant-numeric: tabular-nums; color: var(--sink); opacity: 0; }
 /* hovered or focused, the bar grows to hold each part's count; a part too thin for its number widens to fit it */
-.gen-bar:is(:hover, :focus-visible) { height: 22px; }
-.gen-bar:is(:hover, :focus-visible) i { min-width: 1.9em; }
-.gen-bar:is(:hover, :focus-visible) i b { opacity: 1; }
+.gen-track > .tt, .gen-track .tt-trigger { display: block; width: 100%; text-decoration: none; }
+.gen-track .tt-trigger { display: flex; align-items: center; height: 22px; border-radius: 3px; }
+.gen-dot { width: 10px; height: 10px; border-radius: 3px; margin-top: 4px; }
+.gen-track .tt-trigger:is(:hover, :focus-visible) .gen-bar { height: 22px; }
+.gen-track .tt-trigger:is(:hover, :focus-visible) .gen-bar i { min-width: 1.9em; }
+.gen-track .tt-trigger:is(:hover, :focus-visible) .gen-bar i b { opacity: 1; }
 .gen-bar i[style*="gradient"] b { color: var(--ink); text-shadow: 0 0 3px var(--sink); }
 @media (prefers-reduced-motion: no-preference) { .gen-bar { transition: height 150ms ease; } .gen-bar i b { transition: opacity 150ms ease; } }
 .gen-n { text-align: right; white-space: nowrap; } .gen-n b { font-size: var(--fs-body); margin-right: 4px; }
 .gen-n .block { display: block; }
 .gen-n .bad-count { color: var(--bad); }
-/* two measures per row, one bar each: a pressed rail with the measure's colour in it, its number beside it */
-.lib-pair { display: grid; gap: 6px; min-width: 0; }
-.lib-pair > span { display: grid; grid-template-columns: minmax(0, 1fr) 12.5em; align-items: center; gap: 10px; }
-.rail { display: block; height: 10px; border-radius: 999px; background: var(--well); box-shadow: var(--pressed); overflow: hidden; }
-.rail i { display: block; height: 100%; border-radius: 999px; }
-.lib-pair b { font-weight: 700; } .lib-pair .small { margin-left: 4px; }
+/* a whole cut into each constellation's share: a ring drawn as a conic gradient (st.html drops svg), the total in
+   its middle, and beside it a row per constellation with its colour, its number and its share */
+.dn-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 24px 32px; margin: 4px 0 12px; }
+.dn { margin: 0; min-width: 0; } .dn > figcaption { font-weight: 600; margin-bottom: 12px; }
+.dn-body { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 24px; }
+.dn-ring { flex: none; display: grid; place-items: center; width: clamp(132px, 34vw, 168px); aspect-ratio: 1; border-radius: 50%;
+  background: var(--well); box-shadow: var(--pressed); }
+.dn-ring > * { grid-area: 1 / 1; }
+.dn-ring > i { width: calc(100% - 16px); aspect-ratio: 1; border-radius: 50%;
+  mask: radial-gradient(farthest-side, transparent calc(70% - 1px), #000 70%); -webkit-mask: radial-gradient(farthest-side, transparent calc(70% - 1px), #000 70%); }
+.dn-mid { display: grid; justify-items: center; text-align: center; line-height: 1.15; max-width: 58%; }
+.dn-mid b { font-size: 22px; line-height: 1.1; } .dn-mid span { font-size: 11px; color: var(--fc-small); }
+.dn-key { flex: 1 1 180px; list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: max-content max-content minmax(0, 1fr);
+  gap: 6px 12px; align-items: baseline; font-size: var(--fs-small); min-width: 0; }
+.dn-key li { display: contents; }
+.dn-key .who { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
+.dn-key .dot { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+.dn-key b { text-align: right; font-weight: 700; } .dn-key .small { color: var(--fc-small); }
+/* a stated figure as a tile: the amount large, what it is and who says so under it; no bar, as figures in different
+   currencies, years and scopes cannot be set side by side */
+.cost-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 12px; margin-bottom: 6px; }
+.cost { display: grid; gap: 6px; align-content: start; padding: 14px 16px; border-radius: var(--r); background: var(--platform);
+  box-shadow: var(--raised-sm); border: 1px solid var(--edge); min-width: 0; }
+.cost-what { font-weight: 600; } .cost-what .tt-trigger { text-decoration: underline dotted var(--muted); }
+.cost-n { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
+.cost-n b { font-size: var(--fs-num); font-weight: 700; line-height: 1.1; }
+.cost-src { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; font-size: var(--fs-small); }
+.cost-src a { color: var(--accent); overflow-wrap: anywhere; }
+.cost-part { display: flex; align-items: center; gap: 10px; font-size: var(--fs-small); color: var(--fc-small); }
+.cost-part i { flex: none; width: 34px; aspect-ratio: 1; border-radius: 50%;
+  mask: radial-gradient(farthest-side, transparent calc(58% - 1px), #000 58%); -webkit-mask: radial-gradient(farthest-side, transparent calc(58% - 1px), #000 58%); }
 @media (max-width: 640px) {
   .gen-row { grid-template-columns: 1fr auto; }
   .gen-name { grid-column: 1 / -1; }
-  .gen-row.pairs .lib-pair { grid-column: 1 / -1; }
 }
 </style>"""
 
@@ -143,15 +170,20 @@ def _parts_key(rows, updated, length_help=True):
         for name, words, colour, help in GENERATION_PARTS if any(row[name] for row in rows)) + "</div>"
 
 
-def _outcome_bar(row, width):
+def _outcome_bar(row, width, name):
     """One bar of what became of a row's satellites, split by part; a part that is zero is not drawn. Each part
-    carries its count, shown when the bar is hovered or focused (the bar grows to hold it)."""
-    parts = [(row[name], words, colour) for name, words, colour, _ in GENERATION_PARTS if row[name]]
+    carries its count, shown when the bar is hovered or focused (the bar grows to hold it); the shared tooltip names
+    the row and gives each part's count and share, in the parts' own colours."""
+    parts = [(row[key], words, colour) for key, words, colour, _ in GENERATION_PARTS if row[key]]
     said = ", ".join(f"{n} {words}" for n, words, _ in parts)
-    segments = "".join(f'<i style="flex: {n} 1 0; background: {colour}" title="{n} {words}"><b>{n}</b></i>'
-                       for n, words, colour in parts)
-    return (f'<div class="gen-track"><div class="gen-bar" tabindex="0" role="img" '
-            f'aria-label="{row["launched"]} launched: {escape(said, quote=True)}" style="width: {width:.1f}%">{segments}</div></div>')
+    segments = "".join(f'<i style="flex: {n} 1 0; background: {colour}"><b>{n}</b></i>' for n, words, colour in parts)
+    launched = row["launched"] or 1
+    body = (f'<span class="tt-lead">{escape(name)}: {row["launched"]} launched</span><span class="tt-items">'
+            + "".join(f'<span class="tt-item"><i class="gen-dot" style="background: {colour}"></i><span><b>{n} {escape(words)}</b> '
+                      f'{round(100 * n / launched)}%</span></span>' for n, words, colour in parts) + "</span>")
+    bar = (f'<div class="gen-bar" role="img" aria-label="{escape(name, quote=True)}, {row["launched"]} launched: '
+           f'{escape(said, quote=True)}" style="width: {width:.1f}%">{segments}</div>')
+    return f'<div class="gen-track">{tooltip.tip_html(bar, body, key=f"gen_{name}")}</div>'
 
 
 def _origin(row):
@@ -189,7 +221,7 @@ def upkeep(counts):
         return '<div class="lib"><p class="small">Nothing counted.</p></div>'
     updated = rows[0]["updated"]
     body = "".join(f'<div class="gen-row"><div class="gen-name">{_who(row["system"], _origin(row))}</div>'
-                   f'{_outcome_bar(row, 100)}{_failed_cell(row)}</div>' for row in rows)
+                   f'{_outcome_bar(row, 100, row["system"])}{_failed_cell(row)}</div>' for row in rows)
     return (f'<div class="lib">{_parts_key(rows, updated, length_help=False)}{body}'
             f'<p class="gen-caption">Each bar is every satellite the constellation launched; hover it for the counts. '
             f'{_cited(updated)}</p></div>')
@@ -210,31 +242,53 @@ def experience_answer(counts):
     return words
 
 
+def _donut(title_html, slices, middle, label):
+    """A ring cut into slices: [(constellation, value, number html, small words html)], largest first; the middle
+    says the whole (number, words). Slices with no value are listed without a slice. label is read aloud."""
+    total = sum(value for _, value, _, _ in slices if value) or 1
+    at, stops = 0.0, []
+    for system, value, _, _ in slices:
+        if value:
+            end = at + value / total * 100
+            colour = palette.css(palette.CONSTELLATION_COLOURS.get(system, palette.FILL))
+            stops.append(f"{colour} {at:.2f}% {max(at, end - 0.5):.2f}%, transparent {max(at, end - 0.5):.2f}% {end:.2f}%")
+            at = end
+    rows = "".join(
+        f'<li><span class="who"><span class="dot" style="background:{palette.css(palette.CONSTELLATION_COLOURS.get(system, palette.FILL))}">'
+        f'</span>{escape(system)}</span>{number}<span class="small">{words}</span></li>' for system, _, number, words in slices)
+    return (f'<figure class="dn"><figcaption>{title_html}</figcaption><div class="dn-body">'
+            f'<div class="dn-ring" role="img" aria-label="{escape(label, quote=True)}"><i style="background: conic-gradient({", ".join(stops)})"></i>'
+            f'<span class="dn-mid"><b class="num">{middle[0]}</b><span>{escape(middle[1])}</span></span></div>'
+            f'<ul class="dn-key">{rows}</ul></div></figure>')
+
+
 def experience(counts):
-    """Per constellation, two bars: satellite-years in service, and the years a retired satellite served on average."""
+    """Two rings: the satellite-years in service, cut into each constellation's share; and the years a retired
+    satellite served on average, each constellation's slice as wide as its average (the averages compare with each
+    other; the middle gives the average over every retired satellite)."""
     rows = sorted(system_rows(counts), key=satellite_years, reverse=True)
     if not rows:
         return '<div class="lib"><p class="small">Nothing counted.</p></div>'
     updated = rows[0]["updated"]
-    most = max(satellite_years(row) for row in rows) or 1
-    longest = max((average_retired_years(row) or 0) for row in rows) or 1
-    key = '<div class="gen-key">' + "".join(
-        f'<span><i style="background: var(--{colour})"></i>{tooltip.tip_html(words, _help(help))}</span>'
-        for colour, words, help in (("accent", "satellite-years in service", "satellite_years"),
-                                    ("ok", "years a retired satellite served, on average", "average_retired"))) + "</div>"
-    body = ""
-    for row in rows:
-        years, average = satellite_years(row), average_retired_years(row)
-        served = (f'<span><span class="rail"><i style="width: {average / longest * 100:.1f}%; background: var(--ok)"></i></span>'
-                  f'<span><b class="num">{average:,.1f}</b><span class="small">years · {row["retired"]} retired</span></span></span>'
-                  if average is not None else
-                  '<span><span class="rail"></span><span class="small">none retired yet</span></span>')
-        body += (f'<div class="gen-row pairs"><div class="gen-name">{_who(row["system"], "since " + escape(row["first"]))}</div>'
-                 f'<div class="lib-pair" role="img" aria-label="{row["system"]}: {years:,.0f} satellite-years'
-                 + (f', retired satellites served {average:.1f} years on average' if average is not None else "") + '">'
-                 f'<span><span class="rail"><i style="width: {years / most * 100:.1f}%; background: var(--accent)"></i></span>'
-                 f'<span><b class="num">{years:,.0f}</b><span class="small">satellite-years</span></span></span>{served}</div></div>')
-    return f'<div class="lib">{key}{body}<p class="gen-caption">{_cited(updated)}</p></div>'
+    all_years = sum(satellite_years(row) for row in rows) or 1
+    years = _donut(
+        tooltip.tip_html("Satellite-years in service", _help("satellite_years")),
+        [(row["system"], satellite_years(row), f'<b class="num">{satellite_years(row):,.0f}</b>',
+          f'{satellite_years(row) / all_years:.0%} · since {escape(row["first"])}') for row in rows],
+        (f"{all_years:,.0f}", "satellite-years in all"),
+        "Satellite-years in service: " + ", ".join(f'{row["system"]} {satellite_years(row):,.0f}' for row in rows))
+    retired = sorted(rows, key=lambda row: average_retired_years(row) or 0, reverse=True)
+    gone = sum(row["retired"] for row in rows)
+    mean = sum(row["years_retired"] for row in rows) / gone if gone else 0
+    served = _donut(
+        tooltip.tip_html("Years a retired satellite served, on average", _help("average_retired")),
+        [(row["system"], average_retired_years(row),
+          f'<b class="num">{average_retired_years(row):,.1f}</b>' if row["retired"] else "<b>–</b>",
+          f'years · {row["retired"]} retired' if row["retired"] else "none retired yet") for row in retired],
+        (f"{mean:,.1f}", f"years, all {gone} retired"),
+        "Years a retired satellite served, on average: " + ", ".join(
+            f'{row["system"]} {average_retired_years(row):.1f} years over {row["retired"]} retired' for row in retired if row["retired"]))
+    return f'<div class="lib"><div class="dn-pair">{years}{served}</div><p class="gen-caption">{_cited(updated)}</p></div>'
 
 
 # ---- Did one design generation keep failing? ----
@@ -270,7 +324,8 @@ def generations(counts):
         body += (f'<div class="gen-row{" worst" if marked else ""}"><div class="gen-name"><b>{escape(label)}</b>'
                  f'<span class="small">launched {_span(row["first_launch"], row["last_launch"])}</span>'
                  + (surfaces.chip("most failures", "bad") if marked else "") + "</div>"
-                 + _outcome_bar(row, row["launched"] / longest * 100)
+                 + _outcome_bar(row, row["launched"] / longest * 100,
+                               label if row["system"].lower() in label.lower() else f'{label} ({row["system"]})')
                  + f'<div class="gen-n"><b class="num">{row["launched"]}</b><span class="small">launched</span>'
                  + (f'<span class="small bad-count block">{failures(row)} failed</span>' if failures(row) else "") + "</div></div>")
     return (f'<div class="lib gen">{_parts_key(rows, updated)}{body}'
@@ -316,47 +371,52 @@ def costs_answer(figures):
 
 
 def costs(figures, grades):
-    """A bar per stated figure, grouped by currency (a bar compares only with bars in its own currency), coloured by
-    how sure it is: its publisher's grade. A figure no source states is listed with "not known"."""
-    groups, source = {}, ""
+    """A tile per stated figure, grouped by constellation: the amount as its source states it, what it is, its year,
+    and the source with its publisher's grade. No bars: the figures are in different currencies, years and scopes.
+    Where a source states both a sanction and what was spent of it, the spent tile shows that share as a ring. A
+    constellation no source states a figure for says so."""
+    groups, source, sanctioned = {}, "", {}
     for figure in figures:
         # "Same as the line above" names the previous row's publisher
         source = source if figure["source_name"].startswith("Same as") else figure["source_name"].split(",")[0]
-        if figure["value"] == NOT_KNOWN:
-            groups.setdefault(None, []).append((figure, None, source))
-        else:
-            value, currency = amount(figure)
-            groups.setdefault(currency, []).append((figure, value, source))
-    shown = sorted({grade_of(figure, grades) for figure, value, _ in sum(groups.values(), []) if value is not None},
-                   key=lambda grade: (not grade, grade))   # graded first
-    key = '<div class="gen-key">' + "".join(
-        f'<span><i style="background: var(--{GRADE_STATUS[grade] if grade else "idle"})"></i>'
-        + (f"grade {grade}: {escape(RELIABILITY_GRADES[grade])}" if grade else "publisher not graded") + "</span>"
-        for grade in shown) + "</div>"
+        groups.setdefault(figure["system"], []).append((figure, source))
+        if figure["measure"] == "cost" and figure["value"] != NOT_KNOWN:
+            sanctioned[(figure["system"], figure["programme"])] = figure
     body = ""
-    for currency, rows in sorted(groups.items(), key=lambda item: item[0] is None):
-        body += f'<h4 class="gen-sys">{escape(currency[:1].upper() + currency[1:]) if currency else "No public figure found"}</h4>'
-        top = max((value for _, value, _ in rows if value), default=1)
-        for figure, value, source in rows:
-            grade = grade_of(figure, grades)
-            card = tooltip.glance(figure["covers"], [("database", "Source", figure["source_name"])],
-                                  f"Status: {figure['status']}")
-            link = (f'<a href="{escape(figure["source_link"], quote=True)}" target="_blank" rel="noopener noreferrer">'
-                    f'{escape(source)}</a>' if figure["source_link"] else escape(figure["source_name"]))
-            chip = surfaces.chip(f"grade {grade}" if grade else "not graded", GRADE_STATUS.get(grade, "idle"))
-            name = (f'<div class="gen-name">{_who(figure["system"], tooltip.tip_html(escape(figure["programme"]), card))}'
-                    f'{chip if value is not None else ""}{link}</div>')
-            if value is None:
-                body += f'<div class="gen-row">{name}<div></div><div class="gen-n">{surfaces.chip(NOT_KNOWN, "idle")}</div></div>'
+    for system, rows in groups.items():
+        tiles = ""
+        for at, (figure, source) in enumerate(rows):
+            what = tooltip.tip_html(escape(figure["programme"]), tooltip.glance(
+                figure["covers"], [("database", "Source", figure["source_name"])], f"Status: {figure['status']}"),
+                key=f"cost_{system}_{at}")
+            if figure["value"] == NOT_KNOWN:
+                tiles += (f'<div class="cost"><div class="cost-what">{what}</div>'
+                          f'<div class="cost-n">{surfaces.chip("no public figure found", "idle")}</div></div>')
                 continue
-            scale = figure["unit"].removesuffix(currency).strip()
-            body += (f'<div class="gen-row">{name}<div class="gen-track"><span class="rail" style="width: {value / top * 100:.1f}%; '
-                     f'min-width: 10px; flex: none" role="img" aria-label="{escape(_number(figure["value"]))} {escape(figure["unit"])}">'
-                     f'<i style="width: 100%; background: var(--{GRADE_STATUS.get(grade, "idle")})"></i></span></div>'
-                     f'<div class="gen-n"><b class="num">{escape(_number(figure["value"]))}</b>{escape(scale)}'
-                     f'<span class="small block">{escape(figure["year_of_figure"])}</span></div></div>')
-    return (f'<div class="lib">{key}{body}<p class="gen-caption">Each figure in the currency and year its source states; '
-            f'nothing converted, averaged or estimated by us. Hover a programme for what the figure covers.</p></div>')
+            value, currency = amount(figure)
+            grade = grade_of(figure, grades)
+            link = (f'<a href="{escape(figure["source_link"], quote=True)}" target="_blank" rel="noopener noreferrer">'
+                    f'{escape(source)}</a>' if figure["source_link"] else escape(source))
+            chip = surfaces.chip(f"grade {grade}" if grade else "not graded", GRADE_STATUS.get(grade, "idle"))
+            grade_tip = tooltip.tip_html(chip, escape(f"Publisher's reliability grade {grade}: {RELIABILITY_GRADES[grade]}"
+                                                      if grade else "This publisher has no reliability grade yet."),
+                                         key=f"costgrade_{system}_{at}")
+            part, whole = "", sanctioned.get((system, figure["programme"]))
+            if figure["measure"] == "cost spent" and whole and amount(whole)[1] == currency:
+                share = value / amount(whole)[0]
+                part = (f'<div class="cost-part" role="img" aria-label="{share:.0%} of the sanction spent">'
+                        f'<i style="background: conic-gradient(var(--accent) 0 {share * 100:.1f}%, var(--well) 0)"></i>'
+                        f'<span><b class="num">{share:.0%}</b> of the {escape(_number(whole["value"]))} '
+                        f'{escape(whole["unit"].split()[0])} sanctioned</span></div>')
+            kind = "spent" if figure["measure"] == "cost spent" else "stated"
+            tiles += (f'<div class="cost"><div class="cost-what">{what}</div>'
+                      f'<div class="cost-n"><b class="num">{escape(_number(figure["value"]))}</b>'
+                      f'<span>{escape(figure["unit"])}</span></div>'
+                      f'<div class="small">{kind} {escape(figure["year_of_figure"])}</div>{part}'
+                      f'<div class="cost-src">{grade_tip}{link}</div></div>')
+        body += f'<h4 class="gen-sys">{_who(system)}</h4><div class="cost-grid">{tiles}</div>'
+    return (f'<div class="lib">{body}<p class="gen-caption">Each figure in the currency and year its source states; '
+            f'nothing converted, averaged or estimated by us. Each programme name opens what its figure covers.</p></div>')
 
 
 def matching(rows):

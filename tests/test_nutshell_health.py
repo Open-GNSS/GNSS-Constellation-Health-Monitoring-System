@@ -1,0 +1,44 @@
+"""Overview's Health card (ui/nutshell_health.py): its title names the costliest check, a what-if adds what one more
+passing satellite is worth, and the funnel's counts are the summary's."""
+import pandas as pd
+
+from ui import nutshell_health as nh
+
+
+def _measured(**over):
+    sats = [{"name": "A", "group": "IGSO", "score": 96, "station": True, "orbit": True, "clock_steady": True, "care": True, "ok": True},
+            {"name": "B", "group": "GEO", "score": 67, "station": True, "orbit": False, "clock_steady": None, "care": True},
+            {"name": "C", "group": "GEO", "score": 58, "station": False, "orbit": False, "clock_steady": True, "care": True},
+            {"name": "D", "group": "set aside", "score": None, "station": None, "orbit": None}]
+    base = {"name": "NavIC", "score": 75, "healthy": 1, "total": 4, "sats": sats,
+            "clock": (2, 2), "station": (2, 3), "orbit": (1, 3), "care": (3, 3),
+            "score_parts": [("clock", 100.0, 0.45), ("station", 200 / 3, 0.27), ("orbit", 100 / 3, 0.18), ("care", 100.0, 0.10)]}
+    return {**base, **over}
+
+
+def test_losses_are_points_of_100_costliest_first():
+    lost = nh.losses(_measured())
+    assert [k for k, _ in lost][:2] == ["orbit", "station"]
+    assert round(lost[0][1], 1) == 12.0 and round(lost[1][1], 1) == 9.0   # 0.18 x 66.7 and 0.27 x 33.3
+
+
+def test_title_names_what_passes_and_the_costliest_check():
+    assert nh.title(_measured()) == ("NavIC scores 75: its clocks are within limits, "
+                                     "but 2 of 3 satellites are off their designed inclination")
+
+
+def test_one_more_passing_raises_that_part_only():
+    after = nh.one_more(_measured(), "station")
+    rates = {k: r for k, r, _ in after["score_parts"]}
+    assert rates["station"] == 100.0 and round(rates["orbit"], 1) == 33.3
+    assert after["score"] == round(45 + 27 + 18 / 3 + 10)
+
+
+def test_funnel_is_a_column_per_satellite_with_why_in_each_square():
+    result = {"health": pd.DataFrame({"Satellite": ["A", "B", "C"]}), "set_aside": ["D"], "moving": {"E": "2026-11-01"}}
+    html = nh.funnel(_measured(), result)
+    for count in ("<b>5</b>", "<b>3</b>", "<b>2</b>", "<b>1</b>"):   # tracked, scored, in position, healthy
+        assert count in html
+    assert html.count('class="sg-row"') == 4 and html.count("sg-sq ") == 4 * 5 + 4   # 4 rows of 5, then the key
+    assert "<b>D</b><br>set aside: not scored" in html and "<b>E</b><br>new since 2026-11-01" in html
+    assert "<b>C</b><br>outside its longitude deadband" in html and "<b>B</b><br>score 67: below 80" in html

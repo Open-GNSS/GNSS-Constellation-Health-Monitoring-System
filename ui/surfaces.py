@@ -72,7 +72,7 @@ def share_tone(fraction):
 
 
 def tile(name, orbit="", score=None, status="", slot="", slot_status="idle", weakest=None, age_html="",
-         unscored="set aside", name_html=""):
+         unscored="set aside", name_html="", lines_html=""):
     """One satellite: its name and orbit type, overall score, status word, slot state, weakest part.
 
     A score of None is a satellite set aside, or one with nothing to score it against: the tile reads `unscored`
@@ -80,7 +80,9 @@ def tile(name, orbit="", score=None, status="", slot="", slot_status="idle", wea
     weakest is (label, score) or None, drawn as a small chip naming the part by its technical term
     (ui/overview_settings.py PART_TERMS), its score in the shared tooltip. The score decides the tile's colour; a
     satellite set aside takes the slot state's. age_html, when given, is one more tag drawn in the tile's tag row after
-    the state words. name_html, when given, is drawn after the name (a mark such as the clock record's).
+    the state words. name_html, when given, is drawn after the name (a mark such as the clock record's). lines_html
+    is the tile's own rows under its tags (the next step, the signals, the checks), each a block whose class sets its
+    row, so in a grid of tiles (.tiles.sat, ui/theme.css) the same kind of line sits at the same height in every tile.
     """
     _check_status(slot_status)
     edge = slot_status if score is None else band(score)
@@ -90,7 +92,7 @@ def tile(name, orbit="", score=None, status="", slot="", slot_status="idle", wea
     chips = chip(slot, slot_status) if score is None else chip(status, edge) + chip(slot, slot_status)
     low = _weakest(name, *weakest) if weakest and weakest[1] < 100 else ""
     return (f'<div class="tile {edge}"><div class="n">{escape(name)}{kind}{name_html}</div>{big}'
-            f'<div class="r">{chips}{age_html}</div>{low}</div>')
+            f'<div class="r">{chips}{age_html}</div>{lines_html}{low}</div>')
 
 
 def _weakest(name, label, score):
@@ -123,6 +125,14 @@ def compare_grid(tile_htmls, matrix_html):
     """Tiles in a row with the score-part lines under them, in the same columns."""
     return (f'<div class="tiles cmp" style="--n:{len(tile_htmls)}"><div></div>{"".join(tile_htmls)}</div>'
             + matrix_html)
+
+
+def skeleton(rows=3):
+    """What stands in place of a part of the page while it loads: the blank outline of a heading, a picture and
+    `rows` rows of a label, a bar and a number, with a sheen passing over them (.skel in ui/theme.css)."""
+    lines = '<div class="sk-row"><i></i><i></i><i></i></div>' * rows
+    return (f'<div class="skel" role="progressbar" aria-label="Loading" aria-busy="true"><i class="sk-head"></i>'
+            f'<i class="sk-block"></i>{lines}<i class="sk-line"></i><i class="sk-line short"></i></div>')
 
 
 def group_head(title, line, extra_html=""):
@@ -181,11 +191,14 @@ def table(columns, rows, head_tips=False):
 
     columns: (heading, one plain line or "") pairs, the first over the names. rows: (name, [cell, ...]),
     each cell a ui.measures cell drawn by measure(). head_tips: each heading's line opens from it in the shared
-    tooltip instead of standing under it.
+    tooltip instead of standing under it; it may then be (lead, [(icon, term, words)], note) for a card read at a glance.
     """
     from ui import tooltip
 
-    head = "".join(f"<th>{tooltip.tip(title, line) if head_tips and line else escape(title)}"
+    def tip(title, line):   # a heading's tooltip: one plain line, or (lead, items, note) read at a glance
+        return tooltip.tip(title, line) if isinstance(line, str) else tooltip.tip_html(escape(title), tooltip.glance(*line))
+
+    head = "".join(f"<th>{tip(title, line) if head_tips and line else escape(title)}"
                    f"{f'<small>{escape(line)}</small>' if line and not head_tips else ''}</th>" for title, line in columns)
     titles = [title for title, _ in columns[1:]]
     body = "".join(f"<tr><th scope=\"row\">{escape(name)}</th>"

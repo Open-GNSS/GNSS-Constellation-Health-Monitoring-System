@@ -67,9 +67,10 @@ def healthy(row):
     return row["score"] is not None and row["score"] >= HEALTHY_FROM and state_of(row)[0] != palette.SLOT_OFF
 
 
-def tiles(result, tags=None):
-    """{name: (tile html, counts as healthy, health row)}, in the order of result["rows"]."""
-    tags = tags or {}
+def tiles(result, tags=None, lines=None):
+    """{name: (tile html, counts as healthy, health row)}, in the order of result["rows"]. lines: {satellite: its rows
+    under the tags (ui/surfaces.py tile)}."""
+    tags, lines = tags or {}, lines or {}
     health = {h["Satellite"]: h for h in result["health"].to_dict("records")}
     out = {}
     for row in result["rows"]:
@@ -77,7 +78,7 @@ def tiles(result, tags=None):
         weakest = min(((LABELS[m], s) for m, s in row["parts"].items()), key=lambda part: part[1], default=None)
         html = surfaces.tile(row["name"], row["signal_id"], row["score"], row["status"].split(" ", 1)[-1], words,
                              orbit_section.CHIP_STATUS[state], weakest if weakest and weakest[1] < 100 else None,
-                             age_html=tags.get(row["name"], ""), unscored="no score")
+                             age_html=tags.get(row["name"], ""), unscored="no score", lines_html=lines.get(row["name"], ""))
         out[row["name"]] = (html, healthy(row), health[row["name"]])
     return out
 
@@ -113,7 +114,7 @@ def _should_be_table(system, rows):
     """Every measure of every satellite as its value over a gauge of its allowed range, coloured by its part's band;
     each heading is the technical term, defined in the shared tooltip."""
     columns = [("Satellite", "")] + [(PART_TERMS[LABELS[m]].capitalize() if m != "plane" else PART_TERMS["Plane"],
-                                      MEANINGS[m].split(": ", 1)[-1]) for m in LABELS]
+                                      _glance(MEANINGS[m])) for m in LABELS]
     lines = []
     for row in rows:
         checks = {check[0]: check for check in row["checks"]}
@@ -121,22 +122,6 @@ def _should_be_table(system, rows):
                       [_gauge_cell(system, row, m, checks[m]) if m in checks else {"now": "–", "should": "",
                        "status": "idle", "note": ""} for m in LABELS]))
     return surfaces.table(columns, lines, head_tips=True)
-
-
-def _diagnostics_table(rows):
-    """Along-track rate and tilt against its plane's peers, every satellite. Shown, not scored."""
-    lines = []
-    for row in rows:
-        tilt = row.get("tilt_vs_peers_deg")
-        name = f'{escape(row["name"])} <span class="muted">{escape(row["signal_id"])}</span>'
-        lines.append(f'<tr><th>{name}</th><td>{row["along_track_km_day"]:+,.1f} km/day</td>'
-                     f'<td>{"&ndash;" if tilt is None else f"{tilt:.2f}°"}</td></tr>')
-    head = (f'<th>{tooltip.tip("Along-track", "How fast it gains (+) or loses (-) its place along the orbit against a satellite at the nominal semi-major axis a₀: 2π a₀ (n − n₀), from its mean motion.")}</th>'
-            f'<th>{tooltip.tip("Plane offset", "The angle between its orbit plane and the mean plane of the other satellites in the same plane: its node and inclination differences in one number.")}</th>')
-    return ('<p class="small">Diagnostics, not part of the score, as the team\'s static MEO app '
-            '(ElectricPlant19/Static_MEO_GNSS_Monitor) shows them. A circular-orbit approximation from each '
-            "satellite's newest mean elements.</p>"
-            f'<div class="sb-wrap"><table class="sb"><tr><th></th>{head}</tr>{"".join(lines)}</table></div>')
 
 
 def _sources(system):
@@ -186,7 +171,14 @@ def _counts(members):
 
 def _fact(name, words, status, plane=""):
     """One figure on a plane card: its name, which opens what it means, then the figure in words and colour."""
-    return f'<span>{tooltip.tip(name, PLANE_MEANINGS[name], key=plane)} {surfaces.chip(words, status)}</span>'
+    return (f'<span>{tooltip.tip_html(escape(name), tooltip.glance(*_glance(PLANE_MEANINGS[name])), key=plane)} '
+            f'{surfaces.chip(words, status)}</span>')
+
+
+def _glance(meaning):
+    """A meaning from config/meo_nominal.py as tooltip.glance's (lead, items, note)."""
+    term, lines = meaning
+    return term, [("", about, words) for about, words in lines], ""
 
 
 def _against(value, limit):
@@ -219,24 +211,23 @@ def _plane_card(plane, members, drift):
                            title=f"Plane {plane} · {len(members)}")
 
 
-def page(name, result, measured):
-    """The header (the score, the count, the scores' bar), the history line, the planes (cards or tiles, by the
-    switch), the 3D view, then measured against limits in its section, open. measured: ui.system_summary's summary."""
+def page(name, result, measured, verdict, funnel_html=""):
+    """The top of a medium-orbit Overview: the planes (cards or tiles, by the switch), the health section
+    (verdict(measured, header html, funnel html): the score with its sum, who is scored, in step and healthy, the
+    finding at its foot), the history line, then the 3D view. Its tables
+    are in evidence(). measured: ui.system_summary's summary."""
     from ui import three_measures   # it reads this module's labels
 
     tags = orbit_age.tags(name, result)
-    shown = tiles(result, tags)
+    lines = {}
+    for extra in (signals_view.tile_tags(name), three_measures.tile_tags(measured)):
+        for satellite, html in extra.items():
+            lines[satellite] = lines.get(satellite, "") + html
+    shown = tiles(result, tags, lines)
     healthy = sum(ok for _, ok, _ in shown.values())
     today = datetime.now(timezone.utc).date()
-    surfaces.show(three_measures.header(measured, healthy, len(shown), "healthy and in step",
-                                        official_html=official_status.line(name))
-                  + three_measures.states(result["health"], MEO_SCORE_WEIGHTS))
-    surfaces.show(surfaces.notice(result["history_note"], "idle"))
-    orbit_age.show(name, result)
-    signals_view.show(name)
-    _gaps(name, result, today)
     planes = by_plane(result["rows"])
-    if shell.segment("meo_view", VIEWS, label="Show planes or satellites") == "Planes":
+    if shell.segment("meo_view", VIEWS, label="Show planes or satellites") == "Planes":   # each satellite first
         drift = plane_drift(name, result["rows"])
         for plane, members in planes.items():
             surfaces.show(_plane_card(plane, members, drift.get(plane)))
@@ -245,17 +236,27 @@ def page(name, result, measured):
             line = reveal.count(len(members), "satellite") + ("" if plane in NOT_PLANES
                                                              else f" · {_counts(members)[0]} in step")
             surfaces.show(surfaces.group_head(NOT_PLANES.get(plane, f"Plane {plane}"), line)
-                          + f'<div class="tiles meo">{"".join(shown[row["name"]][0] for row in members)}</div>')
+                          + f'<div class="tiles meo sat">{"".join(shown[row["name"]][0] for row in members)}</div>')
+    surfaces.show(verdict(measured, three_measures.header(measured, healthy, len(shown), "healthy and in step",
+                                                          official_html=official_status.line(name), with_sum=False),
+                          funnel_html))
+    surfaces.show(surfaces.notice(result["history_note"], "idle"))
+    _gaps(name, result, today)
     in_order = [row for members in planes.values() for row in members]
     rows = [{"name": row["name"], "slot_lon": None, "actual_lon": None, "note": "", "state": state,
              "deviation_deg": off} for row in in_order for state, _, off in [state_of(row)]]
     orbit_section.render_belt(rows, "3D", result["history"], result["health"], name)
+
+
+def evidence(name, result):
+    """A medium-orbit Overview's evidence, each in its section: orbit record age (closed), each satellite against its
+    limits (open). The signals tracked are on each tile."""
+    orbit_age.show(name, result)
+    planes = by_plane(result["rows"])
+    in_order = [row for members in planes.values() for row in members]
     look = sum(_counts(members)[1] for members in planes.values())
-    reveal.section("meo_should_be", "Measured against limits, every satellite",
+    reveal.section("meo_should_be", "Every satellite against its limits",
                    f"{reveal.count(len(in_order), 'satellite')} · "
                    + (f"{look} need{'s' if look == 1 else ''} a look" if look else "all within limits"),
                    _should_be_table(name, in_order) + f'<ul class="small meanings">{_sources(name)}</ul>', open=True)
-    fastest = max(in_order, key=lambda row: abs(row["along_track_km_day"]))
-    reveal.section("meo_diagnostics", "Along-track rate and plane offset, every satellite",
-                   f"diagnostics, not scored · fastest along-track: {fastest['name']} "
-                   f"{fastest['along_track_km_day']:+,.0f} km/day", _diagnostics_table(in_order))
+

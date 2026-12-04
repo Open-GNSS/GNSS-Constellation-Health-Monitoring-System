@@ -1,8 +1,8 @@
 """Overview: is each satellite healthy and in its slot? One constellation, or satellites picked across constellations.
 
-The count first, then the tiles grouped by orbit type and the slot picture; then the details, each in a section
-(ui/reveal.py): per orbit type a table of what each measure is against what it should be, open, then what the checks
-found (ui/checks.py) and how each satellite was classed, closed. What is missing or left out goes to the notices
+The tiles grouped by orbit type first, then the health section (score, count, heat map) and the slot picture; then the details, each in a section
+(ui/reveal.py): per orbit type a table of each satellite's numbers against its limits, open, then the orbit records'
+age, closed; the page's help at its foot. What is missing or left out goes to the notices
 inbox (ui/notices.py), not the page.
 """
 import re
@@ -15,8 +15,10 @@ import streamlit as st
 from analysis.commissioning import SETTLING_DAYS
 from config.config import TRACKED_NOT_IN_REGISTRY
 from evidence.registry_tables import judged_by_plane, left_out_notice, new_on_dashboard
-from ui import (burn_ledger, checks, data, limits, measures, meo_overview, official_status, orbit_age, orbit_section,
-                marks, next_step_data, palette, reveal, shell, signals_view, surfaces, systems, three_measures, time_range, tooltip)
+from ui import (data, limits, measures, meo_overview, nutshell, nutshell_geometry,
+                nutshell_health, nutshell_news, nutshell_station, official_status, orbit_age, orbit_section, marks,
+                next_step_data, palette, reveal, shell, signals_view, surfaces, systems, three_measures, time_range,
+                tooltip)
 from ui.data import SATELLITES
 from ui.figures.constellation_3d import slot_legend
 from ui.figures.slot_rows import as_number, slot_words
@@ -24,56 +26,55 @@ from ui.orbit_section import CHIP_STATUS, PARTS
 from ui.overview_settings import SLOT_CONFIRM, SLOT_CONFIRM_WHY
 from ui.picker import picker
 from ui.system_summary import _stage, in_slot_and_healthy, summary, whole
-CLASS_COLUMNS = [("Satellite", ""), ("Type", "From the mean inclination: GEO under 10°"),
-                 ("Mean inclination", "Over the window"), ("Mean altitude", "Over the window"),
-                 ("Longitude drift rate", "Newest, degrees a day")]
 
 
-def _tile(health, slot, age_html="", name_html="", confirm=False):
-    """(tile html, whether it counts as healthy and in its slot) for one health row and its slot row."""
+def _tile(health, slot, age_html="", name_html="", confirm=False, lines_html="", typed=True):
+    """(tile html, whether it counts as healthy and in its slot) for one health row and its slot row. typed: say the
+    orbit type on the tile (not where the tiles are already grouped by it)."""
     score = as_number(health.get("Overall Score"))
     scored = [(label, as_number(health.get(column))) for label, column in PARTS]
     scored = [part for part in scored if part[1] is not None]
     state = slot["state"] if slot else palette.SLOT_UNKNOWN
     html = surfaces.tile(
-        str(health["Satellite"]), str(health.get("Type", "")), score,
+        str(health["Satellite"]), str(health.get("Type", "")) if typed else "", score,
         re.sub(r"^[^A-Za-z]+", "", str(health.get("Health Status", ""))),
         SLOT_CONFIRM if confirm else slot_words(slot), "idle" if confirm else CHIP_STATUS[state],
-        min(scored, key=lambda part: part[1]) if scored else None, age_html=age_html, name_html=name_html)
+        min(scored, key=lambda part: part[1]) if scored else None, age_html=age_html, name_html=name_html,
+        lines_html=lines_html)
     return html, in_slot_and_healthy(score, state)
 
 
-def _tiles(result, tags=None, name_marks=None, confirm=()):
+def _tiles(result, tags=None, name_marks=None, confirm=(), lines=None, typed=True):
     """Everything the page draws from one constellation's result.
 
     Returns {name: (tile html, counts as healthy, health row or None)} in the order shown, and the slot rows
     (with the satellites set aside) for the picture. Satellites set aside have no health row. name_marks:
     {satellite: a mark after its name} (the clock record's); confirm: the satellites whose slot is to confirm, said so
-    on their tile and in the slot picture instead of "off its slot".
+    on their tile and in the slot picture instead of "off its slot". lines: {satellite: its rows under the tags}.
     """
     positions_rows = orbit_section.attempt("slot rows", orbit_section.positions_and_rows, result["health"],
                                            result["set_aside"], orbit_section.designated_longitude, result["history"])
     rows = [{**row, "confirm": row["name"] in confirm} for row in (positions_rows[1] if positions_rows else [])]
     slots = {row["name"]: row for row in rows}
-    tags, name_marks = tags or {}, name_marks or {}
+    tags, name_marks, lines = tags or {}, name_marks or {}, lines or {}
     tiles = {}
     for health in result["health"].to_dict("records"):
         name = str(health["Satellite"])
-        tiles[name] = (*_tile(health, slots.get(name), tags.get(name, ""), name_marks.get(name, ""), name in confirm),
-                       health)
+        tiles[name] = (*_tile(health, slots.get(name), tags.get(name, ""), name_marks.get(name, ""), name in confirm,
+                              lines.get(name, ""), typed), health)
     for name in result["set_aside"]:
         html = surfaces.tile(name, slot=palette.SLOT_LEFT, slot_status=CHIP_STATUS[palette.SLOT_LEFT],
-                             age_html=tags.get(name, ""), name_html=name_marks.get(name, ""))
+                             age_html=tags.get(name, ""), name_html=name_marks.get(name, ""), lines_html=lines.get(name, ""))
         tiles[name] = (html, False, None)
     for name in result.get("moving", {}):
         html = surfaces.tile(name, slot=_stage(result, name), slot_status="accent", unscored="new, not scored yet",
-                             age_html=tags.get(name, ""), name_html=name_marks.get(name, ""))
+                             age_html=tags.get(name, ""), name_html=name_marks.get(name, ""), lines_html=lines.get(name, ""))
         tiles[name] = (html, False, None)
     return tiles, rows
 
 
 def _grid(htmls):
-    surfaces.show(f'<div class="tiles">{"".join(htmls)}</div>')
+    surfaces.show(f'<div class="tiles sat">{"".join(htmls)}</div>')
 
 
 def _gaps(constellation, result, today):
@@ -148,23 +149,13 @@ def _table_rows(chosen, params, window, confirm=None):
     return out
 
 
-def _measures(key, rows, title="Measured against limits"):
-    """The "Measured against limits" table in its section, open (the page's main table), the summary saying how many
-    satellites need a look."""
+def _measures(key, rows, title="Each satellite against its limits"):
+    """The table of each satellite's numbers against its limits, open, with the summary saying how many need a look
+    (the tiles above carry each satellite's result)."""
     look = sum(any(c["status"] in ("warn", "bad") for c in cells) for _, cells in rows)
     summary = f"{reveal.count(len(rows), 'satellite')} · " + (f"{look} need{'s' if look == 1 else ''} a look" if look
                                                               else "all within limits")
-    reveal.section(key, title, summary, surfaces.table([("Satellite", "")] + measures.COLUMNS, rows, head_tips=True),
-                   open=True)
-
-
-def _classes_table(classes):
-    cell = measures.cell
-    rows = [(c["satellite"], [cell(c["type"]),
-                              cell("–" if c["tilt"] is None else f"{c['tilt']:.3f}°"),
-                              cell("–" if c["height"] is None else f"{c['height']:,.1f} km"),
-                              cell("–" if c["drift"] is None else f"{c['drift']:+.4f}°")]) for c in classes]
-    return surfaces.table(CLASS_COLUMNS, rows, head_tips=True)
+    reveal.section(key, title, summary, surfaces.table([("Satellite", "")] + measures.COLUMNS, rows, head_tips=True), open=True)
 
 
 def _slot_picture(rows, result, name):
@@ -201,11 +192,9 @@ def _system_line(name, window_days, params):
 
 
 def _next_step(name, result, params):
-    """Show the constellation's "what should happen next" line; return ({satellite: tile line} for the tiles,
-    {satellite: degrees kept from its table slot} for those whose slot is to confirm). The look ahead is extra: when it
-    fails the page stands without it and the inbox says so."""
+    """({satellite: tile line} for the tiles, {satellite: degrees kept from its table slot} for those whose slot is to
+    confirm). The look ahead is extra: when it fails the page stands without it and the inbox says so."""
     try:
-        surfaces.show(next_step_data.outlook_html(name, result, params))
         forecasts = next_step_data.look_ahead(name, result, params).get("forecasts", {})
         confirm = {n: abs((f["station_lon"] - f["slot"] + 180) % 360 - 180)
                    for n, f in forecasts.items() if f.get("confirm")}
@@ -215,52 +204,72 @@ def _next_step(name, result, params):
         return {}, {}
 
 
+def _sections(name, result, params):
+    """What the constellation means for users: Geometry, Station-keeping and News side by side (ui/nutshell.py), each
+    ending in a button to its page. A card that cannot be made is left out."""
+    makers = {"geometry": nutshell_geometry.card, "station": nutshell_station.card, "news": nutshell_news.card}
+    nutshell.row([(key, page, nutshell.attempt(makers[key], name, result, params, None))
+                  for key, page in nutshell.ns.ORDER])
+
+
+def _method(measured):
+    """The page's help at its foot: what this constellation's score weighs and takes for granted (Home's help says
+    the rest)."""
+    if measured.get("score") is not None:
+        summary, body = nutshell_health.method(measured)
+        reveal.footer("overview_method", summary, body)
+
+
 def constellation(name, window_days, params):
-    """One constellation: one header (the score, the count, the scores' bar, the burn record), the tiles per orbit
-    type, the slot picture, then the details: each orbit type's table, what the checks found, how each satellite was
-    classed."""
+    """One constellation: each satellite first (the tiles per orbit type), then its health (the score, who is scored
+    and healthy as a heat map, what one more passing satellite would add, the finding at the foot), the slot picture,
+    what it means for users (Geometry, Station-keeping, News), the evidence (every table), then how the score is
+    made."""
     result = data.load(name, window_days, params)
+    nutshell.styles()
     surfaces.show(_system_line(name, window_days, params))
-    ahead, confirm = _next_step(name, result, params)   # what should happen next, under the system line
+    ahead, confirm = _next_step(name, result, params)
     measured = summary(name, result, data.orbit_gap())
     if judged_by_plane(name):   # judged by orbital plane, not longitude slot
-        meo_overview.page(name, result, measured)
-        three_measures.section(measured)
+        meo_overview.page(name, result, measured, nutshell_health.verdict, nutshell_health.funnel(measured, result))
+        _sections(name, result, params)
+        signals_view.section(name)
+        meo_overview.evidence(name, result)
+        _method(measured)
         return
     today = pd.Timestamp(datetime.now(timezone.utc).date())
     window = measures.in_window(result["history"], window_days, today)
     classes = measures.classified(window, name)
     tags = orbit_age.tags(name, result)
-    for satellite, html in ahead.items():   # a short line on the tile of each satellite with something due soon
-        tags[satellite] = tags.get(satellite, "") + html
-    tiles, rows = _tiles(result, tags, three_measures.clock_marks(name), confirm)
+    lines = {}
+    for extra in (ahead, signals_view.tile_tags(name), three_measures.tile_tags(measured)):
+        # a row each on the tile, in this order: what is due soon, the signals, each check's result
+        for satellite, html in extra.items():
+            lines[satellite] = lines.get(satellite, "") + html
+    tiles, rows = _tiles(result, tags, three_measures.clock_marks(name), confirm, lines, typed=False)
     healthy = sum(healthy for _, healthy, _ in tiles.values())
-    surfaces.show(three_measures.header(measured, healthy, len(tiles) - len(result.get("moving", {})),
-                                        "healthy and in their slot", _meta(result, window, window_days, today),
-                                        official_status.line(name))
-                  + three_measures.states(result["health"]) + burn_ledger.bar(measured.get("burn_record")))
-    orbit_age.show(name, result)
-    signals_view.show(name)
-    _gaps(name, result, today.date())
     groups = measures.grouped(_types(tiles, result, classes))
-    for kind, names in groups.items():
+    for kind, names in groups.items():   # each satellite first
         count = f"{len(names)} satellite{'s' if len(names) > 1 else ''}"
         surfaces.show(surfaces.group_head(kind, " · ".join(filter(None, [count, limits.ORBIT_TYPES.get(kind)]))))
         _grid(tiles[n][0] for n in names)
+    surfaces.show(nutshell_health.verdict(
+        measured, three_measures.header(measured, healthy, len(tiles) - len(result.get("moving", {})),
+                                        "healthy and in their slot", _meta(result, window, window_days, today),
+                                        official_status.line(name), with_sum=False),
+        nutshell_health.funnel(measured, result)))
+    _gaps(name, result, today.date())
     if rows:
         _slot_picture(rows, result, name)
+    _sections(name, result, params)
+    signals_view.section(name)
     for kind, names in groups.items():
         scored = [(name, result, tiles[n][2]) for n in names if tiles[n][2] is not None]
         if scored:
             _measures(f"overview_measures_{kind}", _table_rows(scored, params, window, confirm),
-                      f"Measured against limits: {kind}")
-    grouped = checks.by_outcome(result["health"])
-    reveal.section("overview_checks", "What the checks found", checks.summary(grouped, len(result["health"])),
-                   checks.body(grouped))
-    kinds = measures.grouped({c["satellite"]: c["type"] for c in classes})
-    reveal.section("overview_classes", "How each satellite was classed",
-                   " · ".join(f"{len(n)} {kind}" for kind, n in kinds.items()), _classes_table(classes))
-    three_measures.section(measured)
+                      f"{kind} satellites against their limits")
+    orbit_age.show(name, result)
+    _method(measured)
 
 
 def compare(window_days, params):

@@ -20,6 +20,7 @@ International GNSS Service (IGS) satellite metadata file by `scripts/build_regis
 | `left_out.csv` | a person | Satellites with a signal ID today that the dashboard leaves out on purpose, each with why and a source; every other one must be tracked (`tests/test_registry_coverage.py`) |
 | `clock_record.csv` | a person | Satellites that lost atomic clocks in orbit, with what failed, when and a named source; shown beside the clock score |
 | `bus_budgets.csv` | a person | Per satellite, when an operator has published it: design life (years), station-keeping budget (m/s), source name and link, and how sure; empty rows fall back to the typical figure in `analysis/forecast_settings.py` (the fuel forecast says which) |
+| `signals_declared.csv` | a person | Per satellite design (block): each signal and service its operator declares, its band, whether it is open or authorized, and the document it is declared in, with a link; each Overview tile sets the signals heard against it (`ui/signals_view.py`) |
 
 Code reads and writes these tables through `evidence/registry_tables.py`; file names
 and column names are written down once, in `evidence/registry_settings.py`.

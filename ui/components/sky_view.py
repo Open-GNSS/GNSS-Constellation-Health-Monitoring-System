@@ -27,19 +27,21 @@ def _degrees(values):
 
 
 def sky_payload(frames, paths, types, mask_deg, zone):
-    """What the page draws. frames: geometry_data.sky_frames; paths: geometry_data.sky_paths, over the same steps."""
+    """What the page draws. frames: geometry_data.sky_frames; paths: geometry_data.sky_paths, over the same steps.
+    Each satellite is coloured by its orbit type or plane, as on the map; with many, names show on hover only."""
     orbits = sorted({types.get(n, gs.OTHER_ORBIT) for n in paths}, key=lambda o: (o != "GEO", o))
-    shape = {o: "circle" if gs.ORBIT_SYMBOLS.get(o) == "circle" else "diamond" for o in orbits}
+    shape = {o: gf.symbol(o) for o in orbits}   # as the map draws it
     return {
         "mask": mask_deg,
+        "labels": len(paths) <= gs.LABEL_MAX,
         "ms": gs.SKY_FRAME_MS,
         "every": TICK_HOURS * 60 // gs.SKY_STEP_MINUTES,
         "steps": [{"when": gf.clock_words(f["time"], zone), "tick": f"{f['time'].astimezone(zone):%H:%M}",
                    "seen": len(f["satellites"]), "gdop": gf.gdop_words(f["gdop"])} for f in frames],
-        "satellites": [{"name": name, "label": gf.short(name), "orbit": gs.ORBIT_WORDS.get(orbit, orbit),
+        "satellites": [{"name": name, "label": gf.short(name), "orbit": gs.group_words(orbit),
                         "colour": palette.css(gf.colour(orbit)), "shape": shape[orbit], "az": _degrees(az), "el": _degrees(el)}
                        for name, (az, el) in paths.items() for orbit in [types.get(name, gs.OTHER_ORBIT)]],
-        "key": [{"shape": shape[o], "colour": palette.css(gf.colour(o)), "words": gs.ORBIT_WORDS.get(o, o)} for o in orbits],
+        "key": [{"shape": shape[o], "colour": palette.css(gf.colour(o)), "words": gs.group_words(o)} for o in orbits],
     }
 
 

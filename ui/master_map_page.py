@@ -1,90 +1,19 @@
-"""The Master map page's parts around the map: the count, one row per constellation, where each thing comes from and
-how fresh it is, the spacecraft our sources disagree about, and how to read the page. Every builder returns HTML.
-
-The rows read the same records the map draws (ui.components.master_map.master_map_records), so a dot, a card on the
-map and a line under "Where our sources disagree" are always the same spacecraft.
+"""Which source says what about each spacecraft and how fresh it is (drawn in the Library), and how to read the Master
+map (its help). Every builder returns HTML.
 """
 from datetime import date
 from html import escape
 
 from evidence import jobs
 from evidence.console_settings import WORKFLOWS_DIR
-from evidence.registry_tables import page_name, registry_name
-from evidence.settings import SCHEME_SIGNAL_ID
-from ui import icons, marks, palette, surfaces, tooltip
+from ui import icons, surfaces, tooltip
 from ui.age_rule import orbit_age_status
-from ui.master_map_settings import HOW, NOTES, REGISTRY_WORKFLOW, WHO
+from ui.master_map_settings import HOW, REGISTRY_WORKFLOW
 from ui.pages_data import live_feed_time
-
 
 
 def spacecraft(n):
     return f"{n} spacecraft"
-
-
-def needs_a_look(record):
-    """The map's "!" mark: the two sources disagree about who it is or whether it works, or one identifier is off."""
-    return bool(record["disagreement"]) or any(item["status"] == "warn" for item in record["identifiers"])
-
-
-def holds_signal_id(record):
-    """True when the IGS file gives the spacecraft a signal ID today."""
-    return any(item["scheme"] == SCHEME_SIGNAL_ID and item["status"] == "ok" for item in record["identifiers"])
-
-
-def dot_kind(record):
-    """What one spacecraft counts as: "look", "seen", "now" (a signal ID today) or "past"; a disagreement wins."""
-    if needs_a_look(record):
-        return "look"
-    if record["sighting"]:
-        return "seen"
-    return "now" if holds_signal_id(record) else "past"
-
-
-def constellations(records, parts, tracked_counts):
-    """One summary per constellation, in the order of `parts` ({name: (part, ...)}, ui/systems.py SYSTEMS): its
-    spacecraft as dot kinds and the counts its row shows. tracked_counts is {part: satellites the other pages follow}."""
-    rows = []
-    for name, held in parts.items():
-        mine = [record for record in records if record["constellation"] == registry_name(name)]
-        kinds = [dot_kind(record) for record in mine]
-        rows.append({"name": name, "parts": held, "kinds": kinds, "total": len(kinds),
-                     "now": sum(map(holds_signal_id, mine)), "look": kinds.count("look"), "seen": kinds.count("seen"),
-                     "tracked": sum(tracked_counts.get(part, 0) for part in held)})
-    return rows
-
-
-def head(rows):
-    """The count across every constellation, and what the page is for."""
-    total, now = sum(r["total"] for r in rows), sum(r["now"] for r in rows)
-    tracked, look = sum(r["tracked"] for r in rows), sum(r["look"] for r in rows)
-    return (f'<div class="head mm-head"><span class="big num">{total}</span>'
-            f'<span class="muted">navigation spacecraft on record across {len(rows)} constellations · '
-            f'{now} with a signal ID today · {tracked} followed on the other pages · {look} worth a look</span></div>')
-
-
-def _figure(value, words, status=""):
-    return f'<div class="sys-m"><span class="s num {status}">{value}</span><span class="small">{escape(words)}</span></div>'
-
-
-def row(summary):
-    """One constellation: who runs it, how many hold a signal ID, how many the other pages
-    follow, and how many need a look. Its edge is the constellation's own colour, the one its cards have on the map."""
-    name = summary["name"]
-    who, where = WHO.get(name, ("", ""))
-    colour = palette.css(palette.CONSTELLATION_COLOURS.get(registry_name(name), palette.FILL))
-    notes = ([NOTES[name]] if name in NOTES else []) + (
-        [f"{spacecraft(summary['seen'])} seen in CelesTrak's GNSS group, not yet in the IGS satellite metadata file"] if summary["seen"] else [])
-    look = (_figure(summary["look"], "worth a look: the IGS metadata file, GCAT or CelesTrak disagree", "warn") if summary["look"]
-            else _figure(0, "worth a look: the IGS metadata file, GCAT and CelesTrak agree", "ok"))
-    return (f'<div class="sys mm-sys" style="border-left-color:{colour}">'
-            f'<div class="sys-id"><b>{marks.mark(name)}{escape(name)}</b>'
-            f'<span class="small">{escape(" · ".join(filter(None, [who, where])))}</span>'
-            f'<span class="small">{spacecraft(summary["total"])} on record</span></div>'
-            f'<div class="sys-mid">'
-            + "".join(f'<div class="small">{escape(note)}</div>' for note in notes) + '</div>'
-            f'{_figure(summary["now"], "with a signal ID today")}'
-            f'{_figure(summary["tracked"], "followed on the other pages")}{look}</div>')
 
 
 def _day(text):
@@ -153,21 +82,6 @@ def sources(facts):
         f'<div class="mm-src-when">{surfaces.chip(fact["when"], fact["status"])}</div>'
         f'<div class="small mm-src-how">{escape(fact["how"])}</div></div>' for fact in facts)
     return f'<div class="raised mm-sources">{lines}</div>'
-
-
-def disagreements(records):
-    """The spacecraft marked on the map, in registry order, each with what is off."""
-    lines = ""
-    for record in records:
-        if not needs_a_look(record):
-            continue
-        off = [record["disagreement"]] if record["disagreement"] else []
-        off += [f'{item["scheme"]}: {item["remark"]}' for item in record["identifiers"] if item["status"] == "warn"]
-        lines += (f'<li><b class="num">{escape(record["svn"])}</b> {escape(record["name"])} '
-                  f'<span class="muted">{escape(page_name(record["constellation"]))}</span>'
-                  f'<div class="small">{escape("; ".join(off))}</div></li>')
-    return f'<ul class="mm-look">{lines}</ul>' if lines else ('<p class="small">The IGS satellite metadata file, GCAT and CelesTrak\'s orbit feed agree about every '
-                                                                     'spacecraft.</p>')
 
 
 def how():

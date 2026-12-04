@@ -20,7 +20,7 @@ import re
 from html import escape
 
 from evidence.settings import SOURCE_LINKS
-from ui import icons, palette, type_scale
+from ui import dates, icons, palette, type_scale
 
 # A legend swatch may only be a hex colour or one of the theme variables, nothing that could carry other CSS.
 _SWATCH = re.compile(r"#[0-9a-fA-F]{3,8}|var\(--[a-z-]+\)")
@@ -42,9 +42,19 @@ CARD_CSS = """
    canvases' cards follow the pointer and stay out of its way. */
 .tt:hover > .tt-card, .tt-trigger:focus + .tt-card, .tt > .tt-card:is(:focus-within, :hover) { pointer-events: auto; }
 .tt > .tt-card::before { content: ""; position: absolute; inset: -10px 0; z-index: -1; }
+/* A card keeps its own layout wherever it opens: a rule aimed at the spans around it (".key span { display: flex }")
+   must not reach inside and set its lines side by side. */
+.tt > .tt-card, .tt-card > .tt-lead, .tt-card > .tt-note { display: block; }
+.tt-card > .tt-items, .tt-card .tt-item { display: grid; }
+.tt-card span:not([class]) { display: inline; } .tt-card .tt-item > span:not([class]) { display: block; }
 .tt-card a.tt-src { color: inherit; cursor: pointer; text-decoration: underline dotted; text-decoration-thickness: 1px; text-underline-offset: 3px; }
 .tt-card a.tt-src:is(:hover, :focus-visible) { color: var(--accent); text-decoration-style: solid; }
+/* A card keeps its own text size wherever it opens: the size a page gives the bold text around the trigger (a tile's
+   figure, a card's name) stops at the card, so a term in it is never drawn as a heading. */
+.tt > .tt-card b { font-size: inherit; line-height: inherit; }
 """
+# The card's words are set in the page's typeface even when it opens from a number (set in the numbers typeface).
+CARD_CSS += f".tt > .tt-card {{ font-family: {palette.FONT}; }}\n"
 
 
 def _id(*parts):
@@ -132,7 +142,7 @@ def plotly_label_backing(prefix=""):
 def plotly_line(label, value):
     """One "label value" line of a Plotly hover, the label muted. Escaped, as Plotly reads it as markup; Plotly's own
     placeholders (%{y:.2f}) pass through untouched."""
-    return f'<span style="color:{palette.MUTED}">{escape(label)}</span>  {escape(value)}'
+    return f'<span style="color:{palette.MUTED}">{escape(label)}</span>  {dates.html(escape(value))}'
 
 
 def plotly_card(title, *lines):

@@ -40,7 +40,7 @@ def test_a_recent_addition_is_listed_in_the_inbox_in_the_accent_colour_before_wa
     missing_at = next(i for i, body in enumerate(bodies) if "No orbit data: GSAT0210" in body)
 
     assert "ic accent" in bodies[new_at]
-    assert "New on the dashboard: GSAT0999 (added 26 Oct 2026 after an approved registry proposal)." in bodies[new_at]
+    assert "New on the dashboard: GSAT0999 (added 26<sup>th</sup> Oct 2026 after an approved registry proposal)." in bodies[new_at]
     assert new_at < missing_at
 
 
@@ -70,7 +70,7 @@ def test_gps_opens_on_its_planes_without_tiles_and_the_switch_shows_the_tiles(mo
     assert tiles(at) == []
     card = next(body for body in bodies if '<div class="part-title">Plane D · 2</div>' in body)
     assert all(words in card for words in ("2 of 2", "none", "0.0° · within 5°", "steady", "· within 8°"))
-    assert any("Measured against limits, every satellite" in str(e.label) for e in at.checkbox)
+    assert any("Every satellite against its limits" in str(e.label) for e in at.checkbox)
 
     at.button_group(key="meo_view").set_value("Satellites").run()
     assert len(tiles(at)) == 2
@@ -108,9 +108,42 @@ def test_a_plane_card_says_which_way_its_node_drifts():
 
 
 def test_station_keeping_says_how_much_history_there_is():
+    at = run(scope("Galileo", "Station-keeping"))
+    bodies = htmls(at)
+
+    assert any("Galileo. Orbit history: only the newest element set" in body
+               and "Burns show here once weeks of it have built up." in body for body in bodies)
+    # a medium orbit holds no slot: one line says so, and the slot-keeping sections are not drawn empty
+    assert any("holds no longitude slot (medium orbit)" in body for body in bodies)
+    assert not any('<div class="rh">' in body or 'class="fu"' in body for body in bodies)
+    assert not at.get("plotly_chart")
+    assert any("Medium-orbit constellations" in body and "how-p" in body for body in bodies)
+    # the same three chapters, where they apply: the manoeuvres found, its planes, and why nothing is projected
+    chapters = [body.split('class="ch-name">')[1].split("<")[0] for body in bodies if '<span class="ch-n">' in body]
+    assert chapters == ["Burn detection and history", "Burn patterns and safety limits", "Projections, estimates and analysis"]
+    assert any("<h2>Galileo: too little orbit history to find a manoeuvre yet</h2>" in body for body in bodies)
+    assert any("<h2>Galileo: nothing to project yet</h2>" in body and "holds no longitude deadband" in body for body in bodies)
+    assert any("one along-track manoeuvre" in body and "one out-of-plane manoeuvre" in body for body in bodies)   # how one is found
+
+
+def test_station_keeping_says_no_manoeuvre_found_for_a_medium_orbit_constellation_with_records_but_no_burns(monkeypatch):
+    import pandas as pd
+    from ui import data
+
+    load = data.load
+
+    def with_weeks_of_records(name, *args, **kwargs):
+        """The same result with each satellite's element set also held from 40 days before: records, and no burn."""
+        result = load(name, *args, **kwargs)
+        earlier = result["history"].assign(EPOCH=pd.to_datetime(result["history"]["EPOCH"]) - pd.Timedelta(days=40))
+        return {**result, "history": pd.concat([earlier, result["history"]], ignore_index=True)}
+
+    monkeypatch.setattr(data, "load", with_weeks_of_records)
     bodies = htmls(run(scope("Galileo", "Station-keeping")))
 
-    assert any("Galileo. Orbit history: only the newest element set" in body for body in bodies)
+    assert any("<h2>No manoeuvre found for Galileo in any of its orbit records</h2>" in body for body in bodies)
+    assert not any("Burns show here once weeks of it have built up." in body for body in bodies)
+    assert not any('class="bl"' in body or '<div class="rh">' in body for body in bodies)   # nothing drawn empty
 
 
 def test_the_dashboard_asks_for_the_meo_satellites_it_tracks_and_not_the_retired_ones(monkeypatch):
@@ -162,13 +195,11 @@ def test_geometry_covers_a_meo_system_at_the_global_places(section):
         assert not any("Drift" in spec or "Centre" in spec for spec in specs)
 
 
-def test_the_meo_page_shows_along_track_and_tilt_diagnostics_without_scoring_them():
+def test_the_meo_page_leaves_out_the_along_track_and_tilt_diagnostics_and_never_scores_them():
     from analysis.meo_geometry import WEIGHTS
 
     at = run(scope("Galileo"))
-    bodies = htmls(at)
-
     labels = [str(e.label) for e in at.checkbox]
-    assert any("and plane offset, every satellite" in label and "not scored" in label for label in labels)   # labels escape "-"
-    assert any("km/day</td>" in body and "GSAT0101" in body for body in bodies)
-    assert "along_track" not in WEIGHTS and "tilt" not in " ".join(WEIGHTS)   # shown, never scored
+    assert not any("plane offset" in label for label in labels)   # the owner asked for it out (4 Dec): it said little
+    assert not any("km/day</td>" in body for body in htmls(at))
+    assert "along_track" not in WEIGHTS and "tilt" not in " ".join(WEIGHTS)
