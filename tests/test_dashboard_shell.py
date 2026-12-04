@@ -547,7 +547,7 @@ def test_a_new_satellites_manoeuvres_before_it_parked_are_drawn_and_it_never_say
     heading = next(body for body in bodies if '<span class="ch-n">1</span>' in body)
     assert re.search(r"station-keeping manoeuvres found in the last 90 days, .* and 5 while IRNSS-1D was raised and parked", heading)
     assert re.search(r"<b>IRNSS-1D</b> 5 manoeuvres on its way to its slot, [^;]+; no station-keeping manoeuvre since it "
-                     r"parked on \d+ \w+ \(21 days\)", page)
+                     r"parked on \d+(<sup>\w\w</sup>)? \w+ \(21 days\)", page)
     assert "orbit raising or drift to its slot: found, not station-keeping, not scored" in page      # its mark, in the key
     assert "no manoeuvre found for IRNSS-1D" not in page and "IRNSS-1D: east-west interval not known yet" in page
 

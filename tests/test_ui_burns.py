@@ -143,7 +143,7 @@ def test_a_new_satellites_manoeuvres_before_it_parked_get_their_own_mark_and_nev
     assert not {new.marker.symbol} & {*marks(fig, "east-west").marker.symbol, *marks(fig, "north-south").marker.symbol}
     card = new.hovertext[0]
     assert "found, not station-keeping, not scored" in card and "semi-major axis +4,062.0 km · inclination +0.000°" in card
-    assert "it parked on 16 Feb 2026 00:00 UTC" in card
+    assert "it parked on 16<sup>th</sup> Feb 2026 00:00 UTC" in card
     assert [a.y for a in written(fig, B.NO_BURN)] == [-1]                              # B still has none in the range; C never says so
     tick, = [s for s in fig.layout.shapes if s.name == B.PARKED]
     assert pd.Timestamp(tick.x0) == parked and [(a.text, a.y) for a in written(fig, B.PARKED)] == [("parked 16 Feb", -2)]
