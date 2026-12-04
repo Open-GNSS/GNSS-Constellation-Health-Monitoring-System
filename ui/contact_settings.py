@@ -49,3 +49,8 @@ REFUSED = "the inbox refused it ({problem})."
 NOT_SET_UP = f"the form is not set up right on our side. Please write to {CONTACT_ADDRESS}."
 DAILY_FULL = f"the inbox is full for today. Please try again tomorrow, or write to {CONTACT_ADDRESS}."
 NO_ANSWER = f"the inbox did not answer. Try again in a few minutes, or write to {CONTACT_ADDRESS}."
+
+# Closing the contact dialog with something typed or attached asks first (ui/contact.py CLOSE_GUARD).
+CLOSE_ASK = "What you entered will be cleared."
+CLOSE_SEND = "Send it instead"
+CLOSE_CLEAR = "Close and clear"

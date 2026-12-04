@@ -60,11 +60,14 @@ FOOTER_HTML = (
 
 def footer(page=None):
     """The page's foot, fixed to the bottom of the window (.st-key-page_foot in ui/theme.css): the licence and credits
-    line, and above it the contact form in its section, which opens upwards. The Library page has the form on the page
-    itself (views/library.py), so the foot leaves it out there."""
+    line, and a Contact us button that opens the form in a dialog in the middle of the screen, empty each time. The
+    Library page has the form on the page itself (views/library.py), so the foot leaves the button out there."""
     with st.container(key="page_foot"):
-        if getattr(page, "title", None) != "Library":
-            contact.section("footer_contact", "footer")
+        if getattr(page, "title", None) != "Library" and contact.config():
+            if st.button(contact.TITLE, key="contact_open", icon=":material/mail:", on_click=contact.reset,
+                         args=("footer",)):
+                contact.dialog("footer")
+            contact.guard()
         st.html(FOOTER_HTML)
 
 

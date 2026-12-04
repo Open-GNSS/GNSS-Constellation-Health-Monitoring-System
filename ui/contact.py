@@ -14,6 +14,7 @@ from collections import deque
 
 import requests
 import streamlit as st
+import streamlit.components.v1 as components
 
 from ui import reveal, surfaces
 from ui.contact_settings import (
@@ -21,6 +22,7 @@ from ui.contact_settings import (
     DAILY_FULL, FILES, FILES_HELP, FILES_LABEL, FILES_TOO_LARGE, MESSAGE_LABEL, NO_ANSWER, NOT_SENT, NOT_SET_UP, REFUSED,
     SECRETS_SECTION, SEND, SEND_TIMEOUT_SECONDS, SENDS_PER_WINDOW, SENT, SESSION_COOLDOWN_SECONDS, TOO_MANY_FILES,
     SESSION_WAIT, SUMMARY, TEXT_CHARACTERS, TITLE, TOKEN_ENV, TOKEN_KEY, TOO_LONG, URL_ENV, URL_KEY, WINDOW_SECONDS,
+    CLOSE_ASK, CLOSE_CLEAR, CLOSE_SEND,
 )
 
 LAST_SENT = "contact_last_sent"   # session_state: when this visitor last sent, from either form
@@ -164,6 +166,89 @@ def form(prefix):
             st.form_submit_button(SEND, on_click=_send, args=(prefix,), icon=":material/send:")
         if status_key in st.session_state:
             surfaces.show(surfaces.notice(*st.session_state[status_key], inline=True))
+
+
+def reset(prefix):
+    """Empty the form before it opens: what was typed and not sent is cleared, as the warning on closing said."""
+    address_key, message_key, status_key = _keys(prefix)
+    st.session_state[address_key] = st.session_state[message_key] = ""
+    st.session_state.pop(status_key, None)
+    st.session_state[f"contact_{prefix}_files_round"] = st.session_state.get(f"contact_{prefix}_files_round", 0) + 1
+
+
+@st.dialog(TITLE, width="large")
+def dialog(prefix):
+    """The form in a dialog over the page (ui/theme.css dims the page behind it and fades it in). Closing it with
+    something typed asks first: CLOSE_GUARD, put on the page once by guard()."""
+    form(prefix)
+
+
+def guard():
+    """Once per page: closing the contact dialog (its X, a click outside it, Esc) with anything typed or attached asks
+    first, "Send it instead" or "Close and clear". Streamlit's dialog has no hook for its closing, so this listens in
+    the page itself; with nothing typed it closes at once."""
+    components.html(CLOSE_GUARD, height=0)
+
+
+# Put in the page itself (window.parent) once: while the contact dialog is open and holds anything, a press on its X, a
+# press outside it or Esc is held back and a small box asks first. "Close and clear" lets that one close through;
+# "Send it instead" presses the form's Send. The words come from ui/contact_settings.py.
+CLOSE_GUARD = """<script>
+(function () {
+  const doc = window.parent.document;
+  if (doc.__contactGuard) return;
+  doc.__contactGuard = true;
+  const WORDS = __WORDS__;
+  let through = false, asking = null;
+  const open = () => [...doc.querySelectorAll('[role="dialog"]')].find(d => d.querySelector('[class*="st-key-contact_form_"]'));
+  const filled = d => [...d.querySelectorAll('input, textarea')].some(e => e.type !== "file" && e.type !== "hidden" && e.value.trim())
+    || !!d.querySelector('[data-testid="stFileUploaderFile"]');
+  const closeButton = d => d.querySelector('button[aria-label="Close"]');
+  function ask(d) {
+    if (asking) return;
+    asking = doc.createElement("div");
+    asking.className = "contact-ask";
+    asking.setAttribute("role", "alertdialog");
+    asking.setAttribute("aria-modal", "true");
+    asking.innerHTML = '<div class="contact-ask-box"><p></p><div><button type="button" class="send"></button>' +
+                       '<button type="button" class="clear"></button></div></div>';
+    asking.querySelector("p").textContent = WORDS.ask;
+    asking.querySelector(".send").textContent = WORDS.send;
+    asking.querySelector(".clear").textContent = WORDS.clear;
+    const done = () => { asking.remove(); asking = null; };
+    asking.querySelector(".send").addEventListener("click", () => {
+      done();
+      const send = d.querySelector('[data-testid="stFormSubmitButton"] button');
+      if (send) send.click();
+    });
+    asking.querySelector(".clear").addEventListener("click", () => {
+      done();
+      through = true;
+      const x = closeButton(d);
+      if (x) x.click();
+      setTimeout(() => { through = false; }, 400);
+    });
+    doc.body.appendChild(asking);
+    asking.querySelector(".send").focus();
+  }
+  function hold(event, kind) {
+    if (through) return;
+    if (asking) { if (!asking.contains(event.target)) { event.stopPropagation(); event.preventDefault(); } return; }
+    const d = open();
+    if (!d || !filled(d)) return;
+    const onX = kind !== "key" && event.target.closest && event.target.closest('button[aria-label="Close"]') && d.contains(event.target);
+    const outside = kind !== "key" && !d.contains(event.target);
+    const esc = kind === "key" && event.key === "Escape";
+    if (!(onX || outside || esc)) return;
+    event.stopPropagation();
+    event.preventDefault();
+    if (kind !== "down") ask(d);
+  }
+  doc.addEventListener("mousedown", e => hold(e, "down"), true);
+  doc.addEventListener("click", e => hold(e, "click"), true);
+  doc.addEventListener("keydown", e => hold(e, "key"), true);
+})();
+</script>""".replace("__WORDS__", __import__("json").dumps({"ask": CLOSE_ASK, "send": CLOSE_SEND, "clear": CLOSE_CLEAR}))
 
 
 def section(key, prefix, open=False):
