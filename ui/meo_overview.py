@@ -114,7 +114,7 @@ def _should_be_table(system, rows):
     """Every measure of every satellite as its value over a gauge of its allowed range, coloured by its part's band;
     each heading is the technical term, defined in the shared tooltip."""
     columns = [("Satellite", "")] + [(PART_TERMS[LABELS[m]].capitalize() if m != "plane" else PART_TERMS["Plane"],
-                                      MEANINGS[m].split(": ", 1)[-1]) for m in LABELS]
+                                      _glance(MEANINGS[m])) for m in LABELS]
     lines = []
     for row in rows:
         checks = {check[0]: check for check in row["checks"]}
@@ -171,7 +171,14 @@ def _counts(members):
 
 def _fact(name, words, status, plane=""):
     """One figure on a plane card: its name, which opens what it means, then the figure in words and colour."""
-    return f'<span>{tooltip.tip(name, PLANE_MEANINGS[name], key=plane)} {surfaces.chip(words, status)}</span>'
+    return (f'<span>{tooltip.tip_html(escape(name), tooltip.glance(*_glance(PLANE_MEANINGS[name])), key=plane)} '
+            f'{surfaces.chip(words, status)}</span>')
+
+
+def _glance(meaning):
+    """A meaning from config/meo_nominal.py as tooltip.glance's (lead, items, note)."""
+    term, lines = meaning
+    return term, [("", about, words) for about, words in lines], ""
 
 
 def _against(value, limit):
