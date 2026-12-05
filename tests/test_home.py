@@ -161,7 +161,8 @@ def test_broadcast_health_is_read_per_satellite_as_healthy_unhealthy_or_silent()
 # --- "Worth a look": each rule fires, and does not ---
 
 def sat(name, score=100.0, ok=True, broadcast="ok", group="A"):
-    return {"name": name, "group": group, "score": score, "state": palette.SLOT_IN, "ok": ok, "broadcast": broadcast}
+    return {"name": name, "group": group, "score": score, "state": palette.SLOT_IN, "ok": ok and broadcast not in ("bad", "silent"),
+            "placed": ok, "broadcast": broadcast}
 
 
 def system(sats, planes=None, name="Test"):
@@ -299,6 +300,26 @@ def test_a_second_visit_in_the_same_hour_does_not_count_a_constellation_again(mo
     run()
 
     assert first and counted == first and len(set(first)) == len(first)   # each part counted once, then kept
+
+
+
+def test_a_satellite_flagged_unhealthy_or_missing_from_the_broadcast_is_not_counted_healthy():
+    """Galileo once read 32 of 32 healthy with E09, E14 and E18 flagging themselves unhealthy and E01, E22 silent."""
+    result = data.load("NavIC", 90)
+    names = [str(name) for name in result["health"]["Satellite"]][:3]
+    gap = {"day": "2026-11-13", "satellites": [
+        {"satellite": names[0], "signal_id": "I01", "health": 0},
+        {"satellite": names[1], "signal_id": "I02", "health": 130},
+        {"satellite": names[2], "signal_id": "I03", "health": None, "note": "not in the day's broadcast file"}]}
+
+    system = system_summary.summary("NavIC", result, gap)
+
+    by_name = {sat["name"]: sat for sat in system["sats"]}
+    assert by_name[names[0]]["ok"] == by_name[names[0]]["placed"]   # flagged healthy: the orbit check decides
+    assert by_name[names[1]]["ok"] is False and by_name[names[2]]["ok"] is False   # flagged unhealthy; silent
+    assert system["healthy"] == sum(sat["placed"] for sat in system["sats"]) - by_name[names[1]]["placed"] - by_name[names[2]]["placed"]
+    if by_name[names[1]]["placed"]:   # flagged unhealthy, though in place: the finding still says so
+        assert [names[1]] in [f["about"] for f in findings.disagree(system)]
 
 
 # --- the three measures: orbit kept, station held, clock steady ---

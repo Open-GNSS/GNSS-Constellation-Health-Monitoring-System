@@ -164,6 +164,11 @@ def summary(name, result, gap=None):
             sat["broadcast"] = "silent"
         else:
             sat["broadcast"] = "ok" if orbit_age.health_words(status)[1] == "ok" else "bad"
+        # Healthy needs the operator's word too: a satellite it flags unhealthy, or one missing from the day's file
+        # (not broadcasting, so not usable), is not counted healthy however well kept. "placed" keeps the orbit check's
+        # own answer, which the findings set against the flag.
+        sat["placed"] = sat["ok"]
+        sat["ok"] = sat["ok"] and sat["broadcast"] not in ("bad", "silent")
         sat["clock"] = clock = (status or {}).get("clock") or None   # analysis/broadcast_clock.py's figures for the day
         step = (clock or {}).get("largest_step_ns")
         sat["clock_steady"] = None if step is None else step <= limits.CLOCK_STEADY_NS
@@ -172,7 +177,7 @@ def summary(name, result, gap=None):
     record = _burn_record(name, result, sats)   # sets sat["care"]: must run before _measures() counts it
     return {"name": name, "sats": sats, "healthy": sum(sat["ok"] for sat in sats), "total": len(sats),
             # the operator's own word against our check: its flag says healthy exactly where we count it healthy
-            "flag_agrees": (sum((sat["broadcast"] == "ok") == sat["ok"] for sat in flagged), len(flagged)),
+            "flag_agrees": (sum((sat["broadcast"] == "ok") == sat["placed"] for sat in flagged), len(flagged)),
             "burn_record": record,
             "settling": {new: _when_scored(result, new, first) for new, first in (result.get("moving") or {}).items()},
             "planes": plane_drift(name, result["rows"]) if by_plane else {},
