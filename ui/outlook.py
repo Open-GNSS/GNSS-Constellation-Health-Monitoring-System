@@ -78,9 +78,10 @@ def _row(f, now, horizon):
         if ideal["delta_lambda_dot_deg_per_day"] is not None:
             centre = next_step._in_days(ideal["date"], now)
             spread = max(N.DATE_SPREAD_MIN_DAYS, round(N.DATE_SPREAD_SHARE * centre))
-            if centre - spread <= horizon:
-                marks.append(f'<em class="ol-ideal" style="left:{_at(centre - spread, horizon)};'
-                             f'width:{_at(2 * spread + 0.6, horizon)}"></em>')
+            start, end = max(centre - spread, 0), min(centre + spread + 0.6, horizon)   # cut to the track's days
+            if start < horizon:
+                marks.append(f'<em class="ol-ideal" style="left:{_at(start, horizon)};'
+                             f'width:{_at(end - start, horizon)}"></em>')
         last = next_step._row_days(f, "last_chance", now)
         if last is not None and not f["confirm"] and last <= horizon:
             marks.append(f'<s class="ol-last" style="left:{_at(last, horizon)}"></s>')
