@@ -1,6 +1,22 @@
 {
- "generated_at": "2026-12-05T18:28:42Z",
+ "generated_at": "2026-12-05T20:57:44Z",
  "items": [
+  {
+   "address": "https://x.com/Septentrio/status/2129221804921110695",
+   "category": "programme and policy",
+   "constellations": [
+    "GPS"
+   ],
+   "fetched_at": "2026-12-05T20:57:44Z",
+   "grade": "E",
+   "grade_standing": "confirmed",
+   "outlet": "Septentrio (@Septentrio)",
+   "published_at": "2026-12-05T14:30:11Z",
+   "source_id": "x.com/Septentrio",
+   "summary": "",
+   "title": "#gnssNews US Lawmakers Renew Focus on GPS Modernization and Resilience https://t.co/pZCVouEg5p",
+   "via": "https://x.com/Septentrio"
+  },
   {
    "address": "https://news.google.com/rss/articles/CBMiigFBVV95cUxOd21Ob3hJRVlQNDRKQ01WTG15SGRIV3FrLTZBSUhad2N5dVJ6TUxBSDY1cG9hb3FPTXhUckJxQkFoS05RRHRMUkV0cS0zaERBWlBwQUc3Q2d4TGtoTEJnRGpmWXNPUHlQUHNmSVFpUlRhb2pzaHF5T3lBVkFaX1Z5Yk40V1hkSjdCWnc?oc=5",
    "category": "other",
@@ -7825,22 +7841,6 @@
    "via": "https://news.google.com/rss/search?q=BeiDou+satellite&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
-   "address": "https://news.google.com/rss/articles/CBMiggFBVV95cUxPXzJVaTVvYVFzVXJaamlMMjE2VWdkUWFEc3RSSVlKVDAzaXUzbTl2cnpyXzFkT0h2NExUTzl2amhiSkdPc2hsMzNSR0NxMTA3dnJpYk5BN1ZFUjdYMlNvNmRVRWpoNkpzV3lKOEdfZ2l3Y0tNMlduSUxCbjAyNS1scnlR?oc=5",
-   "category": "signal and service",
-   "constellations": [
-    "GPS"
-   ],
-   "fetched_at": "2026-10-19T22:40:40Z",
-   "grade": "D",
-   "grade_standing": "provisional",
-   "outlet": "MiGFlug",
-   "published_at": "2026-04-04T07:00:00Z",
-   "source_id": "migflug.com",
-   "summary": "",
-   "title": "GPS Spoofing Up 193% — Pilots Are Flying Blind",
-   "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
    "address": "https://news.google.com/rss/articles/CBMiX0FVX3lxTFBuY1IwTWtLMEhFMm93R2hxNzFQaEx6ZUUzVWh3djBZQjdOMncweDM3NXg2WmRNb3dNUzVjbWQxd2VJZWlhSF9BMlFIZVo1T1BWd1F6dGllR2ZGVXJMem5B?oc=5",
    "category": "signal and service",
    "constellations": [
@@ -10102,15 +10102,6 @@
    "graded_by": "",
    "kind": "outlet found through a discovery feed",
    "name": "Mid-Day",
-   "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
-   "reason": "General news outlet"
-  },
-  "migflug.com": {
-   "grade": "D",
-   "grade_standing": "provisional",
-   "graded_by": "",
-   "kind": "outlet found through a discovery feed",
-   "name": "MiGFlug",
    "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
    "reason": "General news outlet"
   },
