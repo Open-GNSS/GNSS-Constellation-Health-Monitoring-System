@@ -326,3 +326,17 @@ def test_a_weak_satellite_far_from_its_edge_is_not_due():
 def test_settling_without_a_recorded_manoeuvre_still_has_a_line():
     text, tone, _ = N.satellite_line({"name": NAME, "status": "settling", "as_of": NOW}, NOW)
     assert text.startswith(f"{NAME}: next step follows") and tone == "accent"
+
+
+def test_outlook_keeps_the_manoeuvre_window_inside_its_track():
+    """A window that starts before the track's end and ends after it is cut at the end (NVS-03 ran over its '> 60 d')."""
+    import re
+    from ui import outlook
+    frame, _ = history(NAME, x0=0.0, v0=-0.04)
+    f = N.satellite_forecast(NAME, frame, NO_BURNS, NOW, constellation="NavIC")
+    seen = 0
+    for horizon in range(4, 40):
+        for left, width in re.findall(r'class="ol-ideal" style="left:([\d.]+)%;width:([\d.]+)%"', outlook.outlook([f], NOW, horizon=horizon)):
+            seen += 1
+            assert float(left) + float(width) <= 100.05, (horizon, left, width)
+    assert seen
