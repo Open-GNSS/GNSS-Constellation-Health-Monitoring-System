@@ -57,9 +57,9 @@ def disagree(summary):
     covers a low score, a satellite off its slot and a position not known), or the other way round."""
     name, sats = summary["name"], [sat for sat in summary["sats"] if sat["broadcast"] in ("ok", "bad")]
     flagged_ok = [sat for sat in sats if sat["broadcast"] == "ok"]
-    out_of_place = [sat["name"] for sat in flagged_ok if not sat["ok"]]
+    out_of_place = [sat["name"] for sat in flagged_ok if not sat["placed"]]
     flagged_bad = [sat for sat in sats if sat["broadcast"] == "bad"]
-    in_place = [sat["name"] for sat in flagged_bad if sat["ok"]]
+    in_place = [sat["name"] for sat in flagged_bad if sat["placed"]]
     found = _each("disagree", name, out_of_place, lambda names: _finding(
         "disagree", name,
         f"{len(names)} broadcast as healthy, but not healthy and in place by our orbit check",
@@ -71,7 +71,7 @@ def disagree(summary):
         f"{len(names)} flagged unhealthy by {'its' if len(names) == 1 else 'their'} own broadcast, though healthy "
         "and in place by our orbit check",
         f"{_names(names)} · {len(flagged_bad)} flagged unhealthy in the IGS daily broadcast file for {_day(summary['broadcast_day'])}",
-        (("healthy and in place", sum(sat["ok"] for sat in sats)), ("also flagged healthy", sum(sat["ok"] for sat in flagged_ok))),
+        (("in place by our orbit check", sum(sat["placed"] for sat in sats)), ("also flagged healthy", sum(sat["placed"] for sat in flagged_ok))),
         len(names) / len(sats), names))
 
 

@@ -21,7 +21,7 @@ from ui.home_settings import SNAPSHOT_MAX_AGE, SNAPSHOT_URL
 NEEDED = {"name", "sats", "healthy", "total", "settling", "checked", "flagged_healthy", "orbit", "station", "clock",
           "score", "score_parts", "flag_agrees", "care", "burn_record"}
 # What each satellite in it must carry (ui/system_summary.py summary's sats).
-SAT_NEEDED = {"name", "group", "score", "state", "ok", "parts", "orbit", "station", "broadcast", "clock", "clock_steady", "care"}
+SAT_NEEDED = {"name", "group", "score", "state", "ok", "parts", "orbit", "station", "broadcast", "clock", "clock_steady", "care", "placed"}
 PARTS = {name for names in systems.SYSTEMS.values() for name in names}
 
 
