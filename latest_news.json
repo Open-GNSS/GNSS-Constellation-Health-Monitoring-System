@@ -1,6 +1,38 @@
 {
- "generated_at": "2026-12-04T22:47:33Z",
+ "generated_at": "2026-12-05T08:32:53Z",
  "items": [
+  {
+   "address": "https://news.google.com/rss/articles/CBMirwFBVV95cUxPUHFRT3BTNUpkLXMzdUI0clNpRVNDV1E4X2NQSWxLWl9ScUVSVkNmT2dRSlB3ZXdiVzVuYkhOMU92R0NwRy1JOUJnUENxRG56bUFkWG5uQ210c085U3hWVlJONG1MdUZMNTBoY3U2Q3c5Qng3ZW5zZVNiRTY0b3dMT0w4V0NlSGxvT2VCR3RuZzN1aVNlOFdja1E5ODNoTVhEMUpkcm52a3Bwa3dvb1pZ0gG8AUFVX3lxTE0tc2RfMzBxZU0tVEZicDBaQXBrQ29TMmtCcFQtN1A2b2V2TmtPWEtmQW5MTUxaRlhoU1h3VEFFTWVmdG0xV1BSd1JnVFhmci1nZTJXMHRNUHZCRjY5aThpaWkwN2Y5YnFLMmVKVEs0NmdTNFptY3ByTUJWOW5wME96SkU5WWE0QnpQWnBzaExhUVNJbWM4OXFOLWpDcnM3SXhJTTNEMVpPQ1lqOXNBSkM2aHhnUC1XWXhSZlpy?oc=5",
+   "category": "signal and service",
+   "constellations": [
+    "NavIC"
+   ],
+   "fetched_at": "2026-12-05T08:30:50Z",
+   "grade": "D",
+   "grade_standing": "provisional",
+   "outlet": "The New Indian Express",
+   "published_at": "2026-12-05T02:27:41Z",
+   "source_id": "newindianexpress.com",
+   "summary": "",
+   "title": "ISRO’s nav sat NVS-03 active, yet far from service",
+   "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMingFBVV95cUxQeXlybXpSRVdueDgtRWUxT1ZPNXI2U2VhWUR3ZDZXVW1sZWhPdUVPNENuaF9PYVJpakZ4LTRranhRTTZGa1lSOWdyNVkxMnFMalpjd0Rmb3U3MnVXY3pTeUYtRl85Z3NCcTVmSGN3dkhiaVJnUDIwZ2thZXExUVRLb3ByQUNDZ1JQZzJwODBPZ2xKaVFsTERYU0o4dWZkZw?oc=5",
+   "category": "signal and service",
+   "constellations": [
+    "NavIC"
+   ],
+   "fetched_at": "2026-12-05T08:30:50Z",
+   "grade": "C",
+   "grade_standing": "confirmed",
+   "outlet": "Inside GNSS",
+   "published_at": "2026-12-04T22:17:52Z",
+   "source_id": "insidegnss.com",
+   "summary": "",
+   "title": "NavIC Returns to Four-Satellite Service as NVS-03 Is Declared Operational",
+   "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
+  },
   {
    "address": "https://news.google.com/rss/articles/CBMi8gFBVV95cUxPcE5aQjYtT2VkREJaUUR4MjZtVUtCR0t0RGUtZDA5bjdTZ1p4aDd0S203djhOUWNuYUdEcTNqZVFFQWs5MVAzRVVMYldEQXBHbFY4MWV4YXlyMmh1TWVEZV9RT3YyRUlCeFp0LXhTM0Q1UkRqazU0YzY4QkRYeUNjaGFwWXZpUW5aM0tzcTBaU3FhWlU4b0VxdmMtZkdLbkVtT1RBaUZCbG5VQlFGYzAxQTRHbVhkby1KaGV2M19DSmJxNldUUzBUSUY3NFNEcEIxc0MxRU1kSDUzQldnUk54R1BnMjBxdXVaZ0I5OC0yN3JyQdIB-AFBVV95cUxQZWoyVENFYWhoSlhQaGlpeDFzSVlYYmtzZHpOejNCbFdRVWlUVTFpS3g5NFRKOWNNTm9nNEpFbVBPeFE3SWxWNy1feTNuRGpCOTU1bzlzWEp0MFVRcl9PbUhUZHhDcWJXMXJXcmVKVVZJak04OXpxMnNaellidlNuV1p6V3BZdDRNV2xvTmo0SG5SVGtPZ1gwaFlTSWRNeFdXVl9mM1gwSFZWVWtUaDdocTYyX3JZdUpSQzQxbWl6cHdiUUc0Y255bzFxZTZrSU5HcGNqLXBVa1FIdjljc2xTYld5RDh6T1M5eExmdE5BZWM5ak5HX0lsVw?oc=5",
    "category": "signal and service",
@@ -3733,38 +3765,6 @@
    "source_id": "deccanchronicle.com",
    "summary": "",
    "title": "Modi Hails Team ISRO for Successful Launch of NVS-03",
-   "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
-   "address": "https://news.google.com/rss/articles/CBMizwFBVV95cUxNQ3V1WXBNbWRtTUFKWUc2WkxlSGpnZkxFNUtmQzVldHpFRFlWRG44cFN6ZVhkdHNUYm5BTS1PNl9OVWVtOW56WDFOWFFhZmxnT2tlQzVPcS1QVUF2SlRyVHNFVVBmRGRVanVIdVJKdHB0S3VNSDJGYTFUZ2gxX2lyWUxMY2VMUlE4ekotbnlDTUUxRTE5Y1RFTlpNT1FxbGI3QjlVaExiUDVzU05rZlBLZ0c1NGZJdTl1R2J0ZkxES0VnQ05VRTQxRnNQZ1B4Yk0?oc=5",
-   "category": "launch",
-   "constellations": [
-    "NavIC"
-   ],
-   "fetched_at": "2026-10-31T17:24:13Z",
-   "grade": "D",
-   "grade_standing": "provisional",
-   "outlet": "WION",
-   "published_at": "2026-10-31T04:21:00Z",
-   "source_id": "wionews.com",
-   "summary": "",
-   "title": "ISRO's GSLV-F18 launch success: NVS-03 satellite enters orbit to boost India's NavIC",
-   "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
-   "address": "https://news.google.com/rss/articles/CBMiyAFBVV95cUxNUnNocUZCMF95dTRPRV9reklBcTdEdHhKV3lCamVnQzFWTjZtWXViU0JlaUJBREVvSTNfYnVaQjI0S1RSSDZseXpEal95THFnNHBZNUtHTDJoQmdnUHJpQlhNWVRyd1BRbHEzWklHaTBQTWgwQ2s2VDJLMFA4Ni04VGlkUnpJQzViazd4VVRic0dJSmpXN0h3OTZGY0RKQzk1Nl9STkpxYS1XX3dTbUM1T2EwNmFVOXZnQ1VmN095SGlhdW5WR01VTA?oc=5",
-   "category": "launch",
-   "constellations": [
-    "NavIC"
-   ],
-   "fetched_at": "2026-10-31T09:59:34Z",
-   "grade": "D",
-   "grade_standing": "provisional",
-   "outlet": "Oherald",
-   "published_at": "2026-10-31T04:16:34Z",
-   "source_id": "heraldgoa.in",
-   "summary": "",
-   "title": "ISRO Successfully Launches GSLV-F18 Carrying NVS-03 Navigation Satellite to Strengthen NavIC",
    "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
@@ -7921,6 +7921,22 @@
    "via": "https://news.google.com/rss/search?q=BeiDou+satellite&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
+   "address": "https://news.google.com/rss/articles/CBMixgFBVV95cUxQOUtHREtoZTlJVWNjUDJtdUhZendBbTZxWm1UQURjY1d1dS1nd2pEeVpkQmJnakNBU3gxUXJhRk1RSmxTVDZjdzJ0WnpsZkdlaHpzRGhoLXJkdkY5blVUbDdhVlRtbWdaV3M0alktd3lSeks3b0FjeWxIQWpxNm5EcGZPZ1VYLVlZM2FzdnZiM3NJWFJ6ZEJNR2l3RWhIU2xzTUFPaDRiQ01sQkg1NmZzdEZNUXVfQVAxN2FtNnBLUXg4SVk0c0E?oc=5",
+   "category": "other",
+   "constellations": [
+    "BeiDou-3"
+   ],
+   "fetched_at": "2026-12-05T08:31:11Z",
+   "grade": "D",
+   "grade_standing": "provisional",
+   "outlet": "CGTN",
+   "published_at": "2026-03-14T07:00:00Z",
+   "source_id": "news.cgtn.com",
+   "summary": "",
+   "title": "China's BeiDou Navigation Satellite System to undergo in-orbit upgrade",
+   "via": "https://news.google.com/rss/search?q=BeiDou+satellite&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
    "address": "https://news.google.com/rss/articles/CBMinwFBVV95cUxOSFR1YUkyTVlSbHNidFJIdlVtMHFBRGFvUVhjUjRULTE4RGItdkprMGx4UmlOamg2cVByOGQwSm80UHVnWUpPUy13UXM3bmlTVVZIaTJzbENxcXllQ2xsMmlTcjJ5eGJsOTVOdU5WQnlIZmNaUFJJREduVG1ZTXVRRTV1VWREc2lQTEJzalJQN1AzdVoyNGJyUlpKeklkbnc?oc=5",
    "category": "other",
    "constellations": [
@@ -7950,22 +7966,6 @@
    "source_id": "globaltimes.cn",
    "summary": "",
    "title": "China to conduct in-orbit upgrade of BeiDou Navigation Satellite System",
-   "via": "https://news.google.com/rss/search?q=BeiDou+satellite&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
-   "address": "https://news.google.com/rss/articles/CBMifEFVX3lxTE05RERSOUpuTHlsb1REX2NacllDLXZfZXhqXy1jQzNvSF9KcG5UNDV0OWlIcDd5SW1HVEpPT05kclVSdzZjSF9aTHdyNk1kRDR5cVJTMGYxZ251OUNINUZqZ0dGVjM3Q0Vla0dub0M1UExLWERpbzhvdy1nUVo?oc=5",
-   "category": "other",
-   "constellations": [
-    "BeiDou-3"
-   ],
-   "fetched_at": "2026-10-19T22:40:19Z",
-   "grade": "D",
-   "grade_standing": "provisional",
-   "outlet": "Xinhua",
-   "published_at": "2026-03-13T07:00:00Z",
-   "source_id": "english.news.cn",
-   "summary": "",
-   "title": "China's BeiDou Navigation Satellite System to undergo in-orbit upgrade",
    "via": "https://news.google.com/rss/search?q=BeiDou+satellite&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
@@ -9709,15 +9709,6 @@
    "graded_by": "",
    "kind": "outlet found through a discovery feed",
    "name": "Hackaday",
-   "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
-   "reason": "General news outlet"
-  },
-  "heraldgoa.in": {
-   "grade": "D",
-   "grade_standing": "provisional",
-   "graded_by": "",
-   "kind": "outlet found through a discovery feed",
-   "name": "Oherald",
    "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
    "reason": "General news outlet"
   },
