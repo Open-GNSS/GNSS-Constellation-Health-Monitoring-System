@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-05T20:57:44Z",
+ "generated_at": "2026-12-06T00:38:09Z",
  "items": [
   {
    "address": "https://x.com/Septentrio/status/2129221804921110695",
@@ -6259,6 +6259,22 @@
    "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
+   "address": "https://news.google.com/rss/articles/CBMivgFBVV95cUxOakVwUGp3Z2xXQW01UFU2T29oSkpnSnZMOVM0dFlQQmFVdDh2X2dwV1ZJU2pWRkZveDktYXp4LUdNQTM3NmkxYXRfTmotdTk2N2p0WUhkdFM2Q2RkWW1JU1RWME1kSnBhaUsyQmVra3NCVDlCV2dwbGJVX3ZyN1pJX0FOMUp6cWFRWXpwalpzdHphYXdQOXZHeUM5ZE5Odk1DQl8zV24zbkljbmhTcEtMNmRqY0ZKUU9yeXBBRUx3?oc=5",
+   "category": "other",
+   "constellations": [
+    "GLONASS"
+   ],
+   "fetched_at": "2026-12-06T00:37:58Z",
+   "grade": "",
+   "grade_standing": "not graded",
+   "outlet": "Мілітарний",
+   "published_at": "2026-08-05T07:00:00Z",
+   "source_id": "militarnyi.com",
+   "summary": "",
+   "title": "Fire Breaks Out at TsNIIMash Institute Involved in GLONASS and Ballistic Missile Programs",
+   "via": "https://news.google.com/rss/search?q=GLONASS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
    "address": "https://news.google.com/rss/articles/CBMiiwFBVV95cUxNd09Wd0RvT1RZeEZJMGZmVkJhX2FEQy1RU3d1TjdBWURlZ0FwT1dzNHFXa2NCQl84ZmdpTDhidU5yY20tNEx4eFhiZW5qNTZKZlBpLUpwMm9sVkNaZktocllMY0w2WW1nSlBQUVZmNXdPdU1NUzZRcklCZk9mVzFuX3c2b0ZwM0wtbjU4?oc=5",
    "category": "signal and service",
    "constellations": [
@@ -10104,6 +10120,15 @@
    "name": "Mid-Day",
    "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
    "reason": "General news outlet"
+  },
+  "militarnyi.com": {
+   "grade": "",
+   "grade_standing": "not graded",
+   "graded_by": "",
+   "kind": "",
+   "name": "militarnyi.com",
+   "note": "",
+   "reason": ""
   },
   "millenniumpost.in": {
    "grade": "D",
