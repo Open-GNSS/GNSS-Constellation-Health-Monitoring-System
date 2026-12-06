@@ -1,6 +1,22 @@
 {
- "generated_at": "2026-12-06T08:17:42Z",
+ "generated_at": "2026-12-06T08:18:58Z",
  "items": [
+  {
+   "address": "https://x.com/Stellarixorine/status/2129387948269588876",
+   "category": "launch",
+   "constellations": [
+    "GPS"
+   ],
+   "fetched_at": "2026-12-06T08:18:58Z",
+   "grade": "D",
+   "grade_standing": "confirmed",
+   "outlet": "Stellarix (@Stellarixorine)",
+   "published_at": "2026-12-06T01:30:23Z",
+   "source_id": "x.com/Stellarixorine",
+   "summary": "Good morning, rocket riders.🚢🚀 Did you know that SpaceX’s floating drone ships aren't anchored to the ocean floor—instead, they stay dead still in rough waves using four giant underwater thrusters? Guided by GPS, these dynamic positioning thrusters constantly fight ocean currents to keep the…",
+   "title": "Good morning, rocket riders.🚢🚀 Did you know that SpaceX’s floating drone ships aren't anchored to the ocean…",
+   "via": "https://x.com/Stellarixorine"
+  },
   {
    "address": "https://x.com/Septentrio/status/2129221804921110695",
    "category": "programme and policy",
@@ -7859,7 +7875,6 @@
    "address": "https://news.google.com/rss/articles/CBMiswFBVV95cUxQY216cDRwZVd6UkNSTnpuMTVwdG1mNXoyNXZBQkpUdmI4UkJpX0RxbWx0aTQzbWZjMTZIa3dNaTc2b1hJdy1rcGRHXzRqNHBPODNOa3RzVWFubEJybVM3OWxhNHBJMGRSam9WR1B4TmltMWhKY09VZmFzUDF4bGY4WjhNb0prZi04Uk1BNC14aGZnUkFFVW53SVMtSm9FQzBBN0lkZzV0djIxd0laSjlrM043UdIBswFBVV95cUxPM2VrZUZoSzJYdnJfLVRDTGZFX0dOcjhzb3FiQ0dsbkFpTEhuVXFLVjJjeGJ3akoyQzZZa0h4blRLQ0g4c0ZIeXA4eDhKWFpSczFCbE4tMWp3cFNzdFFKN2NrXzE5MDFJYU9BaUt2b3d5OUhFUHpCMF84WjRrUUZFaTFaUlpqa3dkck9iLWxrd2VPcXJjZ2NHMGJCT1FzaWMta3FzTEd5TjdiMl9vTV8tMFpBZw?oc=5",
    "category": "other",
    "constellations": [
-    "GPS",
     "BeiDou-3"
    ],
    "fetched_at": "2026-10-19T22:40:19Z",
