@@ -1,6 +1,22 @@
 {
- "generated_at": "2026-12-07T09:03:28Z",
+ "generated_at": "2026-12-07T23:22:13Z",
  "items": [
+  {
+   "address": "https://rntfnd.org/2026/12/07/gps-backup-south-korea-plans-three-more-eloran-stations-techtimes/",
+   "category": "programme and policy",
+   "constellations": [
+    "GPS"
+   ],
+   "fetched_at": "2026-12-07T23:20:42Z",
+   "grade": "D",
+   "grade_standing": "confirmed",
+   "outlet": "Resilient Navigation and Timing Foundation",
+   "published_at": "2026-12-07T10:52:25Z",
+   "source_id": "rntfnd.org",
+   "summary": "Image: Shutterstock What’s new: South Korea expanding its eLoran system in response to continued interference with GPS signals from North Korea. Why it’s important: Governments are trying to cope with chronic interference with GPS/GNSS signals. This is especially important for South Korean maritime…",
+   "title": "GPS Backup: South Korea Plans Three More eLoran Stations – TechTimes",
+   "via": "https://rntfnd.org/feed/"
+  },
   {
    "address": "https://news.google.com/rss/articles/CBMifEFVX3lxTFBMZWNnV3I2WUJkMWtxbmNRMkZ4NkVyRVl1eVA1Z2VERGNqbWd1ZnhXTVdEeWZDZVhDVC1fd21ISEpEQWJVazBmQjV3OElGd3kxdFhiS1Y2MmpsUXdlOXpLdDZpZkY1c2t4ZzZJSl9fVXhRMHhFZDlFM2JaLWQ?oc=5",
    "category": "signal and service",
@@ -6728,6 +6744,23 @@
    "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
+   "address": "https://news.google.com/rss/articles/CBMijwFBVV95cUxPSU5jTzcwcG9qRkRpaW91V3ZXN2IteUxQZVBPbTg5NzJkVnNjcEJTaXM4NDlNYS1xRV9FZ1E1d1ZpS1JRb3RmaWpEOFVFdjBvQXVjVW16NkFwZDJkb2MyM29yOTZwRGN2REVzV0hoS203SnVsa2s0Smt4VjFTalEwWHpiSVNYbmh1VHJJTk12dw?oc=5",
+   "category": "launch",
+   "constellations": [
+    "GPS"
+   ],
+   "fetched_at": "2026-12-07T23:21:41Z",
+   "grade": "F",
+   "grade_from": "record",
+   "grade_standing": "provisional",
+   "outlet": "Vandenberg Space Force Base (.mil)",
+   "published_at": "2026-07-02T01:12:54Z",
+   "source_id": "vandenberg.spaceforce.mil",
+   "summary": "",
+   "title": "GPS III-8 launch succeeds, bolstering national defense and economy as America marks 250th anniversary",
+   "via": "https://news.google.com/rss/search?q=%22GPS+III%22+OR+%22GPS+satellite%22+launch&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
    "address": "https://news.google.com/rss/articles/CBMimAFBVV95cUxQaVQ2S1EwQkVaUEs3cHZfM19DMTVfczA2bG55NjIzLVFtUmRtdFd1bmlHUW5sUTJzUGh5eHhTN2xzMTZUYmhNZWdiZDRac3RSSXg5MFJzQlNRWkVIY1M1OTB0dE5tck12cXktcDdFWjdVSDd3SlF1ZHFsWFNnYjBybzhtc3ZyM3d1Uy1uTTFvZURhYTktODBoQg?oc=5",
    "category": "signal and service",
    "constellations": [
@@ -7427,23 +7460,6 @@
    "via": "https://news.google.com/rss/search?q=%22GPS+III%22+OR+%22GPS+satellite%22+launch&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
-   "address": "https://news.google.com/rss/articles/CBMi3AFBVV95cUxPbDVVLUpoWVlNRV90ZGNFbkhZNmJxa1N5M1phTVpoSkRxR1VrYmk2RDdhUU1fUHJIbEJxLWZGNTU4MVVHeEp3RUFPTWN2N2JWQkpaVk9nTWxUOTNwTnhpbzZZelJveWVjUFdQS05SaGhSU1otSEVFaHdrd1psUjZUcmJDcWlsaDJVQzk4TlYzVkFVd2FpVHVVVWk4Ulo4V3dXTHl2R0c2c2RlemlvV2Q3WGd2bG10N2RWaXQzM2NhLWNKZUtjcTFITHlRZzB6RHdITnVZV2hwWHp6UDFS?oc=5",
-   "category": "launch",
-   "constellations": [
-    "GPS"
-   ],
-   "fetched_at": "2026-10-19T22:40:29Z",
-   "grade": "F",
-   "grade_from": "record",
-   "grade_standing": "provisional",
-   "outlet": "Space Force (.mil)",
-   "published_at": "2026-04-22T07:00:00Z",
-   "source_id": "spaceforce.mil",
-   "summary": "",
-   "title": "GPS III-8 launch succeeds, bolstering national defense and economy as America marks 250th anniversary",
-   "via": "https://news.google.com/rss/search?q=%22GPS+III%22+OR+%22GPS+satellite%22+launch&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
    "address": "https://news.google.com/rss/articles/CBMihAFBVV95cUxPU0tPOU10STFOcnkxS3R3eTgwUkxlQk12U3RYOGRCU1VUTF8xTFAweS1CeHZlMTZSLS1sODI5SnNNV1hzN2VUQ2dfNlFnSXlKdS0wa3d3cTNWR253S2plNW8yUmNIWFdUOU9YVDZGb1pOQnFsemxBNFNvTW5VUXJMSnZCOEk?oc=5",
    "category": "launch",
    "constellations": [
@@ -7821,23 +7837,6 @@
    "source_id": "floridatoday.com",
    "summary": "",
    "title": "Blue Origin New Glenn 3 and SpaceX GPS III 8 launch from Cape Canaveral",
-   "via": "https://news.google.com/rss/search?q=%22GPS+III%22+OR+%22GPS+satellite%22+launch&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
-   "address": "https://news.google.com/rss/articles/CBMitAFBVV95cUxOQlJkcDZkaWxjVzVEQWlSUFJrc0pGS28tQ0FSSUtsU1JZYldadHY3MnJNQWY5N2NaMldrVThvRmVkbVBtZ2Z6ZU9wS2hRbUY3UVBBc2ZlNjRVU1hibFFlRzItbGRZY2ZtTkJvNHloa2ZMVzFPTVFQTnZHOXg1OHM0aUlyQlBITTVYU3UxemFBTlN0RWp4dF9haU5zU29LbExKOXl4OVZmaWZBaURaMzYxYk5qaHU?oc=5",
-   "category": "launch",
-   "constellations": [
-    "GPS"
-   ],
-   "fetched_at": "2026-10-24T16:17:20Z",
-   "grade": "F",
-   "grade_from": "record",
-   "grade_standing": "provisional",
-   "outlet": "Space Coast Daily",
-   "published_at": "2026-04-17T07:00:00Z",
-   "source_id": "spacecoastdaily.com",
-   "summary": "",
-   "title": "SpaceX Targets Tuesday Morning for GPS III-8 Mission Rocket Launch from Cape Canaveral",
    "via": "https://news.google.com/rss/search?q=%22GPS+III%22+OR+%22GPS+satellite%22+launch&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
@@ -10658,17 +10657,6 @@
    "name": "Spaceflight Now",
    "note": "",
    "reason": "Specialist space press; strong on launches"
-  },
-  "spaceforce.mil": {
-   "grade": "F",
-   "grade_from": "record",
-   "grade_standing": "provisional",
-   "graded_by": "",
-   "kind": "",
-   "name": "spaceforce.mil",
-   "note": "",
-   "reason": "From the checked-claims record, waiting for approval.",
-   "record_line": "F · cannot be judged yet: 1 of 3 claims checked"
   },
   "spacenews.com": {
    "grade": "C",
