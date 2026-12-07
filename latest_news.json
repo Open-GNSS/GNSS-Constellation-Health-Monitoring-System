@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-07T00:43:43Z",
+ "generated_at": "2026-12-07T09:03:28Z",
  "items": [
   {
    "address": "https://news.google.com/rss/articles/CBMifEFVX3lxTFBMZWNnV3I2WUJkMWtxbmNRMkZ4NkVyRVl1eVA1Z2VERGNqbWd1ZnhXTVdEeWZDZVhDVC1fd21ISEpEQWJVazBmQjV3OElGd3kxdFhiS1Y2MmpsUXdlOXpLdDZpZkY1c2t4ZzZJSl9fVXhRMHhFZDlFM2JaLWQ?oc=5",
@@ -502,6 +502,22 @@
    "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
+   "address": "https://news.google.com/rss/articles/CBMiywFBVV95cUxOSThwZHV0OUNCX050dXhnajhjUlBDUEVuYkoyLXgxdGh6dm8xa1UtNGM3MWFxeW5GRWZQdjZFcnlvbGg0Q01BRUtSU2YyOVRxbGN1OVV2OGZFTFdVcHMwRkFFUmZmSDN4SjY2ZFNHNFVBV0FpUC16SmFxYkZNUjhKYWlTb2FWTE5NSEtxTEVqUDBObHVwdUZ0UjFURWhwMVRuRnRUeHVYbk83WmVDYnh1NVVEakNRYnBWTDVPWnlOMFJRY2NzNWV1Ylhtdw?oc=5",
+   "category": "other",
+   "constellations": [
+    "BeiDou-3"
+   ],
+   "fetched_at": "2026-12-07T09:03:28Z",
+   "grade": "D",
+   "grade_standing": "provisional",
+   "outlet": "Intellinews",
+   "published_at": "2026-12-04T04:16:44Z",
+   "source_id": "intellinews.com",
+   "summary": "",
+   "title": "Iran turns to China’s BeiDou satellites to outfox Israeli anti-drone electronic warfare defences",
+   "via": "https://news.google.com/rss/search?q=BeiDou+satellite&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
    "address": "https://x.com/ispaceflight_in/status/2128695952114593839",
    "category": "signal and service",
    "constellations": [
@@ -516,22 +532,6 @@
    "summary": "✅ NVS-03 is now operational, ISRO confirms Following up on our 20 Nov report: NVS-03 has completed in-orbit testing and has been operational since 3 Dec 2026. From ISRO: • Geosynchronous slot: 111.75°E • Satellite health normal, atomic clocks working well • NavIC PNT service restored with 4…",
    "title": "✅ NVS-03 is now operational, ISRO confirms Following up on our 20 Nov report: NVS-03 has completed in-orbit testing and…",
    "via": "https://x.com/iSpaceFlight_in"
-  },
-  {
-   "address": "https://news.google.com/rss/articles/CBMiywFBVV95cUxON29sZW96OXVZSnpPUVhDTHZxdk1RRnpUdmo1MDlELUJNcExhdHRMS3V3LUZuakRmOERFeEhUWHQ0RGtPYWNVZW5lN0NQZTRRR0U5amFSTEtuQk02Uko3SnJPeVMtX3JIbUM5Rkc3WlRnbHoxTTRBOE55U25YUUZabmFCTkgweURxbFFQbnI1R1h5WTlGbjhPTDF6QzJZckxGelFXcG1mNXBkel9oa0s3NWdBTG9FQ1FDaEc1SVNfLXh4dWtiVHRsbGEwWQ?oc=5",
-   "category": "other",
-   "constellations": [
-    "BeiDou-3"
-   ],
-   "fetched_at": "2026-12-06T08:17:00Z",
-   "grade": "D",
-   "grade_standing": "provisional",
-   "outlet": "Intellinews",
-   "published_at": "2026-12-03T21:36:08Z",
-   "source_id": "intellinews.com",
-   "summary": "",
-   "title": "Iran turns to China’s BeiDou satellites to outfox Israeli anti-drone electronic warfare defences",
-   "via": "https://news.google.com/rss/search?q=BeiDou+satellite&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
    "address": "https://x.com/Septentrio/status/2128502067698315714",
