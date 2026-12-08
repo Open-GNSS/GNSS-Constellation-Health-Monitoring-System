@@ -1,6 +1,38 @@
 {
- "generated_at": "2026-12-08T11:20:42Z",
+ "generated_at": "2026-12-08T23:49:11Z",
  "items": [
+  {
+   "address": "https://www.space.com/space-exploration/on-this-day-in-space-december-8-2026",
+   "category": "other",
+   "constellations": [
+    "Galileo"
+   ],
+   "fetched_at": "2026-12-08T23:48:17Z",
+   "grade": "D",
+   "grade_standing": "confirmed",
+   "outlet": "Space.com",
+   "published_at": "2026-12-08T22:06:32Z",
+   "source_id": "space.com",
+   "summary": "On Dec. 8, 1990, NASA's Galileo spacecraft flew by Earth on its way to Jupiter. Here's why the gravity boost flyby mattered for the spacecraft.",
+   "title": "On this day space! Dec. 8, 1990: NASA's Galileo probe to Jupiter flies by Earth (for the 1st time!) before heading on to the outer solar system",
+   "via": "https://www.space.com/feeds/all"
+  },
+  {
+   "address": "https://www.euspa.europa.eu/opportunities/procurement-grants/procurements/euspaop3726-machine-learning-prototype-egnos-and",
+   "category": "signal and service",
+   "constellations": [
+    "Galileo"
+   ],
+   "fetched_at": "2026-12-08T23:48:13Z",
+   "grade": "A",
+   "grade_standing": "confirmed",
+   "outlet": "EU Agency for the Space Programme (EUSPA): news",
+   "published_at": "2026-12-08T16:41:09Z",
+   "source_id": "euspa.europa.eu",
+   "summary": "",
+   "title": "EUSPA/OP/37/26 - Machine Learning prototype for EGNOS and Galileo Operations and Service Provision (COMPASS)",
+   "via": "https://www.euspa.europa.eu/rss.xml"
+  },
   {
    "address": "https://rntfnd.org/2026/12/07/gps-backup-south-korea-plans-three-more-eloran-stations-techtimes/",
    "category": "programme and policy",
@@ -5233,6 +5265,22 @@
    "via": "https://news.google.com/rss/search?q=BeiDou+satellite&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
+   "address": "https://news.google.com/rss/articles/CBMikAFBVV95cUxOWHNsSk5PRUFMS2xyRUJHd043YkViVThhUGlWWGYzQ2ZDb2hSbDFESVIwMkZXZ18ybDBZRVBxOW04SnRnazVDTlJxSHpYTzJMeVRUcVhURGNSMHJ0S3BMa205LW1uMExjYVFOWVQtdG8tR043bHFja2dBVnUwMHJjamk0bTRRT3FFNjVLcXFsRy0?oc=5",
+   "category": "other",
+   "constellations": [
+    "BeiDou-3"
+   ],
+   "fetched_at": "2026-12-08T23:49:11Z",
+   "grade": "",
+   "grade_standing": "not graded",
+   "outlet": "NeoTeo",
+   "published_at": "2026-09-29T07:00:00Z",
+   "source_id": "neoteo.com",
+   "summary": "",
+   "title": "Chinese Researchers Report a BeiDou Satellite Refueling Claim",
+   "via": "https://news.google.com/rss/search?q=BeiDou+satellite&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
    "address": "https://news.google.com/rss/articles/CBMifEFVX3lxTE9oeXhUaDNBd010M1VFdE5XanJyd3RtN2wzaVlSaVpaZGdIbXFYWklSRkRSd0tWTzhMODYtc2hxSmRLNjVaTDI4NkxKSk9aWmlZdEZBNEVETGkzaWIxQVVQRXR4ZGNONUJlcHJ0cW1oaC1nSUlpdGF3akVqVmQ?oc=5",
    "category": "other",
    "constellations": [
@@ -8649,22 +8697,6 @@
    "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
-   "address": "https://news.google.com/rss/articles/CBMilwFBVV95cUxPaHpuUXY5ckU3RlltTmhxeGI0QTNoSk9jbk8wZmViYUF2UGhPelhMRFV5REpXVnJxSTVVRmdwaVJQVm42aHVyaUdnb3Njc24zUldLRGdmUE9qTmRQaUVpRnV1RmI5Tms0ZG9QQnptcXE2amNVNnNqZnp4cFRDbkZaZmVCOW9wOUdLUEh4TUE0THJKMVBRV3lF?oc=5",
-   "category": "launch",
-   "constellations": [
-    "Galileo"
-   ],
-   "fetched_at": "2026-12-02T03:43:52Z",
-   "grade": "B",
-   "grade_standing": "confirmed",
-   "outlet": "ESA",
-   "published_at": "2025-12-17T08:00:00Z",
-   "source_id": "esa.int",
-   "summary": "",
-   "title": "Galileo’s first Ariane 6 launch strengthens European resilience",
-   "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
    "address": "https://news.google.com/rss/articles/CBMitgFBVV95cUxPUXdXR2FKR0hXNUUxNHVmT25TZy01Y2dRMGxXUUdhdXJPb2VPdm5ZZmR1bGdBNy1UeEx4dFZtSlFXbVZmOGRkWkNXaWpLMUd0ZmEtMnVScWcxTFlqOWxUa1Y5b215b2J3aGdlOEdCeE1YYjVsNmxybl9EeXA2ZmJNUHRPYnZ0RGMwdHNOWVZ4d2lFTlZlS1lDdFdjbEVoWEhmVzloTWxNcGdLdTJNX0FFUUhvamFxQQ?oc=5",
    "category": "launch",
    "constellations": [
@@ -8679,22 +8711,6 @@
    "summary": "",
    "title": "Launch of Japan's Michibiki 5 navigation satellite scrubbed late in countdown",
    "via": "https://news.google.com/rss/search?q=QZSS+OR+Michibiki+satellite&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
-   "address": "https://news.google.com/rss/articles/CBMiogFBVV95cUxOVXdfWl9rOTVJNUFMMFZTbmpCOXZqUVUwMGlUNUdVOFBZOWJ3Sl9qeEp3dEZFNWpOemVVaE5xN1M4YVFlUjk2cHAzVm9VVW5QVnJzVzBvQzRpTks2M2ZRUnZlUl9BUFdPSnBKdENsMTM2QzNwV3p6TkhTMFd5dG94alhHVndRRkpPUnhwYjZ0T2MtQmItN2NSNlVHbE9RcWVoUWc?oc=5",
-   "category": "launch",
-   "constellations": [
-    "Galileo"
-   ],
-   "fetched_at": "2026-10-19T22:40:40Z",
-   "grade": "D",
-   "grade_standing": "confirmed",
-   "outlet": "Space",
-   "published_at": "2025-12-16T08:00:00Z",
-   "source_id": "space.com",
-   "summary": "",
-   "title": "Europe's Ariane 6 rocket launches its 1st pair of Galileo navigation satellites (video)",
-   "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
    "address": "https://news.google.com/rss/articles/CBMiW0FVX3lxTFBNMW9YWThqdnNLZE5fYmRVTkpaenZqSldEaUxSSXZmOFN1Mkw0V25oRkdVUGRNMUtzSGRCdE1POTR0OUotaUVST1htMzV3eXloZEFzeXJwanFWRVU?oc=5",
@@ -10235,6 +10251,15 @@
    "name": "NDTV Profit",
    "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
    "reason": "General news outlet"
+  },
+  "neoteo.com": {
+   "grade": "",
+   "grade_standing": "not graded",
+   "graded_by": "",
+   "kind": "",
+   "name": "neoteo.com",
+   "note": "",
+   "reason": ""
   },
   "newindianexpress.com": {
    "grade": "D",
