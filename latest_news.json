@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-07T23:22:13Z",
+ "generated_at": "2026-12-08T11:20:42Z",
  "items": [
   {
    "address": "https://rntfnd.org/2026/12/07/gps-backup-south-korea-plans-three-more-eloran-stations-techtimes/",
@@ -8711,22 +8711,6 @@
    "summary": "",
    "title": "GLONASS",
    "via": "https://news.google.com/rss/search?q=site%3Agpsworld.com&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
-   "address": "https://news.google.com/rss/articles/CBMipgFBVV95cUxNYURYSm1rR1pMVDlwQnFWblBHS0VZQWNWSEFEelFtd1VyN0ItMkdNZmFCZmJ0dDJQQ1pIQkozWVFwTnkwT2pqZGJmNzV4US0ydkZkNHZrS2xkOGFGRXZobXZOTnEwc2NnemdMdmRNV2o2YlRqdldEYXExM2pxamg3U1ZpRmN1eVczampLVEVOX0k0OE1seUpseFpEYlExM2RlMkZBZDN3?oc=5",
-   "category": "other",
-   "constellations": [
-    "BeiDou-3"
-   ],
-   "fetched_at": "2026-11-08T06:45:25Z",
-   "grade": "D",
-   "grade_standing": "provisional",
-   "outlet": "ShiftDelete.Net",
-   "published_at": "2025-12-08T08:00:00Z",
-   "source_id": "shiftdelete.net",
-   "summary": "",
-   "title": "Sky EV01, China’s first BeiDou-only car ditches GPS for fully local navigation",
-   "via": "https://news.google.com/rss/search?q=BeiDou+satellite&hl=en-IN&gl=IN&ceid=IN:en"
   }
  ],
  "rules": {
@@ -10608,15 +10592,6 @@
    "graded_by": "",
    "kind": "outlet found through a discovery feed",
    "name": "shattered.io",
-   "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
-   "reason": "General news outlet"
-  },
-  "shiftdelete.net": {
-   "grade": "D",
-   "grade_standing": "provisional",
-   "graded_by": "",
-   "kind": "outlet found through a discovery feed",
-   "name": "ShiftDelete.Net",
    "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
    "reason": "General news outlet"
   },
