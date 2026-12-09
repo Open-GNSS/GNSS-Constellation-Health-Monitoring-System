@@ -1,6 +1,22 @@
 {
- "generated_at": "2026-12-09T12:05:01Z",
+ "generated_at": "2026-12-09T12:06:34Z",
  "items": [
+  {
+   "address": "https://x.com/LMSpace/status/2130440398682403055",
+   "category": "other",
+   "constellations": [
+    "GPS"
+   ],
+   "fetched_at": "2026-12-09T12:06:34Z",
+   "grade": "C",
+   "grade_standing": "confirmed",
+   "outlet": "Lockheed Martin Space (@LMSpace)",
+   "published_at": "2026-12-08T23:12:27Z",
+   "source_id": "x.com/LMSpace",
+   "summary": "The next generation of GPS is taking shape. Fast. ⚡ GPS IIIF SV15 just reached a major assembly milestone — our fifth core mate in 18 months. With five core mated satellites on the production floor at once, we’re accelerating the next generation of GPS. https://t.co/0TNXgbA1TM",
+   "title": "The next generation of GPS is taking shape. Fast. ⚡ GPS IIIF SV15 just reached a major assembly milestone — our fifth…",
+   "via": "https://x.com/LMSpace"
+  },
   {
    "address": "https://www.space.com/space-exploration/on-this-day-in-space-december-8-2026",
    "category": "other",
@@ -7872,22 +7888,6 @@
    "via": "https://news.google.com/rss/search?q=%22GPS+III%22+OR+%22GPS+satellite%22+launch&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
-   "address": "https://news.google.com/rss/articles/CBMi7wFBVV95cUxNVDJtTnU4ck9rcTZmdTdxcmRiZ1gwaHM3ZnZYNXRaa1pFeGlkTGtpdlRra2MtTnoydG1SNTBsV2FKVlc3UGJ2TENqZFQzZmFKbzZKTUlXYlF0MEM0MjUyQWtKOW54TERqZG03a2poam5objhxVnBKUVkzdVZmV1BCZE9JU3lJZ0RycVUtNm9PWWlqOThVN3VuN29HYU5MSWVCMTRZSWZRY2NEMlRvVmVBNmFJeHZCSjE2TWVuaTRwNHpmd3VTVHk5bzhVYkg3NmtLa1NMNGM1UDVGM25haXp6c3BFa25IODR2X2xXRnpGdw?oc=5",
-   "category": "launch",
-   "constellations": [
-    "GPS"
-   ],
-   "fetched_at": "2026-10-19T22:40:29Z",
-   "grade": "D",
-   "grade_standing": "confirmed",
-   "outlet": "Florida Today",
-   "published_at": "2026-04-17T07:00:00Z",
-   "source_id": "floridatoday.com",
-   "summary": "",
-   "title": "Blue Origin New Glenn 3 and SpaceX GPS III 8 launch from Cape Canaveral",
-   "via": "https://news.google.com/rss/search?q=%22GPS+III%22+OR+%22GPS+satellite%22+launch&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
    "address": "https://news.google.com/rss/articles/CBMiX0FVX3lxTE1nS05USjlKNVRxMzY1OUdmQU5ya2gwS21DVHBpZkZFN2hYdDFHR2JicC01cnBhR2dfYXZfbWdweDBKY0otM3dpaWVOUkJDRTlRNGNlaGJWdWoxOXRfWEdn?oc=5",
    "category": "other",
    "constellations": [
@@ -11144,6 +11144,15 @@
    "name": "ISRO Spaceflight (@ISROSpaceflight)",
    "note": "About 156,000 followers; since May 2020, about 1.3 posts a day. Posts NVS-03 updates",
    "reason": "An unnamed individual's account about ISRO, which says it is not affiliated with ISRO"
+  },
+  "x.com/LMSpace": {
+   "grade": "C",
+   "grade_standing": "confirmed",
+   "graded_by": "Sumanth Varma (until the source record settles it)",
+   "kind": "X account",
+   "name": "Lockheed Martin Space (@LMSpace)",
+   "note": "",
+   "reason": "Lockheed Martin Space, GPS III builder: first-hand on its own satellites, a company voice otherwise"
   },
   "x.com/RussianSpaceWeb": {
    "grade": "C",
