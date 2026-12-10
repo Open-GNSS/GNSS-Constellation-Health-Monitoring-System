@@ -1,6 +1,38 @@
 {
- "generated_at": "2026-12-10T03:46:00Z",
+ "generated_at": "2026-12-10T03:47:10Z",
  "items": [
+  {
+   "address": "https://x.com/LMSpace/status/2130769469353894002",
+   "category": "signal and service",
+   "constellations": [
+    "GPS"
+   ],
+   "fetched_at": "2026-12-10T03:47:10Z",
+   "grade": "C",
+   "grade_standing": "confirmed",
+   "outlet": "Lockheed Martin Space (@LMSpace)",
+   "published_at": "2026-12-09T21:00:03Z",
+   "source_id": "x.com/LMSpace",
+   "summary": "Discover how Regional Military Protection will help keep GPS signals reliable in contested environments: https://t.co/MIZYFwyCyr",
+   "title": "Discover how Regional Military Protection will help keep GPS signals reliable in contested environments:…",
+   "via": "https://x.com/LMSpace"
+  },
+  {
+   "address": "https://x.com/LMSpace/status/2130769468930330627",
+   "category": "signal and service",
+   "constellations": [
+    "GPS"
+   ],
+   "fetched_at": "2026-12-10T03:47:10Z",
+   "grade": "C",
+   "grade_standing": "confirmed",
+   "outlet": "Lockheed Martin Space (@LMSpace)",
+   "published_at": "2026-12-09T21:00:03Z",
+   "source_id": "x.com/LMSpace",
+   "summary": "Reliable GPS signals are critical in the most challenging environments. GPS IIIF, the next generation of GPS satellites, will feature advanced anti-jamming capabilities designed to help warfighters maintain access to reliable GPS signals in contested environments. https://t.co/Iadqtn9V38",
+   "title": "Reliable GPS signals are critical in the most challenging environments. GPS IIIF, the next generation of GPS…",
+   "via": "https://x.com/LMSpace"
+  },
   {
    "address": "https://rntfnd.org/2026/12/09/congress-ignores-expert-advice-on-gps-pnt-improvements-for-now-ndaa-2027/",
    "category": "other",
@@ -7854,40 +7886,6 @@
    "via": "https://news.google.com/rss/search?q=%22GPS+III%22+OR+%22GPS+satellite%22+launch&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
-   "address": "https://news.google.com/rss/articles/CBMiekFVX3lxTE1lZDhPMWhZZnFRWjUyQ2hYaERqTXNteUl1ODg0RnNucUp0OU0yaTcyUHhVd29Gd0dxUEYyQU4wR29fTzlDX1lTWTdRd2RFX0Y5a1l6SU1rMEhtV2RDbnpmQlhNV2NuYTR1UlJSU1A4UklhSXVUQ3ZWTE1R?oc=5",
-   "category": "launch",
-   "constellations": [
-    "GPS"
-   ],
-   "fetched_at": "2026-10-19T22:40:29Z",
-   "grade": "F",
-   "grade_from": "record",
-   "grade_standing": "provisional",
-   "outlet": "Spectrum News 13",
-   "published_at": "2026-04-20T07:00:00Z",
-   "source_id": "mynews13.com",
-   "summary": "",
-   "title": "SpaceX launches U.S. government GPS satellite named after Hedy Lamar",
-   "via": "https://news.google.com/rss/search?q=%22GPS+III%22+OR+%22GPS+satellite%22+launch&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
-   "address": "https://news.google.com/rss/articles/CBMimwFBVV95cUxQUEhPQmxLbnY1ZjhibDFVVkdleGpONURrVnl3VjJlVE96WkZFYmhxZFVMY3g1LXJhZlhPRUdPRThuTHZ4TVFXZzhjVk5Fa0dCR3BWSDc1U0JWSTFhUFhrVDBxYzcxbXhQdV9qbF84Tmw4LXZLU21pdDRLZ1B0NXZGQW9VMDFoeXN4U3VyRkV1b244U09idHBDQU54WQ?oc=5",
-   "category": "launch",
-   "constellations": [
-    "GPS"
-   ],
-   "fetched_at": "2026-10-19T22:40:29Z",
-   "grade": "F",
-   "grade_from": "record",
-   "grade_standing": "provisional",
-   "outlet": "BASENOR - Tesla Accessories",
-   "published_at": "2026-04-18T07:00:00Z",
-   "source_id": "basenor.com",
-   "summary": "",
-   "title": "SpaceX to Launch Final GPS III Satellite Monday: What to Know",
-   "via": "https://news.google.com/rss/search?q=%22GPS+III%22+OR+%22GPS+satellite%22+launch&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
    "address": "https://news.google.com/rss/articles/CBMiX0FVX3lxTE1nS05USjlKNVRxMzY1OUdmQU5ya2gwS21DVHBpZkZFN2hYdDFHR2JicC01cnBhR2dfYXZfbWdweDBKY0otM3dpaWVOUkJDRTlRNGNlaGJWdWoxOXRfWEdn?oc=5",
    "category": "other",
    "constellations": [
@@ -8931,17 +8929,6 @@
    "note": "",
    "reason": "From the checked-claims record, waiting for approval.",
    "record_line": "F · cannot be judged yet: 2 of 3 claims checked"
-  },
-  "basenor.com": {
-   "grade": "F",
-   "grade_from": "record",
-   "grade_standing": "provisional",
-   "graded_by": "",
-   "kind": "",
-   "name": "basenor.com",
-   "note": "",
-   "reason": "From the checked-claims record, waiting for approval.",
-   "record_line": "F · cannot be judged yet: 1 of 3 claims checked"
   },
   "bastillepost.com": {
    "grade": "D",
@@ -10138,17 +10125,6 @@
    "graded_by": "",
    "kind": "",
    "name": "myanmaritv.com",
-   "note": "",
-   "reason": "From the checked-claims record, waiting for approval.",
-   "record_line": "F · cannot be judged yet: 1 of 3 claims checked"
-  },
-  "mynews13.com": {
-   "grade": "F",
-   "grade_from": "record",
-   "grade_standing": "provisional",
-   "graded_by": "",
-   "kind": "",
-   "name": "mynews13.com",
    "note": "",
    "reason": "From the checked-claims record, waiting for approval.",
    "record_line": "F · cannot be judged yet: 1 of 3 claims checked"
