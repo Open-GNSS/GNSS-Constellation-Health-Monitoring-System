@@ -1,6 +1,22 @@
 {
- "generated_at": "2026-12-09T12:06:34Z",
+ "generated_at": "2026-12-10T03:46:00Z",
  "items": [
+  {
+   "address": "https://rntfnd.org/2026/12/09/congress-ignores-expert-advice-on-gps-pnt-improvements-for-now-ndaa-2027/",
+   "category": "other",
+   "constellations": [
+    "GPS"
+   ],
+   "fetched_at": "2026-12-10T03:44:20Z",
+   "grade": "D",
+   "grade_standing": "confirmed",
+   "outlet": "Resilient Navigation and Timing Foundation",
+   "published_at": "2026-12-09T12:35:18Z",
+   "source_id": "rntfnd.org",
+   "summary": "Image: RNT Foundation What’s new: What appears to be the final version of the National Defense Authorization Act for 2027 (NDAA 2027) does not include provisions we saw in a draft that would: Change a cumbersome and unwieldy governance structure within DOD for PNT that involves far too many senior…",
+   "title": "Congress Ignores Expert Advice on GPS & PNT improvements, for now – NDAA 2027",
+   "via": "https://rntfnd.org/feed/"
+  },
   {
    "address": "https://x.com/LMSpace/status/2130440398682403055",
    "category": "other",
@@ -7872,22 +7888,6 @@
    "via": "https://news.google.com/rss/search?q=%22GPS+III%22+OR+%22GPS+satellite%22+launch&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
-   "address": "https://news.google.com/rss/articles/CBMiwwFBVV95cUxPR1ZuaXRZbWswaTVWVGptSnQ2bnBZc096a0lDd29hbkdBa3VkVWNpWUZ4VGdwM2hPVGdIWncwWThiWTEyNTBxZTBOS2dFbWNWWUFfWF9pYmZZZTI3M1FuXzlvV2F0YUhyRnNvOHU2bXA1TXVfeVZYQWZ4eEtEZVJQeWFKS1E5ai1MQVJxcjlad1ZuYXhWeTFVRDBfYkl6YmZSRDRLMVRJNGVHeURiZUNsYmhuRV91dWJVNXpRZE1wY3kxV1k?oc=5",
-   "category": "launch",
-   "constellations": [
-    "GPS"
-   ],
-   "fetched_at": "2026-10-19T22:40:29Z",
-   "grade": "C",
-   "grade_standing": "provisional",
-   "outlet": "Defense Daily",
-   "published_at": "2026-04-17T07:00:00Z",
-   "source_id": "defensedaily.com",
-   "summary": "",
-   "title": "Final GPS III Satellite To Launch On Monday With Optical Cross Link Demonstration Payload",
-   "via": "https://news.google.com/rss/search?q=%22GPS+III%22+OR+%22GPS+satellite%22+launch&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
    "address": "https://news.google.com/rss/articles/CBMiX0FVX3lxTE1nS05USjlKNVRxMzY1OUdmQU5ya2gwS21DVHBpZkZFN2hYdDFHR2JicC01cnBhR2dfYXZfbWdweDBKY0otM3dpaWVOUkJDRTlRNGNlaGJWdWoxOXRfWEdn?oc=5",
    "category": "other",
    "constellations": [
@@ -8548,6 +8548,22 @@
    "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
+   "address": "https://news.google.com/rss/articles/CBMitgFBVV95cUxQRENxZThQbXY0d0RpZTZYUS16UzV6UXdrTlNvbDJSd0Z5Y0dpS19JZVpMQXhzc2hrLW5XeEQ3VUdiM2loZzV2RHAzWHgzNzJqZi1TUHJEXzV6Sm9XUGg2ZzN5VkozSXJ3bThGY1AtRmJKbTkxNWJFRUg2M3A4aDE2WDdFS2xWc1pwRDRVMGpHS2RSYld5Ty1mMnh4R3hGc293RURocmNFajdWRTJ2NDdCWkFyVXlOQQ?oc=5",
+   "category": "launch",
+   "constellations": [
+    "Galileo"
+   ],
+   "fetched_at": "2026-12-10T03:45:29Z",
+   "grade": "",
+   "grade_standing": "not graded",
+   "outlet": "space & defense",
+   "published_at": "2025-12-18T08:00:00Z",
+   "source_id": "spaceanddefense.io",
+   "summary": "",
+   "title": "Galileo Satellites Launched on Ariane 6 in First Mission for European Navigation System",
+   "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
    "address": "https://news.google.com/rss/articles/CBMiZEFVX3lxTE1UaHZtLTZsanFQeGM4bGNRRmJvNnM2TGstX1BoSkZ6MWsxZ0liWE5WZFE1QTZPWFRxYkVoR09EenhCb0xWRTdlWFB6UmVZejNIRk9GaUxmcHVtZzlNbDUzbVV5dU8?oc=5",
    "category": "launch",
    "constellations": [
@@ -8681,22 +8697,6 @@
    "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
-   "address": "https://news.google.com/rss/articles/CBMitgFBVV95cUxPYm1KOFF6Q2wydEctM3hUNFR5TVFJRkZhN2JFcFhmaGluaHg5X3QxOXU4MXp0OWF4eHpnc3F2RXFfMXVhVWo0TXRoTVl4RDVvTzlJbC1uSVFiMVRPTDJKWG5xY2licTYyX1phMmR2cFFLVGhVUE83d0I4c2o2WkJvdjk3NnotaXFvYm4xWmZhUGNFRjNELURLSVJhRkM2dGxOcThhRm05VVdrX2w1dmxqdU5QZDhVQQ?oc=5",
-   "category": "launch",
-   "constellations": [
-    "Galileo"
-   ],
-   "fetched_at": "2026-11-27T19:13:28Z",
-   "grade": "C",
-   "grade_standing": "provisional",
-   "outlet": "Electronics Media",
-   "published_at": "2025-12-17T08:00:00Z",
-   "source_id": "electronicsmedia.info",
-   "summary": "",
-   "title": "Galileo adds two new satellites in launch supported by GMV technology",
-   "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
    "address": "https://news.google.com/rss/articles/CBMitgFBVV95cUxPUXdXR2FKR0hXNUUxNHVmT25TZy01Y2dRMGxXUUdhdXJPb2VPdm5ZZmR1bGdBNy1UeEx4dFZtSlFXbVZmOGRkWkNXaWpLMUd0ZmEtMnVScWcxTFlqOWxUa1Y5b215b2J3aGdlOEdCeE1YYjVsNmxybl9EeXA2ZmJNUHRPYnZ0RGMwdHNOWVZ4d2lFTlZlS1lDdFdjbEVoWEhmVzloTWxNcGdLdTJNX0FFUUhvamFxQQ?oc=5",
    "category": "launch",
    "constellations": [
@@ -8711,22 +8711,6 @@
    "summary": "",
    "title": "Launch of Japan's Michibiki 5 navigation satellite scrubbed late in countdown",
    "via": "https://news.google.com/rss/search?q=QZSS+OR+Michibiki+satellite&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
-   "address": "https://news.google.com/rss/articles/CBMiW0FVX3lxTFBNMW9YWThqdnNLZE5fYmRVTkpaenZqSldEaUxSSXZmOFN1Mkw0V25oRkdVUGRNMUtzSGRCdE1POTR0OUotaUVST1htMzV3eXloZEFzeXJwanFWRVU?oc=5",
-   "category": "other",
-   "constellations": [
-    "GLONASS"
-   ],
-   "fetched_at": "2026-10-24T05:05:00Z",
-   "grade": "C",
-   "grade_standing": "confirmed",
-   "outlet": "GPS World",
-   "published_at": "2025-12-09T16:44:58Z",
-   "source_id": "gpsworld.com",
-   "summary": "",
-   "title": "GLONASS",
-   "via": "https://news.google.com/rss/search?q=site%3Agpsworld.com&hl=en-IN&gl=IN&ceid=IN:en"
   }
  ],
  "rules": {
@@ -9188,15 +9172,6 @@
    "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
    "reason": "Specialist or trade press in its field"
   },
-  "defensedaily.com": {
-   "grade": "C",
-   "grade_standing": "provisional",
-   "graded_by": "",
-   "kind": "outlet found through a discovery feed",
-   "name": "Defense Daily",
-   "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
-   "reason": "Specialist or trade press in its field"
-  },
   "defensehere.com": {
    "grade": "C",
    "grade_standing": "provisional",
@@ -9299,15 +9274,6 @@
    "name": "EdexLive",
    "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
    "reason": "General news outlet"
-  },
-  "electronicsmedia.info": {
-   "grade": "C",
-   "grade_standing": "provisional",
-   "graded_by": "",
-   "kind": "outlet found through a discovery feed",
-   "name": "Electronics Media",
-   "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
-   "reason": "Specialist or trade press in its field"
   },
   "electronicsweekly.com": {
    "grade": "C",
@@ -10628,6 +10594,15 @@
    "name": "Space.com",
    "note": "Large feed (1.1 MB per read)",
    "reason": "Popular space news; often rewrites agency releases and wire copy"
+  },
+  "spaceanddefense.io": {
+   "grade": "",
+   "grade_standing": "not graded",
+   "graded_by": "",
+   "kind": "",
+   "name": "spaceanddefense.io",
+   "note": "",
+   "reason": ""
   },
   "spacecoastdaily.com": {
    "grade": "F",
