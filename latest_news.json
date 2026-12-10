@@ -1,6 +1,86 @@
 {
- "generated_at": "2026-12-10T03:47:10Z",
+ "generated_at": "2026-12-10T19:00:26Z",
  "items": [
+  {
+   "address": "https://www.gsc-europa.eu/notice-advisory-to-galileo-users-nagu-2026056",
+   "category": "signal and service",
+   "constellations": [
+    "Galileo"
+   ],
+   "fetched_at": "2026-12-10T18:58:54Z",
+   "grade": "B",
+   "grade_standing": "confirmed",
+   "outlet": "European GNSS Service Centre: news",
+   "published_at": "2026-12-10T14:37:58Z",
+   "source_id": "gsc-europa.eu",
+   "summary": "NOTICE ADVISORY TO GALILEO USERS (NAGU) 2026056 garcigu 10 December 2026 Thu, 12/10/2026 - 14:37 DATE GENERATED (UTC): 2026-12-10 15:00 NAGU TYPE: HAS USABLE NAGU NUMBER: 2026056 NAGU SUBJECT: HAS SERVICE AVAILABLE AS FROM 2026-12-10 NAGU REFERENCED TO: 2026054 START DATE EVENT (UTC): 2026-12-10…",
+   "title": "NOTICE ADVISORY TO GALILEO USERS (NAGU) 2026056",
+   "via": "https://www.gsc-europa.eu/rss.xml"
+  },
+  {
+   "address": "https://www.gsc-europa.eu/notice-advisory-to-galileo-users-nagu-2026055",
+   "category": "other",
+   "constellations": [
+    "Galileo"
+   ],
+   "fetched_at": "2026-12-10T18:58:54Z",
+   "grade": "B",
+   "grade_standing": "confirmed",
+   "outlet": "European GNSS Service Centre: news",
+   "published_at": "2026-12-10T14:25:51Z",
+   "source_id": "gsc-europa.eu",
+   "summary": "NOTICE ADVISORY TO GALILEO USERS (NAGU) 2026055 garcigu 10 December 2026 Thu, 12/10/2026 - 14:25 DATE GENERATED (UTC): 2026-12-10 14:50 NAGU TYPE: OSNMA USABLE NAGU NUMBER: 2026055 NAGU SUBJECT: OSNMA SiS USABLE FROM 2026-12-10 NAGU REFERENCED TO: 2026053 START DATE EVENT (UTC): 2026-12-10 09:43 END…",
+   "title": "NOTICE ADVISORY TO GALILEO USERS (NAGU) 2026055",
+   "via": "https://www.gsc-europa.eu/rss.xml"
+  },
+  {
+   "address": "https://rntfnd.org/2026/12/10/congress-ignores-expert-advice-on-gps-pnt-improvements-for-now-ndaa-2027/",
+   "category": "other",
+   "constellations": [
+    "GPS"
+   ],
+   "fetched_at": "2026-12-10T18:59:05Z",
+   "grade": "D",
+   "grade_standing": "confirmed",
+   "outlet": "Resilient Navigation and Timing Foundation",
+   "published_at": "2026-12-10T10:21:52Z",
+   "source_id": "rntfnd.org",
+   "summary": "Image: RNT Foundation What’s new: What appears to be the final version of the National Defense Authorization Act for 2027 (NDAA 2027) does not include provisions we saw in a draft that would: Change a cumbersome and unwieldy governance structure within DOD for PNT that involves far too many senior…",
+   "title": "Congress Ignores Expert Advice on GPS & PNT improvements, for now – NDAA 2027",
+   "via": "https://rntfnd.org/feed/"
+  },
+  {
+   "address": "https://www.euspa.europa.eu/newsroom-events/news/galileo-emergency-warning-satellite-service-moves-closer-operational-launch",
+   "category": "launch",
+   "constellations": [
+    "Galileo"
+   ],
+   "fetched_at": "2026-12-10T18:58:55Z",
+   "grade": "A",
+   "grade_standing": "confirmed",
+   "outlet": "EU Agency for the Space Programme (EUSPA): news",
+   "published_at": "2026-12-10T09:38:45Z",
+   "source_id": "euspa.europa.eu",
+   "summary": "EUSPA completes Galileo EWSS testing, advancing deployment of a secure, satellite-based emergency alert service for citizens worldwide.",
+   "title": "Galileo Emergency Warning Satellite Service moves closer to operational launch",
+   "via": "https://www.euspa.europa.eu/rss.xml"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMifEFVX3lxTE5EVS1xd3B3a2taWWJ3b29xbm4zOWE3Z1FtVDNGWFUyUHVkMEVvekJOUFFUTUlzZkdpUUl3UmxYb0RHbk1ZZ3YyUHlfdnMxcHZkaTlWdDJteGUzZ3UzaE42OHZFUmdTZU5UTUF4RXh3UkFmQ091NFp5dzlHTW0?oc=5",
+   "category": "signal and service",
+   "constellations": [
+    "Galileo"
+   ],
+   "fetched_at": "2026-12-10T19:00:15Z",
+   "grade": "B",
+   "grade_standing": "confirmed",
+   "outlet": "ESA",
+   "published_at": "2026-12-09T22:03:32Z",
+   "source_id": "esa.int",
+   "summary": "",
+   "title": "Two new Galileo satellites enter service",
+   "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
+  },
   {
    "address": "https://x.com/LMSpace/status/2130769469353894002",
    "category": "signal and service",
@@ -32,22 +112,6 @@
    "summary": "Reliable GPS signals are critical in the most challenging environments. GPS IIIF, the next generation of GPS satellites, will feature advanced anti-jamming capabilities designed to help warfighters maintain access to reliable GPS signals in contested environments. https://t.co/Iadqtn9V38",
    "title": "Reliable GPS signals are critical in the most challenging environments. GPS IIIF, the next generation of GPS…",
    "via": "https://x.com/LMSpace"
-  },
-  {
-   "address": "https://rntfnd.org/2026/12/09/congress-ignores-expert-advice-on-gps-pnt-improvements-for-now-ndaa-2027/",
-   "category": "other",
-   "constellations": [
-    "GPS"
-   ],
-   "fetched_at": "2026-12-10T03:44:20Z",
-   "grade": "D",
-   "grade_standing": "confirmed",
-   "outlet": "Resilient Navigation and Timing Foundation",
-   "published_at": "2026-12-09T12:35:18Z",
-   "source_id": "rntfnd.org",
-   "summary": "Image: RNT Foundation What’s new: What appears to be the final version of the National Defense Authorization Act for 2027 (NDAA 2027) does not include provisions we saw in a draft that would: Change a cumbersome and unwieldy governance structure within DOD for PNT that involves far too many senior…",
-   "title": "Congress Ignores Expert Advice on GPS & PNT improvements, for now – NDAA 2027",
-   "via": "https://rntfnd.org/feed/"
   },
   {
    "address": "https://x.com/LMSpace/status/2130440398682403055",
@@ -114,19 +178,19 @@
    "via": "https://rntfnd.org/feed/"
   },
   {
-   "address": "https://news.google.com/rss/articles/CBMifEFVX3lxTFBMZWNnV3I2WUJkMWtxbmNRMkZ4NkVyRVl1eVA1Z2VERGNqbWd1ZnhXTVdEeWZDZVhDVC1fd21ISEpEQWJVazBmQjV3OElGd3kxdFhiS1Y2MmpsUXdlOXpLdDZpZkY1c2t4ZzZJSl9fVXhRMHhFZDlFM2JaLWQ?oc=5",
-   "category": "signal and service",
+   "address": "https://news.google.com/rss/articles/CBMizgFBVV95cUxNQ0o3aDNzYkJySGp1R2U0NkpLcEhfT0diWndmbjY0ZzhxUGZ1Umx6ci1ieUNzN0tIdjdpdzl0amJtXy1NRDZGZDd1T2d4UTQ4Rnd4T0JlZ3Q3em41cUJjT0dETVZNU1J1ZjlEWkEydVRWcEJudFg3UnZUdGJjSHd4aVUtcU9kWG43M0FYZTYtOWU0RjFTdDlwdmV0X3Q3aTZqelZHa3FFbl9BNC00T0V0N0sxUHV5RlNJbmw0MTFIYjhNbEtiYWRSbkVHcnotQQ?oc=5",
+   "category": "other",
    "constellations": [
     "Galileo"
    ],
-   "fetched_at": "2026-12-06T18:19:57Z",
+   "fetched_at": "2026-12-10T19:00:15Z",
    "grade": "B",
    "grade_standing": "confirmed",
    "outlet": "ESA",
-   "published_at": "2026-12-06T07:15:34Z",
+   "published_at": "2026-12-07T06:44:35Z",
    "source_id": "esa.int",
    "summary": "",
-   "title": "Two new Galileo satellites enter service",
+   "title": "Galileo on the ground",
    "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
@@ -8628,73 +8692,6 @@
    "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
-   "address": "https://news.google.com/rss/articles/CBMiU0FVX3lxTE5JejJTTFdSNmhwUV95djY4YVBySlhJVGI1VkphOWpYbFQwTTQzTWJHYVByLTdPdlhMYXVaUVRtNExKSjlsWWtVMEFUNzI0c0ZrNmZJ?oc=5",
-   "category": "launch",
-   "constellations": [
-    "Galileo"
-   ],
-   "fetched_at": "2026-10-19T22:40:40Z",
-   "grade": "F",
-   "grade_from": "record",
-   "grade_standing": "provisional",
-   "outlet": "Newsroom Arianespace",
-   "published_at": "2025-12-17T08:00:00Z",
-   "source_id": "newsroom.arianespace.com",
-   "summary": "",
-   "title": "With Ariane 6, Arianespace successfully launches EU’s Galileo L14",
-   "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
-   "address": "https://news.google.com/rss/articles/CBMiiwFBVV95cUxQNUUyVTc0aXNxaXFNLUxCMDJhNjB5bmI5cG5VOFJ5YWZ4dndWT1Y0eWNoc3QtZ2VsOHNzd2h2ZEYyQmpHVXBjbmtKSENnY1RvR0JLVVFrZnljZW9uNHh3enh5VWJnaEtVNXJPd01OeS12VTFxNXZvdEwzUWtnZlpISkNXeTlYLTgyOHdN0gGLAUFVX3lxTE01SG1OM3c5V1lkVVJBUDFrYnRpZmR6Sk9QWG9CUmV3NHpLNW5PMFV4TmwwMkNnZnREbG1XOExiRmN3LVQtTnlfTFA3akViNmZpQnd0RDV0RGRTV3F6ejJlcVM3cnZad3l6dk92MVk5R1lHZDhfWkZNM0M5bUtlQ2FkUTNvTEJJRERYYUk?oc=5",
-   "category": "launch",
-   "constellations": [
-    "Galileo"
-   ],
-   "fetched_at": "2026-10-19T22:40:40Z",
-   "grade": "F",
-   "grade_from": "record",
-   "grade_standing": "provisional",
-   "outlet": "DW.com",
-   "published_at": "2025-12-17T08:00:00Z",
-   "source_id": "dw.com",
-   "summary": "",
-   "title": "Ariane 6 rocket launches with EU Galileo satellite",
-   "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
-   "address": "https://news.google.com/rss/articles/CBMiggFBVV95cUxNRmNKdm1VeHlZdzdvZTVWVzVIVEpGT1VfMzFOSTVEdFRIVTFfQnpKVGJOUmhVd2VScFFKTXdCRDFuQzFadDA0cC14UHQ0RFUxWTFxbUstRXdkaS12MTR3d3ctbGszOUdKM0VEZWx2LTB2R3BDT0JKajE2NmktN1pES0lB0gGHAUFVX3lxTE54ZUdYOVN6UjFBVUhnSjQ2aHlBTGloSjhvSlpTUFNKd2lNZ0JhN0dUT29ydlRCN2RKNGdyQy15Uy0tRkd0Y0dJWlJ3Yl9Rb3FHOFJOZDBKcTU4c3U2aHk5MHdqR2RsbTJ4RndHcDNkejRKSUx0UXJ6RjlqUzdrVjVXR2ktbWo1SQ?oc=5",
-   "category": "launch",
-   "constellations": [
-    "Galileo"
-   ],
-   "fetched_at": "2026-10-19T22:40:40Z",
-   "grade": "F",
-   "grade_from": "record",
-   "grade_standing": "provisional",
-   "outlet": "AeroTime",
-   "published_at": "2025-12-17T08:00:00Z",
-   "source_id": "aerotime.aero",
-   "summary": "",
-   "title": "Ariane 6 successfully launches two Galileo satellites from Kourou",
-   "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
-   "address": "https://news.google.com/rss/articles/CBMiaEFVX3lxTE9UQ3JmMmpCSmFvM0VYcXlhWHRyUjhMcndSU2tZemYxNUhqWTl6bEt1Nk5VT2Nza1VRZ2R1d0d1V2x5dmZERVJCRlQxQkVYd2J6djlLZmZmQnZ6ekdCQWRLLUo1R0U1LVRR?oc=5",
-   "category": "other",
-   "constellations": [
-    "Galileo"
-   ],
-   "fetched_at": "2026-11-19T21:02:54Z",
-   "grade": "C",
-   "grade_standing": "confirmed",
-   "outlet": "GPS World",
-   "published_at": "2025-12-17T08:00:00Z",
-   "source_id": "gpsworld.com",
-   "summary": "",
-   "title": "Galileo adds two new satellites",
-   "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
    "address": "https://news.google.com/rss/articles/CBMitgFBVV95cUxPUXdXR2FKR0hXNUUxNHVmT25TZy01Y2dRMGxXUUdhdXJPb2VPdm5ZZmR1bGdBNy1UeEx4dFZtSlFXbVZmOGRkWkNXaWpLMUd0ZmEtMnVScWcxTFlqOWxUa1Y5b215b2J3aGdlOEdCeE1YYjVsNmxybl9EeXA2ZmJNUHRPYnZ0RGMwdHNOWVZ4d2lFTlZlS1lDdFdjbEVoWEhmVzloTWxNcGdLdTJNX0FFUUhvamFxQQ?oc=5",
    "category": "launch",
    "constellations": [
@@ -8826,17 +8823,6 @@
    "name": "The Aerospace Corporation",
    "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
    "reason": "A US federally funded research centre that works on GPS for the Space Force"
-  },
-  "aerotime.aero": {
-   "grade": "F",
-   "grade_from": "record",
-   "grade_standing": "provisional",
-   "graded_by": "",
-   "kind": "",
-   "name": "aerotime.aero",
-   "note": "",
-   "reason": "From the checked-claims record, waiting for approval.",
-   "record_line": "F · cannot be judged yet: 1 of 3 claims checked"
   },
   "airbus.com": {
    "grade": "C",
