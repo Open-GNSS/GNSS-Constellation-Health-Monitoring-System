@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-11T11:13:20Z",
+ "generated_at": "2026-12-11T15:53:26Z",
  "items": [
   {
    "address": "https://rntfnd.org/2026/12/11/us-govt-will-hear-from-gps-users-cgsic-meeting-announced/",
@@ -16,6 +16,22 @@
    "summary": "Image: RNT Foundation What’s new: The date for the next meeting of the Civil GPS Service Interface Committee (CGSIC) has been announced for 26 & 27 April 2027 at the U.S. Dept. of Transportation (DOT) Headquarters in Washington, D.C. Why it’s important: CGSIC’s objectives are to: Provide a forum to…",
    "title": "US Govt will hear from GPS users – CGSIC Meeting Announced",
    "via": "https://rntfnd.org/feed/"
+  },
+  {
+   "address": "https://x.com/Stellarixorine/status/2131256886204973395",
+   "category": "other",
+   "constellations": [
+    "Galileo"
+   ],
+   "fetched_at": "2026-12-11T15:53:26Z",
+   "grade": "D",
+   "grade_standing": "confirmed",
+   "outlet": "Stellarix (@Stellarixorine)",
+   "published_at": "2026-12-11T05:16:53Z",
+   "source_id": "x.com/Stellarixorine",
+   "summary": "🪐 POV: You're Falling Into Jupiter. The deeper you descend, the darker it becomes. Pressure rises to unimaginable levels, temperatures soar, and there's no solid surface waiting below. This isn't pure science fiction. In 1995, NASA's Galileo atmospheric probe entered Jupiter's atmosphere to study…",
+   "title": "🪐 POV: You're Falling Into Jupiter. The deeper you descend, the darker it becomes. Pressure rises to unimaginable…",
+   "via": "https://x.com/Stellarixorine"
   },
   {
    "address": "https://rntfnd.org/2026/12/10/book-em-danno-gps-jamming-detection-response-for-law-enforcement-wray-castle/",
@@ -8672,23 +8688,6 @@
    "source_id": "defence-industry-space.ec.europa.eu",
    "summary": "",
    "title": "Galileo Gets a Boost: Two New Satellites Successfully Launched",
-   "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
-   "address": "https://news.google.com/rss/articles/CBMigAFBVV95cUxNcXlkbGRyVGlRdFdjR21DU3FnTlRSWlVmZGlNZmt6d29qOThFVlF1anBlbVd6eXJuYTRiNG1sQWdaUkRqVDNlZ3lYQXoxUkEtTmhQX0VaU0hhUEl6eVlPN3dNT3JyUEpGQ19mb255dVlnS2h6MWVuY21xdkNRMlYxVA?oc=5",
-   "category": "launch",
-   "constellations": [
-    "Galileo"
-   ],
-   "fetched_at": "2026-10-19T22:40:40Z",
-   "grade": "F",
-   "grade_from": "record",
-   "grade_standing": "provisional",
-   "outlet": "https://defence-industry-space.ec.europa.eu/",
-   "published_at": "2025-12-17T08:00:00Z",
-   "source_id": "defence-industry-space.ec.europa.eu",
-   "summary": "",
-   "title": "Galileo Launch 14",
    "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
