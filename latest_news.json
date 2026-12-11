@@ -1,6 +1,54 @@
 {
- "generated_at": "2026-12-10T19:00:26Z",
+ "generated_at": "2026-12-11T11:13:20Z",
  "items": [
+  {
+   "address": "https://rntfnd.org/2026/12/11/us-govt-will-hear-from-gps-users-cgsic-meeting-announced/",
+   "category": "signal and service",
+   "constellations": [
+    "GPS"
+   ],
+   "fetched_at": "2026-12-11T11:11:37Z",
+   "grade": "D",
+   "grade_standing": "confirmed",
+   "outlet": "Resilient Navigation and Timing Foundation",
+   "published_at": "2026-12-11T10:52:58Z",
+   "source_id": "rntfnd.org",
+   "summary": "Image: RNT Foundation What’s new: The date for the next meeting of the Civil GPS Service Interface Committee (CGSIC) has been announced for 26 & 27 April 2027 at the U.S. Dept. of Transportation (DOT) Headquarters in Washington, D.C. Why it’s important: CGSIC’s objectives are to: Provide a forum to…",
+   "title": "US Govt will hear from GPS users – CGSIC Meeting Announced",
+   "via": "https://rntfnd.org/feed/"
+  },
+  {
+   "address": "https://rntfnd.org/2026/12/10/book-em-danno-gps-jamming-detection-response-for-law-enforcement-wray-castle/",
+   "category": "signal and service",
+   "constellations": [
+    "GPS"
+   ],
+   "fetched_at": "2026-12-11T11:11:37Z",
+   "grade": "D",
+   "grade_standing": "confirmed",
+   "outlet": "Resilient Navigation and Timing Foundation",
+   "published_at": "2026-12-11T01:16:01Z",
+   "source_id": "rntfnd.org",
+   "summary": "Image: Shutterstock What’s new: A training program for law enforcement professionals on how to detect GPS/GNSS jamming and spoofing and what to do about it. Why it’s important: Interference with GNSS signals is illegal in most countries. At the same time enforcement is often lax. GNSS interference…",
+   "title": "“Book ’em Danno” – GPS Jamming Detection & Response for Law Enforcement – Wray Castle",
+   "via": "https://rntfnd.org/feed/"
+  },
+  {
+   "address": "https://www.space.com/entertainment/galileo-the-musical-neil-degrasse-tyson-says-i-wept-during-emotional-telescope-scene",
+   "category": "other",
+   "constellations": [
+    "Galileo"
+   ],
+   "fetched_at": "2026-12-11T11:11:33Z",
+   "grade": "D",
+   "grade_standing": "confirmed",
+   "outlet": "Space.com",
+   "published_at": "2026-12-10T21:00:00Z",
+   "source_id": "space.com",
+   "summary": "Raúl Esparza stars as Galileo in a Broadway musical about the astronomer's discoveries, the cost of truth and a universe revealed through a telescope.",
+   "title": "'Galileo' the Musical: Neil deGrasse Tyson says 'I wept' during emotional telescope scene",
+   "via": "https://www.space.com/feeds/all"
+  },
   {
    "address": "https://www.gsc-europa.eu/notice-advisory-to-galileo-users-nagu-2026056",
    "category": "signal and service",
@@ -7918,38 +7966,6 @@
    "via": "https://news.google.com/rss/search?q=%22GPS+III%22+OR+%22GPS+satellite%22+launch&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
-   "address": "https://news.google.com/rss/articles/CBMiUEFVX3lxTFBSU192RzNnLUZ1bnNMUk1PUjZIWEJqQzRhaW45VF9IaWxnNEo1UTUyTFBhUDNYYXh0a2ZUdE1RSmlUNFg2bGNyYXZZQ2E4Y281?oc=5",
-   "category": "other",
-   "constellations": [
-    "GPS"
-   ],
-   "fetched_at": "2026-10-21T05:22:23Z",
-   "grade": "C",
-   "grade_standing": "provisional",
-   "outlet": "SpaceX",
-   "published_at": "2026-04-21T07:00:00Z",
-   "source_id": "spacex.com",
-   "summary": "",
-   "title": "GPS III-8 Mission",
-   "via": "https://news.google.com/rss/search?q=%22GPS+III%22+OR+%22GPS+satellite%22+launch&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
-   "address": "https://news.google.com/rss/articles/CBMiuAFBVV95cUxNaW5rSnNNYUFkMVo4MUN0M3lhS0Y2bmZYd1JmZ3R4MnlFLXJ3cFVMNDlJRHh1dklBSHRiVHgwSE5WcVNXWXAwM1VGTnVCRVpxUVFkOTRWbllHYTQwdnZ6VGhhbU1TY2daVDBxM2QzNExRX2FJVjlMQzFZM2k1U3BobTVycUNSYlFHdFYtOWJKYnJ0WU41UjIxbk1yc3BQSU03SFJLeXNaNENqRnlRRDg2c2NOV3JkaXE2?oc=5",
-   "category": "launch",
-   "constellations": [
-    "GPS"
-   ],
-   "fetched_at": "2026-10-21T05:22:23Z",
-   "grade": "C",
-   "grade_standing": "confirmed",
-   "outlet": "Spaceflight Now",
-   "published_at": "2026-04-21T07:00:00Z",
-   "source_id": "spaceflightnow.com",
-   "summary": "",
-   "title": "SpaceX launches final GPS III satellite for the U.S. Space Force",
-   "via": "https://news.google.com/rss/search?q=%22GPS+III%22+OR+%22GPS+satellite%22+launch&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
    "address": "https://news.google.com/rss/articles/CBMiX0FVX3lxTE1nS05USjlKNVRxMzY1OUdmQU5ya2gwS21DVHBpZkZFN2hYdDFHR2JicC01cnBhR2dfYXZfbWdweDBKY0otM3dpaWVOUkJDRTlRNGNlaGJWdWoxOXRfWEdn?oc=5",
    "category": "other",
    "constellations": [
@@ -8673,22 +8689,6 @@
    "source_id": "defence-industry-space.ec.europa.eu",
    "summary": "",
    "title": "Galileo Launch 14",
-   "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
-   "address": "https://news.google.com/rss/articles/CBMiekFVX3lxTE9SQzBWdzJLTll6OGF4Z0VQRm5uN3V2Y3hRN3A2Q01GNHFsOHJfT3hfeXhVeVNjTmJEeWFyak14eVlITk5ZeFluZUdRZUEzeTlHZ1o1WTNmblprckpkclk4QkFpb3lrNmc0dGhvOGF1TVFCejY1dTk0MnJ3?oc=5",
-   "category": "launch",
-   "constellations": [
-    "Galileo"
-   ],
-   "fetched_at": "2026-10-19T22:40:40Z",
-   "grade": "C",
-   "grade_standing": "confirmed",
-   "outlet": "SpaceNews",
-   "published_at": "2025-12-17T08:00:00Z",
-   "source_id": "spacenews.com",
-   "summary": "",
-   "title": "Ariane 6 launches Galileo navigation satellites",
    "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
@@ -10586,15 +10586,6 @@
    "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
    "reason": "Specialist or trade press in its field"
   },
-  "spaceflightnow.com": {
-   "grade": "C",
-   "grade_standing": "confirmed",
-   "graded_by": "the team, decided in the administration console",
-   "kind": "press feed",
-   "name": "Spaceflight Now",
-   "note": "",
-   "reason": "Specialist space press; strong on launches"
-  },
   "spacenews.com": {
    "grade": "C",
    "grade_standing": "confirmed",
@@ -10621,15 +10612,6 @@
    "name": "SpaceWatch.GLOBAL",
    "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
    "reason": "Specialist or trade press in its field"
-  },
-  "spacex.com": {
-   "grade": "C",
-   "grade_standing": "provisional",
-   "graded_by": "",
-   "kind": "outlet found through a discovery feed",
-   "name": "SpaceX",
-   "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
-   "reason": "A manufacturer's own announcements: first-hand on its products, not on a constellation's status"
   },
   "spatialsource.com.au": {
    "grade": "F",
