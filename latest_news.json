@@ -1,6 +1,22 @@
 {
- "generated_at": "2026-12-11T15:53:26Z",
+ "generated_at": "2026-12-12T06:18:12Z",
  "items": [
+  {
+   "address": "https://news.google.com/rss/articles/CBMipgFBVV95cUxOamMxNTh5YjVISDY0ak4xNHpBeV9GeFJhU2JIMEFMckEwM1lZMUlDcU5tdlQyaWd0S21PYXJybW4zR0hnRnZKUlJMZ3FwTlZVSThCbm5NZ0pfQXFmSmhKVENZWHJ6VGhiYXlicmYxWGdINjhyNURGZDNkeUh5Rk1QQUpFUXJoZlkxRzF2ZUxMMHlyVTJ0eWJrdFZiZmFVeEt0cF9rcnJB?oc=5",
+   "category": "other",
+   "constellations": [
+    "GLONASS"
+   ],
+   "fetched_at": "2026-12-12T06:17:51Z",
+   "grade": "D",
+   "grade_standing": "provisional",
+   "outlet": "IntelliNews",
+   "published_at": "2026-12-11T22:04:40Z",
+   "source_id": "intellinews.com",
+   "summary": "",
+   "title": "Tajikistan to host station for Russia’s GLONASS satellite navigation system",
+   "via": "https://news.google.com/rss/search?q=GLONASS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
+  },
   {
    "address": "https://rntfnd.org/2026/12/11/us-govt-will-hear-from-gps-users-cgsic-meeting-announced/",
    "category": "signal and service",
