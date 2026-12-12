@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-12T06:18:12Z",
+ "generated_at": "2026-12-12T22:47:48Z",
  "items": [
   {
    "address": "https://news.google.com/rss/articles/CBMipgFBVV95cUxOamMxNTh5YjVISDY0ak4xNHpBeV9GeFJhU2JIMEFMckEwM1lZMUlDcU5tdlQyaWd0S21PYXJybW4zR0hnRnZKUlJMZ3FwTlZVSThCbm5NZ0pfQXFmSmhKVENZWHJ6VGhiYXlicmYxWGdINjhyNURGZDNkeUh5Rk1QQUpFUXJoZlkxRzF2ZUxMMHlyVTJ0eWJrdFZiZmFVeEt0cF9rcnJB?oc=5",
@@ -16,6 +16,22 @@
    "summary": "",
    "title": "Tajikistan to host station for Russia’s GLONASS satellite navigation system",
    "via": "https://news.google.com/rss/search?q=GLONASS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMifEFVX3lxTE1fWXdHWkE3WU1aaUJEV0RjWjYzX1JGT2NRVC1Rb1RaaFJqY19rZjl0YW5tOHhmRmVQMWhmbUtPTzJiWEZiZ2YwcmZfYTJyTkIyTUNDODVoQmdyNmJ0V194LS10bU5kcWNQMlRrTUVRc09ITEE0WjloalNhOGk?oc=5",
+   "category": "signal and service",
+   "constellations": [
+    "Galileo"
+   ],
+   "fetched_at": "2026-12-12T22:47:28Z",
+   "grade": "B",
+   "grade_standing": "confirmed",
+   "outlet": "ESA",
+   "published_at": "2026-12-11T15:25:53Z",
+   "source_id": "esa.int",
+   "summary": "",
+   "title": "Two new Galileo satellites enter service",
+   "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
    "address": "https://rntfnd.org/2026/12/11/us-govt-will-hear-from-gps-users-cgsic-meeting-announced/",
@@ -144,22 +160,6 @@
    "summary": "EUSPA completes Galileo EWSS testing, advancing deployment of a secure, satellite-based emergency alert service for citizens worldwide.",
    "title": "Galileo Emergency Warning Satellite Service moves closer to operational launch",
    "via": "https://www.euspa.europa.eu/rss.xml"
-  },
-  {
-   "address": "https://news.google.com/rss/articles/CBMifEFVX3lxTE5EVS1xd3B3a2taWWJ3b29xbm4zOWE3Z1FtVDNGWFUyUHVkMEVvekJOUFFUTUlzZkdpUUl3UmxYb0RHbk1ZZ3YyUHlfdnMxcHZkaTlWdDJteGUzZ3UzaE42OHZFUmdTZU5UTUF4RXh3UkFmQ091NFp5dzlHTW0?oc=5",
-   "category": "signal and service",
-   "constellations": [
-    "Galileo"
-   ],
-   "fetched_at": "2026-12-10T19:00:15Z",
-   "grade": "B",
-   "grade_standing": "confirmed",
-   "outlet": "ESA",
-   "published_at": "2026-12-09T22:03:32Z",
-   "source_id": "esa.int",
-   "summary": "",
-   "title": "Two new Galileo satellites enter service",
-   "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
    "address": "https://x.com/LMSpace/status/2130769469353894002",
@@ -559,6 +559,22 @@
    "source_id": "m.economictimes.com",
    "summary": "",
    "title": "India’s indigenous NavIC restores services with four satellites as NVS-03 goes operational",
+   "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMitAFBVV95cUxOejRfeUZzZ0pBYlBQRXhjYVdKeWx5QUpILTk5Q180N0pKaS12c3ZCU0FSdXNVNDRhaEROYnNSUVgzdFhuMVpGT19PVFRkSElPNkVxMm5yT2RRTjF4aHhfSzl2SjE5TklNaWhVaXQwT0JjZVBmZUEyOHk1WGZJU1I0UzNOdk9iZDk3UEJ5Y1dEYVJBd2VPVVNzdnAtbmh5T1o1TEw0dkV6cHJKd1lzWFl2VFZDM3U?oc=5",
+   "category": "other",
+   "constellations": [
+    "NavIC"
+   ],
+   "fetched_at": "2026-12-12T22:46:46Z",
+   "grade": "",
+   "grade_standing": "not graded",
+   "outlet": "Awaz The Voice",
+   "published_at": "2026-12-04T09:48:44Z",
+   "source_id": "awazthevoice.in",
+   "summary": "",
+   "title": "NVS-03 operational, another milestone for India's space vision: Singh",
    "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
@@ -4073,22 +4089,6 @@
    "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
-   "address": "https://news.google.com/rss/articles/CBMiqAFBVV95cUxNUzRVUDdFZXFvWWFINUdERFN5MVl1MWJuanNyZ2FCQ1JqeDR2UjNHWWowRFQyYldmR3B2Qmp2bklSZEFCY3Jkd3VuZ0pxUHlOQUhGbEtzcVFGVnBSOFpFZGR3UldobHRnRVR3emxwS3QyYWpkOFZPcUU4VnlMQWR3T1A3RHNJa2lKQ1VpYmpXT1hNMVhfc25hX1NCQXQ2eklPbFJxN1VwRWPSAa4BQVVfeXFMTUx4S3Bpc0tMaGxjLUhkbnJHbnZjbm5DQzhLY3BZelRVY1k4RFdneWgydFhZbGJ2aXV0UTBfNmJVa2swdm9GLUNhSmlQYjhMT2Y3S1lHU0EweW1YV1JRQnN5dGJOZnhJd2FrUGtGS1FJVnJTRmJNSWdPclIzdFJHT3RZQmhQT3VPaTljY3hoWmdRZG1yUlI1RDlfMFhvcE0ycnhjX21Qd01fRTRSTkt3?oc=5",
-   "category": "launch",
-   "constellations": [
-    "NavIC"
-   ],
-   "fetched_at": "2026-10-31T09:59:34Z",
-   "grade": "D",
-   "grade_standing": "provisional",
-   "outlet": "ThePrint",
-   "published_at": "2026-10-31T05:10:26Z",
-   "source_id": "theprint.in",
-   "summary": "",
-   "title": "Why ISRO’s NVS-03 launch matters for India — From Kargil to smartphones",
-   "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
    "address": "https://news.google.com/rss/articles/CBMiqwFBVV95cUxQaHlWQTJWQWhncWJTLUJHSUNpaXVFLWswRkJfVXVNMkxZQ0pQY0ZtZmtudHhBc0ljQVAwbEptWnpnX1FaNWwzSC1EYzl5b3RDMnllU0VnZFAyNHlHckRDZzBMVDNyT2FpampqOEEycDh5NnZwNGVTMGUzUlFoRnlldnFpZ3ZjSll2TTNGZ2lDWVBGZ0ZVVHhEZmFDQ1J0OHJrVTFCbXR1WFJQcW8?oc=5",
    "category": "launch",
    "constellations": [
@@ -6356,6 +6356,22 @@
    "source_id": "mezha.net",
    "summary": "",
    "title": "Japan Successfully Launches H3 No. 9 Rocket Carrying MICHIBIKI Satellite",
+   "via": "https://news.google.com/rss/search?q=QZSS+OR+Michibiki+satellite&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMipwFBVV95cUxOOERrNjA4ZUdoYVZxTXd6T1ZhUkpWTXdvNmE5azc2cUIwaUpwVlhwUGJJWnVaTk9hODdVSlI0dTVwajJYYnlkSUlpcWN4ZmlmZ0lCRWJ3cnFzU0hhVGRJdmwtMTFKVWpOR2ZWY0lMYWFNVUFCaHhVekh6Tjd1YVUxTzBCd1R1U3plSW1TdU1ZdnpxNGcwY05GbVk2dEdtVzFaYjd1VU9tRQ?oc=5",
+   "category": "launch",
+   "constellations": [
+    "QZSS"
+   ],
+   "fetched_at": "2026-12-12T22:46:56Z",
+   "grade": "C",
+   "grade_standing": "provisional",
+   "outlet": "Telecompaper",
+   "published_at": "2026-08-11T07:42:40Z",
+   "source_id": "telecompaper.com",
+   "summary": "",
+   "title": "Japan completes launch of new Michibiki positioning satellite",
    "via": "https://news.google.com/rss/search?q=QZSS+OR+Michibiki+satellite&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
@@ -8930,6 +8946,15 @@
    "note": "",
    "reason": "From the checked-claims record, waiting for approval.",
    "record_line": "F · cannot be judged yet: 2 of 3 claims checked"
+  },
+  "awazthevoice.in": {
+   "grade": "",
+   "grade_standing": "not graded",
+   "graded_by": "",
+   "kind": "",
+   "name": "awazthevoice.in",
+   "note": "",
+   "reason": ""
   },
   "bastillepost.com": {
    "grade": "D",
