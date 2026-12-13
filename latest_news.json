@@ -1,6 +1,22 @@
 {
- "generated_at": "2026-12-13T13:57:05Z",
+ "generated_at": "2026-12-13T22:21:52Z",
  "items": [
+  {
+   "address": "https://x.com/Septentrio/status/2132079385029013545",
+   "category": "signal and service",
+   "constellations": [
+    "GPS"
+   ],
+   "fetched_at": "2026-12-13T22:21:52Z",
+   "grade": "E",
+   "grade_standing": "confirmed",
+   "outlet": "Septentrio (@Septentrio)",
+   "published_at": "2026-12-13T11:45:12Z",
+   "source_id": "x.com/Septentrio",
+   "summary": "How resilient is GNSS when signals are disrupted? At Jammertest 2026, Septentrio put its receivers technology to the test. A great reminder that reliable positioning starts with real-world testing. 🛰️ https://t.co/gASWZyArAi #GNSS #GPS #Jammertest #Resilience #Positioning https://t.co/j9XtgKzmPs",
+   "title": "How resilient is GNSS when signals are disrupted? At Jammertest 2026, Septentrio put its receivers technology to the…",
+   "via": "https://x.com/Septentrio"
+  },
   {
    "address": "https://rntfnd.org/2026/12/13/orca-ai-gps-spoofing-affected-53-of-monitored-vessels-in-2026-safety4sea/",
    "category": "signal and service",
@@ -7994,22 +8010,6 @@
    "source_id": "floridatoday.com",
    "summary": "",
    "title": "See photos of the early Tuesday SpaceX launch of a GPS III satellite from Florida",
-   "via": "https://news.google.com/rss/search?q=%22GPS+III%22+OR+%22GPS+satellite%22+launch&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
-   "address": "https://news.google.com/rss/articles/CBMitAFBVV95cUxNR3VxaHA3cWszbFpwRW9BSm1wWXdZT2p1UVd2eHZ0cTc5QVdLWFVpOVgyQmxZLURlU0tnWDNvSTZ6NVVLQnJudktneWxMaTZXME5XdGVIMGVVeUdQd0tIZnNSdVBlR3BjSmlCaThwVldQbHVpcVNtQ1Fid2RTN0JKeG42NkNEb1pXSU1xOHl6UjJWdDJBWXRqZHRPREo4c0xaR01DWEV6ZEExc3BXak1xOWRDLXM?oc=5",
-   "category": "launch",
-   "constellations": [
-    "GPS"
-   ],
-   "fetched_at": "2026-10-19T22:40:29Z",
-   "grade": "D",
-   "grade_standing": "confirmed",
-   "outlet": "Florida Today",
-   "published_at": "2026-04-21T07:00:00Z",
-   "source_id": "floridatoday.com",
-   "summary": "",
-   "title": "SpaceX launches GPS III-8 satellite",
    "via": "https://news.google.com/rss/search?q=%22GPS+III%22+OR+%22GPS+satellite%22+launch&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
