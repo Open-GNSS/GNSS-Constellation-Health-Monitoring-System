@@ -1,6 +1,22 @@
 {
- "generated_at": "2026-12-12T22:47:48Z",
+ "generated_at": "2026-12-13T13:57:05Z",
  "items": [
+  {
+   "address": "https://rntfnd.org/2026/12/13/orca-ai-gps-spoofing-affected-53-of-monitored-vessels-in-2026-safety4sea/",
+   "category": "signal and service",
+   "constellations": [
+    "GPS"
+   ],
+   "fetched_at": "2026-12-13T13:55:34Z",
+   "grade": "D",
+   "grade_standing": "confirmed",
+   "outlet": "Resilient Navigation and Timing Foundation",
+   "published_at": "2026-12-13T11:30:56Z",
+   "source_id": "rntfnd.org",
+   "summary": "Image: Shutterstock What’s new: A report on the extent of spoofing in maritime. – Over half of the vessels monitored! Why it’s important: GPS interference has caused and contributed to vessel collisions, fire, and oil spills. No vessel fatalities yet – that we – know of, but we have had fatalities…",
+   "title": "Orca AI: GPS spoofing affected 53% of monitored vessels in 2026 – Safety4Sea",
+   "via": "https://rntfnd.org/feed/"
+  },
   {
    "address": "https://news.google.com/rss/articles/CBMipgFBVV95cUxOamMxNTh5YjVISDY0ak4xNHpBeV9GeFJhU2JIMEFMckEwM1lZMUlDcU5tdlQyaWd0S21PYXJybW4zR0hnRnZKUlJMZ3FwTlZVSThCbm5NZ0pfQXFmSmhKVENZWHJ6VGhiYXlicmYxWGdINjhyNURGZDNkeUh5Rk1QQUpFUXJoZlkxRzF2ZUxMMHlyVTJ0eWJrdFZiZmFVeEt0cF9rcnJB?oc=5",
    "category": "other",
@@ -7997,23 +8013,6 @@
    "via": "https://news.google.com/rss/search?q=%22GPS+III%22+OR+%22GPS+satellite%22+launch&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
-   "address": "https://news.google.com/rss/articles/CBMiwAFBVV95cUxPWWxveUpBTVY2bFZiUzhla2dkZ1A4aFBxR2w0RENmWWxrN09qMzZqLTBSX09GdW1jcjd1Tzc1bUJ5bmVLajk2ejVNaWZ5MUhseXNMMmpPRTFiYW9PRTVTdHRGdE4zVDFfZUhSc0NrV2ZnZ0d3MTNEampsLXlVbHExOVRZMm9vMkx4b0RLM25nZ3JoT3lDLUw3bUVNcFowN0ZiTFpSRHdiZzhDSE9CNUlrUVVGOHNFUXUyYmZYbjdUWHA?oc=5",
-   "category": "launch",
-   "constellations": [
-    "GPS"
-   ],
-   "fetched_at": "2026-10-19T22:40:29Z",
-   "grade": "F",
-   "grade_from": "record",
-   "grade_standing": "provisional",
-   "outlet": "Space Coast Daily",
-   "published_at": "2026-04-21T07:00:00Z",
-   "source_id": "spacecoastdaily.com",
-   "summary": "",
-   "title": "SpaceX Launches GPS III-8 Mission Rocket Launch from Cape Canaveral Tuesday Morning",
-   "via": "https://news.google.com/rss/search?q=%22GPS+III%22+OR+%22GPS+satellite%22+launch&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
    "address": "https://news.google.com/rss/articles/CBMiX0FVX3lxTE1nS05USjlKNVRxMzY1OUdmQU5ya2gwS21DVHBpZkZFN2hYdDFHR2JicC01cnBhR2dfYXZfbWdweDBKY0otM3dpaWVOUkJDRTlRNGNlaGJWdWoxOXRfWEdn?oc=5",
    "category": "other",
    "constellations": [
@@ -10605,17 +10604,6 @@
    "name": "spaceanddefense.io",
    "note": "",
    "reason": ""
-  },
-  "spacecoastdaily.com": {
-   "grade": "F",
-   "grade_from": "record",
-   "grade_standing": "provisional",
-   "graded_by": "",
-   "kind": "",
-   "name": "spacecoastdaily.com",
-   "note": "",
-   "reason": "From the checked-claims record, waiting for approval.",
-   "record_line": "F · cannot be judged yet: 1 of 3 claims checked"
   },
   "spaceconnectonline.com.au": {
    "grade": "C",
