@@ -13,7 +13,7 @@ from ui.overview_settings import PART_TERMS, STATE_CLASS, TILE_CHECKS
 MEASURES = [("orbit", "Orbit kept"), ("station", "Station held"), ("clock", "Clock steady"), ("care", "Burn record")]
 # The table's columns: (heading, one plain line), by how the constellation is judged.
 STATION_LINE = {"slot": "in its slot and not drifting", "plane": "in step with its plane"}
-FLAG = {"ok": ("healthy", "ok"), "bad": ("unhealthy", "bad"), "silent": ("not in the IGS daily broadcast file", "idle"),
+FLAG = {"ok": ("healthy", "ok"), "bad": ("unhealthy", "bad"), "silent": ("not in the broadcast file", "idle"),
         None: ("not read", "idle")}
 
 

@@ -7,6 +7,7 @@ and what comes next (the section). A card opens in place to a heat map of its sa
 with a button on to that system's Overview.
 """
 import re
+from datetime import datetime
 from html import escape
 
 import streamlit as st
@@ -168,6 +169,18 @@ def _new_chip(name, stage, index):
                             escape(f"{name} is new and not scored yet: {stage}."), key=f"new_{index}_{name}")
 
 
+def _broadcast_line(system):
+    """A card's plain broadcast-time line, or '' when this constellation has no broadcast health data."""
+    newest = system.get("broadcast_newest")
+    if not newest:
+        return ""
+    try:
+        at = datetime.fromisoformat(str(newest).replace("Z", "+00:00"))
+    except ValueError:
+        return ""
+    return f'<div class="small muted">broadcast {at.day} {at:%b %H:%M} UTC</div>'
+
+
 def _row(system, unread=None, index=0, steps=""):
     """One constellation as a card. Closed: its score in a ring of its satellites' states, its name, who runs it,
     the states counted in words, and how the score is made. Opened (a click anywhere on it, no page reload): the
@@ -188,6 +201,7 @@ def _row(system, unread=None, index=0, steps=""):
     return (f'<details class="sys card {surfaces.band(system["score"]) if system["score"] is not None else "idle"}">'
             f'<summary><div class="sys-id"><b>{marks.mark(name)}{escape(name)}</b>'
             f'<span class="small">{escape(" · ".join(filter(None, [who, where])))}</span>'
+            f'{_broadcast_line(system)}'
             f'<div class="dots mixw small">{counted}</div>'
             f'<span class="small">{_how_scored(system, index)}</span></div>'
             f'{_gauge(system, split)}<span class="sys-go" aria-hidden="true">&rsaquo;</span></summary>'

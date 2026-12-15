@@ -1,16 +1,18 @@
 """The dashboard's data: one call per constellation, kept until the hour changes, a setting does, or fresh rows arrive."""
+import gzip
 import os
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 import requests
 import streamlit as st
 
+from analysis.broadcast_orbit import read_status
 from analysis.bundled_run import assess_constellation
 from analysis.meo_run import assess_meo
 from config.config import BEIDOU3_SATS, GENERATIONS, MEO_SATS, NAVIK_SATS, QZSS_SATS
 from data import celestrak, spacetrack
 from data.tle_cache import load_bundled_gp_history
-from evidence.settings import ORBIT_ALERT_DAYS, ORBIT_STALE_DAYS
+from evidence.settings import BROADCAST_REALTIME_SKIP, BROADCAST_REALTIME_SOURCE, ORBIT_ALERT_DAYS, ORBIT_STALE_DAYS
 from evidence.registry_tables import dashboard_registry_rows, generation_satellites, judged_by_plane
 from ui.age_rule import orbit_age_status
 
@@ -36,14 +38,61 @@ GENERATION = {name: generation_satellites(*GENERATIONS[name]) for name in GENERA
 GENERATION |= {name: list(dashboard_registry_rows(name).values()) for name in MEO_SATS}
 
 
-@st.cache_data(ttl=3600, show_spinner=False)
+@st.cache_data(ttl=1200, show_spinner=False)
 def orbit_gap():
-    """The published orbit-record broadcast-gap JSON, or {} when it cannot be read."""
+    """The published orbit-gap payload, or {} when it cannot be read, with each satellite's broadcast health taken
+    from BKG's real-time copy for every constellation that copy carries, except BROADCAST_REALTIME_SKIP (the daily
+    file's otherwise).
+
+    Added: per row "health_from" ("real-time" or "daily"); per constellation letter "broadcast_newest" (the newest
+    record time, "" when there is no broadcast data for it) and "broadcast_source"."""
     try:
         payload = requests.get(ORBIT_GAP_URL, timeout=8).json()
     except (requests.RequestException, ValueError):
         return {}
-    return payload if isinstance(payload, dict) else {}
+    if not isinstance(payload, dict):
+        return {}
+    live = _realtime_copy()
+    carried = {signal_id[0] for signal_id in live} - set(BROADCAST_REALTIME_SKIP)
+    rows, newest, source = [], {}, {}
+    for row in payload.get("satellites", []):
+        row, letter = dict(row), (row.get("signal_id") or " ")[0]
+        if letter in carried:
+            status = live.get(row["signal_id"], {})
+            at = status.get("newest")
+            row.update(health=status.get("health"), accuracy_m=status.get("accuracy_m"),
+                       broadcast_newest=at.isoformat() if at else None, health_from="real-time")
+            if not status:
+                row["note"] = "not in the day's broadcast file"   # the words ui/orbit_age.py matches
+            source[letter] = BROADCAST_REALTIME_SOURCE[0]
+        else:
+            row["health_from"] = "daily"
+            source.setdefault(letter, payload.get("broadcast_from") or "IGS daily file")
+        if row.get("health") is not None:
+            newest[letter] = max(newest.get(letter, ""), str(row.get("broadcast_newest") or payload.get("day") or ""))
+        rows.append(row)
+    return {**payload, "satellites": rows, "broadcast_newest": newest, "broadcast_source": source}
+
+
+@st.cache_data(ttl=1200, show_spinner=False)
+def _realtime_copy():
+    """{signal ID: read_status row} from BKG's real-time copies for today and yesterday (UTC), the newest record of
+    each satellite across both, so a satellite is missing only when it sent nothing for a day or more. Just after
+    midnight today's copy holds only minutes of messages, hence yesterday's too. {} when neither can be read."""
+    today = datetime.now(timezone.utc).date()
+    merged = {}
+    for day in (today - timedelta(days=1), today):
+        try:
+            reply = requests.get(BROADCAST_REALTIME_SOURCE[1].format(year=day.year, doy=day.timetuple().tm_yday),
+                                 timeout=8)
+            reply.raise_for_status()
+            statuses = read_status(gzip.decompress(reply.content).decode("ascii", "replace"))
+        except (requests.RequestException, OSError, ValueError, IndexError, StopIteration):   # unreadable: no data
+            continue
+        for signal_id, status in statuses.items():
+            if signal_id not in merged or status["newest"] >= merged[signal_id]["newest"]:
+                merged[signal_id] = status
+    return merged
 
 
 @st.cache_data(ttl=3600, show_spinner=False)

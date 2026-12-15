@@ -26,9 +26,10 @@ PARTS = {name for names in systems.SYSTEMS.values() for name in names}
 
 
 def keys(gap):
-    """What a kept count depends on, as words: the UTC hour, the last orbit fetch, the broadcast check read."""
+    """What a kept count depends on, as words: the UTC hour, the last orbit fetch, the broadcast check read, and the
+    newest real-time broadcast record per constellation."""
     return (datetime.now(timezone.utc).strftime("%Y-%m-%dT%H"), str(celestrak.state.get("fetched")),
-            str((gap or {}).get("checked")))
+            str(((gap or {}).get("checked"), (gap or {}).get("broadcast_newest"))))
 
 
 @st.cache_data(ttl=600, show_spinner=False)   # the job publishes a new one every few hours

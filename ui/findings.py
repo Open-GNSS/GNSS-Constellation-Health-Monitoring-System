@@ -5,6 +5,7 @@ A finding: {rule, system, line, numbers, pair, size, about, explained}. `pair` i
 ((label, value), (label, value)), for the picture. `about` names the satellites or plane, for the explained list.
 `explained` is why it is expected (home_settings.EXPLAINED), or "" when it is not.
 """
+from datetime import datetime
 from statistics import median
 
 from ui import reveal
@@ -19,6 +20,27 @@ def _day(iso):
 
 def _names(names, most=4):
     return ", ".join(names[:most]) + (f" and {len(names) - most} more" if len(names) > most else "")
+
+
+def _broadcast_source(summary):
+    """The source and time words for one summary's broadcast health rows."""
+    source = summary.get("broadcast_source")
+    newest = summary.get("broadcast_newest")
+    if isinstance(newest, str):
+        try:
+            at = datetime.fromisoformat(newest.replace("Z", "+00:00"))
+            when = f"{at.day} {at:%b %H:%M} UTC"
+        except ValueError:
+            when = None
+    else:
+        when = None
+    if source and when:
+        return f"{source} at {when}"
+    if source:
+        return source
+    if when:
+        return when
+    return f"the IGS broadcast file for {_day(summary.get('broadcast_day'))}"
 
 
 def _split(rule, system, names):
@@ -45,10 +67,10 @@ def silent(summary):
     missing = [sat["name"] for sat in counted if sat["broadcast"] == "silent"]
     return _each("silent", summary["name"], missing, lambda names: _finding(
         "silent", summary["name"],
-        f"{reveal.count(len(names), 'tracked satellite')} not in the IGS daily broadcast file",
-        f"{_names(names)} · {len(counted) - len(missing)} of {len(counted)} tracked are in the IGS file for "
-        f"{_day(summary['broadcast_day'])}, which holds the navigation messages IGS ground stations received that day",
-        (("tracked here", len(counted)), ("in the IGS file", len(counted) - len(missing))),
+        f"{reveal.count(len(names), 'tracked satellite')} not in the broadcast file",
+        f"{_names(names)} · {len(counted) - len(missing)} of {len(counted)} tracked are in {_broadcast_source(summary)}, "
+        "which holds the navigation messages the stations received",
+        (("tracked here", len(counted)), ("in the broadcast file", len(counted) - len(missing))),
         len(names) / len(counted), names))
 
 
@@ -70,7 +92,7 @@ def disagree(summary):
         "disagree", name,
         f"{len(names)} flagged unhealthy by {'its' if len(names) == 1 else 'their'} own broadcast, though healthy "
         "and in place by our orbit check",
-        f"{_names(names)} · {len(flagged_bad)} flagged unhealthy in the IGS daily broadcast file for {_day(summary['broadcast_day'])}",
+        f"{_names(names)} · {len(flagged_bad)} flagged unhealthy in {_broadcast_source(summary)}",
         (("in place by our orbit check", sum(sat["placed"] for sat in sats)), ("also flagged healthy", sum(sat["placed"] for sat in flagged_ok))),
         len(names) / len(sats), names))
 

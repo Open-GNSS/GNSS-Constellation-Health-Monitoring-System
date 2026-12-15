@@ -79,6 +79,17 @@ BROADCAST_SOURCES = (
     ("BKG", "https://igs.bkg.bund.de/root_ftp/IGS/BRDC/{year}/{doy:03d}/BRDC00IGS_R_{year}{doy:03d}0000_01D_MN.rnx.gz"),
     ("ESA GSSC", "ftp://gssc.esa.int/gnss/data/daily/{year}/{doy:03d}/BRDC00IGS_R_{year}{doy:03d}0000_01D_MN.rnx.gz"),
 )
+# BKG's real-time copy of the same broadcast messages (minutes old). Home uses this for broadcast health first,
+# falling back to the daily merged file where the copy has no data.
+BROADCAST_REALTIME_SOURCE = (
+    "BKG real-time copy",
+    "https://igs.bkg.bund.de/root_ftp/IGS/BRDC/{year}/{doy:03d}/BRDC00WRD_S_{year}{doy:03d}0000_01D_MN.rnx.gz",
+)
+# Constellations whose health stays on the daily file. GLONASS: on 14 Dec 2026 the real-time copy and BKG's finished
+# daily file agreed on every health value for GPS, Galileo, BeiDou, QZSS and NavIC, but not for 4 of 27 GLONASS
+# satellites (R22: healthy in 49 of 49 daily records, unhealthy in 29 of 41 real-time ones). Until we know why, the
+# daily file's word stands for GLONASS.
+BROADCAST_REALTIME_SKIP = ("R",)
 
 # --- The raw-copy archive ---
 

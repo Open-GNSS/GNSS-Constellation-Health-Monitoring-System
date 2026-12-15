@@ -150,9 +150,11 @@ def _unhealthy_notice(gap, rows):
     if not names:
         return None
     day = _day_words(gap.get("day"))
-    file_words = f" of {day}" if day else ""
+    live = any(statuses[row["satellite"]].get("health_from") == "real-time"
+               for row in rows if health_words(statuses.get(row["satellite"]))[1] == "bad")
+    source = "BKG's real-time copy of the broadcast messages" if live else f"the IGS broadcast file{f' of {day}' if day else ''}"
     return (f"Broadcasting unhealthy: {', '.join(names)}. "
-            f"From the IGS broadcast file{file_words}; work in progress, not yet part of the score.")
+            f"From {source}; work in progress, not yet part of the score.")
 
 
 def _missing_notice(gap, rows):
@@ -165,7 +167,7 @@ def _missing_notice(gap, rows):
              and status.get("health") is None and status.get("note") == "not in the day's broadcast file"]
     if not names:
         return None
-    return f"Not in the IGS daily broadcast file: {', '.join(names)}."
+    return f"Not in the broadcast file: {', '.join(names)}."
 
 
 def _system_times_html(gap):

@@ -36,13 +36,13 @@ HEAT_ROWS = {
                                       False: "clock stepped past 30 ns in the day", None: "no clock figures today"}),
     "care": ("burn record", {True: "no irregular burn", False: "made irregular burns", None: "too few burns judged"}),
 }
-# The broadcast rows: what the satellite says of itself in the IGS daily broadcast file, and whether that matches our count.
+# The broadcast rows: what the satellite says of itself in its broadcast (BKG's real-time copy, else the IGS daily file), and whether that matches our count.
 # The heat map's weight column: its head, and what the two rows outside the score say there.
 HEAT_WEIGHT_HEAD = "Weight in score"
 HEAT_MEASURE = {"clock_steady": "clock"}   # a row's key where the score names that measure differently
 HEAT_NOT_SCORED = "shown, not scored"
 HEAT_SAYS = ("says healthy", {"ok": ("ok", "flags itself healthy"), "bad": ("drop", "flags itself unhealthy"),
-                              "silent": ("drop", "not in the day's broadcast file"), None: ("idle", "no broadcast check read")})
+                              "silent": ("drop", "not in the broadcast file"), None: ("idle", "no broadcast check read")})
 HEAT_MATCH = ("flag matches our check", {True: "its flag matches our count", False: "its flag and our count disagree",
                                          None: "no flag to compare"})
 HEAT_SET_ASIDE = "set aside: not scored"
@@ -50,7 +50,7 @@ HEAT_KEY = [("ok", "passes"), ("drop", "fails"), ("idle", "not judged"), ("out",
 
 # "Worth a look": the rules, in the order their findings are listed. {rule: (name, what it compares)}.
 RULES = {
-    "silent": ("Tracked but silent", "the satellites we track against the IGS daily broadcast file"),
+    "silent": ("Tracked but silent", "the satellites we track against the broadcast file"),
     "disagree": ("Two sources disagree", "the operator's own health flag against our orbit check"),
     "slot": ("Slot listed elsewhere", "the slot the IGS satellite metadata file lists against our slot table, with "
                                       "where the satellite's orbit record keeps it"),
@@ -121,7 +121,7 @@ HOW = [
          "hourglass"),
         "Extra details",
         ("Says healthy", [("Means", "the health flag each satellite sends about itself"),
-                          ("From", "the IGS daily broadcast file, read every day; shown, not scored")], "broadcast"),
+                          ("From", "BKG's real-time copy of the broadcast messages, read every 20 minutes (the IGS daily file where it has none); shown, not scored")], "broadcast"),
         ("Flag matches our check", [("Means", "the operator's flag says healthy exactly where our orbit check does"),
                                     ("Why it matters", "where they differ, one of the two needs a closer look")],
          "circle-check"),
@@ -157,7 +157,7 @@ HOW = [
     ]),
     ("calculator", "How", [
         ("Two sources, never mixed", ["orbit and station: public tracking records from CelesTrak and Space-Track",
-                                      "clock and flag: the IGS daily broadcast file",
+                                      "clock: the IGS daily broadcast file; flag: BKG's real-time copy",
                                       "where the two disagree, the flag matches our check row of an opened card shows it"], "database"),
         ("Counted ahead", ["Home's counts are made when the orbit data changes, and at least every 8 hours", "the headline says when they were made"],
          "hourglass"),
