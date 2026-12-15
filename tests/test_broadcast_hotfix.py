@@ -86,10 +86,10 @@ def test_realtime_copy_replaces_broadcast_health_and_marks_source(monkeypatch):
     glonass = [row for signal_id, row in by_signal.items() if signal_id.startswith("R")]
     assert glonass and all(row["health_from"] == "daily" for row in glonass)
     assert payload["broadcast_newest"]["G"] and payload["broadcast_source"]["G"] == "BKG real-time copy"
-    assert payload["broadcast_newest"]["J"] == "2026-12-15T13:00:00"
+    assert payload["broadcast_newest"]["J"] == "2026-12-15T12:59:42"   # 13:00:00 QZSS time = GPS time, 18 s ahead of UTC
 
     qzss = _summary(monkeypatch, "QZSS", payload)
-    assert "broadcast 15 Dec 13:00 UTC" in home._broadcast_line(qzss)
+    assert "broadcast 15 Dec 12:59 UTC" in home._broadcast_line(qzss)
 
 
 def test_partial_daily_without_realtime_has_no_broadcast_verdict_for_missing_constellations(monkeypatch):

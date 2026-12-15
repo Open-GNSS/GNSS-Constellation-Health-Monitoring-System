@@ -6,7 +6,7 @@ from datetime import datetime, timedelta, timezone
 import requests
 import streamlit as st
 
-from analysis.broadcast_orbit import read_status
+from analysis.broadcast_orbit import read_status, system_time
 from analysis.bundled_run import assess_constellation
 from analysis.meo_run import assess_meo
 from config.config import BEIDOU3_SATS, GENERATIONS, MEO_SATS, NAVIK_SATS, QZSS_SATS
@@ -60,6 +60,8 @@ def orbit_gap():
         if letter in carried:
             status = live.get(row["signal_id"], {})
             at = status.get("newest")
+            if at and row["signal_id"][0] != "R" and payload.get("leap_seconds") is not None:   # own system time to UTC
+                at -= system_time(at, row["signal_id"], payload["leap_seconds"]) - at
             row.update(health=status.get("health"), accuracy_m=status.get("accuracy_m"),
                        broadcast_newest=at.isoformat() if at else None, health_from="real-time")
             if not status:

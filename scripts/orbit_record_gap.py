@@ -109,8 +109,8 @@ def _finished_copy(day, content):
     """(True, '') when a merged file was made after `day` ended; (False, why) when it was an early copy."""
     try:
         header = gzip.decompress(content).decode("ascii", "replace")
-    except OSError:
-        return True, ""
+    except (OSError, EOFError):
+        return False, "unreadable copy (not a whole gzip file)"
     line = next((line for line in header.splitlines() if "PGM / RUN BY / DATE" in line), "")
     stamp = re.search(r"(\d{8})\s+(\d{6})\s+GMT", line)
     if not stamp:
@@ -171,7 +171,7 @@ def newest_day(today):
     """The newest day a source has a finished IGS file for: yesterday, else up to three days back."""
     for back in (1, 2, 3):
         day = today - timedelta(days=back)
-        if _saved(day).exists():
+        if _saved(day).exists():   # only download() saves, after the finished-copy check
             return day
         try:
             download(day)

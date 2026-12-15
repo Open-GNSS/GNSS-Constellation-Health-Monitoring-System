@@ -12,6 +12,9 @@ from data import celestrak
 from scripts import orbit_record_gap
 from test_celestrak import IRNSS_1B
 
+# A finished copy as the sources serve it: gzip, made after its day ended (BKG's 14 Dec 2026 file header).
+FINISHED = gzip.compress((Path(__file__).resolve().parent / "fixtures" / "finished_copy_header_348.rnx").read_bytes())
+
 
 ROWS = [
     {"satellite": "QZS-2", "signal_id": "J02", "record_epoch": "2026-10-18T00:00:00Z", "typical_km": 3.2, "largest_km": 41.0,
@@ -97,12 +100,12 @@ def test_the_newest_day_falls_back_when_yesterdays_file_is_not_there_yet(monkeyp
 
     def get(url, timeout):
         asked.append(url)
-        return _Reply(404) if "2980000" in url else _Reply(200, b"file")
+        return _Reply(404) if "2980000" in url else _Reply(200, FINISHED)
 
     monkeypatch.setattr(requests, "get", get)
     assert orbit_record_gap.newest_day(date(2026, 10, 26)) == date(2026, 10, 24)
     assert len(asked) == 2
-    assert orbit_record_gap._saved(date(2026, 10, 24)).read_bytes() == b"file"
+    assert orbit_record_gap._saved(date(2026, 10, 24)).read_bytes() == FINISHED
 
 
 def test_rows_for_day_fills_every_field_the_report_json_and_dashboard_read(monkeypatch):
@@ -141,7 +144,7 @@ def test_a_probe_that_fails_tries_the_day_before(monkeypatch, tmp_path):
     def get(url, timeout):
         if "2980000" in url:
             raise requests.HTTPError("500 blip")
-        return _Reply(200, b"file")
+        return _Reply(200, FINISHED)
 
     monkeypatch.setattr(requests, "get", get)
     assert orbit_record_gap.newest_day(date(2026, 10, 26)) == date(2026, 10, 24)
