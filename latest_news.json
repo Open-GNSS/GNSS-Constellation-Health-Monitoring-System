@@ -1,6 +1,22 @@
 {
- "generated_at": "2026-12-14T05:59:28Z",
+ "generated_at": "2026-12-15T02:55:03Z",
  "items": [
+  {
+   "address": "https://www.euspa.europa.eu/pressroom/in-the-news/romania-testeaza-galileo-ewss-sistemul-de-alerte-de-urgenta-prin-satelit-care",
+   "category": "other",
+   "constellations": [
+    "Galileo"
+   ],
+   "fetched_at": "2026-12-15T02:49:56Z",
+   "grade": "A",
+   "grade_standing": "confirmed",
+   "outlet": "EU Agency for the Space Programme (EUSPA): news",
+   "published_at": "2026-12-14T18:18:05Z",
+   "source_id": "euspa.europa.eu",
+   "summary": "",
+   "title": "România testează Galileo EWSS, sistemul de alerte de urgență prin satelit care funcționează și când cade rețeaua mobilă",
+   "via": "https://www.euspa.europa.eu/rss.xml"
+  },
   {
    "address": "https://x.com/Septentrio/status/2132079385029013545",
    "category": "signal and service",
@@ -256,6 +272,22 @@
    "summary": "On Dec. 8, 1990, NASA's Galileo spacecraft flew by Earth on its way to Jupiter. Here's why the gravity boost flyby mattered for the spacecraft.",
    "title": "On this day space! Dec. 8, 1990: NASA's Galileo probe to Jupiter flies by Earth (for the 1st time!) before heading on to the outer solar system",
    "via": "https://www.space.com/feeds/all"
+  },
+  {
+   "address": "https://insidegnss.com/science-satellite-surveillance-exposing-gps-jamming-in-the-worlds-hotspots/",
+   "category": "signal and service",
+   "constellations": [
+    "GPS"
+   ],
+   "fetched_at": "2026-12-15T02:50:03Z",
+   "grade": "C",
+   "grade_standing": "confirmed",
+   "outlet": "Inside GNSS",
+   "published_at": "2026-12-08T16:47:31Z",
+   "source_id": "insidegnss.com",
+   "summary": "RFI is a growing threat to GNSS-dependent applications in transportation, agriculture, aviation and defense. This study underscores the urgent need to address L-band... The post Science Satellite Surveillance: Exposing GPS Jamming in the World’s Hotspots appeared first on Inside GNSS - Global…",
+   "title": "Science Satellite Surveillance: Exposing GPS Jamming in the World’s Hotspots",
+   "via": "https://insidegnss.com/feed/"
   },
   {
    "address": "https://www.euspa.europa.eu/opportunities/procurement-grants/procurements/euspaop3726-machine-learning-prototype-egnos-and",
@@ -7997,22 +8029,6 @@
    "via": "https://news.google.com/rss/search?q=%22GPS+III%22+OR+%22GPS+satellite%22+launch&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
-   "address": "https://news.google.com/rss/articles/CBMihAJBVV95cUxON0pMTnIwTndHNDlTdlVsV1Y1MENLVElKRjF6ZTQzV1JwdmhDYUVfZFVablZlTGpyZUNoT1QxVmRNYXZKWFh4Wm1TUzdMQmlXWnVNZnE2SkhBS2U0RV9TdElsOVJZLTRRT1pSakp3bmlXTC11WjRBcHhmb1RHX1Bxa3luYjdndnpFNnFyMjdlaTNTcFVaZS1POW1GNG5lQ3Q0TjU4MlB0dFFSRHQ4S0NBcmNUQU1aSm44M3VUZWF6WjdheGhqeWswT0lwTlFXbVBNaFhsX25FUGNDUVg5dFZ2RzVFWE0xQlFoSnZOdWZCWktyQnQxSnNMd1ZGUEdtZHVYQmlNTQ?oc=5",
-   "category": "launch",
-   "constellations": [
-    "GPS"
-   ],
-   "fetched_at": "2026-10-19T22:40:29Z",
-   "grade": "D",
-   "grade_standing": "confirmed",
-   "outlet": "Florida Today",
-   "published_at": "2026-04-21T07:00:00Z",
-   "source_id": "floridatoday.com",
-   "summary": "",
-   "title": "See photos of the early Tuesday SpaceX launch of a GPS III satellite from Florida",
-   "via": "https://news.google.com/rss/search?q=%22GPS+III%22+OR+%22GPS+satellite%22+launch&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
    "address": "https://news.google.com/rss/articles/CBMiX0FVX3lxTE1nS05USjlKNVRxMzY1OUdmQU5ya2gwS21DVHBpZkZFN2hYdDFHR2JicC01cnBhR2dfYXZfbWdweDBKY0otM3dpaWVOUkJDRTlRNGNlaGJWdWoxOXRfWEdn?oc=5",
    "category": "other",
    "constellations": [
@@ -8703,23 +8719,6 @@
    "summary": "",
    "title": "Launch Cancellation of MICHIBIKI No. 5, Quasi-Zenith Satellite System (QZS-5) aboard H3 Launch Vehicle flight No.8",
    "via": "https://news.google.com/rss/search?q=QZSS+OR+Michibiki+satellite&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
-   "address": "https://news.google.com/rss/articles/CBMiuAFBVV95cUxOYUQ0S2ZwVFVWeTBDcjJHOWpMNlhzMjFXZ1Y4Z0tLaVhqRENDVVRSWTZLTWtHZEgwQWlMdVh4elJ6SEpTUVduVFdoakhSTlgwd3hhM2xxemFHQ1BUM1l2VXVGWXVqMUM3akdBSXdGU2c2Nk92bEJyNVpIUjFsdnVNeEFRVXh4c0ZzY0lyM19hU1lzTUpoeDlTQmVURVE1dFJobERPX2tydWp5WWtwZVBTTHlydFpndVIz?oc=5",
-   "category": "launch",
-   "constellations": [
-    "Galileo"
-   ],
-   "fetched_at": "2026-10-19T22:40:40Z",
-   "grade": "F",
-   "grade_from": "record",
-   "grade_standing": "provisional",
-   "outlet": "https://defence-industry-space.ec.europa.eu/",
-   "published_at": "2025-12-17T08:00:00Z",
-   "source_id": "defence-industry-space.ec.europa.eu",
-   "summary": "",
-   "title": "Galileo Gets a Boost: Two New Satellites Successfully Launched",
-   "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
    "address": "https://news.google.com/rss/articles/CBMitgFBVV95cUxPUXdXR2FKR0hXNUUxNHVmT25TZy01Y2dRMGxXUUdhdXJPb2VPdm5ZZmR1bGdBNy1UeEx4dFZtSlFXbVZmOGRkWkNXaWpLMUd0ZmEtMnVScWcxTFlqOWxUa1Y5b215b2J3aGdlOEdCeE1YYjVsNmxybl9EeXA2ZmJNUHRPYnZ0RGMwdHNOWVZ4d2lFTlZlS1lDdFdjbEVoWEhmVzloTWxNcGdLdTJNX0FFUUhvamFxQQ?oc=5",
