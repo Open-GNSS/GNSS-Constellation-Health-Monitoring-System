@@ -25,6 +25,7 @@ import statistics
 import sys
 import urllib.error
 import urllib.request
+import zlib
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -109,7 +110,7 @@ def _finished_copy(day, content):
     """(True, '') when a merged file was made after `day` ended; (False, why) when it was an early copy."""
     try:
         header = gzip.decompress(content).decode("ascii", "replace")
-    except (OSError, EOFError):
+    except (OSError, EOFError, zlib.error):
         return False, "unreadable copy (not a whole gzip file)"
     line = next((line for line in header.splitlines() if "PGM / RUN BY / DATE" in line), "")
     stamp = re.search(r"(\d{8})\s+(\d{6})\s+GMT", line)
