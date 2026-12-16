@@ -1,0 +1,2 @@
+# Sudoers for opengnss-deploy, installed by server/setup.sh.
+opengnss-deploy ALL=(root) NOPASSWD: /usr/bin/systemctl restart opengnss-dashboard, /usr/bin/systemctl restart opengnss-console
