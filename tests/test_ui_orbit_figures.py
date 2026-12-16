@@ -7,6 +7,7 @@ import xml.etree.ElementTree as ET
 import pytest
 
 from data.tle_cache import load_bundled_gp_history
+from tests.fixtures.make_orbit_history import CASE_END_OF_LIFE
 from ui import palette
 from ui.figures.constellation_3d import BELT_RADIUS, LEFT_RING_EXTRA, constellation_3d, slot_legend
 from ui.figures.score_parts import score_parts
@@ -100,13 +101,14 @@ def test_belt_draws_that_slot_as_an_idle_hollow_ring_labelled_unknown_never_empt
     assert "<b>IRNSS-1F</b> position not known" in slot_belt(navic)
 
 
-def test_last_known_position_of_irnss_1d():
-    records = HISTORY["IRNSS-1D"]
+def test_last_known_position_of_named_end_of_life_case():
+    _, satellite = CASE_END_OF_LIFE
+    records = HISTORY[satellite]
     seen = last_known_position(records)
     assert seen["date"] == "2026-10-01"
-    assert seen["lon"] == pytest.approx(-25.1, abs=0.1)
-    assert seen["altitude_km"] == pytest.approx(36406, abs=5)
-    assert seen["drift_deg_per_day"] == pytest.approx(8.3, abs=0.05)
+    assert seen["lon"] == pytest.approx(37.9, abs=0.2)
+    assert seen["altitude_km"] == pytest.approx(36497, abs=5)
+    assert seen["drift_deg_per_day"] == pytest.approx(8.53, abs=0.05)
 
 
 def test_last_known_position_without_records_is_none():

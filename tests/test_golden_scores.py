@@ -45,6 +45,7 @@ LABEL_FIELDS = ["Type", "Health Status"]
 # Inputs to the scores, recorded so a failure shows *why* a score moved.
 INPUT_FIELDS = ["Incl. (°)", "Current Drift (°/day)", "Lon Slot Deviation (°)",
                 "EW Maneuvers", "NS Maneuvers"]
+DEFAULT_FROZEN_UTC = "2026-10-06T12:00:00+00:00"
 
 
 def data_fingerprint():
@@ -88,8 +89,7 @@ def run_app(constellation, frozen_utc):
 
 
 def record():
-    frozen_utc = os.environ.get("GOLDEN_FROZEN_UTC") or \
-        datetime.now().astimezone().replace(microsecond=0).isoformat()
+    frozen_utc = os.environ.get("GOLDEN_FROZEN_UTC") or DEFAULT_FROZEN_UTC
     golden = {
         "frozen_utc": frozen_utc,
         "data_sha256": data_fingerprint(),

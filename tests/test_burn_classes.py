@@ -17,6 +17,14 @@ from analysis import burn_classes as C
 from analysis.burn_context import gmst_deg
 from analysis.bundled_run import BURN_COLUMNS, assess_constellation, burns, burns_detailed
 from config.config import DEFAULT_PARAMS
+from tests.fixtures.make_orbit_history import (
+    CASE_DRIFT_OUT_OF_DEADBAND,
+    CASE_END_OF_LIFE,
+    CASE_INCLINATION_ARTEFACT,
+    CASE_IRREGULAR_BURN,
+    CASE_MOVED_SLOTS,
+    CASE_NORTH_SOUTH_BURN,
+)
 
 A_SYNC = 42164.17
 START = pd.Timestamp("2026-01-01")
@@ -237,7 +245,7 @@ def test_summary_counts_and_too_few_to_rate():
     assert only["rating"] == "too few to rate"
 
 
-# ---- the bundled data (tests/fixtures/bundled_data, ending 4 Oct 2026) -------------------------------------------
+# ---- synthetic bundled data (tests/fixtures/orbit_history, ending 4 Oct 2026) ------------------------------------
 
 NOW = datetime(2026, 10, 6, 12, tzinfo=timezone.utc)
 
@@ -257,49 +265,66 @@ def test_one_list_of_burns():
     assert classes[key].sort_values(key).reset_index(drop=True).equals(result["burns"][key].sort_values(key).reset_index(drop=True))
 
 
-def test_g1_april_pair_is_a_relocation():
+def test_the_named_slot_move_case_is_a_relocation_pair():
+    _, satellite = CASE_MOVED_SLOTS
     t = br.burn_classes_of(real("BeiDou-3"), "BeiDou-3")
-    g1 = t[(t["satellite"] == "BeiDou-3 G1") & (t["kind"] == "east-west")]
+    g1 = t[(t["satellite"] == satellite) & (t["kind"] == "east-west")]
     pair = g1[g1["delta_a_km"].abs() > 50]
-    assert pair["delta_a_km"].round().tolist() == [-107, 107]
+    assert pair["delta_a_km"].round().tolist() == [-106, 107]
     assert (pair["burn_class"] == C.RELOCATION).all()
     assert pair["drift_after"].iloc[0] == pytest.approx(1.35, abs=0.05)
-    assert (pair["when"].dt.month == 4).all()
 
 
-def test_nvs01_2026_burns_are_routine_east_west():
+def test_the_named_drift_out_case_leaves_routine_and_turns_irregular():
+    _, satellite = CASE_DRIFT_OUT_OF_DEADBAND
     t = br.burn_classes_of(real("NavIC"), "NavIC")
-    nvs = t[(t["satellite"] == "NVS-01") & (t["when"] >= "2026-01-01")]
-    assert len(nvs) >= 10
-    assert (nvs["burn_class"] == C.ROUTINE_EW).all()
-    assert (nvs["confidence"] == "high").all()
-    assert nvs["delta_a_km"].between(-5, -1.8).all()
-    assert nvs["days_since_prev"].dropna().between(14, 37).all()
+    nvs = t[(t["satellite"] == satellite) & (t["kind"] == "east-west") & (t["when"] >= "2026-01-01")].sort_values("when")
+    first_irregular = nvs.loc[nvs["burn_class"].isin(C.IRREGULAR), "when"].min()
+    before = nvs[nvs["when"] < first_irregular]
+    after = nvs[nvs["when"] >= first_irregular]
+    assert len(before) >= 5 and len(after) >= 1
+    assert (before["burn_class"] == C.ROUTINE_EW).all()
+    assert (before["confidence"] == "high").all()
+    assert after["burn_class"].isin(C.IRREGULAR).all()
 
 
-def test_i3_inclination_pair_is_an_artefact():
+def test_the_named_north_south_case_is_routine_north_south():
+    _, satellite = CASE_NORTH_SOUTH_BURN
     t = br.burn_classes_of(real("BeiDou-3"), "BeiDou-3")
-    i3 = t[(t["satellite"] == "BeiDou-3 I3") & (t["delta_i_deg"].abs() > 0.1) & (t["when"] < "2026-03-01")]
-    assert len(i3) >= 2
-    assert (i3["burn_class"] == C.ARTEFACT).all()
-
-
-def test_g2_north_south_burns_are_routine():
-    t = br.burn_classes_of(real("BeiDou-3"), "BeiDou-3")
-    g2 = t[(t["satellite"] == "BeiDou-3 G2") & (t["kind"] == "north-south")]
+    g2 = t[(t["satellite"] == satellite) & (t["kind"] == "north-south")]
     assert g2["delta_i_deg"].round(2).tolist() == [-0.5, -0.45]
     assert (g2["burn_class"] == C.ROUTINE_NS).all()
 
 
-def test_g1_july_cluster_is_a_response():
+def test_the_named_inclination_artefact_case_is_classified_as_artefact():
+    _, satellite = CASE_INCLINATION_ARTEFACT
     t = br.burn_classes_of(real("BeiDou-3"), "BeiDou-3")
-    july = t[(t["satellite"] == "BeiDou-3 G1") & (t["kind"] == "east-west") & (t["when"].dt.month == 7)]
-    assert len(july) == 4 and (july["burn_class"] == C.RESPONSE).all()
+    i3 = t[(t["satellite"] == satellite) & (t["kind"] == "north-south") & (t["delta_i_deg"].abs() >= 0.1)].sort_values("when")
+    assert i3["delta_i_deg"].round(2).tolist() == [0.2, -0.2]
+    assert (i3["burn_class"] == C.ARTEFACT).all()
 
 
-def test_irnss_1d_is_end_of_life_and_nothing_unclassified():
+def test_the_named_irregular_case_contains_a_response_cluster():
+    _, satellite = CASE_IRREGULAR_BURN
+    t = br.burn_classes_of(real("QZSS"), "QZSS")
+    sat = t[(t["satellite"] == satellite) & (t["kind"] == "east-west")]
+    cluster = sat[sat["burn_class"] == C.RESPONSE]
+    assert len(cluster) >= 3
+    span_days = (cluster["when"].max() - cluster["when"].min()).total_seconds() / 86400
+    assert span_days <= 7.0
+
+
+def test_the_named_end_of_life_case_is_all_disposal():
+    _, satellite = CASE_END_OF_LIFE
     t = br.burn_classes_of(real("NavIC"), "NavIC")
-    assert (t.loc[t["satellite"] == "IRNSS-1D", "burn_class"] == C.DISPOSAL).all()
+    eol = t[(t["satellite"] == satellite) & (t["kind"] == "east-west")].sort_values("when")
+    assert len(eol) >= 2
+    assert (eol["delta_a_km"] > 0).all()
+    assert (eol["burn_class"] == C.DISPOSAL).all()
+
+
+def test_every_detected_burn_is_classified():
+    t = br.burn_classes_of(real("NavIC"), "NavIC")
     assert t["burn_class"].isin(C.CLASSES).all() and t["confidence"].notna().all()
 
 

@@ -30,7 +30,7 @@ from evidence.settings import (MAP_IDLE, NOT_YET_KNOWN, SCHEME_COSPAR, SCHEME_NO
 from ui.master_map_settings import IDENTITY_WORDS, SIGHTING_WORDS, SOURCE_NAMES
 
 HOSTILE = "</script><script>alert(1)</script>"
-FIXTURE_DATA_DIR = Path(__file__).resolve().parent / "fixtures" / "bundled_data"
+FIXTURE_DATA_DIR = Path(__file__).resolve().parent / "fixtures" / "orbit_history"
 
 
 def _fixture_feed_rows():

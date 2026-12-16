@@ -392,7 +392,7 @@ def test_orbit_feed_checked_uses_the_copy_fetch_day_for_every_row():
 
 # --- facts from the committed tables and bundled data (checked 12 Oct 2026) ---
 
-FIXTURE_DATA_DIR = Path(__file__).resolve().parent / "fixtures" / "bundled_data"
+FIXTURE_DATA_DIR = Path(__file__).resolve().parent / "fixtures" / "orbit_history"
 
 
 def _rows_from_fixture_tles():

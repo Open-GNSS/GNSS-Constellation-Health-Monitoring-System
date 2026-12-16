@@ -14,6 +14,11 @@ from streamlit.testing.v1 import AppTest
 
 from data.tle_cache import load_bundled_gp_history
 from test_golden_scores import GOLDEN
+from tests.fixtures.make_orbit_history import (
+    CASE_DRIFT_OUT_OF_DEADBAND,
+    CASE_END_OF_LIFE,
+    CASE_RECORDS_STOP_61_DAYS_EARLY,
+)
 from ui import orbit_section
 from ui.orbit_section import designated_longitude, set_aside_positions, set_aside_rows
 
@@ -52,10 +57,12 @@ def history_for(*names):
 
 def test_navic_page_says_where_each_satellite_stands_in_words():
     parts = page_parts("NavIC")
-
-    assert "off its slot" in card_for(parts, "NVS-01")
-    assert "left its slot" in card_for(parts, "IRNSS-1D")
-    assert "position not known" in card_for(parts, "IRNSS-1F")
+    _, drift_sat = CASE_DRIFT_OUT_OF_DEADBAND
+    _, end_of_life_sat = CASE_END_OF_LIFE
+    _, no_history_sat = CASE_RECORDS_STOP_61_DAYS_EARLY
+    assert "off its slot" in card_for(parts, drift_sat)
+    assert "left its slot" in card_for(parts, end_of_life_sat)
+    assert "position not known" in card_for(parts, no_history_sat)
     assert any("data:image/svg+xml" in part for part in parts)        # the flat belt, as an image: st.html drops svg
     assert sum("sparts-card" in part for part in parts) >= 7          # a score card per scored satellite
 
@@ -79,21 +86,22 @@ def test_designated_longitude_is_none_for_a_name_the_config_does_not_know():
 
 
 def test_a_set_aside_satellite_with_history_has_left_its_slot_and_its_position_is_known():
-    positions = set_aside_positions({"IRNSS-1D"}, history_for("IRNSS-1D"))
+    _, sat = CASE_END_OF_LIFE
+    positions = set_aside_positions({sat}, history_for(sat))
     [item] = set_aside_rows(positions, designated_longitude)
-
-    assert item["name"] == "IRNSS-1D" and item["slot_lon"] == 111.75
-    assert item["actual_lon"] == pytest.approx(-25.1, abs=0.1)       # over the Atlantic, nowhere near its slot
-    assert positions["IRNSS-1D"]["altitude_km"] > 35786
+    assert item["name"] == sat and item["slot_lon"] == designated_longitude(sat)
+    assert item["actual_lon"] == pytest.approx(37.9, abs=0.2)
+    assert positions[sat]["altitude_km"] == pytest.approx(36497, abs=5)
+    assert positions[sat]["drift_deg_per_day"] == pytest.approx(8.53, abs=0.05)
 
 
 def test_a_set_aside_satellite_without_history_still_has_left_its_slot_but_no_position():
+    _, sat = CASE_END_OF_LIFE
     for history in (None, history_for("IRNSS-1B")):                  # no table, or none of its records
-        positions = set_aside_positions({"IRNSS-1D"}, history)
+        positions = set_aside_positions({sat}, history)
         [item] = set_aside_rows(positions, designated_longitude)
-
-        assert positions == {"IRNSS-1D": None}
-        assert item["actual_lon"] is None and item["slot_lon"] == 111.75
+        assert positions == {sat: None}
+        assert item["actual_lon"] is None and item["slot_lon"] == designated_longitude(sat)
 
 
 def test_a_set_aside_satellite_with_no_slot_is_left_out_of_the_rows():
