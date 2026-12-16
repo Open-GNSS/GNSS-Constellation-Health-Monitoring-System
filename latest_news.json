@@ -1,6 +1,22 @@
 {
- "generated_at": "2026-12-16T18:56:16Z",
+ "generated_at": "2026-12-16T21:52:27Z",
  "items": [
+  {
+   "address": "https://news.google.com/rss/articles/CBMivgFBVV95cUxPODRUekpvV2tSd1E1ekFvLVlNM1ZQdnA2TW9vTFRsRFFNc09WT2F2dWxCMGlxUkRwU3ZpTkJ6clZDZlFuSUEzNzB4SjRWVlRlblBmdFhuLTdFUXJ3YU5FMVRwdTVUN1JxcklBckNWY3N0R04xVm1GT2NNMmpiUWE1bGlleFVrUVZReEQtdWhwSjNEZWN2Q1o0WFRra3ZuMFFsMEpQSWp3Q1hkaXFSa3VUYWVXLWs4SkxET203UHV3?oc=5",
+   "category": "other",
+   "constellations": [
+    "Galileo"
+   ],
+   "fetched_at": "2026-12-16T21:52:27Z",
+   "grade": "B",
+   "grade_standing": "confirmed",
+   "outlet": "ESA",
+   "published_at": "2026-12-16T19:34:48Z",
+   "source_id": "esa.int",
+   "summary": "",
+   "title": "Galileo: the world’s most precise satellite navigation system",
+   "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
+  },
   {
    "address": "https://x.com/ispaceflight_in/status/2133246392433098779",
    "category": "other",
@@ -8621,23 +8637,6 @@
    "via": "https://news.google.com/rss/search?q=BeiDou+satellite&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
-   "address": "https://news.google.com/rss/articles/CBMiU0FVX3lxTE9XMU0tbnVqS0I5WFVKYjI1WHdOOHc2VDNRUWNyN25CeEJ3S2NtanNCNjRUT2ktcm5MV24xNmFQaHpWYjJJeWhqenZ2Rl9LOTE0UWNr?oc=5",
-   "category": "launch",
-   "constellations": [
-    "Galileo"
-   ],
-   "fetched_at": "2026-10-19T22:40:40Z",
-   "grade": "F",
-   "grade_from": "record",
-   "grade_standing": "provisional",
-   "outlet": "Newsroom Arianespace",
-   "published_at": "2026-01-27T08:00:00Z",
-   "source_id": "newsroom.arianespace.com",
-   "summary": "",
-   "title": "Arianespace signs Ariane 6 launch contract for Galileo's second pair of second-generation satellites (Galileo L18)",
-   "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
    "address": "https://news.google.com/rss/articles/CBMiZEFVX3lxTE9BUDhYVlFqUDNDVi13UmFVazYxWEExOFhMR1Bja1c4SWJpOXBOang1V2ZwOHNIUTRfRXNLNDQ1Q1hxNzhoSEItS1lkRXM2UnVjb2pMS3ZPYTZyMDBnNUEtM1RCQWI?oc=5",
    "category": "other",
    "constellations": [
@@ -10326,17 +10325,6 @@
    "name": "News On Japan",
    "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
    "reason": "General news outlet"
-  },
-  "newsroom.arianespace.com": {
-   "grade": "F",
-   "grade_from": "record",
-   "grade_standing": "provisional",
-   "graded_by": "",
-   "kind": "",
-   "name": "newsroom.arianespace.com",
-   "note": "",
-   "reason": "From the checked-claims record, waiting for approval.",
-   "record_line": "F · cannot be judged yet: 1 of 3 claims checked"
   },
   "nordicdefencesector.com": {
    "grade": "C",
