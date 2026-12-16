@@ -432,7 +432,7 @@ button:focus-visible, [role="tab"]:focus-visible, summary:focus-visible, .tt-tri
 .sat-detail-row .sat-key { color: var(--ink); text-transform: lowercase; }
 .sat-check-row.ok .sat-key { color: var(--ok-ink); } .sat-check-row.warn .sat-key { color: var(--warn-ink); }
 .sat-check-row.hollow .sat-key { color: var(--idle-ink); }
-.sat-deadband { margin-top: 2px; }
+.sat-deadband { margin: 2px 0 12px; }   /* room for the W and E under the lane */
 .sat-db-axis { position: relative; height: 20px; border-radius: 999px; background: var(--well); box-shadow: var(--pressed);
   --lane-start: 0; --lane: 100; --dot: 50; --trail: 0; }
 .sat-db-band { position: absolute; left: calc(var(--lane-start) * 1%); width: calc(var(--lane) * 1%); top: 2px; bottom: 2px; border-radius: 999px;
@@ -458,7 +458,8 @@ button:focus-visible, [role="tab"]:focus-visible, summary:focus-visible, .tt-tri
   mask: radial-gradient(farthest-side, transparent calc(100% - 8px), black calc(100% - 7px)); }
 .sat-bezel-ring::before { background: conic-gradient(from -90deg, var(--ring)); }
 .sat-bezel-ring::after { background: conic-gradient(from -90deg, transparent 0deg var(--sweep), var(--surface) var(--sweep) 360deg); }
-.sat-bezel-score { position: absolute; inset: 0; display: grid; place-items: center; font-size: 31px; font-weight: 250; letter-spacing: -.02em; line-height: 1; font-variant-numeric: tabular-nums; }
+.sat-bezel-score { position: absolute; inset: 0; display: grid; place-items: center; font-size: 23px; font-weight: 250;   /* "100.0" clears the ring's inside */
+  letter-spacing: -.02em; line-height: 1; font-variant-numeric: tabular-nums; }
 .sat-meta { min-width: 0; display: grid; gap: 6px; }
 .sat-meta .sat-sub { justify-content: flex-start; min-height: 0; }
 .sat-meta .sat-pips { margin-left: 0; justify-content: flex-start; }
