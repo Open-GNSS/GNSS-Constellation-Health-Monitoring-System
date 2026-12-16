@@ -422,7 +422,9 @@ button:focus-visible, [role="tab"]:focus-visible, summary:focus-visible, .tt-tri
 .calm-list-section h5 { margin: 0 0 8px; font-size: var(--fs-small); font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .calm-list-row { display: grid; grid-template-columns: minmax(96px, auto) minmax(0, 1fr); gap: 12px; padding: 9px 0;
   border-top: 1px solid var(--edge); align-items: start; }
-.calm-list-section .calm-list-row:first-of-type { border-top: 0; padding-top: 0; }
+/* the first row under a section's heading has no line over it; a row inside a tooltip's wrapper (a check) counts too */
+.calm-list-section .calm-list-row { border-top: 1px solid var(--edge); }
+.calm-list-section > h5 + .calm-list-row, .calm-list-section > h5 + :not(.calm-list-row) .calm-list-row { border-top: 0; padding-top: 0; }
 .calm-list-text { display: block; }   /* a sentence across the row */
 .calm-list-label { color: var(--muted); text-transform: uppercase; letter-spacing: .02em; font-size: var(--fs-small); }
 .calm-list-value { color: var(--ink); min-width: 0; overflow-wrap: anywhere; }
