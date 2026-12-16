@@ -423,6 +423,7 @@ button:focus-visible, [role="tab"]:focus-visible, summary:focus-visible, .tt-tri
 .calm-list-row { display: grid; grid-template-columns: minmax(96px, auto) minmax(0, 1fr); gap: 12px; padding: 9px 0;
   border-top: 1px solid var(--edge); align-items: start; }
 .calm-list-section .calm-list-row:first-of-type { border-top: 0; padding-top: 0; }
+.calm-list-text { display: block; }   /* a sentence across the row */
 .calm-list-label { color: var(--muted); text-transform: uppercase; letter-spacing: .02em; font-size: var(--fs-small); }
 .calm-list-value { color: var(--ink); min-width: 0; overflow-wrap: anywhere; }
 .calm-value-dot { display: inline-flex; align-items: center; gap: 8px; }
@@ -458,14 +459,14 @@ button:focus-visible, [role="tab"]:focus-visible, summary:focus-visible, .tt-tri
 .sat-score.warn, .sat-bezel-score.warn { color: var(--warn-ink); }
 .sat-score.bad, .sat-bezel-score.bad { color: var(--bad-ink); }
 .sat-score.idle, .sat-bezel-score.idle { color: var(--idle-ink); }
-.sat-sub { color: var(--muted); font-size: var(--fs-small); min-height: 18px; }
+.sat-sub { color: var(--muted); font-size: var(--fs-small); min-height: 18px; flex-wrap: wrap; row-gap: 2px; }
 .sat-sub .tt { min-width: 0; } .sat-sub .tt-trigger { text-decoration: none; overflow-wrap: anywhere; }
 .sat-age { color: var(--muted); }
 .sat-age.warn { color: var(--warn-ink); } .sat-age.bad { color: var(--bad-ink); }   /* an old orbit record says so in colour too */
 /* drift only (the pull is too weak for a curve): the trail is dashed; judged about its own station: the centre tick too */
 .sat-deadband.weak .sat-db-trail { background: repeating-linear-gradient(90deg, currentColor 0 4px, transparent 4px 7px); color: var(--muted); }
 .sat-deadband.own .sat-db-mid { background: none; border-left: 1px dashed var(--muted); }
-.sat-sub-note { margin-left: 6px; color: var(--idle-ink); }
+.sat-sub-note { flex-basis: 100%; order: 3; color: var(--idle-ink); }   /* a reason takes its own line under the age and pips */
 .sat-pips { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; margin-left: auto; }
 .sat-pip { display: inline-flex; width: 10px; height: 10px; border-radius: 50%; text-decoration: none; align-items: center; justify-content: center; }
 .sat-pip i { width: 100%; height: 100%; border-radius: 50%; box-sizing: border-box; border: 1.5px solid transparent; }

@@ -25,7 +25,10 @@ def value(words, tone="", filled=True, html=False):
 
 
 def row(label, shown, label_html=False, value_html=False, row_class=""):
+    """One hairline row: its label, then its words. With no label the words take the whole row (a sentence)."""
     classes = f"calm-list-row {row_class}".strip()
+    if not label:
+        return f'<div class="{classes} calm-list-text">{_words(shown, html=value_html)}</div>'
     return (f'<div class="{classes}"><span class="calm-list-label">{_words(label, html=label_html)}</span>'
             f'<span class="calm-list-value">{_words(shown, html=value_html)}</span></div>')
 

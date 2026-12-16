@@ -139,7 +139,7 @@ def calm_tile(name, orbit="", score=None, status="", slot="", slot_status="idle"
     sentence = f'<div class="sat-sentence calm-clamp-2">{one_sentence}</div>' if one_sentence else ""
     sections = []
     if one_sentence:
-        sections.append(calm.section("Summary", [calm.row("One line", one_sentence, value_html=True)]))
+        sections.append(calm.section("Summary", [calm.row("", one_sentence, value_html=True)]))
     sections += [
         calm.section("Checks", check_rows),
         calm.section("Position", position_rows),
