@@ -220,15 +220,18 @@ def test_the_calm_grid_sets_uniform_rows_and_turns_into_a_phone_strip():
     assert "scroll-snap-type: x mandatory" in css and "overscroll-behavior-x: contain" in css
 
 
-def test_the_calm_detail_floats_out_of_flow_on_desktop_and_phone():
+def test_a_calm_detail_opens_as_a_floating_window_on_a_click_not_a_hover():
     css = theme_css()
-    assert "position: absolute" in css and "top: calc(100% - var(--calm-detail-gap))" in css
-    assert "position: fixed" in css and "max-height: 78vh" in css
+    assert ".calm-card:focus-within .calm-detail { opacity: 1;" in css     # a click, tap or Tab focuses the card
+    assert ".calm-card:is(:hover, :focus-within) .calm-detail" not in css  # hover only lights the card
+    assert "width: min(560px, 92vw)" in css and "max-height: 78vh" in css  # centred window; a phone's bottom sheet
+    assert "translateY(-2px)" not in css   # no lift: a transform would hold the fixed window inside its card
 
 
-def test_the_home_explore_button_is_pinned_while_its_card_is_open():
+def test_an_open_home_card_spans_its_row_in_place():
     css = theme_css()
-    assert ':has(details.card[open]) [class*="st-key-home_explore_"] { position: fixed;' in css
+    assert ".st-key-home_systems > :has(details.card[open]) { grid-column: 1 / -1; }" in css
+    assert ':has(details.card[open]) [class*="st-key-home_explore_"] { position: fixed;' not in css
 
 
 def test_a_picture_is_made_twice_its_light_copy_in_the_light_themes_colours():

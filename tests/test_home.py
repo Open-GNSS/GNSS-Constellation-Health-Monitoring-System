@@ -553,14 +553,13 @@ def test_a_flag_matches_where_it_says_what_we_count_and_a_constellations_burn_re
     assert (whole["burn_record"]["decided"], whole["burn_record"]["irregular"]) == (10, 1)
 
 
-def test_home_cards_script_toggles_open_and_closes_on_scrim_done_and_escape():
+def test_home_cards_open_in_place_and_several_may_be_open_to_compare():
     from views import home
     script = home._CARDS_SCRIPT
 
-    assert 'grid.querySelectorAll("details.card[open]")' in script
-    assert '".home-sheet-scrim, [data-home-close]"' in script
-    assert 'card.removeAttribute("open")' in script
-    assert 'event.key !== "Escape"' in script
+    assert 'card.setAttribute("open", "")' in script and 'card.removeAttribute("open")' in script
+    assert 'details.card[open]").forEach' not in script   # opening one does not close the others
+    assert "home-sheet" not in home._row.__code__.co_consts.__repr__()
     assert "{   // its own block" in script   # beside the links script in one frame, without a clash
 
 

@@ -222,9 +222,7 @@ def _row(system, unread=None, index=0, steps="", sentence=""):
             f'<span class="small">{_how_scored(system, index)}</span>'
             + (f'<div class="sys-teaser calm-clamp-2">{escape(teaser)}</div>' if teaser else "")
             + f'</div>{_gauge(system, split)}</summary>'
-            f'<i class="home-sheet-scrim calm-scrim" aria-hidden="true"></i>'
-            f'<div class="card-more home-sheet"><div class="home-sheet-head"><span>{marks.mark(name)}{escape(name)}</span>'
-            '<button type="button" class="calm-done" data-home-close data-calm-close>Done</button></div>'
+            '<div class="card-more home-open">'
             + calm.list_html(sections) + "</div></details>")
 
 
@@ -408,29 +406,11 @@ if (!page.getElementById("home-cards")) {
     const grid = summary && summary.closest(".st-key-home_systems");
     if (summary && grid) {
       event.preventDefault();
+      // several may stay open at once, so constellations can be compared side by side
       const card = summary.parentElement;
-      const opening = !card.open;
-      grid.querySelectorAll("details.card[open]").forEach(other => { if (other !== card) other.removeAttribute("open"); });
-      if (opening) card.setAttribute("open", "");
-      else card.removeAttribute("open");
-      return;
+      if (card.open) card.removeAttribute("open");
+      else card.setAttribute("open", "");
     }
-    const close = event.target.closest && event.target.closest(".home-sheet-scrim, [data-home-close]");
-    if (!close) return;
-    const card = close.closest("details.card");
-    if (!card) return;
-    event.preventDefault();
-    card.removeAttribute("open");
-    const summaryBack = card.querySelector("summary");
-    if (summaryBack) summaryBack.focus();
-  });
-  document.addEventListener("keydown", event => {
-    if (event.key !== "Escape") return;
-    const card = document.querySelector(".st-key-home_systems details.card[open]");
-    if (!card) return;
-    card.removeAttribute("open");
-    const summary = card.querySelector("summary");
-    if (summary) summary.focus();
   });`;
   page.head.appendChild(script);
 }
