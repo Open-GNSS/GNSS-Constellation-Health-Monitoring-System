@@ -921,7 +921,13 @@ details.sys.card > summary { display: flex; align-items: center; gap: 14px 16px;
   box-sizing: border-box; cursor: pointer; list-style: none; border-radius: 24px; }
 details.sys.card > summary::-webkit-details-marker { display: none; }
 details.sys.card > summary .sys-id { flex: 1 1 auto; gap: 5px; min-width: 0; }
-details.sys.card > summary .sys-id > b { font-size: 26px; line-height: 1.15; }
+details.sys.card > summary .sys-id > b { font-size: 22px; line-height: 1.15; white-space: nowrap; }
+/* on a calm Home card the ring is one part of the face, not most of it: a name like BeiDou-3 keeps one line */
+details.sys.calm-card .gauge { width: 112px; height: 112px; }
+details.sys.calm-card .gauge::before, details.sys.calm-card .gauge::after {
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 10px), black calc(100% - 9px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 10px), black calc(100% - 9px)); }
+details.sys.calm-card .gauge b { font-size: 38px; }
 details.sys.card .sys-teaser { color: var(--muted); font-size: var(--fs-small); line-height: 1.45; margin-top: 2px; }
 .home-sheet-scrim { display: none; }
 .home-sheet { position: fixed; inset: 6vh auto auto 50%; transform: translate(-50%, -8px); width: min(920px, 92vw); max-height: 88vh;

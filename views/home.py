@@ -158,8 +158,6 @@ def _burns_tile(system):
 
 
 _SCORED_FROM = re.compile(r"scored from (\d{1,2} \w{3})")
-_TAGS = re.compile(r"<[^>]+>")
-_SPACE = re.compile(r"\s+")
 
 
 def _new_chip(name, stage, index):
@@ -183,19 +181,7 @@ def _broadcast_line(system):
     return f'<div class="small muted">broadcast {at.day} {at:%b %H:%M} UTC</div>'
 
 
-def _plain(words):
-    return _SPACE.sub(" ", _TAGS.sub(" ", str(words or ""))).strip()
-
-
-def _teaser(steps, notes):
-    if lines := _plain(steps):
-        return lines
-    if notes:
-        return notes[0]
-    return ""
-
-
-def _row(system, unread=None, index=0, steps=""):
+def _row(system, unread=None, index=0, steps="", sentence=""):
     """One constellation as a card. Closed: its score in a ring of its satellites' states, its name, who runs it,
     the states counted in words, and how the score is made. Opened (a click anywhere on it, no page reload): the
     four measures in the score, what is shown beside it, notes, and under it the button to its own pages (page()).
@@ -212,21 +198,23 @@ def _row(system, unread=None, index=0, steps=""):
     # in the card's head nothing is a link, so a click there always opens the card; the words link once it is open
     counted = "".join(f'<span><i class="{kind}"></i>{count} {escape(meaning)}</span>' for kind, meaning, count in split)
     key = "".join(f'<span><i class="{kind}"></i>{_explained(meaning)}</span>' for kind, meaning, _ in split)
-    teaser = _teaser(steps, notes)
-    sections = []
+    # the face's one sentence: the constellation's own next-step line (a sentence written for people), else its first note
+    teaser = sentence or (notes[0] if notes else "")
+    satellites = [calm.row("Key health attributes", _heat(system, index), value_html=True)]
     if record := three_measures.record_line(name):
-        sections.append(calm.section("Satellites", [calm.row("Record", record, value_html=True)]))
+        satellites.insert(0, calm.row("Record", record, value_html=True))
+    if chips:
+        satellites.append(calm.row("Parts", "".join(chips), value_html=True))
+    if key:
+        satellites.append(calm.row("States", f'<span class="dots mixw small card-key">{key}</span>', value_html=True))
+    sections = [calm.section("Satellites", satellites)]
     if steps:
         sections.append(calm.section("Next", [calm.row("What should happen next", steps, value_html=True)]))
-    sections.append(calm.section("Satellites", [calm.row("Key health attributes", _heat(system, index), value_html=True)]))
+    notes_rows = [calm.row(f"Note {at + 1}", note) for at, note in enumerate(notes)]
     if system["burn_record"]:
-        sections.append(calm.section("Notes", [calm.row("Irregular burns", _burns_tile(system), value_html=True)]))
-    if chips:
-        sections.append(calm.section("Satellites", [calm.row("Parts", "".join(chips), value_html=True)]))
-    if notes:
-        sections.append(calm.section("Notes", [calm.row(f"Note {at + 1}", note) for at, note in enumerate(notes)]))
-    if key:
-        sections.append(calm.section("Satellites", [calm.row("States", f'<span class="dots mixw small card-key">{key}</span>', value_html=True)]))
+        notes_rows.insert(0, calm.row("Irregular burns", _burns_tile(system), value_html=True))
+    if notes_rows:
+        sections.append(calm.section("Notes", notes_rows))
     return (f'<details class="sys card calm-card {surfaces.band(system["score"]) if system["score"] is not None else "idle"}">'
             f'<summary class="home-card-face" tabindex="0"><div class="sys-id"><b>{marks.mark(name)}{escape(name)}</b>'
             f'<span class="small muted">{escape(" · ".join(filter(None, [who, where])))}</span>'
@@ -253,6 +241,14 @@ def _steps(names, window_days, counted):
         elif line := home_data.next_line(name, window_days):
             out.append(label + next_step.line_html(line, short=True))
     return "".join(out)
+
+
+def _sentence(names, counted, window_days):
+    """The first counted part's next-step line in words ("1 of 8 satellites needs an east-west manoeuvre ..."), or ''."""
+    for name in names:
+        if name in counted and (line := home_data.next_line(name, window_days)) and line[1] != "idle":
+            return line[0]
+    return ""
 
 
 def _failed(name, error):
@@ -464,7 +460,7 @@ def page():
                 wholes[system] = whole(system, [parts[name] for name in names if name in parts])
             with slots[index].container(key=f"home_card_{index}"):
                 unread = {part_name(name) or name: failed[name] for name in names if name in failed}
-                st.html(_row(wholes[system], unread, index, _steps(names, window_days, parts))
+                st.html(_row(wholes[system], unread, index, _steps(names, window_days, parts), _sentence(names, parts, window_days))
                         if system in wholes else _failed(system, failed[names[0]]))
                 # shown only while the card is open (ui/theme.css), as the way on to the constellation's own pages
                 st.button(f"Explore {system} further", key=f"home_explore_{index}", type="primary",
