@@ -9,7 +9,7 @@
 .geo-grid small { display: block; font-size: var(--fs-small); font-weight: var(--fw-small); color: var(--fc-small); }
 .gp { font-weight: 600; overflow-wrap: anywhere; }
 .gc b { font-weight: 700; }
-.gc.ok b { color: var(--ok); } .gc.warn b { color: var(--warn); } .gc.bad b { color: var(--bad); } .gc.idle b { color: var(--idle); }
+.gc.ok b { color: var(--ok-ink); } .gc.warn b { color: var(--warn-ink); } .gc.bad b { color: var(--bad-ink); } .gc.idle b { color: var(--idle-ink); }
 .tiles.geo-three { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 16px; }
 /* a word that opens a tooltip is always dotted under, in a tile's name too (elsewhere a tile's trigger is an icon) */
 .tiles.geo-three .tile .n .tt-trigger { text-decoration: underline dotted var(--muted); text-decoration-thickness: 1px; text-underline-offset: 3px; }
@@ -23,18 +23,18 @@
 @media (max-width: 639.98px) {
   .tiles.geo-three { grid-template-columns: minmax(0, 1fr); }
 }
-.geo-grid .gr > :first-child { position: sticky; left: 0; z-index: 1; background: var(--platform); align-self: stretch;
+.geo-grid .gr > :first-child { position: sticky; left: 0; z-index: 1; background: var(--surface); align-self: stretch;
   display: flex; flex-direction: column; justify-content: center; }   /* full row height, so nothing shows through above it */
 .geo-grid .gr.hd > :first-child { justify-content: flex-end; }
 /* position quality by place: your place and the one to compare, side by side; a phone puts one under the other */
 .geo-places { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 4px 0 8px; }
-.geo-place { background: var(--platform); border-radius: 18px; box-shadow: var(--raised-sm); border: 1px solid var(--edge);
+.geo-place { background: var(--surface); border-radius: 18px; box-shadow: var(--raised-sm); border: 1px solid var(--edge);
   border-top: 3px solid var(--idle); padding: 14px 16px; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .geo-place.ok { border-top-color: var(--ok); } .geo-place.warn { border-top-color: var(--warn); } .geo-place.bad { border-top-color: var(--bad); }
 .geo-place small { color: var(--fc-small); font-size: var(--fs-small); }
 .geo-place .gp { font-size: var(--fs-section); }
 .geo-metres { font-size: var(--fs-num); font-weight: var(--fw-num); line-height: 1.1; margin-top: 6px; }
-.geo-metres.ok { color: var(--ok); } .geo-metres.warn { color: var(--warn); } .geo-metres.bad { color: var(--bad); }
+.geo-metres.ok { color: var(--ok-ink); } .geo-metres.warn { color: var(--warn-ink); } .geo-metres.bad { color: var(--bad-ink); }
 .geo-place > span:last-child { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; margin-top: 4px; }
 /* under each of the two place pickers: why it stands at that place */
 .geo-why { margin: -10px 0 6px 2px; font-size: var(--fs-small); color: var(--fc-small); overflow-wrap: anywhere; }
@@ -47,14 +47,14 @@
 .geo-bands .br + .br { border-top: 1px solid var(--edge); }
 .geo-bands .br.hd { color: var(--fc-small); font-size: var(--fs-small); font-weight: 600; padding-top: 0; }
 /* orbit trends: each satellite a card as wide as the page, all one height, the graph taking most of it */
-[class*="st-key-geo_card_"] { background: var(--platform); border-radius: var(--r); box-shadow: var(--raised); border: 1px solid var(--edge);
+[class*="st-key-geo_card_"] { background: var(--surface); border-radius: var(--r); box-shadow: var(--raised); border: 1px solid var(--edge);
   padding: 14px 18px 8px; margin-bottom: 18px; }
 .geo-card-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
 .geo-card-head > b { font-size: var(--fs-section); }   /* the satellite's name only, never a term in the tooltip's card */
 .geo-card-head .tt { margin-left: auto; }
 /* the pill that opens a card's key says so with a "?", as the page's help does */
 .geo-card-head .tt-trigger.pill::before { content: "?"; display: inline-grid; place-items: center; width: 18px; height: 18px;
-  margin-right: 8px; border-radius: 50%; box-shadow: var(--pressed); color: var(--accent); font-size: var(--fs-small); font-weight: 700; }
+  margin-right: 8px; border-radius: 50%; box-shadow: var(--pressed); color: var(--accent-ink); font-size: var(--fs-small); font-weight: 700; }
 @media (max-width: 639.98px) {
   .geo-places { grid-template-columns: minmax(0, 1fr); }
   [class*="st-key-geo_card_"] { padding: 12px 8px 4px; }

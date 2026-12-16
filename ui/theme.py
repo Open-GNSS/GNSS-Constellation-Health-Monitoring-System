@@ -22,9 +22,12 @@ def _data_url(path, kind):
     return f"url(data:{kind};base64,{base64.b64encode(path.read_bytes()).decode()})"
 
 
-# The faint light edge on raised things. Not a palette colour: it is white at low strength.
+# The edge on raised things, tuned per theme.
 EDGE = "rgba(255,255,255,.06)"
-LIGHT_EDGE = "rgba(255,255,255,.7)"
+LIGHT_EDGE = "rgba(16,24,40,.08)"
+LIGHT_RAISED = "0 1px 2px rgba(16,24,40,.06), 0 6px 16px rgba(16,24,40,.08)"
+LIGHT_RAISED_SM = "0 1px 2px rgba(16,24,40,.06), 0 4px 12px rgba(16,24,40,.08)"
+LIGHT_PRESSED = "inset 0 1px 2px rgba(16,24,40,.06), inset 0 0 0 1px rgba(16,24,40,.08)"
 
 # The theme choice, kept in st.session_state[SCHEME_KEY] and in the address (?theme=), so a reload keeps it.
 SCHEME_KEY = "theme"
@@ -49,7 +52,8 @@ VARIABLES = {
 }
 
 
-LIGHT_VARIABLES = {**palette.THEMED_LIGHT, "edge": LIGHT_EDGE, "pic-dark": "none", "pic-light": "block"}
+LIGHT_VARIABLES = {**palette.THEMED_LIGHT, "edge": LIGHT_EDGE, "pic-dark": "none", "pic-light": "block",
+                   "raised": LIGHT_RAISED, "raised-sm": LIGHT_RAISED_SM, "pressed": LIGHT_PRESSED}
 
 
 def chosen_scheme():
@@ -72,7 +76,7 @@ def root_block(scheme=None):
     dark values, and the light ones when the computer is set to light. The canvas components take the same rules."""
     scheme = scheme or chosen_scheme()
     dark, light = _block(VARIABLES, "dark", scheme), _block(LIGHT_VARIABLES, "light", scheme)
-    if scheme == "light":   # the light block holds only colours: everything else comes from the first
+    if scheme == "light":   # the light block holds overrides only: everything else comes from the first
         return dark + light
     if scheme == "system":
         return dark + "@media (prefers-color-scheme: light) {\n" + light + "}\n"
@@ -85,11 +89,16 @@ def figure_rules():
     dark colours."""
     rules = ""
     # Ours, then the text colours Streamlit's own Plotly template writes where a figure sets none (ticks, legend).
-    for colour, name in [(colour, name) for name, colour in palette.THEMED_DARK.items()] + [("#e6eaf1", "ink"), ("#fafafa", "ink")]:
+    # a figure sits on a card: its platform-coloured background and cut-outs take the card's surface
+    themed = [(colour, name) for name, colour in palette.THEMED_DARK.items() if not name.endswith("-ink") and name != "platform"]
+    for colour, name in themed + [("#e6eaf1", "ink"), ("#fafafa", "ink")]:
         red, green, blue = (int(colour[i:i + 2], 16) for i in (1, 3, 5))
         for part in ("fill", "stroke"):
             rules += (f'.js-plotly-plot [style*="{part}: rgb({red}, {green}, {blue})"] '
                       f"{{ {part}: var(--{name}) !important; }}\n")
+        if f"{name}-ink" in palette.THEMED_DARK:   # words in a status colour take its deeper -ink value
+            rules += (f'.js-plotly-plot text[style*="fill: rgb({red}, {green}, {blue})"] '
+                      f"{{ fill: var(--{name}-ink) !important; }}\n")
     return rules
 
 

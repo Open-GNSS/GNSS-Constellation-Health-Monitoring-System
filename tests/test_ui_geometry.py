@@ -893,7 +893,7 @@ def test_each_planes_share_in_view_runs_from_a_day_before_now_to_a_day_after():
     assert any(s.line.color == palette.ACCENT for s in fig.layout.shapes)
     assert fig.layout.height == (gf.BAND_PX + gf.BAND_LABEL_PX) * 2 + gf.TIME_AXIS_PX + 8
     now_tick = fig.layout.xaxis.ticktext[len(fig.layout.xaxis.ticktext) // 2]
-    assert "<b>now</b>" in now_tick and palette.ACCENT in now_tick and not any("now" == a.text for a in fig.layout.annotations)
+    assert "<b>now</b>" in now_tick and "var(--accent-ink)" in now_tick and not any("now" == a.text for a in fig.layout.annotations)
     lanes = gf.view_timeline([], {}, WHEN, INDIA, hours=gs.SHARE_HOURS, before_hours=gs.SHARE_HOURS)
     assert lanes.layout.margin.l == fig.layout.margin.l and not lanes.layout.margin.autoexpand   # one time axis for both
     assert lanes.layout.xaxis.range[0] == fig.layout.xaxis.range[0] and lanes.layout.xaxis.tickvals == fig.layout.xaxis.tickvals

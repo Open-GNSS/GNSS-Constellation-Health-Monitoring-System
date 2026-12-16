@@ -24,14 +24,14 @@ CSS = """<style>
 [class*="st-key-rv_library_"] { scroll-margin-top: 96px; }
 /* a picture: an icon resting on a pressed plinth */
 .plinth { display: grid; place-items: center; width: 56px; height: 56px; flex: 0 0 56px; border-radius: 50%; background: var(--well);
-  box-shadow: var(--pressed); color: var(--accent); }
+  box-shadow: var(--pressed); color: var(--accent-ink); }
 .plinth .ic { width: 26px; height: 26px; }
 .shelf-sign { display: flex; align-items: center; gap: 14px; margin: 26px 0 10px; }
 .shelf-sign h2 { margin: 0; padding: 0; }
 /* the objects on a shelf: cards in a grid that wraps to one column on a phone */
 .st-key-shelf_ours, .st-key-shelf_stories, .shelf-grid {
   display: grid !important; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 16px; }
-[class*="st-key-item_"], .shelf-grid > .obj { background: var(--platform); border: 1px solid var(--edge); border-radius: var(--r);
+[class*="st-key-item_"], .shelf-grid > .obj { background: var(--surface); border: 1px solid var(--edge); border-radius: var(--r);
   box-shadow: var(--raised); padding: 16px 18px; gap: 10px; min-width: 0; height: 100%; }
 /* the download sits at the foot of its card, so a row of cards lines up */
 [class*="st-key-item_"] > [data-testid="stElementContainer"]:has([data-testid="stDownloadButton"]) { margin-top: auto; }
@@ -45,7 +45,7 @@ CSS = """<style>
 .obj .facts .ic { width: 15px; height: 15px; flex: none; align-self: center; }
 .obj .facts .dot { width: 10px; height: 10px; margin: 0 2.5px; border-radius: 50%; flex: none; align-self: center; }
 .obj .facts .dot.warn { border-radius: 2px; transform: rotate(45deg) scale(.82); } .obj .facts .dot.bad { border-radius: 2px; }
-.obj a { color: var(--accent); overflow-wrap: anywhere; }
+.obj a { color: var(--accent-ink); overflow-wrap: anywhere; }
 .story-obj .lbl b { font-size: var(--fs-body); }
 .story-about { display: flex; flex-wrap: wrap; gap: 2px 12px; }
 .people h4 { margin: 14px 0 6px; }

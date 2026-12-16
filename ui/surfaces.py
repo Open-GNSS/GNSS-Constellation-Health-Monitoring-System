@@ -212,6 +212,7 @@ _LABEL = re.compile(r'aria-label="([^"]*)"')
 
 
 _HEX = re.compile(r"#[0-9a-fA-F]{6}\b")
+_TEXT = re.compile(r"<(?:text|tspan)\b[^>]*>")   # an element that draws words
 
 
 def picture(html):
@@ -224,7 +225,11 @@ def picture(html):
     """
     from ui import palette
 
-    to_light = {dark.lower(): palette.THEMED_LIGHT[name] for name, dark in palette.THEMED_DARK.items()}
+    # A status's mark and its words share one dark colour; in the light copy words take the deeper -ink value
+    to_light = {dark.lower(): palette.THEMED_LIGHT[name] for name, dark in palette.THEMED_DARK.items()
+                if not name.endswith("-ink") and name != "platform"}   # a picture sits on a card: platform takes surface
+    words_light = {**to_light, **{palette.THEMED_DARK[name].lower(): palette.THEMED_LIGHT[name]
+                                  for name in palette.THEMED_DARK if name.endswith("-ink")}}
 
     def image(svg, alt, look):
         encoded = base64.b64encode(svg.encode("utf-8")).decode("ascii")
@@ -237,7 +242,9 @@ def picture(html):
             svg = svg.replace("<svg", '<svg xmlns="http://www.w3.org/2000/svg"', 1)
         label = _LABEL.search(found.group(1))
         alt = label.group(1) if label else ""
-        light = _HEX.sub(lambda hit: to_light.get(hit.group(0).lower(), hit.group(0)), svg)
+        swap = lambda table: lambda hit: table.get(hit.group(0).lower(), hit.group(0))
+        light = _TEXT.sub(lambda tag: _HEX.sub(swap(words_light), tag.group(0)), svg)   # words first
+        light = _HEX.sub(swap(to_light), light)   # then marks: words already hold light colours, which no dark one shares
         return image(svg, alt, "dark") + image(light, "", "light")   # the light copy is silent: one picture is read
 
     return _SVG.sub(as_image, html)

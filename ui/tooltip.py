@@ -30,7 +30,7 @@ _TAG = re.compile(r"(<[^>]*>)")
 
 CARD_CSS = """
 .tt-card { display: block; width: max-content; max-width: min(360px, calc(100vw - 32px)); padding: 12px 16px;
-  background: var(--platform); color: var(--ink); border: 1px solid var(--edge); border-radius: var(--r);
+  background: var(--surface); color: var(--ink); border: 1px solid var(--edge); border-radius: var(--r);
   box-shadow: var(--raised); font-size: var(--fs-small); line-height: 1.45; font-weight: 400; text-align: left; white-space: normal;
   letter-spacing: normal; text-transform: none; z-index: 1000; pointer-events: none;
   opacity: 0; visibility: hidden; transition: opacity 150ms ease, visibility 0s linear 150ms; }
@@ -48,7 +48,7 @@ CARD_CSS = """
 .tt-card > .tt-items, .tt-card .tt-item { display: grid; }
 .tt-card span:not([class]) { display: inline; } .tt-card .tt-item > span:not([class]) { display: block; }
 .tt-card a.tt-src { color: inherit; cursor: pointer; text-decoration: underline dotted; text-decoration-thickness: 1px; text-underline-offset: 3px; }
-.tt-card a.tt-src:is(:hover, :focus-visible) { color: var(--accent); text-decoration-style: solid; }
+.tt-card a.tt-src:is(:hover, :focus-visible) { color: var(--accent-ink); text-decoration-style: solid; }
 /* A card keeps its own text size wherever it opens: the size a page gives the bold text around the trigger (a tile's
    figure, a card's name) stops at the card, so a term in it is never drawn as a heading. */
 .tt > .tt-card b { font-size: inherit; line-height: inherit; }

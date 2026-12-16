@@ -29,7 +29,7 @@ CSS = """<style>
 .gen-name { min-width: 0; } .gen-name > b { display: block; font-weight: 600; } .gen-name .small { display: block; }
 :is(.gen-name, .gen-sys) .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 8px; }
 .gen-name .chip { margin: 4px 6px 0 0; }
-.gen-name a { color: var(--accent); font-size: var(--fs-small); overflow-wrap: anywhere; }
+.gen-name a { color: var(--accent-ink); font-size: var(--fs-small); overflow-wrap: anywhere; }
 .gen-row.worst { box-shadow: inset 3px 0 0 var(--bad); } .gen-row.worst .gen-name { padding-left: 12px; }
 .gen-track { height: 22px; display: flex; align-items: center; min-width: 0; }
 .gen-bar { display: flex; gap: 2px; height: 12px; min-width: 6px; border-radius: 3px; outline-offset: 3px; cursor: default; }
@@ -46,7 +46,7 @@ CSS = """<style>
 @media (prefers-reduced-motion: no-preference) { .gen-bar { transition: height 150ms ease; } .gen-bar i b { transition: opacity 150ms ease; } }
 .gen-n { text-align: right; white-space: nowrap; } .gen-n b { font-size: var(--fs-body); margin-right: 4px; }
 .gen-n .block { display: block; }
-.gen-n .bad-count { color: var(--bad); }
+.gen-n .bad-count { color: var(--bad-ink); }
 /* a whole cut into each constellation's share: a ring drawn as a conic gradient (st.html drops svg), the total in
    its middle, and beside it a row per constellation with its colour, its number and its share */
 .dn-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 24px 32px; margin: 4px 0 12px; }
@@ -68,13 +68,13 @@ CSS = """<style>
 /* a stated figure as a tile: the amount large, what it is and who says so under it; no bar, as figures in different
    currencies, years and scopes cannot be set side by side */
 .cost-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 12px; margin-bottom: 6px; }
-.cost { display: grid; gap: 6px; align-content: start; padding: 14px 16px; border-radius: var(--r); background: var(--platform);
+.cost { display: grid; gap: 6px; align-content: start; padding: 14px 16px; border-radius: var(--r); background: var(--surface);
   box-shadow: var(--raised-sm); border: 1px solid var(--edge); min-width: 0; }
 .cost-what { font-weight: 600; } .cost-what .tt-trigger { text-decoration: underline dotted var(--muted); }
 .cost-n { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
 .cost-n b { font-size: var(--fs-num); font-weight: 700; line-height: 1.1; }
 .cost-src { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; font-size: var(--fs-small); }
-.cost-src a { color: var(--accent); overflow-wrap: anywhere; }
+.cost-src a { color: var(--accent-ink); overflow-wrap: anywhere; }
 .cost-part { display: flex; align-items: center; gap: 10px; font-size: var(--fs-small); color: var(--fc-small); }
 .cost-part i { flex: none; width: 34px; aspect-ratio: 1; border-radius: 50%;
   mask: radial-gradient(farthest-side, transparent calc(58% - 1px), #000 58%); -webkit-mask: radial-gradient(farthest-side, transparent calc(58% - 1px), #000 58%); }
