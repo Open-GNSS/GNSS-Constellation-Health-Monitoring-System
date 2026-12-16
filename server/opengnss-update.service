@@ -9,4 +9,8 @@ Type=oneshot
 User=opengnss-deploy
 # Keep updater state under /var/lib/opengnss-update, owned by opengnss-deploy.
 StateDirectory=opengnss-update
+LoadCredential=healthchecks-key:/etc/opengnss/healthchecks-key
+Environment=ORBIT_HISTORY_DIR=/var/lib/opengnss-history/current/orbits/space-track-history
+MemoryMax=550M
+Nice=10
 ExecStart=/usr/local/sbin/opengnss-update

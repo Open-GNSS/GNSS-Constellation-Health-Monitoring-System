@@ -1,0 +1,64 @@
+# Services, limits and costs
+
+Every outside service OpenGNSS uses, what it gives free, what we use today, what happens at the limit, and what the next
+step costs. Bundles (one payment covering several products) come first where they exist. Prices were read from each
+provider's own page on 16 Dec 2026 unless marked; re-read them before quoting them to anyone.
+
+**Today we pay: $0 a month**, except Google Cloud traffic over 1 GB (about $0.12 a month at today's use) and the domain
+($11.20 a year, renewed by hand). The first paid step we expect to need is **Cloudflare Workers Paid, $5 a month**.
+
+## At a glance
+
+| Service | What we use it for | Plan | Our use now | Free limit we would hit first | Next step and cost |
+|---|---|---|---|---|---|
+| Google Cloud | The server `opengnss` (e2-micro) running the dashboard and console; uptime check | Always Free | 1 e2-micro in us-central1; 30 GB disk (4.4 GB used); **about 2 GB a month of outbound traffic** (1.17 GB from 29 Nov to 16 Dec) | **1 GB a month of outbound traffic**: every page served through the tunnel counts | $0.12 per GiB over 1 GB (Premium tier). A bigger machine: e2-small about $12 a month, e2-medium about $24 a month |
+| Cloudflare | DNS, proxy, the tunnel, the domain, Email Routing, the newsletters Worker (with KV and email sending) | Free | 2 Workers (newsletters, clock), 1 KV namespace, **1 cron trigger** (the clock, every 5 minutes) | **5 cron triggers per account**; 100,000 Worker requests a day; 10 ms CPU per request; KV 1,000 writes a day | **Workers Paid, $5 a month: one bundle** for Workers, KV, D1, Durable Objects, Queues and 1,000 cron triggers (R2 is billed apart) |
+| GitHub | The public repository and its jobs (Actions), the private archive, data branches (`orbit-data`, `orbit-checks`, `news-data`, `almanac`) | Free organization | Public repository: Actions free without limit; archive about 77 MB, repository about 86 MB | Scheduled jobs **run late or are dropped** (no guarantee; 25 of 168 orbital runs happened 2-15 Dec), so the Cloudflare clock starts them now; files over 100 MB are refused; anonymous raw-file reads may get 429 | Team, $4 per user a month (3,000 minutes for private repositories) |
+| Healthchecks.io | Emails when a scheduled job fails or does not arrive | Hobbyist (free) | 15 checks; 18 with `server-update`, `server-history` and `almanac` | **20 checks** | **Business free for open-source projects, on request** (100 checks); else $20 a month |
+| Space-Track | Orbit history (GP history) | Free account | 1 weekly job, new days only | Under 30 queries a minute and 300 an hour; GP data at most once an hour; **one account per person, no sharing** | None: free. Breaking the rules suspends the account |
+| CelesTrak | Newest orbits for the dashboard (copied to `orbit-data`) | Free | Every 2 hours, from GitHub | Each group once per 2-hour cycle; **more than 50 errors in 2 hours blocks the IP** (lifted only by hand) | None: free |
+| BKG / IGS | Broadcast messages (RINEX) for the daily health and clock check | Free, HTTPS | Daily | No published limit | None |
+| twitterapi.io | X posts for the News page | Pay as you go | Key in a repository secret | Credit runs out | $0.15 per 1,000 posts |
+| DeepSeek API | The console's Ask page | Pay as you go | A few questions a day | Credit runs out | deepseek-flash: $0.30 per million input tokens ($0.006 when cached), $1.20 per million output; half price off-peak |
+| Tailscale | Funnel, when the console's Ask page uses the local model on a Mac | Personal (free) | Occasional | Funnel is in beta; bandwidth limits not published | Standard, $8 per user a month |
+| Google sign-in | Who may open the console | Free | A few people | None | None |
+
+## Things to fix before they cost us
+
+1. **The World map loads Google's map tiles directly (`mt1.google.com`).** That is not licensed by Google's terms and can
+   be blocked at any time. Options: Google's Map Tiles API (100,000 tiles a month free, then $0.60 per 1,000), Esri
+   (2 million tiles a month free), or OpenStreetMap's own tiles (free, best effort, attribution required).
+2. **Outbound traffic from Google Cloud grows with every visitor.** Cloudflare already caches the static files; the
+   live parts (the page's websocket and its charts) cannot be cached. Watch the Google Cloud billing report monthly.
+   The $1 budget alert only warns; it does not stop billing.
+3. **Healthchecks.io's 20 checks** will be reached soon: ask for the free Business plan for open-source projects.
+4. **Five cron triggers on Cloudflare's free plan.** The Cloudflare clock (`cloudflare/clock/`) uses one trigger that
+   starts every job when it is due, so it fits the free plan. A second clock or more Workers with
+   schedules means Workers Paid ($5 a month).
+5. **The server is one machine.** If Google's zone or the machine is down, the dashboard is down. A static copy of Home
+   on Cloudflare (free) is the planned answer.
+
+## Startup and open-source programs we could apply to
+
+| Program | What it gives | Who qualifies |
+|---|---|---|
+| Cloudflare Project Alexandria | Yearly credits: plan upgrades, higher Workers limits, more R2 | Open-source projects, non-profit or mission-aligned |
+| Healthchecks.io Business | 100 checks, free | Open-source projects and non-profits, on request |
+| Cloudflare for Startups | $10,000 to $350,000 of credits for one year | Under 10 years old, funded in the last 12 months (up to Series B) |
+| Google for Startups Cloud | $2,000 (Start) up to $200,000 over 2 years (Scale) | Start: founded in the last 2 years with a working product. Scale: pre-seed to Series A funding |
+| GitHub for Startups | $10,000 toward GitHub Enterprise for 12 months | Through a partner investor or accelerator, up to Series B |
+
+## Where the numbers come from
+
+Cloudflare: developers.cloudflare.com/workers/platform/limits/ and /pricing/, /r2/pricing/, /email-routing/limits/,
+cloudflare.com/plans/. Google Cloud: docs.cloud.google.com/free/docs/free-cloud-features, cloud.google.com/vpc/network-pricing,
+cloud.google.com/stackdriver/pricing. GitHub: docs.github.com (Actions billing, large files, REST rate limits, events
+that trigger workflows), github.com/pricing. Healthchecks.io/pricing. twitterapi.io/pricing.
+api-docs.deepseek.com/quick_start/pricing. space-track.org/documentation#/api. celestrak.org/NORAD/documentation/gp-data-formats.php.
+igs.bkg.bund.de/access. tailscale.com/pricing and /kb/1223/funnel. cloud.google.com/maps-platform/terms,
+developers.google.com/maps/billing-and-pricing/pricing, location.arcgis.com/pricing,
+operations.osmfoundation.org/policies/tiles. Startup programs: cloudflare.com/forstartups, the Project Alexandria post on
+blog.cloudflare.com, cloud.google.com/startup, github.com/enterprise/startups.
+
+Our own use: the server's network counters (16 Dec 2026), the repositories' sizes on GitHub, and the Healthchecks slugs
+in `.github/workflows/`. Update this page in the same pull request that adds or changes a service.

@@ -1,0 +1,31 @@
+name: Server dry run
+
+# server/setup.sh and server/update.sh run for real in a Debian 12 container, the server's own system, before any
+# change to them can merge: the migration, a deploy, a rollback and a page that fails to render (tests/server_dry_run.sh).
+on:
+  pull_request:
+    paths:
+      - 'server/**'
+      - 'scripts/smoke_pages.py'
+      - 'requirements.txt'
+      - 'tests/server_dry_run.sh'
+      - '.github/workflows/server-dry-run.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: server-dry-run-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  dry-run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Setup, deploy, rollback and a broken page in Debian 12
+        run: docker run --rm -v "$PWD":/src debian:12 bash /src/tests/server_dry_run.sh
