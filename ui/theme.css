@@ -399,6 +399,8 @@ button:focus-visible, [role="tab"]:focus-visible, summary:focus-visible, .tt-tri
 @media (hover: hover) {
   .calm-card { transition: transform 220ms cubic-bezier(.2,.8,.2,1), box-shadow 220ms cubic-bezier(.2,.8,.2,1); }
   .calm-card:is(:hover, :focus-within) { transform: translateY(-2px); box-shadow: var(--raised); }
+  /* a card that opens a sheet never lifts: a transform would hold its fixed sheet inside the card instead of the window */
+  details.calm-card, details.calm-card:is(:hover, :focus-within) { transform: none; }
 }
 .calm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--calm-min, 250px)), 1fr));
   grid-auto-rows: 1fr; gap: var(--calm-gap); align-items: stretch; margin: 12px 0 22px; min-width: 0; }
