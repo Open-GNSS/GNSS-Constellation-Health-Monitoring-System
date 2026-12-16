@@ -212,7 +212,7 @@ def _row(system, unread=None, index=0, steps="", sentence=""):
         sections.append(calm.section("Next", [calm.row("What should happen next", steps, value_html=True)]))
     notes_rows = [calm.row(f"Note {at + 1}", note) for at, note in enumerate(notes)]
     if system["burn_record"]:
-        notes_rows.insert(0, calm.row("Irregular burns", _burns_tile(system), value_html=True))
+        notes_rows.insert(0, calm.row("Irregular burns", f'<div class="tiles seen">{_burns_tile(system)}</div>', value_html=True))
     if notes_rows:
         sections.append(calm.section("Notes", notes_rows))
     return (f'<details class="sys card calm-card {surfaces.band(system["score"]) if system["score"] is not None else "idle"}">'

@@ -518,6 +518,11 @@ button:focus-visible, [role="tab"]:focus-visible, summary:focus-visible, .tt-tri
 .tile:not(.calm-card) { border-top: 3px solid var(--idle); border-radius: 18px; padding: 13px 15px; }
 .tile:not(.calm-card).ok { border-top-color: var(--ok); } .tile:not(.calm-card).warn { border-top-color: var(--warn); } .tile:not(.calm-card).bad { border-top-color: var(--bad); }
 .tile:not(.calm-card) .n { font-weight: 600; overflow-wrap: anywhere; }
+.tile:not(.calm-card) { display: flex; flex-direction: column; gap: 6px; }
+.tile:not(.calm-card) b { font-size: var(--fs-section); font-weight: var(--fw-num); line-height: 1.1; }
+.tile:not(.calm-card) b small { font-size: var(--fs-small); color: var(--muted); font-weight: 400; }
+.tile:not(.calm-card) b.idle { color: var(--idle-ink); font-size: var(--fs-body); font-weight: 400; }
+.tiles.seen .tile { background: var(--well); box-shadow: var(--pressed); border-top: 0; }   /* only seen: pressed in, no status edge */
 .tile:not(.calm-card) .s { font-size: var(--fs-num); font-weight: var(--fw-num); line-height: 1.1; margin: 6px 0; }   /* coloured by its status below */
 .tile:not(.calm-card) .s.ok { color: var(--ok-ink); } .tile:not(.calm-card) .s.warn { color: var(--warn-ink); } .tile:not(.calm-card) .s.bad { color: var(--bad-ink); } .tile:not(.calm-card) .s.idle { color: var(--idle-ink); font-size: var(--fs-section); font-family: inherit; }
 .tile:not(.calm-card) .r { display: flex; gap: 6px; flex-wrap: wrap; }
