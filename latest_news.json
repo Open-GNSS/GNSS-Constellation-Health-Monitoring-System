@@ -1,6 +1,22 @@
 {
- "generated_at": "2026-12-16T11:58:40Z",
+ "generated_at": "2026-12-16T18:52:55Z",
  "items": [
+  {
+   "address": "https://www.euspa.europa.eu/pressroom/in-the-news/galileo-ewss-czy-otrzymamy-ostrzezenie-o-zagrozeniu-nawet-bez-zasiegu-sieci",
+   "category": "other",
+   "constellations": [
+    "Galileo"
+   ],
+   "fetched_at": "2026-12-16T18:51:08Z",
+   "grade": "A",
+   "grade_standing": "confirmed",
+   "outlet": "EU Agency for the Space Programme (EUSPA): news",
+   "published_at": "2026-12-16T15:45:44Z",
+   "source_id": "euspa.europa.eu",
+   "summary": "",
+   "title": "Galileo EWSS – czy otrzymamy ostrzeżenie o zagrożeniu nawet bez zasięgu sieci komórkowej?",
+   "via": "https://www.euspa.europa.eu/rss.xml"
+  },
   {
    "address": "https://news.google.com/rss/articles/CBMiqAFBVV95cUxOR3ZVOVZTbXBsUGRPemV4QXQ2MUlvLXZLVGNSMzFCcWdTdkdyNXNJZjZRRjBzbDE4RXZCTGRWQ05WUV9rRzdKbnJNZXNndk52dm96Ynl6QU5RSlU4Zzlsc2pWNTBHUThWLThDb0RxOUJvUl9wRXpmclJtQVhpdllyRW1DTmJPZ2V5ZDJOTm5yUFcwWUxRNVJFbUtwNm1UaFlKdWtDTld1Ul8?oc=5",
    "category": "other",
@@ -129,6 +145,22 @@
    "summary": "",
    "title": "România testează Galileo EWSS, sistemul de alerte de urgență prin satelit care funcționează și când cade rețeaua mobilă",
    "via": "https://www.euspa.europa.eu/rss.xml"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMid0FVX3lxTFBkaEUxamdqZ3Zrb1B4Y2NjTlY4MzR0Uk5HTU1qTkRRbkh2dk5nQlVLNi1kMkk2b01idEVBOUxnU2djMUZXYm5WLVB4V2dpLWpzSXdYM3RRN3ZtcUpxM2Zpal9QanJubWpWZ3Y5VXJDTTRYLWphZXU4?oc=5",
+   "category": "launch",
+   "constellations": [
+    "NavIC"
+   ],
+   "fetched_at": "2026-12-16T18:52:55Z",
+   "grade": "B",
+   "grade_standing": "confirmed",
+   "outlet": "Press Information Bureau",
+   "published_at": "2026-12-14T17:57:06Z",
+   "source_id": "pib.gov.in",
+   "summary": "",
+   "title": "GSLV-F18/NVS-03 Mission",
+   "via": "https://news.google.com/rss/search?q=site%3Apib.gov.in+ISRO+OR+NavIC+OR+satellite&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
    "address": "https://news.google.com/rss/articles/CBMinAFBVV95cUxPQ1h3MTdpMXR0eGJDVmtQRFhxLTB0Ml9nT0piVDFIcFRvUGxPbkNzUGdldVprelBMV2JiLWhJVFZaRVpJUHVKVEtJZGFqMFNCYm1VVGtxVncycWo0d1BMUzJSQU1vWHI1aFFFdVFTM21iRnp5OFJQQVMyRTl5THB2Mnk0dmc1ek42aXhFZGNDcXVPZkNRQkwzbUVFeUk?oc=5",
@@ -1064,22 +1096,6 @@
    "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
-   "address": "https://news.google.com/rss/articles/CBMickFVX3lxTE5keXhKTGNFRnRLQTBoTDJUNVhqSWh5RUxLbF94SVFLQUQxR1REZmMyUk1aZzVkVnd5ZzlIN3oxbHh6bjlrQU5SaUY0TU1BbVBkU1hQVmZOYWpkenlGb3dMU1RUNmNSZC1RcG0yeWlHN29kdw?oc=5",
-   "category": "launch",
-   "constellations": [
-    "NavIC"
-   ],
-   "fetched_at": "2026-12-04T04:52:28Z",
-   "grade": "B",
-   "grade_standing": "confirmed",
-   "outlet": "pib.gov.in",
-   "published_at": "2026-12-02T15:13:00Z",
-   "source_id": "pib.gov.in",
-   "summary": "",
-   "title": "GSLV-F18/NVS-03 Mission",
-   "via": "https://news.google.com/rss/search?q=site%3Apib.gov.in+ISRO+OR+NavIC+OR+satellite&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
    "address": "https://rntfnd.org/2026/12/02/gps-backup-at-home-dod-needs-it-and-its-in-their-mission-inside-gnss/",
    "category": "other",
    "constellations": [
@@ -1624,6 +1640,22 @@
    "source_id": "esa.int",
    "summary": "",
    "title": "What is Galileo?",
+   "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMi0wFBVV95cUxQbEYyenVkNWxBaUM4VmJjRktLbFZLVFBOM1FHb1NpVm5uYTVzT2JJMmMwd3dvUWhsUm0telRnN3luVjZlTVd1ZnFKUDlXbHkwTkJqOF91ZDVaQVBHUVpvYjVVNGFxRjJpeGdSU2ZoYVdHcVBXVWxUZ3FrcWNseXE4cFRQMHZIakc0ajhyV2s0VlBqSThETjktT0hWb1RMeXoteHRkcF9kRmNUNVBZYzFjMG9NNkltdHh1TENKMm9BWVVmWjktVHBuWTVSakMwUndtd3dr?oc=5",
+   "category": "other",
+   "constellations": [
+    "Galileo"
+   ],
+   "fetched_at": "2026-12-16T18:52:34Z",
+   "grade": "B",
+   "grade_standing": "confirmed",
+   "outlet": "ESA",
+   "published_at": "2026-11-17T08:00:00Z",
+   "source_id": "esa.int",
+   "summary": "",
+   "title": "The first four satellites: Galileo IOV",
    "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
@@ -8603,38 +8635,6 @@
    "source_id": "newsroom.arianespace.com",
    "summary": "",
    "title": "Arianespace signs Ariane 6 launch contract for Galileo's second pair of second-generation satellites (Galileo L18)",
-   "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
-   "address": "https://news.google.com/rss/articles/CBMiY0FVX3lxTE8tOEYtV2l1YnBWTXVlUWx4a3ZfQUg4ZkpOam81c3ZxeERJT2FBZGV5UTJtTFRkOTBnWmtKbTVWeTZYMmNBeVlTTGZLQkd0d25FaUUwZGFKUTRfM1psODRQa19pcw?oc=5",
-   "category": "other",
-   "constellations": [
-    "Galileo"
-   ],
-   "fetched_at": "2026-10-19T22:40:40Z",
-   "grade": "C",
-   "grade_standing": "confirmed",
-   "outlet": "Inside GNSS",
-   "published_at": "2026-01-21T08:00:00Z",
-   "source_id": "insidegnss.com",
-   "summary": "",
-   "title": "Galileo OSNMA Looking Forward",
-   "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
-   "address": "https://news.google.com/rss/articles/CBMibEFVX3lxTE1EREtFaGpUay1kbjV2U3VLSVQ3bUZpM0FEZmFSWnNBQjM3aG5Mc21jRlFaRVpkSGdiTGhiTXE4VkwtLVpQZFpTaWhtTnBTbHNSMmlydU01NmV1QVdNTnFBVjg3MElBWUtfb2NQWQ?oc=5",
-   "category": "other",
-   "constellations": [
-    "Galileo"
-   ],
-   "fetched_at": "2026-11-19T21:02:54Z",
-   "grade": "C",
-   "grade_standing": "confirmed",
-   "outlet": "GPS World",
-   "published_at": "2026-01-08T08:00:00Z",
-   "source_id": "gpsworld.com",
-   "summary": "",
-   "title": "ESA celebrates 30 years of Galileo",
    "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
