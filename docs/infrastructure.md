@@ -151,7 +151,10 @@ Healthchecks.io: the check `clock` must exist (Add Check › slug `clock`, name 
 period 2 hours, grace 1 hour) before its pings are kept; until then they answer 404 and the log says so.
 
 Deploy a change from `cloudflare/clock/`: `npm ci`, `npm test`, then `npx wrangler deploy`, with a Cloudflare sign-in
-(`npx wrangler login`) that has access to the OpenGNSS account. A change to the table needs no deploy.
+(`npx wrangler login`) that has access to the OpenGNSS account. A change to the table needs no deploy. Cloudflare sets a
+cron trigger only on an account that has a workers.dev subdomain (otherwise the deploy uploads the code and stops with
+error 10063); opening Workers & Pages in the OpenGNSS dashboard once makes one. The clock still has no web address
+(`workers_dev = false`).
 
 ## How to check each part is working
 
