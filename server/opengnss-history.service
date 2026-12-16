@@ -9,4 +9,7 @@ User=opengnss-deploy
 StateDirectory=opengnss-history
 StateDirectoryMode=0755
 LoadCredential=archive-key:/etc/opengnss/archive-read-key
+LoadCredential=healthchecks-key:/etc/opengnss/healthchecks-key
+MemoryMax=200M
+Nice=10
 ExecStart=/usr/local/sbin/opengnss-history-pull

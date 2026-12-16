@@ -45,13 +45,14 @@ within the free tier; a $1 budget alert emails if anything is ever billed. Every
 | Cloudflare Tunnel `opengnss` | `cloudflared` on the server dials out to Cloudflare, so no port is open. `dashboard.opengnss.org` goes to 127.0.0.1:8501, `console.opengnss.org` to 127.0.0.1:8502 ([server/cloudflared.yml](../server/cloudflared.yml)). Both DNS records are proxied (orange cloud) CNAMEs to the tunnel, made by `cloudflared tunnel route dns`; Cloudflare issues the HTTPS certificates |
 | `opengnss-dashboard` (systemd) | The dashboard. It comes first: it restarts itself if it stops and is protected from the out-of-memory killer |
 | `opengnss-console` (systemd) | The console. Optional: started only if its secrets file exists. Capped at 450 MB and stopped first if memory runs short, so it can never take the dashboard down |
-| `opengnss-update.timer` | Every 5 minutes runs [server/update.sh](../server/update.sh) as `opengnss-deploy`: it pulls `main`, reinstalls the requirements only when `requirements.txt` changed, and restarts the dashboard only when a path it reads changed (not `docs/`, `tests/`, `console/`, `admin.py`, `cloudflare/`, `server/` or `*.md`). If the dashboard is not healthy (`/_stcore/health`) within a minute, it goes back to the previous commit and skips the bad one until `main` moves on. The console restarts on every change except test-only and Worker-only ones. This updater can only restart `opengnss-dashboard` and `opengnss-console`; changes under `server/` are applied by a person with `sudo bash /opt/opengnss/server/setup.sh <tunnel-id>`. A push reaches the live sites within about 5 minutes |
-| `opengnss-history.timer` | Every hour runs [server/history-pull.sh](../server/history-pull.sh) as `opengnss-deploy`: it keeps a sparse, shallow copy of `orbits/space-track-history` from the private archive under `/var/lib/opengnss-history/archive`, with a read-only deploy key (`/etc/opengnss/archive-read-key`) loaded through systemd credentials |
+| `opengnss-update.timer` | Every 5 minutes runs [server/update.sh](../server/update.sh) as `opengnss-deploy`: it fetches `origin/main` into `/opt/opengnss/repo`, prepares an immutable release under `/opt/opengnss/releases/<sha>`, reuses or builds a venv under `/opt/opengnss/venvs/<sha256(requirements.txt)>`, smoke-renders every dashboard page from that release directory (with `ORBIT_HISTORY_DIR=/var/lib/opengnss-history/current/orbits/space-track-history`, same as the dashboard unit), then atomically repoints `/opt/opengnss/current`. A smoke failure alerts each time and only marks `/var/lib/opengnss-update/skip-commit` after 3 failed runs of the same commit. If a dashboard restart fails health (`/_stcore/health`) within a minute, it atomically points `current` back, restarts the dashboard again, and marks that commit in `skip-commit` until `main` moves on. The console restarts on every deploy except commits that only touch `tests/` and/or `cloudflare/`. This updater can only restart `opengnss-dashboard` and `opengnss-console`; changes under `server/` are still applied by a person with setup |
+| `opengnss-history.timer` | Every hour runs [server/history-pull.sh](../server/history-pull.sh) as `opengnss-deploy`: it updates a sparse archive clone at `/var/lib/opengnss-history/archive`, copies `orbits/space-track-history` into a staging snapshot, validates every `*_gp_history.json`, and only then atomically repoints `/var/lib/opengnss-history/current` so the dashboard reads either the previous full snapshot or the new full snapshot |
 | Uptime check | Google Cloud Monitoring checks <https://dashboard.opengnss.org/_stcore/health> and emails when it fails |
 
 Secrets are never in git. The dashboard's settings (`CONTACT_FORM_URL`, `CONTACT_FORM_TOKEN`, `SPACETRACK_USERNAME` /
 `SPACETRACK_PASSWORD`) are in `/etc/opengnss/dashboard.env`. The history pull key is `/etc/opengnss/archive-read-key`
-(read-only deploy key on the private archive repository). The console's `secrets.toml`, laid out as
+(read-only deploy key on the private archive repository). Optional updater/history pings use `/etc/opengnss/healthchecks-key`,
+loaded with systemd credentials and never written into unit files. The console's `secrets.toml`, laid out as
 `.streamlit/secrets.example.toml`, is `/etc/opengnss/console-secrets.toml`; setup copies it to
 `/var/lib/opengnss-console/.streamlit/secrets.toml`, the home of the console's own user `opengnss-console`, so the dashboard's user `opengnss` cannot read it. Its
 `[auth] redirect_uri` is `https://console.opengnss.org/oauth2callback`, and the Google OAuth client lists that address
@@ -70,7 +71,29 @@ gcloud compute scp ~/.cloudflared/<id>.json server/setup.sh dashboard.env consol
 gcloud compute ssh opengnss --zone us-central1-a   # then:
 sudo install -d /etc/cloudflared /etc/opengnss
 sudo mv /tmp/<id>.json /etc/cloudflared/ && sudo mv /tmp/dashboard.env /tmp/console-secrets.toml /etc/opengnss/
-sudo bash /tmp/setup.sh <id>
+sudo bash /tmp/setup.sh <id> <setup-commit>
+```
+
+On the server, the app layout is:
+
+- `/opt/opengnss/repo` - one git checkout updated by the timer
+- `/opt/opengnss/releases/<commit-sha>` - immutable release trees
+- `/opt/opengnss/venvs/<sha256(requirements.txt)>` - immutable virtual environments
+- `/opt/opengnss/current` - atomic symlink to the live release
+
+Run setup only from a commit you have reviewed, for example:
+
+```
+git -C /opt/opengnss/repo show <sha>:server/setup.sh | sudo bash -s <tunnel-id> <sha>
+```
+
+Manual rollback (if needed): point `current` at the previous release, then restart the apps:
+
+```
+sudo ln -sfn /opt/opengnss/releases/<previous-sha> /opt/opengnss/.current.next
+sudo mv -Tf /opt/opengnss/.current.next /opt/opengnss/current
+sudo systemctl restart opengnss-dashboard
+sudo systemctl restart opengnss-console   # if enabled
 ```
 
 Day to day, on the server: `sudo journalctl -u opengnss-dashboard -n 50` (the dashboard's log),
