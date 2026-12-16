@@ -498,7 +498,7 @@ def _time_axis(now, zone, hours, before_hours):
     step = _tick_hours(before_hours + hours)
     whens = [now + timedelta(hours=h) for h in range(-(before_hours // step) * step, hours + 1, step)]
     words = [f"{_wall(t, zone):%H:%M<br>%d %b}" for t in whens]
-    words[before_hours // step] = f"<span style='color:{palette.ACCENT}'><b>now</b><br>{_wall(now, zone):%H:%M}</span>"
+    words[before_hours // step] = f"<span style='color:var(--accent-ink)'><b>now</b><br>{_wall(now, zone):%H:%M}</span>"
     return [_utc(t) for t in whens], words
 
 

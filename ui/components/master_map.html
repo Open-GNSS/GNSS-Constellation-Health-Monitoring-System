@@ -18,14 +18,14 @@ button { font: inherit; color: inherit; }
 .dd { position: relative; }
 .dd[hidden] { display: none; }
 .pill { display: inline-flex; align-items: center; gap: 9px; padding: 8px 18px; border-radius: 999px; border: 1px solid var(--edge);
-  background: var(--platform); color: var(--muted); box-shadow: var(--raised-sm); cursor: pointer; font-weight: 600; }
-.pill:hover { color: var(--accent); }
-.pill.on, .pill[aria-expanded="true"] { background: var(--well); box-shadow: var(--pressed); color: var(--accent); }
+  background: var(--surface); color: var(--muted); box-shadow: var(--raised-sm); cursor: pointer; font-weight: 600; }
+.pill:hover { color: var(--accent-ink); }
+.pill.on, .pill[aria-expanded="true"] { background: var(--well); box-shadow: var(--pressed); color: var(--accent-ink); }
 .pill .n { min-width: 20px; padding: 0 6px; border-radius: 999px; background: var(--accent); color: var(--well); font-size: var(--fs-small); text-align: center; }
 .caret { width: 7px; height: 7px; border-right: 1.6px solid currentColor; border-bottom: 1.6px solid currentColor; transform: rotate(45deg) translate(-2px, -2px); }
 .dd[data-open] .caret { transform: rotate(225deg) translate(-2px, -2px); }
 .panel { display: none; position: absolute; top: calc(100% + 12px); left: 0; z-index: 40; min-width: 250px; max-height: min(340px, 62vh);
-  overflow-y: auto; margin: 0; padding: 10px; list-style: none; background: var(--platform); border: 1px solid var(--edge);
+  overflow-y: auto; margin: 0; padding: 10px; list-style: none; background: var(--surface); border: 1px solid var(--edge);
   border-radius: var(--r); box-shadow: var(--raised); scrollbar-width: thin; scrollbar-color: var(--track) transparent; }
 .dd[data-open] .panel { display: block; }
 .panel:focus-visible { outline: none; }
@@ -35,8 +35,8 @@ button { font: inherit; color: inherit; }
 .box { flex: none; width: 18px; height: 18px; border-radius: 7px; background: var(--well); box-shadow: var(--pressed); display: grid; place-items: center; }
 .panel li[aria-selected="true"] .box::after { content: ""; width: 8px; height: 8px; border-radius: 3px; background: var(--accent); }
 .panel li .count { margin-left: auto; padding-left: 16px; color: var(--muted); font-family: var(--mono); font-size: var(--fs-small); }
-.clear { padding: 6px 14px; border-radius: 999px; border: 1px solid var(--edge); background: var(--platform); box-shadow: var(--raised-sm); color: var(--muted); cursor: pointer; }
-.clear:hover { color: var(--accent); }
+.clear { padding: 6px 14px; border-radius: 999px; border: 1px solid var(--edge); background: var(--surface); box-shadow: var(--raised-sm); color: var(--muted); cursor: pointer; }
+.clear:hover { color: var(--accent-ink); }
 .clear:active { box-shadow: var(--pressed); background: var(--well); }
 .clear[hidden] { display: none; }
 
@@ -47,22 +47,22 @@ button { font: inherit; color: inherit; }
 #map.over { cursor: pointer; }
 #map.drag { cursor: grabbing; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.totals { position: absolute; left: 14px; bottom: 14px; margin: 0; padding: 5px 14px; border-radius: 999px; border: 1px solid var(--edge); background: var(--platform); box-shadow: var(--raised-sm); color: var(--fc-small); font-size: var(--fs-small); pointer-events: none; }
+.totals { position: absolute; left: 14px; bottom: 14px; margin: 0; padding: 5px 14px; border-radius: 999px; border: 1px solid var(--edge); background: var(--surface); box-shadow: var(--raised-sm); color: var(--fc-small); font-size: var(--fs-small); pointer-events: none; }
 .totals b { color: var(--ink); font-family: var(--mono); font-weight: 600; }
-.hint { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); margin: 0; padding: 6px 16px; border-radius: 999px; border: 1px solid var(--edge); background: var(--platform); box-shadow: var(--raised-sm); color: var(--ink); font-size: var(--fs-small); pointer-events: none; opacity: 0; transition: opacity 150ms ease; white-space: nowrap; max-width: calc(100% - 28px); overflow: hidden; text-overflow: ellipsis; }
+.hint { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); margin: 0; padding: 6px 16px; border-radius: 999px; border: 1px solid var(--edge); background: var(--surface); box-shadow: var(--raised-sm); color: var(--ink); font-size: var(--fs-small); pointer-events: none; opacity: 0; transition: opacity 150ms ease; white-space: nowrap; max-width: calc(100% - 28px); overflow: hidden; text-overflow: ellipsis; }
 .hint.on { opacity: 1; }
 .mark { display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; background: var(--warn); color: var(--platform); font-size: 11px; font-weight: 700; vertical-align: -3px; }
 
 /* ---- the side panel: one spacecraft's signal IDs over time ---- */
 .side { display: none; position: absolute; top: 14px; right: 14px; z-index: 10; width: min(350px, calc(100% - 28px)); max-height: calc(100% - 28px); overflow-y: auto; padding: 20px 20px 22px;
-  background: var(--platform); border: 1px solid var(--edge); border-radius: var(--r); box-shadow: var(--raised); scrollbar-width: thin; scrollbar-color: var(--track) transparent; }
+  background: var(--surface); border: 1px solid var(--edge); border-radius: var(--r); box-shadow: var(--raised); scrollbar-width: thin; scrollbar-color: var(--track) transparent; }
 .has-side .side { display: block; animation: rise 200ms ease; }
 @keyframes rise { from { opacity: 0; transform: translateY(-6px); } }
 .side h2 { margin: 0; padding-right: 40px; font-family: var(--mono); font-size: var(--fs-num); font-weight: var(--fw-num); color: var(--fc-num); }
 .side .name { margin: 2px 0 0; padding-right: 40px; font-size: var(--fs-side); font-weight: var(--fw-side); color: var(--fc-side); }
 .side .where { margin: 2px 0 0; color: var(--muted); }
-.close { position: absolute; top: 14px; right: 14px; width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--edge); background: var(--platform); box-shadow: var(--raised-sm); color: var(--muted); font-size: 18px; line-height: 1; cursor: pointer; }
-.close:hover { color: var(--accent); }
+.close { position: absolute; top: 14px; right: 14px; width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--edge); background: var(--surface); box-shadow: var(--raised-sm); color: var(--muted); font-size: 18px; line-height: 1; cursor: pointer; }
+.close:hover { color: var(--accent-ink); }
 .close:active { box-shadow: var(--pressed); background: var(--well); }
 .side h3 { margin: 22px 0 8px; font-size: var(--fs-small); color: var(--fc-small); font-weight: 600; }
 .quiet { margin: 0; color: var(--muted); }
@@ -77,14 +77,14 @@ button { font: inherit; color: inherit; }
 __TIP__
 .tip { position: absolute; max-width: min(380px, calc(100% - 16px)); }
 .tip h4 { margin: 0 0 8px; font-size: var(--fs-small); font-weight: 600; }
-.tip h4 b { margin-right: 8px; font-family: var(--mono); color: var(--accent); }
+.tip h4 b { margin-right: 8px; font-family: var(--mono); color: var(--accent-ink); }
 .tip h4 span { color: var(--muted); font-weight: 400; }
 .tip dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; }
 .tip dt { color: var(--muted); }
 .tip dd { margin: 0; }
 .tip .src { display: block; }
 .tip .src i { display: inline-block; width: 14px; font-style: normal; font-weight: 700; }
-.tip .ok { color: var(--ok); } .tip .warn { color: var(--warn); } .tip .idle { color: var(--idle); }
+.tip .ok { color: var(--ok-ink); } .tip .warn { color: var(--warn-ink); } .tip .idle { color: var(--idle-ink); }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 </style>
@@ -119,7 +119,8 @@ const css = getComputedStyle(document.documentElement);
 // change of the computer's light or dark setting redraws the frame in the other theme.
 const themed = c => (c && c.startsWith("var(--")) ? css.getPropertyValue(c.slice(4, -1)).trim() : c;
 matchMedia("(prefers-color-scheme: light)").addEventListener("change", () => location.reload());
-const C = Object.fromEntries(["platform", "well", "track", "fill", "ink", "muted", "accent", "ok", "warn", "idle", "edge"].map(n => [n, css.getPropertyValue("--" + n).trim()]));
+const C = Object.fromEntries(["platform", "surface", "well", "track", "fill", "ink", "muted", "accent", "ok", "warn", "idle", "edge"]
+  .map(n => [n, css.getPropertyValue("--" + n).trim()]));
 const STATUS = { ok: C.ok, warn: C.warn, idle: C.idle, accent: C.accent };
 const SANS = getComputedStyle(document.body).fontFamily, MONO = getComputedStyle(document.body).getPropertyValue("--mono").trim();
 const F = { id: `700 15px ${SANS}`, name: `12px ${SANS}`, label: `600 9.5px ${SANS}`, value: `12px ${MONO}`, note: `9.5px ${SANS}`, small: `9px ${SANS}` };
@@ -230,14 +231,14 @@ function drawCard(r, a0, a1, a2) {
   const hue = dim ? C.track : hueOf(r);
   ctx.globalAlpha = dim ? .18 : 1;
   const base = ctx.globalAlpha;
-  box(x, y, W, h, 14); ctx.fillStyle = C.platform; ctx.fill();
+  box(x, y, W, h, 14); ctx.fillStyle = C.surface; ctx.fill();
   ctx.globalAlpha = base * (.07 + .2 * a0); ctx.fillStyle = hue; ctx.fill();
   ctx.globalAlpha = base;
   const ringed = s === "hit" || r.svn === current || r.svn === focused;
   ctx.lineWidth = (ringed ? 1.5 : 1) / k; ctx.strokeStyle = ringed ? C.accent : hue; ctx.stroke();
   const mark = (cx, cy, rad) => {
     ctx.beginPath(); ctx.arc(cx, cy, rad, 0, 6.2832); ctx.fillStyle = dim ? C.idle : C.warn; ctx.fill();
-    ctx.fillStyle = C.platform; ctx.font = `700 ${rad * 1.3}px ${SANS}`; ctx.textAlign = "center"; ctx.fillText("!", cx, cy + rad * .45); ctx.textAlign = "left";
+    ctx.fillStyle = C.surface; ctx.font = `700 ${rad * 1.3}px ${SANS}`; ctx.textAlign = "center"; ctx.fillText("!", cx, cy + rad * .45); ctx.textAlign = "left";
   };
   if (a0 > 0) {   // the chip
     ctx.globalAlpha = base * a0; ctx.textAlign = "center";

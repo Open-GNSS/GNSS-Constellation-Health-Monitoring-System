@@ -12,24 +12,24 @@ body { background: var(--platform); color: var(--ink); font: var(--fs-body)/1.4 
   display: flex; flex-direction: column; gap: 14px; }
 button { font: inherit; color: inherit; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.card { position: relative; flex: 1; min-height: 0; border-radius: var(--r); background: var(--platform); border: 1px solid var(--edge); box-shadow: var(--raised); overflow: hidden; }
+.card { position: relative; flex: 1; min-height: 0; border-radius: var(--r); background: var(--surface); border: 1px solid var(--edge); box-shadow: var(--raised); overflow: hidden; }
 canvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; }
 
 /* which satellites: a pressed track, the chosen one raised in the accent colour, as the page's own switches */
 .top { position: absolute; top: 12px; left: 12px; display: flex; align-items: center; gap: 12px; }
 .seg { display: inline-flex; gap: 4px; padding: 4px; border-radius: 999px; background: var(--well); box-shadow: var(--pressed); }
 .seg button { padding: 4px 13px; border-radius: 999px; border: 1px solid transparent; background: transparent; color: var(--muted); font-size: var(--fs-small); white-space: nowrap; cursor: pointer; }
-.seg button:hover { color: var(--accent); }
+.seg button:hover { color: var(--accent-ink); }
 .seg.same { opacity: .55; } .seg.same button { cursor: default; } .seg.same button:hover { color: var(--muted); }
-.seg.same button[aria-pressed="true"]:hover { color: var(--accent); }
-.seg button[aria-pressed="true"] { background: var(--platform); color: var(--accent); border-color: var(--edge); box-shadow: var(--raised-sm); }
+.seg.same button[aria-pressed="true"]:hover { color: var(--accent-ink); }
+.seg button[aria-pressed="true"] { background: var(--surface); color: var(--accent-ink); border-color: var(--edge); box-shadow: var(--raised-sm); }
 .note { color: var(--fc-small); font-size: var(--fs-small); }
 .note.named { color: var(--ink); font-weight: 600; font-size: var(--fs-small); }   /* the clicked orbit or plane */
 
 /* the satellites, one chip each: the legend, and the keyboard's way in */
 .sats { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; padding: 0 4px; }
 .sat { display: inline-flex; align-items: center; gap: 8px; padding: 5px 14px; border-radius: 999px; border: 1px solid var(--edge);
-  background: var(--platform); box-shadow: var(--raised-sm); cursor: default; font-size: var(--fs-small); white-space: nowrap; }
+  background: var(--surface); box-shadow: var(--raised-sm); cursor: default; font-size: var(--fs-small); white-space: nowrap; }
 .sat.on { background: var(--well); box-shadow: var(--pressed); }
 .dot, .ring { flex: none; display: inline-block; width: 8px; height: 8px; border-radius: 50%; }
 .ring { border: 1.5px solid var(--muted); }
@@ -53,8 +53,8 @@ __TIP__
 /* zoom: three small raised buttons in the bottom-right corner, pressed while held */
 .zoom { position: absolute; right: 12px; bottom: 12px; display: flex; flex-direction: column; gap: 8px; }
 .zoom button { width: 32px; height: 32px; padding: 0; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--edge);
-  background: var(--platform); box-shadow: var(--raised-sm); color: var(--muted); font-size: 18px; line-height: 1; cursor: pointer; }
-.zoom button:hover:not(:disabled) { color: var(--accent); }
+  background: var(--surface); box-shadow: var(--raised-sm); color: var(--muted); font-size: 18px; line-height: 1; cursor: pointer; }
+.zoom button:hover:not(:disabled) { color: var(--accent-ink); }
 .zoom button:active:not(:disabled) { background: var(--well); box-shadow: var(--pressed); }
 .zoom button:disabled { opacity: .4; cursor: default; }
 /* the readout, as macOS's volume indicator: the tooltip card, see-through, bottom centre; shown while the view
@@ -72,7 +72,7 @@ __TIP__
 .readout .fl:empty { display: none; }
 @media (max-width: 639.98px), (pointer: coarse) { .zoom button { width: 40px; height: 40px; } }
 @media (prefers-reduced-motion: reduce) { .readout.tt-card, .readout.tt-card.on { transition: none; } }
-.ok { color: var(--ok); } .warn { color: var(--warn); } .bad { color: var(--bad); } .idle { color: var(--idle); } .muted { color: var(--muted); }
+.ok { color: var(--ok-ink); } .warn { color: var(--warn-ink); } .bad { color: var(--bad-ink); } .idle { color: var(--idle-ink); } .muted { color: var(--muted); }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 </style>
 </head>
@@ -108,7 +108,8 @@ const $ = id => document.getElementById(id);
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 const css = getComputedStyle(document.documentElement);
 matchMedia("(prefers-color-scheme: light)").addEventListener("change", () => location.reload());   // under System, redraw in the other theme
-const C = Object.fromEntries(["platform", "lift", "sink", "track", "fill", "ink", "ok", "warn", "bad", "idle", "muted"].map(n => [n, css.getPropertyValue("--" + n).trim()]));
+const C = Object.fromEntries(["platform", "surface", "lift", "sink", "track", "fill", "ink", "ok", "warn", "bad", "idle", "muted"]
+  .map(n => [n, css.getPropertyValue("--" + n).trim()]));
 const canvas = $("orbits"), ctx = canvas.getContext("2d"), tip = $("tip"), readout = $("readout");
 
 const HOME = { yaw: -45, pitch: 22, zoom: 1, c: [0, 0, 0] };   // degrees, looking in from above the equator; c: the point at the centre
@@ -423,7 +424,7 @@ function labels(marks, ex, ey) {   // just outside each point as seen from Earth
     y = clamp(y, below, H - h);
     if (y > zy && x + w > zx) x = Math.max(4, zx - w);
     put.push({ x, y, w });
-    ctx.lineWidth = 4; ctx.strokeStyle = C.platform; ctx.strokeText(text, x, y);   // a cut-out of the background, so lines never cross the words
+    ctx.lineWidth = 4; ctx.strokeStyle = C.surface; ctx.strokeText(text, x, y);   // a cut-out of the background, so lines never cross the words
     ctx.fillStyle = C.ink; ctx.fillText(text, x, y);
   }
 }

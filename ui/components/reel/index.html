@@ -38,7 +38,7 @@ body { padding: 3px; color: var(--ink); font-family: system-ui, sans-serif; }   
 .arrow { display: grid; place-items: center; cursor: pointer; opacity: .55; transition: opacity 160ms ease; }
 .arrow:hover { opacity: 1; }
 .arrow::before { content: ""; width: 7px; height: 7px; border-right: 2px solid var(--ink); border-bottom: 2px solid var(--ink); }
-.arrow:hover::before { border-color: var(--accent); }
+.arrow:hover::before { border-color: var(--accent-ink); }
 .arrow.up::before { transform: translateY(3px) rotate(-135deg); }
 .arrow.down::before { transform: translateY(-3px) rotate(45deg); }
 </style>

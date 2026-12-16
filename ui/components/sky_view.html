@@ -15,7 +15,7 @@ button { font: inherit; color: inherit; }
 .head { display: flex; flex-wrap: wrap; gap: 2px 12px; align-items: baseline; min-height: 40px; }
 .head b { font-weight: 600; }
 .head span { color: var(--fc-small); font-size: var(--fs-small); }
-.card { position: relative; flex: 1; min-height: 0; border-radius: var(--r); background: var(--platform); border: 1px solid var(--edge);
+.card { position: relative; flex: 1; min-height: 0; border-radius: var(--r); background: var(--surface); border: 1px solid var(--edge);
   box-shadow: var(--raised); overflow: hidden; }
 canvas { display: block; width: 100%; height: 100%; }
 .key { display: flex; flex-wrap: wrap; gap: 4px 16px; padding: 0 4px; color: var(--fc-small); font-size: var(--fs-small); }
@@ -26,10 +26,10 @@ canvas { display: block; width: 100%; height: 100%; }
 
 /* the player: a round raised button that sinks in while playing, right beside a pressed-in timeline */
 .player { display: flex; align-items: center; gap: 14px; padding: 0 4px; }
-.play { flex: none; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--edge); background: var(--platform);
-  box-shadow: var(--raised-sm); color: var(--accent); cursor: pointer; display: grid; place-items: center; padding: 0;
+.play { flex: none; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--edge); background: var(--surface);
+  box-shadow: var(--raised-sm); color: var(--accent-ink); cursor: pointer; display: grid; place-items: center; padding: 0;
   transition: box-shadow 150ms ease, background 150ms ease; }
-.play:hover { border-color: var(--accent); }
+.play:hover { border-color: var(--accent-ink); }
 .play[aria-pressed="true"] { background: var(--well); box-shadow: var(--pressed); }
 .play svg { width: 16px; height: 16px; fill: currentColor; display: block; }
 .play .pause, .play[aria-pressed="true"] .go { display: none; }
