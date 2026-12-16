@@ -60,7 +60,7 @@ on the data branches (see [Using the data](#using-the-data)) and orbit history f
 | App | Command | Needs |
 |---|---|---|
 | Administration console | `streamlit run admin.py` | A `.streamlit/secrets.toml` laid out like [.streamlit/secrets.example.toml](.streamlit/secrets.example.toml), for Google sign-in, the GitHub token and the rest; without it the console starts but cannot sign anyone in. Questions to its assistant need an Ollama on the same computer, or a DeepSeek key ([system-design, section 8](docs/system-design.md#8-decisions-so-far)). |
-| The team's earlier app | `streamlit run app.py` | Nothing, for the bundled data. Fetching fresh history needs a Space-Track.org account. |
+| The team's earlier app | `streamlit run app.py` | Nothing, for the orbit history data. Fetching fresh history needs a Space-Track.org account. |
 
 Credentials only ever go in a git-ignored `.env` (copy [.env.example](.env.example)), in
 `.streamlit/secrets.toml`, or in GitHub Actions secrets. Never commit them.

@@ -60,14 +60,14 @@ jobs:
           SPACETRACK_PASSWORD: ${{ secrets.SPACETRACK_PASSWORD }}
         run: |
           echo "Starting orbit history update..."
-          python scripts/update_bundled_data.py --days 365 --constellation all
+          python scripts/update_orbit_history.py --days 365 --constellation all
           echo "Update script completed"
 
       - name: Check the app loads the new data
         if: steps.update.outcome != 'failure'
         env:
           ORBIT_HISTORY_DIR: archive/orbits/space-track-history
-        run: python scripts/check_bundled_data.py
+        run: python scripts/check_orbit_history.py
 
       - name: Check for archive history changes
         id: check_changes

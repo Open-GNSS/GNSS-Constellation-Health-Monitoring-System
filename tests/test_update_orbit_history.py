@@ -8,7 +8,7 @@ import pytest
 import requests
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
-import update_bundled_data as updater  # noqa: E402
+import update_orbit_history as updater  # noqa: E402
 
 
 FROZEN_NOW = datetime(2026, 10, 26, 11, 30, tzinfo=timezone.utc)
@@ -35,7 +35,7 @@ class Reply:
 
 
 def set_args(monkeypatch, *args):
-    monkeypatch.setattr(sys, "argv", ["update_bundled_data.py", *args])
+    monkeypatch.setattr(sys, "argv", ["update_orbit_history.py", *args])
 
 
 def use_small_targets(monkeypatch):
@@ -115,7 +115,7 @@ def test_one_login_handles_many_satellites_and_paces_queries(monkeypatch):
     monkeypatch.setattr(updater, "datetime", FrozenDateTime)
     monkeypatch.setattr(
         updater,
-        "load_bundled_gp_history",
+        "load_orbit_history",
         lambda constellation: {"satellites": {"SAT-A": [{"EPOCH": "2026-10-24T00:00:00"}],
                                               "SAT-B": [{"EPOCH": "2026-10-24T00:00:00"}]}},
     )
@@ -125,7 +125,7 @@ def test_one_login_handles_many_satellites_and_paces_queries(monkeypatch):
     saved = {}
     monkeypatch.setattr(
         updater,
-        "save_gp_history_to_bundle",
+        "save_orbit_history",
         lambda constellation, satellite_data, start_date, end_date: saved.update(
             {
                 "constellation": constellation,
@@ -180,11 +180,11 @@ def test_one_login_handles_many_satellites_and_paces_queries(monkeypatch):
     assert set(saved["satellite_data"]) == {"SAT-A", "SAT-B"}
 
 
-def test_query_starts_from_newest_bundled_epoch_date(monkeypatch):
+def test_query_starts_from_newest_history_epoch_date(monkeypatch):
     monkeypatch.setattr(updater, "datetime", FrozenDateTime)
     monkeypatch.setattr(
         updater,
-        "load_bundled_gp_history",
+        "load_orbit_history",
         lambda constellation: {
             "satellites": {"SAT-A": [{"EPOCH": "2026-10-24T10:00:00"}]},
         },
@@ -199,7 +199,7 @@ def test_query_starts_from_newest_bundled_epoch_date(monkeypatch):
         )
         or [],
     )
-    monkeypatch.setattr(updater, "save_gp_history_to_bundle", lambda *args, **kwargs: True)
+    monkeypatch.setattr(updater, "save_orbit_history", lambda *args, **kwargs: True)
 
     updater.update_constellation_gp_history(
         "navic", {"SAT-A": 1001}, object(), days=365, verbose=False
@@ -210,10 +210,10 @@ def test_query_starts_from_newest_bundled_epoch_date(monkeypatch):
 
 def test_unseeded_satellite_is_skipped_to_avoid_a_full_backfill(monkeypatch):
     monkeypatch.setattr(updater, "datetime", FrozenDateTime)
-    monkeypatch.setattr(updater, "load_bundled_gp_history", lambda constellation: {"satellites": {"SAT-A": []}})
+    monkeypatch.setattr(updater, "load_orbit_history", lambda constellation: {"satellites": {"SAT-A": []}})
     asked = []
     monkeypatch.setattr(updater, "fetch_gp_history_for_satellite", lambda *args: asked.append(args) or [])
-    monkeypatch.setattr(updater, "save_gp_history_to_bundle", lambda *args, **kwargs: True)
+    monkeypatch.setattr(updater, "save_orbit_history", lambda *args, **kwargs: True)
 
     result = updater.update_constellation_gp_history("navic", {"SAT-A": 1001}, object(), verbose=False)
 
@@ -232,7 +232,7 @@ def test_merge_deduplicates_and_keeps_existing_rows_when_query_fails(monkeypatch
             "SAT-B": [{"EPOCH": "2026-10-23T00:00:00", "v": "old-b1"}],
         }
     }
-    monkeypatch.setattr(updater, "load_bundled_gp_history", lambda constellation: existing)
+    monkeypatch.setattr(updater, "load_orbit_history", lambda constellation: existing)
 
     def fetch(session, norad_id, start_date, end_date):
         if norad_id == 1001:
@@ -247,7 +247,7 @@ def test_merge_deduplicates_and_keeps_existing_rows_when_query_fails(monkeypatch
     saved = {}
     monkeypatch.setattr(
         updater,
-        "save_gp_history_to_bundle",
+        "save_orbit_history",
         lambda constellation, satellite_data, start_date, end_date: saved.update(
             {
                 "constellation": constellation,
@@ -279,7 +279,7 @@ def test_http_429_stops_further_queries(monkeypatch):
     monkeypatch.setattr(updater, "datetime", FrozenDateTime)
     monkeypatch.setattr(
         updater,
-        "load_bundled_gp_history",
+        "load_orbit_history",
         lambda constellation: {
             "satellites": {
                 "SAT-A": [{"EPOCH": "2026-10-20T00:00:00"}],
@@ -305,7 +305,7 @@ def test_http_429_stops_further_queries(monkeypatch):
     saved = {}
     monkeypatch.setattr(
         updater,
-        "save_gp_history_to_bundle",
+        "save_orbit_history",
         lambda constellation, satellite_data, start_date, end_date: saved.update(
             {
                 "satellite_data": satellite_data,
@@ -375,14 +375,14 @@ def test_all_includes_every_configured_constellation(monkeypatch):
 
 def test_seeded_history_guard_requires_existing_folder_and_files(monkeypatch, tmp_path):
     use_small_targets(monkeypatch)
-    monkeypatch.setattr(updater, "DATA_DIR", tmp_path / "missing")
+    monkeypatch.setattr(updater, "HISTORY_DIR", tmp_path / "missing")
 
     with pytest.raises(RuntimeError, match="does not exist"):
         updater.ensure_seeded_history(updater.resolve_targets("navic"))
 
     folder = tmp_path / "history"
     folder.mkdir()
-    monkeypatch.setattr(updater, "DATA_DIR", folder)
+    monkeypatch.setattr(updater, "HISTORY_DIR", folder)
     monkeypatch.setattr(updater, "get_data_file_path", lambda name, _: folder / f"{name}_gp_history.json")
 
     with pytest.raises(RuntimeError, match="has no \\*_gp_history\\.json files"):
@@ -394,17 +394,17 @@ def test_seeded_history_guard_requires_each_selected_file(monkeypatch, tmp_path)
     folder = tmp_path / "history"
     folder.mkdir()
     (folder / "navic_gp_history.json").write_text("{}")
-    monkeypatch.setattr(updater, "DATA_DIR", folder)
+    monkeypatch.setattr(updater, "HISTORY_DIR", folder)
     monkeypatch.setattr(updater, "get_data_file_path", lambda name, _: folder / f"{name}_gp_history.json")
 
     with pytest.raises(RuntimeError, match="Missing seeded history files"):
         updater.ensure_seeded_history(updater.resolve_targets("all"))
 
 
-def test_every_reader_and_writer_names_a_system_s_bundle_the_same_way():
-    from data.tle_cache import bundle_key
+def test_every_reader_and_writer_names_a_system_s_history_the_same_way():
+    from data.orbit_history import history_key
 
-    assert [bundle_key(s) for s in ("BeiDou-3", "BeiDou-3 MEO", "GLONASS", "NavIC")] == \
+    assert [history_key(s) for s in ("BeiDou-3", "BeiDou-3 MEO", "GLONASS", "NavIC")] == \
         ["beidou3", "beidou3_meo", "glonass", "navic"]
     assert set(updater.resolve_targets("beidou3_meo")) == {"beidou3_meo"}
 
@@ -412,11 +412,11 @@ def test_every_reader_and_writer_names_a_system_s_bundle_the_same_way():
 def test_a_run_over_some_satellites_keeps_the_history_of_the_others(monkeypatch):
     monkeypatch.setattr(updater, "datetime", FrozenDateTime)
     held = {"COSMOS 2460": [{"EPOCH": "2026-09-22T09:38:57"}], "COSMOS 2600": [{"EPOCH": "2026-10-01T00:00:00"}]}
-    monkeypatch.setattr(updater, "load_bundled_gp_history", lambda constellation: {"satellites": held})
+    monkeypatch.setattr(updater, "load_orbit_history", lambda constellation: {"satellites": held})
     monkeypatch.setattr(updater, "fetch_gp_history_for_satellite", lambda *args, **kwargs: [])
     monkeypatch.setattr(updater.time, "sleep", lambda seconds: None)
     saved = {}
-    monkeypatch.setattr(updater, "save_gp_history_to_bundle",
+    monkeypatch.setattr(updater, "save_orbit_history",
                         lambda constellation, satellite_data, start, end: saved.update(satellite_data) or True)
 
     updater.update_constellation_gp_history("glonass", {"COSMOS 2460": 36402}, object(), days=365,

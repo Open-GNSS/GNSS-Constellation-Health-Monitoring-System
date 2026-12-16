@@ -48,9 +48,9 @@ def live_feed_time(live):
 
 
 def with_live_feed(data, live):
-    """data with the live orbit feed's names laid over the bundled ones. live is data.celestrak.state.
+    """data with the live orbit feed's names laid over the history ones. live is data.celestrak.state.
 
-    The bundled files hold only NavIC, QZSS and the high-orbit BeiDou satellites, a week old at most; the live copy
+    The history files hold only NavIC, QZSS and the high-orbit BeiDou satellites, a week old at most; the live copy
     (read every two hours) holds every tracked satellite of every system, so its names and day win where it has them.
     """
     taken = live_feed_time(live)

@@ -6,7 +6,7 @@ import xml.etree.ElementTree as ET
 
 import pytest
 
-from data.tle_cache import load_bundled_gp_history
+from data.orbit_history import load_orbit_history
 from tests.fixtures.make_orbit_history import CASE_END_OF_LIFE
 from ui import palette
 from ui.figures.constellation_3d import BELT_RADIUS, LEFT_RING_EXTRA, constellation_3d, slot_legend
@@ -16,7 +16,7 @@ from ui.figures.slot_rows import last_known_position, slot_rows, unknown_slots
 from ui.tooltip import plotly_card
 
 NAN = float("nan")
-HISTORY = (load_bundled_gp_history("navic") or {}).get("satellites") or {}
+HISTORY = (load_orbit_history("navic") or {}).get("satellites") or {}
 
 
 def health(name, slot, actual, deviation, score):

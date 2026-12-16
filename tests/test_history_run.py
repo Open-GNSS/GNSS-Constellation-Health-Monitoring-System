@@ -1,4 +1,4 @@
-"""analysis/bundled_run.py must give the same health results as app.py.
+"""analysis/history_run.py must give the same health results as app.py.
 
 The oracle is tests/golden/health_scores.json (recorded from app.py with the clock frozen).
 Fields are compared exactly as tests/test_golden_scores.py compares them.
@@ -8,7 +8,7 @@ from functools import cache
 
 import pytest
 
-from analysis.bundled_run import assess_constellation
+from analysis.history_run import assess_constellation
 from test_golden_scores import (
     CONSTELLATIONS, GOLDEN, INPUT_FIELDS, LABEL_FIELDS, SCORE_FIELDS, _clean, data_fingerprint,
 )
@@ -23,7 +23,7 @@ def run(constellation):
 
 @pytest.fixture(scope="module", autouse=True)
 def same_data():
-    assert GOLDEN["data_sha256"] == data_fingerprint(), "bundled data changed since the golden file was recorded"
+    assert GOLDEN["data_sha256"] == data_fingerprint(), "orbit history data changed since the golden file was recorded"
 
 
 @pytest.mark.parametrize("constellation", CONSTELLATIONS)
@@ -38,24 +38,10 @@ def test_same_scores_as_app(constellation):
     for sat, want_fields in expected.items():
         if sat in set_aside:
             continue
-        # app.py still reads dedicated *_tles.json; bundled_run now takes longitude inputs
-        # from the newest history row, so it can compute longitude where app.py has none.
-        app_lon = want_fields.get("Lon Deviation Score")
-        run_lon = _clean(health[sat]["Lon Deviation Score"])
-        allow_longitude_delta = app_lon is None and run_lon is not None
         for field, want in want_fields.items():
-            if allow_longitude_delta and field in {
-                "Current Mean Lon (°)",
-                "Lon Slot Deviation (°)",
-                "Lon Deviation Score",
-                "Overall Score",
-                "Health Status",
-            }:
-                continue
             got = _clean(health[sat][field])
             if isinstance(want, float):
-                tol = 0.1 if field == "Overall Score" else 1e-6
-                assert got == pytest.approx(want, abs=tol), f"{sat}: {field}"
+                assert got == pytest.approx(want, abs=1e-6), f"{sat}: {field}"
             else:
                 assert got == want, f"{sat}: {field}"
 

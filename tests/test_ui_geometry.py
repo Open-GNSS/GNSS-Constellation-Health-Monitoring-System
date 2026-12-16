@@ -12,7 +12,7 @@ import pytest
 from analysis.dop_calculations import parse_tle_data
 from analysis.raan_analysis import analyze_raan_spacing
 from config.config import BEIDOU3_SATS, CHINA_KEY_POINTS, R_EARTH
-from data.tle_cache import load_bundled_gp_history
+from data.orbit_history import load_orbit_history
 from test_dashboard_shell import (_compare, _on, celestrak_answers_with_nothing_new, htmls,  # noqa: F401 (fixtures)
                                   run, segmented_controls_rerun, wheel)
 from ui import geometry_data as gd
@@ -20,14 +20,14 @@ from ui import geometry_settings as gs
 from ui import palette, shell
 from ui.figures import geometry as gf
 
-WHEN = datetime(2026, 10, 4, 6, 0, tzinfo=timezone.utc)   # just after the bundled element sets
+WHEN = datetime(2026, 10, 4, 6, 0, tzinfo=timezone.utc)   # just after the history element sets
 MASK = 5
 INDIA = ZoneInfo("Asia/Kolkata")
 
 
 @pytest.fixture(scope="module")
 def beidou():
-    history = (load_bundled_gp_history("beidou3") or {}).get("satellites") or {}
+    history = (load_orbit_history("beidou3") or {}).get("satellites") or {}
     blocks = []
     for sat_name in BEIDOU3_SATS:
         rows = history.get(sat_name) or []
@@ -197,7 +197,7 @@ def _history(rows):
 
 
 def test_satellites_are_placed_from_their_newest_element_set():
-    rows = (load_bundled_gp_history("beidou3") or {}).get("satellites", {}).get("BeiDou-3 G2") or []
+    rows = (load_orbit_history("beidou3") or {}).get("satellites", {}).get("BeiDou-3 G2") or []
     newest = max(rows, key=lambda row: row["EPOCH"])
     line1, line2 = newest["TLE_LINE1"], newest["TLE_LINE2"]
     history = _history([("BeiDou-3 G2", pd.Timestamp("2026-01-01"), None, None, "GEO"),
@@ -210,8 +210,8 @@ def test_satellites_are_placed_from_their_newest_element_set():
 
 
 def test_central_longitude_is_weekly_and_sits_at_the_slot_for_a_geostationary_satellite():
-    from analysis.bundled_run import load_bundled_gp_as_dataframes
-    history = pd.concat(load_bundled_gp_as_dataframes("beidou3", BEIDOU3_SATS), ignore_index=True)
+    from analysis.history_run import load_orbit_history_as_dataframes
+    history = pd.concat(load_orbit_history_as_dataframes("beidou3", BEIDOU3_SATS), ignore_index=True)
     since = history["EPOCH"].max() - pd.Timedelta(days=28)
 
     table = gd.central_longitudes(history, ["BeiDou-3 G2"], since)

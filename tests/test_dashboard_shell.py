@@ -381,7 +381,7 @@ def test_while_the_archive_jobs_copy_stands_in_the_chip_says_so_not_failing(monk
 
     assert "<b>Source</b> Orbits from " in chips   # in the data chip's tip, so the bar keeps one chip
     assert "CelesTrak failing" not in chips
-    assert 'class="chip ok">Orbit data 6<sup>th</sup> Oct 11:00' in chips   # the copy's own age, not the bundled history's
+    assert 'class="chip ok">Orbit data 6<sup>th</sup> Oct 11:00' in chips   # the copy's own age, not the orbit history's
 
 
 def test_the_copy_chip_says_which_copy_and_when_the_next_orbital_run_is_due(monkeypatch):

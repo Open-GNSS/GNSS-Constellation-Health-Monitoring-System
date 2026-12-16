@@ -1,7 +1,7 @@
 """What kind of burn each detected manoeuvre was: planned, routine, a response, off its pattern, or not a burn at all.
 
 Pure analysis; the constellation score's burn record and the burn ledger pages read it (ui/burn_record.py). Input is the detector's burns table
-(analysis/bundled_run.burns_detailed) and the bundled history; every threshold is named in
+(analysis/history_run.burns_detailed) and the orbit history; every threshold is named in
 analysis/burn_class_settings.py. Rules run in order and the first match wins; each result carries a confidence and the
 tests it passed or failed.
 
@@ -240,7 +240,7 @@ def _gaps(t, rows):
 def classify(burns, history, constellation):
     """The burns table with each burn's context and its class.
 
-    `burns` is analysis/bundled_run.burns_detailed's table, `history` the frame it came from, `constellation` the name the
+    `burns` is analysis/history_run.burns_detailed's table, `history` the frame it came from, `constellation` the name the
     dashboard uses ("NavIC", "QZSS", "BeiDou-3"). One row per burn, ordered by satellite, time, kind. Added to the
     context columns of analysis/burn_context.add_context: station (degrees from the slot where the satellite is kept),
     pos_from_station, rule, burn_class, confidence, counted (a decided burn at COUNTED_CONFIDENCE or better), basis

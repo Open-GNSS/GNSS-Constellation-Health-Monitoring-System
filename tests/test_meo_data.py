@@ -4,7 +4,7 @@ from datetime import datetime, timedelta, timezone
 import pandas as pd
 import pytest
 
-from analysis.bundled_run import load_bundled_gp_as_dataframes
+from analysis.history_run import load_orbit_history_as_dataframes
 from analysis.meo_geometry import NO_PLANE
 from analysis.meo_run import assess_meo
 from config.config import BEIDOU3_SATS, MEO_SATS
@@ -61,8 +61,8 @@ def test_beidou_3_meo_tracks_every_bds_3_meo_satellite_with_a_signal_id_and_beid
     assert len(BEIDOU3_SATS) == 10   # 4 GEO and 3 IGSO of BeiDou-3, BeiDou-2 IGSO-6 and -7, the test IGSO-2S
 
 
-def test_celestrak_rows_alone_make_a_history_when_there_is_no_bundled_file():
-    frames = load_bundled_gp_as_dataframes("galileo", MEO_SATS["Galileo"], fresh(GSAT0101))
+def test_celestrak_rows_alone_make_a_history_when_there_is_no_history_file():
+    frames = load_orbit_history_as_dataframes("galileo", MEO_SATS["Galileo"], fresh(GSAT0101))
 
     assert [frame["satellite"].iloc[0] for frame in frames] == ["GSAT0101"]
     assert frames[0]["SEMIMAJOR_AXIS"].iloc[0] == pytest.approx(29600.108, abs=0.001)

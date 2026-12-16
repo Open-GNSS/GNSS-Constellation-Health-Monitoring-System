@@ -136,7 +136,7 @@ def _mark_hover(row):
 
 def _commissioning(frame, satellites):
     """The manoeuvres that raised a new satellite's orbit and stopped its drift at its slot
-    (analysis/bundled_run.commissioning_burns), for the satellites drawn: in time order, times as naive UTC, with the
+    (analysis/history_run.commissioning_burns), for the satellites drawn: in time order, times as naive UTC, with the
     middle of each window and the day the satellite parked (NaT while it is on its way). None when there are none."""
     if frame is None or not len(frame):
         return None
@@ -181,7 +181,7 @@ def burn_timeline(burns, satellites, start, end, kinds=None, records=None, commi
     one heading. Every mark, every end value and the heading open a hover card.
     With `kinds` (the classified burns, KIND_COLUMNS) each mark is filled by what the burn was (ui/burn_groups.py
     COLOURS and GROUP_SYMBOL), and its hover card says what, why (ui/burn_groups.py why), how sure, and the tests.
-    With `commissioning` (analysis/bundled_run.commissioning_burns: the manoeuvres that raised a new satellite's orbit
+    With `commissioning` (analysis/history_run.commissioning_burns: the manoeuvres that raised a new satellite's orbit
     and stopped its drift at its slot) each of those is an open triangle on the satellite's row, its card saying it
     is not station-keeping and not scored; the day the satellite parked is ticked and named on its row; and such a
     satellite never says it has no manoeuvre. They carry no size here, so their large steps stretch no scale.

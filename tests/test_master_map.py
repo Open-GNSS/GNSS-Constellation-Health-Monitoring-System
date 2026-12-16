@@ -1,5 +1,5 @@
 """The master map: each answer built from small hand-made rows, and the facts it must
-reproduce from the committed tables and the bundled orbit data."""
+reproduce from the committed tables and the history orbit data."""
 import json
 from pathlib import Path
 
@@ -390,15 +390,15 @@ def test_orbit_feed_checked_uses_the_copy_fetch_day_for_every_row():
     assert orbit_feed_checked(rows, "Unknown") == {}
 
 
-# --- facts from the committed tables and bundled data (checked 12 Oct 2026) ---
+# --- facts from the committed tables and orbit history data (checked 12 Oct 2026) ---
 
-FIXTURE_DATA_DIR = Path(__file__).resolve().parent / "fixtures" / "orbit_history"
+FIXTURE_HISTORY_DIR = Path(__file__).resolve().parent / "fixtures" / "orbit_history"
 
 
 def _rows_from_fixture_tles():
     rows = []
     taken = None
-    for path in sorted(FIXTURE_DATA_DIR.glob("*_tles.json")):
+    for path in sorted(FIXTURE_HISTORY_DIR.glob("*_tles.json")):
         feed = json.loads(path.read_text(encoding="utf-8"))
         stamp = feed.get("timestamp")
         if isinstance(stamp, str):

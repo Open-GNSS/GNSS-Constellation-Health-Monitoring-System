@@ -62,7 +62,7 @@ Gap = distance between where the orbit record nearest in time (rolled to the mom
 | NavIC NVS-01 | I06 | | | | | not in the day's broadcast file | |  |
 | BeiDou-3 G8 | C58 | | | | | not in the day's broadcast file | |  |
 
-Broadcast file: IGS merged navigation file for the day, GPS - UTC = 18 s from its header. Orbit records: the bundled history plus CelesTrak's newest."""
+Broadcast file: IGS merged navigation file for the day, GPS - UTC = 18 s from its header. Orbit records: the orbit history plus CelesTrak's newest."""
     assert text == expected
 
 

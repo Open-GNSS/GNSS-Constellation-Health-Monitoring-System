@@ -60,7 +60,7 @@ def _check(reply, login=False):
 
 
 def fetch(username, password, norad_ids):
-    """{NORAD ID: newest GP row in bundled-history shape} for the wanted satellites Space-Track has."""
+    """{NORAD ID: newest GP row in history-history shape} for the wanted satellites Space-Track has."""
     if not norad_ids:
         return {}
 

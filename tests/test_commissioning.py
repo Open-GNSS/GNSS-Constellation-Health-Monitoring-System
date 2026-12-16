@@ -7,8 +7,8 @@ from pathlib import Path
 import pandas as pd
 
 from analysis import commissioning
-from analysis.bundled_run import assess_constellation
-from data import tle_cache
+from analysis.history_run import assess_constellation
+from data import orbit_history
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 
@@ -76,8 +76,8 @@ def test_a_satellite_not_parked_after_the_allowed_days_is_scored_like_any_other(
 def test_nvs_03_is_on_its_way_and_out_of_the_scores_and_the_burns(monkeypatch, tmp_path):
     # Synthetic NavIC data plus synthetic NVS-03 commissioning records (tests/fixtures/nvs03_gp_rows.json).
     shutil.copytree(FIXTURES / "orbit_history", tmp_path / "data")
-    monkeypatch.setattr(tle_cache, "DATA_DIR", tmp_path / "data")
-    path = tle_cache.get_data_file_path("navic", "gp_history")
+    monkeypatch.setattr(orbit_history, "HISTORY_DIR", tmp_path / "data")
+    path = orbit_history.get_data_file_path("navic", "gp_history")
     assert path is not None
     history = json.loads(path.read_text())
     history["satellites"]["NVS-03"] = json.loads((FIXTURES / "nvs03_gp_rows.json").read_text())
@@ -124,7 +124,7 @@ def test_a_new_satellites_note_says_when_it_will_be_scored_so_it_ends_on_its_own
 def test_the_manoeuvres_that_raised_a_new_satellite_are_kept_apart_from_station_keeping():
     """NVS-03, 4 Dec 2026: the page said "no burn found in 33 days" of a satellite raised from a transfer orbit three
     weeks before. Its raising and drift-stop manoeuvres are found, kept in their own list, and never in burns()."""
-    from analysis.bundled_run import DEFAULT_PARAMS, burns, commissioning_burns
+    from analysis.history_run import DEFAULT_PARAMS, burns, commissioning_burns
 
     days = pd.date_range("2026-10-30", "2026-11-20", freq="D")
     raised = pd.Timestamp("2026-11-03")

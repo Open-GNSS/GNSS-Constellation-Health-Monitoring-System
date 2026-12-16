@@ -12,7 +12,7 @@ Prints a Markdown report. Read-only apart from the files it is told to write.
     python scripts/orbit_record_gap.py --day 2026-10-17 --file BRDC00IGS_R_20262900000_01D_MN.rnx
     python scripts/orbit_record_gap.py --fitted fitted.json --previous-fitted-dir archive/orbits/fitted
 
-Orbit records: the bundled history, plus CelesTrak's newest through data.celestrak, from the archive job's copy on orbit-data (CelesTrak is not asked). Issue 77.
+Orbit records: the orbit history, plus CelesTrak's newest through data.celestrak, from the archive job's copy on orbit-data (CelesTrak is not asked). Issue 77.
 """
 import argparse
 import csv
@@ -40,7 +40,7 @@ from analysis.broadcast_orbit import (FIT, nearest, position, read_glonass, read
 from analysis.broadcast_clock import clocks as broadcast_clocks  # noqa: E402
 from analysis.orbit_fit import fit as fit_orbit  # noqa: E402
 from data import celestrak  # noqa: E402
-from data.tle_cache import load_bundled_gp_history  # noqa: E402
+from data.orbit_history import load_orbit_history  # noqa: E402
 from evidence.settings import BROADCAST_SOURCES, ORBIT_FIT_MAX_KM, ORBIT_FIT_MIN_SAMPLES  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -218,11 +218,11 @@ def cospar_ids():
 
 
 def orbit_records(catalogue_numbers, now):
-    """{catalogue number: [(epoch, line1, line2), ...] oldest first}: bundled history plus CelesTrak's newest, read from the
+    """{catalogue number: [(epoch, line1, line2), ...] oldest first}: orbit history plus CelesTrak's newest, read from the
     archive job's copy on orbit-data (direct=False): this job never contacts CelesTrak."""
     records = {}
     for name in HISTORIES:
-        history = (load_bundled_gp_history(name) or {}).get("satellites") or {}
+        history = (load_orbit_history(name) or {}).get("satellites") or {}
         for rows in history.values():
             for row in rows:
                 records.setdefault(int(row["NORAD_CAT_ID"]), []).append(row)
@@ -386,7 +386,7 @@ def markdown_report(day, leap, rows):
                      f"{row['typical_km']:.1f} km | {row['largest_km']:.1f} km | {row['mostly']} | "
                      f"{row['mean_longitude_deg']:.2f}° | {fitted} |")
     lines += ["", f"Broadcast file: IGS merged navigation file for the day, GPS - UTC = {leap} s from its header. "
-              "Orbit records: the bundled history plus CelesTrak's newest."]
+              "Orbit records: the orbit history plus CelesTrak's newest."]
     return "\n".join(lines)
 
 

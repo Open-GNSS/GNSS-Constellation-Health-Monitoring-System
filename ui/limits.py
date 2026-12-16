@@ -1,6 +1,6 @@
 """What each measure is judged against on the Overview and Station-keeping pages, named once.
 
-These are the values the scores already use (analysis/drift_analysis.py, analysis/bundled_run.py).
+These are the values the scores already use (analysis/drift_analysis.py, analysis/history_run.py).
 Writing them here does not change a score: it lets the pages say "should be" next to "is".
 """
 import math

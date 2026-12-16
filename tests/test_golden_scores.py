@@ -7,10 +7,10 @@ later change moves any of them.
 
 How it works
 - The real app (app.py) is driven headlessly with Streamlit's AppTest, in
-  bundled-data mode, once per constellation.
+  history-data mode, once per constellation.
 - The clock is frozen, because the app reads "now" for the 365-day pattern
   window, the default 90-day display range and the 24-hour longitude average.
-- The golden file stores a fingerprint of the bundled data files. If the data
+- The golden file stores a fingerprint of the orbit history data files. If the data
   changes (the weekly job rewrites it), the tests say so instead of reporting a
   code regression.
 
@@ -30,11 +30,11 @@ import pytest
 import time_machine
 from streamlit.testing.v1 import AppTest
 
-from data.tle_cache import DATA_DIR
+from data.orbit_history import HISTORY_DIR
 
 ROOT = Path(__file__).resolve().parent.parent
 GOLDEN_PATH = Path(__file__).parent / "golden" / "health_scores.json"
-DATA_FILES = sorted(p.name for p in DATA_DIR.glob("*.json"))
+DATA_FILES = sorted(p.name for p in HISTORY_DIR.glob("*.json"))
 
 # Sidebar label -> satellites the dashboard is configured to track.
 CONSTELLATIONS = ["NavIC", "QZSS", "BeiDou-3"]
@@ -49,7 +49,7 @@ DEFAULT_FROZEN_UTC = "2026-10-06T12:00:00+00:00"
 
 
 def data_fingerprint():
-    return {name: hashlib.sha256((DATA_DIR / name).read_bytes()).hexdigest()
+    return {name: hashlib.sha256((HISTORY_DIR / name).read_bytes()).hexdigest()
             for name in DATA_FILES}
 
 
@@ -71,7 +71,7 @@ def run_app(constellation, frozen_utc):
         at = AppTest.from_file(str(ROOT / "app.py"), default_timeout=600)
         at.run()
         at.sidebar.selectbox[0].set_value(constellation).run()
-        next(b for b in at.button if "Load Bundled" in b.label).click().run()
+        next(b for b in at.button if "Load Orbit History" in b.label).click().run()
         assert not at.exception, [e.value for e in at.exception]
         key = next(k for k in at.session_state.filtered_state
                    if str(k).startswith("health_df_"))
@@ -111,7 +111,7 @@ CASES = [(c, s) for c, sats in (GOLDEN or {}).get("satellites", {}).items() for 
 def golden():
     assert GOLDEN is not None, "No golden file. Record one with RECORD_GOLDEN=1."
     assert GOLDEN["data_sha256"] == data_fingerprint(), (
-        "The frozen bundled data files used by tests have changed since the golden scores were "
+        "The frozen orbit history data files used by tests have changed since the golden scores were "
         "recorded. This is a data change, not a code regression. Review the new "
         "scores, then re-record with RECORD_GOLDEN=1."
     )

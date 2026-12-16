@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check that bundled constellation data can be loaded and assessed."""
+"""Check that orbit history constellation data can be loaded and assessed."""
 
 import sys
 from datetime import datetime, timezone
@@ -7,10 +7,10 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from analysis.bundled_run import assess_constellation  # noqa: E402
+from analysis.history_run import assess_constellation  # noqa: E402
 
 CONSTELLATIONS = ("NavIC", "QZSS", "BeiDou-3")
-BLOCKED_WARNING_TEXT = ("no bundled element sets", "no usable element sets")
+BLOCKED_WARNING_TEXT = ("no history element sets", "no usable element sets")
 
 
 def _blocked_warning(warning):

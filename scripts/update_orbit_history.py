@@ -3,12 +3,12 @@
 Update orbit history data from Space-Track.
 
 Usage:
-    python scripts/update_bundled_data.py --username YOUR_USERNAME --password YOUR_PASSWORD
+    python scripts/update_orbit_history.py --username YOUR_USERNAME --password YOUR_PASSWORD
     
 Or set environment variables:
     SPACETRACK_USERNAME=your_username
     SPACETRACK_PASSWORD=your_password
-    python scripts/update_bundled_data.py
+    python scripts/update_orbit_history.py
 
 Or keep them in the git-ignored .env (see .env.example) and load it first:
     set -a; . ./.env; set +a
@@ -34,12 +34,12 @@ import tomllib
 
 from config.config import BEIDOU3_SATS, MEO_SATS, NAVIK_SATS, QZSS_SATS
 from data import spacetrack
-from data.tle_cache import (
-    bundle_key,
+from data.orbit_history import (
+    history_key,
     get_data_file_path,
-    load_bundled_gp_history,
-    save_gp_history_to_bundle,
-    DATA_DIR,
+    load_orbit_history,
+    save_orbit_history,
+    HISTORY_DIR,
 )
 
 SPACETRACK_LOGIN_URL = spacetrack.LOGIN
@@ -175,13 +175,13 @@ def update_constellation_gp_history(
     query_state: dict | None = None,
 ):
     """
-    Update bundled GP history data for a constellation using Space-Track.
+    Update orbit history data for a constellation using Space-Track.
     
     Args:
         constellation_name: 'navic', 'qzss', or 'beidou3'
         sat_dict: Dictionary of satellite_name -> norad_id
         session: Authenticated Space-Track session
-        days: Number of days to keep in the bundled history window
+        days: Number of days to keep in the orbit history window
         verbose: Print progress messages
     """
     if query_state is None:
@@ -201,8 +201,8 @@ def update_constellation_gp_history(
     if verbose:
         print(f"Date range: {cutoff_str} to {end_str}")
 
-    bundled = load_bundled_gp_history(constellation_name)
-    existing_data = bundled.get("satellites", {}) if isinstance(bundled, dict) else {}
+    history = load_orbit_history(constellation_name)
+    existing_data = history.get("satellites", {}) if isinstance(history, dict) else {}
     # Satellites not asked about this run keep their rows.
     satellite_data = {name: list(rows) for name, rows in existing_data.items()}
 
@@ -245,7 +245,7 @@ def update_constellation_gp_history(
     for sat_name, _ in sat_items:
         satellite_data.setdefault(sat_name, list(existing_data.get(sat_name, [])))
 
-    success = save_gp_history_to_bundle(
+    success = save_orbit_history(
         constellation_name, satellite_data, cutoff_str, end_str
     )
 
@@ -268,7 +268,7 @@ def resolve_targets(constellation_arg: str) -> dict:
         "qzss": QZSS_SATS,
         "beidou3": BEIDOU3_SATS,
     }
-    meo = {bundle_key(system): sats for system, sats in MEO_SATS.items()}
+    meo = {history_key(system): sats for system, sats in MEO_SATS.items()}
     all_constellations = {**constellations, **meo}
     if constellation_arg == "all":
         return all_constellations
@@ -277,29 +277,29 @@ def resolve_targets(constellation_arg: str) -> dict:
 
 def ensure_seeded_history(targets: dict) -> None:
     """Require an existing history folder and seeded gp_history files before updating."""
-    if DATA_DIR is None:
+    if HISTORY_DIR is None:
         raise RuntimeError("ORBIT_HISTORY_DIR is not set; point it at the seeded history folder.")
-    if not DATA_DIR.exists():
-        raise RuntimeError(f"ORBIT_HISTORY_DIR does not exist: {DATA_DIR}")
-    if not DATA_DIR.is_dir():
-        raise RuntimeError(f"ORBIT_HISTORY_DIR is not a folder: {DATA_DIR}")
+    if not HISTORY_DIR.exists():
+        raise RuntimeError(f"ORBIT_HISTORY_DIR does not exist: {HISTORY_DIR}")
+    if not HISTORY_DIR.is_dir():
+        raise RuntimeError(f"ORBIT_HISTORY_DIR is not a folder: {HISTORY_DIR}")
 
     files = {name: get_data_file_path(name, "gp_history") for name in targets}
     if not any(path and path.exists() for path in files.values()):
         raise RuntimeError(
-            f"{DATA_DIR} has no *_gp_history.json files. Seed history once, then rerun this updater."
+            f"{HISTORY_DIR} has no *_gp_history.json files. Seed history once, then rerun this updater."
         )
     missing = sorted(name for name, path in files.items() if not (path and path.exists()))
     if missing:
         joined = ", ".join(missing)
         raise RuntimeError(
-            f"Missing seeded history files for: {joined}. Seed them once in {DATA_DIR}, then rerun."
+            f"Missing seeded history files for: {joined}. Seed them once in {HISTORY_DIR}, then rerun."
         )
 
 
 def main():
     parser = argparse.ArgumentParser(
-        description="Update bundled GP history data for offline dashboard."
+        description="Update orbit history data for offline dashboard."
     )
     parser.add_argument('--username', '-u', 
                         default=os.environ.get('SPACETRACK_USERNAME'),

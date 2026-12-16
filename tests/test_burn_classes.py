@@ -1,4 +1,4 @@
-"""analysis/burn_classes.py: synthetic series with a known answer, then the same questions put to the bundled data.
+"""analysis/burn_classes.py: synthetic series with a known answer, then the same questions put to the orbit history data.
 
 The synthetic satellites follow the physics the classifier leans on: a burn of delta-a km changes the drift by
 -0.012842 * delta-a degrees a day, the longitude acceleration pulls the drift on between burns, longitude is the
@@ -12,10 +12,10 @@ import pandas as pd
 import pytest
 
 from analysis import burn_class_settings as S
-from analysis import bundled_run as br
+from analysis import history_run as br
 from analysis import burn_classes as C
 from analysis.burn_context import gmst_deg
-from analysis.bundled_run import BURN_COLUMNS, assess_constellation, burns, burns_detailed
+from analysis.history_run import BURN_COLUMNS, assess_constellation, burns, burns_detailed
 from config.config import DEFAULT_PARAMS
 from tests.fixtures.make_orbit_history import (
     CASE_DRIFT_OUT_OF_DEADBAND,
@@ -245,7 +245,7 @@ def test_summary_counts_and_too_few_to_rate():
     assert only["rating"] == "too few to rate"
 
 
-# ---- synthetic bundled data (tests/fixtures/orbit_history, ending 4 Oct 2026) ------------------------------------
+# ---- synthetic orbit history data (tests/fixtures/orbit_history, ending 4 Oct 2026) ------------------------------------
 
 NOW = datetime(2026, 10, 6, 12, tzinfo=timezone.utc)
 

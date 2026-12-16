@@ -27,7 +27,7 @@ LAND_FILE = Path(__file__).with_name("land.json")
 GRID_DEG = 2                     # how finely land is told from sea
 LAND_STEP = 2                    # a land dot every LAND_STEP grid points: Earth is small on screen
 ORBIT_POINTS = 181
-IGSO_MIN_TILT_DEG = 10           # a geosynchronous orbit tilted this much or more is IGSO (analysis/bundled_run.py)
+IGSO_MIN_TILT_DEG = 10           # a geosynchronous orbit tilted this much or more is IGSO (analysis/history_run.py)
 EARTH_TURN_RAD_S = math.radians(360.98564736629) / 86400
 
 

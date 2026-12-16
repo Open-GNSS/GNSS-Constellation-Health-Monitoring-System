@@ -12,7 +12,7 @@ import streamlit as st
 
 from analysis import burn_class_settings as S
 from analysis.burn_classes import IRREGULAR, wilson
-from analysis.bundled_run import burn_classes_of
+from analysis.history_run import burn_classes_of
 from ui import limits
 from ui.burn_groups import ARTEFACT_GROUP, COUNT_KEYS, OFF, RESPONSE, ROUTINE, group_of
 

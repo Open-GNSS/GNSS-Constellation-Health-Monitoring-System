@@ -18,12 +18,12 @@ ROOT = Path(__file__).resolve().parent.parent
 
 
 def run_dashboard(load_data, then_interact=False):
-    """The notices shown for NavIC: before loading the bundled data, after it, or after one more interaction."""
+    """The notices shown for NavIC: before loading the orbit history data, after it, or after one more interaction."""
     with time_machine.travel(datetime.fromisoformat(GOLDEN["frozen_utc"]), tick=False):
         at = AppTest.from_file(str(ROOT / "app.py"), default_timeout=600)
         at.run()
         if load_data:
-            next(b for b in at.button if "Load Bundled" in b.label).click().run()
+            next(b for b in at.button if "Load Orbit History" in b.label).click().run()
         if then_interact:
             at.run()
         assert not at.exception, [e.value for e in at.exception]
@@ -45,7 +45,7 @@ def test_no_notice_when_nothing_is_left_out():
     warnings = run_dashboard(load_data=True)
 
     assert not any("Left out" in text for text in warnings)
-    # A satellite the registry added after the frozen date cannot be in the frozen bundled data.
+    # A satellite the registry added after the frozen date cannot be in the frozen orbit history data.
     assert missing_orbit_data(warnings) <= added_after_the_frozen_date()
 
 
@@ -56,7 +56,7 @@ def test_a_tracked_satellite_missing_from_the_registry_is_named_on_the_page(monk
 
 
 def test_a_tracked_satellite_with_no_orbit_data_is_named_on_the_page(monkeypatch):
-    monkeypatch.setitem(config.config.NAVIK_SATS, "NVS-02", 62850)   # in the registry; not in the bundled data
+    monkeypatch.setitem(config.config.NAVIK_SATS, "NVS-02", 62850)   # in the registry; not in the orbit history data
 
     warnings = run_dashboard(load_data=True)
 
@@ -71,10 +71,10 @@ def test_a_satellite_set_aside_for_its_orbit_stays_named_after_the_next_click():
 
 
 def test_a_satellite_scored_without_its_longitude_part_is_named():
-    # True of the bundled data today: it holds no current orbit record for IRNSS-1F.
+    # Longitude now comes from each satellite's newest orbit-history row, so this notice is absent.
     notices = run_dashboard(load_data=True)
 
-    assert any("Scored without the longitude part:** IRNSS-1F." in text for text in notices)
+    assert not any("Scored without the longitude part:**" in text for text in notices)
 
 
 def test_every_name_typed_in_the_config_is_a_tracked_satellite():

@@ -1,11 +1,11 @@
 """
-The health assessment of one constellation from the bundled data, without app.py's screen.
+The health assessment of one constellation from the orbit history data, without app.py's screen.
 
-app.py does this work inside its Streamlit script (load the bundled history, set aside
+app.py does this work inside its Streamlit script (load the orbit history, set aside
 graveyard satellites, analyse the 365-day pattern, assess health, then work out each
 satellite's longitude against its slot and rescore). Importing app.py would run that
 script, so the steps are here as plain functions. The dashboard calls
-`assess_constellation` and gets the same numbers app.py shows; `tests/test_bundled_run.py`
+`assess_constellation` and gets the same numbers app.py shows; `tests/test_history_run.py`
 checks that against the scores recorded from app.py.
 
 Nothing here reads the clock: the caller passes `now`.
@@ -29,7 +29,7 @@ from config.config import (
     BEIDOU3_SATS, BEIDOU3_SERVICE_REQUIREMENTS, DEFAULT_PARAMS, GRAVEYARD_ORBIT_MIN,
     NAVIK_SATS, QZSS_SATS, QZSS_SERVICE_REQUIREMENTS, R_EARTH,
 )
-from data.tle_cache import get_gp_history_metadata, load_bundled_gp_history
+from data.orbit_history import orbit_history_metadata, load_orbit_history
 
 _CONSTELLATIONS = {
     "NavIC": (NAVIK_SATS, None),
@@ -40,13 +40,13 @@ _CONSTELLATIONS = {
 _ts = load.timescale()
 
 
-def load_bundled_gp_as_dataframes(constellation: str, sat_dict: dict, fresh=None) -> list:
-    """Copy of app.py's load_bundled_gp_as_dataframes (same behaviour); app.py cannot be
+def load_orbit_history_as_dataframes(constellation: str, sat_dict: dict, fresh=None) -> list:
+    """Copy of app.py's load_orbit_history_as_dataframes (same behaviour); app.py cannot be
     imported without running its Streamlit script. `fresh` ({norad: [rows]}, from data.celestrak)
-    is added to each satellite's bundled records, leaving out epochs already there. With no bundled
+    is added to each satellite's history records, leaving out epochs already there. With no history
     file the fresh rows alone are used (the MEO systems have one only for satellites CelesTrak publishes no orbit for)."""
     all_dfs = []
-    sat_data = (load_bundled_gp_history(constellation) or {}).get('satellites') or {}
+    sat_data = (load_orbit_history(constellation) or {}).get('satellites') or {}
     fresh = fresh or {}
 
     for sat_name, norad_id in sat_dict.items():
@@ -192,6 +192,24 @@ def _add_longitude(health_df, satellites_dop, now, warnings):
             warnings.append(f"Longitude calculation failed for {sat_name}: {e}")
 
 
+def satellites_from_history_rows(df_all_full, sat_dict):
+    """{satellite name: EarthSatellite} from each tracked satellite's newest history row."""
+    satellites_dop = {}
+    for sat_name in sat_dict:
+        sat_rows = df_all_full[df_all_full["satellite"] == sat_name]
+        if sat_rows.empty:
+            continue
+        newest = sat_rows.sort_values("EPOCH").iloc[-1]
+        line1, line2 = newest.get("TLE_LINE1"), newest.get("TLE_LINE2")
+        if not line1 or not line2:
+            continue
+        try:
+            satellites_dop[sat_name] = EarthSatellite(line1, line2, sat_name, _ts)
+        except Exception:
+            continue
+    return satellites_dop
+
+
 BURN_COLUMNS = ['satellite', 'kind', 'window_start', 'window_end', 'd_sma_km', 'd_inc_deg']
 # What the classifier (analysis/burn_classes.py) also needs of the detector: the persistent change either side of the burn.
 BURN_DETAIL_COLUMNS = BURN_COLUMNS + ['pre_sma_med', 'post_sma_med', 'pre_inc_med', 'post_inc_med']
@@ -221,7 +239,7 @@ def _burn_rows(sat_name, det, keep):
 
 
 def burns_detailed(df_all_full, p, moving=()):
-    """One row per detected manoeuvre in each satellite's whole bundled history, with the detector's before and after
+    """One row per detected manoeuvre in each satellite's whole orbit history, with the detector's before and after
     medians of the semi-major axis and inclination (signed persistent change = post - pre).
 
     A satellite on its way to its slot has none yet, and one that has parked has none from before it parked:
@@ -276,7 +294,7 @@ def assess_constellation(constellation, now, window_days=90, params=None, fresh=
     Dates follow app.py's, taken in UTC: the display range is the `window_days` days up to
     today, and pattern analysis uses the 365 days up to `now`.
 
-    `fresh` ({norad: [history rows]}, from data.celestrak) is merged onto the bundled history, and
+    `fresh` ({norad: [history rows]}, from data.celestrak) is merged onto the orbit history, and
     the newest of those rows places the satellite for the longitude step.
 
     Returns {'health', 'set_aside', 'moving', 'history', 'burns', 'burns_detailed', 'commissioning_burns', 'data_time',
@@ -284,7 +302,7 @@ def assess_constellation(constellation, now, window_days=90, params=None, fresh=
     `burns_detailed` is `burns` with the detector's before and after medians, for burn_classes_of (not run here: the pages that need
     the kinds run it once and keep it, ui/burn_record.py). `moving` is {satellite: day of
     its first orbit record} for each new one still being moved to its slot (analysis/commissioning.py): left out of the scores.
-    Raises ValueError for an unknown constellation, no bundled data, or no records in the window.
+    Raises ValueError for an unknown constellation, no orbit history data, or no records in the window.
     """
     if constellation not in _CONSTELLATIONS:
         raise ValueError(f"Unknown constellation {constellation!r}; expected one of {list(_CONSTELLATIONS)}")
@@ -296,12 +314,12 @@ def assess_constellation(constellation, now, window_days=90, params=None, fresh=
         p["inclination_tolerance"] = score_rules.default_inclination_tolerance(constellation)
     warnings = []
 
-    gp_meta = get_gp_history_metadata(constellation)
+    gp_meta = orbit_history_metadata(constellation)
     if not gp_meta['available']:
-        raise ValueError(f"No bundled data for {constellation}")
-    all_dfs = load_bundled_gp_as_dataframes(constellation, sat_dict, fresh)
+        raise ValueError(f"No orbit history data for {constellation}")
+    all_dfs = load_orbit_history_as_dataframes(constellation, sat_dict, fresh)
     if not all_dfs:
-        raise ValueError(f"Bundled data for {constellation} could not be loaded")
+        raise ValueError(f"History data for {constellation} could not be loaded")
     df_all_full = pd.concat(all_dfs, ignore_index=True, sort=False)
 
     now = now.astimezone(timezone.utc)
@@ -312,7 +330,7 @@ def assess_constellation(constellation, now, window_days=90, params=None, fresh=
     df_all = df_all_full[(df_all_full['EPOCH'] >= user_start) &
                          (df_all_full['EPOCH'] <= user_end + pd.Timedelta(days=1))]
     if df_all.empty:
-        raise ValueError(f"No bundled {constellation} data between {start_date} and {end_date}")
+        raise ValueError(f"No history {constellation} data between {start_date} and {end_date}")
     graveyard_sats = get_graveyard_satellites(df_all)
     moving = commissioning.moving_to_slot(df_all_full, now)   # new, and still being moved to its slot on purpose
     settling = commissioning.settling_in(df_all_full, now)    # parked lately: scored, its burn pattern held
@@ -330,7 +348,7 @@ def assess_constellation(constellation, now, window_days=90, params=None, fresh=
             pattern_df = sat_df[(sat_df['EPOCH'] >= pattern_start_ts) &
                                 (sat_df['EPOCH'] <= pattern_end_ts + pd.Timedelta(days=1))].copy()
             if pattern_df.empty:
-                pattern_df = sat_df.copy()  # all available bundled data for this satellite
+                pattern_df = sat_df.copy()  # all available orbit history data for this satellite
             pattern_df = pattern_df.sort_values('EPOCH').reset_index(drop=True)
             detected = _detect(pattern_df, p)
             pattern_data[sat_name] = {'df': pattern_df, 'maneuvers': detected[detected['MANEUVER']].copy()}
@@ -389,26 +407,14 @@ def assess_constellation(constellation, now, window_days=90, params=None, fresh=
         ))
     health_df = pd.DataFrame(health_assessments)
 
-    satellites_dop = {}
-    for sat_name in sat_dict:
-        sat_rows = df_all_full[df_all_full["satellite"] == sat_name]
-        if sat_rows.empty:
-            continue
-        newest = sat_rows.sort_values("EPOCH").iloc[-1]
-        line1, line2 = newest.get("TLE_LINE1"), newest.get("TLE_LINE2")
-        if not line1 or not line2:
-            continue
-        try:
-            satellites_dop[sat_name] = EarthSatellite(line1, line2, sat_name, _ts)
-        except Exception:
-            continue
+    satellites_dop = satellites_from_history_rows(df_all_full, sat_dict)
     if satellites_dop:
         _add_longitude(health_df, satellites_dop, now, warnings)
     else:
         if not df_all_full.empty:
-            warnings.append("Bundled history holds no usable element sets for the tracked satellites; longitude not calculated")
+            warnings.append("Orbit history holds no usable element sets for the tracked satellites; longitude not calculated")
         else:
-            warnings.append("No bundled element sets; longitude not calculated")
+            warnings.append("No history element sets; longitude not calculated")
 
     return {
         'health': health_df,

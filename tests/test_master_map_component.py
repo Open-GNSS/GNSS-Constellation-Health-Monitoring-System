@@ -30,13 +30,13 @@ from evidence.settings import (MAP_IDLE, NOT_YET_KNOWN, SCHEME_COSPAR, SCHEME_NO
 from ui.master_map_settings import IDENTITY_WORDS, SIGHTING_WORDS, SOURCE_NAMES
 
 HOSTILE = "</script><script>alert(1)</script>"
-FIXTURE_DATA_DIR = Path(__file__).resolve().parent / "fixtures" / "orbit_history"
+FIXTURE_HISTORY_DIR = Path(__file__).resolve().parent / "fixtures" / "orbit_history"
 
 
 def _fixture_feed_rows():
     rows = []
     taken = None
-    for path in sorted(FIXTURE_DATA_DIR.glob("*_tles.json")):
+    for path in sorted(FIXTURE_HISTORY_DIR.glob("*_tles.json")):
         feed = json.loads(path.read_text(encoding="utf-8"))
         stamp = feed.get("timestamp")
         if isinstance(stamp, str):
