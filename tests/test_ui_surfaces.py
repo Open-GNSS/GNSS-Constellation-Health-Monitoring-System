@@ -256,3 +256,50 @@ def test_medium_orbit_state_bar_names_its_own_score_parts():
     health = pd.DataFrame({"Health Status": ["Healthy"], "Overall Score": [95.0]})
     html = three_measures.states(health, meo_overview.MEO_SCORE_WEIGHTS)
     assert "along-track spacing" in html and "RAAN offset" in html
+
+
+def _forecast(**extra):
+    return {"status": "ok", "box": 0.1, "pos": 0.04, "v0": 0.002, "edge_days": 12.0, **extra}
+
+
+def test_a_deadband_drifting_east_says_east_and_trails_west():
+    from ui.surfaces import _deadband_picture, _forecast_rows
+
+    rows = dict(_forecast_rows(_forecast(), 30))
+    assert rows["Distance from slot"] == "0.04° east" and rows["Drift"].endswith("east")
+    picture, reason = _deadband_picture(_forecast(), 30)
+    assert "sat-db-trail west" in picture and reason == ""
+
+
+def test_a_slot_to_confirm_is_drawn_and_said_about_its_own_station():
+    from ui.surfaces import _deadband_picture, _forecast_rows
+
+    f = _forecast(confirm=True, slot=83.0, station_lon=85.5)
+    picture, reason = _deadband_picture(f, 30)
+    assert "own" in picture and "its own station" in picture and reason == "about its own station"
+    rows = dict(_forecast_rows(f, 30))
+    assert rows["From its own station"] == "0.04° east" and rows["Our table's slot"].startswith("2.50° west")
+
+
+def test_weak_and_missing_forecasts_say_why_in_words():
+    from ui.surfaces import _deadband_picture
+
+    weak, why = _deadband_picture(_forecast(status="weak"), 30)
+    assert 'class="sat-deadband weak"' in weak and why == "drift only"
+    assert _deadband_picture(None, 30)[1] == "no forecast"
+
+
+def test_the_bezel_ring_names_its_score_for_a_screen_reader():
+    from ui import surfaces
+
+    checks = [{"key": "orbit", "label": "orbit", "now": "kept", "status": "pass", "tip": "t"}]
+    html = surfaces.calm_tile("G01", score=96.7, status="Healthy", slot="in step", slot_status="ok", style="bezel",
+                              checks=checks)
+    assert 'aria-label="Score 96.7 of 100; orbit: kept' in html
+
+
+def test_every_compact_tile_outside_the_calm_cards_keeps_its_styles():
+    from pathlib import Path
+
+    css = (Path(__file__).resolve().parent.parent / "ui" / "theme.css").read_text()
+    assert ".tile:not(.calm-card) .s {" in css and ".tile:not(.calm-card).ok {" in css

@@ -459,6 +459,10 @@ button:focus-visible, [role="tab"]:focus-visible, summary:focus-visible, .tt-tri
 .sat-sub { color: var(--muted); font-size: var(--fs-small); min-height: 18px; }
 .sat-sub .tt { min-width: 0; } .sat-sub .tt-trigger { text-decoration: none; overflow-wrap: anywhere; }
 .sat-age { color: var(--muted); }
+.sat-age.warn { color: var(--warn-ink); } .sat-age.bad { color: var(--bad-ink); }   /* an old orbit record says so in colour too */
+/* drift only (the pull is too weak for a curve): the trail is dashed; judged about its own station: the centre tick too */
+.sat-deadband.weak .sat-db-trail { background: repeating-linear-gradient(90deg, currentColor 0 4px, transparent 4px 7px); color: var(--muted); }
+.sat-deadband.own .sat-db-mid { background: none; border-left: 1px dashed var(--muted); }
 .sat-sub-note { margin-left: 6px; color: var(--idle-ink); }
 .sat-pips { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; margin-left: auto; }
 .sat-pip { display: inline-flex; width: 10px; height: 10px; border-radius: 50%; text-decoration: none; align-items: center; justify-content: center; }
@@ -508,14 +512,14 @@ button:focus-visible, [role="tab"]:focus-visible, summary:focus-visible, .tt-tri
 .sat-meta .sat-pips { margin-left: 0; justify-content: flex-start; }
 /* calm rows keep a card's summary at one height; details are always out of flow */
 .sat-grid { margin: 12px 0 22px; }
-/* Compare keeps the compact tile (ui/surfaces.py tile): a coloured top edge, the score, its chips */
-.tiles.cmp .tile { border-top: 3px solid var(--idle); border-radius: 18px; padding: 13px 15px; }
-.tiles.cmp .tile.ok { border-top-color: var(--ok); } .tiles.cmp .tile.warn { border-top-color: var(--warn); } .tiles.cmp .tile.bad { border-top-color: var(--bad); }
-.tiles.cmp .tile .n { font-weight: 600; overflow-wrap: anywhere; }
-.tiles.cmp .tile .s { font-size: var(--fs-num); font-weight: var(--fw-num); line-height: 1.1; margin: 6px 0; }   /* coloured by its status below */
-.tiles.cmp .tile .s.ok { color: var(--ok-ink); } .tiles.cmp .tile .s.warn { color: var(--warn-ink); } .tiles.cmp .tile .s.bad { color: var(--bad-ink); } .tiles.cmp .tile .s.idle { color: var(--idle-ink); font-size: var(--fs-section); font-family: inherit; }
-.tiles.cmp .tile .r { display: flex; gap: 6px; flex-wrap: wrap; }
-.tiles.cmp .tile .low { font-size: var(--fs-small); margin-top: 8px; }
+/* every other compact tile (Compare, Geometry's GDOP; ui/surfaces.py tile): a coloured top edge, the score, its chips */
+.tile:not(.calm-card) { border-top: 3px solid var(--idle); border-radius: 18px; padding: 13px 15px; }
+.tile:not(.calm-card).ok { border-top-color: var(--ok); } .tile:not(.calm-card).warn { border-top-color: var(--warn); } .tile:not(.calm-card).bad { border-top-color: var(--bad); }
+.tile:not(.calm-card) .n { font-weight: 600; overflow-wrap: anywhere; }
+.tile:not(.calm-card) .s { font-size: var(--fs-num); font-weight: var(--fw-num); line-height: 1.1; margin: 6px 0; }   /* coloured by its status below */
+.tile:not(.calm-card) .s.ok { color: var(--ok-ink); } .tile:not(.calm-card) .s.warn { color: var(--warn-ink); } .tile:not(.calm-card) .s.bad { color: var(--bad-ink); } .tile:not(.calm-card) .s.idle { color: var(--idle-ink); font-size: var(--fs-section); font-family: inherit; }
+.tile:not(.calm-card) .r { display: flex; gap: 6px; flex-wrap: wrap; }
+.tile:not(.calm-card) .low { font-size: var(--fs-small); margin-top: 8px; }
 .muted { color: var(--muted); font-weight: 400; }
 @keyframes sat-dot-in { from { left: 50%; } to { left: calc(var(--dot) * 1%); } }
 @keyframes sat-trail-in { from { width: 0; } to { width: calc(var(--trail) * 1%); } }

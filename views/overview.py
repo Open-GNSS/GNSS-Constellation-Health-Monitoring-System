@@ -17,7 +17,7 @@ from config.config import TRACKED_NOT_IN_REGISTRY
 from evidence.registry_tables import judged_by_plane, left_out_notice, new_on_dashboard
 from ui import (calm, data, limits, measures, meo_overview, nutshell, nutshell_geometry,
                 nutshell_health, nutshell_news, nutshell_station, official_status, orbit_age, orbit_section, marks,
-                next_step_data, palette, reveal, scores, shell, signals_view, surfaces, systems, three_measures, time_range,
+                next_step, next_step_data, palette, reveal, scores, shell, signals_view, surfaces, systems, three_measures, time_range,
                 tooltip)
 from ui.data import SATELLITES
 from ui.figures.constellation_3d import slot_legend
@@ -215,7 +215,10 @@ def _next_step(name, result, params):
     The look ahead is extra: when it fails the page stands without it and the inbox says so.
     """
     try:
-        forecasts = next_step_data.look_ahead(name, result, params).get("forecasts", {})
+        ahead = next_step_data.look_ahead(name, result, params)
+        # edge_days counts from the forecast's own newest record; the card shows days from now, as the tile line does
+        forecasts = {n: {**f, "edge_days": next_step._edge_days(f, ahead["now"])}
+                     for n, f in ahead.get("forecasts", {}).items()}
         confirm = {n: abs((f["station_lon"] - f["slot"] + 180) % 360 - 180)
                    for n, f in forecasts.items() if f.get("confirm")}
         return next_step_data.tile_lines(name, result, params), confirm, forecasts

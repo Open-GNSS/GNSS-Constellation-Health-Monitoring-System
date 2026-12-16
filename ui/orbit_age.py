@@ -281,7 +281,7 @@ def calm_tags(constellation, result):
     out = {}
     for row in rows:
         shown_gap = None if row.get("source") == "fitted to broadcast" else gaps.get(row["satellite"])
-        trigger = f'<span class="sat-age">{escape(_tag_words(row))}</span>'
+        trigger = f'<span class="sat-age {escape(row.get("status") or "")}">{escape(_tag_words(row))}</span>'   # stale is said in colour too
         out[row["satellite"]] = tooltip.tip_html(
             trigger, _tag_card(row, shown_gap, statuses.get(row["satellite"])), key=f"{constellation}:{row['satellite']}")
     return out

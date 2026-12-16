@@ -166,6 +166,7 @@ def calm_tile(name, orbit="", score=None, status="", slot="", slot_status="idle"
                 f'{picture}{sentence}<div class="sat-checks-line">{checks_line}</div>{detail}</div>')
 
     ring, ring_label = _bezel_ring(checks)
+    ring_label = f"Score {score:.1f} of 100; {ring_label}"   # the score sits inside an image role: say it here
     return (f'<div class="tile calm-card sat-card sat-bezel {edge}" tabindex="0">'
             f'<div class="sat-bezel-top"><div class="sat-bezel-ring" style="{ring}" role="img"'
             f' aria-label="{escape(ring_label)}"><span class="sat-bezel-score {edge}">{score:.1f}</span></div>'
@@ -231,7 +232,7 @@ def _forecast_rows(forecast, trail_days):
     reasons = {"no_data": "too few orbit records", "settling": "settling after a burn", "stale": "no recent orbit",
                "no_slot": "no slot in our table"}
     if not forecast:
-        return [("Distance from slot", "not worked out")]
+        return [("Distance from slot", "no forecast")]
     if forecast.get("status") not in ("ok", "weak"):
         return [("Distance from slot", reasons.get(forecast.get("status"), "not worked out"))]
     pos = float(forecast.get("pos") or 0.0)
@@ -243,15 +244,19 @@ def _forecast_rows(forecast, trail_days):
         offset = f"{abs(pos):.2f}° west"
     else:
         offset = "on slot"
-    if drift > 0:
-        trend = "west"
-    elif drift < 0:
+    if drift > 0:   # east positive, as pos
         trend = "east"
+    elif drift < 0:
+        trend = "west"
     else:
         trend = "steady"
     drift_words = f"{abs(drift):.3f}°/day {trend}" if trend != "steady" else "0.000°/day steady"
     edge = (f"{float(edge_days):.1f} days" if edge_days is not None
             else f"more than {trail_days} days")
+    if forecast.get("confirm"):   # judged about its own station: say so, and how far our table's slot is from it
+        table = (float(forecast["station_lon"]) - float(forecast["slot"]) + 180) % 360 - 180
+        return [("From its own station", offset), ("Our table's slot", f"{abs(table):.2f}° {'west' if table > 0 else 'east'}"
+                 " of where it is kept: to confirm"), ("Drift", drift_words), ("Days to edge", edge)]
     return [("Distance from slot", offset), ("Drift", drift_words), ("Days to edge", edge)]
 
 
@@ -270,7 +275,7 @@ def _deadband_picture(forecast, trail_days):
     reasons = {"no_data": "too few orbit records", "settling": "settling after a burn", "stale": "no recent orbit",
                "no_slot": "no slot in our table"}
     if not forecast or forecast.get("status") not in ("ok", "weak"):
-        reason = reasons.get((forecast or {}).get("status"), "")
+        reason = reasons.get((forecast or {}).get("status"), "no forecast")
         return ('<div class="sat-deadband hollow" role="img" aria-label="Deadband not worked out">'
                 '<div class="sat-db-axis"><i class="sat-db-band"></i><i class="sat-db-mid"></i>'
                 '<span class="sat-db-end w">W</span><span class="sat-db-end e">E</span></div></div>'), reason
@@ -286,15 +291,23 @@ def _deadband_picture(forecast, trail_days):
     trail = 50.0 * trail_deg / extent
     trail_side = "west" if float(forecast.get("v0") or 0.0) > 0 else "east"
     trail_tone = "warn" if edge_days is not None and edge_days < trail_days else "ok"
-    label = (f'Deadband ±{box:g}°, position {abs(pos):.2f}° {"east" if pos > 0 else "west" if pos < 0 else "on slot"}'
-             f'{", forecast weak" if forecast.get("status") == "weak" else ""}')
+    # a satellite whose slot is to confirm is judged about its own station (pos is measured from there, not from the
+    # table's slot), so its lane is centred on that station and says so
+    own = bool(forecast.get("confirm"))
+    centre = "its own station" if own else "its slot"
+    side = "east" if pos > 0 else "west" if pos < 0 else ""
+    label = (f'Deadband ±{box:g}° about {centre}, position '
+             + (f"{abs(pos):.2f}° {side} of {centre}" if side else f"on {centre}")
+             + (", drift only: the pull here is too weak for a curve" if forecast.get("status") == "weak" else ""))
+    reason = "drift only" if forecast.get("status") == "weak" else ("about its own station" if own else "")
+    classes = " ".join(filter(None, ["sat-deadband", "weak" if forecast.get("status") == "weak" else "", "own" if own else ""]))
     return (
-        f'<div class="sat-deadband" role="img" aria-label="{escape(label)}">'
+        f'<div class="{classes}" role="img" aria-label="{escape(label)}">'
         f'<div class="sat-db-axis" style="--lane-start:{lane_start:.3f};--lane:{lane:.3f};--dot:{dot:.3f};--trail:{trail:.3f}">'
         f'<i class="sat-db-band"></i><i class="sat-db-mid"></i>'
         + (f'<i class="sat-db-trail {trail_side} {trail_tone}"></i>' if trail > 0 else "")
         + '<i class="sat-db-dot"></i><span class="sat-db-end w">W</span><span class="sat-db-end e">E</span></div></div>'
-    ), ""
+    ), reason
 
 
 def _bezel_ring(checks):
