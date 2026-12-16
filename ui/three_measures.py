@@ -115,11 +115,16 @@ def header(summary, healthy, total, words, meta_html="", official_html="", with_
     band = surfaces.band(score) if score is not None else "idle"
     flag = _chip("says healthy", summary["flagged_healthy"], summary["checked"])
     label = f"{part} score" if part else "score"
+    count_words = words
+    if summary.get("unknown"):
+        count_words += f" · {summary['unknown']} unknown"
+    if summary.get("no_data"):
+        count_words += f" · {summary['no_data']} no data"
     return (f'<div class="ovh"><div class="ovh-score {band}" role="img" aria-label="{escape(label)} '
             f'{score if score is not None else "not read"} of 100"><b class="num">{score if score is not None else "–"}</b>'
             f'<small>/100</small><span>{escape(label)}</span></div>'
             f'<div class="ovh-main"><div class="ovh-count"><span class="big num">{healthy} of {total}</span>'
-            f'<span class="muted">{escape(words)}</span></div>'
+            f'<span class="muted">{escape(count_words)}</span></div>'
             f'<div class="ovh-meta">{flag}{record_line(summary["name"])}{meta_html}{official_html}</div></div></div>'
             + (score_sum(summary, total=False) if score is not None and with_sum else ""))
 

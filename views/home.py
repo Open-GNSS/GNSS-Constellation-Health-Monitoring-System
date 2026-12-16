@@ -278,8 +278,12 @@ def _headline(wholes=None, made=None):
         count, words = "…", "counting every constellation"
     else:
         healthy, total = sum(s["healthy"] for s in wholes.values()), sum(s["total"] for s in wholes.values())
+        unknown = sum(s.get("unknown", 0) for s in wholes.values())
+        no_data = sum(s.get("no_data", 0) for s in wholes.values())
         count = f"{healthy} of {total}"
         words = f"navigation satellites healthy and in place, across {reveal.count(len(wholes), 'constellation')}"
+        words += f" · {unknown} unknown" if unknown else ""
+        words += f" · {no_data} no data" if no_data else ""
         words += f" · counted {made:%d %b %H:%M} UTC" if made else ""
     # One status for the whole page, in both states, so a screen reader hears "counting" and then the count, not six
     # rows each saying so.

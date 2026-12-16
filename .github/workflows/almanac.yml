@@ -1,0 +1,89 @@
+name: Almanac
+
+on:
+  workflow_run:
+    workflows: ["RINEX check"]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: almanac
+  cancel-in-progress: false
+
+jobs:
+  write:
+    if: github.repository == 'Open-GNSS/GNSS-Constellation-Health-Monitoring-System' && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Note the start
+        id: start
+        run: echo "at=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: requirements*.txt
+
+      - run: pip install -r requirements.txt
+
+      - name: Build and append Almanac logs on branch almanac
+        id: build
+        env:
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          ALMANAC_BRANCH_DIR="$RUNNER_TEMP/almanac-branch"
+          rm -rf "$ALMANAC_BRANCH_DIR"
+          if git ls-remote --exit-code --heads origin almanac >/dev/null 2>&1; then
+            git fetch --quiet origin almanac
+            git worktree add "$ALMANAC_BRANCH_DIR" --detach FETCH_HEAD
+            cd "$ALMANAC_BRANCH_DIR"
+            git switch -C almanac
+          else
+            git worktree add "$ALMANAC_BRANCH_DIR" --detach
+            cd "$ALMANAC_BRANCH_DIR"
+            git checkout --orphan almanac
+            git rm -rf . >/dev/null 2>&1 || true
+          fi
+          mkdir -p almanac
+          set +e
+          python "$GITHUB_WORKSPACE/scripts/almanac_status.py" --logs-dir "$ALMANAC_BRANCH_DIR/almanac" --run-id "$RUN_ID" --written-by "job:$RUN_ID"
+          script_exit=$?
+          set -e
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add almanac/fact.csv almanac/decision.csv almanac/retraction.csv almanac/run.csv
+          if git diff --cached --quiet; then
+            echo "No almanac changes to commit."
+            echo "changed=0" >> "$GITHUB_OUTPUT"
+          else
+            git commit --quiet -m "Almanac status run"
+            git push --quiet --set-upstream origin almanac \
+              || { git pull --rebase --quiet origin almanac && git push --quiet origin almanac; }
+            echo "changed=1" >> "$GITHUB_OUTPUT"
+          fi
+          cd "$GITHUB_WORKSPACE"
+          git worktree remove --force "$ALMANAC_BRANCH_DIR"
+          exit "$script_exit"
+
+      - name: Tell Healthchecks.io how almanac went
+        if: always()
+        env:
+          KEY: ${{ secrets.HEALTHCHECKS_PING_KEY }}
+          OUTCOME: ${{ job.status == 'success' && '0' || '1' }}
+        run: |
+          if [ -z "$KEY" ]; then
+            echo "Not reported to Healthchecks.io: no key."
+            exit 0
+          fi
+          KEY=$(printf %s "$KEY" | tr -d '[:space:]')
+          printf "run_id=%s,job=%s,started=%s,finished=%s,result=%s\n" \
+            "${{ github.run_id }}" "almanac status" "${{ steps.start.outputs.at }}" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "${{ job.status }}" \
+            | curl -fsS -m 10 --retry 3 --data-binary @- "https://hc-ping.com/$KEY/almanac/$OUTCOME" \
+            || echo "::warning::Healthchecks.io did not take this report."

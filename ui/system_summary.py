@@ -8,6 +8,8 @@ from analysis.meo_geometry import plane_drift
 from datetime import datetime, timezone
 from statistics import median
 
+from almanac import read as almanac_read
+from almanac import settings as almanac_settings
 from evidence.registry_tables import dashboard_registry_rows, judged_by_plane, listed_longitude
 from ui import burn_record, limits, meo_overview, orbit_age, orbit_section, palette, systems
 from ui.figures.slot_rows import as_number
@@ -183,6 +185,7 @@ def summary(name, result, gap=None):
     # without per-constellation times (ui.data.orbit_gap adds them) falls back to the day it was checked.
     newest = gap["broadcast_newest"].get(letter) if "broadcast_newest" in gap else gap.get("day")
     statuses = orbit_age._status_by_satellite(gap)
+    status_rows, almanac_read_ok = almanac_read.statuses(name)
     for sat in sats:
         status = statuses.get(sat["name"])
         if not newest or status is None:
@@ -196,13 +199,30 @@ def summary(name, result, gap=None):
         # own answer, which the findings set against the flag.
         sat["placed"] = sat["ok"]
         sat["ok"] = sat["ok"] and sat["broadcast"] not in ("bad", "silent")
+        if almanac_read_ok:
+            value, fact, decision = status_rows.get(sat["name"], ("unknown", None, None))
+        else:
+            value, fact, decision = (None, None, None)
+        sat["operating_status"] = value
+        sat["operating_fact"] = fact
+        sat["operating_decision"] = decision
+        sat["operating_line"] = almanac_read.detail_line(value, fact) if almanac_read_ok else "Almanac not read"
+        if almanac_read_ok:
+            sat["ok"] = sat["ok"] and value == "in service"
         sat["clock"] = clock = (status or {}).get("clock") or None   # analysis/broadcast_clock.py's figures for the day
         step = (clock or {}).get("largest_step_ns")
         sat["clock_steady"] = None if step is None else step <= limits.CLOCK_STEADY_NS
     checked = [sat for sat in sats if sat["broadcast"] is not None]
     flagged = [sat for sat in checked if sat["broadcast"] in ("ok", "bad")]
     record = _burn_record(name, result, sats)   # sets sat["care"]: must run before _measures() counts it
-    return {"name": name, "sats": sats, "healthy": sum(sat["ok"] for sat in sats), "total": len(sats),
+    if almanac_read_ok:
+        total = sum(sat.get("operating_status") in almanac_settings.COUNTED_STATUSES for sat in sats)
+        unknown = sum(sat.get("operating_status") == "unknown" for sat in sats)
+        no_data = sum(sat.get("operating_status") == almanac_settings.NO_DATA_STATUS for sat in sats)
+    else:
+        total, unknown, no_data = len(sats), 0, 0
+    return {"name": name, "sats": sats, "healthy": sum(sat["ok"] for sat in sats), "total": total,
+            "unknown": unknown, "no_data": no_data,
             # the operator's own word against our check: its flag says healthy exactly where we count it healthy
             "flag_agrees": (sum((sat["broadcast"] == "ok") == sat["placed"] for sat in flagged), len(flagged)),
             "burn_record": record,
@@ -214,6 +234,7 @@ def summary(name, result, gap=None):
             "checked": len(checked), "broadcast_day": newest[:10] if checked else None,
             "broadcast_newest": newest if checked else None,
             "broadcast_source": gap.get("broadcast_source", {}).get(letter) if checked else None,
+            "almanac_read": almanac_read_ok,
             **_measures(sats, name)}
 
 
@@ -228,6 +249,9 @@ def whole(system, parts):
             "flag_agrees": tuple(map(sum, zip(*(part["flag_agrees"] for part in parts)))) if parts else (0, 0),
             "burn_record": burn_record.combine(part["burn_record"] for part in parts),
             "healthy": sum(part["healthy"] for part in parts), "total": sum(part["total"] for part in parts),
+            "unknown": sum(part.get("unknown", 0) for part in parts),
+            "no_data": sum(part.get("no_data", 0) for part in parts),
+            "almanac_read": all(part.get("almanac_read", True) for part in parts),
             "settling": {name: stage for part in parts for name, stage in part["settling"].items()}, "checked": checked,
             "broadcast_newest": max((part.get("broadcast_newest") or "" for part in parts), default="") or None,
             "broadcast_source": next((part["broadcast_source"] for part in parts if part.get("broadcast_source")), None),

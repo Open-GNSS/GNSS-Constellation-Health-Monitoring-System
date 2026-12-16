@@ -96,7 +96,8 @@ def tile(name, orbit="", score=None, status="", slot="", slot_status="idle", wea
 
 
 def calm_tile(name, orbit="", score=None, status="", slot="", slot_status="idle", weakest=None, age_html="",
-              unscored="set aside", name_html="", style="deadband", next_step=None, signals=None, checks=None, forecast=None):
+              unscored="set aside", name_html="", style="deadband", next_step=None, signals=None, checks=None, forecast=None,
+              status_line=""):
     """One calm satellite card.
 
     style: deadband for slot-keeping constellations (GEO/IGSO), bezel for medium orbits.
@@ -130,8 +131,10 @@ def calm_tile(name, orbit="", score=None, status="", slot="", slot_status="idle"
     if not signal_rows:
         signal_rows = [calm.row("Signals", "no data")]
     position_rows = _position_rows(slot, age_html, style, forecast, DEADBAND_TRAIL_DAYS, calm)
-    score_rows = [calm.row("Status", status.lower() if status else "not scored"),
-                  calm.row("Weakest", weak_text or "none")]
+    score_rows = [calm.row("Status", status.lower() if status else "not scored")]
+    if status_line:
+        score_rows.append(calm.row("Operating status", status_line))
+    score_rows.append(calm.row("Weakest", weak_text or "none"))
     if score is not None:
         score_rows.insert(0, calm.row("Score", f"{score:.1f}"))
     pips = "".join(_signal_pip(signal, SIGNAL_STATES) for signal in signals)
