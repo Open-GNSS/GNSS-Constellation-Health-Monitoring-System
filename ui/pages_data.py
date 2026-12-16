@@ -23,20 +23,32 @@ from evidence.registry_settings import (
 
 
 @st.cache_data(show_spinner=False)
-def load_master_map_data():
-    """The five registry tables as lists of rows, {catalogue number: orbit feed name} and {catalogue number: day that
-    feed was fetched} from the newest CelesTrak copy, and the GCAT catalogue's own date for the catalogue rows."""
-    try:
-        group, outside, taken = celestrak.copy_rows()
-        feed_rows = [*outside, *group]
-    except (requests.RequestException, ValueError, KeyError, TypeError, AttributeError):
-        feed_rows, taken = [], None
+def _feed_rows():
+    """The newest CelesTrak copy's rows and when it was fetched. Raises when the copy cannot be read, so a failed
+    read is never cached: the next page view tries again."""
+    group, outside, taken = celestrak.copy_rows()
+    return [*outside, *group], taken
+
+
+@st.cache_data(show_spinner=False)
+def _registry_tables():
+    """The five registry tables as lists of rows, and the GCAT catalogue's own date for the catalogue rows."""
     return {"satellites": read_table(REGISTRY_SATELLITES_FILE), "sightings": read_table(REGISTRY_SIGHTINGS_FILE),
             "catalogue": read_table(REGISTRY_CATALOGUE_FILE),
             "tracked": read_table(REGISTRY_DASHBOARD_SATELLITES_FILE),
-            "signal_ids": read_table(REGISTRY_SIGNAL_IDS_FILE), "feed_names": orbit_feed_names(feed_rows),
-            "feed_checked": orbit_feed_checked(feed_rows, taken),
+            "signal_ids": read_table(REGISTRY_SIGNAL_IDS_FILE),
             "gcat_updated": max((row["gcat_updated"] for row in read_table(LIBRARY_COUNTS_FILE)), default="")}
+
+
+def load_master_map_data():
+    """The registry tables, plus {catalogue number: orbit feed name} and {catalogue number: day that feed was
+    fetched} from the newest CelesTrak copy."""
+    try:
+        feed_rows, taken = _feed_rows()
+    except (requests.RequestException, ValueError, KeyError, TypeError, AttributeError):
+        feed_rows, taken = [], None
+    return {**_registry_tables(), "feed_names": orbit_feed_names(feed_rows),
+            "feed_checked": orbit_feed_checked(feed_rows, taken)}
 
 
 def live_feed_time(live):

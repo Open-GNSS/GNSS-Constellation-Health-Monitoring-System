@@ -363,14 +363,40 @@ def test_epochs_without_an_offset_are_utc_and_the_window_starts_at_midnight():
     assert [row["EPOCH"] for row in kept] == ["2025-10-26T00:10:00"]
 
 
-def test_all_includes_every_configured_constellation(monkeypatch):
+def test_all_adds_only_the_meo_satellites_outside_celestraks_gnss_group(monkeypatch):
+    use_small_targets(monkeypatch)
+    monkeypatch.setattr(updater, "MEO_SATS", {"GLONASS": {"COSMOS 2619": 100460, "COSMOS 2600": 7},
+                                              "BeiDou-3 MEO": {"BeiDou-3 M7": 8}})
+    copy = {"rows": [{"NORAD_CAT_ID": 7}, {"NORAD_CAT_ID": 8}]}
+    asked = []
+
+    class CopyReply:
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return copy
+
+    monkeypatch.setattr(updater.requests, "get", lambda url, timeout: asked.append(url) or CopyReply())
+    targets = updater.resolve_targets("all")
+
+    assert asked == [updater.GNSS_GROUP_COPY_URL]                 # GitHub's copy, never CelesTrak itself
+    assert targets["glonass"] == {"COSMOS 2619": 100460}           # only the one CelesTrak's group leaves out
+    assert "beidou3_meo" not in targets                            # nothing outside the group: no entry
+    assert targets["navic"] == {"SAT-A": 1001, "SAT-B": 1002}      # the regional systems in full, as before
+
+
+def test_all_without_the_group_copy_still_updates_the_regional_systems(monkeypatch, capsys):
     use_small_targets(monkeypatch)
     monkeypatch.setattr(updater, "MEO_SATS", {"GLONASS": {"COSMOS 2619": 100460}})
 
-    targets = updater.resolve_targets("all")
+    def refused(url, timeout):
+        raise requests.ConnectionError("down")
 
-    assert set(targets) == {"navic", "qzss", "beidou3", "glonass"}
-    assert targets["glonass"] == {"COSMOS 2619": 100460}
+    monkeypatch.setattr(updater.requests, "get", refused)
+
+    assert set(updater.resolve_targets("all")) == {"navic", "qzss", "beidou3"}
+    assert "MEO satellites outside it not fetched" in capsys.readouterr().out
 
 
 def test_seeded_history_guard_requires_existing_folder_and_files(monkeypatch, tmp_path):
@@ -389,16 +415,15 @@ def test_seeded_history_guard_requires_existing_folder_and_files(monkeypatch, tm
         updater.ensure_seeded_history(updater.resolve_targets("navic"))
 
 
-def test_seeded_history_guard_requires_each_selected_file(monkeypatch, tmp_path):
+def test_seeded_history_guard_lets_a_system_with_no_file_yet_through(monkeypatch, tmp_path):
+    """A seeded folder passes even when one system has no file yet: a newly tracked satellite's first year."""
     use_small_targets(monkeypatch)
     folder = tmp_path / "history"
     folder.mkdir()
     (folder / "navic_gp_history.json").write_text("{}")
     monkeypatch.setattr(updater, "HISTORY_DIR", folder)
-    monkeypatch.setattr(updater, "get_data_file_path", lambda name, _: folder / f"{name}_gp_history.json")
 
-    with pytest.raises(RuntimeError, match="Missing seeded history files"):
-        updater.ensure_seeded_history(updater.resolve_targets("all"))
+    updater.ensure_seeded_history({"navic": {}, "qzss": {}})
 
 
 def test_every_reader_and_writer_names_a_system_s_history_the_same_way():

@@ -33,7 +33,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 import tomllib
 
 from config.config import BEIDOU3_SATS, MEO_SATS, NAVIK_SATS, QZSS_SATS
-from data import spacetrack
+from data import celestrak, spacetrack
 from data.orbit_history import (
     history_key,
     get_data_file_path,
@@ -46,6 +46,9 @@ SPACETRACK_LOGIN_URL = spacetrack.LOGIN
 SPACETRACK_LOGOUT_URL = spacetrack.LOGOUT
 # Pause between Space-Track queries to stay below the service limits.
 SPACETRACK_QUERY_DELAY_SECONDS = 3
+
+# The archive job's copy of CelesTrak's GNSS group on branch orbit-data: GitHub, never CelesTrak itself.
+GNSS_GROUP_COPY_URL = celestrak.COPY_URL
 
 
 def print_actions_annotation(level: str, message: str) -> None:
@@ -261,8 +264,26 @@ def update_constellation_gp_history(
     }
 
 
+def outside_gnss_group(systems: dict) -> dict:
+    """{key: {name: norad}} of each system's tracked satellites CelesTrak's GNSS group leaves out, read from the
+    archive job's copy of the group. CelesTrak publishes no orbit for some of these (COSMOS 2460 and 2619 in
+    Nov 2026), so Space-Track is their only history. Empty when the copy cannot be read."""
+    try:
+        reply = requests.get(GNSS_GROUP_COPY_URL, timeout=30)
+        reply.raise_for_status()
+        listed = {int(row["NORAD_CAT_ID"]) for row in reply.json()["rows"]}
+    except (requests.RequestException, ValueError, KeyError, TypeError) as problem:
+        print(f"⚠️  No copy of CelesTrak's GNSS group ({problem}); MEO satellites outside it not fetched")
+        return {}
+    outside = {key: {name: norad for name, norad in sats.items() if norad is not None and int(norad) not in listed}
+               for key, sats in systems.items()}
+    return {key: sats for key, sats in outside.items() if sats}
+
+
 def resolve_targets(constellation_arg: str) -> dict:
-    """Resolve the selected constellation argument into target satellite groups."""
+    """Resolve the selected constellation argument into target satellite groups. "all" is the three regional
+    systems in full plus, of the MEO systems, only the tracked satellites outside CelesTrak's GNSS group: a few
+    satellites, where the full systems would be about 30 each."""
     constellations = {
         "navic": NAVIK_SATS,
         "qzss": QZSS_SATS,
@@ -271,7 +292,7 @@ def resolve_targets(constellation_arg: str) -> dict:
     meo = {history_key(system): sats for system, sats in MEO_SATS.items()}
     all_constellations = {**constellations, **meo}
     if constellation_arg == "all":
-        return all_constellations
+        return {**constellations, **(outside_gnss_group(meo) if meo else {})}
     return {constellation_arg: all_constellations[constellation_arg]}
 
 
@@ -284,16 +305,11 @@ def ensure_seeded_history(targets: dict) -> None:
     if not HISTORY_DIR.is_dir():
         raise RuntimeError(f"ORBIT_HISTORY_DIR is not a folder: {HISTORY_DIR}")
 
-    files = {name: get_data_file_path(name, "gp_history") for name in targets}
-    if not any(path and path.exists() for path in files.values()):
+    # Space-Track asks for history to be downloaded once: an empty or wrong folder must never start a full year for
+    # every satellite. A system with no file yet (a newly tracked satellite's first year) is still fetched.
+    if not any(HISTORY_DIR.glob("*_gp_history.json")):
         raise RuntimeError(
             f"{HISTORY_DIR} has no *_gp_history.json files. Seed history once, then rerun this updater."
-        )
-    missing = sorted(name for name, path in files.items() if not (path and path.exists()))
-    if missing:
-        joined = ", ".join(missing)
-        raise RuntimeError(
-            f"Missing seeded history files for: {joined}. Seed them once in {HISTORY_DIR}, then rerun."
         )
 
 

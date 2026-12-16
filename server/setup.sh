@@ -56,9 +56,15 @@ rm -f /var/lib/opengnss/skip-commit /var/lib/opengnss-update/skip-commit   # a p
 
 install -m 755 "$APP/server/update.sh" /usr/local/sbin/opengnss-update
 install -m 755 "$APP/server/history-pull.sh" /usr/local/sbin/opengnss-history-pull
+# A running dashboard keeps its old unit (and environment) until it restarts. Restarting drops open pages for a
+# few seconds, so it happens only when the dashboard's own unit changed, and only if it was already running.
+cmp -s "$APP/server/opengnss-dashboard.service" /etc/systemd/system/opengnss-dashboard.service && dashboard_unit_same=1 || dashboard_unit_same=0
 cp "$APP"/server/*.service "$APP"/server/*.timer /etc/systemd/system/
 systemctl daemon-reload
 systemctl enable --now opengnss-dashboard opengnss-update.timer opengnss-history.timer
+if [ "$dashboard_unit_same" = 0 ] && systemctl is-active -q opengnss-dashboard; then
+    systemctl restart opengnss-dashboard
+fi
 
 if [ ! -f /etc/opengnss/archive-read-key ]; then
     echo "Create /etc/opengnss/archive-read-key with: ssh-keygen -t ed25519 -N \"\" -f /etc/opengnss/archive-read-key, then add /etc/opengnss/archive-read-key.pub as a read-only deploy key on Open-GNSS/GNSS-Constellation-Health-Monitoring-System-archive."
