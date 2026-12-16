@@ -362,3 +362,13 @@ def test_infrastructure_doc_matches_setup_and_console_restart_rules():
     assert "sudo bash /tmp/setup.sh <id> <setup-commit>" in text
     assert "sudo bash -s <tunnel-id> <sha>" in text
     assert "The console restarts on every deploy except commits that only touch `tests/` and/or `cloudflare/`." in text
+
+
+def test_venvs_are_built_where_they_live_and_marked_ready():
+    """A venv's launchers name its own path, so one built elsewhere and moved cannot start Streamlit (16 Dec: the
+    dashboard failed with 203/EXEC after setup moved a venv). Both scripts build in place and mark it ready only once
+    Streamlit starts from it."""
+    for name in ("update.sh", "setup.sh"):
+        text = (ROOT / "server" / name).read_text()
+        assert ".ready" in text and "streamlit\" version" in text, name
+        assert ".venv-$req_hash" not in text, name   # no build folder that is then moved

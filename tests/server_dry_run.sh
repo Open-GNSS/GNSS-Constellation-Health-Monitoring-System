@@ -56,6 +56,10 @@ release=/opt/opengnss/releases/$COMMIT
 check "current points at the reviewed commit's release" test "$(readlink -f /opt/opengnss/current)" = "$release"
 check "the release has its venv" test -x "$release/.venv/bin/python"
 check "the venv lives under venvs/" bash -c "readlink -f '$release/.venv' | grep -q '^/opt/opengnss/venvs/'"
+check "the venv is marked ready" test -f "$release/.venv/.ready"
+useradd --system --no-create-home --shell /usr/sbin/nologin opengnss 2>/dev/null || true
+check "the dashboard's user can start Streamlit from current" runuser -u opengnss -- /opt/opengnss/current/.venv/bin/streamlit version
+check "no launcher names a build folder" bash -c "! grep -rlE '^#!.*/\.venv-' /opt/opengnss/venvs/*/bin"
 check "update.sh installed from the reviewed commit" cmp -s /usr/local/sbin/opengnss-update "$release/server/update.sh"
 check "history-pull.sh installed from the reviewed commit" cmp -s /usr/local/sbin/opengnss-history-pull "$release/server/history-pull.sh"
 check "the dashboard unit runs from current" grep -q "WorkingDirectory=/opt/opengnss/current" /etc/systemd/system/opengnss-dashboard.service
