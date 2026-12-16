@@ -1,6 +1,22 @@
 {
- "generated_at": "2026-12-16T18:52:55Z",
+ "generated_at": "2026-12-16T18:56:16Z",
  "items": [
+  {
+   "address": "https://x.com/ispaceflight_in/status/2133246392433098779",
+   "category": "other",
+   "constellations": [
+    "NavIC"
+   ],
+   "fetched_at": "2026-12-16T18:56:16Z",
+   "grade": "D",
+   "grade_standing": "confirmed",
+   "outlet": "indianspaceflight.in (@iSpaceFlight_in)",
+   "published_at": "2026-12-16T17:02:28Z",
+   "source_id": "x.com/iSpaceFlight_in",
+   "summary": "🇮🇳🇰🇷 India and South Korea held their first Joint Working Group on Space Cooperation in Bengaluru on Dec 15. It follows the April summit and the space MoU signed in Oct 2025, with annual meetings alternating between the two countries. >Korea gets Chandrayaan-3 south pole landing expertise for its…",
+   "title": "🇮🇳🇰🇷 India and South Korea held their first Joint Working Group on Space Cooperation in Bengaluru on Dec 15. It follows…",
+   "via": "https://x.com/iSpaceFlight_in"
+  },
   {
    "address": "https://www.euspa.europa.eu/pressroom/in-the-news/galileo-ewss-czy-otrzymamy-ostrzezenie-o-zagrozeniu-nawet-bez-zasiegu-sieci",
    "category": "other",
@@ -16,6 +32,22 @@
    "summary": "",
    "title": "Galileo EWSS – czy otrzymamy ostrzeżenie o zagrożeniu nawet bez zasięgu sieci komórkowej?",
    "via": "https://www.euspa.europa.eu/rss.xml"
+  },
+  {
+   "address": "https://x.com/ispaceflight_in/status/2133177445071405272",
+   "category": "signal and service",
+   "constellations": [
+    "NavIC"
+   ],
+   "fetched_at": "2026-12-16T18:56:16Z",
+   "grade": "D",
+   "grade_standing": "confirmed",
+   "outlet": "indianspaceflight.in (@iSpaceFlight_in)",
+   "published_at": "2026-12-16T12:28:30Z",
+   "source_id": "x.com/iSpaceFlight_in",
+   "summary": "🇮🇳 ISRO SAC floats EOI for private industry to do end-to-end Assembly, Integration & Testing (AIT) of communication and navigation payloads 📡 WHICH PAYLOADS • ~5 NavIC (NVS series): L and S band nav signals + C-band transponder. Four blocks: timing subsystem (space Rubidium Atomic Frequency Standard…",
+   "title": "🇮🇳 ISRO SAC floats EOI for private industry to do end-to-end Assembly, Integration & Testing (AIT) of communication and…",
+   "via": "https://x.com/iSpaceFlight_in"
   },
   {
    "address": "https://news.google.com/rss/articles/CBMiqAFBVV95cUxOR3ZVOVZTbXBsUGRPemV4QXQ2MUlvLXZLVGNSMzFCcWdTdkdyNXNJZjZRRjBzbDE4RXZCTGRWQ05WUV9rRzdKbnJNZXNndk52dm96Ynl6QU5RSlU4Zzlsc2pWNTBHUThWLThDb0RxOUJvUl9wRXpmclJtQVhpdllyRW1DTmJPZ2V5ZDJOTm5yUFcwWUxRNVJFbUtwNm1UaFlKdWtDTld1Ul8?oc=5",
@@ -4247,38 +4279,6 @@
    "source_id": "opindia.com",
    "summary": "",
    "title": "ISRO successfully launches next-generation navigation satellite, NVS-03: Here is how it will benefit India",
-   "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
-   "address": "https://news.google.com/rss/articles/CBMiyAFBVV95cUxPVUp2a0xCVUlJZnN1QzhSWncyYkFxRFkwbThwVTItLWxFSTRrT2ROMTI1cm91a3Vhb3FMVnctcG84YnJ2N3p5UUw2MGRQdXlKalhZYS15Znh4S0kyaTVLRXJwdGRVRXZrRXJITGlGVUFELWJfWVdVU05paTBHQy1tV25GNnduQ3lOWXJ6MkI0ZGNqMFhqTVhCVVk1RUlsbkFOOEdONm9IVUt6TERvSFdXYkEzWFFTaE1wQlBZbk9RdEVXRDRjQjNZbdIB1gFBVV95cUxNM3JIMVFPWTdPc0lVa3oyRVRjcnJwa2F1UW9JSGpPcFhwZm8wdGpaNmtUQ2I5Y3JXV1BpMUNzTW9kZVcxU0hqUzdpVVZGVXJFX2ZCeXhGQk1fT3pFRGRiSUt0bjVHazBJLW9paHZSRjdGVXNjR0tpbVlZQVZDNURQYkpKdjRCVXBGdVFjRjdnQXliNFN1S05vNndHeHRFNS1mVm90dlV1LW16SnVQMmxiZGdESDFLQ3M0MU5nVDVrSDVnTmRYTFdjaFJwOEpId1pvcmllM3ZR?oc=5",
-   "category": "launch",
-   "constellations": [
-    "NavIC"
-   ],
-   "fetched_at": "2026-10-31T09:59:34Z",
-   "grade": "D",
-   "grade_standing": "provisional",
-   "outlet": "Outlook India",
-   "published_at": "2026-10-31T05:27:31Z",
-   "source_id": "outlookindia.com",
-   "summary": "",
-   "title": "‘Continue To Make Our Nation Proud’: PM Modi Congratulates ISRO After Successful NVS-03 Launch",
-   "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
-   "address": "https://news.google.com/rss/articles/CBMiygFBVV95cUxPeml0Q3MwZWJzdjM1aExWOGJyVEt5cExVSmYtMGwzOWVMZ1hId0ZLSXljUjJKYjdVWVZLRkpGemZFRVZDTGYxTzIyeUVTUHpMWHRrcDVUajBGXzFLSzlGYTVDQmVCWUtuMVl5X05oYVhUaDlGNjZfTE5qbDhsYUk2N1hYemJUVDQtNWJDdGxkVU5RTGVSdUxnVVpxLThvOUY1RHZTaHgwcUpIMHFOaVE2UWRhZDdWdjRlMXFwWXY3OE5hY3VaVzBpaWxR?oc=5",
-   "category": "launch",
-   "constellations": [
-    "NavIC"
-   ],
-   "fetched_at": "2026-11-07T22:20:52Z",
-   "grade": "D",
-   "grade_standing": "provisional",
-   "outlet": "NKTV",
-   "published_at": "2026-10-31T05:23:32Z",
-   "source_id": "nktv.in",
-   "summary": "",
-   "title": "ISRO Successfully Launches Next-Generation NVS-03 Satellite to Strengthen India's Indigenous Navigation System",
    "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
@@ -10337,15 +10337,6 @@
    "note": "",
    "reason": "From the checked-claims record, waiting for approval.",
    "record_line": "F · cannot be judged yet: 1 of 3 claims checked"
-  },
-  "nktv.in": {
-   "grade": "D",
-   "grade_standing": "provisional",
-   "graded_by": "",
-   "kind": "outlet found through a discovery feed",
-   "name": "NKTV",
-   "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
-   "reason": "General news outlet"
   },
   "nordicdefencesector.com": {
    "grade": "C",
