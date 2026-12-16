@@ -1,6 +1,38 @@
 {
- "generated_at": "2026-12-15T23:55:05Z",
+ "generated_at": "2026-12-16T11:58:40Z",
  "items": [
+  {
+   "address": "https://news.google.com/rss/articles/CBMiqAFBVV95cUxOR3ZVOVZTbXBsUGRPemV4QXQ2MUlvLXZLVGNSMzFCcWdTdkdyNXNJZjZRRjBzbDE4RXZCTGRWQ05WUV9rRzdKbnJNZXNndk52dm96Ynl6QU5RSlU4Zzlsc2pWNTBHUThWLThDb0RxOUJvUl9wRXpmclJtQVhpdllyRW1DTmJPZ2V5ZDJOTm5yUFcwWUxRNVJFbUtwNm1UaFlKdWtDTld1Ul8?oc=5",
+   "category": "other",
+   "constellations": [
+    "BeiDou-3"
+   ],
+   "fetched_at": "2026-12-16T11:58:19Z",
+   "grade": "C",
+   "grade_standing": "provisional",
+   "outlet": "digitimes",
+   "published_at": "2026-12-16T06:47:49Z",
+   "source_id": "digitimes.com",
+   "summary": "",
+   "title": "Commentary: BeiDou base stations raise national security concerns over high-precision data",
+   "via": "https://news.google.com/rss/search?q=BeiDou+satellite&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMiygFBVV95cUxOZTkwRVF0SlhrN2JEZUFEMnpxelFMQ2RNYmJ1N1ZSMXBzM3l3d2VNTGkwMXR3VXU2ejN0M00xZmp1dVltVUxteFRlaEFHeW0tcmFHUW5UTV91cXNpNTBGai1BX05QQmxPbDdXalJRTjZteDROdmNMSHhXd1c0ZHhZaXdRbVVnbUxmVEQ0Tmx6QXNfMXp3bnBmTXRXX2dEUVdBaGVOYm9odWt6QUJPZEhRMXpocG5hWFp4am9EYTBpeHk2blExenB3TUdR?oc=5",
+   "category": "other",
+   "constellations": [
+    "Galileo"
+   ],
+   "fetched_at": "2026-12-16T11:58:40Z",
+   "grade": "B",
+   "grade_standing": "confirmed",
+   "outlet": "ESA",
+   "published_at": "2026-12-16T05:57:11Z",
+   "source_id": "esa.int",
+   "summary": "",
+   "title": "Galileo satellites and constellation",
+   "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
+  },
   {
    "address": "https://www.euspa.europa.eu/pressroom/in-the-news/evropsky-satelitni-system-galileo-slouzi-deset-let-od-konkurence-se-lisi",
    "category": "other",
@@ -1996,22 +2028,6 @@
    "summary": "",
    "title": "Russia’s GLONASS-K2 vs K1: What Has Changed in Its New Navigation Satellites?",
    "via": "https://news.google.com/rss/search?q=GLONASS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
-   "address": "https://news.google.com/rss/articles/CBMixgFBVV95cUxQYmdLT2lsY1RraVg5NWxCNE42Nmh5V2dTNzJVdEpPTkNIQmhQQ3k2Y1hFb0lHNjBkOHpPNjJjbVU5elRxUGFra0Q0bEFPU0NTdHZPTHF2X0RKUHdyY2FYTVdzclZkaDJtSU42bzlmbFVLaDFGdlNIX3pCY1FIRGo3aU9IZmV0aEdFbk9JUzJ4anJMRURVUXdObFd4NnVhT05OZHdOMHFGakxfbThfZnRRVWREY2t2SnpvSmhERXVMMjZMajd0Smc?oc=5",
-   "category": "other",
-   "constellations": [
-    "Galileo"
-   ],
-   "fetched_at": "2026-11-19T02:51:57Z",
-   "grade": "B",
-   "grade_standing": "confirmed",
-   "outlet": "ESA",
-   "published_at": "2026-11-07T20:05:21Z",
-   "source_id": "esa.int",
-   "summary": "",
-   "title": "Galileo satellites and constellation",
-   "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
    "address": "https://x.com/RussianSpaceWeb/status/2119090480558506095",
@@ -6279,6 +6295,22 @@
    "via": "https://news.google.com/rss/search?q=BeiDou+satellite&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
+   "address": "https://news.google.com/rss/articles/CBMinwFBVV95cUxQSXRvbHFFV0ZPTERYbDlqTE03WHVXaWd1SUZ2ZVBaT0Y3TmtHbVVCVVZZc0dfNUZ1bDhGZVZDRkt2d3djd1ZmemVVbHlWZUdqVFJGb3JTOFJYcXhLZU1oeENOQ3BOckFCWmc2LWdsQ1B1dHYyMFBQREJRWDJYLVF1TlJyMTZrbjBxdVB2REU5UEdfLTRTbW9JSEZBTklMTUk?oc=5",
+   "category": "other",
+   "constellations": [
+    "GPS"
+   ],
+   "fetched_at": "2026-12-16T11:57:20Z",
+   "grade": "C",
+   "grade_standing": "confirmed",
+   "outlet": "GPS World",
+   "published_at": "2026-08-28T07:00:00Z",
+   "source_id": "gpsworld.com",
+   "summary": "",
+   "title": "Q-CTRL demonstrates GPS-free quantum navigation in Coral Sea field trial",
+   "via": "https://news.google.com/rss/search?q=site%3Agpsworld.com&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
    "address": "https://news.google.com/rss/articles/CBMi0wFBVV95cUxNTGZ3alkxa1ljNUstaUhkWW5NZVlKOVY1LVZrandLVGl4ZUlhME1NWVAtZlZNME9yak5MSXBLVWwyeGR4MXhWQlc5ZFVSTlZMcU5BQUhoZGVPQU9xcVp0YldSUW9WMXY5MDFJM01obnpjVmpNVjFrczBZcXJIb2xUUkszRk1vaC1ZMFV1Q1pNR1hvbjBoTmJzNGtERWphbW5Wcl9GYUV5dFhHVHE3T2ZLek52X3FsMkhkaHJvMlRGeVllWTBuRHJCZDRvMWxaUnBzLXFz0gHTAUFVX3lxTE1ZMzVqa1NacFVvbzctaTJtREZ3RDl6MDNmd2otTThYUXNIakNOYXVyUHIzWm5uZzdQMWh5X3JHNnB2bm9zUWh2R2Nvc000WG5IYXp0aUlXQzFIaTVfMDBZQVUxMkowUXVjQ19LWGdzOXNGUWhyNHRlZXRvNXVkZENiRU5MM0I5WUpiVXlJcWhqSHBJZDlNV2h0aFdyN2lMRFZhdnRwbWN2ZTNIYl9JT04wcllZeVV2SmhrNzZmQzdpTS0wai1nVHFPYm1HazJrRGtNZlE?oc=5",
    "category": "programme and policy",
    "constellations": [
@@ -8093,23 +8125,6 @@
    "via": "https://news.google.com/rss/search?q=%22GPS+III%22+OR+%22GPS+satellite%22+launch&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
-   "address": "https://news.google.com/rss/articles/CBMinAFBVV95cUxNalZvakNwV1BMR01SQTItZmU1cGs4by1adGM5ZjlJbXpmazlDNlJBNW9ZNjA0VjlHUzVyUm1xWDJ5N1VMWlZFVU9BMTBnelM1S0xwY2M5ZnZoX2RSVHU0aXpNMlRZdGR2ZlhqLUVUcDI3ck5RTWtUTG5HYmhkQzdRVjctS2QzVjhwQWhPRmdJYXRUbWRGUTNaUjI0cFc?oc=5",
-   "category": "launch",
-   "constellations": [
-    "GPS"
-   ],
-   "fetched_at": "2026-10-19T22:40:29Z",
-   "grade": "F",
-   "grade_from": "record",
-   "grade_standing": "provisional",
-   "outlet": "TalkOfTitusville.com",
-   "published_at": "2026-04-21T07:00:00Z",
-   "source_id": "talkoftitusville.com",
-   "summary": "",
-   "title": "Launch Report: SpaceX Launches GPS III-8 Aboard Falcon 9",
-   "via": "https://news.google.com/rss/search?q=%22GPS+III%22+OR+%22GPS+satellite%22+launch&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
    "address": "https://news.google.com/rss/articles/CBMiX0FVX3lxTE1nS05USjlKNVRxMzY1OUdmQU5ya2gwS21DVHBpZkZFN2hYdDFHR2JicC01cnBhR2dfYXZfbWdweDBKY0otM3dpaWVOUkJDRTlRNGNlaGJWdWoxOXRfWEdn?oc=5",
    "category": "other",
    "constellations": [
@@ -8718,22 +8733,6 @@
    "source_id": "global.jaxa.jp",
    "summary": "",
    "title": "Launch Cancellation of MICHIBIKI No. 5, Quasi-Zenith Satellite System (QZS-5) aboard H3 Launch Vehicle flight No.8",
-   "via": "https://news.google.com/rss/search?q=QZSS+OR+Michibiki+satellite&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
-   "address": "https://news.google.com/rss/articles/CBMitgFBVV95cUxPUXdXR2FKR0hXNUUxNHVmT25TZy01Y2dRMGxXUUdhdXJPb2VPdm5ZZmR1bGdBNy1UeEx4dFZtSlFXbVZmOGRkWkNXaWpLMUd0ZmEtMnVScWcxTFlqOWxUa1Y5b215b2J3aGdlOEdCeE1YYjVsNmxybl9EeXA2ZmJNUHRPYnZ0RGMwdHNOWVZ4d2lFTlZlS1lDdFdjbEVoWEhmVzloTWxNcGdLdTJNX0FFUUhvamFxQQ?oc=5",
-   "category": "launch",
-   "constellations": [
-    "QZSS"
-   ],
-   "fetched_at": "2026-10-19T22:40:08Z",
-   "grade": "D",
-   "grade_standing": "confirmed",
-   "outlet": "Space",
-   "published_at": "2025-12-16T08:00:00Z",
-   "source_id": "space.com",
-   "summary": "",
-   "title": "Launch of Japan's Michibiki 5 navigation satellite scrubbed late in countdown",
    "via": "https://news.google.com/rss/search?q=QZSS+OR+Michibiki+satellite&hl=en-IN&gl=IN&ceid=IN:en"
   }
  ],
@@ -10686,17 +10685,6 @@
    "name": "Swarajya",
    "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
    "reason": "General news outlet"
-  },
-  "talkoftitusville.com": {
-   "grade": "F",
-   "grade_from": "record",
-   "grade_standing": "provisional",
-   "graded_by": "",
-   "kind": "",
-   "name": "talkoftitusville.com",
-   "note": "",
-   "reason": "From the checked-claims record, waiting for approval.",
-   "record_line": "F · cannot be judged yet: 1 of 3 claims checked"
   },
   "tbsnews.net": {
    "grade": "D",
