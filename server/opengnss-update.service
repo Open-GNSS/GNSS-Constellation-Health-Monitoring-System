@@ -5,4 +5,8 @@ Wants=network-online.target
 
 [Service]
 Type=oneshot
+# The updater runs as a non-root user, so pushes to main cannot change what root runs.
+User=opengnss-deploy
+# Keep updater state under /var/lib/opengnss-update, owned by opengnss-deploy.
+StateDirectory=opengnss-update
 ExecStart=/usr/local/sbin/opengnss-update

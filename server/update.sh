@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Run by opengnss-update.timer every 5 minutes, as root (installed as /usr/local/sbin/opengnss-update).
+# Run by opengnss-update.timer every 5 minutes, as opengnss-deploy (installed as /usr/local/sbin/opengnss-update).
 # Moves /opt/opengnss to the newest main and restarts only the apps a change can affect. If the dashboard is not
 # healthy within a minute of a restart, the server goes back to the commit that was running and skips the bad commit
 # until main moves past it, so a broken push never takes the dashboard down for more than a minute.
-# The checkout belongs to root and the apps only read it, so nothing an app does can change what root runs here.
+# Main can no longer change what runs as root; changes under server/ are applied by a person with setup.sh.
 set -euo pipefail
 APP=/opt/opengnss
-SKIP=/var/lib/opengnss/skip-commit
+SKIP=/var/lib/opengnss-update/skip-commit
 cd "$APP"
 
 healthy() {
@@ -37,28 +37,20 @@ if ! move_to "$new" "$changed"; then
     exit 1
 fi
 
-if grep -q '^server/' <<<"$changed"; then   # new units apply now; this script's new version runs next time
-    install -m 755 server/update.sh /usr/local/sbin/opengnss-update
-    cp server/*.service server/*.timer /etc/systemd/system/
-    systemctl daemon-reload
-fi
-if grep -qx server/cloudflared.yml <<<"$changed"; then
-    tunnel=$(awk '/^tunnel:/ {print $2}' /etc/cloudflared/config.yml)
-    sed "s/TUNNEL_ID/$tunnel/g" server/cloudflared.yml > /etc/cloudflared/config.yml
-    systemctl restart cloudflared
+if grep -q '^server/' <<<"$changed"; then
+    echo "server/ changed in $new: apply it by hand with: sudo bash /opt/opengnss/server/setup.sh <tunnel-id> (it does not restart the dashboard: restart it yourself if its unit changed)" >&2
 fi
 
 # The paths the dashboard never reads: a change only there leaves the dashboard running.
-if grep -vqE '^(docs/|tests/|console/|admin\.py$|cloudflare/|server/)|\.md$' <<<"$changed" \
-        || grep -qx server/opengnss-dashboard.service <<<"$changed"; then
-    if ! systemctl restart opengnss-dashboard || ! healthy; then
+if grep -vqE '^(docs/|tests/|console/|admin\.py$|cloudflare/|server/)|\.md$' <<<"$changed"; then
+    if ! sudo -n /usr/bin/systemctl restart opengnss-dashboard || ! healthy; then
         move_to "$old" "$changed"
-        systemctl restart opengnss-dashboard || true
+        sudo -n /usr/bin/systemctl restart opengnss-dashboard || true
         echo "$new" > "$SKIP"
         echo "dashboard unhealthy on $new; rolled back to $old" >&2
         exit 1
     fi
 fi
 if systemctl is-enabled -q opengnss-console && grep -vqE '^(tests/|cloudflare/)' <<<"$changed"; then
-    systemctl restart opengnss-console || echo "console did not restart on $new" >&2
+    sudo -n /usr/bin/systemctl restart opengnss-console || echo "console did not restart on $new" >&2
 fi
