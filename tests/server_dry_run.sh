@@ -28,6 +28,7 @@ mkdir -p /etc/cloudflared /etc/systemd/system && touch /etc/systemd/system/cloud
 touch /swapfile   # the server already has swap; a container may not turn it on
 
 # "GitHub": a bare copy of this checkout; main is the commit under test
+git config --system --add safe.directory /srv/origin.git   # the stand-in for GitHub is root-owned; every user reads it
 git config --global --add safe.directory '*'
 git config --global user.email dry@run && git config --global user.name "dry run"
 COMMIT=$(git -C /src rev-parse HEAD)
