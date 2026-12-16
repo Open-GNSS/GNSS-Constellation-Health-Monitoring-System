@@ -50,7 +50,7 @@ button span:has(> [data-testid="stIconMaterial"]), button [data-testid="stIconMa
 [data-testid="stPageLink-NavLink"] [data-testid="stIconMaterial"] { color: var(--ink); }   /* Streamlit colours it from its own config */
 /* Streamlit fixes the size of a button's words on the words' own container, so the sizes set on buttons here did not take */
 button [data-testid="stMarkdownContainer"] { font-size: inherit; }
-[data-testid="stButton"] button:hover, [data-testid="stDownloadButton"] button:hover { color: var(--accent-ink); border-color: var(--accent-ink); }
+[data-testid="stButton"] button:hover, [data-testid="stDownloadButton"] button:hover { color: var(--accent-ink); border-color: var(--accent); }
 [data-testid="stButton"] button:active, [data-testid="stDownloadButton"] button:active, [data-testid="stFormSubmitButton"] button:active {
   box-shadow: var(--pressed); background: var(--well); color: var(--accent-ink); transform: translateY(1px);
 }
@@ -64,7 +64,7 @@ button:focus-visible, [role="tab"]:focus-visible, summary:focus-visible, .tt-tri
   background: var(--surface); color: var(--muted); border: 1px solid var(--edge); border-radius: 999px;
   box-shadow: var(--raised-sm); padding: 5px 16px;
 }
-[data-testid="stButtonGroup"] button:hover { color: var(--accent-ink); border-color: var(--accent-ink); }
+[data-testid="stButtonGroup"] button:hover { color: var(--accent-ink); border-color: var(--accent); }
 [data-testid="stButtonGroup"] [data-testid="stBaseButton-pillsActive"] {
   color: var(--accent-ink); background: var(--well); box-shadow: var(--pressed); border-color: var(--edge);
 }
@@ -118,7 +118,7 @@ button:focus-visible, [role="tab"]:focus-visible, summary:focus-visible, .tt-tri
 [data-testid="stFileUploaderDropzone"] button { background: var(--surface); color: var(--ink); border: 1px solid var(--edge); box-shadow: var(--raised-sm); }
 .stApp :is(input, textarea)::placeholder { color: var(--muted); opacity: 1; }   /* full strength: 4.5:1 in either theme */   /* .stApp: outranks Streamlit's own */
 [data-testid="stTextInput"] [data-baseweb="input"]:focus-within, [data-testid="stTextArea"] [data-baseweb="textarea"]:focus-within, [data-testid="stSelectbox"] [data-baseweb="select"] > div:focus-within {
-  outline: 2px solid var(--accent); outline-offset: 2px; border-color: var(--accent-ink);
+  outline: 2px solid var(--accent); outline-offset: 2px; border-color: var(--accent);
 }
 [data-baseweb="popover"] ul, [data-baseweb="menu"] { background: var(--surface); color: var(--ink); border-radius: 14px; }
 [data-baseweb="popover"] li:hover, [data-baseweb="popover"] li[aria-selected="true"] { background: var(--well); color: var(--accent-ink); }
@@ -188,8 +188,8 @@ button:focus-visible, [role="tab"]:focus-visible, summary:focus-visible, .tt-tri
 .chip.ok { color: var(--ok-ink); } .chip.warn { color: var(--warn-ink); } .chip.bad { color: var(--bad-ink); } .chip.idle { color: var(--idle-ink); } .chip.accent { color: var(--accent-ink); }
 
 .notice { background: var(--well); color: var(--ink); border-radius: var(--r); box-shadow: var(--pressed); padding: 12px 18px; border-left: 4px solid var(--idle); }
-.notice.ok { border-left-color: var(--ok-ink); } .notice.warn { border-left-color: var(--warn-ink); } .notice.bad { border-left-color: var(--bad-ink); }
-.notice.idle { border-left-color: var(--idle-ink); } .notice.accent { border-left-color: var(--accent-ink); }
+.notice.ok { border-left-color: var(--ok); } .notice.warn { border-left-color: var(--warn); } .notice.bad { border-left-color: var(--bad); }
+.notice.idle { border-left-color: var(--idle); } .notice.accent { border-left-color: var(--accent); }
 
 .big { font-size: var(--fs-num); font-weight: var(--fw-num); line-height: 1.05; color: var(--fc-num); }   /* the key number: accent, to be seen first */
 .big-number .small { margin-top: 4px; }
@@ -234,7 +234,7 @@ button:focus-visible, [role="tab"]:focus-visible, summary:focus-visible, .tt-tri
 /* ---- Plotly's hover labels take the card's look (colours and type: tooltip.PLOTLY_HOVER). Plotly draws the box as an
    SVG path with sharp corners and inline colours, so: a thick stroke in the box's own colour, joined round, rounds the
    corners and pads the text; drop-shadows give the raised shadow and the faint edge. .legend is the "x unified" box. */
-.js-plotly-plot .hoverlayer :is(.hovertext path, .legend rect.bg) { stroke: var(--platform) !important; stroke-width: 12px !important;
+.js-plotly-plot .hoverlayer :is(.hovertext path, .legend rect.bg) { stroke: var(--surface) !important; stroke-width: 12px !important;
   stroke-linejoin: round; stroke-opacity: 1 !important; }
 .js-plotly-plot .hoverlayer :is(.hovertext, .legend) { filter: drop-shadow(0 0 1px var(--edge)) drop-shadow(-4px -4px 8px var(--lift))
   drop-shadow(5px 5px 10px var(--sink)); }
@@ -313,7 +313,7 @@ button:focus-visible, [role="tab"]:focus-visible, summary:focus-visible, .tt-tri
   min-height: 0; padding: 5px 12px 5px 16px; gap: 6px; border-radius: 999px; background: var(--surface); color: var(--muted);
   border: 1px solid var(--edge); box-shadow: var(--raised-sm); font-size: var(--fs-small); font-weight: 600; white-space: nowrap;
 }
-[data-testid="stPopover"] button:hover { color: var(--accent-ink); border-color: var(--accent-ink); }
+[data-testid="stPopover"] button:hover { color: var(--accent-ink); border-color: var(--accent); }
 [data-testid="stPopover"] button[aria-expanded="true"] { box-shadow: var(--pressed); background: var(--well); color: var(--accent-ink); }
 [data-testid="stPopover"] button :is(svg, span, p, [data-testid="stMarkdownContainer"]) { color: inherit; }
 .st-key-bar_buttons [data-testid="stPopover"] button { width: 36px; height: 36px; padding: 0; border-radius: 50%; }
@@ -332,7 +332,7 @@ button:focus-visible, [role="tab"]:focus-visible, summary:focus-visible, .tt-tri
 
 /* multi-select: a pressed field, raised tags, a raised list */
 [data-testid="stMultiSelect"] [data-baseweb="select"] > div { background: var(--well); border: 1px solid var(--edge); border-radius: 14px; box-shadow: var(--pressed); color: var(--ink); }
-[data-testid="stMultiSelect"] [data-baseweb="select"] > div:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; border-color: var(--accent-ink); }
+[data-testid="stMultiSelect"] [data-baseweb="select"] > div:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; border-color: var(--accent); }
 [data-testid="stMultiSelect"] input { color: var(--ink); background: transparent; }
 [data-testid="stMultiSelect"] [data-baseweb="tag"] { background: var(--surface); color: var(--accent-ink); border-radius: 999px; box-shadow: var(--raised-sm); border: 1px solid var(--edge); font-weight: 600; }
 [data-testid="stMultiSelect"] [data-baseweb="tag"] span, [data-testid="stMultiSelect"] [data-baseweb="tag"] svg { color: inherit; fill: currentColor; }
@@ -377,14 +377,14 @@ button:focus-visible, [role="tab"]:focus-visible, summary:focus-visible, .tt-tri
   background: var(--well); border-radius: 18px; box-shadow: var(--pressed); }
 .st-key-picker > div { width: auto !important; flex: 0 0 auto; }
 .st-key-picker [data-testid="stButton"] button { padding: 4px 12px; min-height: 0; font-size: var(--fs-small); color: var(--accent-ink); flex-direction: row-reverse; gap: 6px; }
-.st-key-picker [data-testid="stButton"] button:hover { color: var(--bad-ink); border-color: var(--bad-ink); }
+.st-key-picker [data-testid="stButton"] button:hover { color: var(--bad-ink); border-color: var(--bad); }
 .st-key-picker [data-testid="stButton"] button :is(p, span) { color: inherit; }
 .st-key-picker .st-key-picker_toggle button { flex-direction: row; color: var(--muted); }
-.st-key-picker .st-key-picker_toggle button:hover { color: var(--accent-ink); border-color: var(--accent-ink); }
+.st-key-picker .st-key-picker_toggle button:hover { color: var(--accent-ink); border-color: var(--accent); }
 .st-key-picker > div:has(.st-key-picker_list) { flex: 1 0 100%; width: 100% !important; padding: 4px 8px 6px; }
 .st-key-picker_list [data-testid="stWidgetLabel"] p { color: var(--fc-small); font-size: var(--fs-small); }
 .st-key-picker_list [data-baseweb="button-group"] { flex-wrap: wrap; gap: 8px; padding: 2px; background: transparent; box-shadow: none; }
-.st-key-picker_list [data-testid="stBaseButton-pillsActive"] { border-color: var(--accent-ink); }
+.st-key-picker_list [data-testid="stBaseButton-pillsActive"] { border-color: var(--accent); }
 
 /* satellite tiles */
 .head { display: flex; align-items: baseline; gap: 14px; margin: 4px 0 14px; }
@@ -392,7 +392,7 @@ button:focus-visible, [role="tab"]:focus-visible, summary:focus-visible, .tt-tri
 @media (max-width: 900px) { .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 639.98px) { .tiles { grid-template-columns: minmax(0, 1fr); } }
 .tile { background: var(--surface); border-radius: 18px; box-shadow: var(--raised-sm); border: 1px solid var(--edge); border-top: 3px solid var(--idle); padding: 13px 15px; min-width: 0; }
-.tile.ok { border-top-color: var(--ok-ink); } .tile.warn { border-top-color: var(--warn-ink); } .tile.bad { border-top-color: var(--bad-ink); }
+.tile.ok { border-top-color: var(--ok); } .tile.warn { border-top-color: var(--warn); } .tile.bad { border-top-color: var(--bad); }
 .tile .n { font-weight: 600; overflow-wrap: anywhere; }
 .tile .s { font-size: var(--fs-num); font-weight: var(--fw-num); line-height: 1.1; margin: 6px 0; }   /* coloured by its status below */
 .tile .s.ok { color: var(--ok-ink); } .tile .s.warn { color: var(--warn-ink); } .tile .s.bad { color: var(--bad-ink); } .tile .s.idle { color: var(--idle-ink); font-size: var(--fs-section); font-family: inherit; }
@@ -682,7 +682,7 @@ table.grid .nt { margin-top: 2px; color: var(--idle-ink); font-size: var(--fs-sm
 [data-testid="stDateInput"] [data-baseweb="input"] { background: var(--well); border: 1px solid var(--edge); border-radius: 14px; box-shadow: var(--pressed); }
 [data-testid="stDateInput"] [data-baseweb="base-input"] { background: transparent; border: 0; }
 [data-testid="stDateInput"] input { color: var(--ink); background: transparent; }
-[data-testid="stDateInput"] [data-baseweb="input"]:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; border-color: var(--accent-ink); }
+[data-testid="stDateInput"] [data-baseweb="input"]:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; border-color: var(--accent); }
 /* the calendar it opens: the platform, the chosen day raised in the accent colour, days out of range faint */
 [data-baseweb="calendar"], [data-baseweb="calendar"] > div, [data-baseweb="calendar"] [role="grid"] { background: var(--surface) !important; color: var(--ink); }
 [data-baseweb="calendar"] { border: 1px solid var(--edge); border-radius: var(--r); box-shadow: var(--raised); overflow: hidden; }
@@ -770,7 +770,7 @@ table.grid .nt { margin-top: 2px; color: var(--idle-ink); font-size: var(--fs-sm
 .head:has(.right) { flex-wrap: wrap; } .head:has(.right) .muted { flex: 1 1 14ch; }   /* Home: the legend drops under the count on a phone */
 .lede { margin: -6px 0 16px; max-width: 70ch; }
 .sys, .find { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 26px; background: var(--surface); border: 1px solid var(--edge); border-left: 4px solid var(--idle); border-radius: 18px; box-shadow: var(--raised-sm); padding: 11px 18px; }
-.sys.ok { border-left-color: var(--ok-ink); } .sys.warn { border-left-color: var(--warn-ink); } .sys.bad { border-left-color: var(--bad-ink); }
+.sys.ok { border-left-color: var(--ok); } .sys.warn { border-left-color: var(--warn); } .sys.bad { border-left-color: var(--bad); }
 .sys-id { flex: 0 0 270px; display: flex; flex-direction: column; gap: 2px; }
 .sys-id > b { font-size: var(--fs-section); font-weight: var(--fw-section); }   /* the name only, not a tip's words */
 .sys-mid { flex: 1 1 240px; display: flex; flex-direction: column; gap: 6px; }
@@ -829,7 +829,7 @@ details.sys.card { display: block; padding: 0; }
 [class*="st-key-home_explore_"] button { width: 100%; min-height: 48px; border-radius: 999px; font-weight: 700; font-size: var(--fs-body);
   background: var(--surface); border: 1px solid var(--edge); color: var(--accent-ink); box-shadow: var(--raised); }
 [class*="st-key-home_explore_"] button :is(p, span) { color: inherit; }
-[class*="st-key-home_explore_"] button:hover { border-color: var(--accent-ink); color: var(--accent-ink); }
+[class*="st-key-home_explore_"] button:hover { border-color: var(--accent); color: var(--accent-ink); }
 [class*="st-key-home_explore_"] button:active { box-shadow: var(--pressed); background: var(--well); }
 [class*="st-key-home_explore_"] button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .sys-m .s.ok { color: var(--ok-ink); } .sys-m .s.warn { color: var(--warn-ink); } .sys-m .s.bad { color: var(--bad-ink); } .sys-m .s.idle { color: var(--idle-ink); }
@@ -841,7 +841,7 @@ details.sys.card { display: block; padding: 0; }
 .ms b { font-size: var(--fs-small); font-weight: 600; white-space: nowrap; text-align: right; }
 .ms b.ok { color: var(--ok-ink); } .ms b.warn { color: var(--warn-ink); } .ms b.bad { color: var(--bad-ink); } .ms b.idle { color: var(--idle-ink); font-weight: 400; }
 .sys-go { font-size: var(--fs-section); color: var(--muted); }
-.find { border-left-color: var(--warn-ink); }
+.find { border-left-color: var(--warn); }
 .find-w { flex: 1 1 320px; } .find-w .chip { margin-right: 10px; } .find-w .small { margin-top: 4px; }
 .pair { flex: 0 1 300px; display: grid; grid-template-columns: auto minmax(60px, 1fr) auto; gap: 4px 10px; align-items: center; }
 /* the help's cards stack, each the full width; a card's points run across it, so no side is left empty */
@@ -999,7 +999,7 @@ details.sys.card { display: block; padding: 0; }
 .ps p { margin: 0; flex: 1 1 220px; }
 /* "what should happen next" (ui/next_step.py line_html): one line, an edge in the tone of the step, the caveat muted after it */
 .nx { margin: 0 0 14px; padding: 8px 14px; border-left: 4px solid var(--idle); border-radius: 0 var(--r) var(--r) 0; background: var(--well); box-shadow: var(--pressed); overflow-wrap: anywhere; }
-.nx.ok { border-left-color: var(--ok-ink); } .nx.warn { border-left-color: var(--warn-ink); } .nx.accent { border-left-color: var(--accent-ink); }
+.nx.ok { border-left-color: var(--ok); } .nx.warn { border-left-color: var(--warn); } .nx.accent { border-left-color: var(--accent); }
 .nx .small { display: block; margin-top: 2px; }
 .tile .nx { margin: 2px 0 0; flex: 1 0 100%; padding: 4px 8px; font-size: var(--fs-small); box-shadow: none; }
 .sys .nx { margin: 0 0 12px; box-shadow: none; }
@@ -1204,7 +1204,7 @@ details.sys.card { display: block; padding: 0; }
 .lb-seg.response, .lb-sw.response { background: var(--bad); }
 .lb-seg.off, .lb-sw.off { background: var(--warn); }
 .lb-seg.planned, .lb-sw.planned { background: repeating-linear-gradient(45deg, var(--idle) 0 3px, var(--platform) 3px 5px); }
-.lb-seg.planned { color: var(--ink); } .lb-seg.planned b { background: var(--surface); }
+.lb-seg.planned { color: var(--ink); } .lb-seg.planned b { background: var(--platform); }   /* the stripes' own gap colour */
 .lb-seg.open, .lb-sw.open { background: transparent; box-shadow: inset 0 0 0 1.5px var(--muted); }
 .lb-seg.open { color: var(--ink); }
 .lb-key { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; color: var(--muted); }

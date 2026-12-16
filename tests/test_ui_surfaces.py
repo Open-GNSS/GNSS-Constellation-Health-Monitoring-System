@@ -10,6 +10,7 @@ ATTACK = "<script>alert(1)</script> & more"
 VARIABLES = [
     "platform", "lift", "sink", "well", "track", "fill", "ink", "muted", "accent",
     "ok", "warn", "bad", "idle", "edge", "raised", "raised-sm", "pressed", "r",
+    "surface", "ok-ink", "warn-ink", "bad-ink", "accent-ink", "idle-ink",
 ]
 
 

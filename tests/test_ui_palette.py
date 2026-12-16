@@ -43,9 +43,25 @@ def test_each_theme_choice_gives_its_colours():
 
 
 @pytest.mark.parametrize("name", ["ok", "warn", "bad", "accent", "idle"])
-def test_light_status_marks_stand_out_on_surface(name):
-    # 3 to 1 is the guideline's minimum for a mark that carries meaning.
-    assert contrast(palette.LIGHT[name], palette.LIGHT["surface"]) >= 3, f"light {name} mark on surface"
+@pytest.mark.parametrize("ground", ["platform", "surface", "well"])
+def test_light_status_marks_stand_out_on_every_ground(name, ground):
+    # 3 to 1 is the guideline's minimum for a mark that carries meaning; alerts put their marks on the well.
+    assert contrast(palette.LIGHT[name], palette.LIGHT[ground]) >= 3, f"light {name} mark on {ground}"
+
+
+def test_a_status_border_is_a_mark_not_words():
+    """Borders and outlines draw marks: they take the mark value, so a stripe matches its dot."""
+    import re
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parent.parent / "ui"
+    found = [f"{path.name}: {hit}" for path in [*root.glob("*.css"), *root.glob("components/**/*.html"), *root.glob("*.py")]
+             for hit in re.findall(r"(?:border|outline)[a-z-]*\s*:[^;{}\"]*var\(--[a-z]+-ink\)", path.read_text())]
+    assert found == []
+
+
+def test_the_platform_colour_names_the_platform():
+    assert palette.css(palette.PLATFORM) == "var(--platform)" and palette.css(palette.OK) == "var(--ok)"
 
 
 @pytest.mark.parametrize("dark, light", list(zip(palette.PLANE_COLOURS, palette.LIGHT_PLANE_COLOURS)))
