@@ -1,15 +1,19 @@
 """Every archived source sits in exactly one group, and every schedule line names a real group."""
 import re
+import json
 from collections import Counter
 from datetime import timedelta
 from pathlib import Path
 
 from evidence.archive import min_gap, site
+from evidence.console_settings import SCHEDULE_FILE
 from evidence.settings import NEVER_FETCH, RUN_WAIT_BUDGET
 from evidence.sources import (ARCHIVED_SOURCES, CELESTRAK_GNSS_URL, GALMON_SATELLITES_URL, GCAT_FAILED_LAUNCHES_URL, GCAT_OBJECTS_URL,
                               GCAT_PAYLOADS_URL, IGS_SATELLITE_METADATA_URL, archived_addresses, working_candidates)
 
 JOB = (Path(__file__).resolve().parent.parent / ".github" / "workflows" / "archive.yml").read_text()
+SCHEDULES = json.loads(SCHEDULE_FILE.read_text(encoding="utf-8"))["jobs"]
+ARCHIVE_ROWS = [row for row in SCHEDULES if row["workflow"] == "archive.yml"]
 
 
 def test_addresses_by_group():
@@ -37,20 +41,21 @@ def test_galmon_is_not_fetched_on_a_schedule():
 
 
 def test_every_schedule_line_is_assigned_to_a_group():
-    schedules = re.findall(r"- cron: '([^']+)'", JOB)
-    assigned = dict(re.findall(r"^\s+'([^']+)'\) group=(\w+) ;;", JOB, re.M))
-    labelled = dict(re.findall(r"- cron: '([^']+)'\s+# (\w+):", JOB))
+    archive_groups = [row["group"] for row in ARCHIVE_ROWS]
+    by_workflow_cron = {(row["workflow"], row["cron"]) for row in SCHEDULES}
 
-    assert schedules and sorted(schedules) == sorted(assigned)   # same lines in both places
-    assert len(schedules) == len(set(schedules))                 # two groups cannot share a line
-    assert labelled == assigned       # each line's comment, and so the design page, names the group it fetches
-    for group in assigned.values():
+    assert archive_groups
+    assert len(by_workflow_cron) == len(SCHEDULES)   # no two rows share one (workflow, cron)
+    for group in archive_groups:
         assert ARCHIVED_SOURCES[group], f"'{group}' has a schedule but no sources: its runs would do nothing"
+    assert set(archive_groups) == set(ARCHIVED_SOURCES)
 
 
 def test_orbits_are_kept_every_two_hours():
     # CelesTrak updates its GP data only every 2 hours and allows one download per update.
-    assert re.search(r"- cron: '15 \*/2 \* \* \*'\s+# orbital: every 2 hours", JOB)
+    orbital = next(row for row in ARCHIVE_ROWS if row["group"] == "orbital")
+    assert orbital["cron"] == "15 */2 * * *"
+    assert "every 2 hours" in orbital["why"]
 
 
 # Scheduled workflows that still ask celestrak.org themselves, with the reason. The weekly registry job reads GP elements
@@ -69,19 +74,20 @@ def downloads_from_celestrak(script):
 
 def test_only_the_archive_orbital_group_downloads_gnss_orbits_from_celestrak():
     # orbit-ages and rinex-check read the copy the orbital group publishes on orbit-data; the archive runs every 2 hours.
-    asking = {path.name for path in (ROOT / ".github" / "workflows").glob("*.yml")
-              if "schedule:" in path.read_text()
-              and any(downloads_from_celestrak(name) for name in re.findall(r"scripts/(\w+)\.py", path.read_text()))}
+    scheduled = {row["workflow"] for row in SCHEDULES}
+    asking = {name for name in scheduled
+              if any(downloads_from_celestrak(script)
+                     for script in re.findall(r"scripts/(\w+)\.py", (ROOT / ".github" / "workflows" / name).read_text()))}
     assert asking - {"archive.yml"} == set(STILL_ASKS_CELESTRAK)
     assert not downloads_from_celestrak("orbit_ages") and not downloads_from_celestrak("orbit_record_gap")
     assert "fetch_copy" in (ROOT / "scripts" / "orbit_ages.py").read_text()
-    orbital = re.search(r"- cron: '([^']+)'\s+# orbital:", JOB).group(1)
+    orbital = next(row["cron"] for row in ARCHIVE_ROWS if row["group"] == "orbital")
     assert timedelta(hours=hours_between_runs(orbital)) >= min_gap(CELESTRAK_GNSS_URL)
 
 
 def test_the_job_can_be_started_by_hand_for_any_group():
     options = re.search(r"options: \[([^\]]+)\]", JOB).group(1).replace(" ", "").split(",")
-    assert options == ["all", *ARCHIVED_SOURCES]
+    assert options == ["all", *[row["group"] for row in ARCHIVE_ROWS]]
 
 
 def test_news_social_and_x_are_the_candidates_whose_check_worked():
@@ -114,7 +120,8 @@ def test_the_shortest_gap_counts_a_list_and_midnight():
 
 
 def test_each_group_runs_no_more_often_than_its_slowest_site_allows():
-    for cron, group in re.findall(r"- cron: '([^']+)'\s+# (\w+):", JOB):
+    for row in ARCHIVE_ROWS:
+        cron, group = row["cron"], row["group"]
         slowest = max(min_gap(address) for address in ARCHIVED_SOURCES[group])
         assert timedelta(hours=hours_between_runs(cron)) >= slowest, f"'{group}' runs more often than one of its sites allows"
 

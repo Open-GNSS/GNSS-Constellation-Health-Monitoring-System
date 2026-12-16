@@ -1,24 +1,25 @@
-"""The console's jobs (evidence/jobs.py): schedules read from the workflows, in words, what ran, and what needs a look."""
+"""The console's jobs (evidence/jobs.py): schedules read from evidence/schedule.json, in words, what ran, and what needs a look."""
 from datetime import datetime, timezone
+import json
 
 import pytest
 
 from evidence import jobs
-from evidence.console_settings import JOBS, WORKFLOWS_DIR
+from evidence.console_settings import JOBS, SCHEDULE_FILE, WORKFLOWS_DIR
 
 NOW = datetime(2026, 10, 20, 14, 40, tzinfo=timezone.utc)   # a Tuesday
-ARCHIVE = """on:
-  schedule:
-    - cron: '30 0 * * *'  # documents: once a day
-    - cron: '50 */3 * * *'  # news: every 3 hours
-  workflow_dispatch:
-"""
 
 
-def test_each_schedule_is_read_with_its_group():
-    assert jobs.schedules(ARCHIVE) == {"documents": ["30 0 * * *"], "news": ["50 */3 * * *"]}
-    assert jobs.schedules("on:\n  schedule:\n    - cron: '0 1 * * 0'\n") == {"": ["0 1 * * 0"]}
-    assert jobs.schedules("on:\n  push:\n") == {}
+def test_each_schedule_is_read_with_its_group(monkeypatch):
+    monkeypatch.setattr(jobs, "schedule_table", lambda: [
+        {"workflow": "archive.yml", "group": "documents", "cron": "30 0 * * *"},
+        {"workflow": "archive.yml", "group": "news", "cron": "50 */3 * * *"},
+        {"workflow": "registry-update.yml", "group": "", "cron": "0 1 * * 0"},
+    ])
+
+    assert jobs.schedules("archive.yml") == {"documents": ["30 0 * * *"], "news": ["50 */3 * * *"]}
+    assert jobs.schedules("registry-update.yml") == {"": ["0 1 * * 0"]}
+    assert jobs.schedules("orbit-history.yml") == {}
 
 
 @pytest.mark.parametrize("cron, words", [
@@ -60,11 +61,7 @@ RUNS = [run("tests.yml", "2026-10-20T14:35:09Z", event="push"),
 
 
 def rows():
-    texts = {"archive.yml": (WORKFLOWS_DIR / "archive.yml").read_text(), "registry-update.yml": "",
-             "orbit-ages.yml": (WORKFLOWS_DIR / "orbit-ages.yml").read_text(),
-             "rinex-check.yml": (WORKFLOWS_DIR / "rinex-check.yml").read_text(),
-             "orbit-history.yml": (WORKFLOWS_DIR / "orbit-history.yml").read_text(), "tests.yml": ""}
-    return {r["name"]: r for r in jobs.job_rows(WORKFLOWS, RUNS, jobs.run_log(LOG), texts, NOW)}
+    return {r["name"]: r for r in jobs.job_rows(WORKFLOWS, RUNS, jobs.run_log(LOG), NOW)}
 
 
 def test_a_group_takes_its_last_run_from_the_run_log():
@@ -92,8 +89,7 @@ def test_the_tests_job_reports_its_last_run_on_main_only():
 
 
 def test_a_workflow_with_a_run_in_progress_is_running():
-    running = jobs.job_rows(WORKFLOWS, [run("archive.yml", "2026-10-20T14:30:00Z", status="in_progress")], [],
-                            {"archive.yml": ARCHIVE}, NOW)
+    running = jobs.job_rows(WORKFLOWS, [run("archive.yml", "2026-10-20T14:30:00Z", status="in_progress")], [], NOW)
 
     assert {r["state"] for r in running if r["workflow"] == "archive.yml"} == {"Running"}
 
@@ -136,10 +132,23 @@ def test_a_cancelled_run_is_neither_a_success_nor_a_failure_in_the_grid():
 
 
 def test_without_a_readable_run_log_a_job_shows_githubs_own_record():
-    texts = {"archive.yml": (WORKFLOWS_DIR / "archive.yml").read_text()}
-    news = {r["name"]: r for r in jobs.job_rows(WORKFLOWS, RUNS, [], texts, NOW)}["Archive: news"]
+    news = {r["name"]: r for r in jobs.job_rows(WORKFLOWS, RUNS, [], NOW)}["Archive: news"]
 
     assert news["result"] == ("bad", "Failed") and news["last"] == datetime(2026, 10, 20, 12, 15, tzinfo=timezone.utc)
+
+
+def test_schedule_rows_are_on_5_minute_ticks_and_workflows_exist_with_workflow_dispatch():
+    rows = json.loads(SCHEDULE_FILE.read_text(encoding="utf-8"))["jobs"]
+    workflows = {row["workflow"] for row in rows}
+
+    for row in rows:
+        minute = row["cron"].split()[0]
+        assert all(value % 5 == 0 for value in jobs._values(minute, 0, 59)), row["cron"]
+
+    for workflow in workflows:
+        path = WORKFLOWS_DIR / workflow
+        assert path.exists(), workflow
+        assert "workflow_dispatch:" in path.read_text(encoding="utf-8"), workflow
 
 
 def test_orbit_record_check_job_is_listed():

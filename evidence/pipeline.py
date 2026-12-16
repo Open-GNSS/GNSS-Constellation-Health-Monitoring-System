@@ -138,12 +138,12 @@ def _running_run(workflow_runs):
                or jobs.parse_time("1970-01-01T00:00:00Z"))
 
 
-def _next_for(workflow, group, workflow_texts, now):
-    crons = jobs.schedules(workflow_texts.get(workflow, "")).get(group, [])
+def _next_for(workflow, group, now):
+    crons = jobs.schedules(workflow).get(group, [])
     return jobs.next_run(crons, now) if crons else None
 
 
-def _job_stage(stage_key, name, what, workflow, group, log_name, runs_by_workflow, workflow_states, workflow_texts, log, now,
+def _job_stage(stage_key, name, what, workflow, group, log_name, runs_by_workflow, workflow_states, log, now,
                archive_commits_by_run, allow_running=True):
     workflow_runs = runs_by_workflow.get(workflow, [])
     turned_off = workflow_states.get(workflow, "active").startswith("disabled")
@@ -155,7 +155,7 @@ def _job_stage(stage_key, name, what, workflow, group, log_name, runs_by_workflo
     last = _last_from_line(line) if line else (None if archive_group_without_log else _last_from_run(run))
     commit_rows = archive_commits_by_run if workflow == ARCHIVE_WORKFLOW else None
     return {"key": stage_key, "name": name, "what": what, "state": _state_from_last(last, running, turned_off), "last": last,
-            "next": None if turned_off else _next_for(workflow, group, workflow_texts, now),
+            "next": None if turned_off else _next_for(workflow, group, now),
             "proof": _proof(run, (last or {}).get("changed", ""), commit_rows),
             "running_start": _run_time(running_run, "run_started_at") or _run_time(running_run, "created_at"),
             "workflow": workflow, "group": group, "log_job": log_name, "log_line": line}
@@ -190,7 +190,7 @@ def _pr_stage(stage_key, name, what, pr, state):
             "proof": {"pr_number": pr["number"], "pr_url": pr["html_url"], "pr_state": pr.get("state", "open")}}
 
 
-def stages(workflows, runs, log, prs, workflow_texts, now, archive_commits=None):
+def stages(workflows, runs, log, prs, now, archive_commits=None):
     """The pipeline's stages, in order, each with state, last run details, next run, and proof links."""
     archive_commits_by_run = archive_commits or {}
     runs_by_workflow = _workflow_rows(runs)
@@ -200,7 +200,7 @@ def stages(workflows, runs, log, prs, workflow_texts, now, archive_commits=None)
         if not job.stage:
             continue
         items.append(_job_stage(job.key, job.name, job.what, job.workflow, job.group, job.log_name, runs_by_workflow,
-                                workflow_states, workflow_texts, log, now, archive_commits_by_run,
+                                workflow_states, log, now, archive_commits_by_run,
                                 allow_running=(job.workflow != ARCHIVE_WORKFLOW)))
 
     archive_stages = [stage for stage in items if stage["name"].startswith("Archive: ")]

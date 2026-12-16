@@ -68,7 +68,7 @@ def test_a_failed_scheduled_run_sets_the_streak_start_from_its_updated_time():
     assert streak["at_least"] is False
 
 
-def test_a_failed_run_started_by_hand_does_not_break_the_green_streak():
+def test_a_failed_workflow_dispatch_run_breaks_the_green_streak():
     runs = [
         run("archive.yml", "2026-10-20T08:00:00Z", conclusion="success", event="schedule"),
         run("archive.yml", "2026-10-20T11:00:00Z", conclusion="failure", event="workflow_dispatch"),
@@ -76,9 +76,9 @@ def test_a_failed_run_started_by_hand_does_not_break_the_green_streak():
 
     streak = alerts.green_streak(runs, NOW)
 
-    assert streak["at_least"] is True
-    assert streak["broke_on"] is None
-    assert streak["since"] == datetime(2026, 10, 20, 8, 0, tzinfo=timezone.utc)
+    assert streak["at_least"] is False
+    assert streak["broke_on"] == runs[1]
+    assert streak["since"] == datetime(2026, 10, 20, 11, 0, tzinfo=timezone.utc)
 
 
 def test_without_a_scheduled_failure_the_streak_is_at_least_since_the_oldest_scheduled_run():
@@ -140,7 +140,7 @@ def test_failed_runs_are_newest_first_and_exclude_tests_and_successes():
 
     assert [row["job"] for row in rows] == ["Registry update", "Archive"]
     assert [row["words"] for row in rows] == ["Timed out", "Failed"]
-    assert [row["started"] for row in rows] == ["started by hand", "on schedule"]
+    assert [row["started"] for row in rows] == ["by the clock or by hand", "on GitHub's schedule"]
 
 
 def test_failed_runs_use_unknown_when_event_is_missing():

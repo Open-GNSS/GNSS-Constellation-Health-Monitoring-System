@@ -3,6 +3,7 @@ import csv
 import sys
 from pathlib import Path
 
+from evidence import jobs
 from evidence.archive import record
 from evidence.news_settings import RECORD_GRADED_BY
 
@@ -75,7 +76,7 @@ def test_source_record_workflow_schedule_branch_label_and_added_files():
     workflow = (Path(__file__).resolve().parent.parent / ".github" / "workflows" / "source-record.yml").read_text()
 
     assert "name: Source record" in workflow
-    assert "- cron: '0 2 * * 0'" in workflow
+    assert jobs.schedules("source-record.yml") == {"": ["0 2 * * 0"]}
     assert "git switch -C source-record" in workflow
     assert '--label "decision: source grade"' in workflow
     assert "git add evidence/source_record.csv evidence/source_grades.csv evidence/source_record_rejected.csv" in workflow

@@ -79,11 +79,10 @@ def _run_id(url):
     return _RUN_NUMBER.search(url or "").group(1) if url and _RUN_NUMBER.search(url or "") else None
 
 
-def _schedule(workflow_file, schedule_group, workflow_texts):
+def _schedule(workflow_file, schedule_group):
     if not workflow_file:
         return {"crons": [], "words": [], "note": "No cron: this stage is event-driven."}
-    text = workflow_texts.get(Path(workflow_file).name, "")
-    crons = jobs.schedules(text).get(schedule_group, [])
+    crons = jobs.schedules(Path(workflow_file).name).get(schedule_group, [])
     if crons:
         return {"crons": crons, "words": [jobs.schedule_words(cron) for cron in crons], "note": "UTC"}
     return {"crons": [], "words": [], "note": "No cron in this workflow for this stage."}
@@ -417,7 +416,7 @@ def _proof_chips(proof):
     ]
 
 
-def payload(stages, next_stage_key, next_at, workflow_texts):
+def payload(stages, next_stage_key, next_at):
     """Data for the live-pipeline component."""
     by_key = {stage["key"]: stage for stage in stages}
     cards = []
@@ -426,7 +425,7 @@ def payload(stages, next_stage_key, next_at, workflow_texts):
         if stage is None:
             continue
         facts = words["technical"]
-        schedule = _schedule(facts.get("workflow_file", ""), facts.get("schedule_group", ""), workflow_texts)
+        schedule = _schedule(facts.get("workflow_file", ""), facts.get("schedule_group", ""))
         proof = stage.get("proof", {})
         setting_files = facts.get("settings_files", [])
         settings, setting_cards, setting_values = _settings_with_values(facts.get("settings", []), setting_files)

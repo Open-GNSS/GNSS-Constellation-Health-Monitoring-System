@@ -47,7 +47,7 @@ class GitHub:
         seen = self._read()
         if seen is None:
             return None
-        rows = jobs.job_rows(seen["workflows"], seen["runs"], seen["log"], common.workflow_texts(), NOW)
+        rows = jobs.job_rows(seen["workflows"], seen["runs"], seen["log"], NOW)
         seen["status"] = {
             "failing": sum(r["result"][0] == "bad" for r in rows),
             "off": sum(r["state"] == "Turned off" for r in rows),
@@ -235,7 +235,8 @@ def test_alerts_page_with_a_key_lists_checks_and_missing_slugs_without_showing_t
     page = text(run(monkeypatch, page="console/alerts.py", secrets={**SECRETS, "alerts": {"key": "s3cr3t-key"}}))
 
     assert "Healthchecks.io checks" in page and "Down, last 14 days" in page
-    assert "No check on Healthchecks.io for: archive-news." in page
+    assert "No check on Healthchecks.io for:" in page
+    assert "archive-news" in page and "clock" in page
     assert "extra-watch" in page
     assert "s3cr3t-key" not in page
 
@@ -893,7 +894,7 @@ def test_the_live_pipeline_page_opens_with_its_sections_and_links(monkeypatch):
 
 def test_the_live_pipeline_component_defaults_to_what_runs_next(monkeypatch):
     signed_in(monkeypatch, "member@example.com")
-    stage_rows = live_pipeline.stages(WORKFLOWS, RUNS, jobs.run_log(LOG), [], common.workflow_texts(), NOW)
+    stage_rows = live_pipeline.stages(WORKFLOWS, RUNS, jobs.run_log(LOG), [], NOW)
     upcoming = live_pipeline.what_next(stage_rows, NOW, hours=24)
     expected = upcoming[0]["key"] if upcoming else stage_rows[0]["key"]
 

@@ -5,7 +5,6 @@ from datetime import date
 from html import escape
 
 from evidence import jobs
-from evidence.console_settings import WORKFLOWS_DIR
 from ui import icons, surfaces, tooltip
 from ui.age_rule import orbit_age_status
 from ui.master_map_settings import HOW, REGISTRY_WORKFLOW
@@ -26,10 +25,9 @@ def _day(text):
 
 
 def _registry_schedule(now):
-    """('Sundays 01:00 UTC', 'next about 22 Nov') from the registry job's workflow file; ('weekly', '') if unreadable."""
+    """('Sundays 01:00 UTC', 'next about 22 Nov') from the schedule table; ('weekly', '') if unreadable."""
     try:
-        text = (WORKFLOWS_DIR / REGISTRY_WORKFLOW).read_text(encoding="utf-8")
-        crons = [cron for group in jobs.schedules(text).values() for cron in group]
+        crons = [cron for group in jobs.schedules(REGISTRY_WORKFLOW).values() for cron in group]
         upcoming = jobs.next_run(crons, now) if crons else None
     except (OSError, ValueError, IndexError):
         return "weekly", ""

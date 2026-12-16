@@ -106,20 +106,69 @@ own mail until Email Sending is set up.
 Deploy a change from `cloudflare/newsletters/`: `npm ci`, `npm test`, then `npx wrangler deploy`. This needs a
 Cloudflare sign-in (`npx wrangler login`) with access to the OpenGNSS account. Settings live in its `wrangler.toml`.
 
+## The clock Worker
+
+GitHub's own schedules drop or delay runs (2 to 15 Dec 2026: 25 of 168 orbital, 25 of 112 news and 20 of 56 X runs never
+ran; daily jobs ran 9 to 20 hours late), so the jobs have no GitHub schedule (issue 42). The Worker `opengnss-clock`
+(`cloudflare/clock/`) starts them instead:
+
+1. Cloudflare runs it every 5 minutes: its one cron trigger. The free plan allows 5 per account; it must stay at one.
+2. Each time, it reads the one schedule table, [evidence/schedule.json](../evidence/schedule.json), from `main`, and
+   starts every job whose line names that minute (UTC) through GitHub's workflow_dispatch API, on `main`. An
+   `archive.yml` job also gets its group. A change to the table takes effect at the first tick after it is merged;
+   every minute in it must be a multiple of 5.
+3. Each start, and each failure with GitHub's answer, is logged: `npx wrangler tail opengnss-clock` from
+   `cloudflare/clock/`, or Workers & Pages › `opengnss-clock` › Logs in the Cloudflare dashboard.
+4. Each tick that started a job, or failed to, pings the Healthchecks.io check `clock` (`/0` when all went well, `/1`
+   when anything failed). Healthchecks.io emails on a failure, or when no tick reports for 2 hours plus 1 hour's grace
+   (a job is due at least every 2 hours).
+
+Its secrets, set with `npx wrangler secret put <NAME>` from `cloudflare/clock/`, never in git:
+
+| Secret | What | Unset |
+|---|---|---|
+| `GITHUB_TOKEN` | A fine-grained GitHub token that can only start this repository's workflows (steps below) | Every due job fails to start, and the log says so |
+| `HEALTHCHECKS_PING_KEY` | The project's Healthchecks.io ping key, the same value as the repository secret | No pings; failures are only in the log |
+
+To make or renew the token (it expires; when it does, every start fails with GitHub's 401 and the `clock` check emails):
+
+1. On GitHub, signed in as an owner of the Open-GNSS organisation: your picture › Settings › Developer settings ›
+   Personal access tokens › Fine-grained tokens › Generate new token.
+2. Token name `opengnss-clock`; description "Starts the jobs for the clock Worker".
+3. Resource owner: **Open-GNSS**.
+4. Expiration: Custom, one year from today (the longest GitHub allows). Write the date in the table below.
+5. Repository access: Only select repositories › `GNSS-Constellation-Health-Monitoring-System`. Nothing else.
+6. Permissions › Repository permissions › **Actions: Read and write**. Leave every other permission at No access
+   (GitHub adds Metadata: Read-only by itself).
+7. Generate token and copy it. If the organisation asks for approval, approve it under the organisation's Settings ›
+   Personal access tokens › Pending requests.
+8. In a terminal, from `cloudflare/clock/` in a checkout of this repository: `npx wrangler secret put GITHUB_TOKEN`,
+   and paste the token when asked. It takes effect on the next tick; no deploy is needed.
+9. Check: at the next even UTC hour's :15, `npx wrangler tail opengnss-clock` shows `started archive.yml orbital`, and
+   the run appears under the repository's Actions › Archive sources.
+
+Healthchecks.io: the check `clock` must exist (Add Check › slug `clock`, name "Clock: starts the jobs on time",
+period 2 hours, grace 1 hour) before its pings are kept; until then they answer 404 and the log says so.
+
+Deploy a change from `cloudflare/clock/`: `npm ci`, `npm test`, then `npx wrangler deploy`, with a Cloudflare sign-in
+(`npx wrangler login`) that has access to the OpenGNSS account. A change to the table needs no deploy.
+
 ## How to check each part is working
 
-Scheduled jobs run on GitHub Actions and report to Healthchecks.io, which emails when a run fails or none arrives within
-its grace time (8 hours). The run logs and copies live in the private archive repository (`-archive`).
+The jobs run on GitHub Actions, started by the clock Worker at the times in `evidence/schedule.json`. Each run reports
+to Healthchecks.io, which emails when a run fails or none arrives within its grace time (8 hours). The run logs and
+copies live in the private archive repository (`-archive`).
 
 | Part | Where to look | Working means |
 |---|---|---|
-| Any scheduled job | Console › Jobs; Console › Alerts | Its last scheduled run ended well, and its Healthchecks.io check is up |
-| Archive job, each group | Archive `runs/archive.csv` (one line per run: job, start, end, result, what changed); check `archive-<group>` | A line for each scheduled run; Console › Sources shows each source's last read time, from the archive's `versions.csv` |
+| The clock | Check `clock`; `npx wrangler tail opengnss-clock` | Up; each tick that started a job says `started ...` |
+| Any job | Console › Jobs; Console › Alerts | Its last run ended well, and its Healthchecks.io check is up |
+| Archive job, each group | Archive `runs/archive.csv` (one line per run: job, start, end, result, what changed); check `archive-<group>` | A line for each run; Console › Sources shows each source's last read time, from the archive's `versions.csv` |
 | Orbit records for the dashboard | Branch `orbit-data`, `latest_gnss.json` | A new commit after each orbital run (every 2 hours, at :15 past each even UTC hour) that finds CelesTrak's copy changed, which it does 2 to 3 times a day; the dashboard's chip says which copy it read and when the next is due |
 | News for the dashboard | Branch `news-data`, `latest_news.json` | A new commit after each news or X run |
 | Orbit history in the private archive | Archive `orbits/space-track-history/*.json`; check `update-tle-data` | A new archive commit on Sundays (and on tracked-satellite list changes), from `orbit-history.yml` |
 | Orbit ages | Archive `runs/orbit-ages.csv`; checks `orbit-ages` (the run) and `orbit-fresh` (every satellite's record under 2 days) | Both up after 03:30 UTC each day |
-| RINEX check and fitted records | Archive `runs/rinex-check.csv`; branch `orbit-checks`, `orbit_gap.json` and `fitted_orbits.json`; check `rinex-check` | A new commit each day, by about 12:45 UTC (scheduled 06:00 UTC; GitHub starts it about 6 hours late, 11:35–12:40 UTC) |
+| RINEX check and fitted records | Archive `runs/rinex-check.csv`; branch `orbit-checks`, `orbit_gap.json` and `fitted_orbits.json`; check `rinex-check` | A new commit each day after its 06:00 UTC start |
 | Registry and source record | Archive `runs/registry-update.csv`; checks `registry-update` and `source-record`; Console › Approvals | Each Sunday's run ends well; a change arrives as a pull request to decide |
 | Dashboard and console | `dashboard.opengnss.org`, `console.opengnss.org`; the uptime check; `sudo journalctl -u opengnss-update -n 20` on the server | Each opens; the uptime check is passing; the last deploy did not roll back |
 
@@ -129,6 +178,7 @@ its grace time (8 hours). The run logs and copies live in the private archive re
 |---|---|---|
 | GitHub | `Open-GNSS/GNSS-Constellation-Health-Monitoring-System` (the organisation's repository, public since 5 Dec 2026) and the private `Open-GNSS/GNSS-Constellation-Health-Monitoring-System-archive` (moved 5 Dec 2026) | repository secrets |
 | twitterapi.io (X posts) | key named `TWITTERAPI_IO_KEY` | repository secret, given only to the archive job's `x` and `all` runs |
-| Healthchecks.io | ping key `HEALTHCHECKS_PING_KEY` | repository secret |
+| Healthchecks.io | ping key `HEALTHCHECKS_PING_KEY` | repository secret, and the clock Worker's secret of the same name |
+| GitHub token for the clock | fine-grained token `opengnss-clock` (Open-GNSS, this repository only, Actions: read and write); expires: *to be written when made* | the clock Worker's secret `GITHUB_TOKEN` |
 | Google Cloud (Compute Engine, always-free tier) | the server `opengnss` (e2-micro, `us-central1-a`): the dashboard and the console; the $1 budget alert; the uptime check | on the server: `/etc/opengnss/dashboard.env` (contact form, Space-Track), `/etc/opengnss/archive-read-key` (read-only archive key), and `/etc/opengnss/console-secrets.toml` (sign-in, GitHub token, Space-Track, Healthchecks.io; see `.streamlit/secrets.example.toml`) |
-| Cloudflare (OpenGNSS account) | the tunnel `opengnss` | its credentials, `/etc/cloudflared/<tunnel-id>.json` on the server |
+| Cloudflare (OpenGNSS account) | the tunnel `opengnss`; the Workers `opengnss-newsletters` and `opengnss-clock` | its credentials, `/etc/cloudflared/<tunnel-id>.json` on the server |

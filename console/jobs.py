@@ -15,7 +15,7 @@ PAGE = pages.JOBS
 
 seen = common.read_page(PAGE.path)
 now = common.now()
-rows = jobs.job_rows(seen["workflows"], seen["runs"], seen["log"], common.workflow_texts(), now)
+rows = jobs.job_rows(seen["workflows"], seen["runs"], seen["log"], now)
 
 body, actions = common.layout(PAGE.path, "Every scheduled job: when it runs, whether it is running, and how each run "
                                          "ended. Times in UTC.")

@@ -7,9 +7,7 @@
 name: Source record
 
 on:
-  schedule:
-    # Sundays 02:00 UTC = 07:30 India time: one hour after that day's registry update.
-    - cron: '0 2 * * 0'
+  # Started by the clock (cloudflare/clock/) at the times in evidence/schedule.json; GitHub's own schedule drops runs.
   workflow_dispatch:
 
 permissions:

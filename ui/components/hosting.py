@@ -1,7 +1,7 @@
 """How the project is hosted, for the administration console: names, providers and deploy paths in one picture.
 
 The page is ui/components/hosting.html (plain JavaScript, no network); the words are here. They follow
-docs/infrastructure.md and server/ as of 29 Nov 2026. Text reaches the page as JSON escaped by embed() and is put in
+docs/infrastructure.md and server/ as of 16 Dec 2026. Text reaches the page as JSON escaped by embed() and is put in
 with textContent, so it is never read as markup.
 """
 from pathlib import Path
@@ -87,12 +87,20 @@ PARTS = {
               "The dashboard skips commits that only touch docs, tests, Markdown, admin.py, the console, the Worker or server/; the console skips only test-only and Worker-only commits"],
              ["GitHub outage blocks deploys and what the console reads live"],
              "GitHub · main branch"),
-    "jobs": ("GitHub Actions: scheduled jobs", "built",
-             "Timed workflows: archive (documents, catalogues, orbits, news, social, X), registry update, source record, orbit refresh and news-data jobs.",
-             ["Archive runs on six schedules; registry rebuilds weekly",
+    "clk": ("Cloudflare Worker: opengnss-clock", "built",
+            "Starts each job on time. GitHub's own schedules dropped or delayed many runs, so the jobs have none: every 5 minutes this Worker reads evidence/schedule.json from main and starts the jobs due that minute.",
+            ["One cron trigger, every 5 minutes; the free plan allows 5 per account",
+             "Starts a job through GitHub's workflow_dispatch API on main; an archive job also gets its group",
+             "Logs each start and each failure, and pings the Healthchecks.io check clock after each tick that started a job"],
+            ["Needs a fine-grained GitHub token (this repository only, Actions: read and write) as its secret GITHUB_TOKEN; when it expires, no job starts until it is renewed",
+             "A start that fails is not tried again; the job's next start is its next time in the table"],
+            "cloudflare/clock/ · evidence/schedule.json"),
+    "jobs": ("GitHub Actions: the jobs", "built",
+             "Workflows the clock Worker starts: archive (documents, catalogues, orbits, news, social, X, launches), registry update, source record, orbit ages, orbit record check and orbit history.",
+             ["Archive fetches seven groups, each at its own times in evidence/schedule.json; registry rebuilds weekly",
               "The archive job also reads feeds.opengnss.org for Substack",
               "Writes to the -archive repository, the news-data branch (latest_news.json) and the orbit-data branch (latest_gnss.json)"],
-             ["Scheduled runs can start late or be skipped on GitHub's side"],
+             ["A start waits while the same workflow is running; GitHub keeps only one waiting, so a third start cancels the waiting one"],
              ".github/workflows/ · evidence/archive.py"),
     "arc": ("GitHub: the -archive repository", "built",
             "Private memory of every fetched copy and run logs the console can show.",
@@ -102,7 +110,7 @@ PARTS = {
             "the …-archive repository · evidence/archive.py"),
     "news": ("the news-data branch: latest_news.json", "built",
              "Branch holding the latest history news snapshot the dashboard reads.",
-             ["Updated by the news-data job on a schedule",
+             ["Updated after each news or X run of the archive job",
               "Not merged to main; the dashboard fetches latest_news.json from it over HTTPS"],
              ["If the job fails, the dashboard keeps the last snapshot it loaded"],
              "news-data branch · evidence/news.py"),

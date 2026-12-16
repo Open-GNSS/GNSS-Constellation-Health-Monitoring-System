@@ -13,7 +13,7 @@ from pathlib import Path
 import streamlit as st
 
 from evidence import jobs
-from evidence.console_settings import JOBS, WORKFLOWS_DIR
+from evidence.console_settings import JOBS
 from ui import icons, marks, tooltip
 from ui.shelf_settings import CITATION_FORMATS, FITTED, JOB_NAMES, ORBIT_GAP, OUR_LICENCE, OURS, SHELVES
 
@@ -75,10 +75,7 @@ def job_words(job):
         return "kept by hand; each change is a reviewed pull request"
     workflow, group = job
     name = next((row.name for row in JOBS if row.workflow == workflow and row.group == group), JOB_NAMES.get(workflow, workflow))
-    try:
-        crons = jobs.schedules((WORKFLOWS_DIR / workflow).read_text(encoding="utf-8")).get(group, [])
-    except OSError:
-        crons = []
+    crons = jobs.schedules(workflow).get(group, [])
     when = ", ".join(jobs.schedule_words(cron) for cron in crons)
     return f"updated by us {when} UTC" if when else f"updated by us regularly ({name})"
 

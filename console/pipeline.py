@@ -75,10 +75,10 @@ def _event_words(event, stage_by_key):
             f'<div class="muted">{escape(event["words"])}</div></div>')
 
 
-def _snapshot(workflow_texts):
+def _snapshot():
     seen = common.read_page(PAGE.path)
     now = common.now()
-    stages = pipeline.stages(seen["workflows"], seen["runs"], seen["log"], seen["decision_prs"], workflow_texts, now,
+    stages = pipeline.stages(seen["workflows"], seen["runs"], seen["log"], seen["decision_prs"], now,
                              seen.get("archive_commits", {}))
     upcoming = pipeline.what_next(stages, now, hours=PIPELINE_LOOK_AHEAD_HOURS)
     running = [stage for stage in stages if stage["state"] == "running now"]
@@ -89,8 +89,8 @@ def _snapshot(workflow_texts):
 
 
 @st.fragment(run_every=PIPELINE_READ_EVERY_SECONDS)
-def _live_status_fragment(workflow_texts):
-    seen, stages, upcoming, running, feed, stage_by_key, _, _ = _snapshot(workflow_texts)
+def _live_status_fragment():
+    seen, stages, upcoming, running, feed, stage_by_key, _, _ = _snapshot()
     st.caption(f"Read from GitHub {seen['read_at']:%H:%M} UTC")
 
     left, right = st.columns(2)
@@ -123,9 +123,8 @@ def live_page():
         PAGE.path,
         "The pipeline from archive runs to approvals and dashboard, with what is running now, what happens next, and proof links.",
     )
-    workflow_texts = common.workflow_texts()
-    seen, stages, _, _, _, _, next_key, next_at = _snapshot(workflow_texts)
-    component_data = pipeline_payload(stages, next_key, next_at, workflow_texts)
+    seen, stages, _, _, _, _, next_key, next_at = _snapshot()
+    component_data = pipeline_payload(stages, next_key, next_at)
 
     with body:
         for problem in seen["problems"]:
@@ -141,7 +140,7 @@ def live_page():
             height=panel_frame_height(component_data),
             scrolling=False,
         )
-        _live_status_fragment(workflow_texts)
+        _live_status_fragment()
     with actions:
         common.refresh_action()
         st.html('<p class="c-actions-sub">Go to</p>')

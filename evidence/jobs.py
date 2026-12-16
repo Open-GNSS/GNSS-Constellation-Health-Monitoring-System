@@ -1,17 +1,17 @@
 """The scheduled jobs, for the administration console: when each runs, whether it is running, how its runs ended.
 
-Schedules are read from the workflow files; states and runs from GitHub's record of them; each job's own result from
-the archive's run log, which says more than GitHub does ("6 of 44 sources failed" rather than "failure"). The jobs
-and their names are in evidence/console_settings.py.
+Schedules are read from evidence/schedule.json; states and runs from GitHub's record of them; each job's own result
+from the archive's run log, which says more than GitHub does ("6 of 44 sources failed" rather than "failure"). The
+jobs and their names are in evidence/console_settings.py.
 """
 import csv
 import io
-import re
+import json
 from datetime import datetime, timedelta
+from functools import cache
 
-from evidence.console_settings import JOBS, LOOK_AHEAD_DAYS, RELIABILITY_DAYS, RECENT_EVENTS, TESTS_WORKFLOW
+from evidence.console_settings import JOBS, LOOK_AHEAD_DAYS, RELIABILITY_DAYS, RECENT_EVENTS, SCHEDULE_FILE, TESTS_WORKFLOW
 
-_CRON = re.compile(r"cron:\s*'([^']+)'(?:\s*#\s*([a-z]+):)?")
 _DAYS = ["Sundays", "Mondays", "Tuesdays", "Wednesdays", "Thursdays", "Fridays", "Saturdays"]
 _OK_RESULTS = ("ok", "success")   # the archive writes "ok"; jobs logged by scripts/log_run.py write GitHub's word
 # How each of GitHub's conclusions reads; anything else ("cancelled", "skipped", ...) is neither a success nor a failure.
@@ -19,11 +19,22 @@ _CONCLUSIONS = {"success": ("ok", "Succeeded"), "failure": ("bad", "Failed"), "t
                 "startup_failure": ("bad", "Failed to start")}
 
 
-def schedules(workflow_text):
-    """{group: [cron, ...]} from a workflow file; the group is the word before ':' in the comment after the line."""
+@cache
+def schedule_table():
+    """The schedule table rows from evidence/schedule.json, in file order."""
+    return json.loads(SCHEDULE_FILE.read_text(encoding="utf-8")).get("jobs", [])
+
+
+def schedules(workflow):
+    """{group: [cron, ...]} for one workflow file name from evidence/schedule.json, in table order."""
     found = {}
-    for cron, group in _CRON.findall(workflow_text):
-        found.setdefault(group, []).append(cron)
+    for row in schedule_table():
+        if row.get("workflow") != workflow:
+            continue
+        group = row.get("group", "")
+        cron = row.get("cron", "")
+        if cron:
+            found.setdefault(group, []).append(cron)
     return found
 
 
@@ -112,13 +123,13 @@ def conclusion(run):
     return _CONCLUSIONS.get(run["conclusion"], ("idle", (run["conclusion"] or "unknown").replace("_", " ").capitalize()))
 
 
-def job_rows(workflows, runs, log, workflow_texts, now):
+def job_rows(workflows, runs, log, now):
     """One row per job in JOBS: its schedule in words, state, next run, last run and result, and a link to its runs."""
     state = {_file(w): w["state"] for w in workflows}
     running = {_file(r) for r in runs if r["status"] != "completed"}
     rows = []
     for job in JOBS:
-        crons = schedules(workflow_texts.get(job.workflow, "")).get(job.group, [])
+        crons = schedules(job.workflow).get(job.group, [])
         turned_off = state.get(job.workflow, "active").startswith("disabled")
         done = sorted((r for r in runs if _file(r) == job.workflow and r["status"] == "completed"
                        and (job.workflow != TESTS_WORKFLOW or _on_main(r))), key=lambda r: r["created_at"])

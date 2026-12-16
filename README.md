@@ -90,15 +90,18 @@ The world-map script test is skipped when Node.js is not installed.
 | `evidence/*_settings.py`, `ui/*_settings.py` | Every setting, each in the file named for who reads it: `evidence/settings.py` for the jobs and the pipeline, the `ui/` ones for the pages |
 | `registry/` | Which satellite is which, as plain-text tables ([registry/README.md](registry/README.md)) |
 | `scripts/` | What the scheduled jobs run, and tools for building the tables |
-| `.github/workflows/` | The scheduled jobs (below) and the test job |
+| `.github/workflows/` | The jobs (below) and the test job |
+| `evidence/schedule.json` | When each job starts: the one schedule table |
+| `cloudflare/clock/` | The Cloudflare Worker that starts the jobs at the times in that table |
 | `cloudflare/newsletters/` | The Cloudflare Worker that serves Substack newsletters as feeds |
 | `docs/` | [System design](docs/system-design.md), [evidence model](docs/evidence-model.md), [infrastructure](docs/infrastructure.md), [the team's original notes on the method](docs/method-notes.md) |
 
 ### The scheduled jobs
 
-All run on GitHub Actions, only in this repository (each job checks the repository name). GitHub's
-clock is UTC, and GitHub often starts scheduled runs hours late: 4 to 6½ hours late in mid-October
-2026 ([system-design, section 9](docs/system-design.md#9-assumptions)).
+All run on GitHub Actions, only in this repository (each job checks the repository name). None has a GitHub
+schedule: GitHub dropped or delayed many scheduled runs (2 to 15 Dec 2026, 25 of 168 orbital runs never ran and daily
+jobs ran 9 to 20 hours late). The clock Worker (`cloudflare/clock/`) starts each one at the times in
+[evidence/schedule.json](evidence/schedule.json), in UTC ([infrastructure](docs/infrastructure.md#the-clock-worker)).
 
 | Job | When (UTC) | What it writes |
 |---|---|---|
@@ -111,7 +114,7 @@ clock is UTC, and GitHub often starts scheduled runs hours late: 4 to 6½ hours 
 | `drills.yml` | By hand only | Nothing real: failure drills on a stand-in site |
 | `contact-scan.yml` | No schedule: the console starts it when the contact inbox has an attachment waiting, or by hand | Scans attachments for viruses; an infected one is deleted and its record kept |
 
-Each scheduled run reports to Healthchecks.io, which emails when a run fails or does not arrive.
+Each run reports to Healthchecks.io, which emails when a run fails or does not arrive; so does the clock.
 
 ## Using the data
 

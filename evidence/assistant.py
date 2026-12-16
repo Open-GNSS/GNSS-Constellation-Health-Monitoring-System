@@ -49,6 +49,7 @@ def material(issues, parts, pulls=()):
     `parts` the System design page's words (ui/components/system_design.PARTS), `pulls` GitHub's latest closed pull
     requests (only the merged ones are used). What changes from day to day comes last."""
     pieces = [f"=== [{path}] ===\n{(ROOT / path).read_text(encoding='utf-8')}" for path in DOCUMENTS]
+    pieces.append(f"=== [evidence/schedule.json] ===\n{(ROOT / 'evidence/schedule.json').read_text(encoding='utf-8')}")
     pieces.extend(f"=== [{path.relative_to(ROOT).as_posix()}] ===\n{_job_lines(path)}"
                   for path in sorted((ROOT / WORKFLOWS).glob("*.yml")))
     pieces.append(f"=== [{TRACKED}] ===\n{_tracked()}")
@@ -72,17 +73,12 @@ def tokens(text):
 
 
 def _job_lines(path):
-    """A job file's opening comment, its name, and each schedule line with the comment just above it: what the job
-    does, when, and what it reports to."""
+    """A job file's opening comment and its name: what the job does and what it reports to."""
     lines = path.read_text(encoding="utf-8").splitlines()
     kept = set(range(next((n for n, line in enumerate(lines) if not line.startswith("#")), len(lines))))
     for n, line in enumerate(lines):
-        if line.startswith("name:") or "cron:" in line:
+        if line.startswith("name:"):
             kept.add(n)
-            above = n - 1
-            while above >= 0 and lines[above].strip().startswith("#"):
-                kept.add(above)
-                above -= 1
     return "\n".join(lines[n].strip().lstrip("# ").rstrip() for n in sorted(kept))
 
 

@@ -9,8 +9,7 @@ import streamlit as st
 
 from console import pages
 from evidence import decisions, github_api, jobs, pipeline, work
-from evidence.console_settings import (ARCHIVE_REPOSITORY, JOBS, RELIABILITY_DAYS, RUN_LOGS, RUNS_READ, TESTS_WORKFLOW,
-                                       WORKFLOWS_DIR)
+from evidence.console_settings import ARCHIVE_REPOSITORY, JOBS, RELIABILITY_DAYS, RUN_LOGS, RUNS_READ, TESTS_WORKFLOW
 from evidence.decision_settings import READ_EVERY_SECONDS, SECRETS_SECTION
 from evidence.settings import ARCHIVE_VERSIONS_FILE
 from ui import console
@@ -157,7 +156,7 @@ def _summary_snapshot(token):
 
 def _status_snapshot(token):
     seen = _merge(_run_log_reading(token), _runs_reading(token), _workflows_reading(token), _open_prs_reading(token))
-    rows = jobs.job_rows(seen["workflows"], seen["runs"], seen["log"], workflow_texts(), now())
+    rows = jobs.job_rows(seen["workflows"], seen["runs"], seen["log"], now())
     waiting = decisions.pending(seen["prs"], now())
     seen["status"] = {
         "failing": sum(r["result"][0] == "bad" for r in rows),
@@ -276,11 +275,6 @@ def _archive_commits(token):
         page_size=RUNS_READ,
     )
     return pipeline.archive_commits(commits)
-
-
-def workflow_texts():
-    return {workflow: (WORKFLOWS_DIR / workflow).read_text(encoding="utf-8")
-            for workflow in dict.fromkeys(job.workflow for job in JOBS)}
 
 
 def github_trouble(error, reading=False):

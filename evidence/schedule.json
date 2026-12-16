@@ -1,0 +1,29 @@
+{
+  "about": "When each job starts: the one table. The clock Worker (cloudflare/clock/) reads this file from main every 5 minutes and starts each job whose line matches that minute; the console and the design page read it too. Times are UTC (India time is 5 hours 30 minutes ahead). Every minute must be a multiple of 5, or the clock never fires it. A change takes effect at the first tick after it is merged to main.",
+  "jobs": [
+    {"workflow": "archive.yml", "group": "documents", "cron": "30 0 * * *",
+     "why": "once a day, 00:30 UTC = 06:00 India time"},
+    {"workflow": "archive.yml", "group": "catalogues", "cron": "45 0 * * *",
+     "why": "once a day, 00:45 UTC = 06:15 India time, after the catalogue's own daily rebuild"},
+    {"workflow": "archive.yml", "group": "orbital", "cron": "15 */2 * * *",
+     "why": "every 2 hours from 00:15 UTC = 05:45 India time; CelesTrak allows one download per 2 hours and updates its GP data only that often. This is the only job that downloads from CelesTrak (orbit-ages and rinex-check read this run's copy on orbit-data). A run that finds the run log showing CelesTrak was asked less than 2 hours (less 10 minutes) ago skips the download"},
+    {"workflow": "archive.yml", "group": "news", "cron": "50 */3 * * *",
+     "why": "every 3 hours from 00:50 UTC = 06:20 India time; first, to measure how often feeds change (issue 13)"},
+    {"workflow": "archive.yml", "group": "social", "cron": "40 1 * * *",
+     "why": "once a day, 01:40 UTC = 07:10 India time; Reddit refuses requests in quick succession"},
+    {"workflow": "archive.yml", "group": "x", "cron": "55 */6 * * *",
+     "why": "every 6 hours from 00:55 UTC; each read is paid (twitterapi.io), one page per account"},
+    {"workflow": "archive.yml", "group": "launches", "cron": "20 2 * * *",
+     "why": "once a day, 02:20 UTC = 07:50 India time; Space-Track allows one login an hour, orbit-ages (03:30) is the next"},
+    {"workflow": "registry-update.yml", "group": "", "cron": "0 1 * * 0",
+     "why": "Sundays 01:00 UTC = 06:30 India time: half an hour after that day's documents fetch, so the registry builds from a fresh copy"},
+    {"workflow": "source-record.yml", "group": "", "cron": "0 2 * * 0",
+     "why": "Sundays 02:00 UTC = 07:30 India time: one hour after that day's registry update"},
+    {"workflow": "orbit-ages.yml", "group": "", "cron": "30 3 * * *",
+     "why": "03:30 UTC = 09:00 India time; it reads the archive job's copy of CelesTrak's GNSS group (latest_gnss.json on orbit-data, newest at 02:15 UTC) and never contacts CelesTrak itself"},
+    {"workflow": "rinex-check.yml", "group": "", "cron": "0 6 * * *",
+     "why": "06:00 UTC = 11:30 India time; by then BKG's copy of yesterday's IGS file is usually complete (best guess)"},
+    {"workflow": "orbit-history.yml", "group": "", "cron": "0 0 * * 0",
+     "why": "Sundays 00:00 UTC = 05:30 India time; a change to the tracked-satellite list also starts it at once"}
+  ]
+}

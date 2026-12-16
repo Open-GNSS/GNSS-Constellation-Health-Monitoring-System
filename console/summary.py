@@ -20,7 +20,7 @@ PAGE = pages.SUMMARY
 
 seen = common.read_page(PAGE.path)
 now = common.now()
-rows = jobs.job_rows(seen["workflows"], seen["runs"], seen["log"], common.workflow_texts(), now)
+rows = jobs.job_rows(seen["workflows"], seen["runs"], seen["log"], now)
 sources = overview()
 waiting = len(decisions.pending(seen["prs"], now))
 items = jobs.attention(rows, sources["not_answering"], waiting)

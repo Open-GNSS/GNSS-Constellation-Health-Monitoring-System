@@ -448,7 +448,7 @@ def test_copy_words_say_the_copy_time_and_the_next_orbital_run():
 
 
 def test_copy_words_leaves_out_the_next_time_without_a_readable_schedule(monkeypatch, tmp_path):
-    monkeypatch.setattr(shell, "WORKFLOWS_DIR", tmp_path)
+    monkeypatch.setattr(shell.jobs, "schedules", lambda workflow: {})
 
     assert copy_words(FROZEN - timedelta(hours=1), FROZEN) == "Orbits from CelesTrak, newest copy from 11:00"
 
