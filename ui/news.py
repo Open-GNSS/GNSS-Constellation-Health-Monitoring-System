@@ -33,7 +33,7 @@ CSS = """
 .st-key-news_filters [data-testid="stWidgetLabel"] p { margin: 0; font-size: var(--fs-body); font-weight: 700; color: var(--ink); white-space: nowrap; }
 .st-key-news_filters [data-testid="stButtonGroup"] [data-baseweb="button-group"] { flex-wrap: wrap; gap: 6px; padding: 2px;
   background: transparent; box-shadow: none; }
-.st-key-news_filters [data-testid="stBaseButton-pillsActive"] { border-color: var(--accent-ink); }
+.st-key-news_filters [data-testid="stBaseButton-pillsActive"] { border-color: var(--accent); }
 .st-key-news_filters > [data-testid="stElementContainer"]:has(.news-sr) {
   position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .st-key-news_filters [data-testid="stButtonGroup"] button { white-space: normal; padding: 4px 12px; }

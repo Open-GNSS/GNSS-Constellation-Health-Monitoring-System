@@ -32,11 +32,12 @@ WARN_INK = WARN
 BAD_INK = BAD
 IDLE_INK = IDLE
 
-# The light look (Settings, Theme): one page colour, one raised surface colour, one pressed colour.
+# The light look (Settings, Theme): one page colour, one raised surface colour, one pressed colour. A status has a mark
+# value (at least 3:1 on page, surface and well: alerts sit on the well) and an -ink value for words.
 # Pictures drawn in Python keep the dark values above; ui/theme.py puts these in their place in the browser.
 LIGHT = {"platform": "#e9edf2", "surface": "#f8f9fb", "lift": "#ffffff", "sink": "#b8c0cc", "well": "#e6eaf0",
          "track": "#b3bbc7", "fill": "#98a2b1", "ink": "#11161d", "muted": "#465061",
-         "accent": "#2f6fe0", "ok": "#1e9e5a", "warn": "#d07d00", "bad": "#dc3d33", "idle": "#858fa0",
+         "accent": "#2f6fe0", "ok": "#1a8a4f", "warn": "#b96f00", "bad": "#dc3d33", "idle": "#76808f",
          "accent-ink": "#1d55c0", "ok-ink": "#146c41", "warn-ink": "#8a4f00", "bad-ink": "#b3261e", "idle-ink": "#566070"}
 
 # How a satellite stands against ITS OWN slot, and how each state is drawn.
@@ -77,7 +78,9 @@ THEMED_DARK = {**DARK, **{f"sys-{key.lower()}": colour for key, colour in CONSTE
                **{f"plane-{n}": colour for n, colour in enumerate(PLANE_COLOURS, 1)}}
 THEMED_LIGHT = {**LIGHT, **{f"sys-{key.lower()}": colour for key, colour in LIGHT_CONSTELLATION_COLOURS.items()},
                 **{f"plane-{n}": colour for n, colour in enumerate(LIGHT_PLANE_COLOURS, 1)}}
-_AS_VARIABLE = {colour: f"var(--{name})" for name, colour in THEMED_DARK.items() if not name.endswith("-ink")}
+# -ink and surface share their dark colour with a mark and the platform; the dark colour names the mark and the platform
+_AS_VARIABLE = {colour: f"var(--{name})" for name, colour in THEMED_DARK.items()
+                if not name.endswith("-ink") and name != "surface"}
 
 
 def css(colour):

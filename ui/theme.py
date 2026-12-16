@@ -89,7 +89,8 @@ def figure_rules():
     dark colours."""
     rules = ""
     # Ours, then the text colours Streamlit's own Plotly template writes where a figure sets none (ticks, legend).
-    themed = [(colour, name) for name, colour in palette.THEMED_DARK.items() if not name.endswith("-ink")]
+    # a figure sits on a card: its platform-coloured background and cut-outs take the card's surface
+    themed = [(colour, name) for name, colour in palette.THEMED_DARK.items() if not name.endswith("-ink") and name != "platform"]
     for colour, name in themed + [("#e6eaf1", "ink"), ("#fafafa", "ink")]:
         red, green, blue = (int(colour[i:i + 2], 16) for i in (1, 3, 5))
         for part in ("fill", "stroke"):

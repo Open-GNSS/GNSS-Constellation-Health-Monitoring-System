@@ -390,7 +390,7 @@ def picture(html):
 
     # A status's mark and its words share one dark colour; in the light copy words take the deeper -ink value
     to_light = {dark.lower(): palette.THEMED_LIGHT[name] for name, dark in palette.THEMED_DARK.items()
-                if not name.endswith("-ink")}
+                if not name.endswith("-ink") and name != "platform"}   # a picture sits on a card: platform takes surface
     words_light = {**to_light, **{palette.THEMED_DARK[name].lower(): palette.THEMED_LIGHT[name]
                                   for name in palette.THEMED_DARK if name.endswith("-ink")}}
 
