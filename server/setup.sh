@@ -21,6 +21,9 @@ if [ ! -f /swapfile ]; then
     echo '/swapfile none swap sw 0 0' >> /etc/fstab
 fi
 
+# No update may run while the checkout changes hands; the timer starts again at the end.
+systemctl stop opengnss-update.timer opengnss-update.service 2>/dev/null || true
+
 id opengnss >/dev/null 2>&1 || useradd --system --create-home --home-dir /var/lib/opengnss --shell /usr/sbin/nologin opengnss
 id opengnss-console >/dev/null 2>&1 \
     || useradd --system --home-dir /var/lib/opengnss-console --shell /usr/sbin/nologin opengnss-console
@@ -47,7 +50,7 @@ fi
 
 visudo -cf "$APP/server/opengnss-deploy.sudoers"
 install -m 440 -o root -g root "$APP/server/opengnss-deploy.sudoers" /etc/sudoers.d/opengnss-deploy
-rm -f /var/lib/opengnss/skip-commit
+rm -f /var/lib/opengnss/skip-commit /var/lib/opengnss-update/skip-commit   # a person re-applying clears any skipped commit
 
 install -m 755 "$APP/server/update.sh" /usr/local/sbin/opengnss-update
 cp "$APP"/server/*.service "$APP"/server/*.timer /etc/systemd/system/

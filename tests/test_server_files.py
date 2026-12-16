@@ -9,7 +9,8 @@ ROOT = Path(__file__).resolve().parent.parent
 
 def test_server_shell_scripts_parse_with_bash_n():
     """The server scripts stay valid shell syntax."""
-    subprocess.run(["bash", "-n", str(ROOT / "server/update.sh"), str(ROOT / "server/setup.sh")], check=True)
+    for script in ("server/update.sh", "server/setup.sh"):   # bash -n checks only its first file
+        subprocess.run(["bash", "-n", str(ROOT / script)], check=True)
 
 
 def test_update_script_stays_out_of_root_write_paths_and_restarts_only_allowed_services():

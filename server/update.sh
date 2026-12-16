@@ -38,12 +38,11 @@ if ! move_to "$new" "$changed"; then
 fi
 
 if grep -q '^server/' <<<"$changed"; then
-    echo "server/ changed in $new: apply it by hand with: sudo bash /opt/opengnss/server/setup.sh <tunnel-id>" >&2
+    echo "server/ changed in $new: apply it by hand with: sudo bash /opt/opengnss/server/setup.sh <tunnel-id> (it does not restart the dashboard: restart it yourself if its unit changed)" >&2
 fi
 
 # The paths the dashboard never reads: a change only there leaves the dashboard running.
-if grep -vqE '^(docs/|tests/|console/|admin\.py$|cloudflare/|server/)|\.md$' <<<"$changed" \
-        || grep -qx server/opengnss-dashboard.service <<<"$changed"; then
+if grep -vqE '^(docs/|tests/|console/|admin\.py$|cloudflare/|server/)|\.md$' <<<"$changed"; then
     if ! sudo -n /usr/bin/systemctl restart opengnss-dashboard || ! healthy; then
         move_to "$old" "$changed"
         sudo -n /usr/bin/systemctl restart opengnss-dashboard || true
