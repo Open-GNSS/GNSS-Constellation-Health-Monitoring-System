@@ -89,7 +89,8 @@ def test_update_script_keeps_newest_releases_without_deleting_live_or_previous()
     assert 'keep["$live_dir"]=1' in text
     assert 'keep["$previous_dir"]=1' in text
     assert 'for state_file in "$DASHBOARD_RELEASE_FILE" "$CONSOLE_RELEASE_FILE"; do' in text
-    assert 'recorded_release=$(cat "$state_file")' in text
+    assert 'done <"$state_file"' in text   # every recorded line is kept, not just the last
+    assert 'tail -n 1 "$state_file"' in text   # each record keeps the release before it
     assert 'keep["$recorded_release"]=1' in text
     assert 'cleanup_releases "$release_dir" "$previous_release"' in text
 
@@ -116,6 +117,61 @@ def test_update_script_records_restarted_releases_for_cleanup_safety():
     assert 'record_service_release "$DASHBOARD_RELEASE_FILE" "$release_dir"' in text
     assert 'record_service_release "$CONSOLE_RELEASE_FILE" "$release_dir"' in text
     assert 'record_service_release "$DASHBOARD_RELEASE_FILE" "$previous_release"' in text
+
+
+def test_update_script_records_release_state_atomically_before_restarts():
+    """Release state files are atomically updated before dashboard/console restarts."""
+    text = (ROOT / "server/update.sh").read_text()
+
+    assert 'tmp_file="$state_dir/.${state_file##*/}.tmp.$$"' in text
+    assert 'mv -f "$tmp_file" "$state_file"' in text
+
+    dashboard_block = text.split('if [ "$restart_dashboard" -eq 1 ]; then', 1)[1].split(
+        'if [ "$restart_console" -eq 1 ]; then',
+        1,
+    )[0]
+    assert dashboard_block.index('record_service_release "$DASHBOARD_RELEASE_FILE" "$release_dir"') < dashboard_block.index(
+        'sudo -n /usr/bin/systemctl restart opengnss-dashboard'
+    )
+    assert dashboard_block.index('record_service_release "$DASHBOARD_RELEASE_FILE" "$previous_release"') < dashboard_block.index(
+        'sudo -n /usr/bin/systemctl restart opengnss-dashboard || true'
+    )
+
+    console_block = text.split('if [ "$restart_console" -eq 1 ]; then', 1)[1]
+    assert console_block.index('record_service_release "$CONSOLE_RELEASE_FILE" "$release_dir"') < console_block.index(
+        'sudo -n /usr/bin/systemctl restart opengnss-console'
+    )
+
+
+def test_update_script_prunes_venvs_not_referenced_by_kept_releases():
+    """Venv cleanup follows the kept release set so current/previous/recorded environments survive."""
+    text = (ROOT / "server/update.sh").read_text()
+
+    assert "local -A keep_venvs=()" in text
+    assert 'release_venv=$(readlink -f "$path/.venv" 2>/dev/null || true)' in text
+    assert 'keep_venvs["$release_venv"]=1' in text
+    assert 'done < <(find "$VENV_ROOT" -mindepth 1 -maxdepth 1 -type d -print)' in text
+    assert '[ -n "${keep_venvs[$path]:-}" ] && continue' in text
+    assert 'rm -rf "$path"' in text
+
+
+def test_update_script_runs_cleanup_before_smoke_failure_exit():
+    """Smoke render failures still run cleanup before exiting."""
+    text = (ROOT / "server/update.sh").read_text()
+    smoke_block = text.split('if ! smoke_release_pages "$release_dir"; then', 1)[1].split(
+        'clear_smoke_failure "$new_commit"',
+        1,
+    )[0]
+
+    assert smoke_block.count('cleanup_releases "$old_release" "$previous_release"') == 2
+    assert (
+        'cleanup_releases "$old_release" "$previous_release"\n'
+        '        fail_update "smoke render failed for $new_commit (attempt $smoke_failures/$SMOKE_FAIL_LIMIT); skipping this commit'
+    ) in smoke_block
+    assert (
+        'cleanup_releases "$old_release" "$previous_release"\n'
+        '    fail_update "smoke render failed for $new_commit (attempt $smoke_failures/$SMOKE_FAIL_LIMIT); staying on ${old_commit:-none} and retrying"'
+    ) in smoke_block
 
 
 def test_update_service_runs_as_deploy_user_with_state_directory():
@@ -199,19 +255,28 @@ def test_setup_script_migrates_to_repo_release_venv_current_layout():
         'RELEASES_DIR="$APP_ROOT/releases"',
         'VENV_ROOT="$APP_ROOT/venvs"',
         'CURRENT_LINK="$APP_ROOT/current"',
-        'systemctl stop opengnss-update.timer opengnss-update.service',
+        "stop_update_unit() {   # unit name",
+        'stop_update_unit opengnss-update.timer',
+        'stop_update_unit opengnss-update.service',
+        'if grep -qi "not loaded" <<<"$output"; then',
         'git -C "$REPO_DIR" remote set-url origin "$REPO"',
         'git -C "$REPO_DIR" cat-file -e "$SETUP_COMMIT^{commit}"',
-        'git -C "$REPO_DIR" archive "$SETUP_COMMIT" server | tar -x -C "$SETUP_SOURCE_ROOT"',
+        'git -C "$SETUP_SOURCE_ROOT/git" fetch -q --depth 1 "$REPO" "$SETUP_COMMIT"',
+        'git -C "$SETUP_SOURCE_ROOT/git" archive FETCH_HEAD server | tar -x -C "$SETUP_SOURCE_ROOT"',
+        "systemctl start opengnss-update.timer 2>/dev/null || true",
         'target_commit="$SETUP_COMMIT"',
         "req_hash=$(sha256sum",
         'runuser -u "$DEPLOY_USER" -- ln -sfn "$release_dir" "$current_tmp"',
         'runuser -u "$DEPLOY_USER" -- mv -Tf "$current_tmp" "$CURRENT_LINK"',
+        "systemctl enable opengnss-update.timer",
+        "systemctl start opengnss-update.timer",
     ):
         assert required in text
 
     assert 'git -C "$REPO_DIR" reset -q --hard origin/main' not in text
+    assert 'git -C "$REPO_DIR" archive' not in text   # root never runs git in the deploy user's checkout
     assert '.venv/bin/pip" install -q -r "$APP/requirements.txt"' not in text
+    assert "systemctl enable --now opengnss-dashboard opengnss-update.timer opengnss-history.timer" not in text
     assert 'if [ -d "$APP_ROOT/.venv" ] && [ ! -L "$APP_ROOT/.venv" ]; then' in text
     assert 'Legacy venv preserved at $APP_ROOT/.venv while services switch to /opt/opengnss/current.' in text
     assert 'rm -rf "$APP_ROOT/.venv"' not in text

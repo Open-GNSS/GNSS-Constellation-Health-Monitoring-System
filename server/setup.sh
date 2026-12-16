@@ -25,15 +25,30 @@ SETUP_SOURCE_ROOT=$(mktemp -d /tmp/opengnss-setup-source.XXXXXX)
 
 cleanup_setup_source() {
     rm -rf "$SETUP_SOURCE_ROOT"
+    systemctl start opengnss-update.timer 2>/dev/null || true   # a failed setup must not leave updates stopped
 }
 trap cleanup_setup_source EXIT
 
 record_service_release() {   # state file, release dir
     local state_file=$1
     local release_dir=$2
-    printf "%s\n" "$release_dir" >"$state_file"
+    { [ -f "$state_file" ] && tail -n 1 "$state_file"; printf "%s\n" "$release_dir"; } >"$state_file.tmp"   # last two, as update.sh
+    mv -f "$state_file.tmp" "$state_file"
     chown "$DEPLOY_USER:$DEPLOY_GROUP" "$state_file"
     chmod 644 "$state_file"
+}
+
+stop_update_unit() {   # unit name
+    local unit=$1
+    local output=""
+    if output=$(systemctl stop "$unit" 2>&1); then
+        return 0
+    fi
+    if grep -qi "not loaded" <<<"$output"; then
+        return 0
+    fi
+    printf "%s\n" "$output" >&2
+    return 1
 }
 
 apt-get update -q
@@ -46,9 +61,8 @@ if [ ! -f /swapfile ]; then
 fi
 
 # No update may run while the checkout changes hands; the timer starts again at the end.
-if [ -f /etc/systemd/system/opengnss-update.timer ]; then   # absent only on a first setup
-    systemctl stop opengnss-update.timer opengnss-update.service
-fi
+stop_update_unit opengnss-update.timer
+stop_update_unit opengnss-update.service
 
 id opengnss >/dev/null 2>&1 || useradd --system --create-home --home-dir /var/lib/opengnss --shell /usr/sbin/nologin opengnss
 id opengnss-console >/dev/null 2>&1 \
@@ -76,7 +90,11 @@ if ! runuser -u "$DEPLOY_USER" -- git -C "$REPO_DIR" cat-file -e "$SETUP_COMMIT^
     echo "Commit $SETUP_COMMIT is not available in $REPO_DIR." >&2
     exit 1
 fi
-git -C "$REPO_DIR" archive "$SETUP_COMMIT" server | tar -x -C "$SETUP_SOURCE_ROOT"
+# Root installs its files from its own fetch of the reviewed commit, never from the deploy user's checkout (and git
+# refuses a root command in a checkout another user owns).
+git init -q "$SETUP_SOURCE_ROOT/git"
+git -C "$SETUP_SOURCE_ROOT/git" fetch -q --depth 1 "$REPO" "$SETUP_COMMIT"
+git -C "$SETUP_SOURCE_ROOT/git" archive FETCH_HEAD server | tar -x -C "$SETUP_SOURCE_ROOT"
 SOURCE_DIR="$SETUP_SOURCE_ROOT/server"
 if [ ! -f "$SOURCE_DIR/opengnss-dashboard.service" ]; then
     echo "Could not locate server/ in commit $SETUP_COMMIT." >&2
@@ -141,7 +159,8 @@ cmp -s "$SOURCE_DIR/opengnss-dashboard.service" /etc/systemd/system/opengnss-das
 systemctl is-active -q opengnss-dashboard && dashboard_was_active=1 || dashboard_was_active=0
 cp "$SOURCE_DIR"/*.service "$SOURCE_DIR"/*.timer /etc/systemd/system/
 systemctl daemon-reload
-systemctl enable --now opengnss-dashboard opengnss-update.timer opengnss-history.timer
+systemctl enable --now opengnss-dashboard opengnss-history.timer
+systemctl enable opengnss-update.timer
 if [ "$dashboard_was_active" = 0 ] && systemctl is-active -q opengnss-dashboard; then
     record_service_release "$DASHBOARD_RELEASE_FILE" "$release_dir"
 fi
@@ -182,4 +201,5 @@ if [ -f /var/lib/opengnss-console/.streamlit/secrets.toml ]; then
         echo "the console did not start" >&2
     fi
 fi
+systemctl start opengnss-update.timer
 systemctl --no-pager status opengnss-dashboard cloudflared | grep -E "Active|●"

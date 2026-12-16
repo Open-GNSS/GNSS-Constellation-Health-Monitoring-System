@@ -2,6 +2,7 @@
 
 What the project runs outside this repository, who holds it, and how to get it back. No secrets live here: only where
 they are kept. Keep this page current whenever any of it changes.
+Each outside service's free limits, our use and the next paid step are in [services.md](services.md).
 
 ## Domain: opengnss.org
 

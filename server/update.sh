@@ -150,7 +150,13 @@ clear_smoke_failure() {   # commit sha
 record_service_release() {   # state file, release dir
     local state_file=$1
     local release_dir=$2
-    printf "%s\n" "$release_dir" >"$state_file"
+    local state_dir
+    state_dir=$(dirname "$state_file")
+    local tmp_file="$state_dir/.${state_file##*/}.tmp.$$"
+    # The last two releases this service was started on: a crash or a failed restart between two records leaves the
+    # one it may still be running in the list, so cleanup never deletes it.
+    { [ -f "$state_file" ] && tail -n 1 "$state_file"; printf "%s\n" "$release_dir"; } >"$tmp_file"
+    mv -f "$tmp_file" "$state_file"
 }
 
 cleanup_releases() {   # live dir, previous dir
@@ -171,16 +177,46 @@ cleanup_releases() {   # live dir, previous dir
     done
     [ -n "$live_dir" ] && keep["$live_dir"]=1
     [ -n "$previous_dir" ] && keep["$previous_dir"]=1
+    if [ -n "$live_dir" ]; then
+        local seen_live=0
+        for path in "${releases[@]}"; do
+            if [ "$seen_live" -eq 1 ]; then
+                keep["$path"]=1
+                break
+            fi
+            [ "$path" = "$live_dir" ] && seen_live=1
+        done
+    fi
     for state_file in "$DASHBOARD_RELEASE_FILE" "$CONSOLE_RELEASE_FILE"; do
         [ -f "$state_file" ] || continue
-        recorded_release=$(cat "$state_file")
-        if [[ "$recorded_release" == "$RELEASES_DIR/"* ]] && [ -d "$recorded_release" ]; then
-            keep["$recorded_release"]=1
+        while IFS= read -r recorded_release; do
+            if [[ "$recorded_release" == "$RELEASES_DIR/"* ]] && [ -d "$recorded_release" ]; then
+                keep["$recorded_release"]=1
+            fi
+        done <"$state_file"
+    done
+
+    local -A keep_venvs=()
+    for path in "${!keep[@]}"; do
+        [ -d "$path" ] || continue
+        release_venv=$(readlink -f "$path/.venv" 2>/dev/null || true)
+        if [[ "$release_venv" == "$VENV_ROOT/"* ]] && [ -d "$release_venv" ]; then
+            keep_venvs["$release_venv"]=1
         fi
     done
 
     for path in "${releases[@]}"; do
         [ -n "${keep[$path]:-}" ] && continue
+        rm -rf "$path"
+    done
+
+    local -a venvs=()
+    while IFS= read -r path; do
+        venvs+=("$path")
+    done < <(find "$VENV_ROOT" -mindepth 1 -maxdepth 1 -type d -print)
+
+    for path in "${venvs[@]}"; do
+        [ -n "${keep_venvs[$path]:-}" ] && continue
         rm -rf "$path"
     done
 }
@@ -195,6 +231,7 @@ old_release=$(readlink -f "$CURRENT_LINK" 2>/dev/null || true)
 old_commit=""
 [ -n "$old_release" ] && old_commit=$(basename "$old_release")
 [ -n "$old_commit" ] && [ "$old_commit" = "$new_commit" ] && exit 0
+previous_release="$old_release"
 
 if [ -n "$old_commit" ]; then
     changed=$(git diff --name-only "$old_commit" "$new_commit")
@@ -208,8 +245,10 @@ if ! smoke_release_pages "$release_dir"; then
     smoke_failures=$(record_smoke_failure "$new_commit")
     if [ "$smoke_failures" -ge "$SMOKE_FAIL_LIMIT" ]; then
         echo "$new_commit" > "$SKIP_FILE"
+        cleanup_releases "$old_release" "$previous_release"
         fail_update "smoke render failed for $new_commit (attempt $smoke_failures/$SMOKE_FAIL_LIMIT); skipping this commit and staying on ${old_commit:-none}"
     fi
+    cleanup_releases "$old_release" "$previous_release"
     fail_update "smoke render failed for $new_commit (attempt $smoke_failures/$SMOKE_FAIL_LIMIT); staying on ${old_commit:-none} and retrying"
 fi
 clear_smoke_failure "$new_commit"
@@ -228,26 +267,25 @@ if systemctl is-enabled -q opengnss-console && { [ -z "$changed" ] || grep -vqE 
     restart_console=1
 fi
 
-previous_release="$old_release"
 atomic_current_switch "$release_dir"
 
 if [ "$restart_dashboard" -eq 1 ]; then
+    record_service_release "$DASHBOARD_RELEASE_FILE" "$release_dir"
     if ! sudo -n /usr/bin/systemctl restart opengnss-dashboard || ! healthy; then
         if [ -n "$previous_release" ] && [ -d "$previous_release" ]; then
             atomic_current_switch "$previous_release"
+            record_service_release "$DASHBOARD_RELEASE_FILE" "$previous_release"
         fi
-        if sudo -n /usr/bin/systemctl restart opengnss-dashboard; then
-            [ -n "$previous_release" ] && [ -d "$previous_release" ] && record_service_release "$DASHBOARD_RELEASE_FILE" "$previous_release"
-        fi
+        sudo -n /usr/bin/systemctl restart opengnss-dashboard || true
         echo "$new_commit" > "$SKIP_FILE"
         fail_update "dashboard unhealthy on $new_commit; rolled back to ${old_commit:-previous release}"
     fi
-    record_service_release "$DASHBOARD_RELEASE_FILE" "$release_dir"
 fi
 
 if [ "$restart_console" -eq 1 ]; then
+    record_service_release "$CONSOLE_RELEASE_FILE" "$release_dir"
     if sudo -n /usr/bin/systemctl restart opengnss-console; then
-        record_service_release "$CONSOLE_RELEASE_FILE" "$release_dir"
+        :
     else
         echo "console did not restart on $new_commit" >&2
     fi
