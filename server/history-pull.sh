@@ -36,9 +36,9 @@ hc_ping() {   # mode, body
     local body=$2
     local url="$HC_BASE_URL/$HEALTHCHECKS_KEY/server-history"
     if [ "$mode" = fail ]; then
-        printf "%s\n" "$body" | curl -fsS --max-time 10 --data-binary @- "$url/fail" >/dev/null || true
+        printf "%s\n" "$body" | curl -fsS --max-time 10 --data-binary @- "$url/fail?create=1" >/dev/null || true
     else
-        curl -fsS --max-time 10 "$url" >/dev/null || true
+        curl -fsS --max-time 10 "$url?create=1" >/dev/null || true
     fi
 }
 
