@@ -273,7 +273,9 @@ def outside_gnss_group(systems: dict) -> dict:
         reply.raise_for_status()
         listed = {int(row["NORAD_CAT_ID"]) for row in reply.json()["rows"]}
     except (requests.RequestException, ValueError, KeyError, TypeError) as problem:
-        print(f"⚠️  No copy of CelesTrak's GNSS group ({problem}); MEO satellites outside it not fetched")
+        words = f"No copy of CelesTrak's GNSS group ({problem}); MEO satellites outside it not fetched"
+        print(f"⚠️  {words}")
+        print_actions_annotation("warning", words)   # on the run's summary too: their histories miss this week
         return {}
     outside = {key: {name: norad for name, norad in sats.items() if norad is not None and int(norad) not in listed}
                for key, sats in systems.items()}
