@@ -10,7 +10,7 @@ from pathlib import Path
 import re
 
 from evidence import jobs, source_overview, sources
-from evidence.console_settings import ARCHIVE_WORKFLOW, REGISTRY_UPDATE_WORKFLOW, WORKFLOWS_DIR
+from evidence.console_settings import ARCHIVE_WORKFLOW, REGISTRY_UPDATE_WORKFLOW
 from evidence.settings import (BACKOFF_FIRST, BACKOFF_LONGEST, DOWNLOAD_TRIES, MAX_COPY_BYTES, MIN_GAP_BETWEEN_DOWNLOADS,
                                WAIT_BETWEEN_TRIES_SECONDS)
 from ui.components.frame import embed, fill
@@ -18,12 +18,8 @@ from ui.components.frame import embed, fill
 PAGE_FILE = Path(__file__).with_name("system_design.html")
 
 
-def _workflow_text(name):
-    return (WORKFLOWS_DIR / name).read_text(encoding="utf-8")
-
-
-def _schedule_word(workflow_text, group):
-    crons = jobs.schedules(workflow_text).get(group, [])
+def _schedule_word(workflow_file, group):
+    crons = jobs.schedules(workflow_file).get(group, [])
     return jobs.schedule_words(crons[0]) if crons else ""
 
 
@@ -60,16 +56,14 @@ def _schedule_label(group):
     return {"orbital": "orbits", "x": "X"}.get(group, group)
 
 
-_ARCHIVE_WORKFLOW_TEXT = _workflow_text(ARCHIVE_WORKFLOW)
-_REGISTRY_WORKFLOW_TEXT = _workflow_text(REGISTRY_UPDATE_WORKFLOW)
-_SCHEDULES = jobs.schedules(_ARCHIVE_WORKFLOW_TEXT)
+_SCHEDULES = jobs.schedules(ARCHIVE_WORKFLOW)
 _ARCHIVE_GROUPS = list(_SCHEDULES)
-_CATALOGUES_SCHEDULE = _schedule_word(_ARCHIVE_WORKFLOW_TEXT, "catalogues")
-_ORBITAL_SCHEDULE = _schedule_word(_ARCHIVE_WORKFLOW_TEXT, "orbital")
-_NEWS_SCHEDULE = _schedule_word(_ARCHIVE_WORKFLOW_TEXT, "news")
-_SOCIAL_SCHEDULE = _schedule_word(_ARCHIVE_WORKFLOW_TEXT, "social")
-_X_SCHEDULE = _schedule_word(_ARCHIVE_WORKFLOW_TEXT, "x")
-_REGISTRY_SCHEDULE = _schedule_word(_REGISTRY_WORKFLOW_TEXT, "")
+_CATALOGUES_SCHEDULE = _schedule_word(ARCHIVE_WORKFLOW, "catalogues")
+_ORBITAL_SCHEDULE = _schedule_word(ARCHIVE_WORKFLOW, "orbital")
+_NEWS_SCHEDULE = _schedule_word(ARCHIVE_WORKFLOW, "news")
+_SOCIAL_SCHEDULE = _schedule_word(ARCHIVE_WORKFLOW, "social")
+_X_SCHEDULE = _schedule_word(ARCHIVE_WORKFLOW, "x")
+_REGISTRY_SCHEDULE = _schedule_word(REGISTRY_UPDATE_WORKFLOW, "")
 _OVERVIEW = source_overview.overview()
 _CANDIDATE_COUNT = _OVERVIEW["candidates"]
 _PROPOSED_COUNT = sum(n for grade, n in _OVERVIEW["proposed"].items() if grade)
@@ -121,15 +115,17 @@ PARTS = {
                ["Grade E at most"], "evidence/news_settings.py (SOCIAL_PLATFORM_HOSTS)"),
     "job": ("Archive job", "built",
             "The collector. On a timer it visits every source politely, keeps a copy of anything new, and writes one line per run saying how it went.",
-            [f"GitHub Actions, {len(_ARCHIVE_GROUPS)} schedules: {', '.join(_schedule_label(group) for group in _ARCHIVE_GROUPS)}",
+            [f"Runs on GitHub Actions, started on time by the clock Worker; {len(_ARCHIVE_GROUPS)} schedules: {', '.join(_schedule_label(group) for group in _ARCHIVE_GROUPS)}",
              f"Up to {DOWNLOAD_TRIES} tries per download, {WAIT_BETWEEN_TRIES_SECONDS} s apart; a site that refuses is left for {_duration_words(BACKOFF_FIRST)}, doubling up to {_duration_words(BACKOFF_LONGEST)}",
              f"Copies over {MAX_COPY_BYTES // (1024 * 1024)} MB are not kept"],
-            ["GitHub starts scheduled runs late, sometimes by hours, and sometimes skips them"],
-            ".github/workflows/archive.yml · evidence/archive.py"),
+            ["A start waits while another archive run is going; GitHub keeps only one waiting, so a third start cancels the waiting one"],
+            "evidence/schedule.json · .github/workflows/archive.yml · evidence/archive.py"),
     "hc": ("Healthchecks.io", "built",
-           "A watchdog outside GitHub: it emails when a scheduled run fails, or does not arrive at all.",
-           ["Each run reports its result to Healthchecks.io at the end", "Nothing is sent until its key is set as a GitHub secret"],
-           ["Only as good as its email being read; the account is personal for now"], ".github/workflows/*.yml"),
+           "A watchdog outside GitHub: it emails when a run fails, or does not arrive at all, and when the clock fails to start a job.",
+           ["Each run reports its result to Healthchecks.io at the end",
+            "The clock Worker reports each tick that started a job, or failed to, to the check clock",
+            "Nothing is sent until its key is set: as a GitHub secret for the runs, as a Worker secret for the clock"],
+           ["Only as good as its email being read; the account is personal for now"], ".github/workflows/*.yml · cloudflare/clock/"),
     "arc": ("Archive", "built",
             "The memory: every copy ever fetched, dated and never overwritten, so any claim can be traced back to exactly what a source said, and when.",
             ["A separate private repository", "Each copy is named by its fingerprint (a SHA-256 hash), so an unchanged page is never stored twice",
@@ -190,11 +186,12 @@ PARTS = {
              ["opengnss.org is held in the project's own Cloudflare account, which answers for every name under it",
               "dashboard.opengnss.org and console.opengnss.org: both apps on one Google Compute Engine e2-micro (always-free tier), through the Cloudflare Tunnel opengnss; the server pulls main every 5 minutes",
               "feeds.opengnss.org: a Cloudflare Worker keeps only mail Substack signed and turns it into feeds",
-              "Scheduled jobs run on GitHub Actions; code, tables and approvals live on GitHub"],
+              "The jobs run on GitHub Actions; a second Cloudflare Worker, the clock, starts them on time from evidence/schedule.json",
+              "Code, tables and approvals live on GitHub"],
              ["One small server for both apps: 1 GB of memory plus 1 GB of swap; the dashboard comes first",
               "The domain does not renew by itself: renew it before 27 Oct 2027",
               "One Cloudflare admin so far; a second is still to be invited"],
-             "server/ · cloudflare/newsletters/ · docs/infrastructure.md"),
+             "server/ · cloudflare/newsletters/ · cloudflare/clock/ · docs/infrastructure.md"),
 }
 
 # Following one item: (what happens, the parts it lights, the arrows it lights).

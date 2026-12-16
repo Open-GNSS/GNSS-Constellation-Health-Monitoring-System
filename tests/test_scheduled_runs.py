@@ -9,7 +9,7 @@ import pytest
 import requests
 import time_machine
 
-from evidence import archive
+from evidence import archive, jobs
 from evidence.archive import FetchFailed, fetch, latest_version, object_path, read_runs, record
 from evidence.settings import DOWNLOAD_TRIES, WAIT_BETWEEN_TRIES_SECONDS
 from evidence.sources import CELESTRAK_GNSS_URL, IGS_SATELLITE_METADATA_URL
@@ -188,7 +188,7 @@ def test_rinex_check_workflow_logs_archives_and_reports_to_healthchecks():
     workflow = (Path(__file__).resolve().parent.parent / ".github" / "workflows" / "rinex-check.yml").read_text()
 
     assert "name: RINEX check" in workflow
-    assert "- cron: '0 6 * * *'" in workflow
+    assert jobs.schedules("rinex-check.yml") == {"": ["0 6 * * *"]}
     assert "python scripts/orbit_record_gap.py " in workflow
     assert "scripts/log_run.py --archive . --log rinex-check --job \"rinex check\"" in workflow
     assert "https://hc-ping.com/$KEY/rinex-check/$OUTCOME" in workflow

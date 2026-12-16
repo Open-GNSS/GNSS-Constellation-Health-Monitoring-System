@@ -5,10 +5,7 @@
 name: Orbit ages
 
 on:
-  schedule:
-    # 03:30 UTC = 09:00 India time. It reads the archive job's copy of CelesTrak's GNSS group (latest_gnss.json on
-    # orbit-data, newest at 02:15 UTC) and never contacts CelesTrak itself.
-    - cron: '30 3 * * *'
+  # Started by the clock (cloudflare/clock/) at the times in evidence/schedule.json; GitHub's own schedule drops runs.
   workflow_dispatch:
 
 permissions:

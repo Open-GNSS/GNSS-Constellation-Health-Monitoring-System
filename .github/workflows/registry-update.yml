@@ -10,10 +10,7 @@
 name: Registry update
 
 on:
-  schedule:
-    # Sundays 01:00 UTC = 06:30 India time: half an hour after that day's
-    # documents fetch (see archive.yml), so the registry builds from a fresh copy.
-    - cron: '0 1 * * 0'
+  # Started by the clock (cloudflare/clock/) at the times in evidence/schedule.json; GitHub's own schedule drops runs.
   workflow_dispatch:
 
 permissions:

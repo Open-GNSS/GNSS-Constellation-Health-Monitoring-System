@@ -8,27 +8,14 @@
 # A second job publishes latest_news.json on this repo's news-data branch for the dashboard, and a third
 # publishes latest_gnss.json, the newest CelesTrak GNSS copy, on branch orbit-data (CelesTrak refuses the dashboard).
 #
-# CADENCE IS SET HERE. Each group of sources (see evidence/sources.py) has one
-# schedule line below. To change how often a group is fetched, change its line
-# AND the matching line in the "Which group is due?" step; a test checks the
-# two agree. GitHub's clock is UTC: India time is 5 hours 30 minutes ahead.
-# GitHub may start a run some minutes late.
+# WHEN EACH GROUP IS FETCHED is set in evidence/schedule.json, one line per group of sources (see
+# evidence/sources.py). The clock Worker (cloudflare/clock/) starts this workflow through GitHub's workflow_dispatch API
+# with that group, at those times; GitHub's own schedule is not used, because it dropped or delayed many runs.
 
 name: Archive sources
 
 on:
-  schedule:
-    - cron: '30 0 * * *'  # documents: once a day, 00:30 UTC = 06:00 India time
-    - cron: '45 0 * * *'  # catalogues: once a day, 00:45 UTC = 06:15 India time, after the catalogue's own daily rebuild
-    - cron: '15 */2 * * *'  # orbital: every 2 hours from 00:15 UTC = 05:45 India time; CelesTrak allows one download per 2 hours
-    #   Every 2 hours because CelesTrak updates its GP data only that often. This is the ONLY schedule that downloads
-    #   from CelesTrak (orbit-ages and rinex-check read this run's copy on orbit-data instead), so CelesTrak sees at most
-    #   one download per 2 hours. Minute 15 is free of every other line below. A run, scheduled or by hand, that finds
-    #   the run log showing CelesTrak was asked less than 2 hours (less 10 minutes' start jitter) ago skips the download.
-    - cron: '50 */3 * * *'  # news: every 3 hours from 00:50 UTC = 06:20 India time; first, to measure how often feeds change (issue 13)
-    - cron: '40 1 * * *'  # social: once a day, 01:40 UTC = 07:10 India time; Reddit refuses requests in quick succession
-    - cron: '55 */6 * * *'  # x: every 6 hours from 00:55 UTC; each read is paid (twitterapi.io), one page per account
-    - cron: '20 2 * * *'  # launches: once a day, 02:20 UTC = 07:50 India time; Space-Track allows one login an hour, orbit-ages (03:30) is the next
+  # Started by the clock (cloudflare/clock/) at the times in evidence/schedule.json; GitHub's own schedule drops runs.
   workflow_dispatch:
     inputs:
       group:
@@ -71,20 +58,9 @@ jobs:
       - name: Which group is due?
         id: due
         env:
-          SCHEDULE: ${{ github.event.schedule }}  # the schedule line that started this run; empty when started by hand
-          CHOSEN: ${{ inputs.group }}
+          CHOSEN: ${{ inputs.group }}  # the clock names the group; by hand, the choice made (all by default)
         run: |
-          case "$SCHEDULE" in
-            '30 0 * * *') group=documents ;;
-            '45 0 * * *') group=catalogues ;;
-            '15 */2 * * *') group=orbital ;;
-            '50 */3 * * *') group=news ;;
-            '40 1 * * *') group=social ;;
-            '55 */6 * * *') group=x ;;
-            '20 2 * * *') group=launches ;;
-            '') group="${CHOSEN:-all}" ;;
-            *) echo "No group is assigned to the schedule '$SCHEDULE'. Add it to this step."; exit 1 ;;
-          esac
+          group="${CHOSEN:-all}"
           echo "Fetching: $group"
           echo "group=$group" >> "$GITHUB_OUTPUT"
 
@@ -142,7 +118,7 @@ jobs:
           OUTCOME: ${{ job.status == 'success' && '0' || '1' }}  # 0 = it worked, 1 = it failed
         run: |
           if [ -z "$KEY" ] || [ -z "$GROUP" ] || [ "$GROUP" = all ]; then
-            echo "Not reported to Healthchecks.io: no key, or not one scheduled group."
+            echo "Not reported to Healthchecks.io: no key, or a run of all groups (started by hand)."
             exit 0
           fi
           KEY=$(printf %s "$KEY" | tr -d '[:space:]')  # a pasted key can carry a newline

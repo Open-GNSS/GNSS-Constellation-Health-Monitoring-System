@@ -9,6 +9,7 @@ the check, so the page cannot quietly disagree with the code.
 """
 import re
 import sys
+import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -21,20 +22,20 @@ PAGE = ROOT / "docs" / "system-design.md"
 START = "<!-- constants: produced by scripts/update_design_doc.py, do not edit by hand -->"
 END = "<!-- constants: end -->"
 JOBS = ROOT / ".github" / "workflows"
+SCHEDULES = ROOT / "evidence" / "schedule.json"
 
 
-def schedule(job_file, which=0):
-    """One schedule line of a job file (the first unless told otherwise), and the comment that explains it."""
-    lines = (JOBS / job_file).read_text().splitlines()
-    index = [number for number, line in enumerate(lines) if "- cron:" in line][which]
-    cron, _, same_line = lines[index].partition("#")
-    above = []
-    while index > 0 and lines[index - 1].strip().startswith("#"):
-        index -= 1
-        above.insert(0, lines[index].strip().lstrip("# "))
-    note = same_line.strip() or " ".join(above)
-    schedule = re.search(r"'([^']+)'", cron).group(1)
-    return f"`{schedule}` ({note.rstrip('.')})"
+def schedule(job_file, group=""):
+    """One schedule line from evidence/schedule.json by workflow and group."""
+    rows = json.loads(SCHEDULES.read_text(encoding="utf-8")).get("jobs", [])
+    row = next((item for item in rows if item.get("workflow") == job_file and item.get("group", "") == group), None)
+    if row is None:
+        raise ValueError(f"no schedule for workflow={job_file!r} group={group!r}")
+    cron = row["cron"]
+    why = row["why"].rstrip(".")
+    if group:
+        return f"`{cron}` ({group}: {why})"
+    return f"`{cron}` ({why})"
 
 
 def duration(gap):
@@ -48,13 +49,14 @@ def duration(gap):
 
 def constants_table():
     megabytes = settings.MAX_COPY_BYTES // (1024 * 1024)
+    where = "`evidence/schedule.json`"
     rows = [
-        ("Documents are fetched", schedule("archive.yml"), "`.github/workflows/archive.yml`"),
-        ("Catalogues are fetched", schedule("archive.yml", 1), "`.github/workflows/archive.yml`"),
-        ("Orbit records are fetched", schedule("archive.yml", 2), "`.github/workflows/archive.yml`"),
-        ("News feeds and pages are fetched", schedule("archive.yml", 3), "`.github/workflows/archive.yml`"),
-        ("Social media feeds are fetched", schedule("archive.yml", 4), "`.github/workflows/archive.yml`"),
-        ("The registry is rebuilt", schedule("registry-update.yml"), "`.github/workflows/registry-update.yml`"),
+        ("Documents are fetched", schedule("archive.yml", "documents"), where),
+        ("Catalogues are fetched", schedule("archive.yml", "catalogues"), where),
+        ("Orbit records are fetched", schedule("archive.yml", "orbital"), where),
+        ("News feeds and pages are fetched", schedule("archive.yml", "news"), where),
+        ("Social media feeds are fetched", schedule("archive.yml", "social"), where),
+        ("The registry is rebuilt", schedule("registry-update.yml"), where),
         ("Sources archived, by group", ", ".join(f"{group}: {len(found)}" for group, found in ARCHIVED_SOURCES.items()),
          "`evidence/sources.py`"),
         ("Grades that clear the bar alone", ", ".join(settings.GRADES_THAT_CLEAR_ALONE), "`evidence/settings.py`"),

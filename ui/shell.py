@@ -19,7 +19,6 @@ import streamlit as st
 from config.config import DEFAULT_PARAMS
 from data import celestrak
 from evidence import jobs
-from evidence.console_settings import WORKFLOWS_DIR
 from evidence.registry_tables import judged_by_plane
 from ui import changes, contact, data, marks, palette, surfaces, systems, theme, threshold_settings, time_range, tooltip
 from ui.age_rule import orbit_age_status
@@ -130,11 +129,11 @@ def copy_words(copy_at, now, tz=timezone.utc):
     dashboard knows (the archive job that fetches them is ours, not theirs).
 
     The copy's time and the archive job's next orbital run are shown in `tz`, with the day in front when not today.
-    No next time is shown when the workflow file cannot be read or has no orbital schedule.
+    No next time is shown when the schedule table cannot be read or has no orbital schedule.
     """
     words = f"Orbits from CelesTrak, newest copy from {_day_time(copy_at, now, tz)}"   # a run that finds no change makes no new copy
     try:
-        crons = jobs.schedules((WORKFLOWS_DIR / "archive.yml").read_text(encoding="utf-8")).get("orbital", [])
+        crons = jobs.schedules("archive.yml").get("orbital", [])
         next_at = jobs.next_run(crons, now) if crons else None
     except (OSError, ValueError, TypeError, IndexError):
         next_at = None

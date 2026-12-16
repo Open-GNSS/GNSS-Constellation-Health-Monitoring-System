@@ -10,9 +10,7 @@
 name: RINEX check
 
 on:
-  schedule:
-    # 06:00 UTC = 11:30 India time. By then, BKG's copy of yesterday's IGS file is usually complete (best guess).
-    - cron: '0 6 * * *'
+  # Started by the clock (cloudflare/clock/) at the times in evidence/schedule.json; GitHub's own schedule drops runs.
   workflow_dispatch:
     inputs:
       day:
@@ -55,7 +53,7 @@ jobs:
         id: gap
         env:
           ORBIT_HISTORY_DIR: archive/orbits/space-track-history
-          DAY_INPUT: ${{ inputs.day }}  # empty on scheduled runs
+          DAY_INPUT: ${{ inputs.day }}  # empty on the clock's runs
         run: |
           python scripts/orbit_record_gap.py ${DAY_INPUT:+--day "$DAY_INPUT"} --json "$RUNNER_TEMP/gap.json" --fitted "$RUNNER_TEMP/fitted.json" --previous-fitted-dir archive/orbits/fitted --summary-out "$RUNNER_TEMP/gap-summary.txt" > "$RUNNER_TEMP/gap.md"
           echo "day=$(jq -r '.day' "$RUNNER_TEMP/gap.json")" >> "$GITHUB_OUTPUT"

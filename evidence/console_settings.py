@@ -1,12 +1,14 @@
 """Settings for the administration console (admin.py, issue 17): its jobs, where their run logs are, and what it shows.
 
-Schedules are not repeated here: they are read from the workflow files themselves (evidence/jobs.py), so the two cannot
-drift apart. Who may sign in and the GitHub token are in .streamlit/secrets.toml under [admin], never here.
+Schedules are in evidence/schedule.json, the one table both the clock Worker and this console read. Who may sign in and
+the GitHub token are in .streamlit/secrets.toml under [admin], never here.
 """
 from pathlib import Path
 from typing import NamedTuple
 
 WORKFLOWS_DIR = Path(__file__).resolve().parent.parent / ".github" / "workflows"
+# One schedule table for both the clock Worker and Python readers.
+SCHEDULE_FILE = Path(__file__).resolve().parent / "schedule.json"
 ARCHIVE_REPOSITORY = "Open-GNSS/GNSS-Constellation-Health-Monitoring-System-archive"   # private; holds the run logs
 
 ARCHIVE_WORKFLOW = "archive.yml"
@@ -34,7 +36,7 @@ class Job(NamedTuple):
     stage: bool
 
 # Every job the console lists, in this order.
-# - group: the word before ':' in archive.yml schedule comments ("documents", "news", ...), or "".
+# - group: the job's `group` in evidence/schedule.json, or "".
 # - log_name: the job name in the archive run log; when absent, GitHub's workflow runs are used directly.
 # - key: stable stage id used by pipeline/UI modules.
 # - checks: Healthchecks.io slug + label pairs this job reports to.

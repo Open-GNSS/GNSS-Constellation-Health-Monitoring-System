@@ -4,7 +4,6 @@ from pathlib import Path
 
 from evidence import jobs, pipeline
 from evidence import console_settings
-from evidence.console_settings import WORKFLOWS_DIR
 from evidence.pipeline_words import STAGES
 from test_jobs import LOG, NOW, RUNS, WORKFLOWS
 from ui.components.live_pipeline import live_pipeline_html, payload
@@ -12,13 +11,8 @@ from ui.components.live_pipeline import live_pipeline_html, payload
 ROOT = Path(__file__).resolve().parent.parent
 
 
-def _workflow_texts():
-    names = ("archive.yml", "registry-update.yml", "orbit-ages.yml", "rinex-check.yml", "tests.yml")
-    return {name: (WORKFLOWS_DIR / name).read_text(encoding="utf-8") for name in names}
-
-
 def _stage_rows():
-    return pipeline.stages(WORKFLOWS, RUNS, jobs.run_log(LOG), [], _workflow_texts(), NOW)
+    return pipeline.stages(WORKFLOWS, RUNS, jobs.run_log(LOG), [], NOW)
 
 
 def test_every_stage_key_has_all_three_levels_filled():
@@ -41,7 +35,7 @@ def test_component_payload_is_safe_and_page_sets_text_with_textcontent():
     rows = _stage_rows()
     upcoming = pipeline.what_next(rows, NOW, hours=24)
     next_key, next_at = ((upcoming[0]["key"], upcoming[0]["at"]) if upcoming else (None, None))
-    data = payload(rows, next_key, next_at, _workflow_texts())
+    data = payload(rows, next_key, next_at)
     page = live_pipeline_html(":root{}", "sans-serif", data)
 
     serialized = page[page.index("const DATA = ") + len("const DATA = "):page.index(";\nconst cards")]
@@ -53,7 +47,7 @@ def test_component_payload_is_safe_and_page_sets_text_with_textcontent():
 
 def test_component_uses_plain_headings_and_group_label():
     rows = _stage_rows()
-    data = payload(rows, None, None, _workflow_texts())
+    data = payload(rows, None, None)
     page = live_pipeline_html(":root{}", "sans-serif", data)
 
     for words in ("The pipeline at a glance", "About this step", "Then review and go live", "Technical details"):
@@ -65,7 +59,7 @@ def test_component_uses_plain_headings_and_group_label():
 
 def test_waiting_state_words_are_plain_waiting():
     rows = _stage_rows()
-    data = payload(rows, None, None, _workflow_texts())
+    data = payload(rows, None, None)
     waiting = [card for card in data["cards"] if card["state_technical"] == "waiting"]
 
     assert waiting
@@ -76,7 +70,7 @@ def test_settings_show_name_equals_value_and_source_file_from_runtime_module(mon
     monkeypatch.setattr(console_settings, "TESTS_WORKFLOW", "tests-from-test.yml")
 
     rows = _stage_rows()
-    data = payload(rows, None, None, _workflow_texts())
+    data = payload(rows, None, None)
     dashboard = next(card for card in data["cards"] if card["key"] == "dashboard")
 
     assert "TESTS_WORKFLOW = tests-from-test.yml (evidence/console_settings.py)" in dashboard["settings"]
@@ -84,7 +78,7 @@ def test_settings_show_name_equals_value_and_source_file_from_runtime_module(mon
 
 def test_flow_repository_nodes_use_short_names_with_full_paths():
     rows = _stage_rows()
-    data = payload(rows, None, None, _workflow_texts())
+    data = payload(rows, None, None)
     news = next(card for card in data["cards"] if card["key"] == "archive_news")
 
     repositories = [node for node in news["flow"]["nodes"] if node["id"].startswith("repo_")]
@@ -97,7 +91,7 @@ def test_payload_carries_schedule_marks_for_daily_weekly_and_event_stages():
     rows = _stage_rows()
     upcoming = pipeline.what_next(rows, NOW, hours=24)
     next_key, next_at = ((upcoming[0]["key"], upcoming[0]["at"]) if upcoming else (None, None))
-    data = payload(rows, next_key, next_at, _workflow_texts())
+    data = payload(rows, next_key, next_at)
 
     news = next(card for card in data["cards"] if card["key"] == "archive_news")
     assert news["schedule_visual"]["kind"] == "daily"
@@ -117,7 +111,7 @@ def test_payload_carries_schedule_marks_for_daily_weekly_and_event_stages():
 
 def test_payload_settings_cards_have_sentences_and_backoff_steps():
     rows = _stage_rows()
-    data = payload(rows, None, None, _workflow_texts())
+    data = payload(rows, None, None)
     news = next(card for card in data["cards"] if card["key"] == "archive_news")
 
     cards = {row["name"]: row for row in news["settings_cards"]}
@@ -143,7 +137,7 @@ def test_payload_settings_cards_have_sentences_and_backoff_steps():
 
 def test_payload_visual_data_contains_no_markup():
     rows = _stage_rows()
-    data = payload(rows, None, None, _workflow_texts())
+    data = payload(rows, None, None)
     news = next(card for card in data["cards"] if card["key"] == "archive_news")
 
     for mark in news["schedule_visual"]["marks"]:
@@ -157,7 +151,7 @@ def test_payload_includes_overview_link_cadence_words_for_scheduled_and_event_li
     rows = _stage_rows()
     upcoming = pipeline.what_next(rows, NOW, hours=24)
     next_key, next_at = ((upcoming[0]["key"], upcoming[0]["at"]) if upcoming else (None, None))
-    data = payload(rows, next_key, next_at, _workflow_texts())
+    data = payload(rows, next_key, next_at)
 
     links = {(item["from"], item["to"]): item["cadence_words"] for item in data["overview_links"]}
     assert links[("archive_documents", "archive")] == "daily 00:30 UTC"
@@ -167,7 +161,7 @@ def test_payload_includes_overview_link_cadence_words_for_scheduled_and_event_li
 
 def test_component_modes_embed_view_sync_and_frame_height_message():
     rows = _stage_rows()
-    data = payload(rows, None, None, _workflow_texts())
+    data = payload(rows, None, None)
 
     overview_page = live_pipeline_html(":root{}", "sans-serif", data, mode="overview")
     panel_page = live_pipeline_html(":root{}", "sans-serif", data, mode="panel")
@@ -183,7 +177,7 @@ def test_component_modes_embed_view_sync_and_frame_height_message():
 
 def test_schedule_visual_uses_client_clock_for_now_marker():
     rows = _stage_rows()
-    data = payload(rows, None, None, _workflow_texts())
+    data = payload(rows, None, None)
     daily = next(card for card in data["cards"] if card["key"] == "archive_news")
     weekly = next(card for card in data["cards"] if card["key"] == "registry_update")
 

@@ -2,14 +2,8 @@
 from datetime import datetime, timedelta, timezone
 
 from evidence import jobs, pipeline
-from evidence.console_settings import WORKFLOWS_DIR
 from test_decisions import pr
 from test_jobs import LOG, NOW, RUNS, WORKFLOWS, run
-
-
-def workflow_texts():
-    names = ("archive.yml", "registry-update.yml", "orbit-ages.yml", "rinex-check.yml", "tests.yml")
-    return {name: (WORKFLOWS_DIR / name).read_text(encoding="utf-8") for name in names}
 
 
 def stage_map(stages):
@@ -33,7 +27,7 @@ def test_archive_commits_keeps_only_archive_run_ids_with_sha_and_url():
 
 def test_a_stage_with_an_in_progress_run_is_running_now():
     stages = pipeline.stages(WORKFLOWS, [run("archive.yml", "2026-10-20T14:30:00Z", status="in_progress")], [],
-                             [], workflow_texts(), NOW)
+                             [], NOW)
 
     assert stage_map(stages)["Archive: documents"]["state"] == "waiting"
     assert stage_map(stages)["Archive"]["state"] == "running now"
@@ -43,13 +37,13 @@ def test_the_running_stage_keeps_the_current_run_start_time():
     stages = pipeline.stages(WORKFLOWS, [run("registry-update.yml", "2026-10-20T14:30:00Z", status="in_progress")],
                              jobs.run_log("""job,started,ended,result,changed
 registry update,2026-10-20T12:15:00Z,2026-10-20T12:17:00Z,ok,nothing
-"""), [], workflow_texts(), NOW)
+"""), [], NOW)
 
     assert stage_map(stages)["Registry update"]["running_start"] == datetime(2026, 10, 20, 14, 30, tzinfo=timezone.utc)
 
 
 def test_a_failed_archive_group_stage_takes_its_result_from_the_run_log():
-    stages = pipeline.stages(WORKFLOWS, RUNS, jobs.run_log(LOG), [], workflow_texts(), NOW)
+    stages = pipeline.stages(WORKFLOWS, RUNS, jobs.run_log(LOG), [], NOW)
     news = stage_map(stages)["Archive: news"]
 
     assert news["state"] == "failed"
@@ -58,7 +52,7 @@ def test_a_failed_archive_group_stage_takes_its_result_from_the_run_log():
 
 
 def test_archive_groups_without_their_own_log_line_stay_waiting():
-    stages = stage_map(pipeline.stages(WORKFLOWS, RUNS, jobs.run_log(LOG), [], workflow_texts(), NOW))
+    stages = stage_map(pipeline.stages(WORKFLOWS, RUNS, jobs.run_log(LOG), [], NOW))
 
     for name in ("Archive: documents", "Archive: catalogues", "Archive: social"):
         assert stages[name]["state"] == "waiting"
@@ -69,7 +63,7 @@ def test_archive_groups_without_their_own_log_line_stay_waiting():
 
 def test_a_disabled_workflow_stage_is_off_and_has_no_next_run():
     workflows = [*WORKFLOWS, {"path": ".github/workflows/registry-update.yml", "state": "disabled_manually"}]
-    stages = pipeline.stages(workflows, RUNS, jobs.run_log(LOG), [], workflow_texts(), NOW)
+    stages = pipeline.stages(workflows, RUNS, jobs.run_log(LOG), [], NOW)
     registry = stage_map(stages)["Registry update"]
 
     assert registry["state"] == "off"
@@ -77,7 +71,7 @@ def test_a_disabled_workflow_stage_is_off_and_has_no_next_run():
 
 
 def test_the_next_run_is_read_from_the_workflow_schedule():
-    stages = pipeline.stages(WORKFLOWS, RUNS, jobs.run_log(LOG), [], workflow_texts(), NOW)
+    stages = pipeline.stages(WORKFLOWS, RUNS, jobs.run_log(LOG), [], NOW)
 
     assert stage_map(stages)["Archive: documents"]["next"] == datetime(2026, 10, 21, 0, 30, tzinfo=timezone.utc)
 
@@ -90,7 +84,7 @@ registry update,2026-10-20T06:00:00Z,2026-10-20T06:02:00Z,ok,tables changed, pro
     runs = [run("archive.yml", "2026-10-20T05:00:00Z"), run("registry-update.yml", "2026-10-20T06:00:00Z")]
     registry_pr = pr(8, ["decision: registry update"], created="2026-10-20T06:05:00Z")
 
-    stages = pipeline.stages(WORKFLOWS, runs, log, [registry_pr], workflow_texts(), NOW)
+    stages = pipeline.stages(WORKFLOWS, runs, log, [registry_pr], NOW)
     archive = stage_map(stages)["Archive: documents"]
     registry = stage_map(stages)["Registry update"]
 
@@ -109,7 +103,7 @@ archive documents,2026-10-20T05:00:00Z,2026-10-20T05:01:00Z,ok,files updated
     run_row = {**run("archive.yml", "2026-10-20T05:00:00Z"), "id": 456}
     commits = {456: {"sha": "f" * 40, "url": "https://github.com/acme/archive/commit/ffffffff"}}
 
-    stages = pipeline.stages(WORKFLOWS, [run_row], log, [], workflow_texts(), NOW, archive_commits=commits)
+    stages = pipeline.stages(WORKFLOWS, [run_row], log, [], NOW, archive_commits=commits)
 
     assert stage_map(stages)["Archive: documents"]["proof"]["archive_commit"] == "f" * 40
     assert stage_map(stages)["Archive: documents"]["proof"]["archive_commit_url"] == "https://github.com/acme/archive/commit/ffffffff"
@@ -121,14 +115,14 @@ archive documents,2026-10-20T05:00:00Z,2026-10-20T05:01:00Z,ok,files updated
 """)
     runs = [{**run("archive.yml", "2026-10-20T05:00:00Z"), "head_sha": "abcdef1234567"}]
 
-    stages = pipeline.stages(WORKFLOWS, runs, log, [], workflow_texts(), NOW)
+    stages = pipeline.stages(WORKFLOWS, runs, log, [], NOW)
 
     assert stage_map(stages)["Archive: documents"]["proof"]["archive_commit"] is None
     assert stage_map(stages)["Archive: documents"]["proof"]["archive_commit_url"] is None
 
 
 def test_what_next_lists_the_soonest_stage_runs_in_the_next_day():
-    stages = pipeline.stages(WORKFLOWS, RUNS, jobs.run_log(LOG), [], workflow_texts(), NOW)
+    stages = pipeline.stages(WORKFLOWS, RUNS, jobs.run_log(LOG), [], NOW)
     upcoming = pipeline.what_next(stages, NOW, hours=24)
 
     assert [item["name"] for item in upcoming][:2] == ["Archive: news", "Archive: orbit records"]   # orbital runs at 20:15 too
@@ -139,7 +133,7 @@ def test_closed_or_merged_decision_pull_requests_drive_the_decision_stages():
     registry_pr = {**pr(9, ["decision: registry update"], created="2026-10-20T06:05:00Z"), "state": "closed",
                    "merged_at": "2026-10-20T06:15:00Z", "closed_at": "2026-10-20T06:15:00Z"}
 
-    stages = stage_map(pipeline.stages(WORKFLOWS, RUNS, jobs.run_log(LOG), [registry_pr], workflow_texts(), NOW))
+    stages = stage_map(pipeline.stages(WORKFLOWS, RUNS, jobs.run_log(LOG), [registry_pr], NOW))
 
     assert stages["Pull request waiting for a decision"]["state"] == "done"
     assert stages["Decided on the Approvals page"]["state"] == "done"
@@ -150,7 +144,7 @@ def test_an_open_decision_pull_request_keeps_waiting_and_merge_waiting_states():
     waiting = {**pr(10, ["decision: registry update"], created="2026-10-20T06:05:00Z"), "state": "open",
                "merged_at": None, "closed_at": None}
 
-    stages = stage_map(pipeline.stages(WORKFLOWS, RUNS, jobs.run_log(LOG), [waiting], workflow_texts(), NOW))
+    stages = stage_map(pipeline.stages(WORKFLOWS, RUNS, jobs.run_log(LOG), [waiting], NOW))
 
     assert stages["Pull request waiting for a decision"]["state"] == "waiting"
     assert stages["Decided on the Approvals page"]["state"] == "waiting"
@@ -161,7 +155,7 @@ def test_a_rejected_decision_does_not_mark_merged_to_main_as_failed():
     rejected = {**pr(11, ["decision: registry update"], created="2026-10-20T06:05:00Z"), "state": "closed",
                 "merged_at": None, "closed_at": "2026-10-20T06:15:00Z"}
 
-    stages = stage_map(pipeline.stages(WORKFLOWS, RUNS, jobs.run_log(LOG), [rejected], workflow_texts(), NOW))
+    stages = stage_map(pipeline.stages(WORKFLOWS, RUNS, jobs.run_log(LOG), [rejected], NOW))
 
     assert stages["Merged to main"]["state"] == "waiting"
 
@@ -173,7 +167,7 @@ def test_decided_and_merged_stages_follow_decision_time_not_creation_time():
                         "merged_at": None, "closed_at": "2026-10-19T06:15:00Z"}
 
     stages = stage_map(pipeline.stages(WORKFLOWS, RUNS, jobs.run_log(LOG), [merged_later, rejected_earlier],
-                                       workflow_texts(), NOW))
+                                       NOW))
 
     assert stages["Decided on the Approvals page"]["proof"]["pr_number"] == 9
     assert stages["Merged to main"]["proof"]["pr_number"] == 9

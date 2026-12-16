@@ -1,8 +1,8 @@
 # Failure drills are started by hand only (workflow_dispatch).
 # They prove retry and refusal handling with a stand-in site on the runner and
 # a throwaway archive folder: no real source is fetched, and no real archive
-# main branch is touched. Drill runs do not count in the console's green streak
-# (only scheduled runs count). Recorded on issue 130.
+# main branch is touched. Drill runs do not count in the console's green streak, which counts only the jobs' own workflows
+# (evidence/schedule.json). Recorded on issue 130.
 
 name: Failure drills
 

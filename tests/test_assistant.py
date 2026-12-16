@@ -33,7 +33,7 @@ def test_the_material_holds_the_documents_the_page_the_code_and_the_issues_each_
     text = assistant.material(ISSUES, PARTS, PULLS)
 
     for label in (*[f"[{path}]" for path in DOCUMENTS], *[f"[{path}]" for path in SOURCE_FILES],
-                  "[docs/infrastructure.md]", "[evidence/settings.py]", f"[{TRACKED}]",
+                  "[docs/infrastructure.md]", "[evidence/settings.py]", "[evidence/schedule.json]", f"[{TRACKED}]",
                   f"[{assistant.PAGE_LABEL}]", "[evidence/assistant.py]", "[console/design.py]",
                   "[issue #19] Operator status"):
         assert label in text, label
@@ -41,16 +41,18 @@ def test_the_material_holds_the_documents_the_page_the_code_and_the_issues_each_
     assert len(issue_line) < ISSUE_CHARACTERS + 40 and issue_line.endswith("…")
 
 
-def test_the_material_holds_each_job_with_its_schedule_and_the_comment_that_explains_it():
+def test_the_material_holds_each_job_header_and_the_schedule_table_with_reasons():
     text = assistant.material([], PARTS)
 
     job = text[text.index("=== [.github/workflows/archive.yml] ==="):]
     job = job[:job.index("\n\n===")]
     assert "Keeps a raw copy of every archived source whenever it changes." in job
     assert "name: Archive sources" in job
-    assert "- cron: '30 0 * * *'" in job and "00:30 UTC = 06:00 India time" in job
+    assert "cron:" not in job
     assert "runs-on" not in job and "steps:" not in job   # the job's steps stay out
-    assert "[.github/workflows/archive.yml]" in text and "- cron: '15 */2 * * *'" in text
+    assert "[.github/workflows/archive.yml]" in text
+    assert "[evidence/schedule.json]" in text
+    assert '"cron": "15 */2 * * *"' in text and "CelesTrak allows one download per 2 hours" in text
 
 
 def test_the_material_counts_the_tracked_satellites_and_lists_merged_pull_requests_newest_first_after_the_documents():

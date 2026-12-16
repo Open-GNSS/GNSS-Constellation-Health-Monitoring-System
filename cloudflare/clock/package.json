@@ -1,0 +1,7 @@
+{
+  "name": "opengnss-clock",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --test", "deploy": "wrangler deploy" },
+  "devDependencies": { "wrangler": "4.45.0" }
+}

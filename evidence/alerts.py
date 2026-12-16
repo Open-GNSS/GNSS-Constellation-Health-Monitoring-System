@@ -4,8 +4,8 @@ from datetime import datetime, timezone
 import requests
 
 from evidence.alert_settings import CHECKS, HEALTHCHECKS_API
-from evidence.console_settings import ARCHIVE_WORKFLOW, JOBS, TESTS_WORKFLOW
-from evidence.jobs import conclusion, parse_time
+from evidence.console_settings import ARCHIVE_WORKFLOW, JOBS
+from evidence.jobs import conclusion, parse_time, schedule_table
 
 _MIN_TIME = datetime.min.replace(tzinfo=timezone.utc)
 _MAX_TIME = datetime.max.replace(tzinfo=timezone.utc)
@@ -78,8 +78,10 @@ def check_rows(checks, flips_by_slug):
 
 
 # The scheduled workflows by name; a run of archive.yml is one group, which GitHub does not name, so it reads "Archive".
+_SCHEDULED_WORKFLOWS = {row["workflow"] for row in schedule_table()}
 JOB_NAMES = {ARCHIVE_WORKFLOW: "Archive",
-             **{job.workflow: job.name for job in JOBS if job.workflow not in (TESTS_WORKFLOW, ARCHIVE_WORKFLOW)}}
+             **{job.workflow: job.name for job in JOBS
+                if job.workflow in _SCHEDULED_WORKFLOWS and job.workflow != ARCHIVE_WORKFLOW}}
 
 
 def job_name(run):
@@ -91,7 +93,7 @@ def _workflow_file(run):
 
 
 def _scheduled_workflows():
-    return {job.workflow for job in JOBS if job.workflow != TESTS_WORKFLOW}
+    return _SCHEDULED_WORKFLOWS
 
 
 def _run_time(run, field):
@@ -102,12 +104,17 @@ def _run_time(run, field):
 def green_streak(runs, now):
     """How long scheduled workflows have stayed green.
 
-    Only runs started by schedule count. Runs started by hand (for example failure drills) do not break the streak.
+    Counts completed runs of scheduled workflows whose event is "schedule" or "workflow_dispatch"; drills are in
+    drills.yml, which is not a scheduled workflow.
     """
     scheduled_workflows = _scheduled_workflows()
     scheduled = []
     for run in runs:
-        if run.get("event") != "schedule" or _workflow_file(run) not in scheduled_workflows or run.get("status") != "completed":
+        if (
+            run.get("event") not in ("schedule", "workflow_dispatch")
+            or _workflow_file(run) not in scheduled_workflows
+            or run.get("status") != "completed"
+        ):
             continue
         tone = conclusion(run)[0]
         if tone in ("ok", "bad"):
@@ -148,7 +155,8 @@ def failed_runs(runs):
                 "job": job_name(run),
                 "when": parse_time(run["created_at"]),
                 "words": words,
-                "started": "on schedule" if event == "schedule" else "started by hand" if event == "workflow_dispatch" else event,
+                "started": ("on GitHub's schedule" if event == "schedule" else
+                            "by the clock or by hand" if event == "workflow_dispatch" else event),
                 "html_url": run.get("html_url"),
             }
         )

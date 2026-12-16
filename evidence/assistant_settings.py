@@ -38,7 +38,7 @@ EXAMPLES = ("Where does the orbit data come from, and how often?", "Why are some
 HISTORY_TURNS = 10            # earlier questions and answers sent along, so "and that one?" makes sense...
 HISTORY_TOKENS = 16000        # ...as many of the newest as fit in this, each turn whole (DeepSeek's context is 1,000,000)
 
-# What it may answer from: these files whole, each job's header and schedule lines, the tracked satellites, the first
+# What it may answer from: these files whole, each job's header and name, the schedule table, the tracked satellites, the first
 # paragraph of each module's description, the System design page's own words, and from GitHub at the time of asking:
 # the open issues (planned work), each cut to ISSUE_CHARACTERS, and the latest merged pull requests (built changes).
 # The static parts come first, so DeepSeek can reuse its cached reading of them from one question to the next.
@@ -46,7 +46,7 @@ DOCUMENTS = ("docs/system-design.md", "docs/evidence-model.md", "docs/infrastruc
              "evidence/settings.py",            # the values a person may adjust, each with its reason
              "evidence/alert_settings.py",      # every Healthchecks.io check and what it means
              "evidence/console_settings.py")    # the console's jobs and run logs
-WORKFLOWS = ".github/workflows"   # each job file's opening comment, its name and its schedule lines
+WORKFLOWS = ".github/workflows"   # each job file's opening comment and its name
 TRACKED = "registry/dashboard_satellites.csv"   # the satellites the dashboard tracks, with how many in all and per system
 SYSTEMS = "registry/constellations.csv"   # each satellite id's first letter, and its system's name
 # The source lists, one line per source in the material, so "what are the sources and their grades" can be answered.
@@ -62,7 +62,7 @@ satellites it tracks, the descriptions at the top of its code, its source lists,
 - After each fact, name where it came from in square brackets, exactly as the material labels it, e.g.
   [docs/system-design.md] or [evidence/settings.py] or [.github/workflows/archive.yml] or [PR #183] or [issue #19].
   Name the label in brackets itself, never a section heading (the lines that start with ===).
-- A job's schedule is a cron line in UTC (minute, hour, day of month, month, day of week); India time is UTC + 5:30.
+- Job schedules are the cron lines in evidence/schedule.json (UTC: minute, hour, day of month, month, day of week); India time is UTC + 5:30.
   Give times in both when asked when something runs.
 - Say whether something is built, or only planned (an open issue), when the material says which.
 - Earlier answers in the conversation are not a source. Take every fact from the MATERIAL again, even late in a long

@@ -1,0 +1,21 @@
+# The clock Worker (issue 42): starts the project's jobs on time from evidence/schedule.json, read from main.
+# Deploy from this folder: npm ci && npx wrangler deploy   (docs/infrastructure.md says who can, and how)
+name = "opengnss-clock"
+main = "worker.js"
+compatibility_date = "2026-10-01"
+account_id = "16a8736db713b936302230f75fad84b2"   # the OpenGNSS account, not anyone's personal one
+workers_dev = false   # no web address: it only runs on its timer
+
+# ONE cron trigger, and it must stay one: the free plan allows 5 per account. Every 5 minutes, so every minute in
+# evidence/schedule.json must be a multiple of 5. When the jobs start is set in that table, never here.
+[triggers]
+crons = ["*/5 * * * *"]
+
+# Each tick's lines ("started archive.yml orbital", "FAILED to start ...") are kept in Workers Logs.
+[observability]
+enabled = true
+
+# Secrets, never written here (npx wrangler secret put <NAME>):
+# GITHUB_TOKEN: a fine-grained token for this repository only, Actions: read and write (docs/infrastructure.md).
+#   Unset, every due job fails to start and the tick says so.
+# HEALTHCHECKS_PING_KEY: the project's Healthchecks.io ping key (the same as the repository secret). Unset, no pings.
