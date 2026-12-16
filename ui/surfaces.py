@@ -95,6 +95,169 @@ def tile(name, orbit="", score=None, status="", slot="", slot_status="idle", wea
             f'<div class="r">{chips}{age_html}</div>{lines_html}{low}</div>')
 
 
+def calm_tile(name, orbit="", score=None, status="", slot="", slot_status="idle", weakest=None, age_html="",
+              unscored="set aside", name_html="", style="deadband", next_step=None, signals=None, checks=None, forecast=None):
+    """One calm satellite card.
+
+    style: deadband for slot-keeping constellations (GEO/IGSO), bezel for medium orbits.
+    next_step is {"text", "tone", "tip_html"} from ui.next_step_data.tile_lines.
+    signals is [{"name", "state", "words", "key"}] from ui.signals_view.tile_pips.
+    checks is [{"key", "label", "status", "square", "now", "tip"}] from ui.three_measures.tile_checks.
+    """
+    from ui import tooltip
+    from ui.overview_settings import DEADBAND_TRAIL_DAYS, PART_TERMS, WEAKEST_SENTENCE_FROM
+    from ui.signal_settings import SIGNAL_STATES
+
+    _check_status(slot_status)
+    if style not in ("deadband", "bezel"):
+        raise ValueError(f"unknown calm tile style {style!r}")
+    edge = slot_status if score is None else band(score)
+    signals, checks = signals or [], checks or []
+    one_sentence = _one_sentence(slot, slot_status, weakest, next_step, score, unscored, PART_TERMS, WEAKEST_SENTENCE_FROM)
+    weak_text = _weakest_text(weakest, PART_TERMS)
+    status_row = f'<span class="sat-key">status</span><span>{escape(status.lower() if status else "not scored")}</span>'
+    slot_row = f'<span class="sat-key">slot</span><span>{escape(slot or "not known")}</span>'
+    weak_row = f'<span class="sat-key">weakest</span><span>{escape(weak_text) if weak_text else "none"}</span>'
+    signal_rows = "".join(
+        f'<div class="sat-detail-row" style="--i:{at}"><span class="sat-key">signal</span>'
+        f'<span>{escape(signal["name"])} · {escape(signal["words"].split(":")[0])}</span></div>'
+        for at, signal in enumerate(signals, start=len(checks) + 3))
+    check_rows = "".join(
+        tooltip.tip_html(
+            (f'<span class="sat-detail-row sat-check-row { _check_tone(check) }{" hollow" if check["status"] == "idle" else ""}" '
+             f'style="--i:{at}"><span class="sat-key">{escape(check["label"])}</span><span>{escape(check["now"])}</span></span>'),
+            check["tip"], key=f"calm_row_{name}_{check['key']}")
+        for at, check in enumerate(checks))
+    pips = "".join(_signal_pip(signal, SIGNAL_STATES) for signal in signals)
+    kind = f' <span class="muted">{escape(orbit)}</span>' if orbit else ""
+    sentence = f'<div class="sat-sentence">{one_sentence}</div>' if one_sentence else ""
+    detail = (f'<div class="sat-detail">{check_rows}'
+              f'<div class="sat-detail-row" style="--i:{len(checks)}">{status_row}</div>'
+              f'<div class="sat-detail-row" style="--i:{len(checks) + 1}">{slot_row}</div>'
+              f'<div class="sat-detail-row" style="--i:{len(checks) + 2}">{weak_row}</div>{signal_rows}</div>')
+    if score is None:
+        return (f'<div class="tile sat-card sat-{style} {edge}" tabindex="0"><div class="sat-head"><div class="sat-name">'
+                f'{escape(name)}{kind}{name_html}</div></div><div class="sat-sub">{age_html}<span class="sat-pips">{pips}</span>'
+                f'</div>{sentence}{detail}</div>')
+
+    if style == "deadband":
+        picture, reason = _deadband_picture(forecast, DEADBAND_TRAIL_DAYS)
+        subline = age_html + (f'<span class="sat-sub-note">{escape(reason)}</span>' if reason else "")
+        checks_line = "".join(tooltip.tip_html(
+            f'<span class="sat-check-seg {_check_tone(check)}{" hollow" if check["status"] == "idle" else ""}" style="--i:{at}"></span>',
+            check["tip"], key=f"calm_seg_{name}_{check['key']}") for at, check in enumerate(checks))
+        return (f'<div class="tile sat-card sat-deadband {edge}" tabindex="0">'
+                f'<div class="sat-head"><div class="sat-name">{escape(name)}{kind}{name_html}</div>'
+                f'<div class="sat-score {edge}">{score:.1f}</div></div>'
+                f'<div class="sat-sub">{subline}<span class="sat-pips">{pips}</span></div>'
+                f'{picture}{sentence}<div class="sat-checks-line">{checks_line}</div>{detail}</div>')
+
+    ring, ring_label = _bezel_ring(checks)
+    return (f'<div class="tile sat-card sat-bezel {edge}" tabindex="0">'
+            f'<div class="sat-bezel-top"><div class="sat-bezel-ring" style="{ring}" role="img"'
+            f' aria-label="{escape(ring_label)}"><span class="sat-bezel-score {edge}">{score:.1f}</span></div>'
+            f'<div class="sat-meta"><div class="sat-name">{escape(name)}{kind}{name_html}</div>'
+            f'<div class="sat-sub">{age_html}</div><div class="sat-pips">{pips}</div></div></div>'
+            f'{sentence}{detail}</div>')
+
+
+def _one_sentence(slot, slot_status, weakest, next_step, score, unscored, terms, weakest_from):
+    if score is None:
+        return escape(_sentence_words(f"{_first_upper(unscored)}: {slot or 'not known'}"))
+    if next_step:
+        return next_step.get("tip_html", escape(next_step["text"]))
+    if slot_status != "ok" and slot:
+        return escape(_sentence_words(slot))
+    if weakest and weakest[1] is not None and weakest[1] < weakest_from:
+        term = terms.get(weakest[0], str(weakest[0]).lower())
+        return escape(f"{_first_upper(term)} is its weakest measure ({weakest[1]:.0f}).")
+    return ""
+
+
+def _sentence_words(words):
+    text = str(words or "").strip()
+    if not text:
+        return ""
+    return text if text.endswith(".") else text + "."
+
+
+def _first_upper(words):
+    text = str(words or "")
+    return text[:1].upper() + text[1:] if text else ""
+
+
+def _weakest_text(weakest, terms):
+    if not weakest or weakest[1] is None:
+        return ""
+    term = terms.get(weakest[0], str(weakest[0]).lower())
+    return f"{term} ({weakest[1]:.0f})"
+
+
+def _check_tone(check):
+    return "ok" if check.get("square") == "ok" else "warn" if check.get("square") == "drop" else "idle"
+
+
+def _signal_pip(signal, states):
+    state = signal.get("state", "unseen")
+    tone = states.get(state, ("idle", "idle", "no data"))[0]
+    words = states.get(state, ("idle", "idle", "no data"))[2]
+    filled = state in ("heard", "extra")
+    label = f'{signal.get("name", "")}: {words}'
+    key = signal.get("key", "")
+    return (f'<a class="sig-link sat-pip {tone}{" filled" if filled else " hollow"}" href="#{key}" data-open="{key}" '
+            f'aria-label="{escape(label)}" title="{escape(label)}"><i aria-hidden="true"></i></a>')
+
+
+def _deadband_picture(forecast, trail_days):
+    reasons = {"no_data": "too few orbit records", "settling": "settling after a burn", "stale": "no recent orbit",
+               "no_slot": "no slot in our table"}
+    if not forecast or forecast.get("status") not in ("ok", "weak"):
+        reason = reasons.get((forecast or {}).get("status"), "")
+        return ('<div class="sat-deadband hollow" role="img" aria-label="Deadband not worked out">'
+                '<div class="sat-db-axis"><i class="sat-db-band"></i><i class="sat-db-mid"></i>'
+                '<span class="sat-db-end w">W</span><span class="sat-db-end e">E</span></div></div>'), reason
+    box = max(float(forecast.get("box") or 0.1), 0.1)
+    pos = float(forecast.get("pos") or 0.0)
+    extent = max(box, abs(pos) * 1.2)
+    dot = 50.0 + 50.0 * pos / extent
+    lane = 100.0 * box / extent
+    lane_start = 50.0 - lane / 2
+    edge_days = forecast.get("edge_days")
+    horizon = min(float(edge_days) if edge_days is not None else trail_days, trail_days)
+    trail_deg = min(box, abs(float(forecast.get("v0") or 0.0)) * max(0.0, horizon))
+    trail = 50.0 * trail_deg / extent
+    trail_side = "west" if float(forecast.get("v0") or 0.0) > 0 else "east"
+    trail_tone = "warn" if edge_days is not None and edge_days < trail_days else "ok"
+    label = (f'Deadband ±{box:g}°, position {abs(pos):.2f}° {"east" if pos > 0 else "west" if pos < 0 else "on slot"}'
+             f'{", forecast weak" if forecast.get("status") == "weak" else ""}')
+    return (
+        f'<div class="sat-deadband" role="img" aria-label="{escape(label)}">'
+        f'<div class="sat-db-axis" style="--lane-start:{lane_start:.3f};--lane:{lane:.3f};--dot:{dot:.3f};--trail:{trail:.3f}">'
+        f'<i class="sat-db-band"></i><i class="sat-db-mid"></i>'
+        + (f'<i class="sat-db-trail {trail_side} {trail_tone}"></i>' if trail > 0 else "")
+        + '<i class="sat-db-dot"></i><span class="sat-db-end w">W</span><span class="sat-db-end e">E</span></div></div>'
+    ), ""
+
+
+def _bezel_ring(checks):
+    if not checks:
+        return "--ring: var(--track) 0deg 360deg;", "checks not read"
+    gap = 3.0
+    seg = 360.0 / len(checks)
+    parts, last = [], 0.0
+    labels = []
+    for at, check in enumerate(checks):
+        start = at * seg + gap / 2
+        end = (at + 1) * seg - gap / 2
+        colour = "var(--track)" if check["status"] == "idle" else f'var(--{_check_tone(check)})'
+        parts.append(f"var(--well) {last:.3f}deg {start:.3f}deg")
+        parts.append(f"{colour} {start:.3f}deg {end:.3f}deg")
+        last = end
+        labels.append(f'{check["label"]}: {check["now"]}')
+    parts.append(f"var(--well) {last:.3f}deg 360deg")
+    return f'--ring: {", ".join(parts)};', "; ".join(labels)
+
+
 def _weakest(name, label, score):
     """The weakest part as a chip: a down arrow and its technical term, its score out of 100 in the shared tooltip."""
     from ui import tooltip

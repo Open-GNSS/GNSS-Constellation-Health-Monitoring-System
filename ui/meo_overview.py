@@ -67,18 +67,21 @@ def healthy(row):
     return row["score"] is not None and row["score"] >= HEALTHY_FROM and state_of(row)[0] != palette.SLOT_OFF
 
 
-def tiles(result, tags=None, lines=None):
-    """{name: (tile html, counts as healthy, health row)}, in the order of result["rows"]. lines: {satellite: its rows
-    under the tags (ui/surfaces.py tile)}."""
-    tags, lines = tags or {}, lines or {}
+def tiles(result, tags=None, calm=False, signals=None, checks=None):
+    """{name: (tile html, counts as healthy, health row)}, in the order of result["rows"]."""
+    tags, signals, checks = tags or {}, signals or {}, checks or {}
     health = {h["Satellite"]: h for h in result["health"].to_dict("records")}
     out = {}
     for row in result["rows"]:
         state, words, _ = state_of(row)
         weakest = min(((LABELS[m], s) for m, s in row["parts"].items()), key=lambda part: part[1], default=None)
-        html = surfaces.tile(row["name"], row["signal_id"], row["score"], row["status"].split(" ", 1)[-1], words,
-                             orbit_section.CHIP_STATUS[state], weakest if weakest and weakest[1] < 100 else None,
-                             age_html=tags.get(row["name"], ""), unscored="no score", lines_html=lines.get(row["name"], ""))
+        args = (
+            row["name"], row["signal_id"], row["score"], row["status"].split(" ", 1)[-1], words,
+            orbit_section.CHIP_STATUS[state], weakest if weakest and weakest[1] < 100 else None,
+        )
+        html = surfaces.calm_tile(*args, age_html=tags.get(row["name"], ""), unscored="no score", style="bezel",
+                                  signals=signals.get(row["name"]), checks=checks.get(row["name"])) if calm else \
+            surfaces.tile(*args, age_html=tags.get(row["name"], ""))
         out[row["name"]] = (html, healthy(row), health[row["name"]])
     return out
 
@@ -218,12 +221,8 @@ def page(name, result, measured, verdict, funnel_html=""):
     are in evidence(). measured: ui.system_summary's summary."""
     from ui import three_measures   # it reads this module's labels
 
-    tags = orbit_age.tags(name, result)
-    lines = {}
-    for extra in (signals_view.tile_tags(name), three_measures.tile_tags(measured)):
-        for satellite, html in extra.items():
-            lines[satellite] = lines.get(satellite, "") + html
-    shown = tiles(result, tags, lines)
+    tags = orbit_age.calm_tags(name, result)
+    shown = tiles(result, tags, calm=True, signals=signals_view.tile_pips(name), checks=three_measures.tile_checks(measured))
     healthy = sum(ok for _, ok, _ in shown.values())
     today = datetime.now(timezone.utc).date()
     planes = by_plane(result["rows"])

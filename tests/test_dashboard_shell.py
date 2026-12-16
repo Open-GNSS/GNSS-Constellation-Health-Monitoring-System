@@ -114,7 +114,7 @@ def test_a_satellite_set_aside_is_a_tile_that_says_so():
     set_aside = [t for t in tiles(run()) if "IRNSS-1D" in t]
 
     assert len(set_aside) == 1
-    assert "set aside" in set_aside[0] and "left its slot" in set_aside[0]
+    assert "set aside" in set_aside[0].lower() and "left its slot" in set_aside[0]
 
 
 def test_switching_to_qzss_shows_its_five():

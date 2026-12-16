@@ -391,14 +391,85 @@ button:focus-visible, [role="tab"]:focus-visible, summary:focus-visible, .tt-tri
 .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 26px; }
 @media (max-width: 900px) { .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 639.98px) { .tiles { grid-template-columns: minmax(0, 1fr); } }
-.tile { background: var(--surface); border-radius: 18px; box-shadow: var(--raised-sm); border: 1px solid var(--edge); border-top: 3px solid var(--idle); padding: 13px 15px; min-width: 0; }
-.tile.ok { border-top-color: var(--ok-ink); } .tile.warn { border-top-color: var(--warn-ink); } .tile.bad { border-top-color: var(--bad-ink); }
-.tile .n { font-weight: 600; overflow-wrap: anywhere; }
-.tile .s { font-size: var(--fs-num); font-weight: var(--fw-num); line-height: 1.1; margin: 6px 0; }   /* coloured by its status below */
-.tile .s.ok { color: var(--ok-ink); } .tile .s.warn { color: var(--warn-ink); } .tile .s.bad { color: var(--bad-ink); } .tile .s.idle { color: var(--idle-ink); font-size: var(--fs-section); font-family: inherit; }
-.tile .r { display: flex; gap: 6px; flex-wrap: wrap; }
-.tile .low { font-size: var(--fs-small); margin-top: 8px; }
+.tile { background: var(--surface); border-radius: 24px; box-shadow: var(--raised-sm); border: 1px solid var(--edge); padding: 16px; min-width: 0; }
+.sat-card { display: grid; gap: 10px; align-content: start; transition: transform 420ms cubic-bezier(.34,1.4,.64,1), box-shadow 220ms ease; }
+.sat-card:is(:hover, :focus-within) { transform: translateY(-2px); box-shadow: var(--raised); }
+.sat-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.sat-head, .sat-sub { display: flex; align-items: center; gap: 10px; justify-content: space-between; }
+.sat-name { font-weight: 600; overflow-wrap: anywhere; }
+/* the score in the page's own face, thin: the monospace number face (.num) reads heavy at this size */
+.sat-score { font-size: 40px; font-weight: 250; line-height: 1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.sat-score.ok, .sat-bezel-score.ok { color: var(--ok-ink); }
+.sat-score.warn, .sat-bezel-score.warn { color: var(--warn-ink); }
+.sat-score.bad, .sat-bezel-score.bad { color: var(--bad-ink); }
+.sat-score.idle, .sat-bezel-score.idle { color: var(--idle-ink); }
+.sat-sub { color: var(--muted); font-size: var(--fs-small); min-height: 18px; }
+.sat-sub .tt { min-width: 0; } .sat-sub .tt-trigger { text-decoration: none; overflow-wrap: anywhere; }
+.sat-age { color: var(--muted); }
+.sat-sub-note { margin-left: 6px; color: var(--idle-ink); }
+.sat-pips { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; margin-left: auto; }
+.sat-pip { display: inline-flex; width: 10px; height: 10px; border-radius: 50%; text-decoration: none; align-items: center; justify-content: center; }
+.sat-pip i { width: 100%; height: 100%; border-radius: 50%; box-sizing: border-box; border: 1.5px solid transparent; }
+.sat-pip.ok i { border-color: var(--ok); } .sat-pip.warn i { border-color: var(--warn); } .sat-pip.bad i { border-color: var(--bad); }
+.sat-pip.idle i { border-color: var(--idle); } .sat-pip.accent i { border-color: var(--accent); }
+.sat-pip.filled.ok i { background: var(--ok); } .sat-pip.filled.warn i { background: var(--warn); }
+.sat-pip.filled.bad i { background: var(--bad); } .sat-pip.filled.idle i { background: var(--idle); }
+.sat-pip.filled.accent i { background: var(--accent); }
+.sat-sentence { font-size: var(--fs-body); line-height: 1.45; overflow-wrap: anywhere; }
+.sat-sentence .tt-trigger { text-decoration: none; }
+.sat-checks-line { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; min-height: 6px; }
+.sat-check-seg { height: 3px; border-radius: 999px; display: block; transform-origin: left center; animation: sat-seg-in .55s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i) * 80ms); }
+.sat-check-seg.ok { background: var(--ok); } .sat-check-seg.warn { background: var(--warn); } .sat-check-seg.idle { background: var(--idle); }
+.sat-check-seg.hollow { background: none; box-shadow: inset 0 0 0 1px var(--track); }
+.sat-detail { display: grid; gap: 4px; max-height: 0; opacity: 0; overflow: hidden;
+  transition: max-height 500ms cubic-bezier(.2,.8,.2,1), opacity 500ms cubic-bezier(.2,.8,.2,1); }
+.sat-card:is(:hover, :focus-within) .sat-detail { max-height: 900px; opacity: 1; }
+.sat-detail .tt, .sat-detail .tt-trigger { display: block; text-decoration: none; }
+.sat-detail-row { display: grid; grid-template-columns: 82px minmax(0, 1fr); gap: 8px; font-size: var(--fs-small); color: var(--muted);
+  transform: translateY(4px); opacity: 0; transition: transform 300ms cubic-bezier(.2,.8,.2,1), opacity 300ms cubic-bezier(.2,.8,.2,1);
+  transition-delay: calc(var(--i) * 50ms); }
+.sat-card:is(:hover, :focus-within) .sat-detail-row { transform: translateY(0); opacity: 1; }
+.sat-detail-row .sat-key { color: var(--ink); text-transform: lowercase; }
+.sat-check-row.ok .sat-key { color: var(--ok-ink); } .sat-check-row.warn .sat-key { color: var(--warn-ink); }
+.sat-check-row.hollow .sat-key { color: var(--idle-ink); }
+.sat-deadband { margin-top: 2px; }
+.sat-db-axis { position: relative; height: 20px; border-radius: 999px; background: var(--well); box-shadow: var(--pressed);
+  --lane-start: 0; --lane: 100; --dot: 50; --trail: 0; }
+.sat-db-band { position: absolute; left: calc(var(--lane-start) * 1%); width: calc(var(--lane) * 1%); top: 2px; bottom: 2px; border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 25%, transparent); }
+.sat-db-mid { position: absolute; left: 50%; top: 1px; bottom: 1px; width: 1px; background: var(--track); }
+.sat-db-dot { position: absolute; left: calc(var(--dot) * 1%); top: 50%; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%;
+  background: var(--ink); animation: sat-dot-in 1.6s cubic-bezier(.2,.8,.2,1) both; }
+.sat-db-trail { position: absolute; top: 8px; height: 4px; border-radius: 999px; opacity: .75; animation: sat-trail-in 1.6s cubic-bezier(.2,.8,.2,1) both; }
+.sat-db-trail.ok { background: color-mix(in srgb, var(--ok) 75%, transparent); } .sat-db-trail.warn { background: color-mix(in srgb, var(--warn) 75%, transparent); }
+.sat-db-trail.west { left: calc((var(--dot) - var(--trail)) * 1%); width: calc(var(--trail) * 1%); }
+.sat-db-trail.east { left: calc(var(--dot) * 1%); width: calc(var(--trail) * 1%); }
+.sat-db-end { position: absolute; top: 100%; margin-top: 3px; font-size: 10px; color: var(--muted); line-height: 1; }
+.sat-db-end.w { left: calc(var(--lane-start) * 1%); transform: translateX(-50%); } .sat-db-end.e { left: calc((var(--lane-start) + var(--lane)) * 1%); transform: translateX(-50%); }
+.sat-deadband.hollow .sat-db-band { background: none; box-shadow: inset 0 0 0 1px var(--track); }
+.sat-deadband.hollow .sat-db-mid { opacity: .6; }
+.sat-bezel-top { display: flex; gap: 14px; align-items: center; }
+/* inherited: the ring's ::after reads the sweep its ring animates */
+@property --sweep { syntax: "\3C angle\3E"; inherits: true; initial-value: 0deg; }
+/* --sweep rests at the full ring, so with motion turned off (reduced motion) the ring still shows */
+.sat-bezel-ring { position: relative; flex: none; width: 92px; aspect-ratio: 1; border-radius: 50%; --sweep: 360deg; animation: sat-sweep 1.1s cubic-bezier(.2,.8,.2,1) both; }
+.sat-bezel-ring::before, .sat-bezel-ring::after { content: ""; position: absolute; inset: 0; border-radius: 50%;
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 8px), black calc(100% - 7px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 8px), black calc(100% - 7px)); }
+.sat-bezel-ring::before { background: conic-gradient(from -90deg, var(--ring)); }
+.sat-bezel-ring::after { background: conic-gradient(from -90deg, transparent 0deg var(--sweep), var(--surface) var(--sweep) 360deg); }
+.sat-bezel-score { position: absolute; inset: 0; display: grid; place-items: center; font-size: 31px; font-weight: 250; letter-spacing: -.02em; line-height: 1; font-variant-numeric: tabular-nums; }
+.sat-meta { min-width: 0; display: grid; gap: 6px; }
+.sat-meta .sat-sub { justify-content: flex-start; min-height: 0; }
+.sat-meta .sat-pips { margin-left: 0; justify-content: flex-start; }
+/* a card opens its detail on its own: the others in its row keep their height */
+.tiles.sat, .tiles.meo { row-gap: 12px; align-items: start; }
+.tiles.sat > .tile { margin-bottom: 0; }
 .muted { color: var(--muted); font-weight: 400; }
+@keyframes sat-dot-in { from { left: 50%; } to { left: calc(var(--dot) * 1%); } }
+@keyframes sat-trail-in { from { width: 0; } to { width: calc(var(--trail) * 1%); } }
+@keyframes sat-seg-in { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes sat-sweep { from { --sweep: 0deg; } to { --sweep: 360deg; } }
 
 /* score parts side by side, in the same columns as the tiles above them */
 /* each compared satellite at least 140px wide; past that the tiles and their score rows scroll sideways together,
@@ -561,7 +632,8 @@ table.grid .nt { margin-top: 2px; color: var(--idle-ink); font-size: var(--fs-sm
 .ck-list .ic { width: 16px; height: 16px; margin-top: 2px; }
 @media (max-width: 639.98px) { .ck-list li { grid-template-columns: minmax(0, 1fr); } }
 /* GPS, GLONASS and Galileo: a row per orbital plane, and every measure against its limit */
-.tiles.meo { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; margin: 12px 0 22px; }
+/* wide enough for the ring and a satellite's name on one line beside it */
+.tiles.meo { grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 12px; margin: 12px 0 22px; }
 .tiles.meo .tile .s { font-size: var(--fs-section); }   /* narrower tiles: the number a step down */
 .raised > .facts { margin: 12px 0 0; }   /* a plane card's figures, under its strip */
 .meanings { margin: 0 0 10px; padding-left: 18px; }
@@ -802,13 +874,13 @@ details.sys.card { display: block; padding: 0; }
 .card[open] > summary .sys-go { transform: rotate(90deg); color: var(--accent-ink); }
 .card-more { display: flex; flex-direction: column; gap: 12px; padding: 14px 16px 16px; border-top: 1px solid var(--edge-soft); }
 .card-more h4 { margin: 0; font-size: var(--fs-small); font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--accent-ink); }
-.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 10px; }
-.tile { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: 14px; min-width: 0; }
-.tile b { font-size: var(--fs-section); font-weight: var(--fw-num); line-height: 1.1; }
-.tile b small { font-size: var(--fs-small); color: var(--muted); font-weight: 400; }
-.tile b.ok { color: var(--ok-ink); } .tile b.warn { color: var(--warn-ink); } .tile b.bad { color: var(--bad-ink); } .tile b.idle { color: var(--idle-ink); font-size: var(--fs-body); font-weight: 400; }
-.tiles.in .tile { background: var(--surface); border: 1px solid var(--edge); box-shadow: var(--raised-sm); }   /* in the score */
-.tiles.seen .tile { background: var(--well); box-shadow: var(--pressed); }   /* only seen */
+.card-more .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 10px; }
+.card-more .tile { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: 14px; min-width: 0; }
+.card-more .tile b { font-size: var(--fs-section); font-weight: var(--fw-num); line-height: 1.1; }
+.card-more .tile b small { font-size: var(--fs-small); color: var(--muted); font-weight: 400; }
+.card-more .tile b.ok { color: var(--ok-ink); } .card-more .tile b.warn { color: var(--warn-ink); } .card-more .tile b.bad { color: var(--bad-ink); } .card-more .tile b.idle { color: var(--idle-ink); font-size: var(--fs-body); font-weight: 400; }
+.card-more .tiles.in .tile { background: var(--surface); border: 1px solid var(--edge); box-shadow: var(--raised-sm); }   /* in the score */
+.card-more .tiles.seen .tile { background: var(--well); box-shadow: var(--pressed); }   /* only seen */
 .card-notes { display: flex; flex-direction: column; gap: 4px; }
 /* the gauge: the score big in the middle, the satellites' states round it as a speedometer's markings, open at the bottom */
 .gauge { position: relative; flex: none; width: 140px; height: 140px; display: grid; place-content: center; text-align: center; }
@@ -1267,20 +1339,6 @@ img.pic-dark { display: var(--pic-dark, block); } img.pic-light { display: var(-
 .sg-n { text-align: right; white-space: nowrap; font-weight: 600; font-family: var(--font-numbers, ui-monospace, monospace); }
 .sg-row { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 24px)); gap: 3px; }
 .sg-row .tt, .sg-row .tt-trigger { display: block; text-decoration: none; border-radius: 4px; }
-/* Overview's satellite tiles read as one table: every tile spans the same seven rows of the grid (a subgrid), so the
-   name, the score, the tags, the signals, the checks, the weakest part and what is due next each sit at the same height
-   in every tile of a line, and a row a tile lacks stays empty rather than pulling the rest up. */
-.tiles.sat { row-gap: 0; }
-.tiles.sat > .tile { display: grid; grid-row: span 7; grid-template-rows: subgrid; row-gap: 6px; align-content: start; margin-bottom: 16px; }
-.tiles.sat > .tile > * { min-width: 0; margin: 0; }
-.tiles.sat > .tile > .n { grid-row: 1; } .tiles.sat > .tile > .s { grid-row: 2; } .tiles.sat > .tile > .r { grid-row: 3; align-self: start; }
-.tiles.sat > .tile > .tr-sig { grid-row: 4; } .tiles.sat > .tile > .tile-checks { grid-row: 5; }
-.tiles.sat > .tile > .low { grid-row: 6; align-self: start; justify-self: start; }
-.tiles.sat > .tile > .nx { grid-row: 7; align-self: end; }   /* what is due next, at the foot */
-/* each satellite's checks on its Overview tile (ui/three_measures.py tile_tags): a square per check, its short name */
-.tile-checks { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: var(--fs-small); color: var(--muted); }
-.tile-checks .tc { display: inline-flex; align-items: center; gap: 4px; }
-.tile-checks .sg-sq { width: 11px; height: 11px; }
 .sg-sq { display: block; aspect-ratio: 1; border-radius: 4px; background: var(--surface); box-shadow: var(--pressed); }
 .sg-sq.ok { background: var(--ok); box-shadow: none; opacity: .85; }
 .sg-sq.drop { background: var(--warn); box-shadow: none; }

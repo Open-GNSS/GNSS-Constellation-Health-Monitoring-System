@@ -11,6 +11,10 @@ PART_TERMS = {
     "Plane": "RAAN offset", "Spacing": "along-track spacing", "Height": "semi-major axis", "Eccentricity": "eccentricity",
 }
 
+# Calm tiles: one sentence and one picture.
+WEAKEST_SENTENCE_FROM = 80
+DEADBAND_TRAIL_DAYS = 30
+
 # The four score bands (analysis/score_rules.py STATUS_FROM) as the state bar draws them: the band's class, and whether
 # its segment is hatched (Critical shares Degraded's colour, so shape tells them apart).
 STATE_CLASS = {"Healthy": "ok", "Fair": "warn", "Degraded": "bad", "Critical": "bad crit"}

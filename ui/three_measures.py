@@ -229,22 +229,43 @@ def _clock(sat):
 SQUARE = {"ok": "ok", "warn": "drop", "bad": "drop", "idle": "idle"}   # a cell's status as a heat map square (ui/sat_grid.py)
 
 
-def tile_tags(summary):
-    """{satellite: its checks as a row of squares for its tile}: the checks, colours and order of the heat map on
-    Home's card (ui/sat_grid.py), each square's tooltip saying what it read and the figure behind it."""
+def tile_checks(summary):
+    """{satellite: [check data]} for each tile.
+
+    Each check keeps the words and tooltip body used on the old tile, so another tile layout can draw the same
+    information without reworking the check logic.
+    """
     kind = "plane" if judged_by_plane(summary["name"]) else "slot"
     labels = meo_overview.LABELS if kind == "plane" else {"Inclination": "inclination", "Drift": "drift"}
     burns = bool(summary.get("burn_record"))
-    tags = {}
+    out = {}
     for sat in summary["sats"]:
         checks = ([("orbit", _judged(sat, "orbit", kind, "kept", "not kept", labels)),
                    ("station", _station(sat, kind, labels)), ("clock", _clock(sat))]
                   + [("burns", _care(sat))] * burns + [("flag", _cell(*FLAG[sat["broadcast"]]))])
+        out[sat["name"]] = [{
+            "key": key,
+            "label": TILE_CHECKS[key][0],
+            "title": TILE_CHECKS[key][1],
+            "status": cell["status"],
+            "square": SQUARE[cell["status"]],
+            "now": cell["now"],
+            "tip": (f'<span class="tt-lead">{escape(sat["name"])} · {escape(TILE_CHECKS[key][1])}: <b>{escape(cell["now"])}</b></span>'
+                    f'<span class="tt-note">{escape(TILE_CHECKS[key][2])}.'
+                    + "".join(f"<br>{escape(line)}" for line in (cell["should"] and f"Passes at {cell['should']}.",
+                                                                  cell["note"]) if line)
+                    + "</span>"),
+        } for key, cell in checks]
+    return out
+
+
+def tile_tags(summary):
+    """{satellite: its checks as a row of squares for its tile}: the checks, colours and order of the heat map on
+    Home's card (ui/sat_grid.py), each square's tooltip saying what it read and the figure behind it."""
+    tags = {}
+    for sat, checks in tile_checks(summary).items():
         squares = "".join(tooltip.tip_html(
-            f'<span class="tc"><i class="sg-sq {SQUARE[cell["status"]]}"></i>{escape(TILE_CHECKS[key][0])}</span>',
-            f'<span class="tt-lead">{escape(sat["name"])} · {escape(TILE_CHECKS[key][1])}: <b>{escape(cell["now"])}</b></span>'
-            f'<span class="tt-note">{escape(TILE_CHECKS[key][2])}.'
-            + "".join(f"<br>{escape(line)}" for line in (cell["should"] and f"Passes at {cell['should']}.", cell["note"]) if line)
-            + "</span>", key=f"tc_{sat['name']}_{key}") for key, cell in checks)
-        tags[sat["name"]] = f'<div class="tile-checks">{squares}</div>'
+            f'<span class="tc"><i class="sg-sq {check["square"]}"></i>{escape(check["label"])}</span>',
+            check["tip"], key=f"tc_{sat}_{check['key']}") for check in checks)
+        tags[sat] = f'<div class="tile-checks">{squares}</div>'
     return tags

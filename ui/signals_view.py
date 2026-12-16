@@ -245,3 +245,33 @@ def tile_tags(constellation):
         tags[name] = ('<div class="tr-sig">' + tooltip.tip_html(
             f'<span class="sig-tag{"" if signals else " off"}">{escape(words)}</span>', body, key=f"sig_{name}") + "</div>")
     return tags
+
+
+def tile_pips(constellation):
+    """{satellite: [signal data]} for calm tiles.
+
+    Each item keeps the signal name and state from compare(), plus the reveal-section key so a pip can open the
+    signals section in the same way as today's signal chips.
+    """
+    payload = dashboard_data.signals_heard()
+    by_name = {row["satellite"]: row for row in payload.get("satellites", []) if isinstance(row, dict) and "satellite" in row}
+    can = receivers(payload)
+    blocks = {name: found.get("block", "") for name, found in dashboard_registry_rows(constellation).items()}
+    table = read_table(REGISTRY_SIGNALS_DECLARED_FILE)
+    key = reveal.anchor(section_key(constellation))
+    out = {}
+    for name in dashboard_data.SATELLITES[constellation]:
+        row = by_name.get(name)
+        if not row or not row.get("signal_id"):
+            continue
+        declared = [d for d in table if d["block"] and d["block"] == blocks.get(name)]
+        if declared:
+            states = compare([d for d in declared if d["kind"] == "signal"], row, can)
+            out[name] = [{"name": signal, "state": state, "words": SIGNAL_STATES[state][2], "key": key}
+                         for signal, state, _ in states]
+            continue
+        heard = sorted((row.get("signals") or {}).keys())
+        out[name] = ([{"name": signal, "state": "heard", "words": SIGNAL_STATES["heard"][2], "key": key}
+                      for signal in heard]
+                     or [{"name": "signals", "state": "unseen", "words": SIGNAL_STATES["unseen"][2], "key": key}])
+    return out

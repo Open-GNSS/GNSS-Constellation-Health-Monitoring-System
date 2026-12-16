@@ -131,6 +131,51 @@ def test_tile_escapes_text_and_rejects_an_unknown_status():
         surfaces.tile("A", slot_status="shiny")
 
 
+def test_calm_tile_sentence_order_is_next_step_then_slot_then_weakest():
+    shared = {"style": "deadband", "signals": [], "checks": [], "age_html": '<span class="sat-age">orbit 0.9 days old</span>'}
+    with_next = surfaces.calm_tile("A", score=82.0, status="Fair", slot="off its slot", slot_status="warn",
+                                   weakest=("Inclination", 70), next_step={"text": "By 3 Dec", "tone": "warn",
+                                                                            "tip_html": '<span class="tt-trigger">By 3 Dec</span>'},
+                                   **shared)
+    by_slot = surfaces.calm_tile("A", score=82.0, status="Fair", slot="off its slot, 1.3°", slot_status="warn",
+                                 weakest=("Inclination", 70), **shared)
+    by_weakest = surfaces.calm_tile("A", score=82.0, status="Fair", slot="in slot", slot_status="ok",
+                                    weakest=("Inclination", 70), **shared)
+
+    assert '<span class="tt-trigger">By 3 Dec</span>' in with_next
+    assert "off its slot, 1.3°." in by_slot
+    assert "Inclination is its weakest measure (70)." in by_weakest
+
+
+def test_a_deadband_tile_with_no_forecast_shows_a_hollow_lane_and_its_reason():
+    html = surfaces.calm_tile("A", score=74.0, status="Fair", slot="in slot", slot_status="ok", weakest=("Drift", 74),
+                              age_html='<span class="sat-age">orbit 5.2 days old</span>', signals=[], checks=[],
+                              style="deadband", forecast={"status": "no_data"})
+    assert 'class="sat-deadband hollow"' in html
+    assert "too few orbit records" in html
+
+
+def test_calm_tiles_draw_not_judged_checks_as_hollow():
+    checks = [{"key": "clock", "label": "clock", "status": "idle", "square": "idle", "now": "not judged",
+               "tip": "<span class='tt-note'>x</span>"}]
+    html = surfaces.calm_tile("A", score=88.0, status="Healthy", slot="in slot", slot_status="ok", weakest=("Drift", 88),
+                              age_html='<span class="sat-age">orbit 0.6 days old</span>', signals=[], checks=checks,
+                              style="deadband")
+    assert 'class="sat-check-seg idle hollow"' in html
+    assert "not judged" in html
+
+
+def test_signal_pips_keep_their_section_link_and_accessible_name():
+    signals = [{"name": "L5", "state": "heard", "words": "tracked", "key": "signals_NavIC"},
+               {"name": "S", "state": "unseen", "words": "no data", "key": "signals_NavIC"}]
+    html = surfaces.calm_tile("A", score=91.0, status="Healthy", slot="in step", slot_status="ok",
+                              age_html='<span class="sat-age">orbit 1.0 days old</span>', style="bezel", signals=signals,
+                              checks=[{"key": "orbit", "label": "orbit", "status": "ok", "square": "ok", "now": "kept",
+                                       "tip": "<span class='tt-note'>x</span>"}])
+    assert html.count('data-open="signals_NavIC"') == 2
+    assert 'aria-label="L5: tracked"' in html and 'aria-label="S: no data: no station tracked the satellite that day"' in html
+
+
 def test_parts_matrix_colours_each_score_and_dashes_the_missing():
     html = surfaces.parts_matrix([("Inclination", [90, None]), ("Upkeep", [55, 70])])
 
@@ -149,6 +194,12 @@ def test_compare_grid_puts_tiles_and_matrix_in_the_same_columns():
 def test_the_stylesheet_has_no_angle_bracket():
     # st.html drops a whole style block with a raw "<" in it, and the page loses its look (seen in issue 92).
     assert "<" not in theme_css()
+
+
+def test_the_stylesheet_disables_calm_tile_motion_when_reduced_motion_is_requested():
+    css = theme_css()
+    assert "@keyframes sat-sweep" in css
+    assert "@media (prefers-reduced-motion: reduce)" in css and "animation: none !important" in css
 
 
 def test_a_picture_is_made_twice_its_light_copy_in_the_light_themes_colours():
