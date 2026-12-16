@@ -278,9 +278,11 @@ def story_html(story):
 
 def scroll_script(section, nonce):
     """A script for an empty component frame that brings a section into view in the page around it. Streamlit draws
-    the page after the frame loads, so it looks again for a few seconds; nonce makes each jump a new frame."""
+    the page after the frame loads, so it looks again for a few seconds; nonce makes each jump a new frame. The section
+    lands centred, or at its top when it is taller than the window."""
     target = json.dumps(f".st-key-rv_{section}")
     return (f"<script>/* {nonce} */ const doc = window.parent.document; let tries = 0;"
             f"(function go() {{ const el = doc.querySelector({target});"
-            f" if (el) {{ el.scrollIntoView({{block: 'start'}}); if (tries++ < 3) setTimeout(go, 400); }}"
+            f" if (el) {{ el.scrollIntoView({{block: el.offsetHeight < doc.defaultView.innerHeight ? 'center' : 'start'}});"
+            f" if (tries++ < 3) setTimeout(go, 400); }}"
             f" else if (tries++ < 40) setTimeout(go, 150); }})();</script>")
