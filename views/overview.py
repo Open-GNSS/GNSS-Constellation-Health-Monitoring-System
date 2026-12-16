@@ -15,9 +15,9 @@ import streamlit as st
 from analysis.commissioning import SETTLING_DAYS
 from config.config import TRACKED_NOT_IN_REGISTRY
 from evidence.registry_tables import judged_by_plane, left_out_notice, new_on_dashboard
-from ui import (data, limits, measures, meo_overview, nutshell, nutshell_geometry,
+from ui import (calm, data, limits, measures, meo_overview, nutshell, nutshell_geometry,
                 nutshell_health, nutshell_news, nutshell_station, official_status, orbit_age, orbit_section, marks,
-                next_step_data, palette, reveal, scores, shell, signals_view, surfaces, systems, three_measures, time_range,
+                next_step, next_step_data, palette, reveal, scores, shell, signals_view, surfaces, systems, three_measures, time_range,
                 tooltip)
 from ui.data import SATELLITES
 from ui.figures.constellation_3d import slot_legend
@@ -28,53 +28,66 @@ from ui.picker import picker
 from ui.system_summary import _stage, in_slot_and_healthy, whole
 
 
-def _tile(health, slot, age_html="", name_html="", confirm=False, lines_html="", typed=True):
+def _tile(health, slot, age_html="", name_html="", confirm=False, typed=True, calm=False, next_step=None,
+          signals=None, checks=None, forecast=None):
     """(tile html, whether it counts as healthy and in its slot) for one health row and its slot row. typed: say the
     orbit type on the tile (not where the tiles are already grouped by it)."""
     score = as_number(health.get("Overall Score"))
     scored = [(label, as_number(health.get(column))) for label, column in PARTS]
     scored = [part for part in scored if part[1] is not None]
     state = slot["state"] if slot else palette.SLOT_UNKNOWN
-    html = surfaces.tile(
+    args = (
         str(health["Satellite"]), str(health.get("Type", "")) if typed else "", score,
         re.sub(r"^[^A-Za-z]+", "", str(health.get("Health Status", ""))),
         SLOT_CONFIRM if confirm else slot_words(slot), "idle" if confirm else CHIP_STATUS[state],
-        min(scored, key=lambda part: part[1]) if scored else None, age_html=age_html, name_html=name_html,
-        lines_html=lines_html)
+        min(scored, key=lambda part: part[1]) if scored else None,
+    )
+    html = surfaces.calm_tile(
+        *args, age_html=age_html, name_html=name_html, style="deadband", next_step=next_step, signals=signals,
+        checks=checks, forecast=forecast) if calm else surfaces.tile(*args, age_html=age_html, name_html=name_html)
     return html, in_slot_and_healthy(score, state)
 
 
-def _tiles(result, tags=None, name_marks=None, confirm=(), lines=None, typed=True):
+def _tiles(result, tags=None, name_marks=None, confirm=(), typed=True, calm=False, next_steps=None, signals=None,
+           checks=None, forecasts=None):
     """Everything the page draws from one constellation's result.
 
     Returns {name: (tile html, counts as healthy, health row or None)} in the order shown, and the slot rows
     (with the satellites set aside) for the picture. Satellites set aside have no health row. name_marks:
     {satellite: a mark after its name} (the clock record's); confirm: the satellites whose slot is to confirm, said so
-    on their tile and in the slot picture instead of "off its slot". lines: {satellite: its rows under the tags}.
+    on their tile and in the slot picture instead of "off its slot".
     """
     positions_rows = orbit_section.attempt("slot rows", orbit_section.positions_and_rows, result["health"],
                                            result["set_aside"], orbit_section.designated_longitude, result["history"])
     rows = [{**row, "confirm": row["name"] in confirm} for row in (positions_rows[1] if positions_rows else [])]
     slots = {row["name"]: row for row in rows}
-    tags, name_marks, lines = tags or {}, name_marks or {}, lines or {}
+    tags, name_marks = tags or {}, name_marks or {}
+    next_steps, signals, checks, forecasts = next_steps or {}, signals or {}, checks or {}, forecasts or {}
     tiles = {}
     for health in result["health"].to_dict("records"):
         name = str(health["Satellite"])
         tiles[name] = (*_tile(health, slots.get(name), tags.get(name, ""), name_marks.get(name, ""), name in confirm,
-                              lines.get(name, ""), typed), health)
+                              typed, calm, next_steps.get(name), signals.get(name), checks.get(name),
+                              forecasts.get(name)), health)
     for name in result["set_aside"]:
-        html = surfaces.tile(name, slot=palette.SLOT_LEFT, slot_status=CHIP_STATUS[palette.SLOT_LEFT],
-                             age_html=tags.get(name, ""), name_html=name_marks.get(name, ""), lines_html=lines.get(name, ""))
+        html = surfaces.calm_tile(name, slot=palette.SLOT_LEFT, slot_status=CHIP_STATUS[palette.SLOT_LEFT],
+                                  age_html=tags.get(name, ""), name_html=name_marks.get(name, ""), style="deadband",
+                                  signals=signals.get(name), checks=checks.get(name)) if calm else surfaces.tile(
+            name, slot=palette.SLOT_LEFT, slot_status=CHIP_STATUS[palette.SLOT_LEFT], age_html=tags.get(name, ""),
+            name_html=name_marks.get(name, ""))
         tiles[name] = (html, False, None)
     for name in result.get("moving", {}):
-        html = surfaces.tile(name, slot=_stage(result, name), slot_status="accent", unscored="new, not scored yet",
-                             age_html=tags.get(name, ""), name_html=name_marks.get(name, ""), lines_html=lines.get(name, ""))
+        html = surfaces.calm_tile(name, slot=_stage(result, name), slot_status="accent", unscored="new, not scored yet",
+                                  age_html=tags.get(name, ""), name_html=name_marks.get(name, ""), style="deadband",
+                                  signals=signals.get(name), checks=checks.get(name)) if calm else surfaces.tile(
+            name, slot=_stage(result, name), slot_status="accent", unscored="new, not scored yet",
+            age_html=tags.get(name, ""), name_html=name_marks.get(name, ""))
         tiles[name] = (html, False, None)
     return tiles, rows
 
 
-def _grid(htmls):
-    surfaces.show(f'<div class="tiles sat">{"".join(htmls)}</div>')
+def _grid(htmls, min_px=250):
+    surfaces.show(f'<div class="calm-grid sat-grid" style="--calm-min:{int(min_px)}px">{"".join(htmls)}</div>')
 
 
 def _gaps(constellation, result, today):
@@ -197,16 +210,21 @@ def _system_line(name, window_days, params):
 
 
 def _next_step(name, result, params):
-    """({satellite: tile line} for the tiles, {satellite: degrees kept from its table slot} for those whose slot is to
-    confirm). The look ahead is extra: when it fails the page stands without it and the inbox says so."""
+    """({satellite: tile line}, {satellite: degrees kept from its table slot}, {satellite: forecast data}).
+
+    The look ahead is extra: when it fails the page stands without it and the inbox says so.
+    """
     try:
-        forecasts = next_step_data.look_ahead(name, result, params).get("forecasts", {})
+        ahead = next_step_data.look_ahead(name, result, params)
+        # edge_days counts from the forecast's own newest record; the card shows days from now, as the tile line does
+        forecasts = {n: {**f, "edge_days": next_step._edge_days(f, ahead["now"])}
+                     for n, f in ahead.get("forecasts", {}).items()}
         confirm = {n: abs((f["station_lon"] - f["slot"] + 180) % 360 - 180)
                    for n, f in forecasts.items() if f.get("confirm")}
-        return next_step_data.tile_tags(name, result, params), confirm
+        return next_step_data.tile_lines(name, result, params), confirm, forecasts
     except Exception as error:
         surfaces.notice(f"Next steps could not be worked out: {type(error).__name__}: {error}", "warn")
-        return {}, {}
+        return {}, {}, {}
 
 
 def _sections(name, result, params):
@@ -233,8 +251,9 @@ def constellation(name, window_days, params):
     result = data.load(name, window_days, params)
     nutshell.styles()
     surfaces.show(_system_line(name, window_days, params))
-    ahead, confirm = _next_step(name, result, params)
+    ahead, confirm, forecasts = _next_step(name, result, params)
     measured = scores.summary(name, window_days, params)   # the one source of the score Home shows too
+    calm.links()
     if judged_by_plane(name):   # judged by orbital plane, not longitude slot
         meo_overview.page(name, result, measured, nutshell_health.verdict, nutshell_health.funnel(measured, result))
         _sections(name, result, params)
@@ -245,19 +264,16 @@ def constellation(name, window_days, params):
     today = pd.Timestamp(datetime.now(timezone.utc).date())
     window = measures.in_window(result["history"], window_days, today)
     classes = measures.classified(window, name)
-    tags = orbit_age.tags(name, result)
-    lines = {}
-    for extra in (ahead, signals_view.tile_tags(name), three_measures.tile_tags(measured)):
-        # a row each on the tile, in this order: what is due soon, the signals, each check's result
-        for satellite, html in extra.items():
-            lines[satellite] = lines.get(satellite, "") + html
-    tiles, rows = _tiles(result, tags, three_measures.clock_marks(name), confirm, lines, typed=False)
+    tags = orbit_age.calm_tags(name, result)
+    tiles, rows = _tiles(result, tags, three_measures.clock_marks(name), confirm, typed=False, calm=True,
+                         next_steps=ahead, signals=signals_view.tile_pips(name), checks=three_measures.tile_checks(measured),
+                         forecasts=forecasts)
     healthy = sum(healthy for _, healthy, _ in tiles.values())
     groups = measures.grouped(_types(tiles, result, classes))
     for kind, names in groups.items():   # each satellite first
         count = f"{len(names)} satellite{'s' if len(names) > 1 else ''}"
         surfaces.show(surfaces.group_head(kind, " · ".join(filter(None, [count, limits.ORBIT_TYPES.get(kind)]))))
-        _grid(tiles[n][0] for n in names)
+        _grid((tiles[n][0] for n in names), 260 if kind in ("GEO", "IGSO") else 250)
     surfaces.show(nutshell_health.verdict(
         measured, three_measures.header(measured, healthy, len(tiles) - len(result.get("moving", {})),
                                         "healthy and in their slot", _meta(result, window, window_days, today),
@@ -284,7 +300,7 @@ def compare(window_days, params):
     for name, picked in picks.items():
         result = data.load(name, window_days, params)
         tags = orbit_age.tags(name, result)
-        tiles = meo_overview.tiles(result, tags) if judged_by_plane(name) else _tiles(result, tags)[0]
+        tiles = meo_overview.tiles(result, tags, calm=False) if judged_by_plane(name) else _tiles(result, tags, calm=False)[0]
         chosen += [(s, *tiles[s]) for s in picked if s in tiles]
         if not judged_by_plane(name):   # the limits table is for slot-keeping satellites
             measured += [(name, result, tiles[s][2]) for s in picked if s in tiles and tiles[s][2] is not None]

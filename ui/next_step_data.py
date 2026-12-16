@@ -62,14 +62,26 @@ def satellite_lines(constellation, result, params=None):
 def tile_tags(constellation, result, params=None):
     """{satellite: html} for the tiles: a short line for each satellite where something is due soon, the whole
     look ahead for it in the shared tooltip as short lines (ui/next_step.py satellite_card), not a paragraph."""
+    out = {}
+    for name, line in tile_lines(constellation, result, params).items():
+        out[name] = f'<div class="nx {line["tone"]}">{line["tip_html"]}</div>'
+    return out
+
+
+def tile_lines(constellation, result, params=None):
+    """{satellite: {"text", "tone", "tip_html"}} for one-line tile next steps."""
     from ui import tooltip
+
     ahead = look_ahead(constellation, result, params)
     out = {}
     for name, f in ahead.get("forecasts", {}).items():
         if line := next_step.tile_line(f, ahead["now"]):
             card = next_step.satellite_card(f, ahead["now"])   # markup already: its words are escaped by glance
-            out[name] = (f'<div class="nx {line[1]}">'
-                         f'{tooltip.tip_html(escape(line[0]), card, key=f"nx_{constellation}_{name}")}</div>')
+            out[name] = {
+                "text": line[0],
+                "tone": line[1],
+                "tip_html": tooltip.tip_html(escape(line[0]), card, key=f"nx_{constellation}_{name}"),
+            }
     return out
 
 

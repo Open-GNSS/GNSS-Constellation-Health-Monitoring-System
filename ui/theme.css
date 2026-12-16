@@ -386,19 +386,156 @@ button:focus-visible, [role="tab"]:focus-visible, summary:focus-visible, .tt-tri
 .st-key-picker_list [data-baseweb="button-group"] { flex-wrap: wrap; gap: 8px; padding: 2px; background: transparent; box-shadow: none; }
 .st-key-picker_list [data-testid="stBaseButton-pillsActive"] { border-color: var(--accent); }
 
-/* satellite tiles */
+/* ---- calm ---- */
+.stApp { --calm-min: 250px; --calm-gap: 14px; --calm-break: 639.98px; --calm-detail-gap: 14px; --calm-sheet-z: 1000; }
 .head { display: flex; align-items: baseline; gap: 14px; margin: 4px 0 14px; }
+.calm-headline-num { font-size: var(--fs-num); font-weight: 250; font-variant-numeric: tabular-nums; line-height: 1.02; color: var(--ink); }
 .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 26px; }
 @media (max-width: 900px) { .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 639.98px) { .tiles { grid-template-columns: minmax(0, 1fr); } }
-.tile { background: var(--surface); border-radius: 18px; box-shadow: var(--raised-sm); border: 1px solid var(--edge); border-top: 3px solid var(--idle); padding: 13px 15px; min-width: 0; }
-.tile.ok { border-top-color: var(--ok); } .tile.warn { border-top-color: var(--warn); } .tile.bad { border-top-color: var(--bad); }
-.tile .n { font-weight: 600; overflow-wrap: anywhere; }
-.tile .s { font-size: var(--fs-num); font-weight: var(--fw-num); line-height: 1.1; margin: 6px 0; }   /* coloured by its status below */
-.tile .s.ok { color: var(--ok-ink); } .tile .s.warn { color: var(--warn-ink); } .tile .s.bad { color: var(--bad-ink); } .tile .s.idle { color: var(--idle-ink); font-size: var(--fs-section); font-family: inherit; }
-.tile .r { display: flex; gap: 6px; flex-wrap: wrap; }
-.tile .low { font-size: var(--fs-small); margin-top: 8px; }
+.tile { background: var(--surface); border-radius: 24px; box-shadow: var(--raised-sm); border: 1px solid var(--edge); padding: 16px; min-width: 0; }
+.calm-card { background: var(--surface); border-radius: 24px; border: 1px solid var(--edge); box-shadow: var(--raised-sm); padding: 16px; min-width: 0; position: relative; }
+.calm-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* hover lights a card (its shadow, never a transform: a transform would hold its fixed window inside the card) */
+@media (hover: hover) {
+  .calm-card { transition: box-shadow 220ms cubic-bezier(.2,.8,.2,1); cursor: pointer; }
+  .calm-card:is(:hover, :focus-within) { box-shadow: var(--raised); }
+  details.calm-card { cursor: auto; }
+}
+.calm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--calm-min, 250px)), 1fr));
+  grid-auto-rows: 1fr; gap: var(--calm-gap); align-items: stretch; margin: 12px 0 22px; min-width: 0; }
+.calm-grid > * { min-width: 0; height: 100%; scroll-snap-align: start; }
+@media (max-width: 639.98px) {
+  .calm-grid { grid-auto-flow: column; grid-auto-columns: 84%; grid-template-columns: none; overflow-x: auto;
+    scroll-snap-type: x mandatory; overscroll-behavior-x: contain; padding: 2px 4px 12px; margin: 10px 0 18px; }
+}
+.calm-clamp-2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.calm-detail { border-radius: 24px; border: 1px solid var(--edge); background: var(--surface); box-shadow: var(--raised); padding: 14px 16px 16px; }
+.calm-detail-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 10px; }
+.calm-detail-head b { font-size: var(--fs-side); font-weight: var(--fw-side); color: var(--ink); overflow-wrap: anywhere; }
+.calm-done { border: 1px solid var(--edge); border-radius: 999px; background: var(--surface); color: var(--accent-ink);
+  box-shadow: var(--raised-sm); padding: 6px 14px; font-size: var(--fs-small); font-weight: 600; cursor: pointer; }
+.calm-list { display: grid; gap: 14px; }
+.calm-list-section { border-top: 1px solid var(--edge); padding-top: 14px; }
+.calm-list-section:first-child { border-top: 0; padding-top: 0; }
+.calm-list-section h5 { margin: 0 0 8px; font-size: var(--fs-small); font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.calm-list-row { display: grid; grid-template-columns: minmax(96px, auto) minmax(0, 1fr); gap: 12px; padding: 9px 0;
+  border-top: 1px solid var(--edge); align-items: start; }
+/* the first row under a section's heading has no line over it; a row inside a tooltip's wrapper (a check) counts too */
+.calm-list-section .calm-list-row { border-top: 1px solid var(--edge); }
+.calm-list-section > h5 + .calm-list-row, .calm-list-section > h5 + :not(.calm-list-row) .calm-list-row { border-top: 0; padding-top: 0; }
+.calm-list-text { display: block; }   /* a sentence across the row */
+.calm-list-label { color: var(--muted); text-transform: uppercase; letter-spacing: .02em; font-size: var(--fs-small); }
+.calm-list-value { color: var(--ink); min-width: 0; overflow-wrap: anywhere; }
+.calm-value-dot { display: inline-flex; align-items: center; gap: 8px; }
+.calm-dot { width: 8px; height: 8px; border-radius: 50%; border: 1px solid currentColor; background: currentColor; flex: none; }
+.calm-dot.hollow { background: transparent; }
+.calm-dot.ok { color: var(--ok); } .calm-dot.warn { color: var(--warn); } .calm-dot.bad { color: var(--bad); }
+.calm-dot.idle { color: var(--idle); } .calm-dot.accent { color: var(--accent); }
+/* a click (or tap, or Tab) on a card opens its detail as a floating window over the page, which does not move:
+   centred on a wide screen, a bottom sheet on a phone; Done, Escape or the dimmed page close it (ui/calm.py) */
+.calm-scrim { display: block; position: fixed; inset: 0; z-index: calc(var(--calm-sheet-z) - 1); background: rgba(0,0,0,.35);
+  opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 200ms ease, visibility 0s linear 200ms; }
+.calm-card:focus-within .calm-scrim { opacity: 1; visibility: visible; pointer-events: auto; transition-delay: 0s; }
+@media (min-width: 640px) {
+  .calm-detail { position: fixed; top: 8vh; left: 50%; width: min(560px, 92vw); max-height: 84vh; overflow-y: auto;
+    z-index: var(--calm-sheet-z); opacity: 0; visibility: hidden; pointer-events: none; transform: translate(-50%, 8px);
+    transition: opacity 200ms cubic-bezier(.2,.8,.2,1), transform 200ms cubic-bezier(.2,.8,.2,1), visibility 0s linear 200ms; }
+  .calm-card:focus-within .calm-detail { opacity: 1; visibility: visible; pointer-events: auto; transform: translate(-50%, 0); transition-delay: 0s; }
+}
+@media (max-width: 639.98px) {
+  .calm-detail { position: fixed; left: 0; right: 0; bottom: 0; top: auto; z-index: var(--calm-sheet-z); max-height: 78vh;
+    overflow-y: auto; border-radius: 24px 24px 0 0; padding: 16px 16px calc(16px + env(safe-area-inset-bottom)); opacity: 0;
+    visibility: hidden; transform: translateY(100%); transition: transform 220ms cubic-bezier(.2,.8,.2,1), opacity 200ms ease,
+    visibility 0s linear 220ms; pointer-events: none; }
+  .calm-scrim { display: block; position: fixed; inset: 0; z-index: calc(var(--calm-sheet-z) - 1);
+    background: rgba(0,0,0,.35); opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 200ms ease, visibility 0s linear 200ms; }
+  .calm-card:focus-within .calm-detail { opacity: 1; visibility: visible; transform: translateY(0); transition-delay: 0s; pointer-events: auto; }
+  .calm-card:focus-within .calm-scrim { opacity: 1; visibility: visible; pointer-events: auto; transition-delay: 0s; }
+}
+.sat-card { display: grid; gap: 10px; align-content: start; }
+.sat-head, .sat-sub { display: flex; align-items: center; gap: 10px; justify-content: space-between; }
+.sat-name { font-weight: 600; overflow-wrap: anywhere; }
+/* the score in the page's own face, thin: the monospace number face (.num) reads heavy at this size */
+.sat-score { font-size: 40px; font-weight: 250; line-height: 1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.sat-score.ok, .sat-bezel-score.ok { color: var(--ok-ink); }
+.sat-score.warn, .sat-bezel-score.warn { color: var(--warn-ink); }
+.sat-score.bad, .sat-bezel-score.bad { color: var(--bad-ink); }
+.sat-score.idle, .sat-bezel-score.idle { color: var(--idle-ink); }
+.sat-sub { color: var(--muted); font-size: var(--fs-small); min-height: 18px; flex-wrap: wrap; row-gap: 2px; }
+.sat-sub .tt { min-width: 0; } .sat-sub .tt-trigger { text-decoration: none; overflow-wrap: anywhere; }
+.sat-age { color: var(--muted); }
+.sat-age.warn { color: var(--warn-ink); } .sat-age.bad { color: var(--bad-ink); }   /* an old orbit record says so in colour too */
+/* drift only (the pull is too weak for a curve): the trail is dashed; judged about its own station: the centre tick too */
+.sat-deadband.weak .sat-db-trail { background: repeating-linear-gradient(90deg, currentColor 0 4px, transparent 4px 7px); color: var(--muted); }
+.sat-deadband.own .sat-db-mid { background: none; border-left: 1px dashed var(--muted); }
+.sat-sub-note { flex-basis: 100%; order: 3; color: var(--idle-ink); }   /* a reason takes its own line under the age and pips */
+.sat-pips { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; margin-left: auto; }
+.sat-pip { display: inline-flex; width: 10px; height: 10px; border-radius: 50%; text-decoration: none; align-items: center; justify-content: center; }
+.sat-pip i { width: 100%; height: 100%; border-radius: 50%; box-sizing: border-box; border: 1.5px solid transparent; }
+.sat-pip.ok i { border-color: var(--ok); } .sat-pip.warn i { border-color: var(--warn); } .sat-pip.bad i { border-color: var(--bad); }
+.sat-pip.idle i { border-color: var(--idle); } .sat-pip.accent i { border-color: var(--accent); }
+.sat-pip.filled.ok i { background: var(--ok); } .sat-pip.filled.warn i { background: var(--warn); }
+.sat-pip.filled.bad i { background: var(--bad); } .sat-pip.filled.idle i { background: var(--idle); }
+.sat-pip.filled.accent i { background: var(--accent); }
+.sat-sentence { font-size: var(--fs-body); line-height: 1.45; overflow-wrap: anywhere; }
+.sat-sentence .tt-trigger { text-decoration: none; }
+.sat-checks-line { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; min-height: 6px; }
+.sat-check-seg { height: 3px; border-radius: 999px; display: block; transform-origin: left center; animation: sat-seg-in .55s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i) * 80ms); }
+.sat-check-seg.ok { background: var(--ok); } .sat-check-seg.warn { background: var(--warn); } .sat-check-seg.idle { background: var(--idle); }
+.sat-check-seg.hollow { background: none; box-shadow: inset 0 0 0 1px var(--track); }
+.sat-detail .tt, .sat-detail .tt-trigger { display: block; text-decoration: none; }
+.sat-deadband { margin: 2px 0 12px; }   /* room for the W and E under the lane */
+.sat-db-axis { position: relative; height: 20px; border-radius: 999px; background: var(--well); box-shadow: var(--pressed);
+  --lane-start: 0; --lane: 100; --dot: 50; --trail: 0; }
+.sat-db-band { position: absolute; left: calc(var(--lane-start) * 1%); width: calc(var(--lane) * 1%); top: 2px; bottom: 2px; border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 25%, transparent); }
+.sat-db-mid { position: absolute; left: 50%; top: 1px; bottom: 1px; width: 1px; background: var(--track); }
+.sat-db-dot { position: absolute; left: calc(var(--dot) * 1%); top: 50%; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%;
+  background: var(--ink); animation: sat-dot-in 1.6s cubic-bezier(.2,.8,.2,1) both; }
+.sat-db-trail { position: absolute; top: 8px; height: 4px; border-radius: 999px; opacity: .75; animation: sat-trail-in 1.6s cubic-bezier(.2,.8,.2,1) both; }
+.sat-db-trail.ok { background: color-mix(in srgb, var(--ok) 75%, transparent); } .sat-db-trail.warn { background: color-mix(in srgb, var(--warn) 75%, transparent); }
+.sat-db-trail.west { left: calc((var(--dot) - var(--trail)) * 1%); width: calc(var(--trail) * 1%); }
+.sat-db-trail.east { left: calc(var(--dot) * 1%); width: calc(var(--trail) * 1%); }
+.sat-db-end { position: absolute; top: 100%; margin-top: 3px; font-size: 10px; color: var(--muted); line-height: 1; }
+.sat-db-end.w { left: calc(var(--lane-start) * 1%); transform: translateX(-50%); } .sat-db-end.e { left: calc((var(--lane-start) + var(--lane)) * 1%); transform: translateX(-50%); }
+.sat-deadband.hollow .sat-db-band { background: none; box-shadow: inset 0 0 0 1px var(--track); }
+.sat-deadband.hollow .sat-db-mid { opacity: .6; }
+.sat-bezel-top { display: flex; gap: 14px; align-items: center; }
+/* inherited: the ring's ::after reads the sweep its ring animates */
+@property --sweep { syntax: "\3C angle\3E"; inherits: true; initial-value: 0deg; }
+/* --sweep rests at the full ring, so with motion turned off (reduced motion) the ring still shows */
+.sat-bezel-ring { position: relative; flex: none; width: 92px; aspect-ratio: 1; border-radius: 50%; --sweep: 360deg; animation: sat-sweep 1.1s cubic-bezier(.2,.8,.2,1) both; }
+.sat-bezel-ring::before, .sat-bezel-ring::after { content: ""; position: absolute; inset: 0; border-radius: 50%;
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 8px), black calc(100% - 7px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 8px), black calc(100% - 7px)); }
+.sat-bezel-ring::before { background: conic-gradient(from -90deg, var(--ring)); }
+.sat-bezel-ring::after { background: conic-gradient(from -90deg, transparent 0deg var(--sweep), var(--surface) var(--sweep) 360deg); }
+.sat-bezel-score { position: absolute; inset: 0; display: grid; place-items: center; font-size: 23px; font-weight: 250;   /* "100.0" clears the ring's inside */
+  letter-spacing: -.02em; line-height: 1; font-variant-numeric: tabular-nums; }
+.sat-meta { min-width: 0; display: grid; gap: 6px; }
+.sat-meta .sat-sub { justify-content: flex-start; min-height: 0; }
+.sat-meta .sat-pips { margin-left: 0; justify-content: flex-start; }
+/* calm rows keep a card's summary at one height; details are always out of flow */
+.sat-grid { margin: 12px 0 22px; }
+/* every other compact tile (Compare, Geometry's GDOP; ui/surfaces.py tile): a coloured top edge, the score, its chips */
+.tile:not(.calm-card) { border-top: 3px solid var(--idle); border-radius: 18px; padding: 13px 15px; }
+.tile:not(.calm-card).ok { border-top-color: var(--ok); } .tile:not(.calm-card).warn { border-top-color: var(--warn); } .tile:not(.calm-card).bad { border-top-color: var(--bad); }
+.tile:not(.calm-card) .n { font-weight: 600; overflow-wrap: anywhere; }
+.tile:not(.calm-card) { display: flex; flex-direction: column; gap: 6px; }
+.tile:not(.calm-card) b { font-size: var(--fs-section); font-weight: var(--fw-num); line-height: 1.1; }
+.tile:not(.calm-card) b small { font-size: var(--fs-small); color: var(--muted); font-weight: 400; }
+.tile:not(.calm-card) b.idle { color: var(--idle-ink); font-size: var(--fs-body); font-weight: 400; }
+.tiles.seen .tile { background: var(--well); box-shadow: var(--pressed); border-top: 0; }   /* only seen: pressed in, no status edge */
+.tile:not(.calm-card) .s { font-size: var(--fs-num); font-weight: var(--fw-num); line-height: 1.1; margin: 6px 0; }   /* coloured by its status below */
+.tile:not(.calm-card) .s.ok { color: var(--ok-ink); } .tile:not(.calm-card) .s.warn { color: var(--warn-ink); } .tile:not(.calm-card) .s.bad { color: var(--bad-ink); } .tile:not(.calm-card) .s.idle { color: var(--idle-ink); font-size: var(--fs-section); font-family: inherit; }
+.tile:not(.calm-card) .r { display: flex; gap: 6px; flex-wrap: wrap; }
+.tile:not(.calm-card) .low { font-size: var(--fs-small); margin-top: 8px; }
 .muted { color: var(--muted); font-weight: 400; }
+@keyframes sat-dot-in { from { left: 50%; } to { left: calc(var(--dot) * 1%); } }
+@keyframes sat-trail-in { from { width: 0; } to { width: calc(var(--trail) * 1%); } }
+@keyframes sat-seg-in { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes sat-sweep { from { --sweep: 0deg; } to { --sweep: 360deg; } }
 
 /* score parts side by side, in the same columns as the tiles above them */
 /* each compared satellite at least 140px wide; past that the tiles and their score rows scroll sideways together,
@@ -561,7 +698,8 @@ table.grid .nt { margin-top: 2px; color: var(--idle-ink); font-size: var(--fs-sm
 .ck-list .ic { width: 16px; height: 16px; margin-top: 2px; }
 @media (max-width: 639.98px) { .ck-list li { grid-template-columns: minmax(0, 1fr); } }
 /* GPS, GLONASS and Galileo: a row per orbital plane, and every measure against its limit */
-.tiles.meo { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; margin: 12px 0 22px; }
+/* wide enough for the ring and a satellite's name on one line beside it */
+.tiles.meo { grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 12px; margin: 12px 0 22px; }
 .tiles.meo .tile .s { font-size: var(--fs-section); }   /* narrower tiles: the number a step down */
 .raised > .facts { margin: 12px 0 0; }   /* a plane card's figures, under its strip */
 .meanings { margin: 0 0 10px; padding-left: 18px; }
@@ -786,30 +924,26 @@ table.grid .nt { margin-top: 2px; color: var(--idle-ink); font-size: var(--fs-sm
    takes the whole row. Closed: the score big in its ring, the name big beside it, the states counted. Opened in place
    (a details element, so no page reload): the score's three measures as raised tiles, what is only seen as pressed
    ones, then notes, and the button on to the constellation's pages. */
-.st-key-home_systems { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 16px; align-items: start; }
-.st-key-home_systems > * { width: auto !important; min-width: 0; }
+.st-key-home_systems { --calm-min: 300px; display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--calm-min)), 1fr)); gap: 14px; align-items: stretch; }
+/* an open constellation opens in place across the row (several may be open, to compare them); closed cards in a row
+   keep one height */
 .st-key-home_systems > :has(details.card[open]) { grid-column: 1 / -1; }
-details.sys.card { display: block; padding: 0; }
-/* every closed card the same height, whatever it holds, so the grid reads as even tiles */
-.card > summary { display: flex; align-items: center; gap: 14px 16px; padding: 16px 16px 16px 18px; min-height: 232px; box-sizing: border-box;
-  cursor: pointer; list-style: none; border-radius: 18px; }
-.card > summary::-webkit-details-marker { display: none; }
-.card > summary:hover { box-shadow: 0 0 0 1px var(--accent); }
-.card > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.card > summary .sys-id { flex: 1 1 auto; gap: 5px; min-width: 0; }
-.card > summary .sys-id > b { font-size: 26px; line-height: 1.15; }   /* the name, big; the score to its right */
-.card > summary .sys-go { align-self: flex-start; margin-left: -6px; transition: transform 200ms ease; }
-.card[open] > summary .sys-go { transform: rotate(90deg); color: var(--accent-ink); }
-.card-more { display: flex; flex-direction: column; gap: 12px; padding: 14px 16px 16px; border-top: 1px solid var(--edge-soft); }
-.card-more h4 { margin: 0; font-size: var(--fs-small); font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--accent-ink); }
-.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 10px; }
-.tile { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: 14px; min-width: 0; }
-.tile b { font-size: var(--fs-section); font-weight: var(--fw-num); line-height: 1.1; }
-.tile b small { font-size: var(--fs-small); color: var(--muted); font-weight: 400; }
-.tile b.ok { color: var(--ok-ink); } .tile b.warn { color: var(--warn-ink); } .tile b.bad { color: var(--bad-ink); } .tile b.idle { color: var(--idle-ink); font-size: var(--fs-body); font-weight: 400; }
-.tiles.in .tile { background: var(--surface); border: 1px solid var(--edge); box-shadow: var(--raised-sm); }   /* in the score */
-.tiles.seen .tile { background: var(--well); box-shadow: var(--pressed); }   /* only seen */
-.card-notes { display: flex; flex-direction: column; gap: 4px; }
+.st-key-home_systems > * { width: auto !important; min-width: 0; align-self: stretch; }
+details.sys.card { display: block; padding: 0; border-left-width: 1px; border-left-color: var(--edge); border-radius: 24px; }
+details.sys.card > summary { display: flex; align-items: center; gap: 14px 16px; padding: 16px; min-height: 232px;
+  box-sizing: border-box; cursor: pointer; list-style: none; border-radius: 24px; }
+details.sys.card > summary::-webkit-details-marker { display: none; }
+details.sys.card > summary .sys-id { flex: 1 1 auto; gap: 5px; min-width: 0; }
+details.sys.card > summary .sys-id > b { font-size: 22px; line-height: 1.15; white-space: nowrap; }
+/* on a calm Home card the ring is one part of the face, not most of it: a name like BeiDou-3 keeps one line */
+details.sys.calm-card .gauge { width: 112px; height: 112px; }
+details.sys.calm-card .gauge::before, details.sys.calm-card .gauge::after {
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 10px), black calc(100% - 9px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 10px), black calc(100% - 9px)); }
+details.sys.calm-card .gauge b { font-size: 38px; }
+details.sys.card .sys-teaser { color: var(--muted); font-size: var(--fs-small); line-height: 1.45; margin-top: 2px; }
+.home-open { padding: 0 16px 16px; }   /* an open constellation's contents, in place under its face */
 /* the gauge: the score big in the middle, the satellites' states round it as a speedometer's markings, open at the bottom */
 .gauge { position: relative; flex: none; width: 140px; height: 140px; display: grid; place-content: center; text-align: center; }
 .gauge::before, .gauge::after { content: ""; position: absolute; inset: 0; border-radius: 50%;
@@ -817,7 +951,7 @@ details.sys.card { display: block; padding: 0; }
   mask: radial-gradient(farthest-side, transparent calc(100% - 13px), black calc(100% - 12px)); }
 .gauge::before { background: conic-gradient(from -135deg, var(--well) 0 270deg, transparent 270deg); }
 .gauge::after { background: var(--ring); }
-.gauge b { font-size: 50px; font-weight: var(--fw-num); line-height: 1; }
+.gauge b { font-size: 50px; font-weight: 250; line-height: 1; font-family: var(--font); }
 @media (max-width: 379.98px) { .gauge { width: 116px; height: 116px; } .gauge b { font-size: 40px; } }   /* a small phone */
 .gauge b.ok { color: var(--ok-ink); } .gauge b.warn { color: var(--warn-ink); } .gauge b.bad { color: var(--bad-ink); } .gauge b.idle { color: var(--idle-ink); }
 .gauge small { font-size: var(--fs-small); color: var(--muted); }
@@ -857,6 +991,18 @@ details.sys.card { display: block; padding: 0; }
    an explanation, and above the button laid over the row so it can be clicked on its own */
 .how-link { position: relative; z-index: 2; color: inherit; text-decoration: underline dotted; text-underline-offset: 3px; cursor: help; }
 .how-link:hover, .how-link:focus-visible { color: var(--accent-ink); }
+.home-how { display: grid; gap: 14px; }
+.home-how .how-section { background: var(--well); border-radius: 24px; box-shadow: var(--pressed); border: 1px solid transparent; padding: 16px; }
+.home-how .how-h { margin-bottom: 8px; }
+.home-how .how-groups { display: grid; gap: 14px; }
+.home-how .how-g h4 { margin: 0 0 8px; font-size: var(--fs-small); font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--accent-ink); }
+.home-how .how-term-grid { margin: 0; }
+.home-how .how-term { display: grid; gap: 10px; }
+.home-how .how-term-face { display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 10px; align-items: start; color: var(--muted); }
+.home-how .how-term-face b { display: block; color: var(--ink); font-weight: 600; margin-bottom: 2px; }
+.home-how .how-term-face .calm-clamp-2 { line-height: 1.45; }
+.home-how .how-pic { display: grid; place-items: center; min-height: 22px; }
+.home-how .how-term.lit, .home-how .how-term:target { background: var(--well); box-shadow: 0 0 0 6px var(--well); }
 .how { scroll-margin-top: 96px; transition: box-shadow 300ms ease; }
 .how.lit, .how:target { box-shadow: var(--pressed), 0 0 0 2px var(--accent); }   /* the card a link has just brought the reader to */
 .how p { margin: 0 0 14px; color: var(--muted); } .how p:last-child { margin-bottom: 0; } .how p b { display: block; color: var(--ink); font-weight: 600; margin-bottom: 2px; }
@@ -1267,20 +1413,6 @@ img.pic-dark { display: var(--pic-dark, block); } img.pic-light { display: var(-
 .sg-n { text-align: right; white-space: nowrap; font-weight: 600; font-family: var(--font-numbers, ui-monospace, monospace); }
 .sg-row { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 24px)); gap: 3px; }
 .sg-row .tt, .sg-row .tt-trigger { display: block; text-decoration: none; border-radius: 4px; }
-/* Overview's satellite tiles read as one table: every tile spans the same seven rows of the grid (a subgrid), so the
-   name, the score, the tags, the signals, the checks, the weakest part and what is due next each sit at the same height
-   in every tile of a line, and a row a tile lacks stays empty rather than pulling the rest up. */
-.tiles.sat { row-gap: 0; }
-.tiles.sat > .tile { display: grid; grid-row: span 7; grid-template-rows: subgrid; row-gap: 6px; align-content: start; margin-bottom: 16px; }
-.tiles.sat > .tile > * { min-width: 0; margin: 0; }
-.tiles.sat > .tile > .n { grid-row: 1; } .tiles.sat > .tile > .s { grid-row: 2; } .tiles.sat > .tile > .r { grid-row: 3; align-self: start; }
-.tiles.sat > .tile > .tr-sig { grid-row: 4; } .tiles.sat > .tile > .tile-checks { grid-row: 5; }
-.tiles.sat > .tile > .low { grid-row: 6; align-self: start; justify-self: start; }
-.tiles.sat > .tile > .nx { grid-row: 7; align-self: end; }   /* what is due next, at the foot */
-/* each satellite's checks on its Overview tile (ui/three_measures.py tile_tags): a square per check, its short name */
-.tile-checks { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: var(--fs-small); color: var(--muted); }
-.tile-checks .tc { display: inline-flex; align-items: center; gap: 4px; }
-.tile-checks .sg-sq { width: 11px; height: 11px; }
 .sg-sq { display: block; aspect-ratio: 1; border-radius: 4px; background: var(--surface); box-shadow: var(--pressed); }
 .sg-sq.ok { background: var(--ok); box-shadow: none; opacity: .85; }
 .sg-sq.drop { background: var(--warn); box-shadow: none; }

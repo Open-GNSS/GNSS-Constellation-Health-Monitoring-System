@@ -92,7 +92,7 @@ def test_a_satellite_with_no_plane_in_the_registry_is_shown_with_no_score(monkey
 
     at.button_group(key="meo_view").set_value("Satellites").run()
     tile = next(tile for tile in tiles(at) if "COSMOS 2620" in tile)
-    assert "no score" in tile and "no plane in the IGS satellite file" in tile and "set aside" not in tile
+    assert "no score" in tile.lower() and "no plane in the IGS satellite file" in tile and "set aside" not in tile.lower()
 
 
 def test_a_plane_card_says_which_way_its_node_drifts():

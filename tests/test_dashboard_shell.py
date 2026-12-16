@@ -114,7 +114,7 @@ def test_a_satellite_set_aside_is_a_tile_that_says_so():
     set_aside = [t for t in tiles(run()) if "IRNSS-1D" in t]
 
     assert len(set_aside) == 1
-    assert "set aside" in set_aside[0] and "left its slot" in set_aside[0]
+    assert "set aside" in set_aside[0].lower() and "left its slot" in set_aside[0]
 
 
 def test_switching_to_qzss_shows_its_five():
@@ -164,7 +164,7 @@ def test_the_overview_says_the_window_and_the_status_counts():
     assert 'class="sg counted"' in body and all(step in body for step in ("Tracked", "Scored", "In position"))
     assert len(re.findall(r'<div class="sg-n"><b>\d+</b> of \d+</div>', body)) == 4
     # the satellites' tiles come first, the health section after them; the finding is at its foot, not a page heading
-    tiles_at = next(i for i, b in enumerate(bodies) if 'class="tiles sat"' in b)
+    tiles_at = next(i for i, b in enumerate(bodies) if 'class="calm-grid sat-grid"' in b)
     assert tiles_at < bodies.index(body) and "<h2>" not in body
     assert body.index('class="nut-finding"') > body.index('class="sg counted"') > body.index('class="ovh"')
 

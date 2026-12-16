@@ -2,6 +2,7 @@
 for one constellation (the position difference between the two, the health and accuracy it broadcasts, and the
 record's age and source)."""
 from datetime import datetime
+from html import escape
 
 from data import spacetrack
 from evidence.settings import (
@@ -269,6 +270,21 @@ def tags(constellation, result):
     return {row["satellite"]: tag(row, None if row.get("source") == "fitted to broadcast" else gaps.get(row["satellite"]),
                                   constellation, statuses.get(row["satellite"]))
             for row in rows}
+
+
+def calm_tags(constellation, result):
+    """{satellite name: orbit-age line html} for calm tiles: plain words, same tooltip card."""
+    rows = dashboard_data.orbit_ages(constellation, result)
+    gap = dashboard_data.orbit_gap() or {}
+    gaps = _gap_by_satellite(gap)
+    statuses = _status_by_satellite(gap)
+    out = {}
+    for row in rows:
+        shown_gap = None if row.get("source") == "fitted to broadcast" else gaps.get(row["satellite"])
+        trigger = f'<span class="sat-age {escape(row.get("status") or "")}">{escape(_tag_words(row))}</span>'   # stale is said in colour too
+        out[row["satellite"]] = tooltip.tip_html(
+            trigger, _tag_card(row, shown_gap, statuses.get(row["satellite"])), key=f"{constellation}:{row['satellite']}")
+    return out
 
 
 def show(constellation, result):
