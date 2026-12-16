@@ -1,10 +1,11 @@
 """The master map: each answer built from small hand-made rows, and the facts it must
-reproduce from the committed tables and the bundled orbit data."""
+reproduce from the committed tables and the history orbit data."""
 import json
+from pathlib import Path
 
 import pytest
 
-from data.tle_cache import DATA_DIR
+from data.catalogue_number import tle_catalogue_number
 from evidence.master_map import (agreement, display_name, holders_of, identifiers, orbit_feed_checked, orbit_feed_names,
                                  signal_id_changes, signal_ids_of, summary)
 from evidence.registry_tables import read_table
@@ -13,8 +14,7 @@ from evidence.settings import (
     MAP_IDLE,
     MAP_OK,
     MAP_WARN,
-    NOT_RECORDED,
-    ORBIT_FEED_FILES
+    NOT_RECORDED
 )
 from evidence.registry_settings import (
     REGISTRY_CATALOGUE_FILE,
@@ -355,65 +355,77 @@ def test_summary_counts_systems_confirmed_and_reused_signal_ids():
 
 # --- orbit_feed_names ---
 
-ELEMENTS = ("{name}\n1 {number:05d}U 18085A   26276.67445900 -.00000119  00000+0  00000+0 0  9994\n"
-            "2 {number:05d}   2.6618  94.2962 0005125  28.3655 292.5952  1.00270736 29149\n")
+def _feed_row(number, name):
+    return {"NORAD_CAT_ID": str(number), "OBJECT_NAME": name}
 
 
-def write_feed(folder, file_name, text, **more):
-    (folder / file_name).write_text(json.dumps({"tle_data": text, **more}), encoding="utf-8")
+def test_orbit_feed_names_reads_rows_and_keys_by_catalogue_number():
+    rows = [_feed_row(43683, "ONE (C01)"), _feed_row(7, "TWO"), _feed_row(62850, "THREE (C03)")]
+    assert orbit_feed_names(rows) == {43683: "ONE (C01)", 7: "TWO", 62850: "THREE (C03)"}
 
 
-def test_orbit_feed_names_reads_every_feed_file_and_keys_by_catalogue_number(tmp_path):
-    write_feed(tmp_path, "a_tles.json", ELEMENTS.format(name="ONE (C01)", number=43683) +
-               ELEMENTS.format(name="TWO", number=7))
-    write_feed(tmp_path, "b_tles.json", ELEMENTS.format(name="THREE (C03)", number=62850))
-    write_feed(tmp_path, "c_gp_history.json", ELEMENTS.format(name="IGNORED", number=1))
-    assert orbit_feed_names(tmp_path) == {43683: "ONE (C01)", 7: "TWO", 62850: "THREE (C03)"}
+def test_orbit_feed_names_skips_rows_that_cannot_be_read():
+    rows = [_feed_row(5, "GOOD"), {"NORAD_CAT_ID": ""}, {"OBJECT_NAME": "X"}, {"NORAD_CAT_ID": "abc", "OBJECT_NAME": "Y"}]
+    assert orbit_feed_names(rows) == {5: "GOOD"}
 
 
-def test_orbit_feed_names_skips_files_that_cannot_be_read(tmp_path):
-    write_feed(tmp_path, "good_tles.json", ELEMENTS.format(name="GOOD", number=5))
-    (tmp_path / "broken_tles.json").write_text("{not json", encoding="utf-8")
-    (tmp_path / "empty_tles.json").write_text("{}", encoding="utf-8")
-    (tmp_path / "wrong_tles.json").write_text('{"tle_data": 5}', encoding="utf-8")
-    (tmp_path / "list_tles.json").write_text("[]", encoding="utf-8")
-    assert orbit_feed_names(tmp_path) == {5: "GOOD"}
+def test_orbit_feed_names_keeps_the_latest_name_per_catalogue_number():
+    rows = [_feed_row(9, "OLD"), _feed_row(9, "NEW")]
+    assert orbit_feed_names(rows) == {9: "NEW"}
 
 
-def test_orbit_feed_names_skips_a_malformed_set_but_keeps_the_rest(tmp_path):
-    write_feed(tmp_path, "x_tles.json", "NO NUMBER\nnot a line one\nnot a line two\n" + ELEMENTS.format(name="OK", number=9))
-    assert orbit_feed_names(tmp_path) == {9: "OK"}
+def test_orbit_feed_names_of_missing_rows_is_empty():
+    assert orbit_feed_names([]) == {}
+    assert orbit_feed_names(None) == {}
 
 
-def test_orbit_feed_names_of_a_missing_folder_is_empty(tmp_path):
-    assert orbit_feed_names(tmp_path / "nowhere") == {}
+def test_orbit_feed_checked_uses_the_copy_fetch_day_for_every_row():
+    rows = [_feed_row(1, "ONE"), _feed_row(2, "TWO"), _feed_row(3, "THREE")]
+    assert orbit_feed_checked(rows, "2026-10-04T04:19:42.382938+00:00") == {
+        1: "2026-10-04", 2: "2026-10-04", 3: "2026-10-04"
+    }
+    assert orbit_feed_checked(rows, "2026-09-30T23:00:00Z") == {
+        1: "2026-09-30", 2: "2026-09-30", 3: "2026-09-30"
+    }
+    assert orbit_feed_checked(rows, "Unknown") == {}
 
 
-def test_orbit_feed_checked_is_each_files_own_fetch_day(tmp_path):
-    write_feed(tmp_path, "a_tles.json", ELEMENTS.format(name="ONE", number=1) + ELEMENTS.format(name="TWO", number=2),
-               timestamp="2026-10-04T04:19:42.382938+00:00")
-    write_feed(tmp_path, "b_tles.json", ELEMENTS.format(name="THREE", number=3), timestamp="2026-09-30T23:00:00Z")
-    write_feed(tmp_path, "c_tles.json", ELEMENTS.format(name="NO DAY", number=4))
-    write_feed(tmp_path, "d_tles.json", ELEMENTS.format(name="NOT A DAY", number=5), timestamp="Unknown")
-    assert orbit_feed_checked(tmp_path) == {1: "2026-10-04", 2: "2026-10-04", 3: "2026-09-30"}
+# --- facts from the committed tables and orbit history data (checked 12 Oct 2026) ---
+
+FIXTURE_HISTORY_DIR = Path(__file__).resolve().parent / "fixtures" / "orbit_history"
 
 
-# --- facts from the committed tables and bundled data (checked 12 Oct 2026) ---
+def _rows_from_fixture_tles():
+    rows = []
+    taken = None
+    for path in sorted(FIXTURE_HISTORY_DIR.glob("*_tles.json")):
+        feed = json.loads(path.read_text(encoding="utf-8"))
+        stamp = feed.get("timestamp")
+        if isinstance(stamp, str):
+            taken = max(taken, stamp) if taken else stamp
+        lines = (feed.get("tle_data") or "").splitlines()
+        for first in range(0, len(lines) - 2, 3):
+            name, line_one = lines[first].strip(), lines[first + 1]
+            number = tle_catalogue_number(line_one[2:7])
+            if line_one.startswith("1 ") and number is not None:
+                rows.append(_feed_row(number, name))
+    return rows, taken
+
 
 @pytest.fixture(scope="module")
 def real():
     tables = {"satellites": read_table(REGISTRY_SATELLITES_FILE), "signal_ids": read_table(REGISTRY_SIGNAL_IDS_FILE),
               "catalogue": read_table(REGISTRY_CATALOGUE_FILE), "tracked": read_table(REGISTRY_DASHBOARD_SATELLITES_FILE)}
-    tables["feeds"] = orbit_feed_names(DATA_DIR)
-    tables["checked"] = orbit_feed_checked(DATA_DIR)
+    rows, taken = _rows_from_fixture_tles()
+    tables["feeds"] = orbit_feed_names(rows)
+    tables["checked"] = orbit_feed_checked(rows, taken)
+    tables["feed_taken"] = taken
     return tables
 
 
-def test_real_orbit_feed_days_are_the_bundled_files_fetch_days(real):
+def test_real_orbit_feed_days_are_the_copy_fetch_day(real):
     assert set(real["checked"]) == set(real["feeds"])
-    # The weekly orbit job rewrites the bundled files, so the expected days come from the files themselves.
-    fetched = {json.loads(path.read_text(encoding="utf-8"))["timestamp"][:10] for path in DATA_DIR.glob(ORBIT_FEED_FILES)}
-    assert set(real["checked"].values()) == fetched
+    assert set(real["checked"].values()) == {real["feed_taken"][:10]}
 
 
 def test_real_summary(real):

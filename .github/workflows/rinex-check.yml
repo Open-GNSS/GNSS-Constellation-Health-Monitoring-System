@@ -54,6 +54,7 @@ jobs:
       - name: Measure orbit-record broadcast gaps
         id: gap
         env:
+          ORBIT_HISTORY_DIR: archive/orbits/space-track-history
           DAY_INPUT: ${{ inputs.day }}  # empty on scheduled runs
         run: |
           python scripts/orbit_record_gap.py ${DAY_INPUT:+--day "$DAY_INPUT"} --json "$RUNNER_TEMP/gap.json" --fitted "$RUNNER_TEMP/fitted.json" --previous-fitted-dir archive/orbits/fitted --summary-out "$RUNNER_TEMP/gap-summary.txt" > "$RUNNER_TEMP/gap.md"

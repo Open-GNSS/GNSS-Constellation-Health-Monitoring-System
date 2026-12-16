@@ -20,12 +20,13 @@ from api.celestrak_api import fetch_tles_from_celestrak, fetch_tles_with_fallbac
 from analysis.drift_analysis import assess_drift_health, get_drift_direction
 from analysis.maneuver_detection import detect_navik_maneuvers
 from analysis.health_assessment import assess_satellite_health_with_drift
+from analysis.history_run import satellites_from_history_rows
 from analysis.dop_calculations import parse_tle_data, calculate_dop_for_location, get_dop_quality
 from analysis.raan_analysis import analyze_raan_spacing
 from analysis import commissioning
-from data.tle_cache import (
-    bundle_key, load_bundled_tles, load_bundled_gp_history, get_tle_metadata, 
-    get_gp_history_metadata, format_timestamp_for_display
+from data.orbit_history import (
+    history_key, load_orbit_history,
+    orbit_history_metadata, format_timestamp_for_display
 )
 from ui import orbit_section, theme
 from visualizations.visualization import (
@@ -460,19 +461,18 @@ use_historical_pattern = True  # Always use historical pattern for maneuver dete
 
 st.sidebar.markdown("---")
 
-# Data Source Settings - Bundled vs Live API
+# Data Source Settings - History vs Live API
 st.sidebar.markdown("#### 📦 Data Source")
-use_bundled_data = st.sidebar.checkbox(
-    "Use bundled data (offline mode)", 
+use_history_data = st.sidebar.checkbox(
+    "Use orbit history (offline mode)", 
     value=True,
-    help="Load pre-cached TLE and GP data for instant results. Disable to fetch fresh data from APIs."
+    help="Load pre-cached orbit history for instant results. Disable to fetch fresh data from APIs."
 )
 
-# Show bundled data metadata if available
-if use_bundled_data:
-    constellation_key = bundle_key(constellation)
-    gp_meta = get_gp_history_metadata(constellation_key)
-    tle_meta = get_tle_metadata(constellation_key)
+# Show orbit history data metadata if available
+if use_history_data:
+    constellation_key = history_key(constellation)
+    gp_meta = orbit_history_metadata(constellation_key)
     
     if gp_meta['available']:
         st.sidebar.success(f"📅 GP Data: {format_timestamp_for_display(gp_meta['timestamp'])}")
@@ -491,14 +491,9 @@ if use_bundled_data:
         except:
             data_age_days = None
     else:
-        st.sidebar.warning("⚠️ No bundled GP history available")
+        st.sidebar.warning("⚠️ No orbit history available")
         data_age_days = None
-    
-    if tle_meta['available']:
-        st.sidebar.success(f"📡 TLEs: {format_timestamp_for_display(tle_meta['timestamp'])}")
-    else:
-        st.sidebar.warning("⚠️ No bundled TLEs available")
-    
+
 else:
     st.sidebar.info("📡 Will fetch live data from APIs")
 
@@ -561,9 +556,9 @@ st.sidebar.markdown("---")
 
 # ==================== MAIN ANALYSIS ====================
 
-def load_bundled_gp_as_dataframes(constellation_key: str, sat_dict: dict) -> list:
+def load_orbit_history_as_dataframes(constellation_key: str, sat_dict: dict) -> list:
     """
-    Load bundled GP history and convert to DataFrames matching API fetch format.
+    Load orbit history and convert to DataFrames matching API fetch format.
     
     Returns:
         List of DataFrames, one per satellite
@@ -572,12 +567,12 @@ def load_bundled_gp_as_dataframes(constellation_key: str, sat_dict: dict) -> lis
     from config.config import R_EARTH
     from analysis.drift_analysis import calculate_longitudinal_drift
     
-    bundled = load_bundled_gp_history(constellation_key)
-    if not bundled or not bundled.get('satellites'):
+    history = load_orbit_history(constellation_key)
+    if not history or not history.get('satellites'):
         return []
     
     all_dfs = []
-    sat_data = bundled.get('satellites', {})
+    sat_data = history.get('satellites', {})
     
     for sat_name, norad_id in sat_dict.items():
         if sat_name not in sat_data:
@@ -642,37 +637,37 @@ def load_bundled_gp_as_dataframes(constellation_key: str, sat_dict: dict) -> lis
 # Main Analysis Button - Prominent placement
 col1, col2, col3 = st.columns([1, 2, 1])
 with col2:
-    button_label = "📦 Load Bundled Data & Analyze" if use_bundled_data else "🚀 Fetch Data & Run Analysis"
+    button_label = "📦 Load Orbit History & Analyze" if use_history_data else "🚀 Fetch Data & Run Analysis"
     run_analysis = st.button(button_label, type="primary", use_container_width=True)
 
 if run_analysis:
-    # Check if bundled data mode is enabled
-    constellation_key = bundle_key(constellation)
+    # Check if orbit history data mode is enabled
+    constellation_key = history_key(constellation)
     
-    if use_bundled_data:
-        # Try to load from bundled data first
-        gp_meta = get_gp_history_metadata(constellation_key)
+    if use_history_data:
+        # Try to load from orbit history data first
+        gp_meta = orbit_history_metadata(constellation_key)
         
         if gp_meta['available']:
-            with st.spinner(f"📦 Loading bundled {system_label} data..."):
-                all_dfs = load_bundled_gp_as_dataframes(constellation_key, SAT_DICT)
+            with st.spinner(f"📦 Loading {system_label} orbit history..."):
+                all_dfs = load_orbit_history_as_dataframes(constellation_key, SAT_DICT)
                 errors = {}
             
             if not all_dfs:
-                st.error("❌ Bundled data could not be loaded. Try disabling bundled mode.")
+                st.error("❌ The orbit history could not be loaded. Try turning off orbit history mode.")
             else:
                 df_all_full = pd.concat(all_dfs, ignore_index=True, sort=False)
                 df_all = df_all_full.copy()
 
                 # Filter by user's selected date range
-                bundled_start = df_all['EPOCH'].min()
-                bundled_end = df_all['EPOCH'].max()
+                history_start = df_all['EPOCH'].min()
+                history_end = df_all['EPOCH'].max()
                 user_start = pd.Timestamp(start_date_str)
                 user_end = pd.Timestamp(end_date_str)
                 
-                # Check if user's date range is within bundled data range
-                if user_start < bundled_start or user_end > bundled_end:
-                    st.warning(f"⚠️ **Note:** Bundled data covers {bundled_start.strftime('%Y-%m-%d')} to {bundled_end.strftime('%Y-%m-%d')}. "
+                # Check if user's date range is within orbit history data range
+                if user_start < history_start or user_end > history_end:
+                    st.warning(f"⚠️ **Note:** The orbit history covers {history_start.strftime('%Y-%m-%d')} to {history_end.strftime('%Y-%m-%d')}. "
                               f"Your selected range ({start_date_str} to {end_date_str}) may be partially outside this. "
                               f"Data will be filtered to available records.")
                 
@@ -680,8 +675,8 @@ if run_analysis:
                 df_all = df_all[(df_all['EPOCH'] >= user_start) & (df_all['EPOCH'] <= user_end + pd.Timedelta(days=1))]
                 
                 if df_all.empty:
-                    st.error(f"❌ No bundled data available for the selected period ({start_date_str} to {end_date_str}). "
-                            f"Bundled data covers {bundled_start.strftime('%Y-%m-%d')} to {bundled_end.strftime('%Y-%m-%d')}. "
+                    st.error(f"❌ No orbit history available for the selected period ({start_date_str} to {end_date_str}). "
+                            f"The orbit history covers {history_start.strftime('%Y-%m-%d')} to {history_end.strftime('%Y-%m-%d')}. "
                             f"Try adjusting the date range or use live API fetch.")
                 else:
                     # Identify and remove graveyard satellites from analysis
@@ -690,7 +685,7 @@ if run_analysis:
                         st.warning(f"⚠️ Excluding {len(graveyard_sats)} satellite(s) in graveyard orbit: {', '.join(sorted(graveyard_sats))}")
                         df_all = df_all[~df_all['satellite'].isin(graveyard_sats)]
                     # New satellites still being moved to their slot are left out of the scores, as the dashboard
-                    # (analysis/bundled_run.py) leaves them out
+                    # (analysis/history_run.py) leaves them out
                     moving_sats = set(commissioning.moving_to_slot(df_all_full, datetime.now(timezone.utc)))
                     if moving_sats:
                         st.info(f"New, on its way to its slot or just parked, left out of the scores: {', '.join(sorted(moving_sats))}")
@@ -699,23 +694,23 @@ if run_analysis:
                     
                     # Store in session state
                     st.session_state['df_all'] = df_all
-                    # Preserve the unfiltered bundled dataset so pattern analysis (365-day
+                    # Preserve the unfiltered orbit history dataset so pattern analysis (365-day
                     # window) can use it even when the user picks a shorter display range.
-                    st.session_state['df_all_full_bundled'] = df_all_full
+                    st.session_state['df_all_full_history'] = df_all_full
                     st.session_state['analysis_complete'] = True
                     st.session_state['errors'] = errors
                     st.session_state['graveyard_sats'] = graveyard_sats
                     st.session_state['system_label'] = system_label
-                    st.session_state['data_source'] = 'bundled'
+                    st.session_state['data_source'] = 'history'
                     st.session_state['data_timestamp'] = gp_meta['timestamp']
                     st.session_state['health_cache_valid'] = False
                     
-                    st.markdown(f'<div class="success-card"><strong>✅ Bundled data loaded successfully!</strong> Data from {format_timestamp_for_display(gp_meta["timestamp"])}. Explore the results below.</div>', unsafe_allow_html=True)
+                    st.markdown(f'<div class="success-card"><strong>✅ Orbit history loaded.</strong> Data from {format_timestamp_for_display(gp_meta["timestamp"])}. Explore the results below.</div>', unsafe_allow_html=True)
         else:
-            st.warning("⚠️ No bundled data available for this constellation. Switching to API mode...")
-            use_bundled_data = False  # Fall through to API fetch
+            st.warning("⚠️ No orbit history available for this constellation. Switching to API mode...")
+            use_history_data = False  # Fall through to API fetch
     
-    if not use_bundled_data:
+    if not use_history_data:
         # Original API fetch logic
         if not username or not password:
             st.error("❌ Space-Track credentials not configured. Please add credentials to `.streamlit/secrets.toml`")
@@ -842,8 +837,8 @@ if st.session_state.get('analysis_complete', False):
     # Show data source indicator
     data_source = st.session_state.get('data_source', 'unknown')
     data_timestamp = st.session_state.get('data_timestamp', '')
-    if data_source == 'bundled':
-        st.info(f"📦 **Data Source**: Bundled cache from {format_timestamp_for_display(data_timestamp)}")
+    if data_source == 'history':
+        st.info(f"📦 **Data Source**: Orbit history cache from {format_timestamp_for_display(data_timestamp)}")
     elif data_source == 'api':
         st.info(f"📡 **Data Source**: Live API fetch from {format_timestamp_for_display(data_timestamp)}")
 
@@ -916,34 +911,34 @@ if st.session_state.get('analysis_complete', False):
             with st.spinner("Analyzing satellite health and maneuver patterns..."):
                 # Fetch pattern data for all satellites with progress
                 pattern_data = {}
-                moving_sats = st.session_state.get('moving_sats', set())   # left out, as in analysis/bundled_run.py
+                moving_sats = st.session_state.get('moving_sats', set())   # left out, as in analysis/history_run.py
                 sat_list = [s for s, n in SAT_DICT.items() if n is not None and s not in moving_sats]
                 data_source = st.session_state.get('data_source', 'api')
                 progress_bar = st.progress(0, text="Loading historical pattern data...")
 
-                if data_source == 'bundled':
-                    # In bundled mode, extract pattern data from the UNFILTERED bundled
+                if data_source == 'history':
+                    # In history mode, extract pattern data from the UNFILTERED history
                     # dataset so pattern analysis gets the full 365-day window even when
-                    # the user's display range is shorter. Without this, bundled-mode
+                    # the user's display range is shorter. Without this, history-mode
                     # health scores diverge from API-mode because the pattern window
                     # silently collapses to the user's selected range.
-                    df_all_full_bundled = st.session_state.get('df_all_full_bundled', df_all)
+                    df_all_full_history = st.session_state.get('df_all_full_history', df_all)
                     pattern_start_ts = pd.Timestamp(pattern_start_str)
                     pattern_end_ts = pd.Timestamp(pattern_end_str)
                     for idx, sat_name in enumerate(sat_list):
                         progress_bar.progress((idx + 1) / len(sat_list), text=f"Analyzing {sat_name}...")
                         try:
-                            sat_df = df_all_full_bundled[df_all_full_bundled['satellite'] == sat_name].copy()
+                            sat_df = df_all_full_history[df_all_full_history['satellite'] == sat_name].copy()
                             if sat_df.empty:
                                 pattern_data[sat_name] = None
                                 continue
-                            # Filter to pattern window (bundled data may span a wider or narrower range)
+                            # Filter to pattern window (orbit history data may span a wider or narrower range)
                             pattern_df = sat_df[
                                 (sat_df['EPOCH'] >= pattern_start_ts) &
                                 (sat_df['EPOCH'] <= pattern_end_ts + pd.Timedelta(days=1))
                             ].copy()
                             if pattern_df.empty:
-                                # Fall back to all available bundled data for this satellite
+                                # Fall back to all available orbit history data for this satellite
                                 pattern_df = sat_df.copy()
                             pattern_df = pattern_df.sort_values('EPOCH').reset_index(drop=True)
 
@@ -1018,7 +1013,7 @@ if st.session_state.get('analysis_complete', False):
                         continue
 
                 # the tracked satellites the data has observations of: one just added, with no history yet,
-                # would otherwise raise the bar and move every other satellite's score (analysis/bundled_run.py)
+                # would otherwise raise the bar and move every other satellite's score (analysis/history_run.py)
                 expected_constellation_size = sum(pdata is not None for pdata in pattern_data.values())
                 # require at least 75% of expected satellites present to consider the day 'deployed'
                 min_required = max(1, int(0.75 * expected_constellation_size))
@@ -1100,7 +1095,7 @@ if st.session_state.get('analysis_complete', False):
             st.session_state[all_maneuvers_cache_key] = all_maneuvers_df
             st.session_state['health_cache_valid'] = True
         
-        # Calculate longitude deviations - use bundled TLEs if available, otherwise fetch
+        # Calculate longitude deviations - use orbit history rows first, otherwise fetch live TLEs.
         st.info("📍 Calculating longitude deviations from TLE data...")
         lon_progress = st.progress(0, text="Initializing longitude deviation calculation...")
         try:
@@ -1112,36 +1107,43 @@ if st.session_state.get('analysis_complete', False):
             
             lon_progress.progress(0.1, text="Loading TLE data for longitude calculation...")
 
-            # Fetch TLE data for longitude calculation
             norad_ids = [nid for nid in SAT_DICT.values() if nid is not None]
 
             # Use constellation-specific key to avoid cross-constellation cache pollution
-            constellation_key = bundle_key(constellation)
+            constellation_key = history_key(constellation)
             sat_dop_key = f"satellites_dop_{constellation_key}"
 
-            # Use existing satellites_dop if available, otherwise try bundled, then API
+            # Use existing satellites_dop if available, otherwise try orbit history rows, then API.
             if sat_dop_key in st.session_state and st.session_state[sat_dop_key]:
                 satellites_dop = st.session_state[sat_dop_key]
             else:
-                # Try bundled TLEs first
-                bundled_tles = load_bundled_tles(constellation_key)
-
-                if bundled_tles and bundled_tles.get('tle_data'):
-                    tle_data = bundled_tles['tle_data']
-                    satellites_dop = parse_tle_data(tle_data, SAT_DICT)
-                    st.session_state[sat_dop_key] = satellites_dop
-                    st.caption(f"📦 Using bundled TLEs from {format_timestamp_for_display(bundled_tles.get('timestamp', ''))}")
-                else:
-                    # Fall back to API
+                satellites_dop = {}
+                history_full = st.session_state.get("df_all_full_history")
+                if history_full is None and use_history_data:
+                    history_frames = load_orbit_history_as_dataframes(constellation_key, SAT_DICT)
+                    if history_frames:
+                        history_full = pd.concat(history_frames, ignore_index=True, sort=False)
+                if history_full is not None and not history_full.empty:
+                    satellites_dop = satellites_from_history_rows(history_full, SAT_DICT)
+                    if satellites_dop:
+                        st.session_state[sat_dop_key] = satellites_dop
+                        history_timestamp = (
+                            st.session_state.get("data_timestamp")
+                            or orbit_history_metadata(constellation_key).get("timestamp")
+                        )
+                        if history_timestamp:
+                            st.caption(
+                                f"📦 Using orbit history from {format_timestamp_for_display(history_timestamp)}"
+                            )
+                if not satellites_dop:
+                    # Fall back to API.
                     tle_data, tle_source = fetch_tles_with_fallback(norad_ids, username, password, timeout=10)
                     if tle_data:
                         satellites_dop = parse_tle_data(tle_data, SAT_DICT)
-                        # Store for reuse
+                        # Store for reuse.
                         st.session_state[sat_dop_key] = satellites_dop
                         if tle_source == "spacetrack":
                             st.info("📡 Using Space-Track API (CelesTrak unavailable)")
-                    else:
-                        satellites_dop = {}
             
             # If no TLE data available, skip longitude calculation with warning
             if not satellites_dop:
@@ -1330,7 +1332,7 @@ if st.session_state.get('analysis_complete', False):
             st.metric("🟠 Degraded", degraded_count, help="Score 40-59")
         with col4:
             st.metric("🔴 Critical", critical_count, help="Score < 40")
-        orbit_section.render_slot_pictures(health_df, graveyard_sats, orbit_section.designated_longitude, st.session_state.get('df_all_full_bundled'), constellation)
+        orbit_section.render_slot_pictures(health_df, graveyard_sats, orbit_section.designated_longitude, st.session_state.get('df_all_full_history'), constellation)
         
         st.markdown("---")
         
@@ -1726,35 +1728,47 @@ if st.session_state.get('analysis_complete', False):
         st.markdown("## Dilution of Precision (DOP) Analysis")
         try:
             norad_ids = [nid for nid in SAT_DICT.values() if nid is not None]
-            tle_data = None
             tle_source = "none"
-            constellation_key = bundle_key(constellation)
+            constellation_key = history_key(constellation)
             sat_dop_key = f"satellites_dop_{constellation_key}"
+            satellites = st.session_state.get(sat_dop_key) or {}
 
-            # Try bundled TLEs first if in offline mode
-            if use_bundled_data:
-                bundled_tles = load_bundled_tles(constellation_key)
-                
-                if bundled_tles and bundled_tles.get('tle_data'):
-                    tle_data = bundled_tles['tle_data']
-                    tle_source = "bundled"
-                    bundled_timestamp = bundled_tles.get('timestamp', 'Unknown')
-                    st.info(f"📦 Using bundled TLE data from {format_timestamp_for_display(bundled_timestamp)}")
-                else:
-                    st.warning("⚠️ No bundled TLEs available. Attempting to fetch from APIs...")
-            
-            # Fall back to API if bundled not available or not in offline mode
-            if not tle_data:
+            if not satellites and use_history_data:
+                history_full = st.session_state.get("df_all_full_history")
+                if history_full is None:
+                    history_frames = load_orbit_history_as_dataframes(constellation_key, SAT_DICT)
+                    if history_frames:
+                        history_full = pd.concat(history_frames, ignore_index=True, sort=False)
+                if history_full is not None and not history_full.empty:
+                    satellites = satellites_from_history_rows(history_full, SAT_DICT)
+                    if satellites:
+                        st.session_state[sat_dop_key] = satellites
+                        tle_source = "history"
+                        history_timestamp = (
+                            st.session_state.get("data_timestamp")
+                            or orbit_history_metadata(constellation_key).get("timestamp")
+                        )
+                        if history_timestamp:
+                            st.info(
+                                f"📦 Using orbit history from {format_timestamp_for_display(history_timestamp)}"
+                            )
+                if not satellites:
+                    st.warning("⚠️ No orbit history rows with element sets were found. Attempting to fetch from APIs...")
+
+            if not satellites:
                 tle_data, tle_source = fetch_tles_with_fallback(norad_ids, username, password, timeout=10)
-            
-            if not tle_data:
-                st.error("❌ Failed to fetch TLE data for DOP calculations. Both CelesTrak and Space-Track are unavailable.")
+                if tle_data:
+                    satellites = parse_tle_data(tle_data, SAT_DICT)
+                    if satellites:
+                        st.session_state[sat_dop_key] = satellites
+
+            if not satellites:
+                st.error("❌ Failed to load TLE data for DOP calculations. Both orbit history rows and live APIs are unavailable.")
             else:
                 if tle_source == "spacetrack":
                     st.info("📡 Using Space-Track API (CelesTrak unavailable)")
                 elif tle_source == "celestrak":
                     st.info("📡 Using live TLE data from CelesTrak")
-                satellites = parse_tle_data(tle_data, SAT_DICT)
                 
                 if len(satellites) == 0:
                     st.error("❌ No satellites parsed from TLE data")
@@ -2089,33 +2103,44 @@ if st.session_state.get('analysis_complete', False):
             raan_reqs = BEIDOU3_SERVICE_REQUIREMENTS
 
         try:
-            raan_constellation_key = bundle_key(constellation)
+            raan_constellation_key = history_key(constellation)
             raan_sat_dop_key = f"satellites_dop_{raan_constellation_key}"
             satellites_for_raan = st.session_state.get(raan_sat_dop_key)
 
-            # If DOP tab hasn't populated session state yet, load TLEs independently
+            # If DOP tab hasn't populated session state yet, load satellites independently.
             if not satellites_for_raan:
-                bundled_tles = load_bundled_tles(raan_constellation_key)
-                tle_data = None
-                if bundled_tles and bundled_tles.get('tle_data'):
-                    tle_data = bundled_tles['tle_data']
-                    st.caption(
-                        f"📦 Using bundled TLEs from "
-                        f"{format_timestamp_for_display(bundled_tles.get('timestamp', ''))}"
-                    )
-                elif not use_bundled_data:
+                if use_history_data:
+                    history_full = st.session_state.get("df_all_full_history")
+                    if history_full is None:
+                        history_frames = load_orbit_history_as_dataframes(raan_constellation_key, SAT_DICT)
+                        if history_frames:
+                            history_full = pd.concat(history_frames, ignore_index=True, sort=False)
+                    if history_full is not None and not history_full.empty:
+                        satellites_for_raan = satellites_from_history_rows(history_full, SAT_DICT)
+                        if satellites_for_raan:
+                            history_timestamp = (
+                                st.session_state.get("data_timestamp")
+                                or orbit_history_metadata(raan_constellation_key).get("timestamp")
+                            )
+                            if history_timestamp:
+                                st.caption(
+                                    f"📦 Using orbit history from "
+                                    f"{format_timestamp_for_display(history_timestamp)}"
+                                )
+                else:
                     norad_ids = [nid for nid in SAT_DICT.values() if nid is not None]
                     tle_data, tle_source = fetch_tles_with_fallback(
                         norad_ids, username, password, timeout=10
                     )
-                if tle_data:
-                    satellites_for_raan = parse_tle_data(tle_data, SAT_DICT)
+                    if tle_data:
+                        satellites_for_raan = parse_tle_data(tle_data, SAT_DICT)
+                if satellites_for_raan:
                     st.session_state[raan_sat_dop_key] = satellites_for_raan
 
             if not satellites_for_raan:
                 st.warning(
                     "⚠️ No TLE data available for RAAN analysis. "
-                    "Open the DOP Analysis tab first, or ensure bundled TLEs are present."
+                    "Open the DOP Analysis tab first, or ensure orbit history rows are present."
                 )
             else:
                 groups = analyze_raan_spacing(satellites_for_raan, raan_reqs)

@@ -132,7 +132,7 @@ def test_failed_runs_are_newest_first_and_exclude_tests_and_successes():
     runs = [
         run("archive.yml", "2026-10-20T10:00:00Z", conclusion="failure", event="schedule"),
         run("registry-update.yml", "2026-10-20T11:00:00Z", conclusion="timed_out", event="workflow_dispatch"),
-        run("update-tle-data.yml", "2026-10-20T12:00:00Z", conclusion="success", event="schedule"),
+        run("orbit-history.yml", "2026-10-20T12:00:00Z", conclusion="success", event="schedule"),
         run("tests.yml", "2026-10-20T13:00:00Z", conclusion="failure", event="schedule"),
     ]
 

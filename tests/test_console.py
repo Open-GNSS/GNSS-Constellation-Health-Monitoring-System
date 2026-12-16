@@ -746,14 +746,14 @@ def test_a_workflow_missing_on_github_is_named_and_the_rest_still_shows(monkeypa
     def ask(method, path, token, repository=None, **request):
         if path == "/commits":
             return []
-        if "update-tle-data" in path:
+        if "orbit-history" in path:
             raise requests.HTTPError("404", response=SimpleNamespace(status_code=404))
         return {"workflow_runs": [], "workflows": []}
 
     monkeypatch.setattr(common.github_api, "ask", ask)
     seen = common._runs_reading.__wrapped__("t") if hasattr(common._runs_reading, "__wrapped__") else common._runs_reading("t")
 
-    assert any("update-tle-data.yml" in problem for problem in seen["problems"])
+    assert any("orbit-history.yml" in problem for problem in seen["problems"])
 
 
 def test_github_reads_comments_only_for_open_decision_pull_requests_with_findings_blocks(monkeypatch):

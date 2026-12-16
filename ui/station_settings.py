@@ -44,7 +44,7 @@ TIMELINE_MOST = "{name} manoeuvred most often: {times} in the last {window}"
 TIMELINE_QUIET = "no manoeuvre found for {names}"
 TIMELINE_NONE = "No manoeuvre found for any satellite shown in the last {window}"
 NO_BURN = "no manoeuvre found in the last {days} days"   # days: the range, or the satellite's own records when shorter
-# A new satellite's manoeuvres before it parked (analysis/bundled_run.commissioning_burns): found the same way, but
+# A new satellite's manoeuvres before it parked (analysis/history_run.commissioning_burns): found the same way, but
 # they raised its orbit and stopped its drift at its slot, so they are not station-keeping and are not scored.
 COMMISSIONING = "orbit raising or drift to its slot"
 COMMISSIONING_COUNTED = "found, not station-keeping, not scored"

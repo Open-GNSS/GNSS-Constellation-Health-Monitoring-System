@@ -1,4 +1,4 @@
-"""The 3D orbit view: true orbit planes from the bundled elements, plain numbers for the page, and a page safe to embed."""
+"""The 3D orbit view: true orbit planes from the history elements, plain numbers for the page, and a page safe to embed."""
 import json
 from datetime import datetime
 import math
@@ -7,7 +7,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from analysis.bundled_run import load_bundled_gp_as_dataframes
+from analysis.history_run import load_orbit_history_as_dataframes
 from config.config import BEIDOU3_SATS
 from ui import palette
 from data.celestrak import as_history_row
@@ -25,7 +25,7 @@ HOSTILE = "</script><script>alert(1)</script>"
 
 @pytest.fixture(scope="module")
 def history():
-    return pd.concat(load_bundled_gp_as_dataframes("beidou3", BEIDOU3_SATS), ignore_index=True)
+    return pd.concat(load_orbit_history_as_dataframes("beidou3", BEIDOU3_SATS), ignore_index=True)
 
 
 @pytest.fixture(scope="module")

@@ -54,7 +54,7 @@ def _found(result, table):
 
 
 def _raised(result, mine):
-    """The manoeuvres that raised and parked the new satellites among `mine` (analysis/bundled_run.commissioning_burns),
+    """The manoeuvres that raised and parked the new satellites among `mine` (analysis/history_run.commissioning_burns),
     times as naive UTC; None when the result has none (a medium-orbit one never has)."""
     frame = result.get("commissioning_burns")
     if frame is None or not len(frame):

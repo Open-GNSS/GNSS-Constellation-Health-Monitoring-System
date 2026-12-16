@@ -252,6 +252,14 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v4
+      - name: Check out the archive history folder
+        uses: actions/checkout@v4
+        with:
+          repository: Open-GNSS/GNSS-Constellation-Health-Monitoring-System-archive
+          ssh-key: ${{ secrets.ARCHIVE_DEPLOY_KEY }}
+          path: archive
+          sparse-checkout: orbits/space-track-history
+          sparse-checkout-cone-mode: true
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'  # matches runtime.txt
@@ -261,6 +269,7 @@ jobs:
       - name: Count Home
         run: python scripts/home_snapshot.py --out "$RUNNER_TEMP/home_snapshot.json"
         env:
+          ORBIT_HISTORY_DIR: archive/orbits/space-track-history
           SPACETRACK_USERNAME: ${{ secrets.SPACETRACK_USERNAME }}
           SPACETRACK_PASSWORD: ${{ secrets.SPACETRACK_PASSWORD }}
       - name: Write home_snapshot.json on orbit-data

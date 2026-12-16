@@ -14,7 +14,7 @@ REGISTRY_UPDATE_WORKFLOW = "registry-update.yml"
 SOURCE_RECORD_WORKFLOW = "source-record.yml"
 ORBIT_AGES_WORKFLOW = "orbit-ages.yml"
 RINEX_CHECK_WORKFLOW = "rinex-check.yml"
-UPDATE_TLE_WORKFLOW = "update-tle-data.yml"
+UPDATE_TLE_WORKFLOW = "orbit-history.yml"
 TESTS_WORKFLOW = "tests.yml"
 CONTACT_SCAN_WORKFLOW = "contact-scan.yml"
 
@@ -76,7 +76,7 @@ JOBS: list[Job] = [
         "Measures each orbit record against the satellite's broadcast orbit", "rinex check", "rinex_check",
         (("rinex-check", "RINEX check"),), "runs/rinex-check.csv", True),
     Job(UPDATE_TLE_WORKFLOW, "", "Update orbit data",
-        "Refreshes the dashboard's bundled orbit data", None, "update_tle_data",
+        "Refreshes private Space-Track orbit history in the archive", None, "update_tle_data",
         (("update-tle-data", "Update orbit data"),), None, False),
     Job(CONTACT_SCAN_WORKFLOW, "", "Contact attachment scan",
         "Scans the contact inbox's attachments for viruses with ClamAV", None, "contact_scan", (), None, False),

@@ -1,23 +1,20 @@
 #!/usr/bin/env python3
 """
-Update Bundled Data Script
-Run this script locally to fetch fresh TLE and GP history data 
-and save it to the data/ directory for bundled deployment.
+Update orbit history data from Space-Track.
 
 Usage:
-    python scripts/update_bundled_data.py --username YOUR_USERNAME --password YOUR_PASSWORD
+    python scripts/update_orbit_history.py --username YOUR_USERNAME --password YOUR_PASSWORD
     
 Or set environment variables:
     SPACETRACK_USERNAME=your_username
     SPACETRACK_PASSWORD=your_password
-    python scripts/update_bundled_data.py
+    python scripts/update_orbit_history.py
 
 Or keep them in the git-ignored .env (see .env.example) and load it first:
     set -a; . ./.env; set +a
 
-BeiDou-3 MEO, GPS, GLONASS and Galileo are fetched in full only when named (--constellation beidou3_meo, gps,
-glonass or galileo): about 30 satellites each, a year apiece, is a large request to Space-Track and a large file in
-data/. "all" fetches only their tracked satellites outside CelesTrak's GNSS group, which have no other history.
+The script updates only from the newest day already in history, never by pulling a whole year.
+If ORBIT_HISTORY_DIR has no seeded history files, it stops and asks for a one-time bootstrap copy.
 
 Or the script will automatically read from .streamlit/secrets.toml if available.
 """
@@ -37,22 +34,21 @@ import tomllib
 
 from config.config import BEIDOU3_SATS, MEO_SATS, NAVIK_SATS, QZSS_SATS
 from data import celestrak, spacetrack
-from data.catalogue_number import line_one_number
-from data.tle_cache import (
-    bundle_key,
-    load_bundled_gp_history,
-    load_bundled_tles,
-    save_gp_history_to_bundle,
-    save_tles_to_bundle,
+from data.orbit_history import (
+    history_key,
+    get_data_file_path,
+    load_orbit_history,
+    save_orbit_history,
+    HISTORY_DIR,
 )
 
-# The orbit records come from the archive job's newest copy of CelesTrak's GNSS group, read from GitHub, so this
-# job sends CelesTrak nothing: the archive job is the one fetcher that keeps to CelesTrak's 2-hour gap.
-GNSS_GROUP_COPY_URL = celestrak.COPY_URL
 SPACETRACK_LOGIN_URL = spacetrack.LOGIN
 SPACETRACK_LOGOUT_URL = spacetrack.LOGOUT
 # Pause between Space-Track queries to stay below the service limits.
 SPACETRACK_QUERY_DELAY_SECONDS = 3
+
+# The archive job's copy of CelesTrak's GNSS group on branch orbit-data: GitHub, never CelesTrak itself.
+GNSS_GROUP_COPY_URL = celestrak.COPY_URL
 
 
 def print_actions_annotation(level: str, message: str) -> None:
@@ -173,55 +169,6 @@ def is_busy_error(error: Exception) -> bool:
     return False
 
 
-def update_constellation_tles(constellation_name: str, sat_dict: dict, verbose: bool = True):
-    """
-    Update bundled TLE data for a constellation from the archive job's copy of CelesTrak's GNSS group.
-
-    Args:
-        constellation_name: 'navic', 'qzss', or 'beidou3'
-        sat_dict: Dictionary of satellite_name -> norad_id
-        verbose: Print progress messages
-    """
-    if verbose:
-        print(f"\n{'='*60}")
-        print(f"Updating TLEs for {constellation_name.upper()}")
-        print(f"{'='*60}")
-
-    norad_ids = [nid for nid in sat_dict.values() if nid is not None]
-
-    if verbose:
-        print(f"Reading TLEs for {len(norad_ids)} satellites from the archive job's copy of CelesTrak...")
-
-    try:
-        found = celestrak.fetch_copy(norad_ids)[0]
-    except (requests.RequestException, ValueError, KeyError, TypeError, AttributeError,
-            ZeroDivisionError) as problem:   # ZeroDivisionError: a row with MEAN_MOTION 0
-        print(f"⚠️  No copy of CelesTrak's GNSS group ({problem})")
-        found = {}
-    if not found:
-        print(f"⚠️  Failed to fetch TLEs for {constellation_name}")
-        return False
-
-    # A satellite the copy leaves out keeps the orbit record already bundled, so one missing row never drops it.
-    names = {int(norad): name for name, norad in sat_dict.items() if norad is not None}
-    blocks = {norad: f"{row.get('OBJECT_NAME') or names[norad]}\n{row['TLE_LINE1']}\n{row['TLE_LINE2']}"
-              for norad, row in found.items()}
-    held = (load_bundled_tles(constellation_name).get("tle_data") or "").splitlines()
-    for name, line1, line2 in zip(held[0::3], held[1::3], held[2::3]):
-        norad = line_one_number(line1)
-        if norad in names:
-            blocks.setdefault(norad, f"{name}\n{line1}\n{line2}")
-    tle_data = "\n".join(block for _, block in sorted(blocks.items()))
-
-    success = save_tles_to_bundle(constellation_name, tle_data, sat_dict)
-
-    if success and verbose:
-        print(f"✅ Saved TLEs for {constellation_name}: {len(found)} new from the copy, "
-              f"{len(blocks) - len(found)} kept from the bundle")
-    
-    return success
-
-
 def update_constellation_gp_history(
     constellation_name: str,
     sat_dict: dict,
@@ -231,13 +178,13 @@ def update_constellation_gp_history(
     query_state: dict | None = None,
 ):
     """
-    Update bundled GP history data for a constellation using Space-Track.
+    Update orbit history data for a constellation using Space-Track.
     
     Args:
         constellation_name: 'navic', 'qzss', or 'beidou3'
         sat_dict: Dictionary of satellite_name -> norad_id
         session: Authenticated Space-Track session
-        days: Number of days of history to fetch (default: 365 for full year pattern analysis)
+        days: Number of days to keep in the orbit history window
         verbose: Print progress messages
     """
     if query_state is None:
@@ -257,10 +204,9 @@ def update_constellation_gp_history(
     if verbose:
         print(f"Date range: {cutoff_str} to {end_str}")
 
-    bundled = load_bundled_gp_history(constellation_name)
-    existing_data = bundled.get("satellites", {}) if isinstance(bundled, dict) else {}
-    # Satellites not asked about this run keep their rows: an MEO file is written both from the few satellites outside
-    # CelesTrak's group (every "all" run) and in full (--constellation glonass), and neither may drop the other's.
+    history = load_orbit_history(constellation_name)
+    existing_data = history.get("satellites", {}) if isinstance(history, dict) else {}
+    # Satellites not asked about this run keep their rows.
     satellite_data = {name: list(rows) for name, rows in existing_data.items()}
 
     sat_items = [(sat_name, norad_id) for sat_name, norad_id in sat_dict.items() if norad_id is not None]
@@ -271,7 +217,13 @@ def update_constellation_gp_history(
     for index, (sat_name, norad_id) in enumerate(sat_items):
         existing_rows = list(existing_data.get(sat_name, []))
         newest = newest_epoch_date(existing_rows)
-        start_str = max(newest, cutoff_str) if newest else cutoff_str   # never more than the window
+        if not newest:
+            # A new satellite must be bootstrapped in the archive once; this updater only adds new days.
+            if verbose:
+                print(f"     ⚠️  No seeded history for {sat_name}; skipped to avoid a full backfill")
+            satellite_data[sat_name] = existing_rows
+            continue
+        start_str = max(newest, cutoff_str)
 
         if query_state["queries_made"] > 0:
             time.sleep(SPACETRACK_QUERY_DELAY_SECONDS)
@@ -296,7 +248,7 @@ def update_constellation_gp_history(
     for sat_name, _ in sat_items:
         satellite_data.setdefault(sat_name, list(existing_data.get(sat_name, [])))
 
-    success = save_gp_history_to_bundle(
+    success = save_orbit_history(
         constellation_name, satellite_data, cutoff_str, end_str
     )
 
@@ -321,7 +273,9 @@ def outside_gnss_group(systems: dict) -> dict:
         reply.raise_for_status()
         listed = {int(row["NORAD_CAT_ID"]) for row in reply.json()["rows"]}
     except (requests.RequestException, ValueError, KeyError, TypeError) as problem:
-        print(f"⚠️  No copy of CelesTrak's GNSS group ({problem}); MEO satellites outside it not fetched")
+        words = f"No copy of CelesTrak's GNSS group ({problem}); MEO satellites outside it not fetched"
+        print(f"⚠️  {words}")
+        print_actions_annotation("warning", words)   # on the run's summary too: their histories miss this week
         return {}
     outside = {key: {name: norad for name, norad in sats.items() if norad is not None and int(norad) not in listed}
                for key, sats in systems.items()}
@@ -337,16 +291,33 @@ def resolve_targets(constellation_arg: str) -> dict:
         "qzss": QZSS_SATS,
         "beidou3": BEIDOU3_SATS,
     }
-    meo = {bundle_key(system): sats for system, sats in MEO_SATS.items()}
+    meo = {history_key(system): sats for system, sats in MEO_SATS.items()}
     all_constellations = {**constellations, **meo}
     if constellation_arg == "all":
         return {**constellations, **(outside_gnss_group(meo) if meo else {})}
     return {constellation_arg: all_constellations[constellation_arg]}
 
 
+def ensure_seeded_history(targets: dict) -> None:
+    """Require an existing history folder and seeded gp_history files before updating."""
+    if HISTORY_DIR is None:
+        raise RuntimeError("ORBIT_HISTORY_DIR is not set; point it at the seeded history folder.")
+    if not HISTORY_DIR.exists():
+        raise RuntimeError(f"ORBIT_HISTORY_DIR does not exist: {HISTORY_DIR}")
+    if not HISTORY_DIR.is_dir():
+        raise RuntimeError(f"ORBIT_HISTORY_DIR is not a folder: {HISTORY_DIR}")
+
+    # Space-Track asks for history to be downloaded once: an empty or wrong folder must never start a full year for
+    # every satellite. A system with no file yet (a newly tracked satellite's first year) is still fetched.
+    if not any(HISTORY_DIR.glob("*_gp_history.json")):
+        raise RuntimeError(
+            f"{HISTORY_DIR} has no *_gp_history.json files. Seed history once, then rerun this updater."
+        )
+
+
 def main():
     parser = argparse.ArgumentParser(
-        description="Update bundled TLE and GP history data for offline dashboard."
+        description="Update orbit history data for offline dashboard."
     )
     parser.add_argument('--username', '-u', 
                         default=os.environ.get('SPACETRACK_USERNAME'),
@@ -355,18 +326,13 @@ def main():
                         default=os.environ.get('SPACETRACK_PASSWORD'),
                         help='Space-Track password (or set SPACETRACK_PASSWORD env var)')
     parser.add_argument('--days', '-d', type=int, default=365,
-                        help='Days of GP history to fetch (default: 365 for full year)')
+                        help='Days of GP history to keep (default: 365)')
     parser.add_argument('--constellation', '-c', 
                         choices=['navic', 'qzss', 'beidou3', 'beidou3_meo', 'gps', 'glonass', 'galileo', 'all'],
                         default='all',
                         help='Constellation to update (default: all)')
-    parser.add_argument('--tles-only', action='store_true',
-                        help='Only update TLEs (skip GP history)')
-    parser.add_argument('--history-only', action='store_true',
-                        help='Only update GP history (skip TLEs)')
-    
     args = parser.parse_args()
-    
+
     username = args.username
     password = args.password
 
@@ -377,93 +343,89 @@ def main():
             username = secrets_username
             password = secrets_password
 
-    targets = resolve_targets(args.constellation)
-
     print(f"\n🛰️  GNSS Health Monitor - Data Update Script")
     print(f"   Timestamp: {datetime.now(timezone.utc).isoformat()}")
 
-    if not args.history_only:
-        print("\n" + "="*60)
-        print("UPDATING TLE DATA (CelesTrak)")
-        print("="*60)
-
-        for name, sat_dict in targets.items():
-            update_constellation_tles(name, sat_dict)
+    targets = resolve_targets(args.constellation)
+    try:
+        ensure_seeded_history(targets)
+    except RuntimeError as error:
+        message = f"History seed check failed: {error}"
+        print(message)
+        print_actions_annotation("error", message)
+        return 2
 
     exit_code = 0
-    should_run_history = not args.tles_only
-    has_login = bool(username and password)
-
-    if should_run_history and not has_login:
-        message = "Space-Track: no login set; orbit history not updated, CelesTrak orbit records only"
+    if not (username and password):
+        message = "Space-Track: no login set; orbit history not updated"
         print(message)
-        print_actions_annotation("notice", message)
+        print_actions_annotation("error", message)
+        return 2
 
-    if should_run_history and has_login:
-        print("\n" + "="*60)
-        print("UPDATING GP HISTORY DATA (Space-Track)")
-        print("="*60)
+    print("\n" + "="*60)
+    print("UPDATING GP HISTORY DATA (Space-Track)")
+    print("="*60)
 
-        total_satellites = sum(
-            1 for sat_dict in targets.values() for norad_id in sat_dict.values() if norad_id is not None
-        )
-        processed_satellites = 0
-        busy_stop = False
-        login_refused = False
-        save_failed = False
+    total_satellites = sum(
+        1 for sat_dict in targets.values() for norad_id in sat_dict.values() if norad_id is not None
+    )
+    processed_satellites = 0
+    busy_stop = False
+    login_refused = False
+    save_failed = False
 
-        session = requests.Session()
+    session = requests.Session()
+    try:
         try:
-            try:
-                response = session.post(
-                    SPACETRACK_LOGIN_URL,
-                    data={"identity": username, "password": password},
-                    timeout=30,
-                )
-            except requests.RequestException:
-                response = None   # Space-Track did not answer: busy, never retried
-            if response is None or response.status_code == 429 or response.status_code >= 500:
-                busy_stop = True
-            elif response.status_code != 200 or "Login Failed" in response.text:
-                login_refused = True
-            else:
-                query_state = {"queries_made": 0}
-                for name, sat_dict in targets.items():
-                    result = update_constellation_gp_history(
-                        name,
-                        sat_dict,
-                        session,
-                        days=args.days,
-                        query_state=query_state,
-                    )
-                    processed_satellites += result["processed_satellites"]
-                    if not result["saved"]:
-                        save_failed = True
-                    if result["busy_stop"]:
-                        busy_stop = True
-                        break
-        finally:
-            try:
-                session.get(SPACETRACK_LOGOUT_URL, timeout=30)
-            except Exception:
-                pass
-
-        if login_refused:
-            message = "Space-Track: login refused; orbit history not updated"
-            print(message)
-            print_actions_annotation("error", message)
-            exit_code = 2
-        if save_failed:
-            message = "Orbit history could not be saved; see the errors above"
-            print(message)
-            print_actions_annotation("error", message)
-            exit_code = 2
-        if busy_stop:
-            message = (
-                f"Space-Track: busy; stopped after {processed_satellites} of {total_satellites} satellites"
+            response = session.post(
+                SPACETRACK_LOGIN_URL,
+                data={"identity": username, "password": password},
+                timeout=30,
             )
-            print(message)
-            print_actions_annotation("warning", message)
+        except requests.RequestException:
+            response = None   # Space-Track did not answer: busy, never retried
+        if response is None or response.status_code == 429 or response.status_code >= 500:
+            busy_stop = True
+        elif response.status_code != 200 or "Login Failed" in response.text:
+            login_refused = True
+        else:
+            query_state = {"queries_made": 0}
+            for name, sat_dict in targets.items():
+                result = update_constellation_gp_history(
+                    name,
+                    sat_dict,
+                    session,
+                    days=args.days,
+                    query_state=query_state,
+                )
+                processed_satellites += result["processed_satellites"]
+                if not result["saved"]:
+                    save_failed = True
+                if result["busy_stop"]:
+                    busy_stop = True
+                    break
+    finally:
+        try:
+            session.get(SPACETRACK_LOGOUT_URL, timeout=30)
+        except Exception:
+            pass
+
+    if login_refused:
+        message = "Space-Track: login refused; orbit history not updated"
+        print(message)
+        print_actions_annotation("error", message)
+        exit_code = 2
+    if save_failed:
+        message = "Orbit history could not be saved; see the errors above"
+        print(message)
+        print_actions_annotation("error", message)
+        exit_code = 2
+    if busy_stop:
+        message = (
+            f"Space-Track: busy; stopped after {processed_satellites} of {total_satellites} satellites"
+        )
+        print(message)
+        print_actions_annotation("warning", message)
 
     print("\n" + "="*60)
     print("✅ DATA UPDATE COMPLETE" if exit_code == 0 else "⚠️ DATA UPDATE FINISHED WITH PROBLEMS (see above)")

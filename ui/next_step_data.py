@@ -10,7 +10,7 @@ from html import escape
 import streamlit as st
 
 from analysis import score_rules
-from analysis.bundled_run import burn_classes_of
+from analysis.history_run import burn_classes_of
 from analysis.meo_geometry import plane_drift
 from evidence.registry_tables import judged_by_plane
 from ui import next_step, outlook

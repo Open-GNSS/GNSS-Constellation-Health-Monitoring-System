@@ -2,6 +2,8 @@
 source is, said in words (in the Library). No network."""
 import json
 import re
+
+import requests
 from datetime import datetime, timezone
 
 from test_dashboard_shell import (celestrak_answers_with_nothing_new, htmls, run,  # noqa: F401 (fixtures)
@@ -130,3 +132,22 @@ def test_a_plain_wheel_scrolls_the_page_and_never_zooms_the_map():
     plain = wheel.index("if (!(e.ctrlKey || e.metaKey))")
     assert plain < wheel.index("preventDefault") and "return;" in wheel[plain:wheel.index("preventDefault")]
     assert 'id="hint"' in page and "scroll to zoom" in page   # and it says how to zoom
+
+
+def test_a_failed_celestrak_read_is_not_cached_so_the_next_view_tries_again(monkeypatch):
+    """A network failure on the first view leaves the feed empty once, never until the app restarts."""
+    from data import celestrak
+    from ui import pages_data
+    pages_data._feed_rows.clear()
+    calls = []
+
+    def copy_rows():
+        calls.append(1)
+        if len(calls) == 1:
+            raise requests.ConnectionError("down")
+        return [{"NORAD_CAT_ID": 41469, "OBJECT_NAME": "IRNSS-1G"}], [], datetime(2026, 12, 16, tzinfo=timezone.utc)
+
+    monkeypatch.setattr(celestrak, "copy_rows", copy_rows)
+    assert pages_data.load_master_map_data()["feed_names"] == {}
+    assert pages_data.load_master_map_data()["feed_names"] == {41469: "IRNSS-1G"}
+    pages_data._feed_rows.clear()

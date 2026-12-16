@@ -20,7 +20,7 @@ import archive_sources  # noqa: E402
 RUN_TIME = datetime(2026, 10, 19, 5, 18, 51, tzinfo=timezone.utc)   # when the documents job ran today (checked)
 ARCHIVE_WORKFLOW = (Path(__file__).resolve().parent.parent / ".github" / "workflows" / "archive.yml").read_text()
 REGISTRY_WORKFLOW = (Path(__file__).resolve().parent.parent / ".github" / "workflows" / "registry-update.yml").read_text()
-UPDATE_TLE_WORKFLOW = (Path(__file__).resolve().parent.parent / ".github" / "workflows" / "update-tle-data.yml").read_text()
+UPDATE_TLE_WORKFLOW = (Path(__file__).resolve().parent.parent / ".github" / "workflows" / "orbit-history.yml").read_text()
 
 
 class Reply:

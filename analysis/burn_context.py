@@ -1,7 +1,7 @@
 """What each detected burn happened to, read from the satellite's own orbit records (no score, no page).
 
-Input is the burns table of analysis/bundled_run.burns_detailed and the bundled history frame
-(analysis/bundled_run.load_bundled_gp_as_dataframes). Output is the same table with the context a classifier
+Input is the burns table of analysis/history_run.burns_detailed and the orbit history frame
+(analysis/history_run.load_orbit_history_as_dataframes). Output is the same table with the context a classifier
 (analysis/burn_classes.py) needs: the persistent change in semi-major axis and inclination, the drift, inclination,
 eccentricity and altitude either side, where the satellite stood against its slot just before, and how long since its
 own previous burn.

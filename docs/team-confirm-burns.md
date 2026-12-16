@@ -31,7 +31,7 @@ response (3 burns in 7 days, a reversal within 3 days, drift limit 0.05 °/day);
 
 The burn list (`burns()`, what Station-keeping and the burn record read) uses every day of each satellite's history. The
 health table's pattern analysis keeps only the days on which at least 75% of the constellation's satellites have records
-(`analysis/bundled_run.py`, `min_required`), so its burn counts can be lower. Which should the score's burn record use?
+(`analysis/history_run.py`, `min_required`), so its burn counts can be lower. Which should the score's burn record use?
 
 ## 4. Real burns to check by hand (label as of 18 Nov 2026)
 

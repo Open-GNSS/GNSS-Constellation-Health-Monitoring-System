@@ -155,7 +155,7 @@ def _new(raised):
 def found_claim(names, burns, window, raised=None):
     """Chapter 1's finding: how many station-keeping manoeuvres were found in the time range chosen at the top
     (`burns`: those in it; `window`: the range in words, "90 days"), by kind; then, as a second figure, how many more
-    raised and parked a new satellite in that range (`raised`: analysis/bundled_run.commissioning_burns, those in it)."""
+    raised and parked a new satellite in that range (`raised`: analysis/history_run.commissioning_burns, those in it)."""
     new = _new(raised)
     what = "station-keeping manoeuvre" if new else "manoeuvre"   # said in full once the other kind is counted beside it
     also = W.FOUND_ALSO.format(n=len(raised), names=listed(new), was="was" if len(new) == 1 else "were") if new else ""

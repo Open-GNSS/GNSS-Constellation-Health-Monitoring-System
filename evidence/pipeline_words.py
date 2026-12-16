@@ -193,7 +193,7 @@ STAGES = {
             ],
             "limits": [
                 "CelesTrak is rate-limited in settings to one request every 2 hours.",
-                "If CelesTrak refuses the dashboard, it reads latest_gnss.json from branch orbit-data; if that fails too, its own held rows and bundled data files.",
+                "If CelesTrak refuses the dashboard, it reads latest_gnss.json from branch orbit-data; if that fails too, its own held rows and orbit history data files.",
             ],
         },
     },
@@ -486,7 +486,7 @@ STAGES = {
             "inputs": [
                 "Tracked satellites from registry tables",
                 "The IGS merged navigation file for the checked day",
-                "Bundled and current GNSS orbit records",
+                "History and current GNSS orbit records",
             ],
             "outputs": [
                 "archive/orbits/broadcast-gap/<day>.md and <day>.json in the private archive repository",
@@ -650,7 +650,7 @@ STAGES = {
             "commands": ["python -m pytest -q"],
             "inputs": [
                 "Registry files in registry/",
-                "Bundled orbit files in data/ plus live CelesTrak state",
+                "History orbit files in data/ plus live CelesTrak state",
             ],
             "outputs": [
                 "Dashboard pages rendered from current repository data",
@@ -670,7 +670,7 @@ STAGES = {
             ],
             "limits": [
                 "If tests on main fail, this stage shows a failed state.",
-                "Bundled orbit-data refresh workflow can be turned off independently.",
+                "History orbit-data refresh workflow can be turned off independently.",
             ],
         },
     },

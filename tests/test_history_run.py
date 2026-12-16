@@ -1,4 +1,4 @@
-"""analysis/bundled_run.py must give the same health results as app.py.
+"""analysis/history_run.py must give the same health results as app.py.
 
 The oracle is tests/golden/health_scores.json (recorded from app.py with the clock frozen).
 Fields are compared exactly as tests/test_golden_scores.py compares them.
@@ -8,7 +8,7 @@ from functools import cache
 
 import pytest
 
-from analysis.bundled_run import assess_constellation
+from analysis.history_run import assess_constellation
 from test_golden_scores import (
     CONSTELLATIONS, GOLDEN, INPUT_FIELDS, LABEL_FIELDS, SCORE_FIELDS, _clean, data_fingerprint,
 )
@@ -23,7 +23,7 @@ def run(constellation):
 
 @pytest.fixture(scope="module", autouse=True)
 def same_data():
-    assert GOLDEN["data_sha256"] == data_fingerprint(), "bundled data changed since the golden file was recorded"
+    assert GOLDEN["data_sha256"] == data_fingerprint(), "orbit history data changed since the golden file was recorded"
 
 
 @pytest.mark.parametrize("constellation", CONSTELLATIONS)

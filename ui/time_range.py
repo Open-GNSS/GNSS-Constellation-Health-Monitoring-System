@@ -6,7 +6,7 @@ satellites set aside are all judged as of now, so a range closing before today w
 
 Bounds, worked out from the data held each time the bar is drawn:
   earliest  the oldest orbit record held for the constellations in view. NavIC, QZSS and BeiDou-3 carry a
-            bundled year (data/*_gp_history.json); BeiDou-3 MEO, GPS, GLONASS and Galileo hold only what CelesTrak has
+            history year (from ORBIT_HISTORY_DIR through data/orbit_history.py); BeiDou-3 MEO, GPS, GLONASS and Galileo hold only what CelesTrak has
             given since the server first ran (data/celestrak.py), so theirs is days or weeks.
   latest    now: there are no records from the future, so the range always ends today.
   shortest  MIN_DAYS, below.
@@ -25,12 +25,12 @@ from ui.components.reel import reel
 # Quick choices, in days up to today, with their words.
 PRESETS = {30: "30 days", 90: "90 days", 182: "6 months", 365: "1 year"}
 DEFAULT_DAYS = 90
-# Two weeks at least: the bundled history has one to four element sets a satellite a day, so 14 days give each
+# Two weeks at least: the orbit history has one to four element sets a satellite a day, so 14 days give each
 # satellite some 17 to 55. A burn is placed from a 3-set median and must hold for 2 sets either side
 # (DEFAULT_PARAMS persist_window), and the drift trend compares the first and last 7 sets
 # (analysis/drift_analysis.py); fewer days than this leave too few sets for either to say anything.
 MIN_DAYS = 14
-# The overall scores read this many days up to now whatever the range (analysis/bundled_run.py's pattern
+# The overall scores read this many days up to now whatever the range (analysis/history_run.py's pattern
 # analysis); the range sets what the pages show around them.
 SCORES_READ_DAYS = 365
 SCORES_WORDS = (f"The health scores always read the last {SCORES_READ_DAYS} days, whatever the range: "

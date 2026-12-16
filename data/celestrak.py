@@ -3,7 +3,7 @@
 Each fetch also keeps which satellites CelesTrak's GNSS group lists: the dashboard's
 meaning of "in service".
 
-The rows are held in memory only and merged onto the bundled history when it is read; the
+The rows are held in memory only and merged onto the orbit history when it is read; the
 tracked data/*.json files are never rewritten. CelesTrak asks that unchanged data is not
 fetched more than every 2 hours (MIN_GAP_BETWEEN_DOWNLOADS in evidence/settings.py, shared with the archive job),
 so a direct fetch happens at most that often unless the last one failed.
@@ -52,7 +52,7 @@ _lock = Lock()
 
 
 def as_history_row(row):
-    """A CelesTrak OMM row in the bundled history's shape: values as text, plus SEMIMAJOR_AXIS and the TLE lines."""
+    """A CelesTrak OMM row in the orbit history's shape: values as text, plus SEMIMAJOR_AXIS and the TLE lines."""
     satellite = Satrec()
     omm.initialize(satellite, row)
     line1, line2 = exporter.export_tle(satellite)

@@ -7,18 +7,15 @@ spacecraft, and who held a given signal ID, and when.
 
 Every function takes lists of rows as evidence.registry_tables.read_table returns them
 and gives back plain dicts and lists, so each can be tested with a few hand-made rows.
-Only orbit_feed_names and orbit_feed_checked read files. Text in the tables is passed along, never interpreted.
+Text in the tables is passed along, never interpreted.
 """
-import json
 import re
-from datetime import date
-from pathlib import Path
+from datetime import date, datetime
 
-from data.catalogue_number import tle_catalogue_number
 from evidence.registry_settings import SIGNAL_ID_MOVE_DAYS, SIGNAL_ID_SWAP_DAYS
 from evidence.settings import (GCAT_MISSION_FAILED, GCAT_STILL_OPERATING, IDENTITY_AGREE, IDENTITY_DIFFER,
                                IDENTITY_ONE_SOURCE, MAP_ACCENT, MAP_IDLE, MAP_OK, MAP_WARN, NOT_RECORDED, NOT_YET_KNOWN,
-                               ORBIT_FEED_FILES, SCHEME_COSPAR, SCHEME_DASHBOARD, SCHEME_GCAT, SCHEME_ISSUERS,
+                               SCHEME_COSPAR, SCHEME_DASHBOARD, SCHEME_GCAT, SCHEME_ISSUERS,
                                SCHEME_NORAD, SCHEME_ORBIT_FEED, SCHEME_SIGNAL_ID, SERVICE_AGREE_NOT_IN_SERVICE,
                                SERVICE_AGREE_OPERATING, SERVICE_DISAGREE, SERVICE_NOT_IN_CATALOGUE,
                                SIGNAL_ID_ISSUERS, SOURCE_DASHBOARD, SOURCE_GCAT, SOURCE_IGS, SOURCE_ORBIT_FEED,
@@ -304,38 +301,37 @@ def summary(satellites, catalogue, signal_ids):
             "signal_ids_reused": sum(len(svns) > 1 for svns in holders.values())}
 
 
-def _feed_names_in(text):
-    """{catalogue number: name} from three-line element sets: a name, then line 1, then line 2."""
-    lines = text.splitlines()
-    names = {}
-    for first in range(0, len(lines) - 2, 3):
-        name, line_one = lines[first].strip(), lines[first + 1]
-        number = tle_catalogue_number(line_one[2:7])  # characters 3 to 7 of line 1
-        if line_one.startswith("1 ") and number is not None:
-            names[number] = name
-    return names
-
-
-def _feeds(data_dir, read):
-    """{catalogue number: read(file contents, its names)} over every bundled orbit-feed file
-    in a folder. A file that is missing or cannot be read is skipped."""
-    found = {}
-    for path in sorted(Path(data_dir).glob(ORBIT_FEED_FILES)):
+def _feed_rows(rows):
+    """(catalogue number, name) from CelesTrak copy rows."""
+    for row in rows or []:
         try:
-            feed = json.loads(path.read_text(encoding="utf-8"))
-            names = _feed_names_in(feed["tle_data"])
-            found.update({number: read(feed, name) for number, name in names.items()})
-        except (OSError, ValueError, KeyError, TypeError, AttributeError):
+            number = int(row["NORAD_CAT_ID"])
+            name = row["OBJECT_NAME"]
+        except (KeyError, TypeError, ValueError):
             continue
-    return found
+        if isinstance(name, str) and name:
+            yield number, name
 
 
-def orbit_feed_names(data_dir):
-    """{catalogue number: name} from every bundled orbit-feed file in a folder."""
-    return _feeds(data_dir, lambda feed, name: name)
+def orbit_feed_names(rows):
+    """{catalogue number: name} from CelesTrak copy rows."""
+    return {number: name for number, name in _feed_rows(rows)}
 
 
-def orbit_feed_checked(data_dir):
-    """{catalogue number: 'YYYY-MM-DD'}: the day each feed file was fetched, from its own
-    timestamp. A file whose timestamp is missing or not a date gives nothing."""
-    return _feeds(data_dir, lambda feed, name: date.fromisoformat(feed["timestamp"][:10]).isoformat())
+def _checked_day(fetched):
+    if isinstance(fetched, datetime):
+        return fetched.date().isoformat()
+    if isinstance(fetched, str):
+        try:
+            return datetime.fromisoformat(fetched.replace("Z", "+00:00")).date().isoformat()
+        except ValueError:
+            return None
+    return None
+
+
+def orbit_feed_checked(rows, fetched):
+    """{catalogue number: 'YYYY-MM-DD'} for CelesTrak copy rows, from one fetch time."""
+    day = _checked_day(fetched)
+    if not day:
+        return {}
+    return {number: day for number, _ in _feed_rows(rows)}

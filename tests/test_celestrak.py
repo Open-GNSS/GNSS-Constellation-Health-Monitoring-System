@@ -1,11 +1,11 @@
-"""CelesTrak's newest element sets, merged onto the bundled history in memory. No network: replies are canned."""
+"""CelesTrak's newest element sets, merged onto the orbit history in memory. No network: replies are canned."""
 from datetime import datetime, timedelta, timezone
 
 import pytest
 import requests
 from skyfield.api import EarthSatellite
 
-from analysis.bundled_run import load_bundled_gp_as_dataframes
+from analysis.history_run import load_orbit_history_as_dataframes
 from config.config import NAVIK_SATS
 from data import celestrak
 from evidence import settings
@@ -54,11 +54,11 @@ def fresh_state(monkeypatch):
     monkeypatch.setattr(celestrak, "state", empty_state())
 
 
-def test_a_row_takes_the_bundled_shape():
+def test_a_row_takes_the_history_shape():
     row = celestrak.as_history_row(IRNSS_1B)
 
     assert row["INCLINATION"] == "29.1863" and row["NORAD_CAT_ID"] == "39635"
-    # Space-Track's SEMIMAJOR_AXIS for the bundled row with mean motion 1.00275866 is 42163.588 km.
+    # Space-Track's SEMIMAJOR_AXIS for the history row with mean motion 1.00275866 is 42163.588 km.
     assert celestrak.as_history_row({**IRNSS_1B, "MEAN_MOTION": 1.00275866})["SEMIMAJOR_AXIS"] == "42163.588"
     satellite = EarthSatellite(row["TLE_LINE1"], row["TLE_LINE2"])
     assert satellite.model.satnum == 39635
@@ -107,10 +107,10 @@ def test_refresh_keeps_to_every_two_hours_and_a_click_retries_only_after_a_failu
     assert len(calls) == 3 and again["ok"] and len(again["rows"][39635]) == 1   # same epoch, held once
 
 
-def test_the_rows_join_the_bundled_history_once():
+def test_the_rows_join_the_orbit_history_once():
     row = celestrak.as_history_row(IRNSS_1B)
-    before = load_bundled_gp_as_dataframes("navic", NAVIK_SATS)
-    after = load_bundled_gp_as_dataframes("navic", NAVIK_SATS, {39635: [row, row]})
+    before = load_orbit_history_as_dataframes("navic", NAVIK_SATS)
+    after = load_orbit_history_as_dataframes("navic", NAVIK_SATS, {39635: [row, row]})
 
     def irnss_1b(dfs):
         return next(df for df in dfs if df["satellite"].iloc[0] == "IRNSS-1B")

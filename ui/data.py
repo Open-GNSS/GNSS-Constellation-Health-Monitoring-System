@@ -7,11 +7,11 @@ import requests
 import streamlit as st
 
 from analysis.broadcast_orbit import read_status, system_time
-from analysis.bundled_run import assess_constellation
+from analysis.history_run import assess_constellation
 from analysis.meo_run import assess_meo
 from config.config import BEIDOU3_SATS, GENERATIONS, MEO_SATS, NAVIK_SATS, QZSS_SATS
 from data import celestrak, spacetrack
-from data.tle_cache import load_bundled_gp_history
+from data.orbit_history import load_orbit_history
 from evidence.settings import BROADCAST_REALTIME_SKIP, BROADCAST_REALTIME_SOURCE, ORBIT_ALERT_DAYS, ORBIT_STALE_DAYS
 from evidence.registry_tables import dashboard_registry_rows, generation_satellites, judged_by_plane
 from ui.age_rule import orbit_age_status
@@ -138,15 +138,15 @@ def _assess(constellation, window_days, params, now, fresh):
 
 
 @st.cache_data(show_spinner=False)
-def _bundled_newest():
-    """{norad: the newest bundled EPOCH} for every tracked satellite: only the newest, as the files are tens of MB
+def _history_newest():
+    """{norad: the newest history EPOCH} for every tracked satellite: only the newest, as the files are tens of MB
     and Streamlit copies a cached result on every run."""
     newest = {}
     for constellation, satellites in SATELLITES.items():
-        bundled = (load_bundled_gp_history(constellation) or {}).get("satellites") or {}
+        history = (load_orbit_history(constellation) or {}).get("satellites") or {}
         for name, norad in satellites.items():
-            if norad is not None and bundled.get(name):
-                newest[int(norad)] = max(row["EPOCH"] for row in bundled[name] if row.get("EPOCH"))
+            if norad is not None and history.get(name):
+                newest[int(norad)] = max(row["EPOCH"] for row in history[name] if row.get("EPOCH"))
     return newest
 
 
@@ -219,10 +219,10 @@ def _own_rows():
 
 def _stale_or_missing_tracked(now, celestrak_rows, own_rows=None):
     stale = []
-    bundled = _bundled_newest()
+    history = _history_newest()
     own_rows = {} if own_rows is None else own_rows
     for norad in sorted({norad for norads in TRACKED.values() for norad in norads}):
-        held = [{"EPOCH": bundled[norad]}] if norad in bundled else []
+        held = [{"EPOCH": history[norad]}] if norad in history else []
         newest_row, newest_at = _newest(_merge_rows(held, celestrak_rows.get(norad, []),
                                                     spacetrack.state["rows"].get(norad, []),
                                                     own_rows.get(norad, [])))
@@ -283,21 +283,21 @@ def own_refresh(stale, now):
 
 
 def load(constellation, window_days, params=None):
-    """assess_constellation's result for the bundled data with the CelesTrak rows held, `now` as the current UTC hour.
+    """assess_constellation's result for the orbit history data with the CelesTrak rows held, `now` as the current UTC hour.
 
     params holds only the thresholds moved off their defaults. Raises ValueError as assess_constellation does.
     """
     now = datetime.now(timezone.utc).replace(minute=0, second=0, microsecond=0)
     held_celestrak, held_spacetrack, held_own = celestrak.state["rows"], spacetrack.state["rows"], _own_rows()
-    bundled = _bundled_newest()
+    history = _history_newest()
     fitted = fitted_by_norad()
     fresh = {}
     for norad in TRACKED.get(constellation, []):
         rows = _merge_rows(held_celestrak.get(norad, []), held_spacetrack.get(norad, []), held_own.get(norad, []))
         other_ats = []
-        bundled_at = _epoch(bundled.get(norad)) if norad in bundled else None
-        if bundled_at is not None:
-            other_ats.append(bundled_at)
+        history_at = _epoch(history.get(norad)) if norad in history else None
+        if history_at is not None:
+            other_ats.append(history_at)
         for group in (held_celestrak.get(norad, []), held_spacetrack.get(norad, []), held_own.get(norad, [])):
             _, at = _newest(group)
             if at is not None:
@@ -327,7 +327,7 @@ def orbit_age_rows(tracked, history_rows_by_satellite, celestrak_rows, spacetrac
                              ("Space-Track (your login)", own_rows.get(norad, []))):
             row, at = _newest(rows)
             if row is not None and at is not None:
-                # On ties, keep explicit live sources ahead of bundled history.
+                # On ties, keep explicit live sources ahead of orbit history.
                 candidates.append({"at": at,
                                    "priority": 2 if source == "CelesTrak" else
                                    1 if source in ("Space-Track", "Space-Track (your login)") else 0,

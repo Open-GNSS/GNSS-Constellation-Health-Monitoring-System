@@ -54,7 +54,7 @@ def default_inclination_tolerance(constellation):
 
 
 def longitude_score(abs_dev, sat_type):
-    """The longitude part score, moved from analysis/bundled_run.py."""
+    """The longitude part score, moved from analysis/history_run.py."""
     if sat_type == 'GEO':
         if abs_dev <= 0.5:
             return 100
@@ -72,7 +72,7 @@ def longitude_score(abs_dev, sat_type):
 
 
 def longitude_remark(abs_dev, deviation, sat_type, designated_lon):
-    """The longitude remark, moved from analysis/bundled_run.py."""
+    """The longitude remark, moved from analysis/history_run.py."""
     where = f"({deviation:+.2f}° from {designated_lon}°)"
     if sat_type == 'GEO':
         if abs_dev <= 0.5:

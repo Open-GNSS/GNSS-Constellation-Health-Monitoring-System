@@ -172,7 +172,7 @@ def render_slot_pictures(health_df, set_aside_names, slot_of, history=None, cons
 
     health_df is the dashboard's health table, set_aside_names the satellites it set aside
     for a graveyard orbit, slot_of maps a name to its slot longitude or None, and history
-    is the full bundled history table or None.
+    is the full orbit history table or None.
     """
     title, legend = st.columns([3, 2])   # the legend opens to the right, over the cards and clear of the 3D view
     title.subheader(HEADING)

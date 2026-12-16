@@ -75,5 +75,5 @@ SETTINGS = [
      "lower": "Only evenly spaced burns keep full marks.",
      "when": "Raise it for an operator that burns when needed rather than on a calendar."},
 ]
-# QZSS's tilted satellites are allowed more tilt by default, as analysis/bundled_run.py does.
+# QZSS's tilted satellites are allowed more tilt by default, as analysis/history_run.py does.
 DEFAULTS_BY_SYSTEM = {"QZSS": {"inclination_tolerance": limits.QZSS_INCLINATION_TOLERANCE}}

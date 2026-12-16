@@ -176,7 +176,7 @@ PARTS = {
              ["Streamlit, with the orbit maths in SGP4 and Skyfield", "Reads its tracked satellites from the registry and its orbits from CelesTrak",
               "Public at dashboard.opengnss.org: on the server opengnss (a Google Compute Engine e2-micro), updated from main within about 5 minutes (server/update.sh)"],
              ["Each deploy restarts it, and a restart loses what it kept in memory, so the first visit after one is slower",
-              "The weekly job that refreshes its bundled orbit data is turned off on GitHub"], "dashboard.py · views/ · ui/"),
+              "The weekly job that refreshes its history orbit data is turned off on GitHub"], "dashboard.py · views/ · ui/"),
     "admin": ("Administration console", "key",
               "This console: what the system is doing, all in one place, and the place a person approves changes.",
               ["Google sign-in with an allow-list; one GitHub token, kept in the console's secrets",

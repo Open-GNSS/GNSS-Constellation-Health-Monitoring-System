@@ -39,7 +39,7 @@ def _records(history, name):
 
 
 def moving_to_slot(history, now):
-    """{satellite: its first orbit record} for each one still on its way to its slot, from the whole bundled history.
+    """{satellite: its first orbit record} for each one still on its way to its slot, from the whole orbit history.
     `now` is timezone-aware. One parked already is scored, with only its burn pattern held while it settles (settling_in)."""
     moving, today = {}, pd.Timestamp(now).tz_localize(None)
     for name in history["satellite"].unique():

@@ -1,7 +1,7 @@
 """The Geometry page's numbers, worked out with the existing analysis functions (analysis/dop_calculations.py,
 analysis/raan_analysis.py). Nothing here draws, and nothing reads the clock: the caller passes the time.
 
-Satellites are placed from each one's newest element set in the history (bundled data plus any fresh rows),
+Satellites are placed from each one's newest element set in the history (orbit history data plus any fresh rows),
 the same rows the other pages use.
 """
 import re
