@@ -85,5 +85,5 @@ jobs:
           KEY=$(printf %s "$KEY" | tr -d '[:space:]')
           printf "run_id=%s,job=%s,started=%s,finished=%s,result=%s\n" \
             "${{ github.run_id }}" "almanac status" "${{ steps.start.outputs.at }}" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "${{ job.status }}" \
-            | curl -fsS -m 10 --retry 3 --data-binary @- "https://hc-ping.com/$KEY/almanac/$OUTCOME" \
+            | curl -fsS -m 10 --retry 3 --data-binary @- "https://hc-ping.com/$KEY/almanac/$OUTCOME?create=1" \
             || echo "::warning::Healthchecks.io did not take this report."

@@ -2,7 +2,7 @@
 and one item followed from a source to the change a person approves.
 
 The page is ui/components/system_design.html (plain JavaScript, no network); the words are here. They are a summary of
-docs/system-design.md, the settings files and the workflows, as of 20 Oct 2026: a pull request that changes how the
+docs/system-design.md, the settings files and the workflows, as of 16 Dec 2026: a pull request that changes how the
 system works changes this file too, as it changes that page. Text reaches the page as JSON escaped by embed() and is
 put in with textContent, so it is never read as markup.
 """
@@ -155,7 +155,7 @@ PARTS = {
     "tab": ("Registry tables", "built",
             "The answer to 'which satellite is which': every identifier of a spacecraft tied to one master ID, and who held each signal ID when.",
             ["Plain-text tables: satellites, signal IDs, catalogue, the dashboard's tracked list", "Changed only through a pull request"],
-            ["Which satellites are in service is still typed by hand, until operator status (issue 19) lands"],
+            ["Operating status is not kept here: it is the Almanac's"],
             "registry/*.csv"),
     "bar": ("The bar and labels", "built",
             "How sure we are. Each item is labelled confirmed, probable or unconfirmed by written rules, not judgement.",
@@ -172,7 +172,7 @@ PARTS = {
              ["Streamlit, with the orbit maths in SGP4 and Skyfield", "Reads its tracked satellites from the registry and its orbits from CelesTrak",
               "Public at dashboard.opengnss.org: on the server opengnss (a Google Compute Engine e2-micro), updated from main within about 5 minutes (server/update.sh)"],
              ["Each deploy restarts it, and a restart loses what it kept in memory, so the first visit after one is slower",
-              "The weekly job that refreshes its history orbit data is turned off on GitHub"], "dashboard.py · views/ · ui/"),
+              "Counts only satellites the Almanac says are in service or not usable; it says so when the Almanac cannot be read"], "dashboard.py · views/ · ui/"),
     "admin": ("Administration console", "key",
               "This console: what the system is doing, all in one place, and the place a person approves changes.",
               ["Google sign-in with an allow-list; one GitHub token, kept in the console's secrets",
@@ -181,6 +181,14 @@ PARTS = {
               ["Shared copy at console.opengnss.org on the same server; capped at 450 MB and stopped first if memory runs short, so it never takes the dashboard down",
                "The assistant answers only where Ollama runs, so not on the shared copy"],
               "admin.py · console/ · evidence/decisions.py"),
+    "alm": ("The Almanac", "built",
+            "The one record of each satellite's operating status: in service, not usable, testing, spare, retired or unknown. A satellite no source reports on is unknown, never in service.",
+            ["Append-only logs on the almanac branch: fact, decision, retraction, run",
+             "Written after each RINEX check by the Almanac job; rules decide in order: a person-listed exclusion, the broadcast health flag, commissioning, no signal with ended operations, else unknown",
+             "Each decision names the fact it used and the facts it beat; a fact is retracted, never edited"],
+            ["v1 reads the broadcast flag, the registry and commissioning; operator notices (NAGU, NAQU, NANU) are not read yet, so some satellites stay unknown",
+             "Never delete the almanac branch"],
+            "almanac/ · .github/workflows/almanac.yml"),
     "host": ("Hosting and the domain", "built",
              "Where each part runs, and the project's own name on the internet, opengnss.org, so addresses outlive any one person's account.",
              ["opengnss.org is held in the project's own Cloudflare account, which answers for every name under it",
