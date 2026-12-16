@@ -104,7 +104,7 @@ def calm_tile(name, orbit="", score=None, status="", slot="", slot_status="idle"
     signals is [{"name", "state", "words", "key"}] from ui.signals_view.tile_pips.
     checks is [{"key", "label", "status", "square", "now", "tip"}] from ui.three_measures.tile_checks.
     """
-    from ui import tooltip
+    from ui import calm, tooltip
     from ui.overview_settings import DEADBAND_TRAIL_DAYS, PART_TERMS, WEAKEST_SENTENCE_FROM
     from ui.signal_settings import SIGNAL_STATES
 
@@ -115,28 +115,41 @@ def calm_tile(name, orbit="", score=None, status="", slot="", slot_status="idle"
     signals, checks = signals or [], checks or []
     one_sentence = _one_sentence(slot, slot_status, weakest, next_step, score, unscored, PART_TERMS, WEAKEST_SENTENCE_FROM)
     weak_text = _weakest_text(weakest, PART_TERMS)
-    status_row = f'<span class="sat-key">status</span><span>{escape(status.lower() if status else "not scored")}</span>'
-    slot_row = f'<span class="sat-key">slot</span><span>{escape(slot or "not known")}</span>'
-    weak_row = f'<span class="sat-key">weakest</span><span>{escape(weak_text) if weak_text else "none"}</span>'
-    signal_rows = "".join(
-        f'<div class="sat-detail-row" style="--i:{at}"><span class="sat-key">signal</span>'
-        f'<span>{escape(signal["name"])} · {escape(signal["words"].split(":")[0])}</span></div>'
-        for at, signal in enumerate(signals, start=len(checks) + 3))
-    check_rows = "".join(
+    check_rows = [
         tooltip.tip_html(
-            (f'<span class="sat-detail-row sat-check-row { _check_tone(check) }{" hollow" if check["status"] == "idle" else ""}" '
-             f'style="--i:{at}"><span class="sat-key">{escape(check["label"])}</span><span>{escape(check["now"])}</span></span>'),
+            calm.row(check["label"],
+                     calm.value(check["now"], _check_tone(check), filled=check["status"] != "idle"),
+                     value_html=True,
+                     row_class=f"calm-check { _check_tone(check) }{' hollow' if check['status'] == 'idle' else ''}"),
             check["tip"], key=f"calm_row_{name}_{check['key']}")
-        for at, check in enumerate(checks))
+        for check in checks
+    ]
+    if not check_rows:
+        check_rows = [calm.row("Checks", "not read today")]
+    signal_rows = _signal_rows(signals, SIGNAL_STATES, calm)
+    if not signal_rows:
+        signal_rows = [calm.row("Signals", "no data")]
+    position_rows = _position_rows(slot, age_html, style, forecast, DEADBAND_TRAIL_DAYS, calm)
+    score_rows = [calm.row("Status", status.lower() if status else "not scored"),
+                  calm.row("Weakest", weak_text or "none")]
+    if score is not None:
+        score_rows.insert(0, calm.row("Score", f"{score:.1f}"))
     pips = "".join(_signal_pip(signal, SIGNAL_STATES) for signal in signals)
     kind = f' <span class="muted">{escape(orbit)}</span>' if orbit else ""
-    sentence = f'<div class="sat-sentence">{one_sentence}</div>' if one_sentence else ""
-    detail = (f'<div class="sat-detail">{check_rows}'
-              f'<div class="sat-detail-row" style="--i:{len(checks)}">{status_row}</div>'
-              f'<div class="sat-detail-row" style="--i:{len(checks) + 1}">{slot_row}</div>'
-              f'<div class="sat-detail-row" style="--i:{len(checks) + 2}">{weak_row}</div>{signal_rows}</div>')
+    sentence = f'<div class="sat-sentence calm-clamp-2">{one_sentence}</div>' if one_sentence else ""
+    sections = []
+    if one_sentence:
+        sections.append(calm.section("Summary", [calm.row("One line", one_sentence, value_html=True)]))
+    sections += [
+        calm.section("Checks", check_rows),
+        calm.section("Position", position_rows),
+        calm.section("Score", score_rows),
+        calm.section("Signals", signal_rows),
+    ]
+    detail = (f'<i class="calm-scrim" aria-hidden="true"></i>'
+              f'<div class="sat-detail calm-detail">{calm.detail_head(name)}{calm.list_html(sections)}</div>')
     if score is None:
-        return (f'<div class="tile sat-card sat-{style} {edge}" tabindex="0"><div class="sat-head"><div class="sat-name">'
+        return (f'<div class="tile calm-card sat-card sat-{style} {edge}" tabindex="0"><div class="sat-head"><div class="sat-name">'
                 f'{escape(name)}{kind}{name_html}</div></div><div class="sat-sub">{age_html}<span class="sat-pips">{pips}</span>'
                 f'</div>{sentence}{detail}</div>')
 
@@ -146,14 +159,14 @@ def calm_tile(name, orbit="", score=None, status="", slot="", slot_status="idle"
         checks_line = "".join(tooltip.tip_html(
             f'<span class="sat-check-seg {_check_tone(check)}{" hollow" if check["status"] == "idle" else ""}" style="--i:{at}"></span>',
             check["tip"], key=f"calm_seg_{name}_{check['key']}") for at, check in enumerate(checks))
-        return (f'<div class="tile sat-card sat-deadband {edge}" tabindex="0">'
+        return (f'<div class="tile calm-card sat-card sat-deadband {edge}" tabindex="0">'
                 f'<div class="sat-head"><div class="sat-name">{escape(name)}{kind}{name_html}</div>'
                 f'<div class="sat-score {edge}">{score:.1f}</div></div>'
                 f'<div class="sat-sub">{subline}<span class="sat-pips">{pips}</span></div>'
                 f'{picture}{sentence}<div class="sat-checks-line">{checks_line}</div>{detail}</div>')
 
     ring, ring_label = _bezel_ring(checks)
-    return (f'<div class="tile sat-card sat-bezel {edge}" tabindex="0">'
+    return (f'<div class="tile calm-card sat-card sat-bezel {edge}" tabindex="0">'
             f'<div class="sat-bezel-top"><div class="sat-bezel-ring" style="{ring}" role="img"'
             f' aria-label="{escape(ring_label)}"><span class="sat-bezel-score {edge}">{score:.1f}</span></div>'
             f'<div class="sat-meta"><div class="sat-name">{escape(name)}{kind}{name_html}</div>'
@@ -195,6 +208,51 @@ def _weakest_text(weakest, terms):
 
 def _check_tone(check):
     return "ok" if check.get("square") == "ok" else "warn" if check.get("square") == "drop" else "idle"
+
+
+def _signal_rows(signals, states, calm):
+    rows = []
+    for signal in signals:
+        tone, _, words = states.get(signal.get("state", "unseen"), ("idle", "idle", "no data"))
+        heard = signal.get("state") in ("heard", "extra")
+        rows.append(calm.row(signal.get("name", "signal"), calm.value(words.split(":")[0], tone, heard), value_html=True))
+    return rows
+
+
+def _position_rows(slot, age_html, style, forecast, trail_days, calm):
+    rows = [calm.row("Slot", slot or "not known")]
+    rows.append(calm.row("Orbit age", age_html or "not read", value_html=bool(age_html)))
+    if style == "deadband":
+        rows.extend(calm.row(label, value) for label, value in _forecast_rows(forecast, trail_days))
+    return rows
+
+
+def _forecast_rows(forecast, trail_days):
+    reasons = {"no_data": "too few orbit records", "settling": "settling after a burn", "stale": "no recent orbit",
+               "no_slot": "no slot in our table"}
+    if not forecast:
+        return [("Distance from slot", "not worked out")]
+    if forecast.get("status") not in ("ok", "weak"):
+        return [("Distance from slot", reasons.get(forecast.get("status"), "not worked out"))]
+    pos = float(forecast.get("pos") or 0.0)
+    drift = float(forecast.get("v0") or 0.0)
+    edge_days = forecast.get("edge_days")
+    if pos > 0:
+        offset = f"{abs(pos):.2f}° east"
+    elif pos < 0:
+        offset = f"{abs(pos):.2f}° west"
+    else:
+        offset = "on slot"
+    if drift > 0:
+        trend = "west"
+    elif drift < 0:
+        trend = "east"
+    else:
+        trend = "steady"
+    drift_words = f"{abs(drift):.3f}°/day {trend}" if trend != "steady" else "0.000°/day steady"
+    edge = (f"{float(edge_days):.1f} days" if edge_days is not None
+            else f"more than {trail_days} days")
+    return [("Distance from slot", offset), ("Drift", drift_words), ("Days to edge", edge)]
 
 
 def _signal_pip(signal, states):

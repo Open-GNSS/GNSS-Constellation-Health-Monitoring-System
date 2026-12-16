@@ -235,7 +235,8 @@ def page(name, result, measured, verdict, funnel_html=""):
             line = reveal.count(len(members), "satellite") + ("" if plane in NOT_PLANES
                                                              else f" · {_counts(members)[0]} in step")
             surfaces.show(surfaces.group_head(NOT_PLANES.get(plane, f"Plane {plane}"), line)
-                          + f'<div class="tiles meo sat">{"".join(shown[row["name"]][0] for row in members)}</div>')
+                          + f'<div class="calm-grid sat-grid" style="--calm-min:250px">'
+                            f'{"".join(shown[row["name"]][0] for row in members)}</div>')
     surfaces.show(verdict(measured, three_measures.header(measured, healthy, len(shown), "healthy and in step",
                                                           official_html=official_status.line(name), with_sum=False),
                           funnel_html))

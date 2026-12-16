@@ -166,6 +166,16 @@ def test_calm_tiles_draw_not_judged_checks_as_hollow():
     assert "not judged" in html
 
 
+def test_calm_tiles_render_their_detail_rows_with_the_shared_calm_list():
+    checks = [{"key": "clock", "label": "clock", "status": "ok", "square": "ok", "now": "steady",
+               "tip": "<span class='tt-note'>x</span>"}]
+    html = surfaces.calm_tile("A", score=88.0, status="Healthy", slot="in slot", slot_status="ok", weakest=("Drift", 88),
+                              age_html='<span class="sat-age">orbit 0.6 days old</span>', signals=[], checks=checks,
+                              style="deadband")
+    assert 'class="sat-detail calm-detail"' in html and 'class="calm-list"' in html
+    assert 'class="calm-scrim"' in html and 'class="calm-list-section"' in html
+
+
 def test_signal_pips_keep_their_section_link_and_accessible_name():
     signals = [{"name": "L5", "state": "heard", "words": "tracked", "key": "signals_NavIC"},
                {"name": "S", "state": "unseen", "words": "no data", "key": "signals_NavIC"}]
@@ -201,6 +211,24 @@ def test_the_stylesheet_disables_calm_tile_motion_when_reduced_motion_is_request
     css = theme_css()
     assert "@keyframes sat-sweep" in css
     assert "@media (prefers-reduced-motion: reduce)" in css and "animation: none !important" in css
+
+
+def test_the_calm_grid_sets_uniform_rows_and_turns_into_a_phone_strip():
+    css = theme_css()
+    assert "grid-auto-rows: 1fr" in css
+    assert "grid-auto-flow: column" in css and "grid-auto-columns: 84%" in css
+    assert "scroll-snap-type: x mandatory" in css and "overscroll-behavior-x: contain" in css
+
+
+def test_the_calm_detail_floats_out_of_flow_on_desktop_and_phone():
+    css = theme_css()
+    assert "position: absolute" in css and "top: calc(100% - var(--calm-detail-gap))" in css
+    assert "position: fixed" in css and "max-height: 78vh" in css
+
+
+def test_the_home_explore_button_is_pinned_while_its_card_is_open():
+    css = theme_css()
+    assert ':has(details.card[open]) [class*="st-key-home_explore_"] { position: fixed;' in css
 
 
 def test_a_picture_is_made_twice_its_light_copy_in_the_light_themes_colours():

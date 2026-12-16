@@ -13,7 +13,7 @@ from html import escape
 import streamlit as st
 import streamlit.components.v1 as components
 
-from ui import (burn_record, home_data, scores, icons, library, library_shelves, marks, next_step, palette, reveal, sat_grid, shelf, shell,
+from ui import (burn_record, calm, home_data, scores, icons, library, library_shelves, marks, next_step, palette, reveal, sat_grid, shelf, shell,
                 surfaces, three_measures, time_range, tooltip)
 from ui.home_settings import (CAVEATS, CONTACT_ADDRESS, HEAT_KEY, HEAT_MATCH, HEAT_MEASURE, HEAT_NOT_SCORED, HEAT_ROWS, HEAT_SAYS, HEAT_SET_ASIDE,
                               HEAT_WEIGHT_HEAD, HOW, HOW_LINKS,
@@ -158,6 +158,8 @@ def _burns_tile(system):
 
 
 _SCORED_FROM = re.compile(r"scored from (\d{1,2} \w{3})")
+_TAGS = re.compile(r"<[^>]+>")
+_SPACE = re.compile(r"\s+")
 
 
 def _new_chip(name, stage, index):
@@ -181,6 +183,18 @@ def _broadcast_line(system):
     return f'<div class="small muted">broadcast {at.day} {at:%b %H:%M} UTC</div>'
 
 
+def _plain(words):
+    return _SPACE.sub(" ", _TAGS.sub(" ", str(words or ""))).strip()
+
+
+def _teaser(steps, notes):
+    if lines := _plain(steps):
+        return lines
+    if notes:
+        return notes[0]
+    return ""
+
+
 def _row(system, unread=None, index=0, steps=""):
     """One constellation as a card. Closed: its score in a ring of its satellites' states, its name, who runs it,
     the states counted in words, and how the score is made. Opened (a click anywhere on it, no page reload): the
@@ -193,26 +207,37 @@ def _row(system, unread=None, index=0, steps=""):
     chips = ([surfaces.chip(f"{label} {count} of {of}", surfaces.share_tone(100 * count / of) if of else "idle")
               for label, count, of in system["parts"]]
              + [_new_chip(new, stage, index) for new, stage in system["settling"].items()])
-    notes = [escape(f"{label} could not be read just now: {_why(error)}") for label, error in (unread or {}).items()]
-    notes += [escape(CAVEATS[name])] if name in CAVEATS else []
+    notes = [f"{label} could not be read just now: {_why(error)}" for label, error in (unread or {}).items()]
+    notes += [CAVEATS[name]] if name in CAVEATS else []
     # in the card's head nothing is a link, so a click there always opens the card; the words link once it is open
     counted = "".join(f'<span><i class="{kind}"></i>{count} {escape(meaning)}</span>' for kind, meaning, count in split)
     key = "".join(f'<span><i class="{kind}"></i>{_explained(meaning)}</span>' for kind, meaning, _ in split)
-    return (f'<details class="sys card {surfaces.band(system["score"]) if system["score"] is not None else "idle"}">'
-            f'<summary><div class="sys-id"><b>{marks.mark(name)}{escape(name)}</b>'
-            f'<span class="small">{escape(" · ".join(filter(None, [who, where])))}</span>'
-            f'{_broadcast_line(system)}'
-            f'<div class="dots mixw small">{counted}</div>'
-            f'<span class="small">{_how_scored(system, index)}</span></div>'
-            f'{_gauge(system, split)}<span class="sys-go" aria-hidden="true">&rsaquo;</span></summary>'
-            f'<div class="card-more">{three_measures.record_line(name)}{steps}<h4>Key health attributes</h4>'
-            f'{_heat(system, index)}'
-            + (f'<div class="tiles seen">{_burns_tile(system)}</div>' if system["burn_record"] else "")
-            + (f'<div class="card-chips">{"".join(chips)}</div>' if chips else "")
-            + ('<div class="card-notes">' + "".join(f'<div class="small">{note}</div>' for note in notes)
-               + "</div>" if notes else "")
-            + (f'<div class="dots mixw small card-key">{key}</div>' if key else "")
-            + "</div></details>")
+    teaser = _teaser(steps, notes)
+    sections = []
+    if record := three_measures.record_line(name):
+        sections.append(calm.section("Satellites", [calm.row("Record", record, value_html=True)]))
+    if steps:
+        sections.append(calm.section("Next", [calm.row("What should happen next", steps, value_html=True)]))
+    sections.append(calm.section("Satellites", [calm.row("Key health attributes", _heat(system, index), value_html=True)]))
+    if system["burn_record"]:
+        sections.append(calm.section("Notes", [calm.row("Irregular burns", _burns_tile(system), value_html=True)]))
+    if chips:
+        sections.append(calm.section("Satellites", [calm.row("Parts", "".join(chips), value_html=True)]))
+    if notes:
+        sections.append(calm.section("Notes", [calm.row(f"Note {at + 1}", note) for at, note in enumerate(notes)]))
+    if key:
+        sections.append(calm.section("Satellites", [calm.row("States", f'<span class="dots mixw small card-key">{key}</span>', value_html=True)]))
+    return (f'<details class="sys card calm-card {surfaces.band(system["score"]) if system["score"] is not None else "idle"}">'
+            f'<summary class="home-card-face" tabindex="0"><div class="sys-id"><b>{marks.mark(name)}{escape(name)}</b>'
+            f'<span class="small muted">{escape(" · ".join(filter(None, [who, where])))}</span>'
+            f'<div class="dots mixw small">{counted}</div>{_broadcast_line(system)}'
+            f'<span class="small">{_how_scored(system, index)}</span>'
+            + (f'<div class="sys-teaser calm-clamp-2">{escape(teaser)}</div>' if teaser else "")
+            + f'</div>{_gauge(system, split)}</summary>'
+            f'<i class="home-sheet-scrim calm-scrim" aria-hidden="true"></i>'
+            f'<div class="card-more home-sheet"><div class="home-sheet-head"><span>{marks.mark(name)}{escape(name)}</span>'
+            '<button type="button" class="calm-done" data-home-close data-calm-close>Done</button></div>'
+            + calm.list_html(sections) + "</div></details>")
 
 
 def _steps(names, window_days, counted):
@@ -256,7 +281,7 @@ def _headline(wholes=None, made=None):
         words += f" · counted {made:%d %b %H:%M} UTC" if made else ""
     # One status for the whole page, in both states, so a screen reader hears "counting" and then the count, not six
     # rows each saying so.
-    return (f'<div class="head"><span role="status"><span class="big num">{count}</span> '
+    return (f'<div class="head"><span role="status"><span class="calm-headline-num">{count}</span> '
             f'<span class="muted">{words}</span></span></div>')
 
 
@@ -290,24 +315,44 @@ def _picture(name):
     return icons.mask(name)
 
 
+def _face_line(words):
+    if isinstance(words, str):
+        return words
+    for line in words:
+        if isinstance(line, tuple) and str(line[0]).lower() == "means":
+            return str(line[1])
+    first = words[0] if words else ""
+    return str(first[1] if isinstance(first, tuple) else first)
+
+
+def _detail_rows(term, words, picture):
+    rows = []
+    if isinstance(words, str):
+        rows.append(calm.row("Means", words))
+    else:
+        for at, line in enumerate(words):
+            if isinstance(line, tuple):
+                rows.append(calm.row(line[0], line[1]))
+            else:
+                rows.append(calm.row("Means" if at == 0 else "Notes", line))
+    if term == "Working together" and CONTACT_ADDRESS:
+        rows.append(calm.row("Contact", f'<a href="mailto:{escape(CONTACT_ADDRESS)}">{escape(CONTACT_ADDRESS)}</a>', value_html=True))
+    if picture == "weights":
+        rows.append(calm.row("Weights", _picture("weights"), value_html=True))
+    return rows
+
+
 def _point(term, words, picture=""):
     """One point: its picture, its term, then its words as one line or short bullets; a bullet given as (label,
     words) leads with its label ("Means", "Passes when"), so every definition reads the same way. The mission
     weights' bars go under the words."""
-    def bullet(line):
-        if isinstance(line, tuple):
-            return f'<li><span class="how-lab">{escape(line[0])}</span> {escape(line[1])}</li>'
-        return f"<li>{escape(line)}</li>"
-    labelled = ' class="how-labelled"' if all(isinstance(line, tuple) for line in words) else ""
-    lines = (f"<span>{escape(words)}</span>" if isinstance(words, str)
-             else f"<ul{labelled}>" + "".join(bullet(line) for line in words) + "</ul>")
-    if term == "Working together" and CONTACT_ADDRESS:
-        lines += f' <a href="mailto:{escape(CONTACT_ADDRESS)}">{escape(CONTACT_ADDRESS)}</a>'
-    below = _picture(picture) if picture == "weights" else ""
+    line = _face_line(words) or term
     side = "" if picture == "weights" else _picture(picture)
-    wide = " wide" if not isinstance(words, str) and len(words) >= 5 else ""   # a long point lays its parts across
-    return (f'<div class="how-p{wide}" id="{_anchor(term)}"><span class="how-pic">{side}</span>'
-            f'<div><b>{escape(term)}</b>{lines}{below}</div></div>')
+    sections = [calm.section("Details", _detail_rows(term, words, picture))]
+    return (f'<div class="calm-card how-term" id="{_anchor(term)}" tabindex="0"><div class="how-term-face">'
+            f'<span class="how-pic">{side}</span><div><b>{escape(term)}</b><span class="calm-clamp-2">{escape(line)}</span></div>'
+            f'</div><i class="calm-scrim" aria-hidden="true"></i>'
+            f'<div class="calm-detail">{calm.detail_head(term)}{calm.list_html(sections)}</div></div>')
 
 
 def _how():
@@ -322,12 +367,14 @@ def _how():
                 groups.append((point if isinstance(point, str) else "", []))
             if not isinstance(point, str):
                 groups[-1][1].append(point)
-        body = "".join('<div class="how-g">' + (f"<h4>{escape(name)}</h4>" if name else "")
-                       + "".join(_point(*point) for point in group) + "</div>" for name, group in groups)
-        cards.append(f'<div class="how well{" wide" if len(groups) > 1 else ""}" id="{_anchor(title)}">'
-                     f'<div class="how-h">{icons.mask(icon)}<span>{escape(title)}</span></div>'
-                     f'<div class="how-groups">{body}</div></div>')
-    return '<div class="how-grid">' + "".join(cards) + "</div>"
+        body = "".join(
+            f'<div class="how-g">{f"<h4>{escape(name)}</h4>" if name else ""}'
+            f'<div class="calm-grid how-term-grid" style="--calm-min:220px">{"".join(_point(*point) for point in group)}</div></div>'
+            for name, group in groups
+        )
+        cards.append(f'<section class="how-section" id="{_anchor(title)}"><div class="how-h">{icons.mask(icon)}'
+                     f'<span>{escape(title)}</span></div><div class="how-groups">{body}</div></section>')
+    return '<div class="how-grid home-how">' + "".join(cards) + "</div>"
 
 
 # Run once in the page itself: a click on a row's explained words opens "Need help reading this page?" by its own header
@@ -353,11 +400,8 @@ if (!page.getElementById("how-links")) {
 }
 </script>"""
 
-# Run once in the page too: a card opened goes to the top of the grid, the full row wide; one opened after it goes
-# under it; a card closed goes back to its own place, so with all closed the grid is in its default order. Native
-# details cannot remember the order cards were opened in, or move them smoothly, so this does both: the cards glide
-# to their new places (each drawn where it was, then let go) and the opened card's details fade in. A reader who asks
-# for less motion gets the same order with no motion. Without scripts the cards still open in place.
+# Run once in the page too: opening a card toggles its details sheet, and close controls (Done, scrim, Escape)
+# remove details[open]. Without scripts details still open in place.
 _CARDS_SCRIPT = """<script>
 {   // its own block: the links script in the same frame already declares page
 const page = window.parent.document;
@@ -366,30 +410,31 @@ if (!page.getElementById("home-cards")) {
   script.textContent = `document.addEventListener("click", event => {
     const summary = event.target.closest && event.target.closest("details.card > summary");
     const grid = summary && summary.closest(".st-key-home_systems");
-    if (!grid) return;
+    if (summary && grid) {
+      event.preventDefault();
+      const card = summary.parentElement;
+      const opening = !card.open;
+      grid.querySelectorAll("details.card[open]").forEach(other => { if (other !== card) other.removeAttribute("open"); });
+      if (opening) card.setAttribute("open", "");
+      else card.removeAttribute("open");
+      return;
+    }
+    const close = event.target.closest && event.target.closest(".home-sheet-scrim, [data-home-close]");
+    if (!close) return;
+    const card = close.closest("details.card");
+    if (!card) return;
     event.preventDefault();
-    const card = summary.parentElement, items = [...grid.children];
-    let item = card; while (item.parentElement !== grid) item = item.parentElement;
-    const before = new Map(items.map(each => [each, each.getBoundingClientRect()]));
-    card.open = !card.open;
-    window.homeCardTurn = (window.homeCardTurn || 0) + 1;
-    item.style.order = card.open ? String(window.homeCardTurn - 1000000) : "";
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const moving = [];
-    for (const each of items) {
-      const was = before.get(each), now = each.getBoundingClientRect();
-      const dx = was.left - now.left, dy = was.top - now.top;
-      if (dx || dy) moving.push(each.animate([{transform: "translate(" + dx + "px, " + dy + "px)"}, {transform: "none"}],
-                                             {duration: 360, easing: "cubic-bezier(.2, .8, .2, 1)"}));
-    }
-    const more = card.querySelector(".card-more");
-    if (card.open && more) {
-      moving.push(more.animate([{opacity: 0, transform: "translateY(-8px)"}, {opacity: 1, transform: "none"}],
-                               {duration: 300, easing: "ease-out"}));
-      setTimeout(() => item.scrollIntoView({behavior: "smooth", block: "nearest"}), 360);
-    }
-    // where a browser holds animations back (a hidden tab), each still ends in its place
-    setTimeout(() => moving.forEach(motion => motion.finish()), 600);
+    card.removeAttribute("open");
+    const summaryBack = card.querySelector("summary");
+    if (summaryBack) summaryBack.focus();
+  });
+  document.addEventListener("keydown", event => {
+    if (event.key !== "Escape") return;
+    const card = document.querySelector(".st-key-home_systems details.card[open]");
+    if (!card) return;
+    card.removeAttribute("open");
+    const summary = card.querySelector("summary");
+    if (summary) summary.focus();
   });`;
   page.head.appendChild(script);
 }
@@ -435,6 +480,7 @@ def page():
     library_shelves.lives("home", library_shelves.load())
     reveal.footer("home_how", "what is measured, how, and what we are working towards", _how())
     components.html(_HOW_LINKS_SCRIPT + _CARDS_SCRIPT, height=0)
+    calm.links()
     reveal.links()   # the satellites' lives open one at a time
 
 

@@ -164,7 +164,7 @@ def test_the_overview_says_the_window_and_the_status_counts():
     assert 'class="sg counted"' in body and all(step in body for step in ("Tracked", "Scored", "In position"))
     assert len(re.findall(r'<div class="sg-n"><b>\d+</b> of \d+</div>', body)) == 4
     # the satellites' tiles come first, the health section after them; the finding is at its foot, not a page heading
-    tiles_at = next(i for i, b in enumerate(bodies) if 'class="tiles sat"' in b)
+    tiles_at = next(i for i, b in enumerate(bodies) if 'class="calm-grid sat-grid"' in b)
     assert tiles_at < bodies.index(body) and "<h2>" not in body
     assert body.index('class="nut-finding"') > body.index('class="sg counted"') > body.index('class="ovh"')
 

@@ -15,7 +15,7 @@ import streamlit as st
 from analysis.commissioning import SETTLING_DAYS
 from config.config import TRACKED_NOT_IN_REGISTRY
 from evidence.registry_tables import judged_by_plane, left_out_notice, new_on_dashboard
-from ui import (data, limits, measures, meo_overview, nutshell, nutshell_geometry,
+from ui import (calm, data, limits, measures, meo_overview, nutshell, nutshell_geometry,
                 nutshell_health, nutshell_news, nutshell_station, official_status, orbit_age, orbit_section, marks,
                 next_step_data, palette, reveal, scores, shell, signals_view, surfaces, systems, three_measures, time_range,
                 tooltip)
@@ -86,8 +86,8 @@ def _tiles(result, tags=None, name_marks=None, confirm=(), typed=True, calm=Fals
     return tiles, rows
 
 
-def _grid(htmls):
-    surfaces.show(f'<div class="tiles sat">{"".join(htmls)}</div>')
+def _grid(htmls, min_px=250):
+    surfaces.show(f'<div class="calm-grid sat-grid" style="--calm-min:{int(min_px)}px">{"".join(htmls)}</div>')
 
 
 def _gaps(constellation, result, today):
@@ -250,6 +250,7 @@ def constellation(name, window_days, params):
     surfaces.show(_system_line(name, window_days, params))
     ahead, confirm, forecasts = _next_step(name, result, params)
     measured = scores.summary(name, window_days, params)   # the one source of the score Home shows too
+    calm.links()
     if judged_by_plane(name):   # judged by orbital plane, not longitude slot
         meo_overview.page(name, result, measured, nutshell_health.verdict, nutshell_health.funnel(measured, result))
         _sections(name, result, params)
@@ -269,7 +270,7 @@ def constellation(name, window_days, params):
     for kind, names in groups.items():   # each satellite first
         count = f"{len(names)} satellite{'s' if len(names) > 1 else ''}"
         surfaces.show(surfaces.group_head(kind, " · ".join(filter(None, [count, limits.ORBIT_TYPES.get(kind)]))))
-        _grid(tiles[n][0] for n in names)
+        _grid((tiles[n][0] for n in names), 260 if kind in ("GEO", "IGSO") else 250)
     surfaces.show(nutshell_health.verdict(
         measured, three_measures.header(measured, healthy, len(tiles) - len(result.get("moving", {})),
                                         "healthy and in their slot", _meta(result, window, window_days, today),

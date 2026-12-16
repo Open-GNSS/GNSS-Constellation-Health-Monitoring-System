@@ -256,10 +256,10 @@ def test_the_largest_finding_of_each_rule_is_listed_first():
 def test_the_words_a_row_explains_are_links_to_the_point_in_how_to_read_that_explains_them():
     bodies = htmls(run())
 
-    how = next(b for b in bodies if 'class="how-grid"' in b)
-    cards = set(re.findall(r'<div class="how well(?: wide)?" id="([^"]+)"', how))
+    how = next(b for b in bodies if 'class="how-grid home-how"' in b)
+    cards = set(re.findall(r'<section class="how-section" id="([^"]+)"', how))
     assert cards == {"how-what-is-measured", "how-how", "how-what-we-are-working-towards"}
-    targets = cards | set(re.findall(r'<div class="how-p(?: wide)?" id="([^"]+)"', how))
+    targets = cards | set(re.findall(r'<div class="calm-card how-term" id="([^"]+)"', how))
     for words, heading in home_settings.HOW_LINKS.items():
         assert heading in {title for _, title, _ in home_settings.HOW}   # each points at a card that exists
     navic = next(row for row in rows_of(bodies) if "NavIC</b>" in row)
@@ -269,25 +269,27 @@ def test_the_words_a_row_explains_are_links_to_the_point_in_how_to_read_that_exp
         "orbit kept", "station held", "clock steady", "burn record", "says healthy", "flag matches our check")]
     assert ("how-needs-a-look", "needs a look") in links and ("how-set-aside", "set aside") in links
     assert {target for target, _ in links} <= targets
+    assert 'class="calm-list"' in navic   # every constellation card detail is a calm list
 
 
 def test_how_to_read_says_it_in_short_bullets_with_a_picture_for_each_term():
-    how = next(b for b in htmls(run()) if 'class="how-grid"' in b)
+    how = next(b for b in htmls(run()) if 'class="how-grid home-how"' in b)
 
     measured = how.split('id="how-what-is-measured"')[1].split('id="how-how"')[0]
     assert re.findall(r"<h4>([^<]+)</h4>", measured) == ["The score", "The states round the score",
                                                        "Key health attributes", "Extra details"]
     # each state beside its own mark, each attribute beside its icon, the score beside a small ring
-    assert re.search(r'id="how-needs-a-look"><span class="how-pic"><span class="dots"><i class="warn"></i>', measured)
-    assert re.search(r'id="how-clock-steady"><span class="how-pic"><span class="ic"', measured)
-    assert 'id="how-score"><span class="how-pic"><span class="gauge mini"' in measured
-    # the mission weights as bars, from ui/limits.py, and words in bullets rather than paragraphs
+    assert re.search(r'id="how-needs-a-look"[^>]*><div class="how-term-face"><span class="how-pic"><span class="dots"><i class="warn"></i>', measured)
+    assert re.search(r'id="how-clock-steady"[^>]*><div class="how-term-face"><span class="how-pic"><span class="ic"', measured)
+    assert 'id="how-score" tabindex="0"><div class="how-term-face"><span class="how-pic"><span class="gauge mini"' in measured
+    # the mission weights as bars, from ui/limits.py, now in each term's detail list
     assert '<div class="wbars">' in measured and "Clock<small>45%</small>" in measured and "Clock<small>36%</small>" in measured
     assert "Burn<small>10%</small>" in measured
-    assert measured.count("<li>") >= 8
+    assert measured.count('class="calm-list-section"') >= 4
     # what is not done yet is framed as what we are working towards, open to working together
     assert "Working together" in how and "What is left out" not in how
-    assert '<div class="how well" id="how-how">' in how   # a card of one group keeps its place in the row
+    assert '<section class="how-section" id="how-how">' in how   # a section of one group keeps its place in the row
+    assert 'class="calm-list"' in how   # every term detail is a calm list
 
 
 def test_a_second_visit_in_the_same_hour_does_not_count_a_constellation_again(monkeypatch):
@@ -471,9 +473,9 @@ def test_each_card_leads_with_its_score_and_its_how_scored_tip_says_when_it_is_f
 
     # the score sits to the right of the name, big in the middle of its ring, with the count in place said with it
     score = re.search(r'</div><div class="gauge" [^>]*aria-label="Score (\d+) out of 100; \d+ of \d+ satellites healthy '
-                      r'and in place"><b class="num (ok|warn|bad)">\1</b><small>/ 100</small></div><span class="sys-go"', head)
+                      r'and in place"><b class="num (ok|warn|bad)">\1</b><small>/ 100</small></div>', head)
     assert head.index('class="sys-id"') < head.index('class="gauge"')
-    assert score and f'<details class="sys card {score.group(2)}">' in navic   # the card's edge in the score's colour
+    assert score and f'<details class="sys card calm-card {score.group(2)}">' in navic   # the card's edge in the score's colour
     # no broadcast check in tests, so no clock: the tip on "how this is scored" says the score is from 3 of 4 (the burn record is read)
     assert 'tabindex="0" aria-describedby="tt-' in head and ">how this is scored</span>" in head
     assert "From 3 of 4 today: 1 measure could not be read, so the others count for its share." in head
@@ -551,14 +553,22 @@ def test_a_flag_matches_where_it_says_what_we_count_and_a_constellations_burn_re
     assert (whole["burn_record"]["decided"], whole["burn_record"]["irregular"]) == (10, 1)
 
 
-def test_an_opened_card_goes_to_the_top_after_any_opened_before_it_and_a_closed_one_goes_back():
+def test_home_cards_script_toggles_open_and_closes_on_scrim_done_and_escape():
     from views import home
     script = home._CARDS_SCRIPT
 
-    # the order a card takes: opened ones before every closed one (order 0), in the order they were opened
-    assert 'item.style.order = card.open ? String(window.homeCardTurn - 1000000) : ""' in script
-    assert "prefers-reduced-motion: reduce" in script and "motion.finish()" in script   # no motion asked: none
+    assert 'grid.querySelectorAll("details.card[open]")' in script
+    assert '".home-sheet-scrim, [data-home-close]"' in script
+    assert 'card.removeAttribute("open")' in script
+    assert 'event.key !== "Escape"' in script
     assert "{   // its own block" in script   # beside the links script in one frame, without a clash
+
+
+def test_the_shared_calm_close_script_is_guarded_so_it_is_added_once_per_page():
+    from ui import calm
+
+    assert 'if (!page.getElementById("calm-links-1"))' in calm._SCRIPT
+    assert '".calm-scrim, [data-calm-close]"' in calm._SCRIPT
 
 
 def test_the_bars_points_always_add_up_to_the_score_shown():
