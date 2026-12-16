@@ -167,7 +167,7 @@ def payload(systems, gap=None, now=None):
             {"words": "healthy", "status": "ok", "colour": world_settings.HEALTH_COLOURS["ok"]},
             {"words": "unhealthy", "status": "bad", "colour": world_settings.HEALTH_COLOURS["bad"]},
             {"words": "some signals off", "status": "warn", "colour": world_settings.HEALTH_COLOURS["warn"]},
-            {"words": "not in the IGS daily broadcast file, or unknown", "status": "idle", "colour": world_settings.HEALTH_COLOURS["idle"]},
+            {"words": "not in the broadcast file, or unknown", "status": "idle", "colour": world_settings.HEALTH_COLOURS["idle"]},
         ],
         "system_key": [{"name": system, "colour": palette.css(world_settings.SYSTEM_COLOURS.get(system, palette.FILL))}
                        for system in world_settings.SYSTEM_COLOURS],

@@ -25,6 +25,7 @@ import statistics
 import sys
 import urllib.error
 import urllib.request
+import zlib
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -105,17 +106,49 @@ def fetch_first(sources, timeout=60, **fields):
     raise RuntimeError("; ".join(said))
 
 
-def download(day):
-    """Save the day's file from the first of BROADCAST_SOURCES that gives it, with that source's name beside it, and
-    return the name. Raises RuntimeError when none gave it."""
+def _finished_copy(day, content):
+    """(True, '') when a merged file was made after `day` ended; (False, why) when it was an early copy."""
     try:
-        name, content = fetch_first(BROADCAST_SOURCES, year=day.year, doy=day.timetuple().tm_yday)
-    except RuntimeError as error:
-        raise RuntimeError(f"No source gave the IGS broadcast file for {day.isoformat()}. {error}") from None
-    SAVED.mkdir(parents=True, exist_ok=True)
-    _saved(day).write_bytes(content)
-    _saved(day, ".source").write_text(name + "\n", encoding="utf-8")
-    return name
+        header = gzip.decompress(content).decode("ascii", "replace")
+    except (OSError, EOFError, zlib.error):
+        return False, "unreadable copy (not a whole gzip file)"
+    line = next((line for line in header.splitlines() if "PGM / RUN BY / DATE" in line), "")
+    stamp = re.search(r"(\d{8})\s+(\d{6})\s+GMT", line)
+    if not stamp:
+        return True, ""
+    made = datetime.strptime(f"{stamp.group(1)} {stamp.group(2)}", "%Y%m%d %H%M%S").replace(tzinfo=timezone.utc)
+    end = datetime.combine(day + timedelta(days=1), datetime.min.time(), tzinfo=timezone.utc)
+    if made < end:
+        return False, f"early copy ({made:%Y-%m-%d %H:%M:%S} UTC, before day end)"
+    return True, ""
+
+
+def download(day):
+    """Save the day's first finished copy from BROADCAST_SOURCES, and return its source name."""
+    said = []
+    for name, address in BROADCAST_SOURCES:
+        if name in _UNREACHABLE:
+            said.append(f"{name}: not asked again, it did not answer earlier in this run")
+            continue
+        try:
+            content = _get(address.format(year=day.year, doy=day.timetuple().tm_yday))
+        except (requests.RequestException, OSError) as error:
+            if _no_answer(error):
+                _UNREACHABLE.add(name)
+            said.append(f"{name}: {error}")
+            continue
+        if content is None:
+            said.append(f"{name}: no such file yet")
+            continue
+        finished, why = _finished_copy(day, content)
+        if not finished:
+            said.append(f"{name}: {why}")
+            continue
+        SAVED.mkdir(parents=True, exist_ok=True)
+        _saved(day).write_bytes(content)
+        _saved(day, ".source").write_text(name + "\n", encoding="utf-8")
+        return name
+    raise RuntimeError(f"No source gave the IGS broadcast file for {day.isoformat()}. {'; '.join(said)}")
 
 
 def broadcast_source(day, file=None):
@@ -136,12 +169,10 @@ def navigation_text(day, file=None):
 
 
 def newest_day(today):
-    """The newest day a source has the IGS file for: yesterday, else up to three days back. The file for a day appeared
-    about 25 hours after the day ended (checked 26 Oct 2026: 24 Oct's at 00:56 on 26 Oct), so yesterday's is often
-    not there yet. The file found is saved, so it is fetched once. When none has it, yesterday, so the download says why."""
+    """The newest day a source has a finished IGS file for: yesterday, else up to three days back."""
     for back in (1, 2, 3):
         day = today - timedelta(days=back)
-        if _saved(day).exists():
+        if _saved(day).exists():   # only download() saves, after the finished-copy check
             return day
         try:
             download(day)

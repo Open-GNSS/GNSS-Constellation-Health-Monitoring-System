@@ -198,8 +198,8 @@ def test_tracked_but_silent_fires_for_a_satellite_missing_from_the_file_and_not_
     fired = findings.silent(system([sat("A1"), sat("A2", broadcast="silent")]))
     quiet = findings.silent(system([sat("A1"), sat("A2", broadcast="silent", group="set aside")]))
 
-    assert [f["about"] for f in fired] == [["A2"]] and fired[0]["pair"] == (("tracked here", 2), ("in the IGS file", 1))
-    assert "13 Nov" in fired[0]["numbers"] and "IGS daily broadcast file" in fired[0]["line"]
+    assert [f["about"] for f in fired] == [["A2"]] and fired[0]["pair"] == (("tracked here", 2), ("in the broadcast file", 1))
+    assert "13 Nov" in fired[0]["numbers"] and "not in the broadcast file" in fired[0]["line"]
     assert quiet == []
 
 

@@ -13,6 +13,8 @@ from ui import burn_record, limits, meo_overview, orbit_age, orbit_section, pale
 from ui.figures.slot_rows import as_number
 
 HEALTHY_FROM = meo_overview.HEALTHY_FROM   # one top band for both kinds of system
+SIGNAL_PREFIX = {"GPS": "G", "Galileo": "E", "GLONASS": "R", "QZSS": "J", "NavIC": "I",
+                 "BeiDou-3": "C", "BeiDou-3 MEO": "C"}
 
 
 def in_slot_and_healthy(score, state):
@@ -155,10 +157,14 @@ def summary(name, result, gap=None):
     """
     by_plane = judged_by_plane(name)
     sats = _plane_satellites(result) if by_plane else _slot_satellites(result)
+    gap, letter = gap or {}, SIGNAL_PREFIX.get(name, "")
+    # No broadcast data for the whole constellation is "we don't have it", never "every satellite silent". A payload
+    # without per-constellation times (ui.data.orbit_gap adds them) falls back to the day it was checked.
+    newest = gap["broadcast_newest"].get(letter) if "broadcast_newest" in gap else gap.get("day")
     statuses = orbit_age._status_by_satellite(gap)
     for sat in sats:
         status = statuses.get(sat["name"])
-        if status is None:
+        if not newest or status is None:
             sat["broadcast"] = None
         elif status.get("health") is None:
             sat["broadcast"] = "silent"
@@ -184,7 +190,9 @@ def summary(name, result, gap=None):
             "listed_slots": [] if by_plane else listed_slots(name, result),
             "in_file": sum(sat["broadcast"] != "silent" for sat in checked) if checked else None,
             "flagged_healthy": sum(sat["broadcast"] == "ok" for sat in checked) if checked else None,
-            "checked": len(checked), "broadcast_day": (gap or {}).get("day") if checked else None,
+            "checked": len(checked), "broadcast_day": newest[:10] if checked else None,
+            "broadcast_newest": newest if checked else None,
+            "broadcast_source": gap.get("broadcast_source", {}).get(letter) if checked else None,
             **_measures(sats, name)}
 
 
@@ -200,6 +208,8 @@ def whole(system, parts):
             "burn_record": burn_record.combine(part["burn_record"] for part in parts),
             "healthy": sum(part["healthy"] for part in parts), "total": sum(part["total"] for part in parts),
             "settling": {name: stage for part in parts for name, stage in part["settling"].items()}, "checked": checked,
+            "broadcast_newest": max((part.get("broadcast_newest") or "" for part in parts), default="") or None,
+            "broadcast_source": next((part["broadcast_source"] for part in parts if part.get("broadcast_source")), None),
             "flagged_healthy": sum(part["flagged_healthy"] or 0 for part in parts) if checked else None,
             "parts": [(systems.part_name(part["name"]), part["healthy"], part["total"]) for part in parts]
             if len(systems.SYSTEMS[system]) > 1 else [],

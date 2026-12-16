@@ -1,6 +1,8 @@
 """Orbit record gap report helpers use one row model for markdown, JSON and summary text."""
+import gzip
 import json
 from datetime import date, datetime, timezone
+from pathlib import Path
 
 import numpy as np
 from skyfield.api import EarthSatellite
@@ -9,6 +11,9 @@ from skyfield.framelib import itrs
 from data import celestrak
 from scripts import orbit_record_gap
 from test_celestrak import IRNSS_1B
+
+# A finished copy as the sources serve it: gzip, made after its day ended (BKG's 14 Dec 2026 file header).
+FINISHED = gzip.compress((Path(__file__).resolve().parent / "fixtures" / "finished_copy_header_348.rnx").read_bytes())
 
 
 ROWS = [
@@ -69,6 +74,8 @@ def test_write_json_writes_the_public_payload(tmp_path):
 
 
 ONE_SOURCE = (("First", "https://first.example/{year}/{doy:03d}/BRDC00IGS_R_{year}{doy:03d}0000_01D_MN.rnx.gz"),)
+TWO_SOURCES = (("First", "https://first.example/{year}/{doy:03d}.gz"),
+               ("Second", "https://second.example/{year}/{doy:03d}.gz"))
 
 
 class _Reply:
@@ -93,12 +100,12 @@ def test_the_newest_day_falls_back_when_yesterdays_file_is_not_there_yet(monkeyp
 
     def get(url, timeout):
         asked.append(url)
-        return _Reply(404) if "2980000" in url else _Reply(200, b"file")
+        return _Reply(404) if "2980000" in url else _Reply(200, FINISHED)
 
     monkeypatch.setattr(requests, "get", get)
     assert orbit_record_gap.newest_day(date(2026, 10, 26)) == date(2026, 10, 24)
     assert len(asked) == 2
-    assert orbit_record_gap._saved(date(2026, 10, 24)).read_bytes() == b"file"
+    assert orbit_record_gap._saved(date(2026, 10, 24)).read_bytes() == FINISHED
 
 
 def test_rows_for_day_fills_every_field_the_report_json_and_dashboard_read(monkeypatch):
@@ -137,7 +144,7 @@ def test_a_probe_that_fails_tries_the_day_before(monkeypatch, tmp_path):
     def get(url, timeout):
         if "2980000" in url:
             raise requests.HTTPError("500 blip")
-        return _Reply(200, b"file")
+        return _Reply(200, FINISHED)
 
     monkeypatch.setattr(requests, "get", get)
     assert orbit_record_gap.newest_day(date(2026, 10, 26)) == date(2026, 10, 24)
@@ -189,6 +196,45 @@ def test_no_source_giving_the_file_says_what_each_one_answered(monkeypatch, tmp_
     with pytest.raises(RuntimeError, match="for 2026-11-18. First: no such file yet"):
         orbit_record_gap.navigation_text(date(2026, 11, 18))
     assert orbit_record_gap.broadcast_source(date(2026, 10, 1)) == "First"   # a copy saved before sources were noted
+
+
+def test_an_early_copy_is_rejected_and_the_next_finished_copy_is_saved(monkeypatch, tmp_path):
+    monkeypatch.setattr(orbit_record_gap, "SAVED", tmp_path)
+    monkeypatch.setattr(orbit_record_gap, "_UNREACHABLE", set())
+    monkeypatch.setattr(orbit_record_gap, "BROADCAST_SOURCES", TWO_SOURCES)
+    early = gzip.compress((Path(__file__).resolve().parent / "fixtures" / "early_copy_header_348.rnx").read_bytes())
+    finished = gzip.compress((Path(__file__).resolve().parent / "fixtures" / "finished_copy_header_348.rnx").read_bytes())
+
+    def get(url, timeout=60):
+        return early if "first.example" in url else finished
+
+    monkeypatch.setattr(orbit_record_gap, "_get", get)
+    day = date(2026, 12, 14)
+    source = orbit_record_gap.download(day)
+
+    assert source == "Second"
+    assert orbit_record_gap._saved(day).read_bytes() == finished
+    assert orbit_record_gap.broadcast_source(day) == "Second"
+
+
+def test_newest_day_skips_yesterday_when_only_an_early_copy_exists(monkeypatch, tmp_path):
+    monkeypatch.setattr(orbit_record_gap, "SAVED", tmp_path)
+    monkeypatch.setattr(orbit_record_gap, "_UNREACHABLE", set())
+    monkeypatch.setattr(orbit_record_gap, "BROADCAST_SOURCES", ONE_SOURCE)
+    early = gzip.compress((Path(__file__).resolve().parent / "fixtures" / "early_copy_header_348.rnx").read_bytes())
+    finished = gzip.compress((Path(__file__).resolve().parent / "fixtures" / "finished_copy_header_348.rnx").read_bytes())
+
+    def get(url, timeout=60):
+        if "/348/" in url:
+            return early
+        if "/347/" in url:
+            return finished
+        return None
+
+    monkeypatch.setattr(orbit_record_gap, "_get", get)
+
+    assert orbit_record_gap.newest_day(date(2026, 12, 15)) == date(2026, 12, 13)
+    assert orbit_record_gap._saved(date(2026, 12, 13)).read_bytes() == finished
 
 
 def test_fitted_json_payload_has_the_fitted_row_shape_for_one_satellite(monkeypatch):

@@ -155,11 +155,23 @@ def test_orbit_gap_reads_the_published_json_and_falls_back_to_empty(monkeypatch)
     ORBIT_GAP.clear()
 
     class Reply:
+        status_code = 200
+
         def json(self):
             return GAP
 
+        @property
+        def content(self):
+            return b""
+
+        def raise_for_status(self):
+            pass
+
     monkeypatch.setattr(dashboard_data.requests, "get", lambda url, timeout: Reply())
-    assert ORBIT_GAP() == GAP
+    payload = ORBIT_GAP()
+    assert payload["day"] == GAP["day"] and payload["checked"] == GAP["checked"]
+    assert all(row["health_from"] == "daily" for row in payload["satellites"])
+    assert "broadcast_newest" in payload
 
     ORBIT_GAP.clear()
     monkeypatch.setattr(dashboard_data.requests, "get",
@@ -244,7 +256,7 @@ def test_broadcast_health_accuracy_and_system_times_show_and_unhealthy_satellite
     assert (
         "Broadcasting unhealthy: IRNSS-1C (I03). From the IGS broadcast file of 25 Oct; "
         "work in progress, not yet part of the score.", "warn") in posted
-    assert ("Not in the IGS daily broadcast file: IRNSS-1D (I04).", "idle") in posted
+    assert ("Not in the broadcast file: IRNSS-1D (I04).", "idle") in posted
     assert "Broadcast health unhealthy (code 130)Broadcast accuracy 3.1 m" in _words(orbit_age.tag(
         BROADCAST_ROWS[1], status=irnss_1c))
 
