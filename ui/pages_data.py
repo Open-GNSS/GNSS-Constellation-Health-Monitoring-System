@@ -7,8 +7,9 @@ here: with_live_feed() lays it over the files.
 from datetime import datetime
 
 import streamlit as st
+import requests
 
-from data.tle_cache import DATA_DIR
+from data import celestrak
 from evidence.library_settings import LIBRARY_COUNTS_FILE
 from evidence.master_map import orbit_feed_checked, orbit_feed_names
 from evidence.registry_tables import read_table
@@ -24,12 +25,17 @@ from evidence.registry_settings import (
 @st.cache_data(show_spinner=False)
 def load_master_map_data():
     """The five registry tables as lists of rows, {catalogue number: orbit feed name} and {catalogue number: day that
-    feed was fetched} from the bundled weekly orbit files, and the GCAT catalogue's own date for the catalogue rows."""
+    feed was fetched} from the newest CelesTrak copy, and the GCAT catalogue's own date for the catalogue rows."""
+    try:
+        group, outside, taken = celestrak.copy_rows()
+        feed_rows = [*outside, *group]
+    except (requests.RequestException, ValueError, KeyError, TypeError, AttributeError):
+        feed_rows, taken = [], None
     return {"satellites": read_table(REGISTRY_SATELLITES_FILE), "sightings": read_table(REGISTRY_SIGHTINGS_FILE),
             "catalogue": read_table(REGISTRY_CATALOGUE_FILE),
             "tracked": read_table(REGISTRY_DASHBOARD_SATELLITES_FILE),
-            "signal_ids": read_table(REGISTRY_SIGNAL_IDS_FILE), "feed_names": orbit_feed_names(DATA_DIR),
-            "feed_checked": orbit_feed_checked(DATA_DIR),
+            "signal_ids": read_table(REGISTRY_SIGNAL_IDS_FILE), "feed_names": orbit_feed_names(feed_rows),
+            "feed_checked": orbit_feed_checked(feed_rows, taken),
             "gcat_updated": max((row["gcat_updated"] for row in read_table(LIBRARY_COUNTS_FILE)), default="")}
 
 

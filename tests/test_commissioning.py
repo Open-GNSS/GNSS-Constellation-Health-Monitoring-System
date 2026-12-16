@@ -76,11 +76,12 @@ def test_a_satellite_not_parked_after_the_allowed_days_is_scored_like_any_other(
 def test_nvs_03_is_on_its_way_and_out_of_the_scores_and_the_burns(monkeypatch, tmp_path):
     # The frozen NavIC data plus NVS-03's five real records, 30 Oct to 4 Nov 2026 (tests/fixtures/nvs03_gp_rows.json).
     shutil.copytree(FIXTURES / "bundled_data", tmp_path / "data")
-    path = tmp_path / "data" / "navic_gp_history.json"
+    monkeypatch.setattr(tle_cache, "DATA_DIR", tmp_path / "data")
+    path = tle_cache.get_data_file_path("navic", "gp_history")
+    assert path is not None
     history = json.loads(path.read_text())
     history["satellites"]["NVS-03"] = json.loads((FIXTURES / "nvs03_gp_rows.json").read_text())
     path.write_text(json.dumps(history))
-    monkeypatch.setattr(tle_cache, "DATA_DIR", tmp_path / "data")
 
     result = assess_constellation("NavIC", NOW)
 

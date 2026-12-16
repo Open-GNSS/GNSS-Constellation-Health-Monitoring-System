@@ -52,7 +52,8 @@ streamlit run dashboard.py
 ```
 
 It opens at <http://localhost:8501>. It needs no login or credentials. It reads the published files
-on the data branches (see [Using the data](#using-the-data)) and the bundled orbit history in `data/`.
+on the data branches (see [Using the data](#using-the-data)) and orbit history from `ORBIT_HISTORY_DIR`
+(the private archive copy on production; when unset, history-backed views stay empty instead of failing).
 
 ### Run the other two apps
 
@@ -84,7 +85,7 @@ The world-map script test is skipped when Node.js is not installed.
 | `analysis/` | The orbit analysis: drift, manoeuvre detection, health scoring, DOP, broadcast orbits, fitted orbits, MEO geometry |
 | `config/` | Satellite lists (built from `registry/dashboard_satellites.csv`), slots and the MEO systems' nominal orbits |
 | `app.py`, `visualizations/` | The team's earlier app and its plots |
-| `api/`, `data/` | Clients for Space-Track.org and CelesTrak, and the bundled orbit history the dashboard starts from |
+| `api/`, `data/` | Clients for Space-Track.org and CelesTrak, and loaders for orbit history JSON from `ORBIT_HISTORY_DIR` |
 | `evidence/` | The evidence pipeline: archive, registry tables, news, source grades, confidence labels, alerts |
 | `evidence/*_settings.py`, `ui/*_settings.py` | Every setting, each in the file named for who reads it: `evidence/settings.py` for the jobs and the pipeline, the `ui/` ones for the pages |
 | `registry/` | Which satellite is which, as plain-text tables ([registry/README.md](registry/README.md)) |
@@ -103,7 +104,7 @@ clock is UTC, and GitHub often starts scheduled runs hours late: 4 to 6½ hours 
 |---|---|---|
 | `archive.yml` | Per group: documents daily 00:30, catalogues daily 00:45, orbit records every 2 hours from 00:15, news every 3 hours from 00:50, social daily 01:40, X every 6 hours from 00:55, Space-Track launches daily 02:20 | Raw copies to the private archive repository; the `news-data` and `orbit-data` branches |
 | `rinex-check.yml` | Daily, 06:00 | The `orbit-checks` branch, and the private archive |
-| `update-tle-data.yml` | Sundays 00:00, and whenever `registry/dashboard_satellites.csv` changes on `main` | `data/*.json` on `main`, after the tests pass |
+| `orbit-history.yml` | Sundays 00:00, and whenever `registry/dashboard_satellites.csv` changes on `main` | `orbits/space-track-history/*.json` in the private archive repository |
 | `registry-update.yml` | Sundays 01:00 | A pull request when the IGS file or GCAT changed the registry tables |
 | `source-record.yml` | Sundays 02:00 | A pull request when the source record or grades changed |
 | `orbit-ages.yml` | Daily, 03:30 | The private archive only |
@@ -159,10 +160,9 @@ All six are JSON. Times are UTC, as ISO 8601; a time with no zone mark (`EPOCH` 
 | `registry/*.csv` | Which satellite is which: one row per satellite, signal-ID periods, sightings, the tracked list and why some are left out ([registry/README.md](registry/README.md)) | The built tables (`satellites.csv`, `signal_ids.csv`, `sightings.csv`, `unidentified.csv`) are proposed weekly by `registry-update.yml`; the rest (`constellations.csv`, `dashboard_satellites.csv`, `dashboard_systems.csv`, `left_out.csv`, `clock_record.csv`, `bus_budgets.csv`, `lifecycle_events.csv`, `library_figures.csv`) are kept by a person. A person approves every change | Ours, built from the IGS satellite metadata file, except `catalogue.csv` below |
 | `registry/catalogue.csv`, `library_counts.csv`, `library_matching.csv` | Owner and status of each satellite as GCAT states them, and counts made from GCAT | Weekly, with the registry | `catalogue.csv`: GCAT's. The two library tables: ours, counted from GCAT, so they carry GCAT's credit as well as ours ([NOTICE](NOTICE)) |
 | `evidence/*.csv` | Source candidates, grades and the checked-claims record | Proposed weekly by `source-record.yml`, or by hand | Ours |
-| `data/*_tles.json`, `data/*_gp_history.json` | Latest orbit records and orbit history per system, as `{constellation, timestamp, ..., satellites}` | Weekly by `update-tle-data.yml` | CelesTrak's and Space-Track.org's |
 | `ui/figures/land.json` | Land outlines for the maps | A fixed file | Natural Earth (public domain) |
 
-The raw copies behind all of this, and the run logs of the scheduled jobs (all but `update-tle-data.yml`), are in a separate private
+The raw copies behind all of this, and the run logs of the scheduled jobs, are in a separate private
 repository. They are not published.
 
 ## Citing
@@ -186,8 +186,8 @@ the wording is an open question for the team.
 
 | Source | Used for | What the source states | Credit given today |
 |---|---|---|---|
-| [Space-Track.org](https://www.space-track.org/documentation#/user_agree) (US Space Command) | Orbit history in `data/*_gp_history.json`; recent launches | Its user agreement bars passing on data received from the site, including analysis of it, without prior express approval. A later section gives blanket approval to redistribute basic data (TLE and OMM orbit records, the satellite catalogue, decay data) on condition of "appropriate citation", and says published analysis also needs citation. It gives no citation wording. | "Orbits from CelesTrak and Space-Track" |
-| [CelesTrak](https://celestrak.org/usage-policy.php) | Orbit records: `latest_gnss.json`, `data/*_tles.json` | Its pages make the data freely available. Its usage policy limits how often to download. It states no licence, redistribution limit or credit requirement. | "Orbits from CelesTrak and Space-Track"; on the dashboard, "Orbits from CelesTrak, newest copy from (time)" |
+| [Space-Track.org](https://www.space-track.org/documentation#/user_agree) (US Space Command) | Orbit history in the private archive (`orbits/space-track-history/*.json`); recent launches | Its user agreement bars passing on data received from the site, including analysis of it, without prior express approval. A later section gives blanket approval to redistribute basic data (TLE and OMM orbit records, the satellite catalogue, decay data) on condition of "appropriate citation", and says published analysis also needs citation. It gives no citation wording. | "Orbits from CelesTrak and Space-Track" |
+| [CelesTrak](https://celestrak.org/usage-policy.php) | Orbit records: `latest_gnss.json` (published copy for the dashboard) | Its pages make the data freely available. Its usage policy limits how often to download. It states no licence, redistribution limit or credit requirement. | "Orbits from CelesTrak and Space-Track"; on the dashboard, "Orbits from CelesTrak, newest copy from (time)" |
 | [International GNSS Service (IGS)](https://igs.org/wp-content/uploads/2020/09/IGS-Data-and-Product-Disclaimer-and-Terms-of-Use-200805.pdf) | The satellite metadata file behind `registry/satellites.csv` and `signal_ids.csv`; the daily broadcast navigation files; six stations' daily observation files | Its Data and Product Disclaimer and Terms of Use (5 Aug 2020) says users agree to cite and attribute IGS resources to their providers and sponsors and acknowledge the IGS and its contributing organisations. It also says IGS data and products should not be used for life-critical functions. The metadata file cites its own format description: Steigenberger P, Montenbruck O (2024), IGS Satellite Metadata File Description, version 1.10, doi:[10.57677/metadata-sinex](https://doi.org/10.57677/metadata-sinex). | "Navigation messages from the IGS, via BKG" |
 | [BKG GNSS Data Center](https://igs.bkg.bund.de/) | Where the broadcast navigation and station observation files are downloaded from | Its site states no licence or credit request of its own. It serves the files as an IGS data centre. | Named in "via BKG" |
 | [ESA GSSC](https://gssc.esa.int/) (GNSS Science Support Centre) | The same IGS files, on a day BKG does not give them | It serves the IGS files as a data centre, by anonymous FTP. Its terms of use were not read for this README. | Named in `broadcast_from` and each station's `from` in the published files; not in the footer |
@@ -238,7 +238,7 @@ to decide together. The licence question itself is in
 
 | Topic | Question |
 |---|---|
-| Space-Track | Its user agreement bars passing on data without prior express approval, but its section on basic data gives blanket approval for orbit records on condition of appropriate citation. Does that approval cover keeping Space-Track orbit history in this public repository (`data/*_gp_history.json`)? |
+| Space-Track | Its user agreement bars passing on data without prior express approval, but its section on basic data gives blanket approval for orbit records on condition of appropriate citation. Does that approval cover keeping Space-Track orbit history in the private archive repository? |
 | Space-Track | It asks for "appropriate citation" but gives no wording. What wording do we use, and where do we show it? |
 | CelesTrak | It states no credit terms. Is "CelesTrak" enough, or should the credit also name where CelesTrak's records come from? |
 | IGS | Its terms ask users to cite and attribute to providers and sponsors, but give no wording in the parts we could read. Its documents page has a Citation tab we could not read. Which wording do we use? Should it name the data centre (BKG, or ESA GSSC on the days it serves the files)? |

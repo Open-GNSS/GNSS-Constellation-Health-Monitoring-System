@@ -1,9 +1,11 @@
 """The master map canvas: the records it is built from, the safety of embedding them, and the page's rules."""
 import json
 import re
+from pathlib import Path
 
 import pytest
 
+from data.catalogue_number import tle_catalogue_number
 from evidence.catalogue_check import disagreements
 from evidence.registry_tables import read_table
 from evidence.settings import (
@@ -18,7 +20,6 @@ from evidence.registry_settings import (
 from ui.country_settings import COUNTRY_NAMES, COUNTRY_NOT_GIVEN
 from ui import palette
 from ui.components.master_map import PAGE_FILE, master_map_html, master_map_records
-from ui.pages_data import DATA_DIR
 from evidence.master_map import orbit_feed_checked, orbit_feed_names
 from evidence.registry_settings import (
     REGISTRY_DASHBOARD_SATELLITES_FILE,
@@ -29,15 +30,34 @@ from evidence.settings import (MAP_IDLE, NOT_YET_KNOWN, SCHEME_COSPAR, SCHEME_NO
 from ui.master_map_settings import IDENTITY_WORDS, SIGHTING_WORDS, SOURCE_NAMES
 
 HOSTILE = "</script><script>alert(1)</script>"
+FIXTURE_DATA_DIR = Path(__file__).resolve().parent / "fixtures" / "bundled_data"
+
+
+def _fixture_feed_rows():
+    rows = []
+    taken = None
+    for path in sorted(FIXTURE_DATA_DIR.glob("*_tles.json")):
+        feed = json.loads(path.read_text(encoding="utf-8"))
+        stamp = feed.get("timestamp")
+        if isinstance(stamp, str):
+            taken = max(taken, stamp) if taken else stamp
+        lines = (feed.get("tle_data") or "").splitlines()
+        for first in range(0, len(lines) - 2, 3):
+            name, line_one = lines[first].strip(), lines[first + 1]
+            number = tle_catalogue_number(line_one[2:7])
+            if line_one.startswith("1 ") and number is not None:
+                rows.append({"NORAD_CAT_ID": str(number), "OBJECT_NAME": name})
+    return rows, taken
 
 
 @pytest.fixture(scope="module")
 def real():
+    feed_rows, feed_taken = _fixture_feed_rows()
     return {"satellites": read_table(REGISTRY_SATELLITES_FILE), "sightings": read_table(REGISTRY_SIGHTINGS_FILE),
             "catalogue": read_table(REGISTRY_CATALOGUE_FILE),
             "tracked": read_table(REGISTRY_DASHBOARD_SATELLITES_FILE),
-            "signal_ids": read_table(REGISTRY_SIGNAL_IDS_FILE), "feed_names": orbit_feed_names(DATA_DIR),
-            "feed_checked": orbit_feed_checked(DATA_DIR)}
+            "signal_ids": read_table(REGISTRY_SIGNAL_IDS_FILE), "feed_names": orbit_feed_names(feed_rows),
+            "feed_checked": orbit_feed_checked(feed_rows, feed_taken), "feed_taken": feed_taken}
 
 
 @pytest.fixture(scope="module")
@@ -70,12 +90,11 @@ def test_a_sighting_reaches_the_map_marked_as_one(real):
     assert all(r["sighting"] == "" for r in payload["records"][:-1])
 
 
-def test_c217_carries_the_out_of_date_orbit_feed_name(records):
+def test_c217_carries_the_out_of_date_orbit_feed_name(records, real):
     c217 = next(r for r in records if r["svn"] == "C217")
     feed = [i for i in c217["identifiers"] if i["scheme"] == SCHEME_ORBIT_FEED]
     assert len(feed) == 1 and feed[0]["status"] == MAP_WARN
-    fetched = json.loads((DATA_DIR / "beidou3_tles.json").read_text(encoding="utf-8"))["timestamp"][:10]
-    assert (feed[0]["issuer"], feed[0]["checked"]) == ("CelesTrak", fetched)
+    assert (feed[0]["issuer"], feed[0]["checked"]) == ("CelesTrak", real["feed_taken"][:10])
     assert len(c217["periods"]) >= 2
 
 

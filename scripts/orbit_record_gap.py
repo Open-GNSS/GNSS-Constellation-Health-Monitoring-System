@@ -40,6 +40,7 @@ from analysis.broadcast_orbit import (FIT, nearest, position, read_glonass, read
 from analysis.broadcast_clock import clocks as broadcast_clocks  # noqa: E402
 from analysis.orbit_fit import fit as fit_orbit  # noqa: E402
 from data import celestrak  # noqa: E402
+from data.tle_cache import load_bundled_gp_history  # noqa: E402
 from evidence.settings import BROADCAST_SOURCES, ORBIT_FIT_MAX_KM, ORBIT_FIT_MIN_SAMPLES  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -221,7 +222,7 @@ def orbit_records(catalogue_numbers, now):
     archive job's copy on orbit-data (direct=False): this job never contacts CelesTrak."""
     records = {}
     for name in HISTORIES:
-        history = json.loads((ROOT / "data" / f"{name}_gp_history.json").read_text())["satellites"]
+        history = (load_bundled_gp_history(name) or {}).get("satellites") or {}
         for rows in history.values():
             for row in rows:
                 records.setdefault(int(row["NORAD_CAT_ID"]), []).append(row)

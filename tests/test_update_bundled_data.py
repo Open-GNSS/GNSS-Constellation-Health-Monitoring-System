@@ -1,4 +1,4 @@
-"""Scheduled update_tle_data script behavior: resilient auth handling, paced queries, and safe merges."""
+"""Scheduled orbit-history updater behavior: resilient auth handling, paced queries, and safe merges."""
 
 import sys
 from datetime import datetime, timezone
@@ -45,20 +45,13 @@ def use_small_targets(monkeypatch):
     monkeypatch.setattr(updater, "MEO_SATS", {})
 
 
-def test_no_login_exits_zero_and_still_updates_tles(monkeypatch, capsys):
+def test_no_login_exits_two_and_skips_history(monkeypatch, capsys):
     use_small_targets(monkeypatch)
     monkeypatch.delenv("SPACETRACK_USERNAME", raising=False)
     monkeypatch.delenv("SPACETRACK_PASSWORD", raising=False)
     monkeypatch.setenv("GITHUB_ACTIONS", "1")
     monkeypatch.setattr(updater, "load_credentials_from_secrets", lambda: (None, None))
-
-    tle_updates = []
     gp_updates = []
-    monkeypatch.setattr(
-        updater,
-        "update_constellation_tles",
-        lambda name, sat_dict, verbose=True: tle_updates.append((name, sat_dict)) or True,
-    )
     monkeypatch.setattr(
         updater,
         "update_constellation_gp_history",
@@ -69,10 +62,9 @@ def test_no_login_exits_zero_and_still_updates_tles(monkeypatch, capsys):
     code = updater.main()
     out = capsys.readouterr().out
 
-    assert code == 0
-    assert "Space-Track: no login set; orbit history not updated, CelesTrak orbit records only" in out
-    assert "::notice::Space-Track: no login set; orbit history not updated, CelesTrak orbit records only" in out
-    assert [name for name, _ in tle_updates] == ["navic"]
+    assert code == 2
+    assert "Space-Track: no login set; orbit history not updated" in out
+    assert "::error::Space-Track: no login set; orbit history not updated" in out
     assert gp_updates == []
 
 
@@ -100,13 +92,7 @@ def test_refused_login_exits_two_without_gp_queries(monkeypatch, capsys):
     session = Session()
     monkeypatch.setattr(requests, "Session", lambda: session)
 
-    tle_updates = []
     gp_updates = []
-    monkeypatch.setattr(
-        updater,
-        "update_constellation_tles",
-        lambda name, sat_dict, verbose=True: tle_updates.append((name, sat_dict)) or True,
-    )
     monkeypatch.setattr(
         updater,
         "update_constellation_gp_history",
@@ -118,7 +104,6 @@ def test_refused_login_exits_two_without_gp_queries(monkeypatch, capsys):
     out = capsys.readouterr().out
 
     assert code == 2
-    assert [name for name, _ in tle_updates] == ["navic"]
     assert gp_updates == []
     assert session.posts == 1 and session.logouts == 1
     assert "Space-Track: login refused; orbit history not updated" in out
@@ -128,7 +113,12 @@ def test_refused_login_exits_two_without_gp_queries(monkeypatch, capsys):
 def test_one_login_handles_many_satellites_and_paces_queries(monkeypatch):
     use_small_targets(monkeypatch)
     monkeypatch.setattr(updater, "datetime", FrozenDateTime)
-    monkeypatch.setattr(updater, "load_bundled_gp_history", lambda constellation: {})
+    monkeypatch.setattr(
+        updater,
+        "load_bundled_gp_history",
+        lambda constellation: {"satellites": {"SAT-A": [{"EPOCH": "2026-10-24T00:00:00"}],
+                                              "SAT-B": [{"EPOCH": "2026-10-24T00:00:00"}]}},
+    )
     sleeps = []
     monkeypatch.setattr(updater.time, "sleep", sleeps.append)
 
@@ -173,7 +163,6 @@ def test_one_login_handles_many_satellites_and_paces_queries(monkeypatch):
     monkeypatch.setattr(requests, "Session", lambda: session)
     set_args(
         monkeypatch,
-        "--history-only",
         "--constellation",
         "navic",
         "--username",
@@ -217,6 +206,19 @@ def test_query_starts_from_newest_bundled_epoch_date(monkeypatch):
     )
 
     assert asked == [(1001, "2026-10-24", "2026-10-26")]
+
+
+def test_unseeded_satellite_is_skipped_to_avoid_a_full_backfill(monkeypatch):
+    monkeypatch.setattr(updater, "datetime", FrozenDateTime)
+    monkeypatch.setattr(updater, "load_bundled_gp_history", lambda constellation: {"satellites": {"SAT-A": []}})
+    asked = []
+    monkeypatch.setattr(updater, "fetch_gp_history_for_satellite", lambda *args: asked.append(args) or [])
+    monkeypatch.setattr(updater, "save_gp_history_to_bundle", lambda *args, **kwargs: True)
+
+    result = updater.update_constellation_gp_history("navic", {"SAT-A": 1001}, object(), verbose=False)
+
+    assert asked == []
+    assert result["processed_satellites"] == 0
 
 
 def test_merge_deduplicates_and_keeps_existing_rows_when_query_fails(monkeypatch):
@@ -335,7 +337,6 @@ def test_a_login_that_gets_no_answer_is_busy_not_a_crash(monkeypatch, capsys, an
     monkeypatch.setenv("SPACETRACK_USERNAME", "user")
     monkeypatch.setenv("SPACETRACK_PASSWORD", "pass")
     gp_updates = []
-    monkeypatch.setattr(updater, "update_constellation_tles", lambda *args, **kwargs: True)
     monkeypatch.setattr(updater, "update_constellation_gp_history", lambda *args, **kwargs: gp_updates.append(args))
 
     class Session:
@@ -362,72 +363,42 @@ def test_epochs_without_an_offset_are_utc_and_the_window_starts_at_midnight():
     assert [row["EPOCH"] for row in kept] == ["2025-10-26T00:10:00"]
 
 
-def test_all_adds_only_the_meo_satellites_outside_celestraks_gnss_group(monkeypatch):
-    use_small_targets(monkeypatch)
-    monkeypatch.setattr(updater, "MEO_SATS", {"GLONASS": {"COSMOS 2619": 100460, "COSMOS 2600": 7},
-                                              "BeiDou-3 MEO": {"BeiDou-3 M7": 8}})
-    copy = {"rows": [{"NORAD_CAT_ID": 7}, {"NORAD_CAT_ID": 8}]}
-    asked = []
-
-    class CopyReply:
-        def raise_for_status(self):
-            pass
-
-        def json(self):
-            return copy
-
-    monkeypatch.setattr(updater.requests, "get", lambda url, timeout: asked.append(url) or CopyReply())
-    targets = updater.resolve_targets("all")
-
-    assert asked == [updater.GNSS_GROUP_COPY_URL]                 # GitHub's copy, never CelesTrak itself
-    assert targets["glonass"] == {"COSMOS 2619": 100460}           # only the one CelesTrak's group leaves out
-    assert "beidou3_meo" not in targets                            # nothing outside the group: no entry
-    assert targets["navic"] == {"SAT-A": 1001, "SAT-B": 1002}      # the regional systems in full, as before
-
-
-def test_all_without_the_group_copy_still_updates_the_regional_systems(monkeypatch, capsys):
+def test_all_includes_every_configured_constellation(monkeypatch):
     use_small_targets(monkeypatch)
     monkeypatch.setattr(updater, "MEO_SATS", {"GLONASS": {"COSMOS 2619": 100460}})
 
-    def refused(url, timeout):
-        raise requests.ConnectionError("down")
+    targets = updater.resolve_targets("all")
 
-    monkeypatch.setattr(updater.requests, "get", refused)
-
-    assert set(updater.resolve_targets("all")) == {"navic", "qzss", "beidou3"}
-    assert "MEO satellites outside it not fetched" in capsys.readouterr().out
+    assert set(targets) == {"navic", "qzss", "beidou3", "glonass"}
+    assert targets["glonass"] == {"COSMOS 2619": 100460}
 
 
-def test_orbit_records_come_from_the_archive_copy_and_never_from_celestrak(monkeypatch):
-    line1 = "1 41241U 16015A   26319.50000000  .00000000  00000-0  00000-0 0  9990"
-    line2 = "2 41241  29.0000 100.0000 0010000  90.0000 270.0000  1.00270000 30000"
-    asked = []
-    monkeypatch.setattr(updater.celestrak, "fetch_copy", lambda norads: asked.append(sorted(norads)) or (
-        {41241: {"OBJECT_NAME": "IRNSS-1F", "TLE_LINE1": line1, "TLE_LINE2": line2}}, {41241}, FROZEN_NOW))
-    monkeypatch.setattr(updater.requests, "get", lambda *args, **kwargs: pytest.fail("no direct request"))
-    old1 = "1 99999U 16015A   26300.50000000  .00000000  00000-0  00000-0 0  9990"
-    old2 = "2 99999  29.0000 100.0000 0010000  90.0000 270.0000  1.00270000 30000"
-    stale1 = line1.replace("26319", "26300")
-    gone1 = "1 11111U 16015A   26300.50000000  .00000000  00000-0  00000-0 0  9990"
-    monkeypatch.setattr(updater, "load_bundled_tles", lambda name: {"tle_data": "\n".join(
-        ["IRNSS-1F", stale1, line2, "IRNSS-1X", old1, old2, "NOT TRACKED", gone1, old2])})
-    saved = {}
-    monkeypatch.setattr(updater, "save_tles_to_bundle",
-                        lambda name, text, sats: saved.update(name=name, text=text, sats=sats) or True)
+def test_seeded_history_guard_requires_existing_folder_and_files(monkeypatch, tmp_path):
+    use_small_targets(monkeypatch)
+    monkeypatch.setattr(updater, "DATA_DIR", tmp_path / "missing")
 
-    assert updater.update_constellation_tles("navic", {"IRNSS-1F": 41241, "IRNSS-1X": 99999}, verbose=False)
-    assert asked == [[41241, 99999]]
-    # The copy's record replaces the bundled one; a tracked satellite the copy leaves out keeps its bundled record;
-    # one no longer tracked is dropped.
-    assert saved["text"] == f"IRNSS-1F\n{line1}\n{line2}\nIRNSS-1X\n{old1}\n{old2}"
+    with pytest.raises(RuntimeError, match="does not exist"):
+        updater.ensure_seeded_history(updater.resolve_targets("navic"))
+
+    folder = tmp_path / "history"
+    folder.mkdir()
+    monkeypatch.setattr(updater, "DATA_DIR", folder)
+    monkeypatch.setattr(updater, "get_data_file_path", lambda name, _: folder / f"{name}_gp_history.json")
+
+    with pytest.raises(RuntimeError, match="has no \\*_gp_history\\.json files"):
+        updater.ensure_seeded_history(updater.resolve_targets("navic"))
 
 
-def test_no_archive_copy_saves_nothing(monkeypatch):
-    monkeypatch.setattr(updater.celestrak, "fetch_copy",
-                        lambda norads: (_ for _ in ()).throw(requests.ConnectionError("down")))
-    monkeypatch.setattr(updater, "save_tles_to_bundle", lambda *args: pytest.fail("nothing to save"))
+def test_seeded_history_guard_requires_each_selected_file(monkeypatch, tmp_path):
+    use_small_targets(monkeypatch)
+    folder = tmp_path / "history"
+    folder.mkdir()
+    (folder / "navic_gp_history.json").write_text("{}")
+    monkeypatch.setattr(updater, "DATA_DIR", folder)
+    monkeypatch.setattr(updater, "get_data_file_path", lambda name, _: folder / f"{name}_gp_history.json")
 
-    assert updater.update_constellation_tles("navic", {"IRNSS-1F": 41241}, verbose=False) is False
+    with pytest.raises(RuntimeError, match="Missing seeded history files"):
+        updater.ensure_seeded_history(updater.resolve_targets("all"))
 
 
 def test_every_reader_and_writer_names_a_system_s_bundle_the_same_way():

@@ -10,10 +10,9 @@ import pandas as pd
 import pytest
 
 from analysis.dop_calculations import parse_tle_data
-from data.catalogue_number import line_one_number
 from analysis.raan_analysis import analyze_raan_spacing
 from config.config import BEIDOU3_SATS, CHINA_KEY_POINTS, R_EARTH
-from data.tle_cache import load_bundled_tles
+from data.tle_cache import load_bundled_gp_history
 from test_dashboard_shell import (_compare, _on, celestrak_answers_with_nothing_new, htmls,  # noqa: F401 (fixtures)
                                   run, segmented_controls_rerun, wheel)
 from ui import geometry_data as gd
@@ -28,7 +27,16 @@ INDIA = ZoneInfo("Asia/Kolkata")
 
 @pytest.fixture(scope="module")
 def beidou():
-    return parse_tle_data(load_bundled_tles("beidou3")["tle_data"], BEIDOU3_SATS)
+    history = (load_bundled_gp_history("beidou3") or {}).get("satellites") or {}
+    blocks = []
+    for sat_name in BEIDOU3_SATS:
+        rows = history.get(sat_name) or []
+        if not rows:
+            continue
+        newest = max(rows, key=lambda row: row["EPOCH"])
+        if newest.get("TLE_LINE1") and newest.get("TLE_LINE2"):
+            blocks.append(f"{sat_name}\n{newest['TLE_LINE1']}\n{newest['TLE_LINE2']}")
+    return parse_tle_data("\n".join(blocks), BEIDOU3_SATS)
 
 
 TYPES = {"BeiDou-3 G1": "GEO", "BeiDou-3 G2": "GEO", "BeiDou-3 G3": "GEO", "BeiDou-3 G4": "GEO",
@@ -189,9 +197,9 @@ def _history(rows):
 
 
 def test_satellites_are_placed_from_their_newest_element_set():
-    tle = load_bundled_tles("beidou3")["tle_data"].strip().split("\n")
-    first = next(i for i in range(0, len(tle), 3) if line_one_number(tle[i + 1]) == BEIDOU3_SATS["BeiDou-3 G2"])
-    line1, line2 = tle[first + 1].strip(), tle[first + 2].strip()
+    rows = (load_bundled_gp_history("beidou3") or {}).get("satellites", {}).get("BeiDou-3 G2") or []
+    newest = max(rows, key=lambda row: row["EPOCH"])
+    line1, line2 = newest["TLE_LINE1"], newest["TLE_LINE2"]
     history = _history([("BeiDou-3 G2", pd.Timestamp("2026-01-01"), None, None, "GEO"),
                         ("BeiDou-3 G2", pd.Timestamp("2026-10-01"), line1, line2, "GEO"),
                         ("Other", pd.Timestamp("2026-10-01"), line1, line2, "GEO")])

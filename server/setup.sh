@@ -55,9 +55,14 @@ install -m 440 -o root -g root "$APP/server/opengnss-deploy.sudoers" /etc/sudoer
 rm -f /var/lib/opengnss/skip-commit /var/lib/opengnss-update/skip-commit   # a person re-applying clears any skipped commit
 
 install -m 755 "$APP/server/update.sh" /usr/local/sbin/opengnss-update
+install -m 755 "$APP/server/history-pull.sh" /usr/local/sbin/opengnss-history-pull
 cp "$APP"/server/*.service "$APP"/server/*.timer /etc/systemd/system/
 systemctl daemon-reload
-systemctl enable --now opengnss-dashboard opengnss-update.timer
+systemctl enable --now opengnss-dashboard opengnss-update.timer opengnss-history.timer
+
+if [ ! -f /etc/opengnss/archive-read-key ]; then
+    echo "Create /etc/opengnss/archive-read-key with: ssh-keygen -t ed25519 -N \"\" -f /etc/opengnss/archive-read-key, then add /etc/opengnss/archive-read-key.pub as a read-only deploy key on Open-GNSS/GNSS-Constellation-Health-Monitoring-System-archive."
+fi
 
 # The tunnel comes before the optional console, so a console that fails to start cannot keep the dashboard offline
 if ! command -v cloudflared >/dev/null; then

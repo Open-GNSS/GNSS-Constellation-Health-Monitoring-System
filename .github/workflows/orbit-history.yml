@@ -1,16 +1,11 @@
-# Weekly update: CelesTrak orbit records always, Space-Track history only with a login
-# for new days, one login per run, paced requests; tests read a frozen bundled-data copy,
-# and a check confirms the app loads new data; pushes to main only after tests pass;
-# reports each run to Healthchecks.io.
-
-name: Update TLE Data
+name: Orbit history
 
 on:
-  # Run every Sunday at 00:00 UTC
+  # Run every Sunday at 00:00 UTC.
   schedule:
     - cron: '0 0 * * 0'
-  
-  # A registry change that adds a satellite to the dashboard fetches its history now, not on the next Sunday
+
+  # A registry change that adds a satellite to the dashboard fetches its history now, not on the next Sunday.
   push:
     branches: [main]
     paths: [registry/dashboard_satellites.csv]
@@ -18,95 +13,101 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: update-tle-data  # two runs at once would race to push the same files
+  group: update-tle-data  # Keep the existing Healthchecks slug and lock group.
   cancel-in-progress: false
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  update-data:
+  update-history:
     # Only in the private working copy. Anyone who copies this file elsewhere must opt in.
     if: github.repository == 'Open-GNSS/GNSS-Constellation-Health-Monitoring-System'
     runs-on: ubuntu-latest
-    timeout-minutes: 30  # about 40 satellites, 3 s apart, plus the tests
-    
+    timeout-minutes: 30  # about 40 satellites, 3 s apart, plus save and push in the archive
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Check out the archive history folder
+        uses: actions/checkout@v4
         with:
-          token: ${{ secrets.GITHUB_TOKEN }}
-          fetch-depth: 0  # Fetch full history for proper git operations
-      
+          repository: Open-GNSS/GNSS-Constellation-Health-Monitoring-System-archive
+          ssh-key: ${{ secrets.ARCHIVE_DEPLOY_KEY }}
+          path: archive
+          sparse-checkout: orbits/space-track-history
+          sparse-checkout-cone-mode: true
+
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
           cache: pip
           cache-dependency-path: requirements*.txt
-      
+
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements-dev.txt
-      
+
       - name: Run update script
         id: update
         continue-on-error: true
         env:
+          ORBIT_HISTORY_DIR: archive/orbits/space-track-history
           SPACETRACK_USERNAME: ${{ secrets.SPACETRACK_USERNAME }}
           SPACETRACK_PASSWORD: ${{ secrets.SPACETRACK_PASSWORD }}
         run: |
-          echo "Starting data update..."
+          echo "Starting orbit history update..."
           python scripts/update_bundled_data.py --days 365 --constellation all
           echo "Update script completed"
-      
-      - name: Check for changes
+
+      - name: Check the app loads the new data
+        if: steps.update.outcome != 'failure'
+        env:
+          ORBIT_HISTORY_DIR: archive/orbits/space-track-history
+        run: python scripts/check_bundled_data.py
+
+      - name: Check for archive history changes
         id: check_changes
+        working-directory: archive
         run: |
           shopt -s nullglob
-          files=(data/*.json)
+          files=(orbits/space-track-history/*.json)
           if [ ${#files[@]} -gt 0 ]; then
             git add "${files[@]}"
           fi
           if git diff --staged --quiet; then
             echo "No changes detected"
-            echo "changes=false" >> $GITHUB_OUTPUT
+            echo "changes=false" >> "$GITHUB_OUTPUT"
           else
-            echo "Changes detected in data directory"
-            echo "changes=true" >> $GITHUB_OUTPUT
+            echo "Changes detected in archive history"
+            echo "changes=true" >> "$GITHUB_OUTPUT"
             git diff --staged --stat
           fi
 
-      - name: Run tests
+      - name: Configure archive git
         if: steps.check_changes.outputs.changes == 'true'
-        run: python -m pytest -q
-
-      - name: Check the app loads the new data
-        if: steps.check_changes.outputs.changes == 'true'
-        run: python scripts/check_bundled_data.py
-      
-      - name: Configure git
-        if: steps.check_changes.outputs.changes == 'true'
+        working-directory: archive
         run: |
           git config --local user.email "github-actions[bot]@users.noreply.github.com"
           git config --local user.name "github-actions[bot]"
-      
-      - name: Commit and push changes
+
+      - name: Commit and push archive history
         if: steps.check_changes.outputs.changes == 'true'
+        working-directory: archive
         run: |
-          git commit -m "🛰️ Auto-update TLE and GP history data [$(date -u +'%Y-%m-%d %H:%M UTC')]"
-          git push || { git pull --rebase && git push; }
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      
+          git commit --quiet -m "Orbit history update [$(date -u +'%Y-%m-%d %H:%M UTC')]"
+          git push --quiet || { git pull --rebase --quiet && git push --quiet; }
+
       - name: Report status
         if: always()
         run: |
           if [ "${{ steps.update.outcome }}" == "failure" ]; then
-            echo "⚠️ The update step failed; see it above. Any CelesTrak changes were still saved."
+            echo "⚠️ The history update step failed; see it above."
           elif [ "${{ steps.check_changes.outputs.changes }}" == "true" ]; then
-            echo "✅ Data updated and pushed successfully"
+            echo "✅ Orbit history updated in the archive"
           else
             echo "ℹ️ No changes to commit"
           fi
@@ -128,6 +129,7 @@ jobs:
             exit 0
           fi
           KEY=$(printf %s "$KEY" | tr -d '[:space:]')  # a pasted key can carry a newline
+          # Keep the existing slug so the current Healthchecks check continues to work.
           curl -fsS -m 10 --retry 3 --data-raw "Update TLE Data run ${{ github.run_id }}: ${{ job.status }}" \
             "https://hc-ping.com/$KEY/update-tle-data/$OUTCOME" \
             || echo "::warning::Healthchecks.io did not take this report. A 404 means the ping key is wrong or there is no check with the slug update-tle-data. It will report the run as late."

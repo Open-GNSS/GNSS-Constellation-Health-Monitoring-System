@@ -21,7 +21,6 @@ from skyfield.api import EarthSatellite, load
 from analysis import commissioning
 from analysis.burn_classes import classify
 from analysis import score_rules
-from analysis.dop_calculations import parse_tle_data
 from analysis.drift_analysis import calculate_longitudinal_drift
 from analysis.health_assessment import assess_satellite_health_with_drift
 from analysis.maneuver_detection import detect_navik_maneuvers
@@ -30,7 +29,7 @@ from config.config import (
     BEIDOU3_SATS, BEIDOU3_SERVICE_REQUIREMENTS, DEFAULT_PARAMS, GRAVEYARD_ORBIT_MIN,
     NAVIK_SATS, QZSS_SATS, QZSS_SERVICE_REQUIREMENTS, R_EARTH,
 )
-from data.tle_cache import get_gp_history_metadata, load_bundled_gp_history, load_bundled_tles
+from data.tle_cache import get_gp_history_metadata, load_bundled_gp_history
 
 _CONSTELLATIONS = {
     "NavIC": (NAVIK_SATS, None),
@@ -390,18 +389,26 @@ def assess_constellation(constellation, now, window_days=90, params=None, fresh=
         ))
     health_df = pd.DataFrame(health_assessments)
 
-    bundled_tles = load_bundled_tles(constellation)
-    satellites_dop = parse_tle_data(bundled_tles['tle_data'], sat_dict) if bundled_tles.get('tle_data') else {}
-    for sat_name, norad_id in sat_dict.items():
-        if (fresh or {}).get(norad_id):
-            newest = max(fresh[norad_id], key=lambda row: row['EPOCH'])
-            satellites_dop[sat_name] = EarthSatellite(newest['TLE_LINE1'], newest['TLE_LINE2'], sat_name, _ts)
+    satellites_dop = {}
+    for sat_name in sat_dict:
+        sat_rows = df_all_full[df_all_full["satellite"] == sat_name]
+        if sat_rows.empty:
+            continue
+        newest = sat_rows.sort_values("EPOCH").iloc[-1]
+        line1, line2 = newest.get("TLE_LINE1"), newest.get("TLE_LINE2")
+        if not line1 or not line2:
+            continue
+        try:
+            satellites_dop[sat_name] = EarthSatellite(line1, line2, sat_name, _ts)
+        except Exception:
+            continue
     if satellites_dop:
         _add_longitude(health_df, satellites_dop, now, warnings)
-    elif bundled_tles.get('tle_data'):
-        warnings.append("Bundled TLEs hold none of the tracked satellites; longitude not calculated")
     else:
-        warnings.append("No bundled TLEs; longitude not calculated")
+        if not df_all_full.empty:
+            warnings.append("Bundled history holds no usable element sets for the tracked satellites; longitude not calculated")
+        else:
+            warnings.append("No bundled element sets; longitude not calculated")
 
     return {
         'health': health_df,

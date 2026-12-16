@@ -10,7 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from analysis.bundled_run import assess_constellation  # noqa: E402
 
 CONSTELLATIONS = ("NavIC", "QZSS", "BeiDou-3")
-BLOCKED_WARNING_TEXT = ("no bundled tles", "none of the tracked satellites")
+BLOCKED_WARNING_TEXT = ("no bundled element sets", "no usable element sets")
 
 
 def _blocked_warning(warning):

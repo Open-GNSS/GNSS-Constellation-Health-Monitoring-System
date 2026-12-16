@@ -213,8 +213,6 @@ SERVICE_AGREE_NOT_IN_SERVICE = "agree: not in service"
 SERVICE_DISAGREE = "disagree"
 SERVICE_NOT_IN_CATALOGUE = "not in the catalogue yet"
 
-ORBIT_FEED_FILES = "*_tles.json"  # in the bundled data folder: one file of element sets per system
-
 # --- The master map canvas ---
 
 # Who issues each kind of identifier, as a card says it when zoomed close.

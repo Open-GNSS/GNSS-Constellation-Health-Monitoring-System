@@ -6,7 +6,7 @@ import xml.etree.ElementTree as ET
 
 import pytest
 
-from data.tle_cache import DATA_DIR
+from data.tle_cache import load_bundled_gp_history
 from ui import palette
 from ui.figures.constellation_3d import BELT_RADIUS, LEFT_RING_EXTRA, constellation_3d, slot_legend
 from ui.figures.score_parts import score_parts
@@ -15,7 +15,7 @@ from ui.figures.slot_rows import last_known_position, slot_rows, unknown_slots
 from ui.tooltip import plotly_card
 
 NAN = float("nan")
-HISTORY = DATA_DIR / "navic_gp_history.json"
+HISTORY = (load_bundled_gp_history("navic") or {}).get("satellites") or {}
 
 
 def health(name, slot, actual, deviation, score):
@@ -101,7 +101,7 @@ def test_belt_draws_that_slot_as_an_idle_hollow_ring_labelled_unknown_never_empt
 
 
 def test_last_known_position_of_irnss_1d():
-    records = json.loads(HISTORY.read_text())["satellites"]["IRNSS-1D"]
+    records = HISTORY["IRNSS-1D"]
     seen = last_known_position(records)
     assert seen["date"] == "2026-10-01"
     assert seen["lon"] == pytest.approx(-25.1, abs=0.1)

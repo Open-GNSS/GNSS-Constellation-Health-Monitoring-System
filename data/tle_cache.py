@@ -8,9 +8,9 @@ import os
 from datetime import datetime, timezone
 from pathlib import Path
 
-# Directory containing bundled data files. Only the tests set BUNDLED_DATA_DIR (to their frozen copy);
-# the app and every job read this folder.
-DATA_DIR = Path(os.environ.get("BUNDLED_DATA_DIR") or Path(__file__).parent)
+# The folder holding orbit history JSON files. When it is not set or missing, loaders stay empty.
+_history_dir = os.environ.get("ORBIT_HISTORY_DIR")
+DATA_DIR = Path(_history_dir).expanduser() if _history_dir else None
 
 
 def bundle_key(constellation: str) -> str:
@@ -19,7 +19,7 @@ def bundle_key(constellation: str) -> str:
     return constellation.lower().replace("-", "").replace(" ", "_")
 
 
-def get_data_file_path(constellation: str, data_type: str) -> Path:
+def get_data_file_path(constellation: str, data_type: str) -> Path | None:
     """
     Get the path to a bundled data file.
     
@@ -30,6 +30,8 @@ def get_data_file_path(constellation: str, data_type: str) -> Path:
     Returns:
         Path to the JSON data file
     """
+    if DATA_DIR is None:
+        return None
     filename = f"{bundle_key(constellation)}_{data_type}.json"
     return DATA_DIR / filename
 
@@ -46,8 +48,7 @@ def load_bundled_tles(constellation: str) -> dict:
         Returns empty dict if file not found
     """
     filepath = get_data_file_path(constellation, "tles")
-    
-    if not filepath.exists():
+    if filepath is None or not filepath.exists():
         return {}
     
     try:
@@ -72,8 +73,7 @@ def load_bundled_gp_history(constellation: str) -> dict:
         Returns empty dict if file not found
     """
     filepath = get_data_file_path(constellation, "gp_history")
-    
-    if not filepath.exists():
+    if filepath is None or not filepath.exists():
         return {}
     
     try:
@@ -154,7 +154,9 @@ def save_tles_to_bundle(constellation: str, tle_text: str, satellites: dict) -> 
         True if successful, False otherwise
     """
     filepath = get_data_file_path(constellation, "tles")
-    
+    if filepath is None:
+        return False
+
     try:
         data = {
             'constellation': constellation,
@@ -189,7 +191,9 @@ def save_gp_history_to_bundle(constellation: str, satellite_data: dict,
         True if successful, False otherwise
     """
     filepath = get_data_file_path(constellation, "gp_history")
-    
+    if filepath is None:
+        return False
+
     try:
         data = {
             'constellation': constellation,

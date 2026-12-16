@@ -4,8 +4,8 @@ import os
 from pathlib import Path
 
 # A one-off exception, not the norm: the tests below pin dates and scores of one data snapshot, so they read a
-# frozen copy while the weekly job refreshes data/. The app and every job read data/. New tests should not lean on it.
-os.environ["BUNDLED_DATA_DIR"] = str((Path(__file__).resolve().parent / "fixtures" / "bundled_data").resolve())
+# frozen copy while the weekly job refreshes the private history folder. New tests should not lean on it.
+os.environ["ORBIT_HISTORY_DIR"] = str((Path(__file__).resolve().parent / "fixtures" / "bundled_data").resolve())
 
 import pytest
 import requests

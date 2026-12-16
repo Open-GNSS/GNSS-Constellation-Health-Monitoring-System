@@ -2,8 +2,8 @@
 
 The same shape of result as analysis/bundled_run.assess_constellation, so the pages read both alike.
 The orbits are the CelesTrak rows held (data/celestrak.py) on top of any bundled history file
-(data/<system>_gp_history.json, written by scripts/update_bundled_data.py from Space-Track; there is
-none yet). Health comes from each satellite's newest elements (analysis/meo_geometry.py);
+(from ORBIT_HISTORY_DIR through data/tle_cache.py, written by scripts/update_bundled_data.py from
+Space-Track; there is none yet). Health comes from each satellite's newest elements (analysis/meo_geometry.py);
 manoeuvres are looked for in whatever history there is, with the detector the other systems use.
 
 Nothing here reads the clock: the caller passes `now`.

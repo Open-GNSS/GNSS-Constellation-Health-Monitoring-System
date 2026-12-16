@@ -136,7 +136,7 @@ OTHERS = [
     ("CelesTrak's orbit records", "satellite", "https://celestrak.org/",
      "The newest public orbit record of each satellite.", ("archive.yml", "orbital")),
     ("Space-Track.org's orbit records", "hourglass", "https://www.space-track.org/",
-     "A year of orbit records for NavIC, QZSS, BeiDou-3 and GLONASS, which the scores come from.", ("update-tle-data.yml", "")),
+     "A year of orbit records for NavIC, QZSS, BeiDou-3 and GLONASS, which the scores come from.", ("orbit-history.yml", "")),
     ("News publishers", "broadcast", "",
      "Headlines and short excerpts on the News page, each linked to its article.", ("archive.yml", "news")),
     ("Natural Earth", "map", "https://www.naturalearthdata.com/", "The land outline under the world maps.", "hand"),

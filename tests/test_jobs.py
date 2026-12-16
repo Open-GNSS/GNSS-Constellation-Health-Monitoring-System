@@ -44,7 +44,7 @@ archive orbital,2026-10-20T06:00:22Z,2026-10-20T06:00:37Z,ok,https://celestrak.o
 archive news,2026-10-20T12:15:54Z,2026-10-20T12:17:35Z,failed: 6 of 44 sources,https://c
 """
 WORKFLOWS = [{"path": ".github/workflows/archive.yml", "state": "active"},
-             {"path": ".github/workflows/update-tle-data.yml", "state": "disabled_manually"},
+             {"path": ".github/workflows/orbit-history.yml", "state": "disabled_manually"},
              {"path": ".github/workflows/tests.yml", "state": "active"}]
 
 
@@ -63,7 +63,7 @@ def rows():
     texts = {"archive.yml": (WORKFLOWS_DIR / "archive.yml").read_text(), "registry-update.yml": "",
              "orbit-ages.yml": (WORKFLOWS_DIR / "orbit-ages.yml").read_text(),
              "rinex-check.yml": (WORKFLOWS_DIR / "rinex-check.yml").read_text(),
-             "update-tle-data.yml": (WORKFLOWS_DIR / "update-tle-data.yml").read_text(), "tests.yml": ""}
+             "orbit-history.yml": (WORKFLOWS_DIR / "orbit-history.yml").read_text(), "tests.yml": ""}
     return {r["name"]: r for r in jobs.job_rows(WORKFLOWS, RUNS, jobs.run_log(LOG), texts, NOW)}
 
 
