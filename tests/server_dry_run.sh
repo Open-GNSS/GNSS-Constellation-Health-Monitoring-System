@@ -63,7 +63,9 @@ check "history current published" test -L /var/lib/opengnss-history/current
 check "setup started the update timer again" grep -q "start opengnss-update.timer" /var/log/systemctl.log
 check "the deploy user cannot run a root shell" bash -c "! runuser -u opengnss-deploy -- sudo -n /bin/bash -c id >/dev/null 2>&1"
 
-update() { runuser -u opengnss-deploy -- /usr/local/sbin/opengnss-update > /tmp/update.log 2>&1; }
+# The environment systemd would give it: the Environment= lines of the installed unit
+mapfile -t unit_env < <(sed -n 's/^Environment=//p' /etc/systemd/system/opengnss-update.service)
+update() { runuser -u opengnss-deploy -- env "${unit_env[@]}" /usr/local/sbin/opengnss-update > /tmp/update.log 2>&1; }
 show() { echo "--- update log"; tail -25 /tmp/update.log; }
 
 echo "== a new commit is built, smoke-rendered and switched to"
