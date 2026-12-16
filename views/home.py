@@ -15,7 +15,7 @@ import streamlit.components.v1 as components
 
 from ui import (burn_record, calm, home_data, scores, icons, library, library_shelves, marks, next_step, palette, reveal, sat_grid, shelf, shell,
                 surfaces, three_measures, time_range, tooltip)
-from ui.home_settings import (CAVEATS, CONTACT_ADDRESS, HEAT_KEY, HEAT_MATCH, HEAT_MEASURE, HEAT_NOT_SCORED, HEAT_ROWS, HEAT_SAYS, HEAT_SET_ASIDE,
+from ui.home_settings import (CAVEATS, CONTACT_ADDRESS, HEAT_KEY, HEAT_MATCH, HEAT_MEASURE, HEAT_NOT_SCORED, HEAT_ROWS, HEAT_SCALES, HEAT_SAYS, HEAT_SET_ASIDE,
                               HEAT_WEIGHT_HEAD, HOW, HOW_LINKS,
                               SYSTEMS, WEIGHT_TONES)
 from ui.limits import CARE_MAX_SHARE, CARE_RECENT_DAYS, MEASURE_WEIGHTS, MISSION
@@ -80,6 +80,9 @@ def _how_scored(system, index):
     for this constellation's mission (ui/limits.py MEASURE_WEIGHTS), heaviest first."""
     used, mission = len(system["score_parts"]), MISSION.get(system["name"], "global")
     weights = sorted(_weights(system).items(), key=lambda item: -item[1])
+    usable = system.get("usable")
+    usable_note = (f" Then multiplied by the broadcast health flag share: {usable[0]} of {usable[1]} flagged usable."
+                   if used and usable and usable[1] else "")
     return tooltip.tip_html('how this is scored', tooltip.glance(
         f"{len(weights)} measures, weighed for a {mission} constellation", [
             ("", f"{MEASURE_WORDS[key][0]} {weight:.0%}", MEASURE_WORDS[key][1]) for key, weight in weights],
@@ -87,6 +90,7 @@ def _how_scored(system, index):
               else "None could be read today, so there is no score. " if not used
               else f"From {used} of {len(weights)} today: {reveal.count(len(weights) - used, 'measure')} could not be read, so the others "
                    "count for its share. ")
+        + usable_note
         + "Why these weights: Need help reading this page?"), key=f"score_{index}")
 
 
@@ -124,8 +128,12 @@ def _heat(system, index):
         then count for its share); the two rows outside the score say that instead."""
         judged = [state for state, _ in cells if state in ("ok", "drop")]
         count = f"{judged.count('ok')} of {len(judged)}" if judged else "not read"
+        if key == "usable" and system.get("usable") and system["usable"][1]:   # the score's share: silent ones not judged
+            count = "{} of {}".format(*system["usable"])
         measure = HEAT_MEASURE.get(key, key)   # the row's key is the satellite's field; the score's may differ
-        weight = (f'<span class="muted">{HEAT_NOT_SCORED}</span>' if measure not in weights
+        usable = system.get("usable_part")
+        weight = (HEAT_SCALES.format(share=usable[2]) if key == "usable" and usable
+                  else f'<span class="muted">{HEAT_NOT_SCORED}</span>' if measure not in weights
                   else f"{weights[measure]:.0%}" + ("" if judged else ' <span class="muted">· not read today</span>'))
         return (_explained(words), count, weight), cells
 
@@ -134,7 +142,7 @@ def _heat(system, index):
     rows = [row(HEAT_ROWS[key][0], [aside if sat["group"] == "set aside" else (state[sat.get(key)], HEAT_ROWS[key][1][sat.get(key)])
                                     for sat in sats], key) for key in keys]
     says, said = HEAT_SAYS
-    rows.append(row(says, [aside if sat["group"] == "set aside" else said[sat.get("broadcast")] for sat in sats]))
+    rows.append(row(says, [aside if sat["group"] == "set aside" else said[sat.get("broadcast")] for sat in sats], "usable"))
     match, matched = HEAT_MATCH
     agree = [None if sat.get("broadcast") not in ("ok", "bad") else (sat["broadcast"] == "ok") == sat["ok"] for sat in sats]
     rows.append(row(match, [aside if sat["group"] == "set aside" else (state[a], matched[a]) for sat, a in zip(sats, agree)]))

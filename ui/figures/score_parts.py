@@ -42,10 +42,11 @@ def _segment(label, score):
                     escape(words)), words
 
 
-def score_parts(name, overall, status_text, parts):
+def score_parts(name, overall, status_text, parts, usable=None):
     """HTML card: name, overall score, status in words, and one segment per part.
 
-    parts is an ordered list of (label, score or None). overall may be None.
+    parts is an ordered list of (label, score or None). overall may be None. usable, when given, is
+    (label, count words, factor).
     """
     segments, words = zip(*(_segment(label, score) for label, score in parts)) if parts else ((), ())
     labels = ", ".join(label for label, _ in parts)
@@ -54,6 +55,9 @@ def score_parts(name, overall, status_text, parts):
         summary = f"{labels}. {len(parts) - len(missing)} of {len(parts)} parts scored. Not scored: {', '.join(missing)}."
     else:
         summary = f"{labels}. {len(parts)} parts."
+    if usable:
+        label, counts, factor = usable
+        summary += f" {label}: {counts}, x {factor:.2f}."
     score_text = "no score" if overall is None else f"{overall:.1f}"
     return (
         f'<div class="sparts-card"><style>{CSS}</style>'

@@ -11,23 +11,43 @@ from evidence.registry_tables import judged_by_plane
 from ui import icons, limits, nutshell, sat_grid, surfaces, systems, three_measures
 from ui import nutshell_settings as ns
 from ui.home_settings import WEIGHT_TONES
+from ui import system_summary
+
+
+def _usable_loss(measured):
+    kept = measured.get("kept_score")
+    if kept is None:
+        _, kept, _ = system_summary.score_from(measured.get("score_parts") or [])
+    usable = measured.get("usable")
+    if kept is None or not usable or usable[1] <= 0:
+        return None
+    ok, judged = usable
+    return kept * (1 - ok / judged)
 
 def losses(measured):
     """[(measure, points lost of 100)] from the score's parts (rate in percent, weight a fraction), costliest first."""
-    return sorted(((key, weight * (100 - rate)) for key, rate, weight in measured["score_parts"]),
-                  key=lambda kv: -kv[1])
+    lost = [(key, weight * (100 - rate)) for key, rate, weight in measured["score_parts"]]
+    if (usable_lost := _usable_loss(measured)) is not None:
+        lost.append(("usable", usable_lost))
+    return sorted(lost, key=lambda kv: -kv[1])
 
 
 def title(measured):
     """The finding: the score, what passes, and the check that costs the most points."""
     kind = "plane" if judged_by_plane(measured["name"]) else "slot"
     passing = [ns.PASS[key] for key, rate, _ in measured["score_parts"] if rate >= 100]
+    if measured.get("usable") and measured["usable"][0] == measured["usable"][1]:
+        passing.append(ns.PASS["usable"])
     worst = next(((key, lost) for key, lost in losses(measured) if lost > 0), None)
     head = f"{measured['name']} scores {measured['score']}"
     if worst is None:
         return f"{head}: {', '.join(passing)}"
-    n, of = measured[worst[0]]
-    failing = ns.FAIL[kind][worst[0]].format(n=of - n, of=of)
+    if worst[0] == "usable":
+        n, of = measured["usable"]
+        failing = ns.FAIL[kind]["usable"].format(name=measured["name"], n=of - n, of=of)
+    else:
+        n, of = measured[worst[0]]
+        failing = ns.FAIL[kind][worst[0]].format(n=of - n, of=of)
     return f"{head}: {passing[0]}, but {failing}" if passing else f"{head}: {failing}"
 
 
@@ -36,7 +56,8 @@ def one_more(measured, key):
     n, of = measured[key]
     parts = [(k, min(100.0, rate + 100 / of) if k == key else rate, weight)
              for k, rate, weight in measured["score_parts"]]
-    return {**measured, "score": round(sum(rate * weight for _, rate, weight in parts)), "score_parts": parts}
+    score, kept, usable_part = system_summary.score_from(parts, measured.get("usable"))
+    return {**measured, "score": score, "kept_score": kept, "usable_part": usable_part, "score_parts": parts}
 
 
 def _headline(scenario, line):
@@ -106,7 +127,8 @@ def verdict(measured, header_html, funnel_html=""):
     if measured.get("score") is None:
         return f'<div class="nut-verdict">{header_html}{funnel_html}</div>'
     options = [("Today", _headline(measured, "today") + three_measures.score_sum(measured, total=False))]
-    for key in [key for key, lost in losses(measured) if lost > 0][:2]:
+    scored = {key for key, _, _ in measured["score_parts"]}
+    for key in [key for key, lost in losses(measured) if key in scored and lost > 0][:2]:
         scenario = one_more(measured, key)
         word = ns.MEASURE_NAMES[key].lower()
         options.append((f"What if one more passes {word}",

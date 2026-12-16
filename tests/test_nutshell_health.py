@@ -3,6 +3,7 @@ passing satellite is worth, and the funnel's counts are the summary's."""
 import pandas as pd
 
 from ui import nutshell_health as nh
+from ui import system_summary
 
 
 def _measured(**over):
@@ -32,6 +33,23 @@ def test_one_more_passing_raises_that_part_only():
     rates = {k: r for k, r, _ in after["score_parts"]}
     assert rates["station"] == 100.0 and round(rates["orbit"], 1) == 33.3
     assert after["score"] == round(45 + 27 + 18 / 3 + 10)
+
+
+def test_usable_share_can_be_the_costliest_part_and_is_named_in_the_title():
+    measured = _measured(name="Galileo", score=90, score_parts=[("clock", 100.0, 0.40), ("orbit", 100.0, 0.35),
+                                                                 ("station", 100.0, 0.25)],
+                        usable=(27, 30))
+    lost = nh.losses(measured)
+    assert lost[0][0] == "usable" and round(lost[0][1], 1) == 10.0
+    assert nh.title(measured) == "Galileo scores 90: its clocks are within limits, but Galileo flags 3 of 30 unhealthy"
+
+
+def test_one_more_uses_the_same_score_rule_as_the_header():
+    measured = _measured(name="Galileo", score=40, score_parts=[("clock", 100.0, 0.4), ("orbit", 50.0, 0.3),
+                                                                 ("station", 50.0, 0.3)], usable=(1, 2))
+    after = nh.one_more(measured, "orbit")
+    assert after["score"] == system_summary.score_from(after["score_parts"], after.get("usable"))[0]
+    assert nh.title(after).startswith(f"Galileo scores {after['score']}:")
 
 
 def test_funnel_is_a_column_per_satellite_with_why_in_each_square():
