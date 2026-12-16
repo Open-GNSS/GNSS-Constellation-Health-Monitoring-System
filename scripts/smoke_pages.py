@@ -30,9 +30,12 @@ def _load_pages(release_dir: Path) -> list[tuple[str, str]]:
 
 
 def _run_page(release_dir: Path, title: str, page_path: str, timeout: int) -> None:
-    app = AppTest.from_file(str(release_dir / "dashboard.py"), default_timeout=timeout).run()
+    # A fresh app that starts on the page: switching away from Home makes AppTest re-read Home's widgets, and its
+    # multiselect handling raises on our pills ('"s" is not in list'), failing every page but Home.
+    app = AppTest.from_file(str(release_dir / "dashboard.py"), default_timeout=timeout)
     if page_path != "views/home.py":
-        app.switch_page(page_path).run()
+        app.switch_page(page_path)
+    app.run()
     exceptions = [str(exc.value) for exc in app.exception]
     if exceptions:
         details = "\n".join(f"  - {line}" for line in exceptions)
