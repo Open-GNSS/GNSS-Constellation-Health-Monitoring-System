@@ -22,7 +22,9 @@ if [ ! -f /swapfile ]; then
 fi
 
 # No update may run while the checkout changes hands; the timer starts again at the end.
-systemctl stop opengnss-update.timer opengnss-update.service 2>/dev/null || true
+if [ -f /etc/systemd/system/opengnss-update.timer ]; then   # absent only on a first setup
+    systemctl stop opengnss-update.timer opengnss-update.service
+fi
 
 id opengnss >/dev/null 2>&1 || useradd --system --create-home --home-dir /var/lib/opengnss --shell /usr/sbin/nologin opengnss
 id opengnss-console >/dev/null 2>&1 \
