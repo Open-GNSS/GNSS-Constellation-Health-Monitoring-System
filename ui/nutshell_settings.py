@@ -23,16 +23,20 @@ LIMITS = ["The weights are our choice, by mission, for the team to confirm.",
 # What a measure says when every scored satellite passes it, and when some do not ({n} of {of}). "slot": a satellite
 # held over one longitude; "plane": one in a medium orbit, held in step in its plane.
 PASS = {"clock": "its clocks are within limits", "station": "every satellite is at its assigned position",
-        "orbit": "every orbit is as designed", "care": "no irregular burns"}
+        "orbit": "every orbit is as designed", "care": "no irregular burns",
+        "usable": "its operator flags every checked satellite healthy"}
 FAIL = {"slot": {"clock": "{n} of {of} clocks are outside limits",
                  "station": "{n} of {of} satellites have drifted from their assigned positions",
                  "orbit": "{n} of {of} satellites are off their designed inclination",
-                 "care": "{n} of {of} satellites made irregular burns"},
+                 "care": "{n} of {of} satellites made irregular burns",
+                 "usable": "{name} flags {n} of {of} unhealthy"},
         "plane": {"clock": "{n} of {of} clocks are outside limits",
                   "station": "{n} of {of} satellites are out of step in their planes",
                   "orbit": "{n} of {of} satellites are off their designed orbit",
-                  "care": "{n} of {of} satellites made irregular burns"}}
-MEASURE_NAMES = {"clock": "Clock", "station": "Station", "orbit": "Orbit", "care": "Burns"}
+                  "care": "{n} of {of} satellites made irregular burns",
+                  "usable": "{name} flags {n} of {of} unhealthy"}}
+MEASURE_NAMES = {"clock": "Clock", "station": "Station", "orbit": "Orbit", "care": "Burns",
+                 "usable": "Flagged usable by its operator"}
 # What each check asks of a satellite, said exactly ("slot" and "plane" as above). ui/limits.py holds the numbers.
 ASKS = {"slot": {"clock": "each clock message lands within {clock_ns:.0f} ns, {clock_m:.0f} m of range, of what the one before predicted",
                  "station": "it is at its assigned longitude: within ±{geo:g}° for a geostationary satellite, ±{tilted:g}° for the "

@@ -41,6 +41,7 @@ HEAT_ROWS = {
 HEAT_WEIGHT_HEAD = "Weight in score"
 HEAT_MEASURE = {"clock_steady": "clock"}   # a row's key where the score names that measure differently
 HEAT_NOT_SCORED = "shown, not scored"
+HEAT_SCALES = "multiplies the score: × {share:.2f}"   # the says-healthy row: the share flagged usable
 HEAT_SAYS = ("says healthy", {"ok": ("ok", "flags itself healthy"), "bad": ("drop", "flags itself unhealthy"),
                               "silent": ("drop", "not in the broadcast file"), None: ("idle", "no broadcast check read")})
 HEAT_MATCH = ("flag matches our check", {True: "its flag matches our count", False: "its flag and our count disagree",
@@ -120,8 +121,9 @@ HOW = [
                           ("Why it matters", "a position is worked out from time: 1 ns off is 30 cm off")],
          "hourglass"),
         "Extra details",
-        ("Says healthy", [("Means", "the health flag each satellite sends about itself"),
-                          ("From", "BKG's real-time copy of the broadcast messages, read every 20 minutes (the IGS daily file where it has none); shown, not scored")], "broadcast"),
+        ("Says healthy", [("Means", "the broadcast health flag each satellite sends about itself"),
+                          ("From", "BKG's real-time copy of the broadcast messages, read every 20 minutes (the IGS daily file where it has none)"),
+                          ("In the score", "it scales the measured score by the share flagged usable by the operator: ok flags over all ok or bad flags")], "broadcast"),
         ("Flag matches our check", [("Means", "the operator's flag says healthy exactly where our orbit check does"),
                                     ("Why it matters", "where they differ, one of the two needs a closer look")],
          "circle-check"),

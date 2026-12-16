@@ -15,6 +15,7 @@ MEASURES = [("orbit", "Orbit kept"), ("station", "Station held"), ("clock", "Clo
 STATION_LINE = {"slot": "in its slot and not drifting", "plane": "in step with its plane"}
 FLAG = {"ok": ("healthy", "ok"), "bad": ("unhealthy", "bad"), "silent": ("not in the broadcast file", "idle"),
         None: ("not read", "idle")}
+USABLE_LABEL = "Flagged usable by its operator"
 
 
 def _chip(words, count, of):
@@ -33,6 +34,17 @@ def _whole_points(rates, score):
     return whole
 
 
+def _usable(summary):
+    if summary.get("usable_part"):
+        ok, judged, share = summary["usable_part"]
+        return ok, judged, share
+    usable = summary.get("usable")
+    if usable and usable[1]:
+        ok, judged = usable
+        return ok, judged, ok / judged
+    return None
+
+
 def score_sum(summary, total=True):
     """The score opened into its parts, so it can be checked: one bar of 100 cut into each attribute's share (its
     weight for the constellation's mission), each share filled as far as its pass rate, so the filled length is the
@@ -43,26 +55,38 @@ def score_sum(summary, total=True):
         return '<p class="small">No score: none of the attributes could be read today.</p>'
     names = dict(MEASURES)
     mission = limits.MISSION.get(systems.system_of(summary["name"]), "global")
+    usable = _usable(summary)
+    factor = usable[2] if usable else 1.0
+    scored = [(key, rate, weight, rate * weight * factor) for key, rate, weight in rates]
     # read aloud in full; on the page the bar says it: each part's name over it, its points under it
-    words = ", ".join(f"{names[key]} {rate:.0f}% of its {weight:.0%} share: {rate * weight:.1f} points"
-                      for key, rate, weight in rates)
+    words = ", ".join(f"{names[key]} {rate:.0f}% of its {weight:.0%} share: {points:.1f} points"
+                      for key, rate, weight, points in scored)
     words += f"; score {score} out of 100, weighed for a {mission} constellation"
     applies = len(_read(summary))   # the burn record applies only where burns were found
     if len(rates) < applies:
         words += f"; {applies - len(rates)} not read today, so the others count for its share"
+    if usable:
+        ok, judged, share = usable
+        words += f"; {USABLE_LABEL}: {ok} of {judged}, factor {share:.2f}"
     # each part as wide as its weight, its weight said over it; filled as far as its pass rate; the points it adds under
+    points = _whole_points([(key, rate * factor, weight) for key, rate, weight in rates], score)
     parts = "".join(
         f'<div class="ss-seg" style="flex:{weight:.4f}"><span class="ss-head"><span class="ss-name">'
         f'{escape(names[key].split()[0])}</span><span class="ss-w num">{weight:.0%}</span></span>'
         f'<span class="ss-slot"><i class="{surfaces.share_tone(rate)}" style="width:{rate:.1f}%"></i></span>'
         f'<span class="ss-pts">+<b class="num">{points}</b></span></div>'
-        for (key, rate, weight), points in zip(rates, _whole_points(rates, score)))
+        for (key, rate, weight), points in zip(rates, points))
     key = ('<div class="ssum-key small" aria-hidden="true"><span><b class="k-width">↔</b>width: its weight</span>'
            '<span><i class="k-fill"></i>filled: satellites that pass</span><span><b>+</b> points it adds</span></div>')
+    usable_html = ""
+    if usable:
+        ok, judged, share = usable
+        usable_html = (f'<div class="ssum-usable small"><span>{escape(USABLE_LABEL)}</span>'
+                       f'<b class="num">{ok} of {judged}</b><span>× {share:.2f}</span></div>')
     total_html = (f'<span class="ss-eq" aria-hidden="true">=</span><div class="ss-total {surfaces.band(score)}" '
                   f'aria-hidden="true"><b class="num">{score}</b><small>/100</small></div>') if total else ""
     return (f'<div class="ssum-wrap" role="img" aria-label="{escape(words)}">{key}<div class="ssum">'
-            f'<div class="ssum-bar" aria-hidden="true">{parts}</div>{total_html}</div></div>')
+            f'<div class="ssum-bar" aria-hidden="true">{parts}</div>{usable_html}{total_html}</div></div>')
 
 
 PARTS_WORDS = "{system}'s score counts every satellite of its parts once, so it sits between their own scores"

@@ -626,6 +626,18 @@ def test_a_constellation_without_a_burn_record_counts_three_measures_and_says_no
     assert "1 not read today" in three_measures.score_sum(both) and "From 3 of 4 today" in home._how_scored(both, 0)
 
 
+def test_score_sum_shows_operator_flagged_usable_share_only_when_flags_were_read():
+    from ui import three_measures
+    rates = [("clock", 100.0, .4), ("orbit", 100.0, .35), ("station", 100.0, .25)]
+    with_share = {"name": "Galileo", "score": 90, "score_parts": rates, "burn_record": None, "usable": (27, 30),
+                  "usable_part": (27, 30, 0.9), "kept_score": 100}
+    no_share = {**with_share, "score": 100, "usable": None, "usable_part": None}
+
+    html = three_measures.score_sum(with_share)
+    assert "Flagged usable by its operator" in html and "27 of 30" in html and "× 0.90" in html
+    assert "Flagged usable by its operator" not in three_measures.score_sum(no_share)
+
+
 def test_a_set_aside_satellite_says_why_it_has_no_burn_record():
     from ui import three_measures
     assert three_measures._care({"group": "set aside", "care": None})["note"] == "set aside: not judged"
@@ -666,3 +678,12 @@ def test_home_and_the_constellations_overview_show_the_same_score(name):
     head = next(body for body in htmls(run(overview)) if 'class="ovh"' in body)
     on_overview = re.search(r'<div class="ovh-score[^"]*"[^>]*><b class="num">(\d+)</b>', head).group(1)
     assert on_home == on_overview
+
+
+def test_how_scored_names_the_flag_multiplier_only_when_there_is_a_score():
+    from views import home
+    rates = [("clock", 100.0, .4), ("orbit", 100.0, .35), ("station", 100.0, .25)]
+    scored = {"name": "Galileo", "score": 90, "score_parts": rates, "burn_record": None, "usable": (27, 30)}
+    unscored = {**scored, "score": None, "score_parts": []}
+    assert "27 of 30 flagged usable" in home._how_scored(scored, 0)
+    assert "flagged usable" not in home._how_scored(unscored, 1)

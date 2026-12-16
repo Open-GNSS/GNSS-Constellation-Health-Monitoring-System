@@ -5,6 +5,8 @@ earlier, on older code, and Overview counted live with the reader's own limits. 
 ui/scores.py summary(), and nothing else may make one."""
 import subprocess
 
+from ui import system_summary
+
 from ui import scores
 
 
@@ -19,3 +21,36 @@ def test_nothing_but_ui_scores_makes_a_score():
 def test_the_readers_own_limits_reach_home_too():
     """The limits a reader moves in the settings panel count on Home as on the constellation's page: one key."""
     assert scores.frozen({"z_threshold": 4.0}) == (("z_threshold", 4.0),) and scores.frozen(None) == ()
+
+
+def _sat(broadcast):
+    return {"orbit": True, "station": True, "clock_steady": True, "care": True, "broadcast": broadcast}
+
+
+def _part(name, sats):
+    measured = system_summary._measures(sats, name)
+    return {"name": name, "sats": sats, "checked": sum(s["broadcast"] is not None for s in sats), "flag_agrees": (0, 0),
+            "burn_record": None, "healthy": len(sats), "total": len(sats), "settling": {}, "flagged_healthy": None,
+            "broadcast_newest": None, "broadcast_source": None, **measured}
+
+
+def test_all_measures_passing_with_27_of_30_flagged_usable_scores_90():
+    measured = system_summary._measures([_sat("ok")] * 27 + [_sat("bad")] * 3, "Galileo")
+    assert measured["score"] == 90 and measured["usable"] == (27, 30)
+
+
+def test_no_flags_leave_score_unchanged_and_no_usable_part_is_reported():
+    measured = system_summary._measures([_sat(None)] * 30, "Galileo")
+    assert measured["score"] == 100 and measured.get("usable_part") is None
+
+
+def test_silent_satellites_do_not_change_the_usable_share():
+    measured = system_summary._measures([_sat("ok")] * 24 + [_sat("bad")] * 3 + [_sat("silent")] * 3, "Galileo")
+    assert measured["score"] == 89 and measured["usable"] == (24, 27)
+
+
+def test_whole_system_uses_each_parts_flags_once():
+    high = _part("BeiDou-3", [_sat("ok")] * 9 + [_sat("bad")])
+    low = _part("BeiDou-3 MEO", [_sat("ok"), _sat("bad")])
+    whole = system_summary.whole("BeiDou-3", [high, low])
+    assert whole["usable"] == (10, 12) and whole["score"] == 83

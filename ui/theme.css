@@ -1061,6 +1061,8 @@ details.sys.card .sys-teaser { color: var(--muted); font-size: var(--fs-small); 
    so they read whatever the colour), and the score in a box at the end */
 .ssum { display: flex; align-items: center; gap: 12px; }
 .ssum-bar { display: flex; gap: 4px; flex: 1 1 auto; min-width: 0; }
+.ssum-usable { display: flex; align-items: baseline; gap: 8px; color: var(--muted); white-space: nowrap; }
+.ssum-usable b { color: var(--ink); }
 .ss-seg { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .ss-head { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
 .ss-name { font-size: var(--fs-small); font-weight: 700; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

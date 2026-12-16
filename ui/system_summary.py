@@ -98,13 +98,30 @@ def score_of(counts, system):
             for passed, judged in [counts.get(key, (0, 0))] if judged]
     total = sum(weights[key] for key, _ in read)
     parts = [(key, rate, weights[key] / total) for key, rate in read]
-    return (round(sum(rate * weight for _, rate, weight in parts)) if parts else None), parts
+    return score_from(parts)[0], parts
+
+
+def score_from(parts, usable=None):
+    """(score, kept, usable_part) from score parts and optional usable counts.
+
+    kept is the weighted score from the measured checks alone. usable is (ok, judged) from broadcast health flags
+    ("ok" and "bad" only), and scales kept by ok / judged when judged > 0.
+    """
+    if not parts:
+        return None, None, None
+    measured = sum(rate * weight for _, rate, weight in parts)
+    if not usable or usable[1] <= 0:
+        return round(measured), round(measured), None
+    ok, judged = usable
+    share = ok / judged
+    return round(measured * share), round(measured), (ok, judged, share)
 
 
 def _measures(sats, system):
     """{"orbit", "station", "clock", "care": (how many pass, how many were judged), "clock_typical_ns", "score",
-    "score_parts"} over `sats`: the four measures counted ("care" is the burn record), the middle of the satellites' typical clock steps (None
-    when no clock was heard), and the score made from them (score_of())."""
+    "kept_score", "score_parts", "usable", "usable_part"} over `sats`: the four measures counted ("care" is the burn
+    record), the middle of the satellites' typical clock steps (None when no clock was heard), and the score from
+    measured checks scaled by the operator's broadcast health flags (score_from())."""
     def count(key):
         judged = [sat[key] for sat in sats if sat.get(key) is not None]
         return sum(judged), len(judged)
@@ -113,7 +130,11 @@ def _measures(sats, system):
                if sat.get("clock") and sat["clock"].get("typical_step_ns") is not None]
     counts = {"orbit": count("orbit"), "station": count("station"), "clock": count("clock_steady"),
               "care": count("care"), "clock_typical_ns": median(typical) if typical else None}
-    counts["score"], counts["score_parts"] = score_of(counts, system)
+    _, counts["score_parts"] = score_of(counts, system)
+    ok = sum(sat.get("broadcast") == "ok" for sat in sats)
+    bad = sum(sat.get("broadcast") == "bad" for sat in sats)
+    counts["usable"] = (ok, ok + bad) if ok + bad else None
+    counts["score"], counts["kept_score"], counts["usable_part"] = score_from(counts["score_parts"], counts["usable"])
     return counts
 
 
