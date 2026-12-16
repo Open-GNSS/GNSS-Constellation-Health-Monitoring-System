@@ -33,6 +33,7 @@ git config --global user.email dry@run && git config --global user.name "dry run
 COMMIT=$(git -C /src rev-parse HEAD)
 git init -q --bare /srv/origin.git
 git -C /src push -q /srv/origin.git "$COMMIT:refs/heads/main"   # works from a detached pull request checkout too
+git -C /srv/origin.git symbolic-ref HEAD refs/heads/main
 push_commit() {   # message, a command run in a work copy; prints the new commit
     rm -rf /tmp/w && git clone -q /srv/origin.git /tmp/w
     (cd /tmp/w && eval "$2" && git add -A && git commit -qm "$1" && git push -q origin main)

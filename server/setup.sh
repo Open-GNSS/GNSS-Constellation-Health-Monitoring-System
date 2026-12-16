@@ -202,4 +202,4 @@ if [ -f /var/lib/opengnss-console/.streamlit/secrets.toml ]; then
     fi
 fi
 systemctl start opengnss-update.timer
-systemctl --no-pager status opengnss-dashboard cloudflared | grep -E "Active|●"
+systemctl --no-pager status opengnss-dashboard cloudflared | grep -E "Active|●" || true   # a report, never a failure
