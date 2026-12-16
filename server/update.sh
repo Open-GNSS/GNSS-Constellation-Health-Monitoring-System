@@ -38,9 +38,9 @@ hc_ping() {   # mode, body
     local body=$2
     local url="$HC_BASE_URL/$HEALTHCHECKS_KEY/server-update"
     if [ "$mode" = fail ]; then
-        printf "%s\n" "$body" | curl -fsS --max-time 10 --data-binary @- "$url/fail" >/dev/null || true
+        printf "%s\n" "$body" | curl -fsS --max-time 10 --data-binary @- "$url/fail?create=1" >/dev/null || true
     else
-        curl -fsS --max-time 10 "$url" >/dev/null || true
+        curl -fsS --max-time 10 "$url?create=1" >/dev/null || true
     fi
 }
 
@@ -94,20 +94,26 @@ ensure_release_dir() {   # commit sha
     printf "%s\n" "$release_dir"
 }
 
+venv_works() {   # venv dir: its Streamlit launcher runs
+    "$1/bin/streamlit" version >/dev/null 2>&1
+}
+
 ensure_release_venv() {   # release dir
     local release_dir=$1
     local req_hash
     req_hash=$(sha256sum "$release_dir/requirements.txt" | awk '{print $1}')
     local venv_dir="$VENV_ROOT/$req_hash"
-    if [ ! -d "$venv_dir" ]; then
-        local build="$VENV_ROOT/.venv-$req_hash.$$"
-        rm -rf "$build"
-        python3 -m venv "$build"
-        "$build/bin/pip" install -q -r "$release_dir/requirements.txt"
-        if [ -d "$venv_dir" ]; then
-            rm -rf "$build"
+    # A venv cannot be moved (its launchers name its path), so it is built where it lives and marked ready only once
+    # it can start Streamlit. One that exists unmarked is checked: kept if it works, rebuilt if not.
+    if [ ! -f "$venv_dir/.ready" ]; then
+        if [ -d "$venv_dir" ] && venv_works "$venv_dir"; then
+            touch "$venv_dir/.ready"
         else
-            mv "$build" "$venv_dir"
+            rm -rf "$venv_dir"
+            python3 -m venv "$venv_dir"
+            "$venv_dir/bin/pip" install -q -r "$release_dir/requirements.txt"
+            venv_works "$venv_dir" || fail_update "the venv for $req_hash cannot start Streamlit"
+            touch "$venv_dir/.ready"
         fi
     fi
     ln -sfn "$venv_dir" "$release_dir/.venv"

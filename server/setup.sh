@@ -112,15 +112,15 @@ fi
 
 req_hash=$(sha256sum "$release_dir/requirements.txt" | awk '{print $1}')
 venv_dir="$VENV_ROOT/$req_hash"
-if [ ! -d "$venv_dir" ]; then
-    venv_tmp="$VENV_ROOT/.venv-$req_hash.$$"
-    runuser -u "$DEPLOY_USER" -- python3 -m venv "$venv_tmp"
-    runuser -u "$DEPLOY_USER" -- "$venv_tmp/bin/pip" install -q -r "$release_dir/requirements.txt"
-    if [ -d "$venv_dir" ]; then
-        runuser -u "$DEPLOY_USER" -- rm -rf "$venv_tmp"
-    else
-        runuser -u "$DEPLOY_USER" -- mv "$venv_tmp" "$venv_dir"
+# Built where it lives (a venv cannot be moved) and marked ready only once Streamlit starts from it, as update.sh does
+if [ ! -f "$venv_dir/.ready" ]; then
+    if ! { [ -d "$venv_dir" ] && runuser -u "$DEPLOY_USER" -- "$venv_dir/bin/streamlit" version >/dev/null 2>&1; }; then
+        runuser -u "$DEPLOY_USER" -- rm -rf "$venv_dir"
+        runuser -u "$DEPLOY_USER" -- python3 -m venv "$venv_dir"
+        runuser -u "$DEPLOY_USER" -- "$venv_dir/bin/pip" install -q -r "$release_dir/requirements.txt"
+        runuser -u "$DEPLOY_USER" -- "$venv_dir/bin/streamlit" version >/dev/null
     fi
+    runuser -u "$DEPLOY_USER" -- touch "$venv_dir/.ready"
 fi
 runuser -u "$DEPLOY_USER" -- ln -sfn "$venv_dir" "$release_dir/.venv"
 runuser -u "$DEPLOY_USER" -- "$release_dir/.venv/bin/python" -m compileall -q "$release_dir" >/dev/null || true
