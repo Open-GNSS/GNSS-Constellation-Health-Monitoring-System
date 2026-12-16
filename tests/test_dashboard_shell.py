@@ -638,3 +638,14 @@ def test_a_day_of_the_month_is_written_with_its_ordinal_raised_and_plain_in_a_la
     assert dates.html("<style>a::after { content: '3 Dec' }</style>") == "<style>a::after { content: '3 Dec' }</style>"
     assert dates.html(dates.html("on 3 Dec")) == "on 3<sup>rd</sup> Dec"   # said once, however often it passes
     assert dates.plain("newest 29 Nov 2026") == "newest 29th Nov 2026"
+
+
+def test_every_link_to_another_site_opens_in_a_new_tab():
+    """A reader following a source or a licence keeps the dashboard open behind it."""
+    import re
+
+    files = [*ROOT.glob("ui/**/*.py"), *ROOT.glob("ui/**/*.html"), *ROOT.glob("views/*.py"), ROOT / "dashboard.py"]
+    same_tab = [f"{path.relative_to(ROOT)}: {tag}" for path in files
+                for tag in re.findall(r"<a\s[^>]*href=\\?[\"']?(?:https?:|\{)[^>]*>", path.read_text())
+                if "_blank" not in tag]
+    assert same_tab == []

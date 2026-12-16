@@ -104,7 +104,9 @@ if (!page.getElementById("reveal-links-2")) {   // a new id with each change, so
     event.preventDefault();
     if (header && !header.checked) header.click();
     const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    setTimeout(() => section.scrollIntoView({behavior: calm ? "auto" : "smooth", block: "start"}), 260);
+    // centred, where a reader who scrolled there would hold it to read; a section taller than the window shows its top
+    setTimeout(() => section.scrollIntoView({behavior: calm ? "auto" : "smooth",
+                                             block: section.offsetHeight < innerHeight ? "center" : "start"}), 260);
   });`;
   page.head.appendChild(script);
 }
