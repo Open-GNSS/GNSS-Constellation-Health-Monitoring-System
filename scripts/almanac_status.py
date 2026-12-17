@@ -165,20 +165,22 @@ def build(outbox, orbit_gap_url=ORBIT_GAP_URL):
     inputs = read_inputs(orbit_gap_url)
     rows = status.assertions(inputs)
     tracked = sorted(row["svn"] for row in inputs["dashboard_rows"])
-    observed = max((row["observed_at"] for row in rows), default=inputs["observed_at"])
+    observed = inputs["observed_at"]   # the newest input, not the newest assertion: it dates "unknown" decisions
     # The key covers the decision context too (who is tracked, how new the inputs are): a new satellite with no
     # source yet changes the batch, so it gets its "unknown" decision instead of stopping the build.
     # ... and the rules (their order, words and version): a rule change is a new batch, decided by the new rules.
     rules = {**settings.RULE_TABLES, "sources": settings.SOURCES, "rule_version": settings.RULE_VERSION}
+    # ... and the registry commit: a change reverted the same day is a new batch, never an earlier one already sent.
+    registry = _git("log", "-1", "--format=%H", "--", "registry")
     digest = hashlib.sha256(_json_bytes({"assertions": rows, "tracked": tracked, "observed_at": observed,
-                                         "rules": rules})).hexdigest()
+                                         "rules": rules, "registry": registry})).hexdigest()
     batch = {"idempotency_key": f"status:{digest}", "assertions": rows,
              "run": {"job": settings.STATUS_JOB, "code_version": _git("rev-parse", "HEAD"),
                      "started_at": started, "finished_at": _now(), "result": "ok"}}
     # This is local replay context, never an extra field sent to the write API.
     context = {**settings.RULE_TABLES, "sources": settings.SOURCES, "rule_version": settings.RULE_VERSION,
                "tracked": sorted(row["svn"] for row in inputs["dashboard_rows"]),
-               "observed_at": max((row["observed_at"] for row in rows), default=inputs["observed_at"])}
+               "observed_at": observed}
     context_path = Path(outbox) / "contexts" / f"{digest}.json"
     body = _json_bytes(context)
     if context_path.exists() and context_path.read_bytes() != body:

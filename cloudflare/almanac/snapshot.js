@@ -19,13 +19,14 @@ export async function readLatestPointer(bucket) {
   return { pointer: JSON.parse(body), etag: object.httpEtag };
 }
 
-// The snapshot's time is D1's own, read in the same transaction as its version and rows: a publisher that reads late
-// sees the newer runs and the time after them, never a newer version under an older time.
-const DB_NOW = "strftime('%Y-%m-%dT%H:%M:%SZ', 'now')";
+// The snapshot's time is the newest run's own recorded time, read in the same transaction as its rows: no clock, so a
+// snapshot is a function of the database alone. The same version always gives the same bytes, and every period in
+// effect at the last write is in it (one cutoff for PRN and slot alike).
+const CUTOFF = "(SELECT MAX(recorded_at) FROM run)";
 
 export async function buildSnapshot(env) {
   const batch = await env.DB.batch([
-    env.DB.prepare(`SELECT COALESCE(MAX(id), 0) AS version, ${DB_NOW} AS now FROM run`),
+    env.DB.prepare(`SELECT COALESCE(MAX(id), 0) AS version, ${CUTOFF} AS now FROM run`),
     env.DB.prepare("SELECT engine, MAX(finished_at) AS finished_at FROM run WHERE result = 'ok' AND engine <> 'migration' GROUP BY engine"),
     env.DB.prepare("SELECT id, name FROM constellation ORDER BY id"),
     env.DB.prepare("SELECT id, constellation, name, orbit_class FROM plane ORDER BY id"),
@@ -35,13 +36,13 @@ export async function buildSnapshot(env) {
       "SELECT i.svn, i.scheme, i.value FROM satellite_identifier i " +
       "JOIN (" +
       "  SELECT svn, scheme, MAX(COALESCE(valid_from, '')) AS max_from FROM satellite_identifier " +
-      `  WHERE valid_from IS NULL OR valid_from <= ${DB_NOW} GROUP BY svn, scheme` +
+      `  WHERE valid_from IS NULL OR valid_from <= ${CUTOFF} GROUP BY svn, scheme` +
       ") current ON current.svn = i.svn AND current.scheme = i.scheme AND COALESCE(i.valid_from, '') = current.max_from"
     ),
     env.DB.prepare(
       "SELECT sp.svn, sp.slot FROM slot_period sp " +
       "JOIN (" +
-      `  SELECT svn, MAX(valid_from) AS max_from FROM slot_period WHERE valid_from <= ${DB_NOW} GROUP BY svn` +
+      `  SELECT svn, MAX(valid_from) AS max_from FROM slot_period WHERE valid_from <= ${CUTOFF} GROUP BY svn` +
       ") current ON current.svn = sp.svn AND current.max_from = sp.valid_from"
     ),
     env.DB.prepare(

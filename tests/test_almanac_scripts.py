@@ -127,14 +127,24 @@ def test_same_inputs_twice_have_same_key_and_do_not_send_again(api, monkeypatch,
     key = json.loads(body)["idempotency_key"]
     rows = script.status.assertions(data)
     keyed = {"assertions": rows, "tracked": sorted(row["svn"] for row in data["dashboard_rows"]),
-             "observed_at": max((row["observed_at"] for row in rows), default=data["observed_at"]),
-             "rules": {**settings.RULE_TABLES, "sources": settings.SOURCES, "rule_version": settings.RULE_VERSION}}
+             "observed_at": data["observed_at"],
+             "rules": {**settings.RULE_TABLES, "sources": settings.SOURCES, "rule_version": settings.RULE_VERSION},
+             "registry": AT}   # the fixture's _git answers AT for any log
     assert key == "status:" + hashlib.sha256(script._json_bytes(keyed)).hexdigest()
     send_all(outbox)
     calls = len(api.calls)
     assert script.build(outbox).parent.name == settings.SENT
     send_all(outbox)
     assert len(api.calls) == calls
+
+
+def test_an_unknown_decision_is_dated_by_the_newest_input_not_the_newest_assertion(api, monkeypatch, tmp_path):
+    fake_inputs(monkeypatch)   # broadcast day 2026-12-15 (E201's assertion), registry commit AT on 16 Dec
+    outbox = tmp_path / "status"
+    script.build(outbox)
+    send_all(outbox)
+    decided = sent_records(tmp_path / "decider")[0]["batch"]["decisions"]
+    assert {row["valid_from"] for row in decided if row["entity"] == "G080"} == {AT}
 
 
 def test_pending_status_batches_are_replayed_oldest_first(api, monkeypatch, tmp_path):
@@ -314,7 +324,8 @@ def test_identity_default_sends_canonical_batch_and_prints_receipt(api, monkeypa
     identity_script.main(["--outbox", str(tmp_path)])
     batch = api.calls[0][1]
     assert api.calls[0][0] == "test-registry"
-    assert seen == [("registry-sha", AT, {"E201": "E/1/1"}, {"E201": {"NORAD": None, "COSPAR": None}})]
+    assert seen == [("registry-sha", AT, {"E201": "E/1/1"}, {"E201": {"NORAD": None, "COSPAR": None}},
+                     {"E201": {"block": None, "launch": None}})]
     keyed = {**section, "identifiers": [], "numbers": identity.numbers(), "assignments": identity.assignments(),
              "commit": "registry-sha"}
     assert batch["idempotency_key"] == "registry:" + hashlib.sha256(script._json_bytes(keyed)).hexdigest()
@@ -405,7 +416,7 @@ def test_after_its_own_write_identity_never_takes_nothing_published_for_an_empty
 
 def test_identity_reads_slots_from_its_own_newest_receipt_when_the_pointer_lags(api, monkeypatch, tmp_path):
     seen = []
-    monkeypatch.setattr(identity, "build", lambda sha, at, slots, numbers=None: seen.append(slots) or {"satellites": [], "slot_periods": []})
+    monkeypatch.setattr(identity, "build", lambda sha, at, slots, numbers=None, satellites=None: seen.append(slots) or {"satellites": [], "slot_periods": []})
     identity_script.main(["--outbox", str(tmp_path)])
     api.snap["satellites"] = [{"svn": "G063", "slot": "G/A/1"}]
     monkeypatch.setattr(snapshot, "read", lambda **kwargs: {"snapshot": {"version": 0, "satellites": []}, "live": True,
@@ -544,3 +555,29 @@ def test_a_satellite_only_in_sightings_counts_for_the_catalogue_rule_too(monkeyp
     monkeypatch.setattr(script, "_commissioning", lambda dashboard, satellites: ({}, []))
     inputs = script.read_inputs(path)
     assert any(row["svn"] == "I-101228" for row in inputs["satellites_rows"])
+
+
+
+# ---- PR 2 round 6 (blind Claude, 5 minor)
+
+def test_a_registry_change_reverted_the_same_day_is_a_new_status_batch(api, monkeypatch, tmp_path):
+    fake_inputs(monkeypatch)
+    outbox = tmp_path / "status"
+    first = json.loads(script.build(outbox).read_bytes())["idempotency_key"]
+    send_all(outbox)
+    monkeypatch.setattr(script, "_git", lambda *args: "revert-commit" if "log" in args else "code-sha")
+    again = json.loads(script.build(outbox).read_bytes())["idempotency_key"]
+    assert again != first
+
+
+def test_an_identity_build_put_off_tells_the_workflow_so_status_waits(monkeypatch, tmp_path):
+    (tmp_path / settings.OUTBOX).mkdir(parents=True)
+    (tmp_path / settings.OUTBOX / "20261216T000000000000Z-000000000000.json").write_text("{}")
+    out = tmp_path / "github_output"
+    monkeypatch.setenv("GITHUB_OUTPUT", str(out))
+    identity_script.main(["build", "--outbox", str(tmp_path)])
+    assert out.read_text() == "deferred=true\n"
+    text = (settings_root() / ".github/workflows/almanac-status.yml").read_text()
+    steps = {block.split("\n", 1)[0].strip(): block for block in text.split("      - name: ")[1:]}
+    for name in ("Send status outbox", "Send any decision batch left waiting", "Decide", "Send decisions"):
+        assert "steps.identity_build.outputs.deferred != 'true'" in steps[name], name

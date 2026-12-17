@@ -8,7 +8,7 @@ import requests
 import streamlit as st
 
 from console import pages
-from evidence import decisions, github_api, jobs, pipeline, work
+from evidence import costs, costs_settings, decisions, github_api, jobs, pipeline, work
 from evidence.console_settings import ARCHIVE_REPOSITORY, JOBS, RELIABILITY_DAYS, RUN_LOGS, RUNS_READ, TESTS_WORKFLOW
 from evidence.decision_settings import READ_EVERY_SECONDS, SECRETS_SECTION
 from evidence.settings import ARCHIVE_VERSIONS_FILE
@@ -102,6 +102,21 @@ def _archive_versions_reading(token):
 
 
 @st.cache_data(ttl=READ_EVERY_SECONDS, show_spinner="Reading GitHub…")
+def _credit_readings(token):
+    try:
+        text = github_api.file_text(token, ARCHIVE_REPOSITORY, costs_settings.CREDITS_LOG)
+        return {"credit_readings": costs.parse_credit_readings(text), "problems": [], "read_at": now()}
+    except requests.HTTPError as error:
+        if getattr(error.response, "status_code", None) == 404:
+            return {"credit_readings": [], "problems": [], "read_at": now()}
+    except requests.RequestException:
+        pass
+    return {"credit_readings": [],
+            "problems": ["twitterapi.io's credit readings could not be read from the archive, so X posts are left out of Each month now."],
+            "read_at": now()}
+
+
+@st.cache_data(ttl=READ_EVERY_SECONDS, show_spinner="Reading GitHub…")
 def _open_prs_reading(token):
     return {"prs": decisions.fetch_open(token), "problems": [], "read_at": now()}
 
@@ -155,7 +170,8 @@ def _summary_snapshot(token):
 
 
 def _status_snapshot(token):
-    seen = _merge(_run_log_reading(token), _runs_reading(token), _workflows_reading(token), _open_prs_reading(token))
+    seen = _merge(_run_log_reading(token), _runs_reading(token), _workflows_reading(token), _open_prs_reading(token),
+                  _credit_readings(token))
     rows = jobs.job_rows(seen["workflows"], seen["runs"], seen["log"], now())
     waiting = decisions.pending(seen["prs"], now())
     seen["status"] = {
@@ -168,6 +184,10 @@ def _status_snapshot(token):
 
 def _sources_snapshot(token):
     return _merge(_run_log_reading(token), _archive_versions_reading(token), _open_prs_reading(token))
+
+
+def _costs_snapshot(token):
+    return _merge(_credit_readings(token))
 
 
 def _pipeline_snapshot(token):
@@ -197,6 +217,7 @@ def _alerts_snapshot(token):
 
 PAGE_READERS = {
     pages.SUMMARY.path: _summary_snapshot,
+    pages.COSTS.path: _costs_snapshot,
     pages.DESIGN.path: _design_snapshot,
     pages.ASK.path: _ask_snapshot,
     pages.SOURCES.path: _sources_snapshot,
@@ -208,7 +229,7 @@ PAGE_READERS = {
 }
 
 _CACHED_READERS = (_run_log_reading, _runs_reading, _workflows_reading, _archive_commits_reading,
-                   _archive_versions_reading, _open_prs_reading, _decision_prs_reading, _approvals_reading,
+                   _archive_versions_reading, _credit_readings, _open_prs_reading, _decision_prs_reading, _approvals_reading,
                    _issues_reading)
 
 

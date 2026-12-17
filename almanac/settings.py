@@ -20,6 +20,9 @@ TIMEOUT_SECONDS = (10, 60)
 # The client retries the answers it marks "retry", and any other 5xx (Cloudflare's edge answers 502 or 504 itself).
 ANSWERS = json.loads((Path(__file__).resolve().parent.parent / "cloudflare" / "almanac" / "answers.json").read_text())["answers"]
 RETRY_STATUSES = tuple(sorted({int(code) for code, row in ANSWERS.items() if row["client"] == "retry"} | set(range(500, 600))))
+# "hold": the client's own setting is wrong for every batch (a token, the URL, a redirect, a request that cannot be
+# made): the queue stays as it is and the job fails, rather than setting every batch aside.
+HOLD_STATUSES = tuple(sorted({0, *range(300, 400)} | {int(code) for code, row in ANSWERS.items() if row["client"] == "hold"}))
 
 OUTBOX = "outbox"
 SENT = "sent"

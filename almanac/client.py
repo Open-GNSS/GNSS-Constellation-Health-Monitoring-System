@@ -206,6 +206,8 @@ def replay(root: Path | str, token: str, **post_kwargs) -> list[dict[str, Any]]:
             try:
                 receipt = post(body, token, **post_kwargs)
             except AlmanacRefused as error:
+                if error.status in settings.HOLD_STATUSES:   # the client's own setting, not this batch: all wait
+                    raise
                 refusals.append(_refuse(root, path, error.status, error.body))
                 continue
             except AlmanacUnavailable:

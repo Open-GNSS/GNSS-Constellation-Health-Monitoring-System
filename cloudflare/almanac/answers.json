@@ -3,7 +3,8 @@
   "answers": {
     "200": {"means": "written (or an identical request already was): the receipt", "client": "receipt"},
     "400": {"means": "the request is malformed: not JSON, a missing or unknown field, a value of the wrong type", "client": "refuse"},
-    "401": {"means": "no token, or one that matches no role", "client": "refuse"},
+    "401": {"means": "no token, or one that matches no role: the client's own setting, wrong for every batch", "client": "hold"},
+    "404": {"means": "no such route: the client's ALMANAC_URL is wrong, for every batch", "client": "hold"},
     "403": {"means": "this token may not write that section or kind", "client": "refuse"},
     "409": {"means": "conflicts with what the Almanac holds: the key was used for other bytes, or another decider got there first", "client": "refuse"},
     "413": {"means": "more than 5,000 rows", "client": "refuse"},

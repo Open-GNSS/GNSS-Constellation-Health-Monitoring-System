@@ -127,7 +127,7 @@ jobs:
             || { git pull --rebase --quiet origin "$ALMANAC_BRANCH" && git push --quiet origin "$ALMANAC_BRANCH"; }
 
       - name: Send status outbox
-        if: steps.identity_build.outcome == 'success' && steps.identity.outcome == 'success'
+        if: steps.identity_build.outcome == 'success' && steps.identity.outcome == 'success' && steps.identity_build.outputs.deferred != 'true'
         run: python scripts/almanac_status.py send-status --outbox "$ALMANAC_BRANCH_DIR/outbox/status"
 
       - name: Save outbox after status send
@@ -145,7 +145,7 @@ jobs:
       # A decision batch left by an earlier run goes first; then the newest status run is decided and its batch is
       # pushed to the branch before it is sent, so a runner lost mid-send never leaves bytes that only it held.
       - name: Send any decision batch left waiting
-        if: steps.identity_build.outcome == 'success' && steps.identity.outcome == 'success'
+        if: steps.identity_build.outcome == 'success' && steps.identity.outcome == 'success' && steps.identity_build.outputs.deferred != 'true'
         run: python scripts/almanac_status.py send-decider --outbox "$ALMANAC_BRANCH_DIR/outbox/status"
 
       - name: Save outbox after sending the waiting decisions
@@ -161,7 +161,7 @@ jobs:
             || { git pull --rebase --quiet origin "$ALMANAC_BRANCH" && git push --quiet origin "$ALMANAC_BRANCH"; }
 
       - name: Decide
-        if: steps.identity_build.outcome == 'success' && steps.identity.outcome == 'success'
+        if: steps.identity_build.outcome == 'success' && steps.identity.outcome == 'success' && steps.identity_build.outputs.deferred != 'true'
         run: python scripts/almanac_status.py decide --outbox "$ALMANAC_BRANCH_DIR/outbox/status"
 
       - name: Save outbox after deciding
@@ -177,7 +177,7 @@ jobs:
             || { git pull --rebase --quiet origin "$ALMANAC_BRANCH" && git push --quiet origin "$ALMANAC_BRANCH"; }
 
       - name: Send decisions
-        if: steps.identity_build.outcome == 'success' && steps.identity.outcome == 'success'
+        if: steps.identity_build.outcome == 'success' && steps.identity.outcome == 'success' && steps.identity_build.outputs.deferred != 'true'
         run: python scripts/almanac_status.py send-decider --outbox "$ALMANAC_BRANCH_DIR/outbox/status"
 
       - name: Save outbox after decisions
