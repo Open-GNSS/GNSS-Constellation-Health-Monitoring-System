@@ -343,3 +343,15 @@ def test_the_restore_applies_every_migration_in_order(monkeypatch, tmp_path):
     monkeypatch.setattr(export, "MIGRATIONS", folder)
     db = export._database(":memory:")
     assert db.execute("SELECT count(*) FROM sqlite_master WHERE name = 'later'").fetchone()[0] == 1
+
+
+
+def test_only_the_almanacs_own_nothing_published_starts_from_scratch(tmp_path, database):
+    class Lost(Session):
+        def get(self, url, **options):
+            if url.endswith("/v1/snapshot/latest"):
+                return Reply(404, {"error": "not_found", "problem": "some other route"})
+            return super().get(url, **options)
+    with pytest.raises(export.ExportError, match="answered HTTP 404"):
+        export.export_archive(tmp_path, session=Lost(database), sleep=lambda _: None)
+    assert not (tmp_path / "almanac").exists()

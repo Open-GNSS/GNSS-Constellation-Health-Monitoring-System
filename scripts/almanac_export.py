@@ -39,6 +39,7 @@ TABLES = ("run", "entity", "constellation", "plane", "slot", "block", "launch", 
 # A retraction made after a decision must not prevent restoring that decision's historical inputs.
 RESTORE_TABLES = tuple(table for table in TABLES if table != "retraction") + ("retraction",)
 NULL = "\\N"
+NOTHING_PUBLISHED = "no snapshot has been published yet"   # the Almanac's words (cloudflare/almanac/reads.js)
 
 
 class ExportError(RuntimeError):
@@ -90,7 +91,8 @@ def _cutoff(session):
         if attempt > 1:
             time.sleep(settings.BACKOFF_SECONDS[attempt - 2] * (0.5 + random.random() / 2))
         try:
-            reply = session.get(f"{_base()}/v1/snapshot/latest", timeout=settings.TIMEOUT_SECONDS, allow_redirects=False)
+            reply = session.get(f"{_base()}/v1/snapshot/latest", headers={"User-Agent": client.USER_AGENT},
+                                timeout=settings.TIMEOUT_SECONDS, allow_redirects=False)
         except requests.RequestException:
             continue
         if reply.status_code < 500:
@@ -98,8 +100,8 @@ def _cutoff(session):
     try:
         if reply is None or reply.status_code >= 500:
             raise ExportError(f"the cutoff (the snapshot pointer) could not be read after {settings.ATTEMPTS} tries")
-        if reply.status_code == 404:
-            return 1
+        if reply.status_code == 404 and (reply.json() or {}).get("problem") == NOTHING_PUBLISHED:
+            return 1   # the Almanac's own words: nothing written yet (any other 404 is a wrong address or a lost pointer)
         if reply.status_code != 200:
             raise ExportError(f"the cutoff (the snapshot pointer) answered HTTP {reply.status_code}")
         version = reply.json()["version"]

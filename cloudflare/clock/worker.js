@@ -8,9 +8,10 @@
 // HEALTHCHECKS_PING_KEY secret is set, each tick with a start, silence report or failure pings the Healthchecks.io check
 // "clock": /0 when every start worked, /1 when anything failed, with the log lines as the body. Healthchecks.io then
 // emails on a failure, or when no tick has reported for the check's period plus grace time.
-// After due jobs, the Almanac pointer is read over its service binding. An engine can be restarted only in the
-// 5 minutes strictly after its deadline, then gets hourly silence lines. Healthchecks almanac-write alerts on silence.
-// Subrequests per tick: 1 table, 1 per due job, 1 pointer, at most 1 restart per watched engine, 1 ping.
+// After due jobs, the Almanac pointer is read over its service binding. A silent engine is restarted once in the hour
+// after its deadline (see tick), then gets one silence line a day at 00:00 UTC; Healthchecks almanac-write alerts.
+// Subrequests per tick: 1 table, 1 per due job, 1 pointer, per watched engine in its hour 1 runs query and at most
+// 1 restart, 1 ping.
 
 export const REPOSITORY = "Open-GNSS/GNSS-Constellation-Health-Monitoring-System";
 export const TABLE_URL = `https://raw.githubusercontent.com/${REPOSITORY}/main/evidence/schedule.json`;
@@ -50,7 +51,7 @@ export const RESTART_WINDOW_MS = 60 * 60_000;
 
 // Whether GitHub holds a run of this workflow created at or after `since` (on any branch, by any trigger).
 async function ranSince(workflow, since, token, fetcher) {
-  const url = `https://api.github.com/repos/${REPOSITORY}/actions/workflows/${workflow}/runs?per_page=1&created=${encodeURIComponent(">=" + since.toISOString())}`;
+  const url = `https://api.github.com/repos/${REPOSITORY}/actions/workflows/${workflow}/runs?per_page=1&created=${encodeURIComponent(">=" + since.toISOString().replace(/\.\d{3}Z$/, "Z"))}`;
   const response = await fetcher(url, { headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json",
     "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "opengnss-clock" } });
   if (!response.ok) throw new Error(`GitHub answered ${response.status} when asked for ${workflow}'s runs`);
@@ -131,6 +132,9 @@ export async function tick(at, env, fetcher = fetch) {
   }
   for (const row of pointer ? watch : []) {
     try {
+      if (typeof row.engine !== "string" || !(row.engine in pointer.as_of)) {
+        throw new Error("the Almanac reports no such engine in as_of (check the watch row's engine)");
+      }
       const last = pointer.as_of[row.engine];
       const hours = Number(row.cadence_hours) + Number(row.grace_hours);
       if (typeof row.workflow !== "string" || !Number.isFinite(hours) || hours <= 0) throw new Error("its watch row needs workflow, cadence_hours and grace_hours");
