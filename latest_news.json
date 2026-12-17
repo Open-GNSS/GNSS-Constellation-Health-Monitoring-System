@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-17T16:00:02Z",
+ "generated_at": "2026-12-17T16:28:12Z",
  "items": [
   {
    "address": "https://x.com/ispaceflight_in/status/2133471844678426733",
@@ -8719,6 +8719,50 @@
    "via": "https://news.google.com/rss/search?q=BeiDou+satellite&hl=en-IN&gl=IN&ceid=IN:en"
   }
  ],
+ "notices": {
+  "GSAT0208": {
+   "address": "https://www.gsc-europa.eu/notice-advisory-to-galileo-users-nagu-2026047",
+   "end": "2026-11-02 15:44",
+   "number": "NAGU 2026047",
+   "published_at": "2026-11-02T18:33:05Z",
+   "referenced": "N/A",
+   "satellites": [
+    "GSAT0208"
+   ],
+   "signals": "ALL",
+   "start": "2026-11-02 13:41",
+   "subject": "SHORT TERM OUTAGE ON 2026-11-02 RECOVERED",
+   "type": "UNP_SHTRCVR"
+  },
+  "GSAT0209": {
+   "address": "https://www.gsc-europa.eu/notice-advisory-to-galileo-users-nagu-2026048",
+   "end": "",
+   "number": "NAGU 2026048",
+   "published_at": "2026-11-17T14:42:44Z",
+   "referenced": "N/A",
+   "satellites": [
+    "GSAT0209"
+   ],
+   "signals": "ALL",
+   "start": "2026-11-17 14:01",
+   "subject": "UNAVAILABLE FROM 2026-11-17 UNTIL FURTHER NOTICE",
+   "type": "UNP_UNUFN"
+  },
+  "GSAT0234": {
+   "address": "https://www.gsc-europa.eu/notice-advisory-to-galileo-users-nagu-2026044",
+   "end": "",
+   "number": "NAGU 2026044",
+   "published_at": "2026-09-12T05:37:14Z",
+   "referenced": "2026043",
+   "satellites": [
+    "GSAT0234"
+   ],
+   "signals": "ALL",
+   "start": "2026-09-12 04:54",
+   "subject": "USABLE AS FROM 2026-09-12",
+   "type": "USABLE"
+  }
+ },
  "rules": {
   "launch": [
    "launch",
