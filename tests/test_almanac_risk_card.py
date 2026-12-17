@@ -133,3 +133,16 @@ def test_a_planes_panel_lists_each_satellite_with_its_word():
     """The contract: v1 shows satellites inside the plane panel (review round 1, Grok)."""
     detail = _plane_detail(almanac_risk.card_html("BeiDou-3 MEO", _reading(build_snapshot())), "Plane B")
     assert "Its satellites" in detail and "C232" in detail   # its PRN when the snapshot has one and re.search(r"(Low|Moderate|High) risk", detail)
+
+
+def test_a_part_page_takes_its_word_from_its_own_planes():
+    """Review round 2 (Grok): both BeiDou pages showed the constellation's word, so a high MEO plane made the IGSO & GEO
+    page High risk while its own line said no plane was high."""
+    snap = build_snapshot()
+    for d in snap["decisions"]:
+        if d["kind"] == settings.RISK_KIND and d["entity"] in ("C/G", "C/I"):
+            d["value"] = "low"
+    html = almanac_risk.card_html("BeiDou-3", _reading(snap))
+    face = re.search(r'<div class="risk-word [^"]*">(.*?)</div>', html).group(1)
+    assert "Low risk" in face and "High risk" not in face
+    assert "BeiDou-3 as a whole, across all its planes: High risk." in html   # the panel still says the whole

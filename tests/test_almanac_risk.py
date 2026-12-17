@@ -131,7 +131,7 @@ def test_plane_under_half_data_empty_and_high_member():
     row = rows(data)["E/2"]
     assert row["value"] == "moderate"   # P3 wins over P1; every rule still reported
     assert {f["rule"] for f in evidence(row)["findings"]} == {"P1", "P3"}
-    assert rows(plane_data([]))["E/2"]["value"] == "no data"
+    assert "E/2" not in rows(plane_data([]))   # a plane with no tracked satellite is not assessed
     data = plane_data(["2020-01-01", "2023-01-01", "2026-01-01"])
     assert rows(data)["E/2"]["value"] == "low"
 
@@ -258,8 +258,8 @@ def test_fitted_plane_ties_are_reproducible_between_processes():
                                            ("moderate", "high"), ("high", "out of service")])
 def test_severity_order(lower, higher):
     from almanac import risk
-    assert risk._worst([higher, lower]) == higher
-    assert risk._worst([lower, higher]) == higher
+    assert risk.worst([higher, lower]) == higher
+    assert risk.worst([lower, higher]) == higher
 
 
 def test_calendar_boundaries_and_fractional_life():
@@ -289,7 +289,7 @@ def test_geo_and_igso_slots_count_and_unassigned_regional_satellites_do_not():
     data["satellites_rows"][0].update(plane="I", slot="", constellation="NavIC")
     built = rows(data)
     assert evidence(built["E/G"])["inputs"]["members"] == ["E210"]
-    assert evidence(built["E/I"])["inputs"]["members"] == []
+    assert "E/I" not in built   # no tracked satellite is in it, so it is not assessed
     data["snapshot"]["satellites"][0]["slot"] = None
     assert "only for MEO" in rows(data)["E/I"]["evidence"]
 
@@ -315,3 +315,13 @@ def test_half_a_plane_out_of_service_is_high(not_usable, word):
     assert plane["value"] == word
     if word == "high":
         assert evidence(plane)["findings"][0]["says"] == "2 of 4 satellites assigned to this plane are out of service."
+
+
+def test_a_plane_with_no_tracked_satellite_is_not_assessed():
+    """Review round 2 (Grok): NavIC's plane X holds only NVS-02, which the dashboard leaves out; its No data made the
+    constellation No data while every plane with satellites was Low."""
+    data = plane_data(["2024-01-01", "2024-06-01"])
+    data["satellites_rows"].append({**data["satellites_rows"][0], "svn": "E299", "plane": "X", "slot": ""})
+    out = rows(data)
+    assert "E/X" not in out
+    assert out["E"]["value"] == out["E/2"]["value"]

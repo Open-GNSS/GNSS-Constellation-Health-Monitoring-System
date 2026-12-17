@@ -251,7 +251,9 @@ The rule IDs and one-sentence explanations live in `almanac/settings.py` (`RISK_
   starts at most three years from the snapshot date, otherwise moderate. A high member or an out-of-service
   satellite assigned to the plane raises moderate risk; half or more of its assigned satellites out of service is
   high (founder, 17 Dec). Outages are excluded from the in-service denominator.
-- Constellations take the worst plane word and report “x of y planes are high risk”. A satellite with no plane
+- Constellations take the worst plane word and report “x of y planes are high risk”. Only planes holding a tracked
+  satellite are assessed. A page showing part of a constellation (BeiDou-3's MEO, and IGSO & GEO) takes its word
+  from its own planes, and its panel says the whole constellation's word. A satellite with no plane
   counts only at its own level. Every registry plane is assessed, including GEO, IGSO and empty planes.
 
 All ages and windows use the input snapshot's `published_at`, never the wall clock. Whole years end on the launch

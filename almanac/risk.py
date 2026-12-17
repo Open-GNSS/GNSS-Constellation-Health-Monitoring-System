@@ -24,7 +24,7 @@ def _years(day, years):
     return anniversary + timedelta(days=round((years - whole) * 365.25))
 
 
-def _worst(words):
+def worst(words):
     return max(words, key=settings.RISK_SEVERITY.index, default="no data")
 
 
@@ -100,7 +100,7 @@ def assertions(inputs):
         findings = sorted(findings, key=lambda f: settings.RISK_SEVERITY.index(f["word"]), reverse=True)
         evidence = {"snapshot": reference, "findings": findings, "inputs": used}
         out[entity] = {"ref": f"{entity}/risk/{settings.RISK_SOURCE}", "entity": entity, "kind": settings.RISK_KIND,
-                       "value": _worst(f["word"] for f in findings), "valid_from": snap["published_at"],
+                       "value": worst(f["word"] for f in findings), "valid_from": snap["published_at"],
                        "valid_to": None, "observed_at": snap["published_at"], "basis": "projected",
                        "method": settings.RISK_METHOD, "source": settings.RISK_SOURCE, "evidence": _json(evidence),
                        "evidence_sha256": hashlib.sha256(_json(used).encode()).hexdigest()}
@@ -178,6 +178,8 @@ def assertions(inputs):
     planes.update({row["id"]: row for row in snap["planes"]})
     for entity, plane in sorted(planes.items()):
         own = assigned.get(entity, [])
+        if not own and entity not in omitted:
+            continue   # no tracked satellite is in it (NavIC's plane X holds only a left-out satellite): nothing to assess
         members = [svn for svn in own if facts[svn]["status"] == "in service"]
         count = len(members)
         held = sum(facts[svn]["design_life"] for svn in members)
@@ -213,9 +215,9 @@ def assertions(inputs):
                                    "design_life_date": facts[svn]["end"].isoformat() if facts[svn]["end"] else None}
                             for svn in own}})
     for entity, name in sorted(names.items()):
-        own = [p for p in planes if planes[p]["constellation"] == entity]
+        own = [p for p in planes if planes[p]["constellation"] == entity and p in out]   # assessed planes only
         high = sum(out[p]["value"] == "high" for p in own)
-        word = _worst(out[p]["value"] for p in own)
+        word = worst(out[p]["value"] for p in own)
         add(entity, name, [_finding("C1", word, f"{high} of {len(own)} planes are high risk.", "planes")],
             {"planes": {p: {"word": out[p]["value"], "evidence_sha256": out[p]["evidence_sha256"]} for p in sorted(own)},
              "high_planes": high, "total_planes": len(own)})

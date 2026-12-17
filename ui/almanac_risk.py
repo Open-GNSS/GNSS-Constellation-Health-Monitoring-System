@@ -2,7 +2,7 @@
 from datetime import datetime, timezone
 from html import escape
 
-from almanac import risk
+from almanac import risk, settings
 from evidence.registry_tables import _membership, constellation_names, registry_name
 from ui import calm, systems
 
@@ -153,13 +153,33 @@ def _shown_line(card):
     return escape(word), tone, filled, dashed, False
 
 
+_VALUE = {word: value for value, word in settings.RISK_WORDS.items() if value != "unknown"}
+
+
+def _page_card(constellation, plane_cards, system_name):
+    """A page that shows only some of a constellation's planes takes its word from those planes; the panel says what
+    the whole constellation is."""
+    word = settings.RISK_WORDS[risk.worst(_VALUE.get(card.get("word"), "no data") for _, card in plane_cards)]
+    whole = constellation.get("word") or "No data"
+    findings = [{"word": card.get("word"), "says": f"{card.get('name') or plane_id}: {card.get('word') or 'No data'}.",
+                 "rule": "page", "how": "This page takes its worst plane."} for plane_id, card in plane_cards]
+    findings.append({"word": whole, "says": f"{system_name} as a whole, across all its planes: {whole}.",
+                     "rule": "whole", "how": "The constellation takes its worst plane across all its pages."})
+    return {**constellation, "word": word, "findings": findings, "inputs": {}}
+
+
 def card_html(view_name, reading):
     """One calm risk card for an Overview page."""
     snapshot = reading.get("snapshot") if reading else None
     letter = _letter(view_name)
     system_name = systems.system_of(view_name)
     constellation = risk.card(snapshot, letter)
-    plane_cards = [(plane_id, risk.card(snapshot, plane_id)) for plane_id in _plane_ids(view_name, snapshot)]
+    assessed = {row["entity"] for row in (snapshot or {}).get("decisions") or [] if row.get("kind") == settings.RISK_KIND}
+    plane_cards = [(plane_id, risk.card(snapshot, plane_id)) for plane_id in _plane_ids(view_name, snapshot)
+                   if plane_id in assessed]   # a plane with no tracked satellite is not assessed, so not shown
+    on_every_page = set((constellation.get("inputs") or {}).get("planes") or {})
+    if plane_cards and on_every_page and {plane_id for plane_id, _ in plane_cards} != on_every_page:
+        constellation = _page_card(constellation, plane_cards, system_name)   # BeiDou's MEO, or IGSO & GEO, page
 
     as_of = _as_of_line(constellation.get("as_of")) if snapshot is not None else ""
     head = escape(f"Risk · {system_name}" + (f" · {as_of}" if as_of else ""))
