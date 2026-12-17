@@ -425,3 +425,5 @@ CREATE TRIGGER decision_no_update BEFORE UPDATE ON decision BEGIN SELECT RAISE(A
 CREATE TRIGGER decision_no_delete BEFORE DELETE ON decision BEGIN SELECT RAISE(ABORT, 'append-only: decision'); END;
 CREATE TRIGGER decision_input_no_update BEFORE UPDATE ON decision_input BEGIN SELECT RAISE(ABORT, 'append-only: decision_input'); END;
 CREATE TRIGGER decision_input_no_delete BEFORE DELETE ON decision_input BEGIN SELECT RAISE(ABORT, 'append-only: decision_input'); END;
+CREATE TRIGGER prn_check_no_update BEFORE UPDATE ON prn_check BEGIN SELECT RAISE(ABORT, 'append-only: prn_check'); END;
+CREATE TRIGGER prn_check_no_delete BEFORE DELETE ON prn_check BEGIN SELECT RAISE(ABORT, 'append-only: prn_check'); END;

@@ -13,7 +13,7 @@ const addHeaders = (response, headers) => {
 async function rateLimit(request, env) {
   const ip = request.headers.get("CF-Connecting-IP") ?? "unknown";
   const { success } = await env.PUBLIC_READS.limit({ key: ip });
-  if (!success) return json(429, { error: "rate_limited", problem: "too many requests" });
+  if (!success) return json(429, { error: "rate_limited", problem: "too many requests" }, { "Retry-After": "60" });   // the window is a minute
   return null;
 }
 

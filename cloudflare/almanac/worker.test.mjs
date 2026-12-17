@@ -825,6 +825,16 @@ test("identity added by a racing request between the check and the write asks fo
 const TABLES = ["run", "entity", "constellation", "plane", "slot", "block", "launch", "satellite", "satellite_identifier",
   "slot_period", "source", "kind", "assertion", "retraction", "decision", "decision_input"];
 
+test("a rate-limited read says when to come back", async (t) => {
+  const h = await createHarness({ limit: 1 });
+  t.after(() => h.mf.dispose());
+  await seedIdentity(h, "registry:limit");
+  await req(h, "/v1/history/E210/operating_status");
+  const limited = await req(h, "/v1/history/E210/operating_status?again");
+  assert.equal(limited.status, 429);
+  assert.equal(limited.headers.get("Retry-After"), "60");
+});
+
 async function everyTableSeeded() {
   const { h, run } = await seededDb();
   await run("INSERT INTO entity VALUES ('G/A', 'plane', 1), ('G/A/1', 'slot', 1)");
@@ -1170,4 +1180,58 @@ test("the snapshot's time is D1's, read with its version: a period that has begu
   const db = (await h.db.prepare("SELECT strftime('%Y-%m-%dT%H:%M:%SZ', 'now') AS now").first()).now;
   assert.ok(snap.published_at <= db && Date.parse(db) - Date.parse(snap.published_at) < 60_000);
   assert.equal(snap.satellites.find((row) => row.svn === "E210").slot, "E/2/B05");
+});
+
+// ---- Round 7 (gpt-6-astra)
+
+test("a malformed identity time is refused (400), never a 500 that the client would retry for ever", async (t) => {
+  const h = await createHarness();
+  t.after(() => h.mf.dispose());
+  await seedIdentity(h, "registry:times");
+  for (const [i, patch] of [{ slot_periods: [{ svn: "E210", slot: null, valid_from: { toString: null } }] },
+    { identifiers: [...commonIdentity.identifiers, { svn: "E210", scheme: "PRN", value: "E05", valid_from: 7 }] },
+    { launches: [{ id: "2016-030", launched_on: { toString: null } }, { id: "2014-050" }] }].entries()) {
+    const response = await post(h, TOKENS.registry, withIdentity(`registry:bad-time-${i}`, patch));
+    assert.equal(response.status, 400, `${i}`);
+  }
+});
+
+// ---- Round 8 (gpt-6-astra)
+
+test("D1 failing mid-write is retried (500), never refused as the request's fault", async (t) => {
+  const h = await createHarness();
+  t.after(() => h.mf.dispose());
+  await seedIdentity(h, "registry:d1-down");
+  const db = new Proxy(h.db, { get(target, name) {
+    if (name === "batch") return async () => { throw new TypeError("fetch failed"); };
+    return typeof target[name] === "function" ? target[name].bind(target) : target[name];
+  } });
+  const body = JSON.stringify({ idempotency_key: "status:d1-down", run: run(), assertions: [] });
+  await assert.rejects(() => handleWrite(new Request("https://almanac.opengnss.org/v1/write", { method: "POST", body }),
+    { DB: db, SNAPSHOTS: h.bucket }, "status"), (error) => !(error instanceof TypeError));
+});
+
+test("an identical copy that commits while this one is checked: this one gets the receipt, not 409", async (t) => {
+  const h = await createHarness();
+  t.after(() => h.mf.dispose());
+  await seedIdentity(h, "registry:twin");
+  const a = Object.values((await writeStatusAssertion(h, "status:twin")).payload.assertions)[0];
+  const body = JSON.stringify({ idempotency_key: "decider:twin", run: run(), decisions: [{ ref: "d", entity: "E210", kind: "operating_status",
+    value: "not usable", valid_from: "2026-12-16T00:00:00Z", rule: "r", rule_version: "1", supersedes: null,
+    inputs: [{ assertion: a, role: "won", why: "w" }] }] });
+  const request = () => new Request("https://almanac.opengnss.org/v1/write", { method: "POST", body });
+  let twinSent = false;
+  const db = new Proxy(h.db, { get(target, name) {
+    if (name !== "batch") return typeof target[name] === "function" ? target[name].bind(target) : target[name];
+    return async (statements) => {
+      if (!twinSent) {   // the twin commits just before this one's lookups
+        twinSent = true;
+        assert.equal((await handleWrite(request(), { DB: h.db, SNAPSHOTS: h.bucket }, "decider")).status, 200);
+      }
+      return target.batch(statements);
+    };
+  } });
+  const response = await handleWrite(request(), { DB: db, SNAPSHOTS: h.bucket }, "decider");
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).replayed, true);
 });
