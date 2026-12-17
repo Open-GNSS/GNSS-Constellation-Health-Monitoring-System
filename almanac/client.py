@@ -36,7 +36,6 @@ from almanac import settings
 LOG = logging.getLogger(__name__)
 USER_AGENT = "opengnss-almanac-client"
 _HEX64 = re.compile(r"[0-9a-f]{64}")
-_STAMP = re.compile(r"\d{8}T\d{12}Z")
 _UNSENDABLE = (requests.exceptions.MissingSchema, requests.exceptions.InvalidSchema, requests.exceptions.InvalidURL,
                requests.exceptions.InvalidHeader, requests.exceptions.URLRequired)
 
@@ -95,11 +94,14 @@ def _next_stamp(root: Path) -> str:
     now = datetime.now(timezone.utc)
     names = [path.name.split("-", 1)[0] for folder in (settings.OUTBOX, settings.SENT, settings.REFUSED)
              for path in (root / folder).glob("*.json")]
-    names = [name for name in names if _STAMP.fullmatch(name)]   # a stray file name never stops queueing
-    newest = max(names, default="")
-    if newest and now.strftime("%Y%m%dT%H%M%S%fZ") <= newest:
-        now = datetime.strptime(newest, "%Y%m%dT%H%M%S%fZ").replace(tzinfo=timezone.utc) + timedelta(microseconds=1)
-    return now.strftime("%Y%m%dT%H%M%S%fZ")
+    stamps = []
+    for name in names:   # a stray or impossible file name (month 99, year 9999) never stops queueing
+        try:
+            stamps.append(datetime.strptime(name, "%Y%m%dT%H%M%S%fZ").replace(tzinfo=timezone.utc) + timedelta(microseconds=1))
+        except (ValueError, OverflowError):
+            continue
+    stamps = [stamp for stamp in stamps if stamp.year < 9999]
+    return max([now, *stamps]).strftime("%Y%m%dT%H%M%S%fZ")
 
 
 def receipt_for(root: Path | str, key: str) -> dict[str, Any] | None:

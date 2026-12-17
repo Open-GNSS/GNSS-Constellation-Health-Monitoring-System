@@ -322,6 +322,8 @@ def test_after_the_clock_steps_back_a_new_batch_still_goes_after_the_ones_queued
 def test_a_stray_file_name_never_stops_queueing(tmp_path):
     (tmp_path / settings.SENT).mkdir(parents=True)
     (tmp_path / settings.SENT / "z-000000000000.json").write_text(json.dumps(batch("odd")))
+    (tmp_path / settings.SENT / "20269999T000000000000Z-000000000000.json").write_text("{")   # month 99
+    (tmp_path / settings.SENT / "99991231T235959999999Z-000000000000.json").write_text("{")   # cannot go one later
     assert client.enqueue(tmp_path, batch("next")).exists()
 
 
