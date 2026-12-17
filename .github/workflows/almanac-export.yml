@@ -1,0 +1,93 @@
+# The clock starts this at 04:35 UTC. Only a fully verified restore replaces the archive's CSVs.
+name: Almanac export
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: almanac-export
+  cancel-in-progress: false
+
+jobs:
+  run:
+    if: github.repository == 'Open-GNSS/GNSS-Constellation-Health-Monitoring-System'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Note the start
+        id: start
+        run: echo "at=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+      - name: Check out the archive
+        uses: actions/checkout@v4
+        with:
+          repository: Open-GNSS/GNSS-Constellation-Health-Monitoring-System-archive
+          ssh-key: ${{ secrets.ARCHIVE_DEPLOY_KEY }}
+          path: archive
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - run: pip install -r requirements.txt
+
+      - name: Export and verify the Almanac
+        id: export
+        env:
+          ALMANAC_TOKEN_EXPORT: ${{ secrets.ALMANAC_TOKEN_EXPORT }}
+        run: python scripts/almanac_export.py --archive archive
+
+      - name: Add one run-log line
+        if: always()
+        working-directory: archive
+        env:
+          STARTED: ${{ steps.start.outputs.at }}
+          RESULT: ${{ job.status }}
+          EXPORTED: ${{ steps.export.outcome }}
+        run: |
+          if [ "$EXPORTED" = "success" ]; then
+            CHANGED="verified Almanac export: almanac/export.json"
+          else
+            CHANGED="failed at: exporting and verifying the Almanac (or checking out or installing)"
+          fi
+          python ../scripts/log_run.py --archive . --log almanac-export --job "almanac export" \
+            --started "$STARTED" --result "$RESULT" --changed "$CHANGED"
+
+      - name: Commit this run's archive files
+        if: always()
+        working-directory: archive
+        env:
+          RESULT: ${{ job.status }}
+          EXPORTED: ${{ steps.export.outcome }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          [ -f runs/almanac-export.csv ] && git add runs/almanac-export.csv
+          if [ "$EXPORTED" = "success" ]; then
+            git add almanac/
+          fi
+          if git diff --cached --quiet; then
+            echo "No archive changes to commit."
+            exit 0
+          fi
+          git commit --quiet -m "Almanac export run: $RESULT"
+          # Other jobs may have saved to the archive meanwhile; they do not touch these files.
+          git push --quiet || { git pull --rebase --quiet && git push --quiet; }
+
+      - name: Tell Healthchecks.io how almanac-export went
+        if: always()
+        env:
+          KEY: ${{ secrets.HEALTHCHECKS_PING_KEY }}
+          OUTCOME: ${{ job.status == 'success' && '0' || '1' }}
+        run: |
+          if [ -z "$KEY" ]; then
+            echo "Not reported to Healthchecks.io: no key."
+            exit 0
+          fi
+          KEY=$(printf %s "$KEY" | tr -d '[:space:]')
+          tail -n 1 archive/runs/almanac-export.csv 2>/dev/null \
+            | curl -fsS -m 10 --retry 3 --data-binary @- "https://hc-ping.com/$KEY/almanac-export/$OUTCOME?create=1" \
+            || echo "::warning::Healthchecks.io did not take this report. It will report the run as late."
