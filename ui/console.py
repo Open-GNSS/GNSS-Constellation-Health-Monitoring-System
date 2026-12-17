@@ -38,6 +38,7 @@ LIGHT = {  # Classic bold
     # failures in red (they separate for red-green colour blindness; green against red does not), and the source
     # grades as one ordered blue ramp, A darkest, every step clear of the surface.
     "c-quiet": "#858585", "g-a": "#1c5cab", "g-b": "#2a78d6", "g-c": "#5598e7", "g-d": "#86b6ef", "g-none": "#c9c9c9",
+    "s-1": "#1c5cab", "s-2": "#00897b", "s-3": "#7b5ea7", "s-4": "#8d6e63",
 }
 DARK = {  # Operations dark
     "ink": "#e6edf3", "muted": "#9aa7b4", "link": "#4cc2ff", "frame": "#2f81f7", "edge": "#30363d", "edge-soft": "#1c2128",
@@ -58,6 +59,7 @@ DARK = {  # Operations dark
     "c-ok": "#3fb950", "c-bad": "#f85149", "c-warn": "#db6d28", "c-info": "#2f81f7", "c-c": "#d29922", "c-idle": "#484f58",
     "axis": "#6e7681", "cell-off-bg": "#161b22", "tile-bg": "#11161d", "badge-ink": "#fff",
     "c-quiet": "#6e7681", "g-a": "#9ec5f4", "g-b": "#6da7ec", "g-c": "#3987e5", "g-d": "#256abf", "g-none": "#30363d",
+    "s-1": "#6da7ec", "s-2": "#4db6ac", "s-3": "#b39ddb", "s-4": "#bcaaa4",
 }
 
 # Each icon's drawing, 16 by 16. st.html drops <svg> elements, so icon() hands each one over as an image.
@@ -78,6 +80,7 @@ ICONS = {
     "ask": '<path d="M1.5 2.5h13v8.5H7l-3.5 3v-3h-2z" fill="#fff" stroke="#3a6db0"/><path d="M4.5 5.5h7M4.5 8h4.5" stroke="#1d3c66" stroke-width="1.4"/>',
     "alerts": '<path d="M8 1.8a4.2 4.2 0 0 0-4.2 4.2v2.2l-1.5 2.5h11.4l-1.5-2.5V6A4.2 4.2 0 0 0 8 1.8z" fill="#fff" stroke="#3a6db0"/><circle cx="8" cy="12.8" r="1.2" fill="#f3b32a" stroke="#9a6a00"/>',
     "contact": '<rect x="1.5" y="3.5" width="13" height="9" fill="#fff" stroke="#3a6db0"/><path d="M1.5 3.5L8 9l6.5-5.5" fill="none" stroke="#1d3c66" stroke-width="1.3"/>',
+    "costs": '<rect x="1.5" y="3" width="13" height="10" rx="1" fill="#dff1e1" stroke="#217a2b"/><rect x="3" y="5" width="10" height="6" fill="#fff" stroke="#3a6db0"/><circle cx="8" cy="8" r="2.1" fill="#f3b32a" stroke="#9a6a00"/><path d="M6 10.8h4" stroke="#1d3c66" stroke-width="1.2"/>',
 }
 
 
@@ -201,6 +204,28 @@ def stack(parts, label):
                    for count, token, words in parts if count)
     legend = "".join(f'<span><b style="background:var(--{token})"></b>{escape(words)} {count}</span>' for count, token, words in parts)
     return f'<div class="c-stack" role="img" aria-label="{escape(label, quote=True)}">{bars}</div><div class="c-legend">{legend}</div>'
+
+
+def donut(parts, label, centre=""):
+    """A ring in parts with 2px of surface between them, then its legend: parts are (amount, colour token, words,
+    expected). The words say each part's amount; an expected part is drawn lighter, and its words say so."""
+    shown = [part for part in parts if part[0]]
+    total = float(sum(amount for amount, *_ in shown))
+    paint = lambda token, expected: f"color-mix(in srgb, var(--{token}) 40%, transparent)" if expected else f"var(--{token})"
+    if total <= 0:
+        ring = "var(--cell-off-bg)"
+    else:
+        gap, start, slices = 0.45, 0.0, []   # 0.45% of the ring is about 2px on a 140px ring
+        for amount, token, _, expected in shown:
+            end = start + 100.0 * float(amount) / total
+            slices += [f"{paint(token, expected)} {start:.3f}% {max(start, end - gap):.3f}%", f"var(--pane) {max(start, end - gap):.3f}% {end:.3f}%"]
+            start = end
+        ring = "conic-gradient(from -90deg, " + ", ".join(slices) + ")"
+    said = f"{label}: " + ("; ".join(words for _, _, words, _ in shown) or "none")
+    legend = "".join(f'<span><b style="background:{paint(token, expected)}"></b>{escape(words)}</span>'
+                     for _, token, words, expected in shown)
+    return (f'<div class="c-donut-wrap"><div class="c-donut" role="img" aria-label="{escape(said, quote=True)}">'
+            f'<i style="background:{ring}"></i><span>{escape(centre)}</span></div><div class="c-legend">{legend}</div></div>')
 
 
 def tile(tone, title, status_html, big, sub, extra_html=""):

@@ -17,6 +17,7 @@ class ConsolePage:
 
 
 SUMMARY = ConsolePage("Overview", "console/summary.py", "Summary", ":material/dashboard:", "summary", "", default=True)
+COSTS = ConsolePage("Overview", "console/costs.py", "Costs", ":material/payments:", "costs", "costs")
 DESIGN = ConsolePage("Overview", "console/design.py", "System design", ":material/account_tree:", "design", "design")
 ASK = ConsolePage("Overview", "console/ask.py", "Ask", ":material/forum:", "ask", "ask")
 
@@ -29,7 +30,7 @@ WORK = ConsolePage("Work", "console/work.py", "Issues and pull requests", ":mate
 APPROVALS = ConsolePage("Work", "console/approvals.py", "Approvals", ":material/task_alt:", "approvals", "approvals")
 CONTACT = ConsolePage("Work", "console/contact.py", "Contact inbox", ":material/mail:", "contact", "contact")
 
-PAGES = (SUMMARY, DESIGN, ASK, SOURCES, JOBS, PIPELINE, ALERTS, WORK, APPROVALS, CONTACT)
+PAGES = (SUMMARY, COSTS, DESIGN, ASK, SOURCES, JOBS, PIPELINE, ALERTS, WORK, APPROVALS, CONTACT)
 BY_PATH = {entry.path: entry for entry in PAGES}
 
 

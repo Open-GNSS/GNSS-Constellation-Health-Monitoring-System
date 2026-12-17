@@ -4,8 +4,7 @@ Every outside service OpenGNSS uses, what it gives free, what we use today, what
 step costs. Bundles (one payment covering several products) come first where they exist. Prices were read from each
 provider's own page on 16 Dec 2026 unless marked; re-read them before quoting them to anyone.
 
-**Today we pay: $0 a month**, except Google Cloud traffic over 1 GB (about $0.12 a month at today's use) and the domain
-($11.20 a year, renewed by hand). The first paid step we expect to need is **Cloudflare Workers Paid, $5 a month**.
+**Today we pay: about $0.90 a month**: Cloudflare $0.78 (opengnss.org registration, $9.37 a year, invoice) and Google Cloud about $0.12 (outbound traffic over 1 GB, price list). Planned: Cloudflare Workers Paid, $5.00 a month (price list), from when it is turned on. Not monthly: twitterapi.io $20.00, one-off (October 2026). Every figure is in [the costs ledger](../evidence/costs_ledger.csv).
 
 ## At a glance
 
@@ -61,4 +60,4 @@ operations.osmfoundation.org/policies/tiles. Startup programs: cloudflare.com/fo
 blog.cloudflare.com, cloud.google.com/startup, github.com/enterprise/startups.
 
 Our own use: the server's network counters (16 Dec 2026), the repositories' sizes on GitHub, and the Healthchecks slugs
-in `.github/workflows/`. Update this page in the same pull request that adds or changes a service.
+in `.github/workflows/`. Update this page and `evidence/costs_ledger.csv` in the same pull request that adds or changes a service.
