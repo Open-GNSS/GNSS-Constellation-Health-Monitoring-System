@@ -368,3 +368,13 @@ def test_the_contract_table_is_the_shared_answer_table():
     doc = (Path(__file__).resolve().parent.parent / "docs" / "almanac.md").read_text()
     rows = dict(re.findall(r"^\| (\d{3}) \| .* \| (receipt|refuse|retry) \|$", doc, flags=re.M))
     assert rows == {code: row["client"] for code, row in settings.ANSWERS.items()}
+
+
+
+def test_a_broken_url_leaves_the_whole_queue_waiting_and_still_fails(tmp_path):
+    client.enqueue(tmp_path, batch("one"))
+    client.enqueue(tmp_path, batch("two"))
+    broken = requests.exceptions.MissingSchema("no scheme")
+    with pytest.raises(AlmanacRefused):
+        client.replay(tmp_path, "t", session=Session(broken, broken), **NO_WAIT)
+    assert len(outbox(tmp_path)) == 2 and not list((tmp_path / settings.REFUSED).glob("*.json"))
