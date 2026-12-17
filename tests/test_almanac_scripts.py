@@ -447,6 +447,9 @@ def test_identity_failing_never_stops_todays_status_in_the_workflow():
     assert "\n        if:" not in steps["Read orbit_gap.json from orbit-checks"]
     assert "\n        if:" not in steps["Build status outbox"]
     assert "identity_build" in steps["Fail if identity failed"]
+    for name in ("Send status outbox", "Send any decision batch left waiting", "Decide", "Send decisions"):
+        assert "steps.identity_build.outcome == 'success' && steps.identity.outcome == 'success'" in steps[name], name
+    assert not (settings_root() / ".github/workflows/almanac-identity.yml").exists()   # one identity writer, never two
 
 
 def settings_root():

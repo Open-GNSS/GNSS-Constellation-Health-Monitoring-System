@@ -18,9 +18,10 @@ def _age_line(reading):
         except (TypeError, ValueError):
             pass
     when = min(times) if times else None
+    reached = reading["live"] or reading.get("error") == almanac_snapshot.NOT_READ_YET   # not asked yet is not failed
     dated = not reading["live"] or (when is not None and when.date() != datetime.now(timezone.utc).date())
     words = when.strftime("%d %b %H:%M UTC" if dated else "%H:%M UTC") if when else "unknown"
-    return f"Status as of {words}" if reading["live"] else f"Almanac not reached; status as of {words}"
+    return f"Status as of {words}" if reached else f"Almanac not reached; status as of {words}"
 
 
 def apply(name, sats, reading, moving=()):

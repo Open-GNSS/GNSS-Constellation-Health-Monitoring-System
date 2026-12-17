@@ -44,9 +44,10 @@ def decide(assertions_with_ids, current, rule_tables):
             else:
                 value, valid_from, rule = "unknown", newest, rules[-1][0]   # the table's own "nothing decides"
             previous = current.get(kind, {}).get(svn)
-            if previous and previous["value"] == value and previous["rule"] == rule:
-                continue
+            version = rule_tables.get("rule_version", settings.RULE_VERSION)
+            if previous and (previous["value"], previous["rule"], previous.get("rule_version")) == (value, rule, version):
+                continue   # a new rule version re-decides, so the card's "why" is the new rules' own words
             out.append({"ref": f"{svn}/{kind}", "entity": svn, "kind": kind, "value": value,
-                        "valid_from": valid_from, "rule": rule, "rule_version": rule_tables.get("rule_version", settings.RULE_VERSION),
+                        "valid_from": valid_from, "rule": rule, "rule_version": version,
                         "supersedes": previous["id"] if previous else None, "inputs": inputs})
     return out

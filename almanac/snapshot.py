@@ -226,6 +226,8 @@ def read(session=None, folder=None, now=None, force=False, timeout=None):
 _REFRESHING = threading.Lock()
 
 
+NOT_READ_YET = "not read yet in this process"   # a copy from disk the background read is about to replace
+
 def read_for_page(now=None):
     """read() for a page render: the first call in a process reads (short timeouts); after that the page always gets
     the copy in memory at once, and a copy older than READ_EVERY_SECONDS is refreshed in a background thread."""
@@ -238,7 +240,7 @@ def read_for_page(now=None):
         if kept is None:
             return read(now=now)
         # Not "live": it was not just read from the Almanac (the background read, seconds away, replaces it).
-        memo, at = ({"snapshot": kept, "live": False, "error": "not read yet in this process", "empty": False},
+        memo, at = ({"snapshot": kept, "live": False, "error": NOT_READ_YET, "empty": False},
                     monotonic() - settings.READ_EVERY_SECONDS)
         with _MEMO_LOCK:
             if _MEMO["read"] is None:
