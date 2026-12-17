@@ -1340,3 +1340,11 @@ test("a body D1 could not store (a field near 2 MB) is refused 400, never retrie
   const response = await raw(h, TOKENS.status, JSON.stringify({ idempotency_key: "status:big", run: run(), assertions: [{ evidence }] }));
   assert.equal(response.status, 400);
 });
+
+test("a body over the limit is refused before it is held twice: by its Content-Length, unread", async () => {
+  let read = false;
+  const request = { headers: new Headers({ "Content-Length": "70000000" }), arrayBuffer: async () => { read = true; return new ArrayBuffer(0); } };
+  const response = await handleWrite(request, { DB: {}, SNAPSHOTS: {} }, "status");
+  assert.equal(response.status, 400);
+  assert.equal(read, false);
+});

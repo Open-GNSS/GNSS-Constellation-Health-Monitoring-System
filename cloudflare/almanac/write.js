@@ -264,11 +264,15 @@ export function classify(error) {
 // Every answer to a write passes through classify; and before any refusal, an identical copy that committed while this
 // one was being checked answers with its receipt (the client would otherwise set aside a batch that was written).
 export async function handleWrite(request, env, roleName) {
+  // The size is checked before the body is held twice: a body over the limit is refused, never a Worker out of memory.
+  const tooBig = json(400, { error: "bad_request", problem: "request body exceeds 1,900,000 bytes" });
+  if (Number(request.headers.get("Content-Length") ?? 0) > MAX_BODY_BYTES) return tooBig;
   const raw = await request.arrayBuffer();
+  if (raw.byteLength > MAX_BODY_BYTES) return tooBig;
   const guarded = { ...env, DB: guardDb(env.DB), SNAPSHOTS: guardBucket(env.SNAPSHOTS) };
   let response;
   try {
-    response = await writeChecked(new Request(request.url, { method: "POST", body: raw }), guarded, roleName);
+    response = await writeChecked(raw, guarded, roleName);
   } catch (error) {
     response = classify(error);
   }
@@ -287,7 +291,7 @@ export async function handleWrite(request, env, roleName) {
   return response;
 }
 
-async function writeChecked(request, env, roleName) {
+async function writeChecked(rawBody, env, roleName) {
   const role = ROLE_CONFIG[roleName];
   if (!role || roleName === "export") return json(403, { error: "forbidden", problem: "token may not write to /v1/write" });
 
@@ -295,11 +299,6 @@ async function writeChecked(request, env, roleName) {
   const nowMs = Date.parse(now);
   const badRequestProblems = [];
   const refusedProblems = [];
-
-  const rawBody = await request.arrayBuffer();
-  if (rawBody.byteLength > MAX_BODY_BYTES) {
-    return json(400, { error: "bad_request", problem: "request body exceeds 1,900,000 bytes" });
-  }
 
   const requestSha256 = await sha256Hex(new Uint8Array(rawBody));
   let payload;

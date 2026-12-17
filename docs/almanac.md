@@ -153,8 +153,8 @@ Public reads carry public fields only: never a token, a request hash or an idemp
 
 **The snapshot** is every current decision plus identity, published to R2 (`almanac-snapshots`) after each write
 as an immutable file `snapshots/<version>-<sha256>.json`, then the pointer `latest.json` is moved to it (only ever
-forward: a slower write never moves it back). Its version is the newest run it covers. `published_at` is that run's recorded time, and the
-PRN, NORAD, COSPAR and slot shown are the ones in effect then: a snapshot is a function of the database alone, so the
+forward: a slower write never moves it back). Its version is the newest run it covers. `published_at` is the newest recorded time among the runs it
+covers (it never goes back as versions go up), and the PRN, NORAD, COSPAR and slot shown are the ones in effect then: a snapshot is a function of the database alone, so the
 same version always gives the same bytes.
 
 ```json
@@ -169,5 +169,5 @@ same version always gives the same bytes.
                 "why": "the operator's own broadcast flag", "source": "Broadcast health flag (BKG daily navigation file)"}]}
 ```
 
-`as_of` is the finish time of each engine's newest `ok` run, so the page can say "Status as of 06:41" instead of
+`as_of` is the latest finish time among each engine's `ok` runs, so the page can say "Status as of 06:41" instead of
 passing old data off as current. `sha256` is of the file's bytes; a reader checks it before keeping the file.
