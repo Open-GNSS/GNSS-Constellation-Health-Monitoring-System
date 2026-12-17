@@ -367,3 +367,9 @@ def test_a_window_in_the_past_or_one_month_reads_naturally():
     assert says == "2 of 2 reached design life in Mar 2020."
     ahead = evidence(rows(plane_data(["2017-11-01", "2018-09-01", "2020-01-01", "2024-01-01"]))["E/2"])["findings"]
     assert next(f["says"] for f in ahead if f["rule"] == "P2") == "2 of 4 reach design life Nov 2027 – Sep 2028."
+
+
+def test_out_of_service_says_independent_source_not_origin():
+    """Checkpoint B (17 Dec): "not yet confirmed by another origin" is our internal word, not the reader's."""
+    says = evidence(rows(inputs(operating="not usable"))["E210"])["findings"][0]["says"]
+    assert says.endswith("is not usable; not yet confirmed by an independent source.") and "origin" not in says

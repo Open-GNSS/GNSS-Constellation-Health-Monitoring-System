@@ -149,7 +149,7 @@ def assertions(inputs):
             confirmed = any(r["role"] == "confirms" and r.get("value") == value
                             and (r.get("source") or {}).get("origin") not in (None, origin)
                             for r in status.get("inputs", [])) and origin is not None
-            findings.append(_finding("S1", "out of service", f"{name} is {value}; {'confirmed by another origin' if confirmed else 'not yet confirmed by another origin'}.", "operating_status"))
+            findings.append(_finding("S1", "out of service", f"{name} is {value}; {'confirmed by an independent source' if confirmed else 'not yet confirmed by an independent source'}.", "operating_status"))
         if value == "unknown":
             findings.append(_finding("S2", "no data", f"The operating status of {name} is unknown.", "operating_status"))
         if not years:
