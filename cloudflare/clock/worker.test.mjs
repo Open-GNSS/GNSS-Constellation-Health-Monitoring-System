@@ -150,7 +150,7 @@ test("a table that cannot be read is a failure, pinged, and starts nothing", qui
 }));
 
 test("a bad line in the table is a failure on every tick; the good lines still start", quiet(async () => {
-  const table = { jobs: [...TABLE.jobs, { workflow: "archive.yml", group: "news", cron: "50 */0 * * *" }] };
+  const table = { ...TABLE, jobs: [...TABLE.jobs, { workflow: "archive.yml", group: "news", cron: "50 */0 * * *" }] };
   const { fetcher, seen } = github({ table });
   const result = await tick(at("2026-12-16T04:15:00Z"), { GITHUB_TOKEN: "token-1" }, fetcher);
 
@@ -262,7 +262,7 @@ test("one bad watch row is reported and the others are still watched", quiet(asy
     GITHUB_TOKEN: "token-1" };
   const result = await tick(at("2026-12-17T06:05:00Z"), env, fetcher);
   assert.equal(result.failed, true);
-  assert.match(result.lines.join("\n"), /FAILED to watch news: its watch row needs workflow, cadence_hours and grace_hours/);
+  assert.match(result.lines.join("\n"), /FAILED to watch news: its watch row needs workflow, cadence_hours above 0 and grace_hours of 0 or more/);
   assert.match(result.lines.join("\n"), /re-started almanac-status.yml/);
 }));
 
@@ -272,4 +272,25 @@ test("an unreadable pointer is a failure in the clock's ping", quiet(async () =>
   const result = await tick(at("2026-12-17T06:05:00Z"), env, fetcher);
   assert.deepEqual(result, { lines: ["FAILED to read the Almanac pointer: binding down"], failed: true });
   assert.equal(seen.at(-1).url, `https://hc-ping.com/key-1/${CHECK}/1`);
+}));
+
+
+test("a schedule table with no watch list, or a pointer whose as_of is a list, is a failure, never quiet", quiet(async () => {
+  const { jobs } = TABLE;
+  const { fetcher } = github({ table: { jobs } });
+  const noWatch = await tick(at("2026-12-17T06:05:00Z"), { ALMANAC: almanac({ status: 200 }), GITHUB_TOKEN: "t" }, fetcher);
+  assert.equal(noWatch.failed, true);
+  assert.match(noWatch.lines.join("\n"), /watch list: it is not a list/);
+  const { fetcher: real } = github();
+  const listed = await tick(at("2026-12-17T06:05:00Z"), { ALMANAC: almanac({ status: 200, pointer: { as_of: [] } }), GITHUB_TOKEN: "t" }, real);
+  assert.equal(listed.failed, true);
+  assert.match(listed.lines.join("\n"), /FAILED to read the Almanac pointer/);
+}));
+
+test("a negative grace never brings a restart forward", quiet(async () => {
+  const table = { ...TABLE, watch: [{ engine: "status", workflow: "almanac-status.yml", cadence_hours: 24, grace_hours: -1 }] };
+  const { fetcher, seen } = github({ table });
+  const result = await tick(at("2026-12-16T23:05:00Z"), { ALMANAC: almanac({ status: 200, pointer: { as_of: { status: "2026-12-16T00:00:00Z" } } }), GITHUB_TOKEN: "t" }, fetcher);
+  assert.equal(result.failed, true);
+  assert.equal(seen.filter((request) => request.url.endsWith("/almanac-status.yml/dispatches")).length, 0);
 }));

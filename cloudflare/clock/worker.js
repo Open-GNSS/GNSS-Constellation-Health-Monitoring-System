@@ -82,8 +82,8 @@ export async function tick(at, env, fetcher = fetch) {
     const response = await fetcher(TABLE_URL);
     if (!response.ok) throw new Error(`GitHub answered ${response.status}`);
     const table = await response.json();
-    watch = table.watch ?? [];
-    if (!Array.isArray(watch)) {
+    watch = table.watch;
+    if (!Array.isArray(watch)) {   // absent included: a watchdog that quietly watches nothing is the failure to catch
       watch = [];
       failed = true;
       lines.push("FAILED to read the schedule table's watch list: it is not a list");
@@ -121,7 +121,7 @@ export async function tick(at, env, fetcher = fetch) {
     const body = await response.json().catch(() => null);
     if (response.status === 404 && body?.problem === NOTHING_PUBLISHED) {
       pointer = null;   // the Almanac has published nothing yet: nothing to watch
-    } else if (!response.ok || !body?.as_of || typeof body.as_of !== "object") {
+    } else if (!response.ok || !body?.as_of || typeof body.as_of !== "object" || Array.isArray(body.as_of)) {
       throw new Error(`Almanac answered ${response.status}${body?.problem ? `: ${body.problem}` : ""}`);
     } else {
       pointer = body;
@@ -136,8 +136,11 @@ export async function tick(at, env, fetcher = fetch) {
         throw new Error("the Almanac reports no such engine in as_of (check the watch row's engine)");
       }
       const last = pointer.as_of[row.engine];
-      const hours = Number(row.cadence_hours) + Number(row.grace_hours);
-      if (typeof row.workflow !== "string" || !Number.isFinite(hours) || hours <= 0) throw new Error("its watch row needs workflow, cadence_hours and grace_hours");
+      const cadence = Number(row.cadence_hours), grace = Number(row.grace_hours);
+      if (typeof row.workflow !== "string" || !(Number.isFinite(cadence) && cadence > 0) || !(Number.isFinite(grace) && grace >= 0)) {
+        throw new Error("its watch row needs workflow, cadence_hours above 0 and grace_hours of 0 or more");
+      }
+      const hours = cadence + grace;
       if (last == null) continue;   // never written: nothing to measure silence from
       const deadline = Date.parse(last) + hours * 3_600_000;
       if (!Number.isFinite(deadline)) throw new Error(`its as_of is not a time: ${JSON.stringify(last)}`);
