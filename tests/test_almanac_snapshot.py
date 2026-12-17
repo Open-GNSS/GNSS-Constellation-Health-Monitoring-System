@@ -1,5 +1,6 @@
 """The snapshot reader keeps only a copy whose schema and hash check out, and falls back to it when the Almanac is down."""
 import hashlib
+from pathlib import Path
 import json
 from datetime import datetime, timezone
 
@@ -243,3 +244,24 @@ def test_a_kept_copy_on_a_read_only_disk_is_still_read(tmp_path):
         assert reader._last_good(tmp_path)["version"] == 42
     finally:
         tmp_path.chmod(0o755)
+
+
+
+def test_a_writer_asks_for_the_file_name_the_worker_writes():
+    """cloudflare/almanac/snapshot.js: snapshots/<version zero-padded to 10>-<sha256>.json."""
+    worker = (Path(__file__).resolve().parent.parent / "cloudflare/almanac/snapshot.js").read_text()
+    assert 'snapshots/${String(body.version).padStart(10, "0")}-${sha256}.json' in worker
+    seen = []
+    class Asking(Session):
+        def get(self, url, timeout):
+            seen.append(url)
+            return super().get(url, timeout)
+    reader.fetch_exact(42, POINTER["sha256"], session=Asking(Reply(200, BODY)))
+    assert seen[0].endswith(f"/v1/snapshot/snapshots/0000000042-{POINTER['sha256']}.json")
+
+
+def test_nothing_published_after_a_copy_was_kept_shows_the_copy(tmp_path):
+    real_read(good(), tmp_path, NOW)
+    said = json.dumps({"error": "not_found", "problem": "no snapshot has been published yet"}).encode()
+    result = real_read(Session(Reply(404, said)), tmp_path, NOW)
+    assert result["snapshot"]["version"] == 42 and not result["empty"] and not result["live"]

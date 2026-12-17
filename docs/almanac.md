@@ -94,7 +94,7 @@ lands or nothing does. Every section is optional except `idempotency_key` and `r
     "slots":    [{"id": "E/2/B05", "plane": "E/2", "name": "B05"}],
     "blocks":   [{"id": "GAL-2", "constellation": "E"}],
     "launches": [{"id": "2016-030"}],
-    "satellites":  [{"svn": "E210", "constellation": "E", "block": "GAL-2", "launch": "2016-030", "name": "GSAT0210"}],
+    "satellites":  [{"svn": "E210", "constellation": "E", "block": "GAL-2", "launch": "2016-030"}],
     "identifiers": [{"svn": "E210", "scheme": "PRN", "value": "E01", "valid_from": "2016-05-24T00:00:00Z"},
                     {"svn": "E210", "scheme": "NORAD", "value": "41550", "valid_from": null}],
     "slot_periods": [{"svn": "E210", "slot": "E/2/B05", "valid_from": "2026-12-17T06:00:00Z"}],

@@ -47,6 +47,6 @@ def decide(assertions_with_ids, current, rule_tables):
             if previous and previous["value"] == value and previous["rule"] == rule:
                 continue
             out.append({"ref": f"{svn}/{kind}", "entity": svn, "kind": kind, "value": value,
-                        "valid_from": valid_from, "rule": rule, "rule_version": settings.RULE_VERSION,
+                        "valid_from": valid_from, "rule": rule, "rule_version": rule_tables.get("rule_version", settings.RULE_VERSION),
                         "supersedes": previous["id"] if previous else None, "inputs": inputs})
     return out

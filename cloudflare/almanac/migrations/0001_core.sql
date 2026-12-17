@@ -8,7 +8,8 @@
 -- UPDATE and DELETE (the triggers at the end), so history cannot be rewritten, even by mistake. Later migrations ADD
 -- tables and columns; they never change these.
 --
--- Times are UTC text, exactly 'YYYY-MM-DDTHH:MM:SSZ'. Every time column has the same CHECK, `x IS strftime(..., x)`:
+-- Times are UTC text, exactly 'YYYY-MM-DDTHH:MM:SSZ'. Every time column has the same CHECK,
+-- `x IS strftime(..., x, '+0 seconds')` (the modifier makes SQLite normalise, so hour 24 reads as the next day):
 -- a value SQLite cannot read gives NULL there, and `IS` (unlike `=`) is false for NULL against text, so it is refused,
 -- as are other offsets, a missing Z, fractions and impossible dates (30 Feb reads as 2 Mar, which differs). A NULL
 -- time is allowed only where the column is nullable; every required time is NOT NULL. Intervals are half-open.
@@ -21,13 +22,13 @@ CREATE TABLE run (
     engine           TEXT NOT NULL,                          -- from the token, never from the caller
     job              TEXT NOT NULL,
     code_version     TEXT NOT NULL,                          -- git sha of the code that ran
-    started_at       TEXT NOT NULL CHECK (started_at IS strftime('%Y-%m-%dT%H:%M:%SZ', started_at)),
-    finished_at      TEXT NOT NULL CHECK (finished_at IS strftime('%Y-%m-%dT%H:%M:%SZ', finished_at)),
+    started_at       TEXT NOT NULL CHECK (started_at IS strftime('%Y-%m-%dT%H:%M:%SZ', started_at, '+0 seconds')),
+    finished_at      TEXT NOT NULL CHECK (finished_at IS strftime('%Y-%m-%dT%H:%M:%SZ', finished_at, '+0 seconds')),
     result           TEXT NOT NULL CHECK (result IN ('ok', 'failed')),
     idempotency_key  TEXT NOT NULL UNIQUE,
     request_sha256   TEXT NOT NULL CHECK (length(request_sha256) = 64 AND request_sha256 NOT GLOB '*[^0-9a-f]*'),
     rows_written     INTEGER NOT NULL CHECK (rows_written >= 0),
-    recorded_at      TEXT NOT NULL CHECK (recorded_at IS strftime('%Y-%m-%dT%H:%M:%SZ', recorded_at)),
+    recorded_at      TEXT NOT NULL CHECK (recorded_at IS strftime('%Y-%m-%dT%H:%M:%SZ', recorded_at, '+0 seconds')),
     CHECK (finished_at >= started_at)
 );
 INSERT INTO run VALUES (1, 'migration', 'migration 0001', '0001', '2026-12-17T00:00:00Z', '2026-12-17T00:00:00Z', 'ok',
@@ -87,7 +88,7 @@ CREATE TABLE block (
 -- One launch: which satellites flew together. The id is the COSPAR launch designator ('2007-011').
 CREATE TABLE launch (
     id           TEXT NOT NULL PRIMARY KEY CHECK (id GLOB '[12][0-9][0-9][0-9]-[0-9][0-9][0-9]'),
-    launched_on  TEXT CHECK (launched_on IS strftime('%Y-%m-%dT%H:%M:%SZ', launched_on)),
+    launched_on  TEXT CHECK (launched_on IS strftime('%Y-%m-%dT%H:%M:%SZ', launched_on, '+0 seconds')),
     run_id       INTEGER NOT NULL REFERENCES run (id)
 );
 
@@ -112,7 +113,7 @@ CREATE TABLE satellite_identifier (
     svn         TEXT NOT NULL REFERENCES satellite (svn),
     scheme      TEXT NOT NULL CHECK (scheme IN ('PRN', 'NORAD', 'COSPAR')),
     value       TEXT CHECK (value IS NULL OR (typeof(value) = 'text' AND length(value) > 0)),
-    valid_from  TEXT CHECK (valid_from IS strftime('%Y-%m-%dT%H:%M:%SZ', valid_from)),
+    valid_from  TEXT CHECK (valid_from IS strftime('%Y-%m-%dT%H:%M:%SZ', valid_from, '+0 seconds')),
     run_id      INTEGER NOT NULL REFERENCES run (id),
     CHECK (valid_from IS NOT NULL OR scheme IN ('NORAD', 'COSPAR'))
 );
@@ -124,7 +125,7 @@ CREATE TABLE slot_period (
     id          INTEGER PRIMARY KEY,
     svn         TEXT NOT NULL REFERENCES satellite (svn),
     slot        TEXT REFERENCES slot (id),                   -- NULL = in no known slot from valid_from
-    valid_from  TEXT NOT NULL CHECK (valid_from IS strftime('%Y-%m-%dT%H:%M:%SZ', valid_from)),
+    valid_from  TEXT NOT NULL CHECK (valid_from IS strftime('%Y-%m-%dT%H:%M:%SZ', valid_from, '+0 seconds')),
     run_id      INTEGER NOT NULL REFERENCES run (id),
     UNIQUE (svn, valid_from),
     CHECK (slot IS NULL OR substr(slot, 1, 1) = substr(svn, 1, 1))
@@ -172,16 +173,16 @@ CREATE TABLE assertion (
     entity_id        TEXT NOT NULL REFERENCES entity (id),
     kind             TEXT NOT NULL REFERENCES kind (id),
     value            TEXT NOT NULL CHECK (typeof(value) = 'text'),
-    valid_from       TEXT NOT NULL CHECK (valid_from IS strftime('%Y-%m-%dT%H:%M:%SZ', valid_from)),
-    valid_to         TEXT CHECK (valid_to IS strftime('%Y-%m-%dT%H:%M:%SZ', valid_to) AND (valid_to IS NULL OR valid_to > valid_from)),
-    observed_at      TEXT NOT NULL CHECK (observed_at IS strftime('%Y-%m-%dT%H:%M:%SZ', observed_at)),
+    valid_from       TEXT NOT NULL CHECK (valid_from IS strftime('%Y-%m-%dT%H:%M:%SZ', valid_from, '+0 seconds')),
+    valid_to         TEXT CHECK (valid_to IS strftime('%Y-%m-%dT%H:%M:%SZ', valid_to, '+0 seconds') AND (valid_to IS NULL OR valid_to > valid_from)),
+    observed_at      TEXT NOT NULL CHECK (observed_at IS strftime('%Y-%m-%dT%H:%M:%SZ', observed_at, '+0 seconds')),
     basis            TEXT NOT NULL CHECK (basis IN ('reported', 'measured', 'projected', 'person')),
     method           TEXT,                                   -- how a projection was made; required for one
     source_id        TEXT NOT NULL REFERENCES source (id),
     evidence         TEXT NOT NULL CHECK (length(evidence) > 0),   -- where: file, branch or document, and the line
     evidence_sha256  TEXT CHECK (evidence_sha256 IS NULL OR (length(evidence_sha256) = 64 AND evidence_sha256 NOT GLOB '*[^0-9a-f]*')),
     written_by       TEXT NOT NULL,
-    recorded_at      TEXT NOT NULL CHECK (recorded_at IS strftime('%Y-%m-%dT%H:%M:%SZ', recorded_at)),
+    recorded_at      TEXT NOT NULL CHECK (recorded_at IS strftime('%Y-%m-%dT%H:%M:%SZ', recorded_at, '+0 seconds')),
     UNIQUE (run_id, ref),
     CHECK (basis <> 'projected' OR method IS NOT NULL)
 );
@@ -195,7 +196,7 @@ CREATE TABLE retraction (
     by            TEXT NOT NULL CHECK (length(by) > 0),      -- a person ('github:login') or an engine
     pr_url        TEXT,
     run_id        INTEGER NOT NULL REFERENCES run (id),
-    recorded_at   TEXT NOT NULL CHECK (recorded_at IS strftime('%Y-%m-%dT%H:%M:%SZ', recorded_at))
+    recorded_at   TEXT NOT NULL CHECK (recorded_at IS strftime('%Y-%m-%dT%H:%M:%SZ', recorded_at, '+0 seconds'))
 );
 
 -- ---------------------------------------------------------- Decisions
@@ -210,8 +211,8 @@ CREATE TABLE decision (
     entity_id     TEXT NOT NULL REFERENCES entity (id),
     kind          TEXT NOT NULL REFERENCES kind (id),
     value         TEXT NOT NULL CHECK (typeof(value) = 'text'),
-    valid_from    TEXT NOT NULL CHECK (valid_from IS strftime('%Y-%m-%dT%H:%M:%SZ', valid_from)),
-    decided_at    TEXT NOT NULL CHECK (decided_at IS strftime('%Y-%m-%dT%H:%M:%SZ', decided_at)),
+    valid_from    TEXT NOT NULL CHECK (valid_from IS strftime('%Y-%m-%dT%H:%M:%SZ', valid_from, '+0 seconds')),
+    decided_at    TEXT NOT NULL CHECK (decided_at IS strftime('%Y-%m-%dT%H:%M:%SZ', decided_at, '+0 seconds')),
     rule          TEXT NOT NULL,
     rule_version  TEXT NOT NULL,
     supersedes    INTEGER UNIQUE REFERENCES decision (id),
@@ -424,3 +425,5 @@ CREATE TRIGGER decision_no_update BEFORE UPDATE ON decision BEGIN SELECT RAISE(A
 CREATE TRIGGER decision_no_delete BEFORE DELETE ON decision BEGIN SELECT RAISE(ABORT, 'append-only: decision'); END;
 CREATE TRIGGER decision_input_no_update BEFORE UPDATE ON decision_input BEGIN SELECT RAISE(ABORT, 'append-only: decision_input'); END;
 CREATE TRIGGER decision_input_no_delete BEFORE DELETE ON decision_input BEGIN SELECT RAISE(ABORT, 'append-only: decision_input'); END;
+CREATE TRIGGER prn_check_no_update BEFORE UPDATE ON prn_check BEGIN SELECT RAISE(ABORT, 'append-only: prn_check'); END;
+CREATE TRIGGER prn_check_no_delete BEFORE DELETE ON prn_check BEGIN SELECT RAISE(ABORT, 'append-only: prn_check'); END;

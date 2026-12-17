@@ -24,7 +24,7 @@ from evidence.registry_settings import (  # noqa: E402
     REGISTRY_CATALOGUE_FILE, REGISTRY_CATALOGUE_COLUMNS, REGISTRY_CONSTELLATIONS_FILE,
     REGISTRY_DASHBOARD_SATELLITES_FILE, REGISTRY_DASHBOARD_SATELLITE_COLUMNS,
     REGISTRY_LEFT_OUT_FILE, REGISTRY_LEFT_OUT_COLUMNS,
-    REGISTRY_SATELLITES_FILE, REGISTRY_SATELLITE_COLUMNS,
+    REGISTRY_SATELLITES_FILE, REGISTRY_SATELLITE_COLUMNS, REGISTRY_SIGHTINGS_FILE,
 )
 from evidence.registry_tables import read_table  # noqa: E402
 from ui.data import ORBIT_GAP_URL  # noqa: E402
@@ -149,7 +149,9 @@ def read_inputs(orbit_gap_url):
     raw, day = _orbit_gap(orbit_gap_url)
     dashboard = _registry(REGISTRY_DASHBOARD_SATELLITES_FILE, REGISTRY_DASHBOARD_SATELLITE_COLUMNS)
     left_out = _registry(REGISTRY_LEFT_OUT_FILE, REGISTRY_LEFT_OUT_COLUMNS)
-    satellites = _registry(REGISTRY_SATELLITES_FILE, REGISTRY_SATELLITE_COLUMNS)
+    # A satellite the IGS file does not list yet is in sightings.csv (same columns): it counts for every rule too.
+    satellites = (_registry(REGISTRY_SATELLITES_FILE, REGISTRY_SATELLITE_COLUMNS)
+                  + _registry(REGISTRY_SIGHTINGS_FILE, REGISTRY_SATELLITE_COLUMNS))
     catalogue = _registry(REGISTRY_CATALOGUE_FILE, REGISTRY_CATALOGUE_COLUMNS)
     stages, epochs = _commissioning(dashboard, satellites)
     registry_time = status.utc(_git("log", "-1", "--format=%cI", "--", "registry"))
@@ -166,12 +168,15 @@ def build(outbox, orbit_gap_url=ORBIT_GAP_URL):
     observed = max((row["observed_at"] for row in rows), default=inputs["observed_at"])
     # The key covers the decision context too (who is tracked, how new the inputs are): a new satellite with no
     # source yet changes the batch, so it gets its "unknown" decision instead of stopping the build.
-    digest = hashlib.sha256(_json_bytes({"assertions": rows, "tracked": tracked, "observed_at": observed})).hexdigest()
+    # ... and the rules (their order, words and version): a rule change is a new batch, decided by the new rules.
+    rules = {**settings.RULE_TABLES, "sources": settings.SOURCES, "rule_version": settings.RULE_VERSION}
+    digest = hashlib.sha256(_json_bytes({"assertions": rows, "tracked": tracked, "observed_at": observed,
+                                         "rules": rules})).hexdigest()
     batch = {"idempotency_key": f"status:{digest}", "assertions": rows,
              "run": {"job": settings.STATUS_JOB, "code_version": _git("rev-parse", "HEAD"),
                      "started_at": started, "finished_at": _now(), "result": "ok"}}
     # This is local replay context, never an extra field sent to the write API.
-    context = {**settings.RULE_TABLES, "sources": settings.SOURCES,
+    context = {**settings.RULE_TABLES, "sources": settings.SOURCES, "rule_version": settings.RULE_VERSION,
                "tracked": sorted(row["svn"] for row in inputs["dashboard_rows"]),
                "observed_at": max((row["observed_at"] for row in rows), default=inputs["observed_at"])}
     context_path = Path(outbox) / "contexts" / f"{digest}.json"

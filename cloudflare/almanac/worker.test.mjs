@@ -631,10 +631,10 @@ const TIME_COLUMNS = [
 test("every time column refuses an unreadable, offset or impossible time, and NULL where a time is required", async (t) => {
   const { h } = await seededDb();
   t.after(() => h.mf.dispose());
-  const migrationTimeChecks = (migrationSql.match(/(\w+) IS strftime\('%Y-%m-%dT%H:%M:%SZ', \1\)/g) ?? []).length;
+  const migrationTimeChecks = (migrationSql.match(/(\w+) IS strftime\('%Y-%m-%dT%H:%M:%SZ', \1, '\+0 seconds'\)/g) ?? []).length;
   assert.equal(TIME_COLUMNS.length, migrationTimeChecks, "a time column was added without a case here");
   for (const [name, required, sql] of TIME_COLUMNS) {
-    for (const bad of ["'not-a-time'", "'2026-02-30T00:00:00Z'", "'2026-12-16T00:00:00+00:00'", "'2026-12-16 00:00:00'", ...(required ? ["NULL"] : [])]) {
+    for (const bad of ["'not-a-time'", "'2026-02-30T00:00:00Z'", "'2026-12-16T24:01:00Z'", "'2026-12-16T00:00:00+00:00'", "'2026-12-16 00:00:00'", ...(required ? ["NULL"] : [])]) {
       await assert.rejects(() => h.db.exec(sql.replace("$", bad)), undefined, `${name} accepted ${bad}`);
     }
     await h.db.exec(sql.replace("$", "'2026-01-01T00:00:00Z'"));   // and a good time is taken
@@ -824,6 +824,16 @@ test("identity added by a racing request between the check and the write asks fo
 
 const TABLES = ["run", "entity", "constellation", "plane", "slot", "block", "launch", "satellite", "satellite_identifier",
   "slot_period", "source", "kind", "assertion", "retraction", "decision", "decision_input"];
+
+test("a rate-limited read says when to come back", async (t) => {
+  const h = await createHarness({ limit: 1 });
+  t.after(() => h.mf.dispose());
+  await seedIdentity(h, "registry:limit");
+  await req(h, "/v1/history/E210/operating_status");
+  const limited = await req(h, "/v1/history/E210/operating_status?again");
+  assert.equal(limited.status, 429);
+  assert.equal(limited.headers.get("Retry-After"), "60");
+});
 
 async function everyTableSeeded() {
   const { h, run } = await seededDb();
@@ -1097,7 +1107,7 @@ test("every check the contract lists is refused with its reason (422)", async (t
   const decisionCases = [
     [{ inputs: [{ assertion: 999999, role: "won", why: "w" }] }, /no assertion '999999'/],
     [{ inputs: [{ assertion: e201, role: "won", why: "w" }] }, /is not about E210\/operating_status/],
-    [{ value: "not usable", inputs: [{ assertion: e210, role: "won", why: "w" }] }, /winner value 'in service' does not match/],
+    [{ value: "not usable", inputs: [{ assertion: e210, role: "won", why: "w" }] }, /winner value .{0,2}in service.{0,2} does not match/],
   ];
   for (const [i, [patch, problem]] of decisionCases.entries()) {
     const response = await post(h, TOKENS.decider, { idempotency_key: `decider:check:${i}`, run: run(), decisions: [{ ref: "d", entity: "E210",
@@ -1146,4 +1156,82 @@ test("the snapshot carries as_of per engine and never a secret field", async (t)
   for (const secret of ["idempotency_key", "request_sha256", ...Object.values(TOKENS)]) {
     assert.ok(!text.includes(secret) && !JSON.stringify(pointer).includes(secret), secret);
   }
+});
+
+// ---- Round 6 (gpt-6-astra)
+
+test("a decision whose value cannot be put into words is refused (422), never a 500", async (t) => {
+  const h = await createHarness();
+  t.after(() => h.mf.dispose());
+  await seedIdentity(h, "registry:decision-words");
+  const a = Object.values((await writeStatusAssertion(h, "status:decision-words")).payload.assertions)[0];
+  const response = await post(h, TOKENS.decider, { idempotency_key: "decider:object-value", run: run(), decisions: [{ ref: "d",
+    entity: "E210", kind: "operating_status", value: { toString: null }, valid_from: "2026-12-16T00:00:00Z", rule: "r",
+    rule_version: "1", supersedes: null, inputs: [{ assertion: a, role: "won", why: "w" }] }] });
+  assert.equal(response.status, 422);
+});
+
+test("the snapshot's time is D1's, read with its version: a period that has begun is in it", async (t) => {
+  const h = await createHarness();
+  t.after(() => h.mf.dispose());
+  await seedIdentity(h, "registry:db-time");
+  const pointer = await (await req(h, "/v1/snapshot/latest")).json();
+  const snap = JSON.parse(await (await req(h, `/v1/snapshot/${pointer.key}`)).text());
+  const db = (await h.db.prepare("SELECT strftime('%Y-%m-%dT%H:%M:%SZ', 'now') AS now").first()).now;
+  assert.ok(snap.published_at <= db && Date.parse(db) - Date.parse(snap.published_at) < 60_000);
+  assert.equal(snap.satellites.find((row) => row.svn === "E210").slot, "E/2/B05");
+});
+
+// ---- Round 7 (gpt-6-astra)
+
+test("a malformed identity time is refused (400), never a 500 that the client would retry for ever", async (t) => {
+  const h = await createHarness();
+  t.after(() => h.mf.dispose());
+  await seedIdentity(h, "registry:times");
+  for (const [i, patch] of [{ slot_periods: [{ svn: "E210", slot: null, valid_from: { toString: null } }] },
+    { identifiers: [...commonIdentity.identifiers, { svn: "E210", scheme: "PRN", value: "E05", valid_from: 7 }] },
+    { launches: [{ id: "2016-030", launched_on: { toString: null } }, { id: "2014-050" }] }].entries()) {
+    const response = await post(h, TOKENS.registry, withIdentity(`registry:bad-time-${i}`, patch));
+    assert.equal(response.status, 400, `${i}`);
+  }
+});
+
+// ---- Round 8 (gpt-6-astra)
+
+test("D1 failing mid-write is retried (500), never refused as the request's fault", async (t) => {
+  const h = await createHarness();
+  t.after(() => h.mf.dispose());
+  await seedIdentity(h, "registry:d1-down");
+  const db = new Proxy(h.db, { get(target, name) {
+    if (name === "batch") return async () => { throw new TypeError("fetch failed"); };
+    return typeof target[name] === "function" ? target[name].bind(target) : target[name];
+  } });
+  const body = JSON.stringify({ idempotency_key: "status:d1-down", run: run(), assertions: [] });
+  await assert.rejects(() => handleWrite(new Request("https://almanac.opengnss.org/v1/write", { method: "POST", body }),
+    { DB: db, SNAPSHOTS: h.bucket }, "status"), (error) => !(error instanceof TypeError));
+});
+
+test("an identical copy that commits while this one is checked: this one gets the receipt, not 409", async (t) => {
+  const h = await createHarness();
+  t.after(() => h.mf.dispose());
+  await seedIdentity(h, "registry:twin");
+  const a = Object.values((await writeStatusAssertion(h, "status:twin")).payload.assertions)[0];
+  const body = JSON.stringify({ idempotency_key: "decider:twin", run: run(), decisions: [{ ref: "d", entity: "E210", kind: "operating_status",
+    value: "not usable", valid_from: "2026-12-16T00:00:00Z", rule: "r", rule_version: "1", supersedes: null,
+    inputs: [{ assertion: a, role: "won", why: "w" }] }] });
+  const request = () => new Request("https://almanac.opengnss.org/v1/write", { method: "POST", body });
+  let twinSent = false;
+  const db = new Proxy(h.db, { get(target, name) {
+    if (name !== "batch") return typeof target[name] === "function" ? target[name].bind(target) : target[name];
+    return async (statements) => {
+      if (!twinSent) {   // the twin commits just before this one's lookups
+        twinSent = true;
+        assert.equal((await handleWrite(request(), { DB: h.db, SNAPSHOTS: h.bucket }, "decider")).status, 200);
+      }
+      return target.batch(statements);
+    };
+  } });
+  const response = await handleWrite(request(), { DB: db, SNAPSHOTS: h.bucket }, "decider");
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).replayed, true);
 });

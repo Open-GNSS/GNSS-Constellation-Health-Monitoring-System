@@ -204,8 +204,10 @@ def read(session=None, folder=None, now=None, force=False, timeout=None):
         if held is not None and held["version"] > snapshot["version"]:   # a slower read never rolls back
             snapshot = held
         result = {"snapshot": snapshot, "live": True, "error": None, "empty": False}
-    except NothingPublished as error:
-        result = {"snapshot": None, "live": True, "error": str(error), "empty": True}
+    except NothingPublished as error:   # a copy kept earlier means the pointer was lost, not that nothing exists
+        kept = _last_good(folder)
+        result = ({"snapshot": None, "live": True, "error": str(error), "empty": True} if kept is None
+                  else {"snapshot": kept, "live": False, "error": str(error), "empty": False})
     except SnapshotError as error:
         LOG.warning("almanac snapshot: %s", error)
         result = {"snapshot": _last_good(folder), "live": False, "error": str(error), "empty": False}
@@ -235,7 +237,9 @@ def read_for_page(now=None):
         kept = _last_good(cache_dir())
         if kept is None:
             return read(now=now)
-        memo, at = {"snapshot": kept, "live": True, "error": None, "empty": False}, monotonic() - settings.READ_EVERY_SECONDS
+        # Not "live": it was not just read from the Almanac (the background read, seconds away, replaces it).
+        memo, at = ({"snapshot": kept, "live": False, "error": "not read yet in this process", "empty": False},
+                    monotonic() - settings.READ_EVERY_SECONDS)
         with _MEMO_LOCK:
             if _MEMO["read"] is None:
                 _MEMO.update(at=at, read=memo)

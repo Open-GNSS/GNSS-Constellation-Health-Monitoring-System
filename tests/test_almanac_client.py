@@ -303,3 +303,36 @@ def test_a_new_batch_too_deep_to_serialise_still_lets_the_queue_go(tmp_path):
     with pytest.raises(RecursionError):
         client.send(tmp_path, {"idempotency_key": "deep", "run": nested}, "t", session=Session(Reply(200, receipt(2))), **NO_WAIT)
     assert client.receipt_for(tmp_path, "good")["run_id"] == 2
+
+
+
+def test_after_the_clock_steps_back_a_new_batch_still_goes_after_the_ones_queued_before(tmp_path, monkeypatch):
+    first = client.enqueue(tmp_path, batch("identity"))
+    real = client.datetime
+    class Earlier(real):
+        @classmethod
+        def now(cls, tz=None):
+            return real.now(tz) - client.timedelta(minutes=1)
+    monkeypatch.setattr(client, "datetime", Earlier)
+    second = client.enqueue(tmp_path, batch("status"))
+    assert sorted([second.name, first.name]) == [first.name, second.name]
+
+
+
+def test_a_stray_file_name_never_stops_queueing(tmp_path):
+    (tmp_path / settings.SENT).mkdir(parents=True)
+    (tmp_path / settings.SENT / "z-000000000000.json").write_text(json.dumps(batch("odd")))
+    assert client.enqueue(tmp_path, batch("next")).exists()
+
+
+def test_a_refused_file_never_overwrites_one_kept_before(tmp_path):
+    first = client.enqueue(tmp_path, batch("k"))
+    with pytest.raises(AlmanacRefused):
+        client.replay(tmp_path, "t", session=Session(Reply(422, text="first")), **NO_WAIT)
+    (tmp_path / settings.OUTBOX).mkdir(exist_ok=True)
+    (tmp_path / settings.OUTBOX / first.name).write_bytes(client.serialise({**batch("k"), "assertions": []}))   # the same name again
+    with pytest.raises(AlmanacRefused):
+        client.replay(tmp_path, "t", session=Session(Reply(422, text="second")), **NO_WAIT)
+    kept = [path for path in (tmp_path / settings.REFUSED).glob("*.json") if not path.name.endswith(".reason.json")]
+    reasons = sorted(json.loads(path.read_text())["reason"] for path in (tmp_path / settings.REFUSED).glob("*.reason.json"))
+    assert len(kept) == 2 and reasons == ["first", "second"]

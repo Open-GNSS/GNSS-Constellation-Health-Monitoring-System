@@ -127,7 +127,8 @@ def test_same_inputs_twice_have_same_key_and_do_not_send_again(api, monkeypatch,
     key = json.loads(body)["idempotency_key"]
     rows = script.status.assertions(data)
     keyed = {"assertions": rows, "tracked": sorted(row["svn"] for row in data["dashboard_rows"]),
-             "observed_at": max((row["observed_at"] for row in rows), default=data["observed_at"])}
+             "observed_at": max((row["observed_at"] for row in rows), default=data["observed_at"]),
+             "rules": {**settings.RULE_TABLES, "sources": settings.SOURCES, "rule_version": settings.RULE_VERSION}}
     assert key == "status:" + hashlib.sha256(script._json_bytes(keyed)).hexdigest()
     send_all(outbox)
     calls = len(api.calls)
@@ -313,8 +314,9 @@ def test_identity_default_sends_canonical_batch_and_prints_receipt(api, monkeypa
     identity_script.main(["--outbox", str(tmp_path)])
     batch = api.calls[0][1]
     assert api.calls[0][0] == "test-registry"
-    assert seen == [("registry-sha", AT, {"E201": "E/1/1"})]
-    keyed = {**section, "assignments": identity.assignments()}
+    assert seen == [("registry-sha", AT, {"E201": "E/1/1"}, {"E201": {"NORAD": None, "COSPAR": None}})]
+    keyed = {**section, "identifiers": [], "numbers": identity.numbers(), "assignments": identity.assignments(),
+             "commit": "registry-sha"}
     assert batch["idempotency_key"] == "registry:" + hashlib.sha256(script._json_bytes(keyed)).hexdigest()
     assert batch["run"]["job"] == settings.IDENTITY_JOB and batch["run"]["code_version"] == "registry-sha"   # the commit it syncs
     assert json.loads(capsys.readouterr().out)["run_id"] == 2
@@ -403,7 +405,7 @@ def test_after_its_own_write_identity_never_takes_nothing_published_for_an_empty
 
 def test_identity_reads_slots_from_its_own_newest_receipt_when_the_pointer_lags(api, monkeypatch, tmp_path):
     seen = []
-    monkeypatch.setattr(identity, "build", lambda sha, at, slots: seen.append(slots) or {"satellites": [], "slot_periods": []})
+    monkeypatch.setattr(identity, "build", lambda sha, at, slots, numbers=None: seen.append(slots) or {"satellites": [], "slot_periods": []})
     identity_script.main(["--outbox", str(tmp_path)])
     api.snap["satellites"] = [{"svn": "G063", "slot": "G/A/1"}]
     monkeypatch.setattr(snapshot, "read", lambda **kwargs: {"snapshot": {"version": 0, "satellites": []}, "live": True,
@@ -419,3 +421,123 @@ def test_a_retirement_the_catalogue_dates_only_roughly_is_dated_when_we_learned_
     data["catalogue_rows"] = [{"svn": "I011", "operations_ended": "2025 Feb?"}]
     rows = [row for row in script.status.assertions(data) if row["source"] == settings.CATALOGUE_SOURCE]
     assert {row["valid_from"] for row in rows} == {AT} and all("2025 Feb?" in row["evidence"] for row in rows)
+
+
+
+def test_a_revert_to_an_earlier_registry_is_sent_not_taken_as_held(api, monkeypatch, tmp_path):
+    monkeypatch.setattr(identity, "build", lambda *args: {"satellites": [], "slot_periods": []})
+    first = identity_script.build_batch(tmp_path)["idempotency_key"]
+    monkeypatch.setattr(identity_script, "_git", lambda *args: f"revert-sha {AT}" if "log" in args else "code-sha")
+    assert identity_script.build_batch(tmp_path)["idempotency_key"] != first
+
+
+def test_a_rule_change_over_the_same_inputs_is_a_new_batch_decided_by_the_new_rules(api, monkeypatch, tmp_path):
+    fake_inputs(monkeypatch)
+    outbox = tmp_path / "status"
+    first = json.loads(script.build(outbox).read_bytes())["idempotency_key"]
+    monkeypatch.setattr(settings, "RULE_VERSION", "2")
+    second = json.loads(script.build(outbox).read_bytes())["idempotency_key"]
+    assert first != second
+
+
+def test_identity_failing_never_stops_todays_status_in_the_workflow():
+    text = (settings_root() / ".github/workflows/almanac-status.yml").read_text()
+    steps = {block.split("\n", 1)[0].strip(): block for block in text.split("      - name: ")[1:]}
+    assert "continue-on-error: true" in steps["Build identity"] and "continue-on-error: true" in steps["Send identity"]
+    assert "\n        if:" not in steps["Read orbit_gap.json from orbit-checks"]
+    assert "\n        if:" not in steps["Build status outbox"]
+    assert "identity_build" in steps["Fail if identity failed"]
+
+
+def settings_root():
+    return Path(__file__).resolve().parent.parent
+
+
+# ---- PR 2 round 3 (DeepSeek Pro): what the tests did not yet prove
+
+@pytest.mark.parametrize("unreadable", [script.REGISTRY_DASHBOARD_SATELLITES_FILE, script.REGISTRY_LEFT_OUT_FILE,
+                                        script.REGISTRY_SATELLITES_FILE, script.REGISTRY_CATALOGUE_FILE])
+def test_each_registry_source_unreadable_fails_the_build_and_builds_nothing(monkeypatch, tmp_path, unreadable):
+    path = tmp_path / "orbit_gap.json"
+    path.write_bytes(RAW)
+    real = script.read_table
+    monkeypatch.setattr(script, "read_table", lambda name: (_ for _ in ()).throw(OSError("gone")) if name == unreadable else real(name))
+    with pytest.raises(script.SourceReadError, match=unreadable):
+        script.build(tmp_path / "status", path)
+    assert not (tmp_path / "status").exists()
+
+
+def test_a_rerun_after_a_lost_answer_writes_nothing_twice(api, monkeypatch, tmp_path):
+    """The receipt was lost on the way back: the rerun sends the same bytes, and the API answers the first receipt."""
+    fake_inputs(monkeypatch)
+    outbox = tmp_path / "status"
+    script.build(outbox)
+    seen = {}
+    real_post = api.post
+    def post(url, data, headers, timeout, allow_redirects=True):
+        key = json.loads(data)["idempotency_key"]
+        if key in seen:
+            receipt = {**seen[key], "replayed": True}
+            return SimpleNamespace(status_code=200, headers={}, json=lambda: receipt)
+        reply = real_post(url, data, headers, timeout, allow_redirects)
+        seen[key] = reply.json()
+        return SimpleNamespace(status_code=503, headers={}, text="lost") if len(seen) == 1 else reply
+    monkeypatch.setattr(api, "post", post)
+    script.send_status(outbox)
+    snap_version = api.snap["version"]
+    assert sent_records(outbox)[0]["receipt"]["replayed"] is True and api.snap["version"] == snap_version
+
+
+def test_the_workflow_pushes_after_every_send_and_always_reports():
+    text = (settings_root() / ".github/workflows/almanac-status.yml").read_text()
+    names = [block.split("\n", 1)[0].strip() for block in text.split("      - name: ")[1:]]
+    blocks = {block.split("\n", 1)[0].strip(): block for block in text.split("      - name: ")[1:]}
+    for index, name in enumerate(names):
+        if name.startswith("Send"):
+            assert names[index + 1].startswith("Save outbox after"), name
+            assert "if: always()" in blocks[names[index + 1]]
+        if name.startswith("Build") or name == "Decide":
+            assert names[index + 1].startswith("Save outbox after"), name
+    ping = blocks["Tell Healthchecks.io how almanac-write went"]
+    assert "if: always()" in ping and "almanac-write" in ping
+
+
+@pytest.mark.parametrize("days,newly_parked", [(29, True), (31, False)])
+def test_parked_under_thirty_days_is_commissioning_and_over_is_not(monkeypatch, tmp_path, days, newly_parked):
+    from datetime import datetime, timedelta
+    parked = datetime(2026, 12, 16) - timedelta(days=days)
+    def at(when, motion, ecc=0.001):
+        return {"EPOCH": when.strftime("%Y-%m-%dT%H:%M:%S"), "ECCENTRICITY": ecc, "MEAN_MOTION": motion}
+    records = [at(parked - timedelta(days=30), 2.5, ecc=0.7), at(parked - timedelta(days=1), 1.05), at(parked, 1.0027),
+               at(datetime(2026, 12, 16), 1.0027)]
+    path = tmp_path / "history.json"
+    path.write_text(json.dumps({"satellites": {"NVS-09": records}}))
+    monkeypatch.setattr(settings, "HISTORY_SYSTEMS", {"NavIC": "NavIC"})
+    monkeypatch.setattr(script, "get_data_file_path", lambda *args: path)
+    stages, _ = script._commissioning([{"svn": "I099", "dashboard_name": "NVS-09"}], [])
+    assert ("NVS-09" in stages) is newly_parked
+
+
+
+def test_an_identity_build_waits_while_an_earlier_batch_is_still_queued(api, monkeypatch, tmp_path):
+    monkeypatch.setattr(identity, "build", lambda *args: {"satellites": [], "slot_periods": []})
+    identity_script.main(["build", "--outbox", str(tmp_path)])
+    queued = list((tmp_path / settings.OUTBOX).glob("*.json"))
+    monkeypatch.setattr(identity, "assignments", lambda: [["G063", "G/A/2"]])   # a later registry change
+    identity_script.main(["build", "--outbox", str(tmp_path)])
+    assert list((tmp_path / settings.OUTBOX).glob("*.json")) == queued   # not built against a snapshot without it
+    identity_script.main(["--outbox", str(tmp_path)])   # sync: the waiting batch goes first, then the new one
+    assert len(api.calls) == 2 and not list((tmp_path / settings.OUTBOX).glob("*.json"))
+
+
+
+def test_a_satellite_only_in_sightings_counts_for_the_catalogue_rule_too(monkeypatch, tmp_path):
+    path = tmp_path / "orbit_gap.json"
+    path.write_bytes(RAW)
+    real = script.read_table
+    sighting = {"svn": "I-101228", "constellation": "NavIC", "block": "NVS", "cospar_id": "2026-123A", "catalogue_no": "101228",
+                "signal_id_now": "", "plane": "", "slot": "", "note": ""}
+    monkeypatch.setattr(script, "read_table", lambda name: [sighting] if name == script.REGISTRY_SIGHTINGS_FILE else real(name))
+    monkeypatch.setattr(script, "_commissioning", lambda dashboard, satellites: ({}, []))
+    inputs = script.read_inputs(path)
+    assert any(row["svn"] == "I-101228" for row in inputs["satellites_rows"])

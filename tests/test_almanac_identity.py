@@ -92,3 +92,27 @@ def test_sightings_supply_blocks_launches_and_identifiers(monkeypatch):
                                       "launch": "2026-123"}]
     assert result["blocks"] == [{"id": "NVS", "constellation": "I"}]
     assert result["launches"] == [{"id": "2026-123"}]
+
+
+
+def test_a_satellite_with_no_slot_that_gets_one_is_a_new_period():
+    first = identity.build("sha", AT, {})
+    svn, slot = next((row["svn"], row["slot"]) for row in first["slot_periods"] if row["slot"])
+    current = {row["svn"]: row["slot"] for row in first["slot_periods"]}
+    current[svn] = None
+    assert identity.build("sha", AT, current)["slot_periods"] == [{"svn": svn, "slot": slot, "valid_from": AT}]
+
+
+
+def test_a_corrected_number_is_a_new_dated_row_and_an_unchanged_one_sends_nothing():
+    first = identity.build("sha", AT, {})
+    known = {row["svn"]: {} for row in first["satellites"]}
+    for row in first["identifiers"]:
+        if row["scheme"] in ("NORAD", "COSPAR"):
+            known[row["svn"]][row["scheme"]] = row["value"]
+    assert [row for row in identity.build("sha", AT, {}, known)["identifiers"] if row["scheme"] != "PRN"] == []
+    svn = next(iter(known))
+    known[svn]["NORAD"] = "99999"   # what the Almanac holds before the registry's correction
+    rows = [row for row in identity.build("sha", AT, {}, known)["identifiers"] if row["scheme"] != "PRN"]
+    assert rows == [{"svn": svn, "scheme": "NORAD", "value": next(r["value"] for r in first["identifiers"]
+                     if r["svn"] == svn and r["scheme"] == "NORAD"), "valid_from": AT}]

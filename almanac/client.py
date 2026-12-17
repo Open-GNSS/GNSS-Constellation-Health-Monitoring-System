@@ -24,7 +24,7 @@ import re
 import tempfile
 import time
 from contextlib import contextmanager
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
 from pathlib import Path
 from typing import Any
@@ -36,6 +36,7 @@ from almanac import settings
 LOG = logging.getLogger(__name__)
 USER_AGENT = "opengnss-almanac-client"
 _HEX64 = re.compile(r"[0-9a-f]{64}")
+_STAMP = re.compile(r"\d{8}T\d{12}Z")
 _UNSENDABLE = (requests.exceptions.MissingSchema, requests.exceptions.InvalidSchema, requests.exceptions.InvalidURL,
                requests.exceptions.InvalidHeader, requests.exceptions.URLRequired)
 
@@ -82,11 +83,23 @@ def enqueue(root: Path | str, batch: dict[str, Any]) -> Path:
                     raise AlmanacRefused(409, f"idempotency_key {key!r} is already {folder} with other content ({path.name})")
                 LOG.info("almanac enqueue: already %s as %s", folder, path.name)
                 return path
-        stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
-        path = root / settings.OUTBOX / f"{stamp}-{_suffix(key)}.json"
+        path = root / settings.OUTBOX / f"{_next_stamp(root)}-{_suffix(key)}.json"
         _durable_write(path, body)
         LOG.info("almanac enqueue: queued %s", path.name)
         return path
+
+
+def _next_stamp(root: Path) -> str:
+    """Now, or just after the newest name already queued or sent if the clock has stepped back: names sort in the order
+    batches were queued, so replay keeps that order (a batch never goes before one queued earlier)."""
+    now = datetime.now(timezone.utc)
+    names = [path.name.split("-", 1)[0] for folder in (settings.OUTBOX, settings.SENT, settings.REFUSED)
+             for path in (root / folder).glob("*.json")]
+    names = [name for name in names if _STAMP.fullmatch(name)]   # a stray file name never stops queueing
+    newest = max(names, default="")
+    if newest and now.strftime("%Y%m%dT%H%M%S%fZ") <= newest:
+        now = datetime.strptime(newest, "%Y%m%dT%H%M%S%fZ").replace(tzinfo=timezone.utc) + timedelta(microseconds=1)
+    return now.strftime("%Y%m%dT%H%M%S%fZ")
 
 
 def receipt_for(root: Path | str, key: str) -> dict[str, Any] | None:
@@ -305,9 +318,11 @@ def _refuse(root: Path, path: Path, status: int, reason: str) -> AlmanacRefused:
     """Move the original file, untouched, into refused/ and write why beside it. If it cannot be moved it stays where
     it is (never deleted) and is refused again next run; the files behind it still send."""
     refused = root / settings.REFUSED / path.name
+    if refused.exists():   # never write over evidence already kept
+        refused = refused.with_name(f"{path.stem}.{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S%fZ')}.json")
     record = {"status": status, "reason": reason, "refused_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")}
     try:
-        _durable_write(refused.with_name(path.stem + ".reason.json"), serialise(record))
+        _durable_write(refused.with_name(refused.stem + ".reason.json"), serialise(record))
         _durable_move(path, refused)
     except OSError as error:
         LOG.error("almanac replay: could not move %s to refused/ (%s); left in the outbox", path.name, error)
