@@ -36,6 +36,8 @@ from almanac import settings
 LOG = logging.getLogger(__name__)
 USER_AGENT = "opengnss-almanac-client"
 _HEX64 = re.compile(r"[0-9a-f]{64}")
+_UNSENDABLE = (requests.exceptions.MissingSchema, requests.exceptions.InvalidSchema, requests.exceptions.InvalidURL,
+               requests.exceptions.InvalidHeader, requests.exceptions.URLRequired)
 
 
 class AlmanacRefused(Exception):
@@ -119,14 +121,14 @@ def post(body: bytes, token: str, *, url: str | None = None, session: Any | None
         try:
             reply = session.post(endpoint, data=body, headers=headers, timeout=settings.TIMEOUT_SECONDS,
                                  allow_redirects=False)
-        except (requests.ConnectionError, requests.Timeout) as error:
-            LOG.warning("almanac post: try %d, no answer (%s)", attempt, type(error).__name__)
+        except _UNSENDABLE as error:   # a broken URL or header: retrying cannot help
+            raise AlmanacRefused(0, f"request could not be made: {error}") from error
+        except requests.RequestException as error:   # no answer, or one cut off mid-read: the API may have committed,
+            LOG.warning("almanac post: try %d, no whole answer (%s)", attempt, type(error).__name__)   # so resend
             retry_after = None
             continue
-        except requests.RequestException as error:   # a broken URL or request: retrying cannot help
-            raise AlmanacRefused(0, f"request could not be made: {error}") from error
         status = int(reply.status_code)
-        retry_after = _retry_after_seconds(reply.headers.get("Retry-After"))
+        retry_after = _retry_after_seconds(reply.headers.get("Retry-After")) if status in settings.RETRY_STATUSES else None
         if 200 <= status < 300:
             receipt = _receipt(reply)
             if receipt is not None:
@@ -164,6 +166,9 @@ def replay(root: Path | str, token: str, **post_kwargs) -> list[dict[str, Any]]:
             except AlmanacUnavailable:
                 LOG.warning("almanac replay: paused at %s; it and later files wait for the next run", path.name)
                 raise
+            if not _receipt_matches(receipt, _parse(body)):
+                LOG.warning("almanac replay: the receipt for %s does not name its rows; it waits for the next run", path.name)
+                raise AlmanacUnavailable(f"receipt for {path.name} does not match the batch's refs")
             sent = root / settings.SENT / path.name
             _durable_write(sent.with_name(path.stem + ".receipt.json"), serialise(receipt))   # the receipt first,
             _durable_move(path, sent)                                                         # then the batch
@@ -177,7 +182,11 @@ def replay(root: Path | str, token: str, **post_kwargs) -> list[dict[str, Any]]:
 def send(root: Path | str, batch: dict[str, Any], token: str, **post_kwargs) -> dict[str, Any]:
     """Queue one batch, send the whole outbox, and return this batch's receipt."""
     key = _key(batch)
-    enqueue(root, batch)
+    try:
+        enqueue(root, batch)
+    except (AlmanacRefused, ValueError):
+        replay(root, token, **post_kwargs)   # what is already queued still goes; then this batch's refusal is raised
+        raise
     replay(root, token, **post_kwargs)   # a refusal of any file in the queue fails the job, even if this one went
     receipt = receipt_for(root, key)
     if receipt is None:
@@ -219,7 +228,7 @@ def _batches(folder: Path, key: str) -> list[Path]:
 @contextmanager
 def _locked(root: Path):
     """One caller at a time per outbox root (a second waits), so a batch is never queued or sent twice."""
-    root.mkdir(parents=True, exist_ok=True)
+    _durable_folder(root)
     with open(root / ".lock", "a") as handle:
         fcntl.flock(handle, fcntl.LOCK_EX)
         try:
@@ -236,8 +245,19 @@ def _sync_folder(folder: Path) -> None:
         os.close(descriptor)
 
 
+def _durable_folder(folder: Path) -> None:
+    """Create folder and any missing parents, syncing each parent, so a new folder survives a power cut."""
+    missing = []
+    while not folder.exists():
+        missing.append(folder)
+        folder = folder.parent
+    for created in reversed(missing):
+        created.mkdir(exist_ok=True)
+        _sync_folder(created.parent)
+
+
 def _durable_write(path: Path, body: bytes) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
+    _durable_folder(path.parent)
     with tempfile.NamedTemporaryFile("wb", dir=path.parent, prefix=f".{path.name}.", suffix=".tmp", delete=False) as handle:
         handle.write(body)
         handle.flush()
@@ -248,7 +268,7 @@ def _durable_write(path: Path, body: bytes) -> None:
 
 
 def _durable_move(source: Path, target: Path) -> None:
-    target.parent.mkdir(parents=True, exist_ok=True)
+    _durable_folder(target.parent)
     os.replace(source, target)
     _sync_folder(target.parent)
     _sync_folder(source.parent)
@@ -294,6 +314,16 @@ def _receipt(reply: Any) -> dict[str, Any] | None:
     return receipt
 
 
+def _receipt_matches(receipt: dict[str, Any], batch: dict[str, Any]) -> bool:
+    """Every assertion and decision ref of the batch has a positive integer id in the receipt, and nothing else."""
+    for section in ("assertions", "decisions"):
+        refs = {row.get("ref") for row in batch.get(section, []) if isinstance(row, dict)}
+        ids = receipt.get(section, {})
+        if set(ids) != refs or not all(type(value) is int and value > 0 for value in ids.values()):
+            return False
+    return True
+
+
 def _retry_after_seconds(value: str | None) -> float | None:
     if not value or not value.strip():
         return None
@@ -303,9 +333,12 @@ def _retry_after_seconds(value: str | None) -> float | None:
     except ValueError:
         try:
             moment = parsedate_to_datetime(text)
-        except (TypeError, ValueError):
+        except (TypeError, ValueError, OverflowError):
             return None
         if moment.tzinfo is None:
             moment = moment.replace(tzinfo=timezone.utc)
-        seconds = (moment - datetime.now(timezone.utc)).total_seconds()
+        try:
+            seconds = (moment - datetime.now(timezone.utc)).total_seconds()
+        except OverflowError:
+            return None
     return max(0.0, seconds) if seconds == seconds else None   # NaN is no answer

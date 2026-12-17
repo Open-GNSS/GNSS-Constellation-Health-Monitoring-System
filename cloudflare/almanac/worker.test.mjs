@@ -751,3 +751,70 @@ test("decision inputs count toward the row limit, and one assertion may be an in
   const status = twice.response?.status ?? twice.status;
   assert.equal(status, 422);
 });
+
+// ---- Round 3 (gpt-6-astra)
+
+test("an identical retry that lost the race to its own first copy gets the receipt, not 409", async (t) => {
+  const h = await createHarness();
+  t.after(() => h.mf.dispose());
+  await seedIdentity(h, "registry:race-replay");
+  const body = JSON.stringify({ idempotency_key: "status:race", run: run(), assertions: [{ ref: "a", entity: "E210", kind: "operating_status",
+    value: "not usable", valid_from: "2026-12-16T00:00:00Z", valid_to: null, observed_at: "2026-12-16T06:00:00Z", basis: "reported",
+    method: null, source: "broadcast-health", evidence: "e", evidence_sha256: null }] });
+  const [a, b] = await Promise.all([raw(h, TOKENS.status, body), raw(h, TOKENS.status, body)]);
+  assert.deepEqual([a.status, b.status].sort(), [200, 200]);
+});
+
+test("field types are checked before binding: objects, numbers for text, and bad UTF-8 are 400", async (t) => {
+  const h = await createHarness();
+  t.after(() => h.mf.dispose());
+  await seedIdentity(h, "registry:types");
+  for (const [patch, problem] of [[{ method: {} }, /method: must be non-empty text or null/], [{ ref: 1 }, /ref: must be non-empty text/],
+                                  [{ evidence: ["x"] }, /evidence: must be non-empty text/]]) {
+    const { response, payload } = await writeStatusAssertion(h, `status:types:${JSON.stringify(patch)}`, patch);
+    assert.equal(response.status, 400, JSON.stringify(payload));
+    assert.match(JSON.stringify(payload), problem);
+  }
+  const bad = new Uint8Array([...new TextEncoder().encode('{"idempotency_key":"ké'), 0xff, ...new TextEncoder().encode('","run":{}}')]);
+  const response = await h.mf.dispatchFetch("https://almanac.opengnss.org/v1/write",
+    { method: "POST", headers: { Authorization: `Bearer ${TOKENS.status}` }, body: bad });
+  assert.equal(response.status, 400);
+  const plane = await post(h, TOKENS.registry, withIdentity("registry:heo", { planes: [{ id: "E/2", constellation: "E", name: "2", orbit_class: "HEO" }] }));
+  assert.equal(plane.status, 400);
+});
+
+test("confirms and contradicts must come from another origin than the winner's", async (t) => {
+  const h = await createHarness();
+  t.after(() => h.mf.dispose());
+  await seedIdentity(h, "registry:origin");
+  const one = await writeStatusAssertion(h, "status:origin-1");
+  const two = await writeStatusAssertion(h, "status:origin-2", { ref: "second", value: "in service" });
+  const [won, other] = [Object.values(one.payload.assertions)[0], Object.values(two.payload.assertions)[0]];
+  const response = await writeDecision(h, { idempotencyKey: "decider:origin", assertionId: won, supersedes: null,
+    inputs: [{ assertion: won, role: "won", why: "w" }, { assertion: other, role: "contradicts", why: "same source" }] });
+  const status = response.response?.status ?? response.status;
+  assert.equal(status, 422);
+});
+
+test("identity added by a racing request between the check and the write asks for the same bytes again (503), and the retry skips it", async (t) => {
+  const h = await createHarness();
+  t.after(() => h.mf.dispose());
+  let batches = 0;
+  const db = new Proxy(h.db, { get(target, name) {
+    if (name !== "batch") return typeof target[name] === "function" ? target[name].bind(target) : target[name];
+    return async (statements) => {
+      batches += 1;
+      if (batches === 2) {   // the first request's write batch (its first batch is the lookup): another request lands first
+        await target.batch([target.prepare("INSERT INTO run VALUES (NULL,'registry','j','v','2026-01-01T00:00:00Z','2026-01-01T00:00:00Z','ok','other','" + "0".repeat(64) + "',0,'2026-01-01T00:00:00Z')"),
+          target.prepare("INSERT INTO entity VALUES ('E', 'constellation', 2)"), target.prepare("INSERT INTO constellation (id, name, run_id) VALUES ('E', 'Galileo', 2)")]);
+      }
+      return target.batch(statements);
+    };
+  } });
+  const body = JSON.stringify(withIdentity("registry:raced", {}));
+  const call = () => handleWrite(new Request("https://almanac.opengnss.org/v1/write", { method: "POST", body }), { DB: db, SNAPSHOTS: h.bucket }, "registry");
+  const first = await call();
+  assert.equal(first.status, 503);
+  const second = await call();
+  assert.equal(second.status, 200, JSON.stringify(await second.clone().json()));
+});

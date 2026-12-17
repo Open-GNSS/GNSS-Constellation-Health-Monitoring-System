@@ -117,3 +117,20 @@ def test_a_snapshot_that_would_break_a_page_is_refused_and_the_good_copy_kept(tm
     pointer, body = _pair(43, **change)
     result = reader.read(_session(pointer, body), tmp_path, NOW)
     assert not result["live"] and result["snapshot"]["version"] == 42
+
+
+@pytest.mark.parametrize("change", [{"decisions": [{"kind": "operating_status", "value": "in service"}]},
+                                    {"satellites": [{"name": "GSAT0210"}]}])
+def test_rows_a_page_reads_must_have_their_fields(tmp_path, change):
+    reader.read(good(), tmp_path, NOW)
+    pointer, body = _pair(43, **change)
+    assert reader.read(_session(pointer, body), tmp_path, NOW)["snapshot"]["version"] == 42
+
+
+def test_a_snapshot_without_published_at_is_refused_not_a_crash(tmp_path):
+    reader.read(good(), tmp_path, NOW)
+    snap = {key: value for key, value in {**SNAP, "version": 43}.items() if key != "published_at"}
+    body = json.dumps(snap).encode()
+    pointer = {**POINTER, "version": 43, "sha256": hashlib.sha256(body).hexdigest()}
+    result = reader.read(_session(pointer, body), tmp_path, NOW)
+    assert not result["live"] and result["snapshot"]["version"] == 42
