@@ -27,6 +27,7 @@ Administrator re-invites the person; if none is left, Cloudflare support recover
 | Name | What it is |
 |---|---|
 | `feeds.opengnss.org` (web) | The newsletters Worker: `https://feeds.opengnss.org/substack/<publication>/feed` |
+| `almanac.opengnss.org` | The Almanac Worker `opengnss-almanac` (`cloudflare/almanac/`), a Worker custom domain: the write API, the snapshot, trace and history ([almanac.md](almanac.md)) |
 | `feeds.opengnss.org` (mail) | Cloudflare Email Routing. Only `newsletters@feeds.opengnss.org` is accepted; all other addresses bounce |
 | `dashboard.opengnss.org` | The dashboard (`dashboard.py`) on the server `opengnss`: a proxied CNAME to the Cloudflare Tunnel `opengnss` (`<tunnel-id>.cfargotunnel.com`) |
 | `console.opengnss.org` | The administration console (`admin.py`) on the server `opengnss`: a proxied CNAME to the same tunnel |
@@ -180,6 +181,28 @@ cron trigger only on an account that has a workers.dev subdomain (otherwise the 
 error 10063); opening Workers & Pages in the OpenGNSS dashboard once makes one. The clock still has no web address
 (`workers_dev = false`).
 
+## The Almanac Worker
+
+The Almanac ([almanac.md](almanac.md)) is the Cloudflare D1 database `almanac` (id `9a3ffa79-d1d8-49d6-807d-394ec1d2039b`,
+created 17 Dec 2026, Western Europe) behind the Worker `opengnss-almanac` (`cloudflare/almanac/`) at
+`https://almanac.opengnss.org`, with its snapshots in the R2 bucket `almanac-snapshots`. It needs Workers Paid ($5 a
+month) and R2 turned on in the OpenGNSS account: both are a Super Administrator's to buy.
+
+Its secrets, one token per writer, each also a GitHub repository secret of the same value. Make or replace them from
+`cloudflare/almanac/`, signed in with `npx wrangler login` and `gh auth login` (the token is never shown or copied):
+
+```bash
+for role in STATUS REGISTRY DECIDER EXPORT; do t=$(openssl rand -hex 32); printf %s "$t" | npx wrangler secret put TOKEN_$role && printf %s "$t" | gh secret set ALMANAC_TOKEN_$role -R Open-GNSS/GNSS-Constellation-Health-Monitoring-System; done
+```
+
+To replace one leaked token, run the same line with only that role. Unset, that role's writes answer 401.
+
+Deploy a change from `cloudflare/almanac/`: `npm ci`, `npm test`, then `npx wrangler d1 migrations apply almanac
+--remote` (only when `migrations/` gained a file) and `npx wrangler deploy`. Migrations only ever add: a new file, never
+an edit to an applied one. D1 keeps every minute of the last 30 days (Time Travel): `npx wrangler d1 time-travel info
+almanac` shows the bookmark to restore to, and `npx wrangler d1 time-travel restore almanac --timestamp=<UTC time>`
+restores the whole database to it (writes after that moment are lost, so export first).
+
 ## How to check each part is working
 
 The jobs run on GitHub Actions, started by the clock Worker at the times in `evidence/schedule.json`. Each run reports
@@ -197,6 +220,7 @@ copies live in the private archive repository (`-archive`).
 | Orbit ages | Archive `runs/orbit-ages.csv`; checks `orbit-ages` (the run) and `orbit-fresh` (every satellite's record under 2 days) | Both up after 03:30 UTC each day |
 | RINEX check and fitted records | Archive `runs/rinex-check.csv`; branch `orbit-checks`, `orbit_gap.json` and `fitted_orbits.json`; check `rinex-check` | A new commit each day after its 06:00 UTC start |
 | Registry and source record | Archive `runs/registry-update.csv`; checks `registry-update` and `source-record`; Console › Approvals | Each Sunday's run ends well; a change arrives as a pull request to decide |
+| The Almanac | `curl https://almanac.opengnss.org/v1/health` and `/v1/snapshot/latest`; Workers & Pages › `opengnss-almanac` › Logs | `{"ok": true}`; the pointer's `as_of` for each engine is within its cadence |
 | Dashboard and console | `dashboard.opengnss.org`, `console.opengnss.org`; the uptime check; `sudo journalctl -u opengnss-update -n 20` on the server | Each opens; the uptime check is passing; the last deploy did not roll back |
 
 ## Other accounts the project uses

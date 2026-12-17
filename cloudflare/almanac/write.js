@@ -1,0 +1,740 @@
+import { ROLE_CONFIG, WRITE_SECTIONS } from "./roles.js";
+import { ensureSnapshotAtLeastVersion, isoNow, publishSnapshot, sha256Hex } from "./snapshot.js";
+
+const MAX_BODY_BYTES = 2 * 1024 * 1024;
+const MAX_ROWS = 5000;
+const PRINTABLE_KEY_RE = /^[\x20-\x7E]{1,200}$/;
+const HEX64_RE = /^[0-9a-f]{64}$/;
+const ISO_UTC_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/;
+const BASIS_VALUES = new Set(["reported", "measured", "projected", "person"]);
+const DECISION_INPUT_ROLES = new Set(["won", "beat", "confirms", "contradicts"]);
+
+const TOP_FIELDS = ["idempotency_key", "run", "identity", "assertions", "decisions", "retractions"];
+const RUN_FIELDS = ["job", "code_version", "started_at", "finished_at", "result"];
+const IDENTITY_FIELDS = ["constellations", "planes", "slots", "blocks", "launches", "satellites", "identifiers", "slot_periods", "sources"];
+
+const IDENTITY_ITEM_FIELDS = {
+  constellations: ["id", "name"],
+  planes: ["id", "constellation", "name", "orbit_class", "inclination_deg", "node_deg"],
+  slots: ["id", "plane", "name", "longitude_deg"],
+  blocks: ["id", "constellation"],
+  launches: ["id", "launched_on"],
+  satellites: ["svn", "constellation", "block", "launch", "name"],
+  identifiers: ["svn", "scheme", "value", "valid_from"],
+  slot_periods: ["svn", "slot", "valid_from"],
+  sources: ["id", "name", "origin"],
+};
+
+const ASSERTION_FIELDS = ["ref", "entity", "kind", "value", "valid_from", "valid_to", "observed_at", "basis", "method", "source", "evidence", "evidence_sha256"];
+const DECISION_FIELDS = ["ref", "entity", "kind", "value", "valid_from", "rule", "rule_version", "supersedes", "inputs"];
+const DECISION_INPUT_FIELDS = ["assertion", "role", "why"];
+const RETRACTION_FIELDS = ["assertion", "reason", "by", "pr_url"];
+
+const json = (status, body, extraHeaders = {}) =>
+  new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", ...extraHeaders } });
+
+const rows = (batchResult, index) => batchResult[index]?.results ?? [];
+
+function checkFields(value, allowed, required, path, badRequestProblems) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    badRequestProblems.push(`${path}: must be an object`);
+    return;
+  }
+  for (const key of Object.keys(value)) {
+    if (!allowed.includes(key)) badRequestProblems.push(`${path}.${key}: unknown field`);
+  }
+  for (const key of required) {
+    if (!(key in value)) badRequestProblems.push(`${path}.${key}: missing field`);
+  }
+}
+
+function parseIso(text) {
+  if (typeof text !== "string" || !ISO_UTC_RE.test(text)) return null;
+  const value = Date.parse(text);
+  return Number.isNaN(value) ? null : value;
+}
+
+function checkTime(path, text, nowMs, problems) {
+  const value = parseIso(text);
+  if (value === null) {
+    problems.push(`${path}: must be UTC YYYY-MM-DDTHH:MM:SSZ`);
+    return null;
+  }
+  if (value > nowMs + 5 * 60_000) problems.push(`${path}: must not be more than 5 minutes in the future`);
+  return value;
+}
+
+function asArray(path, value, badRequestProblems) {
+  if (value === undefined) return [];
+  if (!Array.isArray(value)) {
+    badRequestProblems.push(`${path}: must be an array`);
+    return [];
+  }
+  return value;
+}
+
+function entityKey(entity, kind) {
+  return `${entity}\u0000${kind}`;
+}
+
+function normalizeNullable(value) {
+  return value ?? null;
+}
+
+function compareSame(existing, expectedFields, row) {
+  for (const [dbField, payloadField = dbField] of expectedFields) {
+    if (normalizeNullable(existing[dbField]) !== normalizeNullable(row[payloadField])) return false;
+  }
+  return true;
+}
+
+function buildPeriods(identifierRows) {
+  const bySatellite = new Map();
+  for (const row of identifierRows) {
+    if (row.scheme !== "PRN") continue;   // a null value ends the period before it, so it stays in the ordering
+    if (!bySatellite.has(row.svn)) bySatellite.set(row.svn, []);
+    bySatellite.get(row.svn).push(row);
+  }
+
+  const periods = [];
+  for (const [svn, parts] of bySatellite.entries()) {
+    parts.sort((a, b) => (a.valid_from ?? "").localeCompare(b.valid_from ?? ""));
+    for (let i = 0; i < parts.length; i += 1) {
+      const start = parts[i].valid_from;
+      const end = i + 1 < parts.length ? parts[i + 1].valid_from : null;
+      if (parts[i].value != null) periods.push({ svn, value: parts[i].value, start, end });
+    }
+  }
+  return periods;
+}
+
+function overlaps(aStart, aEnd, bStart, bEnd) {
+  const startA = aStart ?? "0000-00-00T00:00:00Z";
+  const startB = bStart ?? "0000-00-00T00:00:00Z";
+  const endA = aEnd ?? "9999-12-31T23:59:59Z";
+  const endB = bEnd ?? "9999-12-31T23:59:59Z";
+  return startA < endB && startB < endA;
+}
+
+async function buildReceipt(env, runRow, replayed, snapshotPointer) {
+  const batch = await env.DB.batch([
+    env.DB.prepare("SELECT ref, id FROM assertion WHERE run_id = ? ORDER BY id").bind(runRow.id),
+    env.DB.prepare("SELECT ref, id FROM decision WHERE run_id = ? ORDER BY id").bind(runRow.id),
+  ]);
+  const assertions = Object.fromEntries(rows(batch, 0).map((row) => [row.ref, row.id]));
+  const decisions = Object.fromEntries(rows(batch, 1).map((row) => [row.ref, row.id]));
+  return {
+    run_id: runRow.id,
+    rows_written: runRow.rows_written,
+    replayed,
+    assertions,
+    decisions,
+    snapshot: {
+      version: snapshotPointer.version,
+      sha256: snapshotPointer.sha256,
+    },
+  };
+}
+
+async function replayIfExists(env, idempotencyKey, requestSha256) {
+  const runRow = await env.DB.prepare("SELECT id, request_sha256, rows_written FROM run WHERE idempotency_key = ?").bind(idempotencyKey).first();
+  if (!runRow) return null;
+  if (runRow.request_sha256 !== requestSha256) {
+    return json(409, { error: "conflict", problem: "idempotency_key already exists with different content" });
+  }
+  let pointer;
+  try {
+    pointer = await ensureSnapshotAtLeastVersion(env, runRow.id);
+  } catch {
+    return json(503, { error: "unavailable", problem: "snapshot publish failed; retry with the same idempotency key" }, { "Retry-After": "5" });
+  }
+  const receipt = await buildReceipt(env, runRow, true, pointer);
+  return json(200, receipt);
+}
+
+function roleSections(payload) {
+  return WRITE_SECTIONS.filter((section) => section in payload);
+}
+
+export async function handleWrite(request, env, roleName) {
+  const role = ROLE_CONFIG[roleName];
+  if (!role || roleName === "export") return json(403, { error: "forbidden", problem: "token may not write to /v1/write" });
+
+  const now = isoNow();
+  const nowMs = Date.parse(now);
+  const badRequestProblems = [];
+  const refusedProblems = [];
+
+  const rawBody = await request.arrayBuffer();
+  if (rawBody.byteLength > MAX_BODY_BYTES) {
+    return json(400, { error: "bad_request", problem: "request body exceeds 2 MB" });
+  }
+
+  const requestSha256 = await sha256Hex(new Uint8Array(rawBody));
+  let payload;
+  try {
+    payload = JSON.parse(new TextDecoder().decode(rawBody));
+  } catch {
+    return json(400, { error: "bad_request", problem: "body is not valid JSON" });
+  }
+
+  checkFields(payload, TOP_FIELDS, ["idempotency_key", "run"], "body", badRequestProblems);
+  if (typeof payload.idempotency_key !== "string" || !PRINTABLE_KEY_RE.test(payload.idempotency_key)) {
+    badRequestProblems.push("idempotency_key: must be 1-200 printable characters");
+  }
+  checkFields(payload.run, RUN_FIELDS, RUN_FIELDS, "run", badRequestProblems);
+  if (badRequestProblems.length) return json(400, { error: "bad_request", problems: badRequestProblems });
+
+  const replayed = await replayIfExists(env, payload.idempotency_key, requestSha256);
+  if (replayed) return replayed;
+
+  const sentSections = roleSections(payload);
+  for (const section of sentSections) {
+    if (!role.writes.has(section)) {
+      return json(403, { error: "forbidden", problem: `${roleName} token may not write section '${section}'` });
+    }
+  }
+
+  const identity = payload.identity ?? {};
+  checkFields(identity, IDENTITY_FIELDS, [], "identity", badRequestProblems);
+  const identityRows = {
+    constellations: asArray("identity.constellations", identity.constellations, badRequestProblems),
+    planes: asArray("identity.planes", identity.planes, badRequestProblems),
+    slots: asArray("identity.slots", identity.slots, badRequestProblems),
+    blocks: asArray("identity.blocks", identity.blocks, badRequestProblems),
+    launches: asArray("identity.launches", identity.launches, badRequestProblems),
+    satellites: asArray("identity.satellites", identity.satellites, badRequestProblems),
+    identifiers: asArray("identity.identifiers", identity.identifiers, badRequestProblems),
+    slot_periods: asArray("identity.slot_periods", identity.slot_periods, badRequestProblems),
+    sources: asArray("identity.sources", identity.sources, badRequestProblems),
+  };
+  const assertions = asArray("assertions", payload.assertions, badRequestProblems);
+  const decisions = asArray("decisions", payload.decisions, badRequestProblems);
+  const retractions = asArray("retractions", payload.retractions, badRequestProblems);
+  if (badRequestProblems.length) return json(400, { error: "bad_request", problems: badRequestProblems });
+
+  const rowCount =
+    identityRows.constellations.length +
+    identityRows.planes.length +
+    identityRows.slots.length +
+    identityRows.blocks.length +
+    identityRows.launches.length +
+    identityRows.satellites.length +
+    identityRows.identifiers.length +
+    identityRows.slot_periods.length +
+    identityRows.sources.length +
+    assertions.length +
+    decisions.length +
+    retractions.length;
+  if (rowCount > MAX_ROWS) return json(413, { error: "too_large", problem: "more than 5000 rows in one request" });
+
+  const runResult = payload.run.result;
+  if (runResult !== "ok" && runResult !== "failed") refusedProblems.push("run.result: must be ok or failed");
+  if (runResult === "failed" && rowCount > 0) refusedProblems.push("run.result: a failed run carries no rows");
+  checkTime("run.started_at", payload.run.started_at, nowMs, refusedProblems);
+  checkTime("run.finished_at", payload.run.finished_at, nowMs, refusedProblems);
+  if (typeof payload.run.started_at === "string" && typeof payload.run.finished_at === "string" && payload.run.finished_at < payload.run.started_at) {
+    refusedProblems.push("run.finished_at: must be at or after run.started_at");
+  }
+  if (typeof payload.run.job !== "string" || payload.run.job.length < 1) refusedProblems.push("run.job: must be a non-empty string");
+  if (typeof payload.run.code_version !== "string" || payload.run.code_version.length < 1) refusedProblems.push("run.code_version: must be a non-empty string");
+
+  const lookup = await env.DB.batch([
+    env.DB.prepare("SELECT id, type FROM entity"),
+    env.DB.prepare("SELECT id, entity_types, value_type, allowed_values FROM kind"),
+    env.DB.prepare("SELECT id, name, origin FROM source"),
+    env.DB.prepare("SELECT id, entity_id, kind, value, source_id, observed_at, evidence FROM assertion"),
+    env.DB.prepare("SELECT assertion_id FROM retraction"),
+    env.DB.prepare("SELECT d.id, d.entity_id, d.kind FROM decision d LEFT JOIN decision newer ON newer.supersedes = d.id WHERE newer.id IS NULL"),
+    env.DB.prepare("SELECT id, name FROM constellation"),
+    env.DB.prepare("SELECT id, constellation, name, orbit_class, inclination_deg, node_deg FROM plane"),
+    env.DB.prepare("SELECT id, plane, name, longitude_deg FROM slot"),
+    env.DB.prepare("SELECT id, constellation FROM block"),
+    env.DB.prepare("SELECT id, launched_on FROM launch"),
+    env.DB.prepare("SELECT svn, constellation, block, launch, name FROM satellite"),
+    env.DB.prepare("SELECT svn, scheme, value, valid_from FROM satellite_identifier"),
+    env.DB.prepare("SELECT svn, slot, valid_from FROM slot_period"),
+  ]);
+
+  const entityTypeById = new Map(rows(lookup, 0).map((row) => [row.id, row.type]));
+  const kindById = new Map(rows(lookup, 1).map((row) => [row.id, row]));
+  const sourceById = new Map(rows(lookup, 2).map((row) => [row.id, row]));
+  const assertionById = new Map(rows(lookup, 3).map((row) => [row.id, row]));
+  const retractedAssertionIds = new Set(rows(lookup, 4).map((row) => row.assertion_id));
+  const currentDecisionByKey = new Map(rows(lookup, 5).map((row) => [entityKey(row.entity_id, row.kind), row.id]));
+
+  const existing = {
+    constellations: new Map(rows(lookup, 6).map((row) => [row.id, row])),
+    planes: new Map(rows(lookup, 7).map((row) => [row.id, row])),
+    slots: new Map(rows(lookup, 8).map((row) => [row.id, row])),
+    blocks: new Map(rows(lookup, 9).map((row) => [row.id, row])),
+    launches: new Map(rows(lookup, 10).map((row) => [row.id, row])),
+    satellites: new Map(rows(lookup, 11).map((row) => [row.svn, row])),
+    identifiers: new Map(rows(lookup, 12).map((row) => [`${row.svn}\u0000${row.scheme}\u0000${row.valid_from ?? ""}`, row])),
+    slotPeriods: new Map(rows(lookup, 13).map((row) => [`${row.svn}\u0000${row.valid_from}`, row])),
+    identifierRows: rows(lookup, 12),
+  };
+
+  const pendingEntities = new Map();
+  const toInsert = {
+    entities: [],
+    constellations: [],
+    planes: [],
+    slots: [],
+    blocks: [],
+    launches: [],
+    satellites: [],
+    identifiers: [],
+    slotPeriods: [],
+    sources: [],
+    assertions: [],
+    retractions: [],
+    decisions: [],
+    decisionInputs: [],
+  };
+
+  const registerEntity = (id, type) => {
+    pendingEntities.set(id, type);
+    toInsert.entities.push({ id, type });
+  };
+
+  for (const [section, list] of Object.entries(identityRows)) {
+    for (let index = 0; index < list.length; index += 1) {
+      checkFields(list[index], IDENTITY_ITEM_FIELDS[section], IDENTITY_ITEM_FIELDS[section].filter((field) => !["orbit_class", "inclination_deg", "node_deg", "longitude_deg", "launched_on", "launch", "name"].includes(field)), `identity.${section}[${index}]`, badRequestProblems);
+    }
+  }
+  for (let index = 0; index < assertions.length; index += 1) checkFields(assertions[index], ASSERTION_FIELDS, ["ref", "entity", "kind", "value", "valid_from", "observed_at", "basis", "source", "evidence"], `assertions[${index}]`, badRequestProblems);
+  for (let index = 0; index < decisions.length; index += 1) {
+    checkFields(decisions[index], DECISION_FIELDS, DECISION_FIELDS, `decisions[${index}]`, badRequestProblems);
+    const inputs = asArray(`decisions[${index}].inputs`, decisions[index]?.inputs, badRequestProblems);
+    for (let inputIndex = 0; inputIndex < inputs.length; inputIndex += 1) {
+      checkFields(inputs[inputIndex], DECISION_INPUT_FIELDS, DECISION_INPUT_FIELDS, `decisions[${index}].inputs[${inputIndex}]`, badRequestProblems);
+    }
+  }
+  for (let index = 0; index < retractions.length; index += 1) checkFields(retractions[index], RETRACTION_FIELDS, ["assertion", "reason", "by"], `retractions[${index}]`, badRequestProblems);
+  if (badRequestProblems.length) return json(400, { error: "bad_request", problems: badRequestProblems });
+
+  const knownConstellations = new Set(existing.constellations.keys());
+  for (let index = 0; index < identityRows.constellations.length; index += 1) {
+    const row = identityRows.constellations[index];
+    const current = existing.constellations.get(row.id);
+    if (current) {
+      if (!compareSame(current, [["name"]], row)) refusedProblems.push(`identity.constellations[${index}]: '${row.id}' exists with different content`);
+      knownConstellations.add(row.id);
+      continue;
+    }
+    toInsert.constellations.push(row);
+    registerEntity(row.id, "constellation");
+    knownConstellations.add(row.id);
+  }
+
+  const knownPlanes = new Set(existing.planes.keys());
+  for (let index = 0; index < identityRows.planes.length; index += 1) {
+    const row = identityRows.planes[index];
+    if (!knownConstellations.has(row.constellation)) refusedProblems.push(`identity.planes[${index}].constellation: no constellation '${row.constellation}'`);
+    const current = existing.planes.get(row.id);
+    if (current) {
+      if (!compareSame(current, [["constellation"], ["name"], ["orbit_class"], ["inclination_deg"], ["node_deg"]], row)) {
+        refusedProblems.push(`identity.planes[${index}]: '${row.id}' exists with different content`);
+      }
+      knownPlanes.add(row.id);
+      continue;
+    }
+    toInsert.planes.push(row);
+    registerEntity(row.id, "plane");
+    knownPlanes.add(row.id);
+  }
+
+  const knownSlots = new Set(existing.slots.keys());
+  for (let index = 0; index < identityRows.slots.length; index += 1) {
+    const row = identityRows.slots[index];
+    if (!knownPlanes.has(row.plane)) refusedProblems.push(`identity.slots[${index}].plane: no plane '${row.plane}'`);
+    const current = existing.slots.get(row.id);
+    if (current) {
+      if (!compareSame(current, [["plane"], ["name"], ["longitude_deg"]], row)) refusedProblems.push(`identity.slots[${index}]: '${row.id}' exists with different content`);
+      knownSlots.add(row.id);
+      continue;
+    }
+    toInsert.slots.push(row);
+    registerEntity(row.id, "slot");
+    knownSlots.add(row.id);
+  }
+
+  const knownBlocks = new Set(existing.blocks.keys());
+  for (let index = 0; index < identityRows.blocks.length; index += 1) {
+    const row = identityRows.blocks[index];
+    if (!knownConstellations.has(row.constellation)) refusedProblems.push(`identity.blocks[${index}].constellation: no constellation '${row.constellation}'`);
+    const current = existing.blocks.get(row.id);
+    if (current) {
+      if (!compareSame(current, [["constellation"]], row)) refusedProblems.push(`identity.blocks[${index}]: '${row.id}' exists with different content`);
+      knownBlocks.add(row.id);
+      continue;
+    }
+    toInsert.blocks.push(row);
+    knownBlocks.add(row.id);
+  }
+
+  const knownLaunches = new Set(existing.launches.keys());
+  for (let index = 0; index < identityRows.launches.length; index += 1) {
+    const row = identityRows.launches[index];
+    if (row.launched_on != null) checkTime(`identity.launches[${index}].launched_on`, row.launched_on, nowMs, refusedProblems);
+    const current = existing.launches.get(row.id);
+    if (current) {
+      if (!compareSame(current, [["launched_on"]], row)) refusedProblems.push(`identity.launches[${index}]: '${row.id}' exists with different content`);
+      knownLaunches.add(row.id);
+      continue;
+    }
+    toInsert.launches.push(row);
+    knownLaunches.add(row.id);
+  }
+
+  const knownSatellites = new Set(existing.satellites.keys());
+  const satelliteConstellation = new Map(rows(lookup, 11).map((row) => [row.svn, row.constellation]));
+  for (let index = 0; index < identityRows.satellites.length; index += 1) {
+    const row = identityRows.satellites[index];
+    if (!knownConstellations.has(row.constellation)) refusedProblems.push(`identity.satellites[${index}].constellation: no constellation '${row.constellation}'`);
+    if (!knownBlocks.has(row.block)) refusedProblems.push(`identity.satellites[${index}].block: no block '${row.block}'`);
+    if (row.launch && !knownLaunches.has(row.launch)) refusedProblems.push(`identity.satellites[${index}].launch: no launch '${row.launch}'`);
+    const current = existing.satellites.get(row.svn);
+    if (current) {
+      if (!compareSame(current, [["constellation"], ["block"], ["launch"], ["name"]], row)) refusedProblems.push(`identity.satellites[${index}]: '${row.svn}' exists with different content`);
+      knownSatellites.add(row.svn);
+      satelliteConstellation.set(row.svn, current.constellation);
+      continue;
+    }
+    toInsert.satellites.push(row);
+    registerEntity(row.svn, "satellite");
+    knownSatellites.add(row.svn);
+    satelliteConstellation.set(row.svn, row.constellation);
+  }
+
+  const seenIdentifierKeys = new Set();
+  for (let index = 0; index < identityRows.identifiers.length; index += 1) {
+    const row = identityRows.identifiers[index];
+    const key = `${row.svn}\u0000${row.scheme}\u0000${row.valid_from ?? ""}`;
+    if (seenIdentifierKeys.has(key)) refusedProblems.push(`identity.identifiers[${index}]: duplicate period '${key}' in request`);
+    seenIdentifierKeys.add(key);
+    if (!knownSatellites.has(row.svn)) refusedProblems.push(`identity.identifiers[${index}].svn: no satellite '${row.svn}'`);
+    if (!["PRN", "NORAD", "COSPAR"].includes(row.scheme)) refusedProblems.push(`identity.identifiers[${index}].scheme: must be PRN, NORAD or COSPAR`);
+    if (row.valid_from !== null) checkTime(`identity.identifiers[${index}].valid_from`, row.valid_from, nowMs, refusedProblems);
+    const current = existing.identifiers.get(key);
+    if (current) {
+      if (!compareSame(current, [["svn"], ["scheme"], ["value"], ["valid_from"]], row)) refusedProblems.push(`identity.identifiers[${index}]: '${key}' exists with different content`);
+      continue;
+    }
+    toInsert.identifiers.push(row);
+  }
+
+  const seenSlotPeriodKeys = new Set();
+  for (let index = 0; index < identityRows.slot_periods.length; index += 1) {
+    const row = identityRows.slot_periods[index];
+    const key = `${row.svn}\u0000${row.valid_from}`;
+    if (seenSlotPeriodKeys.has(key)) refusedProblems.push(`identity.slot_periods[${index}]: duplicate period '${key}' in request`);
+    seenSlotPeriodKeys.add(key);
+    if (!knownSatellites.has(row.svn)) refusedProblems.push(`identity.slot_periods[${index}].svn: no satellite '${row.svn}'`);
+    checkTime(`identity.slot_periods[${index}].valid_from`, row.valid_from, nowMs, refusedProblems);
+    if (row.slot !== null && !knownSlots.has(row.slot)) refusedProblems.push(`identity.slot_periods[${index}].slot: no slot '${row.slot}'`);
+    if (row.slot !== null) {
+      const satConstellation = satelliteConstellation.get(row.svn);
+      if (satConstellation && !row.slot.startsWith(`${satConstellation}/`)) {
+        refusedProblems.push(`identity.slot_periods[${index}].slot: slot '${row.slot}' is outside satellite '${row.svn}' constellation`);
+      }
+    }
+    const current = existing.slotPeriods.get(key);
+    if (current) {
+      if (!compareSame(current, [["svn"], ["slot"], ["valid_from"]], row)) refusedProblems.push(`identity.slot_periods[${index}]: '${key}' exists with different content`);
+      continue;
+    }
+    toInsert.slotPeriods.push(row);
+  }
+
+  for (let index = 0; index < identityRows.sources.length; index += 1) {
+    const row = identityRows.sources[index];
+    const current = sourceById.get(row.id);
+    if (current) {
+      if (!compareSame(current, [["name"], ["origin"]], row)) refusedProblems.push(`identity.sources[${index}]: '${row.id}' exists with different content`);
+      continue;
+    }
+    toInsert.sources.push(row);
+    registerEntity(row.id, "source");
+    sourceById.set(row.id, row);
+  }
+
+  for (const [id, type] of pendingEntities.entries()) entityTypeById.set(id, type);
+
+  const assertionRefs = new Set();
+  for (let index = 0; index < assertions.length; index += 1) {
+    const row = assertions[index];
+    if (assertionRefs.has(row.ref)) refusedProblems.push(`assertions[${index}].ref: duplicate ref '${row.ref}' in request`);
+    assertionRefs.add(row.ref);
+    if (!entityTypeById.has(row.entity)) refusedProblems.push(`assertions[${index}].entity: no entity '${row.entity}'`);
+    if (!kindById.has(row.kind)) refusedProblems.push(`assertions[${index}].kind: no kind '${row.kind}'`);
+    if (role.assertionKinds && !role.assertionKinds.has(row.kind)) {
+      return json(403, { error: "forbidden", problem: `${roleName} token may not write assertions of kind '${row.kind}'` });
+    }
+    const kind = kindById.get(row.kind);
+    const entityType = entityTypeById.get(row.entity);
+    if (kind) {
+      const entityTypes = JSON.parse(kind.entity_types);
+      if (!entityTypes.includes(entityType)) refusedProblems.push(`assertions[${index}]: kind '${row.kind}' does not apply to entity '${row.entity}'`);
+      const allowedValues = kind.allowed_values ? JSON.parse(kind.allowed_values) : null;
+      if (kind.value_type === "text" && typeof row.value !== "string") refusedProblems.push(`assertions[${index}].value: expected text`);
+      if (kind.value_type === "number" && typeof row.value !== "number") refusedProblems.push(`assertions[${index}].value: expected number`);
+      if (allowedValues && !allowedValues.includes(row.value)) refusedProblems.push(`assertions[${index}].value: '${row.value}' is not allowed for kind '${row.kind}'`);
+    }
+    if (!sourceById.has(row.source)) refusedProblems.push(`assertions[${index}].source: no source '${row.source}'`);
+    checkTime(`assertions[${index}].valid_from`, row.valid_from, nowMs, refusedProblems);
+    if (row.valid_to != null) {
+      checkTime(`assertions[${index}].valid_to`, row.valid_to, nowMs, refusedProblems);
+      if (typeof row.valid_from === "string" && typeof row.valid_to === "string" && row.valid_to <= row.valid_from) {
+        refusedProblems.push(`assertions[${index}].valid_to: must be after valid_from`);
+      }
+    }
+    checkTime(`assertions[${index}].observed_at`, row.observed_at, nowMs, refusedProblems);
+    if (!BASIS_VALUES.has(row.basis)) refusedProblems.push(`assertions[${index}].basis: must be one of ${[...BASIS_VALUES].join(", ")}`);
+    if (row.basis === "projected" && (typeof row.method !== "string" || !row.method.trim())) refusedProblems.push(`assertions[${index}].method: required when basis is projected`);
+    if (typeof row.evidence !== "string" || row.evidence.length < 1) refusedProblems.push(`assertions[${index}].evidence: must be non-empty`);
+    if (row.evidence_sha256 != null && (typeof row.evidence_sha256 !== "string" || !HEX64_RE.test(row.evidence_sha256))) {
+      refusedProblems.push(`assertions[${index}].evidence_sha256: must be 64 lowercase hex`);
+    }
+    toInsert.assertions.push(row);
+  }
+
+  const decisionRefs = new Set();
+  const seenDecisionKeys = new Set();
+  const supersedesConflicts = [];
+  for (let index = 0; index < decisions.length; index += 1) {
+    const row = decisions[index];
+    if (decisionRefs.has(row.ref)) refusedProblems.push(`decisions[${index}].ref: duplicate ref '${row.ref}' in request`);
+    decisionRefs.add(row.ref);
+    if (!entityTypeById.has(row.entity)) refusedProblems.push(`decisions[${index}].entity: no entity '${row.entity}'`);
+    if (!kindById.has(row.kind)) refusedProblems.push(`decisions[${index}].kind: no kind '${row.kind}'`);
+    const key = entityKey(row.entity, row.kind);
+    if (seenDecisionKeys.has(key)) refusedProblems.push(`decisions[${index}]: duplicate decision for entity '${row.entity}' and kind '${row.kind}'`);
+    seenDecisionKeys.add(key);
+    const decisionKind = kindById.get(row.kind);
+    if (decisionKind) {
+      if (!JSON.parse(decisionKind.entity_types).includes(entityTypeById.get(row.entity))) {
+        refusedProblems.push(`decisions[${index}]: kind '${row.kind}' does not apply to entity '${row.entity}'`);
+      }
+      if (decisionKind.value_type === "text" && typeof row.value !== "string") refusedProblems.push(`decisions[${index}].value: expected text`);
+      if (decisionKind.value_type === "number" && typeof row.value !== "number") refusedProblems.push(`decisions[${index}].value: expected number`);
+      const allowed = decisionKind.allowed_values ? JSON.parse(decisionKind.allowed_values) : null;
+      if (allowed && !allowed.includes(row.value)) refusedProblems.push(`decisions[${index}].value: '${row.value}' is not allowed for kind '${row.kind}'`);
+    }
+    checkTime(`decisions[${index}].valid_from`, row.valid_from, nowMs, refusedProblems);
+    if (typeof row.rule !== "string" || !row.rule.trim()) refusedProblems.push(`decisions[${index}].rule: must be non-empty`);
+    if (typeof row.rule_version !== "string" || !row.rule_version.trim()) refusedProblems.push(`decisions[${index}].rule_version: must be non-empty`);
+
+    const inputs = row.inputs;
+    let winnerCount = 0;
+    let winnerValue;
+    for (let inputIndex = 0; inputIndex < inputs.length; inputIndex += 1) {
+      const input = inputs[inputIndex];
+      if (!DECISION_INPUT_ROLES.has(input.role)) refusedProblems.push(`decisions[${index}].inputs[${inputIndex}].role: invalid role '${input.role}'`);
+      if (typeof input.why !== "string" || !input.why.trim()) refusedProblems.push(`decisions[${index}].inputs[${inputIndex}].why: must be non-empty`);
+      const assertion = assertionById.get(input.assertion);
+      if (!assertion) {
+        refusedProblems.push(`decisions[${index}].inputs[${inputIndex}].assertion: no assertion '${input.assertion}'`);
+        continue;
+      }
+      if (retractedAssertionIds.has(input.assertion)) refusedProblems.push(`decisions[${index}].inputs[${inputIndex}].assertion: assertion '${input.assertion}' is retracted`);
+      if (assertion.entity_id !== row.entity || assertion.kind !== row.kind) {
+        refusedProblems.push(`decisions[${index}].inputs[${inputIndex}]: assertion '${input.assertion}' is not about ${row.entity}/${row.kind}`);
+      }
+      if (input.role === "won") {
+        winnerCount += 1;
+        winnerValue = assertion.value;
+      }
+      toInsert.decisionInputs.push({ decisionRef: row.ref, assertion: input.assertion, role: input.role, why: input.why });
+    }
+
+    if (row.value === "unknown") {
+      if (winnerCount !== 0) refusedProblems.push(`decisions[${index}]: unknown decision must not have a winner input`);
+    } else {
+      if (winnerCount !== 1) refusedProblems.push(`decisions[${index}]: exactly one input must be role 'won'`);
+      if (winnerCount === 1 && String(winnerValue) !== String(row.value)) refusedProblems.push(`decisions[${index}]: winner value '${winnerValue}' does not match decision value '${row.value}'`);
+    }
+
+    const current = currentDecisionByKey.get(key);
+    if (current == null) {
+      if (row.supersedes !== null) supersedesConflicts.push(`decisions[${index}].supersedes: expected null because there is no current decision`);
+    } else if (row.supersedes !== current) {
+      supersedesConflicts.push(`decisions[${index}].supersedes: expected current decision id ${current}`);
+    }
+
+    toInsert.decisions.push(row);
+  }
+
+  const seenRetractions = new Set();
+  for (let index = 0; index < retractions.length; index += 1) {
+    const row = retractions[index];
+    if (typeof row.reason !== "string" || !row.reason.trim()) refusedProblems.push(`retractions[${index}].reason: must be non-empty`);
+    if (typeof row.by !== "string" || !row.by.trim()) refusedProblems.push(`retractions[${index}].by: must be non-empty`);
+    if (!assertionById.has(row.assertion)) refusedProblems.push(`retractions[${index}].assertion: no assertion '${row.assertion}'`);
+    if (retractedAssertionIds.has(row.assertion)) refusedProblems.push(`retractions[${index}].assertion: assertion '${row.assertion}' is already retracted`);
+    if (seenRetractions.has(row.assertion)) refusedProblems.push(`retractions[${index}].assertion: duplicate retraction for assertion '${row.assertion}'`);
+    seenRetractions.add(row.assertion);
+    toInsert.retractions.push(row);
+  }
+
+  if (supersedesConflicts.length) return json(409, { error: "conflict", problem: supersedesConflicts[0] });
+
+  const allIdentifiers = [...existing.identifierRows, ...toInsert.identifiers];
+  const prnPeriods = buildPeriods(allIdentifiers);
+  for (let i = 0; i < prnPeriods.length; i += 1) {
+    for (let j = i + 1; j < prnPeriods.length; j += 1) {
+      const left = prnPeriods[i];
+      const right = prnPeriods[j];
+      if (left.value !== right.value || left.svn === right.svn) continue;
+      if (overlaps(left.start, left.end, right.start, right.end)) {
+        refusedProblems.push(`identity.identifiers: PRN '${left.value}' overlaps for satellites '${left.svn}' and '${right.svn}'`);
+      }
+    }
+  }
+
+  if (refusedProblems.length) return json(422, { error: "refused", problems: refusedProblems });
+
+  const rowsWritten =
+    toInsert.entities.length +
+    toInsert.constellations.length +
+    toInsert.planes.length +
+    toInsert.slots.length +
+    toInsert.blocks.length +
+    toInsert.launches.length +
+    toInsert.satellites.length +
+    toInsert.identifiers.length +
+    toInsert.slotPeriods.length +
+    toInsert.sources.length +
+    toInsert.assertions.length +
+    toInsert.retractions.length +
+    toInsert.decisions.length +
+    toInsert.decisionInputs.length;
+
+  const insertBatch = [
+    env.DB.prepare(
+      "INSERT INTO run (engine, job, code_version, started_at, finished_at, result, idempotency_key, request_sha256, rows_written, recorded_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+    ).bind(role.engine, payload.run.job, payload.run.code_version, payload.run.started_at, payload.run.finished_at, payload.run.result, payload.idempotency_key, requestSha256, rowsWritten, now),
+  ];
+
+  for (const row of toInsert.entities) {
+    insertBatch.push(env.DB.prepare("INSERT INTO entity (id, type, run_id) VALUES (?, ?, (SELECT id FROM run WHERE idempotency_key = ?))").bind(row.id, row.type, payload.idempotency_key));
+  }
+  for (const row of toInsert.constellations) {
+    insertBatch.push(env.DB.prepare("INSERT INTO constellation (id, name, run_id) VALUES (?, ?, (SELECT id FROM run WHERE idempotency_key = ?))").bind(row.id, row.name, payload.idempotency_key));
+  }
+  for (const row of toInsert.planes) {
+    insertBatch.push(
+      env.DB.prepare("INSERT INTO plane (id, constellation, name, orbit_class, inclination_deg, node_deg, run_id) VALUES (?, ?, ?, ?, ?, ?, (SELECT id FROM run WHERE idempotency_key = ?))")
+        .bind(row.id, row.constellation, row.name, row.orbit_class ?? null, row.inclination_deg ?? null, row.node_deg ?? null, payload.idempotency_key)
+    );
+  }
+  for (const row of toInsert.slots) {
+    insertBatch.push(
+      env.DB.prepare("INSERT INTO slot (id, plane, name, longitude_deg, run_id) VALUES (?, ?, ?, ?, (SELECT id FROM run WHERE idempotency_key = ?))")
+        .bind(row.id, row.plane, row.name, row.longitude_deg ?? null, payload.idempotency_key)
+    );
+  }
+  for (const row of toInsert.blocks) {
+    insertBatch.push(env.DB.prepare("INSERT INTO block (id, constellation, run_id) VALUES (?, ?, (SELECT id FROM run WHERE idempotency_key = ?))").bind(row.id, row.constellation, payload.idempotency_key));
+  }
+  for (const row of toInsert.launches) {
+    insertBatch.push(env.DB.prepare("INSERT INTO launch (id, launched_on, run_id) VALUES (?, ?, (SELECT id FROM run WHERE idempotency_key = ?))").bind(row.id, row.launched_on ?? null, payload.idempotency_key));
+  }
+  for (const row of toInsert.satellites) {
+    insertBatch.push(
+      env.DB.prepare("INSERT INTO satellite (svn, constellation, block, launch, name, run_id) VALUES (?, ?, ?, ?, ?, (SELECT id FROM run WHERE idempotency_key = ?))")
+        .bind(row.svn, row.constellation, row.block, row.launch ?? null, row.name ?? null, payload.idempotency_key)
+    );
+  }
+  for (const row of toInsert.identifiers) {
+    insertBatch.push(
+      env.DB.prepare("INSERT INTO satellite_identifier (svn, scheme, value, valid_from, run_id) VALUES (?, ?, ?, ?, (SELECT id FROM run WHERE idempotency_key = ?))")
+        .bind(row.svn, row.scheme, row.value ?? null, row.valid_from ?? null, payload.idempotency_key)
+    );
+  }
+  for (const row of toInsert.slotPeriods) {
+    insertBatch.push(
+      env.DB.prepare("INSERT INTO slot_period (svn, slot, valid_from, run_id) VALUES (?, ?, ?, (SELECT id FROM run WHERE idempotency_key = ?))")
+        .bind(row.svn, row.slot ?? null, row.valid_from, payload.idempotency_key)
+    );
+  }
+  for (const row of toInsert.sources) {
+    insertBatch.push(
+      env.DB.prepare("INSERT INTO source (id, name, origin, run_id) VALUES (?, ?, ?, (SELECT id FROM run WHERE idempotency_key = ?))")
+        .bind(row.id, row.name, row.origin, payload.idempotency_key)
+    );
+  }
+  for (const row of toInsert.assertions) {
+    insertBatch.push(
+      env.DB.prepare(
+        "INSERT INTO assertion (run_id, ref, entity_id, kind, value, valid_from, valid_to, observed_at, basis, method, source_id, evidence, evidence_sha256, written_by, recorded_at) " +
+        "VALUES ((SELECT id FROM run WHERE idempotency_key = ?), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+      ).bind(
+        payload.idempotency_key,
+        row.ref,
+        row.entity,
+        row.kind,
+        String(row.value),
+        row.valid_from,
+        row.valid_to ?? null,
+        row.observed_at,
+        row.basis,
+        row.method ?? null,
+        row.source,
+        row.evidence,
+        row.evidence_sha256 ?? null,
+        role.engine,
+        now
+      )
+    );
+  }
+  for (const row of toInsert.retractions) {
+    insertBatch.push(
+      env.DB.prepare(
+        "INSERT INTO retraction (assertion_id, reason, by, pr_url, run_id, recorded_at) VALUES (?, ?, ?, ?, (SELECT id FROM run WHERE idempotency_key = ?), ?)"
+      ).bind(row.assertion, row.reason, row.by, row.pr_url ?? null, payload.idempotency_key, now)
+    );
+  }
+  for (const row of toInsert.decisions) {
+    insertBatch.push(
+      env.DB.prepare(
+        "INSERT INTO decision (run_id, ref, entity_id, kind, value, valid_from, decided_at, rule, rule_version, supersedes, written_by) " +
+        "VALUES ((SELECT id FROM run WHERE idempotency_key = ?), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+      ).bind(payload.idempotency_key, row.ref, row.entity, row.kind, String(row.value), row.valid_from, now, row.rule, row.rule_version, row.supersedes, role.engine)
+    );
+  }
+  for (const row of toInsert.decisionInputs) {
+    insertBatch.push(
+      env.DB.prepare(
+        "INSERT INTO decision_input (decision_id, assertion_id, role, why) VALUES (" +
+        "(SELECT id FROM decision WHERE run_id = (SELECT id FROM run WHERE idempotency_key = ?) AND ref = ?), ?, ?, ?)"
+      ).bind(payload.idempotency_key, row.decisionRef, row.assertion, row.role, row.why)
+    );
+  }
+
+  try {
+    await env.DB.batch(insertBatch);
+  } catch (error) {
+    const message = String(error?.message ?? error);
+    // SQLite names the columns, not the index: decision.supersedes, or decision.entity_id, decision.kind (decision_first).
+    if (message.includes("run.idempotency_key")) {
+      const again = await replayIfExists(env, payload.idempotency_key, requestSha256);
+      if (again) return again;
+    }
+    if (message.includes("decision.supersedes") || message.includes("decision.entity_id, decision.kind")) {
+      return json(409, { error: "conflict", problem: "another decision write won the race for this entity and kind" });
+    }
+    throw error;
+  }
+
+  const runRow = await env.DB.prepare("SELECT id, rows_written FROM run WHERE idempotency_key = ?").bind(payload.idempotency_key).first();
+  let pointer;
+  try {
+    pointer = await publishSnapshot(env);
+  } catch {
+    return json(503, { error: "unavailable", problem: "snapshot publish failed; retry with the same idempotency key" }, { "Retry-After": "5" });
+  }
+  const receipt = await buildReceipt(env, runRow, false, pointer);
+  return json(200, receipt);
+}

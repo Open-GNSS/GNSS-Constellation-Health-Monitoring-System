@@ -1,0 +1,13 @@
+{
+  "name": "opengnss-almanac",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "miniflare": "4.20251011.1",
+    "wrangler": "4.45.0"
+  }
+}

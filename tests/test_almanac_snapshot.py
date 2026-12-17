@@ -1,0 +1,77 @@
+"""The snapshot reader keeps only a copy whose schema and hash check out, and falls back to it when the Almanac is down."""
+import hashlib
+import json
+from datetime import datetime, timezone
+
+import pytest
+import requests
+
+from almanac import snapshot as reader
+
+SNAP = {"schema": "almanac-snapshot/1", "version": 42, "published_at": "2026-12-17T06:41:21Z",
+        "as_of": {"status": "2026-12-17T06:41:20Z"}, "satellites": [{"svn": "E210", "name": "GSAT0210"}],
+        "decisions": [{"entity": "E210", "kind": "operating_status", "value": "not usable"}]}
+BODY = json.dumps(SNAP).encode()
+POINTER = {"schema": "almanac-snapshot/1", "version": 42, "sha256": hashlib.sha256(BODY).hexdigest(),
+           "key": "snapshots/0000000042-" + hashlib.sha256(BODY).hexdigest() + ".json"}
+NOW = datetime(2026, 12, 17, 7, 41, 21, tzinfo=timezone.utc)
+
+
+class Reply:
+    def __init__(self, status=200, content=b""):
+        self.status_code, self.content = status, content
+
+    def json(self):
+        return json.loads(self.content)
+
+    def raise_for_status(self):
+        if self.status_code >= 400:
+            raise requests.HTTPError(f"{self.status_code}")
+
+
+class Session:
+    def __init__(self, *replies):
+        self.replies = list(replies)
+
+    def get(self, url, timeout):
+        reply = self.replies.pop(0)
+        if isinstance(reply, Exception):
+            raise reply
+        return reply
+
+
+def good():
+    return Session(Reply(200, json.dumps(POINTER).encode()), Reply(200, BODY))
+
+
+def test_a_good_snapshot_is_read_kept_and_aged(tmp_path):
+    result = reader.read(good(), tmp_path, NOW)
+    assert result["live"] and result["error"] is None and result["age_seconds"] == 3600
+    assert (tmp_path / "snapshot.json").read_bytes() == BODY
+    assert reader.current(result["snapshot"], "operating_status")["E210"]["value"] == "not usable"
+
+
+@pytest.mark.parametrize("body", [BODY.replace(b"not usable", b"in service"), b"{half a fi"])
+def test_a_file_that_does_not_match_its_pointer_never_replaces_the_last_good_copy(tmp_path, body):
+    reader.read(good(), tmp_path, NOW)
+    result = reader.read(Session(Reply(200, json.dumps(POINTER).encode()), Reply(200, body)), tmp_path, NOW)
+    assert not result["live"] and "sha256" in result["error"]
+    assert result["snapshot"] == SNAP and (tmp_path / "snapshot.json").read_bytes() == BODY
+
+
+def test_almanac_down_gives_the_last_good_copy_with_its_age(tmp_path):
+    reader.read(good(), tmp_path, NOW)
+    result = reader.read(Session(requests.ConnectionError("down")), tmp_path, NOW)
+    assert not result["live"] and "not reachable" in result["error"]
+    assert result["snapshot"] == SNAP and result["age_seconds"] == 3600
+
+
+def test_almanac_down_and_nothing_kept_gives_no_snapshot(tmp_path):
+    result = reader.read(Session(Reply(503)), tmp_path, NOW)
+    assert result == {"snapshot": None, "live": False, "error": result["error"], "age_seconds": None}
+
+
+def test_a_wrong_schema_is_refused():
+    pointer = {**POINTER, "schema": "almanac-snapshot/2"}
+    with pytest.raises(reader.SnapshotError):
+        reader.check(pointer, BODY)
