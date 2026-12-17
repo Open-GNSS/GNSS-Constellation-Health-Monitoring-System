@@ -456,8 +456,11 @@ button:focus-visible, [role="tab"]:focus-visible, summary:focus-visible, .tt-tri
 .sat-card { display: grid; gap: 10px; align-content: start; }
 .sat-head, .sat-sub { display: flex; align-items: center; gap: 10px; justify-content: space-between; }
 .sat-name { font-weight: 600; overflow-wrap: anywhere; }
+.calm-src { margin-top: 2px; color: var(--muted); font-size: var(--fs-small); line-height: 1.35; }
 /* the score in the page's own face, thin: the monospace number face (.num) reads heavy at this size */
+.sat-score-wrap { display: grid; justify-items: end; gap: 2px; }
 .sat-score { font-size: 40px; font-weight: 250; line-height: 1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.sat-score-of { color: var(--muted); font-size: var(--fs-small); letter-spacing: .04em; text-transform: lowercase; line-height: 1; }
 .sat-score.ok, .sat-bezel-score.ok { color: var(--ok-ink); }
 .sat-score.warn, .sat-bezel-score.warn { color: var(--warn-ink); }
 .sat-score.bad, .sat-bezel-score.bad { color: var(--bad-ink); }
@@ -511,8 +514,9 @@ button:focus-visible, [role="tab"]:focus-visible, summary:focus-visible, .tt-tri
   mask: radial-gradient(farthest-side, transparent calc(100% - 8px), black calc(100% - 7px)); }
 .sat-bezel-ring::before { background: conic-gradient(from -90deg, var(--ring)); }
 .sat-bezel-ring::after { background: conic-gradient(from -90deg, transparent 0deg var(--sweep), var(--surface) var(--sweep) 360deg); }
-.sat-bezel-score { position: absolute; inset: 0; display: grid; place-items: center; font-size: 23px; font-weight: 250;   /* "100.0" clears the ring's inside */
-  letter-spacing: -.02em; line-height: 1; font-variant-numeric: tabular-nums; }
+.sat-bezel-score { position: absolute; inset: 0; display: grid; place-content: center; gap: 2px; font-size: 23px; font-weight: 250;   /* "100.0" clears the ring's inside */
+  letter-spacing: -.02em; line-height: 1; font-variant-numeric: tabular-nums; text-align: center; }
+.sat-bezel-score .sat-score-of { font-size: 11px; }
 .sat-meta { min-width: 0; display: grid; gap: 6px; }
 .sat-meta .sat-sub { justify-content: flex-start; min-height: 0; }
 .sat-meta .sat-pips { margin-left: 0; justify-content: flex-start; }

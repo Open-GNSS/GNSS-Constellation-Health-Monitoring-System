@@ -3,12 +3,14 @@ from datetime import datetime, timezone
 
 from almanac import snapshot as almanac_snapshot
 from evidence.registry_tables import dashboard_registry_rows
+from ui.overview_settings import (OPERATING_AS_OF_WORDS, OPERATING_NOT_READ_WORDS,
+                                  OPERATING_NOT_REFRESHED_WORDS)
 
 
 def _age_line(reading):
     snapshot = reading["snapshot"]
     if snapshot is None:
-        return "Almanac not read"
+        return OPERATING_NOT_READ_WORDS
     # The page shows the decider's output, built from the status engine's: the older of the two is how old it is.
     as_of = snapshot.get("as_of") if isinstance(snapshot.get("as_of"), dict) else {}
     times = []
@@ -19,13 +21,16 @@ def _age_line(reading):
             pass
     when = min(times) if times else None
     reached = reading["live"] or reading.get("error") == almanac_snapshot.NOT_READ_YET   # not asked yet is not failed
-    dated = not reading["live"] or (when is not None and when.date() != datetime.now(timezone.utc).date())
+    # one form for one time: a page that read the same snapshot from its cache says it the same way (Home printed
+    # "as of 17 Dec 13:43 UTC · as of 13:43 UTC" for one status on 17 Dec)
+    dated = not reached or (when is not None and when.date() != datetime.now(timezone.utc).date())
     words = when.strftime("%d %b %H:%M UTC" if dated else "%H:%M UTC") if when else "unknown"
-    return f"Status as of {words}" if reached else f"Almanac not reached; status as of {words}"
+    return (OPERATING_AS_OF_WORDS.format(words=words) if reached
+            else OPERATING_NOT_REFRESHED_WORDS.format(words=words))
 
 
 def apply(name, sats, reading, moving=()):
-    """Set status on the measured satellites and return their counts and all cards' status lines.
+    """Set status on the measured satellites and return their counts and per-satellite operating data.
 
     Settling satellites get a card line too; they stay outside the measured count, as before. With no snapshot,
     no status is applied and the existing count is kept. A missing decision in a snapshot means unknown.
@@ -43,8 +48,11 @@ def apply(name, sats, reading, moving=()):
         value = decision.get("value", "unknown") if available else None
         statuses[satellite] = {
             "operating_status": value,
-            "operating_line": " · ".join(filter(None, [value, decision.get("why"), decision.get("source")]))
-            if available else "Almanac not read",
+            "operating": {
+                "value": value,
+                "why": decision.get("why") if available else None,
+                "source": decision.get("source") if available else None,
+            },
             "lifecycle_phase": lifecycle.get(svn, {}).get("value", "unknown") if available else None,
         }
     for sat in sats:
@@ -57,20 +65,20 @@ def apply(name, sats, reading, moving=()):
         "unknown": sum(sat["operating_status"] == "unknown" for sat in sats),
         "almanac_read": available,
         "almanac_line": _age_line(reading),
-        "status_lines": {satellite: status["operating_line"] for satellite, status in statuses.items()},
+        "operating": {satellite: status["operating"] for satellite, status in statuses.items()},
     }
 
 
 def combine(parts):
     """Add unknown counts and retain each distinct age or read failure across a system or Home's headline."""
-    lines = dict.fromkeys(part.get("almanac_line", "Almanac not read") for part in parts)
+    lines = dict.fromkeys(part.get("almanac_line", OPERATING_NOT_READ_WORDS) for part in parts)
     return {"unknown": sum(part.get("unknown", 0) for part in parts),
             "almanac_read": bool(parts) and all(part.get("almanac_read", False) for part in parts),
-            "almanac_line": " · ".join(lines) or "Almanac not read"}
+            "almanac_line": " · ".join(lines) or OPERATING_NOT_READ_WORDS}
 
 
 def count_words(summary, words):
     """The count's existing muted words, followed by unknown satellites and the status age."""
     if summary.get("unknown"):
         words += f" · {summary['unknown']} unknown"
-    return words + " · " + summary.get("almanac_line", "Almanac not read")
+    return words + " · " + summary.get("almanac_line", OPERATING_NOT_READ_WORDS)

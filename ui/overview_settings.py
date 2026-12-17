@@ -15,6 +15,77 @@ PART_TERMS = {
 WEAKEST_SENTENCE_FROM = 80
 DEADBAND_TRAIL_DAYS = 30
 
+# The orbit answer's word for each band (analysis/score_rules.py STATUS_FROM), of the score or its weakest part.
+ORBIT_WORDS = {"Healthy": "normal", "Fair": "marginal", "Degraded": "degraded", "Critical": "critical"}
+
+ANSWER_LABELS = {"orbit": "Orbit", "operating": "Operating status", "signals": "Signals"}
+
+# Every operating status the status engine can decide (cloudflare/almanac/migrations/0001_core.sql): its words and tone.
+# "unknown" (no source reports on it) and None (the status was not read) are said as no data.
+OPERATING_TONE = {"in service": "ok", "not usable": "bad", "testing": "accent", "spare": "idle", "retired": "idle",
+                  "unknown": "idle", None: "idle"}
+OPERATING_WORDS = {"in service": "in service", "not usable": "not usable", "testing": "testing", "spare": "spare",
+                   "retired": "retired", "unknown": "no data", None: "no data"}
+OPERATING_NO_DATA_WORD = "no data"
+OPERATING_NO_DATA_SOURCE = "the operator gave no status we hold"
+OPERATING_NOT_READ_SOURCE = "operating status not read"
+OPERATING_SOURCE_PREFIX = "from {why}"
+
+ORBIT_SOURCE_PREFIX = "our measurement, from its orbit records"
+ORBIT_WEAK_PART = "{term} {value}, below {limit}"
+SIGNALS_SOURCE_PREFIX = "IGS daily observation files, {day}"
+SIGNALS_CLOCK_PREFIX = "clock {clock}"
+SIGNALS_DAY_FALLBACK = "the latest day"
+
+SIGNALS_TRACKED_WORDS = "{heard} of {open} open signals tracked"
+SIGNALS_NOT_TRACKED_WORDS = "{missing} of {open} open signals not tracked"
+SIGNALS_NO_DATA_WORD = "no data"
+
+NOT_USABLE_SENTENCE = "Its operator marks it not usable."
+NOT_USABLE_NOTICE_FACE = "Its operator marks it not usable: {notice}."
+NOTICE_FROM = "{number}, from {day}"
+
+# The Reason row when we hold no notice from the operator, and where each operator publishes its notices: words, a
+# link (none for the BeiDou and GLONASS operators' own sites: named in words only, founder 17 Dec), or a sentence
+# when there is no such place. Keyed by registry name (BeiDou-3 and BeiDou-3 MEO are BeiDou).
+REASON_NO_NOTICE = "No notice from the operator that we hold."
+REASON_NO_SOURCE = "No source we read reports on it today."
+REASON_PLACE_PREFIX = "The operator's notices: "
+OPERATOR_NOTICES = {
+    "Galileo": {"words": "European GNSS Service Centre, notices to Galileo users (NAGU)",
+                "url": "https://www.gsc-europa.eu/system-service-status/nagu-information"},
+    "GPS": {"words": "US Coast Guard Navigation Center notices (NANU), CelesTrak's copy",
+            "url": "https://celestrak.org/GPS/NANU/"},
+    "QZSS": {"words": "QZSS notices to users (NAQU)", "url": "https://sys.qzss.go.jp/dod/en/naqu/index.html"},
+    "BeiDou": {"words": "BeiDou's test and assessment centre (CSNO-TARC)"},
+    "GLONASS": {"words": "the GLONASS Information and Analysis Center (IAC)"},
+    "NavIC": {"say": "We read no notices from ISRO."},
+}
+
+SCORE_OF_WORD = "orbit"
+BEZEL_ARIA_WORDS = "Orbit score {score:.1f} of 100; {checks}"
+
+OPERATING_NOT_READ_WORDS = "Operating status not read"
+OPERATING_NOT_REFRESHED_WORDS = "Operating status not refreshed; as of {words}"
+OPERATING_AS_OF_WORDS = "Operating status as of {words}"
+
+DETAIL_LABELS = {
+    "summary": "Summary",
+    "answers": "Answers",
+    "score": "Score",
+    "weakest": "Weakest",
+    "slot": "Slot",
+    "decision": "Decision",
+    "health_flag": "Health flag",
+    "source": "Source",
+    "operator_notice": "Operator's notice",
+    "event_start": "Event start",
+    "event_end": "Event end",
+    "reason": "Reason",
+    "checks_fallback": "Checks",
+    "checks_not_read": "not read today",
+}
+
 # The four score bands (analysis/score_rules.py STATUS_FROM) as the state bar draws them: the band's class, and whether
 # its segment is hatched (Critical shares Degraded's colour, so shape tells them apart).
 STATE_CLASS = {"Healthy": "ok", "Fair": "warn", "Degraded": "bad", "Critical": "bad crit"}

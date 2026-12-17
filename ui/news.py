@@ -143,6 +143,20 @@ def load_news(source=NEWS_URL):
     return {**data, "items": cleaned, "sources": sources, "invalid_items": skipped}, ""
 
 
+def operator_notices(page):
+    """({satellite: the operator's latest notice naming it}, where this operator publishes) for a page's cards.
+
+    With no news file, or one written before notices were read, ({}, None): the cards then say nothing about notices,
+    since we did not read them, rather than "no notice that we hold"."""
+    from evidence.registry_tables import registry_name
+    from ui.overview_settings import OPERATOR_NOTICES
+
+    data, problem = load_news()
+    if problem or not isinstance(data.get("notices"), dict):
+        return {}, None
+    return data["notices"], OPERATOR_NOTICES.get(registry_name(page), {})
+
+
 def cookie_seen():
     """The seen-cookie time for this session, or None."""
     value = (getattr(st.context, "cookies", {}) or {}).get("gnss_news_seen", "")
