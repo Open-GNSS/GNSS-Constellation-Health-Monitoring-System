@@ -237,7 +237,9 @@ def read_for_page(now=None):
         kept = _last_good(cache_dir())
         if kept is None:
             return read(now=now)
-        memo, at = {"snapshot": kept, "live": True, "error": None, "empty": False}, monotonic() - settings.READ_EVERY_SECONDS
+        # Not "live": it was not just read from the Almanac (the background read, seconds away, replaces it).
+        memo, at = ({"snapshot": kept, "live": False, "error": "not read yet in this process", "empty": False},
+                    monotonic() - settings.READ_EVERY_SECONDS)
         with _MEMO_LOCK:
             if _MEMO["read"] is None:
                 _MEMO.update(at=at, read=memo)

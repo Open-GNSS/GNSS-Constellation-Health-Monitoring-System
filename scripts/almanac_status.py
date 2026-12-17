@@ -24,7 +24,7 @@ from evidence.registry_settings import (  # noqa: E402
     REGISTRY_CATALOGUE_FILE, REGISTRY_CATALOGUE_COLUMNS, REGISTRY_CONSTELLATIONS_FILE,
     REGISTRY_DASHBOARD_SATELLITES_FILE, REGISTRY_DASHBOARD_SATELLITE_COLUMNS,
     REGISTRY_LEFT_OUT_FILE, REGISTRY_LEFT_OUT_COLUMNS,
-    REGISTRY_SATELLITES_FILE, REGISTRY_SATELLITE_COLUMNS,
+    REGISTRY_SATELLITES_FILE, REGISTRY_SATELLITE_COLUMNS, REGISTRY_SIGHTINGS_FILE,
 )
 from evidence.registry_tables import read_table  # noqa: E402
 from ui.data import ORBIT_GAP_URL  # noqa: E402
@@ -149,7 +149,9 @@ def read_inputs(orbit_gap_url):
     raw, day = _orbit_gap(orbit_gap_url)
     dashboard = _registry(REGISTRY_DASHBOARD_SATELLITES_FILE, REGISTRY_DASHBOARD_SATELLITE_COLUMNS)
     left_out = _registry(REGISTRY_LEFT_OUT_FILE, REGISTRY_LEFT_OUT_COLUMNS)
-    satellites = _registry(REGISTRY_SATELLITES_FILE, REGISTRY_SATELLITE_COLUMNS)
+    # A satellite the IGS file does not list yet is in sightings.csv (same columns): it counts for every rule too.
+    satellites = (_registry(REGISTRY_SATELLITES_FILE, REGISTRY_SATELLITE_COLUMNS)
+                  + _registry(REGISTRY_SIGHTINGS_FILE, REGISTRY_SATELLITE_COLUMNS))
     catalogue = _registry(REGISTRY_CATALOGUE_FILE, REGISTRY_CATALOGUE_COLUMNS)
     stages, epochs = _commissioning(dashboard, satellites)
     registry_time = status.utc(_git("log", "-1", "--format=%cI", "--", "registry"))

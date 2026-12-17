@@ -314,8 +314,9 @@ def test_identity_default_sends_canonical_batch_and_prints_receipt(api, monkeypa
     identity_script.main(["--outbox", str(tmp_path)])
     batch = api.calls[0][1]
     assert api.calls[0][0] == "test-registry"
-    assert seen == [("registry-sha", AT, {"E201": "E/1/1"})]
-    keyed = {**section, "assignments": identity.assignments(), "commit": "registry-sha"}
+    assert seen == [("registry-sha", AT, {"E201": "E/1/1"}, {"E201": {"NORAD": None, "COSPAR": None}})]
+    keyed = {**section, "identifiers": [], "numbers": identity.numbers(), "assignments": identity.assignments(),
+             "commit": "registry-sha"}
     assert batch["idempotency_key"] == "registry:" + hashlib.sha256(script._json_bytes(keyed)).hexdigest()
     assert batch["run"]["job"] == settings.IDENTITY_JOB and batch["run"]["code_version"] == "registry-sha"   # the commit it syncs
     assert json.loads(capsys.readouterr().out)["run_id"] == 2
@@ -404,7 +405,7 @@ def test_after_its_own_write_identity_never_takes_nothing_published_for_an_empty
 
 def test_identity_reads_slots_from_its_own_newest_receipt_when_the_pointer_lags(api, monkeypatch, tmp_path):
     seen = []
-    monkeypatch.setattr(identity, "build", lambda sha, at, slots: seen.append(slots) or {"satellites": [], "slot_periods": []})
+    monkeypatch.setattr(identity, "build", lambda sha, at, slots, numbers=None: seen.append(slots) or {"satellites": [], "slot_periods": []})
     identity_script.main(["--outbox", str(tmp_path)])
     api.snap["satellites"] = [{"svn": "G063", "slot": "G/A/1"}]
     monkeypatch.setattr(snapshot, "read", lambda **kwargs: {"snapshot": {"version": 0, "satellites": []}, "live": True,
@@ -515,3 +516,28 @@ def test_parked_under_thirty_days_is_commissioning_and_over_is_not(monkeypatch, 
     monkeypatch.setattr(script, "get_data_file_path", lambda *args: path)
     stages, _ = script._commissioning([{"svn": "I099", "dashboard_name": "NVS-09"}], [])
     assert ("NVS-09" in stages) is newly_parked
+
+
+
+def test_an_identity_build_waits_while_an_earlier_batch_is_still_queued(api, monkeypatch, tmp_path):
+    monkeypatch.setattr(identity, "build", lambda *args: {"satellites": [], "slot_periods": []})
+    identity_script.main(["build", "--outbox", str(tmp_path)])
+    queued = list((tmp_path / settings.OUTBOX).glob("*.json"))
+    monkeypatch.setattr(identity, "assignments", lambda: [["G063", "G/A/2"]])   # a later registry change
+    identity_script.main(["build", "--outbox", str(tmp_path)])
+    assert list((tmp_path / settings.OUTBOX).glob("*.json")) == queued   # not built against a snapshot without it
+    identity_script.main(["--outbox", str(tmp_path)])   # sync: the waiting batch goes first, then the new one
+    assert len(api.calls) == 2 and not list((tmp_path / settings.OUTBOX).glob("*.json"))
+
+
+
+def test_a_satellite_only_in_sightings_counts_for_the_catalogue_rule_too(monkeypatch, tmp_path):
+    path = tmp_path / "orbit_gap.json"
+    path.write_bytes(RAW)
+    real = script.read_table
+    sighting = {"svn": "I-101228", "constellation": "NavIC", "block": "NVS", "cospar_id": "2026-123A", "catalogue_no": "101228",
+                "signal_id_now": "", "plane": "", "slot": "", "note": ""}
+    monkeypatch.setattr(script, "read_table", lambda name: [sighting] if name == script.REGISTRY_SIGHTINGS_FILE else real(name))
+    monkeypatch.setattr(script, "_commissioning", lambda dashboard, satellites: ({}, []))
+    inputs = script.read_inputs(path)
+    assert any(row["svn"] == "I-101228" for row in inputs["satellites_rows"])

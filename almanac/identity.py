@@ -10,12 +10,16 @@ from evidence.registry_settings import (
 from evidence.registry_tables import read_table
 
 
-def build(commit_sha, commit_time, current_slots):
+def build(commit_sha, commit_time, current_slots, current_numbers=None):
     """Identity at commit_sha (already checked out); commit_time dates changed slot assignments.
 
     The API has no identity-level commit field: the caller records the code SHA in run.
     Missing registry slots close previous assignments with a null slot.
+    current_numbers is {svn: {"NORAD": value, "COSPAR": value}} as the Almanac holds them (None or {} before the first
+    sync). A satellite the Almanac does not know gets its NORAD and COSPAR rows "held from the start"; a number the
+    registry has corrected gets a new row dated commit_time (identity rows are never edited); an unchanged one, nothing.
     """
+    current_numbers = current_numbers or {}
     satellites = sorted(read_table(REGISTRY_SATELLITES_FILE) + read_table(REGISTRY_SIGHTINGS_FILE),
                         key=lambda row: row["svn"])
     blocks, launches, planes, slots = {}, {}, {}, {}
@@ -35,8 +39,12 @@ def build(commit_sha, commit_time, current_slots):
         # off the dashboard). Pages take names from the registry (ui/almanac_status.py).
         out["satellites"].append({"svn": svn, "constellation": letter, "block": block, "launch": launch})
         for scheme, field in (("NORAD", "catalogue_no"), ("COSPAR", "cospar_id")):
-            if row[field]:
+            if not row[field]:
+                continue
+            if svn not in current_numbers:
                 out["identifiers"].append({"svn": svn, "scheme": scheme, "value": row[field], "valid_from": None})
+            elif current_numbers[svn].get(scheme) != row[field]:
+                out["identifiers"].append({"svn": svn, "scheme": scheme, "value": row[field], "valid_from": commit_time})
         slot = None
         if row["plane"]:
             plane = f"{letter}/{row['plane']}"
@@ -72,3 +80,10 @@ def assignments():
         slot = f"{letter}/{row['plane']}/{row['slot']}" if row["plane"] and row["slot"] else None
         out.append([row["svn"], slot])
     return sorted(out)
+
+
+def numbers():
+    """[(svn, NORAD, COSPAR)] as the registry states them, sorted: part of the identity sync's key (the identifier rows
+    sent depend on what the Almanac already holds, so they cannot be)."""
+    rows = read_table(REGISTRY_SATELLITES_FILE) + read_table(REGISTRY_SIGHTINGS_FILE)
+    return sorted([row["svn"], row["catalogue_no"], row["cospar_id"]] for row in rows)

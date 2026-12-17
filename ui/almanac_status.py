@@ -11,13 +11,13 @@ def _age_line(reading):
         return "Almanac not read"
     # The page shows the decider's output, built from the status engine's: the older of the two is how old it is.
     as_of = snapshot.get("as_of") if isinstance(snapshot.get("as_of"), dict) else {}
-    stamps = [as_of.get(engine) for engine in ("status", "decider")]
-    when = None
-    if all(isinstance(stamp, str) for stamp in stamps):
+    times = []
+    for stamp in (as_of.get(engine) for engine in ("status", "decider")):   # the older of those that have written
         try:
-            when = min(datetime.strptime(stamp, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc) for stamp in stamps)
-        except ValueError:
-            when = None
+            times.append(datetime.strptime(stamp, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc))
+        except (TypeError, ValueError):
+            pass
+    when = min(times) if times else None
     dated = not reading["live"] or (when is not None and when.date() != datetime.now(timezone.utc).date())
     words = when.strftime("%d %b %H:%M UTC" if dated else "%H:%M UTC") if when else "unknown"
     return f"Status as of {words}" if reading["live"] else f"Almanac not reached; status as of {words}"

@@ -18,8 +18,8 @@ def _git(*args):
     return subprocess.check_output(["git", *args], cwd=ROOT, text=True).strip()
 
 
-def _current_slots(outbox):
-    """{svn: slot id} as the Almanac holds it now: from the newest snapshot this outbox's own receipts name (never
+def _current(outbox):
+    """({svn: slot id}, {svn: {"NORAD", "COSPAR"}}) as the Almanac holds them now: from the newest snapshot this outbox's own receipts name (never
     older than what it wrote itself; the pointer is cached for a minute), else from the pointer. An empty Almanac
     counts only before this outbox has ever written: after that, "nothing published" is an outage, not a fresh start."""
     sent = client.sent(outbox)
@@ -30,7 +30,8 @@ def _current_slots(outbox):
     newest = max((receipt["snapshot"] for _, receipt in sent), key=lambda s: s["version"], default=None)
     if newest and newest["version"] > snap["version"]:
         snap = snapshot.fetch_exact(newest["version"], newest["sha256"])
-    return {row["svn"]: row.get("slot") for row in snap["satellites"]}
+    return ({row["svn"]: row.get("slot") for row in snap["satellites"]},
+            {row["svn"]: {"NORAD": row.get("norad"), "COSPAR": row.get("cospar")} for row in snap["satellites"]})
 
 
 def build_batch(outbox):
@@ -40,10 +41,12 @@ def build_batch(outbox):
     commit_sha, commit_time = _git("log", "-1", "--format=%H %cI", "--", "registry", "almanac/identity.py",
                                    "scripts/almanac_identity.py").split()
     commit_time = datetime.fromisoformat(commit_time).astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    section = identity.build(commit_sha, commit_time, _current_slots(outbox))
+    section = identity.build(commit_sha, commit_time, *_current(outbox))
     # The key is the registry's identity and its slot assignments, without slot_periods (the difference from the
     # snapshot, which is empty on a rerun once written): a slot swap changes the key, a rerun does not.
     keyed = {name: rows for name, rows in section.items() if name != "slot_periods"}
+    keyed["identifiers"] = [row for row in section.get("identifiers", []) if row["scheme"] == "PRN"]   # NORAD/COSPAR rows
+    keyed["numbers"] = identity.numbers()   # depend on the snapshot, as slot periods do: the registry's own values instead
     keyed["assignments"] = identity.assignments()
     keyed["commit"] = commit_sha   # a revert to an earlier registry is a new commit, so it is sent, not taken as held
     digest = hashlib.sha256(json.dumps(keyed, sort_keys=True, separators=(",", ":"),
@@ -63,6 +66,13 @@ def main(argv=None):
             for receipt in client.replay(args.outbox, client.token("registry")):
                 print(json.dumps(receipt, sort_keys=True))
         else:
+            # A batch still waiting goes first: a new one built meanwhile would compare against a snapshot without it
+            # (a slot move written twice, or a revert never written). build leaves it to the send step; sync sends it.
+            if any((args.outbox / settings.OUTBOX).glob("*.json")):
+                if args.command == "build":
+                    print("an identity batch is still waiting to be sent: sent first, built next run")
+                    return
+                client.replay(args.outbox, client.token("registry"))
             batch = build_batch(args.outbox)
             already = client.held(args.outbox, batch["idempotency_key"])   # the same registry: queued or sent before
             if args.command == "build":

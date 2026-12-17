@@ -109,7 +109,7 @@ def test_no_snapshot_keeps_existing_counts_and_never_invents_status(reading, gal
     (True, "2026-12-16T06:41:20Z", "Status as of 16 Dec 06:41 UTC"),
     (False, "2026-12-16T06:41:20Z", "Almanac not reached; status as of 16 Dec 06:41 UTC"),
     (False, "2026-12-17T06:41:20Z", "Almanac not reached; status as of 17 Dec 06:41 UTC"),
-    (True, None, "Status as of unknown"),
+    (True, None, "Status as of 06:42 UTC"),   # the status engine's time unknown: the decider's
 ])
 def test_age_words_use_the_older_of_status_and_decider_even_for_a_live_old_snapshot(reading, galileo, live, stamp, words):
     reading["live"] = live
@@ -203,10 +203,11 @@ def test_the_age_is_the_older_of_the_status_engine_and_the_decider(reading, gali
     assert system_summary.summary("Galileo", galileo)["almanac_line"] == "Status as of 16 Dec 06:42 UTC"
 
 
-@pytest.mark.parametrize("as_of", [None, {"status": "2026-12-17T06:41:20.123Z", "decider": "2026-12-17T06:42:00Z"}])
-def test_an_unexpected_as_of_is_unknown_never_a_broken_page(reading, galileo, as_of):
+@pytest.mark.parametrize("as_of,words", [(None, "Status as of unknown"),
+                                         ({"status": "2026-12-17T06:41:20.123Z", "decider": "2026-12-17T06:42:00Z"}, "Status as of 06:42 UTC")])
+def test_an_unexpected_as_of_never_breaks_a_page(reading, galileo, as_of, words):
     reading["snapshot"]["as_of"] = as_of
-    assert system_summary.summary("Galileo", galileo)["almanac_line"] == "Status as of unknown"
+    assert system_summary.summary("Galileo", galileo)["almanac_line"] == words
 
 
 
@@ -217,3 +218,9 @@ def test_the_dashboard_reads_through_the_page_reader_that_never_waits(monkeypatc
     monkeypatch.setattr(snapshot, "read", lambda *a, **k: pytest.fail("a page called the blocking reader"))
     system_summary.summary("Galileo", galileo)
     assert calls == [1]
+
+
+
+def test_before_the_decider_has_ever_written_the_age_is_the_status_engines(reading, galileo):
+    reading["snapshot"]["as_of"] = {"status": "2026-12-17T06:41:20Z", "decider": None}
+    assert system_summary.summary("Galileo", galileo)["almanac_line"] == "Status as of 06:41 UTC"
