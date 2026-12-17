@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { Miniflare } from "miniflare";
 import { classify, handleWrite } from "./write.js";
-import { publishSnapshot } from "./snapshot.js";
+import { buildSnapshot, publishSnapshot } from "./snapshot.js";
 
 const scriptPath = new URL("./worker.js", import.meta.url).pathname;
 const migrationSql = readFileSync(new URL("./migrations/0001_core.sql", import.meta.url), "utf8");
@@ -498,14 +498,14 @@ test("export endpoint pages in FK-safe tables with next cursor", async (t) => {
     "SELECT 'registry', 'bulk', 'v1', '2026-01-01T00:00:00Z', '2026-01-01T00:00:01Z', 'ok', 'bulk:' || i, ?, 0, '2026-01-01T00:00:01Z' FROM n"
   ).bind("0".repeat(64)).run();
 
-  const page1 = await req(h, "/v1/export/run?after=0&until=999999", { token: TOKENS.export });
+  const page1 = await req(h, "/v1/export/run?after=0&until=5002", { token: TOKENS.export });
   assert.equal(page1.status, 200);
   const page1Json = await json(page1);
   assert.equal(page1Json.table, "run");
   assert.equal(page1Json.rows.length, 5000);
   assert.ok(page1Json.next !== null);
 
-  const page2 = await req(h, `/v1/export/run?after=${page1Json.next}&until=999999`, { token: TOKENS.export });
+  const page2 = await req(h, `/v1/export/run?after=${page1Json.next}&until=5002`, { token: TOKENS.export });
   assert.equal(page2.status, 200);
   const page2Json = await json(page2);
   assert.ok(page2Json.rows.length > 0);
@@ -694,6 +694,7 @@ test("identity values are typed: a PRN is text, a coordinate a finite number, a 
   const cases = [
     [{ identifiers: [{ svn: "E210", scheme: "PRN", value: 18, valid_from: "2016-05-24T00:00:00Z" }] }, /value: must be text or null/],
     [{ identifiers: [{ svn: "E210", scheme: "PRN", value: "E01", valid_from: null }] }, /a PRN period needs its start/],
+    [{ identifiers: [{ svn: "E210", scheme: "NORAD", value: null, valid_from: "2026-12-16T00:00:00Z" }] }, /only a PRN period ends with null/],
     [{ slots: [{ id: "E/2/B05", plane: "E/2", name: "B05", longitude_deg: "east" }] }, /longitude_deg: must be a finite number/],
     [{ satellites: [{ svn: "E-1abc2", constellation: "E", block: "GAL-2" }] }, /svn: 'E-1abc2' must be/],
   ];
@@ -877,6 +878,8 @@ test("the export takes one cutoff, so a write landing mid-export is left out of 
   assert.ok((await get("run", `&until=${until}`)).rows.every((row) => row.id <= until));
   assert.deepEqual((await get("assertion", `&until=${until}`)).rows, []);
   assert.equal((await req(h, "/v1/export/run?after=0", { token: TOKENS.export })).status, 400);
+  // a cutoff past the newest run would let a later write into some tables and not others
+  assert.equal((await req(h, "/v1/export/run?after=0&until=999999", { token: TOKENS.export })).status, 400);
 });
 
 test("a permanent identity conflict is refused for good (422), never asked again (503)", async (t) => {
@@ -1314,7 +1317,7 @@ test("the same key with other bytes, racing: 409 (never 422), and a null identit
     { DB: h.db, SNAPSHOTS: h.bucket }, "registry")).status, 400);
 });
 
-test("a snapshot takes D1's time once: every period query uses the same cutoff (SQLite's 'now' holds per statement)", async (t) => {
+test("a snapshot is a function of the database alone: no clock, so the same version gives the same bytes", async (t) => {
   const h = await createHarness();
   t.after(() => h.mf.dispose());
   await seedIdentity(h, "registry:cutoff");
@@ -1323,8 +1326,11 @@ test("a snapshot takes D1's time once: every period query uses the same cutoff (
     if (name === "prepare") return (sql) => { seen.push(sql); return target.prepare(sql); };
     return typeof target[name] === "function" ? target[name].bind(target) : target[name];
   } });
-  await publishSnapshot({ DB: db, SNAPSHOTS: h.bucket });
-  assert.equal(seen.filter((sql) => sql.includes("'now'")).length, 1);
+  const first = await buildSnapshot({ DB: db, SNAPSHOTS: h.bucket });
+  await new Promise((resolve) => setTimeout(resolve, 1100));   // a later publisher, a second on
+  const second = await buildSnapshot({ DB: h.db, SNAPSHOTS: h.bucket });
+  assert.equal(seen.filter((sql) => sql.includes("'now'")).length, 0);
+  assert.deepEqual(second, first);
 });
 
 test("a body D1 could not store (a field near 2 MB) is refused 400, never retried for ever", async (t) => {

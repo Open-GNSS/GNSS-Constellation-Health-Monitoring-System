@@ -146,14 +146,16 @@ the answer is 503 with `Retry-After`; the client's retry (same key, same bytes) 
 | `GET /v1/snapshot/<key>` | anyone | a year (immutable) | The snapshot file the pointer names |
 | `GET /v1/trace/<entity>/<kind>` | anyone, 60 a minute per address | 5 min | The current decision, its rule and run, and each input: role, why, value, source (name, origin), evidence, observed time, retracted or not |
 | `GET /v1/history/<entity>/<kind>` | anyone, 60 a minute per address | 5 min | Every decision over time, oldest first |
-| `GET /v1/export/<table>?after=<rowid>&until=<run id>` | export token | no | Up to 5,000 rows after that rowid, oldest first, with `next`; only rows written by runs up to `until` (required), so one cutoff gives a consistent dump without a lock |
+| `GET /v1/export/<table>?after=<rowid>&until=<run id>` | export token | no | Up to 5,000 rows after that rowid, oldest first, with `next`; only rows written by runs up to `until` (required, and no newer than the newest run), so one cutoff gives a consistent dump without a lock |
 | `GET /v1/health` | anyone | no | `{"ok": true}` when D1 answers |
 
 Public reads carry public fields only: never a token, a request hash or an idempotency key.
 
 **The snapshot** is every current decision plus identity, published to R2 (`almanac-snapshots`) after each write
 as an immutable file `snapshots/<version>-<sha256>.json`, then the pointer `latest.json` is moved to it (only ever
-forward: a slower write never moves it back). Its version is the newest run it covers.
+forward: a slower write never moves it back). Its version is the newest run it covers. `published_at` is that run's recorded time, and the
+PRN, NORAD, COSPAR and slot shown are the ones in effect then: a snapshot is a function of the database alone, so the
+same version always gives the same bytes.
 
 ```json
 {"schema": "almanac-snapshot/1", "version": 42, "published_at": "2026-12-17T06:41:21Z",

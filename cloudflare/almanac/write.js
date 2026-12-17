@@ -86,6 +86,7 @@ function checkIdentityTypes(section, row, path, problems) {
   if (section === "identifiers") {
     if (row.value !== null && !isText(row.value)) problems.push(`${path}.value: must be text or null (a PRN is text, 'E18')`);
     if (row.scheme === "PRN" && row.valid_from === null) problems.push(`${path}.valid_from: a PRN period needs its start`);
+    if (row.scheme !== "PRN" && row.value === null) problems.push(`${path}.value: only a PRN period ends with null; a ${row.scheme} number is text`);
   }
   if (section === "planes" && row.orbit_class != null && !["MEO", "IGSO", "GEO"].includes(row.orbit_class)) problems.push(`${path}.orbit_class: must be MEO, IGSO or GEO`);
   for (const field of ["valid_from", "launched_on"]) {   // times: text (checked as UTC later) or null where allowed
