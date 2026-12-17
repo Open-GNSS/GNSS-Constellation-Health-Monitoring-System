@@ -1,6 +1,22 @@
 {
- "generated_at": "2026-12-17T12:57:59Z",
+ "generated_at": "2026-12-17T12:59:37Z",
  "items": [
+  {
+   "address": "https://x.com/ispaceflight_in/status/2133471844678426733",
+   "category": "other",
+   "constellations": [
+    "NavIC"
+   ],
+   "fetched_at": "2026-12-17T12:59:37Z",
+   "grade": "D",
+   "grade_standing": "confirmed",
+   "outlet": "indianspaceflight.in (@iSpaceFlight_in)",
+   "published_at": "2026-12-17T07:58:20Z",
+   "source_id": "x.com/iSpaceFlight_in",
+   "summary": "@arnavaspc28 Both NavIC and the upcoming KPS are regional systems. Most of their ground stations sit in one area, so every station sees the satellites from almost the same angle. That limits how accurately the orbit and clock can be worked out. A station in another country gives a wider view and…",
+   "title": "@arnavaspc28 Both NavIC and the upcoming KPS are regional systems. Most of their ground stations sit in one area, so…",
+   "via": "https://x.com/iSpaceFlight_in"
+  },
   {
    "address": "https://news.google.com/rss/articles/CBMipwFBVV95cUxNdUUzMzF1bGNGTDBya1hTdDVMWEZwWkI1dVBEYjNwLVVJVHVzY1h2RjAwRTlCNHZ5R0x3cUxDX0k4eVRLaWlaT0ZSckEtUEZSYWhqMUsxUXBhTHlaaFFlVGFUVXhzMGU0VnYtdlRDOXczdkpUajc4Ql9sd2FjY1Y3ZGVRYXh4WElVZnZvbi1TTVFvdGxYeUFHM0kteXZ3aDAzTDd6ZkVkNA?oc=5",
    "category": "launch",
@@ -4279,22 +4295,6 @@
    "source_id": "indianewsnetwork.com",
    "summary": "",
    "title": "ISRO Successfully Launches NVS-03 Satellite to Enhance NavIC System",
-   "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
-   "address": "https://news.google.com/rss/articles/CBMiygFBVV95cUxORGdBYXpMTTlwcDZ3ejJJQzd1U1hYYWhhSmNXWUFpVUhYeWdsLTNpSWhCR1hiZTVLWUNneHFQTjlGS3hNQnpIemxFdy1YQlVTeXdjNUlDRHdIaW9jd2QxLTk0aWVSaGFFQ3puVWd2NC13UWhGcWZfd1A4R3hiSEJfOHRRVEhhR2dWQ09WbE5HZ2tveEMzVzJRb0N1NTBkRUxkYXU4WnFZUnJ3bmpKd2laZEc0WmhJY0lMZl96VERlMnZ0ZGtmZEdpR1BR0gHPAUFVX3lxTE96bmRDbzhsektvUzNKbGdpejdRYU9EbWhpQTlZVnF0WVdIaTM1Q3laVVBNNUtpNkhTT1pHUkVaSzJrVG13LWw0QmdnSldpanFBSm5BOE9yZ1dpcHl5cWJsNTN0T0hvWmhxYWhEN2lXbEJrMndxMWpRajdPc0ZzVE9NWmZCRXpleWk3eTc5b2hLV3BNejlfOXNPbDMxN1E2aXdKRWVXOFdac3VHaU1sM2EyUXhYTUl3MVgyY0NyVjlUUExHVzZoSTlzQmY3VW1MVQ?oc=5",
-   "category": "launch",
-   "constellations": [
-    "NavIC"
-   ],
-   "fetched_at": "2026-10-31T09:59:34Z",
-   "grade": "D",
-   "grade_standing": "provisional",
-   "outlet": "Greater Kashmir",
-   "published_at": "2026-10-31T05:33:04Z",
-   "source_id": "greaterkashmir.com",
-   "summary": "",
-   "title": "PM Modi congratulates scientists, engineers at ISRO on successful launch of NVS-03",
    "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
