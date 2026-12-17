@@ -6,6 +6,7 @@ import { test } from "node:test";
 import { Miniflare } from "miniflare";
 import { classify, handleWrite } from "./write.js";
 import { buildSnapshot, publishSnapshot } from "./snapshot.js";
+import { resolveRole } from "./worker.js";
 
 const scriptPath = new URL("./worker.js", import.meta.url).pathname;
 const migrationSql = readFileSync(new URL("./migrations/0001_core.sql", import.meta.url), "utf8");
@@ -1348,4 +1349,15 @@ test("a body over the limit is refused before it is held twice: by its Content-L
   const response = await handleWrite(request, { DB: {}, SNAPSHOTS: {} }, "status");
   assert.equal(response.status, 400);
   assert.equal(read, false);
+});
+
+test("every role's secret is compared whatever the token, and an export cursor past a safe integer is refused", async (t) => {
+  const read = [];
+  const env = new Proxy({ TOKEN_STATUS: "s", TOKEN_REGISTRY: "r", TOKEN_DECIDER: "d", TOKEN_EXPORT: "e" },
+    { get(target, name) { read.push(name); return target[name]; } });
+  assert.equal(resolveRole(new Request("https://x/", { headers: { Authorization: "Bearer s" } }), env), "status");
+  assert.equal(new Set(read.filter((name) => String(name).startsWith("TOKEN_"))).size, 4);
+  const h = await createHarness();
+  t.after(() => h.mf.dispose());
+  assert.equal((await req(h, "/v1/export/run?after=99999999999999999999&until=1", { token: TOKENS.export })).status, 400);
 });

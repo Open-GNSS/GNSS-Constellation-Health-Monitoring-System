@@ -136,7 +136,7 @@ export async function handleExport(request, env, table) {
 
   const url = new URL(request.url);
   const afterRaw = url.searchParams.get("after") ?? "0";
-  if (!/^[0-9]+$/.test(afterRaw)) return json(400, { error: "bad_request", problem: "query parameter 'after' must be a non-negative integer" });
+  if (!/^[0-9]{1,15}$/.test(afterRaw)) return json(400, { error: "bad_request", problem: "query parameter 'after' must be a non-negative integer" });
   const after = Number(afterRaw);
 
   // One cutoff for the whole export: only rows written by runs up to `until`, so a write that lands while the
