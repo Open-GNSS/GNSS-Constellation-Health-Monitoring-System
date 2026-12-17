@@ -349,7 +349,7 @@ def test_every_answer_in_the_shared_table_gets_the_action_it_names(tmp_path, cod
     reply = Reply(int(code), receipt()) if action == "receipt" else Reply(int(code), text="answer")
     if action == "receipt":
         client.replay(tmp_path, "t", session=Session(reply), **NO_WAIT)
-    elif action == "refuse":
+    elif action in ("refuse", "hold"):
         with pytest.raises(AlmanacRefused):
             client.replay(tmp_path, "t", session=Session(reply), **NO_WAIT)
     else:
@@ -357,7 +357,7 @@ def test_every_answer_in_the_shared_table_gets_the_action_it_names(tmp_path, cod
             client.replay(tmp_path, "t", session=Session(*[reply] * 10), **NO_WAIT)
     where = {folder: [p.name for p in (tmp_path / folder).glob("*.json") if "." not in p.stem]
              for folder in (settings.OUTBOX, settings.SENT, settings.REFUSED)}
-    expected = {"receipt": settings.SENT, "refuse": settings.REFUSED, "retry": settings.OUTBOX}[action]
+    expected = {"receipt": settings.SENT, "refuse": settings.REFUSED, "retry": settings.OUTBOX, "hold": settings.OUTBOX}[action]
     assert [folder for folder, names in where.items() if names] == [expected]
 
 
@@ -366,7 +366,7 @@ def test_the_contract_table_is_the_shared_answer_table():
     import re
     from pathlib import Path
     doc = (Path(__file__).resolve().parent.parent / "docs" / "almanac.md").read_text()
-    rows = dict(re.findall(r"^\| (\d{3}) \| .* \| (receipt|refuse|retry) \|$", doc, flags=re.M))
+    rows = dict(re.findall(r"^\| (\d{3}) \| .* \| (receipt|refuse|retry|hold) \|$", doc, flags=re.M))
     assert rows == {code: row["client"] for code, row in settings.ANSWERS.items()}
 
 
@@ -377,4 +377,14 @@ def test_a_broken_url_leaves_the_whole_queue_waiting_and_still_fails(tmp_path):
     broken = requests.exceptions.MissingSchema("no scheme")
     with pytest.raises(AlmanacRefused):
         client.replay(tmp_path, "t", session=Session(broken, broken), **NO_WAIT)
+    assert len(outbox(tmp_path)) == 2 and not list((tmp_path / settings.REFUSED).glob("*.json"))
+
+
+
+@pytest.mark.parametrize("status", [301, 401, 404])
+def test_a_wrong_token_url_or_redirect_holds_the_whole_queue_and_still_fails(tmp_path, status):
+    client.enqueue(tmp_path, batch("one"))
+    client.enqueue(tmp_path, batch("two"))
+    with pytest.raises(AlmanacRefused):
+        client.replay(tmp_path, "t", session=Session(Reply(status, text="no"), Reply(status, text="no")), **NO_WAIT)
     assert len(outbox(tmp_path)) == 2 and not list((tmp_path / settings.REFUSED).glob("*.json"))

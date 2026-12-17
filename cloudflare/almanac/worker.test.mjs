@@ -1259,7 +1259,8 @@ test("every answer is a row of answers.json: refused, retried or a receipt, as i
   const first = withIdentity("registry:twice", {});
   const rows = [
     ["body that is not JSON", await raw(h, TOKENS.registry, "{"), "refuse"],
-    ["no token", await raw(h, "", "{}"), "refuse"],
+    ["no token", await raw(h, "", "{}"), "hold"],
+    ["a wrong URL path", await h.mf.dispatchFetch("https://almanac.opengnss.org/v1/v1/write", { method: "POST", body: "{}" }), "hold"],
     ["a malformed identity time (hour 24)", await write(withIdentity("registry:h24",
       { slot_periods: [{ svn: "E210", slot: "E/1/A01", valid_from: "2026-12-16T24:01:00Z" }] })), "refuse"],
     ["the same key for other bytes", (await write(first), await write({ ...first, run: run("failed") })), "refuse"],

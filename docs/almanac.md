@@ -78,7 +78,8 @@ client reads its retry set from it, the Worker turns every failure into one of t
 |---|---|---|
 | 200 | Written, or an identical request (same key, same bytes) already was, even one that committed while this one was being checked: the receipt | receipt |
 | 400 | Not JSON; over 1,900,000 bytes; a missing or unknown field; a value of the wrong type; `idempotency_key` not 1–200 printable characters | refuse |
-| 401 | No token, or a token that matches no role | refuse |
+| 401 | No token, or a token that matches no role | hold |
+| 404 | No such route: the client's `ALMANAC_URL` is wrong | hold |
 | 403 | The role may not write a section it sent | refuse |
 | 409 | The same `idempotency_key` was written with different content, or by another writer; or a decision's `supersedes` is not the current decision (another decider got there first) | refuse |
 | 413 | More than 5,000 rows in one request | refuse |
@@ -88,7 +89,9 @@ client reads its retry set from it, the Worker turns every failure into one of t
 | 500 | Anything unexpected in the Worker; the job fails if it lasts past the run's tries | retry |
 | 503 | D1, R2 or the network failed for now (a dropped connection included), the snapshot could not be published, or identity another request added between the checks and the write: send the same bytes after `Retry-After` | retry |
 
-"refuse": the batch moves to `refused/` with its reason, never retried. "retry": the same bytes again, with backoff,
+"refuse": the batch moves to `refused/` with its reason, never retried. "hold": the client's own setting is wrong for
+every batch (the token, the URL, a redirect, a request that cannot be made), so the queue stays as it is and the job
+fails until the setting is fixed. "retry": the same bytes again, with backoff,
 honouring `Retry-After`. `Retry-After` is honoured within a run and not kept between runs: the Worker asks for at most
 60 seconds, which a run always waits out, and runs are hours apart. Any other 5xx (Cloudflare's edge answers 502 or 504 itself) is retried too.
 
