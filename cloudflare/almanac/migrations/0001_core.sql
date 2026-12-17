@@ -276,6 +276,90 @@ BEGIN
 END;
 
 -- ------------------------------------------------------ Append only
+-- No key is ever taken twice, even by INSERT OR REPLACE: SQLite resolves REPLACE by deleting the old row, and with
+-- recursive_triggers off (D1's default) that deletion skips the delete triggers below. BEFORE INSERT triggers run
+-- before the conflict is resolved, so these refuse first. Each says which kind of refusal it is: a race (another
+-- request got there first: the API asks for the same bytes again) or a conflict (refused for good).
+CREATE TRIGGER run_no_replace_0 BEFORE INSERT ON run
+WHEN EXISTS (SELECT 1 FROM run WHERE id = NEW.id)
+BEGIN SELECT RAISE(ABORT, 'run: that id exists'); END;
+CREATE TRIGGER run_no_replace_1 BEFORE INSERT ON run
+WHEN EXISTS (SELECT 1 FROM run WHERE idempotency_key = NEW.idempotency_key)
+BEGIN SELECT RAISE(ABORT, 'run: that idempotency_key exists'); END;
+CREATE TRIGGER entity_no_replace_0 BEFORE INSERT ON entity
+WHEN EXISTS (SELECT 1 FROM entity WHERE id = NEW.id)
+BEGIN SELECT RAISE(ABORT, 'identity race: entity exists'); END;
+CREATE TRIGGER constellation_no_replace_0 BEFORE INSERT ON constellation
+WHEN EXISTS (SELECT 1 FROM constellation WHERE id = NEW.id)
+BEGIN SELECT RAISE(ABORT, 'identity race: constellation exists'); END;
+CREATE TRIGGER constellation_no_replace_1 BEFORE INSERT ON constellation
+WHEN EXISTS (SELECT 1 FROM constellation WHERE name = NEW.name)
+BEGIN SELECT RAISE(ABORT, 'identity conflict: another constellation has that name'); END;
+CREATE TRIGGER plane_no_replace_0 BEFORE INSERT ON plane
+WHEN EXISTS (SELECT 1 FROM plane WHERE id = NEW.id)
+BEGIN SELECT RAISE(ABORT, 'identity race: plane exists'); END;
+CREATE TRIGGER slot_no_replace_0 BEFORE INSERT ON slot
+WHEN EXISTS (SELECT 1 FROM slot WHERE id = NEW.id)
+BEGIN SELECT RAISE(ABORT, 'identity race: slot exists'); END;
+CREATE TRIGGER block_no_replace_0 BEFORE INSERT ON block
+WHEN EXISTS (SELECT 1 FROM block WHERE id = NEW.id)
+BEGIN SELECT RAISE(ABORT, 'identity race: block exists'); END;
+CREATE TRIGGER launch_no_replace_0 BEFORE INSERT ON launch
+WHEN EXISTS (SELECT 1 FROM launch WHERE id = NEW.id)
+BEGIN SELECT RAISE(ABORT, 'identity race: launch exists'); END;
+CREATE TRIGGER satellite_no_replace_0 BEFORE INSERT ON satellite
+WHEN EXISTS (SELECT 1 FROM satellite WHERE svn = NEW.svn)
+BEGIN SELECT RAISE(ABORT, 'identity race: satellite exists'); END;
+CREATE TRIGGER satellite_identifier_no_replace_0 BEFORE INSERT ON satellite_identifier
+WHEN EXISTS (SELECT 1 FROM satellite_identifier WHERE id = NEW.id)
+BEGIN SELECT RAISE(ABORT, 'satellite_identifier: that id exists'); END;
+CREATE TRIGGER satellite_identifier_no_replace_1 BEFORE INSERT ON satellite_identifier
+WHEN EXISTS (SELECT 1 FROM satellite_identifier WHERE svn = NEW.svn AND scheme = NEW.scheme AND ifnull(valid_from, '') = ifnull(NEW.valid_from, ''))
+BEGIN SELECT RAISE(ABORT, 'identity race: that identifier period exists'); END;
+CREATE TRIGGER slot_period_no_replace_0 BEFORE INSERT ON slot_period
+WHEN EXISTS (SELECT 1 FROM slot_period WHERE id = NEW.id)
+BEGIN SELECT RAISE(ABORT, 'slot_period: that id exists'); END;
+CREATE TRIGGER slot_period_no_replace_1 BEFORE INSERT ON slot_period
+WHEN EXISTS (SELECT 1 FROM slot_period WHERE svn = NEW.svn AND valid_from = NEW.valid_from)
+BEGIN SELECT RAISE(ABORT, 'identity race: that slot period exists'); END;
+CREATE TRIGGER source_no_replace_0 BEFORE INSERT ON source
+WHEN EXISTS (SELECT 1 FROM source WHERE id = NEW.id)
+BEGIN SELECT RAISE(ABORT, 'identity race: source exists'); END;
+CREATE TRIGGER kind_no_replace_0 BEFORE INSERT ON kind
+WHEN EXISTS (SELECT 1 FROM kind WHERE id = NEW.id)
+BEGIN SELECT RAISE(ABORT, 'kind: exists'); END;
+CREATE TRIGGER assertion_no_replace_0 BEFORE INSERT ON assertion
+WHEN EXISTS (SELECT 1 FROM assertion WHERE id = NEW.id)
+BEGIN SELECT RAISE(ABORT, 'assertion: that id exists'); END;
+CREATE TRIGGER assertion_no_replace_1 BEFORE INSERT ON assertion
+WHEN EXISTS (SELECT 1 FROM assertion WHERE run_id = NEW.run_id AND ref = NEW.ref)
+BEGIN SELECT RAISE(ABORT, 'assertion: that ref exists in its run'); END;
+CREATE TRIGGER retraction_no_replace_0 BEFORE INSERT ON retraction
+WHEN EXISTS (SELECT 1 FROM retraction WHERE id = NEW.id)
+BEGIN SELECT RAISE(ABORT, 'retraction: that id exists'); END;
+CREATE TRIGGER retraction_no_replace_1 BEFORE INSERT ON retraction
+WHEN EXISTS (SELECT 1 FROM retraction WHERE assertion_id = NEW.assertion_id)
+BEGIN SELECT RAISE(ABORT, 'retraction race: that assertion is already retracted'); END;
+CREATE TRIGGER decision_no_replace_0 BEFORE INSERT ON decision
+WHEN EXISTS (SELECT 1 FROM decision WHERE id = NEW.id)
+BEGIN SELECT RAISE(ABORT, 'decision: that id exists'); END;
+CREATE TRIGGER decision_no_replace_1 BEFORE INSERT ON decision
+WHEN EXISTS (SELECT 1 FROM decision WHERE run_id = NEW.run_id AND ref = NEW.ref)
+BEGIN SELECT RAISE(ABORT, 'decision: that ref exists in its run'); END;
+CREATE TRIGGER decision_no_replace_2 BEFORE INSERT ON decision
+WHEN EXISTS (SELECT 1 FROM decision WHERE supersedes = NEW.supersedes)
+BEGIN SELECT RAISE(ABORT, 'decision race: that decision is already superseded'); END;
+CREATE TRIGGER decision_no_replace_3 BEFORE INSERT ON decision
+WHEN EXISTS (SELECT 1 FROM decision WHERE NEW.supersedes IS NULL AND entity_id = NEW.entity_id AND kind = NEW.kind AND supersedes IS NULL)
+BEGIN SELECT RAISE(ABORT, 'decision race: a first decision exists for that entity and kind'); END;
+CREATE TRIGGER decision_input_no_replace_0 BEFORE INSERT ON decision_input
+WHEN EXISTS (SELECT 1 FROM decision_input WHERE decision_id = NEW.decision_id AND assertion_id = NEW.assertion_id)
+BEGIN SELECT RAISE(ABORT, 'decision_input: that input exists'); END;
+CREATE TRIGGER decision_input_no_replace_1 BEFORE INSERT ON decision_input
+WHEN EXISTS (SELECT 1 FROM decision_input WHERE NEW.role = 'won' AND decision_id = NEW.decision_id AND role = 'won')
+BEGIN SELECT RAISE(ABORT, 'decision_input: that decision has its winner'); END;
+
+
 CREATE TRIGGER run_no_update BEFORE UPDATE ON run BEGIN SELECT RAISE(ABORT, 'append-only: run'); END;
 CREATE TRIGGER run_no_delete BEFORE DELETE ON run BEGIN SELECT RAISE(ABORT, 'append-only: run'); END;
 CREATE TRIGGER entity_no_update BEFORE UPDATE ON entity BEGIN SELECT RAISE(ABORT, 'append-only: entity'); END;
