@@ -51,8 +51,9 @@ def enqueue(root: Path | str, batch: dict[str, Any]) -> Path:
     existing = _find_existing(root, key, suffix)
     if existing:
         stored = json.loads(existing.read_text(encoding="utf-8"))
-        stored = stored.get("batch", stored) if existing.parent.name == settings.SENT else stored
-        if _without_run(stored) != _without_run(batch):
+        stored = stored.get("batch") if existing.parent.name == settings.SENT else stored
+        # Compared as the bytes that would be sent (1 and 1.0, or true and 1, are different requests).
+        if not isinstance(stored, dict) or _batch_bytes(_without_run(stored)) != _batch_bytes(_without_run(batch)):
             raise AlmanacRefused(409, f"idempotency_key {key} is already queued or sent with other content ({existing.name})")
         LOG.info("almanac enqueue duplicate key=%s file=%s", suffix, existing.name)
         return existing

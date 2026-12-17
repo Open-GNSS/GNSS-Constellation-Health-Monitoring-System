@@ -266,6 +266,8 @@ def test_the_same_key_with_other_content_is_refused_but_new_run_times_are_the_sa
     assert enqueue(tmp_path, {**batch, "run": {"job": "almanac-status", "code_version": "later"}}).parent.name == "outbox"
     with pytest.raises(AlmanacRefused):
         enqueue(tmp_path, {**batch, "assertions": [{"ref": "a", "value": "not usable"}]})
+    with pytest.raises(AlmanacRefused):   # equal in Python, different bytes on the wire
+        enqueue(tmp_path, {**batch, "assertions": [{"ref": "a", "value": "in service", "n": 1.0}]})
     assert len(list((tmp_path / settings.OUTBOX).glob("*.json"))) == 1
 
 
