@@ -158,3 +158,14 @@ def test_a_part_pages_plane_names_the_whole_constellations_word():
     html = almanac_risk.card_html("BeiDou-3", _reading(snap))
     assert "BeiDou-3 takes its worst plane, so it is Low risk too." not in html
     assert "BeiDou-3 as a whole is High risk" in html
+
+
+def test_launch_and_life_lines_say_which_source_is_missing_or_overridden():
+    """Review round 4 (DeepSeek): mixed "not checked" reasons read "SATCAT has none of them"; an operator override hid
+    the design-life table's own figure."""
+    line = almanac_risk._launch_line(["not checked: no registry launch date", "not checked: SATCAT has no launch date"])
+    assert "SATCAT has none" not in line and "1 with no registry launch date" in line
+    life = {"years": 20.0, "source": "Operator", "file": "registry/bus_budgets.csv",
+            "block": {"block": "BDS-3M-CAST", "years": "10", "source": "Space-PNT", "other_years": "12", "other_source": "CAST"}}
+    text = almanac_risk._life_line(life)
+    assert "20 years (Operator)" in text and "10 years in Space-PNT" in text

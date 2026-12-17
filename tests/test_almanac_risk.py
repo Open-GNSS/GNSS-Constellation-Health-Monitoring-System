@@ -342,3 +342,19 @@ def test_no_registry_launch_date_is_not_called_checked_against_satcat():
     data["satcat_rows"] = [{"NORAD_CAT_ID": "41550", "LAUNCH_DATE": "2020-12-17"}]
     launch = evidence(rows(data)["E210"])["inputs"]["launch"]
     assert launch["check"] != "checked against SATCAT"
+
+
+def test_month_names_do_not_follow_the_locale(monkeypatch):
+    """Review round 4 (DeepSeek): %b follows the process locale, so the same inputs could give another batch key."""
+    import locale
+    english = evidence(rows(inputs(launch="2016-12-19"))["E210"])["findings"][0]["says"]
+    for name in ("de_DE.UTF-8", "fr_FR.UTF-8"):
+        try:
+            locale.setlocale(locale.LC_TIME, name)
+        except locale.Error:
+            continue
+        try:
+            assert evidence(rows(inputs(launch="2016-12-19"))["E210"])["findings"][0]["says"] == english
+        finally:
+            locale.setlocale(locale.LC_TIME, "C")
+    assert "Dec 2026" in english

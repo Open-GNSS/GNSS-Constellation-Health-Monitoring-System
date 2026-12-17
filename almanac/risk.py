@@ -28,6 +28,14 @@ def worst(words):
     return max(words, key=settings.RISK_SEVERITY.index, default="no data")
 
 
+MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+
+
+def month(day):
+    """"Nov 2029" in English whatever the locale: the words are in the evidence, so they are part of the batch key."""
+    return f"{MONTHS[day.month - 1]} {day.year}"
+
+
 def _finding(rule, word, says, *used):
     return {"word": word, "says": says, "rule": rule, "used": list(used)}
 
@@ -152,7 +160,7 @@ def assertions(inputs):
         if used is not None:
             for threshold, rule, word in ((1, "S4", "high"), (0.8, "S5", "moderate")):
                 if used >= threshold:
-                    findings.append(_finding(rule, word, f"{name} has used {math.floor(used * 100)}% of its {years:g}-year design life; it {'reached' if used >= 1 else 'reaches'} design life in {end:%b %Y}.", "launch", "design_life", "snapshot"))
+                    findings.append(_finding(rule, word, f"{name} has used {math.floor(used * 100)}% of its {years:g}-year design life; it {'reached' if used >= 1 else 'reaches'} design life in {month(end)}.", "launch", "design_life", "snapshot"))
         if not findings:
             findings.append(_finding("S0", "low", f"No risk rule is raised for {name}.", "operating_status", "launch", "design_life"))
         add(svn, name, findings, {"operating_status": status, "launch": launch, "design_life": life,
@@ -197,7 +205,7 @@ def assertions(inputs):
         window = min(windows, key=lambda w: (-settings.RISK_SEVERITY.index(w["word"]), -w["count"], w["start"])) if windows else None
         if window:
             first, last = date.fromisoformat(window["start"]), date.fromisoformat(window["end"])
-            findings.append(_finding("P2", window["word"], f"{window['count']} of {count} reach design life {first:%b %Y} – {last:%b %Y}.", "members", "satellites", "window", "snapshot"))
+            findings.append(_finding("P2", window["word"], f"{window['count']} of {count} reach design life {month(first)} – {month(last)}.", "members", "satellites", "window", "snapshot"))
         lost = [svn for svn in own if out[svn]["value"] == "out of service"]
         if own and 2 * len(lost) >= len(own):
             findings.append(_finding("P4", "high", f"{len(lost)} of {len(own)} satellites assigned to this plane are out of service.", "assigned", "satellites"))

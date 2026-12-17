@@ -26,7 +26,7 @@ def _as_of_line(published_at):
         when = datetime.strptime(published_at, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
     except (TypeError, ValueError):
         return "as of unknown"
-    return f"as of {when.day} {when:%b %Y}"
+    return f"as of {when.day} {risk.month(when)}"
 
 
 def _tone(word):
@@ -65,8 +65,11 @@ def _life_line(life):
         return None
     block = life.get("block") or {}
     line = f"{block.get('block') or 'Its block'}: {life['years']:g} years ({life.get('source') or 'the design-life table'})"
-    if block.get("other_years") and block.get("other_source"):
-        line += f"; {block['other_years']} years in {block['other_source']}"
+    others = [(block.get("years"), block.get("source"))] if life.get("file") == "registry/bus_budgets.csv" else []
+    others.append((block.get("other_years"), block.get("other_source")))   # an operator's own figure sets the table's aside
+    for years, source in others:
+        if years and source:
+            line += f"; {years} years in {source}"
     return f"{line}."
 
 
@@ -79,11 +82,14 @@ def _launch_line(checks):
     differ = sum(1 for check in checks if check == "launch date sources disagree")
     if agreed == len(checks):
         return f"{line}, checked against SATCAT."
-    if not agreed and not differ:
+    unlisted = sum(1 for check in checks if check == "not checked: no registry launch date")
+    if not agreed and not differ and not unlisted:
         return f"{line}; SATCAT has none of them to check."
     parts = [f"{agreed} of {len(checks)} checked against SATCAT"]
     if differ:
         parts.append(f"{differ} disagree with SATCAT")
+    if unlisted:
+        parts.append(f"{unlisted} with no registry launch date")
     return f"{line}; {', '.join(parts)}."
 
 
