@@ -1171,3 +1171,17 @@ test("the snapshot's time is D1's, read with its version: a period that has begu
   assert.ok(snap.published_at <= db && Date.parse(db) - Date.parse(snap.published_at) < 60_000);
   assert.equal(snap.satellites.find((row) => row.svn === "E210").slot, "E/2/B05");
 });
+
+// ---- Round 7 (gpt-6-astra)
+
+test("a malformed identity time is refused (400), never a 500 that the client would retry for ever", async (t) => {
+  const h = await createHarness();
+  t.after(() => h.mf.dispose());
+  await seedIdentity(h, "registry:times");
+  for (const [i, patch] of [{ slot_periods: [{ svn: "E210", slot: null, valid_from: { toString: null } }] },
+    { identifiers: [...commonIdentity.identifiers, { svn: "E210", scheme: "PRN", value: "E05", valid_from: 7 }] },
+    { launches: [{ id: "2016-030", launched_on: { toString: null } }, { id: "2014-050" }] }].entries()) {
+    const response = await post(h, TOKENS.registry, withIdentity(`registry:bad-time-${i}`, patch));
+    assert.equal(response.status, 400, `${i}`);
+  }
+});

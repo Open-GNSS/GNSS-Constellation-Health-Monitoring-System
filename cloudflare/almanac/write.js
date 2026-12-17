@@ -88,6 +88,9 @@ function checkIdentityTypes(section, row, path, problems) {
     if (row.scheme === "PRN" && row.valid_from === null) problems.push(`${path}.valid_from: a PRN period needs its start`);
   }
   if (section === "planes" && row.orbit_class != null && !["MEO", "IGSO", "GEO"].includes(row.orbit_class)) problems.push(`${path}.orbit_class: must be MEO, IGSO or GEO`);
+  for (const field of ["valid_from", "launched_on"]) {   // times: text (checked as UTC later) or null where allowed
+    if (row[field] != null && typeof row[field] !== "string") problems.push(`${path}.${field}: must be a UTC time as text`);
+  }
   if (section === "slot_periods" && row.slot !== null && !isText(row.slot)) problems.push(`${path}.slot: must be text or null`);
   if (section === "satellites" && isText(row.svn) && (!SVN_RE.test(row.svn) || row.svn[0] !== row.constellation)) {
     problems.push(`${path}.svn: '${row.svn}' must be the constellation's letter and three digits, or a sighting's letter-dash-number`);
@@ -226,7 +229,20 @@ function roleSections(payload) {
   return WRITE_SECTIONS.filter((section) => section in payload);
 }
 
+// A request whose values are not what the contract says must never crash a check into a 500: the client would retry
+// it for ever and hold up every batch behind it. Any type error while checking is the request's fault: 400.
 export async function handleWrite(request, env, roleName) {
+  try {
+    return await writeChecked(request, env, roleName);
+  } catch (error) {
+    if (error instanceof TypeError || error instanceof RangeError) {
+      return json(400, { error: "bad_request", problem: `a value is not of the type the contract gives it (${String(error.message).slice(0, 200)})` });
+    }
+    throw error;
+  }
+}
+
+async function writeChecked(request, env, roleName) {
   const role = ROLE_CONFIG[roleName];
   if (!role || roleName === "export") return json(403, { error: "forbidden", problem: "token may not write to /v1/write" });
 
