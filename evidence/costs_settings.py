@@ -24,6 +24,12 @@ CURRENCY = "USD"
 SERVICE_TOKENS = {"Cloudflare": "s-1", "Google Cloud": "s-2", "twitterapi.io": "s-3"}   # colours in ui/console.py
 OTHER_TOKEN = "s-4"
 LEDGER_URL = "https://github.com/Open-GNSS/GNSS-Constellation-Health-Monitoring-System/blob/main/evidence/costs_ledger.csv"
+CREDIT_SERVICE = "twitterapi.io"
+CREDITS_PER_DOLLAR = 100_000
+CREDITS_URL = "https://api.twitterapi.io/oapi/my/info"
+CREDITS_LOG = "runs/x_credits.csv"
+CREDITS_SINCE = "2026-10-27"
+CREDITS_KEY_VARIABLE = "TWITTERAPI_IO_KEY"
 NOT_COUNTED = ("DeepSeek: the Ask page is paid from Sumanth's own DeepSeek account, which also pays for pull-request "
                "reviews, so it is not counted here (decided 17 Dec 2026).")
 HOW_TO_ADD = ("Add a line by pull request: one row per bill or receipt. Never change or remove a row; a newer "

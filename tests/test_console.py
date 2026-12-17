@@ -27,9 +27,10 @@ SECRETS = {"auth": {field: "set" for field in common.SIGN_IN_FIELDS},
 class GitHub:
     """Stands in for console.common page readers: the figures above, and any pull requests a test gives it."""
 
-    def __init__(self, prs=(), fail=None, issues=(), comments=None, reviews=None):
+    def __init__(self, prs=(), fail=None, issues=(), comments=None, reviews=None, credit_readings=()):
         self.prs, self.fail, self.asked, self.issues = list(prs), fail, 0, list(issues)
         self.comments, self.reviews = comments or {}, reviews or {}
+        self.credit_readings = list(credit_readings)
 
     def _seen(self):
         self.asked += 1
@@ -37,7 +38,7 @@ class GitHub:
             raise self.fail
         return {"workflows": WORKFLOWS, "runs": RUNS, "log": jobs.run_log(LOG), "prs": self.prs, "decision_prs": self.prs,
                 "comments": self.comments, "reviews": self.reviews,
-                "issues": self.issues, "archive_commits": {}, "archive_versions": [],
+                "issues": self.issues, "archive_commits": {}, "archive_versions": [], "credit_readings": self.credit_readings,
                 "problems": [], "read_at": NOW}
 
     def read_page(self, _path):
