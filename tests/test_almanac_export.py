@@ -230,12 +230,14 @@ def test_a_nonadvancing_cursor_fails(tmp_path, database):
         export.export_archive(tmp_path, session=session)
 
 
-def test_literal_null_marker_fails_instead_of_losing_text(tmp_path, database):
-    # Append-only: a new identity row, not an UPDATE to the fixture.
-    database.execute("INSERT INTO entity VALUES ('another-source', 'source', 2)")
-    database.execute("INSERT INTO source VALUES ('another-source', 'source', ?, 'test', 2)", ("\\N",))
-    with pytest.raises(export.ExportError, match="source: CSV NULL marker collides"):
-        run(tmp_path, database)
+def test_text_that_reads_like_the_null_marker_is_kept_exactly(tmp_path, database):
+    """A row is never edited, so text that could not be exported would stop every night: it is escaped instead."""
+    for index, text in enumerate(("\\N", "\\\\N")):   # \N and \\N as stored text, never NULL
+        database.execute(f"INSERT INTO entity VALUES ('odd-{index}', 'source', 2)")
+        database.execute(f"INSERT INTO source VALUES ('odd-{index}', 'source', ?, 'test', 2)", (text,))
+    run(tmp_path, database)
+    restored = list(csv.reader((tmp_path / "almanac" / "source.csv").open(encoding="utf-8")))
+    assert ["odd-0", "source", "\\\\N", "test", "2"] in restored   # written with one more backslash
 
 
 def test_large_text_is_not_limited_to_csvs_default_field_size(tmp_path, database):
@@ -308,3 +310,36 @@ def test_a_write_landing_mid_export_is_left_out_of_every_table_and_the_restore_p
     assert manifest["until_run"] == 4
     runs = (tmp_path / "almanac" / "run.csv").read_text()
     assert "test:5" not in runs and "late" not in (tmp_path / "almanac" / "assertion.csv").read_text()
+
+
+
+def test_a_smaller_or_older_copy_never_replaces_the_kept_one(tmp_path, database):
+    run(tmp_path, database)
+    kept = {path.name: path.read_bytes() for path in (tmp_path / "almanac").iterdir()}
+    with pytest.raises(export.ExportError, match="earlier than the kept copy"):
+        export.export_archive(tmp_path, session=Session(database, latest=1), sleep=lambda _: None)   # a lost pointer
+    assert {path.name: path.read_bytes() for path in (tmp_path / "almanac").iterdir()} == kept
+
+
+def test_the_cutoff_read_is_retried_like_a_page(tmp_path, database, monkeypatch):
+    monkeypatch.setattr(export.time, "sleep", lambda _: None)
+    session = Session(database)
+    real = session.get
+    failures = iter([Reply(503), requests.ConnectionError("reset")])
+    def get(url, **options):
+        failure = next(failures, None) if url.endswith("/latest") else None
+        if isinstance(failure, Exception):
+            raise failure
+        return failure or real(url, **options)
+    session.get = get
+    assert export.export_archive(tmp_path, session=session, sleep=lambda _: None)["until_run"] == 4
+
+
+def test_the_restore_applies_every_migration_in_order(monkeypatch, tmp_path):
+    folder = tmp_path / "migrations"
+    folder.mkdir()
+    (folder / "0001_core.sql").write_text(export.MIGRATION.read_text())
+    (folder / "0002_more.sql").write_text("CREATE TABLE later (x TEXT);")
+    monkeypatch.setattr(export, "MIGRATIONS", folder)
+    db = export._database(":memory:")
+    assert db.execute("SELECT count(*) FROM sqlite_master WHERE name = 'later'").fetchone()[0] == 1

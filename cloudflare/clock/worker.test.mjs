@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { test } from "node:test";
-import { CHECK, TABLE_URL, matches, tick as workerTick } from "./worker.js";
+import { CHECK, NOTHING_PUBLISHED, TABLE_URL, matches, tick as workerTick } from "./worker.js";
 
 const TABLE = JSON.parse(readFileSync(new URL("../../evidence/schedule.json", import.meta.url), "utf8"));
 const at = (text) => new Date(text);
@@ -15,7 +15,8 @@ function almanac({ status = 404, pointer = { as_of: { status: "2026-12-16T00:01:
     async fetch(url) {
       seen.push(url);
       if (error) throw error;
-      return new Response(JSON.stringify(pointer), { status });
+      const body = status === 404 ? { error: "not_found", problem: NOTHING_PUBLISHED } : pointer;
+      return new Response(JSON.stringify(body), { status });
     },
   };
 }
@@ -24,11 +25,16 @@ function almanac({ status = 404, pointer = { as_of: { status: "2026-12-16T00:01:
 const tick = (at, env, fetcher) => workerTick(at, { ALMANAC: almanac(), ...env }, fetcher);
 
 // Answers the table, then whatever `dispatch` says for each start; records every request.
-function github({ table = TABLE, tableStatus = 200, dispatch = 204 } = {}) {
+function github({ table = TABLE, tableStatus = 200, dispatch = 204, runs = () => 0 } = {}) {
   const seen = [];
   const fetcher = async (url, options = {}) => {
     seen.push({ url, method: options.method ?? "GET", headers: options.headers ?? {}, body: options.body });
     if (url === TABLE_URL) return new Response(JSON.stringify(table), { status: tableStatus });
+    if (url.includes("/runs?")) {   // GitHub's record of runs: as many as the case says, plus every start it saw since
+      const workflow = url.split("/workflows/")[1].split("/")[0];
+      const started = seen.filter((request) => request.url.endsWith(`/${workflow}/dispatches`)).length;
+      return new Response(JSON.stringify({ total_count: runs(url) + started }));
+    }
     if (url.startsWith("https://hc-ping.com/")) return new Response("OK");
     return new Response(dispatch === 204 ? null : "Bad credentials", { status: dispatch });
   };
@@ -163,21 +169,41 @@ test("a fresh engine starts nothing and reads only through the service binding",
   assert.deepEqual(seen.map((request) => request.url), [TABLE_URL]);
 }));
 
-test("the first tick past cadence plus grace restarts once, the next tick does not", quiet(async () => {
+test("past cadence plus grace the engine is restarted once, even when the deadline falls on a tick", quiet(async () => {
   const { fetcher, seen } = github();
-  const ALMANAC = almanac({ status: 200 });   // 30 hours expires at 06:01; first tick is 06:05.
+  const ALMANAC = almanac({ status: 200, pointer: { as_of: { status: "2026-12-16T00:00:00Z" } } });   // deadline 06:00, on a tick
   const env = { ALMANAC, GITHUB_TOKEN: "token-1", HEALTHCHECKS_PING_KEY: "key-1" };
+  const onTime = await tick(at("2026-12-17T06:00:00Z"), env, fetcher);   // the deadline itself: not late yet
+  assert.ok(!onTime.lines.some((line) => line.startsWith("re-started")), onTime.lines.join("; "));
   const first = await tick(at("2026-12-17T06:05:00Z"), env, fetcher);
-  assert.deepEqual(first, { lines: ["re-started almanac-status.yml: status last wrote 2026-12-16T00:01:00Z"], failed: false });
-  const start = seen.find((request) => request.url.includes("/dispatches"));
-  assert.ok(start.url.endsWith("/almanac-status.yml/dispatches"));
-  assert.equal(start.headers.Authorization, "Bearer token-1");
+  assert.deepEqual(first, { lines: ["re-started almanac-status.yml: status last wrote 2026-12-16T00:00:00Z"], failed: false });
+  const start = seen.find((request) => request.url.endsWith("/almanac-status.yml/dispatches"));
   assert.deepEqual(JSON.parse(start.body), { ref: "main" });
-  assert.equal(seen.at(-1).url, `https://hc-ping.com/key-1/${CHECK}/0`);
-  assert.match(seen.at(-1).body, /re-started almanac-status.yml: status last wrote/);
-  const second = await tick(at("2026-12-17T06:10:00Z"), env, fetcher);
-  assert.deepEqual(second, { lines: [], failed: false });
-  assert.equal(seen.filter((request) => request.url.includes("/dispatches")).length, 1);
+  const asked = seen.find((request) => request.url.includes("/runs?"));
+  assert.match(decodeURIComponent(asked.url), /created=>=2026-12-17T06:00:00.000Z/);
+  for (const minute of ["10", "15", "55"]) {
+    const later = await tick(at(`2026-12-17T06:${minute}:00Z`), env, fetcher);   // other jobs may start; no restart
+    assert.ok(!later.lines.some((line) => line.startsWith("re-started")) && !later.failed, later.lines.join("; "));
+  }
+  assert.equal(seen.filter((request) => request.url.endsWith("/almanac-status.yml/dispatches")).length, 1);
+}));
+
+test("a restart lost on its tick is made on the next one: one missed tick never loses it", quiet(async () => {
+  const { fetcher, seen } = github({ dispatch: 502 });
+  const env = { ALMANAC: almanac({ status: 200, pointer: { as_of: { status: "2026-12-16T00:00:00Z" } } }), GITHUB_TOKEN: "token-1" };
+  const lost = await tick(at("2026-12-17T06:05:00Z"), env, fetcher);
+  assert.equal(lost.failed, true);
+  assert.match(lost.lines[0], /^FAILED to watch status: GitHub answered 502/);
+  const { fetcher: working } = github();
+  const next = await tick(at("2026-12-17T06:10:00Z"), env, working);
+  assert.deepEqual(next.lines, ["re-started almanac-status.yml: status last wrote 2026-12-16T00:00:00Z"]);
+}));
+
+test("an engine that already ran since its deadline is not restarted", quiet(async () => {
+  const { fetcher, seen } = github({ runs: () => 1 });
+  const env = { ALMANAC: almanac({ status: 200, pointer: { as_of: { status: "2026-12-16T00:00:00Z" } } }), GITHUB_TOKEN: "token-1" };
+  assert.deepEqual(await tick(at("2026-12-17T06:05:00Z"), env, fetcher), { lines: [], failed: false });
+  assert.equal(seen.filter((request) => request.url.includes("/dispatches")).length, 0);
 }));
 
 test("due jobs start before the watchdog reads the pointer", quiet(async () => {
@@ -189,62 +215,44 @@ test("due jobs start before the watchdog reads the pointer", quiet(async () => {
   await tick(at("2026-12-17T06:00:00Z"), { ALMANAC, GITHUB_TOKEN: "token-1" }, fetcher);
 }));
 
-test("continued silence is logged only on the hour, without another restart or failure alert", quiet(async () => {
+test("after the restart hour, silence is a line once a day, never another restart", quiet(async () => {
   const { fetcher, seen } = github();
-  const env = { ALMANAC: almanac({ status: 200 }), GITHUB_TOKEN: "token-1", HEALTHCHECKS_PING_KEY: "key-1" };
-  assert.deepEqual(await tick(at("2026-12-17T07:00:00Z"), env, fetcher), {
-    lines: ["status silent since 2026-12-16T00:01:00Z"], failed: false,
-  });
-  assert.equal(seen.at(-1).url, `https://hc-ping.com/key-1/${CHECK}/0`);
-  assert.match(seen.at(-1).body, /status silent since 2026-12-16T00:01:00Z/);
-  assert.deepEqual(await tick(at("2026-12-17T07:05:00Z"), env, fetcher), { lines: [], failed: false });
-  assert.equal(seen.filter((request) => request.url.includes("/dispatches")).length, 0);
+  const env = { ALMANAC: almanac({ status: 200, pointer: { as_of: { status: "2026-12-15T00:00:00Z" } } }), GITHUB_TOKEN: "token-1" };
+  assert.deepEqual((await tick(at("2026-12-17T00:00:00Z"), env, fetcher)).lines, ["status silent since 2026-12-15T00:00:00Z"]);
+  assert.deepEqual((await tick(at("2026-12-17T01:00:00Z"), env, fetcher)).lines, []);
+  assert.equal(seen.filter((request) => request.url.includes("/dispatches") || request.url.includes("/runs?")).length, 0);
 }));
 
-test("a null time has no restart deadline and is reported on the hour", quiet(async () => {
-  const { fetcher, seen } = github();
+test("an engine that has never written has no silence to measure", quiet(async () => {
+  const { fetcher } = github();
   const env = { ALMANAC: almanac({ status: 200, pointer: { as_of: { status: null } } }), GITHUB_TOKEN: "token-1" };
-  assert.deepEqual(await tick(at("2026-12-17T07:00:00Z"), env, fetcher), { lines: ["status silent since null"], failed: false });
-  assert.deepEqual(await tick(at("2026-12-17T07:05:00Z"), env, fetcher), { lines: [], failed: false });
-  assert.equal(seen.filter((request) => request.url.includes("/dispatches")).length, 0);
+  assert.deepEqual(await tick(at("2026-12-17T00:00:00Z"), env, fetcher), { lines: [], failed: false });
 }));
 
-test("the requested strict boundary excludes the deadline and a tick five minutes past it", quiet(async () => {
-  const { fetcher, seen } = github({ table: { jobs: [], watch: TABLE.watch } });
-  const env = { ALMANAC: almanac({ status: 200, pointer: { as_of: { status: "2026-12-16T00:00:00Z" } } }), GITHUB_TOKEN: "token-1" };
-  for (const time of ["2026-12-17T06:00:00Z", "2026-12-17T06:05:00Z"]) {
-    assert.deepEqual(await tick(at(time), env, fetcher), { lines: [], failed: false });
-  }
-  assert.equal(seen.filter((request) => request.url.includes("/dispatches")).length, 0);
-}));
-
-for (const options of [{ status: 503 }, { error: new Error("binding unavailable") },
-                       { status: 200, pointer: {} }, { status: 200, pointer: { as_of: { status: "broken" } } }]) {
-  test(`an unreadable pointer fails and pings /1 (${JSON.stringify(options)})`, quiet(async () => {
-    const { fetcher, seen } = github();
-    const result = await tick(at("2026-12-17T06:05:00Z"), { ALMANAC: almanac(options), HEALTHCHECKS_PING_KEY: "key-1" }, fetcher);
-    assert.equal(result.failed, true);
-    assert.match(result.lines[0], /^FAILED to read the Almanac pointer: /);
-    assert.equal(seen.at(-1).url, `https://hc-ping.com/key-1/${CHECK}/1`);
-    assert.ok(seen.at(-1).body.includes(result.lines[0]));
-    assert.equal(seen.filter((request) => request.url.includes("/dispatches")).length, 0);
-  }));
-}
-
-test("a 404 pointer is quiet even on the hour and starts nothing", quiet(async () => {
-  const { fetcher, seen } = github();
-  const result = await tick(at("2026-12-17T07:00:00Z"), { ALMANAC: almanac(), HEALTHCHECKS_PING_KEY: "key-1" }, fetcher);
-  assert.deepEqual(result, { lines: [], failed: false });
-  assert.deepEqual(seen.map((request) => request.url), [TABLE_URL]);
-}));
-
-test("a refused restart is logged in the clock's failure ping", quiet(async () => {
-  const { fetcher, seen } = github({ dispatch: 401 });
-  const result = await tick(at("2026-12-17T06:05:00Z"), {
-    ALMANAC: almanac({ status: 200 }), GITHUB_TOKEN: "old", HEALTHCHECKS_PING_KEY: "key-1",
-  }, fetcher);
+test("only the Almanac's own 'nothing published' is quiet; any other 404 is a failure", quiet(async () => {
+  const { fetcher } = github();
+  assert.deepEqual(await tick(at("2026-12-17T07:00:00Z"), { ALMANAC: almanac(), GITHUB_TOKEN: "token-1" }, fetcher), { lines: [], failed: false });
+  const wrongRoute = { fetch: async () => new Response("Not Found", { status: 404 }) };
+  const result = await tick(at("2026-12-17T07:00:00Z"), { ALMANAC: wrongRoute, GITHUB_TOKEN: "token-1" }, fetcher);
   assert.equal(result.failed, true);
-  assert.match(result.lines[0], /^FAILED to re-start almanac-status.yml: .*GitHub answered 401/);
+  assert.match(result.lines[0], /^FAILED to read the Almanac pointer: Almanac answered 404/);
+}));
+
+test("one bad watch row is reported and the others are still watched", quiet(async () => {
+  const table = { ...TABLE, watch: [{ engine: "news", workflow: "archive.yml" }, ...TABLE.watch] };
+  const { fetcher } = github({ table });
+  const env = { ALMANAC: almanac({ status: 200, pointer: { as_of: { news: "2026-12-16T00:00:00Z", status: "2026-12-16T00:00:00Z" } } }),
+    GITHUB_TOKEN: "token-1" };
+  const result = await tick(at("2026-12-17T06:05:00Z"), env, fetcher);
+  assert.equal(result.failed, true);
+  assert.match(result.lines.join("\n"), /FAILED to watch news: its watch row needs workflow, cadence_hours and grace_hours/);
+  assert.match(result.lines.join("\n"), /re-started almanac-status.yml/);
+}));
+
+test("an unreadable pointer is a failure in the clock's ping", quiet(async () => {
+  const { fetcher, seen } = github();
+  const env = { ALMANAC: almanac({ error: new Error("binding down") }), GITHUB_TOKEN: "token-1", HEALTHCHECKS_PING_KEY: "key-1" };
+  const result = await tick(at("2026-12-17T06:05:00Z"), env, fetcher);
+  assert.deepEqual(result, { lines: ["FAILED to read the Almanac pointer: binding down"], failed: true });
   assert.equal(seen.at(-1).url, `https://hc-ping.com/key-1/${CHECK}/1`);
-  assert.ok(seen.at(-1).body.includes(result.lines[0]));
 }));

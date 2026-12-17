@@ -14,6 +14,7 @@ import hashlib
 import json
 import os
 import random
+import re
 import sqlite3
 import sys
 import tempfile
@@ -29,7 +30,8 @@ sys.path.insert(0, str(ROOT))
 
 from almanac import client, settings
 
-MIGRATION = ROOT / "cloudflare/almanac/migrations/0001_core.sql"
+MIGRATIONS = ROOT / "cloudflare/almanac/migrations"   # every file, in order: later ones add tables and columns
+MIGRATION = MIGRATIONS / "0001_core.sql"
 # cloudflare/almanac/roles.js: EXPORT_TABLES. prn_check stores no rows and is not exported.
 TABLES = ("run", "entity", "constellation", "plane", "slot", "block", "launch", "satellite",
           "satellite_identifier", "slot_period", "source", "kind", "assertion", "retraction",
@@ -46,7 +48,8 @@ class ExportError(RuntimeError):
 def _database(path):
     db = sqlite3.connect(path)
     db.execute("PRAGMA foreign_keys = ON")
-    db.executescript(MIGRATION.read_text(encoding="utf-8"))
+    for migration in sorted(MIGRATIONS.glob("*.sql")):
+        db.executescript(migration.read_text(encoding="utf-8"))
     return db
 
 
@@ -58,6 +61,16 @@ def _values(cells, columns):
     """Use column affinity for hashes, so 55 from D1 and 55.0 from SQLite mean the same REAL."""
     return [None if cell is None else int(cell) if kind == "INTEGER" else float(cell) if kind == "REAL" else cell
             for cell, (_, kind) in zip(cells, columns)]
+
+
+# Text that reads \N (or \\N, ...) gets one more backslash in the CSV, so \N alone always means NULL; reading takes
+# one off. A row is never edited, so text that could not be written would stop every export from then on.
+def _escape(cell):
+    return "\\" + cell if re.fullmatch(r"\\+N", cell) else cell
+
+
+def _unescape(cell):
+    return cell[1:] if re.fullmatch(r"\\{2,}N", cell) else cell
 
 
 def _hash_row(digest, values):
@@ -72,14 +85,25 @@ def _cutoff(session):
     """The newest committed run: the snapshot pointer's version (each write publishes before it answers). Every
     table is exported up to it, so a write landing mid-export is left out of all of them alike. Run 1 (the migration)
     when nothing is published yet."""
+    reply = None
+    for attempt in range(1, settings.ATTEMPTS + 1):   # retried like a page: network errors and 5xx only
+        if attempt > 1:
+            time.sleep(settings.BACKOFF_SECONDS[attempt - 2] * (0.5 + random.random() / 2))
+        try:
+            reply = session.get(f"{_base()}/v1/snapshot/latest", timeout=settings.TIMEOUT_SECONDS, allow_redirects=False)
+        except requests.RequestException:
+            continue
+        if reply.status_code < 500:
+            break
     try:
-        reply = session.get(f"{_base()}/v1/snapshot/latest", timeout=settings.TIMEOUT_SECONDS, allow_redirects=False)
+        if reply is None or reply.status_code >= 500:
+            raise ExportError(f"the cutoff (the snapshot pointer) could not be read after {settings.ATTEMPTS} tries")
         if reply.status_code == 404:
             return 1
         if reply.status_code != 200:
             raise ExportError(f"the cutoff (the snapshot pointer) answered HTTP {reply.status_code}")
         version = reply.json()["version"]
-    except (requests.RequestException, ValueError, KeyError, TypeError) as error:
+    except (ValueError, KeyError, TypeError) as error:
         raise ExportError(f"the cutoff (the snapshot pointer) could not be read: {error}") from error
     if type(version) is not int or version < 1:
         raise ExportError(f"the snapshot pointer's version is not a run id: {version!r}")
@@ -134,14 +158,11 @@ def _export_table(folder, table, columns, session, credential, *, sleep, rng, un
                     raise ExportError(f"{table}: download rowid order check failed")
                 last = row["rowid_"]
                 cells = [None if row[name] is None else str(row[name]) for name in names]
-                # The required NULL marker has no escape convention. Refuse ambiguity instead of losing text.
-                if NULL in cells:
-                    raise ExportError(f"{table}: CSV NULL marker collides with literal text {NULL!r}")
                 try:
                     _hash_row(digest, _values(cells, columns))
                 except (ValueError, OverflowError) as error:
                     raise ExportError(f"{table}: download value check failed: {error}") from error
-                writer.writerow([NULL if cell is None else cell for cell in cells])
+                writer.writerow([NULL if cell is None else _escape(cell) for cell in cells])
                 count += 1
             if page["next"] is None:
                 break
@@ -162,7 +183,7 @@ def _csv_rows(folder, table, columns):
         for cells in reader:
             if len(cells) != len(columns):
                 raise ExportError(f"{table}: CSV column count check failed")
-            yield _values([None if cell == NULL else cell for cell in cells], columns)
+            yield _values([None if cell == NULL else _unescape(cell) for cell in cells], columns)
 
 
 def restore_and_check(folder, expected):
@@ -219,6 +240,22 @@ def restore_and_check(folder, expected):
             db.commit()
 
 
+def _never_smaller(kept_path, manifest):
+    """The Almanac only grows, so a copy with an earlier cutoff or fewer rows in any table than the one kept is wrong
+    (a lost pointer, a fresh deployment, a dropped page): refused, and the kept copy stays."""
+    try:
+        kept = json.loads(kept_path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return
+    except (OSError, ValueError) as error:
+        raise ExportError(f"the kept export.json cannot be read: {error}") from error
+    if manifest["until_run"] < kept.get("until_run", 0):
+        raise ExportError(f"cutoff run {manifest['until_run']} is earlier than the kept copy's {kept['until_run']}")
+    for table, kept_table in kept.get("tables", {}).items():
+        if manifest["tables"].get(table, {}).get("rows", 0) < kept_table.get("rows", 0):
+            raise ExportError(f"{table}: {manifest['tables'].get(table, {}).get('rows', 0)} rows, fewer than the kept copy's {kept_table['rows']}")
+
+
 def export_archive(archive, *, session=None, sleep=time.sleep, rng=random.random):
     credential = client.token("export")
     archive = Path(archive)
@@ -240,6 +277,7 @@ def export_archive(archive, *, session=None, sleep=time.sleep, rng=random.random
             handle.flush()
             os.fsync(handle.fileno())
         destination = archive / "almanac"
+        _never_smaller(destination / "export.json", manifest)
         destination.mkdir(exist_ok=True)
         for name in [*(f"{table}.csv" for table in TABLES), "export.json"]:
             os.replace(folder / name, destination / name)

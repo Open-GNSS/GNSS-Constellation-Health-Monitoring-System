@@ -45,6 +45,18 @@ export function matches(cron, at) {
     && month.has(at.getUTCMonth() + 1) && weekday.has(at.getUTCDay());
 }
 
+export const NOTHING_PUBLISHED = "no snapshot has been published yet";   // the Almanac's words (cloudflare/almanac/reads.js)
+export const RESTART_WINDOW_MS = 60 * 60_000;
+
+// Whether GitHub holds a run of this workflow created at or after `since` (on any branch, by any trigger).
+async function ranSince(workflow, since, token, fetcher) {
+  const url = `https://api.github.com/repos/${REPOSITORY}/actions/workflows/${workflow}/runs?per_page=1&created=${encodeURIComponent(">=" + since.toISOString())}`;
+  const response = await fetcher(url, { headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json",
+    "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "opengnss-clock" } });
+  if (!response.ok) throw new Error(`GitHub answered ${response.status} when asked for ${workflow}'s runs`);
+  return (await response.json()).total_count > 0;
+}
+
 const named = (job) => (job.group ? `${job.workflow} ${job.group}` : job.workflow);
 
 async function start(job, token, fetcher) {
@@ -70,6 +82,11 @@ export async function tick(at, env, fetcher = fetch) {
     if (!response.ok) throw new Error(`GitHub answered ${response.status}`);
     const table = await response.json();
     watch = table.watch ?? [];
+    if (!Array.isArray(watch)) {
+      watch = [];
+      failed = true;
+      lines.push("FAILED to read the schedule table's watch list: it is not a list");
+    }
     for (const job of table.jobs) {
       try {
         if (matches(job.cron, at)) due.push(job);
@@ -93,46 +110,46 @@ export async function tick(at, env, fetcher = fetch) {
       lines.push(`FAILED to start ${named(job)}: ${error.message}`);
     }
   }
-  let pointer;
+  // The watchdog (docs/almanac.md): each engine's last write is its as_of in the Almanac's pointer. In the hour after
+  // its cadence plus grace, an engine still silent is restarted once: once, because a run of its workflow created since
+  // that moment (GitHub's own record, no state kept here) means it was already restarted, or ran on its own. After the
+  // hour only a line a day remains; Healthchecks' almanac-write emails meanwhile.
+  let pointer = null;
   try {
     const response = await env.ALMANAC.fetch("https://almanac/v1/snapshot/latest");
-    if (response.status !== 404) {   // Nothing has been published yet: quiet, with no restart.
-      if (!response.ok) throw new Error(`Almanac answered ${response.status}`);
-      pointer = await response.json();
-      if (!pointer?.as_of || typeof pointer.as_of !== "object" || Array.isArray(pointer.as_of)) {
-        throw new Error("as_of is not an engine-to-time map");
-      }
-      for (const row of watch) {
-        const last = pointer.as_of[row.engine];
-        if (last !== null && (typeof last !== "string" || !Number.isFinite(Date.parse(last)))) {
-          throw new Error(`${row.engine} as_of is not a time or null`);
-        }
-      }
+    const body = await response.json().catch(() => null);
+    if (response.status === 404 && body?.problem === NOTHING_PUBLISHED) {
+      pointer = null;   // the Almanac has published nothing yet: nothing to watch
+    } else if (!response.ok || !body?.as_of || typeof body.as_of !== "object") {
+      throw new Error(`Almanac answered ${response.status}${body?.problem ? `: ${body.problem}` : ""}`);
+    } else {
+      pointer = body;
     }
   } catch (error) {
-    pointer = null;
     failed = true;
     lines.push(`FAILED to read the Almanac pointer: ${error.message}`);
   }
-  if (pointer) {
-    for (const row of watch) {
+  for (const row of pointer ? watch : []) {
+    try {
       const last = pointer.as_of[row.engine];
-      // A null has no deadline from which to calculate a one-time restart. Keep its hourly silence report.
-      const lateBy = last === null ? Infinity
-        : at.getTime() - (Date.parse(last) + (row.cadence_hours + row.grace_hours) * 3_600_000);
+      const hours = Number(row.cadence_hours) + Number(row.grace_hours);
+      if (typeof row.workflow !== "string" || !Number.isFinite(hours) || hours <= 0) throw new Error("its watch row needs workflow, cadence_hours and grace_hours");
+      if (last == null) continue;   // never written: nothing to measure silence from
+      const deadline = Date.parse(last) + hours * 3_600_000;
+      if (!Number.isFinite(deadline)) throw new Error(`its as_of is not a time: ${JSON.stringify(last)}`);
+      const lateBy = at.getTime() - deadline;
       if (lateBy <= 0) continue;
-      if (lateBy < 5 * 60_000) {
-        try {
-          if (!token) throw new Error("the GITHUB_TOKEN secret is not set");
-          await start(row, token, fetcher);
-          lines.push(`re-started ${row.workflow}: ${row.engine} last wrote ${last}`);
-        } catch (error) {
-          failed = true;
-          lines.push(`FAILED to re-start ${row.workflow}: ${row.engine} last wrote ${last}: ${error.message}`);
-        }
-      } else if (at.getUTCMinutes() === 0) {
+      if (lateBy <= RESTART_WINDOW_MS) {
+        if (!token) throw new Error("the GITHUB_TOKEN secret is not set");
+        if (await ranSince(row.workflow, new Date(deadline), token, fetcher)) continue;
+        await start(row, token, fetcher);
+        lines.push(`re-started ${row.workflow}: ${row.engine} last wrote ${last}`);
+      } else if (at.getUTCHours() === 0 && at.getUTCMinutes() === 0) {
         lines.push(`${row.engine} silent since ${last}`);
       }
+    } catch (error) {   // one bad row or engine never stops the others
+      failed = true;
+      lines.push(`FAILED to watch ${row?.engine ?? "a watch row"}: ${error.message}`);
     }
   }
   const stamp = at.toISOString().slice(0, 16) + "Z";
