@@ -276,6 +276,38 @@ BEGIN
 END;
 
 -- ------------------------------------------------------ Append only
+-- A REPLACE can also collide on the hidden rowid of a table whose key is not an INTEGER PRIMARY KEY.
+CREATE TRIGGER entity_no_replace_rowid BEFORE INSERT ON entity
+WHEN EXISTS (SELECT 1 FROM entity WHERE rowid = NEW.rowid)
+BEGIN SELECT RAISE(ABORT, 'entity: that rowid exists'); END;
+CREATE TRIGGER constellation_no_replace_rowid BEFORE INSERT ON constellation
+WHEN EXISTS (SELECT 1 FROM constellation WHERE rowid = NEW.rowid)
+BEGIN SELECT RAISE(ABORT, 'constellation: that rowid exists'); END;
+CREATE TRIGGER plane_no_replace_rowid BEFORE INSERT ON plane
+WHEN EXISTS (SELECT 1 FROM plane WHERE rowid = NEW.rowid)
+BEGIN SELECT RAISE(ABORT, 'plane: that rowid exists'); END;
+CREATE TRIGGER slot_no_replace_rowid BEFORE INSERT ON slot
+WHEN EXISTS (SELECT 1 FROM slot WHERE rowid = NEW.rowid)
+BEGIN SELECT RAISE(ABORT, 'slot: that rowid exists'); END;
+CREATE TRIGGER block_no_replace_rowid BEFORE INSERT ON block
+WHEN EXISTS (SELECT 1 FROM block WHERE rowid = NEW.rowid)
+BEGIN SELECT RAISE(ABORT, 'block: that rowid exists'); END;
+CREATE TRIGGER launch_no_replace_rowid BEFORE INSERT ON launch
+WHEN EXISTS (SELECT 1 FROM launch WHERE rowid = NEW.rowid)
+BEGIN SELECT RAISE(ABORT, 'launch: that rowid exists'); END;
+CREATE TRIGGER satellite_no_replace_rowid BEFORE INSERT ON satellite
+WHEN EXISTS (SELECT 1 FROM satellite WHERE rowid = NEW.rowid)
+BEGIN SELECT RAISE(ABORT, 'satellite: that rowid exists'); END;
+CREATE TRIGGER source_no_replace_rowid BEFORE INSERT ON source
+WHEN EXISTS (SELECT 1 FROM source WHERE rowid = NEW.rowid)
+BEGIN SELECT RAISE(ABORT, 'source: that rowid exists'); END;
+CREATE TRIGGER kind_no_replace_rowid BEFORE INSERT ON kind
+WHEN EXISTS (SELECT 1 FROM kind WHERE rowid = NEW.rowid)
+BEGIN SELECT RAISE(ABORT, 'kind: that rowid exists'); END;
+CREATE TRIGGER decision_input_no_replace_rowid BEFORE INSERT ON decision_input
+WHEN EXISTS (SELECT 1 FROM decision_input WHERE rowid = NEW.rowid)
+BEGIN SELECT RAISE(ABORT, 'decision_input: that rowid exists'); END;
+
 -- No key is ever taken twice, even by INSERT OR REPLACE: SQLite resolves REPLACE by deleting the old row, and with
 -- recursive_triggers off (D1's default) that deletion skips the delete triggers below. BEFORE INSERT triggers run
 -- before the conflict is resolved, so these refuse first. Each says which kind of refusal it is: a race (another

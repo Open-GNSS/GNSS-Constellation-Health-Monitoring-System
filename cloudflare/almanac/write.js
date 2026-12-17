@@ -267,7 +267,7 @@ export async function handleWrite(request, env, roleName) {
   }
   if (role.assertionKinds && Array.isArray(payload.assertions)) {
     const refused = payload.assertions.find((row) => !role.assertionKinds.has(row?.kind));
-    if (refused) return json(403, { error: "forbidden", problem: `${roleName} token may not write assertions of kind '${refused?.kind}'` });
+    if (refused) return json(403, { error: "forbidden", problem: `${roleName} token may not write assertions of kind ${JSON.stringify(refused?.kind ?? null)}` });
   }
 
   const replayed = await replayIfExists(env, payload.idempotency_key, requestSha256, role.engine);
@@ -378,6 +378,11 @@ export async function handleWrite(request, env, roleName) {
   };
 
   const registerEntity = (id, type) => {
+    const held = pendingEntities.get(id) ?? entityTypeById.get(id);
+    if (held !== undefined && held !== type) {
+      refusedProblems.push(`identity: '${id}' is already a ${held}, so it cannot also be a ${type}`);
+      return;
+    }
     pendingEntities.set(id, type);
     toInsert.entities.push({ id, type });
   };
@@ -386,8 +391,9 @@ export async function handleWrite(request, env, roleName) {
     for (let index = 0; index < list.length; index += 1) {
       checkFields(list[index], IDENTITY_ITEM_FIELDS[section], IDENTITY_REQUIRED[section], `identity.${section}[${index}]`, badRequestProblems);
       if (list[index] && typeof list[index] === "object") {
+        const before = badRequestProblems.length;
         checkIdentityTypes(section, list[index], `identity.${section}[${index}]`, badRequestProblems);
-        checkIdentityForms(section, list[index], `identity.${section}[${index}]`, refusedProblems);
+        if (badRequestProblems.length === before) checkIdentityForms(section, list[index], `identity.${section}[${index}]`, refusedProblems);
       }
     }
   }
@@ -586,7 +592,7 @@ export async function handleWrite(request, env, roleName) {
       const allowedValues = kind.allowed_values ? JSON.parse(kind.allowed_values) : null;
       if (kind.value_type === "text" && typeof row.value !== "string") refusedProblems.push(`assertions[${index}].value: expected text`);
       if (kind.value_type === "number" && !(typeof row.value === "number" && Number.isFinite(row.value))) refusedProblems.push(`assertions[${index}].value: expected a finite number`);
-      if (allowedValues && !allowedValues.includes(row.value)) refusedProblems.push(`assertions[${index}].value: '${row.value}' is not allowed for kind '${row.kind}'`);
+      if (allowedValues && !allowedValues.includes(row.value)) refusedProblems.push(`assertions[${index}].value: ${JSON.stringify(row.value)} is not allowed for kind '${row.kind}'`);
     }
     if (!sourceById.has(row.source)) refusedProblems.push(`assertions[${index}].source: no source '${row.source}'`);
     checkTime(`assertions[${index}].valid_from`, row.valid_from, nowMs, refusedProblems);
@@ -627,7 +633,7 @@ export async function handleWrite(request, env, roleName) {
       if (decisionKind.value_type === "text" && typeof row.value !== "string") refusedProblems.push(`decisions[${index}].value: expected text`);
       if (decisionKind.value_type === "number" && !(typeof row.value === "number" && Number.isFinite(row.value))) refusedProblems.push(`decisions[${index}].value: expected a finite number`);
       const allowed = decisionKind.allowed_values ? JSON.parse(decisionKind.allowed_values) : null;
-      if (allowed && !allowed.includes(row.value)) refusedProblems.push(`decisions[${index}].value: '${row.value}' is not allowed for kind '${row.kind}'`);
+      if (allowed && !allowed.includes(row.value)) refusedProblems.push(`decisions[${index}].value: ${JSON.stringify(row.value)} is not allowed for kind '${row.kind}'`);
     }
     checkTime(`decisions[${index}].valid_from`, row.valid_from, nowMs, refusedProblems);
     if (typeof row.rule !== "string" || !row.rule.trim()) refusedProblems.push(`decisions[${index}].rule: must be non-empty`);

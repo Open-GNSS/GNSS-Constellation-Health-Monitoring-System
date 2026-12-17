@@ -292,3 +292,14 @@ def test_a_new_outbox_folder_is_synced_in_its_parent(tmp_path, monkeypatch):
     monkeypatch.setattr(client, "_sync_folder", lambda folder: synced.append(folder))
     client.enqueue(tmp_path / "fresh" / "spool", batch("k"))
     assert tmp_path / "fresh" in synced and tmp_path / "fresh" / "spool" in synced
+
+
+
+def test_a_new_batch_too_deep_to_serialise_still_lets_the_queue_go(tmp_path):
+    client.enqueue(tmp_path, batch("good"))
+    nested = None
+    for _ in range(100_000):
+        nested = [nested]
+    with pytest.raises(RecursionError):
+        client.send(tmp_path, {"idempotency_key": "deep", "run": nested}, "t", session=Session(Reply(200, receipt(2))), **NO_WAIT)
+    assert client.receipt_for(tmp_path, "good")["run_id"] == 2

@@ -911,7 +911,7 @@ test("a value outside its kind's allowed values is refused", async (t) => {
   await seedIdentity(h, "registry:values");
   const { response, payload } = await writeStatusAssertion(h, "status:bad-value", { value: "healthy" });
   assert.equal(response.status, 422);
-  assert.match(JSON.stringify(payload), /'healthy' is not allowed for kind 'operating_status'/);
+  assert.match(JSON.stringify(payload), /healthy.{0,3} is not allowed for kind 'operating_status'/);
 });
 
 
@@ -921,4 +921,229 @@ test("the row cap counts entity rows too: 2,501 new sources write 5,002 rows and
   const sources = Array.from({ length: 2501 }, (_, i) => ({ id: `source-${i}`, name: `Source ${i}`, origin: "igs" }));
   const response = await post(h, TOKENS.registry, { idempotency_key: "registry:many", run: run(), identity: { sources } });
   assert.equal(response.status, 413);
+});
+
+// ---- Round 5 (gpt-6-astra)
+
+test("a REPLACE that collides on a table's hidden rowid is refused too", async (t) => {
+  // Each replacement row is otherwise valid (its id has the right form, its references exist), so only the hidden
+  // rowid collision can stop it.
+  const { h } = await everyTableSeeded();
+  t.after(() => h.mf.dispose());
+  const cases = {
+    kind: "INSERT OR REPLACE INTO kind (rowid, id, entity_types, value_type, allowed_values, unit, meaning, run_id) SELECT rowid, 'replacement', entity_types, value_type, allowed_values, unit, meaning, run_id FROM kind WHERE id = 'operating_status'",
+    block: "INSERT OR REPLACE INTO block (rowid, id, constellation, run_id) SELECT rowid, 'REPL-BLOCK', constellation, run_id FROM block LIMIT 1",
+    launch: "INSERT OR REPLACE INTO launch (rowid, id, launched_on, run_id) SELECT rowid, '2099-001', launched_on, run_id FROM launch LIMIT 1",
+  };
+  for (const [table, sql] of Object.entries(cases)) {
+    const before = JSON.stringify((await h.db.prepare(`SELECT * FROM ${table} ORDER BY rowid`).all()).results);
+    await assert.rejects(() => h.db.exec(sql), /rowid exists/, table);
+    assert.equal(JSON.stringify((await h.db.prepare(`SELECT * FROM ${table} ORDER BY rowid`).all()).results), before, table);
+  }
+});
+
+test("a value that cannot be put into words is refused (400 or 422), never a 500 retried for ever", async (t) => {
+  const h = await createHarness();
+  t.after(() => h.mf.dispose());
+  await seedIdentity(h, "registry:words");
+  const { response } = await writeStatusAssertion(h, "status:tostring", { value: { toString: null } });
+  assert.ok([400, 422].includes(response.status), String(response.status));
+  const kind = await post(h, TOKENS.status, { idempotency_key: "status:kind-object", run: run(),
+    assertions: [{ ref: "a", entity: "E210", kind: { toString: null }, value: "x", valid_from: "2026-12-16T00:00:00Z",
+      valid_to: null, observed_at: "2026-12-16T06:00:00Z", basis: "reported", method: null, source: "broadcast-health", evidence: "e", evidence_sha256: null }] });
+  assert.ok([400, 403].includes(kind.status), String(kind.status));
+  const plane = await post(h, TOKENS.registry, withIdentity("registry:plane-object", { planes: [{ id: "E/2", constellation: "E", name: { toString: null } }] }));
+  assert.equal(plane.status, 400);
+});
+
+test("an id already held by another kind of entity is refused for good (422), never asked again (503)", async (t) => {
+  const h = await createHarness();
+  t.after(() => h.mf.dispose());
+  await seedIdentity(h, "registry:types-clash");
+  const response = await post(h, TOKENS.registry, withIdentity("registry:plane-on-slot",
+    { planes: [...commonIdentity.planes, { id: "E/2/B05", constellation: "E", name: "2/B05" }] }));
+  assert.equal(response.status, 422);
+  assert.match(JSON.stringify(await response.json()), /already a slot/);
+});
+
+// ---- Round 5 (DeepSeek Pro): the contract's checks, each proved by a test
+
+const count = async (h, table) => (await h.db.prepare(`SELECT count(*) AS n FROM ${table}`).first()).n;
+
+test("each token writes only its sections; export writes nothing; an unset secret matches no token", async (t) => {
+  const h = await createHarness();
+  t.after(() => h.mf.dispose());
+  await seedIdentity(h, "registry:roles");
+  const decision = { ref: "d", entity: "E210", kind: "operating_status", value: "unknown", valid_from: "2026-12-16T00:00:00Z",
+    rule: "rule_5_unknown", rule_version: "1", supersedes: null, inputs: [] };
+  const forbidden = [[TOKENS.status, { identity: { sources: [] } }], [TOKENS.status, { retractions: [] }], [TOKENS.status, { decisions: [decision] }],
+    [TOKENS.registry, { decisions: [decision] }], [TOKENS.decider, { identity: { sources: [] } }], [TOKENS.decider, { assertions: [] }],
+    [TOKENS.export, {}]];
+  for (const [i, [token, sections]] of forbidden.entries()) {
+    const response = await post(h, token, { idempotency_key: `roles:${i}`, run: run(), ...sections });
+    assert.equal(response.status, 403, `${i}`);
+  }
+  const unset = new Miniflare({ modules: true, scriptPath, modulesRoot: new URL(".", import.meta.url).pathname,
+    modulesRules: [{ type: "ESModule", include: ["**/*.js"] }], compatibilityDate: "2026-10-01", d1Databases: { DB: "unset" },
+    r2Buckets: { SNAPSHOTS: "unset" }, ratelimits: { PUBLIC_READS: { simple: { limit: 60, period: 60 } } },
+    bindings: { TOKEN_STATUS: TOKENS.status, TOKEN_DECIDER: "" } });
+  t.after(() => unset.dispose());
+  for (const token of ["", " ", TOKENS.decider]) {
+    const response = await unset.dispatchFetch("https://almanac.opengnss.org/v1/write", { method: "POST",
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body: JSON.stringify({ idempotency_key: "x", run: run() }) });
+    assert.equal(response.status, 401, JSON.stringify(token));
+  }
+});
+
+test("decided_at comes from the clock: a body cannot set it", async (t) => {
+  const h = await createHarness();
+  t.after(() => h.mf.dispose());
+  await seedIdentity(h, "registry:decided");
+  const response = await post(h, TOKENS.decider, { idempotency_key: "decider:spoof", run: run(), decisions: [{ ref: "d", entity: "E210",
+    kind: "operating_status", value: "unknown", valid_from: "2026-12-16T00:00:00Z", decided_at: "1970-01-01T00:00:00Z",
+    rule: "rule_5_unknown", rule_version: "1", supersedes: null, inputs: [] }] });
+  assert.equal(response.status, 400);
+});
+
+test("a write is all or nothing: its batch failing at the last statement leaves none of its rows", async (t) => {
+  const h = await createHarness();
+  t.after(() => h.mf.dispose());
+  await seedIdentity(h, "registry:atomic-base");
+  let batches = 0;
+  const db = new Proxy(h.db, { get(target, name) {
+    if (name !== "batch") return typeof target[name] === "function" ? target[name].bind(target) : target[name];
+    return async (statements) => {
+      batches += 1;
+      if (batches === 2) {   // another request gives E201's PRN E18 to E210 just before our write lands
+        await target.batch([target.prepare("INSERT INTO satellite_identifier (svn, scheme, value, valid_from, run_id) VALUES ('E210', 'PRN', 'E18', '2015-01-01T00:00:00Z', 1)")]);
+      }
+      return target.batch(statements);
+    };
+  } });
+  const body = JSON.stringify(withIdentity("registry:atomic", { sources: [...commonIdentity.sources, { id: "gcat", name: "GCAT", origin: "gcat" }],
+    identifiers: [...commonIdentity.identifiers, { svn: "E201", scheme: "PRN", value: "E19", valid_from: "2026-01-01T00:00:00Z" }] }));
+  const response = await handleWrite(new Request("https://almanac.opengnss.org/v1/write", { method: "POST", body }), { DB: db, SNAPSHOTS: h.bucket }, "registry");
+  assert.equal(response.status, 422);   // the PRN guard, the batch's last statement, refused it
+  assert.equal(await h.db.prepare("SELECT count(*) AS n FROM run WHERE idempotency_key = 'registry:atomic'").first().then((row) => row.n), 0);
+  assert.equal(await h.db.prepare("SELECT count(*) AS n FROM source WHERE id = 'gcat'").first().then((row) => row.n), 0);
+  assert.equal(await h.db.prepare("SELECT count(*) AS n FROM satellite_identifier WHERE value = 'E19'").first().then((row) => row.n), 0);
+});
+
+test("a replay writes nothing", async (t) => {
+  const h = await createHarness();
+  t.after(() => h.mf.dispose());
+  await seedIdentity(h, "registry:once");
+  const body = withIdentity("registry:twice-sent", { sources: [...commonIdentity.sources, { id: "gcat", name: "GCAT", origin: "gcat" }] });
+  assert.equal((await post(h, TOKENS.registry, body)).status, 200);
+  const tables = ["run", "entity", "source", "satellite_identifier"];
+  const before = await Promise.all(tables.map((table) => count(h, table)));
+  assert.equal((await (await post(h, TOKENS.registry, body)).json()).replayed, true);
+  assert.deepEqual(await Promise.all(tables.map((table) => count(h, table))), before);
+});
+
+test("the retry after a failed snapshot publishes one, and the pointer names it", async (t) => {
+  const h = await createHarness();
+  t.after(() => h.mf.dispose());
+  let fail = true;
+  const bucket = { get: (...args) => h.bucket.get(...args),
+    put: async (...args) => { if (fail && String(args[0]).startsWith("snapshots/")) { fail = false; throw new Error("down"); } return h.bucket.put(...args); } };
+  const body = JSON.stringify(withIdentity("registry:publish-later", {}));
+  const call = () => handleWrite(new Request("https://almanac.opengnss.org/v1/write", { method: "POST", body }), { DB: h.db, SNAPSHOTS: bucket }, "registry");
+  assert.equal((await call()).status, 503);
+  assert.equal(await count(h, "satellite"), 2);   // the batch committed
+  const receipt = await (await call()).json();
+  const pointer = JSON.parse(await (await h.bucket.get("latest.json")).text());
+  assert.equal(pointer.version, receipt.snapshot.version);
+  const file = new Uint8Array(await (await h.bucket.get(pointer.key)).arrayBuffer());
+  assert.equal(createHash("sha256").update(file).digest("hex"), pointer.sha256);
+});
+
+test("every check the contract lists is refused with its reason (422)", async (t) => {
+  const h = await createHarness();
+  t.after(() => h.mf.dispose());
+  await seedIdentity(h, "registry:checks");
+  const future = new Date(Date.now() + 10 * 60_000).toISOString().slice(0, 19) + "Z";
+  const assertionCases = [
+    [{ source: "missing" }, /no source 'missing'/],
+    [{ observed_at: future }, /more than 5 minutes in the future/],
+    [{ valid_from: "2026-12-17T00:00:00Z", valid_to: "2026-12-16T00:00:00Z" }, /valid_to: must be after valid_from/],
+    [{ basis: "projected", method: null }, /required when basis is projected/], [{ evidence: "" }, /evidence: must be non-empty/],
+    [{ evidence_sha256: "a".repeat(63) }, /evidence_sha256: must be 64 lowercase hex/],
+    [{ kind: "lifecycle_phase", value: "healthy" }, /not allowed for kind 'lifecycle_phase'/],
+  ];
+  for (const [i, [patch, problem]] of assertionCases.entries()) {
+    const { response, payload } = await writeStatusAssertion(h, `status:check:${i}`, patch);
+    assert.equal(response.status, 422, `${i} ${JSON.stringify(payload)}`);
+    assert.match(JSON.stringify(payload), problem);
+  }
+  const typo = await post(h, TOKENS.registry, { idempotency_key: "registry:typo-kind", run: run(), assertions: [{ ref: "t", entity: "E210",
+    kind: "typo", value: "x", valid_from: "2026-12-16T00:00:00Z", valid_to: null, observed_at: "2026-12-16T06:00:00Z", basis: "reported",
+    method: null, source: "broadcast-health", evidence: "e", evidence_sha256: null }] });   // the status token may not even try (403)
+  assert.equal(typo.status, 422);
+  assert.match(JSON.stringify(await typo.json()), /no kind 'typo'/);
+  const one = { ref: "same", entity: "E210", kind: "operating_status", value: "not usable", valid_from: "2026-12-16T00:00:00Z", valid_to: null,
+    observed_at: "2026-12-16T06:00:00Z", basis: "reported", method: null, source: "broadcast-health", evidence: "e", evidence_sha256: null };
+  const twice = await post(h, TOKENS.status, { idempotency_key: "status:dup-ref", run: run(), assertions: [one, one] });
+  assert.equal(twice.status, 422);
+  assert.match(JSON.stringify(await twice.json()), /duplicate ref 'same'/);
+  const slot = await post(h, TOKENS.registry, withIdentity("registry:foreign-slot", {
+    constellations: [...commonIdentity.constellations, { id: "G", name: "GPS" }], planes: [...commonIdentity.planes, { id: "G/A", constellation: "G", name: "A" }],
+    slots: [...commonIdentity.slots, { id: "G/A/1", plane: "G/A", name: "1" }],
+    slot_periods: [{ svn: "E210", slot: "G/A/1", valid_from: "2026-12-16T07:00:00Z" }] }));
+  assert.equal(slot.status, 422);
+  assert.match(JSON.stringify(await slot.json()), /outside satellite 'E210' constellation/);
+  const e201 = (await writeStatusAssertion(h, "status:e201", { ref: "e201", entity: "E201" })).payload.assertions.e201;
+  const e210 = (await writeStatusAssertion(h, "status:e210", { ref: "e210", value: "in service" })).payload.assertions.e210;
+  const decisionCases = [
+    [{ inputs: [{ assertion: 999999, role: "won", why: "w" }] }, /no assertion '999999'/],
+    [{ inputs: [{ assertion: e201, role: "won", why: "w" }] }, /is not about E210\/operating_status/],
+    [{ value: "not usable", inputs: [{ assertion: e210, role: "won", why: "w" }] }, /winner value 'in service' does not match/],
+  ];
+  for (const [i, [patch, problem]] of decisionCases.entries()) {
+    const response = await post(h, TOKENS.decider, { idempotency_key: `decider:check:${i}`, run: run(), decisions: [{ ref: "d", entity: "E210",
+      kind: "operating_status", value: "in service", valid_from: "2026-12-16T00:00:00Z", rule: "r", rule_version: "1", supersedes: null, ...patch }] });
+    assert.equal(response.status, 422, `${i}`);
+    assert.match(JSON.stringify(await response.json()), problem);
+  }
+  const both = { ref: "d", entity: "E210", kind: "operating_status", value: "in service", valid_from: "2026-12-16T00:00:00Z", rule: "r",
+    rule_version: "1", supersedes: null, inputs: [{ assertion: e210, role: "won", why: "w" }] };
+  const doubled = await post(h, TOKENS.decider, { idempotency_key: "decider:twice-one-key", run: run(), decisions: [both, { ...both, ref: "d2" }] });
+  assert.equal(doubled.status, 422);
+  assert.match(JSON.stringify(await doubled.json()), /duplicate decision for entity 'E210'/);
+  const retract = (key) => post(h, TOKENS.registry, { idempotency_key: key, run: run(), retractions: [{ assertion: e201, reason: "wrong", by: "github:x" }] });
+  assert.equal((await retract("registry:retract-1")).status, 200);
+  const again = await retract("registry:retract-2");
+  assert.equal(again.status, 422);
+  assert.match(JSON.stringify(await again.json()), /already retracted/);
+});
+
+test("a slower, older decision arriving after a newer one is refused, and the newer stays current", async (t) => {
+  const h = await createHarness();
+  t.after(() => h.mf.dispose());
+  await seedIdentity(h, "registry:older");
+  const a = Object.values((await writeStatusAssertion(h, "status:older-1")).payload.assertions)[0];
+  const first = await writeDecision(h, { idempotencyKey: "decider:first", assertionId: a, supersedes: null });
+  const current = Object.values(first.payload.decisions)[0];
+  const b = Object.values((await writeStatusAssertion(h, "status:older-2", { ref: "b", value: "in service" })).payload.assertions)[0];
+  const newer = await writeDecision(h, { idempotencyKey: "decider:newer", assertionId: b, supersedes: current, value: "in service", ref: "n" });
+  assert.equal(newer.response.status, 200);
+  const slow = await writeDecision(h, { idempotencyKey: "decider:slow", assertionId: b, supersedes: current, value: "in service", ref: "s" });
+  assert.equal(slow.response.status, 409);
+  const trace = await (await req(h, "/v1/trace/E210/operating_status")).json();
+  assert.equal(trace.decision.id, Object.values(newer.payload.decisions)[0]);
+});
+
+test("the snapshot carries as_of per engine and never a secret field", async (t) => {
+  const h = await createHarness();
+  t.after(() => h.mf.dispose());
+  await seedIdentity(h, "registry:as-of");
+  await writeStatusAssertion(h, "status:as-of");
+  const pointer = await (await req(h, "/v1/snapshot/latest")).json();
+  const text = await (await req(h, `/v1/snapshot/${pointer.key}`)).text();
+  const snap = JSON.parse(text);
+  assert.match(snap.as_of.status, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/);
+  assert.match(snap.as_of.registry, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/);
+  for (const secret of ["idempotency_key", "request_sha256", ...Object.values(TOKENS)]) {
+    assert.ok(!text.includes(secret) && !JSON.stringify(pointer).includes(secret), secret);
+  }
 });
