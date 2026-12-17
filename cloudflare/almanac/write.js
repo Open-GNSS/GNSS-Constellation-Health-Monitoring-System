@@ -1,7 +1,7 @@
 import { ROLE_CONFIG, WRITE_SECTIONS } from "./roles.js";
 import { ensureSnapshotAtLeastVersion, isoNow, publishSnapshot, sha256Hex } from "./snapshot.js";
 
-const MAX_BODY_BYTES = 2 * 1024 * 1024;
+const MAX_BODY_BYTES = 1_900_000;   // below D1's 2,000,000-byte row limit: a body D1 could not store is refused, never retried
 const MAX_ROWS = 5000;
 const PRINTABLE_KEY_RE = /^[\x20-\x7E]{1,200}$/;
 const HEX64_RE = /^[0-9a-f]{64}$/;
@@ -297,7 +297,7 @@ async function writeChecked(request, env, roleName) {
 
   const rawBody = await request.arrayBuffer();
   if (rawBody.byteLength > MAX_BODY_BYTES) {
-    return json(400, { error: "bad_request", problem: "request body exceeds 2 MB" });
+    return json(400, { error: "bad_request", problem: "request body exceeds 1,900,000 bytes" });
   }
 
   const requestSha256 = await sha256Hex(new Uint8Array(rawBody));

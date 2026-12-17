@@ -1326,3 +1326,11 @@ test("a snapshot takes D1's time once: every period query uses the same cutoff (
   await publishSnapshot({ DB: db, SNAPSHOTS: h.bucket });
   assert.equal(seen.filter((sql) => sql.includes("'now'")).length, 1);
 });
+
+test("a body D1 could not store (a field near 2 MB) is refused 400, never retried for ever", async (t) => {
+  const h = await createHarness();
+  t.after(() => h.mf.dispose());
+  const evidence = "x".repeat(1_950_000);   // under the old 2 MiB limit, over D1's 2,000,000-byte row once stored
+  const response = await raw(h, TOKENS.status, JSON.stringify({ idempotency_key: "status:big", run: run(), assertions: [{ evidence }] }));
+  assert.equal(response.status, 400);
+});

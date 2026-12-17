@@ -29,7 +29,7 @@ An unset or empty secret matches no token. Tokens are compared in constant time.
 
 ## POST /v1/write
 
-`Authorization: Bearer <token>`, `Content-Type: application/json`, at most 2 MB. One request is one D1 batch: it all
+`Authorization: Bearer <token>`, `Content-Type: application/json`, at most 1,900,000 bytes (below D1's 2,000,000-byte row limit). One request is one D1 batch: it all
 lands or nothing does. Every section is optional except `idempotency_key` and `run`.
 
 ```json
@@ -77,7 +77,7 @@ client reads its retry set from it, the Worker turns every failure into one of t
 | Answer | When | Client |
 |---|---|---|
 | 200 | Written, or an identical request (same key, same bytes) already was, even one that committed while this one was being checked: the receipt | receipt |
-| 400 | Not JSON; over 2 MB; a missing or unknown field; a value of the wrong type; `idempotency_key` not 1–200 printable characters | refuse |
+| 400 | Not JSON; over 1,900,000 bytes; a missing or unknown field; a value of the wrong type; `idempotency_key` not 1–200 printable characters | refuse |
 | 401 | No token, or a token that matches no role | refuse |
 | 403 | The role may not write a section it sent | refuse |
 | 409 | The same `idempotency_key` was written with different content, or by another writer; or a decision's `supersedes` is not the current decision (another decider got there first) | refuse |
