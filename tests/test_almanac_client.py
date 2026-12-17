@@ -220,3 +220,47 @@ def test_token_names_the_missing_variable(monkeypatch):
     monkeypatch.delenv("ALMANAC_TOKEN_STATUS", raising=False)
     with pytest.raises(RuntimeError, match="ALMANAC_TOKEN_STATUS"):
         client.token("status")
+
+
+# ---- Round 3 (gpt-6-astra)
+
+def test_an_answer_cut_off_mid_read_is_retried_not_refused():
+    result = client.post(b"{}", "t", url=URL, sleep=lambda _: None,
+                         session=Session(requests.exceptions.ChunkedEncodingError("cut"), Reply(200, receipt(2))))
+    assert result["run_id"] == 2
+
+
+def test_a_receipt_must_name_every_ref_of_the_batch_with_a_real_id(tmp_path):
+    client.enqueue(tmp_path, batch("k", assertions=[{"ref": "a"}]))
+    for bad in ({"a": None}, {}, {"a": 5, "b": 6}):
+        with pytest.raises(AlmanacUnavailable):
+            client.replay(tmp_path, "t", session=Session(Reply(200, receipt(5, assertions=bad))), **NO_WAIT)
+        assert len(outbox(tmp_path)) == 1
+    client.replay(tmp_path, "t", session=Session(Reply(200, receipt(5, assertions={"a": 51}))), **NO_WAIT)
+    assert client.receipt_for(tmp_path, "k")["assertions"] == {"a": 51}
+
+
+def test_a_new_batch_that_cannot_be_queued_still_lets_the_queue_go(tmp_path):
+    client.enqueue(tmp_path, batch("k"))
+    client.enqueue(tmp_path, batch("good"))
+    session = Session(Reply(200, receipt(1)), Reply(200, receipt(2)))
+    with pytest.raises(AlmanacRefused):
+        client.send(tmp_path, {**batch("k"), "assertions": [{"ref": "other"}]}, "t", session=session, **NO_WAIT)
+    assert client.receipt_for(tmp_path, "good")["run_id"] in (1, 2) and outbox(tmp_path) == []
+
+
+def test_an_unusable_retry_after_on_a_refusal_never_stops_the_queue(tmp_path):
+    client.enqueue(tmp_path, batch("bad"))
+    client.enqueue(tmp_path, batch("good"))
+    huge = {"Retry-After": "Thu, 01 Jan 100000000000000000000 00:00:00 GMT"}
+    session = Session(Reply(422, text="no", headers=huge), Reply(200, receipt(3)))
+    with pytest.raises(AlmanacRefused):
+        client.replay(tmp_path, "t", session=session, **NO_WAIT)
+    assert client.receipt_for(tmp_path, "good")["run_id"] == 3
+
+
+def test_a_new_outbox_folder_is_synced_in_its_parent(tmp_path, monkeypatch):
+    synced = []
+    monkeypatch.setattr(client, "_sync_folder", lambda folder: synced.append(folder))
+    client.enqueue(tmp_path / "fresh" / "spool", batch("k"))
+    assert tmp_path / "fresh" in synced and tmp_path / "fresh" / "spool" in synced

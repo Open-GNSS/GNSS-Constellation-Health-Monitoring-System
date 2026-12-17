@@ -6,6 +6,7 @@ the last good copy is used and its age is shown; with neither, the caller says "
 """
 from __future__ import annotations
 
+import fcntl
 import hashlib
 import json
 import logging
@@ -62,11 +63,14 @@ def check(pointer, body):
     if not isinstance(snapshot.get("satellites"), list) or not isinstance(snapshot.get("decisions"), list) \
             or not isinstance(snapshot.get("as_of"), dict) or not isinstance(snapshot.get("version"), int):
         raise SnapshotError("snapshot is not the expected shape")
-    if not all(isinstance(row, dict) for row in snapshot["decisions"] + snapshot["satellites"]):
-        raise SnapshotError("snapshot rows are not objects")
+    if not all(isinstance(row, dict) and all(isinstance(row.get(field), str) for field in ("entity", "kind", "value"))
+               for row in snapshot["decisions"]):
+        raise SnapshotError("a snapshot decision lacks its entity, kind or value")
+    if not all(isinstance(row, dict) and isinstance(row.get("svn"), str) for row in snapshot["satellites"]):
+        raise SnapshotError("a snapshot satellite lacks its svn")
     try:
         _published(snapshot)
-    except (TypeError, ValueError) as error:
+    except (TypeError, ValueError, KeyError) as error:
         raise SnapshotError(f"snapshot published_at is not a UTC time: {error}") from error
     return snapshot
 
@@ -97,24 +101,37 @@ def fetch(session=None, base_url=None):
 
 
 def _write(path, data):
-    """A unique temporary name, then one rename: two writers never share a file, and a crash leaves the old one."""
+    """A unique temporary name, flushed to disk, then one rename and a synced folder: two writers never share a file,
+    and a crash leaves the old one whole."""
     with tempfile.NamedTemporaryFile("wb", dir=path.parent, prefix=f".{path.name}.", delete=False) as handle:
         handle.write(data)
+        handle.flush()
+        os.fsync(handle.fileno())
     os.replace(handle.name, path)
+    descriptor = os.open(path.parent, os.O_RDONLY)
+    try:
+        os.fsync(descriptor)
+    finally:
+        os.close(descriptor)
 
 
 def _keep(folder, pointer, body):
     """Make this the last good copy, unless a newer one is already held. The snapshot goes under its own hash, then
     one pointer is replaced: a crash between the two leaves the old pair whole. Older files are removed after."""
     folder.mkdir(parents=True, exist_ok=True)
-    held = _last_good(folder)
-    if held is not None and held["version"] >= pointer["version"]:
-        return
-    _write(folder / f"{pointer['sha256']}.json", body)
-    _write(folder / "pointer.json", json.dumps(pointer).encode())
-    for old in folder.glob("*.json"):
-        if old.name not in ("pointer.json", f"{pointer['sha256']}.json"):
-            old.unlink(missing_ok=True)
+    with open(folder / ".lock", "a") as lock:   # one keeper at a time, across processes: compare, write, clean up
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        try:
+            held = _last_good(folder)
+            if held is not None and held["version"] >= pointer["version"]:
+                return
+            _write(folder / f"{pointer['sha256']}.json", body)
+            _write(folder / "pointer.json", json.dumps(pointer).encode())
+            for old in folder.glob("*.json"):
+                if old.name not in ("pointer.json", f"{pointer['sha256']}.json"):
+                    old.unlink(missing_ok=True)
+        finally:
+            fcntl.flock(lock, fcntl.LOCK_UN)
 
 
 def _last_good(folder):

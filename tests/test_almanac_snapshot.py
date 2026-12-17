@@ -123,3 +123,20 @@ def test_a_snapshot_that_would_break_a_page_is_refused_and_the_good_copy_kept(tm
 def test_an_almanac_that_has_published_nothing_yet_is_empty_not_down(tmp_path):
     result = real_read(Session(Reply(404)), tmp_path, NOW)
     assert result["empty"] and result["live"] and result["snapshot"] is None
+
+
+@pytest.mark.parametrize("change", [{"decisions": [{"kind": "operating_status", "value": "in service"}]},
+                                    {"satellites": [{"name": "GSAT0210"}]}])
+def test_rows_a_page_reads_must_have_their_fields(tmp_path, change):
+    real_read(good(), tmp_path, NOW)
+    pointer, body = _pair(43, **change)
+    assert real_read(_session(pointer, body), tmp_path, NOW)["snapshot"]["version"] == 42
+
+
+def test_a_snapshot_without_published_at_is_refused_not_a_crash(tmp_path):
+    real_read(good(), tmp_path, NOW)
+    snap = {key: value for key, value in {**SNAP, "version": 43}.items() if key != "published_at"}
+    body = json.dumps(snap).encode()
+    pointer = {**POINTER, "version": 43, "sha256": hashlib.sha256(body).hexdigest()}
+    result = real_read(_session(pointer, body), tmp_path, NOW)
+    assert not result["live"] and result["snapshot"]["version"] == 42

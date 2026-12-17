@@ -25,6 +25,26 @@ const IDENTITY_ITEM_FIELDS = {
   sources: ["id", "name", "origin"],
 };
 
+// Types of the fields that reach the database, checked before anything is bound (an object would be a 500, and 1
+// and "1" would collide once stored as text). text: a non-empty string; int: a positive integer; "?" may be null.
+const FIELD_TYPES = {
+  assertion: { ref: "text", entity: "text", kind: "text", valid_from: "text", valid_to: "text?", observed_at: "text",
+    basis: "text", method: "text?", source: "text", evidence: "text", evidence_sha256: "text?" },
+  decision: { ref: "text", entity: "text", kind: "text", valid_from: "text", rule: "text", rule_version: "text", supersedes: "int?" },
+  input: { assertion: "int", role: "text", why: "text" },
+  retraction: { assertion: "int", reason: "text", by: "text", pr_url: "text?" },
+};
+
+function checkTypes(row, types, path, problems) {
+  if (!row || typeof row !== "object") return;
+  for (const [field, type] of Object.entries(types)) {
+    const value = row[field];
+    if (value === undefined || (value === null && type.endsWith("?"))) continue;
+    const ok = type.startsWith("int") ? Number.isInteger(value) && value > 0 : typeof value === "string" && value.length > 0;
+    if (!ok) problems.push(`${path}.${field}: must be ${type.startsWith("int") ? "a positive integer" : "non-empty text"}${type.endsWith("?") ? " or null" : ""}`);
+  }
+}
+
 // Required per identity section; every other listed field may be null or left out.
 const IDENTITY_REQUIRED = {
   constellations: ["id", "name"],
@@ -54,6 +74,7 @@ function checkIdentityTypes(section, row, path, problems) {
     if (row.value !== null && !isText(row.value)) problems.push(`${path}.value: must be text or null (a PRN is text, 'E18')`);
     if (row.scheme === "PRN" && row.valid_from === null) problems.push(`${path}.valid_from: a PRN period needs its start`);
   }
+  if (section === "planes" && row.orbit_class != null && !["MEO", "IGSO", "GEO"].includes(row.orbit_class)) problems.push(`${path}.orbit_class: must be MEO, IGSO or GEO`);
   if (section === "slot_periods" && row.slot !== null && !isText(row.slot)) problems.push(`${path}.slot: must be text or null`);
   if (section === "satellites" && isText(row.svn) && (!SVN_RE.test(row.svn) || row.svn[0] !== row.constellation)) {
     problems.push(`${path}.svn: '${row.svn}' must be the constellation's letter and three digits, or a sighting's letter-dash-number`);
@@ -209,9 +230,9 @@ export async function handleWrite(request, env, roleName) {
   const requestSha256 = await sha256Hex(new Uint8Array(rawBody));
   let payload;
   try {
-    payload = JSON.parse(new TextDecoder().decode(rawBody));
+    payload = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(rawBody));   // bad bytes are refused, not replaced
   } catch {
-    return json(400, { error: "bad_request", problem: "body is not valid JSON" });
+    return json(400, { error: "bad_request", problem: "body is not valid JSON (UTF-8)" });
   }
 
   if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
@@ -354,15 +375,23 @@ export async function handleWrite(request, env, roleName) {
       if (list[index] && typeof list[index] === "object") checkIdentityTypes(section, list[index], `identity.${section}[${index}]`, badRequestProblems);
     }
   }
-  for (let index = 0; index < assertions.length; index += 1) checkFields(assertions[index], ASSERTION_FIELDS, ["ref", "entity", "kind", "value", "valid_from", "observed_at", "basis", "source", "evidence"], `assertions[${index}]`, badRequestProblems);
+  for (let index = 0; index < assertions.length; index += 1) {
+    checkFields(assertions[index], ASSERTION_FIELDS, ["ref", "entity", "kind", "value", "valid_from", "observed_at", "basis", "source", "evidence"], `assertions[${index}]`, badRequestProblems);
+    checkTypes(assertions[index], FIELD_TYPES.assertion, `assertions[${index}]`, badRequestProblems);
+  }
   for (let index = 0; index < decisions.length; index += 1) {
     checkFields(decisions[index], DECISION_FIELDS, DECISION_FIELDS, `decisions[${index}]`, badRequestProblems);
+    checkTypes(decisions[index], FIELD_TYPES.decision, `decisions[${index}]`, badRequestProblems);
     const inputs = asArray(`decisions[${index}].inputs`, decisions[index]?.inputs, badRequestProblems);
     for (let inputIndex = 0; inputIndex < inputs.length; inputIndex += 1) {
       checkFields(inputs[inputIndex], DECISION_INPUT_FIELDS, DECISION_INPUT_FIELDS, `decisions[${index}].inputs[${inputIndex}]`, badRequestProblems);
+      checkTypes(inputs[inputIndex], FIELD_TYPES.input, `decisions[${index}].inputs[${inputIndex}]`, badRequestProblems);
     }
   }
-  for (let index = 0; index < retractions.length; index += 1) checkFields(retractions[index], RETRACTION_FIELDS, ["assertion", "reason", "by"], `retractions[${index}]`, badRequestProblems);
+  for (let index = 0; index < retractions.length; index += 1) {
+    checkFields(retractions[index], RETRACTION_FIELDS, ["assertion", "reason", "by"], `retractions[${index}]`, badRequestProblems);
+    checkTypes(retractions[index], FIELD_TYPES.retraction, `retractions[${index}]`, badRequestProblems);
+  }
   if (badRequestProblems.length) return json(400, { error: "bad_request", problems: badRequestProblems });
 
   const knownConstellations = new Set(existing.constellations.keys());
@@ -612,6 +641,14 @@ export async function handleWrite(request, env, roleName) {
       toInsert.decisionInputs.push({ decisionRef: row.ref, assertion: input.assertion, role: input.role, why: input.why });
     }
 
+    const winnerInput = inputs.find((input) => input?.role === "won");
+    const winnerOrigin = sourceById.get(assertionById.get(winnerInput?.assertion)?.source_id)?.origin;
+    for (let inputIndex = 0; inputIndex < inputs.length; inputIndex += 1) {
+      const input = inputs[inputIndex];
+      if (winnerOrigin === undefined || !["confirms", "contradicts"].includes(input?.role)) continue;
+      const origin = sourceById.get(assertionById.get(input.assertion)?.source_id)?.origin;
+      if (origin === winnerOrigin) refusedProblems.push(`decisions[${index}].inputs[${inputIndex}]: '${input.role}' must come from another origin than the winner's ('${origin}')`);
+    }
     if (row.value === "unknown") {
       if (winnerCount !== 0) refusedProblems.push(`decisions[${index}]: unknown decision must not have a winner input`);
     } else {
@@ -643,8 +680,12 @@ export async function handleWrite(request, env, roleName) {
 
   if (supersedesConflicts.length) return json(409, { error: "conflict", problem: supersedesConflicts[0] });
 
-  const allIdentifiers = [...existing.identifierRows, ...toInsert.identifiers];
-  const prnPeriods = buildPeriods(allIdentifiers);
+  // Only when this request adds PRN rows, and only over the PRNs it names: a new row can only shorten its own
+  // satellite's earlier period, so no other PRN can start overlapping. (The database checks the whole table too.)
+  const touched = new Set(toInsert.identifiers.filter((row) => row.scheme === "PRN" && row.value != null).map((row) => row.value));
+  const prnPeriods = touched.size
+    ? buildPeriods([...existing.identifierRows, ...toInsert.identifiers]).filter((period) => touched.has(period.value))
+    : [];
   for (let i = 0; i < prnPeriods.length; i += 1) {
     for (let j = i + 1; j < prnPeriods.length; j += 1) {
       const left = prnPeriods[i];
@@ -784,11 +825,17 @@ export async function handleWrite(request, env, roleName) {
     const message = String(error?.message ?? error);
     // SQLite names the columns, not the index: decision.supersedes, or decision.entity_id, decision.kind (decision_first).
     if (message.includes("run.idempotency_key")) {
-      const again = await replayIfExists(env, payload.idempotency_key, requestSha256);
+      const again = await replayIfExists(env, payload.idempotency_key, requestSha256, role.engine);
       if (again) return again;
     }
     if (message.includes("decision.supersedes") || message.includes("decision.entity_id, decision.kind")) {
       return json(409, { error: "conflict", problem: "another decision write won the race for this entity and kind" });
+    }
+    // Another request added the same identity row between our check and our write. Ask the client to send the same
+    // bytes again: the next check sees the row, skips it if identical, and refuses it (422) if not.
+    if (toInsert.entities.length + toInsert.blocks.length + toInsert.launches.length + toInsert.identifiers.length + toInsert.slotPeriods.length
+        && /UNIQUE constraint failed: (entity|constellation|plane|slot|block|launch|satellite|source|satellite_identifier|slot_period)\./.test(message)) {
+      return json(503, { error: "unavailable", problem: "identity changed during this write; send the same request again" }, { "Retry-After": "1" });
     }
     // Every other refusal by the database's own rules: the request passed the checks above, so the state changed
     // under it (a racing write) or a check is missing. Either way it is refused, never retried as a server fault.
