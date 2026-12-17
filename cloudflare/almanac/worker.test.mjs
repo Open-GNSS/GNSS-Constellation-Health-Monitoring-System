@@ -1266,3 +1266,50 @@ test("every answer is a row of answers.json: refused, retried or a receipt, as i
   ];
   for (const [what, response, expected] of rows) assert.equal(classOf(response), expected, `${what}: ${response.status}`);
 });
+
+// ---- Round 10 (gpt-6-astra)
+
+test("publishing fails after the commit (an R2 body read, a lost pointer race): 503, and the retry gets the receipt", async (t) => {
+  const h = await createHarness();
+  t.after(() => h.mf.dispose());
+  await seedIdentity(h, "registry:publish");
+  const failing = [
+    { get: async () => ({ text: async () => { throw new TypeError("Network connection lost."); },
+                           json: async () => { throw new TypeError("Network connection lost."); }, etag: "x", httpEtag: "\"x\"" }),
+      put: (...args) => h.bucket.put(...args) },
+    { get: (...args) => h.bucket.get(...args), put: async () => { throw new Error("latest.json moved on three times"); } },
+  ];
+  for (const [index, bucket] of failing.entries()) {
+    const body = JSON.stringify({ idempotency_key: `registry:publish-${index}`, run: run(), identity: {} });
+    const request = () => new Request("https://almanac.opengnss.org/v1/write", { method: "POST", body });
+    const first = await handleWrite(request(), { DB: h.db, SNAPSHOTS: bucket }, "registry");
+    assert.equal(first.status, 503, `case ${index}`);
+    assert.equal(first.headers.get("Retry-After"), "5");
+    const again = await handleWrite(request(), { DB: h.db, SNAPSHOTS: h.bucket }, "registry");
+    assert.equal(again.status, 200, `case ${index}`);
+    assert.equal((await again.json()).replayed, true);
+  }
+});
+
+test("the same key with other bytes, racing: 409 (never 422), and a null identity section is 400", async (t) => {
+  const h = await createHarness();
+  t.after(() => h.mf.dispose());
+  await seedIdentity(h, "registry:race409");
+  const body = (job) => JSON.stringify({ idempotency_key: "registry:k", run: { ...run(), job }, identity: {} });
+  const request = (job) => new Request("https://almanac.opengnss.org/v1/write", { method: "POST", body: body(job) });
+  let raced = false;
+  const db = new Proxy(h.db, { get(target, name) {
+    if (name !== "batch") return typeof target[name] === "function" ? target[name].bind(target) : target[name];
+    return async (statements) => {
+      if (!raced && statements.length > 1) {   // the other request commits just before this one writes
+        raced = true;
+        assert.equal((await handleWrite(request("A"), { DB: h.db, SNAPSHOTS: h.bucket }, "registry")).status, 200);
+      }
+      return target.batch(statements);
+    };
+  } });
+  assert.equal((await handleWrite(request("B"), { DB: db, SNAPSHOTS: h.bucket }, "registry")).status, 409);
+  const nullIdentity = JSON.stringify({ idempotency_key: "registry:null", run: run(), identity: null });
+  assert.equal((await handleWrite(new Request("https://almanac.opengnss.org/v1/write", { method: "POST", body: nullIdentity }),
+    { DB: h.db, SNAPSHOTS: h.bucket }, "registry")).status, 400);
+});

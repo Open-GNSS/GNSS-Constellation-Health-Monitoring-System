@@ -215,7 +215,7 @@ async function replayIfExists(env, idempotencyKey, requestSha256, engine) {
   if (runRow.request_sha256 !== requestSha256 || runRow.engine !== engine) {
     return json(409, { error: "conflict", problem: "idempotency_key already exists with different content" });
   }
-  const pointer = await ensureSnapshotAtLeastVersion(env, runRow.id);
+  const pointer = await publishing(ensureSnapshotAtLeastVersion(env, runRow.id));
   const receipt = await buildReceipt(env, runRow, true, pointer);
   return json(200, receipt);
 }
@@ -233,11 +233,18 @@ function guardDb(db) {
     first: (...args) => storage(inner.first(...args)), all: () => storage(inner.all()), run: () => storage(inner.run()) });
   return { prepare: (sql) => statement(db.prepare(sql)), batch: (list) => storage(db.batch(list.map((item) => item.inner ?? item))) };
 }
+// Publishing after the commit (R2 reads and writes, reading their bodies, losing the pointer race): any failure is
+// retried with the same bytes, which publishes and answers the receipt. Never a refusal of a batch already written.
+class PublishError extends Error {}
+const publishing = (promise) => promise.catch((error) => { throw new PublishError(String(error?.message ?? error)); });
 const guardBucket = (bucket) => ({ get: (...args) => storage(bucket.get(...args)), put: (...args) => storage(bucket.put(...args)) });
 
 // The one place a failure becomes an answer (answers.json says what each means and what the client does with it).
 export function classify(error) {
   const message = String(error?.message ?? error).slice(0, 300);
+  if (error instanceof PublishError) {
+    return json(503, { error: "unavailable", problem: `snapshot publish failed; send the same request again (${message})` }, { "Retry-After": "5" });
+  }
   if (error instanceof StorageError) {
     // The database refusing the rows (migration 0001's triggers and constraints name each): a race or a rule.
     if (/decision race:/.test(message)) return json(409, { error: "conflict", problem: "another decision write won the race for this entity and kind" });
@@ -270,7 +277,7 @@ export async function handleWrite(request, env, roleName) {
     if (typeof key === "string") {
       try {
         const again = await replayIfExists(guarded, key, await sha256Hex(new Uint8Array(raw)), ROLE_CONFIG[roleName]?.engine);
-        if (again && again.status === 200) return again;
+        if (again) return again;   // its receipt, or 409 for the same key with other bytes
       } catch (error) {
         return classify(error);
       }
@@ -326,7 +333,7 @@ async function writeChecked(request, env, roleName) {
   const replayed = await replayIfExists(env, payload.idempotency_key, requestSha256, role.engine);
   if (replayed) return replayed;
 
-  const identity = payload.identity ?? {};
+  const identity = "identity" in payload ? payload.identity : {};   // a null section is a wrong type: 400
   checkFields(identity, IDENTITY_FIELDS, [], "identity", badRequestProblems);
   const identityRows = {
     constellations: asArray("identity.constellations", identity.constellations, badRequestProblems),
@@ -911,7 +918,7 @@ async function writeChecked(request, env, roleName) {
   await env.DB.batch(insertBatch);   // a refusal or a failure here is classified in handleWrite
 
   const runRow = await env.DB.prepare("SELECT id, rows_written FROM run WHERE idempotency_key = ?").bind(payload.idempotency_key).first();
-  const pointer = await publishSnapshot(env);
+  const pointer = await publishing(publishSnapshot(env));
   const receipt = await buildReceipt(env, runRow, false, pointer);
   return json(200, receipt);
 }
