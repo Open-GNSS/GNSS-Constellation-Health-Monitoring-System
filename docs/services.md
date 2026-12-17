@@ -4,15 +4,14 @@ Every outside service OpenGNSS uses, what it gives free, what we use today, what
 step costs. Bundles (one payment covering several products) come first where they exist. Prices were read from each
 provider's own page on 16 Dec 2026 unless marked; re-read them before quoting them to anyone.
 
-**Today we pay: $5 a month for Cloudflare Workers Paid** (approved 17 Dec 2026 for the Almanac), plus Google Cloud
-traffic over 1 GB (about $0.12 a month at today's use) and the domain ($11.20 a year, renewed by hand).
+**Today we pay: about $0.90 a month**: Cloudflare $0.78 (opengnss.org registration, $9.37 a year, invoice) and Google Cloud about $0.12 (outbound traffic over 1 GB, price list). Planned: Cloudflare Workers Paid, $5.00 a month (price list), from when it is turned on. Not monthly: twitterapi.io $20.00, one-off (October 2026). Every figure is in [the costs ledger](../evidence/costs_ledger.csv).
 
 ## At a glance
 
 | Service | What we use it for | Plan | Our use now | Free limit we would hit first | Next step and cost |
 |---|---|---|---|---|---|
 | Google Cloud | The server `opengnss` (e2-micro) running the dashboard and console; uptime check | Always Free | 1 e2-micro in us-central1; 30 GB disk (4.4 GB used); **about 2 GB a month of outbound traffic** (1.17 GB from 29 Nov to 16 Dec) | **1 GB a month of outbound traffic**: every page served through the tunnel counts | $0.12 per GiB over 1 GB (Premium tier). A bigger machine: e2-small about $12 a month, e2-medium about $24 a month |
-| Cloudflare | DNS, proxy, the tunnel, the domain, Email Routing, the newsletters Worker (with KV and email sending), the clock Worker, the Almanac Worker (`almanac.opengnss.org`) | **Workers Paid, $5 a month** (from 17 Dec 2026) | 3 Workers (newsletters, clock, almanac), 1 KV namespace, **1 cron trigger** (the clock, every 5 minutes) | Paid plan: 10 million Worker requests a month included, then $0.30 per million; 30 s CPU per request | Nothing needed at our size; the next step is usage over the included amounts |
+| Cloudflare | DNS, proxy, the tunnel, the domain, Email Routing, the newsletters Worker (with KV and email sending), the clock Worker, the Almanac Worker (`almanac.opengnss.org`) | **Workers Paid, $5 a month** (turned on 17 Dec 2026; in the costs ledger once its first invoice arrives) | 3 Workers (newsletters, clock, almanac), 1 KV namespace, **1 cron trigger** (the clock, every 5 minutes) | Paid plan: 10 million Worker requests a month included, then $0.30 per million; 30 s CPU per request | Nothing needed at our size; the next step is usage over the included amounts |
 | Cloudflare D1 | The Almanac's database `almanac`: identity, assertions, decisions, runs (`cloudflare/almanac/`) | Included in Workers Paid | 1 database; about 1,500 rows written a day in v1 (status engine and decisions); point-in-time restore for 30 days | Included a month: 25 billion rows read, 50 million rows written, 5 GB stored; 10 GB per database | $0.001 per million rows read, $1.00 per million rows written, $0.75 per GB-month over 5 GB |
 | Cloudflare R2 | The Almanac's snapshots (`almanac-snapshots`): one immutable file per write and the `latest.json` pointer | Free tier (billed apart from Workers Paid; needs a payment method on file) | 1 bucket; one snapshot of about 200 KB per write, a few writes a day | A month: 10 GB stored, 1 million writes, 10 million reads; egress free | $0.015 per GB-month, $4.50 per million writes, $0.36 per million reads |
 | GitHub | The public repository and its jobs (Actions), the private archive, data branches (`orbit-data`, `orbit-checks`, `news-data`, `almanac`) | Free organization | Public repository: Actions free without limit; archive about 77 MB, repository about 86 MB | Scheduled jobs **run late or are dropped** (no guarantee; 25 of 168 orbital runs happened 2-15 Dec), so the Cloudflare clock starts them now; files over 100 MB are refused; anonymous raw-file reads may get 429 | Team, $4 per user a month (3,000 minutes for private repositories) |
@@ -63,4 +62,4 @@ operations.osmfoundation.org/policies/tiles. Startup programs: cloudflare.com/fo
 blog.cloudflare.com, cloud.google.com/startup, github.com/enterprise/startups.
 
 Our own use: the server's network counters (16 Dec 2026), the repositories' sizes on GitHub, and the Healthchecks slugs
-in `.github/workflows/`. Update this page in the same pull request that adds or changes a service.
+in `.github/workflows/`. Update this page and `evidence/costs_ledger.csv` in the same pull request that adds or changes a service.

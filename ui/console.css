@@ -178,6 +178,13 @@ a:hover { text-decoration: underline; }
 /* the small pictures, after the dataviz skill: thin marks, a 2px gap of surface between parts, hover detail on each */
 .c-stack { display: flex; gap: 2px; height: 10px; margin: 10px 0 6px; }
 .c-stack i { display: block; height: 100%; min-width: 2px; }
+.c-donut-wrap { margin: 10px 0 6px; }
+.c-donut { position: relative; width: min(120px, 100%); aspect-ratio: 1 / 1; margin: 0 auto 8px; }
+.c-donut i { position: absolute; inset: 0; display: block; border-radius: 50% !important; background: var(--cell-off-bg);   /* the one round shape */
+  -webkit-mask: radial-gradient(circle closest-side, transparent 0 60%, #000 61% 99%, transparent 100%);
+  mask: radial-gradient(circle closest-side, transparent 0 60%, #000 61% 99%, transparent 100%); }
+.c-donut span { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; color: var(--ink);
+  font-size: 12px; font-weight: 700; line-height: 1.2; padding: 18px; }
 .c-trend { display: flex; align-items: flex-end; gap: 2px; height: 34px; margin: 10px 0 6px; border-bottom: 1px solid var(--axis); }
 .c-trend > span { flex: 1 1 0; max-width: 12px; display: flex; flex-direction: column; gap: 2px; min-height: 3px; }
 .c-trend > span.none { height: 1px; min-height: 1px; background: transparent; }

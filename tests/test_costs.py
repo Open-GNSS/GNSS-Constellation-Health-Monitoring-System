@@ -1,0 +1,135 @@
+"""Operating costs: ledger checks, wording in docs, and console pages."""
+from datetime import date, datetime, timezone
+from pathlib import Path
+
+from console import common
+from evidence import costs
+from test_console import fresh_reading, run, signed_in, text  # noqa: F401  (the console's stand-ins; fresh_reading is autouse)
+from test_dashboard_shell import segmented_controls_rerun  # noqa: F401  (AppTest 1.45's segmented controls)
+
+ROOT = Path(__file__).resolve().parent.parent
+FIXED_NOW = datetime(2026, 12, 17, 6, 0, tzinfo=timezone.utc)
+
+
+def test_the_real_ledger_has_no_problems():
+    assert costs.problems(costs.read_rows()) == []
+
+
+def test_acceptance_figures_for_2026_12_17():
+    rows = costs.read_rows()
+    today = date(2026, 12, 17)
+
+    assert costs.money(costs.paid_total(rows, today)) == "$29.38"
+    assert {service: costs.money(amount) for service, amount in costs.paid_by_service(rows, today).items()} == {
+        "Cloudflare": "$9.37",
+        "twitterapi.io": "$20.00",
+        "Google Cloud": "$0.01",
+    }
+    assert costs.paid_start(rows, today) == "October 2026"
+    assert costs.money(costs.paid_this_month(rows, today)) == "$0.01"
+    assert costs.money(costs.monthly_now(rows, today)) == "$0.90"
+    by_service = {part["service"]: (costs.money(part["amount"]), part["expected"]) for part in costs.monthly_now_parts(rows, today)}
+    assert by_service == {"Cloudflare": ("$0.78", False), "Google Cloud": ("$0.12", True)}
+    assert costs.money(costs.planned(rows, today)) == "$5.00"
+    assert [(item["service"], item["item"], costs.money(item["amount"])) for item in costs.planned_rows(rows, today)] == [
+        ("Cloudflare", "Workers Paid", "$5.00")
+    ]
+    assert costs.money(costs.expected_rest_of_month(rows, today)) == "$0.12"
+
+
+def test_acceptance_monthly_now_for_2027_11_01():
+    rows = costs.read_rows()
+    parts = costs.monthly_now_parts(rows, date(2027, 11, 1))
+
+    assert costs.money(costs.monthly_now(rows, date(2027, 11, 1))) == "$1.05"
+    by_service = {part["service"]: (costs.money(part["amount"]), part["expected"]) for part in parts}
+    assert by_service == {"Cloudflare": ("$0.93", True), "Google Cloud": ("$0.12", True)}
+
+
+def test_problems_catches_bad_rows():
+    good = {
+        "recorded_on": "2026-12-17",
+        "service": "Cloudflare",
+        "item": "Domain",
+        "kind": "recurring",
+        "amount": "9.37",
+        "currency": "USD",
+        "charged_on": "2026-10-27",
+        "covers_from": "2026-10-27",
+        "covers_to": "2027-10-26",
+        "every": "",
+        "basis": "invoice",
+        "source": "mail",
+        "note": "",
+    }
+    bad = [
+        {"wrong": "shape"},
+        {**good, "kind": "weekly"},
+        {**good, "basis": "cash"},
+        {**good, "currency": "EUR"},
+        {**good, "charged_on": ""},
+        {**good, "basis": "price list", "every": ""},
+        {**good, "recorded_on": "2026/12/17"},
+        {**good, "charged_on": "2026-13"},
+        {**good, "covers_from": "2027-10-26", "covers_to": "2026-10-27"},
+        {**good, "note": "receipt IN-123"},
+        {**good, "amount": "9,37"},
+        {**good, "covers_to": ""},
+        {**good, "source": "card 4111111111111111"},
+        {**good, "source": "receipt INV-2048"},
+    ]
+    found = costs.problems(bad)
+
+    assert any("wrong columns" in line for line in found)
+    assert any("unknown kind" in line for line in found)
+    assert any("unknown basis" in line for line in found)
+    assert any("not in USD" in line for line in found)
+    assert any("paid but has no charged date" in line for line in found)
+    assert any("price-list row without every month or year" in line for line in found)
+    assert any("bad recorded date" in line for line in found)
+    assert any("bad charged date" in line for line in found)
+    assert any("covers-from after covers-to" in line for line in found)
+    assert any("private payment text" in line for line in found)
+    assert any("not a plain number of dollars" in line for line in found)
+    assert any("without the period it covers" in line for line in found)
+    assert sum("private payment text" in line for line in found) == 3
+
+
+def test_a_bill_ends_planned_and_a_bad_amount_counts_nothing():
+    rows = costs.read_rows()
+    workers = next(row for row in rows if row["item"] == "Workers Paid")
+    bill = {**workers, "basis": "invoice", "charged_on": "2026-12-20", "covers_from": "2026-12-20",
+            "covers_to": "2027-01-19", "every": ""}
+    assert costs.planned_rows(rows + [bill], date(2026, 12, 21)) == []
+    assert costs.amount({"amount": "NaN"}) == 0
+    assert costs.amount({"amount": "1e999"}) == 0
+
+
+def test_today_line_matches_services_docs():
+    """When a ledger line or the calendar changes today's figures, update the paragraph in the same pull request."""
+    rows = costs.read_rows()
+    line = costs.today_line(rows, date.today())
+    docs = (ROOT / "docs" / "services.md").read_text(encoding="utf-8")
+
+    assert line in docs
+
+
+def test_admin_costs_page_shows_paid_total_and_monthly_now(monkeypatch):
+    signed_in(monkeypatch, "member@example.com")
+    monkeypatch.setattr(common, "now", lambda: FIXED_NOW)
+
+    page = text(run(monkeypatch, page="console/costs.py"))
+
+    assert "$29.38" in page
+    assert "about $0.90" in page
+    assert "$29.38 paid since October 2026 · about $0.90 a month" in page   # the status bar, on every page
+
+
+def test_summary_page_shows_operating_costs_tile(monkeypatch):
+    signed_in(monkeypatch, "member@example.com")
+    monkeypatch.setattr(common, "now", lambda: FIXED_NOW)
+
+    page = text(run(monkeypatch))
+
+    assert "Operating costs" in page
+    assert "paid since October 2026; about $0.90 a month now" in page

@@ -1,0 +1,7 @@
+recorded_on,service,item,kind,amount,currency,charged_on,covers_from,covers_to,every,basis,source,note
+2026-12-17,Cloudflare,opengnss.org registration,recurring,9.37,USD,2026-10-27,2026-10-27,2027-10-26,,invoice,"Cloudflare invoice e-mail, 27 Oct 2026",The first year; renewed by hand.
+2026-12-17,twitterapi.io,X posts credit,one-off,20.00,USD,2026-10,,,,founder,"Sumanth, 17 Dec 2026","2,000,000 credits bought once, no subscription; paid in October 2026, day not recorded."
+2026-12-17,Google Cloud,outbound traffic over 1 GB,usage,0.01,USD,2026-12-01,2026-11-01,2026-11-30,,receipt,"Google Payments receipt e-mail, 1 Dec 2026",November 2026; the account became paid on 29 Nov 2026.
+2026-12-17,Google Cloud,outbound traffic over 1 GB,usage,0.12,USD,,2026-12-01,,month,price list,"cloud.google.com/vpc/network-pricing, read 16 Dec 2026",$0.12 per GiB over 1 GB; about 2 GB a month leaves the server (its counters on 16 Dec 2026).
+2026-12-17,Cloudflare,opengnss.org registration,recurring,11.20,USD,,2027-10-27,,year,price list,"Cloudflare Registrar price, read 16 Dec 2026",The renewal price from the second year.
+2026-12-17,Cloudflare,Workers Paid,recurring,5.00,USD,,,,month,price list,"developers.cloudflare.com/workers/platform/pricing, read 16 Dec 2026",Agreed on 17 Dec 2026 for the Almanac on D1; starts when it is turned on.

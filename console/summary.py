@@ -1,8 +1,9 @@
 """Summary: the state of the whole system, and what needs attention first.
 
-One figure leads (how many things need a look), then what they are, then four stat tiles, each with a small picture,
-then recent events. The pictures follow the dataviz skill: thin marks, gaps of surface between parts, the status
-colours kept for good and bad and always said in words, and the source grades as one ordered blue ramp.
+One figure leads (how many things need a look), then what they are, then five stat tiles, each with a small picture
+(the last is the operating costs, from evidence/costs_ledger.csv), then recent events. The pictures follow the dataviz
+skill: thin marks, gaps of surface between parts, the status colours kept for good and bad and always said in words,
+and the source grades as one ordered blue ramp.
 """
 from html import escape
 
@@ -10,6 +11,7 @@ import streamlit as st
 
 from console import common, pages
 from evidence import decisions, jobs
+from evidence import costs
 from evidence.console_settings import ORBIT_LOG_JOB, RELIABILITY_DAYS, TESTS_WORKFLOW
 from evidence.settings import ORBIT_ALERT_DAYS, ORBIT_STALE_DAYS
 from evidence.source_overview import overview
@@ -21,6 +23,7 @@ PAGE = pages.SUMMARY
 seen = common.read_page(PAGE.path)
 now = common.now()
 rows = jobs.job_rows(seen["workflows"], seen["runs"], seen["log"], now)
+cost_rows = costs.read_rows()
 sources = overview()
 waiting = len(decisions.pending(seen["prs"], now))
 items = jobs.attention(rows, sources["not_answering"], waiting)
@@ -84,7 +87,12 @@ with body:
     tests_tile = console.tile(tests["result"][0] if tests["result"][0] != "idle" else "info", "Tests on main",
                               console.status(*tests["result"]), tests["result"][1], f"last run {console.when(tests['last'])} UTC",
                               f'<div class="c-marks" role="img" aria-label="{escape(f"The last {len(on_main)} runs on main: {said}", quote=True)}">{marks}</div>')
-    st.html(console.section("At a glance", console.tiles([runs_tile, sources_tile, orbit_tile, tests_tile]),
+    costs_tile = console.tile("info", "Operating costs", "", costs.money(costs.paid_total(cost_rows, now.date())),
+                              f"paid since {costs.paid_start(cost_rows, now.date())}; "
+                              f"{costs.monthly_words(cost_rows, now.date())} now",
+                              console.donut(costs.donut_parts(costs.monthly_now_parts(cost_rows, now.date())),
+                                            "Each month now, by service"))
+    st.html(console.section("At a glance", console.tiles([runs_tile, sources_tile, orbit_tile, tests_tile, costs_tile]),
                             right=f"read {seen['read_at']:%H:%M} UTC"))
 
     happened = jobs.events(seen["log"], seen["runs"])
@@ -98,6 +106,7 @@ with body:
 with actions:
     common.refresh_action()
     st.html('<p class="c-actions-sub">Go to</p>')
+    pages.page_link(pages.COSTS.path)
     pages.page_link(pages.JOBS.path)
     pages.page_link(pages.WORK.path)
     pages.page_link(pages.APPROVALS.path, label=f"{pages.APPROVALS.title} ({waiting})")
