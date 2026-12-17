@@ -146,7 +146,7 @@ def test_constellation_worst_and_card_plain_data():
     assert card["word"] == "No data" and card["name"] == "Plane B"
     assert card["findings"] and card["inputs"]
     assert risk.card(None, "E")["word"] is None
-    assert risk.card(None, "E")["says"] == "Almanac not read"
+    assert risk.card(None, "E")["says"] == "Risk not read"
     assert risk.card({"decisions": [{"entity": "E", "kind": "risk", "value": "unknown"}]}, "E")["word"] == "No data"
 
 

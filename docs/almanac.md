@@ -236,7 +236,7 @@ passing old data off as current. `sha256` is of the file's bytes; a reader check
 `almanac/risk.py` is pure: the snapshot and source rows go in, one assertion per entity comes out. It reads
 no files and no clock. The dashboard card is a separate change; `card(snapshot, entity)` already returns plain
 word, findings (each with its word, sentence, rule, inputs used and How we decide), and named inputs. With no
-snapshot it returns “Almanac not read” and no word. A missing risk decision or the decider's `unknown` displays
+snapshot it returns “Risk not read” and no word. A missing risk decision or the decider's `unknown` displays
 “No data”. Existing scores are unchanged.
 
 The five stored words, from most to least severe: `out of service`, `high`, `moderate`, `no data`, `low`.

@@ -215,7 +215,7 @@ def assertions(inputs):
 def card(snapshot, entity):
     """Plain data for a future constellation/plane card; no UI, read or clock access."""
     if snapshot is None:
-        return {"word": None, "says": "Almanac not read", "findings": [], "inputs": {}}
+        return {"word": None, "says": "Risk not read", "findings": [], "inputs": {}}
     decision = next((row for row in snapshot.get("decisions", []) if row["entity"] == entity and row["kind"] == settings.RISK_KIND), {})
     evidence = json.loads(decision["evidence"]) if decision.get("evidence") else {}
     used = evidence.get("inputs", {})

@@ -134,7 +134,7 @@ def _focus_card(title, face_html, detail_html, row_class=""):
 
 def _shown_line(card):
     if card.get("word") is None:
-        return escape(card.get("says") or "Almanac not read"), "idle", False, False, True
+        return escape(card.get("says") or "Risk not read"), "idle", False, False, True
     word = card.get("word") or "No data"
     tone, filled, dashed = _tone(word)
     if word == "No data":

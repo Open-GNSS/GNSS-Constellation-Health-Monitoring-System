@@ -61,9 +61,10 @@ def test_beidou_igso_geo_lists_only_its_planes():
     assert "Plane A" not in html and "Plane B" not in html and "Plane C" not in html
 
 
-def test_almanac_not_read_without_snapshot():
+def test_risk_not_read_without_snapshot():
     html = almanac_risk.card_html("GPS", _reading(None))
-    assert "Almanac not read" in html
+    assert "Risk not read" in html
+    assert "Almanac" not in html   # founder, 17 Dec: no "Almanac" in public dashboard text
     assert "Low risk" not in html and "High risk" not in html
 
 
