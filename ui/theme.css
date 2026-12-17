@@ -433,7 +433,8 @@ button:focus-visible, [role="tab"]:focus-visible, summary:focus-visible, .tt-tri
 .calm-dot.dashed { background: transparent; border-style: dashed; }
 .calm-dot.ok { color: var(--ok); } .calm-dot.warn { color: var(--warn); } .calm-dot.bad { color: var(--bad); }
 .calm-dot.idle { color: var(--idle); } .calm-dot.accent { color: var(--accent); }
-.risk-card { display: grid; gap: 10px; margin: 0 0 18px; }
+.risk-card { background: var(--surface); border-radius: 24px; border: 1px solid var(--edge); box-shadow: var(--raised-sm); padding: 16px; min-width: 0; position: relative; display: grid; gap: 10px; margin: 0 0 18px; }   /* a calm card's look; not a calm-card itself, or :focus-within would open every row's detail at once */
+.risk-why { margin: 0; padding-left: 1.4em; } .risk-why li + li { margin-top: 6px; }
 .risk-card .calm-card.risk-plane-row { box-shadow: none; border: 0; border-radius: 0; border-top: 1px solid var(--edge); padding: 12px 0 0; margin: 0; }
 .risk-card .calm-card.risk-plane-row:first-of-type { border-top: 0; padding-top: 0; }
 .risk-head { font-size: var(--fs-small); color: var(--muted); }

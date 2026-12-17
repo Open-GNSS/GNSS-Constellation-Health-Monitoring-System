@@ -58,7 +58,8 @@ def database(monkeypatch):
     db = sqlite3.connect(":memory:")
     db.row_factory = sqlite3.Row
     db.execute("PRAGMA foreign_keys = ON")
-    db.executescript(export.MIGRATION.read_text())
+    for migration in sorted(export.MIGRATIONS.glob("*.sql")):   # the live database has every migration applied
+        db.executescript(migration.read_text())
     db.executescript("""
         INSERT INTO run SELECT 2, 'status', 'almanac-status', 'abc', started_at, finished_at,
             'ok', 'test:2', request_sha256, 20, recorded_at FROM run WHERE id = 1;

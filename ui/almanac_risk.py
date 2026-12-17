@@ -59,41 +59,56 @@ def _high_line(plane_cards):
     return f"{high} of {total} planes are high risk."
 
 
-def _where_rows(used):
+def _life_line(life):
+    """"BDS-3M-CAST: 10 years (source); 12 years in other source" for one satellite's design life, or None."""
+    if not life or not life.get("years"):
+        return None
+    block = life.get("block") or {}
+    line = f"{block.get('block') or 'Its block'}: {life['years']:g} years ({life.get('source') or 'the design-life table'})"
+    if block.get("other_years") and block.get("other_source"):
+        line += f"; {block['other_years']} years in {block['other_source']}"
+    return f"{line}."
+
+
+def _launch_line(checks):
+    """One sentence on where the launch dates come from and how many SATCAT confirmed."""
+    if not checks:
+        return None
+    line = "Launch dates from the IGS satellite metadata file"
+    agreed = sum(1 for check in checks if check == "checked against SATCAT")
+    differ = sum(1 for check in checks if check == "launch date sources disagree")
+    if agreed == len(checks):
+        return f"{line}, checked against SATCAT."
+    if not agreed and not differ:
+        return f"{line}; SATCAT has none of them to check."
+    parts = [f"{agreed} of {len(checks)} checked against SATCAT"]
+    if differ:
+        parts.append(f"{differ} disagree with SATCAT")
+    return f"{line}; {', '.join(parts)}."
+
+
+def _where_rows(snapshot, card):
+    """Where the numbers come from, in words: a satellite's own sources, a plane's from its satellites."""
+    used = card.get("inputs") or {}
+    satellites = [used] if used.get("launch") or used.get("design_life") else \
+        [risk.card(snapshot, svn).get("inputs") or {} for svn in used.get("members") or used.get("assigned") or []]
     rows = []
-    launch = used.get("launch")
+    launch = _launch_line([(s.get("launch") or {}).get("check") or "" for s in satellites if s.get("launch")])
     if launch:
-        check = launch.get("check") or ""
-        if check == "checked against SATCAT":
-            rows.append("Launch dates from the IGS satellite metadata file, checked against SATCAT.")
-        elif check == "launch date sources disagree":
-            rows.append("Launch dates from the IGS satellite metadata file disagree with SATCAT.")
-        elif check == "not checked: SATCAT has no launch date":
-            rows.append("Launch dates from the IGS satellite metadata file; SATCAT has no launch date to check.")
-        else:
-            rows.append("Launch dates from the IGS satellite metadata file.")
-    life = used.get("design_life")
-    if life and life.get("years"):
-        years = life["years"]
-        source = life.get("source") or "the design-life table"
-        line = f"Design life: {years:g} years ({source})"
-        block = life.get("block") or {}
-        other_years = block.get("other_years")
-        other_source = block.get("other_source")
-        if other_years and other_source:
-            line += f"; {other_years} years in {other_source}"
-        rows.append(f"{line}.")
-    orbit = used.get("orbit")
-    if orbit and orbit.get("name"):
-        rows.append(f"Orbit data from {orbit['name']}.")
+        rows.append(launch)
+    rows.extend(dict.fromkeys(line for line in (_life_line(s.get("design_life")) for s in satellites) if line))
+    if used.get("plane_checks"):
+        rows.append("Plane membership from the registry; a satellite with no slot counts once its measured orbit "
+                    "plane agrees.")
     if not rows:
-        rows.append("The snapshot and registry tables named in the Almanac risk rules.")
+        rows.append("Each plane's own panel names its launch dates and design lives.")
     return [calm.row("", row) for row in rows]
 
 
-def _detail(title, card, *, up_the_chain):
+def _detail(title, card, snapshot, *, up_the_chain):
     findings = card.get("findings") or []
-    why = [calm.row(str(index + 1), finding["says"]) for index, finding in enumerate(findings)]
+    why = [calm.row("", '<ol class="risk-why">' + "".join(f"<li>{escape(finding['says'])}</li>" for finding in findings)
+                    + "</ol>", value_html=True)] if findings else []
     seen = set()
     how = []
     for finding in findings:
@@ -105,7 +120,7 @@ def _detail(title, card, *, up_the_chain):
     sections = [
         calm.section("Why", why or [calm.row("", "No finding is recorded.")]),
         calm.section("How we decide", how or [calm.row("", "No rule explanation is recorded.")]),
-        calm.section("Where the numbers come from", _where_rows(card.get("inputs") or {})),
+        calm.section("Where the numbers come from", _where_rows(snapshot, card)),
         calm.section("Up the chain", [calm.row("", up_the_chain)]),
     ]
     return (f'<i class="calm-scrim" aria-hidden="true"></i>'
@@ -147,7 +162,7 @@ def card_html(view_name, reading):
     const_word = constellation.get("word")
     if snapshot is not None and const_word and const_word != "No data":
         sub = escape(_high_line([card for _, card in plane_cards]))
-        const_detail = _detail(system_name, constellation, up_the_chain="Each plane is decided from its own satellites.")
+        const_detail = _detail(system_name, constellation, snapshot, up_the_chain="Each plane is decided from its own satellites.")
         summary = _focus_card(system_name, const_face, const_detail, "risk-summary")
         plane_bits = []
         for plane_id, card in plane_cards:
@@ -167,13 +182,13 @@ def card_html(view_name, reading):
                     f'<span class="calm-value-dot">{pip}<span>{label}</span></span></div>')
             chain = f"{escape(system_name)} takes its worst plane, so it is {escape(const_word)} too."
             plane_bits.append(_focus_card(card.get("name") or plane_id, face,
-                                          _detail(card.get("name") or plane_id, card, up_the_chain=chain),
+                                          _detail(card.get("name") or plane_id, card, snapshot, up_the_chain=chain),
                                           "risk-plane-row"))
         body = f'<div class="risk-head">{head}</div>{summary}'
         if sub:
             body += f'<div class="risk-sub">{sub}</div>'
         body += "".join(plane_bits)
-        return f'<section class="calm-card risk-card" aria-label="Risk">{body}</section>'
+        return f'<section class="risk-card" aria-label="Risk">{body}</section>'
 
-    return (f'<section class="calm-card risk-card" aria-label="Risk">'
+    return (f'<section class="risk-card" aria-label="Risk">'
             f'<div class="risk-head">{head}</div>{const_face}</section>')

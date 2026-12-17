@@ -85,3 +85,26 @@ def test_no_rule_ids_or_field_names_and_text_is_escaped():
 def test_risk_card_matches_fixture_file():
     snap = build_snapshot()
     assert snap == json.loads(FIXTURE.read_text(encoding="utf-8"))
+
+def _plane_detail(html, plane):
+    """The detail panel of one plane row."""
+    row = html.split(f"<b>{plane}</b>", 1)[1]
+    return row.split('class="calm-detail"', 1)[1].split("</div></div>", 1)[0]
+
+
+def test_only_the_rows_are_openable_cards_not_the_card_around_them():
+    """The outer card must not be a calm-card: :focus-within on it opened every plane's panel at once."""
+    html = almanac_risk.card_html("BeiDou-3 MEO", _reading(build_snapshot()))
+    assert html.startswith("<section") and "calm-card" not in html.split(">", 1)[0]
+
+
+def test_a_planes_sources_name_each_design_life_and_never_a_file_path():
+    detail = _plane_detail(almanac_risk.card_html("BeiDou-3 MEO", _reading(build_snapshot())), "Plane B")
+    assert "Launch dates from the IGS satellite metadata file" in detail   # the offline fixture has no SATCAT rows
+    assert "BDS-3M-CAST: 10 years (Space-PNT Report #4, citing Xinhua); 12 years in CAST" in detail
+    assert "latest_gnss.json" not in detail and "orbit-data/" not in detail and "registry/" not in detail
+
+
+def test_why_is_a_numbered_list_with_the_number_beside_the_words():
+    detail = _plane_detail(almanac_risk.card_html("BeiDou-3 MEO", _reading(build_snapshot())), "Plane B")
+    assert "<ol" in detail and "<li>" in detail
