@@ -7,6 +7,7 @@ and what comes next (the section). A card opens in place to a heat map of its sa
 with a button on to that system's Overview.
 """
 import re
+from collections import Counter
 from datetime import datetime
 from html import escape
 
@@ -19,16 +20,54 @@ from ui.home_settings import (CAVEATS, CONTACT_ADDRESS, HEAT_KEY, HEAT_MATCH, HE
                               HEAT_WEIGHT_HEAD, HOW, HOW_LINKS,
                               SYSTEMS, WEIGHT_TONES)
 from ui.limits import CARE_MAX_SHARE, CARE_RECENT_DAYS, MEASURE_WEIGHTS, MISSION
-from ui.system_summary import whole
+from ui.system_summary import HEALTHY_FROM, whole
 from ui.systems import SYSTEMS as SYSTEMS_PARTS, part_name
 
 # The states a satellite can be in: (class, what it means), in the order a row lists them. Each has its own mark
 # (ui/theme.css: round, diamond, square, ring), so the colour only backs it up.
-STATES = [("ok", "healthy and in place"), ("warn", "needs a look"), ("bad", "set aside"), ("accent", "new, not scored yet")]
+STATES = [("ok", "healthy and in place"), ("warn", "not counted healthy"), ("bad", "set aside"),
+          ("accent", "new, not scored yet")]
 
 
 def _dot(sat):
     return "ok" if sat["ok"] else "bad" if sat["state"] == palette.SLOT_LEFT else "warn"
+
+
+def _under(score, line):
+    return score is not None and score < line
+
+
+def _reason(sat):
+    """Why a satellite still in the total is not counted healthy: (its rule's place, words) for the first rule that
+    applies, those measured or reported before those that are no data. The rules are ui/system_summary.py's and
+    ui/almanac_status.py's; ui/home_settings.py HOW's "Not counted healthy" card says each in full."""
+    parts, status, state, score = sat.get("parts") or {}, sat.get("operating_status"), sat["state"], sat["score"]
+    by_plane, off = "plane" in parts or "spacing" in parts, state == palette.SLOT_OFF
+    rules = [("flagged unhealthy", sat.get("broadcast") == "bad"),
+             (status, status not in (None, "in service", "unknown")),   # the Almanac's own word: "not usable", ...
+             ("off its slot", off and not by_plane),
+             ("off its plane", off and by_plane and _under(parts.get("plane"), 100)),
+             ("out of step", off and by_plane and _under(parts.get("spacing"), 100)),
+             ("not in its listed plane", off and by_plane),   # the IGS satellite file names another plane
+             (f"score under {HEALTHY_FROM:g}", _under(score, HEALTHY_FROM)),
+             ("not in the broadcast file", sat.get("broadcast") == "silent"),
+             ("no service status", status == "unknown"),
+             ("position not known", state == palette.SLOT_UNKNOWN),
+             ("no score", score is None)]
+    return next(((at, words) for at, (words, applies) in enumerate(rules) if applies), (len(rules), "not counted healthy"))
+
+
+def _counted(system, split):
+    """The card face's counts in words, each beside its mark; the amber ones by reason, largest first."""
+    out = []
+    for kind, meaning, count in split:
+        if kind != "warn":
+            out.append(f'<span><i class="{kind}"></i>{count} {escape(meaning)}</span>')
+            continue
+        reasons = Counter(_reason(sat) for sat in system["sats"] if _dot(sat) == "warn")
+        out += [f'<span><i class="warn"></i>{n} {escape(words)}</span>'
+                for (_, words), n in sorted(reasons.items(), key=lambda reason: (-reason[1], reason[0][0]))]
+    return "".join(out)
 
 
 ARC, GAP = 270, 3   # the gauge's ring: degrees it spans (open at the bottom, like a speedometer), and between parts
@@ -204,7 +243,7 @@ def _row(system, unread=None, index=0, steps="", sentence=""):
     notes = [f"{label} could not be read just now: {_why(error)}" for label, error in (unread or {}).items()]
     notes += [CAVEATS[name]] if name in CAVEATS else []
     # in the card's head nothing is a link, so a click there always opens the card; the words link once it is open
-    counted = "".join(f'<span><i class="{kind}"></i>{count} {escape(meaning)}</span>' for kind, meaning, count in split)
+    counted = _counted(system, split)
     key = "".join(f'<span><i class="{kind}"></i>{_explained(meaning)}</span>' for kind, meaning, _ in split)
     # the face's one sentence: the constellation's own next-step line (a sentence written for people), else its first note
     teaser = sentence or (notes[0] if notes else "")

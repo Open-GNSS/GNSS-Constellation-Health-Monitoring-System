@@ -98,9 +98,18 @@ HOW = [
         ("Healthy and in place", [("Means", "its orbit scores 80 or more of 100, and it is where it should be: in its "
                                             "slot, or in step with its plane"),
                                   ("Colours", "our line: green from 80, amber from 60")], "mark:ok"),
-        ("Needs a look", [("Means", "still counted, but its orbit scores under 80, or it has left its slot or fallen "
-                                    "out of step"),
-                          ("Is it a fault?", "not always: it is a reason to look closer, on its own page")],
+        ("Not counted healthy", [("Means", "still in the total, but not healthy and in place; the card counts each "
+                                           "under the first of these that applies"),
+                                 ("Flagged unhealthy", "the health flag it broadcasts says unhealthy"),
+                                 ("Not usable", "the Almanac records an operating status other than in service; "
+                                                "the card shows that status, such as not usable"),
+                                 ("Off its slot", "outside its slot's longitude deadband (one held over a longitude)"),
+                                 ("Off its plane, out of step", "its RAAN offset, or its gap to its neighbours along "
+                                                                "the plane, is outside the limit (one in a medium orbit)"),
+                                 ("Not in its listed plane", "the IGS satellite file lists it in another plane"),
+                                 ("Score under 80", "where it should be, but its score is under 80 of 100"),
+                                 ("No data", "not in the broadcast file, no service status, position not known or no "
+                                             "score: nothing to show it healthy, which is not a fault found")],
          "mark:warn"),
         ("Set aside", [("Means", "retired: moved up to a graveyard orbit, above the working ones, after its service "
                                  "ended"),
@@ -191,7 +200,7 @@ HOW_LINKS = {
     "score": "What is measured",
     "flag matches our check": "What is measured",
     "healthy and in place": "What is measured",
-    "needs a look": "What is measured",
+    "not counted healthy": "What is measured",
     "set aside": "What is measured",
     "new, not scored yet": "What we are working towards",
     "orbit kept": "What is measured",

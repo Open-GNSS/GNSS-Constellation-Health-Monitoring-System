@@ -172,10 +172,10 @@ def _table_rows(chosen, params, window, confirm=None):
 
 
 def _measures(key, rows, title="Each satellite against its limits"):
-    """The table of each satellite's numbers against its limits, open, with the summary saying how many need a look
-    (the tiles above carry each satellite's result)."""
-    look = sum(any(c["status"] in ("warn", "bad") for c in cells) for _, cells in rows)
-    summary = f"{reveal.count(len(rows), 'satellite')} · " + (f"{look} need{'s' if look == 1 else ''} a look" if look
+    """The table of each satellite's numbers against its limits, open, with the summary saying how many are outside a
+    limit and which columns (the tiles above carry each satellite's result)."""
+    outside, which = measures.outside(rows)
+    summary = f"{reveal.count(len(rows), 'satellite')} · " + (f"{outside} outside a limit: {', '.join(which)}" if outside
                                                               else "all within limits")
     reveal.section(key, title, summary, surfaces.table([("Satellite", "")] + measures.COLUMNS, rows, head_tips=True), open=True)
 

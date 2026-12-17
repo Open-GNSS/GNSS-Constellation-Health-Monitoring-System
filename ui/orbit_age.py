@@ -230,10 +230,14 @@ def section_markup(rows, spacetrack_note="ok", gap=None):
     """(summary, table html, stale notice text or None) for the orbit age section."""
     total = len(rows)
     under = sum(row["status"] == "ok" for row in rows)
-    look = sum(row["status"] in ("warn", "bad", "idle") for row in rows)
+    old = sum(row["status"] in ("warn", "bad") for row in rows)   # ui/age_rule.py: 2 days old or more
+    none = sum(row["status"] == "idle" for row in rows)           # no orbit record at all
     gap_day = _day_words(gap.get("day")) if isinstance(gap, dict) else None
-    summary = (f"{total} satellites · " + (f"broadcast ephemeris of {gap_day}" if gap_day else "broadcast ephemeris not available")
-               + f" · {under} orbit records under {ORBIT_ALERT_DAYS:g} days old · {look} need a look")
+    summary = " · ".join([reveal.count(total, "satellite"),
+                          f"broadcast ephemeris of {gap_day}" if gap_day else "broadcast ephemeris not available",
+                          f"{reveal.count(under, 'orbit record')} under {ORBIT_ALERT_DAYS:g} days old"]
+                         + ([f"{reveal.count(old, 'orbit record')} {ORBIT_ALERT_DAYS:g} days old or more"] if old else [])
+                         + ([f"{reveal.count(none, 'satellite')} with no orbit record"] if none else []))
     if spacetrack_note and spacetrack_note != "ok":
         summary += f" · Space-Track: {spacetrack_note}"
 

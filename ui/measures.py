@@ -202,6 +202,14 @@ def _every(every, since):
         else f"every {every:.0f} d, overdue after {due:.0f}"
 
 
+def outside(rows):
+    """(how many of the table's rows have a cell outside its limit, those columns' headings in lower case): a cell
+    marked warn or bad; "to confirm" and no data are idle, so neither counts."""
+    over = [{at for at, cell in enumerate(cells) if cell["status"] in ("warn", "bad")} for _, cells in rows]
+    return sum(bool(columns) for columns in over), [heading.lower() for at, (heading, _) in enumerate(COLUMNS)
+                                                     if any(at in columns for columns in over)]
+
+
 def row(health, constellation, params, history, spread=None):
     """The Overview table's cells for one health row, in COLUMNS order."""
     name, p = str(health["Satellite"]), thresholds(constellation, params)

@@ -203,3 +203,27 @@ def test_the_meo_page_leaves_out_the_along_track_and_tilt_diagnostics_and_never_
     assert not any("plane offset" in label for label in labels)   # the owner asked for it out (4 Dec): it said little
     assert not any("km/day</td>" in body for body in htmls(at))
     assert "along_track" not in WEIGHTS and "tilt" not in " ".join(WEIGHTS)
+
+
+def test_outside_a_limit_counts_the_satellites_the_table_marks_outside_and_names_the_measures():
+    """17 Dec: the plane card and the table's summary count what the table marks outside (part score under 100,
+    not under 80) and say which measures, in the table's own terms."""
+    from ui import meo_overview
+
+    rows = [{"checks": [("plane", 0.0, 6.0, 6.0, 90.0), ("spacing", 30.0, 30.5, 0.5, 100.0)]},   # 1.2x: still under 100
+            {"checks": [("plane", 0.0, 1.0, 1.0, 100.0), ("eccentricity", 0.02, 0.021, 0.001, 97.5)]},
+            {"checks": [("plane", 0.0, 1.0, 1.0, 100.0)]}]
+    assert meo_overview._outside(rows) == (2, ["RAAN offset", "eccentricity"])
+    assert meo_overview._outside(rows[2:]) == (0, [])
+
+
+
+def test_a_slot_overviews_table_counts_the_satellites_outside_a_limit_and_names_their_columns():
+    from ui import measures
+
+    cell = lambda status: {"now": "", "should": "", "status": status, "note": ""}   # noqa: E731
+    within = [cell("ok")] * 6
+    rows = [("A", [cell("warn"), *within[1:]]), ("B", [*within[:2], cell("bad"), *within[3:]]),
+            ("C", within), ("D", [*within[:2], cell("idle"), *within[3:]])]   # "to confirm" is idle
+    assert measures.outside(rows) == (2, ["longitude drift rate", "mean longitude"])
+    assert measures.outside(rows[2:]) == (0, [])
