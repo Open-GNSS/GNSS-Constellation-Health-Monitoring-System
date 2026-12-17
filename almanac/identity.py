@@ -10,7 +10,7 @@ from evidence.registry_settings import (
 from evidence.registry_tables import read_table
 
 
-def build(commit_sha, commit_time, current_slots, current_numbers=None):
+def build(commit_sha, commit_time, current_slots, current_numbers=None, current_satellites=None):
     """Identity at commit_sha (already checked out); commit_time dates changed slot assignments.
 
     The API has no identity-level commit field: the caller records the code SHA in run.
@@ -20,6 +20,10 @@ def build(commit_sha, commit_time, current_slots, current_numbers=None):
     registry has corrected gets a new row dated commit_time (identity rows are never edited); an unchanged one, nothing.
     """
     current_numbers = current_numbers or {}
+    # A satellite the Almanac knows keeps its block and launch as written (identity rows are never edited): a registry
+    # correction of either would otherwise be refused and hold up every status write behind it. A corrected COSPAR is
+    # still a new dated identifier row; changing the block or launch itself is a migration.
+    current_satellites = current_satellites or {}
     satellites = sorted(read_table(REGISTRY_SATELLITES_FILE) + read_table(REGISTRY_SIGHTINGS_FILE),
                         key=lambda row: row["svn"])
     blocks, launches, planes, slots = {}, {}, {}, {}
@@ -32,6 +36,8 @@ def build(commit_sha, commit_time, current_slots, current_numbers=None):
         svn = row["svn"]
         letter, block = svn[0], row["block"]
         launch = row["cospar_id"][:8] or None
+        if svn in current_satellites:
+            block, launch = current_satellites[svn]["block"], current_satellites[svn]["launch"]
         blocks[block] = {"id": block, "constellation": letter}
         if launch:
             launches[launch] = {"id": launch}
@@ -41,7 +47,7 @@ def build(commit_sha, commit_time, current_slots, current_numbers=None):
         for scheme, field in (("NORAD", "catalogue_no"), ("COSPAR", "cospar_id")):
             if not row[field]:
                 continue
-            if svn not in current_numbers:
+            if current_numbers.get(svn, {}).get(scheme) is None:   # first learned: a number is held from launch
                 out["identifiers"].append({"svn": svn, "scheme": scheme, "value": row[field], "valid_from": None})
             elif current_numbers[svn].get(scheme) != row[field]:
                 out["identifiers"].append({"svn": svn, "scheme": scheme, "value": row[field], "valid_from": commit_time})

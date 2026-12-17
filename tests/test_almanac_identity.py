@@ -116,3 +116,13 @@ def test_a_corrected_number_is_a_new_dated_row_and_an_unchanged_one_sends_nothin
     rows = [row for row in identity.build("sha", AT, {}, known)["identifiers"] if row["scheme"] != "PRN"]
     assert rows == [{"svn": svn, "scheme": "NORAD", "value": next(r["value"] for r in first["identifiers"]
                      if r["svn"] == svn and r["scheme"] == "NORAD"), "valid_from": AT}]
+
+
+
+def test_a_number_first_learned_is_held_from_launch_and_a_known_satellite_keeps_its_block_and_launch():
+    known = {"E201": {"NORAD": None, "COSPAR": None}}
+    out = identity.build("sha", "2026-12-16T00:00:00Z", {}, known, {"E201": {"block": "OLD-BLOCK", "launch": "2014-099"}})
+    numbers = [row for row in out["identifiers"] if row["svn"] == "E201" and row["scheme"] in ("NORAD", "COSPAR")]
+    assert numbers and all(row["valid_from"] is None for row in numbers)
+    satellite = next(row for row in out["satellites"] if row["svn"] == "E201")
+    assert (satellite["block"], satellite["launch"]) == ("OLD-BLOCK", "2014-099")

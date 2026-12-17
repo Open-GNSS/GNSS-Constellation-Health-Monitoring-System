@@ -170,8 +170,10 @@ def build(outbox, orbit_gap_url=ORBIT_GAP_URL):
     # source yet changes the batch, so it gets its "unknown" decision instead of stopping the build.
     # ... and the rules (their order, words and version): a rule change is a new batch, decided by the new rules.
     rules = {**settings.RULE_TABLES, "sources": settings.SOURCES, "rule_version": settings.RULE_VERSION}
+    # ... and the registry commit: a change reverted the same day is a new batch, never an earlier one already sent.
+    registry = _git("log", "-1", "--format=%H", "--", "registry")
     digest = hashlib.sha256(_json_bytes({"assertions": rows, "tracked": tracked, "observed_at": observed,
-                                         "rules": rules})).hexdigest()
+                                         "rules": rules, "registry": registry})).hexdigest()
     batch = {"idempotency_key": f"status:{digest}", "assertions": rows,
              "run": {"job": settings.STATUS_JOB, "code_version": _git("rev-parse", "HEAD"),
                      "started_at": started, "finished_at": _now(), "result": "ok"}}

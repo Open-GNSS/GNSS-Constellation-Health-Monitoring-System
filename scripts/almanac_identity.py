@@ -1,6 +1,7 @@
 """Sync registry identity; build/send also let CI persist the outbox before posting."""
 
 import argparse
+import os
 from datetime import datetime, timezone
 import hashlib
 import json
@@ -31,7 +32,8 @@ def _current(outbox):
     if newest and newest["version"] > snap["version"]:
         snap = snapshot.fetch_exact(newest["version"], newest["sha256"])
     return ({row["svn"]: row.get("slot") for row in snap["satellites"]},
-            {row["svn"]: {"NORAD": row.get("norad"), "COSPAR": row.get("cospar")} for row in snap["satellites"]})
+            {row["svn"]: {"NORAD": row.get("norad"), "COSPAR": row.get("cospar")} for row in snap["satellites"]},
+            {row["svn"]: {"block": row.get("block"), "launch": row.get("launch")} for row in snap["satellites"]})
 
 
 def build_batch(outbox):
@@ -56,6 +58,13 @@ def build_batch(outbox):
                     "started_at": commit_time, "finished_at": commit_time, "result": "ok"}, "identity": section}
 
 
+def _say_deferred():
+    """Tell the workflow (GITHUB_OUTPUT) that identity was put off, so status and decisions wait in their outbox."""
+    if os.environ.get("GITHUB_OUTPUT"):
+        with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+            out.write("deferred=true\n")
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", nargs="?", choices=("build", "send", "sync"), default="sync")
@@ -71,6 +80,7 @@ def main(argv=None):
             if any((args.outbox / settings.OUTBOX).glob("*.json")):
                 if args.command == "build":
                     print("an identity batch is still waiting to be sent: sent first, built next run")
+                    _say_deferred()   # today's status waits too: it may name a satellite this build would add
                     return
                 client.replay(args.outbox, client.token("registry"))
             batch = build_batch(args.outbox)

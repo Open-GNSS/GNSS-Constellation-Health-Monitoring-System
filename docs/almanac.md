@@ -16,7 +16,7 @@ read its comments first.
 
 | Writer | Runs | Writes | Code |
 |---|---|---|---|
-| Identity sync (token `registry`) | `.github/workflows/almanac-status.yml`, first in every run (after each RINEX check, and by hand): the only identity writer | constellations, planes, slots, blocks, launches, satellites, their PRN, NORAD and COSPAR identifiers, slot periods (only when a slot changed), and the sources | `almanac/identity.py`, `scripts/almanac_identity.py` |
+| Identity sync (token `registry`) | `.github/workflows/almanac-status.yml`, first in every run (after each RINEX check, and by hand): the only identity writer | constellations, planes, slots, blocks, launches, satellites, their PRN, NORAD and COSPAR identifiers, slot periods (only when a slot changed), and the sources. A NORAD or COSPAR number first learned is held from launch; a corrected one is a new dated row. A satellite's block and launch are fixed once written: changing them is a migration | `almanac/identity.py`, `scripts/almanac_identity.py` |
 | Status engine (token `status`) | `.github/workflows/almanac-status.yml`: after each successful RINEX check, and when the clock's watchdog starts it | `operating_status` and `lifecycle_phase` assertions for every tracked satellite, from four sources (below) | `almanac/status.py`, `scripts/almanac_status.py` |
 | Decider (token `decider`) | the same job, after the status engine's receipt | a decision per satellite and kind only when its value or rule changed, naming every input's part | `almanac/decider.py` |
 
