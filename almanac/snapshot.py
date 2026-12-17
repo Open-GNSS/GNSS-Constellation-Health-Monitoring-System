@@ -30,6 +30,9 @@ class SnapshotError(RuntimeError):
     """The pointer or the file could not be read, or did not check out."""
 
 
+NOTHING_PUBLISHED = "no snapshot has been published yet"   # the Worker's words (cloudflare/almanac/reads.js)
+
+
 class NothingPublished(SnapshotError):
     """The Almanac answered, and has published no snapshot yet (before its first write)."""
 
@@ -79,13 +82,36 @@ def _published(snapshot):
     return datetime.strptime(snapshot["published_at"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
 
 
+def _says_nothing_published(reply):
+    """Only the Worker's own answer for an empty record counts; a wrong route or a lost pointer is an outage."""
+    try:
+        return reply.json().get("problem") == NOTHING_PUBLISHED
+    except (ValueError, AttributeError):
+        return False
+
+
+def fetch_exact(version, sha256, session=None, base_url=None):
+    """The snapshot a receipt names, by its immutable file, checked: never the pointer and never a memo, so a
+    writer sees at least what it just wrote (the pointer is cached for a minute)."""
+    session = session or requests
+    base = (base_url or _base_url()).rstrip("/")
+    pointer = {"schema": settings.SNAPSHOT_SCHEMA, "version": version, "sha256": sha256,
+               "key": f"snapshots/{int(version):010d}-{sha256}.json"}
+    try:
+        reply = session.get(f"{base}/v1/snapshot/{pointer['key']}", timeout=settings.READ_TIMEOUT_SECONDS)
+        reply.raise_for_status()
+    except (requests.RequestException, ValueError) as error:
+        raise SnapshotError(f"Almanac not reachable: {error}") from error
+    return check(pointer, reply.content)
+
+
 def fetch(session=None, base_url=None):
     """(pointer, bytes, snapshot) read now from the Almanac, checked. Raises SnapshotError."""
     session = session or requests
     base = (base_url or _base_url()).rstrip("/")
     try:
         reply = session.get(f"{base}/v1/snapshot/latest", timeout=settings.READ_TIMEOUT_SECONDS)
-        if reply.status_code == 404:
+        if reply.status_code == 404 and _says_nothing_published(reply):
             raise NothingPublished("the Almanac has published no snapshot yet")
         reply.raise_for_status()
         pointer = reply.json()
@@ -175,6 +201,28 @@ def read(session=None, folder=None, now=None):
                 result = {**result, "snapshot": memo["snapshot"]}
             _MEMO.update(at=monotonic(), read=result)
     return _with_age(result, now)
+
+
+_REFRESHING = threading.Lock()
+
+
+def read_for_page(now=None):
+    """read() for a page render: the first call in a process reads (short timeouts); after that the page always gets
+    the copy in memory at once, and a copy older than READ_EVERY_SECONDS is refreshed in a background thread."""
+    with _MEMO_LOCK:
+        memo, at = _MEMO["read"], _MEMO["at"]
+    if memo is None:
+        return read(now=now)
+    if monotonic() - at >= settings.READ_EVERY_SECONDS and _REFRESHING.acquire(blocking=False):
+        def refresh():
+            try:
+                with _MEMO_LOCK:
+                    _MEMO["at"] = None   # let read() ask the Almanac
+                read()
+            finally:
+                _REFRESHING.release()
+        threading.Thread(target=refresh, daemon=True).start()
+    return _with_age(memo, now)
 
 
 def _with_age(result, now=None):

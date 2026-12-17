@@ -10,7 +10,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: almanac-branch
+  group: almanac-status   # its own: a waiting identity run must never cancel a waiting status run, or the reverse
   cancel-in-progress: false
 
 jobs:
@@ -21,6 +21,7 @@ jobs:
     env:
       ALMANAC_TOKEN_STATUS: ${{ secrets.ALMANAC_TOKEN_STATUS }}
       ALMANAC_TOKEN_DECIDER: ${{ secrets.ALMANAC_TOKEN_DECIDER }}
+      ALMANAC_TOKEN_REGISTRY: ${{ secrets.ALMANAC_TOKEN_REGISTRY }}
       ORBIT_HISTORY_DIR: ${{ github.workspace }}/archive/orbits/space-track-history
     steps:
       - uses: actions/checkout@v4
@@ -64,33 +65,89 @@ jobs:
             printf '%s\n' '# Almanac outboxes' '' 'Durable requests and receipts. Keep this branch and its history.' > "$ALMANAC_BRANCH_DIR/outbox/README.md"
           fi
 
-      - name: Build status outbox
-        run: python scripts/almanac_status.py build --outbox "$ALMANAC_BRANCH_DIR/outbox/status"
+      # Identity first, so every satellite the status engine writes about exists (a registry change merged just
+      # before this run would otherwise refuse the whole day's batch). Unchanged identity is a held batch: no write.
+      - name: Sync identity
+        run: python scripts/almanac_identity.py sync --outbox "$ALMANAC_BRANCH_DIR/outbox/registry"
 
-      - name: Save outbox after build
+      - name: Save outbox after identity
         if: always()
+        env:
+          MESSAGE: "Almanac identity outbox"
         run: |
           [ -d "$ALMANAC_BRANCH_DIR/outbox" ] || exit 0
           cd "$ALMANAC_BRANCH_DIR"
           git add -- outbox ':!outbox/*/snapshot-cache/**'
-          if ! git diff --cached --quiet; then
-            git commit --quiet -m "Almanac status outbox after build"
-          fi
+          git diff --cached --quiet || git commit --quiet -m "$MESSAGE"
+          git push --quiet --set-upstream origin "$ALMANAC_BRANCH" \
+            || { git pull --rebase --quiet origin "$ALMANAC_BRANCH" && git push --quiet origin "$ALMANAC_BRANCH"; }
+
+      # orbit_gap.json from the orbit-checks branch at its tip, not the raw.githubusercontent copy (cached for minutes).
+      - name: Read orbit_gap.json from orbit-checks
+        run: git fetch --quiet origin orbit-checks && git show FETCH_HEAD:orbit_gap.json > "$RUNNER_TEMP/orbit_gap.json"
+
+      - name: Build status outbox
+        run: python scripts/almanac_status.py build --outbox "$ALMANAC_BRANCH_DIR/outbox/status" --orbit-gap-file "$RUNNER_TEMP/orbit_gap.json"
+
+      - name: Save outbox after build
+        if: always()
+        env:
+          MESSAGE: "Almanac status outbox after build"
+        run: |
+          [ -d "$ALMANAC_BRANCH_DIR/outbox" ] || exit 0
+          cd "$ALMANAC_BRANCH_DIR"
+          git add -- outbox ':!outbox/*/snapshot-cache/**'
+          git diff --cached --quiet || git commit --quiet -m "$MESSAGE"
           git push --quiet --set-upstream origin "$ALMANAC_BRANCH" \
             || { git pull --rebase --quiet origin "$ALMANAC_BRANCH" && git push --quiet origin "$ALMANAC_BRANCH"; }
 
       - name: Send status outbox
-        run: python scripts/almanac_status.py send --outbox "$ALMANAC_BRANCH_DIR/outbox/status"
+        run: python scripts/almanac_status.py send-status --outbox "$ALMANAC_BRANCH_DIR/outbox/status"
 
-      - name: Save outbox after send
+      - name: Save outbox after status send
         if: always()
+        env:
+          MESSAGE: "Almanac status outbox after send"
         run: |
           [ -d "$ALMANAC_BRANCH_DIR/outbox" ] || exit 0
           cd "$ALMANAC_BRANCH_DIR"
           git add -- outbox ':!outbox/*/snapshot-cache/**'
-          if ! git diff --cached --quiet; then
-            git commit --quiet -m "Almanac status outbox after send"
-          fi
+          git diff --cached --quiet || git commit --quiet -m "$MESSAGE"
+          git push --quiet --set-upstream origin "$ALMANAC_BRANCH" \
+            || { git pull --rebase --quiet origin "$ALMANAC_BRANCH" && git push --quiet origin "$ALMANAC_BRANCH"; }
+
+      # A decision batch left by an earlier run goes first; then the newest status run is decided and its batch is
+      # pushed to the branch before it is sent, so a runner lost mid-send never leaves bytes that only it held.
+      - name: Send any decision batch left waiting
+        run: python scripts/almanac_status.py send-decider --outbox "$ALMANAC_BRANCH_DIR/outbox/status"
+
+      - name: Decide
+        run: python scripts/almanac_status.py decide --outbox "$ALMANAC_BRANCH_DIR/outbox/status"
+
+      - name: Save outbox after deciding
+        if: always()
+        env:
+          MESSAGE: "Almanac decider outbox after decide"
+        run: |
+          [ -d "$ALMANAC_BRANCH_DIR/outbox" ] || exit 0
+          cd "$ALMANAC_BRANCH_DIR"
+          git add -- outbox ':!outbox/*/snapshot-cache/**'
+          git diff --cached --quiet || git commit --quiet -m "$MESSAGE"
+          git push --quiet --set-upstream origin "$ALMANAC_BRANCH" \
+            || { git pull --rebase --quiet origin "$ALMANAC_BRANCH" && git push --quiet origin "$ALMANAC_BRANCH"; }
+
+      - name: Send decisions
+        run: python scripts/almanac_status.py send-decider --outbox "$ALMANAC_BRANCH_DIR/outbox/status"
+
+      - name: Save outbox after decisions
+        if: always()
+        env:
+          MESSAGE: "Almanac decider outbox after send"
+        run: |
+          [ -d "$ALMANAC_BRANCH_DIR/outbox" ] || exit 0
+          cd "$ALMANAC_BRANCH_DIR"
+          git add -- outbox ':!outbox/*/snapshot-cache/**'
+          git diff --cached --quiet || git commit --quiet -m "$MESSAGE"
           git push --quiet --set-upstream origin "$ALMANAC_BRANCH" \
             || { git pull --rebase --quiet origin "$ALMANAC_BRANCH" && git push --quiet origin "$ALMANAC_BRANCH"; }
 

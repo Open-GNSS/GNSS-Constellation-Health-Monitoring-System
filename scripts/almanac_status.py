@@ -21,7 +21,7 @@ from analysis import commissioning  # noqa: E402
 from analysis.drift_analysis import calculate_longitudinal_drift  # noqa: E402
 from data.orbit_history import get_data_file_path  # noqa: E402
 from evidence.registry_settings import (  # noqa: E402
-    REGISTRY_CATALOGUE_FILE, REGISTRY_CATALOGUE_COLUMNS,
+    REGISTRY_CATALOGUE_FILE, REGISTRY_CATALOGUE_COLUMNS, REGISTRY_CONSTELLATIONS_FILE,
     REGISTRY_DASHBOARD_SATELLITES_FILE, REGISTRY_DASHBOARD_SATELLITE_COLUMNS,
     REGISTRY_LEFT_OUT_FILE, REGISTRY_LEFT_OUT_COLUMNS,
     REGISTRY_SATELLITES_FILE, REGISTRY_SATELLITE_COLUMNS,
@@ -50,11 +50,16 @@ def _json_bytes(value):
     return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()
 
 
-def _orbit_gap(url):
+def _orbit_gap(where):
+    """orbit_gap.json from a file (the workflow takes it from the orbit-checks branch, so never a cached copy), or
+    from a URL for a trial run by hand."""
     try:
-        reply = requests.get(url, timeout=12)
-        reply.raise_for_status()
-        raw = reply.content
+        if isinstance(where, Path):
+            raw = where.read_bytes()
+        else:
+            reply = requests.get(where, timeout=12)
+            reply.raise_for_status()
+            raw = reply.content
         payload = json.loads(raw)
         if not isinstance(payload, dict) or not isinstance(payload.get("satellites"), list):
             raise ValueError("expected a JSON object with satellites rows")
@@ -67,7 +72,7 @@ def _orbit_gap(url):
                                        or not math.isfinite(health)):
                 raise ValueError(f"invalid health flag for {row['satellite']}")
         return raw, status.utc(payload["day"], day=True)
-    except (requests.RequestException, ValueError, TypeError, KeyError) as error:
+    except (requests.RequestException, OSError, ValueError, TypeError, KeyError) as error:
         raise SourceReadError("orbit_gap.json", str(error)) from error
 
 
@@ -89,7 +94,9 @@ def _commissioning(dashboard, satellites):
     writer reads its paths directly. An empty, well-formed history is valid silence.
     """
     stages, epochs = {}, []
-    systems = {row["svn"]: row["constellation"] for row in satellites}
+    # From the SVN's letter (constellations.csv), so a satellite listed only in sightings.csv, a new one, counts too.
+    letters = {row["svn_letter"]: row["constellation"] for row in read_table(REGISTRY_CONSTELLATIONS_FILE)}
+    systems = {row["svn"]: letters.get(row["svn"][:1]) for row in dashboard}
     for registry_name, system in settings.HISTORY_SYSTEMS.items():
         path = get_data_file_path(system, "gp_history")
         source = str(path) if path else f"{system} orbit history (ORBIT_HISTORY_DIR)"
@@ -186,49 +193,71 @@ def build(outbox, orbit_gap_url=ORBIT_GAP_URL):
     return already or client.enqueue(outbox, batch)
 
 
-def send(outbox):
-    outbox = Path(outbox)
-    decision_outbox = outbox.parent / "decider"
-    status_token, decider_token = client.token("status"), client.token("decider")
-    receipts = client.replay(outbox, status_token)
-    # Resume exact stored decision bytes after a crash; rebuilding could change supersedes.
-    receipts.extend(client.replay(decision_outbox, decider_token))
-    completed = {batch["idempotency_key"] for batch, _ in client.sent(decision_outbox)}
-    for batch, receipt in sorted(client.sent(outbox), key=lambda pair: pair[1]["run_id"]):
-        key = f"decider:status-run-{receipt['run_id']}"
-        if key in completed:
-            continue
-        started = _now()
-        read = snapshot.read(folder=outbox / "snapshot-cache")
-        snap = read["snapshot"]
-        required = receipt["snapshot"]["version"]
-        if not read["live"] or snap is None or snap["version"] < required:
-            raise snapshot.SnapshotError(f"decider requires live snapshot version >= {required}: {read.get('error')}")
-        context = json.loads((outbox / "contexts" / f"{batch['idempotency_key'].split(':', 1)[1]}.json").read_bytes())
-        rows = [{**row, "id": receipt["assertions"][row["ref"]]} for row in batch["assertions"]]
-        current = {kind: snapshot.current(snap, kind) for kind in settings.RULE_TABLES}
-        decisions = decider.decide(rows, current, context)
-        decision_batch = {"idempotency_key": key, "decisions": decisions,
-                          "run": {"job": settings.DECIDER_JOB, "code_version": _git("rev-parse", "HEAD"),
-                                  "started_at": started, "finished_at": _now(), "result": "ok"}}
-        receipts.append(client.send(decision_outbox, decision_batch, decider_token))
-    return receipts
+def _decider_outbox(outbox):
+    return Path(outbox).parent / "decider"
+
+
+def send_status(outbox):
+    """Send the status engine's outbox, oldest first."""
+    return client.replay(outbox, client.token("status"))
+
+
+def send_decider(outbox):
+    """Send the decider's outbox: exact bytes that were pushed to the branch before any POST."""
+    return client.replay(_decider_outbox(outbox), client.token("decider"))
+
+
+def decide(outbox, session=None):
+    """Queue (never send) one decision batch for the newest status run not yet decided.
+
+    Only the newest: an older undecided run is covered by it (the engine re-asserts everything every run), so stale
+    evidence is never written as current. Nothing while a decision batch is still waiting to be sent: its supersedes
+    would race this one. The decider reads the exact snapshot the newest receipt names (the immutable file, never
+    the pointer or a memo), so it sees every write it depends on."""
+    decider_outbox = _decider_outbox(outbox)
+    if any((decider_outbox / settings.OUTBOX).glob("*.json")):
+        raise RuntimeError("a decision batch is still waiting to be sent; send it before deciding again")
+    decided = client.sent(decider_outbox)
+    decided_runs = [int(batch["idempotency_key"].rsplit("-", 1)[1]) for batch, _ in decided]
+    pending = [(batch, receipt) for batch, receipt in client.sent(outbox) if receipt["run_id"] > max(decided_runs, default=0)]
+    if not pending:
+        return None
+    batch, receipt = max(pending, key=lambda pair: pair[1]["run_id"])
+    key = f"decider:status-run-{receipt['run_id']}"
+    if client.held(decider_outbox, key):
+        return None
+    newest = max([receipt["snapshot"], *(r["snapshot"] for _, r in decided)], key=lambda snap: snap["version"])
+    snap = snapshot.fetch_exact(newest["version"], newest["sha256"], session=session)
+    started = _now()
+    context = json.loads((Path(outbox) / "contexts" / f"{batch['idempotency_key'].split(':', 1)[1]}.json").read_bytes())
+    rows = [{**row, "id": receipt["assertions"][row["ref"]]} for row in batch["assertions"]]
+    current = {kind: snapshot.current(snap, kind) for kind in settings.RULE_TABLES}
+    decisions = decider.decide(rows, current, context)
+    decision_batch = {"idempotency_key": key, "decisions": decisions,
+                      "run": {"job": settings.DECIDER_JOB, "code_version": _git("rev-parse", "HEAD"),
+                              "started_at": started, "finished_at": _now(), "result": "ok"}}
+    return client.enqueue(decider_outbox, decision_batch)
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
-    for command in ("build", "send"):
+    # The workflow pushes the outbox branch between steps, so every batch is on the branch before it is sent.
+    for command in ("build", "send-status", "decide", "send-decider"):
         sub = commands.add_parser(command)
         sub.add_argument("--outbox", type=Path, required=True)
         if command == "build":
-            sub.add_argument("--orbit-gap-url", default=ORBIT_GAP_URL)
+            source = sub.add_mutually_exclusive_group()
+            source.add_argument("--orbit-gap-file", type=Path, help="orbit_gap.json as read from the orbit-checks branch")
+            source.add_argument("--orbit-gap-url", default=ORBIT_GAP_URL)
     args = parser.parse_args(argv)
     try:
         if args.command == "build":
-            print(build(args.outbox, args.orbit_gap_url))
+            print(build(args.outbox, args.orbit_gap_file or args.orbit_gap_url))
+        elif args.command == "decide":
+            print(decide(args.outbox) or "nothing to decide")
         else:
-            for receipt in send(args.outbox):
+            for receipt in (send_status if args.command == "send-status" else send_decider)(args.outbox):
                 print(json.dumps(receipt, sort_keys=True))
     except (client.AlmanacRefused, client.AlmanacUnavailable, RuntimeError, OSError, ValueError, KeyError,
             subprocess.CalledProcessError) as error:

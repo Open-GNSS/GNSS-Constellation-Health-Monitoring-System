@@ -10,7 +10,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: almanac-branch
+  group: almanac-identity
   cancel-in-progress: false
 
 jobs:
@@ -85,3 +85,16 @@ jobs:
           fi
           git push --quiet --set-upstream origin "$ALMANAC_BRANCH" \
             || { git pull --rebase --quiet origin "$ALMANAC_BRANCH" && git push --quiet origin "$ALMANAC_BRANCH"; }
+
+      # A failed identity sync marks the Almanac's write check down (no check of its own: Healthchecks' free plan
+      # allows 20). The status job also syncs identity first, so a missed run here is caught up there.
+      - name: Tell Healthchecks.io if identity failed
+        if: failure()
+        env:
+          KEY: ${{ secrets.HEALTHCHECKS_PING_KEY }}
+        run: |
+          [ -n "$KEY" ] || { echo "Not reported to Healthchecks.io: no key."; exit 0; }
+          KEY=$(printf %s "$KEY" | tr -d '[:space:]')
+          printf 'identity sync failed: run_id=%s\n' "${{ github.run_id }}" \
+            | curl -fsS -m 10 --retry 3 --data-binary @- "https://hc-ping.com/$KEY/almanac-write/fail" \
+            || echo "::warning::Healthchecks.io did not take this report."

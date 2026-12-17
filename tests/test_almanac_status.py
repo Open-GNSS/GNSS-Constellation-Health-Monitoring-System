@@ -106,11 +106,13 @@ def test_disagreement_is_kept_and_decision_records_every_input():
     ("testing", "testing", "commissioning"), ("not usable", "not usable", None),
     ("unknown", "unknown", None), ("no longer in service", "retired", "retired"),
     ("out of service", "retired", "retired"), ("decommissioned", "retired", "retired"),
-    ("clocks failed", "retired", "retired"),
+    ("clocks failed", None, None),                       # states no status: no guess, the other rules decide
+    ("retired after testing", "retired", "retired"),     # the phrase that comes first in the text
+    ("spare, earlier not usable", "spare", "spare"),
 ])
 def test_reviewed_reason_status_and_lifecycle(reason, value, phase):
     rows = status.assertions(inputs(reason=reason))
-    assert next(row for row in rows if row["kind"] == settings.STATUS_KIND)["value"] == value
+    assert [row["value"] for row in rows if row["kind"] == settings.STATUS_KIND] == ([] if value is None else [value])
     assert [row["value"] for row in rows if row["kind"] == settings.LIFECYCLE_KIND] == ([] if phase is None else [phase])
     assert all(row["basis"] == "person" and row["observed_at"] == AT for row in rows)
 

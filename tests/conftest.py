@@ -25,6 +25,7 @@ def private_celestrak_copy(monkeypatch, tmp_path):
     monkeypatch.setattr(data, "signals_heard", lambda: {})
     monkeypatch.setattr(home_data, "_snapshot", lambda: {})
     # No test asks the live Almanac: by default it has published nothing; a test that needs a snapshot sets its own.
+    monkeypatch.setattr(almanac_snapshot, "_MEMO", {"at": None, "read": None})   # no test sees another's copy
     monkeypatch.setattr(almanac_snapshot, "read", lambda *args, **kwargs: {"snapshot": None, "live": True, "error": "tests",
                                                                            "empty": True, "age_seconds": None})   # Home counts itself, unless a test publishes a copy
     monkeypatch.setattr(celestrak, "fetch_copy", _no_copy)

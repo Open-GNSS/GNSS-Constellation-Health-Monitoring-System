@@ -206,7 +206,7 @@ def summary(name, result, gap=None):
     checked = [sat for sat in sats if sat["broadcast"] is not None]
     flagged = [sat for sat in checked if sat["broadcast"] in ("ok", "bad")]
     record = _burn_record(name, result, sats)   # sets sat["care"]: must run before _measures() counts it
-    status = almanac_status.apply(name, sats, almanac_snapshot.read(), result.get("moving") or {})
+    status = almanac_status.apply(name, sats, almanac_snapshot.read_for_page(), result.get("moving") or {})
     return {"name": name, "sats": sats, **status,
             # the operator's own word against our check: its flag says healthy exactly where we count it healthy
             "flag_agrees": (sum((sat["broadcast"] == "ok") == sat["placed"] for sat in flagged), len(flagged)),

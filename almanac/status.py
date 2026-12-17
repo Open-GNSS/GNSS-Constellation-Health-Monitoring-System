@@ -23,15 +23,14 @@ def utc(value, *, day=False):
 
 
 def reason_status(reason):
-    """The draft's reviewed-exclusion interpretation, including its retired default."""
+    """The status a person's exclusion states, by the phrase that comes first in its text; None when it states none
+    (no guess: the satellite then falls to the other rules, or to unknown)."""
     words = str(reason or "").lower()
-    for phrase in ("not in service", "out of service", "no longer in service", "decommissioned"):
-        if phrase in words:
-            return "retired"
-    for value in ("not usable", "testing", "spare", "retired", "unknown"):
-        if value in words:
-            return value
-    return "retired"
+    phrases = {"not in service": "retired", "out of service": "retired", "no longer in service": "retired",
+               "decommissioned": "retired", "not usable": "not usable", "testing": "testing", "spare": "spare",
+               "retired": "retired", "unknown": "unknown"}
+    found = [(words.find(phrase), -len(phrase), value) for phrase, value in phrases.items() if phrase in words]
+    return min(found)[2] if found else None
 
 
 def assertions(inputs):

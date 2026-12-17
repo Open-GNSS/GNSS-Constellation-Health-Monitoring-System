@@ -59,7 +59,15 @@ def api(monkeypatch):
     original = client.post
     monkeypatch.setattr(client, "post", lambda body, token, **kwargs: original(
         body, token, session=api, sleep=lambda _: None, rng=lambda: 0))
-    monkeypatch.setattr(snapshot, "read", lambda **kwargs: {"snapshot": deepcopy(api.snap), "live": True, "error": None})
+    monkeypatch.setattr(snapshot, "read", lambda **kwargs: {"snapshot": deepcopy(api.snap), "live": True, "error": None,
+                                                          "empty": False})
+    api.exact = []
+    def fetch_exact(version, sha256, session=None):   # the immutable file a receipt names
+        api.exact.append((version, sha256))
+        if version > api.snap["version"]:
+            raise snapshot.SnapshotError(f"no snapshot {version} yet")
+        return deepcopy(api.snap)
+    monkeypatch.setattr(snapshot, "fetch_exact", fetch_exact)
     for role in ("status", "registry", "decider"):
         monkeypatch.setenv(settings.TOKEN_ENV[role], f"test-{role}")
     monkeypatch.setattr(script, "_git", lambda *args: AT if "log" in args else "code-sha")
@@ -74,6 +82,13 @@ def fake_inputs(monkeypatch, data=None):
     return data
 
 
+def send_all(outbox):
+    """The workflow's steps in order (it pushes the branch between them)."""
+    receipts = script.send_status(outbox) + script.send_decider(outbox)
+    script.decide(outbox)
+    return receipts + script.send_decider(outbox)
+
+
 def sent_records(root):
     return [{"batch": batch, "receipt": receipt} for batch, receipt in client.sent(root)]
 
@@ -85,7 +100,11 @@ def test_build_then_send_uses_receipt_ids_and_keeps_both_receipts(api, monkeypat
     queued = next((outbox / settings.OUTBOX).glob("*.json"))
     original_bytes = queued.read_bytes()
     assert not api.calls
-    script.main(["send", "--outbox", str(outbox)])
+    for step in ("send-status", "send-decider", "decide"):
+        script.main([step, "--outbox", str(outbox)])
+    assert [call[0] for call in api.calls] == ["test-status"]   # the decision batch is queued (pushed), not yet sent
+    assert len(list((tmp_path / "decider" / settings.OUTBOX).glob("*.json"))) == 1
+    script.main(["send-decider", "--outbox", str(outbox)])
     assert [call[0] for call in api.calls] == ["test-status", "test-decider"]
     assert api.calls[0][2] == original_bytes
     engine_record = sent_records(outbox)[0]
@@ -107,10 +126,10 @@ def test_same_inputs_twice_have_same_key_and_do_not_send_again(api, monkeypatch,
     assert script.build(outbox) == first and first.read_bytes() == body
     key = json.loads(body)["idempotency_key"]
     assert key == "status:" + hashlib.sha256(script._json_bytes(script.status.assertions(data))).hexdigest()
-    script.send(outbox)
+    send_all(outbox)
     calls = len(api.calls)
     assert script.build(outbox).parent.name == settings.SENT
-    script.send(outbox)
+    send_all(outbox)
     assert len(api.calls) == calls
 
 
@@ -121,26 +140,38 @@ def test_pending_status_batches_are_replayed_oldest_first(api, monkeypatch, tmp_
     first_key = json.loads(next((outbox / settings.OUTBOX).glob("*.json")).read_bytes())["idempotency_key"]
     data["orbit_gap_bytes"] = RAW.replace(b'"health":0', b'"health":130')
     script.build(outbox)
-    script.send(outbox)
+    send_all(outbox)
     engine = [call[1] for call in api.calls if call[0] == "test-status"]
     assert len(engine) == 2 and engine[0]["idempotency_key"] == first_key
-    assert len(sent_records(tmp_path / "decider")) == 2
+    # Only the newest run is decided: the older one is covered by it, so its stale evidence is never written as current.
+    decided = sent_records(tmp_path / "decider")
+    assert len(decided) == 1 and decided[0]["batch"]["idempotency_key"] == "decider:status-run-3"
     assert next(row for row in api.snap["decisions"] if row["entity"] == "E201" and row["kind"] == settings.STATUS_KIND)["value"] == "not usable"
 
 
-@pytest.mark.parametrize("live,version", [(True, 1), (False, 999)])
-def test_stale_or_unavailable_snapshot_fails_after_engine_receipt(api, monkeypatch, tmp_path, live, version):
+def test_the_decider_reads_the_snapshot_its_receipt_names_never_the_pointer_or_a_memo(api, monkeypatch, tmp_path):
     fake_inputs(monkeypatch)
     outbox = tmp_path / "status"
     script.build(outbox)
-    monkeypatch.setattr(snapshot, "read", lambda **kwargs: {"snapshot": {**api.snap, "version": version}, "live": live,
-                                                          "error": "offline" if not live else None})
+    script.send_status(outbox)
+    monkeypatch.setattr(snapshot, "read", lambda **kwargs: pytest.fail("the decider read the pointer"))
+    script.decide(outbox)
+    receipt = sent_records(outbox)[0]["receipt"]
+    assert api.exact == [(receipt["snapshot"]["version"], receipt["snapshot"]["sha256"])]
+
+
+def test_an_unavailable_snapshot_fails_the_decide_step_and_the_next_run_decides(api, monkeypatch, tmp_path):
+    fake_inputs(monkeypatch)
+    outbox = tmp_path / "status"
+    script.build(outbox)
+    script.send_status(outbox)
+    real = snapshot.fetch_exact
+    monkeypatch.setattr(snapshot, "fetch_exact", lambda *args, **kwargs: (_ for _ in ()).throw(snapshot.SnapshotError("offline")))
     with pytest.raises(SystemExit) as ended:
-        script.main(["send", "--outbox", str(outbox)])
-    assert ended.value.code == 1
-    assert len(api.calls) == 1 and sent_records(outbox)
-    monkeypatch.setattr(snapshot, "read", lambda **kwargs: {"snapshot": deepcopy(api.snap), "live": True, "error": None})
-    script.send(outbox)
+        script.main(["decide", "--outbox", str(outbox)])
+    assert ended.value.code == 1 and len(api.calls) == 1
+    monkeypatch.setattr(snapshot, "fetch_exact", real)
+    send_all(outbox)
     assert len(api.calls) == 2 and sent_records(tmp_path / "decider")
 
 
@@ -153,23 +184,26 @@ def test_snapshot_guard_uses_receipt_snapshot_version_not_just_run_id(api, monke
     receipt = json.loads(path.read_bytes())
     receipt["snapshot"]["version"] = 20
     path.write_text(json.dumps(receipt))
-    with pytest.raises(snapshot.SnapshotError, match=">= 20"):
-        script.send(outbox)
+    with pytest.raises(snapshot.SnapshotError, match="no snapshot 20"):
+        script.decide(outbox)
     assert len(api.calls) == 1
 
 
-def test_decider_retry_reuses_exact_queued_bytes(api, monkeypatch, tmp_path):
+def test_decider_retry_reuses_exact_queued_bytes_and_nothing_is_decided_meanwhile(api, monkeypatch, tmp_path):
     fake_inputs(monkeypatch)
     outbox = tmp_path / "status"
     script.build(outbox)
+    script.send_status(outbox)
+    script.decide(outbox)
     api.fail_token = "test-decider"
     with pytest.raises(client.AlmanacUnavailable):
-        script.send(outbox)
+        script.send_decider(outbox)
     queued = next((tmp_path / "decider" / settings.OUTBOX).glob("*.json"))
     body = queued.read_bytes()
-    monkeypatch.setattr(script.decider, "decide", lambda *args: (_ for _ in ()).throw(AssertionError("do not rebuild")))
+    with pytest.raises(RuntimeError, match="still waiting"):   # its supersedes would race the one waiting
+        script.decide(outbox)
     api.fail_token = None
-    script.send(outbox)
+    script.send_decider(outbox)
     assert api.calls[-1][2] == body and not queued.exists()
     assert sent_records(tmp_path / "decider")[0]["batch"] == json.loads(body)
 
@@ -180,8 +214,11 @@ def test_refusal_or_unavailability_exits_nonzero_and_preserves_outbox_evidence(a
     outbox = tmp_path / "status"
     script.build(outbox)
     api.fail_token, api.fail_status = token, code
+    steps = ["send-status"] if token == "test-status" else ["send-status", "decide", "send-decider"]
+    for step in steps[:-1]:
+        script.main([step, "--outbox", str(outbox)])
     with pytest.raises(SystemExit) as ended:
-        script.main(["send", "--outbox", str(outbox)])
+        script.main([steps[-1], "--outbox", str(outbox)])
     assert ended.value.code == 1
     root = outbox if token == "test-status" else tmp_path / "decider"
     assert list((root / (settings.REFUSED if code == 422 else settings.OUTBOX)).glob("*.json"))
@@ -251,7 +288,7 @@ def test_missing_receipt_assertion_id_prevents_decisions(api, monkeypatch, tmp_p
     receipt["assertions"] = {}
     path.write_text(json.dumps(receipt))
     with pytest.raises(SystemExit) as ended:
-        script.main(["send", "--outbox", str(outbox)])
+        script.main(["decide", "--outbox", str(outbox)])
     assert ended.value.code == 1 and len(api.calls) == 1
 
 
@@ -314,3 +351,31 @@ def test_a_satellite_parked_for_a_year_is_not_commissioning_and_a_new_one_on_its
     stages, _ = script._commissioning(dashboard, [{"svn": "I002", "constellation": "NavIC"}, {"svn": "I099", "constellation": "NavIC"}])
     assert "IRNSS-1B" not in stages
     assert stages["NVS-09"]["stage"] == commissioning.ON_ITS_WAY
+
+
+
+def test_a_satellite_only_in_sightings_is_seen_by_the_commissioning_check(monkeypatch, tmp_path):
+    """NVS-03 was listed only in sightings.csv (stand-in SVN I-101228) before the IGS file named it."""
+    path = tmp_path / "history.json"
+    new = [{"EPOCH": "2026-11-20T00:00:00", "ECCENTRICITY": 0.7, "MEAN_MOTION": 2.5},
+           {"EPOCH": "2026-12-16T00:00:00", "ECCENTRICITY": 0.001, "MEAN_MOTION": 1.05}]
+    path.write_text(json.dumps({"satellites": {"NVS-03": new}}))
+    monkeypatch.setattr(settings, "HISTORY_SYSTEMS", {"NavIC": "NavIC"})
+    monkeypatch.setattr(script, "get_data_file_path", lambda *args: path)
+    stages, _ = script._commissioning([{"svn": "I-101228", "dashboard_name": "NVS-03"}], [])
+    assert stages["NVS-03"]["stage"] == commissioning.ON_ITS_WAY
+
+
+def test_orbit_gap_is_read_from_the_file_the_workflow_took_from_the_branch(monkeypatch, tmp_path):
+    path = tmp_path / "orbit_gap.json"
+    path.write_bytes(RAW)
+    monkeypatch.setattr(requests, "get", lambda *args, **kwargs: pytest.fail("read over the network"))
+    raw, day = script._orbit_gap(path)
+    assert raw == RAW and day == "2026-12-15T00:00:00Z"
+
+
+def test_an_identity_rerun_over_the_same_registry_keeps_its_key_after_the_slots_were_written(api, monkeypatch, tmp_path):
+    sections = iter([{"satellites": [], "slot_periods": [{"svn": "E210", "slot": "E/2/B05", "valid_from": AT}]},
+                     {"satellites": [], "slot_periods": []}])
+    monkeypatch.setattr(identity, "build", lambda *args: next(sections))
+    assert identity_script.build_batch(tmp_path)["idempotency_key"] == identity_script.build_batch(tmp_path)["idempotency_key"]

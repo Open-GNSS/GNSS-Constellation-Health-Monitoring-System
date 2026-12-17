@@ -19,7 +19,7 @@ SOURCE = "Broadcast health flag, IGS daily navigation file via BKG"
 WHY = "the operator's own broadcast flag"
 SNAPSHOT = {
     "schema": "almanac-snapshot/1", "version": 42, "published_at": "2026-12-17T09:30:00Z",
-    "as_of": {"status": "2026-12-17T06:41:20Z", "registry": "2026-12-17T09:00:00Z"},
+    "as_of": {"status": "2026-12-17T06:41:20Z", "decider": "2026-12-17T06:42:00Z", "registry": "2026-12-17T09:00:00Z"},
     # E201 deliberately has a different name: the dashboard registry still maps GSAT0201 to its SVN.
     "satellites": [{"svn": "E201", "name": "operator name"}, {"svn": "E204", "name": "GSAT0204"},
                    {"svn": "E205", "name": "GSAT0205"}],
@@ -58,7 +58,7 @@ def header(measured):
 
 def test_decisions_control_health_denominator_and_card_words(reading, galileo):
     measured = system_summary.summary("Galileo", galileo)
-    snapshot.read.assert_called_once_with()
+    snapshot.read.assert_called_once()
     sats = {sat["name"]: sat for sat in measured["sats"]}
 
     assert (measured["healthy"], measured["total"], measured["unknown"]) == (1, 2, 1)
@@ -111,7 +111,7 @@ def test_no_snapshot_keeps_existing_counts_and_never_invents_status(reading, gal
     (False, "2026-12-17T06:41:20Z", "Almanac not reached; status as of 17 Dec 06:41 UTC"),
     (True, None, "Status as of unknown"),
 ])
-def test_age_words_use_status_engine_time_even_for_a_live_old_snapshot(reading, galileo, live, stamp, words):
+def test_age_words_use_the_older_of_status_and_decider_even_for_a_live_old_snapshot(reading, galileo, live, stamp, words):
     reading["live"] = live
     reading["snapshot"]["as_of"]["status"] = stamp
     measured = system_summary.summary("Galileo", galileo)
@@ -193,3 +193,17 @@ def test_combined_counts_retain_read_failures_beside_other_parts_ages():
     ])
     assert not combined["almanac_read"] and combined["unknown"] == 3
     assert combined["almanac_line"] == "Status as of 06:41 UTC · Almanac not read"
+
+
+
+def test_the_age_is_the_older_of_the_status_engine_and_the_decider(reading, galileo):
+    """The page shows the decider's output: if it failed after the status engine ran, the status is as old as the
+    decisions, not as new as the engine's run."""
+    reading["snapshot"]["as_of"].update(status="2026-12-17T06:41:20Z", decider="2026-12-16T06:42:00Z")
+    assert system_summary.summary("Galileo", galileo)["almanac_line"] == "Status as of 16 Dec 06:42 UTC"
+
+
+@pytest.mark.parametrize("as_of", [None, {"status": "2026-12-17T06:41:20.123Z", "decider": "2026-12-17T06:42:00Z"}])
+def test_an_unexpected_as_of_is_unknown_never_a_broken_page(reading, galileo, as_of):
+    reading["snapshot"]["as_of"] = as_of
+    assert system_summary.summary("Galileo", galileo)["almanac_line"] == "Status as of unknown"

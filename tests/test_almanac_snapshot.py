@@ -121,8 +121,22 @@ def test_a_snapshot_that_would_break_a_page_is_refused_and_the_good_copy_kept(tm
 
 
 def test_an_almanac_that_has_published_nothing_yet_is_empty_not_down(tmp_path):
-    result = real_read(Session(Reply(404)), tmp_path, NOW)
+    said = json.dumps({"error": "not_found", "problem": "no snapshot has been published yet"}).encode()
+    result = real_read(Session(Reply(404, said)), tmp_path, NOW)
     assert result["empty"] and result["live"] and result["snapshot"] is None
+
+
+def test_any_other_404_is_an_outage_and_keeps_the_last_good_copy(tmp_path):
+    real_read(good(), tmp_path, NOW)
+    result = real_read(Session(Reply(404, b"Not Found")), tmp_path, NOW)
+    assert not result["empty"] and not result["live"] and result["snapshot"]["version"] == 42
+
+
+def test_a_writer_reads_the_exact_snapshot_its_receipt_names():
+    session = Session(Reply(200, BODY))
+    assert reader.fetch_exact(42, POINTER["sha256"], session=session) == SNAP
+    with pytest.raises(reader.SnapshotError):
+        reader.fetch_exact(42, "b" * 64, session=Session(Reply(200, BODY)))
 
 
 @pytest.mark.parametrize("change", [{"decisions": [{"kind": "operating_status", "value": "in service"}]},
@@ -140,3 +154,22 @@ def test_a_snapshot_without_published_at_is_refused_not_a_crash(tmp_path):
     pointer = {**POINTER, "version": 43, "sha256": hashlib.sha256(body).hexdigest()}
     result = real_read(_session(pointer, body), tmp_path, NOW)
     assert not result["live"] and result["snapshot"]["version"] == 42
+
+
+
+def test_a_page_never_waits_on_the_almanac_after_its_first_read(monkeypatch):
+    """The first read in a process asks the Almanac; after that the page gets the copy in memory at once, and a copy
+    older than READ_EVERY_SECONDS is refreshed in a background thread."""
+    calls = []
+    monkeypatch.setattr(reader, "read", lambda **kwargs: calls.append(1) or reader._MEMO.update(at=reader.monotonic(),
+                        read={"snapshot": SNAP, "live": True, "error": None, "empty": False}) or reader._MEMO["read"])
+    monkeypatch.setattr(reader, "_MEMO", {"at": None, "read": None})
+    reader.read_for_page(NOW)
+    assert calls == [1]
+    reader.read_for_page(NOW)
+    assert calls == [1]   # fresh: no read at all
+    reader._MEMO["at"] -= reader.settings.READ_EVERY_SECONDS + 1
+    started = []
+    monkeypatch.setattr(reader.threading, "Thread", lambda target, daemon: started.append(target) or type("T", (), {"start": lambda self: None})())
+    assert reader.read_for_page(NOW)["snapshot"] == SNAP   # stale: served at once from memory
+    assert len(started) == 1 and calls == [1]
