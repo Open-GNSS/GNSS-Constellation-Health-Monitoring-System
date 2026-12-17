@@ -110,15 +110,20 @@ the answer is 503 with `Retry-After`; the client's retry (same key, same bytes) 
 
 ## The client (`almanac/client.py`)
 
-1. **Outbox first.** The batch is written to `<outbox>/outbox/` (a spool folder on the server, the engine's data branch
-   in a GitHub job) before it is sent. A key already in `outbox/` or `sent/` is not queued twice.
-2. **Replay, oldest first,** on every run, before anything new.
-3. **Retries:** network errors, 408, 429 and 5xx, 6 tries over about 10 minutes, exponential backoff with jitter,
-   honouring `Retry-After`. Any other 4xx is never retried.
-4. **A receipt is the end.** The batch and its receipt move to `sent/`.
-5. **One bad file never blocks the rest.** A file that cannot be read, or that the API refuses, moves to `refused/`
-   with the reason and time; the files behind it still send; then the job fails, so Healthchecks emails. An
-   unreachable API stops the replay and leaves the queue for the next run.
+1. **Outbox first.** The batch is serialised once and written, flushed to disk, to `<root>/outbox/` (a spool folder
+   on the server, `outbox/<engine>/` on the engine's data branch in a GitHub job) before it is sent. Those exact
+   bytes are what is sent, hashed by the API, and kept. A key already queued or sent with the same bytes is not
+   queued twice; with other bytes it is refused, so a rerun asks `receipt_for(root, key)` before it builds.
+2. **Replay, oldest first,** on every run, before anything new; a lock on the root keeps two callers apart.
+3. **Retries:** connection errors, timeouts, 408, 429, 5xx, and a 2xx without a valid receipt (safe: the retry
+   carries the same key): 6 tries over about 10 minutes, exponential backoff with jitter, and never sooner than the
+   server's `Retry-After`; one longer than 10 minutes leaves the batch for the next run. Redirects are never followed
+   and any other 4xx is never retried.
+4. **A receipt is the end.** A receipt counts only with a positive run id, the rows, the id maps and a snapshot that
+   covers the run; then the batch moves to `sent/` with `<name>.receipt.json` beside it.
+5. **One bad file never blocks the rest.** A file that cannot be read, or that the API refuses, moves untouched to
+   `refused/` with `<name>.reason.json` (status, the answer, when); the files behind it still send; then the job
+   fails, so Healthchecks emails. An unreachable API stops the replay and leaves the queue for the next run.
 
 ## Reads
 

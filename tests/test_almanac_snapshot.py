@@ -47,7 +47,7 @@ def good():
 def test_a_good_snapshot_is_read_kept_and_aged(tmp_path):
     result = reader.read(good(), tmp_path, NOW)
     assert result["live"] and result["error"] is None and result["age_seconds"] == 3600
-    assert (tmp_path / "snapshot.json").read_bytes() == BODY
+    assert (tmp_path / f"{POINTER['sha256']}.json").read_bytes() == BODY
     assert reader.current(result["snapshot"], "operating_status")["E210"]["value"] == "not usable"
 
 
@@ -56,7 +56,7 @@ def test_a_file_that_does_not_match_its_pointer_never_replaces_the_last_good_cop
     reader.read(good(), tmp_path, NOW)
     result = reader.read(Session(Reply(200, json.dumps(POINTER).encode()), Reply(200, body)), tmp_path, NOW)
     assert not result["live"] and "sha256" in result["error"]
-    assert result["snapshot"] == SNAP and (tmp_path / "snapshot.json").read_bytes() == BODY
+    assert result["snapshot"] == SNAP and (tmp_path / f"{POINTER['sha256']}.json").read_bytes() == BODY
 
 
 def test_almanac_down_gives_the_last_good_copy_with_its_age(tmp_path):
@@ -75,3 +75,45 @@ def test_a_wrong_schema_is_refused():
     pointer = {**POINTER, "schema": "almanac-snapshot/2"}
     with pytest.raises(reader.SnapshotError):
         reader.check(pointer, BODY)
+
+
+def _pair(version, published="2026-12-17T06:41:21Z", **change):
+    snap = {**SNAP, "version": version, "published_at": published, **change}
+    body = json.dumps(snap).encode()
+    digest = hashlib.sha256(body).hexdigest()
+    pointer = {"schema": "almanac-snapshot/1", "version": version, "sha256": digest, "key": f"snapshots/{version:010d}-{digest}.json"}
+    return pointer, body
+
+
+def _session(pointer, body):
+    return Session(Reply(200, json.dumps(pointer).encode()), Reply(200, body))
+
+
+def test_a_crash_between_the_snapshot_and_its_pointer_leaves_the_last_good_pair(tmp_path, monkeypatch):
+    reader.read(good(), tmp_path, NOW)
+    pointer, body = _pair(43)
+    real = reader._write
+    def crash_on_pointer(path, data):
+        if path.name == "pointer.json":
+            raise OSError("power cut")
+        real(path, data)
+    monkeypatch.setattr(reader, "_write", crash_on_pointer)
+    reader.read(_session(pointer, body), tmp_path, NOW)
+    monkeypatch.undo()
+    assert reader.read(Session(requests.ConnectionError("down")), tmp_path, NOW)["snapshot"]["version"] == 42
+
+
+def test_a_slower_read_of_an_older_version_never_replaces_a_newer_copy(tmp_path):
+    newer, newer_body = _pair(43)
+    reader.read(_session(newer, newer_body), tmp_path, NOW)
+    result = reader.read(good(), tmp_path, NOW)   # version 42 arrives late
+    assert result["snapshot"]["version"] == 43
+    assert reader.read(Session(requests.ConnectionError("down")), tmp_path, NOW)["snapshot"]["version"] == 43
+
+
+@pytest.mark.parametrize("change", [{"published_at": "bad"}, {"decisions": None}, {"satellites": {}}, {"decisions": [7]}])
+def test_a_snapshot_that_would_break_a_page_is_refused_and_the_good_copy_kept(tmp_path, change):
+    reader.read(good(), tmp_path, NOW)
+    pointer, body = _pair(43, **change)
+    result = reader.read(_session(pointer, body), tmp_path, NOW)
+    assert not result["live"] and result["snapshot"]["version"] == 42

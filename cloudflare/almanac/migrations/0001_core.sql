@@ -8,8 +8,10 @@
 -- UPDATE and DELETE (the triggers at the end), so history cannot be rewritten, even by mistake. Later migrations ADD
 -- tables and columns; they never change these.
 --
--- Times are UTC text, exactly 'YYYY-MM-DDTHH:MM:SSZ'. The CHECK `strftime(...) = x` refuses anything else: other
--- offsets, missing Z, fractions, impossible dates. Intervals are half-open: [valid_from, valid_to).
+-- Times are UTC text, exactly 'YYYY-MM-DDTHH:MM:SSZ'. Every time column has the same CHECK, `x IS strftime(..., x)`:
+-- a value SQLite cannot read gives NULL there, and `IS` (unlike `=`) is false for NULL against text, so it is refused,
+-- as are other offsets, a missing Z, fractions and impossible dates (30 Feb reads as 2 Mar, which differs). A NULL
+-- time is allowed only where the column is nullable; every required time is NOT NULL. Intervals are half-open.
 
 -- ------------------------------------------------------------------ Runs
 -- One engine run, written once, in the same batch as its rows, so it never needs finishing later. A failed run is a
@@ -19,13 +21,13 @@ CREATE TABLE run (
     engine           TEXT NOT NULL,                          -- from the token, never from the caller
     job              TEXT NOT NULL,
     code_version     TEXT NOT NULL,                          -- git sha of the code that ran
-    started_at       TEXT NOT NULL CHECK (strftime('%Y-%m-%dT%H:%M:%SZ', started_at) = started_at),
-    finished_at      TEXT NOT NULL CHECK (strftime('%Y-%m-%dT%H:%M:%SZ', finished_at) = finished_at),
+    started_at       TEXT NOT NULL CHECK (started_at IS strftime('%Y-%m-%dT%H:%M:%SZ', started_at)),
+    finished_at      TEXT NOT NULL CHECK (finished_at IS strftime('%Y-%m-%dT%H:%M:%SZ', finished_at)),
     result           TEXT NOT NULL CHECK (result IN ('ok', 'failed')),
     idempotency_key  TEXT NOT NULL UNIQUE,
     request_sha256   TEXT NOT NULL CHECK (length(request_sha256) = 64 AND request_sha256 NOT GLOB '*[^0-9a-f]*'),
     rows_written     INTEGER NOT NULL CHECK (rows_written >= 0),
-    recorded_at      TEXT NOT NULL CHECK (strftime('%Y-%m-%dT%H:%M:%SZ', recorded_at) = recorded_at),
+    recorded_at      TEXT NOT NULL CHECK (recorded_at IS strftime('%Y-%m-%dT%H:%M:%SZ', recorded_at)),
     CHECK (finished_at >= started_at)
 );
 INSERT INTO run VALUES (1, 'migration', 'migration 0001', '0001', '2026-12-17T00:00:00Z', '2026-12-17T00:00:00Z', 'ok',
@@ -37,14 +39,14 @@ INSERT INTO run VALUES (1, 'migration', 'migration 0001', '0001', '2026-12-17T00
 -- IDs: constellation = its SVN letter ('G'); plane = letter/plane ('C/3'); slot = letter/plane/slot ('C/3/C-1');
 -- satellite = its SVN ('G063', or a sighting's stand-in 'I-101228'); source = a lowercase name ('broadcast-health').
 CREATE TABLE entity (
-    id      TEXT PRIMARY KEY CHECK (length(id) BETWEEN 1 AND 64),
+    id      TEXT NOT NULL PRIMARY KEY CHECK (length(id) BETWEEN 1 AND 64),
     type    TEXT NOT NULL CHECK (type IN ('constellation', 'plane', 'slot', 'satellite', 'source')),
     run_id  INTEGER NOT NULL REFERENCES run (id),
     UNIQUE (id, type)
 );
 
 CREATE TABLE constellation (
-    id           TEXT PRIMARY KEY CHECK (id IN ('C', 'E', 'G', 'I', 'J', 'R')),
+    id           TEXT NOT NULL PRIMARY KEY CHECK (id IN ('C', 'E', 'G', 'I', 'J', 'R')),
     entity_type  TEXT NOT NULL DEFAULT 'constellation' CHECK (entity_type = 'constellation'),
     name         TEXT NOT NULL UNIQUE,
     run_id       INTEGER NOT NULL REFERENCES run (id),
@@ -52,24 +54,24 @@ CREATE TABLE constellation (
 );
 
 CREATE TABLE plane (
-    id               TEXT PRIMARY KEY,
+    id               TEXT NOT NULL PRIMARY KEY,
     entity_type      TEXT NOT NULL DEFAULT 'plane' CHECK (entity_type = 'plane'),
     constellation    TEXT NOT NULL REFERENCES constellation (id),
     name             TEXT NOT NULL,                          -- as the registry names it ('3', 'I', 'G')
     orbit_class      TEXT CHECK (orbit_class IN ('MEO', 'IGSO', 'GEO')),
-    inclination_deg  REAL,                                   -- nominal; NULL until a source gives it
-    node_deg         REAL,
+    inclination_deg  REAL CHECK (inclination_deg IS NULL OR typeof(inclination_deg) IN ('real', 'integer')),   -- nominal; NULL until given
+    node_deg         REAL CHECK (node_deg IS NULL OR typeof(node_deg) IN ('real', 'integer')),
     run_id           INTEGER NOT NULL REFERENCES run (id),
     CHECK (id = constellation || '/' || name),
     FOREIGN KEY (id, entity_type) REFERENCES entity (id, type)
 );
 
 CREATE TABLE slot (
-    id             TEXT PRIMARY KEY,
+    id             TEXT NOT NULL PRIMARY KEY,
     entity_type    TEXT NOT NULL DEFAULT 'slot' CHECK (entity_type = 'slot'),
     plane          TEXT NOT NULL REFERENCES plane (id),
     name           TEXT NOT NULL,                            -- as the registry names it ('C-1', '094E')
-    longitude_deg  REAL,                                     -- nominal, for a geostationary slot
+    longitude_deg  REAL CHECK (longitude_deg IS NULL OR typeof(longitude_deg) IN ('real', 'integer')),   -- nominal, geostationary
     run_id         INTEGER NOT NULL REFERENCES run (id),
     CHECK (id = plane || '/' || name),
     FOREIGN KEY (id, entity_type) REFERENCES entity (id, type)
@@ -77,21 +79,22 @@ CREATE TABLE slot (
 
 -- A design generation. Richer columns (bus, design life) arrive in v2 by adding, never migrating.
 CREATE TABLE block (
-    id             TEXT PRIMARY KEY,                         -- the registry's block name ('GPS-IIF')
+    id             TEXT NOT NULL PRIMARY KEY,                         -- the registry's block name ('GPS-IIF')
     constellation  TEXT NOT NULL REFERENCES constellation (id),
     run_id         INTEGER NOT NULL REFERENCES run (id)
 );
 
 -- One launch: which satellites flew together. The id is the COSPAR launch designator ('2007-011').
 CREATE TABLE launch (
-    id           TEXT PRIMARY KEY CHECK (id GLOB '[12][0-9][0-9][0-9]-[0-9][0-9][0-9]'),
-    launched_on  TEXT CHECK (launched_on IS NULL OR strftime('%Y-%m-%dT%H:%M:%SZ', launched_on) = launched_on),
+    id           TEXT NOT NULL PRIMARY KEY CHECK (id GLOB '[12][0-9][0-9][0-9]-[0-9][0-9][0-9]'),
+    launched_on  TEXT CHECK (launched_on IS strftime('%Y-%m-%dT%H:%M:%SZ', launched_on)),
     run_id       INTEGER NOT NULL REFERENCES run (id)
 );
 
 -- One physical spacecraft. The SVN starts with its constellation's letter, so it never collides across constellations.
 CREATE TABLE satellite (
-    svn            TEXT PRIMARY KEY CHECK (svn GLOB '[CEGIJR][0-9][0-9][0-9]' OR svn GLOB '[CEGIJR]-[1-9]*[0-9]'),
+    svn            TEXT NOT NULL PRIMARY KEY CHECK (svn GLOB '[CEGIJR][0-9][0-9][0-9]'
+                   OR (svn GLOB '[CEGIJR]-[1-9]*' AND substr(svn, 3) NOT GLOB '*[^0-9]*')),   -- GLOB's * is any text
     entity_type    TEXT NOT NULL DEFAULT 'satellite' CHECK (entity_type = 'satellite'),
     constellation  TEXT NOT NULL REFERENCES constellation (id) CHECK (constellation = substr(svn, 1, 1)),
     block          TEXT NOT NULL REFERENCES block (id),
@@ -108,8 +111,8 @@ CREATE TABLE satellite_identifier (
     id          INTEGER PRIMARY KEY,
     svn         TEXT NOT NULL REFERENCES satellite (svn),
     scheme      TEXT NOT NULL CHECK (scheme IN ('PRN', 'NORAD', 'COSPAR')),
-    value       TEXT,
-    valid_from  TEXT CHECK (valid_from IS NULL OR strftime('%Y-%m-%dT%H:%M:%SZ', valid_from) = valid_from),
+    value       TEXT CHECK (value IS NULL OR (typeof(value) = 'text' AND length(value) > 0)),
+    valid_from  TEXT CHECK (valid_from IS strftime('%Y-%m-%dT%H:%M:%SZ', valid_from)),
     run_id      INTEGER NOT NULL REFERENCES run (id),
     CHECK (valid_from IS NOT NULL OR scheme IN ('NORAD', 'COSPAR'))
 );
@@ -121,7 +124,7 @@ CREATE TABLE slot_period (
     id          INTEGER PRIMARY KEY,
     svn         TEXT NOT NULL REFERENCES satellite (svn),
     slot        TEXT REFERENCES slot (id),                   -- NULL = in no known slot from valid_from
-    valid_from  TEXT NOT NULL CHECK (strftime('%Y-%m-%dT%H:%M:%SZ', valid_from) = valid_from),
+    valid_from  TEXT NOT NULL CHECK (valid_from IS strftime('%Y-%m-%dT%H:%M:%SZ', valid_from)),
     run_id      INTEGER NOT NULL REFERENCES run (id),
     UNIQUE (svn, valid_from),
     CHECK (slot IS NULL OR substr(slot, 1, 1) = substr(svn, 1, 1))
@@ -130,7 +133,7 @@ CREATE TABLE slot_period (
 -- Who publishes. origin says which sources are not independent of each other (the broadcast flag and an operator's
 -- notices share the operator). A grade can change, so a grade is an assertion about the source, never a column.
 CREATE TABLE source (
-    id           TEXT PRIMARY KEY CHECK (id NOT GLOB '*[^a-z0-9-]*'),
+    id           TEXT NOT NULL PRIMARY KEY CHECK (id NOT GLOB '*[^a-z0-9-]*'),
     entity_type  TEXT NOT NULL DEFAULT 'source' CHECK (entity_type = 'source'),
     name         TEXT NOT NULL,
     origin       TEXT NOT NULL,                              -- 'operator:galileo', 'igs', 'gcat', 'opengnss', 'person'
@@ -142,7 +145,7 @@ CREATE TABLE source (
 -- What can be asserted. A new thing to track is a new row here, never a new column or table. The API refuses any
 -- assertion or decision that breaks its kind: entity type, value type, allowed values.
 CREATE TABLE kind (
-    id              TEXT PRIMARY KEY CHECK (id NOT GLOB '*[^a-z0-9_]*'),
+    id              TEXT NOT NULL PRIMARY KEY CHECK (id NOT GLOB '*[^a-z0-9_]*'),
     entity_types    TEXT NOT NULL CHECK (json_valid(entity_types) AND json_type(entity_types) = 'array'),
     value_type      TEXT NOT NULL CHECK (value_type IN ('text', 'number')),
     allowed_values  TEXT CHECK (allowed_values IS NULL OR (json_valid(allowed_values) AND json_type(allowed_values) = 'array')),
@@ -168,17 +171,17 @@ CREATE TABLE assertion (
     ref              TEXT NOT NULL,
     entity_id        TEXT NOT NULL REFERENCES entity (id),
     kind             TEXT NOT NULL REFERENCES kind (id),
-    value            TEXT NOT NULL,
-    valid_from       TEXT NOT NULL CHECK (strftime('%Y-%m-%dT%H:%M:%SZ', valid_from) = valid_from),
-    valid_to         TEXT CHECK (valid_to IS NULL OR (strftime('%Y-%m-%dT%H:%M:%SZ', valid_to) = valid_to AND valid_to > valid_from)),
-    observed_at      TEXT NOT NULL CHECK (strftime('%Y-%m-%dT%H:%M:%SZ', observed_at) = observed_at),
+    value            TEXT NOT NULL CHECK (typeof(value) = 'text'),
+    valid_from       TEXT NOT NULL CHECK (valid_from IS strftime('%Y-%m-%dT%H:%M:%SZ', valid_from)),
+    valid_to         TEXT CHECK (valid_to IS strftime('%Y-%m-%dT%H:%M:%SZ', valid_to) AND (valid_to IS NULL OR valid_to > valid_from)),
+    observed_at      TEXT NOT NULL CHECK (observed_at IS strftime('%Y-%m-%dT%H:%M:%SZ', observed_at)),
     basis            TEXT NOT NULL CHECK (basis IN ('reported', 'measured', 'projected', 'person')),
     method           TEXT,                                   -- how a projection was made; required for one
     source_id        TEXT NOT NULL REFERENCES source (id),
     evidence         TEXT NOT NULL CHECK (length(evidence) > 0),   -- where: file, branch or document, and the line
     evidence_sha256  TEXT CHECK (evidence_sha256 IS NULL OR (length(evidence_sha256) = 64 AND evidence_sha256 NOT GLOB '*[^0-9a-f]*')),
     written_by       TEXT NOT NULL,
-    recorded_at      TEXT NOT NULL CHECK (strftime('%Y-%m-%dT%H:%M:%SZ', recorded_at) = recorded_at),
+    recorded_at      TEXT NOT NULL CHECK (recorded_at IS strftime('%Y-%m-%dT%H:%M:%SZ', recorded_at)),
     UNIQUE (run_id, ref),
     CHECK (basis <> 'projected' OR method IS NOT NULL)
 );
@@ -192,7 +195,7 @@ CREATE TABLE retraction (
     by            TEXT NOT NULL CHECK (length(by) > 0),      -- a person ('github:login') or an engine
     pr_url        TEXT,
     run_id        INTEGER NOT NULL REFERENCES run (id),
-    recorded_at   TEXT NOT NULL CHECK (strftime('%Y-%m-%dT%H:%M:%SZ', recorded_at) = recorded_at)
+    recorded_at   TEXT NOT NULL CHECK (recorded_at IS strftime('%Y-%m-%dT%H:%M:%SZ', recorded_at))
 );
 
 -- ---------------------------------------------------------- Decisions
@@ -206,9 +209,9 @@ CREATE TABLE decision (
     ref           TEXT NOT NULL,
     entity_id     TEXT NOT NULL REFERENCES entity (id),
     kind          TEXT NOT NULL REFERENCES kind (id),
-    value         TEXT NOT NULL,
-    valid_from    TEXT NOT NULL CHECK (strftime('%Y-%m-%dT%H:%M:%SZ', valid_from) = valid_from),
-    decided_at    TEXT NOT NULL CHECK (strftime('%Y-%m-%dT%H:%M:%SZ', decided_at) = decided_at),
+    value         TEXT NOT NULL CHECK (typeof(value) = 'text'),
+    valid_from    TEXT NOT NULL CHECK (valid_from IS strftime('%Y-%m-%dT%H:%M:%SZ', valid_from)),
+    decided_at    TEXT NOT NULL CHECK (decided_at IS strftime('%Y-%m-%dT%H:%M:%SZ', decided_at)),
     rule          TEXT NOT NULL,
     rule_version  TEXT NOT NULL,
     supersedes    INTEGER UNIQUE REFERENCES decision (id),
@@ -241,6 +244,36 @@ WHEN NOT EXISTS (
     SELECT 1 FROM decision d JOIN assertion a ON a.entity_id = d.entity_id AND a.kind = d.kind
     WHERE d.id = NEW.decision_id AND a.id = NEW.assertion_id)
 BEGIN SELECT RAISE(ABORT, 'a decision input must be about the decision''s entity and kind'); END;
+
+-- A satellite's block belongs to its own constellation.
+CREATE TRIGGER satellite_block_same_constellation BEFORE INSERT ON satellite
+WHEN NOT EXISTS (SELECT 1 FROM block WHERE id = NEW.block AND constellation = NEW.constellation)
+BEGIN SELECT RAISE(ABORT, 'a satellite''s block must belong to its constellation'); END;
+
+-- A retracted assertion is never a decision's input, even if the retraction lands between the API's check and the write.
+CREATE TRIGGER decision_input_not_retracted BEFORE INSERT ON decision_input
+WHEN EXISTS (SELECT 1 FROM retraction WHERE assertion_id = NEW.assertion_id)
+BEGIN SELECT RAISE(ABORT, 'a retracted assertion cannot be a decision input'); END;
+
+-- No two satellites hold the same PRN at the same time. A period runs from its valid_from to the satellite's next
+-- valid_from for that scheme, so one row can end another and the check must see the whole batch: the API checks
+-- first (for the error message), then ends every batch that writes identifiers with one insert into prn_check, whose
+-- trigger checks the whole table inside the same transaction and is then dropped (RAISE(IGNORE)), so nothing is kept.
+CREATE TABLE prn_check (at TEXT);
+CREATE TRIGGER prn_check_overlap BEFORE INSERT ON prn_check
+BEGIN
+    SELECT RAISE(ABORT, 'PRN overlap: two satellites hold the same PRN at the same time')
+    WHERE EXISTS (
+        SELECT 1 FROM satellite_identifier a JOIN satellite_identifier b
+            ON a.scheme = 'PRN' AND b.scheme = 'PRN' AND a.value = b.value AND a.svn < b.svn
+        WHERE a.valid_from < ifnull((SELECT min(n.valid_from) FROM satellite_identifier n
+                                     WHERE n.svn = b.svn AND n.scheme = 'PRN' AND n.valid_from > b.valid_from),
+                                    '9999-12-31T23:59:59Z')
+          AND b.valid_from < ifnull((SELECT min(n.valid_from) FROM satellite_identifier n
+                                     WHERE n.svn = a.svn AND n.scheme = 'PRN' AND n.valid_from > a.valid_from),
+                                    '9999-12-31T23:59:59Z'));
+    SELECT RAISE(IGNORE);
+END;
 
 -- ------------------------------------------------------ Append only
 CREATE TRIGGER run_no_update BEFORE UPDATE ON run BEGIN SELECT RAISE(ABORT, 'append-only: run'); END;

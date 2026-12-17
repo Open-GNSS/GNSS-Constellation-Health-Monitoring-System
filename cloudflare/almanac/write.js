@@ -25,6 +25,41 @@ const IDENTITY_ITEM_FIELDS = {
   sources: ["id", "name", "origin"],
 };
 
+// Required per identity section; every other listed field may be null or left out.
+const IDENTITY_REQUIRED = {
+  constellations: ["id", "name"],
+  planes: ["id", "constellation", "name"],
+  slots: ["id", "plane", "name"],
+  blocks: ["id", "constellation"],
+  launches: ["id"],
+  satellites: ["svn", "constellation", "block"],
+  identifiers: ["svn", "scheme", "value", "valid_from"],
+  slot_periods: ["svn", "slot", "valid_from"],
+  sources: ["id", "name", "origin"],
+};
+// Fields that must be non-empty text when present (and are not null); numbers must be finite numbers.
+const IDENTITY_TEXT = ["id", "name", "constellation", "plane", "block", "launch", "svn", "scheme", "origin", "orbit_class"];
+const IDENTITY_NUMBERS = ["inclination_deg", "node_deg", "longitude_deg"];
+const SVN_RE = /^[CEGIJR](\d{3}|-[1-9]\d*)$/;
+const isText = (value) => typeof value === "string" && value.length > 0;
+
+function checkIdentityTypes(section, row, path, problems) {
+  for (const field of IDENTITY_TEXT) {
+    if (row[field] != null && !isText(row[field])) problems.push(`${path}.${field}: must be text`);
+  }
+  for (const field of IDENTITY_NUMBERS) {
+    if (row[field] != null && !(typeof row[field] === "number" && Number.isFinite(row[field]))) problems.push(`${path}.${field}: must be a finite number or null`);
+  }
+  if (section === "identifiers") {
+    if (row.value !== null && !isText(row.value)) problems.push(`${path}.value: must be text or null (a PRN is text, 'E18')`);
+    if (row.scheme === "PRN" && row.valid_from === null) problems.push(`${path}.valid_from: a PRN period needs its start`);
+  }
+  if (section === "slot_periods" && row.slot !== null && !isText(row.slot)) problems.push(`${path}.slot: must be text or null`);
+  if (section === "satellites" && isText(row.svn) && (!SVN_RE.test(row.svn) || row.svn[0] !== row.constellation)) {
+    problems.push(`${path}.svn: '${row.svn}' must be the constellation's letter and three digits, or a sighting's letter-dash-number`);
+  }
+}
+
 const ASSERTION_FIELDS = ["ref", "entity", "kind", "value", "valid_from", "valid_to", "observed_at", "basis", "method", "source", "evidence", "evidence_sha256"];
 const DECISION_FIELDS = ["ref", "entity", "kind", "value", "valid_from", "rule", "rule_version", "supersedes", "inputs"];
 const DECISION_INPUT_FIELDS = ["assertion", "role", "why"];
@@ -51,7 +86,8 @@ function checkFields(value, allowed, required, path, badRequestProblems) {
 function parseIso(text) {
   if (typeof text !== "string" || !ISO_UTC_RE.test(text)) return null;
   const value = Date.parse(text);
-  return Number.isNaN(value) ? null : value;
+  if (Number.isNaN(value) || new Date(value).toISOString().slice(0, 19) + "Z" !== text) return null;   // 30 Feb is not 2 Mar
+  return value;
 }
 
 function checkTime(path, text, nowMs, problems) {
@@ -136,10 +172,10 @@ async function buildReceipt(env, runRow, replayed, snapshotPointer) {
   };
 }
 
-async function replayIfExists(env, idempotencyKey, requestSha256) {
-  const runRow = await env.DB.prepare("SELECT id, request_sha256, rows_written FROM run WHERE idempotency_key = ?").bind(idempotencyKey).first();
+async function replayIfExists(env, idempotencyKey, requestSha256, engine) {
+  const runRow = await env.DB.prepare("SELECT id, engine, request_sha256, rows_written FROM run WHERE idempotency_key = ?").bind(idempotencyKey).first();
   if (!runRow) return null;
-  if (runRow.request_sha256 !== requestSha256) {
+  if (runRow.request_sha256 !== requestSha256 || runRow.engine !== engine) {
     return json(409, { error: "conflict", problem: "idempotency_key already exists with different content" });
   }
   let pointer;
@@ -178,6 +214,9 @@ export async function handleWrite(request, env, roleName) {
     return json(400, { error: "bad_request", problem: "body is not valid JSON" });
   }
 
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+    return json(400, { error: "bad_request", problem: "body must be a JSON object" });
+  }
   checkFields(payload, TOP_FIELDS, ["idempotency_key", "run"], "body", badRequestProblems);
   if (typeof payload.idempotency_key !== "string" || !PRINTABLE_KEY_RE.test(payload.idempotency_key)) {
     badRequestProblems.push("idempotency_key: must be 1-200 printable characters");
@@ -185,15 +224,20 @@ export async function handleWrite(request, env, roleName) {
   checkFields(payload.run, RUN_FIELDS, RUN_FIELDS, "run", badRequestProblems);
   if (badRequestProblems.length) return json(400, { error: "bad_request", problems: badRequestProblems });
 
-  const replayed = await replayIfExists(env, payload.idempotency_key, requestSha256);
-  if (replayed) return replayed;
-
+  // Authorise before anything else, replays included: a replay may not carry what this token could not write.
   const sentSections = roleSections(payload);
   for (const section of sentSections) {
     if (!role.writes.has(section)) {
       return json(403, { error: "forbidden", problem: `${roleName} token may not write section '${section}'` });
     }
   }
+  if (role.assertionKinds && Array.isArray(payload.assertions)) {
+    const refused = payload.assertions.find((row) => !role.assertionKinds.has(row?.kind));
+    if (refused) return json(403, { error: "forbidden", problem: `${roleName} token may not write assertions of kind '${refused?.kind}'` });
+  }
+
+  const replayed = await replayIfExists(env, payload.idempotency_key, requestSha256, role.engine);
+  if (replayed) return replayed;
 
   const identity = payload.identity ?? {};
   checkFields(identity, IDENTITY_FIELDS, [], "identity", badRequestProblems);
@@ -225,6 +269,7 @@ export async function handleWrite(request, env, roleName) {
     identityRows.sources.length +
     assertions.length +
     decisions.length +
+    decisions.reduce((sum, row) => sum + (Array.isArray(row?.inputs) ? row.inputs.length : 0), 0) +
     retractions.length;
   if (rowCount > MAX_ROWS) return json(413, { error: "too_large", problem: "more than 5000 rows in one request" });
 
@@ -243,8 +288,13 @@ export async function handleWrite(request, env, roleName) {
     env.DB.prepare("SELECT id, type FROM entity"),
     env.DB.prepare("SELECT id, entity_types, value_type, allowed_values FROM kind"),
     env.DB.prepare("SELECT id, name, origin FROM source"),
-    env.DB.prepare("SELECT id, entity_id, kind, value, source_id, observed_at, evidence FROM assertion"),
-    env.DB.prepare("SELECT assertion_id FROM retraction"),
+    // Only the assertions this request names (decision inputs, retractions): the table grows every day.
+    env.DB.prepare("SELECT id, entity_id, kind, value, source_id, observed_at, evidence FROM assertion WHERE id IN (SELECT value FROM json_each(?))")
+      .bind(JSON.stringify([...decisions.flatMap((row) => (Array.isArray(row?.inputs) ? row.inputs.map((input) => input?.assertion) : [])),
+        ...retractions.map((row) => row?.assertion)].filter((id) => Number.isInteger(id)))),
+    env.DB.prepare("SELECT assertion_id FROM retraction WHERE assertion_id IN (SELECT value FROM json_each(?))")
+      .bind(JSON.stringify([...decisions.flatMap((row) => (Array.isArray(row?.inputs) ? row.inputs.map((input) => input?.assertion) : [])),
+        ...retractions.map((row) => row?.assertion)].filter((id) => Number.isInteger(id)))),
     env.DB.prepare("SELECT d.id, d.entity_id, d.kind FROM decision d LEFT JOIN decision newer ON newer.supersedes = d.id WHERE newer.id IS NULL"),
     env.DB.prepare("SELECT id, name FROM constellation"),
     env.DB.prepare("SELECT id, constellation, name, orbit_class, inclination_deg, node_deg FROM plane"),
@@ -300,7 +350,8 @@ export async function handleWrite(request, env, roleName) {
 
   for (const [section, list] of Object.entries(identityRows)) {
     for (let index = 0; index < list.length; index += 1) {
-      checkFields(list[index], IDENTITY_ITEM_FIELDS[section], IDENTITY_ITEM_FIELDS[section].filter((field) => !["orbit_class", "inclination_deg", "node_deg", "longitude_deg", "launched_on", "launch", "name"].includes(field)), `identity.${section}[${index}]`, badRequestProblems);
+      checkFields(list[index], IDENTITY_ITEM_FIELDS[section], IDENTITY_REQUIRED[section], `identity.${section}[${index}]`, badRequestProblems);
+      if (list[index] && typeof list[index] === "object") checkIdentityTypes(section, list[index], `identity.${section}[${index}]`, badRequestProblems);
     }
   }
   for (let index = 0; index < assertions.length; index += 1) checkFields(assertions[index], ASSERTION_FIELDS, ["ref", "entity", "kind", "value", "valid_from", "observed_at", "basis", "source", "evidence"], `assertions[${index}]`, badRequestProblems);
@@ -324,6 +375,7 @@ export async function handleWrite(request, env, roleName) {
       continue;
     }
     toInsert.constellations.push(row);
+    existing.constellations.set(row.id, row);
     registerEntity(row.id, "constellation");
     knownConstellations.add(row.id);
   }
@@ -341,6 +393,7 @@ export async function handleWrite(request, env, roleName) {
       continue;
     }
     toInsert.planes.push(row);
+    existing.planes.set(row.id, row);
     registerEntity(row.id, "plane");
     knownPlanes.add(row.id);
   }
@@ -356,6 +409,7 @@ export async function handleWrite(request, env, roleName) {
       continue;
     }
     toInsert.slots.push(row);
+    existing.slots.set(row.id, row);
     registerEntity(row.id, "slot");
     knownSlots.add(row.id);
   }
@@ -371,6 +425,7 @@ export async function handleWrite(request, env, roleName) {
       continue;
     }
     toInsert.blocks.push(row);
+    existing.blocks.set(row.id, row);
     knownBlocks.add(row.id);
   }
 
@@ -385,6 +440,7 @@ export async function handleWrite(request, env, roleName) {
       continue;
     }
     toInsert.launches.push(row);
+    existing.launches.set(row.id, row);
     knownLaunches.add(row.id);
   }
 
@@ -394,6 +450,9 @@ export async function handleWrite(request, env, roleName) {
     const row = identityRows.satellites[index];
     if (!knownConstellations.has(row.constellation)) refusedProblems.push(`identity.satellites[${index}].constellation: no constellation '${row.constellation}'`);
     if (!knownBlocks.has(row.block)) refusedProblems.push(`identity.satellites[${index}].block: no block '${row.block}'`);
+    else if (existing.blocks.get(row.block)?.constellation !== row.constellation) {
+      refusedProblems.push(`identity.satellites[${index}].block: '${row.block}' belongs to another constellation`);
+    }
     if (row.launch && !knownLaunches.has(row.launch)) refusedProblems.push(`identity.satellites[${index}].launch: no launch '${row.launch}'`);
     const current = existing.satellites.get(row.svn);
     if (current) {
@@ -403,6 +462,7 @@ export async function handleWrite(request, env, roleName) {
       continue;
     }
     toInsert.satellites.push(row);
+    existing.satellites.set(row.svn, row);
     registerEntity(row.svn, "satellite");
     knownSatellites.add(row.svn);
     satelliteConstellation.set(row.svn, row.constellation);
@@ -412,8 +472,7 @@ export async function handleWrite(request, env, roleName) {
   for (let index = 0; index < identityRows.identifiers.length; index += 1) {
     const row = identityRows.identifiers[index];
     const key = `${row.svn}\u0000${row.scheme}\u0000${row.valid_from ?? ""}`;
-    if (seenIdentifierKeys.has(key)) refusedProblems.push(`identity.identifiers[${index}]: duplicate period '${key}' in request`);
-    seenIdentifierKeys.add(key);
+    seenIdentifierKeys.add(key);   // a repeat is compared below with the first, like a stored row
     if (!knownSatellites.has(row.svn)) refusedProblems.push(`identity.identifiers[${index}].svn: no satellite '${row.svn}'`);
     if (!["PRN", "NORAD", "COSPAR"].includes(row.scheme)) refusedProblems.push(`identity.identifiers[${index}].scheme: must be PRN, NORAD or COSPAR`);
     if (row.valid_from !== null) checkTime(`identity.identifiers[${index}].valid_from`, row.valid_from, nowMs, refusedProblems);
@@ -423,14 +482,14 @@ export async function handleWrite(request, env, roleName) {
       continue;
     }
     toInsert.identifiers.push(row);
+    existing.identifiers.set(key, row);
   }
 
   const seenSlotPeriodKeys = new Set();
   for (let index = 0; index < identityRows.slot_periods.length; index += 1) {
     const row = identityRows.slot_periods[index];
     const key = `${row.svn}\u0000${row.valid_from}`;
-    if (seenSlotPeriodKeys.has(key)) refusedProblems.push(`identity.slot_periods[${index}]: duplicate period '${key}' in request`);
-    seenSlotPeriodKeys.add(key);
+    seenSlotPeriodKeys.add(key);   // a repeat is compared below with the first, like a stored row
     if (!knownSatellites.has(row.svn)) refusedProblems.push(`identity.slot_periods[${index}].svn: no satellite '${row.svn}'`);
     checkTime(`identity.slot_periods[${index}].valid_from`, row.valid_from, nowMs, refusedProblems);
     if (row.slot !== null && !knownSlots.has(row.slot)) refusedProblems.push(`identity.slot_periods[${index}].slot: no slot '${row.slot}'`);
@@ -446,6 +505,7 @@ export async function handleWrite(request, env, roleName) {
       continue;
     }
     toInsert.slotPeriods.push(row);
+    existing.slotPeriods.set(key, row);
   }
 
   for (let index = 0; index < identityRows.sources.length; index += 1) {
@@ -479,7 +539,7 @@ export async function handleWrite(request, env, roleName) {
       if (!entityTypes.includes(entityType)) refusedProblems.push(`assertions[${index}]: kind '${row.kind}' does not apply to entity '${row.entity}'`);
       const allowedValues = kind.allowed_values ? JSON.parse(kind.allowed_values) : null;
       if (kind.value_type === "text" && typeof row.value !== "string") refusedProblems.push(`assertions[${index}].value: expected text`);
-      if (kind.value_type === "number" && typeof row.value !== "number") refusedProblems.push(`assertions[${index}].value: expected number`);
+      if (kind.value_type === "number" && !(typeof row.value === "number" && Number.isFinite(row.value))) refusedProblems.push(`assertions[${index}].value: expected a finite number`);
       if (allowedValues && !allowedValues.includes(row.value)) refusedProblems.push(`assertions[${index}].value: '${row.value}' is not allowed for kind '${row.kind}'`);
     }
     if (!sourceById.has(row.source)) refusedProblems.push(`assertions[${index}].source: no source '${row.source}'`);
@@ -518,7 +578,7 @@ export async function handleWrite(request, env, roleName) {
         refusedProblems.push(`decisions[${index}]: kind '${row.kind}' does not apply to entity '${row.entity}'`);
       }
       if (decisionKind.value_type === "text" && typeof row.value !== "string") refusedProblems.push(`decisions[${index}].value: expected text`);
-      if (decisionKind.value_type === "number" && typeof row.value !== "number") refusedProblems.push(`decisions[${index}].value: expected number`);
+      if (decisionKind.value_type === "number" && !(typeof row.value === "number" && Number.isFinite(row.value))) refusedProblems.push(`decisions[${index}].value: expected a finite number`);
       const allowed = decisionKind.allowed_values ? JSON.parse(decisionKind.allowed_values) : null;
       if (allowed && !allowed.includes(row.value)) refusedProblems.push(`decisions[${index}].value: '${row.value}' is not allowed for kind '${row.kind}'`);
     }
@@ -529,8 +589,11 @@ export async function handleWrite(request, env, roleName) {
     const inputs = row.inputs;
     let winnerCount = 0;
     let winnerValue;
+    const inputAssertions = new Set();
     for (let inputIndex = 0; inputIndex < inputs.length; inputIndex += 1) {
       const input = inputs[inputIndex];
+      if (inputAssertions.has(input.assertion)) refusedProblems.push(`decisions[${index}].inputs[${inputIndex}].assertion: '${input.assertion}' is listed twice`);
+      inputAssertions.add(input.assertion);
       if (!DECISION_INPUT_ROLES.has(input.role)) refusedProblems.push(`decisions[${index}].inputs[${inputIndex}].role: invalid role '${input.role}'`);
       if (typeof input.why !== "string" || !input.why.trim()) refusedProblems.push(`decisions[${index}].inputs[${inputIndex}].why: must be non-empty`);
       const assertion = assertionById.get(input.assertion);
@@ -713,6 +776,8 @@ export async function handleWrite(request, env, roleName) {
     );
   }
 
+  if (toInsert.identifiers.length) insertBatch.push(env.DB.prepare("INSERT INTO prn_check VALUES (NULL)"));
+
   try {
     await env.DB.batch(insertBatch);
   } catch (error) {
@@ -724,6 +789,11 @@ export async function handleWrite(request, env, roleName) {
     }
     if (message.includes("decision.supersedes") || message.includes("decision.entity_id, decision.kind")) {
       return json(409, { error: "conflict", problem: "another decision write won the race for this entity and kind" });
+    }
+    // Every other refusal by the database's own rules: the request passed the checks above, so the state changed
+    // under it (a racing write) or a check is missing. Either way it is refused, never retried as a server fault.
+    if (/constraint|PRN overlap|retracted|must belong|SQLITE_CONSTRAINT/i.test(message)) {
+      return json(409, { error: "conflict", problem: `refused by the database: ${message.slice(0, 300)}` });
     }
     throw error;
   }

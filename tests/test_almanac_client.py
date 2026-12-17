@@ -1,283 +1,222 @@
-"""Tests for the shared Almanac write client: durable queue, retries, and idempotency."""
-import hashlib
+"""The shared Almanac write client: outbox first, exact bytes kept, retries only what can heal, one bad file never
+blocks the rest (docs/almanac.md › The client)."""
 import json
+import threading
 
 import pytest
 import requests
 
-from almanac import settings
-from almanac.client import AlmanacRefused, AlmanacUnavailable, enqueue, post, replay, send, token
+from almanac import client, settings
+from almanac.client import AlmanacRefused, AlmanacUnavailable
+
+URL = "https://example.test/v1/write"
+NO_WAIT = {"url": URL, "sleep": lambda _: None, "rng": lambda: 0.5}
 
 
-def _batch(key, job="almanac-status"):
-    return {"idempotency_key": key, "run": {"job": job, "code_version": "abc123"}}
+def receipt(run_id=1, **extra):
+    return {"run_id": run_id, "rows_written": 3, "replayed": False, "assertions": {}, "decisions": {},
+            "snapshot": {"version": run_id, "sha256": "a" * 64}, **extra}
 
 
-def _bytes(batch):
-    return json.dumps(batch, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+def batch(key, **extra):
+    return {"idempotency_key": key, "run": {"job": "almanac-status", "code_version": "abc123"}, **extra}
 
 
-def _name(stamp, key):
-    digest = hashlib.sha256(key.encode("utf-8")).hexdigest()[:12]
-    return f"{stamp}-{digest}.json"
-
-
-def _write_outbox(root, name, batch):
-    folder = root / settings.OUTBOX
-    folder.mkdir(parents=True, exist_ok=True)
-    path = folder / name
-    path.write_bytes(_bytes(batch))
-    return path
-
-
-def _write_sent(root, name, batch, receipt):
-    folder = root / settings.SENT
-    folder.mkdir(parents=True, exist_ok=True)
-    path = folder / name
-    path.write_text(json.dumps({"batch": batch, "receipt": receipt}, ensure_ascii=False), encoding="utf-8")
-    return path
-
-
-def _read_json(path):
-    return json.loads(path.read_text(encoding="utf-8"))
-
-
-class FakeResponse:
+class Reply:
     def __init__(self, status, payload=None, text="", headers=None):
-        self.status_code = status
-        self._payload = payload
-        self._text = text
-        self.headers = dict(headers or {})
+        self.status_code, self._payload, self._text, self.headers = status, payload, text, dict(headers or {})
 
     def json(self):
-        if isinstance(self._payload, Exception):
-            raise self._payload
         if self._payload is None:
             raise ValueError("no json")
         return self._payload
 
     @property
     def text(self):
-        if self._text:
-            return self._text
-        if self._payload is None:
-            return ""
-        return json.dumps(self._payload, ensure_ascii=False)
+        return self._text or (json.dumps(self._payload) if self._payload is not None else "")
 
 
-class FakeSession:
+class Session:
     def __init__(self, *answers):
-        self.answers = list(answers)
-        self.sent = []
+        self.answers, self.sent = list(answers), []
 
-    def post(self, url, data, headers, timeout):
-        self.sent.append({"url": url, "data": data, "headers": headers, "timeout": timeout})
-        if not self.answers:
-            raise AssertionError("No fake answer left")
+    def post(self, url, data, headers, timeout, allow_redirects=True):
+        self.sent.append({"data": data, "headers": headers, "allow_redirects": allow_redirects})
         answer = self.answers.pop(0)
         if isinstance(answer, Exception):
             raise answer
         return answer
 
 
-def test_replay_sends_oldest_first_and_uses_exact_outbox_bytes(tmp_path):
-    older = _batch("old:1")
-    newer = _batch("new:1")
-    old_name = _name("20260101T000000000001Z", older["idempotency_key"])
-    new_name = _name("20260101T000000000002Z", newer["idempotency_key"])
-    old_path = _write_outbox(tmp_path, old_name, older)
-    new_path = _write_outbox(tmp_path, new_name, newer)
-    old_bytes = old_path.read_bytes()
-    new_bytes = new_path.read_bytes()
-    sent = FakeSession(FakeResponse(200, {"run_id": 10}), FakeResponse(200, {"run_id": 11}))
-
-    receipts = replay(tmp_path, "token", session=sent, url="https://example.test/v1/write", sleep=lambda _: None, rng=lambda: 0.5)
-
-    assert [call["data"] for call in sent.sent] == [old_bytes, new_bytes]
-    assert [receipt["run_id"] for receipt in receipts] == [10, 11]
+def outbox(root):
+    return sorted(p.name for p in (root / settings.OUTBOX).glob("*.json"))
 
 
-def test_post_retries_503_then_succeeds_after_one_wait():
-    body = _bytes(_batch("retry:503"))
-    waits = []
-    sent = FakeSession(FakeResponse(503), FakeResponse(200, {"run_id": 42}))
+# ------------------------------------------------------------------------------------------- queue and replay
 
-    receipt = post(body, "token", session=sent, url="https://example.test/v1/write", sleep=waits.append, rng=lambda: 0.5)
+def test_replay_sends_oldest_first_the_exact_queued_bytes_and_keeps_them_with_the_receipt(tmp_path):
+    first = client.enqueue(tmp_path, batch("k:1"))
+    second = client.enqueue(tmp_path, batch("k:2"))
+    queued = [first.read_bytes(), second.read_bytes()]
+    session = Session(Reply(200, receipt(1)), Reply(200, receipt(2)))
 
-    assert receipt["run_id"] == 42
-    assert waits == [pytest.approx(settings.BACKOFF_SECONDS[0] * 0.75)]
+    client.replay(tmp_path, "t", session=session, **NO_WAIT)
 
-
-def test_post_honors_retry_after_header_seconds():
-    body = _bytes(_batch("retry-after:seconds"))
-    waits = []
-    sent = FakeSession(FakeResponse(503, headers={"Retry-After": "7"}), FakeResponse(200, {"run_id": 43}))
-
-    receipt = post(body, "token", session=sent, url="https://example.test/v1/write", sleep=waits.append, rng=lambda: 0.5)
-
-    assert receipt["run_id"] == 43
-    assert waits == [7]
+    sent = tmp_path / settings.SENT
+    assert [call["data"] for call in session.sent] == queued
+    assert [(sent / first.name).read_bytes(), (sent / second.name).read_bytes()] == queued
+    assert json.loads((sent / (first.stem + ".receipt.json")).read_text())["run_id"] == 1
+    assert outbox(tmp_path) == [] and session.sent[0]["headers"]["Authorization"] == "Bearer t"
 
 
-def test_connection_error_is_retried():
-    body = _bytes(_batch("retry:connection"))
-    waits = []
-    sent = FakeSession(requests.ConnectionError("reset"), FakeResponse(200, {"run_id": 44}))
-
-    receipt = post(body, "token", session=sent, url="https://example.test/v1/write", sleep=waits.append, rng=lambda: 0.5)
-
-    assert receipt["run_id"] == 44
-    assert waits == [pytest.approx(settings.BACKOFF_SECONDS[0] * 0.75)]
-
-
-@pytest.mark.parametrize("status", [400, 401, 403, 409, 422])
-def test_refused_status_is_not_retried_moves_file_and_raises(tmp_path, status):
-    batch = _batch(f"refused:{status}")
-    name = _name("20260101T000000000001Z", batch["idempotency_key"])
-    _write_outbox(tmp_path, name, batch)
-    waits = []
-    sent = FakeSession(FakeResponse(status, text=f"status {status}"))
-
-    with pytest.raises(AlmanacRefused) as refused:
-        replay(tmp_path, "token", session=sent, url="https://example.test/v1/write", sleep=waits.append, rng=lambda: 0.5)
-
-    assert refused.value.status == status
-    assert f"status {status}" in refused.value.body
-    assert len(sent.sent) == 1
-    assert waits == []
-    assert not list((tmp_path / settings.OUTBOX).glob("*.json"))
-    moved = _read_json(tmp_path / settings.REFUSED / name)
-    assert moved["batch"] == batch and moved["status"] == status and moved["body"] == f"status {status}"
-    assert moved["refused_at"].endswith("Z")
+def test_the_same_key_and_bytes_is_queued_once_and_other_bytes_are_refused(tmp_path):
+    client.enqueue(tmp_path, batch("k"))
+    client.enqueue(tmp_path, batch("k"))
+    assert len(outbox(tmp_path)) == 1
+    with pytest.raises(AlmanacRefused):   # even another run: a rerun checks receipt_for() before it builds
+        client.enqueue(tmp_path, {**batch("k"), "run": {"job": "almanac-status", "code_version": "def456"}})
+    with pytest.raises(AlmanacRefused):   # equal in Python, different on the wire
+        client.enqueue(tmp_path, {**batch("k"), "assertions": [{"n": 1.0}]})
 
 
-def test_six_503_replies_raise_unavailable_after_five_waits_and_keep_outbox(tmp_path):
-    batch = _batch("always:503")
-    name = _name("20260101T000000000001Z", batch["idempotency_key"])
-    outbox_path = _write_outbox(tmp_path, name, batch)
-    waits = []
-    sent = FakeSession(*[FakeResponse(503) for _ in range(settings.ATTEMPTS)])
-
-    with pytest.raises(AlmanacUnavailable):
-        replay(tmp_path, "token", session=sent, url="https://example.test/v1/write", sleep=waits.append, rng=lambda: 0.5)
-
-    assert len(sent.sent) == settings.ATTEMPTS
-    assert len(waits) == settings.ATTEMPTS - 1
-    assert waits == [pytest.approx(step * 0.75) for step in settings.BACKOFF_SECONDS]
-    assert outbox_path.exists()
-    assert not list((tmp_path / settings.SENT).glob("*.json"))
+def test_a_sent_batch_is_not_sent_again_and_its_receipt_is_found(tmp_path):
+    client.send(tmp_path, batch("k"), "t", session=Session(Reply(200, receipt(7))), **NO_WAIT)
+    assert client.receipt_for(tmp_path, "k")["run_id"] == 7
+    assert client.send(tmp_path, batch("k"), "t", session=Session(), **NO_WAIT)["run_id"] == 7
 
 
-def test_200_without_run_id_is_retried():
-    body = _bytes(_batch("missing:run-id"))
-    waits = []
-    sent = FakeSession(FakeResponse(200, {"rows_written": 12}), FakeResponse(200, {"run_id": 45}))
-
-    receipt = post(body, "token", session=sent, url="https://example.test/v1/write", sleep=waits.append, rng=lambda: 0.5)
-
-    assert receipt["run_id"] == 45
-    assert len(sent.sent) == 2
-    assert waits == [pytest.approx(settings.BACKOFF_SECONDS[0] * 0.75)]
+def test_the_key_is_kept_exactly_as_given(tmp_path):
+    client.send(tmp_path, batch(" status:1 "), "t", session=Session(Reply(200, receipt(3))), **NO_WAIT)
+    assert client.receipt_for(tmp_path, " status:1 ")["run_id"] == 3
+    assert client.receipt_for(tmp_path, "status:1") is None
 
 
-def test_enqueue_twice_with_same_idempotency_key_writes_once(tmp_path):
-    batch = _batch("same:key")
-
-    first = enqueue(tmp_path, batch)
-    second = enqueue(tmp_path, batch)
-
-    assert first == second
-    files = list((tmp_path / settings.OUTBOX).glob("*.json"))
-    assert files == [first]
-    assert first.read_bytes() == _bytes(batch)
+def test_an_older_unsent_batch_goes_before_the_new_one(tmp_path):
+    client.enqueue(tmp_path, batch("old"))
+    session = Session(Reply(200, receipt(1)), Reply(200, receipt(2)))
+    assert client.send(tmp_path, batch("new"), "t", session=session, **NO_WAIT)["run_id"] == 2
+    assert [json.loads(call["data"])["idempotency_key"] for call in session.sent] == ["old", "new"]
 
 
-def test_send_returns_existing_sent_receipt_without_resending(tmp_path):
-    batch = _batch("already:sent")
-    name = _name("20260101T000000000123Z", batch["idempotency_key"])
-    receipt = {"run_id": 77, "rows_written": 1}
-    _write_sent(tmp_path, name, batch, receipt)
-    sent = FakeSession()
+# ------------------------------------------------------------------------------------- one bad file, the rest go
 
-    found = send(tmp_path, batch, "token", session=sent, url="https://example.test/v1/write", sleep=lambda _: None, rng=lambda: 0.5)
-
-    assert found == receipt
-    assert sent.sent == []
-
-
-def test_send_replays_unsent_older_batches_before_new_one(tmp_path):
-    older = _batch("older:queued")
-    older_name = _name("20260101T000000000001Z", older["idempotency_key"])
-    older_path = _write_outbox(tmp_path, older_name, older)
-    older_bytes = older_path.read_bytes()
-    newer = _batch("new:queued")
-    sent = FakeSession(FakeResponse(200, {"run_id": 90}), FakeResponse(200, {"run_id": 91}))
-
-    receipt = send(tmp_path, newer, "token", session=sent, url="https://example.test/v1/write", sleep=lambda _: None, rng=lambda: 0.5)
-
-    assert [call["data"] for call in sent.sent][0] == older_bytes
-    assert _bytes(newer) in [call["data"] for call in sent.sent]
-    assert receipt["run_id"] == 91
-
-
-def test_token_raises_with_status_variable_name_when_unset(monkeypatch):
-    monkeypatch.delenv("ALMANAC_TOKEN_STATUS", raising=False)
-
-    with pytest.raises(RuntimeError, match="ALMANAC_TOKEN_STATUS"):
-        token("status")
-
-
-def test_a_corrupt_or_refused_file_never_blocks_the_good_ones_behind_it(tmp_path):
-    good_one, refused_one, good_two = _batch("good:1"), _batch("bad:422"), _batch("good:2")
+def test_a_corrupt_or_refused_file_never_blocks_the_good_ones_and_is_kept_intact(tmp_path):
     (tmp_path / settings.OUTBOX).mkdir(parents=True)
     corrupt = tmp_path / settings.OUTBOX / "20260101T000000000000Z-000000000000.json"
-    corrupt.write_bytes(b'{"idempotency_key": "cut off mid-wr')
-    _write_outbox(tmp_path, _name("20260101T000000000001Z", "good:1"), good_one)
-    _write_outbox(tmp_path, _name("20260101T000000000002Z", "bad:422"), refused_one)
-    _write_outbox(tmp_path, _name("20260101T000000000003Z", "good:2"), good_two)
-    session = FakeSession(FakeResponse(200, {"run_id": 1}), FakeResponse(422, text="no entity"),
-                          FakeResponse(200, {"run_id": 2}))
+    corrupt.write_bytes(b'{"idempotency_key": "cut off mid-wr\xff')
+    client.enqueue(tmp_path, batch("good:1"))
+    refused = client.enqueue(tmp_path, batch("bad:422"))
+    client.enqueue(tmp_path, batch("good:2"))
+    session = Session(Reply(200, receipt(1)), Reply(422, text="no entity"), Reply(200, receipt(2)))
 
-    with pytest.raises(AlmanacRefused) as refused:   # the job still fails loudly
-        replay(tmp_path, "token", session=session, url="https://example.test/v1/write", sleep=lambda _: None)
+    with pytest.raises(AlmanacRefused) as raised:
+        client.replay(tmp_path, "t", session=session, **NO_WAIT)
 
-    assert [json.loads(call["data"])["idempotency_key"] for call in session.sent] == ["good:1", "bad:422", "good:2"]
-    assert not list((tmp_path / settings.OUTBOX).glob("*.json"))
-    receipts = {_read_json(path)["batch"]["idempotency_key"]: _read_json(path)["receipt"]["run_id"]
-                for path in (tmp_path / settings.SENT).glob("*.json")}
-    assert receipts == {"good:1": 1, "good:2": 2}
-    kept = {path.name: _read_json(path) for path in (tmp_path / settings.REFUSED).glob("*.json")}
-    assert "cut off mid-wr" in kept[corrupt.name]["raw"] and "not valid JSON" in kept[corrupt.name]["body"]
-    assert kept[_name("20260101T000000000002Z", "bad:422")]["status"] == 422
-    assert all(record["refused_at"].endswith("Z") for record in kept.values())
-    assert "no entity" in refused.value.body
+    assert [json.loads(c["data"])["idempotency_key"] for c in session.sent] == ["good:1", "bad:422", "good:2"]
+    assert client.receipt_for(tmp_path, "good:1")["run_id"] == 1 and client.receipt_for(tmp_path, "good:2")["run_id"] == 2
+    kept = tmp_path / settings.REFUSED
+    assert (kept / corrupt.name).read_bytes() == b'{"idempotency_key": "cut off mid-wr\xff'   # byte for byte
+    assert "unreadable" in json.loads((kept / (corrupt.stem + ".reason.json")).read_text())["reason"]
+    reason = json.loads((kept / (refused.stem + ".reason.json")).read_text())
+    assert reason["status"] == 422 and reason["reason"] == "no entity" and reason["refused_at"].endswith("Z")
+    assert outbox(tmp_path) == [] and "no entity" in raised.value.body
 
 
-def test_a_redirect_is_refused_not_retried():
-    waits = []
+def test_a_file_that_cannot_be_read_is_moved_whole_and_the_next_one_still_sends(tmp_path, monkeypatch):
+    locked = client.enqueue(tmp_path, batch("locked"))
+    original = locked.read_bytes()
+    client.enqueue(tmp_path, batch("good"))
+    real = type(locked).read_bytes
+    monkeypatch.setattr(type(locked), "read_bytes",
+                        lambda self: (_ for _ in ()).throw(PermissionError("denied")) if self.name == locked.name else real(self))
     with pytest.raises(AlmanacRefused):
-        post(b"{}", "token", url="https://example.test/v1/write", session=FakeSession(FakeResponse(302)), sleep=waits.append)
+        client.replay(tmp_path, "t", session=Session(Reply(200, receipt(7))), **NO_WAIT)
+    monkeypatch.undo()
+    assert (tmp_path / settings.REFUSED / locked.name).read_bytes() == original   # never rewritten or deleted
+    assert client.receipt_for(tmp_path, "good")["run_id"] == 7
+
+
+def test_a_deeply_nested_file_is_refused_like_any_unreadable_one(tmp_path):
+    (tmp_path / settings.OUTBOX).mkdir(parents=True)
+    (tmp_path / settings.OUTBOX / "20260101T000000000000Z-000000000000.json").write_bytes(b"[" * 100_000 + b"]" * 100_000)
+    client.enqueue(tmp_path, batch("good"))
+    with pytest.raises(AlmanacRefused):
+        client.replay(tmp_path, "t", session=Session(Reply(200, receipt(4))), **NO_WAIT)
+    assert client.receipt_for(tmp_path, "good")["run_id"] == 4
+
+
+def test_two_replayers_at_once_send_each_batch_once(tmp_path):
+    for n in range(5):
+        client.enqueue(tmp_path, batch(f"k:{n}"))
+    session = Session(*[Reply(200, receipt(n + 1)) for n in range(5)])
+    threads = [threading.Thread(target=client.replay, args=(tmp_path, "t"), kwargs={"session": session, **NO_WAIT})
+               for _ in range(2)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    assert len(session.sent) == 5 and outbox(tmp_path) == []
+
+
+# ------------------------------------------------------------------------------------------------- the retries
+
+def test_503_then_a_receipt_succeeds_after_one_jittered_wait():
+    waits = []
+    result = client.post(b"{}", "t", url=URL, session=Session(Reply(503), Reply(200, receipt(1))), sleep=waits.append,
+                         rng=lambda: 0.5)
+    assert result["run_id"] == 1 and waits == [pytest.approx(settings.BACKOFF_SECONDS[0] * 0.75)]
+
+
+def test_retry_after_is_a_minimum_never_a_shortcut():
+    waits = []
+    client.post(b"{}", "t", url=URL, session=Session(Reply(429, headers={"Retry-After": "0"}), Reply(200, receipt(1))),
+                sleep=waits.append, rng=lambda: 0.5)
+    assert waits == [pytest.approx(settings.BACKOFF_SECONDS[0] * 0.75)]   # 0 does not mean "at once"
+    waits.clear()
+    client.post(b"{}", "t", url=URL, session=Session(Reply(503, headers={"Retry-After": "120"}), Reply(200, receipt(1))),
+                sleep=waits.append, rng=lambda: 0.5)
+    assert waits == [120]
+
+
+def test_a_retry_after_longer_than_the_run_waits_leaves_the_batch_for_the_next_run():
+    waits = []
+    with pytest.raises(AlmanacUnavailable):
+        client.post(b"{}", "t", url=URL, session=Session(Reply(503, headers={"Retry-After": "1200"})), sleep=waits.append)
     assert waits == []
 
 
-def test_the_same_key_with_other_content_is_refused_but_new_run_times_are_the_same_batch(tmp_path):
-    batch = {**_batch("status:abc"), "assertions": [{"ref": "a", "value": "in service"}]}
-    enqueue(tmp_path, batch)
-    assert enqueue(tmp_path, {**batch, "run": {"job": "almanac-status", "code_version": "later"}}).parent.name == "outbox"
+def test_a_connection_error_is_retried_but_a_broken_url_is_not():
+    assert client.post(b"{}", "t", url=URL, session=Session(requests.ConnectionError("down"), Reply(200, receipt(1))),
+                       sleep=lambda _: None)["run_id"] == 1
     with pytest.raises(AlmanacRefused):
-        enqueue(tmp_path, {**batch, "assertions": [{"ref": "a", "value": "not usable"}]})
-    with pytest.raises(AlmanacRefused):   # equal in Python, different bytes on the wire
-        enqueue(tmp_path, {**batch, "assertions": [{"ref": "a", "value": "in service", "n": 1.0}]})
-    assert len(list((tmp_path / settings.OUTBOX).glob("*.json"))) == 1
+        client.post(b"{}", "t", url=URL, session=Session(requests.exceptions.MissingSchema("no schema")), sleep=lambda _: None)
 
 
-def test_an_outbox_file_that_cannot_be_read_is_refused_and_the_next_one_still_sends(tmp_path, monkeypatch):
-    locked = _write_outbox(tmp_path, _name("20260101T000000000001Z", "locked"), _batch("locked"))
-    _write_outbox(tmp_path, _name("20260101T000000000002Z", "good"), _batch("good"))
-    real = type(locked).read_bytes
-    monkeypatch.setattr(type(locked), "read_bytes", lambda self: (_ for _ in ()).throw(PermissionError("denied"))
-                        if self.name == locked.name else real(self))
-    with pytest.raises(AlmanacRefused):
-        replay(tmp_path, "token", session=FakeSession(FakeResponse(200, {"run_id": 7})), url="https://example.test/v1/write")
-    assert "denied" in _read_json(tmp_path / settings.REFUSED / locked.name)["body"]
-    assert [_read_json(p)["receipt"]["run_id"] for p in (tmp_path / settings.SENT).glob("*.json")] == [7]
+@pytest.mark.parametrize("status", [302, 307, 400, 401, 403, 409, 422])
+def test_redirects_and_refusals_are_never_retried_or_followed(status):
+    session = Session(Reply(status, text=f"status {status}"))
+    with pytest.raises(AlmanacRefused) as refused:
+        client.post(b"{}", "t", url=URL, session=session, sleep=lambda _: pytest.fail("waited"))
+    assert refused.value.status == status and session.sent[0]["allow_redirects"] is False
+
+
+@pytest.mark.parametrize("bad", [{}, {"run_id": False}, {**receipt(5), "run_id": 0},
+                                 {**receipt(5), "snapshot": {"version": 4, "sha256": "a" * 64}},
+                                 {**receipt(5), "snapshot": None}, {**receipt(5), "assertions": None}])
+def test_a_2xx_without_a_valid_receipt_is_not_taken_as_one(bad):
+    result = client.post(b"{}", "t", url=URL, session=Session(Reply(200, bad), Reply(200, receipt(5))), sleep=lambda _: None)
+    assert result == receipt(5)
+
+
+def test_six_503s_leave_the_batch_in_the_outbox(tmp_path):
+    client.enqueue(tmp_path, batch("k"))
+    waits = []
+    with pytest.raises(AlmanacUnavailable):
+        client.replay(tmp_path, "t", session=Session(*[Reply(503)] * 6), url=URL, sleep=waits.append, rng=lambda: 0.5)
+    assert len(waits) == 5 and len(outbox(tmp_path)) == 1
+
+
+def test_token_names_the_missing_variable(monkeypatch):
+    monkeypatch.delenv("ALMANAC_TOKEN_STATUS", raising=False)
+    with pytest.raises(RuntimeError, match="ALMANAC_TOKEN_STATUS"):
+        client.token("status")

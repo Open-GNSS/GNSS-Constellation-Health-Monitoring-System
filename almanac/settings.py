@@ -12,7 +12,7 @@ TOKEN_ENV = {
 
 ATTEMPTS = 6
 BACKOFF_SECONDS = (10, 30, 90, 270, 300)
-RETRY_AFTER_CAP_SECONDS = 600
+RETRY_AFTER_CAP_SECONDS = 600   # the longest one wait in a run; a longer Retry-After leaves the batch for the next run
 TIMEOUT_SECONDS = (10, 60)
 RETRY_STATUSES = (408, 429, *range(500, 600))
 

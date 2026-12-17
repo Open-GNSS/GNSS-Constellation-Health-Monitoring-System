@@ -595,3 +595,159 @@ test("a decision is checked against its kind, and a failed run carries no rows",
   assert.equal(failed.status, 422);
   assert.match(JSON.stringify(await failed.json()), /a failed run carries no rows/);
 });
+
+// ---- Round 2 (gpt-6-astra): the schema refuses what the API should never let through, even when a check is skipped.
+
+async function seededDb() {
+  const h = await createHarness();
+  const run = (sql, ...args) => h.db.prepare(sql).bind(...args).run();
+  await run("INSERT INTO entity VALUES ('G', 'constellation', 1), ('E', 'constellation', 1), ('G063', 'satellite', 1), ('G064', 'satellite', 1), ('src', 'source', 1)");
+  await run("INSERT INTO constellation (id, name, run_id) VALUES ('G', 'GPS', 1), ('E', 'Galileo', 1)");
+  await run("INSERT INTO block VALUES ('GPS-IIF', 'G', 1)");
+  await run("INSERT INTO satellite (svn, constellation, block, run_id) VALUES ('G063', 'G', 'GPS-IIF', 1), ('G064', 'G', 'GPS-IIF', 1)");
+  await run("INSERT INTO source (id, name, origin, run_id) VALUES ('src', 'A source', 'igs', 1)");
+  await run("INSERT INTO assertion (run_id, ref, entity_id, kind, value, valid_from, observed_at, basis, source_id, evidence, written_by, recorded_at) VALUES (1, 'a', 'G063', 'operating_status', 'in service', '2026-12-16T00:00:00Z', '2026-12-16T00:00:00Z', 'reported', 'src', 'e', 'w', '2026-12-16T00:00:00Z')");
+  return { h, run };
+}
+
+const T = "'2026-12-16T00:00:00Z'";
+// One good row per time column, with $ where the time goes: each must refuse every bad value, and NULL where required.
+const TIME_COLUMNS = [
+  ["run.started_at", true, "INSERT INTO run VALUES (NULL, 'e', 'j', 'v', $, '2026-12-16T00:00:00Z', 'ok', 'k1', '" + "0".repeat(64) + "', 0, " + T + ")"],
+  ["run.finished_at", true, "INSERT INTO run VALUES (NULL, 'e', 'j', 'v', '2025-12-15T00:00:00Z', $, 'ok', 'k2', '" + "0".repeat(64) + "', 0, " + T + ")"],
+  ["run.recorded_at", true, "INSERT INTO run VALUES (NULL, 'e', 'j', 'v', " + T + ", " + T + ", 'ok', 'k3', '" + "0".repeat(64) + "', 0, $)"],
+  ["launch.launched_on", false, "INSERT INTO launch VALUES ('2010-022', $, 1)"],
+  ["satellite_identifier.valid_from", false, "INSERT INTO satellite_identifier (svn, scheme, value, valid_from, run_id) VALUES ('G063', 'NORAD', '36585', $, 1)"],
+  ["slot_period.valid_from", true, "INSERT INTO slot_period (svn, slot, valid_from, run_id) VALUES ('G063', NULL, $, 1)"],
+  ["assertion.valid_from", true, "INSERT INTO assertion (run_id, ref, entity_id, kind, value, valid_from, observed_at, basis, source_id, evidence, written_by, recorded_at) VALUES (1, 'b', 'G063', 'operating_status', 'in service', $, " + T + ", 'reported', 'src', 'e', 'w', " + T + ")"],
+  ["assertion.valid_to", false, "INSERT INTO assertion (run_id, ref, entity_id, kind, value, valid_from, valid_to, observed_at, basis, source_id, evidence, written_by, recorded_at) VALUES (1, 'c', 'G063', 'operating_status', 'in service', '2025-01-01T00:00:00Z', $, " + T + ", 'reported', 'src', 'e', 'w', " + T + ")"],
+  ["assertion.observed_at", true, "INSERT INTO assertion (run_id, ref, entity_id, kind, value, valid_from, observed_at, basis, source_id, evidence, written_by, recorded_at) VALUES (1, 'd', 'G063', 'operating_status', 'in service', " + T + ", $, 'reported', 'src', 'e', 'w', " + T + ")"],
+  ["assertion.recorded_at", true, "INSERT INTO assertion (run_id, ref, entity_id, kind, value, valid_from, observed_at, basis, source_id, evidence, written_by, recorded_at) VALUES (1, 'f', 'G063', 'operating_status', 'in service', " + T + ", " + T + ", 'reported', 'src', 'e', 'w', $)"],
+  ["retraction.recorded_at", true, "INSERT INTO retraction (assertion_id, reason, by, run_id, recorded_at) VALUES (1, 'r', 'p', 1, $)"],
+  ["decision.valid_from", true, "INSERT INTO decision (run_id, ref, entity_id, kind, value, valid_from, decided_at, rule, rule_version, written_by) VALUES (1, 'x', 'G063', 'operating_status', 'unknown', $, " + T + ", 'r', '1', 'w')"],
+  ["decision.decided_at", true, "INSERT INTO decision (run_id, ref, entity_id, kind, value, valid_from, decided_at, rule, rule_version, written_by) VALUES (1, 'y', 'G063', 'lifecycle_phase', 'unknown', " + T + ", $, 'r', '1', 'w')"],
+];
+
+test("every time column refuses an unreadable, offset or impossible time, and NULL where a time is required", async (t) => {
+  const { h } = await seededDb();
+  t.after(() => h.mf.dispose());
+  const migrationTimeChecks = (migrationSql.match(/(\w+) IS strftime\('%Y-%m-%dT%H:%M:%SZ', \1\)/g) ?? []).length;
+  assert.equal(TIME_COLUMNS.length, migrationTimeChecks, "a time column was added without a case here");
+  for (const [name, required, sql] of TIME_COLUMNS) {
+    for (const bad of ["'not-a-time'", "'2026-02-30T00:00:00Z'", "'2026-12-16T00:00:00+00:00'", "'2026-12-16 00:00:00'", ...(required ? ["NULL"] : [])]) {
+      await assert.rejects(() => h.db.exec(sql.replace("$", bad)), undefined, `${name} accepted ${bad}`);
+    }
+    await h.db.exec(sql.replace("$", "'2026-01-01T00:00:00Z'"));   // and a good time is taken
+  }
+});
+
+test("the schema refuses NULL keys, a stand-in SVN with letters, a block from another constellation, and non-text values", async (t) => {
+  const { h, run } = await seededDb();
+  t.after(() => h.mf.dispose());
+  await assert.rejects(() => run("INSERT INTO entity VALUES (NULL, 'source', 1)"));
+  await assert.rejects(() => run("INSERT INTO constellation (id, name, run_id) VALUES (NULL, 'Broken', 1)"));
+  await run("INSERT INTO entity VALUES ('I-1abc2', 'satellite', 1), ('E210', 'satellite', 1)");
+  await run("INSERT INTO block VALUES ('IRS-1I', 'G', 1)").catch(() => {});
+  await assert.rejects(() => run("INSERT INTO satellite (svn, constellation, block, run_id) VALUES ('I-1abc2', 'I', 'GPS-IIF', 1)"));
+  await assert.rejects(() => run("INSERT INTO satellite (svn, constellation, block, run_id) VALUES ('E210', 'E', 'GPS-IIF', 1)"), /block must belong/);
+  // A number PRN is turned into text by the column's affinity before any CHECK runs: the API refuses it (a later test).
+  await run("INSERT INTO entity VALUES ('G/A', 'plane', 1)");
+  await run("INSERT INTO plane (id, constellation, name, run_id) VALUES ('G/A', 'G', 'A', 1)");
+  await run("INSERT INTO entity VALUES ('G/A/1', 'slot', 1)");
+  await assert.rejects(() => run("INSERT INTO slot (id, plane, name, longitude_deg, run_id) VALUES ('G/A/1', 'G/A', '1', 'east', 1)"));
+});
+
+test("the database itself stops two satellites holding one PRN, and a retracted input, even past the API's checks", async (t) => {
+  const { h, run } = await seededDb();
+  t.after(() => h.mf.dispose());
+  await run("INSERT INTO satellite_identifier (svn, scheme, value, valid_from, run_id) VALUES ('G063', 'PRN', 'G01', '2020-01-01T00:00:00Z', 1)");
+  await run("INSERT INTO satellite_identifier (svn, scheme, value, valid_from, run_id) VALUES ('G064', 'PRN', 'G01', '2021-01-01T00:00:00Z', 1)");
+  await assert.rejects(() => run("INSERT INTO prn_check VALUES (NULL)"), /PRN overlap/);
+  await run("INSERT INTO satellite_identifier (svn, scheme, value, valid_from, run_id) VALUES ('G063', 'PRN', NULL, '2021-01-01T00:00:00Z', 1)");
+  await run("INSERT INTO prn_check VALUES (NULL)");   // freed on the day the other took it
+  assert.equal((await h.db.prepare("SELECT count(*) AS n FROM prn_check").first()).n, 0);
+
+  await run("INSERT INTO retraction (assertion_id, reason, by, run_id, recorded_at) VALUES (1, 'wrong file', 'github:x', 1, " + T + ")");
+  await run("INSERT INTO decision (run_id, ref, entity_id, kind, value, valid_from, decided_at, rule, rule_version, written_by) VALUES (1, 'z', 'G063', 'operating_status', 'in service', " + T + ", " + T + ", 'r', '1', 'w')");
+  await assert.rejects(() => run("INSERT INTO decision_input VALUES (1, 1, 'won', 'why')"), /retracted/);
+});
+
+const post = (h, token, body) => req(h, "/v1/write", { method: "POST", token, body });
+const raw = (h, token, text) => h.mf.dispatchFetch("https://almanac.opengnss.org/v1/write",
+  { method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body: text });
+const withIdentity = (key, patch) => ({ idempotency_key: key, run: run(), identity: { ...commonIdentity, ...patch } });
+
+test("malformed requests are answered 400, never thrown as 500", async (t) => {
+  const h = await createHarness();
+  t.after(() => h.mf.dispose());
+  for (const text of ["null", "[]", "7"]) assert.equal((await raw(h, TOKENS.registry, text)).status, 400, text);
+  const slot = await post(h, TOKENS.registry, withIdentity("registry:slot7", { slot_periods: [{ svn: "E210", slot: 7, valid_from: "2026-12-16T06:00:00Z" }] }));
+  assert.equal(slot.status, 400);
+  const noName = await post(h, TOKENS.registry, withIdentity("registry:noname", { constellations: [{ id: "E" }] }));
+  assert.equal(noName.status, 400);
+  assert.match(JSON.stringify(await noName.json()), /constellations\[0\]\.name: missing field/);
+});
+
+test("identity values are typed: a PRN is text, a coordinate a finite number, a PRN period has a start, an SVN its form", async (t) => {
+  const h = await createHarness();
+  t.after(() => h.mf.dispose());
+  const cases = [
+    [{ identifiers: [{ svn: "E210", scheme: "PRN", value: 18, valid_from: "2016-05-24T00:00:00Z" }] }, /value: must be text or null/],
+    [{ identifiers: [{ svn: "E210", scheme: "PRN", value: "E01", valid_from: null }] }, /a PRN period needs its start/],
+    [{ slots: [{ id: "E/2/B05", plane: "E/2", name: "B05", longitude_deg: "east" }] }, /longitude_deg: must be a finite number/],
+    [{ satellites: [{ svn: "E-1abc2", constellation: "E", block: "GAL-2" }] }, /svn: 'E-1abc2' must be/],
+  ];
+  for (const [patch, problem] of cases) {
+    const response = await post(h, TOKENS.registry, withIdentity(`registry:${JSON.stringify(patch).length}:${problem}`, patch));
+    assert.equal(response.status, 400, String(problem));
+    assert.match(JSON.stringify(await response.json()), problem);
+  }
+});
+
+test("an impossible date is refused, not read as the next month", async (t) => {
+  const h = await createHarness();
+  t.after(() => h.mf.dispose());
+  await seedIdentity(h, "registry:feb");
+  const { response, payload } = await writeStatusAssertion(h, "status:feb30", { valid_from: "2026-02-30T00:00:00Z" });
+  assert.equal(response.status, 422);
+  assert.match(JSON.stringify(payload), /valid_from: must be UTC/);
+});
+
+test("a row repeated identically in one request is written once; a satellite's block must be its constellation's", async (t) => {
+  const h = await createHarness();
+  t.after(() => h.mf.dispose());
+  const twice = await post(h, TOKENS.registry, withIdentity("registry:twice", {
+    constellations: [...commonIdentity.constellations, ...commonIdentity.constellations],
+    identifiers: [...commonIdentity.identifiers, commonIdentity.identifiers[0]] }));
+  assert.equal(twice.status, 200, JSON.stringify(await twice.clone().json()));
+  const wrongBlock = await post(h, TOKENS.registry, withIdentity("registry:wrong-block", {
+    constellations: [...commonIdentity.constellations, { id: "G", name: "GPS" }],
+    blocks: [...commonIdentity.blocks, { id: "GPS-IIF", constellation: "G" }],
+    satellites: [...commonIdentity.satellites, { svn: "E211", constellation: "E", block: "GPS-IIF" }] }));
+  assert.equal(wrongBlock.status, 422);
+  assert.match(JSON.stringify(await wrongBlock.json()), /belongs to another constellation/);
+});
+
+test("a replay is authorised like a new write: another token cannot replay a registry batch", async (t) => {
+  const h = await createHarness();
+  t.after(() => h.mf.dispose());
+  const body = withIdentity("registry:mine", {});
+  assert.equal((await post(h, TOKENS.registry, body)).status, 200);
+  assert.equal((await post(h, TOKENS.status, body)).status, 403);
+  assert.equal((await post(h, TOKENS.decider, body)).status, 403);
+});
+
+test("decision inputs count toward the row limit, and one assertion may be an input once", async (t) => {
+  const h = await createHarness();
+  t.after(() => h.mf.dispose());
+  await seedIdentity(h, "registry:inputs");
+  const { payload } = await writeStatusAssertion(h, "status:inputs");
+  const id = Object.values(payload.assertions)[0];
+  const big = await writeDecision(h, { idempotencyKey: "decider:big", assertionId: id, supersedes: null,
+    inputs: Array.from({ length: 5001 }, (_, i) => ({ assertion: id + i, role: i ? "beat" : "won", why: "w" })) });
+  assert.equal(big.response?.status ?? big.status, 413);
+  const twice = await writeDecision(h, { idempotencyKey: "decider:twice", assertionId: id, supersedes: null,
+    inputs: [{ assertion: id, role: "won", why: "w" }, { assertion: id, role: "beat", why: "w" }] });
+  const status = twice.response?.status ?? twice.status;
+  assert.equal(status, 422);
+});

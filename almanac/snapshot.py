@@ -10,6 +10,8 @@ import hashlib
 import json
 import logging
 import os
+import tempfile
+import threading
 from datetime import datetime, timezone
 from pathlib import Path
 from time import monotonic
@@ -20,6 +22,7 @@ from almanac import settings
 
 LOG = logging.getLogger(__name__)
 _MEMO = {"at": None, "read": None}
+_MEMO_LOCK = threading.Lock()
 
 
 class SnapshotError(RuntimeError):
@@ -51,10 +54,21 @@ def check(pointer, body):
         raise SnapshotError(f"snapshot schema is not {settings.SNAPSHOT_SCHEMA}")
     if snapshot.get("version") != pointer.get("version"):
         raise SnapshotError("snapshot version is not the pointer's")
-    for field in ("satellites", "decisions", "as_of", "published_at"):
-        if field not in snapshot:
-            raise SnapshotError(f"snapshot has no {field}")
+    # The shapes every reader relies on, so a copy that would break a page is never kept.
+    if not isinstance(snapshot.get("satellites"), list) or not isinstance(snapshot.get("decisions"), list) \
+            or not isinstance(snapshot.get("as_of"), dict) or not isinstance(snapshot.get("version"), int):
+        raise SnapshotError("snapshot is not the expected shape")
+    if not all(isinstance(row, dict) for row in snapshot["decisions"] + snapshot["satellites"]):
+        raise SnapshotError("snapshot rows are not objects")
+    try:
+        _published(snapshot)
+    except (TypeError, ValueError) as error:
+        raise SnapshotError(f"snapshot published_at is not a UTC time: {error}") from error
     return snapshot
+
+
+def _published(snapshot):
+    return datetime.strptime(snapshot["published_at"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
 
 
 def fetch(session=None, base_url=None):
@@ -76,20 +90,32 @@ def fetch(session=None, base_url=None):
     return pointer, body, check(pointer, body)
 
 
+def _write(path, data):
+    """A unique temporary name, then one rename: two writers never share a file, and a crash leaves the old one."""
+    with tempfile.NamedTemporaryFile("wb", dir=path.parent, prefix=f".{path.name}.", delete=False) as handle:
+        handle.write(data)
+    os.replace(handle.name, path)
+
+
 def _keep(folder, pointer, body):
-    """Replace the last good copy: the file first, then the pointer that names it, each atomically."""
+    """Make this the last good copy, unless a newer one is already held. The snapshot goes under its own hash, then
+    one pointer is replaced: a crash between the two leaves the old pair whole. Older files are removed after."""
     folder.mkdir(parents=True, exist_ok=True)
-    for name, data in (("snapshot.json", body), ("pointer.json", json.dumps(pointer).encode())):
-        spare = folder / f".{name}.tmp"
-        spare.write_bytes(data)
-        os.replace(spare, folder / name)
+    held = _last_good(folder)
+    if held is not None and held["version"] >= pointer["version"]:
+        return
+    _write(folder / f"{pointer['sha256']}.json", body)
+    _write(folder / "pointer.json", json.dumps(pointer).encode())
+    for old in folder.glob("*.json"):
+        if old.name not in ("pointer.json", f"{pointer['sha256']}.json"):
+            old.unlink(missing_ok=True)
 
 
 def _last_good(folder):
     try:
         pointer = json.loads((folder / "pointer.json").read_text(encoding="utf-8"))
-        return check(pointer, (folder / "snapshot.json").read_bytes())
-    except (OSError, ValueError, SnapshotError):
+        return check(pointer, (folder / f"{pointer['sha256']}.json").read_bytes())
+    except (OSError, ValueError, TypeError, KeyError, SnapshotError):
         return None
 
 
@@ -108,12 +134,19 @@ def read(session=None, folder=None, now=None):
             _keep(folder, pointer, body)
         except OSError as error:   # a read-only disk must not hide a good snapshot
             LOG.warning("almanac snapshot not kept on disk: %s", error)
+        held = _last_good(folder)
+        if held is not None and held["version"] > snapshot["version"]:   # a slower read never rolls back
+            snapshot = held
         result = {"snapshot": snapshot, "live": True, "error": None}
     except SnapshotError as error:
         LOG.warning("almanac snapshot: %s", error)
         result = {"snapshot": _last_good(folder), "live": False, "error": str(error)}
     if session is None:
-        _MEMO.update(at=monotonic(), read=result)
+        with _MEMO_LOCK:
+            memo = _MEMO["read"]
+            if memo and memo["snapshot"] and result["snapshot"] and memo["snapshot"]["version"] > result["snapshot"]["version"]:
+                result = {**result, "snapshot": memo["snapshot"]}
+            _MEMO.update(at=monotonic(), read=result)
     return _with_age(result, now)
 
 
@@ -121,8 +154,7 @@ def _with_age(result, now=None):
     snapshot = result["snapshot"]
     age = None
     if snapshot:
-        published = datetime.strptime(snapshot["published_at"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
-        age = ((now or datetime.now(timezone.utc)) - published).total_seconds()
+        age = ((now or datetime.now(timezone.utc)) - _published(snapshot)).total_seconds()
     return {**result, "age_seconds": age}
 
 

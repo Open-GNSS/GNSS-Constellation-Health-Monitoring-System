@@ -46,32 +46,32 @@ export default {
         if (request.method !== "POST") return methodNotAllowed("POST");
         const role = resolveRole(request, env);
         if (!role) return unauthorized();
-        return handleWrite(request, env, role);
+        return await handleWrite(request, env, role);
       }
 
       if (pathname === "/v1/snapshot/latest") {
         if (request.method !== "GET") return methodNotAllowed("GET");
-        return handleSnapshotLatest(env);
+        return await handleSnapshotLatest(env);
       }
 
       if (pathname.startsWith("/v1/snapshot/")) {
         if (request.method !== "GET") return methodNotAllowed("GET");
         const key = decodeURIComponent(pathname.slice("/v1/snapshot/".length));
-        return handleSnapshotByKey(env, key);
+        return await handleSnapshotByKey(env, key);
       }
 
       if (pathname.startsWith("/v1/trace/")) {
         if (request.method !== "GET") return methodNotAllowed("GET");
         const parts = pathname.split("/");
         if (parts.length !== 5 || !parts[3] || !parts[4]) return json(404, { error: "not_found", problem: "unknown path" });
-        return handleTrace(request, env, decodeURIComponent(parts[3]), decodeURIComponent(parts[4]));
+        return await handleTrace(request, env, decodeURIComponent(parts[3]), decodeURIComponent(parts[4]));
       }
 
       if (pathname.startsWith("/v1/history/")) {
         if (request.method !== "GET") return methodNotAllowed("GET");
         const parts = pathname.split("/");
         if (parts.length !== 5 || !parts[3] || !parts[4]) return json(404, { error: "not_found", problem: "unknown path" });
-        return handleHistory(request, env, decodeURIComponent(parts[3]), decodeURIComponent(parts[4]));
+        return await handleHistory(request, env, decodeURIComponent(parts[3]), decodeURIComponent(parts[4]));
       }
 
       if (pathname.startsWith("/v1/export/")) {
@@ -80,12 +80,12 @@ export default {
         if (!role) return unauthorized();
         if (role !== "export") return json(403, { error: "forbidden", problem: "token may not read exports" });
         const table = decodeURIComponent(pathname.slice("/v1/export/".length));
-        return handleExport(request, env, table);
+        return await handleExport(request, env, table);
       }
 
       if (pathname === "/v1/health") {
         if (request.method !== "GET") return methodNotAllowed("GET");
-        return handleHealth(env);
+        return await handleHealth(env);
       }
 
       return json(404, { error: "not_found", problem: "unknown path" });
