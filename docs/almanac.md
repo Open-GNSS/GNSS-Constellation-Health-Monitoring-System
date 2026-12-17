@@ -8,7 +8,7 @@ read its comments first.
 - **Engines write assertions** (what a source said or we measured). **The decider writes decisions** (what we hold,
   the rule that chose it, and every assertion it used, beat, or was confirmed or contradicted by).
 - **Nothing is edited.** Create = a new row; update = a newer row; delete = a retraction. The database refuses
-  UPDATE and DELETE.
+  UPDATE, DELETE, and any insert that would take a key already held (so `INSERT OR REPLACE` cannot delete a row).
 - **The dashboard reads only the snapshot**, keeps the last good copy on disk, and says how old it is.
 - **No engine posts by itself.** Every write goes through `almanac/client.py`: outbox first, retries, receipt.
 
@@ -75,8 +75,9 @@ to an existing row is a new migration or, for slots and identifiers, a new perio
 | 401 | No token, or a token that matches no role |
 | 403 | The role may not write a section it sent |
 | 400 | Not JSON; over 2 MB; a missing or unknown field; `idempotency_key` not 1–200 printable characters |
-| 409 | The same `idempotency_key` was written with different content; or a decision's `supersedes` is not the current decision (another write got there first) |
-| 422 | A check below fails. The body lists every problem: `{"error": "refused", "problems": ["assertions[3].entity: no entity 'E299'", …]}` |
+| 409 | The same `idempotency_key` was written with different content, or by another writer; or a decision's `supersedes` is not the current decision (another decider got there first) |
+| 503 | Identity another request added between the checks and the write: send the same bytes again (the next check skips identical rows and refuses different ones); or the snapshot could not be published (`Retry-After`) |
+| 422 | A check below fails, or the database itself refuses the rows (its triggers name the rule). The body lists every problem: `{"error": "refused", "problems": ["assertions[3].entity: no entity 'E299'", …]}` |
 | 413 | More than 5,000 rows in one request |
 
 422 checks: every time is UTC `YYYY-MM-DDTHH:MM:SSZ` and not more than 5 minutes in the future; `valid_to` after
@@ -133,7 +134,7 @@ the answer is 503 with `Retry-After`; the client's retry (same key, same bytes) 
 | `GET /v1/snapshot/<key>` | anyone | a year (immutable) | The snapshot file the pointer names |
 | `GET /v1/trace/<entity>/<kind>` | anyone, 60 a minute per address | 5 min | The current decision, its rule and run, and each input: role, why, value, source (name, origin), evidence, observed time, retracted or not |
 | `GET /v1/history/<entity>/<kind>` | anyone, 60 a minute per address | 5 min | Every decision over time, oldest first |
-| `GET /v1/export/<table>?after=<rowid>` | export token | no | Up to 5,000 rows after that rowid, oldest first, with `next` |
+| `GET /v1/export/<table>?after=<rowid>&until=<run id>` | export token | no | Up to 5,000 rows after that rowid, oldest first, with `next`; only rows written by runs up to `until` (required), so one cutoff gives a consistent dump without a lock |
 | `GET /v1/health` | anyone | no | `{"ok": true}` when D1 answers |
 
 Public reads carry public fields only: never a token, a request hash or an idempotency key.

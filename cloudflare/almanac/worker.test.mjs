@@ -498,14 +498,14 @@ test("export endpoint pages in FK-safe tables with next cursor", async (t) => {
     "SELECT 'registry', 'bulk', 'v1', '2026-01-01T00:00:00Z', '2026-01-01T00:00:01Z', 'ok', 'bulk:' || i, ?, 0, '2026-01-01T00:00:01Z' FROM n"
   ).bind("0".repeat(64)).run();
 
-  const page1 = await req(h, "/v1/export/run?after=0", { token: TOKENS.export });
+  const page1 = await req(h, "/v1/export/run?after=0&until=999999", { token: TOKENS.export });
   assert.equal(page1.status, 200);
   const page1Json = await json(page1);
   assert.equal(page1Json.table, "run");
   assert.equal(page1Json.rows.length, 5000);
   assert.ok(page1Json.next !== null);
 
-  const page2 = await req(h, `/v1/export/run?after=${page1Json.next}`, { token: TOKENS.export });
+  const page2 = await req(h, `/v1/export/run?after=${page1Json.next}&until=999999`, { token: TOKENS.export });
   assert.equal(page2.status, 200);
   const page2Json = await json(page2);
   assert.ok(page2Json.rows.length > 0);
@@ -540,7 +540,7 @@ test("D1 refuses a second current decision with the message write.js maps to 409
     "VALUES (1, ?, 'E210', 'operating_status', 'unknown', '2026-12-16T00:00:00Z', '2026-12-16T00:00:00Z', 'rule_5_unknown', '1', NULL, 'decider')"
   ).bind(ref).run();
   await insert("first");
-  await assert.rejects(() => insert("second"), /decision\.entity_id, decision\.kind/);
+  await assert.rejects(() => insert("second"), /decision race: a first decision exists/);
 });
 
 test("a slower first publish never moves a newer pointer back (create-only latest.json)", async (t) => {
@@ -769,8 +769,8 @@ test("field types are checked before binding: objects, numbers for text, and bad
   const h = await createHarness();
   t.after(() => h.mf.dispose());
   await seedIdentity(h, "registry:types");
-  for (const [patch, problem] of [[{ method: {} }, /method: must be non-empty text or null/], [{ ref: 1 }, /ref: must be non-empty text/],
-                                  [{ evidence: ["x"] }, /evidence: must be non-empty text/]]) {
+  for (const [patch, problem] of [[{ method: {} }, /method: must be text or null/], [{ ref: 1 }, /ref: must be text/],
+                                  [{ evidence: ["x"] }, /evidence: must be text/]]) {
     const { response, payload } = await writeStatusAssertion(h, `status:types:${JSON.stringify(patch)}`, patch);
     assert.equal(response.status, 400, JSON.stringify(payload));
     assert.match(JSON.stringify(payload), problem);
@@ -817,4 +817,108 @@ test("identity added by a racing request between the check and the write asks fo
   assert.equal(first.status, 503);
   const second = await call();
   assert.equal(second.status, 200, JSON.stringify(await second.clone().json()));
+});
+
+
+// ---- Round 4 (gpt-6-astra, DeepSeek Pro)
+
+const TABLES = ["run", "entity", "constellation", "plane", "slot", "block", "launch", "satellite", "satellite_identifier",
+  "slot_period", "source", "kind", "assertion", "retraction", "decision", "decision_input"];
+
+async function everyTableSeeded() {
+  const { h, run } = await seededDb();
+  await run("INSERT INTO entity VALUES ('G/A', 'plane', 1), ('G/A/1', 'slot', 1)");
+  await run("INSERT INTO plane (id, constellation, name, run_id) VALUES ('G/A', 'G', 'A', 1)");
+  await run("INSERT INTO slot (id, plane, name, run_id) VALUES ('G/A/1', 'G/A', '1', 1)");
+  await run("INSERT INTO launch VALUES ('2010-022', NULL, 1)");
+  await run("INSERT INTO satellite_identifier (svn, scheme, value, valid_from, run_id) VALUES ('G063', 'NORAD', '36585', NULL, 1)");
+  await run("INSERT INTO slot_period (svn, slot, valid_from, run_id) VALUES ('G063', 'G/A/1', " + T + ", 1)");
+  await run("INSERT INTO decision (run_id, ref, entity_id, kind, value, valid_from, decided_at, rule, rule_version, written_by) VALUES (1, 'd', 'G063', 'operating_status', 'in service', " + T + ", " + T + ", 'r', '1', 'w')");
+  await run("INSERT INTO decision_input VALUES (1, 1, 'won', 'why')");
+  await run("INSERT INTO retraction (assertion_id, reason, by, run_id, recorded_at) VALUES (1, 'r', 'p', 1, " + T + ")");
+  return { h, run };
+}
+
+test("every table refuses UPDATE, DELETE and an INSERT OR REPLACE that would delete a row, and the row stays", async (t) => {
+  const { h } = await everyTableSeeded();
+  t.after(() => h.mf.dispose());
+  for (const table of TABLES) {
+    const before = JSON.stringify((await h.db.prepare(`SELECT * FROM ${table} ORDER BY rowid`).all()).results);
+    assert.notEqual(before, "[]", `${table} has a row to protect`);
+    const columns = (await h.db.prepare(`SELECT name FROM pragma_table_info('${table}')`).all()).results.map((row) => row.name);
+    const first = `(SELECT min(rowid) FROM ${table})`;
+    await assert.rejects(() => h.db.exec(`UPDATE ${table} SET ${columns[0]} = ${columns[0]} WHERE rowid = ${first}`), undefined, `${table} UPDATE`);
+    await assert.rejects(() => h.db.exec(`DELETE FROM ${table} WHERE rowid = ${first}`), undefined, `${table} DELETE`);
+    await assert.rejects(() => h.db.exec(`INSERT OR REPLACE INTO ${table} SELECT * FROM ${table} WHERE rowid = ${first}`), undefined, `${table} REPLACE`);
+    assert.equal(JSON.stringify((await h.db.prepare(`SELECT * FROM ${table} ORDER BY rowid`).all()).results), before, table);
+  }
+  // A REPLACE on a second key (a new id, the same idempotency key) deletes nothing either.
+  await assert.rejects(() => h.db.exec("INSERT OR REPLACE INTO run SELECT 99, engine, 'rewritten', code_version, started_at, finished_at, result, idempotency_key, request_sha256, rows_written, recorded_at FROM run WHERE id = 1"));
+  assert.equal((await h.db.prepare("SELECT job FROM run WHERE id = 1").first()).job, "migration 0001");
+});
+
+test("the export takes one cutoff, so a write landing mid-export is left out of every table", async (t) => {
+  const h = await createHarness();
+  t.after(() => h.mf.dispose());
+  const seeded = await seedIdentity(h, "registry:cutoff");
+  const until = seeded.run_id;
+  await writeStatusAssertion(h, "status:after-cutoff");   // lands while the export runs
+  const get = async (table, query) => (await (await req(h, `/v1/export/${table}?after=0${query}`, { token: TOKENS.export })).json());
+  assert.ok((await get("run", `&until=${until}`)).rows.every((row) => row.id <= until));
+  assert.deepEqual((await get("assertion", `&until=${until}`)).rows, []);
+  assert.equal((await req(h, "/v1/export/run?after=0", { token: TOKENS.export })).status, 400);
+});
+
+test("a permanent identity conflict is refused for good (422), never asked again (503)", async (t) => {
+  const h = await createHarness();
+  t.after(() => h.mf.dispose());
+  await seedIdentity(h, "registry:names");
+  const response = await post(h, TOKENS.registry, withIdentity("registry:same-name", { constellations: [...commonIdentity.constellations, { id: "G", name: "Galileo" }] }));
+  assert.equal(response.status, 422);
+  assert.match(JSON.stringify(await response.json()), /another constellation has that name/);
+});
+
+test("identity keys must have the schema's forms (422 with the reason)", async (t) => {
+  const h = await createHarness();
+  t.after(() => h.mf.dispose());
+  const response = await post(h, TOKENS.registry, withIdentity("registry:forms", { sources: [{ id: "Broadcast_Health", name: "x", origin: "operator" }],
+    planes: [{ id: "E/9", constellation: "E", name: "2" }] }));
+  assert.equal(response.status, 422);
+  const text = JSON.stringify(await response.json());
+  assert.match(text, /must be lowercase letters/);
+  assert.match(text, /must be constellation\/name/);
+});
+
+test("who wrote a row and when come from the token and the clock: a body cannot claim them", async (t) => {
+  const h = await createHarness();
+  t.after(() => h.mf.dispose());
+  await seedIdentity(h, "registry:spoof");
+  for (const patch of [{ written_by: "attacker" }, { recorded_at: "1970-01-01T00:00:00Z" }]) {
+    const { response } = await writeStatusAssertion(h, `status:spoof:${Object.keys(patch)[0]}`, patch);
+    assert.equal(response.status, 400);
+  }
+  const engine = await post(h, TOKENS.registry, { idempotency_key: "registry:engine", run: { ...run(), engine: "decider" } });
+  assert.equal(engine.status, 400);
+  const { payload } = await writeStatusAssertion(h, "status:honest");
+  const row = await h.db.prepare("SELECT a.written_by, r.engine FROM assertion a JOIN run r ON r.id = a.run_id WHERE a.id = ?")
+    .bind(Object.values(payload.assertions)[0]).first();
+  assert.deepEqual(row, { written_by: "status", engine: "status" });
+});
+
+test("a value outside its kind's allowed values is refused", async (t) => {
+  const h = await createHarness();
+  t.after(() => h.mf.dispose());
+  await seedIdentity(h, "registry:values");
+  const { response, payload } = await writeStatusAssertion(h, "status:bad-value", { value: "healthy" });
+  assert.equal(response.status, 422);
+  assert.match(JSON.stringify(payload), /'healthy' is not allowed for kind 'operating_status'/);
+});
+
+
+test("the row cap counts entity rows too: 2,501 new sources write 5,002 rows and are refused", async (t) => {
+  const h = await createHarness();
+  t.after(() => h.mf.dispose());
+  const sources = Array.from({ length: 2501 }, (_, i) => ({ id: `source-${i}`, name: `Source ${i}`, origin: "igs" }));
+  const response = await post(h, TOKENS.registry, { idempotency_key: "registry:many", run: run(), identity: { sources } });
+  assert.equal(response.status, 413);
 });

@@ -109,6 +109,10 @@ def post(body: bytes, token: str, *, url: str | None = None, session: Any | None
     a 3xx (redirects are never followed with a token), or a broken URL."""
     endpoint = _write_url(url)
     session = session or requests.Session()
+    try:   # the refs this batch's receipt must name
+        expected = json.loads(body)
+    except (ValueError, RecursionError):
+        expected = None
     headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/json", "User-Agent": USER_AGENT}
     retry_after = None
     for attempt in range(1, settings.ATTEMPTS + 1):
@@ -128,9 +132,12 @@ def post(body: bytes, token: str, *, url: str | None = None, session: Any | None
             retry_after = None
             continue
         status = int(reply.status_code)
-        retry_after = _retry_after_seconds(reply.headers.get("Retry-After")) if status in settings.RETRY_STATUSES else None
+        retried = status in settings.RETRY_STATUSES or 200 <= status < 300
+        retry_after = _retry_after_seconds(reply.headers.get("Retry-After")) if retried else None
         if 200 <= status < 300:
             receipt = _receipt(reply)
+            if receipt is not None and expected is not None and not _receipt_matches(receipt, expected):
+                receipt = None
             if receipt is not None:
                 LOG.info("almanac post: receipt for run %s on try %d", receipt["run_id"], attempt)
                 return receipt
@@ -166,9 +173,6 @@ def replay(root: Path | str, token: str, **post_kwargs) -> list[dict[str, Any]]:
             except AlmanacUnavailable:
                 LOG.warning("almanac replay: paused at %s; it and later files wait for the next run", path.name)
                 raise
-            if not _receipt_matches(receipt, _parse(body)):
-                LOG.warning("almanac replay: the receipt for %s does not name its rows; it waits for the next run", path.name)
-                raise AlmanacUnavailable(f"receipt for {path.name} does not match the batch's refs")
             sent = root / settings.SENT / path.name
             _durable_write(sent.with_name(path.stem + ".receipt.json"), serialise(receipt))   # the receipt first,
             _durable_move(path, sent)                                                         # then the batch
@@ -181,10 +185,10 @@ def replay(root: Path | str, token: str, **post_kwargs) -> list[dict[str, Any]]:
 
 def send(root: Path | str, batch: dict[str, Any], token: str, **post_kwargs) -> dict[str, Any]:
     """Queue one batch, send the whole outbox, and return this batch's receipt."""
-    key = _key(batch)
     try:
+        key = _key(batch)
         enqueue(root, batch)
-    except (AlmanacRefused, ValueError):
+    except (AlmanacRefused, ValueError, TypeError):
         replay(root, token, **post_kwargs)   # what is already queued still goes; then this batch's refusal is raised
         raise
     replay(root, token, **post_kwargs)   # a refusal of any file in the queue fails the job, even if this one went

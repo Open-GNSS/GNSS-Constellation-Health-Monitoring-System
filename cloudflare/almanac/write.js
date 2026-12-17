@@ -40,8 +40,8 @@ function checkTypes(row, types, path, problems) {
   for (const [field, type] of Object.entries(types)) {
     const value = row[field];
     if (value === undefined || (value === null && type.endsWith("?"))) continue;
-    const ok = type.startsWith("int") ? Number.isInteger(value) && value > 0 : typeof value === "string" && value.length > 0;
-    if (!ok) problems.push(`${path}.${field}: must be ${type.startsWith("int") ? "a positive integer" : "non-empty text"}${type.endsWith("?") ? " or null" : ""}`);
+    const ok = type.startsWith("int") ? Number.isInteger(value) && value > 0 : typeof value === "string";
+    if (!ok) problems.push(`${path}.${field}: must be ${type.startsWith("int") ? "a positive integer" : "text"}${type.endsWith("?") ? " or null" : ""}`);
   }
 }
 
@@ -62,6 +62,19 @@ const IDENTITY_TEXT = ["id", "name", "constellation", "plane", "block", "launch"
 const IDENTITY_NUMBERS = ["inclination_deg", "node_deg", "longitude_deg"];
 const SVN_RE = /^[CEGIJR](\d{3}|-[1-9]\d*)$/;
 const isText = (value) => typeof value === "string" && value.length > 0;
+
+// The forms the schema requires of identity keys (migration 0001), refused before writing (422) with a reason.
+function checkIdentityForms(section, row, path, problems) {
+  const form = {
+    constellations: () => /^[CEGIJR]$/.test(row.id) || "must be an SVN letter: C, E, G, I, J or R",
+    planes: () => row.id === `${row.constellation}/${row.name}` || "must be constellation/name",
+    slots: () => row.id === `${row.plane}/${row.name}` || "must be plane/name",
+    launches: () => /^[12][0-9]{3}-[0-9]{3}$/.test(row.id) || "must be a COSPAR launch designator (2016-030)",
+    sources: () => /^[a-z0-9-]+$/.test(row.id) || "must be lowercase letters, digits and hyphens",
+  }[section];
+  const verdict = form && typeof row.id === "string" ? form() : true;
+  if (verdict !== true) problems.push(`${path}.id: '${row.id}' ${verdict}`);
+}
 
 function checkIdentityTypes(section, row, path, problems) {
   for (const field of IDENTITY_TEXT) {
@@ -372,7 +385,10 @@ export async function handleWrite(request, env, roleName) {
   for (const [section, list] of Object.entries(identityRows)) {
     for (let index = 0; index < list.length; index += 1) {
       checkFields(list[index], IDENTITY_ITEM_FIELDS[section], IDENTITY_REQUIRED[section], `identity.${section}[${index}]`, badRequestProblems);
-      if (list[index] && typeof list[index] === "object") checkIdentityTypes(section, list[index], `identity.${section}[${index}]`, badRequestProblems);
+      if (list[index] && typeof list[index] === "object") {
+        checkIdentityTypes(section, list[index], `identity.${section}[${index}]`, badRequestProblems);
+        checkIdentityForms(section, list[index], `identity.${section}[${index}]`, refusedProblems);
+      }
     }
   }
   for (let index = 0; index < assertions.length; index += 1) {
@@ -554,6 +570,7 @@ export async function handleWrite(request, env, roleName) {
   const assertionRefs = new Set();
   for (let index = 0; index < assertions.length; index += 1) {
     const row = assertions[index];
+    if (row.ref === "") refusedProblems.push(`assertions[${index}].ref: must not be empty`);
     if (assertionRefs.has(row.ref)) refusedProblems.push(`assertions[${index}].ref: duplicate ref '${row.ref}' in request`);
     assertionRefs.add(row.ref);
     if (!entityTypeById.has(row.entity)) refusedProblems.push(`assertions[${index}].entity: no entity '${row.entity}'`);
@@ -594,6 +611,7 @@ export async function handleWrite(request, env, roleName) {
   const supersedesConflicts = [];
   for (let index = 0; index < decisions.length; index += 1) {
     const row = decisions[index];
+    if (row.ref === "") refusedProblems.push(`decisions[${index}].ref: must not be empty`);
     if (decisionRefs.has(row.ref)) refusedProblems.push(`decisions[${index}].ref: duplicate ref '${row.ref}' in request`);
     decisionRefs.add(row.ref);
     if (!entityTypeById.has(row.entity)) refusedProblems.push(`decisions[${index}].entity: no entity '${row.entity}'`);
@@ -678,6 +696,11 @@ export async function handleWrite(request, env, roleName) {
     toInsert.retractions.push(row);
   }
 
+  if (supersedesConflicts.length || refusedProblems.length) {
+    // An identical request may have committed since our first look: its receipt, not a refusal built on its rows.
+    const again = await replayIfExists(env, payload.idempotency_key, requestSha256, role.engine);
+    if (again) return again;
+  }
   if (supersedesConflicts.length) return json(409, { error: "conflict", problem: supersedesConflicts[0] });
 
   // Only when this request adds PRN rows, and only over the PRNs it names: a new row can only shorten its own
@@ -714,6 +737,10 @@ export async function handleWrite(request, env, roleName) {
     toInsert.retractions.length +
     toInsert.decisions.length +
     toInsert.decisionInputs.length;
+
+  // The cap counts rows written, entity rows included (each new constellation, plane, slot, satellite or source
+  // writes two), not only the rows sent.
+  if (rowsWritten > MAX_ROWS) return json(413, { error: "too_large", problem: `this request would write ${rowsWritten} rows; at most ${MAX_ROWS}` });
 
   const insertBatch = [
     env.DB.prepare(
@@ -824,23 +851,22 @@ export async function handleWrite(request, env, roleName) {
   } catch (error) {
     const message = String(error?.message ?? error);
     // SQLite names the columns, not the index: decision.supersedes, or decision.entity_id, decision.kind (decision_first).
-    if (message.includes("run.idempotency_key")) {
+    // The database's own refusals (migration 0001 names each). An identical request that raced its own first copy:
+    // the original receipt. Another decider got there first: 409 (the next run decides again from the new state).
+    // Identity another request just added: send the same bytes again (503); the next check skips identical rows and
+    // refuses different ones. Anything else is a rule the request breaks: 422, refused for good, never retried.
+    if (/run: that idempotency_key exists|UNIQUE constraint failed: run\.idempotency_key/.test(message)) {
       const again = await replayIfExists(env, payload.idempotency_key, requestSha256, role.engine);
       if (again) return again;
     }
-    if (message.includes("decision.supersedes") || message.includes("decision.entity_id, decision.kind")) {
+    if (/decision race:/.test(message)) {
       return json(409, { error: "conflict", problem: "another decision write won the race for this entity and kind" });
     }
-    // Another request added the same identity row between our check and our write. Ask the client to send the same
-    // bytes again: the next check sees the row, skips it if identical, and refuses it (422) if not.
-    if (toInsert.entities.length + toInsert.blocks.length + toInsert.launches.length + toInsert.identifiers.length + toInsert.slotPeriods.length
-        && /UNIQUE constraint failed: (entity|constellation|plane|slot|block|launch|satellite|source|satellite_identifier|slot_period)\./.test(message)) {
+    if (/identity race:/.test(message)) {
       return json(503, { error: "unavailable", problem: "identity changed during this write; send the same request again" }, { "Retry-After": "1" });
     }
-    // Every other refusal by the database's own rules: the request passed the checks above, so the state changed
-    // under it (a racing write) or a check is missing. Either way it is refused, never retried as a server fault.
-    if (/constraint|PRN overlap|retracted|must belong|SQLITE_CONSTRAINT/i.test(message)) {
-      return json(409, { error: "conflict", problem: `refused by the database: ${message.slice(0, 300)}` });
+    if (/constraint|PRN overlap|retracted|must belong|identity conflict|retraction race|: that |SQLITE_CONSTRAINT/i.test(message)) {
+      return json(422, { error: "refused", problems: [`refused by the database: ${message.slice(0, 300)}`] });
     }
     throw error;
   }
