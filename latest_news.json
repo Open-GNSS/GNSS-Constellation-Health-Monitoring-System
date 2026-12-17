@@ -1,6 +1,22 @@
 {
- "generated_at": "2026-12-17T18:52:34Z",
+ "generated_at": "2026-12-17T21:53:01Z",
  "items": [
+  {
+   "address": "https://news.google.com/rss/articles/CBMif0FVX3lxTE14THE0Y05mR0dCamJ5S2x0LWlOakotVERDZU5vRmVTTXN4d1RhN0dJYmx6Wm00SWJoX3MxU241M3JrTFFySmNzMzR1b3BOSUt5OUJuTUZFc05oNVlHOGZON1BQS2lLMWc3MUhPajBaVGJZT3J3QW90TVpTd3UzYWs?oc=5",
+   "category": "programme and policy",
+   "constellations": [
+    "GLONASS"
+   ],
+   "fetched_at": "2026-12-17T21:52:50Z",
+   "grade": "",
+   "grade_standing": "not graded",
+   "outlet": "The Times Of Central Asia",
+   "published_at": "2026-12-17T19:04:33Z",
+   "source_id": "timesca.com",
+   "summary": "",
+   "title": "Russia Plans GLONASS Navigation Station in Tajikistan",
+   "via": "https://news.google.com/rss/search?q=GLONASS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
+  },
   {
    "address": "https://news.google.com/rss/articles/CBMizgFBVV95cUxQellESUZfb3cwdUxlZk5OdDB3bmt5Uy1LanpOeG5ydXVocGtHbjdEeHhIQXJzeGRKekdRY3FLWnBWbjh6bnFZLWsxb0NtU1pnTEt1eE1EcGlNTzRyVEJaZEFQSlVrdEpkejZ1MXVVekx5ME5zQWUtc1hyMmdpbUlzSEFUbXNmeloxLVRGVTVZXzdfdkFwN2tveUlETERQNWZ5b0FwdDlYYXVCYlpFQXVaUHNDX2JZOGwzWGFpbUdkaTl3Z0tGUENEMDExbnY5Zw?oc=5",
    "category": "other",
@@ -5425,6 +5441,23 @@
    "via": "https://news.google.com/rss/search?q=BeiDou+satellite&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
+   "address": "https://news.google.com/rss/articles/CBMid0FVX3lxTE9pMUFpOWlRczZMZTdRem92VE43a0ZSTVpYQV9nRmx5QUpVQ2ZMLUdGUlRxV1NJdGh1N3l5WlFkS29haUIzU0RUMzV4aV9kaEwzYlYycmgtT3dNUUhSNjVJendfZHVxelJFaHRndDVpN0FfME5FcmRz?oc=5",
+   "category": "other",
+   "constellations": [
+    "GPS"
+   ],
+   "fetched_at": "2026-12-17T21:52:29Z",
+   "grade": "F",
+   "grade_from": "record",
+   "grade_standing": "provisional",
+   "outlet": "KeepTrack",
+   "published_at": "2026-10-17T07:00:00Z",
+   "source_id": "keeptrack.space",
+   "summary": "",
+   "title": "How Many GPS Satellites Are There? 32 Working, 80 Still in Orbit",
+   "via": "https://news.google.com/rss/search?q=%22GPS+III%22+OR+%22GPS+satellite%22+launch&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
    "address": "https://www.euspa.europa.eu/publications-multimedia/resources/galileo-satellite-specifications",
    "category": "other",
    "constellations": [
@@ -8156,23 +8189,6 @@
    "via": "https://news.google.com/rss/search?q=%22GPS+III%22+OR+%22GPS+satellite%22+launch&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
-   "address": "https://news.google.com/rss/articles/CBMipgFBVV95cUxPSkdWOGJCSjA1QzZYNk0wYmI2WUNWR2tIRXpxRHJhdFZHZ1dTMkRocm8wbG1JdmY5d054Wk1iS2RiS1M5N3kxOUlzNVVUWUtidkF0cV9hSFhpU0Q0QUE4N18wYVdSVDhvRENncHNfa2I3TGlXcXdxRXlZNURLY1lIR2puLWtYY2lweUZkNlZPX20zM1hOQVN3YUpnaHE0R3AzaGkxa2lR?oc=5",
-   "category": "launch",
-   "constellations": [
-    "GPS"
-   ],
-   "fetched_at": "2026-10-19T22:40:29Z",
-   "grade": "F",
-   "grade_from": "record",
-   "grade_standing": "provisional",
-   "outlet": "Aviation Week",
-   "published_at": "2026-04-21T07:00:00Z",
-   "source_id": "aviationweek.com",
-   "summary": "",
-   "title": "SpaceX Launches 10th GPS III Sat For USSF Post-Vehicle Swap",
-   "via": "https://news.google.com/rss/search?q=%22GPS+III%22+OR+%22GPS+satellite%22+launch&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
    "address": "https://news.google.com/rss/articles/CBMiX0FVX3lxTE1nS05USjlKNVRxMzY1OUdmQU5ya2gwS21DVHBpZkZFN2hYdDFHR2JicC01cnBhR2dfYXZfbWdweDBKY0otM3dpaWVOUkJDRTlRNGNlaGJWdWoxOXRfWEdn?oc=5",
    "category": "other",
    "constellations": [
@@ -8959,17 +8975,6 @@
    "name": "Aviation Business Middle East",
    "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
    "reason": "Specialist or trade press in its field"
-  },
-  "aviationweek.com": {
-   "grade": "F",
-   "grade_from": "record",
-   "grade_standing": "provisional",
-   "graded_by": "",
-   "kind": "",
-   "name": "aviationweek.com",
-   "note": "",
-   "reason": "From the checked-claims record, waiting for approval.",
-   "record_line": "F · cannot be judged yet: 2 of 3 claims checked"
   },
   "awazthevoice.in": {
    "grade": "",
@@ -10892,6 +10897,15 @@
    "name": "The Week",
    "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
    "reason": "General news outlet"
+  },
+  "timesca.com": {
+   "grade": "",
+   "grade_standing": "not graded",
+   "graded_by": "",
+   "kind": "",
+   "name": "timesca.com",
+   "note": "",
+   "reason": ""
   },
   "timesofindia.indiatimes.com": {
    "grade": "D",
