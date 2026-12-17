@@ -677,7 +677,10 @@ export async function handleWrite(request, env, roleName) {
       if (winnerCount !== 0) refusedProblems.push(`decisions[${index}]: unknown decision must not have a winner input`);
     } else {
       if (winnerCount !== 1) refusedProblems.push(`decisions[${index}]: exactly one input must be role 'won'`);
-      if (winnerCount === 1 && String(winnerValue) !== String(row.value)) refusedProblems.push(`decisions[${index}]: winner value '${winnerValue}' does not match decision value '${row.value}'`);
+      const comparable = (value) => typeof value === "string" || (typeof value === "number" && Number.isFinite(value));
+      if (winnerCount === 1 && comparable(row.value) && String(winnerValue) !== String(row.value)) {
+        refusedProblems.push(`decisions[${index}]: winner value ${JSON.stringify(String(winnerValue))} does not match decision value ${JSON.stringify(row.value)}`);
+      }
     }
 
     const current = currentDecisionByKey.get(key);

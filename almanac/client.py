@@ -24,7 +24,7 @@ import re
 import tempfile
 import time
 from contextlib import contextmanager
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
 from pathlib import Path
 from typing import Any
@@ -82,11 +82,22 @@ def enqueue(root: Path | str, batch: dict[str, Any]) -> Path:
                     raise AlmanacRefused(409, f"idempotency_key {key!r} is already {folder} with other content ({path.name})")
                 LOG.info("almanac enqueue: already %s as %s", folder, path.name)
                 return path
-        stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
-        path = root / settings.OUTBOX / f"{stamp}-{_suffix(key)}.json"
+        path = root / settings.OUTBOX / f"{_next_stamp(root)}-{_suffix(key)}.json"
         _durable_write(path, body)
         LOG.info("almanac enqueue: queued %s", path.name)
         return path
+
+
+def _next_stamp(root: Path) -> str:
+    """Now, or just after the newest name already queued or sent if the clock has stepped back: names sort in the order
+    batches were queued, so replay keeps that order (a batch never goes before one queued earlier)."""
+    now = datetime.now(timezone.utc)
+    names = [path.name.split("-", 1)[0] for folder in (settings.OUTBOX, settings.SENT) for path in (root / folder).glob("*.json")
+             if not path.name.endswith(".receipt.json")]
+    newest = max(names, default="")
+    if newest and now.strftime("%Y%m%dT%H%M%S%fZ") <= newest:
+        now = datetime.strptime(newest, "%Y%m%dT%H%M%S%fZ").replace(tzinfo=timezone.utc) + timedelta(microseconds=1)
+    return now.strftime("%Y%m%dT%H%M%S%fZ")
 
 
 def receipt_for(root: Path | str, key: str) -> dict[str, Any] | None:
