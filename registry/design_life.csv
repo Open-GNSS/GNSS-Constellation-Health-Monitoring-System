@@ -1,0 +1,29 @@
+block,years,source,url,other_years,other_source
+BDS-2I,8,Gunter's Space Page; Inside GNSS 12 Jul 2018,https://insidegnss.com/china-launches-another-beidou-navigation-satellite/,,
+BDS-3G,8,Gunter's Space Page,https://space.skyrocket.de/doc_sdat/bd-3g.htm,12,"CAST, via China News Service 2 Nov 2018"
+BDS-3I,10,Gunter's Space Page,https://space.skyrocket.de/doc_sdat/bd-3i-2.htm,,
+BDS-3M-CAST,10,"Space-PNT Report #4, citing Xinhua",,12,"CAST, the manufacturer, 24 Jun 2020 (wap.cast.cn/3g/news/6813); CSNO 22 Oct 2017; Inside GNSS; Gunter's Space Page"
+BDS-3M-SECM-A,10,"Chinese Academy of Sciences, 31 Dec 2025",https://www.cas.cn/cm/202512/t20251231_5094700.shtml,12,GPS World 7 Feb 2018; Gunter's Space Page
+BDS-3M-SECM-B,10,"Chinese Academy of Sciences, 31 Dec 2025",https://www.cas.cn/cm/202512/t20251231_5094700.shtml,12,GPS World 7 Feb 2018; Gunter's Space Page
+BDS-3SI-CAST,10,Gunter's Space Page,,,
+BDS-3SM-CAST,12,"China Satellite Navigation Office, 28 Jul 2015, citing CAST",http://www.beidou.gov.cn/yw/xwzx/xwzx2015/201710/t20171010_1084.html,15,Inside GNSS 26 Jul 2015
+GAL-1,12,ESA,https://www.esa.int/Applications/Satellite_navigation/Thank_you_for_your_service_Galileo_GSAT0104,,
+GAL-2,12,EUSPA,https://www.euspa.europa.eu/eu-space-programme/galileo/galileo-satellites,,
+GLO-K1+,10,Inside GNSS 4 Aug 2020; ESA Navipedia,https://insidegnss.com/ready-steady-go-here-at-last-comes-glonass-k/,,
+GLO-K1B,10,Inside GNSS 4 Aug 2020; ESA Navipedia,https://insidegnss.com/ready-steady-go-here-at-last-comes-glonass-k/,,
+GLO-K2,10,ESA Navipedia; GPS World 25 Aug 2023,https://www.gpsworld.com/russia-launches-glonass-k2-no-13/,,
+GLO-M,7,ESA Navipedia; Gunter's Space Page; RussianSpaceWeb,https://gssc.esa.int/navipedia/index.php/GLONASS_Space_Segment,10,"GPS World, Directions 2020, written by operator officials"
+GLO-M+,,,,,
+GPS-IIF,12,gps.gov,https://www.gps.gov/space-segment,,
+GPS-IIIA,15,gps.gov,https://www.gps.gov/space-segment,,
+GPS-IIR-A,7.5,gps.gov,https://www.gps.gov/space-segment,10,Gunter's Space Page
+GPS-IIR-B,7.5,gps.gov,https://www.gps.gov/space-segment,10,Gunter's Space Page
+GPS-IIR-M,7.5,gps.gov,https://www.gps.gov/space-segment,10,Gunter's Space Page
+IRS-1G,10,ISRO,https://www.isro.gov.in/IRNSS_1A.html,,
+IRS-1I,10,ISRO,https://www.isro.gov.in/IRNSS_1A.html,,
+IRS-2G,12,ISRO GSLV-F12 mission brochure,https://www.isro.gov.in/media_isro/pdf/Missions/GSLVF12/GSLVF12_NVS01_Mission.pdf,,
+IRS-2I,,,,,
+QZS-2A,15,Cabinet Office,https://qzss.go.jp/en/technical/qzssinfo/,,
+QZS-2G,15,Cabinet Office,https://qzss.go.jp/en/technical/qzssinfo/,,
+QZS-2I,15,Cabinet Office,https://qzss.go.jp/en/technical/qzssinfo/,,
+QZS-3G,15,Cabinet Office,https://qzss.go.jp/en/technical/qzssinfo/,,

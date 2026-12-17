@@ -26,6 +26,7 @@ simple = { limit = 60, period = 60 }
 enabled = true
 
 # Secrets, never written here (npx wrangler secret put <NAME>):
+# TOKEN_RISK: write token for engine "risk" (assertions of kind risk only).
 # TOKEN_STATUS: write token for engine "status" (assertions of kinds operating_status and lifecycle_phase only).
 # TOKEN_REGISTRY: write token for registry sync (identity, assertions, and retractions).
 # TOKEN_DECIDER: write token for the decision writer (decisions only).

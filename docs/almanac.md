@@ -3,7 +3,7 @@
 One traceable record of what each source said, what we measured, and what we hold to be true. It lives in the
 Cloudflare D1 database `almanac`, behind one Worker, `opengnss-almanac` (`cloudflare/almanac/`), at
 `https://almanac.opengnss.org`. The schema is [`cloudflare/almanac/migrations/0001_core.sql`](../cloudflare/almanac/migrations/0001_core.sql);
-read its comments first.
+read its comments first. Migration [`0002_risk.sql`](../cloudflare/almanac/migrations/0002_risk.sql) adds risk for satellites, planes and constellations.
 
 - **Engines write assertions** (what a source said or we measured). **The decider writes decisions** (what we hold,
   the rule that chose it, and every assertion it used, beat, or was confirmed or contradicted by).
@@ -18,9 +18,10 @@ read its comments first.
 |---|---|---|---|
 | Identity sync (token `registry`) | `.github/workflows/almanac-status.yml`, first in every run (after each RINEX check, and by hand): the only identity writer | constellations, planes, slots, blocks, launches, satellites, their PRN, NORAD and COSPAR identifiers, slot periods (only when a slot changed), and the sources. A NORAD or COSPAR number first learned is held from launch; a corrected one is a new dated row. A satellite's block and launch are fixed once written: changing them is a migration | `almanac/identity.py`, `scripts/almanac_identity.py` |
 | Status engine (token `status`) | `.github/workflows/almanac-status.yml`: after each successful RINEX check, and when the clock's watchdog starts it | `operating_status` and `lifecycle_phase` assertions for every tracked satellite, from four sources (below) | `almanac/status.py`, `scripts/almanac_status.py` |
-| Decider (token `decider`) | the same job, after the status engine's receipt | a decision per satellite and kind only when its value or rule changed, naming every input's part | `almanac/decider.py` |
+| Risk engine (token `risk`) | the same job, after the status decider receipt | projected `risk` assertions for tracked satellites, every registry plane and constellation, including the evidence behind each finding | `almanac/risk.py`, `scripts/almanac_risk.py` |
+| Decider (token `decider`) | the same job, after the status engine's receipt | a decision per entity and kind when its value or rule changed; risk also renews when its evidence changes, naming every input's part | `almanac/decider.py` |
 
-Both jobs keep their outbox on the branch `almanac` (`outbox/<engine>/`), pushed before and after sending; never
+All writers keep their outbox on the branch `almanac` (`outbox/<engine>/`), pushed before and after sending; never
 delete that branch. `almanac-status.yml` reports to the Healthchecks.io check `almanac-write`.
 
 **Sources** (`almanac/settings.py` › `SOURCES`): `registry-left-out` (a person's reviewed exclusion, origin
@@ -72,6 +73,7 @@ row says which one wrote it.
 | Worker secret | GitHub secret | Role | May write |
 |---|---|---|---|
 | `TOKEN_STATUS` | `ALMANAC_TOKEN_STATUS` | engine `status` | `assertions` (kinds `operating_status`, `lifecycle_phase`) |
+| `TOKEN_RISK` | `ALMANAC_TOKEN_RISK` | engine `risk` | `assertions` (kind `risk` only) |
 | `TOKEN_REGISTRY` | `ALMANAC_TOKEN_REGISTRY` | `registry` (identity sync) | `identity`, `assertions`, `retractions` |
 | `TOKEN_DECIDER` | `ALMANAC_TOKEN_DECIDER` | `decider` | `decisions` |
 | `TOKEN_EXPORT` | `ALMANAC_TOKEN_EXPORT` | `export` | nothing; reads `GET /v1/export/...` |
@@ -220,8 +222,73 @@ same version always gives the same bytes.
  "decisions": [{"id": 9012, "entity": "E210", "kind": "operating_status", "value": "not usable",
                 "valid_from": "2026-12-16T00:00:00Z", "decided_at": "2026-12-17T06:41:40Z",
                 "rule": "rule_2_broadcast_health", "rule_version": "1",
-                "why": "the operator's own broadcast flag", "source": "Broadcast health flag (BKG daily navigation file)"}]}
+                "why": "the operator's own broadcast flag", "source": "Broadcast health flag (BKG daily navigation file)",
+                "evidence": "orbit_gap.json: health=unhealthy",
+                "inputs": [{"assertion": 5678, "role": "won", "why": "the operator's own broadcast flag",
+                            "value": "not usable", "source": {"id": "broadcast-health", "name": "Broadcast health flag", "origin": "operator"}}]}]}
 ```
 
 `as_of` is the latest finish time among each engine's `ok` runs, so the page can say "Status as of 06:41" instead of
 passing old data off as current. `sha256` is of the file's bytes; a reader checks it before keeping the file.
+
+## Risk v1 (operational phase)
+
+`almanac/risk.py` is pure: the snapshot and source rows go in, one assertion per entity comes out. It reads
+no files and no clock. The dashboard card is a separate change; `card(snapshot, entity)` already returns plain
+word, findings (each with its word, sentence, rule, inputs used and How we decide), and named inputs. With no
+snapshot it returns “Almanac not read” and no word. A missing risk decision or the decider's `unknown` displays
+“No data”. Existing scores are unchanged.
+
+The five stored words, from most to least severe: `out of service`, `high`, `moderate`, `no data`, `low`.
+Every rule is checked; every yes remains a finding, even when a more severe finding supplies the entity's word.
+The rule IDs and one-sentence explanations live in `almanac/settings.py` (`RISK_FINDING_RULES`).
+
+- Satellites: not usable or retired is out of service (confirmed only when another source origin confirms it);
+  unknown status or missing design life is no data; at least 100% used is high and at least 80% used is moderate.
+  Missing, future or disputed launch dates mean no age data; no age thresholds are evaluated from those dates.
+- Planes: only in-service members count in the design-life denominator and windows. Under half with design life,
+  or no members, is no data. Half or more reaching design life in the same two years is high when the window
+  starts at most three years from the snapshot date, otherwise moderate. A high member or an out-of-service
+  satellite assigned to the plane raises moderate risk. Outages are excluded from the in-service denominator.
+- Constellations take the worst plane word and report “x of y planes are high risk”. A satellite with no plane
+  counts only at its own level. Every registry plane is assessed, including GEO, IGSO and empty planes.
+
+All ages and windows use the input snapshot's `published_at`, never the wall clock. Whole years end on the launch
+anniversary (29 February becomes 28 February); fractional design years use 365.25 days. Used life is elapsed
+calendar years divided by design years. Two-year windows include both endpoints and may include already-past
+milestones. When several qualify, the evidence reports the most severe, then most populous, then earliest window,
+with the actual first and last milestone dates. This choice is deterministic.
+
+Inputs are named in the JSON evidence:
+
+- The exact status snapshot version and SHA-256, operating-status decisions and their input roles/origins,
+  satellite identities and slots. The snapshot now includes each decision's winning assertion evidence text,
+  or null without a winner, and its input roles and source origins.
+- Launch dates parsed from `Launched YYYY-MM-DD` in `registry/satellites.csv` (IGS satellite metadata), with
+  `sightings.csv` for satellites awaiting IGS identity. CelesTrak SATCAT `LAUNCH_DATE` checks them independently:
+  `GROUP=gnss`, then `CATNR` for missing tracked satellites (`evidence/sources.py`). Missing rows/dates say
+  “not checked”; differing dates produce a no-data finding. An unreadable response stops the whole build.
+- Reviewed `registry/design_life.csv`: block, years, source, url, other_years, other_source. The table already
+  holds the shorter conflicting figure; both sources remain in evidence. A `design_life_years` override in
+  `registry/bus_budgets.csv`, keyed by dashboard satellite name (or SVN), wins. No default lifetime is invented.
+  The Library's NVS figure reads the same IRS-2G row.
+- The newest elements in `latest_gnss.json` from `orbit-data`, read just as the dashboard's copy is read.
+  Slot membership uses the snapshot's slot plane. Slotless MEO satellites count in their registry plane only
+  when `analysis/meo_geometry.py` reports `plane_agrees`; without orbit data or agreement they are omitted and
+  named in plane evidence. The plane names use the dashboard's mapping in `config/meo_nominal.py`.
+
+Each assertion has basis `projected`, method `risk rules v1 (almanac/risk.py)`, source `risk-engine` (origin
+`opengnss`), and evidence JSON `{snapshot, findings: [{word, says, rule, used}], inputs}`. `evidence_sha256` hashes
+exactly the UTF-8 JSON bytes of `inputs`, with sorted keys, compact separators and unescaped Unicode. Source
+hashes retain the exact read copies. Plane and constellation inputs link their children's evidence hashes.
+The decider uses `risk_1_engine` / `risk_2_unknown` for every entity named by risk, and only risk renews a decision
+when the winning evidence changes without a new word. Status retains its existing skip behavior.
+
+The workflow, after the status decision receipt: read orbit-data → build risk → push outbox → send risk → push
+receipt → decide risk → push decisions → send decisions → push receipt. Risk shares the durable branch and decider
+outbox; receipt tracking is separated by engine. No partial inputs produce a batch. The same input snapshot and
+source copies produce the same bytes and idempotency key; a held batch is reused. SATCAT and orbit tests are offline.
+
+Activation waits for Almanac PR #353 to merge, CI and clean review, the founder's R2 / Workers Paid setup,
+migration 0002 and `TOKEN_RISK` / `ALMANAC_TOKEN_RISK`. This change does not deploy the card, per-satellite list
+badges, launch/slotting phases, DOP checks, trends, history or Ask.

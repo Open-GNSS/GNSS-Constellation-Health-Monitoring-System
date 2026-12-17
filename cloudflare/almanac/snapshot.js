@@ -47,7 +47,7 @@ export async function buildSnapshot(env) {
     ),
     env.DB.prepare(
       "SELECT d.id, d.entity_id AS entity, d.kind, d.value, d.valid_from, d.decided_at, d.rule, d.rule_version, " +
-      "di.why, s.name AS source " +
+      "di.why, s.name AS source, a.evidence " +
       "FROM decision d " +
       "LEFT JOIN decision newer ON newer.supersedes = d.id " +
       "LEFT JOIN decision_input di ON di.decision_id = d.id AND di.role = 'won' " +
@@ -56,11 +56,18 @@ export async function buildSnapshot(env) {
       "WHERE newer.id IS NULL " +
       "ORDER BY d.id"
     ),
+    env.DB.prepare(
+      "SELECT di.decision_id, di.assertion_id, di.role, di.why, a.value, s.id AS source_id, s.name AS source_name, s.origin " +
+      "FROM decision_input di JOIN decision d ON d.id = di.decision_id " +
+      "LEFT JOIN decision newer ON newer.supersedes = d.id " +
+      "JOIN assertion a ON a.id = di.assertion_id JOIN source s ON s.id = a.source_id " +
+      "WHERE newer.id IS NULL ORDER BY di.decision_id, di.assertion_id"
+    ),
   ]);
 
   const version = Number(jsonRows(batch, 0)[0]?.version ?? 0);
   const now = jsonRows(batch, 0)[0]?.now ?? isoNow();
-  const asOf = { status: null, registry: null, decider: null };
+  const asOf = { status: null, registry: null, decider: null, risk: null };
   for (const row of jsonRows(batch, 1)) {
     if (row.engine in asOf) asOf[row.engine] = row.finished_at;
   }
@@ -86,6 +93,12 @@ export async function buildSnapshot(env) {
     slot: slotBySvn.get(row.svn) ?? null,
   }));
 
+  const inputsByDecision = new Map();
+  for (const row of jsonRows(batch, 9)) {
+    if (!inputsByDecision.has(row.decision_id)) inputsByDecision.set(row.decision_id, []);
+    inputsByDecision.get(row.decision_id).push({ assertion: row.assertion_id, role: row.role, why: row.why,
+      value: row.value, source: { id: row.source_id, name: row.source_name, origin: row.origin } });
+  }
   const decisions = jsonRows(batch, 8).map((row) => ({
     id: row.id,
     entity: row.entity,
@@ -97,6 +110,8 @@ export async function buildSnapshot(env) {
     rule_version: row.rule_version,
     why: row.why ?? null,
     source: row.source ?? null,
+    evidence: row.evidence ?? null,
+    inputs: inputsByDecision.get(row.id) ?? [],
   }));
 
   return {

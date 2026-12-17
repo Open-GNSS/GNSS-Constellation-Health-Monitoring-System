@@ -76,3 +76,8 @@ REGISTRY_COLUMN_PLAIN_NAMES = {
     "slot": "slot",
     "note": "note",
 }
+
+REGISTRY_DESIGN_LIFE_FILE = "design_life.csv"
+REGISTRY_DESIGN_LIFE_COLUMNS = ["block", "years", "source", "url", "other_years", "other_source"]
+REGISTRY_BUS_BUDGETS_FILE = "bus_budgets.csv"
+REGISTRY_BUS_BUDGET_COLUMNS = ["satellite", "design_life_years", "budget_m_s", "source_name", "source_link", "confidence"]

@@ -16,8 +16,13 @@ def decide(assertions_with_ids, current, rule_tables):
         grouped.setdefault((row["entity"], row["kind"]), []).append(row)
     newest = max([rule_tables["observed_at"], *(row["observed_at"] for row in assertions_with_ids)])
     out = []
-    for svn in sorted(set(rule_tables["tracked"])):
-        for kind in settings.RULE_TABLES:
+    for kind in (*settings.RULE_TABLES, settings.RISK_KIND):
+        if kind not in rule_tables:
+            continue
+        entities = set(rule_tables["tracked"])
+        if kind == settings.RISK_KIND:
+            entities.update(entity for entity, own_kind in grouped if own_kind == kind)
+        for svn in sorted(entities):
             rules = rule_tables[kind]
             ranked = {source: (rank, rule, words) for rank, (rule, source, words) in enumerate(rules) if source}
             own = grouped.get((svn, kind), [])
@@ -46,7 +51,8 @@ def decide(assertions_with_ids, current, rule_tables):
             previous = current.get(kind, {}).get(svn)
             version = rule_tables.get("rule_version", settings.RULE_VERSION)
             if previous and (previous["value"], previous["rule"], previous.get("rule_version")) == (value, rule, version):
-                continue   # a new rule version re-decides, so the card's "why" is the new rules' own words
+                if kind != settings.RISK_KIND or previous.get("evidence") == (ordered[0].get("evidence") if ordered else None):
+                    continue   # risk panels also renew when only their evidence changes
             out.append({"ref": f"{svn}/{kind}", "entity": svn, "kind": kind, "value": value,
                         "valid_from": valid_from, "rule": rule, "rule_version": version,
                         "supersedes": previous["id"] if previous else None, "inputs": inputs})

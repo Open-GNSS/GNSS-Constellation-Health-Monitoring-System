@@ -7,6 +7,7 @@ WRITE_PATH = "/v1/write"
 
 TOKEN_ENV = {
     "status": "ALMANAC_TOKEN_STATUS",
+    "risk": "ALMANAC_TOKEN_RISK",
     "registry": "ALMANAC_TOKEN_REGISTRY",
     "decider": "ALMANAC_TOKEN_DECIDER",
     "export": "ALMANAC_TOKEN_EXPORT",
@@ -38,11 +39,13 @@ LEFT_OUT_SOURCE = "registry-left-out"
 BROADCAST_SOURCE = "broadcast-health"
 COMMISSIONING_SOURCE = "commissioning"
 CATALOGUE_SOURCE = "catalogue"
+RISK_SOURCE = "risk-engine"
 SOURCES = (
     {"id": LEFT_OUT_SOURCE, "name": "Registry left_out.csv: a person's reviewed exclusion", "origin": "person"},
     {"id": BROADCAST_SOURCE, "name": "Broadcast health flag, IGS daily navigation file via BKG", "origin": "operator"},
     {"id": COMMISSIONING_SOURCE, "name": "OpenGNSS commissioning check, analysis/commissioning.py", "origin": "opengnss"},
     {"id": CATALOGUE_SOURCE, "name": "IGS satellite metadata and GCAT catalogue, registry", "origin": "gcat"},
+    {"id": RISK_SOURCE, "name": "OpenGNSS risk rules v1, almanac/risk.py", "origin": "opengnss"},
 )
 RULE_VERSION = "1"
 STATUS_KIND = "operating_status"
@@ -71,3 +74,30 @@ IDENTITY_JOB = "almanac-identity"
 STATUS_JOB = "almanac-status"
 DECIDER_JOB = "almanac-decider"
 HISTORY_SYSTEMS = {"NavIC": "NavIC", "QZSS": "QZSS", "BeiDou": "BeiDou-3"}
+
+# Risk v1: stored words from least to most severe; unknown is displayed as No data.
+RISK_KIND = "risk"
+RISK_JOB = "almanac-risk"
+RISK_METHOD = "risk rules v1 (almanac/risk.py)"
+RISK_SEVERITY = ("low", "no data", "moderate", "high", "out of service")
+RISK_WORDS = {"low": "Low risk", "moderate": "Moderate risk", "high": "High risk",
+              "out of service": "Out of service", "no data": "No data", "unknown": "No data"}
+RISK_RULES = (
+    ("risk_1_engine", RISK_SOURCE, "the risk engine checks every rule and keeps the most severe finding"),
+    ("risk_2_unknown", None, "the risk engine has not reported on this entity"),
+)
+# Each finding points here for its one-sentence "How we decide".
+RISK_FINDING_RULES = {
+    "S1": "A satellite marked not usable or retired is out of service, confirmed only by another source origin.",
+    "S2": "A satellite whose operating status is unknown has no status data.",
+    "S3": "A satellite without a held design life has no design-life data.",
+    "S4": "A satellite that has used at least 100% of its design life is high risk.",
+    "S5": "A satellite that has used at least 80% of its design life is at least moderate risk.",
+    "S6": "A missing, future or disputed launch date gives no age data, so age rules cannot decide.",
+    "S0": "A satellite with no raised finding is low risk.",
+    "P1": "A plane with no in-service members, or design life held for fewer than half, has no data.",
+    "P2": "When at least half the in-service members reach design life within two years, the plane is high risk if that window starts within three years, otherwise moderate risk.",
+    "P3": "A high-risk in-service member or an out-of-service satellite assigned to the plane makes it at least moderate risk.",
+    "P0": "A plane with no raised finding is low risk.",
+    "C1": "A constellation takes its most severe plane word, or no data when it has no planes.",
+}

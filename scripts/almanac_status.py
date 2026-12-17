@@ -207,8 +207,8 @@ def send_decider(outbox):
     return client.replay(_decider_outbox(outbox), client.token("decider"))
 
 
-def decide(outbox, session=None):
-    """Queue (never send) one decision batch for the newest status run not yet decided.
+def decide(outbox, session=None, *, engine="status"):
+    """Queue (never send) one decision batch for the newest engine run not yet decided.
 
     Only the newest: an older undecided run is covered by it (the engine re-asserts everything every run), so stale
     evidence is never written as current. Nothing while a decision batch is still waiting to be sent: its supersedes
@@ -218,12 +218,14 @@ def decide(outbox, session=None):
     if any((decider_outbox / settings.OUTBOX).glob("*.json")):
         raise RuntimeError("a decision batch is still waiting to be sent; send it before deciding again")
     decided = client.sent(decider_outbox)
-    decided_runs = [int(batch["idempotency_key"].rsplit("-", 1)[1]) for batch, _ in decided]
+    prefix = f"decider:{engine}-run-"
+    decided_runs = [int(batch["idempotency_key"].rsplit("-", 1)[1]) for batch, _ in decided
+                    if batch["idempotency_key"].startswith(prefix)]
     pending = [(batch, receipt) for batch, receipt in client.sent(outbox) if receipt["run_id"] > max(decided_runs, default=0)]
     if not pending:
         return None
     batch, receipt = max(pending, key=lambda pair: pair[1]["run_id"])
-    key = f"decider:status-run-{receipt['run_id']}"
+    key = f"{prefix}{receipt['run_id']}"
     if client.held(decider_outbox, key):
         return None
     newest = max([receipt["snapshot"], *(r["snapshot"] for _, r in decided)], key=lambda snap: snap["version"])
@@ -231,7 +233,8 @@ def decide(outbox, session=None):
     started = _now()
     context = json.loads((Path(outbox) / "contexts" / f"{batch['idempotency_key'].split(':', 1)[1]}.json").read_bytes())
     rows = [{**row, "id": receipt["assertions"][row["ref"]]} for row in batch["assertions"]]
-    current = {kind: snapshot.current(snap, kind) for kind in settings.RULE_TABLES}
+    current = {kind: snapshot.current(snap, kind) for kind in (*settings.RULE_TABLES, settings.RISK_KIND)
+               if kind in context}
     decisions = decider.decide(rows, current, context)
     decision_batch = {"idempotency_key": key, "decisions": decisions,
                       "run": {"job": settings.DECIDER_JOB, "code_version": _git("rev-parse", "HEAD"),
