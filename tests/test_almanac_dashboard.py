@@ -207,3 +207,13 @@ def test_the_age_is_the_older_of_the_status_engine_and_the_decider(reading, gali
 def test_an_unexpected_as_of_is_unknown_never_a_broken_page(reading, galileo, as_of):
     reading["snapshot"]["as_of"] = as_of
     assert system_summary.summary("Galileo", galileo)["almanac_line"] == "Status as of unknown"
+
+
+
+def test_the_dashboard_reads_through_the_page_reader_that_never_waits(monkeypatch, galileo):
+    calls = []
+    monkeypatch.setattr(snapshot, "read_for_page", lambda now=None: calls.append(1) or {"snapshot": None, "live": True,
+                                                                                     "error": None, "empty": True, "age_seconds": None})
+    monkeypatch.setattr(snapshot, "read", lambda *a, **k: pytest.fail("a page called the blocking reader"))
+    system_summary.summary("Galileo", galileo)
+    assert calls == [1]

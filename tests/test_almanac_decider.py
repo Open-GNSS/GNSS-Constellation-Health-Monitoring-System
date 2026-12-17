@@ -1,4 +1,5 @@
 """Rule ordering, independent origins, unknowns and append-only supersession."""
+import pytest
 
 from almanac import decider, settings
 
@@ -95,3 +96,25 @@ def test_lifecycle_puts_our_commissioning_check_before_the_broadcast_flag_and_st
     assert decided[settings.STATUS_KIND]["value"] == "not usable"
     assert decided[settings.LIFECYCLE_KIND]["value"] == "commissioning"
     assert decided[settings.LIFECYCLE_KIND]["rule"] == "lifecycle_2_commissioning"
+
+
+def test_within_one_rank_the_newest_observation_wins_then_the_lowest_id():
+    rows = [assertion(5, settings.BROADCAST_SOURCE, "in service", "2026-12-15T00:00:00Z"),
+            assertion(9, settings.BROADCAST_SOURCE, "not usable", "2026-12-16T00:00:00Z"),
+            assertion(7, settings.BROADCAST_SOURCE, "in service", "2026-12-16T00:00:00Z")]
+    won = next(row for row in status_decision(rows)["inputs"] if row["role"] == "won")
+    assert won["assertion"] == 7
+
+
+@pytest.mark.parametrize("kind,higher,lower", [
+    (settings.STATUS_KIND, settings.LEFT_OUT_SOURCE, settings.BROADCAST_SOURCE),
+    (settings.STATUS_KIND, settings.BROADCAST_SOURCE, settings.COMMISSIONING_SOURCE),
+    (settings.STATUS_KIND, settings.COMMISSIONING_SOURCE, settings.CATALOGUE_SOURCE),
+    (settings.LIFECYCLE_KIND, settings.LEFT_OUT_SOURCE, settings.COMMISSIONING_SOURCE),
+    (settings.LIFECYCLE_KIND, settings.COMMISSIONING_SOURCE, settings.BROADCAST_SOURCE),
+    (settings.LIFECYCLE_KIND, settings.BROADCAST_SOURCE, settings.CATALOGUE_SOURCE),
+])
+def test_each_rule_outranks_the_next_in_written_order(kind, higher, lower):
+    rows = [{**assertion(1, lower, "a"), "kind": kind}, {**assertion(2, higher, "b"), "kind": kind}]
+    decided = next(row for row in decider.decide(rows, {}, context()) if row["kind"] == kind)
+    assert decided["value"] == "b"

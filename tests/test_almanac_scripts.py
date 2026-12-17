@@ -450,3 +450,68 @@ def test_identity_failing_never_stops_todays_status_in_the_workflow():
 
 def settings_root():
     return Path(__file__).resolve().parent.parent
+
+
+# ---- PR 2 round 3 (DeepSeek Pro): what the tests did not yet prove
+
+@pytest.mark.parametrize("unreadable", [script.REGISTRY_DASHBOARD_SATELLITES_FILE, script.REGISTRY_LEFT_OUT_FILE,
+                                        script.REGISTRY_SATELLITES_FILE, script.REGISTRY_CATALOGUE_FILE])
+def test_each_registry_source_unreadable_fails_the_build_and_builds_nothing(monkeypatch, tmp_path, unreadable):
+    path = tmp_path / "orbit_gap.json"
+    path.write_bytes(RAW)
+    real = script.read_table
+    monkeypatch.setattr(script, "read_table", lambda name: (_ for _ in ()).throw(OSError("gone")) if name == unreadable else real(name))
+    with pytest.raises(script.SourceReadError, match=unreadable):
+        script.build(tmp_path / "status", path)
+    assert not (tmp_path / "status").exists()
+
+
+def test_a_rerun_after_a_lost_answer_writes_nothing_twice(api, monkeypatch, tmp_path):
+    """The receipt was lost on the way back: the rerun sends the same bytes, and the API answers the first receipt."""
+    fake_inputs(monkeypatch)
+    outbox = tmp_path / "status"
+    script.build(outbox)
+    seen = {}
+    real_post = api.post
+    def post(url, data, headers, timeout, allow_redirects=True):
+        key = json.loads(data)["idempotency_key"]
+        if key in seen:
+            receipt = {**seen[key], "replayed": True}
+            return SimpleNamespace(status_code=200, headers={}, json=lambda: receipt)
+        reply = real_post(url, data, headers, timeout, allow_redirects)
+        seen[key] = reply.json()
+        return SimpleNamespace(status_code=503, headers={}, text="lost") if len(seen) == 1 else reply
+    monkeypatch.setattr(api, "post", post)
+    script.send_status(outbox)
+    snap_version = api.snap["version"]
+    assert sent_records(outbox)[0]["receipt"]["replayed"] is True and api.snap["version"] == snap_version
+
+
+def test_the_workflow_pushes_after_every_send_and_always_reports():
+    text = (settings_root() / ".github/workflows/almanac-status.yml").read_text()
+    names = [block.split("\n", 1)[0].strip() for block in text.split("      - name: ")[1:]]
+    blocks = {block.split("\n", 1)[0].strip(): block for block in text.split("      - name: ")[1:]}
+    for index, name in enumerate(names):
+        if name.startswith("Send"):
+            assert names[index + 1].startswith("Save outbox after"), name
+            assert "if: always()" in blocks[names[index + 1]]
+        if name.startswith("Build") or name == "Decide":
+            assert names[index + 1].startswith("Save outbox after"), name
+    ping = blocks["Tell Healthchecks.io how almanac-write went"]
+    assert "if: always()" in ping and "almanac-write" in ping
+
+
+@pytest.mark.parametrize("days,newly_parked", [(29, True), (31, False)])
+def test_parked_under_thirty_days_is_commissioning_and_over_is_not(monkeypatch, tmp_path, days, newly_parked):
+    from datetime import datetime, timedelta
+    parked = datetime(2026, 12, 16) - timedelta(days=days)
+    def at(when, motion, ecc=0.001):
+        return {"EPOCH": when.strftime("%Y-%m-%dT%H:%M:%S"), "ECCENTRICITY": ecc, "MEAN_MOTION": motion}
+    records = [at(parked - timedelta(days=30), 2.5, ecc=0.7), at(parked - timedelta(days=1), 1.05), at(parked, 1.0027),
+               at(datetime(2026, 12, 16), 1.0027)]
+    path = tmp_path / "history.json"
+    path.write_text(json.dumps({"satellites": {"NVS-09": records}}))
+    monkeypatch.setattr(settings, "HISTORY_SYSTEMS", {"NavIC": "NavIC"})
+    monkeypatch.setattr(script, "get_data_file_path", lambda *args: path)
+    stages, _ = script._commissioning([{"svn": "I099", "dashboard_name": "NVS-09"}], [])
+    assert ("NVS-09" in stages) is newly_parked

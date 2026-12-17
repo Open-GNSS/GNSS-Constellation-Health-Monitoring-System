@@ -145,6 +145,18 @@ jobs:
       - name: Send any decision batch left waiting
         run: python scripts/almanac_status.py send-decider --outbox "$ALMANAC_BRANCH_DIR/outbox/status"
 
+      - name: Save outbox after sending the waiting decisions
+        if: always()
+        env:
+          MESSAGE: "Almanac decider outbox after the waiting send"
+        run: |
+          [ -d "$ALMANAC_BRANCH_DIR/outbox" ] || exit 0
+          cd "$ALMANAC_BRANCH_DIR"
+          git add -- outbox ':!outbox/*/snapshot-cache/**'
+          git diff --cached --quiet || git commit --quiet -m "$MESSAGE"
+          git push --quiet --set-upstream origin "$ALMANAC_BRANCH" \
+            || { git pull --rebase --quiet origin "$ALMANAC_BRANCH" && git push --quiet origin "$ALMANAC_BRANCH"; }
+
       - name: Decide
         run: python scripts/almanac_status.py decide --outbox "$ALMANAC_BRANCH_DIR/outbox/status"
 

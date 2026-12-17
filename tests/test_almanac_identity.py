@@ -92,3 +92,12 @@ def test_sightings_supply_blocks_launches_and_identifiers(monkeypatch):
                                       "launch": "2026-123"}]
     assert result["blocks"] == [{"id": "NVS", "constellation": "I"}]
     assert result["launches"] == [{"id": "2026-123"}]
+
+
+
+def test_a_satellite_with_no_slot_that_gets_one_is_a_new_period():
+    first = identity.build("sha", AT, {})
+    svn, slot = next((row["svn"], row["slot"]) for row in first["slot_periods"] if row["slot"])
+    current = {row["svn"]: row["slot"] for row in first["slot_periods"]}
+    current[svn] = None
+    assert identity.build("sha", AT, current)["slot_periods"] == [{"svn": svn, "slot": slot, "valid_from": AT}]
