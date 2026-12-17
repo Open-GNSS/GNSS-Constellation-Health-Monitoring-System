@@ -158,3 +158,23 @@ def test_a_reader_waits_for_a_keeper_and_never_sees_half_a_pair(tmp_path):
         fcntl.flock(lock, fcntl.LOCK_UN)
     thread.join(2)
     assert got[0]["version"] == 42
+
+
+
+def test_a_failed_read_never_erases_a_good_copy_in_memory(monkeypatch, tmp_path):
+    monkeypatch.setattr(reader, "_MEMO", {"at": 0.0, "read": {"snapshot": SNAP, "live": True, "error": None}})
+    monkeypatch.setattr(reader, "cache_dir", lambda: tmp_path)   # nothing on disk
+    monkeypatch.setattr(reader, "fetch", lambda session=None, **kwargs: (_ for _ in ()).throw(reader.SnapshotError("down")))
+    result = reader.read(now=NOW)
+    assert result["snapshot"] == SNAP and reader._MEMO["read"]["snapshot"] == SNAP
+
+
+def test_a_kept_copy_on_a_read_only_disk_is_still_read(tmp_path):
+    reader.read(good(), tmp_path, NOW)
+    for path in tmp_path.iterdir():
+        path.chmod(0o444)
+    tmp_path.chmod(0o555)
+    try:
+        assert reader._last_good(tmp_path)["version"] == 42
+    finally:
+        tmp_path.chmod(0o755)
