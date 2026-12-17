@@ -151,17 +151,6 @@ def read_inputs(orbit_gap_url):
     left_out = _registry(REGISTRY_LEFT_OUT_FILE, REGISTRY_LEFT_OUT_COLUMNS)
     satellites = _registry(REGISTRY_SATELLITES_FILE, REGISTRY_SATELLITE_COLUMNS)
     catalogue = _registry(REGISTRY_CATALOGUE_FILE, REGISTRY_CATALOGUE_COLUMNS)
-    # Reject unparseable retirement dates under their source's name before building anything.
-    by_svn = {row["svn"]: row for row in satellites}
-    tracked = {row["svn"] for row in dashboard}
-    for row in catalogue:
-        sat = by_svn.get(row["svn"])
-        ended = row["operations_ended"].strip()
-        if row["svn"] in tracked and sat is not None and not sat["signal_id_now"].strip() and ended not in ("", "*"):
-            try:
-                status.utc(ended, day=True)
-            except ValueError as error:
-                raise SourceReadError(REGISTRY_CATALOGUE_FILE, f"{row['svn']}: {ended}") from error
     stages, epochs = _commissioning(dashboard, satellites)
     registry_time = status.utc(_git("log", "-1", "--format=%cI", "--", "registry"))
     return {"dashboard_rows": dashboard, "left_out_rows": left_out, "satellites_rows": satellites,
@@ -173,7 +162,11 @@ def build(outbox, orbit_gap_url=ORBIT_GAP_URL):
     started = _now()
     inputs = read_inputs(orbit_gap_url)
     rows = status.assertions(inputs)
-    digest = hashlib.sha256(_json_bytes(rows)).hexdigest()
+    tracked = sorted(row["svn"] for row in inputs["dashboard_rows"])
+    observed = max((row["observed_at"] for row in rows), default=inputs["observed_at"])
+    # The key covers the decision context too (who is tracked, how new the inputs are): a new satellite with no
+    # source yet changes the batch, so it gets its "unknown" decision instead of stopping the build.
+    digest = hashlib.sha256(_json_bytes({"assertions": rows, "tracked": tracked, "observed_at": observed})).hexdigest()
     batch = {"idempotency_key": f"status:{digest}", "assertions": rows,
              "run": {"job": settings.STATUS_JOB, "code_version": _git("rev-parse", "HEAD"),
                      "started_at": started, "finished_at": _now(), "result": "ok"}}

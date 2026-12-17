@@ -98,19 +98,19 @@ def fetch_exact(version, sha256, session=None, base_url=None):
     pointer = {"schema": settings.SNAPSHOT_SCHEMA, "version": version, "sha256": sha256,
                "key": f"snapshots/{int(version):010d}-{sha256}.json"}
     try:
-        reply = session.get(f"{base}/v1/snapshot/{pointer['key']}", timeout=settings.READ_TIMEOUT_SECONDS)
+        reply = session.get(f"{base}/v1/snapshot/{pointer['key']}", timeout=settings.TIMEOUT_SECONDS)   # a writer waits
         reply.raise_for_status()
     except (requests.RequestException, ValueError) as error:
         raise SnapshotError(f"Almanac not reachable: {error}") from error
     return check(pointer, reply.content)
 
 
-def fetch(session=None, base_url=None):
+def fetch(session=None, base_url=None, timeout=None):
     """(pointer, bytes, snapshot) read now from the Almanac, checked. Raises SnapshotError."""
     session = session or requests
     base = (base_url or _base_url()).rstrip("/")
     try:
-        reply = session.get(f"{base}/v1/snapshot/latest", timeout=settings.READ_TIMEOUT_SECONDS)
+        reply = session.get(f"{base}/v1/snapshot/latest", timeout=timeout or settings.READ_TIMEOUT_SECONDS)
         if reply.status_code == 404 and _says_nothing_published(reply):
             raise NothingPublished("the Almanac has published no snapshot yet")
         reply.raise_for_status()
@@ -118,7 +118,7 @@ def fetch(session=None, base_url=None):
         key = pointer.get("key") if isinstance(pointer, dict) else None
         if not isinstance(key, str) or not key.startswith("snapshots/"):
             raise SnapshotError("pointer names no snapshot file")
-        reply = session.get(f"{base}/v1/snapshot/{key}", timeout=settings.READ_TIMEOUT_SECONDS)
+        reply = session.get(f"{base}/v1/snapshot/{key}", timeout=timeout or settings.READ_TIMEOUT_SECONDS)
         reply.raise_for_status()
         body = reply.content
     except (requests.RequestException, ValueError) as error:
@@ -183,7 +183,7 @@ def _last_good(folder):
         return None
 
 
-def read(session=None, folder=None, now=None):
+def read(session=None, folder=None, now=None, force=False, timeout=None):
     """{"snapshot": dict or None, "live": bool, "error": str or None, "empty": bool, "age_seconds": float or None}.
 
     empty is True only when the Almanac answered that it has published nothing yet: an empty record, not an outage.
@@ -191,11 +191,11 @@ def read(session=None, folder=None, now=None):
     live is True when this copy was just read from the Almanac; False when it is the last good copy on disk. age is
     from the snapshot's published_at. Asks the Almanac at most once every settings.READ_EVERY_SECONDS per process."""
     default = folder is None and session is None   # only the default read feeds, and is fed by, the memory copy
-    if default and _MEMO["at"] is not None and monotonic() - _MEMO["at"] < settings.READ_EVERY_SECONDS:
+    if default and not force and _MEMO["at"] is not None and monotonic() - _MEMO["at"] < settings.READ_EVERY_SECONDS:
         return _with_age(_MEMO["read"], now)
     folder = folder or cache_dir()
     try:
-        pointer, body, snapshot = fetch(session)
+        pointer, body, snapshot = fetch(session, timeout=timeout)
         try:
             _keep(folder, pointer, body)
         except OSError as error:   # a read-only disk must not hide a good snapshot
@@ -229,11 +229,11 @@ def read_for_page(now=None):
     if memo is None:
         return read(now=now)
     if monotonic() - at >= settings.READ_EVERY_SECONDS and _REFRESHING.acquire(blocking=False):
-        def refresh():
+        def refresh():   # never clears the memory copy's time: a render meanwhile gets the copy it has
             try:
-                with _MEMO_LOCK:
-                    _MEMO["at"] = None   # let read() ask the Almanac
-                read()
+                read(force=True)
+            except Exception as error:   # a background refresh must never take the page down; the next one retries
+                LOG.warning("almanac snapshot refresh failed: %s", error)
             finally:
                 _REFRESHING.release()
         threading.Thread(target=refresh, daemon=True).start()

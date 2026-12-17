@@ -22,6 +22,15 @@ def utc(value, *, day=False):
     return at.strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
+def _ended_day(ended, registry_at):
+    """The day operations ended; when the catalogue gives it only roughly ("2019?", "2025 Feb?") the day we learned
+    it (the registry commit), never an invented day. The rough text stays in the evidence."""
+    try:
+        return utc(ended, day=True)
+    except ValueError:
+        return registry_at
+
+
 def reason_status(reason):
     """The status a person's exclusion states, by the phrase that comes first in its text; None when it states none
     (no guess: the satellite then falls to the other rules, or to unknown)."""
@@ -86,5 +95,5 @@ def assertions(inputs):
         if sat is not None and not str(sat.get("signal_id_now") or "").strip() and ended not in ("", "*"):
             add(svn, settings.CATALOGUE_SOURCE, "reported", "retired", "retired", registry_at,
                 f"registry/satellites.csv: svn={svn}; registry/catalogue.csv: operations_ended={ended}",
-                valid_from=utc(ended, day=True))
+                valid_from=_ended_day(ended, registry_at))
     return sorted(out, key=lambda row: row["ref"])

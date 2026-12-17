@@ -16,8 +16,7 @@ def test_real_registry_identity_is_complete_and_below_batch_limit():
     result = identity.build("registry-sha", AT, {})
     real = read_table(REGISTRY_SATELLITES_FILE) + read_table(REGISTRY_SIGHTINGS_FILE)
     assert {row["svn"] for row in result["satellites"]} == {row["svn"] for row in real}
-    names = {row["svn"]: row["dashboard_name"] for row in read_table(REGISTRY_DASHBOARD_SATELLITES_FILE)}
-    assert all(row["name"] == names.get(row["svn"]) for row in result["satellites"])
+    assert all("name" not in row for row in result["satellites"])   # a dashboard name changes; identity rows never do
     assert all(row["constellation"] == row["svn"][0] for row in result["satellites"])
     assert {row["id"] for row in result["constellations"]} == set("CEGIJR")
     assert result["sources"] == sorted(settings.SOURCES, key=lambda row: row["id"])
@@ -90,6 +89,6 @@ def test_sightings_supply_blocks_launches_and_identifiers(monkeypatch):
     monkeypatch.setattr(identity, "read_table", lambda name: tables.get(name, []))
     result = identity.build("sha", AT, {})
     assert result["satellites"] == [{"svn": "I-101228", "constellation": "I", "block": "NVS",
-                                      "launch": "2026-123", "name": "NVS-03"}]
+                                      "launch": "2026-123"}]
     assert result["blocks"] == [{"id": "NVS", "constellation": "I"}]
     assert result["launches"] == [{"id": "2026-123"}]

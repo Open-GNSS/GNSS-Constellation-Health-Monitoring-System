@@ -4,7 +4,7 @@ from itertools import groupby
 
 from almanac import settings
 from evidence.registry_settings import (
-    REGISTRY_CONSTELLATIONS_FILE, REGISTRY_DASHBOARD_SATELLITES_FILE,
+    REGISTRY_CONSTELLATIONS_FILE,
     REGISTRY_SATELLITES_FILE, REGISTRY_SIGHTINGS_FILE, REGISTRY_SIGNAL_IDS_FILE,
 )
 from evidence.registry_tables import read_table
@@ -18,7 +18,6 @@ def build(commit_sha, commit_time, current_slots):
     """
     satellites = sorted(read_table(REGISTRY_SATELLITES_FILE) + read_table(REGISTRY_SIGHTINGS_FILE),
                         key=lambda row: row["svn"])
-    names = {row["svn"]: row["dashboard_name"] for row in read_table(REGISTRY_DASHBOARD_SATELLITES_FILE)}
     blocks, launches, planes, slots = {}, {}, {}, {}
     out = {"constellations": sorted(
         ({"id": row["svn_letter"], "name": row["constellation"]}
@@ -32,8 +31,9 @@ def build(commit_sha, commit_time, current_slots):
         blocks[block] = {"id": block, "constellation": letter}
         if launch:
             launches[launch] = {"id": launch}
-        out["satellites"].append({"svn": svn, "constellation": letter, "block": block,
-                                  "launch": launch, "name": names.get(svn)})
+        # No name: identity rows are never edited, and the dashboard's name for a satellite changes (added to or taken
+        # off the dashboard). Pages take names from the registry (ui/almanac_status.py).
+        out["satellites"].append({"svn": svn, "constellation": letter, "block": block, "launch": launch})
         for scheme, field in (("NORAD", "catalogue_no"), ("COSPAR", "cospar_id")):
             if row[field]:
                 out["identifiers"].append({"svn": svn, "scheme": scheme, "value": row[field], "valid_from": None})
@@ -61,3 +61,14 @@ def build(commit_sha, commit_time, current_slots):
     for name, rows in (("blocks", blocks), ("launches", launches), ("planes", planes), ("slots", slots)):
         out[name] = [rows[key] for key in sorted(rows)]
     return out
+
+
+def assignments():
+    """[(svn, slot id or None)] as the registry states them today, sorted: part of the identity sync's key, so a slot
+    swap (no new slot, no new satellite) is still a new batch."""
+    out = []
+    for row in read_table(REGISTRY_SATELLITES_FILE) + read_table(REGISTRY_SIGHTINGS_FILE):
+        letter = row["svn"][0]
+        slot = f"{letter}/{row['plane']}/{row['slot']}" if row["plane"] and row["slot"] else None
+        out.append([row["svn"], slot])
+    return sorted(out)

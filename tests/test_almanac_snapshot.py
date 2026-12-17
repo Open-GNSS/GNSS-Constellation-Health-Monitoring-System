@@ -169,7 +169,9 @@ def test_a_page_never_waits_on_the_almanac_after_its_first_read(monkeypatch):
     reader.read_for_page(NOW)
     assert calls == [1]   # fresh: no read at all
     reader._MEMO["at"] -= reader.settings.READ_EVERY_SECONDS + 1
+    monkeypatch.setattr(reader, "_REFRESHING", reader.threading.Lock())
     started = []
+    monkeypatch.setattr(reader, "_REFRESHING", reader.threading.Lock())   # a fake thread below never releases it
     monkeypatch.setattr(reader.threading, "Thread", lambda target, daemon: started.append(target) or type("T", (), {"start": lambda self: None})())
     assert reader.read_for_page(NOW)["snapshot"] == SNAP   # stale: served at once from memory
     assert len(started) == 1 and calls == [1]
@@ -177,7 +179,7 @@ def test_a_page_never_waits_on_the_almanac_after_its_first_read(monkeypatch):
 
 def test_a_custom_cache_folder_never_feeds_the_default_memory_copy(tmp_path, monkeypatch):
     monkeypatch.setattr(reader, "_MEMO", {"at": None, "read": None})
-    monkeypatch.setattr(reader, "fetch", lambda session=None: (POINTER, BODY, SNAP))
+    monkeypatch.setattr(reader, "fetch", lambda session=None, timeout=None: (POINTER, BODY, SNAP))
     real_read(folder=tmp_path, now=NOW)   # a writer's own cache, no session: the identity script's read
     assert reader._MEMO["read"] is None
 
@@ -196,3 +198,16 @@ def test_a_reader_waits_for_a_keeper_and_never_sees_half_a_pair(tmp_path):
         fcntl.flock(lock, fcntl.LOCK_UN)
     thread.join(2)
     assert got[0]["version"] == 42
+
+
+
+def test_a_background_refresh_never_leaves_a_render_without_a_time(monkeypatch):
+    monkeypatch.setattr(reader, "_MEMO", {"at": reader.monotonic() - reader.settings.READ_EVERY_SECONDS - 1,
+                                         "read": {"snapshot": SNAP, "live": True, "error": None, "empty": False}})
+    started = []
+    monkeypatch.setattr(reader, "_REFRESHING", reader.threading.Lock())   # a fake thread below never releases it
+    monkeypatch.setattr(reader.threading, "Thread", lambda target, daemon: started.append(target) or type("T", (), {"start": lambda self: None})())
+    reader.read_for_page(NOW)
+    monkeypatch.setattr(reader, "read", lambda **kwargs: reader.read_for_page(NOW) and (_ for _ in ()).throw(OSError("disk")))
+    started[0]()   # the refresh: a render during it, and an error in it, both leave the page working
+    assert reader._MEMO["at"] is not None and reader.read_for_page(NOW)["snapshot"] == SNAP
