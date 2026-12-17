@@ -211,3 +211,16 @@ def test_a_background_refresh_never_leaves_a_render_without_a_time(monkeypatch):
     monkeypatch.setattr(reader, "read", lambda **kwargs: reader.read_for_page(NOW) and (_ for _ in ()).throw(OSError("disk")))
     started[0]()   # the refresh: a render during it, and an error in it, both leave the page working
     assert reader._MEMO["at"] is not None and reader.read_for_page(NOW)["snapshot"] == SNAP
+
+
+
+def test_a_fresh_process_shows_the_kept_copy_at_once_and_asks_the_almanac_in_the_background(monkeypatch, tmp_path):
+    real_read(good(), tmp_path, NOW)   # a copy kept on disk by an earlier process
+    monkeypatch.setattr(reader, "_MEMO", {"at": None, "read": None})
+    monkeypatch.setattr(reader, "_REFRESHING", reader.threading.Lock())
+    monkeypatch.setattr(reader, "cache_dir", lambda: tmp_path)
+    monkeypatch.setattr(reader, "read", lambda **kwargs: pytest.fail("the first render waited on the Almanac"))
+    started = []
+    monkeypatch.setattr(reader.threading, "Thread", lambda target, daemon: started.append(target) or type("T", (), {"start": lambda self: None})())
+    assert reader.read_for_page(NOW)["snapshot"]["version"] == 42
+    assert len(started) == 1

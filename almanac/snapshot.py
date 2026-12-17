@@ -227,7 +227,15 @@ def read_for_page(now=None):
     with _MEMO_LOCK:
         memo, at = _MEMO["read"], _MEMO["at"]
     if memo is None:
-        return read(now=now)
+        # A fresh process: show the copy kept on disk at once and ask the Almanac in the background; only with no copy
+        # on disk at all does the first render wait for one read (short timeouts).
+        kept = _last_good(cache_dir())
+        if kept is None:
+            return read(now=now)
+        memo, at = {"snapshot": kept, "live": True, "error": None, "empty": False}, monotonic() - settings.READ_EVERY_SECONDS
+        with _MEMO_LOCK:
+            if _MEMO["read"] is None:
+                _MEMO.update(at=at, read=memo)
     if monotonic() - at >= settings.READ_EVERY_SECONDS and _REFRESHING.acquire(blocking=False):
         def refresh():   # never clears the memory copy's time: a render meanwhile gets the copy it has
             try:
