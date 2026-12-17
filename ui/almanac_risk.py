@@ -117,8 +117,17 @@ def _detail(title, card, snapshot, *, up_the_chain):
             continue
         seen.add(rule)
         how.append(calm.row("", finding.get("how", "")))
-    sections = [
-        calm.section("Why", why or [calm.row("", "No finding is recorded.")]),
+    sections = [calm.section("Why", why or [calm.row("", "No finding is recorded.")])]
+    own = (card.get("inputs") or {}).get("assigned") or []
+    if own:   # a plane: each of its satellites, with its own word and why (v1 shows satellites here)
+        prn = {row.get("svn"): row.get("prn") for row in (snapshot or {}).get("satellites") or []}
+        lines = []
+        for svn in own:
+            sat = risk.card(snapshot, svn)
+            label = prn.get(svn) or svn
+            lines.append(calm.row(label, f"{sat.get('word') or 'No data'}. {_first_says(sat)}".strip()))
+        sections.append(calm.section("Its satellites", lines))
+    sections += [
         calm.section("How we decide", how or [calm.row("", "No rule explanation is recorded.")]),
         calm.section("Where the numbers come from", _where_rows(snapshot, card)),
         calm.section("Up the chain", [calm.row("", up_the_chain)]),
@@ -160,7 +169,7 @@ def card_html(view_name, reading):
     const_face = f'<div class="risk-word {tone}">{word_html}</div>'
 
     const_word = constellation.get("word")
-    if snapshot is not None and const_word and const_word != "No data":
+    if snapshot is not None and const_word:
         sub = escape(_high_line([card for _, card in plane_cards]))
         const_detail = _detail(system_name, constellation, snapshot, up_the_chain="Each plane is decided from its own satellites.")
         summary = _focus_card(system_name, const_face, const_detail, "risk-summary")

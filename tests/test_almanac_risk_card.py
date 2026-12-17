@@ -57,7 +57,7 @@ def test_beidou_meo_high_risk_lists_three_planes():
 
 def test_beidou_igso_geo_lists_only_its_planes():
     html = almanac_risk.card_html("BeiDou-3", _reading(build_snapshot()))
-    assert "Plane G" in html and "Plane I" in html
+    assert "GEO" in html and "IGSO" in html   # named as the page groups them
     assert "Plane A" not in html and "Plane B" not in html and "Plane C" not in html
 
 
@@ -109,3 +109,27 @@ def test_a_planes_sources_name_each_design_life_and_never_a_file_path():
 def test_why_is_a_numbered_list_with_the_number_beside_the_words():
     detail = _plane_detail(almanac_risk.card_html("BeiDou-3 MEO", _reading(build_snapshot())), "Plane B")
     assert "<ol" in detail and "<li>" in detail
+
+
+def test_regional_planes_are_named_as_the_page_groups_them():
+    """Review round 1 (Grok): QZSS plane I read "Plane I" under a page that groups it as QZO."""
+    from almanac.risk import plane_name
+    assert plane_name("I", "QZSS") == "QZO"
+    assert plane_name("I", "NavIC") == "IGSO" and plane_name("G", "NavIC") == "GEO"
+    assert plane_name("G", "BeiDou") == "GEO" and plane_name("I", "BeiDou") == "IGSO"
+    assert plane_name("1", "BeiDou") == "Plane A"
+
+
+def test_a_no_data_constellation_still_lists_its_planes():
+    """Review round 1 (both): with the constellation at No data the card dropped every plane row."""
+    snap = build_snapshot()
+    snap["decisions"] = [{**d, "value": "no data"} if d["kind"] == settings.RISK_KIND and d["entity"] == "C" else d
+                         for d in snap["decisions"]]
+    html = almanac_risk.card_html("BeiDou-3 MEO", _reading(snap))
+    assert "No data" in html and "Plane A" in html and "Plane B" in html
+
+
+def test_a_planes_panel_lists_each_satellite_with_its_word():
+    """The contract: v1 shows satellites inside the plane panel (review round 1, Grok)."""
+    detail = _plane_detail(almanac_risk.card_html("BeiDou-3 MEO", _reading(build_snapshot())), "Plane B")
+    assert "Its satellites" in detail and "C232" in detail   # its PRN when the snapshot has one and re.search(r"(Low|Moderate|High) risk", detail)

@@ -43,7 +43,14 @@ def plane_name(plane, constellation):
     if plane == "X" and "extended" in nominal:
         return "Eccentric orbit"
     mapping = nominal.get("registry_planes")
-    return f"Plane {mapping.value.get(plane, plane) if mapping else plane}"
+    if mapping and plane in mapping.value:
+        return f"Plane {mapping.value[plane]}"
+    # Regional and geosynchronous satellites: the page groups them by orbit type (ui/limits.py ORBIT_TYPES).
+    if plane == "G":
+        return "GEO"
+    if plane == "I":
+        return "QZO" if constellation == "QZSS" else "IGSO"
+    return "Other orbit" if plane == "X" else f"Plane {plane}"
 
 
 def _fitted(inputs, registry):
