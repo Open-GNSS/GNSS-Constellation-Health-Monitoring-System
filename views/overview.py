@@ -29,7 +29,7 @@ from ui.system_summary import _stage, in_slot_and_healthy, whole
 
 
 def _tile(health, slot, age_html="", name_html="", confirm=False, typed=True, calm=False, next_step=None,
-          signals=None, checks=None, forecast=None, status_line=""):
+          signals=None, checks=None, forecast=None, operating=None, as_of=""):
     """(tile html, whether it counts as healthy and in its slot) for one health row and its slot row. typed: say the
     orbit type on the tile (not where the tiles are already grouped by it)."""
     score = as_number(health.get("Overall Score"))
@@ -42,15 +42,15 @@ def _tile(health, slot, age_html="", name_html="", confirm=False, typed=True, ca
         SLOT_CONFIRM if confirm else slot_words(slot), "idle" if confirm else CHIP_STATUS[state],
         min(scored, key=lambda part: part[1]) if scored else None,
     )
-    html = surfaces.calm_tile(
-        *args, age_html=age_html, name_html=name_html, style="deadband", next_step=next_step, signals=signals,
-        checks=checks, forecast=forecast, status_line=status_line) if calm else \
+    html = surfaces.calm_tile(   # the calm card works out its own orbit word: no band word (args[3])
+        *args[:3], *args[4:], age_html=age_html, name_html=name_html, style="deadband", next_step=next_step, signals=signals,
+        checks=checks, forecast=forecast, operating=operating, as_of=as_of) if calm else \
         surfaces.tile(*args, age_html=age_html, name_html=name_html)
     return html, in_slot_and_healthy(score, state)
 
 
 def _tiles(result, tags=None, name_marks=None, confirm=(), typed=True, calm=False, next_steps=None, signals=None,
-           checks=None, forecasts=None, status_lines=None):
+           checks=None, forecasts=None, operating=None, as_of=""):
     """Everything the page draws from one constellation's result.
 
     Returns {name: (tile html, counts as healthy, health row or None)} in the order shown, and the slot rows
@@ -64,18 +64,18 @@ def _tiles(result, tags=None, name_marks=None, confirm=(), typed=True, calm=Fals
     slots = {row["name"]: row for row in rows}
     tags, name_marks = tags or {}, name_marks or {}
     next_steps, signals, checks, forecasts = next_steps or {}, signals or {}, checks or {}, forecasts or {}
-    status_lines = status_lines or {}
+    operating = operating or {}
     tiles = {}
     for health in result["health"].to_dict("records"):
         name = str(health["Satellite"])
         tiles[name] = (*_tile(health, slots.get(name), tags.get(name, ""), name_marks.get(name, ""), name in confirm,
                               typed, calm, next_steps.get(name), signals.get(name), checks.get(name),
-                              forecasts.get(name), status_lines.get(name, "")), health)
+                              forecasts.get(name), operating.get(name), as_of), health)
     for name in result["set_aside"]:
         html = surfaces.calm_tile(name, slot=palette.SLOT_LEFT, slot_status=CHIP_STATUS[palette.SLOT_LEFT],
                                   age_html=tags.get(name, ""), name_html=name_marks.get(name, ""), style="deadband",
                                   signals=signals.get(name), checks=checks.get(name),
-                                  status_line=status_lines.get(name, "")) if calm else surfaces.tile(
+                                  operating=operating.get(name), as_of=as_of) if calm else surfaces.tile(
             name, slot=palette.SLOT_LEFT, slot_status=CHIP_STATUS[palette.SLOT_LEFT], age_html=tags.get(name, ""),
             name_html=name_marks.get(name, ""))
         tiles[name] = (html, False, None)
@@ -83,7 +83,7 @@ def _tiles(result, tags=None, name_marks=None, confirm=(), typed=True, calm=Fals
         html = surfaces.calm_tile(name, slot=_stage(result, name), slot_status="accent", unscored="new, not scored yet",
                                   age_html=tags.get(name, ""), name_html=name_marks.get(name, ""), style="deadband",
                                   signals=signals.get(name), checks=checks.get(name),
-                                  status_line=status_lines.get(name, "")) if calm else surfaces.tile(
+                                  operating=operating.get(name), as_of=as_of) if calm else surfaces.tile(
             name, slot=_stage(result, name), slot_status="accent", unscored="new, not scored yet",
             age_html=tags.get(name, ""), name_html=name_marks.get(name, ""))
         tiles[name] = (html, False, None)
@@ -272,7 +272,8 @@ def constellation(name, window_days, params):
     tags = orbit_age.calm_tags(name, result)
     tiles, rows = _tiles(result, tags, three_measures.clock_marks(name), confirm, typed=False, calm=True,
                          next_steps=ahead, signals=signals_view.tile_pips(name), checks=three_measures.tile_checks(measured),
-                         forecasts=forecasts, status_lines=measured.get("status_lines"))
+                         forecasts=forecasts, operating=measured.get("operating"),
+                         as_of=measured.get("almanac_line", ""))
     groups = measures.grouped(_types(tiles, result, classes))
     for kind, names in groups.items():   # each satellite first
         count = f"{len(names)} satellite{'s' if len(names) > 1 else ''}"
