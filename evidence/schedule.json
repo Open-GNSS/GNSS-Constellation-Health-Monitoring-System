@@ -21,9 +21,15 @@
      "why": "Sundays 02:00 UTC = 07:30 India time: one hour after that day's registry update"},
     {"workflow": "orbit-ages.yml", "group": "", "cron": "30 3 * * *",
      "why": "03:30 UTC = 09:00 India time; it reads the archive job's copy of CelesTrak's GNSS group (latest_gnss.json on orbit-data, newest at 02:15 UTC) and never contacts CelesTrak itself"},
+    {"workflow": "almanac-export.yml", "group": "", "cron": "35 4 * * *",
+     "why": "once a day, 04:35 UTC = 10:05 India time; export every Almanac table and verify a full restore before saving the private archive"},
     {"workflow": "rinex-check.yml", "group": "", "cron": "0 6 * * *",
      "why": "06:00 UTC = 11:30 India time; by then BKG's copy of yesterday's IGS file is usually complete (best guess)"},
     {"workflow": "orbit-history.yml", "group": "", "cron": "0 0 * * 0",
      "why": "Sundays 00:00 UTC = 05:30 India time; a change to the tracked-satellite list also starts it at once"}
+  ],
+  "watch": [
+    {"engine": "status", "workflow": "almanac-status.yml", "cadence_hours": 24, "grace_hours": 6,
+     "why": "status writes daily; after six extra hours of silence, restart it once. Healthchecks almanac-write alerts if it stays silent"}
   ]
 }

@@ -11,6 +11,11 @@ workers_dev = false   # no web address: it only runs on its timer
 [triggers]
 crons = ["*/5 * * * *"]
 
+# Read the snapshot pointer directly from the Almanac Worker, without a public HTTP request.
+[[services]]
+binding = "ALMANAC"
+service = "opengnss-almanac"
+
 # Each tick's lines ("started archive.yml orbital", "FAILED to start ...") are kept in Workers Logs.
 [observability]
 enabled = true

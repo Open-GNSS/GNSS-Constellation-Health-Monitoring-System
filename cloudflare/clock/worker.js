@@ -5,10 +5,12 @@
 // with GitHub's workflow_dispatch API, on main; an archive.yml job also gets its group.
 //
 // Every start and every failure is logged (npx wrangler tail, or Workers Logs in the Cloudflare dashboard). When the
-// HEALTHCHECKS_PING_KEY secret is set, each tick that started anything, or failed to, pings the Healthchecks.io check
+// HEALTHCHECKS_PING_KEY secret is set, each tick with a start, silence report or failure pings the Healthchecks.io check
 // "clock": /0 when every start worked, /1 when anything failed, with the log lines as the body. Healthchecks.io then
 // emails on a failure, or when no tick has reported for the check's period plus grace time.
-// Subrequests per tick (50 allowed on the free plan): 1 for the table, 1 per job due (no two lines share a minute today), 1 ping.
+// After due jobs, the Almanac pointer is read over its service binding. An engine can be restarted only in the
+// 5 minutes strictly after its deadline, then gets hourly silence lines. Healthchecks almanac-write alerts on silence.
+// Subrequests per tick: 1 table, 1 per due job, 1 pointer, at most 1 restart per watched engine, 1 ping.
 
 export const REPOSITORY = "Open-GNSS/GNSS-Constellation-Health-Monitoring-System";
 export const TABLE_URL = `https://raw.githubusercontent.com/${REPOSITORY}/main/evidence/schedule.json`;
@@ -62,10 +64,13 @@ export async function tick(at, env, fetcher = fetch) {
   const lines = [];
   let failed = false;
   const due = [];
+  let watch = [];
   try {
     const response = await fetcher(TABLE_URL);
     if (!response.ok) throw new Error(`GitHub answered ${response.status}`);
-    for (const job of (await response.json()).jobs) {
+    const table = await response.json();
+    watch = table.watch ?? [];
+    for (const job of table.jobs) {
       try {
         if (matches(job.cron, at)) due.push(job);
       } catch (error) {   // one bad line is reported on every tick; the other lines still run
@@ -86,6 +91,48 @@ export async function tick(at, env, fetcher = fetch) {
     } catch (error) {
       failed = true;
       lines.push(`FAILED to start ${named(job)}: ${error.message}`);
+    }
+  }
+  let pointer;
+  try {
+    const response = await env.ALMANAC.fetch("https://almanac/v1/snapshot/latest");
+    if (response.status !== 404) {   // Nothing has been published yet: quiet, with no restart.
+      if (!response.ok) throw new Error(`Almanac answered ${response.status}`);
+      pointer = await response.json();
+      if (!pointer?.as_of || typeof pointer.as_of !== "object" || Array.isArray(pointer.as_of)) {
+        throw new Error("as_of is not an engine-to-time map");
+      }
+      for (const row of watch) {
+        const last = pointer.as_of[row.engine];
+        if (last !== null && (typeof last !== "string" || !Number.isFinite(Date.parse(last)))) {
+          throw new Error(`${row.engine} as_of is not a time or null`);
+        }
+      }
+    }
+  } catch (error) {
+    pointer = null;
+    failed = true;
+    lines.push(`FAILED to read the Almanac pointer: ${error.message}`);
+  }
+  if (pointer) {
+    for (const row of watch) {
+      const last = pointer.as_of[row.engine];
+      // A null has no deadline from which to calculate a one-time restart. Keep its hourly silence report.
+      const lateBy = last === null ? Infinity
+        : at.getTime() - (Date.parse(last) + (row.cadence_hours + row.grace_hours) * 3_600_000);
+      if (lateBy <= 0) continue;
+      if (lateBy < 5 * 60_000) {
+        try {
+          if (!token) throw new Error("the GITHUB_TOKEN secret is not set");
+          await start(row, token, fetcher);
+          lines.push(`re-started ${row.workflow}: ${row.engine} last wrote ${last}`);
+        } catch (error) {
+          failed = true;
+          lines.push(`FAILED to re-start ${row.workflow}: ${row.engine} last wrote ${last}: ${error.message}`);
+        }
+      } else if (at.getUTCMinutes() === 0) {
+        lines.push(`${row.engine} silent since ${last}`);
+      }
     }
   }
   const stamp = at.toISOString().slice(0, 16) + "Z";
