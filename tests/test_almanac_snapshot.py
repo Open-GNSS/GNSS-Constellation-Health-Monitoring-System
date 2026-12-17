@@ -173,3 +173,26 @@ def test_a_page_never_waits_on_the_almanac_after_its_first_read(monkeypatch):
     monkeypatch.setattr(reader.threading, "Thread", lambda target, daemon: started.append(target) or type("T", (), {"start": lambda self: None})())
     assert reader.read_for_page(NOW)["snapshot"] == SNAP   # stale: served at once from memory
     assert len(started) == 1 and calls == [1]
+
+
+def test_a_custom_cache_folder_never_feeds_the_default_memory_copy(tmp_path, monkeypatch):
+    monkeypatch.setattr(reader, "_MEMO", {"at": None, "read": None})
+    monkeypatch.setattr(reader, "fetch", lambda session=None: (POINTER, BODY, SNAP))
+    real_read(folder=tmp_path, now=NOW)   # a writer's own cache, no session: the identity script's read
+    assert reader._MEMO["read"] is None
+
+
+def test_a_reader_waits_for_a_keeper_and_never_sees_half_a_pair(tmp_path):
+    real_read(good(), tmp_path, NOW)
+    import fcntl
+    with open(tmp_path / ".lock", "a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)   # a keeper is mid-write
+        got = []
+        import threading
+        thread = threading.Thread(target=lambda: got.append(reader._last_good(tmp_path)))
+        thread.start()
+        thread.join(0.2)
+        assert thread.is_alive() and not got   # waiting, not reading a pair being replaced
+        fcntl.flock(lock, fcntl.LOCK_UN)
+    thread.join(2)
+    assert got[0]["version"] == 42

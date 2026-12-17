@@ -139,8 +139,16 @@ export async function handleExport(request, env, table) {
   if (!/^[0-9]+$/.test(afterRaw)) return json(400, { error: "bad_request", problem: "query parameter 'after' must be a non-negative integer" });
   const after = Number(afterRaw);
 
-  const query = `SELECT rowid AS rowid_, * FROM "${table}" WHERE rowid > ? ORDER BY rowid LIMIT 5000`;
-  const rows = await env.DB.prepare(query).bind(after).all();
+  // One cutoff for the whole export: only rows written by runs up to `until`, so a write that lands while the
+  // export pages through the tables is left out of every table alike, and the dump restores with its keys whole.
+  const untilRaw = url.searchParams.get("until") ?? "";
+  if (!/^[1-9][0-9]*$/.test(untilRaw)) return json(400, { error: "bad_request", problem: "query parameter 'until' (the newest run to include) is required" });
+  const until = Number(untilRaw);
+  const cutoff = table === "run" ? "id <= ?"
+    : table === "decision_input" ? "decision_id IN (SELECT id FROM decision WHERE run_id <= ?)"
+    : "run_id <= ?";
+  const query = `SELECT rowid AS rowid_, * FROM "${table}" WHERE rowid > ? AND ${cutoff} ORDER BY rowid LIMIT 5000`;
+  const rows = await env.DB.prepare(query).bind(after, until).all();
   const next = rows.results.length === 5000 ? rows.results.at(-1).rowid_ : null;
   return json(200, { table, rows: rows.results, next });
 }

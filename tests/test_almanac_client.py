@@ -155,7 +155,8 @@ def test_two_replayers_at_once_send_each_batch_once(tmp_path):
         thread.start()
     for thread in threads:
         thread.join()
-    assert len(session.sent) == 5 and outbox(tmp_path) == []
+    assert sorted(json.loads(call["data"])["idempotency_key"] for call in session.sent) == [f"k:{n}" for n in range(5)]
+    assert outbox(tmp_path) == []
 
 
 # ------------------------------------------------------------------------------------------------- the retries
@@ -230,14 +231,41 @@ def test_an_answer_cut_off_mid_read_is_retried_not_refused():
     assert result["run_id"] == 2
 
 
-def test_a_receipt_must_name_every_ref_of_the_batch_with_a_real_id(tmp_path):
+def test_a_receipt_must_name_every_ref_of_the_batch_with_a_real_id_and_a_wrong_one_is_retried(tmp_path):
     client.enqueue(tmp_path, batch("k", assertions=[{"ref": "a"}]))
-    for bad in ({"a": None}, {}, {"a": 5, "b": 6}):
-        with pytest.raises(AlmanacUnavailable):
-            client.replay(tmp_path, "t", session=Session(Reply(200, receipt(5, assertions=bad))), **NO_WAIT)
-        assert len(outbox(tmp_path)) == 1
-    client.replay(tmp_path, "t", session=Session(Reply(200, receipt(5, assertions={"a": 51}))), **NO_WAIT)
+    wrong = [Reply(200, receipt(5, assertions=bad)) for bad in ({"a": None}, {}, {"a": 5, "b": 6})]
+    client.replay(tmp_path, "t", session=Session(*wrong, Reply(200, receipt(5, assertions={"a": 51}))), **NO_WAIT)
     assert client.receipt_for(tmp_path, "k")["assertions"] == {"a": 51}
+    client.enqueue(tmp_path, batch("j", assertions=[{"ref": "a"}]))
+    with pytest.raises(AlmanacUnavailable):   # never a right one: the batch waits for the next run
+        client.replay(tmp_path, "t", session=Session(*[Reply(200, receipt(6, assertions={}))] * 6), **NO_WAIT)
+    assert len(outbox(tmp_path)) == 1
+
+
+@pytest.mark.parametrize("status", [408, 500, 502, 504])
+def test_every_retryable_status_is_retried(status):
+    assert client.post(b"{}", "t", url=URL, session=Session(Reply(status), Reply(200, receipt(1))), sleep=lambda _: None)["run_id"] == 1
+
+
+def test_a_2xx_without_a_receipt_waits_its_retry_after():
+    waits = []
+    client.post(b"{}", "t", url=URL, session=Session(Reply(200, {}, headers={"Retry-After": "120"}), Reply(200, receipt(1))),
+                sleep=waits.append, rng=lambda: 0.5)
+    assert waits == [120]
+
+
+def test_backoff_grows_try_by_try_within_its_jitter():
+    waits = []
+    with pytest.raises(AlmanacUnavailable):
+        client.post(b"{}", "t", url=URL, session=Session(*[Reply(503)] * 6), sleep=waits.append, rng=lambda: 1.0)
+    assert waits == list(settings.BACKOFF_SECONDS)
+
+
+def test_a_new_batch_without_a_key_still_lets_the_queue_go(tmp_path):
+    client.enqueue(tmp_path, batch("good"))
+    with pytest.raises(ValueError):
+        client.send(tmp_path, {}, "t", session=Session(Reply(200, receipt(2))), **NO_WAIT)
+    assert client.receipt_for(tmp_path, "good")["run_id"] == 2
 
 
 def test_a_new_batch_that_cannot_be_queued_still_lets_the_queue_go(tmp_path):

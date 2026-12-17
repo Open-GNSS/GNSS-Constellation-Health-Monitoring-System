@@ -148,7 +148,7 @@ def _keep(folder, pointer, body):
     with open(folder / ".lock", "a") as lock:   # one keeper at a time, across processes: compare, write, clean up
         fcntl.flock(lock, fcntl.LOCK_EX)
         try:
-            held = _last_good(folder)
+            held = _held(folder)
             if held is not None and held["version"] >= pointer["version"]:
                 return
             _write(folder / f"{pointer['sha256']}.json", body)
@@ -160,10 +160,25 @@ def _keep(folder, pointer, body):
             fcntl.flock(lock, fcntl.LOCK_UN)
 
 
-def _last_good(folder):
+def _held(folder):
+    """The kept pair, for a keeper already holding the lock."""
     try:
         pointer = json.loads((folder / "pointer.json").read_text(encoding="utf-8"))
         return check(pointer, (folder / f"{pointer['sha256']}.json").read_bytes())
+    except (OSError, ValueError, TypeError, KeyError, SnapshotError):
+        return None
+
+
+def _last_good(folder):
+    """The kept pair, read under a shared lock, so a keeper cannot remove the file between the pointer and it."""
+    try:
+        with open(folder / ".lock", "a") as lock:
+            fcntl.flock(lock, fcntl.LOCK_SH)
+            try:
+                pointer = json.loads((folder / "pointer.json").read_text(encoding="utf-8"))
+                return check(pointer, (folder / f"{pointer['sha256']}.json").read_bytes())
+            finally:
+                fcntl.flock(lock, fcntl.LOCK_UN)
     except (OSError, ValueError, TypeError, KeyError, SnapshotError):
         return None
 
@@ -175,8 +190,8 @@ def read(session=None, folder=None, now=None):
 
     live is True when this copy was just read from the Almanac; False when it is the last good copy on disk. age is
     from the snapshot's published_at. Asks the Almanac at most once every settings.READ_EVERY_SECONDS per process."""
-    if folder is None and session is None and _MEMO["at"] is not None \
-            and monotonic() - _MEMO["at"] < settings.READ_EVERY_SECONDS:
+    default = folder is None and session is None   # only the default read feeds, and is fed by, the memory copy
+    if default and _MEMO["at"] is not None and monotonic() - _MEMO["at"] < settings.READ_EVERY_SECONDS:
         return _with_age(_MEMO["read"], now)
     folder = folder or cache_dir()
     try:
@@ -194,7 +209,7 @@ def read(session=None, folder=None, now=None):
     except SnapshotError as error:
         LOG.warning("almanac snapshot: %s", error)
         result = {"snapshot": _last_good(folder), "live": False, "error": str(error), "empty": False}
-    if session is None:
+    if default:
         with _MEMO_LOCK:
             memo = _MEMO["read"]
             if memo and memo["snapshot"] and result["snapshot"] and memo["snapshot"]["version"] > result["snapshot"]["version"]:
