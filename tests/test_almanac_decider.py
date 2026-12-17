@@ -1,0 +1,82 @@
+"""Rule ordering, independent origins, unknowns and append-only supersession."""
+
+from almanac import decider, settings
+
+AT = "2026-12-16T06:00:00Z"
+
+
+def context():
+    return {**settings.RULE_TABLES, "sources": [dict(row) for row in settings.SOURCES],
+            "tracked": ["G001"], "observed_at": AT}
+
+
+def assertion(id=1, source=settings.LEFT_OUT_SOURCE, value="retired", observed_at=AT):
+    return {"id": id, "entity": "G001", "kind": settings.STATUS_KIND, "source": source,
+            "value": value, "observed_at": observed_at, "valid_from": "2026-12-01T00:00:00Z"}
+
+
+def status_decision(rows, current=None, tables=None):
+    return next(row for row in decider.decide(rows, current or {}, tables or context())
+                if row["kind"] == settings.STATUS_KIND)
+
+
+def test_every_assertion_has_a_role_and_winner_uses_rule_words():
+    rows = [assertion(), assertion(2, value="spare"), assertion(3, settings.BROADCAST_SOURCE, "in service"),
+            assertion(4, settings.CATALOGUE_SOURCE)]
+    result = status_decision(rows)
+    assert {row["assertion"]: row["role"] for row in result["inputs"]} == {1: "won", 2: "beat", 3: "contradicts", 4: "confirms"}
+    assert result["inputs"][0]["why"] == settings.STATUS_RULES[0][1]
+    assert all(row["why"] for row in result["inputs"])
+
+
+def test_same_origin_beats_even_a_different_source_with_a_different_value():
+    tables = context()
+    tables["sources"][1]["origin"] = tables["sources"][0]["origin"]
+    result = status_decision([assertion(), assertion(2, settings.BROADCAST_SOURCE, "in service")], tables=tables)
+    assert result["inputs"][1]["role"] == "beat"
+
+
+def test_lowest_rank_then_newest_observation_then_lowest_id():
+    rows = [assertion(1, observed_at="2026-12-15T00:00:00Z"), assertion(9), assertion(4),
+            assertion(2, settings.BROADCAST_SOURCE, observed_at="2026-12-17T00:00:00Z")]
+    result = status_decision(list(reversed(rows)))
+    assert next(row["assertion"] for row in result["inputs"] if row["role"] == "won") == 4
+    assert result["valid_from"] == "2026-12-01T00:00:00Z"
+    assert result == status_decision(rows)
+
+
+def test_unknown_has_no_inputs_and_uses_newest_run_observation_for_both_kinds():
+    tables = context()
+    tables["tracked"].append("E001")
+    rows = [assertion(observed_at="2026-12-17T00:00:00Z")]
+    result = [row for row in decider.decide(rows, {}, tables) if row["entity"] == "E001"]
+    assert len(result) == 2
+    assert all(row["value"] == "unknown" and row["inputs"] == [] and row["supersedes"] is None for row in result)
+    assert all(row["valid_from"] == "2026-12-17T00:00:00Z" for row in result)
+    assert {row["rule"] for row in result} == {"rule_5_unknown", settings.LIFECYCLE_RULES[-1][0]}
+    assert all(row["value"] == "unknown" for row in decider.decide([], {}, context()))
+
+
+def test_no_decision_when_value_and_rule_are_unchanged():
+    first = decider.decide([assertion()], {}, context())
+    current = {row["kind"]: {row["entity"]: {**row, "id": i}} for i, row in enumerate(first, 10)}
+    assert decider.decide([assertion(99)], current, context()) == []
+
+
+def test_changed_value_supersedes_current_id():
+    current = {settings.STATUS_KIND: {"G001": {"id": 42, "value": "spare", "rule": "rule_1_left_out"}}}
+    result = status_decision([assertion()], current)
+    assert result["supersedes"] == 42 and result["value"] == "retired"
+
+
+def test_changed_rule_with_same_value_also_supersedes_current_id():
+    current = {settings.STATUS_KIND: {"G001": {"id": 42, "value": "retired", "rule": "rule_4_no_signal_and_ops_ended"}}}
+    assert status_decision([assertion()], current)["supersedes"] == 42
+
+
+def test_persons_explicit_unknown_obeys_api_no_winner_check():
+    result = status_decision([assertion(value="unknown"), assertion(2, settings.BROADCAST_SOURCE, "in service")])
+    assert result["value"] == "unknown"
+    assert result["rule"] == "rule_1_left_out"
+    assert len(result["inputs"]) == 2
+    assert not any(row["role"] == "won" for row in result["inputs"])

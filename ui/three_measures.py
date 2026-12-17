@@ -5,7 +5,7 @@ behind it in the square's tooltip. What counts for each measure is in ui/limits.
 from html import escape
 
 from evidence.registry_tables import clock_record, judged_by_plane
-from ui import icons, limits, meo_overview, palette, surfaces, systems, tooltip
+from ui import almanac_status, icons, limits, meo_overview, palette, surfaces, systems, tooltip
 from ui.measures import status_counts
 from ui.overview_settings import PART_TERMS, STATE_CLASS, TILE_CHECKS
 
@@ -115,6 +115,7 @@ def header(summary, healthy, total, words, meta_html="", official_html="", with_
     band = surfaces.band(score) if score is not None else "idle"
     flag = _chip("says healthy", summary["flagged_healthy"], summary["checked"])
     label = f"{part} score" if part else "score"
+    words = almanac_status.count_words(summary, words)
     return (f'<div class="ovh"><div class="ovh-score {band}" role="img" aria-label="{escape(label)} '
             f'{score if score is not None else "not read"} of 100"><b class="num">{score if score is not None else "–"}</b>'
             f'<small>/100</small><span>{escape(label)}</span></div>'

@@ -29,6 +29,10 @@ class SnapshotError(RuntimeError):
     """The pointer or the file could not be read, or did not check out."""
 
 
+class NothingPublished(SnapshotError):
+    """The Almanac answered, and has published no snapshot yet (before its first write)."""
+
+
 def _base_url():
     return (os.getenv("ALMANAC_URL", "").strip() or settings.ALMANAC_URL).rstrip("/")
 
@@ -77,6 +81,8 @@ def fetch(session=None, base_url=None):
     base = (base_url or _base_url()).rstrip("/")
     try:
         reply = session.get(f"{base}/v1/snapshot/latest", timeout=settings.READ_TIMEOUT_SECONDS)
+        if reply.status_code == 404:
+            raise NothingPublished("the Almanac has published no snapshot yet")
         reply.raise_for_status()
         pointer = reply.json()
         key = pointer.get("key") if isinstance(pointer, dict) else None
@@ -120,7 +126,9 @@ def _last_good(folder):
 
 
 def read(session=None, folder=None, now=None):
-    """{"snapshot": dict or None, "live": bool, "error": str or None, "age_seconds": float or None}.
+    """{"snapshot": dict or None, "live": bool, "error": str or None, "empty": bool, "age_seconds": float or None}.
+
+    empty is True only when the Almanac answered that it has published nothing yet: an empty record, not an outage.
 
     live is True when this copy was just read from the Almanac; False when it is the last good copy on disk. age is
     from the snapshot's published_at. Asks the Almanac at most once every settings.READ_EVERY_SECONDS per process."""
@@ -137,10 +145,12 @@ def read(session=None, folder=None, now=None):
         held = _last_good(folder)
         if held is not None and held["version"] > snapshot["version"]:   # a slower read never rolls back
             snapshot = held
-        result = {"snapshot": snapshot, "live": True, "error": None}
+        result = {"snapshot": snapshot, "live": True, "error": None, "empty": False}
+    except NothingPublished as error:
+        result = {"snapshot": None, "live": True, "error": str(error), "empty": True}
     except SnapshotError as error:
         LOG.warning("almanac snapshot: %s", error)
-        result = {"snapshot": _last_good(folder), "live": False, "error": str(error)}
+        result = {"snapshot": _last_good(folder), "live": False, "error": str(error), "empty": False}
     if session is None:
         with _MEMO_LOCK:
             memo = _MEMO["read"]

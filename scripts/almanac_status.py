@@ -1,0 +1,240 @@
+"""Build durable status assertions, then send them and their receipt-linked decisions."""
+
+import argparse
+import csv
+from datetime import datetime, timezone
+import hashlib
+import json
+import math
+from pathlib import Path
+import subprocess
+import sys
+
+import pandas as pd
+import requests
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from almanac import client, decider, settings, snapshot, status  # noqa: E402
+from analysis import commissioning  # noqa: E402
+from analysis.drift_analysis import calculate_longitudinal_drift  # noqa: E402
+from data.orbit_history import get_data_file_path  # noqa: E402
+from evidence.registry_settings import (  # noqa: E402
+    REGISTRY_CATALOGUE_FILE, REGISTRY_CATALOGUE_COLUMNS,
+    REGISTRY_DASHBOARD_SATELLITES_FILE, REGISTRY_DASHBOARD_SATELLITE_COLUMNS,
+    REGISTRY_LEFT_OUT_FILE, REGISTRY_LEFT_OUT_COLUMNS,
+    REGISTRY_SATELLITES_FILE, REGISTRY_SATELLITE_COLUMNS,
+)
+from evidence.registry_tables import read_table  # noqa: E402
+from ui.data import ORBIT_GAP_URL  # noqa: E402
+
+
+class SourceReadError(RuntimeError):
+    """A named source failed; no batch may be built from a partial set of inputs."""
+
+    def __init__(self, source, detail):
+        self.source = source
+        super().__init__(f"{source} unreadable: {detail}")
+
+
+def _now():
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _git(*args):
+    return subprocess.check_output(["git", *args], cwd=ROOT, text=True).strip()
+
+
+def _json_bytes(value):
+    return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()
+
+
+def _orbit_gap(url):
+    try:
+        reply = requests.get(url, timeout=12)
+        reply.raise_for_status()
+        raw = reply.content
+        payload = json.loads(raw)
+        if not isinstance(payload, dict) or not isinstance(payload.get("satellites"), list):
+            raise ValueError("expected a JSON object with satellites rows")
+        status.utc(payload["day"], day=True)
+        for row in payload["satellites"]:
+            if not isinstance(row, dict) or not isinstance(row.get("satellite"), str):
+                raise ValueError("invalid satellite row")
+            health = row.get("health")
+            if health is not None and (isinstance(health, bool) or not isinstance(health, (int, float))
+                                       or not math.isfinite(health)):
+                raise ValueError(f"invalid health flag for {row['satellite']}")
+        return raw, status.utc(payload["day"], day=True)
+    except (requests.RequestException, ValueError, TypeError, KeyError) as error:
+        raise SourceReadError("orbit_gap.json", str(error)) from error
+
+
+def _registry(name, columns):
+    try:
+        rows = read_table(name)
+        for row in rows:
+            if None in row or any(not isinstance(row.get(column), str) for column in columns):
+                raise ValueError("missing or malformed columns")
+        return rows
+    except (OSError, ValueError, csv.Error) as error:
+        raise SourceReadError(f"registry/{name}", str(error)) from error
+
+
+def _commissioning(dashboard, satellites):
+    """Strictly read the draft's three history files; derive the drift stage() needs.
+
+    load_orbit_history intentionally hides missing/unreadable files for the UI, so a
+    writer reads its paths directly. An empty, well-formed history is valid silence.
+    """
+    stages, epochs = {}, []
+    systems = {row["svn"]: row["constellation"] for row in satellites}
+    for registry_name, system in settings.HISTORY_SYSTEMS.items():
+        path = get_data_file_path(system, "gp_history")
+        source = str(path) if path else f"{system} orbit history (ORBIT_HISTORY_DIR)"
+        try:
+            if path is None:
+                raise ValueError("ORBIT_HISTORY_DIR is not configured")
+            payload = json.loads(path.read_bytes())
+            if not isinstance(payload, dict) or not isinstance(payload.get("satellites"), dict):
+                raise ValueError("expected a JSON object with a satellites mapping")
+            rows_by_name = {}
+            for name, records in payload["satellites"].items():
+                if not isinstance(records, list):
+                    raise ValueError(f"{name}: records are not a list")
+                rows = []
+                for record in records:
+                    epoch = status.utc(record["EPOCH"])
+                    eccentricity, motion = float(record["ECCENTRICITY"]), float(record["MEAN_MOTION"])
+                    if not math.isfinite(eccentricity) or not math.isfinite(motion):
+                        raise ValueError(f"{name}: non-finite orbital elements")
+                    epochs.append(epoch)
+                    rows.append({"satellite": name, "EPOCH": epoch, "ECCENTRICITY": eccentricity,
+                                 "MEAN_MOTION": motion, "LonDrift_deg_per_day": calculate_longitudinal_drift(motion)})
+                rows_by_name[name] = rows
+            # The dashboard's own test of "new and on its way" and "parked under SETTLING_DAYS", judged at the newest
+            # record in this history (never the clock, so a rerun over the same files builds the same batch).
+            # commissioning.stage() alone is not that test: it only sorts satellites already picked by these two, and
+            # given a satellite parked for years it answers "newly parked".
+            frame = pd.DataFrame([record for records in rows_by_name.values() for record in records])
+            if frame.empty:
+                continue
+            frame["EPOCH"] = pd.to_datetime(frame["EPOCH"]).dt.tz_localize(None)
+            newest = frame["EPOCH"].max().tz_localize("UTC")
+            moving = commissioning.moving_to_slot(frame, newest)
+            parked = commissioning.settling_in(frame, newest)
+            for row in dashboard:
+                name = row["dashboard_name"]
+                records = rows_by_name.get(name, [])
+                if systems.get(row["svn"]) != registry_name or not records:
+                    continue
+                stage = commissioning.ON_ITS_WAY if name in moving else commissioning.NEWLY_PARKED if name in parked else None
+                if stage:
+                    stages[name] = {"stage": stage, "observed_at": max(record["EPOCH"] for record in records)}
+        except (OSError, ValueError, TypeError, KeyError, OverflowError) as error:
+            raise SourceReadError(source, str(error)) from error
+    return stages, epochs
+
+
+def read_inputs(orbit_gap_url):
+    # Read the broadcast first: an unreadable daily file must not start building assertions.
+    raw, day = _orbit_gap(orbit_gap_url)
+    dashboard = _registry(REGISTRY_DASHBOARD_SATELLITES_FILE, REGISTRY_DASHBOARD_SATELLITE_COLUMNS)
+    left_out = _registry(REGISTRY_LEFT_OUT_FILE, REGISTRY_LEFT_OUT_COLUMNS)
+    satellites = _registry(REGISTRY_SATELLITES_FILE, REGISTRY_SATELLITE_COLUMNS)
+    catalogue = _registry(REGISTRY_CATALOGUE_FILE, REGISTRY_CATALOGUE_COLUMNS)
+    # Reject unparseable retirement dates under their source's name before building anything.
+    by_svn = {row["svn"]: row for row in satellites}
+    tracked = {row["svn"] for row in dashboard}
+    for row in catalogue:
+        sat = by_svn.get(row["svn"])
+        ended = row["operations_ended"].strip()
+        if row["svn"] in tracked and sat is not None and not sat["signal_id_now"].strip() and ended not in ("", "*"):
+            try:
+                status.utc(ended, day=True)
+            except ValueError as error:
+                raise SourceReadError(REGISTRY_CATALOGUE_FILE, f"{row['svn']}: {ended}") from error
+    stages, epochs = _commissioning(dashboard, satellites)
+    registry_time = status.utc(_git("log", "-1", "--format=%cI", "--", "registry"))
+    return {"dashboard_rows": dashboard, "left_out_rows": left_out, "satellites_rows": satellites,
+            "catalogue_rows": catalogue, "commissioning": stages, "registry_commit_time": registry_time,
+            "orbit_gap_bytes": raw, "observed_at": max([registry_time, day, *epochs])}
+
+
+def build(outbox, orbit_gap_url=ORBIT_GAP_URL):
+    started = _now()
+    inputs = read_inputs(orbit_gap_url)
+    rows = status.assertions(inputs)
+    digest = hashlib.sha256(_json_bytes(rows)).hexdigest()
+    batch = {"idempotency_key": f"status:{digest}", "assertions": rows,
+             "run": {"job": settings.STATUS_JOB, "code_version": _git("rev-parse", "HEAD"),
+                     "started_at": started, "finished_at": _now(), "result": "ok"}}
+    # This is local replay context, never an extra field sent to the write API.
+    context = {**settings.RULE_TABLES, "sources": settings.SOURCES,
+               "tracked": sorted(row["svn"] for row in inputs["dashboard_rows"]),
+               "observed_at": max((row["observed_at"] for row in rows), default=inputs["observed_at"])}
+    context_path = Path(outbox) / "contexts" / f"{digest}.json"
+    body = _json_bytes(context)
+    if context_path.exists() and context_path.read_bytes() != body:
+        raise RuntimeError("Same assertions have different decision context; the assertions-only key cannot identify both")
+    context_path.parent.mkdir(parents=True, exist_ok=True)
+    spare = context_path.with_suffix(".tmp")
+    spare.write_bytes(body)
+    spare.replace(context_path)
+    already = client.held(outbox, batch["idempotency_key"])   # a rerun over the same inputs: already queued or sent
+    return already or client.enqueue(outbox, batch)
+
+
+def send(outbox):
+    outbox = Path(outbox)
+    decision_outbox = outbox.parent / "decider"
+    status_token, decider_token = client.token("status"), client.token("decider")
+    receipts = client.replay(outbox, status_token)
+    # Resume exact stored decision bytes after a crash; rebuilding could change supersedes.
+    receipts.extend(client.replay(decision_outbox, decider_token))
+    completed = {batch["idempotency_key"] for batch, _ in client.sent(decision_outbox)}
+    for batch, receipt in sorted(client.sent(outbox), key=lambda pair: pair[1]["run_id"]):
+        key = f"decider:status-run-{receipt['run_id']}"
+        if key in completed:
+            continue
+        started = _now()
+        read = snapshot.read(folder=outbox / "snapshot-cache")
+        snap = read["snapshot"]
+        required = receipt["snapshot"]["version"]
+        if not read["live"] or snap is None or snap["version"] < required:
+            raise snapshot.SnapshotError(f"decider requires live snapshot version >= {required}: {read.get('error')}")
+        context = json.loads((outbox / "contexts" / f"{batch['idempotency_key'].split(':', 1)[1]}.json").read_bytes())
+        rows = [{**row, "id": receipt["assertions"][row["ref"]]} for row in batch["assertions"]]
+        current = {kind: snapshot.current(snap, kind) for kind in settings.RULE_TABLES}
+        decisions = decider.decide(rows, current, context)
+        decision_batch = {"idempotency_key": key, "decisions": decisions,
+                          "run": {"job": settings.DECIDER_JOB, "code_version": _git("rev-parse", "HEAD"),
+                                  "started_at": started, "finished_at": _now(), "result": "ok"}}
+        receipts.append(client.send(decision_outbox, decision_batch, decider_token))
+    return receipts
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    commands = parser.add_subparsers(dest="command", required=True)
+    for command in ("build", "send"):
+        sub = commands.add_parser(command)
+        sub.add_argument("--outbox", type=Path, required=True)
+        if command == "build":
+            sub.add_argument("--orbit-gap-url", default=ORBIT_GAP_URL)
+    args = parser.parse_args(argv)
+    try:
+        if args.command == "build":
+            print(build(args.outbox, args.orbit_gap_url))
+        else:
+            for receipt in send(args.outbox):
+                print(json.dumps(receipt, sort_keys=True))
+    except (client.AlmanacRefused, client.AlmanacUnavailable, RuntimeError, OSError, ValueError, KeyError,
+            subprocess.CalledProcessError) as error:
+        print(getattr(error, "body", str(error)), file=sys.stderr)
+        raise SystemExit(1) from error
+
+
+if __name__ == "__main__":
+    main()

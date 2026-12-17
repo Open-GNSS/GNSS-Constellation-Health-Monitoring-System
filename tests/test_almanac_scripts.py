@@ -1,0 +1,316 @@
+"""No-network writer integration: durable build, receipts, snapshot guards and recovery."""
+
+from copy import deepcopy
+import hashlib
+import json
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+import requests
+
+from almanac import client, identity, settings, snapshot
+from analysis import commissioning
+from scripts import almanac_identity as identity_script
+from scripts import almanac_status as script
+
+AT = "2026-12-16T06:00:00Z"
+RAW = b'{"day":"2026-12-15","satellites":[{"satellite":"GSAT0201","signal_id":"E01","health":0}]}\n'
+
+
+def input_data(raw=RAW):
+    return {"dashboard_rows": [{"svn": "E201", "dashboard_name": "GSAT0201"},
+                                {"svn": "G080", "dashboard_name": "NAVSTAR 83"}],
+            "left_out_rows": [], "satellites_rows": [], "catalogue_rows": [], "commissioning": {},
+            "registry_commit_time": AT, "orbit_gap_bytes": raw, "observed_at": AT}
+
+
+class FakeAPI:
+    def __init__(self):
+        self.calls = []
+        self.fail_token = None
+        self.fail_status = 503
+        self.snap = {"version": 1, "satellites": [], "decisions": []}
+
+    def post(self, url, data, headers, timeout, allow_redirects=True):
+        batch = json.loads(data)
+        token = headers["Authorization"].split()[-1]
+        self.calls.append((token, batch, data))
+        if token == self.fail_token:
+            return SimpleNamespace(status_code=self.fail_status, headers={}, text="refused/unavailable")
+        run_id = self.snap["version"] + 1
+        assertions = {row["ref"]: run_id * 1000 + index for index, row in enumerate(batch.get("assertions", []), 1)}
+        decisions = {row["ref"]: run_id * 1000 + index for index, row in enumerate(batch.get("decisions", []), 1)}
+        current = {(row["entity"], row["kind"]): row for row in self.snap["decisions"]}
+        for row in batch.get("decisions", []):
+            previous = current.get((row["entity"], row["kind"]))
+            assert row["supersedes"] == (previous["id"] if previous else None)
+            current[row["entity"], row["kind"]] = {**row, "id": decisions[row["ref"]]}
+        self.snap.update(version=run_id, decisions=list(current.values()))
+        receipt = {"run_id": run_id, "assertions": assertions, "decisions": decisions,
+                   "rows_written": len(assertions) + len(decisions), "replayed": False,
+                   "snapshot": {"version": run_id, "sha256": "a" * 64}}
+        return SimpleNamespace(status_code=200, headers={}, json=lambda: receipt)
+
+
+@pytest.fixture
+def api(monkeypatch):
+    api = FakeAPI()
+    original = client.post
+    monkeypatch.setattr(client, "post", lambda body, token, **kwargs: original(
+        body, token, session=api, sleep=lambda _: None, rng=lambda: 0))
+    monkeypatch.setattr(snapshot, "read", lambda **kwargs: {"snapshot": deepcopy(api.snap), "live": True, "error": None})
+    for role in ("status", "registry", "decider"):
+        monkeypatch.setenv(settings.TOKEN_ENV[role], f"test-{role}")
+    monkeypatch.setattr(script, "_git", lambda *args: AT if "log" in args else "code-sha")
+    monkeypatch.setattr(identity_script, "_git", lambda *args: f"registry-sha {AT}" if "log" in args else "code-sha")
+    monkeypatch.setattr(requests, "get", lambda *args, **kwargs: (_ for _ in ()).throw(AssertionError("network forbidden")))
+    return api
+
+
+def fake_inputs(monkeypatch, data=None):
+    data = data or input_data()
+    monkeypatch.setattr(script, "read_inputs", lambda url: deepcopy(data))
+    return data
+
+
+def sent_records(root):
+    return [{"batch": batch, "receipt": receipt} for batch, receipt in client.sent(root)]
+
+
+def test_build_then_send_uses_receipt_ids_and_keeps_both_receipts(api, monkeypatch, tmp_path):
+    fake_inputs(monkeypatch)
+    outbox = tmp_path / "status"
+    script.main(["build", "--outbox", str(outbox)])
+    queued = next((outbox / settings.OUTBOX).glob("*.json"))
+    original_bytes = queued.read_bytes()
+    assert not api.calls
+    script.main(["send", "--outbox", str(outbox)])
+    assert [call[0] for call in api.calls] == ["test-status", "test-decider"]
+    assert api.calls[0][2] == original_bytes
+    engine_record = sent_records(outbox)[0]
+    decision_record = sent_records(tmp_path / "decider")[0]
+    assert engine_record["receipt"]["run_id"] == 2
+    assert decision_record["batch"]["idempotency_key"] == "decider:status-run-2"
+    decided = decision_record["batch"]["decisions"]
+    assert {item["assertion"] for row in decided for item in row["inputs"]} == set(engine_record["receipt"]["assertions"].values())
+    assert all(row["value"] == "unknown" and not row["inputs"] for row in decided if row["entity"] == "G080")
+    assert not list((outbox / settings.OUTBOX).glob("*.json"))
+
+
+def test_same_inputs_twice_have_same_key_and_do_not_send_again(api, monkeypatch, tmp_path):
+    data = fake_inputs(monkeypatch)
+    outbox = tmp_path / "status"
+    first = script.build(outbox)
+    body = first.read_bytes()
+    monkeypatch.setattr(script, "_now", lambda: "2026-12-17T00:00:00Z")
+    assert script.build(outbox) == first and first.read_bytes() == body
+    key = json.loads(body)["idempotency_key"]
+    assert key == "status:" + hashlib.sha256(script._json_bytes(script.status.assertions(data))).hexdigest()
+    script.send(outbox)
+    calls = len(api.calls)
+    assert script.build(outbox).parent.name == settings.SENT
+    script.send(outbox)
+    assert len(api.calls) == calls
+
+
+def test_pending_status_batches_are_replayed_oldest_first(api, monkeypatch, tmp_path):
+    data = fake_inputs(monkeypatch)
+    outbox = tmp_path / "status"
+    script.build(outbox)
+    first_key = json.loads(next((outbox / settings.OUTBOX).glob("*.json")).read_bytes())["idempotency_key"]
+    data["orbit_gap_bytes"] = RAW.replace(b'"health":0', b'"health":130')
+    script.build(outbox)
+    script.send(outbox)
+    engine = [call[1] for call in api.calls if call[0] == "test-status"]
+    assert len(engine) == 2 and engine[0]["idempotency_key"] == first_key
+    assert len(sent_records(tmp_path / "decider")) == 2
+    assert next(row for row in api.snap["decisions"] if row["entity"] == "E201" and row["kind"] == settings.STATUS_KIND)["value"] == "not usable"
+
+
+@pytest.mark.parametrize("live,version", [(True, 1), (False, 999)])
+def test_stale_or_unavailable_snapshot_fails_after_engine_receipt(api, monkeypatch, tmp_path, live, version):
+    fake_inputs(monkeypatch)
+    outbox = tmp_path / "status"
+    script.build(outbox)
+    monkeypatch.setattr(snapshot, "read", lambda **kwargs: {"snapshot": {**api.snap, "version": version}, "live": live,
+                                                          "error": "offline" if not live else None})
+    with pytest.raises(SystemExit) as ended:
+        script.main(["send", "--outbox", str(outbox)])
+    assert ended.value.code == 1
+    assert len(api.calls) == 1 and sent_records(outbox)
+    monkeypatch.setattr(snapshot, "read", lambda **kwargs: {"snapshot": deepcopy(api.snap), "live": True, "error": None})
+    script.send(outbox)
+    assert len(api.calls) == 2 and sent_records(tmp_path / "decider")
+
+
+def test_snapshot_guard_uses_receipt_snapshot_version_not_just_run_id(api, monkeypatch, tmp_path):
+    fake_inputs(monkeypatch)
+    outbox = tmp_path / "status"
+    script.build(outbox)
+    client.replay(outbox, "test-status")
+    path = next((outbox / settings.SENT).glob("*.receipt.json"))
+    receipt = json.loads(path.read_bytes())
+    receipt["snapshot"]["version"] = 20
+    path.write_text(json.dumps(receipt))
+    with pytest.raises(snapshot.SnapshotError, match=">= 20"):
+        script.send(outbox)
+    assert len(api.calls) == 1
+
+
+def test_decider_retry_reuses_exact_queued_bytes(api, monkeypatch, tmp_path):
+    fake_inputs(monkeypatch)
+    outbox = tmp_path / "status"
+    script.build(outbox)
+    api.fail_token = "test-decider"
+    with pytest.raises(client.AlmanacUnavailable):
+        script.send(outbox)
+    queued = next((tmp_path / "decider" / settings.OUTBOX).glob("*.json"))
+    body = queued.read_bytes()
+    monkeypatch.setattr(script.decider, "decide", lambda *args: (_ for _ in ()).throw(AssertionError("do not rebuild")))
+    api.fail_token = None
+    script.send(outbox)
+    assert api.calls[-1][2] == body and not queued.exists()
+    assert sent_records(tmp_path / "decider")[0]["batch"] == json.loads(body)
+
+
+@pytest.mark.parametrize("token,code", [("test-status", 422), ("test-status", 503), ("test-decider", 422)])
+def test_refusal_or_unavailability_exits_nonzero_and_preserves_outbox_evidence(api, monkeypatch, tmp_path, token, code):
+    fake_inputs(monkeypatch)
+    outbox = tmp_path / "status"
+    script.build(outbox)
+    api.fail_token, api.fail_status = token, code
+    with pytest.raises(SystemExit) as ended:
+        script.main(["send", "--outbox", str(outbox)])
+    assert ended.value.code == 1
+    root = outbox if token == "test-status" else tmp_path / "decider"
+    assert list((root / (settings.REFUSED if code == 422 else settings.OUTBOX)).glob("*.json"))
+
+
+def test_unreadable_orbit_gap_fails_loudly_before_building_anything(monkeypatch, tmp_path, capsys):
+    monkeypatch.setattr(requests, "get", lambda *args, **kwargs: (_ for _ in ()).throw(requests.Timeout("offline")))
+    monkeypatch.setattr(script.status, "assertions", lambda *args: (_ for _ in ()).throw(AssertionError("must not build")))
+    with pytest.raises(SystemExit) as ended:
+        script.main(["build", "--outbox", str(tmp_path / "status")])
+    assert ended.value.code == 1
+    assert "orbit_gap.json unreadable" in capsys.readouterr().err
+    assert not list(tmp_path.iterdir())
+
+
+@pytest.mark.parametrize("raw", [b'{', b'[]', b'{}', b'{"day":"bad","satellites":[]}',
+                                 b'{"day":"2026-12-15","satellites":[{"satellite":"x","health":"healthy"}]}'])
+def test_invalid_orbit_gap_names_the_source_and_builds_nothing(monkeypatch, tmp_path, raw):
+    monkeypatch.setattr(requests, "get", lambda *args, **kwargs: SimpleNamespace(content=raw, raise_for_status=lambda: None))
+    with pytest.raises(script.SourceReadError, match="orbit_gap.json"):
+        script.build(tmp_path)
+    assert not list(tmp_path.iterdir())
+
+
+def test_unreadable_registry_names_its_source_and_builds_nothing(monkeypatch, tmp_path):
+    monkeypatch.setattr(requests, "get", lambda *args, **kwargs: SimpleNamespace(content=RAW, raise_for_status=lambda: None))
+    monkeypatch.setattr(script, "read_table", lambda name: (_ for _ in ()).throw(OSError("unreadable table")))
+    with pytest.raises(script.SourceReadError, match=script.REGISTRY_DASHBOARD_SATELLITES_FILE):
+        script.build(tmp_path)
+    assert not list(tmp_path.iterdir())
+
+
+def test_missing_history_is_not_silently_treated_as_no_evidence(monkeypatch, tmp_path):
+    monkeypatch.setattr(script, "get_data_file_path", lambda *args: tmp_path / "navic_gp_history.json")
+    with pytest.raises(script.SourceReadError, match="navic_gp_history.json"):
+        script._commissioning([], [])
+
+
+@pytest.mark.parametrize("raw", [b'not JSON', b'{}', b'{"satellites":{"NVS-03":[{"EPOCH":"bad"}]}}'])
+def test_malformed_history_names_the_file(monkeypatch, tmp_path, raw):
+    path = tmp_path / "navic_gp_history.json"
+    path.write_bytes(raw)
+    monkeypatch.setattr(script, "get_data_file_path", lambda *args: path)
+    with pytest.raises(script.SourceReadError, match=path.name):
+        script._commissioning([], [])
+
+
+def test_commissioning_reads_raw_history_derives_drift_and_uses_newest_epoch(monkeypatch, tmp_path):
+    path = tmp_path / "history.json"
+    records = [{"EPOCH": "2026-12-15T01:02:03.123", "ECCENTRICITY": 0.7, "MEAN_MOTION": 2.0},
+               {"EPOCH": "2026-12-16T03:04:05+00:00", "ECCENTRICITY": 0.001, "MEAN_MOTION": 1.0027379}]
+    path.write_text(json.dumps({"satellites": {"NVS-03": records}}))
+    monkeypatch.setattr(script, "get_data_file_path", lambda *args: path)
+    stages, epochs = script._commissioning([{"svn": "I012", "dashboard_name": "NVS-03"}],
+                                          [{"svn": "I012", "constellation": "NavIC"}])
+    assert stages == {"NVS-03": {"stage": commissioning.NEWLY_PARKED, "observed_at": "2026-12-16T03:04:05Z"}}
+    assert max(epochs) == "2026-12-16T03:04:05Z"
+
+
+def test_missing_receipt_assertion_id_prevents_decisions(api, monkeypatch, tmp_path):
+    fake_inputs(monkeypatch)
+    outbox = tmp_path / "status"
+    script.build(outbox)
+    client.replay(outbox, "test-status")
+    path = next((outbox / settings.SENT).glob("*.receipt.json"))
+    receipt = json.loads(path.read_bytes())
+    receipt["assertions"] = {}
+    path.write_text(json.dumps(receipt))
+    with pytest.raises(SystemExit) as ended:
+        script.main(["send", "--outbox", str(outbox)])
+    assert ended.value.code == 1 and len(api.calls) == 1
+
+
+def test_changed_tracked_list_cannot_silently_reuse_assertions_only_key(api, monkeypatch, tmp_path):
+    data = fake_inputs(monkeypatch)
+    outbox = tmp_path / "status"
+    script.build(outbox)
+    data["dashboard_rows"].append({"svn": "G081", "dashboard_name": "NAVSTAR 84"})
+    with pytest.raises(RuntimeError, match="different decision context"):
+        script.build(outbox)
+    assert len(list((outbox / settings.OUTBOX).glob("*.json"))) == 1
+
+
+def test_identity_default_sends_canonical_batch_and_prints_receipt(api, monkeypatch, tmp_path, capsys):
+    section = {"satellites": []}
+    seen = []
+    api.snap["satellites"] = [{"svn": "E201", "slot": "E/1/1"}]
+    monkeypatch.setattr(identity, "build", lambda *args: seen.append(args) or section)
+    identity_script.main(["--outbox", str(tmp_path)])
+    batch = api.calls[0][1]
+    assert api.calls[0][0] == "test-registry"
+    assert seen == [("registry-sha", AT, {"E201": "E/1/1"})]
+    assert batch["idempotency_key"] == "registry:" + hashlib.sha256(script._json_bytes(section)).hexdigest()
+    assert batch["run"]["job"] == settings.IDENTITY_JOB and batch["run"]["code_version"] == "code-sha"
+    assert json.loads(capsys.readouterr().out)["run_id"] == 2
+    assert sent_records(tmp_path)
+
+
+def test_identity_supports_build_then_send_and_stable_key(api, monkeypatch, tmp_path):
+    monkeypatch.setattr(identity, "build", lambda *args: {"satellites": []})
+    first = identity_script.build_batch(tmp_path)
+    monkeypatch.setattr(identity_script, "_now", lambda: "2026-12-17T00:00:00Z")
+    second = identity_script.build_batch(tmp_path)
+    assert first["idempotency_key"] == second["idempotency_key"]
+    identity_script.main(["build", "--outbox", str(tmp_path)])
+    assert not api.calls
+    identity_script.main(["send", "--outbox", str(tmp_path)])
+    assert len(api.calls) == 1 and sent_records(tmp_path)
+
+
+def test_identity_does_not_use_unavailable_snapshot(api, monkeypatch, tmp_path):
+    monkeypatch.setattr(snapshot, "read", lambda **kwargs: {"snapshot": None, "live": False, "error": "offline"})
+    with pytest.raises(SystemExit) as ended:
+        identity_script.main(["--outbox", str(tmp_path)])
+    assert ended.value.code == 1 and not api.calls
+
+
+def test_a_satellite_parked_for_a_year_is_not_commissioning_and_a_new_one_on_its_way_is(monkeypatch, tmp_path):
+    """stage() only sorts satellites moving_to_slot or settling_in already picked; asked about a long-parked one it
+    answers "newly parked". With the 17 Dec 2026 files it marked 24 settled BeiDou, NavIC and QZSS satellites testing."""
+    def record(day, motion, ecc=0.001):
+        return {"EPOCH": f"2026-{day}T00:00:00", "ECCENTRICITY": ecc, "MEAN_MOTION": motion}
+    settled = [record(f"{m:02d}-01", 1.0027) for m in range(1, 13)]
+    new = [record("11-20", 2.5, ecc=0.7), record("12-10", 1.05), record("12-16", 1.05)]   # transfer, then drifting
+    path = tmp_path / "navic.json"
+    path.write_text(json.dumps({"satellites": {"IRNSS-1B": settled, "NVS-09": new}}))
+    monkeypatch.setattr(settings, "HISTORY_SYSTEMS", {"NavIC": "NavIC"})
+    monkeypatch.setattr(script, "get_data_file_path", lambda system, kind: path)
+    dashboard = [{"svn": "I002", "dashboard_name": "IRNSS-1B"}, {"svn": "I099", "dashboard_name": "NVS-09"}]
+    stages, _ = script._commissioning(dashboard, [{"svn": "I002", "constellation": "NavIC"}, {"svn": "I099", "constellation": "NavIC"}])
+    assert "IRNSS-1B" not in stages
+    assert stages["NVS-09"]["stage"] == commissioning.ON_ITS_WAY

@@ -1,0 +1,195 @@
+"""Dashboard counts and cards read the same Almanac snapshot. No network."""
+from copy import deepcopy
+from html import unescape
+import re
+from unittest.mock import Mock
+
+import pandas as pd
+import pytest
+import time_machine
+
+from almanac import snapshot
+from test_dashboard_shell import (celestrak_answers_with_nothing_new, htmls, run,  # noqa: F401 (fixtures)
+                                  segmented_controls_rerun)
+from test_meo_pages import celestrak_answers_with_two_galileo_satellites, scope  # noqa: F401 (fixture)
+from ui import almanac_status, data, dates, meo_overview, shell, system_summary, three_measures
+
+
+SOURCE = "Broadcast health flag, IGS daily navigation file via BKG"
+WHY = "the operator's own broadcast flag"
+SNAPSHOT = {
+    "schema": "almanac-snapshot/1", "version": 42, "published_at": "2026-12-17T09:30:00Z",
+    "as_of": {"status": "2026-12-17T06:41:20Z", "registry": "2026-12-17T09:00:00Z"},
+    # E201 deliberately has a different name: the dashboard registry still maps GSAT0201 to its SVN.
+    "satellites": [{"svn": "E201", "name": "operator name"}, {"svn": "E204", "name": "GSAT0204"},
+                   {"svn": "E205", "name": "GSAT0205"}],
+    "decisions": [
+        {"entity": "E201", "kind": "operating_status", "value": "not usable",
+         "rule": "rule_2_broadcast_health", "why": WHY, "source": SOURCE},
+        {"entity": "E201", "kind": "lifecycle_phase", "value": "operational"},
+        {"entity": "E205", "kind": "operating_status", "value": "in service",
+         "rule": "rule_2_broadcast_health", "why": WHY, "source": SOURCE},
+    ],
+}
+
+
+@pytest.fixture
+def reading(monkeypatch):
+    result = {"snapshot": deepcopy(SNAPSHOT), "live": True, "error": None, "age_seconds": 1800}
+    read = Mock(return_value=result)
+    monkeypatch.setattr(snapshot, "read", read)
+    with time_machine.travel("2026-12-17T10:00:00Z", tick=False):
+        yield result
+
+
+@pytest.fixture
+def galileo():
+    rows = [{"name": name, "signal_id": f"E{index:02}", "plane": "A", "plane_agrees": True,
+             "u": index * 120, "node_rate": 0, "score": 100, "status": "Healthy",
+             "parts": {"plane": 100, "spacing": 100, "inclination": 100, "height": 100, "eccentricity": 100},
+             "checks": [("plane", "", "", 0, 100), ("spacing", "", "", 0, 100)]}
+            for index, name in enumerate(("GSAT0201", "GSAT0204", "GSAT0205"), 1)]
+    return {"rows": rows, "health": pd.DataFrame([{"Satellite": row["name"]} for row in rows])}
+
+
+def header(measured):
+    return three_measures.header(measured, measured["healthy"], measured["total"], "healthy and in step")
+
+
+def test_decisions_control_health_denominator_and_card_words(reading, galileo):
+    measured = system_summary.summary("Galileo", galileo)
+    snapshot.read.assert_called_once_with()
+    sats = {sat["name"]: sat for sat in measured["sats"]}
+
+    assert (measured["healthy"], measured["total"], measured["unknown"]) == (1, 2, 1)
+    assert sats["GSAT0201"]["placed"] and not sats["GSAT0201"]["ok"]
+    assert sats["GSAT0201"]["operating_status"] == "not usable"
+    assert sats["GSAT0201"]["operating_line"] == f"not usable · {WHY} · {SOURCE}"
+    assert sats["GSAT0201"]["lifecycle_phase"] == "operational"
+    assert sats["GSAT0204"]["operating_status"] == sats["GSAT0204"]["lifecycle_phase"] == "unknown"
+    assert sats["GSAT0204"]["operating_line"] == "unknown" and not sats["GSAT0204"]["ok"]
+    assert sats["GSAT0205"]["ok"]   # snapshot identity works without a dashboard registry row
+    body = header(measured)
+    assert '1 of 2</span>' in body and '· 1 unknown · Status as of 06:41 UTC' in body
+    tiles = meo_overview.tiles(galileo, calm=True, status_lines=measured["status_lines"])
+    card = unescape(tiles["GSAT0201"][0])
+    assert "Operating status" in card and f"not usable · {WHY} · {SOURCE}" in card
+
+
+@pytest.mark.parametrize("value", ["testing", "spare", "retired", "unknown"])
+def test_only_in_service_and_not_usable_enter_the_denominator(reading, galileo, value):
+    reading["snapshot"]["decisions"][0]["value"] = value
+    measured = system_summary.summary("Galileo", galileo)
+    assert (measured["healthy"], measured["total"]) == (1, 1)
+    assert measured["unknown"] == (2 if value == "unknown" else 1)
+
+
+def test_in_service_still_needs_the_other_checks_to_pass(reading, galileo):
+    gap = {"day": "2026-12-17", "satellites": [
+        {"satellite": "GSAT0205", "signal_id": "E05", "health": 1}]}
+    measured = system_summary.summary("Galileo", galileo, gap)
+    assert measured["healthy"] == 0 and measured["total"] == 2
+    galileo["rows"][2]["score"] = 30
+    assert system_summary.summary("Galileo", galileo)["healthy"] == 0
+
+
+def test_no_snapshot_keeps_existing_counts_and_never_invents_status(reading, galileo):
+    reading.update(snapshot=None, live=False, error="not reachable", age_seconds=None)
+    measured = system_summary.summary("Galileo", galileo)
+    assert (measured["healthy"], measured["total"], measured["unknown"]) == (3, 3, 0)
+    assert measured["healthy"] == sum(meo_overview.healthy(row) for row in galileo["rows"])
+    assert all(sat["operating_status"] is None and sat["lifecycle_phase"] is None for sat in measured["sats"])
+    assert all(sat["operating_line"] == "Almanac not read" for sat in measured["sats"])
+    assert "Almanac not read" in header(measured)
+    assert "Almanac not read" in system_summary.whole("Galileo", [measured])["almanac_line"]
+
+
+@pytest.mark.parametrize("live,stamp,words", [
+    (True, "2026-12-17T06:41:20Z", "Status as of 06:41 UTC"),
+    (True, "2026-12-16T06:41:20Z", "Status as of 16 Dec 06:41 UTC"),
+    (False, "2026-12-16T06:41:20Z", "Almanac not reached; status as of 16 Dec 06:41 UTC"),
+    (False, "2026-12-17T06:41:20Z", "Almanac not reached; status as of 17 Dec 06:41 UTC"),
+    (True, None, "Status as of unknown"),
+])
+def test_age_words_use_status_engine_time_even_for_a_live_old_snapshot(reading, galileo, live, stamp, words):
+    reading["live"] = live
+    reading["snapshot"]["as_of"]["status"] = stamp
+    measured = system_summary.summary("Galileo", galileo)
+    assert measured["almanac_line"] == words
+    assert f'· {words}</span>' in header(measured)
+    whole = system_summary.whole("Galileo", [measured])
+    assert whole["almanac_line"] == words
+    assert "09:30" not in measured["almanac_line"]   # publication is not the status engine's age
+
+
+def test_whole_adds_unknowns_and_keeps_age_words(reading, galileo):
+    measured = system_summary.summary("Galileo", galileo)
+    high, low = ({**measured, "name": name} for name in ("BeiDou-3", "BeiDou-3 MEO"))
+    whole = system_summary.whole("BeiDou-3", [high, low])
+    assert (whole["healthy"], whole["total"], whole["unknown"]) == (2, 4, 2)
+    assert whole["almanac_line"] == "Status as of 06:41 UTC"
+
+
+def test_slot_cards_include_status_for_scored_set_aside_and_settling_satellites(reading, monkeypatch):
+    load = data.load
+
+    def with_settling(name, *args, **kwargs):
+        result = load(name, *args, **kwargs)
+        return {**result, "moving": {"NVS-03": pd.Timestamp("2026-10-01")}} if name == "NavIC" else result
+
+    monkeypatch.setattr(data, "load", with_settling)
+    at = run(scope("NavIC"))
+    cards = [card for body in htmls(at) for card in body.split('<div class="tile ')[1:]]
+    assert cards and all("Operating status" in card and "unknown" in card for card in cards)
+    assert any("IRNSS-1D" in card for card in cards) and any("NVS-03" in card for card in cards)
+
+
+@pytest.mark.parametrize("live", [True, False])
+def test_home_and_overview_show_the_same_counts_and_age(reading, monkeypatch, live):
+    reading["live"] = live
+    load = data.load
+    names = {"GSAT0101": "GSAT0201", "GSAT0102": "GSAT0204"}
+
+    def renamed(name, *args, **kwargs):
+        result = load(name, *args, **kwargs)
+        if name == "Galileo":
+            result = deepcopy(result)
+            result["health"]["Satellite"] = result["health"]["Satellite"].replace(names)
+            for row in result["rows"]:
+                row["name"] = names.get(row["name"], row["name"])
+        return result
+
+    monkeypatch.setattr(data, "load", renamed)
+
+    def satellites(at):
+        scope("Galileo")(at)
+        at.session_state["meo_view"] = "Satellites"
+
+    bodies = htmls(run(satellites))
+    assert any('0 of 1</span>' in body and '· 1 unknown' in body for body in bodies if 'class="ovh"' in body)
+    assert any(f"not usable · {WHY} · {SOURCE}" in unescape(body) for body in bodies)
+    bodies = htmls(run(scope("Galileo", shell.HOME)))
+    card = next(body for body in bodies if body.startswith('<details class="sys ') and 'Galileo</b>' in body)
+    assert '0 of 1 healthy and in place · 1 unknown' in card
+    expected_age = "Almanac not reached; status as of 17 Dec 06:41 UTC" if not live else "Status as of 17 Dec 06:41 UTC"
+    assert dates.html(expected_age) in card   # the dashboard test's frozen date differs from the snapshot's
+    headline = next(body for body in bodies if body.startswith('<div class="head">') and "navigation satellites" in body)
+    unknown = sum(int(found[1]) for body in bodies if body.startswith('<details class="sys ')
+                  for found in re.finditer(r'of \d+ healthy and in place · (\d+) unknown', body))
+    assert f"· {unknown} unknown" in headline and dates.html(expected_age) in headline
+
+
+def test_status_words_are_escaped_on_the_card(reading, galileo):
+    reading["snapshot"]["decisions"][0]["source"] = "<operator & archive>"
+    measured = system_summary.summary("Galileo", galileo)
+    card = meo_overview.tiles(galileo, calm=True, status_lines=measured["status_lines"])["GSAT0201"][0]
+    assert "&lt;operator &amp; archive&gt;" in card and "<operator & archive>" not in card
+
+
+def test_combined_counts_retain_read_failures_beside_other_parts_ages():
+    combined = almanac_status.combine([
+        {"unknown": 1, "almanac_read": True, "almanac_line": "Status as of 06:41 UTC"},
+        {"unknown": 2, "almanac_read": False, "almanac_line": "Almanac not read"},
+    ])
+    assert not combined["almanac_read"] and combined["unknown"] == 3
+    assert combined["almanac_line"] == "Status as of 06:41 UTC · Almanac not read"

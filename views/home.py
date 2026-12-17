@@ -13,7 +13,7 @@ from html import escape
 import streamlit as st
 import streamlit.components.v1 as components
 
-from ui import (burn_record, calm, home_data, scores, icons, library, library_shelves, marks, next_step, palette, reveal, sat_grid, shelf, shell,
+from ui import (almanac_status, burn_record, calm, home_data, scores, icons, library, library_shelves, marks, next_step, palette, reveal, sat_grid, shelf, shell,
                 surfaces, three_measures, time_range, tooltip)
 from ui.home_settings import (CAVEATS, CONTACT_ADDRESS, HEAT_KEY, HEAT_MATCH, HEAT_MEASURE, HEAT_NOT_SCORED, HEAT_ROWS, HEAT_SCALES, HEAT_SAYS, HEAT_SET_ASIDE,
                               HEAT_WEIGHT_HEAD, HOW, HOW_LINKS,
@@ -223,10 +223,13 @@ def _row(system, unread=None, index=0, steps="", sentence=""):
         notes_rows.insert(0, calm.row("Irregular burns", f'<div class="tiles seen">{_burns_tile(system)}</div>', value_html=True))
     if notes_rows:
         sections.append(calm.section("Notes", notes_rows))
+    count_line = almanac_status.count_words(system, f"{system['healthy']} of {system['total']} healthy and in place")
     return (f'<details class="sys card calm-card {surfaces.band(system["score"]) if system["score"] is not None else "idle"}">'
             f'<summary class="home-card-face" tabindex="0"><div class="sys-id"><b>{marks.mark(name)}{escape(name)}</b>'
             f'<span class="small muted">{escape(" · ".join(filter(None, [who, where])))}</span>'
-            f'<div class="dots mixw small">{counted}</div>{_broadcast_line(system)}'
+            f'<div class="dots mixw small">{counted}</div>'
+            f'<span class="small muted">{escape(count_line)}</span>'
+            f'{_broadcast_line(system)}'
             f'<span class="small">{_how_scored(system, index)}</span>'
             + (f'<div class="sys-teaser calm-clamp-2">{escape(teaser)}</div>' if teaser else "")
             + f'</div>{_gauge(system, split)}</summary>'
@@ -280,11 +283,12 @@ def _headline(wholes=None, made=None):
         healthy, total = sum(s["healthy"] for s in wholes.values()), sum(s["total"] for s in wholes.values())
         count = f"{healthy} of {total}"
         words = f"navigation satellites healthy and in place, across {reveal.count(len(wholes), 'constellation')}"
+        words = almanac_status.count_words(almanac_status.combine(list(wholes.values())), words)
         words += f" · counted {made:%d %b %H:%M} UTC" if made else ""
     # One status for the whole page, in both states, so a screen reader hears "counting" and then the count, not six
     # rows each saying so.
     return (f'<div class="head"><span role="status"><span class="calm-headline-num">{count}</span> '
-            f'<span class="muted">{words}</span></span></div>')
+            f'<span class="muted">{escape(words)}</span></span></div>')
 
 
 def _why(error):

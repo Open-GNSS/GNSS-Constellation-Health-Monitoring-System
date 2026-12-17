@@ -67,9 +67,10 @@ def healthy(row):
     return row["score"] is not None and row["score"] >= HEALTHY_FROM and state_of(row)[0] != palette.SLOT_OFF
 
 
-def tiles(result, tags=None, calm=False, signals=None, checks=None):
+def tiles(result, tags=None, calm=False, signals=None, checks=None, status_lines=None):
     """{name: (tile html, counts as healthy, health row)}, in the order of result["rows"]."""
     tags, signals, checks = tags or {}, signals or {}, checks or {}
+    status_lines = status_lines or {}
     health = {h["Satellite"]: h for h in result["health"].to_dict("records")}
     out = {}
     for row in result["rows"]:
@@ -80,7 +81,8 @@ def tiles(result, tags=None, calm=False, signals=None, checks=None):
             orbit_section.CHIP_STATUS[state], weakest if weakest and weakest[1] < 100 else None,
         )
         html = surfaces.calm_tile(*args, age_html=tags.get(row["name"], ""), unscored="no score", style="bezel",
-                                  signals=signals.get(row["name"]), checks=checks.get(row["name"])) if calm else \
+                                  signals=signals.get(row["name"]), checks=checks.get(row["name"]),
+                                  status_line=status_lines.get(row["name"], "")) if calm else \
             surfaces.tile(*args, age_html=tags.get(row["name"], ""))
         out[row["name"]] = (html, healthy(row), health[row["name"]])
     return out
@@ -222,8 +224,8 @@ def page(name, result, measured, verdict, funnel_html=""):
     from ui import three_measures   # it reads this module's labels
 
     tags = orbit_age.calm_tags(name, result)
-    shown = tiles(result, tags, calm=True, signals=signals_view.tile_pips(name), checks=three_measures.tile_checks(measured))
-    healthy = sum(ok for _, ok, _ in shown.values())
+    shown = tiles(result, tags, calm=True, signals=signals_view.tile_pips(name), checks=three_measures.tile_checks(measured),
+                  status_lines=measured.get("status_lines"))
     today = datetime.now(timezone.utc).date()
     planes = by_plane(result["rows"])
     if shell.segment("meo_view", VIEWS, label="Show planes or satellites") == "Planes":   # each satellite first
@@ -237,7 +239,7 @@ def page(name, result, measured, verdict, funnel_html=""):
             surfaces.show(surfaces.group_head(NOT_PLANES.get(plane, f"Plane {plane}"), line)
                           + f'<div class="calm-grid sat-grid" style="--calm-min:250px">'
                             f'{"".join(shown[row["name"]][0] for row in members)}</div>')
-    surfaces.show(verdict(measured, three_measures.header(measured, healthy, len(shown), "healthy and in step",
+    surfaces.show(verdict(measured, three_measures.header(measured, measured["healthy"], measured["total"], "healthy and in step",
                                                           official_html=official_status.line(name), with_sum=False),
                           funnel_html))
     surfaces.show(surfaces.notice(result["history_note"], "idle"))

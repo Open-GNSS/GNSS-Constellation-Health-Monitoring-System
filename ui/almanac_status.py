@@ -1,0 +1,68 @@
+"""The snapshot's satellite status, counts and words, shared by Home and Overview."""
+from datetime import datetime, timezone
+
+from almanac import snapshot as almanac_snapshot
+from evidence.registry_tables import dashboard_registry_rows
+
+
+def _age_line(reading):
+    snapshot = reading["snapshot"]
+    if snapshot is None:
+        return "Almanac not read"
+    stamp = snapshot.get("as_of", {}).get("status")
+    when = datetime.strptime(stamp, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc) if stamp else None
+    dated = not reading["live"] or (when is not None and when.date() != datetime.now(timezone.utc).date())
+    words = when.strftime("%d %b %H:%M UTC" if dated else "%H:%M UTC") if when else "unknown"
+    return f"Status as of {words}" if reading["live"] else f"Almanac not reached; status as of {words}"
+
+
+def apply(name, sats, reading, moving=()):
+    """Set status on the measured satellites and return their counts and all cards' status lines.
+
+    Settling satellites get a card line too; they stay outside the measured count, as before. With no snapshot,
+    no status is applied and the existing count is kept. A missing decision in a snapshot means unknown.
+    """
+    snapshot = reading["snapshot"]
+    available = snapshot is not None
+    identities = {row["name"]: row["svn"] for row in (snapshot or {}).get("satellites", []) if row.get("name")}
+    identities.update({name: row["svn"] for name, row in dashboard_registry_rows(name).items()})
+    operating = almanac_snapshot.current(snapshot, "operating_status")
+    lifecycle = almanac_snapshot.current(snapshot, "lifecycle_phase")
+    statuses = {}
+    for satellite in dict.fromkeys([sat["name"] for sat in sats] + list(moving)):
+        svn = identities.get(satellite)
+        decision = operating.get(svn, {})
+        value = decision.get("value", "unknown") if available else None
+        statuses[satellite] = {
+            "operating_status": value,
+            "operating_line": " · ".join(filter(None, [value, decision.get("why"), decision.get("source")]))
+            if available else "Almanac not read",
+            "lifecycle_phase": lifecycle.get(svn, {}).get("value", "unknown") if available else None,
+        }
+    for sat in sats:
+        sat.update(statuses[sat["name"]])
+        if available:
+            sat["ok"] = sat["ok"] and sat["operating_status"] == "in service"
+    return {
+        "healthy": sum(sat["ok"] for sat in sats),
+        "total": sum(sat["operating_status"] in ("in service", "not usable") for sat in sats) if available else len(sats),
+        "unknown": sum(sat["operating_status"] == "unknown" for sat in sats),
+        "almanac_read": available,
+        "almanac_line": _age_line(reading),
+        "status_lines": {satellite: status["operating_line"] for satellite, status in statuses.items()},
+    }
+
+
+def combine(parts):
+    """Add unknown counts and retain each distinct age or read failure across a system or Home's headline."""
+    lines = dict.fromkeys(part.get("almanac_line", "Almanac not read") for part in parts)
+    return {"unknown": sum(part.get("unknown", 0) for part in parts),
+            "almanac_read": bool(parts) and all(part.get("almanac_read", False) for part in parts),
+            "almanac_line": " · ".join(lines) or "Almanac not read"}
+
+
+def count_words(summary, words):
+    """The count's existing muted words, followed by unknown satellites and the status age."""
+    if summary.get("unknown"):
+        words += f" · {summary['unknown']} unknown"
+    return words + " · " + summary.get("almanac_line", "Almanac not read")
