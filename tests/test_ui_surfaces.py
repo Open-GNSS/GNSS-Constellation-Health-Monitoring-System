@@ -491,3 +491,117 @@ def test_the_detail_says_the_orbit_age_in_words_and_leaves_its_tooltip_to_the_fa
 def test_a_weakest_part_just_under_80_is_never_rounded_up_to_its_limit():
     html = surfaces.calm_tile("A", score=95.0, slot="in slot", slot_status="ok", weakest=("Inclination", 79.6), checks=[])
     assert "inclination 79.6, below 80" in html and "inclination 80, below 80" not in html
+
+
+def _operating_section(html):
+    operating = html[html.index(">Operating status<"):]
+    return operating[:operating.index("<h5>Signals</h5>")]
+
+
+NOTICE_2026048 = {
+    "number": "NAGU 2026048",
+    "subject": "UNAVAILABLE FROM 2026-11-17 UNTIL FURTHER NOTICE",
+    "signals": "ALL",
+    "start": "2026-11-17 14:01",
+    "end": "",
+    "address": "https://www.gsc-europa.eu/nagu/2026048",
+    "published_at": "2026-11-18T09:00:00Z",   # a day after the event: the face says when the event started
+}
+
+
+def test_contract_satellite_with_a_nagu_shows_notice_not_reason():
+    from ui.overview_settings import OPERATOR_NOTICES
+
+    html = surfaces.calm_tile(
+        "GSAT0209", score=100.0, slot="in step", slot_status="ok", style="bezel", checks=[],
+        operating={"value": "not usable", "why": "the operator's own broadcast health flag", "source": "s"},
+        notice=NOTICE_2026048, notice_place=OPERATOR_NOTICES["Galileo"],
+    )
+    section = _operating_section(html)
+
+    assert "Its operator marks it not usable: NAGU 2026048, from 17 Nov." in html
+    assert 'href="https://www.gsc-europa.eu/nagu/2026048"' in section and 'rel="noopener"' in section
+    assert ">Event start<" in section and "17 Nov 14:01 UTC" in section
+    assert ">Event end<" not in section and ">Reason<" not in section
+    assert "Unavailable from 2026-11-17 until further notice · all signals" in section
+
+
+def test_contract_not_usable_without_a_notice_shows_reason_and_the_nagu_page():
+    from ui.overview_settings import OPERATOR_NOTICES
+
+    html = surfaces.calm_tile(
+        "GSAT0201", score=100.0, slot="in step", slot_status="ok", style="bezel", checks=[],
+        operating={"value": "not usable", "why": "the operator's own broadcast health flag", "source": "s"},
+        notice_place=OPERATOR_NOTICES["Galileo"],
+    )
+    section = _operating_section(html)
+
+    assert "No notice from the operator that we hold." in section
+    assert "gsc-europa.eu/system-service-status/nagu-information" in section
+    assert "Its operator marks it not usable." in html
+    assert "NAGU 2026048" not in html
+
+
+def test_contract_unknown_beidou_without_a_notice_names_csno_tarc_in_words_only():
+    from ui.overview_settings import OPERATOR_NOTICES
+
+    html = surfaces.calm_tile(
+        "C01", score=90.0, slot="in step", slot_status="ok", style="bezel", checks=[],
+        operating={"value": "unknown", "why": None, "source": None},
+        notice_place=OPERATOR_NOTICES["BeiDou"],
+    )
+    section = _operating_section(html)
+
+    assert "No source we read reports on it today." in section
+    assert "CSNO-TARC" in section
+    assert "<a " not in section[section.index("CSNO-TARC") - 80: section.index("CSNO-TARC") + 20]
+
+
+def test_operator_notice_subject_is_escaped_and_non_http_addresses_get_no_link():
+    notice = {**NOTICE_2026048, "subject": '<script>alert("x")</script>', "address": "javascript:alert(1)"}
+    html = surfaces.calm_tile(
+        "GSAT0209", score=90.0, slot="in step", slot_status="ok", style="bezel", checks=[],
+        operating={"value": "in service", "why": "w", "source": "s"}, notice=notice,
+    )
+    section = _operating_section(html)
+
+    assert "<script>" not in section and "&lt;script&gt;" in section
+    assert "javascript:alert(1)" not in section
+    assert "NAGU 2026048" in section and "<a " not in section[:section.index("NAGU 2026048")][-200:]
+
+
+def test_calm_tile_without_notice_params_draws_as_before():
+    html = surfaces.calm_tile(
+        "GSAT0201", score=100.0, slot="in step", slot_status="ok", style="bezel", checks=[],
+        operating={"value": "not usable", "why": "the operator's own broadcast health flag",
+                   "source": "Broadcast health flag, IGS daily navigation file via BKG"},
+        as_of="Operating status as of 06:41 UTC",
+    )
+    assert ">Operator&#x27;s notice<" not in html and ">Reason<" not in html
+    assert "Its operator marks it not usable." in html
+
+
+def test_the_notice_comes_right_after_the_decision_and_navic_says_it_has_no_notices():
+    from ui.overview_settings import OPERATOR_NOTICES
+
+    html = surfaces.calm_tile(
+        "GSAT0209", score=100.0, slot="in step", slot_status="ok", style="bezel",
+        checks=[{"key": "flag", "label": "health flag", "status": "bad", "square": "drop", "now": "unhealthy", "tip": "t"}],
+        operating={"value": "not usable", "why": "w", "source": "s"},
+        notice=NOTICE_2026048, notice_place=OPERATOR_NOTICES["Galileo"])
+    section = _operating_section(html)
+    assert section.index(">Decision<") < section.index(">Operator&#x27;s notice<") < section.index(">Health flag<")
+    assert "NAGU 2026048</a> · 18 Nov 2026" in section
+    navic = surfaces.calm_tile("IRNSS-1B", score=90.0, slot="in slot", slot_status="ok", checks=[],
+                               operating={"value": "unknown", "why": None, "source": None},
+                               notice_place=OPERATOR_NOTICES["NavIC"])
+    section = _operating_section(navic)
+    assert "No source we read reports on it today. We read no notices from ISRO." in section
+    assert "The operator&#x27;s notices" not in section
+
+
+def test_a_notice_with_no_readable_start_leaves_the_date_out_of_the_face():
+    html = surfaces.calm_tile("GSAT0209", score=100.0, slot="in step", slot_status="ok", style="bezel", checks=[],
+                              operating={"value": "not usable", "why": "w", "source": "s"},
+                              notice={**NOTICE_2026048, "start": "N/A"})
+    assert "Its operator marks it not usable: NAGU 2026048." in html and "from ." not in html

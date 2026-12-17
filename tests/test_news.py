@@ -13,8 +13,8 @@ import time_machine
 
 from evidence import archive, news
 from evidence.archive import FetchFailed, pacer, record
-from evidence.news import (category_of, claim_items, collected_items, items_from, labelling_sample, latest_news, parse_feed,
-                           summary_from, when)
+from evidence.news import (category_of, claim_items, collected_items, items_from, labelling_sample, latest_news,
+                           notice_fields, operator_notices, parse_feed, summary_from, when)
 from evidence.settings import BACKOFF_FIRST, BACKOFF_LONGEST, DEFAULT_MIN_GAP, MIN_GAP_BETWEEN_DOWNLOADS
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
@@ -29,9 +29,75 @@ PAGE = {"source_id": "operator.example", "kind": "official page", "address": "ht
         "check_type": "text/html"}
 FETCHED = "2026-10-19T13:00:00Z"
 
+NAGU_2026048 = (
+    "NOTICE ADVISORY TO GALILEO USERS (NAGU) 2026048 barrisa 17 November 2026 Tue, 11/17/2026 - 14:42 "
+    "DATE GENERATED (UTC): 2026-11-17 15:00 NAGU TYPE: UNP_UNUFN NAGU NUMBER: 2026048 "
+    "NAGU SUBJECT: UNAVAILABLE FROM 2026-11-17 UNTIL FURTHER NOTICE NAGU REFERENCED TO: N/A "
+    "START DATE EVENT (UTC): 2026-11-17 14:01 END DATE EVENT (UTC): N/A SATELLITE AFFECTED: GSAT0209 "
+    "SPACE VEHICLE ID: 09 SIGNAL(S) AFFECTED: ALL EVENT DESCRIPTION: GALILEO SATELLITE GSAT0209 (ALL SIGNALS) "
+    "IS UNAVAILABLE SINCE 2026-11-17 BEGINNING 14:01 UTC UNTIL FURTHER NOTICE. Download NAGU (.txt)"
+)
+NAGU_2026053_ALL = (
+    "NAGU TYPE: OSNMA PLN_OUTAGE NAGU NUMBER: 2026053 "
+    "NAGU SUBJECT: PLANNED OSNMA OUTAGE FROM 2026-12-10 UNTIL 2026-12-10 NAGU REFERENCED TO: N/A "
+    "START DATE EVENT (UTC): 2026-12-10 09:30 END DATE EVENT (UTC): 2026-12-10 11:30 SATELLITE AFFECTED: ALL "
+    "SPACE VEHICLE ID: ALL SIGNAL(S) AFFECTED: E1-B EVENT DESCRIPTION: USERS ARE ADVISED THAT OSNMA SERVICE WILL BE UNAVAILABLE."
+)
+
 
 def sample(name):
     return (SAMPLES / name).read_bytes()
+
+
+# ------------------------------------------------------------------ Operator notices (NAGU)
+
+
+def test_notice_fields_on_a_single_satellite_nagu():
+    fields = notice_fields(NAGU_2026048)
+
+    assert fields == {"number": "NAGU 2026048", "type": "UNP_UNUFN",
+                      "subject": "UNAVAILABLE FROM 2026-11-17 UNTIL FURTHER NOTICE", "satellites": ["GSAT0209"],
+                      "signals": "ALL", "start": "2026-11-17 14:01", "end": "", "referenced": "N/A"}
+
+
+def test_notice_fields_on_an_all_satellite_nagu_is_none():
+    assert notice_fields(NAGU_2026053_ALL) is None
+
+
+def test_notice_fields_read_html_escaped_feed_text():
+    wrapped = f"&lt;p&gt;{NAGU_2026048}&lt;/p&gt;"
+    fields = notice_fields(wrapped)
+
+    assert fields is not None and fields["satellites"] == ["GSAT0209"]
+
+
+def test_operator_notices_keeps_the_highest_number_per_satellite():
+    items = [
+        {"source_id": "gsc-europa.eu", "summary": NAGU_2026048.replace("GSAT0209", "GSAT0234").replace("2026048", "2026042"),
+         "address": "https://www.gsc-europa.eu/nagu/2026042", "published_at": "2026-11-10T10:00:00Z"},
+        {"source_id": "gsc-europa.eu", "summary": NAGU_2026048.replace("GSAT0209", "GSAT0234").replace("2026048", "2026044"),
+         "address": "https://www.gsc-europa.eu/nagu/2026044", "published_at": "2026-11-12T10:00:00Z"},
+        {"source_id": "press.example", "summary": NAGU_2026048, "address": "https://press.example/nagu",
+         "published_at": "2026-11-17T15:00:00Z"},
+    ]
+
+    notices = operator_notices(items)
+
+    assert set(notices) == {"GSAT0234"}
+    assert notices["GSAT0234"]["number"] == "NAGU 2026044"
+    assert notices["GSAT0234"]["address"] == "https://www.gsc-europa.eu/nagu/2026044"
+
+
+def test_latest_news_carries_operator_notices_over_all_items(monkeypatch):
+    monkeypatch.setattr(news, "read_source_grades", lambda: [])
+    monkeypatch.setattr(news, "candidate_rows", lambda: [])
+    items = [{"source_id": "gsc-europa.eu", "address": "https://www.gsc-europa.eu/nagu/2026048", "title": "NAGU 2026048",
+              "summary": NAGU_2026048, "outlet": "GSC", "published_at": "2026-11-17T15:00:00Z",
+              "fetched_at": "2026-11-17T16:00:00Z", "via": "https://www.gsc-europa.eu/feed", "social": False}]
+
+    latest = latest_news(items)
+
+    assert latest["notices"]["GSAT0209"]["number"] == "NAGU 2026048"
 
 
 # ------------------------------------------------------------------ Reading a feed
@@ -641,3 +707,20 @@ def test_a_source_with_no_checked_claims_is_not_graded_never_f(monkeypatch):
 
     assert latest["items"][0]["grade"] == "" and latest["items"][0]["grade_standing"] == "not graded"
     assert "record_line" not in latest["sources"]["english.news.cn"]
+
+
+def test_notice_fields_read_fields_in_any_order_and_any_case():
+    reordered = ("nagu number: 2026048 nagu type: UNP_UNUFN start date event (utc): 2026-11-17 14:01 "
+                 "end date event (utc): N/A satellite affected: GSAT0209 nagu subject: UNAVAILABLE FROM 2026-11-17 "
+                 "UNTIL FURTHER NOTICE nagu referenced to: N/A signal(s) affected: ALL")
+    fields = notice_fields(reordered)
+    assert fields["number"] == "NAGU 2026048" and fields["satellites"] == ["GSAT0209"]
+    assert fields["start"] == "2026-11-17 14:01" and fields["end"] == ""
+    assert fields["subject"] == "UNAVAILABLE FROM 2026-11-17 UNTIL FURTHER NOTICE"
+
+
+def test_a_notice_naming_several_satellites_reaches_each_of_them():
+    both = NAGU_2026048.replace("SATELLITE AFFECTED: GSAT0209", "SATELLITE AFFECTED: GSAT0209, GSAT0210")
+    notices = operator_notices([{"source_id": "gsc-europa.eu", "summary": both,
+                                 "address": "https://www.gsc-europa.eu/nagu/2026048", "published_at": ""}])
+    assert set(notices) == {"GSAT0209", "GSAT0210"} and notices["GSAT0210"]["number"] == "NAGU 2026048"

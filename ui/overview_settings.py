@@ -42,6 +42,26 @@ SIGNALS_NOT_TRACKED_WORDS = "{missing} of {open} open signals not tracked"
 SIGNALS_NO_DATA_WORD = "no data"
 
 NOT_USABLE_SENTENCE = "Its operator marks it not usable."
+NOT_USABLE_NOTICE_FACE = "Its operator marks it not usable: {notice}."
+NOTICE_FROM = "{number}, from {day}"
+
+# The Reason row when we hold no notice from the operator, and where each operator publishes its notices: words, a
+# link (none for the BeiDou and GLONASS operators' own sites: named in words only, founder 17 Dec), or a sentence
+# when there is no such place. Keyed by registry name (BeiDou-3 and BeiDou-3 MEO are BeiDou).
+REASON_NO_NOTICE = "No notice from the operator that we hold."
+REASON_NO_SOURCE = "No source we read reports on it today."
+REASON_PLACE_PREFIX = "The operator's notices: "
+OPERATOR_NOTICES = {
+    "Galileo": {"words": "European GNSS Service Centre, notices to Galileo users (NAGU)",
+                "url": "https://www.gsc-europa.eu/system-service-status/nagu-information"},
+    "GPS": {"words": "US Coast Guard Navigation Center notices (NANU), CelesTrak's copy",
+            "url": "https://celestrak.org/GPS/NANU/"},
+    "QZSS": {"words": "QZSS notices to users (NAQU)", "url": "https://sys.qzss.go.jp/dod/en/naqu/index.html"},
+    "BeiDou": {"words": "BeiDou's test and assessment centre (CSNO-TARC)"},
+    "GLONASS": {"words": "the GLONASS Information and Analysis Center (IAC)"},
+    "NavIC": {"say": "We read no notices from ISRO."},
+}
+
 SCORE_OF_WORD = "orbit"
 BEZEL_ARIA_WORDS = "Orbit score {score:.1f} of 100; {checks}"
 
@@ -58,6 +78,10 @@ DETAIL_LABELS = {
     "decision": "Decision",
     "health_flag": "Health flag",
     "source": "Source",
+    "operator_notice": "Operator's notice",
+    "event_start": "Event start",
+    "event_end": "Event end",
+    "reason": "Reason",
     "checks_fallback": "Checks",
     "checks_not_read": "not read today",
 }

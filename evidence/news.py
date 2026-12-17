@@ -27,7 +27,9 @@ from evidence.settings import (
 from evidence.news_settings import (
     FEED_REPORT_COLUMNS,
     LABELLING_SHEET_SIZE,
+    NAGU_FIELD_ORDER,
     NOT_AN_ARTICLE_HOSTS,
+    NOTICE_HOSTS,
     SOCIAL_PLATFORM_HOSTS,
     SYSTEM_WORDS
 )
@@ -300,6 +302,69 @@ def _title_key(title):
     return " ".join(kept.split())
 
 
+def _notice_source_id(source_id):
+    source_id = (source_id or "").lower()
+    for host in NOTICE_HOSTS:
+        if source_id == host or source_id.endswith("." + host):
+            return host
+    return ""
+
+
+def _nagu_field(text, label):
+    """One field's value: from after "LABEL:" to the next known label, in whatever order the notice gives them.
+    text is upper case (labels are matched without regard to case)."""
+    start = text.find(f"{label}:")
+    if start < 0:
+        return ""
+    start += len(label) + 1
+    ends = [text.find(f"{other}:", start) for other in NAGU_FIELD_ORDER if other != label]
+    return text[start:min([at for at in ends if at >= 0], default=len(text))].strip()
+
+
+def notice_fields(text):
+    """Fields of one operator notice from feed description text, or None when it names no satellite by name.
+
+    satellites lists every one named under SATELLITE AFFECTED (a notice may name several); ALL or N/A names none."""
+    cleaned = " ".join(TAGS.sub(" ", html.unescape(text or "")).split()).upper()
+    number = _nagu_field(cleaned, "NAGU NUMBER")
+    satellites = [name for name in re.findall(r"[A-Z]+\d+", _nagu_field(cleaned, "SATELLITE AFFECTED"))]
+    if not number or not satellites:
+        return None
+    end = _nagu_field(cleaned, "END DATE EVENT (UTC)")
+    return {
+        "number": f"NAGU {number}",
+        "type": _nagu_field(cleaned, "NAGU TYPE"),
+        "subject": _nagu_field(cleaned, "NAGU SUBJECT"),
+        "satellites": satellites,
+        "signals": _nagu_field(cleaned, "SIGNAL(S) AFFECTED"),
+        "start": _nagu_field(cleaned, "START DATE EVENT (UTC)"),
+        "end": "" if end == "N/A" else end,
+        "referenced": _nagu_field(cleaned, "NAGU REFERENCED TO"),
+    }
+
+
+def _notice_rank(number):
+    match = re.search(r"(\d+)\s*$", number or "")
+    return int(match.group(1)) if match else -1
+
+
+def operator_notices(items):
+    """{satellite: notice} from every archived item on a notice host; the highest notice number wins."""
+    out = {}
+    for item in items:
+        host = _notice_source_id(item.get("source_id", ""))
+        if not host:
+            continue
+        fields = notice_fields(item.get("summary") or item.get("title", ""))
+        if fields is None:
+            continue
+        row = {**fields, "address": item.get("address", ""), "published_at": item.get("published_at", "")}
+        for name in row["satellites"]:
+            if _notice_rank(row["number"]) >= _notice_rank(out.get(name, {}).get("number")):
+                out[name] = row
+    return out
+
+
 def same_title(a, b):
     """True when two plain titles (_title_key) are one article: equal, or one the start of the other and long enough."""
     shorter, longer = sorted((a, b), key=len)
@@ -398,6 +463,7 @@ def latest_news(items):
         "items": picked,
         "sources": sources,
         "rules": {category: list(words) for category, words in NEWS_CATEGORIES.items()},
+        "notices": operator_notices(items),
     }
 
 

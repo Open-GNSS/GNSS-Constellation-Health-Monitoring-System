@@ -197,3 +197,11 @@ SYSTEM_WORDS = {
     "QZSS": ("QZSS", "Michibiki", "QZS"),
     "NavIC": ("NavIC", "IRNSS", "NVS-01", "NVS-02", "NVS-03"),
 }
+
+# Operator notices in archived feed text (Galileo NAGU today). host → the notice kind prefix in notice_fields.
+NOTICE_HOSTS = {"gsc-europa.eu": "NAGU"}
+NAGU_FIELD_ORDER = (
+    "NAGU TYPE", "NAGU NUMBER", "NAGU SUBJECT", "NAGU REFERENCED TO",
+    "START DATE EVENT (UTC)", "END DATE EVENT (UTC)", "SATELLITE AFFECTED",
+    "SPACE VEHICLE ID", "SIGNAL(S) AFFECTED", "EVENT DESCRIPTION",
+)

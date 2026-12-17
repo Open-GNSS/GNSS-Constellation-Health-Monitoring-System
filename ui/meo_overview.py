@@ -67,10 +67,12 @@ def healthy(row):
     return row["score"] is not None and row["score"] >= HEALTHY_FROM and state_of(row)[0] != palette.SLOT_OFF
 
 
-def tiles(result, tags=None, calm=False, signals=None, checks=None, operating=None, as_of=""):
+def tiles(result, tags=None, calm=False, signals=None, checks=None, operating=None, as_of="",
+          notices=None, notice_place=None):
     """{name: (tile html, counts as healthy, health row)}, in the order of result["rows"]."""
     tags, signals, checks = tags or {}, signals or {}, checks or {}
     operating = operating or {}
+    notices = notices or {}
     health = {h["Satellite"]: h for h in result["health"].to_dict("records")}
     out = {}
     for row in result["rows"]:
@@ -82,7 +84,8 @@ def tiles(result, tags=None, calm=False, signals=None, checks=None, operating=No
         )
         html = surfaces.calm_tile(*args[:3], *args[4:], age_html=tags.get(row["name"], ""), unscored="no score", style="bezel",
                                   signals=signals.get(row["name"]), checks=checks.get(row["name"]),
-                                  operating=operating.get(row["name"]), as_of=as_of) if calm else \
+                                  operating=operating.get(row["name"]), as_of=as_of, notice=notices.get(row["name"]),
+                                  notice_place=notice_place) if calm else \
             surfaces.tile(*args, age_html=tags.get(row["name"], ""))
         out[row["name"]] = (html, healthy(row), health[row["name"]])
     return out
@@ -216,7 +219,7 @@ def _plane_card(plane, members, drift):
                            title=f"Plane {plane} · {len(members)}")
 
 
-def page(name, result, measured, verdict, funnel_html=""):
+def page(name, result, measured, verdict, funnel_html="", notices=None, notice_place=None):
     """The top of a medium-orbit Overview: the planes (cards or tiles, by the switch), the health section
     (verdict(measured, header html, funnel html): the score with its sum, who is scored, in step and healthy, the
     finding at its foot), the history line, then the 3D view. Its tables
@@ -225,7 +228,8 @@ def page(name, result, measured, verdict, funnel_html=""):
 
     tags = orbit_age.calm_tags(name, result)
     shown = tiles(result, tags, calm=True, signals=signals_view.tile_pips(name), checks=three_measures.tile_checks(measured),
-                  operating=measured.get("operating"), as_of=measured.get("almanac_line", ""))
+                  operating=measured.get("operating"), as_of=measured.get("almanac_line", ""),
+                  notices=notices, notice_place=notice_place)
     today = datetime.now(timezone.utc).date()
     planes = by_plane(result["rows"])
     if shell.segment("meo_view", VIEWS, label="Show planes or satellites") == "Planes":   # each satellite first
