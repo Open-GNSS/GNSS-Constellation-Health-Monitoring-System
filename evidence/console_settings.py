@@ -16,6 +16,7 @@ REGISTRY_UPDATE_WORKFLOW = "registry-update.yml"
 SOURCE_RECORD_WORKFLOW = "source-record.yml"
 ORBIT_AGES_WORKFLOW = "orbit-ages.yml"
 RINEX_CHECK_WORKFLOW = "rinex-check.yml"
+ALMANAC_EXPORT_WORKFLOW = "almanac-export.yml"
 UPDATE_TLE_WORKFLOW = "orbit-history.yml"
 TESTS_WORKFLOW = "tests.yml"
 CONTACT_SCAN_WORKFLOW = "contact-scan.yml"
@@ -77,6 +78,9 @@ JOBS: list[Job] = [
     Job(RINEX_CHECK_WORKFLOW, "", "Orbit record check",
         "Measures each orbit record against the satellite's broadcast orbit", "rinex check", "rinex_check",
         (("rinex-check", "RINEX check"),), "runs/rinex-check.csv", True),
+    Job(ALMANAC_EXPORT_WORKFLOW, "", "Almanac export",
+        "Copies the whole Almanac into the archive as CSV, restored and checked in a fresh database", "almanac export",
+        "almanac_export", (("almanac-export", "Almanac export"),), "runs/almanac-export.csv", False),
     Job(UPDATE_TLE_WORKFLOW, "", "Update orbit data",
         "Refreshes private Space-Track orbit history in the archive", None, "update_tle_data",
         (("update-tle-data", "Update orbit data"),), None, False),
