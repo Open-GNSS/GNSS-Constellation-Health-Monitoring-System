@@ -169,3 +169,16 @@ def test_launch_and_life_lines_say_which_source_is_missing_or_overridden():
             "block": {"block": "BDS-3M-CAST", "years": "10", "source": "Space-PNT", "other_years": "12", "other_source": "CAST"}}
     text = almanac_risk._life_line(life)
     assert "20 years (Operator)" in text and "10 years in Space-PNT" in text
+
+
+def test_a_part_pages_first_reason_is_the_plane_that_set_its_word():
+    """Review round 5 (both): GEO Low and IGSO No data read "No data: GEO: Low risk."."""
+    snap = build_snapshot()
+    for d in snap["decisions"]:
+        if d["kind"] == settings.RISK_KIND and d["entity"] == "C/G":
+            d["value"] = "low"
+        if d["kind"] == settings.RISK_KIND and d["entity"] == "C/I":
+            d["value"] = "no data"
+    html = almanac_risk.card_html("BeiDou-3", _reading(snap))
+    face = re.search(r'<div class="risk-word [^"]*">(.*?)</div>', html).group(1)
+    assert "IGSO: No data" in face and "GEO: Low risk" not in face

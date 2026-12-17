@@ -292,6 +292,7 @@ receipt → decide risk → push decisions → send decisions → push receipt. 
 outbox; receipt tracking is separated by engine. No partial inputs produce a batch. The same input snapshot and
 source copies produce the same bytes and idempotency key; a held batch is reused. SATCAT and orbit tests are offline.
 
-Activation waits for Almanac PR #353 to merge, CI and clean review, the founder's R2 / Workers Paid setup,
-migration 0002 and `TOKEN_RISK` / `ALMANAC_TOKEN_RISK`. This change does not deploy the card, per-satellite list
-badges, launch/slotting phases, DOP checks, trends, history or Ask.
+Going live needs migration 0002 applied and the Worker deployed (both from `cloudflare/almanac/`, below in
+docs/infrastructure.md), then one run of the status job; the `TOKEN_RISK` / `ALMANAC_TOKEN_RISK` pair is set. The risk
+card sits under each constellation's score on its Overview. Not in v1: risk on the satellite lists, the launch and
+slotting phases, mid-slot and DOP checks, measured trends as inputs, risk history and Ask.

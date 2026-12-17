@@ -168,7 +168,9 @@ def _page_card(constellation, plane_cards, system_name):
     word = settings.RISK_WORDS[risk.worst(_VALUE.get(card.get("word"), "no data") for _, card in plane_cards)]
     whole = constellation.get("word") or "No data"
     findings = [{"word": card.get("word"), "says": f"{card.get('name') or plane_id}: {card.get('word') or 'No data'}.",
-                 "rule": "page", "how": "This page takes its worst plane."} for plane_id, card in plane_cards]
+                 "rule": "page", "how": "This page takes its worst plane."}
+                for plane_id, card in sorted(plane_cards, reverse=True,   # worst first: the first reason sets the word
+                                             key=lambda pair: settings.RISK_SEVERITY.index(_VALUE.get(pair[1].get("word"), "no data")))]
     findings.append({"word": whole, "says": f"{system_name} as a whole, across all its planes: {whole}.",
                      "rule": "whole", "how": "The constellation takes its worst plane across all its pages."})
     return {**constellation, "word": word, "findings": findings, "inputs": {}}
