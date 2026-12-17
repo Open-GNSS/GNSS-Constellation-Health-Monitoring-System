@@ -45,7 +45,7 @@ export const EXPORT_TABLES = [
   "source",
   "kind",
   "assertion",
-  "retraction",
   "decision",
   "decision_input",
+  "retraction",   // after decision_input: a retraction made after a decision must not block restoring its inputs
 ];

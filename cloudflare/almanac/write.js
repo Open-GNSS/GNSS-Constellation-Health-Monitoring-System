@@ -229,17 +229,39 @@ function roleSections(payload) {
   return WRITE_SECTIONS.filter((section) => section in payload);
 }
 
+// D1 failing (a dropped connection is a TypeError too) is the infrastructure's fault: retried (500), never refused.
+class InfraError extends Error {}
+const infra = (promise) => promise.catch((error) => { throw new InfraError(String(error?.message ?? error)); });
+function guardDb(db) {
+  const statement = (inner) => ({ inner, bind: (...values) => statement(inner.bind(...values)),
+    first: (...args) => infra(inner.first(...args)), all: () => infra(inner.all()), run: () => infra(inner.run()) });
+  return { prepare: (sql) => statement(db.prepare(sql)), batch: (list) => infra(db.batch(list.map((item) => item.inner ?? item))) };
+}
+
 // A request whose values are not what the contract says must never crash a check into a 500: the client would retry
-// it for ever and hold up every batch behind it. Any type error while checking is the request's fault: 400.
+// it for ever and hold up every batch behind it. A type error while checking is the request's fault: 400. And an
+// identical copy that committed while this one was being checked gets its receipt, never a refusal built on its rows.
 export async function handleWrite(request, env, roleName) {
+  const raw = await request.arrayBuffer();
+  const guarded = { ...env, DB: guardDb(env.DB) };
+  let response;
   try {
-    return await writeChecked(request, env, roleName);
+    response = await writeChecked(new Request(request.url, { method: "POST", body: raw }), guarded, roleName);
   } catch (error) {
-    if (error instanceof TypeError || error instanceof RangeError) {
+    if (!(error instanceof InfraError) && (error instanceof TypeError || error instanceof RangeError)) {
       return json(400, { error: "bad_request", problem: `a value is not of the type the contract gives it (${String(error.message).slice(0, 200)})` });
     }
     throw error;
   }
+  if ([409, 413, 422].includes(response.status)) {
+    let key;
+    try { key = JSON.parse(new TextDecoder().decode(raw))?.idempotency_key; } catch { key = undefined; }
+    if (typeof key === "string") {
+      const again = await replayIfExists(guarded, key, await sha256Hex(new Uint8Array(raw)), ROLE_CONFIG[roleName]?.engine);
+      if (again && again.status === 200) return again;
+    }
+  }
+  return response;
 }
 
 async function writeChecked(request, env, roleName) {
