@@ -197,6 +197,11 @@ for role in STATUS REGISTRY DECIDER EXPORT; do t=$(openssl rand -hex 32); printf
 
 To replace one leaked token, run the same line with only that role. Unset, that role's writes answer 401.
 
+The clock Worker watches it: a service binding `ALMANAC` (in `cloudflare/clock/wrangler.toml`) reads the snapshot
+pointer each tick and restarts a silent engine once (`evidence/schedule.json` › `watch`); deploy the Almanac before the
+clock, or the binding has nothing to point at. The nightly export (`almanac-export.yml`, 04:35 UTC) needs
+`ALMANAC_TOKEN_EXPORT` and `ARCHIVE_DEPLOY_KEY`; Healthchecks.io check `almanac-export` is created on its first ping.
+
 Its writers run on GitHub Actions: `almanac-identity.yml` (after a registry change on `main`) and `almanac-status.yml`
 (after each RINEX check). They read the secrets above and `ARCHIVE_DEPLOY_KEY` (the status engine reads orbit history
 from the private archive), keep their outbox on the branch `almanac` (never delete it), and the status job pings the

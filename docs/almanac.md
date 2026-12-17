@@ -47,6 +47,20 @@ operating status is in service; "x of y" counts in service and not usable, with 
 says how old the status is ("Status as of 06:41 UTC", or "Almanac not reached; status as of …"); each satellite's card
 shows its status, why, and the source. With no snapshot at all it says "Almanac not read" and applies no status.
 
+## Watching and keeping it (v1)
+
+- **The watchdog** is the clock Worker (`cloudflare/clock/`), on its existing 5-minute tick, through a service binding
+  to the Almanac. For each engine in `evidence/schedule.json` › `watch` it reads the snapshot pointer's `as_of`; on
+  the first tick after the engine's cadence plus grace (status: 24 h + 6 h) it starts that engine's workflow once,
+  and says so in the tick's report to the Healthchecks.io check `clock`. If the engine stays silent, the check
+  `almanac-write` (pinged by the status job) emails. No new cron trigger.
+- **The nightly export** (`.github/workflows/almanac-export.yml`, started by the clock at 04:35 UTC) reads the
+  snapshot pointer's version as its one cutoff, pages every table up to it with the export token, writes
+  `almanac/<table>.csv` to the private archive (`\N` for NULL), restores them into a fresh SQLite file built from the
+  migration, and keeps them only when every table's row count and SHA-256 match, `PRAGMA foreign_key_check` is
+  empty and `integrity_check` is ok; `almanac/export.json` records the cutoff, counts and hashes. It reports to the
+  Healthchecks.io check `almanac-export` and writes one line to the archive's `runs/almanac-export.csv`.
+
 ## Tokens and roles
 
 Each writer has its own token, a Worker secret and a GitHub secret of the same value (steps in
