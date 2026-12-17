@@ -5,6 +5,7 @@ Only parameters whose names end in _html are trusted to be markup already.
 """
 import base64
 import re
+from datetime import datetime
 from html import escape
 
 from analysis.score_rules import STATUS_FROM, status_word
@@ -97,7 +98,7 @@ def tile(name, orbit="", score=None, status="", slot="", slot_status="idle", wea
 
 def calm_tile(name, orbit="", score=None, slot="", slot_status="idle", weakest=None, age_html="",
               unscored="set aside", name_html="", style="deadband", next_step=None, signals=None, checks=None, forecast=None,
-              operating=None, as_of=""):
+              operating=None, as_of="", notice=None, notice_place=None):
     """One calm satellite card: three answers (orbit, operating status, signals), each with its source, then the
     evidence for each in the same order.
 
@@ -112,12 +113,13 @@ def calm_tile(name, orbit="", score=None, slot="", slot_status="idle", weakest=N
     """
     from ui import calm, tooltip
     from ui.overview_settings import (ANSWER_LABELS, BEZEL_ARIA_WORDS, DEADBAND_TRAIL_DAYS, DETAIL_LABELS,
-                                      NOT_USABLE_SENTENCE, OPERATING_NO_DATA_SOURCE, OPERATING_NO_DATA_WORD,
-                                      OPERATING_NOT_READ_SOURCE, OPERATING_SOURCE_PREFIX,
-                                      OPERATING_TONE, OPERATING_WORDS, ORBIT_SOURCE_PREFIX, ORBIT_WEAK_PART, ORBIT_WORDS, PART_TERMS,
-                                      SCORE_OF_WORD, SIGNALS_CLOCK_PREFIX, SIGNALS_DAY_FALLBACK, SIGNALS_NO_DATA_WORD,
-                                      SIGNALS_NOT_TRACKED_WORDS, SIGNALS_SOURCE_PREFIX, SIGNALS_TRACKED_WORDS,
-                                      WEAKEST_SENTENCE_FROM)
+                                      NOT_USABLE_NOTICE_FACE, NOT_USABLE_SENTENCE, OPERATING_NO_DATA_SOURCE,
+                                      OPERATING_NO_DATA_WORD, OPERATING_NOT_READ_SOURCE, OPERATING_SOURCE_PREFIX,
+                                      OPERATING_TONE, OPERATING_WORDS, ORBIT_SOURCE_PREFIX, ORBIT_WEAK_PART, ORBIT_WORDS,
+                                      PART_TERMS, REASON_NO_NOTICE, REASON_NO_SOURCE, REASON_PLACE_PREFIX,
+                                      SCORE_OF_WORD, SIGNALS_CLOCK_PREFIX, SIGNALS_DAY_FALLBACK,
+                                      SIGNALS_NO_DATA_WORD, SIGNALS_NOT_TRACKED_WORDS, SIGNALS_SOURCE_PREFIX,
+                                      SIGNALS_TRACKED_WORDS, WEAKEST_SENTENCE_FROM)
     from ui.signal_settings import SIGNAL_STATES
 
     _check_status(slot_status)
@@ -131,7 +133,7 @@ def calm_tile(name, orbit="", score=None, slot="", slot_status="idle", weakest=N
     orbit_checks = [checks_by_key[key] for key in ("orbit", "station", "burns") if key in checks_by_key]
     clock_check, flag_check = checks_by_key.get("clock"), checks_by_key.get("flag")
     one_sentence = _one_sentence(slot, slot_status, weakest, next_step, score, unscored, PART_TERMS, WEAKEST_SENTENCE_FROM,
-                                 operating, NOT_USABLE_SENTENCE)
+                                 operating, NOT_USABLE_SENTENCE, NOT_USABLE_NOTICE_FACE, notice)
     weak_text = _weakest_text(weakest, PART_TERMS)
 
     weak = weakest if weakest and weakest[1] is not None and weakest[1] < STATUS_FROM[0][1] else None
@@ -186,6 +188,9 @@ def calm_tile(name, orbit="", score=None, slot="", slot_status="idle", weakest=N
 
     operating_rows = [calm.row(DETAIL_LABELS["decision"], calm.value(operating_value, operating_tone, filled=operating_filled),
                                value_html=True)]
+    operating_rows += _operator_notice_rows(notice, calm, DETAIL_LABELS)   # the operator's own reason, when we hold one
+    operating_rows += _reason_rows(operating, notice, notice_place, calm, DETAIL_LABELS,
+                                   REASON_NO_NOTICE, REASON_NO_SOURCE, REASON_PLACE_PREFIX)
     if flag_check:
         operating_rows.append(_check_row(name, flag_check, calm, tooltip, label=DETAIL_LABELS["health_flag"]))
     if source := operating.get("source"):
@@ -236,8 +241,15 @@ def calm_tile(name, orbit="", score=None, slot="", slot_status="idle", weakest=N
             f'{sentence}{detail}</div>')
 
 
-def _one_sentence(slot, slot_status, weakest, next_step, score, unscored, terms, weakest_from, operating, not_usable_sentence):
+def _one_sentence(slot, slot_status, weakest, next_step, score, unscored, terms, weakest_from, operating,
+                  not_usable_sentence, not_usable_notice_sentence, notice):
     if operating.get("value") == "not usable":
+        if notice:
+            from ui.overview_settings import NOTICE_FROM
+            day = _notice_when(notice.get("start"), "day")
+            said = NOTICE_FROM.format(number=notice.get("number", ""), day=day) if day else notice.get("number", "")
+            face = not_usable_notice_sentence.format(notice=said)
+            return escape(_sentence_words(face))
         return escape(_sentence_words(not_usable_sentence))
     if score is None:
         return escape(_sentence_words(f"{_first_upper(unscored)}: {slot or 'not known'}"))
@@ -293,6 +305,77 @@ def _check_row(name, check, calm, tooltip, label=None):
                  value_html=True,
                  row_class=f"calm-check {tone}{' hollow' if check['status'] == 'idle' else ''}"),
         check["tip"], key=f"calm_row_{name}_{check['key']}")
+
+
+def _notice_when(stamp, shape):
+    """A notice's time ('2026-11-17 14:01', '2026-11-17' or ISO 'Z') in words: shape 'day' (17 Nov), 'date'
+    (17 Nov 2026) or 'time' (17 Nov 14:01 UTC); "" when there is none or it cannot be read."""
+    text = (stamp or "").strip().replace("T", " ").removesuffix("Z")
+    for form in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d %H:%M", "%Y-%m-%d"):
+        try:
+            at = datetime.strptime(text, form)
+        except ValueError:
+            continue
+        return {"day": f"{at.day} {at:%b}", "date": f"{at.day} {at:%b %Y}",
+                "time": f"{at.day} {at:%b %H:%M} UTC"}[shape]
+    return ""
+
+
+def _notice_signals(words):
+    return "all signals" if (words or "").upper() == "ALL" else (words or "").lower()
+
+
+def _sentence_case(text):
+    text = (text or "").strip()
+    if not text:
+        return ""
+    return text[0].upper() + text[1:].lower()
+
+
+def _notice_link(number, address):
+    safe = address if (address or "").startswith(("http://", "https://")) else ""
+    if safe:
+        return (f'<a href="{escape(safe)}" target="_blank" rel="noopener">{escape(number)}</a>')
+    return escape(number)
+
+
+def _operator_notice_rows(notice, calm, labels):
+    if not notice:
+        return []
+    number = notice.get("number", "")
+    published = _notice_when(notice.get("published_at"), "date")
+    head = _notice_link(number, notice.get("address", ""))
+    if published:
+        head = f"{head} · {escape(published)}"
+    subject = _sentence_case(notice.get("subject", ""))
+    signals = _notice_signals(notice.get("signals", ""))
+    detail = escape(f"{subject} · {signals}") if subject else escape(signals)
+    rows = [calm.row(labels["operator_notice"],
+                     head + f'<div class="calm-src">{detail}</div>', value_html=True)]
+    start = _notice_when(notice.get("start"), "time")
+    if start:
+        rows.append(calm.row(labels["event_start"], escape(start)))
+    if end := _notice_when(notice.get("end"), "time"):
+        rows.append(calm.row(labels["event_end"], escape(end)))
+    return rows
+
+
+def _reason_rows(operating, notice, place, calm, labels, no_notice, no_source, place_prefix):
+    """With no notice we hold: why we can't say more, and the one place this operator publishes its notices.
+    place is the constellation's OPERATOR_NOTICES entry; None where the page gives none (no Reason row)."""
+    if place is None or notice:
+        return []
+    value = operating.get("value")
+    if value not in ("not usable", "unknown", None):
+        return []
+    reason = no_notice if value == "not usable" else no_source
+    rows = [calm.row(labels["reason"], escape(" ".join(filter(None, (reason, place.get("say"))))))]
+    if place.get("words"):
+        url = place.get("url", "")
+        named = (f'<a href="{escape(url)}" target="_blank" rel="noopener">{escape(place["words"])}</a>'
+                 if url.startswith(("http://", "https://")) else escape(place["words"]))
+        rows.append(calm.row("", f"{escape(place_prefix)}{named}", value_html=True))
+    return rows
 
 
 def _operating_words(operating, words, no_data_word, no_data_source, not_read_source, source_prefix):

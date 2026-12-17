@@ -186,3 +186,15 @@ def test_an_old_article_found_late_is_not_new_but_a_fresh_one_is():
     assert not news_ui.is_new(late, seen, now)
     assert news_ui.is_new(fresh, seen, now) and news_ui.is_new(lagged, seen, now) and news_ui.is_new(undated, seen, now)
     assert not news_ui.is_new(late, None, now) and news_ui.is_new(fresh, None, now)   # no visit stored: last 24 hours
+
+
+def test_with_no_news_file_the_cards_claim_nothing_about_notices(monkeypatch):
+    from ui import news
+    monkeypatch.setattr(news, "load_news", lambda: ({}, "the news file could not be read"))
+    assert news.operator_notices("Galileo") == ({}, None)   # no Reason row: we did not read the notices
+    monkeypatch.setattr(news, "load_news", lambda: ({"items": [], "sources": {}, "rules": {}}, ""))
+    assert news.operator_notices("Galileo") == ({}, None)   # an older file, written before notices were read
+    held = {"GSAT0209": {"number": "NAGU 2026048"}}
+    monkeypatch.setattr(news, "load_news", lambda: ({"items": [], "notices": held}, ""))
+    notices, place = news.operator_notices("BeiDou-3 MEO")
+    assert notices == held and "CSNO-TARC" in place["words"]
