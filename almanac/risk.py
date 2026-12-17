@@ -122,7 +122,8 @@ def assertions(inputs):
         check_row = satcat.get(row.get("catalogue_no"), {})
         checked = date.fromisoformat(check_row["LAUNCH_DATE"]) if check_row.get("LAUNCH_DATE") else None
         disagrees = launched is not None and checked is not None and launched != checked
-        check = "launch date sources disagree" if disagrees else "checked against SATCAT" if checked else "not checked: SATCAT has no launch date"
+        check = ("launch date sources disagree" if disagrees else "checked against SATCAT" if checked and launched
+                 else "not checked: no registry launch date" if checked else "not checked: SATCAT has no launch date")
         launch = {"date": launched.isoformat() if launched else None, "source": "IGS satellite metadata file via registry/satellites.csv",
                   "satcat": check_row, "check": check, "satcat_sources": inputs["satcat_sources"]}
         valid_launch = launched is not None and launched <= today and not disagrees
@@ -151,7 +152,7 @@ def assertions(inputs):
         if used is not None:
             for threshold, rule, word in ((1, "S4", "high"), (0.8, "S5", "moderate")):
                 if used >= threshold:
-                    findings.append(_finding(rule, word, f"{name} has used {used:.0%} of its {years:g}-year design life; it {'reached' if used >= 1 else 'reaches'} design life in {end:%b %Y}.", "launch", "design_life", "snapshot"))
+                    findings.append(_finding(rule, word, f"{name} has used {math.floor(used * 100)}% of its {years:g}-year design life; it {'reached' if used >= 1 else 'reaches'} design life in {end:%b %Y}.", "launch", "design_life", "snapshot"))
         if not findings:
             findings.append(_finding("S0", "low", f"No risk rule is raised for {name}.", "operating_status", "launch", "design_life"))
         add(svn, name, findings, {"operating_status": status, "launch": launch, "design_life": life,

@@ -146,3 +146,15 @@ def test_a_part_page_takes_its_word_from_its_own_planes():
     face = re.search(r'<div class="risk-word [^"]*">(.*?)</div>', html).group(1)
     assert "Low risk" in face and "High risk" not in face
     assert "BeiDou-3 as a whole, across all its planes: High risk." in html   # the panel still says the whole
+
+
+def test_a_part_pages_plane_names_the_whole_constellations_word():
+    """Review round 3 (Grok): on BeiDou's IGSO & GEO page a GEO plane said "BeiDou-3 ... is Low risk too" while
+    BeiDou as a whole was High risk."""
+    snap = build_snapshot()
+    for d in snap["decisions"]:
+        if d["kind"] == settings.RISK_KIND and d["entity"] in ("C/G", "C/I"):
+            d["value"] = "low"
+    html = almanac_risk.card_html("BeiDou-3", _reading(snap))
+    assert "BeiDou-3 takes its worst plane, so it is Low risk too." not in html
+    assert "BeiDou-3 as a whole is High risk" in html

@@ -325,3 +325,20 @@ def test_a_plane_with_no_tracked_satellite_is_not_assessed():
     out = rows(data)
     assert "E/X" not in out
     assert out["E"]["value"] == out["E/2"]["value"]
+
+
+def test_the_shown_share_never_reaches_100_percent_before_the_rule_does():
+    """Review round 3 (both): 99.6% read "used 100%" beside Moderate risk and "reaches"."""
+    data = inputs(launch="2016-12-19", years="10")   # a day short of ten years before AT
+    row = rows(data)["E210"]
+    says = evidence(row)["findings"][0]["says"]
+    assert row["value"] == "moderate" and "used 99%" in says and "reaches" in says
+
+
+def test_no_registry_launch_date_is_not_called_checked_against_satcat():
+    """Review round 3 (DeepSeek): with no registry date, SATCAT's date was still labelled a check."""
+    data = inputs()
+    data["satellites_rows"][0]["note"] = "NAME ONLY"
+    data["satcat_rows"] = [{"NORAD_CAT_ID": "41550", "LAUNCH_DATE": "2020-12-17"}]
+    launch = evidence(rows(data)["E210"])["inputs"]["launch"]
+    assert launch["check"] != "checked against SATCAT"

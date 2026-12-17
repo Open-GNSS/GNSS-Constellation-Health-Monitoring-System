@@ -179,7 +179,10 @@ def card_html(view_name, reading):
                    if plane_id in assessed]   # a plane with no tracked satellite is not assessed, so not shown
     on_every_page = set((constellation.get("inputs") or {}).get("planes") or {})
     if plane_cards and on_every_page and {plane_id for plane_id, _ in plane_cards} != on_every_page:
+        whole = constellation.get("word") or "No data"
         constellation = _page_card(constellation, plane_cards, system_name)   # BeiDou's MEO, or IGSO & GEO, page
+    else:
+        whole = None
 
     as_of = _as_of_line(constellation.get("as_of")) if snapshot is not None else ""
     head = escape(f"Risk · {system_name}" + (f" · {as_of}" if as_of else ""))
@@ -209,7 +212,8 @@ def card_html(view_name, reading):
             face = (f'<div class="risk-plane-face"><b>{escape(card.get("name") or plane_id)}</b>'
                     f'<span class="risk-plane-says">{escape(says)}</span>'
                     f'<span class="calm-value-dot">{pip}<span>{label}</span></span></div>')
-            chain = f"{escape(system_name)} takes its worst plane, so it is {escape(const_word)} too."
+            chain = (f"{system_name} takes its worst plane, so it is {const_word} too." if whole is None else
+                     f"This page takes its worst plane, so it is {const_word}; {system_name} as a whole is {whole}.")
             plane_bits.append(_focus_card(card.get("name") or plane_id, face,
                                           _detail(card.get("name") or plane_id, card, snapshot, up_the_chain=chain),
                                           "risk-plane-row"))
