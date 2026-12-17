@@ -25,7 +25,7 @@ def test_every_assertion_has_a_role_and_winner_uses_rule_words():
             assertion(4, settings.CATALOGUE_SOURCE)]
     result = status_decision(rows)
     assert {row["assertion"]: row["role"] for row in result["inputs"]} == {1: "won", 2: "beat", 3: "contradicts", 4: "confirms"}
-    assert result["inputs"][0]["why"] == settings.STATUS_RULES[0][1]
+    assert result["inputs"][0]["why"] == settings.STATUS_RULES[0][2]
     assert all(row["why"] for row in result["inputs"])
 
 
@@ -80,3 +80,18 @@ def test_persons_explicit_unknown_obeys_api_no_winner_check():
     assert result["rule"] == "rule_1_left_out"
     assert len(result["inputs"]) == 2
     assert not any(row["role"] == "won" for row in result["inputs"])
+
+
+def test_lifecycle_puts_our_commissioning_check_before_the_broadcast_flag_and_status_does_not():
+    """A new satellite broadcasts (often flagged unhealthy) while it is still moving to its slot: its status follows
+    the operator's flag, but its lifecycle phase is commissioning, not operational."""
+    rows = []
+    for id, kind, source, value in [(1, settings.STATUS_KIND, settings.BROADCAST_SOURCE, "not usable"),
+                                    (2, settings.STATUS_KIND, settings.COMMISSIONING_SOURCE, "testing"),
+                                    (3, settings.LIFECYCLE_KIND, settings.BROADCAST_SOURCE, "operational"),
+                                    (4, settings.LIFECYCLE_KIND, settings.COMMISSIONING_SOURCE, "commissioning")]:
+        rows.append({**assertion(id, source, value), "kind": kind})
+    decided = {row["kind"]: row for row in decider.decide(rows, {}, context())}
+    assert decided[settings.STATUS_KIND]["value"] == "not usable"
+    assert decided[settings.LIFECYCLE_KIND]["value"] == "commissioning"
+    assert decided[settings.LIFECYCLE_KIND]["rule"] == "lifecycle_2_commissioning"

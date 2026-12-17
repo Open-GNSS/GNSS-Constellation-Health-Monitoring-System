@@ -39,22 +39,25 @@ SOURCES = (
 RULE_VERSION = "1"
 STATUS_KIND = "operating_status"
 LIFECYCLE_KIND = "lifecycle_phase"
+# Each kind's rules in written order: (rule id, the source it reads, why, as the page shows it under a satellite).
+# The first rule whose source said something decides; the last rule (no source) is "nothing decides: unknown".
 STATUS_RULES = (
-    ("rule_1_left_out", "Person-listed exclusions override other status signals."),
-    ("rule_2_broadcast_health", "The broadcast health flag is the latest operational word."),
-    ("rule_3_commissioning", "A satellite still commissioning is testing, not operational."),
-    ("rule_4_no_signal_and_ops_ended", "No current signal and ended operations means retired."),
-    ("rule_5_unknown", "No deciding source fact defaults to unknown."),
+    ("rule_1_left_out", LEFT_OUT_SOURCE, "a person's reviewed exclusion in the registry"),
+    ("rule_2_broadcast_health", BROADCAST_SOURCE, "the operator's own broadcast health flag"),
+    ("rule_3_commissioning", COMMISSIONING_SOURCE, "still moving to its slot or settling, by our orbit check"),
+    ("rule_4_no_signal_and_ops_ended", CATALOGUE_SOURCE, "no signal ID today, and the catalogue says operations ended"),
+    ("rule_5_unknown", None, "no source reports on it"),
 )
+# Lifecycle reads the same sources in another order: a satellite still moving or settling is commissioning even
+# while it broadcasts (often flagged unhealthy), so our orbit check comes before the broadcast flag here.
 LIFECYCLE_RULES = (
-    ("lifecycle_1_left_out", "Person-listed spare, retired or testing exclusions set the lifecycle."),
-    ("lifecycle_2_broadcast_health", "An operator's broadcast health flag shows an operational satellite."),
-    ("lifecycle_3_commissioning", "Measured commissioning stage places the satellite in its lifecycle."),
-    ("lifecycle_4_no_signal_and_ops_ended", "No current signal and ended operations means retired."),
-    ("lifecycle_5_unknown", "No deciding source fact defaults to an unknown lifecycle."),
+    ("lifecycle_1_left_out", LEFT_OUT_SOURCE, "a person's reviewed exclusion in the registry"),
+    ("lifecycle_2_commissioning", COMMISSIONING_SOURCE, "still moving to its slot or settling, by our orbit check"),
+    ("lifecycle_3_broadcast_health", BROADCAST_SOURCE, "it broadcasts, by the operator's own health flag"),
+    ("lifecycle_4_no_signal_and_ops_ended", CATALOGUE_SOURCE, "no signal ID today, and the catalogue says operations ended"),
+    ("lifecycle_5_unknown", None, "no source reports on it"),
 )
 RULE_TABLES = {STATUS_KIND: STATUS_RULES, LIFECYCLE_KIND: LIFECYCLE_RULES}
-# Each table has one rule per source in SOURCES order, followed by its unknown rule.
 BRANCH = "almanac"
 IDENTITY_JOB = "almanac-identity"
 STATUS_JOB = "almanac-status"

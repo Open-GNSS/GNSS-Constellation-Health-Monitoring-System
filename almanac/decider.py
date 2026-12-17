@@ -11,7 +11,6 @@ def decide(assertions_with_ids, current, rule_tables):
     Keeping this context with the outbox preserves source-free satellites on replay.
     """
     origins = {row["id"]: row["origin"] for row in rule_tables["sources"]}
-    source_order = [row["id"] for row in rule_tables["sources"]]
     grouped = {}
     for row in assertions_with_ids:
         grouped.setdefault((row["entity"], row["kind"]), []).append(row)
@@ -20,7 +19,7 @@ def decide(assertions_with_ids, current, rule_tables):
     for svn in sorted(set(rule_tables["tracked"])):
         for kind in settings.RULE_TABLES:
             rules = rule_tables[kind]
-            ranked = {source: (rank, *rules[rank]) for rank, source in enumerate(source_order)}
+            ranked = {source: (rank, rule, words) for rank, (rule, source, words) in enumerate(rules) if source}
             own = grouped.get((svn, kind), [])
             # ISO UTC times sort chronologically. Stable sorts make time descending and ID ascending.
             ordered = sorted(own, key=lambda row: row["id"])
@@ -43,7 +42,7 @@ def decide(assertions_with_ids, current, rule_tables):
                         role, why = "contradicts", "A different source origin gives a different value."
                     inputs.append({"assertion": row["id"], "role": role, "why": why})
             else:
-                value, valid_from, rule = "unknown", newest, rules[-1][0]
+                value, valid_from, rule = "unknown", newest, rules[-1][0]   # the table's own "nothing decides"
             previous = current.get(kind, {}).get(svn)
             if previous and previous["value"] == value and previous["rule"] == rule:
                 continue
