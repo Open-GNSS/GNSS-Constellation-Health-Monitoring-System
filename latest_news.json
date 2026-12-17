@@ -1,6 +1,22 @@
 {
- "generated_at": "2026-12-17T16:28:12Z",
+ "generated_at": "2026-12-17T18:52:34Z",
  "items": [
+  {
+   "address": "https://news.google.com/rss/articles/CBMizgFBVV95cUxQellESUZfb3cwdUxlZk5OdDB3bmt5Uy1LanpOeG5ydXVocGtHbjdEeHhIQXJzeGRKekdRY3FLWnBWbjh6bnFZLWsxb0NtU1pnTEt1eE1EcGlNTzRyVEJaZEFQSlVrdEpkejZ1MXVVekx5ME5zQWUtc1hyMmdpbUlzSEFUbXNmeloxLVRGVTVZXzdfdkFwN2tveUlETERQNWZ5b0FwdDlYYXVCYlpFQXVaUHNDX2JZOGwzWGFpbUdkaTl3Z0tGUENEMDExbnY5Zw?oc=5",
+   "category": "other",
+   "constellations": [
+    "Galileo"
+   ],
+   "fetched_at": "2026-12-17T18:52:34Z",
+   "grade": "B",
+   "grade_standing": "confirmed",
+   "outlet": "ESA",
+   "published_at": "2026-12-17T16:17:35Z",
+   "source_id": "esa.int",
+   "summary": "",
+   "title": "Galileo on the ground",
+   "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
+  },
   {
    "address": "https://x.com/ispaceflight_in/status/2133471844678426733",
    "category": "other",
@@ -545,22 +561,6 @@
    "summary": "Image: Shutterstock What’s new: South Korea expanding its eLoran system in response to continued interference with GPS signals from North Korea. Why it’s important: Governments are trying to cope with chronic interference with GPS/GNSS signals. This is especially important for South Korean maritime…",
    "title": "GPS Backup: South Korea Plans Three More eLoran Stations – TechTimes",
    "via": "https://rntfnd.org/feed/"
-  },
-  {
-   "address": "https://news.google.com/rss/articles/CBMizgFBVV95cUxNQ0o3aDNzYkJySGp1R2U0NkpLcEhfT0diWndmbjY0ZzhxUGZ1Umx6ci1ieUNzN0tIdjdpdzl0amJtXy1NRDZGZDd1T2d4UTQ4Rnd4T0JlZ3Q3em41cUJjT0dETVZNU1J1ZjlEWkEydVRWcEJudFg3UnZUdGJjSHd4aVUtcU9kWG43M0FYZTYtOWU0RjFTdDlwdmV0X3Q3aTZqelZHa3FFbl9BNC00T0V0N0sxUHV5RlNJbmw0MTFIYjhNbEtiYWRSbkVHcnotQQ?oc=5",
-   "category": "other",
-   "constellations": [
-    "Galileo"
-   ],
-   "fetched_at": "2026-12-10T19:00:15Z",
-   "grade": "B",
-   "grade_standing": "confirmed",
-   "outlet": "ESA",
-   "published_at": "2026-12-07T06:44:35Z",
-   "source_id": "esa.int",
-   "summary": "",
-   "title": "Galileo on the ground",
-   "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
    "address": "https://x.com/Stellarixorine/status/2129387948269588876",
