@@ -215,12 +215,7 @@ async function replayIfExists(env, idempotencyKey, requestSha256, engine) {
   if (runRow.request_sha256 !== requestSha256 || runRow.engine !== engine) {
     return json(409, { error: "conflict", problem: "idempotency_key already exists with different content" });
   }
-  let pointer;
-  try {
-    pointer = await ensureSnapshotAtLeastVersion(env, runRow.id);
-  } catch {
-    return json(503, { error: "unavailable", problem: "snapshot publish failed; retry with the same idempotency key" }, { "Retry-After": "5" });
-  }
+  const pointer = await ensureSnapshotAtLeastVersion(env, runRow.id);
   const receipt = await buildReceipt(env, runRow, true, pointer);
   return json(200, receipt);
 }
@@ -229,36 +224,56 @@ function roleSections(payload) {
   return WRITE_SECTIONS.filter((section) => section in payload);
 }
 
-// D1 failing (a dropped connection is a TypeError too) is the infrastructure's fault: retried (500), never refused.
-class InfraError extends Error {}
-const infra = (promise) => promise.catch((error) => { throw new InfraError(String(error?.message ?? error)); });
+// Storage (D1, R2) failing, a dropped connection included (a TypeError in the runtime), is marked as such, so the one
+// classifier below never mistakes it for the request's fault.
+class StorageError extends Error {}
+const storage = (promise) => promise.catch((error) => { throw new StorageError(String(error?.message ?? error)); });
 function guardDb(db) {
   const statement = (inner) => ({ inner, bind: (...values) => statement(inner.bind(...values)),
-    first: (...args) => infra(inner.first(...args)), all: () => infra(inner.all()), run: () => infra(inner.run()) });
-  return { prepare: (sql) => statement(db.prepare(sql)), batch: (list) => infra(db.batch(list.map((item) => item.inner ?? item))) };
+    first: (...args) => storage(inner.first(...args)), all: () => storage(inner.all()), run: () => storage(inner.run()) });
+  return { prepare: (sql) => statement(db.prepare(sql)), batch: (list) => storage(db.batch(list.map((item) => item.inner ?? item))) };
+}
+const guardBucket = (bucket) => ({ get: (...args) => storage(bucket.get(...args)), put: (...args) => storage(bucket.put(...args)) });
+
+// The one place a failure becomes an answer (answers.json says what each means and what the client does with it).
+export function classify(error) {
+  const message = String(error?.message ?? error).slice(0, 300);
+  if (error instanceof StorageError) {
+    // The database refusing the rows (migration 0001's triggers and constraints name each): a race or a rule.
+    if (/decision race:/.test(message)) return json(409, { error: "conflict", problem: "another decision write won the race for this entity and kind" });
+    if (/identity race:/.test(message)) return json(503, { error: "unavailable", problem: "identity changed during this write; send the same request again" }, { "Retry-After": "1" });
+    if (/constraint|PRN overlap|retracted|must belong|identity conflict|retraction race|: that |SQLITE_CONSTRAINT/i.test(message)) {
+      return json(422, { error: "refused", problems: [`refused by the database: ${message}`] });
+    }
+    return json(503, { error: "unavailable", problem: `storage failed for now; send the same request again (${message})` }, { "Retry-After": "5" });
+  }
+  if (error instanceof TypeError || error instanceof RangeError) {   // the request's own values broke a check
+    return json(400, { error: "bad_request", problem: `a value is not of the type the contract gives it (${message})` });
+  }
+  return json(500, { error: "internal_error", problem: message });
 }
 
-// A request whose values are not what the contract says must never crash a check into a 500: the client would retry
-// it for ever and hold up every batch behind it. A type error while checking is the request's fault: 400. And an
-// identical copy that committed while this one was being checked gets its receipt, never a refusal built on its rows.
+// Every answer to a write passes through classify; and before any refusal, an identical copy that committed while this
+// one was being checked answers with its receipt (the client would otherwise set aside a batch that was written).
 export async function handleWrite(request, env, roleName) {
   const raw = await request.arrayBuffer();
-  const guarded = { ...env, DB: guardDb(env.DB) };
+  const guarded = { ...env, DB: guardDb(env.DB), SNAPSHOTS: guardBucket(env.SNAPSHOTS) };
   let response;
   try {
     response = await writeChecked(new Request(request.url, { method: "POST", body: raw }), guarded, roleName);
   } catch (error) {
-    if (!(error instanceof InfraError) && (error instanceof TypeError || error instanceof RangeError)) {
-      return json(400, { error: "bad_request", problem: `a value is not of the type the contract gives it (${String(error.message).slice(0, 200)})` });
-    }
-    throw error;
+    response = classify(error);
   }
   if ([409, 413, 422].includes(response.status)) {
     let key;
     try { key = JSON.parse(new TextDecoder().decode(raw))?.idempotency_key; } catch { key = undefined; }
     if (typeof key === "string") {
-      const again = await replayIfExists(guarded, key, await sha256Hex(new Uint8Array(raw)), ROLE_CONFIG[roleName]?.engine);
-      if (again && again.status === 200) return again;
+      try {
+        const again = await replayIfExists(guarded, key, await sha256Hex(new Uint8Array(raw)), ROLE_CONFIG[roleName]?.engine);
+        if (again && again.status === 200) return again;
+      } catch (error) {
+        return classify(error);
+      }
     }
   }
   return response;
@@ -893,38 +908,10 @@ async function writeChecked(request, env, roleName) {
 
   if (toInsert.identifiers.length) insertBatch.push(env.DB.prepare("INSERT INTO prn_check VALUES (NULL)"));
 
-  try {
-    await env.DB.batch(insertBatch);
-  } catch (error) {
-    const message = String(error?.message ?? error);
-    // SQLite names the columns, not the index: decision.supersedes, or decision.entity_id, decision.kind (decision_first).
-    // The database's own refusals (migration 0001 names each). An identical request that raced its own first copy:
-    // the original receipt. Another decider got there first: 409 (the next run decides again from the new state).
-    // Identity another request just added: send the same bytes again (503); the next check skips identical rows and
-    // refuses different ones. Anything else is a rule the request breaks: 422, refused for good, never retried.
-    if (/run: that idempotency_key exists|UNIQUE constraint failed: run\.idempotency_key/.test(message)) {
-      const again = await replayIfExists(env, payload.idempotency_key, requestSha256, role.engine);
-      if (again) return again;
-    }
-    if (/decision race:/.test(message)) {
-      return json(409, { error: "conflict", problem: "another decision write won the race for this entity and kind" });
-    }
-    if (/identity race:/.test(message)) {
-      return json(503, { error: "unavailable", problem: "identity changed during this write; send the same request again" }, { "Retry-After": "1" });
-    }
-    if (/constraint|PRN overlap|retracted|must belong|identity conflict|retraction race|: that |SQLITE_CONSTRAINT/i.test(message)) {
-      return json(422, { error: "refused", problems: [`refused by the database: ${message.slice(0, 300)}`] });
-    }
-    throw error;
-  }
+  await env.DB.batch(insertBatch);   // a refusal or a failure here is classified in handleWrite
 
   const runRow = await env.DB.prepare("SELECT id, rows_written FROM run WHERE idempotency_key = ?").bind(payload.idempotency_key).first();
-  let pointer;
-  try {
-    pointer = await publishSnapshot(env);
-  } catch {
-    return json(503, { error: "unavailable", problem: "snapshot publish failed; retry with the same idempotency key" }, { "Retry-After": "5" });
-  }
+  const pointer = await publishSnapshot(env);
   const receipt = await buildReceipt(env, runRow, false, pointer);
   return json(200, receipt);
 }

@@ -336,3 +336,33 @@ def test_a_refused_file_never_overwrites_one_kept_before(tmp_path):
     kept = [path for path in (tmp_path / settings.REFUSED).glob("*.json") if not path.name.endswith(".reason.json")]
     reasons = sorted(json.loads(path.read_text())["reason"] for path in (tmp_path / settings.REFUSED).glob("*.reason.json"))
     assert len(kept) == 2 and reasons == ["first", "second"]
+
+
+
+@pytest.mark.parametrize("code", sorted(settings.ANSWERS))
+def test_every_answer_in_the_shared_table_gets_the_action_it_names(tmp_path, code):
+    """One row per answer of answers.json: the Worker's answer, then what the client does with the queued batch."""
+    client.enqueue(tmp_path, batch("k"))
+    action = settings.ANSWERS[code]["client"]
+    reply = Reply(int(code), receipt()) if action == "receipt" else Reply(int(code), text="answer")
+    if action == "receipt":
+        client.replay(tmp_path, "t", session=Session(reply), **NO_WAIT)
+    elif action == "refuse":
+        with pytest.raises(AlmanacRefused):
+            client.replay(tmp_path, "t", session=Session(reply), **NO_WAIT)
+    else:
+        with pytest.raises(client.AlmanacUnavailable):
+            client.replay(tmp_path, "t", session=Session(*[reply] * 10), **NO_WAIT)
+    where = {folder: [p.name for p in (tmp_path / folder).glob("*.json") if "." not in p.stem]
+             for folder in (settings.OUTBOX, settings.SENT, settings.REFUSED)}
+    expected = {"receipt": settings.SENT, "refuse": settings.REFUSED, "retry": settings.OUTBOX}[action]
+    assert [folder for folder, names in where.items() if names] == [expected]
+
+
+
+def test_the_contract_table_is_the_shared_answer_table():
+    import re
+    from pathlib import Path
+    doc = (Path(__file__).resolve().parent.parent / "docs" / "almanac.md").read_text()
+    rows = dict(re.findall(r"^\| (\d{3}) \| .* \| (receipt|refuse|retry) \|$", doc, flags=re.M))
+    assert rows == {code: row["client"] for code, row in settings.ANSWERS.items()}

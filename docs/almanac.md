@@ -70,15 +70,26 @@ to an existing row is a new migration or, for slots and identifiers, a new perio
 
 ### Checks (any failure refuses the whole request; nothing is written)
 
-| Answer | When |
-|---|---|
-| 401 | No token, or a token that matches no role |
-| 403 | The role may not write a section it sent |
-| 400 | Not JSON; over 2 MB; a missing or unknown field; `idempotency_key` not 1–200 printable characters |
-| 409 | The same `idempotency_key` was written with different content, or by another writer; or a decision's `supersedes` is not the current decision (another decider got there first) |
-| 503 | Identity another request added between the checks and the write: send the same bytes again (the next check skips identical rows and refuses different ones); or the snapshot could not be published (`Retry-After`) |
-| 422 | A check below fails, or the database itself refuses the rows (its triggers name the rule). The body lists every problem: `{"error": "refused", "problems": ["assertions[3].entity: no entity 'E299'", …]}` |
-| 413 | More than 5,000 rows in one request |
+Every answer, and what the client does with the batch. The machine copy is `cloudflare/almanac/answers.json`: the
+client reads its retry set from it, the Worker turns every failure into one of these rows in one function
+(`write.js: classify`), and a test checks this table matches it.
+
+| Answer | When | Client |
+|---|---|---|
+| 200 | Written, or an identical request (same key, same bytes) already was, even one that committed while this one was being checked: the receipt | receipt |
+| 400 | Not JSON; over 2 MB; a missing or unknown field; a value of the wrong type; `idempotency_key` not 1–200 printable characters | refuse |
+| 401 | No token, or a token that matches no role | refuse |
+| 403 | The role may not write a section it sent | refuse |
+| 409 | The same `idempotency_key` was written with different content, or by another writer; or a decision's `supersedes` is not the current decision (another decider got there first) | refuse |
+| 413 | More than 5,000 rows in one request | refuse |
+| 422 | A check below fails, or the database itself refuses the rows (its triggers name the rule). The body lists every problem: `{"error": "refused", "problems": ["assertions[3].entity: no entity 'E299'", …]}` | refuse |
+| 408 | The request timed out on the way | retry |
+| 429 | Too many requests (`Retry-After`) | retry |
+| 500 | Anything unexpected in the Worker; the job fails if it lasts past the run's tries | retry |
+| 503 | D1, R2 or the network failed for now (a dropped connection included), the snapshot could not be published, or identity another request added between the checks and the write: send the same bytes after `Retry-After` | retry |
+
+"refuse": the batch moves to `refused/` with its reason, never retried. "retry": the same bytes again, with backoff,
+honouring `Retry-After`. Any other 5xx (Cloudflare's edge answers 502 or 504 itself) is retried too.
 
 422 checks: every time is UTC `YYYY-MM-DDTHH:MM:SSZ` and not more than 5 minutes in the future; `valid_to` after
 `valid_from`; the entity, source and kind exist (in the database or earlier in the same request); the kind applies
