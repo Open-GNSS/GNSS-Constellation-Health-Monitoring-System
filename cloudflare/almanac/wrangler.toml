@@ -1,0 +1,32 @@
+# The Almanac Worker: append-only writes, deterministic snapshots, public reads.
+# Deploy from this folder: npm ci && npx wrangler deploy
+name = "opengnss-almanac"
+main = "worker.js"
+compatibility_date = "2026-10-01"
+account_id = "16a8736db713b936302230f75fad84b2"
+workers_dev = false
+routes = [{ pattern = "almanac.opengnss.org", custom_domain = true }]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "almanac"
+database_id = "9a3ffa79-d1d8-49d6-807d-394ec1d2039b"
+migrations_dir = "migrations"
+
+[[r2_buckets]]
+binding = "SNAPSHOTS"
+bucket_name = "almanac-snapshots"
+
+[[ratelimits]]
+name = "PUBLIC_READS"
+namespace_id = "1001"
+simple = { limit = 60, period = 60 }
+
+[observability]
+enabled = true
+
+# Secrets, never written here (npx wrangler secret put <NAME>):
+# TOKEN_STATUS: write token for engine "status" (assertions of kinds operating_status and lifecycle_phase only).
+# TOKEN_REGISTRY: write token for registry sync (identity, assertions, and retractions).
+# TOKEN_DECIDER: write token for the decision writer (decisions only).
+# TOKEN_EXPORT: read token for GET /v1/export only.

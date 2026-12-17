@@ -11,7 +11,9 @@ provider's own page on 16 Dec 2026 unless marked; re-read them before quoting th
 | Service | What we use it for | Plan | Our use now | Free limit we would hit first | Next step and cost |
 |---|---|---|---|---|---|
 | Google Cloud | The server `opengnss` (e2-micro) running the dashboard and console; uptime check | Always Free | 1 e2-micro in us-central1; 30 GB disk (4.4 GB used); **about 2 GB a month of outbound traffic** (1.17 GB from 29 Nov to 16 Dec) | **1 GB a month of outbound traffic**: every page served through the tunnel counts | $0.12 per GiB over 1 GB (Premium tier). A bigger machine: e2-small about $12 a month, e2-medium about $24 a month |
-| Cloudflare | DNS, proxy, the tunnel, the domain, Email Routing, the newsletters Worker (with KV and email sending) | Free | 2 Workers (newsletters, clock), 1 KV namespace, **1 cron trigger** (the clock, every 5 minutes) | **5 cron triggers per account**; 100,000 Worker requests a day; 10 ms CPU per request; KV 1,000 writes a day | **Workers Paid, $5 a month: one bundle** for Workers, KV, D1, Durable Objects, Queues and 1,000 cron triggers (R2 is billed apart) |
+| Cloudflare | DNS, proxy, the tunnel, the domain, Email Routing, the newsletters Worker (with KV and email sending), the clock Worker, the Almanac Worker (`almanac.opengnss.org`) | **Workers Paid, $5 a month** (turned on 17 Dec 2026; in the costs ledger once its first invoice arrives) | 3 Workers (newsletters, clock, almanac), 1 KV namespace, **1 cron trigger** (the clock, every 5 minutes) | Paid plan: 10 million Worker requests a month included, then $0.30 per million; 30 s CPU per request | Nothing needed at our size; the next step is usage over the included amounts |
+| Cloudflare D1 | The Almanac's database `almanac`: identity, assertions, decisions, runs (`cloudflare/almanac/`) | Included in Workers Paid | 1 database; about 1,500 rows written a day in v1 (status engine and decisions); point-in-time restore for 30 days | Included a month: 25 billion rows read, 50 million rows written, 5 GB stored; 10 GB per database | $0.001 per million rows read, $1.00 per million rows written, $0.75 per GB-month over 5 GB |
+| Cloudflare R2 | The Almanac's snapshots (`almanac-snapshots`): one immutable file per write and the `latest.json` pointer | Free tier (billed apart from Workers Paid; needs a payment method on file) | 1 bucket; one snapshot of about 200 KB per write, a few writes a day | A month: 10 GB stored, 1 million writes, 10 million reads; egress free | $0.015 per GB-month, $4.50 per million writes, $0.36 per million reads |
 | GitHub | The public repository and its jobs (Actions), the private archive, data branches (`orbit-data`, `orbit-checks`, `news-data`, `almanac`) | Free organization | Public repository: Actions free without limit; archive about 77 MB, repository about 86 MB | Scheduled jobs **run late or are dropped** (no guarantee; 25 of 168 orbital runs happened 2-15 Dec), so the Cloudflare clock starts them now; files over 100 MB are refused; anonymous raw-file reads may get 429 | Team, $4 per user a month (3,000 minutes for private repositories) |
 | Healthchecks.io | Emails when a scheduled job fails or does not arrive | Hobbyist (free) | 15 checks; 18 with `server-update`, `server-history` and `almanac` | **20 checks** | **Business free for open-source projects, on request** (100 checks); else $20 a month |
 | Space-Track | Orbit history (GP history) | Free account | 1 weekly job, new days only | Under 30 queries a minute and 300 an hour; GP data at most once an hour; **one account per person, no sharing** | None: free. Breaking the rules suspends the account |
@@ -31,9 +33,9 @@ provider's own page on 16 Dec 2026 unless marked; re-read them before quoting th
    live parts (the page's websocket and its charts) cannot be cached. Watch the Google Cloud billing report monthly.
    The $1 budget alert only warns; it does not stop billing.
 3. **Healthchecks.io's 20 checks** will be reached soon: ask for the free Business plan for open-source projects.
-4. **Five cron triggers on Cloudflare's free plan.** The Cloudflare clock (`cloudflare/clock/`) uses one trigger that
-   starts every job when it is due, so it fits the free plan. A second clock or more Workers with
-   schedules means Workers Paid ($5 a month).
+4. **The Almanac's snapshot store, R2, is billed apart from Workers Paid.** At a few writes a day it stays inside R2's
+   free tier; old snapshots are never deleted, so check its size in the Cloudflare dashboard monthly (each about
+   200 KB, so a year is well under 1 GB).
 5. **The server is one machine.** If Google's zone or the machine is down, the dashboard is down. A static copy of Home
    on Cloudflare (free) is the planned answer.
 
@@ -49,7 +51,7 @@ provider's own page on 16 Dec 2026 unless marked; re-read them before quoting th
 
 ## Where the numbers come from
 
-Cloudflare: developers.cloudflare.com/workers/platform/limits/ and /pricing/, /r2/pricing/, /email-routing/limits/,
+Cloudflare: developers.cloudflare.com/workers/platform/limits/ and /pricing/, /d1/platform/pricing/ and /limits/ (17 Dec 2026), /r2/pricing/ (17 Dec 2026), /email-routing/limits/,
 cloudflare.com/plans/. Google Cloud: docs.cloud.google.com/free/docs/free-cloud-features, cloud.google.com/vpc/network-pricing,
 cloud.google.com/stackdriver/pricing. GitHub: docs.github.com (Actions billing, large files, REST rate limits, events
 that trigger workflows), github.com/pricing. Healthchecks.io/pricing. twitterapi.io/pricing.
