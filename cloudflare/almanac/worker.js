@@ -23,15 +23,15 @@ function parseBearer(request) {
   return token;
 }
 
-function resolveRole(request, env) {
+export function resolveRole(request, env) {
   const token = parseBearer(request);
   if (!token) return null;
+  let role = null;   // every secret is compared, so the time taken never tells which role a token holds
   for (const [roleName, config] of Object.entries(ROLE_CONFIG)) {
     const secret = String(env[config.secret] ?? "");
-    if (!secret) continue;
-    if (constantTimeEquals(token, secret)) return roleName;
+    if (secret && constantTimeEquals(token, secret) && role === null) role = roleName;
   }
-  return null;
+  return role;
 }
 
 const unauthorized = () => json(401, { error: "unauthorized", problem: "missing or invalid bearer token" });

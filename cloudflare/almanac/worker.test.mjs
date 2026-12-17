@@ -5,7 +5,8 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { Miniflare } from "miniflare";
 import { classify, handleWrite } from "./write.js";
-import { publishSnapshot } from "./snapshot.js";
+import { buildSnapshot, publishSnapshot } from "./snapshot.js";
+import { resolveRole } from "./worker.js";
 
 const scriptPath = new URL("./worker.js", import.meta.url).pathname;
 const migrationSql = readFileSync(new URL("./migrations/0001_core.sql", import.meta.url), "utf8");
@@ -498,14 +499,14 @@ test("export endpoint pages in FK-safe tables with next cursor", async (t) => {
     "SELECT 'registry', 'bulk', 'v1', '2026-01-01T00:00:00Z', '2026-01-01T00:00:01Z', 'ok', 'bulk:' || i, ?, 0, '2026-01-01T00:00:01Z' FROM n"
   ).bind("0".repeat(64)).run();
 
-  const page1 = await req(h, "/v1/export/run?after=0&until=999999", { token: TOKENS.export });
+  const page1 = await req(h, "/v1/export/run?after=0&until=5002", { token: TOKENS.export });
   assert.equal(page1.status, 200);
   const page1Json = await json(page1);
   assert.equal(page1Json.table, "run");
   assert.equal(page1Json.rows.length, 5000);
   assert.ok(page1Json.next !== null);
 
-  const page2 = await req(h, `/v1/export/run?after=${page1Json.next}&until=999999`, { token: TOKENS.export });
+  const page2 = await req(h, `/v1/export/run?after=${page1Json.next}&until=5002`, { token: TOKENS.export });
   assert.equal(page2.status, 200);
   const page2Json = await json(page2);
   assert.ok(page2Json.rows.length > 0);
@@ -694,6 +695,7 @@ test("identity values are typed: a PRN is text, a coordinate a finite number, a 
   const cases = [
     [{ identifiers: [{ svn: "E210", scheme: "PRN", value: 18, valid_from: "2016-05-24T00:00:00Z" }] }, /value: must be text or null/],
     [{ identifiers: [{ svn: "E210", scheme: "PRN", value: "E01", valid_from: null }] }, /a PRN period needs its start/],
+    [{ identifiers: [{ svn: "E210", scheme: "NORAD", value: null, valid_from: "2026-12-16T00:00:00Z" }] }, /only a PRN period ends with null/],
     [{ slots: [{ id: "E/2/B05", plane: "E/2", name: "B05", longitude_deg: "east" }] }, /longitude_deg: must be a finite number/],
     [{ satellites: [{ svn: "E-1abc2", constellation: "E", block: "GAL-2" }] }, /svn: 'E-1abc2' must be/],
   ];
@@ -877,6 +879,8 @@ test("the export takes one cutoff, so a write landing mid-export is left out of 
   assert.ok((await get("run", `&until=${until}`)).rows.every((row) => row.id <= until));
   assert.deepEqual((await get("assertion", `&until=${until}`)).rows, []);
   assert.equal((await req(h, "/v1/export/run?after=0", { token: TOKENS.export })).status, 400);
+  // a cutoff past the newest run would let a later write into some tables and not others
+  assert.equal((await req(h, "/v1/export/run?after=0&until=999999", { token: TOKENS.export })).status, 400);
 });
 
 test("a permanent identity conflict is refused for good (422), never asked again (503)", async (t) => {
@@ -1256,7 +1260,8 @@ test("every answer is a row of answers.json: refused, retried or a receipt, as i
   const first = withIdentity("registry:twice", {});
   const rows = [
     ["body that is not JSON", await raw(h, TOKENS.registry, "{"), "refuse"],
-    ["no token", await raw(h, "", "{}"), "refuse"],
+    ["no token", await raw(h, "", "{}"), "hold"],
+    ["a wrong URL path", await h.mf.dispatchFetch("https://almanac.opengnss.org/v1/v1/write", { method: "POST", body: "{}" }), "hold"],
     ["a malformed identity time (hour 24)", await write(withIdentity("registry:h24",
       { slot_periods: [{ svn: "E210", slot: "E/1/A01", valid_from: "2026-12-16T24:01:00Z" }] })), "refuse"],
     ["the same key for other bytes", (await write(first), await write({ ...first, run: run("failed") })), "refuse"],
@@ -1265,4 +1270,94 @@ test("every answer is a row of answers.json: refused, retried or a receipt, as i
     ["anything unexpected", classify(new Error("boom")), "retry"],
   ];
   for (const [what, response, expected] of rows) assert.equal(classOf(response), expected, `${what}: ${response.status}`);
+});
+
+// ---- Round 10 (gpt-6-astra)
+
+test("publishing fails after the commit (an R2 body read, a lost pointer race): 503, and the retry gets the receipt", async (t) => {
+  const h = await createHarness();
+  t.after(() => h.mf.dispose());
+  await seedIdentity(h, "registry:publish");
+  const failing = [
+    { get: async () => ({ text: async () => { throw new TypeError("Network connection lost."); },
+                           json: async () => { throw new TypeError("Network connection lost."); }, etag: "x", httpEtag: "\"x\"" }),
+      put: (...args) => h.bucket.put(...args) },
+    { get: (...args) => h.bucket.get(...args), put: async () => { throw new Error("latest.json moved on three times"); } },
+  ];
+  for (const [index, bucket] of failing.entries()) {
+    const body = JSON.stringify({ idempotency_key: `registry:publish-${index}`, run: run(), identity: {} });
+    const request = () => new Request("https://almanac.opengnss.org/v1/write", { method: "POST", body });
+    const first = await handleWrite(request(), { DB: h.db, SNAPSHOTS: bucket }, "registry");
+    assert.equal(first.status, 503, `case ${index}`);
+    assert.equal(first.headers.get("Retry-After"), "5");
+    const again = await handleWrite(request(), { DB: h.db, SNAPSHOTS: h.bucket }, "registry");
+    assert.equal(again.status, 200, `case ${index}`);
+    assert.equal((await again.json()).replayed, true);
+  }
+});
+
+test("the same key with other bytes, racing: 409 (never 422), and a null identity section is 400", async (t) => {
+  const h = await createHarness();
+  t.after(() => h.mf.dispose());
+  await seedIdentity(h, "registry:race409");
+  const body = (job) => JSON.stringify({ idempotency_key: "registry:k", run: { ...run(), job }, identity: {} });
+  const request = (job) => new Request("https://almanac.opengnss.org/v1/write", { method: "POST", body: body(job) });
+  let raced = false;
+  const db = new Proxy(h.db, { get(target, name) {
+    if (name !== "batch") return typeof target[name] === "function" ? target[name].bind(target) : target[name];
+    return async (statements) => {
+      if (!raced && statements.length > 1) {   // the other request commits just before this one writes
+        raced = true;
+        assert.equal((await handleWrite(request("A"), { DB: h.db, SNAPSHOTS: h.bucket }, "registry")).status, 200);
+      }
+      return target.batch(statements);
+    };
+  } });
+  assert.equal((await handleWrite(request("B"), { DB: db, SNAPSHOTS: h.bucket }, "registry")).status, 409);
+  const nullIdentity = JSON.stringify({ idempotency_key: "registry:null", run: run(), identity: null });
+  assert.equal((await handleWrite(new Request("https://almanac.opengnss.org/v1/write", { method: "POST", body: nullIdentity }),
+    { DB: h.db, SNAPSHOTS: h.bucket }, "registry")).status, 400);
+});
+
+test("a snapshot is a function of the database alone: no clock, so the same version gives the same bytes", async (t) => {
+  const h = await createHarness();
+  t.after(() => h.mf.dispose());
+  await seedIdentity(h, "registry:cutoff");
+  const seen = [];
+  const db = new Proxy(h.db, { get(target, name) {
+    if (name === "prepare") return (sql) => { seen.push(sql); return target.prepare(sql); };
+    return typeof target[name] === "function" ? target[name].bind(target) : target[name];
+  } });
+  const first = await buildSnapshot({ DB: db, SNAPSHOTS: h.bucket });
+  await new Promise((resolve) => setTimeout(resolve, 1100));   // a later publisher, a second on
+  const second = await buildSnapshot({ DB: h.db, SNAPSHOTS: h.bucket });
+  assert.equal(seen.filter((sql) => sql.includes("'now'")).length, 0);
+  assert.deepEqual(second, first);
+});
+
+test("a body D1 could not store (a field near 2 MB) is refused 400, never retried for ever", async (t) => {
+  const h = await createHarness();
+  t.after(() => h.mf.dispose());
+  const evidence = "x".repeat(1_950_000);   // under the old 2 MiB limit, over D1's 2,000,000-byte row once stored
+  const response = await raw(h, TOKENS.status, JSON.stringify({ idempotency_key: "status:big", run: run(), assertions: [{ evidence }] }));
+  assert.equal(response.status, 400);
+});
+
+test("a body over the limit is refused before it is held twice: by its Content-Length, unread", async () => {
+  let read = false;
+  const request = { headers: new Headers({ "Content-Length": "70000000" }), arrayBuffer: async () => { read = true; return new ArrayBuffer(0); } };
+  const response = await handleWrite(request, { DB: {}, SNAPSHOTS: {} }, "status");
+  assert.equal(response.status, 400);
+  assert.equal(read, false);
+});
+
+test("every role's secret is compared whatever the token, and an export cursor past a safe integer is refused", async (t) => {
+  const read = [];
+  const env = new Proxy({ TOKEN_STATUS: "s", TOKEN_REGISTRY: "r", TOKEN_DECIDER: "d", TOKEN_EXPORT: "e" },
+    { get(target, name) { read.push(name); return target[name]; } });
+  assert.equal(resolveRole(new Request("https://x/", { headers: { Authorization: "Bearer s" } }), env), "status");
+  assert.equal(new Set(read.filter((name) => String(name).startsWith("TOKEN_"))).size, 4);
+  const h = await createHarness();
+  t.after(() => h.mf.dispose());
+  assert.equal((await req(h, "/v1/export/run?after=99999999999999999999&until=1", { token: TOKENS.export })).status, 400);
 });

@@ -1,7 +1,7 @@
 import { ROLE_CONFIG, WRITE_SECTIONS } from "./roles.js";
 import { ensureSnapshotAtLeastVersion, isoNow, publishSnapshot, sha256Hex } from "./snapshot.js";
 
-const MAX_BODY_BYTES = 2 * 1024 * 1024;
+const MAX_BODY_BYTES = 1_900_000;   // below D1's 2,000,000-byte row limit: a body D1 could not store is refused, never retried
 const MAX_ROWS = 5000;
 const PRINTABLE_KEY_RE = /^[\x20-\x7E]{1,200}$/;
 const HEX64_RE = /^[0-9a-f]{64}$/;
@@ -86,6 +86,7 @@ function checkIdentityTypes(section, row, path, problems) {
   if (section === "identifiers") {
     if (row.value !== null && !isText(row.value)) problems.push(`${path}.value: must be text or null (a PRN is text, 'E18')`);
     if (row.scheme === "PRN" && row.valid_from === null) problems.push(`${path}.valid_from: a PRN period needs its start`);
+    if (row.scheme !== "PRN" && row.value === null) problems.push(`${path}.value: only a PRN period ends with null; a ${row.scheme} number is text`);
   }
   if (section === "planes" && row.orbit_class != null && !["MEO", "IGSO", "GEO"].includes(row.orbit_class)) problems.push(`${path}.orbit_class: must be MEO, IGSO or GEO`);
   for (const field of ["valid_from", "launched_on"]) {   // times: text (checked as UTC later) or null where allowed
@@ -215,7 +216,7 @@ async function replayIfExists(env, idempotencyKey, requestSha256, engine) {
   if (runRow.request_sha256 !== requestSha256 || runRow.engine !== engine) {
     return json(409, { error: "conflict", problem: "idempotency_key already exists with different content" });
   }
-  const pointer = await ensureSnapshotAtLeastVersion(env, runRow.id);
+  const pointer = await publishing(ensureSnapshotAtLeastVersion(env, runRow.id));
   const receipt = await buildReceipt(env, runRow, true, pointer);
   return json(200, receipt);
 }
@@ -233,11 +234,18 @@ function guardDb(db) {
     first: (...args) => storage(inner.first(...args)), all: () => storage(inner.all()), run: () => storage(inner.run()) });
   return { prepare: (sql) => statement(db.prepare(sql)), batch: (list) => storage(db.batch(list.map((item) => item.inner ?? item))) };
 }
+// Publishing after the commit (R2 reads and writes, reading their bodies, losing the pointer race): any failure is
+// retried with the same bytes, which publishes and answers the receipt. Never a refusal of a batch already written.
+class PublishError extends Error {}
+const publishing = (promise) => promise.catch((error) => { throw new PublishError(String(error?.message ?? error)); });
 const guardBucket = (bucket) => ({ get: (...args) => storage(bucket.get(...args)), put: (...args) => storage(bucket.put(...args)) });
 
 // The one place a failure becomes an answer (answers.json says what each means and what the client does with it).
 export function classify(error) {
   const message = String(error?.message ?? error).slice(0, 300);
+  if (error instanceof PublishError) {
+    return json(503, { error: "unavailable", problem: `snapshot publish failed; send the same request again (${message})` }, { "Retry-After": "5" });
+  }
   if (error instanceof StorageError) {
     // The database refusing the rows (migration 0001's triggers and constraints name each): a race or a rule.
     if (/decision race:/.test(message)) return json(409, { error: "conflict", problem: "another decision write won the race for this entity and kind" });
@@ -256,11 +264,15 @@ export function classify(error) {
 // Every answer to a write passes through classify; and before any refusal, an identical copy that committed while this
 // one was being checked answers with its receipt (the client would otherwise set aside a batch that was written).
 export async function handleWrite(request, env, roleName) {
+  // The size is checked before the body is held twice: a body over the limit is refused, never a Worker out of memory.
+  const tooBig = json(400, { error: "bad_request", problem: "request body exceeds 1,900,000 bytes" });
+  if (Number(request.headers.get("Content-Length") ?? 0) > MAX_BODY_BYTES) return tooBig;
   const raw = await request.arrayBuffer();
+  if (raw.byteLength > MAX_BODY_BYTES) return tooBig;
   const guarded = { ...env, DB: guardDb(env.DB), SNAPSHOTS: guardBucket(env.SNAPSHOTS) };
   let response;
   try {
-    response = await writeChecked(new Request(request.url, { method: "POST", body: raw }), guarded, roleName);
+    response = await writeChecked(raw, guarded, roleName);
   } catch (error) {
     response = classify(error);
   }
@@ -270,7 +282,7 @@ export async function handleWrite(request, env, roleName) {
     if (typeof key === "string") {
       try {
         const again = await replayIfExists(guarded, key, await sha256Hex(new Uint8Array(raw)), ROLE_CONFIG[roleName]?.engine);
-        if (again && again.status === 200) return again;
+        if (again) return again;   // its receipt, or 409 for the same key with other bytes
       } catch (error) {
         return classify(error);
       }
@@ -279,7 +291,7 @@ export async function handleWrite(request, env, roleName) {
   return response;
 }
 
-async function writeChecked(request, env, roleName) {
+async function writeChecked(rawBody, env, roleName) {
   const role = ROLE_CONFIG[roleName];
   if (!role || roleName === "export") return json(403, { error: "forbidden", problem: "token may not write to /v1/write" });
 
@@ -287,11 +299,6 @@ async function writeChecked(request, env, roleName) {
   const nowMs = Date.parse(now);
   const badRequestProblems = [];
   const refusedProblems = [];
-
-  const rawBody = await request.arrayBuffer();
-  if (rawBody.byteLength > MAX_BODY_BYTES) {
-    return json(400, { error: "bad_request", problem: "request body exceeds 2 MB" });
-  }
 
   const requestSha256 = await sha256Hex(new Uint8Array(rawBody));
   let payload;
@@ -326,7 +333,7 @@ async function writeChecked(request, env, roleName) {
   const replayed = await replayIfExists(env, payload.idempotency_key, requestSha256, role.engine);
   if (replayed) return replayed;
 
-  const identity = payload.identity ?? {};
+  const identity = "identity" in payload ? payload.identity : {};   // a null section is a wrong type: 400
   checkFields(identity, IDENTITY_FIELDS, [], "identity", badRequestProblems);
   const identityRows = {
     constellations: asArray("identity.constellations", identity.constellations, badRequestProblems),
@@ -911,7 +918,7 @@ async function writeChecked(request, env, roleName) {
   await env.DB.batch(insertBatch);   // a refusal or a failure here is classified in handleWrite
 
   const runRow = await env.DB.prepare("SELECT id, rows_written FROM run WHERE idempotency_key = ?").bind(payload.idempotency_key).first();
-  const pointer = await publishSnapshot(env);
+  const pointer = await publishing(publishSnapshot(env));
   const receipt = await buildReceipt(env, runRow, false, pointer);
   return json(200, receipt);
 }
