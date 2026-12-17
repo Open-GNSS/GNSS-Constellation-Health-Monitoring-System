@@ -91,9 +91,11 @@ if st.session_state.pop(common.REFRESH_PENDING, False):
 failing = seen["status"]["failing"]
 off = seen["status"]["off"]
 waiting = seen["status"]["waiting"]
+cost_rows = costs.read_rows()
+cost_use = costs.credit_use(cost_rows, seen.get("credit_readings", []))
 st.html(console.status_bar(
     [console.status("bad" if failing else "ok", f"{failing} job{'' if failing == 1 else 's'} failing"),
      console.status("warn" if off else "ok", f"{off} turned off"),
      console.status("warn" if waiting else "ok", f"{waiting} waiting for a decision"),
-     console.icon("costs") + escape(costs.status_words(costs.read_rows(), common.now().date()))],   # in the bar's own ink
+     console.icon("costs") + escape(costs.status_words(cost_rows, common.now().date(), cost_use))],   # in the bar's own ink
     f"Read from GitHub {seen['read_at']:%H:%M} UTC · read again every {READ_EVERY_SECONDS // 60} minutes"))

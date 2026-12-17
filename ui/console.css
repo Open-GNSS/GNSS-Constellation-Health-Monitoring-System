@@ -170,6 +170,7 @@ a:hover { text-decoration: underline; }
 .ic { width: 16px; height: 16px; display: inline-block; vertical-align: -3px; flex: none; }
 
 .c-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 16px; margin-bottom: 18px; }
+.c-tiles.c-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .c-tile { border: 2px solid var(--outline); border-top: 5px solid var(--tone, var(--outline)); background: var(--tile-bg); padding: 10px 12px; min-width: 0; box-shadow: var(--hard); }
 .c-tile.bad { --tone: var(--c-bad); } .c-tile.warn { --tone: var(--c-warn); } .c-tile.ok { --tone: var(--c-ok); } .c-tile.info { --tone: var(--c-info); }
 .c-tile h4 { margin: 0 0 6px; padding: 0; font-size: 12px; font-weight: 800; display: flex; justify-content: space-between; gap: 6px; color: var(--ink); }
@@ -342,6 +343,10 @@ dl.c-kv .c-status { white-space: normal; }   /* a long status wraps in its row i
   .c-lv-wrap { box-shadow: var(--hard-sm), var(--well-bevel); }
   .stApp button[data-testid^="stBaseButton"],
   [data-testid="stButtonGroup"] button { box-shadow: var(--btn-bevel), var(--hard-sm); }
+}
+
+@media (max-width: 639.98px) {
+  .c-tiles.c-cols-2 { grid-template-columns: 1fr; }
 }
 
 @media (prefers-reduced-motion: reduce) {

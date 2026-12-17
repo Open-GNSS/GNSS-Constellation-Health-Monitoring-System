@@ -2,7 +2,7 @@
 import csv
 import re
 from collections import defaultdict
-from datetime import date
+from datetime import date, datetime, timezone
 from decimal import Decimal, ROUND_HALF_UP
 from pathlib import Path
 
@@ -19,6 +19,51 @@ def read_rows(path: Path | None = None):
     ledger = path or costs_settings.LEDGER_FILE
     with ledger.open(newline="", encoding="utf-8") as handle:
         return [{key: (value or "").strip() for key, value in row.items()} for row in csv.DictReader(handle)]
+
+
+def parse_credit_readings(text):
+    """(checked_at UTC datetime, credits_left int), sorted by time; skips bad lines."""
+    kept = []
+    for line in (text or "").splitlines():
+        said = line.strip()
+        if not said:
+            continue
+        checked_at, comma, credits_left = said.partition(",")
+        if comma != "," or (checked_at, credits_left) == ("checked_at", "credits_left"):
+            continue
+        try:
+            moment = datetime.fromisoformat(checked_at.replace("Z", "+00:00"))
+            left = int(credits_left)
+        except (TypeError, ValueError):
+            continue
+        if moment.tzinfo is None or left < 0:
+            continue
+        kept.append((moment.astimezone(timezone.utc), left))
+    return sorted(kept, key=lambda row: row[0])
+
+
+def credit_use(rows, readings):
+    """Measured monthly X credit use from the newest provider reading, or None when it cannot be said."""
+    if not readings:
+        return None
+    read_at, credits_left = max(readings, key=lambda row: row[0])
+    since = _day(costs_settings.CREDITS_SINCE)
+    if since is None:
+        return None
+    bought_dollars = sum((amount(row) for row in rows
+                          if _is_paid(row) and row.get("service") == costs_settings.CREDIT_SERVICE), Decimal("0"))
+    bought = int((bought_dollars * Decimal(costs_settings.CREDITS_PER_DOLLAR)).quantize(Decimal("1"),
+                                                                                          rounding=ROUND_HALF_UP))
+    used = bought - credits_left
+    since_at = datetime.combine(since, datetime.min.time(), tzinfo=timezone.utc)
+    days = Decimal(str((read_at - since_at).total_seconds())) / Decimal("86400")
+    if used < 0 or days < 1:
+        return None
+    credits_a_month = int((Decimal(used) * _MONTHS / days).quantize(Decimal("1"), rounding=ROUND_HALF_UP))
+    return {"credits_a_month": credits_a_month,
+            "dollars_a_month": Decimal(credits_a_month) / Decimal(costs_settings.CREDITS_PER_DOLLAR),
+            "read_at": read_at,
+            "since": since}
 
 
 def problems(rows):
@@ -87,11 +132,11 @@ def paid_this_month(rows, today):
     return sum((amount(row) for row in paid_this_month_rows(rows, today)), Decimal("0"))
 
 
-def monthly_now(rows, today):
-    return sum((part["amount"] for part in monthly_now_parts(rows, today)), Decimal("0"))
+def monthly_now(rows, today, use=None):
+    return sum((part["amount"] for part in monthly_now_parts(rows, today, use)), Decimal("0"))
 
 
-def monthly_now_parts(rows, today):
+def monthly_now_parts(rows, today, use=None):
     """One part per current monthly cost (paid or expected price-list), with service/item details."""
     paid_covering = defaultdict(list)
     for row in rows:
@@ -131,12 +176,21 @@ def monthly_now_parts(rows, today):
                     "basis": row.get("basis", ""),
                     "row": row,
                 })
+    if use:
+        parts.append({
+            "service": costs_settings.CREDIT_SERVICE,
+            "item": "X posts credit used",
+            "amount": use["dollars_a_month"],
+            "expected": False,
+            "basis": "provider api",
+            "row": None,
+        })
     return parts
 
 
-def monthly_now_by_service(rows, today):
+def monthly_now_by_service(rows, today, use=None):
     sums = defaultdict(lambda: Decimal("0"))
-    for part in monthly_now_parts(rows, today):
+    for part in monthly_now_parts(rows, today, use):
         sums[part["service"]] += part["amount"]
     return dict(sums)
 
@@ -165,20 +219,20 @@ def planned_rows(rows, _today):
     return out
 
 
-def expected_rest_of_month(rows, today):
-    return sum((part["amount"] for part in monthly_now_parts(rows, today)
-                if part["expected"] and part["row"].get("every") == "month"), Decimal("0"))
+def expected_rest_of_month(rows, today, use=None):
+    return sum((part["amount"] for part in monthly_now_parts(rows, today, use)
+                if part["expected"] and (part["row"] or {}).get("every") == "month"), Decimal("0"))
 
 
-def monthly_words(rows, today):
+def monthly_words(rows, today, use=None):
     """'about $0.90 a month': "about" when any part of it comes from a price list."""
-    about = "about " if any(part["expected"] for part in monthly_now_parts(rows, today)) else ""
-    return f"{about}{money(monthly_now(rows, today))} a month"
+    about = "about " if any(part["expected"] for part in monthly_now_parts(rows, today, use)) else ""
+    return f"{about}{money(monthly_now(rows, today, use))} a month"
 
 
-def status_words(rows, today):
+def status_words(rows, today, use=None):
     """The console's status bar: '$29.38 paid since October 2026 · about $0.90 a month'."""
-    return f"{money(paid_total(rows, today))} paid since {paid_start(rows, today)} · {monthly_words(rows, today)}"
+    return f"{money(paid_total(rows, today))} paid since {paid_start(rows, today)} · {monthly_words(rows, today, use)}"
 
 
 def today_line(rows, today):
@@ -193,8 +247,7 @@ def today_line(rows, today):
     planned_words = _join([_planned_words(item) for item in sorted(planned, key=lambda item: item["service"])]) if planned else "none"
 
     not_monthly = [row for row in _paid_until(rows, today) if row.get("kind") == "one-off"]
-    not_monthly_words = _join([f'{row.get("service", "")} {money(amount(row))}, one-off ({charged_words(row.get("charged_on"))})'
-                               for row in not_monthly]) if not_monthly else "none"
+    not_monthly_words = _join([_not_monthly_words(row) for row in not_monthly]) if not_monthly else "none"
     return (f"**Today we pay: {total_words}**: {now_words}. Planned: {planned_words}. Not monthly: {not_monthly_words}. "
             "Every figure is in [the costs ledger](../evidence/costs_ledger.csv).")
 
@@ -338,6 +391,8 @@ def _current_price_rows(rows):
 
 def _today_part_words(part):
     row = part["row"]
+    if row is None:
+        return f'{part["service"]} {money(part["amount"])} ({part["item"]}, {part["basis"]})'
     about = "about " if part["expected"] else ""
     if part["expected"]:
         return f'{part["service"]} {about}{money(part["amount"])} ({part["item"]}, price list)'
@@ -350,6 +405,13 @@ def _today_part_words(part):
 
 def _planned_words(part):
     return f'{part["service"]} {part["item"]}, {money(part["amount"])} a month (price list), from when it is turned on'
+
+
+def _not_monthly_words(row):
+    line = f'{row.get("service", "")} {money(amount(row))}, one-off ({charged_words(row.get("charged_on"))})'
+    if row.get("service") == costs_settings.CREDIT_SERVICE:
+        line += f", whose monthly use the console measures from {costs_settings.CREDIT_SERVICE}'s balance"
+    return line
 
 
 def _covered_months(row):
