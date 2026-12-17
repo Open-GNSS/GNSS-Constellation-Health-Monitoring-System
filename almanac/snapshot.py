@@ -30,6 +30,13 @@ class SnapshotError(RuntimeError):
     """The pointer or the file could not be read, or did not check out."""
 
 
+NOTHING_PUBLISHED = "no snapshot has been published yet"   # the Worker's words (cloudflare/almanac/reads.js)
+
+
+class NothingPublished(SnapshotError):
+    """The Almanac answered, and has published no snapshot yet (before its first write)."""
+
+
 def _base_url():
     return (os.getenv("ALMANAC_URL", "").strip() or settings.ALMANAC_URL).rstrip("/")
 
@@ -75,18 +82,43 @@ def _published(snapshot):
     return datetime.strptime(snapshot["published_at"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
 
 
-def fetch(session=None, base_url=None):
+def _says_nothing_published(reply):
+    """Only the Worker's own answer for an empty record counts; a wrong route or a lost pointer is an outage."""
+    try:
+        return reply.json().get("problem") == NOTHING_PUBLISHED
+    except (ValueError, AttributeError):
+        return False
+
+
+def fetch_exact(version, sha256, session=None, base_url=None):
+    """The snapshot a receipt names, by its immutable file, checked: never the pointer and never a memo, so a
+    writer sees at least what it just wrote (the pointer is cached for a minute)."""
+    session = session or requests
+    base = (base_url or _base_url()).rstrip("/")
+    pointer = {"schema": settings.SNAPSHOT_SCHEMA, "version": version, "sha256": sha256,
+               "key": f"snapshots/{int(version):010d}-{sha256}.json"}
+    try:
+        reply = session.get(f"{base}/v1/snapshot/{pointer['key']}", timeout=settings.TIMEOUT_SECONDS)   # a writer waits
+        reply.raise_for_status()
+    except (requests.RequestException, ValueError) as error:
+        raise SnapshotError(f"Almanac not reachable: {error}") from error
+    return check(pointer, reply.content)
+
+
+def fetch(session=None, base_url=None, timeout=None):
     """(pointer, bytes, snapshot) read now from the Almanac, checked. Raises SnapshotError."""
     session = session or requests
     base = (base_url or _base_url()).rstrip("/")
     try:
-        reply = session.get(f"{base}/v1/snapshot/latest", timeout=settings.READ_TIMEOUT_SECONDS)
+        reply = session.get(f"{base}/v1/snapshot/latest", timeout=timeout or settings.READ_TIMEOUT_SECONDS)
+        if reply.status_code == 404 and _says_nothing_published(reply):
+            raise NothingPublished("the Almanac has published no snapshot yet")
         reply.raise_for_status()
         pointer = reply.json()
         key = pointer.get("key") if isinstance(pointer, dict) else None
         if not isinstance(key, str) or not key.startswith("snapshots/"):
             raise SnapshotError("pointer names no snapshot file")
-        reply = session.get(f"{base}/v1/snapshot/{key}", timeout=settings.READ_TIMEOUT_SECONDS)
+        reply = session.get(f"{base}/v1/snapshot/{key}", timeout=timeout or settings.READ_TIMEOUT_SECONDS)
         reply.raise_for_status()
         body = reply.content
     except (requests.RequestException, ValueError) as error:
@@ -151,17 +183,19 @@ def _last_good(folder):
             fcntl.flock(lock, fcntl.LOCK_UN)
 
 
-def read(session=None, folder=None, now=None):
-    """{"snapshot": dict or None, "live": bool, "error": str or None, "age_seconds": float or None}.
+def read(session=None, folder=None, now=None, force=False, timeout=None):
+    """{"snapshot": dict or None, "live": bool, "error": str or None, "empty": bool, "age_seconds": float or None}.
+
+    empty is True only when the Almanac answered that it has published nothing yet: an empty record, not an outage.
 
     live is True when this copy was just read from the Almanac; False when it is the last good copy on disk. age is
     from the snapshot's published_at. Asks the Almanac at most once every settings.READ_EVERY_SECONDS per process."""
     default = folder is None and session is None   # only the default read feeds, and is fed by, the memory copy
-    if default and _MEMO["at"] is not None and monotonic() - _MEMO["at"] < settings.READ_EVERY_SECONDS:
+    if default and not force and _MEMO["at"] is not None and monotonic() - _MEMO["at"] < settings.READ_EVERY_SECONDS:
         return _with_age(_MEMO["read"], now)
     folder = folder or cache_dir()
     try:
-        pointer, body, snapshot = fetch(session)
+        pointer, body, snapshot = fetch(session, timeout=timeout)
         try:
             _keep(folder, pointer, body)
         except OSError as error:   # a read-only disk must not hide a good snapshot
@@ -169,10 +203,14 @@ def read(session=None, folder=None, now=None):
         held = _last_good(folder)
         if held is not None and held["version"] > snapshot["version"]:   # a slower read never rolls back
             snapshot = held
-        result = {"snapshot": snapshot, "live": True, "error": None}
+        result = {"snapshot": snapshot, "live": True, "error": None, "empty": False}
+    except NothingPublished as error:   # a copy kept earlier means the pointer was lost, not that nothing exists
+        kept = _last_good(folder)
+        result = ({"snapshot": None, "live": True, "error": str(error), "empty": True} if kept is None
+                  else {"snapshot": kept, "live": False, "error": str(error), "empty": False})
     except SnapshotError as error:
         LOG.warning("almanac snapshot: %s", error)
-        result = {"snapshot": _last_good(folder), "live": False, "error": str(error)}
+        result = {"snapshot": _last_good(folder), "live": False, "error": str(error), "empty": False}
     if default:
         with _MEMO_LOCK:
             memo = _MEMO["read"]
@@ -183,6 +221,40 @@ def read(session=None, folder=None, now=None):
                 result = {**result, "snapshot": memo["snapshot"]}
             _MEMO.update(at=monotonic(), read=result)
     return _with_age(result, now)
+
+
+_REFRESHING = threading.Lock()
+
+
+NOT_READ_YET = "not read yet in this process"   # a copy from disk the background read is about to replace
+
+def read_for_page(now=None):
+    """read() for a page render: the first call in a process reads (short timeouts); after that the page always gets
+    the copy in memory at once, and a copy older than READ_EVERY_SECONDS is refreshed in a background thread."""
+    with _MEMO_LOCK:
+        memo, at = _MEMO["read"], _MEMO["at"]
+    if memo is None:
+        # A fresh process: show the copy kept on disk at once and ask the Almanac in the background; only with no copy
+        # on disk at all does the first render wait for one read (short timeouts).
+        kept = _last_good(cache_dir())
+        if kept is None:
+            return read(now=now)
+        # Not "live": it was not just read from the Almanac (the background read, seconds away, replaces it).
+        memo, at = ({"snapshot": kept, "live": False, "error": NOT_READ_YET, "empty": False},
+                    monotonic() - settings.READ_EVERY_SECONDS)
+        with _MEMO_LOCK:
+            if _MEMO["read"] is None:
+                _MEMO.update(at=at, read=memo)
+    if monotonic() - at >= settings.READ_EVERY_SECONDS and _REFRESHING.acquire(blocking=False):
+        def refresh():   # never clears the memory copy's time: a render meanwhile gets the copy it has
+            try:
+                read(force=True)
+            except Exception as error:   # a background refresh must never take the page down; the next one retries
+                LOG.warning("almanac snapshot refresh failed: %s", error)
+            finally:
+                _REFRESHING.release()
+        threading.Thread(target=refresh, daemon=True).start()
+    return _with_age(memo, now)
 
 
 def _with_age(result, now=None):

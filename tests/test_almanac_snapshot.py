@@ -1,5 +1,6 @@
 """The snapshot reader keeps only a copy whose schema and hash check out, and falls back to it when the Almanac is down."""
 import hashlib
+from pathlib import Path
 import json
 from datetime import datetime, timezone
 
@@ -7,6 +8,7 @@ import pytest
 import requests
 
 from almanac import snapshot as reader
+from almanac.snapshot import read as real_read   # conftest stubs reader.read for every other test
 
 SNAP = {"schema": "almanac-snapshot/1", "version": 42, "published_at": "2026-12-17T06:41:21Z",
         "as_of": {"status": "2026-12-17T06:41:20Z"}, "satellites": [{"svn": "E210", "name": "GSAT0210"}],
@@ -45,7 +47,7 @@ def good():
 
 
 def test_a_good_snapshot_is_read_kept_and_aged(tmp_path):
-    result = reader.read(good(), tmp_path, NOW)
+    result = real_read(good(), tmp_path, NOW)
     assert result["live"] and result["error"] is None and result["age_seconds"] == 3600
     assert (tmp_path / f"{POINTER['sha256']}.json").read_bytes() == BODY
     assert reader.current(result["snapshot"], "operating_status")["E210"]["value"] == "not usable"
@@ -53,22 +55,22 @@ def test_a_good_snapshot_is_read_kept_and_aged(tmp_path):
 
 @pytest.mark.parametrize("body", [BODY.replace(b"not usable", b"in service"), b"{half a fi"])
 def test_a_file_that_does_not_match_its_pointer_never_replaces_the_last_good_copy(tmp_path, body):
-    reader.read(good(), tmp_path, NOW)
-    result = reader.read(Session(Reply(200, json.dumps(POINTER).encode()), Reply(200, body)), tmp_path, NOW)
+    real_read(good(), tmp_path, NOW)
+    result = real_read(Session(Reply(200, json.dumps(POINTER).encode()), Reply(200, body)), tmp_path, NOW)
     assert not result["live"] and "sha256" in result["error"]
     assert result["snapshot"] == SNAP and (tmp_path / f"{POINTER['sha256']}.json").read_bytes() == BODY
 
 
 def test_almanac_down_gives_the_last_good_copy_with_its_age(tmp_path):
-    reader.read(good(), tmp_path, NOW)
-    result = reader.read(Session(requests.ConnectionError("down")), tmp_path, NOW)
+    real_read(good(), tmp_path, NOW)
+    result = real_read(Session(requests.ConnectionError("down")), tmp_path, NOW)
     assert not result["live"] and "not reachable" in result["error"]
     assert result["snapshot"] == SNAP and result["age_seconds"] == 3600
 
 
 def test_almanac_down_and_nothing_kept_gives_no_snapshot(tmp_path):
-    result = reader.read(Session(Reply(503)), tmp_path, NOW)
-    assert result == {"snapshot": None, "live": False, "error": result["error"], "age_seconds": None}
+    result = real_read(Session(Reply(503)), tmp_path, NOW)
+    assert result == {"snapshot": None, "live": False, "error": result["error"], "empty": False, "age_seconds": None}
 
 
 def test_a_wrong_schema_is_refused():
@@ -90,7 +92,7 @@ def _session(pointer, body):
 
 
 def test_a_crash_between_the_snapshot_and_its_pointer_leaves_the_last_good_pair(tmp_path, monkeypatch):
-    reader.read(good(), tmp_path, NOW)
+    real_read(good(), tmp_path, NOW)
     pointer, body = _pair(43)
     real = reader._write
     def crash_on_pointer(path, data):
@@ -98,54 +100,93 @@ def test_a_crash_between_the_snapshot_and_its_pointer_leaves_the_last_good_pair(
             raise OSError("power cut")
         real(path, data)
     monkeypatch.setattr(reader, "_write", crash_on_pointer)
-    reader.read(_session(pointer, body), tmp_path, NOW)
+    real_read(_session(pointer, body), tmp_path, NOW)
     monkeypatch.undo()
-    assert reader.read(Session(requests.ConnectionError("down")), tmp_path, NOW)["snapshot"]["version"] == 42
+    assert real_read(Session(requests.ConnectionError("down")), tmp_path, NOW)["snapshot"]["version"] == 42
 
 
 def test_a_slower_read_of_an_older_version_never_replaces_a_newer_copy(tmp_path):
     newer, newer_body = _pair(43)
-    reader.read(_session(newer, newer_body), tmp_path, NOW)
-    result = reader.read(good(), tmp_path, NOW)   # version 42 arrives late
+    real_read(_session(newer, newer_body), tmp_path, NOW)
+    result = real_read(good(), tmp_path, NOW)   # version 42 arrives late
     assert result["snapshot"]["version"] == 43
-    assert reader.read(Session(requests.ConnectionError("down")), tmp_path, NOW)["snapshot"]["version"] == 43
+    assert real_read(Session(requests.ConnectionError("down")), tmp_path, NOW)["snapshot"]["version"] == 43
 
 
 @pytest.mark.parametrize("change", [{"published_at": "bad"}, {"decisions": None}, {"satellites": {}}, {"decisions": [7]}])
 def test_a_snapshot_that_would_break_a_page_is_refused_and_the_good_copy_kept(tmp_path, change):
-    reader.read(good(), tmp_path, NOW)
+    real_read(good(), tmp_path, NOW)
     pointer, body = _pair(43, **change)
-    result = reader.read(_session(pointer, body), tmp_path, NOW)
+    result = real_read(_session(pointer, body), tmp_path, NOW)
     assert not result["live"] and result["snapshot"]["version"] == 42
+
+
+def test_an_almanac_that_has_published_nothing_yet_is_empty_not_down(tmp_path):
+    said = json.dumps({"error": "not_found", "problem": "no snapshot has been published yet"}).encode()
+    result = real_read(Session(Reply(404, said)), tmp_path, NOW)
+    assert result["empty"] and result["live"] and result["snapshot"] is None
+
+
+def test_any_other_404_is_an_outage_and_keeps_the_last_good_copy(tmp_path):
+    real_read(good(), tmp_path, NOW)
+    result = real_read(Session(Reply(404, b"Not Found")), tmp_path, NOW)
+    assert not result["empty"] and not result["live"] and result["snapshot"]["version"] == 42
+
+
+def test_a_writer_reads_the_exact_snapshot_its_receipt_names():
+    session = Session(Reply(200, BODY))
+    assert reader.fetch_exact(42, POINTER["sha256"], session=session) == SNAP
+    with pytest.raises(reader.SnapshotError):
+        reader.fetch_exact(42, "b" * 64, session=Session(Reply(200, BODY)))
 
 
 @pytest.mark.parametrize("change", [{"decisions": [{"kind": "operating_status", "value": "in service"}]},
                                     {"satellites": [{"name": "GSAT0210"}]}])
 def test_rows_a_page_reads_must_have_their_fields(tmp_path, change):
-    reader.read(good(), tmp_path, NOW)
+    real_read(good(), tmp_path, NOW)
     pointer, body = _pair(43, **change)
-    assert reader.read(_session(pointer, body), tmp_path, NOW)["snapshot"]["version"] == 42
+    assert real_read(_session(pointer, body), tmp_path, NOW)["snapshot"]["version"] == 42
 
 
 def test_a_snapshot_without_published_at_is_refused_not_a_crash(tmp_path):
-    reader.read(good(), tmp_path, NOW)
+    real_read(good(), tmp_path, NOW)
     snap = {key: value for key, value in {**SNAP, "version": 43}.items() if key != "published_at"}
     body = json.dumps(snap).encode()
     pointer = {**POINTER, "version": 43, "sha256": hashlib.sha256(body).hexdigest()}
-    result = reader.read(_session(pointer, body), tmp_path, NOW)
+    result = real_read(_session(pointer, body), tmp_path, NOW)
     assert not result["live"] and result["snapshot"]["version"] == 42
 
 
 
+def test_a_page_never_waits_on_the_almanac_after_its_first_read(monkeypatch):
+    """The first read in a process asks the Almanac; after that the page gets the copy in memory at once, and a copy
+    older than READ_EVERY_SECONDS is refreshed in a background thread."""
+    calls = []
+    monkeypatch.setattr(reader, "read", lambda **kwargs: calls.append(1) or reader._MEMO.update(at=reader.monotonic(),
+                        read={"snapshot": SNAP, "live": True, "error": None, "empty": False}) or reader._MEMO["read"])
+    monkeypatch.setattr(reader, "_MEMO", {"at": None, "read": None})
+    reader.read_for_page(NOW)
+    assert calls == [1]
+    reader.read_for_page(NOW)
+    assert calls == [1]   # fresh: no read at all
+    reader._MEMO["at"] -= reader.settings.READ_EVERY_SECONDS + 1
+    monkeypatch.setattr(reader, "_REFRESHING", reader.threading.Lock())
+    started = []
+    monkeypatch.setattr(reader, "_REFRESHING", reader.threading.Lock())   # a fake thread below never releases it
+    monkeypatch.setattr(reader.threading, "Thread", lambda target, daemon: started.append(target) or type("T", (), {"start": lambda self: None})())
+    assert reader.read_for_page(NOW)["snapshot"] == SNAP   # stale: served at once from memory
+    assert len(started) == 1 and calls == [1]
+
+
 def test_a_custom_cache_folder_never_feeds_the_default_memory_copy(tmp_path, monkeypatch):
     monkeypatch.setattr(reader, "_MEMO", {"at": None, "read": None})
-    monkeypatch.setattr(reader, "fetch", lambda session=None: (POINTER, BODY, SNAP))
-    reader.read(folder=tmp_path, now=NOW)   # a writer's own cache, no session: the identity script's read
+    monkeypatch.setattr(reader, "fetch", lambda session=None, timeout=None: (POINTER, BODY, SNAP))
+    real_read(folder=tmp_path, now=NOW)   # a writer's own cache, no session: the identity script's read
     assert reader._MEMO["read"] is None
 
 
 def test_a_reader_waits_for_a_keeper_and_never_sees_half_a_pair(tmp_path):
-    reader.read(good(), tmp_path, NOW)
+    real_read(good(), tmp_path, NOW)
     import fcntl
     with open(tmp_path / ".lock", "a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)   # a keeper is mid-write
@@ -161,16 +202,41 @@ def test_a_reader_waits_for_a_keeper_and_never_sees_half_a_pair(tmp_path):
 
 
 
+def test_a_background_refresh_never_leaves_a_render_without_a_time(monkeypatch):
+    monkeypatch.setattr(reader, "_MEMO", {"at": reader.monotonic() - reader.settings.READ_EVERY_SECONDS - 1,
+                                         "read": {"snapshot": SNAP, "live": True, "error": None, "empty": False}})
+    started = []
+    monkeypatch.setattr(reader, "_REFRESHING", reader.threading.Lock())   # a fake thread below never releases it
+    monkeypatch.setattr(reader.threading, "Thread", lambda target, daemon: started.append(target) or type("T", (), {"start": lambda self: None})())
+    reader.read_for_page(NOW)
+    monkeypatch.setattr(reader, "read", lambda **kwargs: reader.read_for_page(NOW) and (_ for _ in ()).throw(OSError("disk")))
+    started[0]()   # the refresh: a render during it, and an error in it, both leave the page working
+    assert reader._MEMO["at"] is not None and reader.read_for_page(NOW)["snapshot"] == SNAP
+
+
+
+def test_a_fresh_process_shows_the_kept_copy_at_once_and_asks_the_almanac_in_the_background(monkeypatch, tmp_path):
+    real_read(good(), tmp_path, NOW)   # a copy kept on disk by an earlier process
+    monkeypatch.setattr(reader, "_MEMO", {"at": None, "read": None})
+    monkeypatch.setattr(reader, "_REFRESHING", reader.threading.Lock())
+    monkeypatch.setattr(reader, "cache_dir", lambda: tmp_path)
+    monkeypatch.setattr(reader, "read", lambda **kwargs: pytest.fail("the first render waited on the Almanac"))
+    started = []
+    monkeypatch.setattr(reader.threading, "Thread", lambda target, daemon: started.append(target) or type("T", (), {"start": lambda self: None})())
+    assert reader.read_for_page(NOW)["snapshot"]["version"] == 42
+    assert len(started) == 1
+
+
 def test_a_failed_read_never_erases_a_good_copy_in_memory(monkeypatch, tmp_path):
     monkeypatch.setattr(reader, "_MEMO", {"at": 0.0, "read": {"snapshot": SNAP, "live": True, "error": None}})
     monkeypatch.setattr(reader, "cache_dir", lambda: tmp_path)   # nothing on disk
     monkeypatch.setattr(reader, "fetch", lambda session=None, **kwargs: (_ for _ in ()).throw(reader.SnapshotError("down")))
-    result = reader.read(now=NOW)
+    result = real_read(now=NOW)
     assert result["snapshot"] == SNAP and reader._MEMO["read"]["snapshot"] == SNAP
 
 
 def test_a_kept_copy_on_a_read_only_disk_is_still_read(tmp_path):
-    reader.read(good(), tmp_path, NOW)
+    real_read(good(), tmp_path, NOW)
     for path in tmp_path.iterdir():
         path.chmod(0o444)
     tmp_path.chmod(0o555)
@@ -178,3 +244,24 @@ def test_a_kept_copy_on_a_read_only_disk_is_still_read(tmp_path):
         assert reader._last_good(tmp_path)["version"] == 42
     finally:
         tmp_path.chmod(0o755)
+
+
+
+def test_a_writer_asks_for_the_file_name_the_worker_writes():
+    """cloudflare/almanac/snapshot.js: snapshots/<version zero-padded to 10>-<sha256>.json."""
+    worker = (Path(__file__).resolve().parent.parent / "cloudflare/almanac/snapshot.js").read_text()
+    assert 'snapshots/${String(body.version).padStart(10, "0")}-${sha256}.json' in worker
+    seen = []
+    class Asking(Session):
+        def get(self, url, timeout):
+            seen.append(url)
+            return super().get(url, timeout)
+    reader.fetch_exact(42, POINTER["sha256"], session=Asking(Reply(200, BODY)))
+    assert seen[0].endswith(f"/v1/snapshot/snapshots/0000000042-{POINTER['sha256']}.json")
+
+
+def test_nothing_published_after_a_copy_was_kept_shows_the_copy(tmp_path):
+    real_read(good(), tmp_path, NOW)
+    said = json.dumps({"error": "not_found", "problem": "no snapshot has been published yet"}).encode()
+    result = real_read(Session(Reply(404, said)), tmp_path, NOW)
+    assert result["snapshot"]["version"] == 42 and not result["empty"] and not result["live"]

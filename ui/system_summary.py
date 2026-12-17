@@ -8,8 +8,9 @@ from analysis.meo_geometry import plane_drift
 from datetime import datetime, timezone
 from statistics import median
 
+from almanac import snapshot as almanac_snapshot
 from evidence.registry_tables import dashboard_registry_rows, judged_by_plane, listed_longitude
-from ui import burn_record, limits, meo_overview, orbit_age, orbit_section, palette, systems
+from ui import almanac_status, burn_record, limits, meo_overview, orbit_age, orbit_section, palette, systems
 from ui.figures.slot_rows import as_number
 
 HEALTHY_FROM = meo_overview.HEALTHY_FROM   # one top band for both kinds of system
@@ -175,6 +176,9 @@ def summary(name, result, gap=None):
     healthy), "bad" (flagged unhealthy), "silent" (not in the day's file) or None (no broadcast check to read).
     settling: {satellite: which stage it is at} for the new satellites not scored yet, which are not counted. planes: plane_drift's rows for a
     system judged by plane, else {}. `gap` is ui.data.orbit_gap()'s payload.
+    One Almanac snapshot supplies operating_status, operating_line and lifecycle_phase per satellite. When read,
+    only in-service satellites can be healthy; the denominator includes in service and not usable, with unknown
+    counted separately. almanac_line gives the status engine's age or says the Almanac was not read.
     """
     by_plane = judged_by_plane(name)
     sats = _plane_satellites(result) if by_plane else _slot_satellites(result)
@@ -202,7 +206,8 @@ def summary(name, result, gap=None):
     checked = [sat for sat in sats if sat["broadcast"] is not None]
     flagged = [sat for sat in checked if sat["broadcast"] in ("ok", "bad")]
     record = _burn_record(name, result, sats)   # sets sat["care"]: must run before _measures() counts it
-    return {"name": name, "sats": sats, "healthy": sum(sat["ok"] for sat in sats), "total": len(sats),
+    status = almanac_status.apply(name, sats, almanac_snapshot.read_for_page(), result.get("moving") or {})
+    return {"name": name, "sats": sats, **status,
             # the operator's own word against our check: its flag says healthy exactly where we count it healthy
             "flag_agrees": (sum((sat["broadcast"] == "ok") == sat["placed"] for sat in flagged), len(flagged)),
             "burn_record": record,
@@ -228,6 +233,7 @@ def whole(system, parts):
             "flag_agrees": tuple(map(sum, zip(*(part["flag_agrees"] for part in parts)))) if parts else (0, 0),
             "burn_record": burn_record.combine(part["burn_record"] for part in parts),
             "healthy": sum(part["healthy"] for part in parts), "total": sum(part["total"] for part in parts),
+            **almanac_status.combine(parts),
             "settling": {name: stage for part in parts for name, stage in part["settling"].items()}, "checked": checked,
             "broadcast_newest": max((part.get("broadcast_newest") or "" for part in parts), default="") or None,
             "broadcast_source": next((part["broadcast_source"] for part in parts if part.get("broadcast_source")), None),

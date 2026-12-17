@@ -197,6 +197,12 @@ for role in STATUS REGISTRY DECIDER EXPORT; do t=$(openssl rand -hex 32); printf
 
 To replace one leaked token, run the same line with only that role. Unset, that role's writes answer 401.
 
+Its writer runs on GitHub Actions: `almanac-status.yml` (after each RINEX check, and by hand) writes identity first,
+then status and decisions; it is the only identity writer, so two runs never overlap. It reads the secrets above and `ARCHIVE_DEPLOY_KEY` (the status engine reads orbit history
+from the private archive), keeps its outbox on the branch `almanac` (never delete it), and pings the
+Healthchecks.io check `almanac-write` (created on its first ping). The first run is by hand after
+the tokens are set (Actions › Almanac status › Run workflow).
+
 Deploy a change from `cloudflare/almanac/`: `npm ci`, `npm test`, then `npx wrangler d1 migrations apply almanac
 --remote` (only when `migrations/` gained a file) and `npx wrangler deploy`. Migrations only ever add: a new file, never
 an edit to an applied one. D1 keeps every minute of the last 30 days (Time Travel): `npx wrangler d1 time-travel info

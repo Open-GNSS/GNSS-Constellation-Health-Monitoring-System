@@ -12,6 +12,41 @@ read its comments first.
 - **The dashboard reads only the snapshot**, keeps the last good copy on disk, and says how old it is.
 - **No engine posts by itself.** Every write goes through `almanac/client.py`: outbox first, retries, receipt.
 
+## The writers (v1)
+
+| Writer | Runs | Writes | Code |
+|---|---|---|---|
+| Identity sync (token `registry`) | `.github/workflows/almanac-status.yml`, first in every run (after each RINEX check, and by hand): the only identity writer | constellations, planes, slots, blocks, launches, satellites, their PRN, NORAD and COSPAR identifiers, slot periods (only when a slot changed), and the sources. A NORAD or COSPAR number first learned is held from launch; a corrected one is a new dated row. A satellite's block and launch are fixed once written: changing them is a migration | `almanac/identity.py`, `scripts/almanac_identity.py` |
+| Status engine (token `status`) | `.github/workflows/almanac-status.yml`: after each successful RINEX check, and when the clock's watchdog starts it | `operating_status` and `lifecycle_phase` assertions for every tracked satellite, from four sources (below) | `almanac/status.py`, `scripts/almanac_status.py` |
+| Decider (token `decider`) | the same job, after the status engine's receipt | a decision per satellite and kind only when its value or rule changed, naming every input's part | `almanac/decider.py` |
+
+Both jobs keep their outbox on the branch `almanac` (`outbox/<engine>/`), pushed before and after sending; never
+delete that branch. `almanac-status.yml` reports to the Healthchecks.io check `almanac-write`.
+
+**Sources** (`almanac/settings.py` › `SOURCES`): `registry-left-out` (a person's reviewed exclusion, origin
+`person`), `broadcast-health` (the operator's broadcast health flag in the IGS daily navigation file, via BKG, origin
+`operator`), `commissioning` (our orbit check: new and still moving to its slot, or parked under 30 days, origin
+`opengnss`), `catalogue` (no signal ID today and operations ended, from the IGS metadata and GCAT, origin `gcat`).
+
+**Rules, in written order** (`STATUS_RULES`, `LIFECYCLE_RULES`; version 1; the first rule whose source said something
+decides):
+
+| | operating_status | lifecycle_phase |
+|---|---|---|
+| 1 | a person's exclusion | a person's exclusion |
+| 2 | the operator's broadcast flag (healthy: in service; unhealthy: not usable) | our commissioning check (on its way: drifting to slot; parked under 30 days: commissioning) |
+| 3 | our commissioning check (testing) | the operator's broadcast flag (operational) |
+| 4 | no signal and operations ended (retired) | no signal and operations ended (retired) |
+| 5 | nothing decides: **unknown**, never in service | nothing decides: unknown |
+
+Every other assertion about the same satellite and kind is kept as an input: `confirms` or `contradicts` when it
+comes from another origin than the winner's, `beat` when from the same origin.
+
+**The dashboard** reads only the snapshot (`ui/almanac_status.py`): a satellite counts as healthy only when its
+operating status is in service; "x of y" counts in service and not usable, with unknown shown beside it; the count
+says how old the status is ("Status as of 06:41 UTC", or "Almanac not reached; status as of …"); each satellite's card
+shows its status, why, and the source. With no snapshot at all it says "Almanac not read" and applies no status.
+
 ## Tokens and roles
 
 Each writer has its own token, a Worker secret and a GitHub secret of the same value (steps in
@@ -43,7 +78,7 @@ lands or nothing does. Every section is optional except `idempotency_key` and `r
     "slots":    [{"id": "E/2/B05", "plane": "E/2", "name": "B05"}],
     "blocks":   [{"id": "GAL-2", "constellation": "E"}],
     "launches": [{"id": "2016-030"}],
-    "satellites":  [{"svn": "E210", "constellation": "E", "block": "GAL-2", "launch": "2016-030", "name": "GSAT0210"}],
+    "satellites":  [{"svn": "E210", "constellation": "E", "block": "GAL-2", "launch": "2016-030"}],
     "identifiers": [{"svn": "E210", "scheme": "PRN", "value": "E01", "valid_from": "2016-05-24T00:00:00Z"},
                     {"svn": "E210", "scheme": "NORAD", "value": "41550", "valid_from": null}],
     "slot_periods": [{"svn": "E210", "slot": "E/2/B05", "valid_from": "2026-12-17T06:00:00Z"}],
