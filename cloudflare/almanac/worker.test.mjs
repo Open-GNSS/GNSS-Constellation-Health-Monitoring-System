@@ -491,18 +491,12 @@ test("export endpoint pages in FK-safe tables with next cursor", async (t) => {
   const h = await createHarness();
   t.after(() => h.mf.dispose());
 
-  const inserts = [];
-  for (let i = 0; i < 5001; i += 1) {
-    inserts.push(
-      h.db.prepare(
-        "INSERT INTO run (engine, job, code_version, started_at, finished_at, result, idempotency_key, request_sha256, rows_written, recorded_at) " +
-        "VALUES ('registry', 'bulk', 'v1', ?, ?, 'ok', ?, ?, 0, ?)"
-      ).bind("2026-01-01T00:00:00Z", "2026-01-01T00:00:01Z", `bulk:${i}`, "0".repeat(64), "2026-01-01T00:00:01Z")
-    );
-  }
-  for (let start = 0; start < inserts.length; start += 500) {
-    await h.db.batch(inserts.slice(start, start + 500));
-  }
+  // 5,001 runs in one statement: row by row through Miniflare's proxy is slow enough on CI to drop the connection.
+  await h.db.prepare(
+    "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 5001) " +
+    "INSERT INTO run (engine, job, code_version, started_at, finished_at, result, idempotency_key, request_sha256, rows_written, recorded_at) " +
+    "SELECT 'registry', 'bulk', 'v1', '2026-01-01T00:00:00Z', '2026-01-01T00:00:01Z', 'ok', 'bulk:' || i, ?, 0, '2026-01-01T00:00:01Z' FROM n"
+  ).bind("0".repeat(64)).run();
 
   const page1 = await req(h, "/v1/export/run?after=0", { token: TOKENS.export });
   assert.equal(page1.status, 200);
