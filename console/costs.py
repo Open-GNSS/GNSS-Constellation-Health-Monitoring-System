@@ -14,16 +14,18 @@ from ui import console
 
 PAGE = pages.COSTS
 
+seen = common.read_page(PAGE.path)
 rows = costs.read_rows()
 today = common.now().date()
 since = costs.paid_start(rows, today)
 paid_count = costs.paid_count(rows, today)
-monthly_parts = costs.monthly_now_parts(rows, today)
+use = costs.credit_use(rows, seen.get("credit_readings", []))
+monthly_parts = costs.monthly_now_parts(rows, today, use)
 planned_items = costs.planned_rows(rows, today)
-month_expected = costs.expected_rest_of_month(rows, today)
+month_expected = costs.expected_rest_of_month(rows, today, use)
 month_parts = ([{"service": service, "amount": amount, "expected": False}
                 for service, amount in costs.paid_by_service(costs.paid_this_month_rows(rows, today), today).items()]
-               + [part for part in monthly_parts if part["expected"] and part["row"].get("every") == "month"])
+               + [part for part in monthly_parts if part["expected"] and (part["row"] or {}).get("every") == "month"])
 
 body, actions = common.layout(PAGE.path, "What OpenGNSS has paid, what it pays each month, and where each figure comes from.")
 
@@ -54,7 +56,26 @@ def from_html(row):
     return escape(row.get("basis", "")) + source
 
 
+def credits_tile(use_reading):
+    if not use_reading:
+        return console.tile("info", "X posts (twitterapi.io)", "", "not read yet",
+                            "the archive's next X run reads twitterapi.io's balance")
+    rounded_credits = ((use_reading["credits_a_month"] + 50) // 100) * 100
+    since_words = costs.day_words(use_reading["since"].isoformat())
+    last_read = f"{console.when(use_reading['read_at'])} UTC"
+    return console.tile(
+        "info",
+        "X posts (twitterapi.io)",
+        "",
+        f"about {rounded_credits:,} credits a month",
+        f"about {costs.money(use_reading['dollars_a_month'])} a month, averaged since {since_words} from "
+        f"twitterapi.io's balance, last read {last_read}",
+    )
+
+
 with body:
+    for problem in seen["problems"]:
+        st.html(console.notice(problem, "warn"))
     for problem in costs.problems(rows):
         st.html(console.notice(problem, "warn"))
     st.html(console.hero(costs.money(costs.paid_total(rows, today)), f"paid since {since}", "info"))
@@ -69,12 +90,13 @@ with body:
                      f"{today:%B %Y}; about {costs.money(month_expected)} more expected from the price list"
                      if month_expected else f"{today:%B %Y}",
                      console.donut(costs.donut_parts(month_parts), "Paid and expected this month")),
-        console.tile("info", "Each month now", "", costs.monthly_words(rows, today).removesuffix(" a month"),
-                     "the share of each bill that falls in one month"
+        console.tile("info", "Each month now", "", costs.monthly_words(rows, today, use).removesuffix(" a month"),
+                     "each bill's share of one month" + (", and the X credit used" if use else "")
                      + "".join(f"; {p['service']} {p['item']} adds {costs.money(p['amount'])} from when it is turned on"
                                for p in planned_items),
                      console.donut(costs.donut_parts(monthly_parts), "Each month now, by service")),
-    ]), right=f"for {today.day} {today:%b %Y}"))
+        credits_tile(use),
+    ], columns=2), right=f"for {today.day} {today:%b %Y}"))
 
     # paid lines first, newest first; then the price list, planned lines last
     ordered = sorted(rows, key=lambda row: (row.get("basis", "") == "price list", costs.is_planned(row),

@@ -4,7 +4,7 @@ from pathlib import Path
 
 from console import common
 from evidence import costs
-from test_console import fresh_reading, run, signed_in, text  # noqa: F401  (the console's stand-ins; fresh_reading is autouse)
+from test_console import GitHub, fresh_reading, run, signed_in, text  # noqa: F401  (the console's stand-ins; fresh_reading is autouse)
 from test_dashboard_shell import segmented_controls_rerun  # noqa: F401  (AppTest 1.45's segmented controls)
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -13,6 +13,40 @@ FIXED_NOW = datetime(2026, 12, 17, 6, 0, tzinfo=timezone.utc)
 
 def test_the_real_ledger_has_no_problems():
     assert costs.problems(costs.read_rows()) == []
+
+
+def test_parse_credit_readings_skips_bad_lines_and_the_header():
+    rows = costs.parse_credit_readings("""checked_at,credits_left
+bad line
+2026-12-18T00:00:00Z,1600000
+2026-12-17T00:00:00Z,1700000
+2026-12-19T00:00:00Z,nope
+2026-12-20T00:00:00Z,-5
+""")
+
+    assert rows == [
+        (datetime(2026, 12, 17, 0, 0, tzinfo=timezone.utc), 1_700_000),
+        (datetime(2026, 12, 18, 0, 0, tzinfo=timezone.utc), 1_600_000),
+    ]
+
+
+def test_credit_use_from_the_real_ledger_and_readings():
+    rows = costs.read_rows()
+    readings = costs.parse_credit_readings("checked_at,credits_left\n2026-12-18T00:00:00Z,1600000\n")
+    use = costs.credit_use(rows, readings)
+
+    assert use["credits_a_month"] == 234135
+    assert costs.money(use["dollars_a_month"]) == "$2.34"
+    assert use["read_at"] == datetime(2026, 12, 18, 0, 0, tzinfo=timezone.utc)
+    assert use["since"] == date(2026, 10, 27)
+
+
+def test_credit_use_is_none_without_a_usable_reading():
+    rows = costs.read_rows()
+
+    assert costs.credit_use(rows, []) is None
+    assert costs.credit_use(rows, [(datetime(2026, 12, 18, 0, 0, tzinfo=timezone.utc), 2_000_001)]) is None
+    assert costs.credit_use(rows, [(datetime(2026, 10, 27, 0, 0, tzinfo=timezone.utc), 2_000_000)]) is None
 
 
 def test_acceptance_figures_for_2026_12_17():
@@ -44,6 +78,15 @@ def test_acceptance_monthly_now_for_2027_11_01():
     assert costs.money(costs.monthly_now(rows, date(2027, 11, 1))) == "$1.05"
     by_service = {part["service"]: (costs.money(part["amount"]), part["expected"]) for part in parts}
     assert by_service == {"Cloudflare": ("$0.93", True), "Google Cloud": ("$0.12", True)}
+
+
+def test_monthly_now_and_status_words_include_measured_x_credits_use():
+    rows = costs.read_rows()
+    today = date(2026, 12, 18)
+    use = costs.credit_use(rows, [(datetime(2026, 12, 18, 0, 0, tzinfo=timezone.utc), 1_600_000)])
+
+    assert costs.money(costs.monthly_now(rows, today, use)) == "$3.24"
+    assert costs.status_words(rows, today, use) == "$29.38 paid since October 2026 · about $3.24 a month"
 
 
 def test_problems_catches_bad_rows():
@@ -123,6 +166,28 @@ def test_admin_costs_page_shows_paid_total_and_monthly_now(monkeypatch):
     assert "$29.38" in page
     assert "about $0.90" in page
     assert "$29.38 paid since October 2026 · about $0.90 a month" in page   # the status bar, on every page
+
+
+def test_admin_costs_page_shows_measured_x_credits_when_readings_exist(monkeypatch):
+    signed_in(monkeypatch, "member@example.com")
+    monkeypatch.setattr(common, "now", lambda: FIXED_NOW)
+    github = GitHub(credit_readings=[(datetime(2026, 12, 18, 0, 0, tzinfo=timezone.utc), 1_600_000)])
+
+    page = text(run(monkeypatch, github=github, page="console/costs.py"))
+
+    assert "about 234,100 credits a month" in page
+    assert "about $2.34 a month, averaged since 27 Oct 2026" in page
+    assert "last read 18 Dec 00:00 UTC" in page
+    assert "1,600,000" not in page and "1600000" not in page
+
+
+def test_admin_costs_page_says_not_read_yet_without_credit_readings(monkeypatch):
+    signed_in(monkeypatch, "member@example.com")
+    monkeypatch.setattr(common, "now", lambda: FIXED_NOW)
+
+    page = text(run(monkeypatch, github=GitHub(credit_readings=[]), page="console/costs.py"))
+
+    assert "not read yet" in page
 
 
 def test_summary_page_shows_operating_costs_tile(monkeypatch):

@@ -24,6 +24,7 @@ seen = common.read_page(PAGE.path)
 now = common.now()
 rows = jobs.job_rows(seen["workflows"], seen["runs"], seen["log"], now)
 cost_rows = costs.read_rows()
+cost_use = costs.credit_use(cost_rows, seen.get("credit_readings", []))
 sources = overview()
 waiting = len(decisions.pending(seen["prs"], now))
 items = jobs.attention(rows, sources["not_answering"], waiting)
@@ -89,8 +90,8 @@ with body:
                               f'<div class="c-marks" role="img" aria-label="{escape(f"The last {len(on_main)} runs on main: {said}", quote=True)}">{marks}</div>')
     costs_tile = console.tile("info", "Operating costs", "", costs.money(costs.paid_total(cost_rows, now.date())),
                               f"paid since {costs.paid_start(cost_rows, now.date())}; "
-                              f"{costs.monthly_words(cost_rows, now.date())} now",
-                              console.donut(costs.donut_parts(costs.monthly_now_parts(cost_rows, now.date())),
+                              f"{costs.monthly_words(cost_rows, now.date(), cost_use)} now",
+                              console.donut(costs.donut_parts(costs.monthly_now_parts(cost_rows, now.date(), cost_use)),
                                             "Each month now, by service"))
     st.html(console.section("At a glance", console.tiles([runs_tile, sources_tile, orbit_tile, tests_tile, costs_tile]),
                             right=f"read {seen['read_at']:%H:%M} UTC"))

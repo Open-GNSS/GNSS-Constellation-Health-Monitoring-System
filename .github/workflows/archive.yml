@@ -3,6 +3,8 @@
 # "Last checked" is the time of this job's last successful run for that group.
 # Every run adds one line to the archive's run log, runs/archive.csv. A failed download is tried
 # again (see DOWNLOAD_TRIES in evidence/settings.py), never sooner than the source's minimum gap.
+# X runs also add one reading of twitterapi.io's remaining credits to runs/x_credits.csv, from which
+# the console's Costs page works out the credits used each month.
 # Each run then tells Healthchecks.io how it went, with its log line: one check per group, named
 # archive-<group>. Healthchecks.io emails when a run fails, or when none arrives within its grace time.
 # A second job publishes latest_news.json on this repo's news-data branch for the dashboard, and a third
@@ -92,6 +94,14 @@ jobs:
         # Fails open: if the check itself cannot decide, both publish jobs run as they always did, and the archive is
         # still saved by the next step.
         run: python scripts/orbit_publish_due.py --archive archive >> "$GITHUB_OUTPUT" || printf 'orbits_changed=true\nhome_due=true\n' >> "$GITHUB_OUTPUT"
+
+      - name: Read twitterapi.io's credit balance
+        if: steps.due.outputs.group == 'x' || steps.due.outputs.group == 'all'
+        # Records one balance reading in archive/runs/x_credits.csv; the console's Costs page reads it.
+        env:
+          TWITTERAPI_IO_KEY: ${{ secrets.TWITTERAPI_IO_KEY }}
+        run: python scripts/x_credits.py --archive archive
+        continue-on-error: true
 
       - name: Save the changes and the run log line to the archive
         working-directory: archive

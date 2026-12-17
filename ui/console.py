@@ -247,8 +247,11 @@ def meter(share, tone, label):
             f'<i class="{_tone(tone)}" style="width:{100 * filled:.1f}%"></i></div>')
 
 
-def tiles(tile_htmls):
-    return f'<div class="c-tiles">{"".join(tile_htmls)}</div>'
+def tiles(tile_htmls, columns=None):
+    classes = ["c-tiles"]
+    if columns:
+        classes.append(f"c-cols-{int(columns)}")
+    return f'<div class="{" ".join(classes)}">{"".join(tile_htmls)}</div>'
 
 
 def list_view(columns, rows_html, numeric=()):
