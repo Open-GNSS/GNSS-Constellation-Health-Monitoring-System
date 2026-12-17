@@ -101,13 +101,13 @@ HOW = [
         ("Not counted healthy", [("Means", "still in the total, but not healthy and in place; the card counts each "
                                            "under the first of these that applies"),
                                  ("Flagged unhealthy", "the health flag it broadcasts says unhealthy"),
-                                 ("Not usable", "the Almanac records an operating status other than in service; "
-                                                "the card shows that status, such as not usable"),
+                                 ("Not usable", "the Almanac records an operating status other than in service or "
+                                                "unknown; the card shows that status, such as not usable"),
                                  ("Off its slot", "outside its slot's longitude deadband (one held over a longitude)"),
                                  ("Off its plane, out of step", "its RAAN offset, or its gap to its neighbours along "
                                                                 "the plane, is outside the limit (one in a medium orbit)"),
                                  ("Not in its listed plane", "the IGS satellite file lists it in another plane"),
-                                 ("Score under 80", "where it should be, but its score is under 80 of 100"),
+                                 ("Score under 80", "its score is under 80 of 100"),
                                  ("No data", "not in the broadcast file, no service status, position not known or no "
                                              "score: nothing to show it healthy, which is not a fault found")],
          "mark:warn"),

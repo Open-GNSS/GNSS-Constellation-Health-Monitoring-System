@@ -140,7 +140,8 @@ def test_slot_cards_include_status_for_scored_set_aside_and_settling_satellites(
     monkeypatch.setattr(data, "load", with_settling)
     at = run(scope("NavIC"))
     cards = [card for body in htmls(at) for card in body.split('<div class="tile ')[1:]]
-    assert cards and all("Operating status" in card and "unknown" in card for card in cards)
+    missing = [re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", card)) for card in cards if not ("Operating status" in card and "unknown" in card)]
+    assert cards and not missing, missing
     assert any("IRNSS-1D" in card for card in cards) and any("NVS-03" in card for card in cards)
 
 

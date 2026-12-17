@@ -716,3 +716,12 @@ def test_a_satellite_not_counted_healthy_is_counted_under_the_first_reason_that_
     assert home._counted(system, home._split({**system, "settling": {}})) == (
         '<span><i class="ok"></i>1 healthy and in place</span><span><i class="warn"></i>2 out of step</span>'
         '<span><i class="warn"></i>1 flagged unhealthy</span>')
+
+
+def test_the_not_counted_healthy_card_says_each_rule_as_the_code_applies_it():
+    """Review of #356 (17 Dec): the card claimed every status other than in service is shown, and that a score under
+    80 means the satellite is where it should be; "unknown" is no data, and the score rule also fires with no position."""
+    measured = next(items for _, title, items in home_settings.HOW if title == "What is measured")
+    card = dict(next(item[1] for item in measured if isinstance(item, tuple) and item[0] == "Not counted healthy"))
+    assert "other than in service or unknown" in card["Not usable"]
+    assert "where it should be" not in card["Score under 80"]
