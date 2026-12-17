@@ -303,3 +303,16 @@ def test_a_new_batch_too_deep_to_serialise_still_lets_the_queue_go(tmp_path):
     with pytest.raises(RecursionError):
         client.send(tmp_path, {"idempotency_key": "deep", "run": nested}, "t", session=Session(Reply(200, receipt(2))), **NO_WAIT)
     assert client.receipt_for(tmp_path, "good")["run_id"] == 2
+
+
+
+def test_after_the_clock_steps_back_a_new_batch_still_goes_after_the_ones_queued_before(tmp_path, monkeypatch):
+    first = client.enqueue(tmp_path, batch("identity"))
+    real = client.datetime
+    class Earlier(real):
+        @classmethod
+        def now(cls, tz=None):
+            return real.now(tz) - client.timedelta(minutes=1)
+    monkeypatch.setattr(client, "datetime", Earlier)
+    second = client.enqueue(tmp_path, batch("status"))
+    assert sorted([second.name, first.name]) == [first.name, second.name]

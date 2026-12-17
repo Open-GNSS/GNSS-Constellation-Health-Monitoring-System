@@ -19,9 +19,13 @@ export async function readLatestPointer(bucket) {
   return { pointer: JSON.parse(body), etag: object.httpEtag };
 }
 
-export async function buildSnapshot(env, now = isoNow()) {
+// The snapshot's time is D1's own, read in the same transaction as its version and rows: a publisher that reads late
+// sees the newer runs and the time after them, never a newer version under an older time.
+const DB_NOW = "strftime('%Y-%m-%dT%H:%M:%SZ', 'now')";
+
+export async function buildSnapshot(env) {
   const batch = await env.DB.batch([
-    env.DB.prepare("SELECT COALESCE(MAX(id), 0) AS version FROM run"),
+    env.DB.prepare(`SELECT COALESCE(MAX(id), 0) AS version, ${DB_NOW} AS now FROM run`),
     env.DB.prepare("SELECT engine, MAX(finished_at) AS finished_at FROM run WHERE result = 'ok' AND engine <> 'migration' GROUP BY engine"),
     env.DB.prepare("SELECT id, name FROM constellation ORDER BY id"),
     env.DB.prepare("SELECT id, constellation, name, orbit_class FROM plane ORDER BY id"),
@@ -31,15 +35,15 @@ export async function buildSnapshot(env, now = isoNow()) {
       "SELECT i.svn, i.scheme, i.value FROM satellite_identifier i " +
       "JOIN (" +
       "  SELECT svn, scheme, MAX(COALESCE(valid_from, '')) AS max_from FROM satellite_identifier " +
-      "  WHERE valid_from IS NULL OR valid_from <= ? GROUP BY svn, scheme" +
+      `  WHERE valid_from IS NULL OR valid_from <= ${DB_NOW} GROUP BY svn, scheme` +
       ") current ON current.svn = i.svn AND current.scheme = i.scheme AND COALESCE(i.valid_from, '') = current.max_from"
-    ).bind(now),
+    ),
     env.DB.prepare(
       "SELECT sp.svn, sp.slot FROM slot_period sp " +
       "JOIN (" +
-      "  SELECT svn, MAX(valid_from) AS max_from FROM slot_period WHERE valid_from <= ? GROUP BY svn" +
+      `  SELECT svn, MAX(valid_from) AS max_from FROM slot_period WHERE valid_from <= ${DB_NOW} GROUP BY svn` +
       ") current ON current.svn = sp.svn AND current.max_from = sp.valid_from"
-    ).bind(now),
+    ),
     env.DB.prepare(
       "SELECT d.id, d.entity_id AS entity, d.kind, d.value, d.valid_from, d.decided_at, d.rule, d.rule_version, " +
       "di.why, s.name AS source " +
@@ -54,6 +58,7 @@ export async function buildSnapshot(env, now = isoNow()) {
   ]);
 
   const version = Number(jsonRows(batch, 0)[0]?.version ?? 0);
+  const now = jsonRows(batch, 0)[0]?.now ?? isoNow();
   const asOf = { status: null, registry: null, decider: null };
   for (const row of jsonRows(batch, 1)) {
     if (row.engine in asOf) asOf[row.engine] = row.finished_at;
@@ -95,6 +100,7 @@ export async function buildSnapshot(env, now = isoNow()) {
 
   return {
     version,
+    now,
     as_of: asOf,
     constellations: jsonRows(batch, 2),
     planes: jsonRows(batch, 3),
@@ -131,8 +137,9 @@ async function advanceLatestPointer(bucket, pointer, pointerBytes) {
   throw new Error("could not move latest.json forward");
 }
 
-export async function publishSnapshot(env, publishedAt = isoNow()) {
-  const body = await buildSnapshot(env, publishedAt);
+export async function publishSnapshot(env) {
+  const body = await buildSnapshot(env);
+  const publishedAt = body.now;
   const snapshot = {
     schema: "almanac-snapshot/1",
     version: body.version,
