@@ -211,7 +211,7 @@ def send(root: Path | str, batch: dict[str, Any], token: str, **post_kwargs) -> 
     try:
         key = _key(batch)
         enqueue(root, batch)
-    except (AlmanacRefused, ValueError, TypeError):
+    except (AlmanacRefused, ValueError, TypeError, RecursionError):
         replay(root, token, **post_kwargs)   # what is already queued still goes; then this batch's refusal is raised
         raise
     replay(root, token, **post_kwargs)   # a refusal of any file in the queue fails the job, even if this one went

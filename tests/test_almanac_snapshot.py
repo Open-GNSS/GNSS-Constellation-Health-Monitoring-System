@@ -211,3 +211,35 @@ def test_a_background_refresh_never_leaves_a_render_without_a_time(monkeypatch):
     monkeypatch.setattr(reader, "read", lambda **kwargs: reader.read_for_page(NOW) and (_ for _ in ()).throw(OSError("disk")))
     started[0]()   # the refresh: a render during it, and an error in it, both leave the page working
     assert reader._MEMO["at"] is not None and reader.read_for_page(NOW)["snapshot"] == SNAP
+
+
+
+def test_a_fresh_process_shows_the_kept_copy_at_once_and_asks_the_almanac_in_the_background(monkeypatch, tmp_path):
+    real_read(good(), tmp_path, NOW)   # a copy kept on disk by an earlier process
+    monkeypatch.setattr(reader, "_MEMO", {"at": None, "read": None})
+    monkeypatch.setattr(reader, "_REFRESHING", reader.threading.Lock())
+    monkeypatch.setattr(reader, "cache_dir", lambda: tmp_path)
+    monkeypatch.setattr(reader, "read", lambda **kwargs: pytest.fail("the first render waited on the Almanac"))
+    started = []
+    monkeypatch.setattr(reader.threading, "Thread", lambda target, daemon: started.append(target) or type("T", (), {"start": lambda self: None})())
+    assert reader.read_for_page(NOW)["snapshot"]["version"] == 42
+    assert len(started) == 1
+
+
+def test_a_failed_read_never_erases_a_good_copy_in_memory(monkeypatch, tmp_path):
+    monkeypatch.setattr(reader, "_MEMO", {"at": 0.0, "read": {"snapshot": SNAP, "live": True, "error": None}})
+    monkeypatch.setattr(reader, "cache_dir", lambda: tmp_path)   # nothing on disk
+    monkeypatch.setattr(reader, "fetch", lambda session=None, **kwargs: (_ for _ in ()).throw(reader.SnapshotError("down")))
+    result = real_read(now=NOW)
+    assert result["snapshot"] == SNAP and reader._MEMO["read"]["snapshot"] == SNAP
+
+
+def test_a_kept_copy_on_a_read_only_disk_is_still_read(tmp_path):
+    real_read(good(), tmp_path, NOW)
+    for path in tmp_path.iterdir():
+        path.chmod(0o444)
+    tmp_path.chmod(0o555)
+    try:
+        assert reader._last_good(tmp_path)["version"] == 42
+    finally:
+        tmp_path.chmod(0o755)

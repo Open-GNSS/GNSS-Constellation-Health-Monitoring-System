@@ -172,15 +172,15 @@ def _held(folder):
 def _last_good(folder):
     """The kept pair, read under a shared lock, so a keeper cannot remove the file between the pointer and it."""
     try:
-        with open(folder / ".lock", "a") as lock:
-            fcntl.flock(lock, fcntl.LOCK_SH)
-            try:
-                pointer = json.loads((folder / "pointer.json").read_text(encoding="utf-8"))
-                return check(pointer, (folder / f"{pointer['sha256']}.json").read_bytes())
-            finally:
-                fcntl.flock(lock, fcntl.LOCK_UN)
-    except (OSError, ValueError, TypeError, KeyError, SnapshotError):
-        return None
+        lock = open(folder / ".lock")   # read-only: a cache on a read-only disk is still readable
+    except OSError:
+        return _held(folder)   # no lock file: no keeper has written here, so nothing can be removed mid-read
+    with lock:
+        fcntl.flock(lock, fcntl.LOCK_SH)
+        try:
+            return _held(folder)
+        finally:
+            fcntl.flock(lock, fcntl.LOCK_UN)
 
 
 def read(session=None, folder=None, now=None, force=False, timeout=None):
@@ -212,7 +212,10 @@ def read(session=None, folder=None, now=None, force=False, timeout=None):
     if default:
         with _MEMO_LOCK:
             memo = _MEMO["read"]
-            if memo and memo["snapshot"] and result["snapshot"] and memo["snapshot"]["version"] > result["snapshot"]["version"]:
+            # Never older than the copy already in memory, and never none when memory holds one (a read that failed
+            # while another succeeded must not erase it).
+            if memo and memo["snapshot"] and (result["snapshot"] is None
+                                              or memo["snapshot"]["version"] > result["snapshot"]["version"]):
                 result = {**result, "snapshot": memo["snapshot"]}
             _MEMO.update(at=monotonic(), read=result)
     return _with_age(result, now)
@@ -227,7 +230,15 @@ def read_for_page(now=None):
     with _MEMO_LOCK:
         memo, at = _MEMO["read"], _MEMO["at"]
     if memo is None:
-        return read(now=now)
+        # A fresh process: show the copy kept on disk at once and ask the Almanac in the background; only with no copy
+        # on disk at all does the first render wait for one read (short timeouts).
+        kept = _last_good(cache_dir())
+        if kept is None:
+            return read(now=now)
+        memo, at = {"snapshot": kept, "live": True, "error": None, "empty": False}, monotonic() - settings.READ_EVERY_SECONDS
+        with _MEMO_LOCK:
+            if _MEMO["read"] is None:
+                _MEMO.update(at=at, read=memo)
     if monotonic() - at >= settings.READ_EVERY_SECONDS and _REFRESHING.acquire(blocking=False):
         def refresh():   # never clears the memory copy's time: a render meanwhile gets the copy it has
             try:
