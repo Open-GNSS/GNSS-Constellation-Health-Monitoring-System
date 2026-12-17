@@ -118,3 +118,12 @@ def test_each_rule_outranks_the_next_in_written_order(kind, higher, lower):
     rows = [{**assertion(1, lower, "a"), "kind": kind}, {**assertion(2, higher, "b"), "kind": kind}]
     decided = next(row for row in decider.decide(rows, {}, context()) if row["kind"] == kind)
     assert decided["value"] == "b"
+
+
+
+def test_a_new_rule_version_re_decides_even_when_value_and_rule_are_unchanged():
+    first = decider.decide([assertion()], {}, context())
+    current = {row["kind"]: {row["entity"]: {**row, "id": i}} for i, row in enumerate(first, 10)}
+    newer = {**context(), "rule_version": str(int(settings.RULE_VERSION) + 1)}
+    again = decider.decide([assertion(99)], current, newer)
+    assert again and all(row["rule_version"] == newer["rule_version"] and row["supersedes"] in (10, 11) for row in again)

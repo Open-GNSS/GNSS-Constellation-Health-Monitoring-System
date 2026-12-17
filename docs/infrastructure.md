@@ -202,11 +202,11 @@ pointer each tick and restarts a silent engine once (`evidence/schedule.json` �
 clock, or the binding has nothing to point at. The nightly export (`almanac-export.yml`, 04:35 UTC) needs
 `ALMANAC_TOKEN_EXPORT` and `ARCHIVE_DEPLOY_KEY`; Healthchecks.io check `almanac-export` is created on its first ping.
 
-Its writers run on GitHub Actions: `almanac-identity.yml` (after a registry change on `main`) and `almanac-status.yml`
-(after each RINEX check). They read the secrets above and `ARCHIVE_DEPLOY_KEY` (the status engine reads orbit history
-from the private archive), keep their outbox on the branch `almanac` (never delete it), and the status job pings the
-Healthchecks.io check `almanac-write` (created on its first ping). The first identity sync must run once by hand after
-the tokens are set (Actions › Almanac identity › Run workflow), before the first status run.
+Its writer runs on GitHub Actions: `almanac-status.yml` (after each RINEX check, and by hand) writes identity first,
+then status and decisions; it is the only identity writer, so two runs never overlap. It reads the secrets above and `ARCHIVE_DEPLOY_KEY` (the status engine reads orbit history
+from the private archive), keeps its outbox on the branch `almanac` (never delete it), and pings the
+Healthchecks.io check `almanac-write` (created on its first ping). The first run is by hand after
+the tokens are set (Actions › Almanac status › Run workflow).
 
 Deploy a change from `cloudflare/almanac/`: `npm ci`, `npm test`, then `npx wrangler d1 migrations apply almanac
 --remote` (only when `migrations/` gained a file) and `npx wrangler deploy`. Migrations only ever add: a new file, never

@@ -224,3 +224,10 @@ def test_the_dashboard_reads_through_the_page_reader_that_never_waits(monkeypatc
 def test_before_the_decider_has_ever_written_the_age_is_the_status_engines(reading, galileo):
     reading["snapshot"]["as_of"] = {"status": "2026-12-17T06:41:20Z", "decider": None}
     assert system_summary.summary("Galileo", galileo)["almanac_line"] == "Status as of 06:41 UTC"
+
+
+
+def test_a_copy_from_disk_not_yet_checked_is_never_called_not_reached(reading, galileo):
+    reading.update(live=False, error=snapshot.NOT_READ_YET)
+    reading["snapshot"]["as_of"]["status"] = "2026-12-16T06:41:20Z"
+    assert system_summary.summary("Galileo", galileo)["almanac_line"] == "Status as of 16 Dec 06:41 UTC"

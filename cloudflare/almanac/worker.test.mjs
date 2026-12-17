@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { Miniflare } from "miniflare";
-import { handleWrite } from "./write.js";
+import { classify, handleWrite } from "./write.js";
 import { publishSnapshot } from "./snapshot.js";
 
 const scriptPath = new URL("./worker.js", import.meta.url).pathname;
@@ -1198,7 +1198,7 @@ test("a malformed identity time is refused (400), never a 500 that the client wo
 
 // ---- Round 8 (gpt-6-astra)
 
-test("D1 failing mid-write is retried (500), never refused as the request's fault", async (t) => {
+test("D1 failing mid-write is retried (503), never refused as the request's fault", async (t) => {
   const h = await createHarness();
   t.after(() => h.mf.dispose());
   await seedIdentity(h, "registry:d1-down");
@@ -1207,8 +1207,10 @@ test("D1 failing mid-write is retried (500), never refused as the request's faul
     return typeof target[name] === "function" ? target[name].bind(target) : target[name];
   } });
   const body = JSON.stringify({ idempotency_key: "status:d1-down", run: run(), assertions: [] });
-  await assert.rejects(() => handleWrite(new Request("https://almanac.opengnss.org/v1/write", { method: "POST", body }),
-    { DB: db, SNAPSHOTS: h.bucket }, "status"), (error) => !(error instanceof TypeError));
+  const response = await handleWrite(new Request("https://almanac.opengnss.org/v1/write", { method: "POST", body }),
+    { DB: db, SNAPSHOTS: h.bucket }, "status");
+  assert.equal(response.status, 503);
+  assert.equal(response.headers.get("Retry-After"), "5");
 });
 
 test("an identical copy that commits while this one is checked: this one gets the receipt, not 409", async (t) => {
@@ -1234,4 +1236,33 @@ test("an identical copy that commits while this one is checked: this one gets th
   const response = await handleWrite(request(), { DB: db, SNAPSHOTS: h.bucket }, "decider");
   assert.equal(response.status, 200);
   assert.equal((await response.json()).replayed, true);
+});
+
+// ---- The answer table (answers.json): every answer the Worker gives is one of its rows, with the class the row names.
+// tests/test_almanac_client.py checks the other half: each row's class is what the client does with the batch.
+
+test("every answer is a row of answers.json: refused, retried or a receipt, as its row says", async (t) => {
+  const h = await createHarness();
+  t.after(() => h.mf.dispose());
+  const answers = JSON.parse(readFileSync(new URL("./answers.json", import.meta.url), "utf8")).answers;
+  const classOf = (response) => answers[String(response.status)]?.client;
+  await seedIdentity(h, "registry:table");
+  const dropped = new Proxy(h.db, { get(target, name) {
+    if (name === "batch") return async () => { throw new TypeError("Network connection lost."); };
+    return typeof target[name] === "function" ? target[name].bind(target) : target[name];
+  } });
+  const write = (body, db = h.db) => handleWrite(new Request("https://almanac.opengnss.org/v1/write", { method: "POST", body: JSON.stringify(body) }),
+    { DB: db, SNAPSHOTS: h.bucket }, "registry");
+  const first = withIdentity("registry:twice", {});
+  const rows = [
+    ["body that is not JSON", await raw(h, TOKENS.registry, "{"), "refuse"],
+    ["no token", await raw(h, "", "{}"), "refuse"],
+    ["a malformed identity time (hour 24)", await write(withIdentity("registry:h24",
+      { slot_periods: [{ svn: "E210", slot: "E/1/A01", valid_from: "2026-12-16T24:01:00Z" }] })), "refuse"],
+    ["the same key for other bytes", (await write(first), await write({ ...first, run: run("failed") })), "refuse"],
+    ["the same request again", await write(first), "receipt"],
+    ["a dropped D1 connection", await write(withIdentity("registry:dropped", {}), dropped), "retry"],
+    ["anything unexpected", classify(new Error("boom")), "retry"],
+  ];
+  for (const [what, response, expected] of rows) assert.equal(classOf(response), expected, `${what}: ${response.status}`);
 });

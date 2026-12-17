@@ -1,0 +1,16 @@
+{
+  "about": "Every answer POST /v1/write gives, and what the client (almanac/client.py) does with it. The Worker classifies every failure through one function (write.js: classify); the client reads its retry set from here. docs/almanac.md shows this table.",
+  "answers": {
+    "200": {"means": "written (or an identical request already was): the receipt", "client": "receipt"},
+    "400": {"means": "the request is malformed: not JSON, a missing or unknown field, a value of the wrong type", "client": "refuse"},
+    "401": {"means": "no token, or one that matches no role", "client": "refuse"},
+    "403": {"means": "this token may not write that section or kind", "client": "refuse"},
+    "409": {"means": "conflicts with what the Almanac holds: the key was used for other bytes, or another decider got there first", "client": "refuse"},
+    "413": {"means": "more than 5,000 rows", "client": "refuse"},
+    "422": {"means": "breaks a rule of the contract or the database (every problem listed)", "client": "refuse"},
+    "408": {"means": "the request timed out on the way", "client": "retry"},
+    "429": {"means": "too many requests: wait Retry-After", "client": "retry"},
+    "500": {"means": "something unexpected in the Worker: retried, and the job fails if it lasts", "client": "retry"},
+    "503": {"means": "D1, R2 or the network failed for now, or identity changed under the write: send the same bytes after Retry-After", "client": "retry"}
+  }
+}
