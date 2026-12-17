@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-17T06:52:42Z",
+ "generated_at": "2026-12-17T09:58:24Z",
  "items": [
   {
    "address": "https://news.google.com/rss/articles/CBMipwFBVV95cUxNdUUzMzF1bGNGTDBya1hTdDVMWEZwWkI1dVBEYjNwLVVJVHVzY1h2RjAwRTlCNHZ5R0x3cUxDX0k4eVRLaWlaT0ZSckEtUEZSYWhqMUsxUXBhTHlaaFFlVGFUVXhzMGU0VnYtdlRDOXczdkpUajc4Ql9sd2FjY1Y3ZGVRYXh4WElVZnZvbi1TTVFvdGxYeUFHM0kteXZ3aDAzTDd6ZkVkNA?oc=5",
@@ -1190,6 +1190,22 @@
    "summary": "",
    "title": "Galileo Emergency Warning Satellite Service (EWSS) diagram",
    "via": "https://www.euspa.europa.eu/rss.xml"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMioAFBVV95cUxPZnpaNmFibGtsU1BSMmVMV2YyNGpXZldOendKRmxkUl9ldXRXZ0g1VmY3YjVhNmxxREpBelZsZnRJUllrcVpablNIVkx5d3ltTVcxQ0tKdWtOLUpjdGZ2NTdOSi1JSFVHbjYwQUN0U2dsWVlYR0Z3YXpIYlVSNFZLMk5OR3RxSThfZ1FUSm5BbXFfZVpxczEwTUpaQzhEazVL?oc=5",
+   "category": "other",
+   "constellations": [
+    "NavIC"
+   ],
+   "fetched_at": "2026-12-17T09:57:22Z",
+   "grade": "",
+   "grade_standing": "not graded",
+   "outlet": "Cityairnews",
+   "published_at": "2026-12-02T08:00:00Z",
+   "source_id": "cityairnews.com",
+   "summary": "",
+   "title": "How NVS-03 Mission is bolstering India's navigation capabilities",
+   "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
    "address": "https://news.google.com/rss/articles/CBMilgFBVV95cUxOd2ZNcVExb1RzNHdBYzg1RXdCTG9YcGVmY2xWRkFsMGl2VThqUUZyVjFSdXQwS0pGQlZyTy12STZscjNqUzJiSjVGaUdDNkhSeWNQZnZ1VG9lWWNGREpkcDFPYUVkVGlpcldtQjRmWHdlU1ljc2J4blJPdzZVQlMzSXI3MXdrallBb3R2djdBRkhHU2Q0Q0E?oc=5",
@@ -3090,22 +3106,6 @@
    "source_id": "english.mathrubhumi.com",
    "summary": "",
    "title": "India’s NavIC: Securing home before reaching the world",
-   "via": "https://news.google.com/rss/search?q=GLONASS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
-   "address": "https://news.google.com/rss/articles/CBMivwFBVV95cUxPd1BiMmdNZnl0eTh1YVNEd0ItZS1yY3BIRTJLLUw0SUFJQzh2WF8xc3U2dHZQNVpfcGxvaGs3SEo1N0tZeGxndFEweGJyQjVfZFZvXzBycTRFakE3MEhrdTYzTGlBQXA3b00zenl6cTJ6UzQtaDBWb3FBQ2pmYThpQVJuNW9EQ1ZVMFo4QmdlYnpiZXdoWW45aTNIa2FnZ05iWGJzb1lxWkJLeGtWTXotUzNRSzRjU3Zhekx5R3BKWQ?oc=5",
-   "category": "other",
-   "constellations": [
-    "NavIC"
-   ],
-   "fetched_at": "2026-11-01T16:28:09Z",
-   "grade": "D",
-   "grade_standing": "provisional",
-   "outlet": "The Hans India",
-   "published_at": "2026-11-01T08:53:59Z",
-   "source_id": "thehansindia.com",
-   "summary": "",
-   "title": "How NVS-03 Mission is bolstering India's navigation capabilities",
    "via": "https://news.google.com/rss/search?q=GLONASS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
@@ -8717,22 +8717,6 @@
    "summary": "",
    "title": "Targeted jamming incident blinds GPS and BeiDou in east China’s Nanjing",
    "via": "https://news.google.com/rss/search?q=BeiDou+satellite&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
-   "address": "https://news.google.com/rss/articles/CBMiZEFVX3lxTE1UaHZtLTZsanFQeGM4bGNRRmJvNnM2TGstX1BoSkZ6MWsxZ0liWE5WZFE1QTZPWFRxYkVoR09EenhCb0xWRTdlWFB6UmVZejNIRk9GaUxmcHVtZzlNbDUzbVV5dU8?oc=5",
-   "category": "launch",
-   "constellations": [
-    "QZSS"
-   ],
-   "fetched_at": "2026-10-19T22:40:08Z",
-   "grade": "B",
-   "grade_standing": "confirmed",
-   "outlet": "Japan Aerospace Exploration Agency",
-   "published_at": "2025-12-17T08:00:00Z",
-   "source_id": "global.jaxa.jp",
-   "summary": "",
-   "title": "Launch Cancellation of MICHIBIKI No. 5, Quasi-Zenith Satellite System (QZS-5) aboard H3 Launch Vehicle flight No.8",
-   "via": "https://news.google.com/rss/search?q=QZSS+OR+Michibiki+satellite&hl=en-IN&gl=IN&ceid=IN:en"
   }
  ],
  "rules": {
@@ -9079,6 +9063,15 @@
    "name": "China Daily",
    "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
    "reason": "A Chinese state-owned newspaper: carries official statements; graded as general news"
+  },
+  "cityairnews.com": {
+   "grade": "",
+   "grade_standing": "not graded",
+   "graded_by": "",
+   "kind": "",
+   "name": "cityairnews.com",
+   "note": "",
+   "reason": ""
   },
   "computerweekly.com": {
    "grade": "C",
