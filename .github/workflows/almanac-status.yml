@@ -67,7 +67,11 @@ jobs:
 
       # Identity first, so every satellite the status engine writes about exists (a registry change merged just
       # before this run would otherwise refuse the whole day's batch). Unchanged identity is a held batch: no write.
+      # Identity failing (to build: the Almanac unreachable; or to send) never stops today's status, which needs no
+      # Almanac to build and waits in its outbox if it cannot be sent; it still fails the job and its report.
       - name: Build identity
+        id: identity_build
+        continue-on-error: true
         run: python scripts/almanac_identity.py build --outbox "$ALMANAC_BRANCH_DIR/outbox/registry"
 
       - name: Save outbox after identity build
@@ -85,6 +89,7 @@ jobs:
       # A failed identity send must not stop today's status: it still fails the job (the last step) and its report.
       - name: Send identity
         id: identity
+        if: steps.identity_build.outcome == 'success'
         continue-on-error: true
         run: python scripts/almanac_identity.py send --outbox "$ALMANAC_BRANCH_DIR/outbox/registry"
 
@@ -174,7 +179,7 @@ jobs:
         if: always()
         env:
           KEY: ${{ secrets.HEALTHCHECKS_PING_KEY }}
-          OUTCOME: ${{ job.status == 'success' && steps.identity.outcome != 'failure' && '0' || '1' }}
+          OUTCOME: ${{ job.status == 'success' && steps.identity.outcome != 'failure' && steps.identity_build.outcome != 'failure' && '0' || '1' }}
         run: |
           if [ -z "$KEY" ]; then
             echo "Not reported to Healthchecks.io: no key."
@@ -186,7 +191,7 @@ jobs:
             || echo "::warning::Healthchecks.io did not take this report."
 
       - name: Fail if identity failed
-        if: steps.identity.outcome == 'failure'
+        if: steps.identity.outcome == 'failure' || steps.identity_build.outcome == 'failure'
         run: |
-          echo "::error::The identity sync failed (see Send identity): today's status went, but identity needs a person."
+          echo "::error::The identity sync failed (see Build identity / Send identity): today's status went on; identity needs a look."
           exit 1

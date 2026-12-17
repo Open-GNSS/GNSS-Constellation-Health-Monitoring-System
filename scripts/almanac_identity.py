@@ -45,6 +45,7 @@ def build_batch(outbox):
     # snapshot, which is empty on a rerun once written): a slot swap changes the key, a rerun does not.
     keyed = {name: rows for name, rows in section.items() if name != "slot_periods"}
     keyed["assignments"] = identity.assignments()
+    keyed["commit"] = commit_sha   # a revert to an earlier registry is a new commit, so it is sent, not taken as held
     digest = hashlib.sha256(json.dumps(keyed, sort_keys=True, separators=(",", ":"),
                                       ensure_ascii=False).encode()).hexdigest()
     return {"idempotency_key": f"registry:{digest}",

@@ -204,8 +204,10 @@ def read(session=None, folder=None, now=None, force=False, timeout=None):
         if held is not None and held["version"] > snapshot["version"]:   # a slower read never rolls back
             snapshot = held
         result = {"snapshot": snapshot, "live": True, "error": None, "empty": False}
-    except NothingPublished as error:
-        result = {"snapshot": None, "live": True, "error": str(error), "empty": True}
+    except NothingPublished as error:   # a copy kept earlier means the pointer was lost, not that nothing exists
+        kept = _last_good(folder)
+        result = ({"snapshot": None, "live": True, "error": str(error), "empty": True} if kept is None
+                  else {"snapshot": kept, "live": False, "error": str(error), "empty": False})
     except SnapshotError as error:
         LOG.warning("almanac snapshot: %s", error)
         result = {"snapshot": _last_good(folder), "live": False, "error": str(error), "empty": False}

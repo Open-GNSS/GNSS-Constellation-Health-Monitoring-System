@@ -127,7 +127,8 @@ def test_same_inputs_twice_have_same_key_and_do_not_send_again(api, monkeypatch,
     key = json.loads(body)["idempotency_key"]
     rows = script.status.assertions(data)
     keyed = {"assertions": rows, "tracked": sorted(row["svn"] for row in data["dashboard_rows"]),
-             "observed_at": max((row["observed_at"] for row in rows), default=data["observed_at"])}
+             "observed_at": max((row["observed_at"] for row in rows), default=data["observed_at"]),
+             "rules": {**settings.RULE_TABLES, "sources": settings.SOURCES, "rule_version": settings.RULE_VERSION}}
     assert key == "status:" + hashlib.sha256(script._json_bytes(keyed)).hexdigest()
     send_all(outbox)
     calls = len(api.calls)
@@ -314,7 +315,7 @@ def test_identity_default_sends_canonical_batch_and_prints_receipt(api, monkeypa
     batch = api.calls[0][1]
     assert api.calls[0][0] == "test-registry"
     assert seen == [("registry-sha", AT, {"E201": "E/1/1"})]
-    keyed = {**section, "assignments": identity.assignments()}
+    keyed = {**section, "assignments": identity.assignments(), "commit": "registry-sha"}
     assert batch["idempotency_key"] == "registry:" + hashlib.sha256(script._json_bytes(keyed)).hexdigest()
     assert batch["run"]["job"] == settings.IDENTITY_JOB and batch["run"]["code_version"] == "registry-sha"   # the commit it syncs
     assert json.loads(capsys.readouterr().out)["run_id"] == 2
@@ -419,3 +420,33 @@ def test_a_retirement_the_catalogue_dates_only_roughly_is_dated_when_we_learned_
     data["catalogue_rows"] = [{"svn": "I011", "operations_ended": "2025 Feb?"}]
     rows = [row for row in script.status.assertions(data) if row["source"] == settings.CATALOGUE_SOURCE]
     assert {row["valid_from"] for row in rows} == {AT} and all("2025 Feb?" in row["evidence"] for row in rows)
+
+
+
+def test_a_revert_to_an_earlier_registry_is_sent_not_taken_as_held(api, monkeypatch, tmp_path):
+    monkeypatch.setattr(identity, "build", lambda *args: {"satellites": [], "slot_periods": []})
+    first = identity_script.build_batch(tmp_path)["idempotency_key"]
+    monkeypatch.setattr(identity_script, "_git", lambda *args: f"revert-sha {AT}" if "log" in args else "code-sha")
+    assert identity_script.build_batch(tmp_path)["idempotency_key"] != first
+
+
+def test_a_rule_change_over_the_same_inputs_is_a_new_batch_decided_by_the_new_rules(api, monkeypatch, tmp_path):
+    fake_inputs(monkeypatch)
+    outbox = tmp_path / "status"
+    first = json.loads(script.build(outbox).read_bytes())["idempotency_key"]
+    monkeypatch.setattr(settings, "RULE_VERSION", "2")
+    second = json.loads(script.build(outbox).read_bytes())["idempotency_key"]
+    assert first != second
+
+
+def test_identity_failing_never_stops_todays_status_in_the_workflow():
+    text = (settings_root() / ".github/workflows/almanac-status.yml").read_text()
+    steps = {block.split("\n", 1)[0].strip(): block for block in text.split("      - name: ")[1:]}
+    assert "continue-on-error: true" in steps["Build identity"] and "continue-on-error: true" in steps["Send identity"]
+    assert "\n        if:" not in steps["Read orbit_gap.json from orbit-checks"]
+    assert "\n        if:" not in steps["Build status outbox"]
+    assert "identity_build" in steps["Fail if identity failed"]
+
+
+def settings_root():
+    return Path(__file__).resolve().parent.parent
