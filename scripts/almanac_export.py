@@ -64,9 +64,30 @@ def _hash_row(digest, values):
     digest.update((json.dumps(values, ensure_ascii=False, separators=(",", ":"), allow_nan=False) + "\n").encode("utf-8"))
 
 
-def _page(session, table, after, credential, *, sleep, rng):
-    base = (os.getenv("ALMANAC_URL", "").strip() or settings.ALMANAC_URL).rstrip("/")
-    url = f"{base}/v1/export/{table}?after={after}"
+def _base():
+    return (os.getenv("ALMANAC_URL", "").strip() or settings.ALMANAC_URL).rstrip("/")
+
+
+def _cutoff(session):
+    """The newest committed run: the snapshot pointer's version (each write publishes before it answers). Every
+    table is exported up to it, so a write landing mid-export is left out of all of them alike. Run 1 (the migration)
+    when nothing is published yet."""
+    try:
+        reply = session.get(f"{_base()}/v1/snapshot/latest", timeout=settings.TIMEOUT_SECONDS, allow_redirects=False)
+        if reply.status_code == 404:
+            return 1
+        if reply.status_code != 200:
+            raise ExportError(f"the cutoff (the snapshot pointer) answered HTTP {reply.status_code}")
+        version = reply.json()["version"]
+    except (requests.RequestException, ValueError, KeyError, TypeError) as error:
+        raise ExportError(f"the cutoff (the snapshot pointer) could not be read: {error}") from error
+    if type(version) is not int or version < 1:
+        raise ExportError(f"the snapshot pointer's version is not a run id: {version!r}")
+    return version
+
+
+def _page(session, table, after, credential, *, sleep, rng, until):
+    url = f"{_base()}/v1/export/{table}?after={after}&until={until}"
     headers = {"Authorization": f"Bearer {credential}", "User-Agent": client.USER_AGENT}
     retry_after = None
     for attempt in range(1, settings.ATTEMPTS + 1):
@@ -94,14 +115,14 @@ def _page(session, table, after, credential, *, sleep, rng):
     raise ExportError(f"{table}: download failed after {settings.ATTEMPTS} tries")
 
 
-def _export_table(folder, table, columns, session, credential, *, sleep, rng):
+def _export_table(folder, table, columns, session, credential, *, sleep, rng, until):
     names = [name for name, _ in columns]
     digest, count, after = hashlib.sha256(), 0, 0
     with (folder / f"{table}.csv").open("w", encoding="utf-8", newline="") as handle:
         writer = csv.writer(handle)
         writer.writerow(names)
         while True:
-            page = _page(session, table, after, credential, sleep=sleep, rng=rng)
+            page = _page(session, table, after, credential, sleep=sleep, rng=rng, until=until)
             if not isinstance(page, dict) or page.get("table") != table or not isinstance(page.get("rows"), list) \
                     or "next" not in page or len(page["rows"]) > 5000:
                 raise ExportError(f"{table}: download page shape check failed")
@@ -207,10 +228,12 @@ def export_archive(archive, *, session=None, sleep=time.sleep, rng=random.random
         folder = Path(temporary)
         with closing(_database(":memory:")) as schema, \
                 (requests.Session() if session is None else nullcontext(session)) as session:
+            until = _cutoff(session)
             tables = {table: _export_table(folder, table, _columns(schema, table), session, credential,
-                                           sleep=sleep, rng=rng) for table in TABLES}
+                                           sleep=sleep, rng=rng, until=until) for table in TABLES}
         restore_and_check(folder, tables)
-        manifest = {"exported_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "tables": tables}
+        manifest = {"exported_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "until_run": until,
+                    "tables": tables}
         with (folder / "export.json").open("w", encoding="utf-8") as handle:
             json.dump(manifest, handle, indent=2)
             handle.write("\n")

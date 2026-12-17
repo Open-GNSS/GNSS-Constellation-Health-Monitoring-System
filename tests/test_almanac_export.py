@@ -21,22 +21,28 @@ class Reply:
 
 
 class Session:
-    def __init__(self, db, replies=()):
-        self.db, self.replies, self.seen = db, list(replies), []
+    def __init__(self, db, replies=(), latest=None):
+        self.db, self.replies, self.seen, self.latest = db, list(replies), [], latest
 
     def get(self, url, **options):
+        parts = urlsplit(url)
+        if parts.path.endswith("/v1/snapshot/latest"):   # the cutoff (not counted in seen: those are export pages)
+            latest = self.latest or self.db.execute("SELECT max(id) FROM run").fetchone()[0]
+            return Reply(payload={"schema": "almanac-snapshot/1", "version": latest})
         self.seen.append((url, options))
         if self.replies:
             reply = self.replies.pop(0)
             if isinstance(reply, Exception):
                 raise reply
             return reply
-        parts = urlsplit(url)
-        table, after = parts.path.rsplit("/", 1)[1], int(parse_qs(parts.query)["after"][0])
+        query = parse_qs(parts.query)
+        table, after, until = parts.path.rsplit("/", 1)[1], int(query["after"][0]), int(query["until"][0])
+        cutoff = ("id <= ?" if table == "run" else "decision_id IN (SELECT id FROM decision WHERE run_id <= ?)"
+                  if table == "decision_input" else "run_id <= ?")   # as cloudflare/almanac/reads.js
         assert table in export.TABLES
         # Two rows per page exercises continuation and the final empty page without thousands of fixtures.
         rows = [dict(row) for row in self.db.execute(
-            f'SELECT rowid AS rowid_, * FROM "{table}" WHERE rowid > ? ORDER BY rowid LIMIT 2', (after,))]
+            f'SELECT rowid AS rowid_, * FROM "{table}" WHERE rowid > ? AND {cutoff} ORDER BY rowid LIMIT 2', (after, until))]
         # JavaScript JSON.stringify(55.0) emits 55, unlike Python's json.dumps.
         for row in rows:
             for name, value in row.items():
@@ -127,7 +133,7 @@ def test_exports_all_tables_with_exact_columns_nulls_text_and_matching_restore_h
     export.restore_and_check(folder, manifest["tables"])
     assert manifest["tables"]["decision_input"]["rows"] == 2
     assert len(session.seen) > len(export.TABLES)
-    assert any(url.endswith("/run?after=4") for url, _ in session.seen)
+    assert any("/run?after=4&until=" in url for url, _ in session.seen)
     for url, options in session.seen:
         assert url.startswith("https://almanac.test/v1/export/")
         assert options["headers"]["Authorization"] == "Bearer export-secret"
@@ -285,3 +291,20 @@ def test_workflow_checks_out_archive_logs_publishes_only_success_and_pings_last(
     assert "job.status == 'success' && '0' || '1'" in ping
     assert "https://hc-ping.com/$KEY/almanac-export/$OUTCOME?create=1" in ping
     assert "- name:" not in ping
+
+
+
+def test_a_write_landing_mid_export_is_left_out_of_every_table_and_the_restore_passes(database, tmp_path):
+    """The cutoff is read once, first: a run committed after it (here run 5, with its assertion) is in no table."""
+    session = Session(database, latest=4)
+    database.executescript("""
+        INSERT INTO run SELECT 5, 'status', 'almanac-status', 'abc', started_at, finished_at,
+            'ok', 'test:5', request_sha256, 1, recorded_at FROM run WHERE id = 1;
+        INSERT INTO assertion (run_id, ref, entity_id, kind, value, valid_from, observed_at, basis, source_id, evidence,
+            written_by, recorded_at) SELECT 5, 'late', entity_id, kind, value, valid_from, observed_at, basis, source_id,
+            evidence, written_by, recorded_at FROM assertion LIMIT 1;
+    """)
+    manifest = export.export_archive(tmp_path, session=session, sleep=lambda _: None)
+    assert manifest["until_run"] == 4
+    runs = (tmp_path / "almanac" / "run.csv").read_text()
+    assert "test:5" not in runs and "late" not in (tmp_path / "almanac" / "assertion.csv").read_text()
