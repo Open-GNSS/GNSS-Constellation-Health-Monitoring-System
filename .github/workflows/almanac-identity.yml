@@ -1,0 +1,100 @@
+name: Almanac identity
+
+on:
+  push:
+    branches: [main]
+    paths: ['registry/**']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: almanac-identity
+  cancel-in-progress: false
+
+jobs:
+  write:
+    if: github.repository == 'Open-GNSS/GNSS-Constellation-Health-Monitoring-System'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      ALMANAC_TOKEN_REGISTRY: ${{ secrets.ALMANAC_TOKEN_REGISTRY }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - run: pip install -r requirements.txt
+
+      - name: Read writer settings
+        run: |
+          python - <<'PYTHON' >> "$GITHUB_ENV"
+          from almanac import settings
+          print(f"ALMANAC_BRANCH={settings.BRANCH}")
+          PYTHON
+          echo "ALMANAC_BRANCH_DIR=$RUNNER_TEMP/almanac-branch" >> "$GITHUB_ENV"
+
+      - name: Check out the durable outbox branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git ls-remote --exit-code --heads origin "$ALMANAC_BRANCH" > /dev/null; then
+            git fetch --quiet origin "$ALMANAC_BRANCH"
+            git worktree add "$ALMANAC_BRANCH_DIR" -b "$ALMANAC_BRANCH" FETCH_HEAD
+          else
+            remote_exit=$?
+            [ "$remote_exit" -eq 2 ] || exit "$remote_exit"
+            git worktree add --detach --no-checkout "$ALMANAC_BRANCH_DIR" HEAD
+            git -C "$ALMANAC_BRANCH_DIR" switch --orphan "$ALMANAC_BRANCH"
+            mkdir -p "$ALMANAC_BRANCH_DIR/outbox"
+            printf '%s\n' '# Almanac outboxes' '' 'Durable requests and receipts. Keep this branch and its history.' > "$ALMANAC_BRANCH_DIR/outbox/README.md"
+          fi
+
+      - name: Build identity outbox
+        run: python scripts/almanac_identity.py build --outbox "$ALMANAC_BRANCH_DIR/outbox/registry"
+
+      - name: Save outbox after build
+        if: always()
+        run: |
+          [ -d "$ALMANAC_BRANCH_DIR/outbox" ] || exit 0
+          cd "$ALMANAC_BRANCH_DIR"
+          git add -- outbox ':!outbox/*/snapshot-cache/**'
+          if ! git diff --cached --quiet; then
+            git commit --quiet -m "Almanac identity outbox after build"
+          fi
+          git push --quiet --set-upstream origin "$ALMANAC_BRANCH" \
+            || { git pull --rebase --quiet origin "$ALMANAC_BRANCH" && git push --quiet origin "$ALMANAC_BRANCH"; }
+
+      - name: Send identity outbox
+        run: python scripts/almanac_identity.py send --outbox "$ALMANAC_BRANCH_DIR/outbox/registry"
+
+      - name: Save outbox after send
+        if: always()
+        run: |
+          [ -d "$ALMANAC_BRANCH_DIR/outbox" ] || exit 0
+          cd "$ALMANAC_BRANCH_DIR"
+          git add -- outbox ':!outbox/*/snapshot-cache/**'
+          if ! git diff --cached --quiet; then
+            git commit --quiet -m "Almanac identity outbox after send"
+          fi
+          git push --quiet --set-upstream origin "$ALMANAC_BRANCH" \
+            || { git pull --rebase --quiet origin "$ALMANAC_BRANCH" && git push --quiet origin "$ALMANAC_BRANCH"; }
+
+      # A failed identity sync marks the Almanac's write check down (no check of its own: Healthchecks' free plan
+      # allows 20). The status job also syncs identity first, so a missed run here is caught up there.
+      - name: Tell Healthchecks.io if identity failed
+        if: failure()
+        env:
+          KEY: ${{ secrets.HEALTHCHECKS_PING_KEY }}
+        run: |
+          [ -n "$KEY" ] || { echo "Not reported to Healthchecks.io: no key."; exit 0; }
+          KEY=$(printf %s "$KEY" | tr -d '[:space:]')
+          printf 'identity sync failed: run_id=%s\n' "${{ github.run_id }}" \
+            | curl -fsS -m 10 --retry 3 --data-binary @- "https://hc-ping.com/$KEY/almanac-write/fail" \
+            || echo "::warning::Healthchecks.io did not take this report."

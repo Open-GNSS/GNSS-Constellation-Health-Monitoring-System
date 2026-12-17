@@ -1,0 +1,90 @@
+"""Source assertions only. Missing evidence is left for the decider's unknown rule."""
+
+from datetime import datetime, timezone
+import hashlib
+import json
+
+from analysis import commissioning
+from almanac import settings
+from ui import orbit_age
+
+
+def utc(value, *, day=False):
+    """ISO/Space-Track epoch or a full GCAT calendar date, expressed in UTC seconds."""
+    text = str(value).strip()
+    try:
+        at = datetime.fromisoformat(text.replace("Z", "+00:00"))
+    except ValueError:
+        at = datetime.strptime(text, "%Y %b %d")
+    at = at.replace(tzinfo=timezone.utc) if at.tzinfo is None else at.astimezone(timezone.utc)
+    if day:
+        at = at.replace(hour=0, minute=0, second=0, microsecond=0)
+    return at.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def reason_status(reason):
+    """The status a person's exclusion states, by the phrase that comes first in its text; None when it states none
+    (no guess: the satellite then falls to the other rules, or to unknown)."""
+    words = str(reason or "").lower()
+    phrases = {"not in service": "retired", "out of service": "retired", "no longer in service": "retired",
+               "decommissioned": "retired", "not usable": "not usable", "testing": "testing", "spare": "spare",
+               "retired": "retired", "unknown": "unknown"}
+    found = [(words.find(phrase), -len(phrase), value) for phrase, value in phrases.items() if phrase in words]
+    return min(found)[2] if found else None
+
+
+def assertions(inputs):
+    """Build from dashboard/left_out/satellites/catalogue rows, registry_commit_time,
+    orbit_gap_bytes, and commissioning {dashboard_name: {stage, observed_at}}.
+    No source dates or bytes are replaced with the wall clock or reserialized JSON.
+    """
+    dashboard = inputs["dashboard_rows"]
+    tracked = {row["svn"] for row in dashboard}
+    registry_at = utc(inputs["registry_commit_time"])
+    raw = inputs["orbit_gap_bytes"]
+    gap = json.loads(raw)
+    broadcasts = orbit_age._status_by_satellite(gap)
+    digest = hashlib.sha256(raw).hexdigest()
+    satellites = {row["svn"]: row for row in inputs["satellites_rows"]}
+    catalogue = {row["svn"]: row for row in inputs["catalogue_rows"]}
+    out = []
+
+    def add(svn, source, basis, status, lifecycle, observed_at, evidence, valid_from=None, sha=None):
+        for kind, value in ((settings.STATUS_KIND, status), (settings.LIFECYCLE_KIND, lifecycle)):
+            if value is not None:
+                out.append({"ref": f"{svn}/{kind}/{source}", "entity": svn, "kind": kind, "value": value,
+                            "valid_from": valid_from or observed_at, "valid_to": None,
+                            "observed_at": observed_at, "basis": basis, "method": None, "source": source,
+                            "evidence": evidence, "evidence_sha256": sha})
+
+    for row in inputs["left_out_rows"]:
+        svn = row["svn"]
+        if svn in tracked:
+            value = reason_status(row.get("reason"))
+            phase = {"spare": "spare", "retired": "retired", "testing": "commissioning"}.get(value)
+            add(svn, settings.LEFT_OUT_SOURCE, "person", value, phase, registry_at,
+                f"registry/left_out.csv: svn={svn}; reason={row.get('reason', '')}")
+
+    for row in dashboard:
+        svn, name = row["svn"], row["dashboard_name"]
+        words, tone = orbit_age.health_words(broadcasts.get(name))
+        if tone in ("ok", "bad"):
+            day = utc(gap["day"], day=True)
+            add(svn, settings.BROADCAST_SOURCE, "reported", "in service" if tone == "ok" else "not usable",
+                "operational", day,
+                f"orbit_gap.json: day={gap['day']}; satellite={name}; svn={svn}; health={words}", sha=digest)
+
+        measured = inputs["commissioning"].get(name)
+        phases = {commissioning.ON_ITS_WAY: "drifting to slot", commissioning.NEWLY_PARKED: "commissioning"}
+        if measured and measured["stage"] in phases:
+            at = utc(measured["observed_at"])
+            add(svn, settings.COMMISSIONING_SOURCE, "measured", "testing", phases[measured["stage"]], at,
+                f"analysis/commissioning.py: satellite={name}; svn={svn}; stage={measured['stage']}; epoch={at}")
+
+        sat, cat = satellites.get(svn), catalogue.get(svn, {})
+        ended = str(cat.get("operations_ended") or "").strip()
+        if sat is not None and not str(sat.get("signal_id_now") or "").strip() and ended not in ("", "*"):
+            add(svn, settings.CATALOGUE_SOURCE, "reported", "retired", "retired", registry_at,
+                f"registry/satellites.csv: svn={svn}; registry/catalogue.csv: operations_ended={ended}",
+                valid_from=utc(ended, day=True))
+    return sorted(out, key=lambda row: row["ref"])

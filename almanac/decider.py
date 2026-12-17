@@ -1,0 +1,52 @@
+"""Deterministic decisions over one engine batch, retaining every input's role."""
+
+from almanac import settings
+
+
+def decide(assertions_with_ids, current, rule_tables):
+    """Return decisions. current is {kind: snapshot.current(snapshot, kind)}.
+
+    rule_tables contains each kind's ordered (id, words) table, plus tracked (SVNs),
+    observed_at (newest input observation, including empty sources), and sources.
+    Keeping this context with the outbox preserves source-free satellites on replay.
+    """
+    origins = {row["id"]: row["origin"] for row in rule_tables["sources"]}
+    grouped = {}
+    for row in assertions_with_ids:
+        grouped.setdefault((row["entity"], row["kind"]), []).append(row)
+    newest = max([rule_tables["observed_at"], *(row["observed_at"] for row in assertions_with_ids)])
+    out = []
+    for svn in sorted(set(rule_tables["tracked"])):
+        for kind in settings.RULE_TABLES:
+            rules = rule_tables[kind]
+            ranked = {source: (rank, rule, words) for rank, (rule, source, words) in enumerate(rules) if source}
+            own = grouped.get((svn, kind), [])
+            # ISO UTC times sort chronologically. Stable sorts make time descending and ID ascending.
+            ordered = sorted(own, key=lambda row: row["id"])
+            ordered.sort(key=lambda row: row["observed_at"], reverse=True)
+            ordered.sort(key=lambda row: ranked[row["source"]][0])
+            inputs = []
+            if ordered:
+                winner = ordered[0]
+                _, rule, words = ranked[winner["source"]]
+                value, valid_from = winner["value"], winner["valid_from"]
+                for row in ordered:
+                    if row is winner:
+                        # The write API forbids a winner for unknown, even a person's explicit unknown.
+                        role, why = ("beat" if value == "unknown" else "won"), words
+                    elif origins[row["source"]] == origins[winner["source"]]:
+                        role, why = "beat", "Same source origin; lower rule rank, older observation or higher assertion ID."
+                    elif row["value"] == value:
+                        role, why = "confirms", "A different source origin gives the same value."
+                    else:
+                        role, why = "contradicts", "A different source origin gives a different value."
+                    inputs.append({"assertion": row["id"], "role": role, "why": why})
+            else:
+                value, valid_from, rule = "unknown", newest, rules[-1][0]   # the table's own "nothing decides"
+            previous = current.get(kind, {}).get(svn)
+            if previous and previous["value"] == value and previous["rule"] == rule:
+                continue
+            out.append({"ref": f"{svn}/{kind}", "entity": svn, "kind": kind, "value": value,
+                        "valid_from": valid_from, "rule": rule, "rule_version": settings.RULE_VERSION,
+                        "supersedes": previous["id"] if previous else None, "inputs": inputs})
+    return out

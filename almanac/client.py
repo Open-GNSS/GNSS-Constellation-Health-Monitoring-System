@@ -99,6 +99,29 @@ def receipt_for(root: Path | str, key: str) -> dict[str, Any] | None:
     return None
 
 
+def held(root: Path | str, key: str) -> Path | None:
+    """The queued or sent file for this key, if there is one. A rerun over the same inputs builds the same key with
+    new run times: it asks this first and does not queue the batch again."""
+    root = Path(root)
+    for folder in (settings.OUTBOX, settings.SENT):
+        found = _batches(root / folder, key)
+        if found:
+            return found[0]
+    return None
+
+
+def sent(root: Path | str) -> list[tuple[dict[str, Any], dict[str, Any]]]:
+    """(batch, receipt) for every sent batch, oldest first."""
+    pairs = []
+    for path in sorted((Path(root) / settings.SENT).glob("*.json")):
+        if path.name.endswith(".receipt.json"):
+            continue
+        receipt = path.with_name(path.stem + ".receipt.json")
+        if receipt.exists():
+            pairs.append((_parse(path.read_bytes()), json.loads(receipt.read_text(encoding="utf-8"))))
+    return pairs
+
+
 def post(body: bytes, token: str, *, url: str | None = None, session: Any | None = None,
          sleep=time.sleep, rng=random.random) -> dict[str, Any]:
     """Send these exact bytes until a valid receipt comes back, at most settings.ATTEMPTS times.
