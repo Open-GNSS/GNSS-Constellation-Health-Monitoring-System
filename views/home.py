@@ -264,14 +264,17 @@ def _row(system, unread=None, index=0, steps="", sentence=""):
         sections.append(calm.section("Notes", notes_rows))
     count_line = almanac_status.count_words(system, f"{system['healthy']} of {system['total']} healthy and in place")
     return (f'<details class="sys card calm-card {surfaces.band(system["score"]) if system["score"] is not None else "idle"}">'
-            f'<summary class="home-card-face" tabindex="0"><div class="sys-id"><b>{marks.mark(name)}{escape(name)}</b>'
+            # the face in the same places on every card: the name and the ring on top, the rest across the card, the
+            # sentence at the foot (ui/theme.css .face-head / .face-body)
+            f'<summary class="home-card-face" tabindex="0"><div class="face-head"><div class="sys-id">'
+            f'<b>{marks.mark(name)}{escape(name)}</b>'
             f'<span class="small muted">{escape(" · ".join(filter(None, [who, where])))}</span>'
-            f'<div class="dots mixw small">{counted}</div>'
-            f'<span class="small muted">{escape(count_line)}</span>'
+            f'<span class="small muted">{escape(count_line)}</span></div>{_gauge(system, split)}</div>'
+            f'<div class="face-body"><div class="dots mixw small">{counted}</div>'
             f'{_broadcast_line(system)}'
             f'<span class="small">{_how_scored(system, index)}</span>'
             + (f'<div class="sys-teaser calm-clamp-2">{escape(teaser)}</div>' if teaser else "")
-            + f'</div>{_gauge(system, split)}</summary>'
+            + '</div></summary>'
             '<div class="card-more home-open">'
             + calm.list_html(sections) + "</div></details>")
 

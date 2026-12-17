@@ -924,15 +924,32 @@ table.grid .nt { margin-top: 2px; color: var(--idle-ink); font-size: var(--fs-sm
    takes the whole row. Closed: the score big in its ring, the name big beside it, the states counted. Opened in place
    (a details element, so no page reload): the score's three measures as raised tiles, what is only seen as pressed
    ones, then notes, and the button on to the constellation's pages. */
-.st-key-home_systems { --calm-min: 300px; display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--calm-min)), 1fr)); gap: 14px; align-items: stretch; }
+/* At most three to a row (a column never narrower than a third), so the six constellations sit 3 + 3, 2 + 2 + 2 or one
+   above another, never 4 + 2. */
+.st-key-home_systems { --calm-min: 300px; display: grid; gap: 14px; align-items: stretch;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, max(var(--calm-min), calc((100% - 28px) / 3))), 1fr)); }
 /* an open constellation opens in place across the row (several may be open, to compare them); closed cards in a row
    keep one height */
 .st-key-home_systems > :has(details.card[open]) { grid-column: 1 / -1; }
 .st-key-home_systems > * { width: auto !important; min-width: 0; align-self: stretch; }
+/* all closed, every row takes the tallest card's height, so the cards are one size; each card fills its cell down
+   through Streamlit's wrappers. One opened, rows go back to their own height. */
+.st-key-home_systems:not(:has(details.card[open])) { grid-auto-rows: 1fr; }
+/* one to a row (a phone), there is nothing beside a card to match: each takes its own height, with no gap at its foot */
+@media (max-width: 659.98px) { .st-key-home_systems:not(:has(details.card[open])) { grid-auto-rows: auto; } }
+.st-key-home_systems > * > [class*="st-key-home_card_"], [class*="st-key-home_card_"] > :first-child,
+[class*="st-key-home_card_"] > :first-child > *, [class*="st-key-home_card_"] > :first-child details.card,
+[class*="st-key-home_card_"] > :first-child > * > .sys { height: 100%; box-sizing: border-box; }
 details.sys.card { display: block; padding: 0; border-left-width: 1px; border-left-color: var(--edge); border-radius: 24px; }
-details.sys.card > summary { display: flex; align-items: center; gap: 14px 16px; padding: 16px; min-height: 232px;
+details.sys.card > summary { display: flex; flex-direction: column; gap: 12px; padding: 16px; min-height: 232px;
   box-sizing: border-box; cursor: pointer; list-style: none; border-radius: 24px; }
+details.sys.card:not([open]) > summary { height: 100%; }
+/* the face: the name, who runs it and the count on the left of the ring; under them, across the card, the states,
+   the broadcast line, how it is scored, and the one sentence kept at the foot so every card ends on the same line */
+.face-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.face-body { display: flex; flex-direction: column; gap: 6px; flex: 1 1 auto; }
+details.sys.card .face-body .sys-teaser { margin-top: auto; }
+.face-body .dots > span:has(i.ok) { flex-basis: 100%; }   /* healthy on its own line; the reasons wrap under it */
 details.sys.card > summary::-webkit-details-marker { display: none; }
 details.sys.card > summary .sys-id { flex: 1 1 auto; gap: 5px; min-width: 0; }
 details.sys.card > summary .sys-id > b { font-size: 22px; line-height: 1.15; white-space: nowrap; }
