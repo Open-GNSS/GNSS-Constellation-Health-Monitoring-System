@@ -16,7 +16,7 @@ from ui import almanac_status, data, dates, meo_overview, shell, system_summary,
 
 
 SOURCE = "Broadcast health flag, IGS daily navigation file via BKG"
-WHY = "the operator's own broadcast flag"
+WHY = "the operator's own broadcast health flag"
 SNAPSHOT = {
     "schema": "almanac-snapshot/1", "version": 42, "published_at": "2026-12-17T09:30:00Z",
     "as_of": {"status": "2026-12-17T06:41:20Z", "decider": "2026-12-17T06:42:00Z", "registry": "2026-12-17T09:00:00Z"},
@@ -25,10 +25,10 @@ SNAPSHOT = {
                    {"svn": "E205", "name": "GSAT0205"}],
     "decisions": [
         {"entity": "E201", "kind": "operating_status", "value": "not usable",
-         "rule": "rule_2_broadcast_health", "why": WHY, "source": SOURCE},
+         "rule": "rule_2_broadcast_health", "why": WHY, "source": SOURCE, "valid_from": "2026-12-16T00:00:00Z"},
         {"entity": "E201", "kind": "lifecycle_phase", "value": "operational"},
         {"entity": "E205", "kind": "operating_status", "value": "in service",
-         "rule": "rule_2_broadcast_health", "why": WHY, "source": SOURCE},
+         "rule": "rule_2_broadcast_health", "why": WHY, "source": SOURCE, "valid_from": "2026-12-10T00:00:00Z"},
     ],
 }
 
@@ -64,16 +64,19 @@ def test_decisions_control_health_denominator_and_card_words(reading, galileo):
     assert (measured["healthy"], measured["total"], measured["unknown"]) == (1, 2, 1)
     assert sats["GSAT0201"]["placed"] and not sats["GSAT0201"]["ok"]
     assert sats["GSAT0201"]["operating_status"] == "not usable"
-    assert sats["GSAT0201"]["operating_line"] == f"not usable · {WHY} · {SOURCE}"
+    assert sats["GSAT0201"]["operating"] == {"value": "not usable", "why": WHY, "source": SOURCE}
     assert sats["GSAT0201"]["lifecycle_phase"] == "operational"
     assert sats["GSAT0204"]["operating_status"] == sats["GSAT0204"]["lifecycle_phase"] == "unknown"
-    assert sats["GSAT0204"]["operating_line"] == "unknown" and not sats["GSAT0204"]["ok"]
+    assert sats["GSAT0204"]["operating"] == {"value": "unknown", "why": None, "source": None}
+    assert not sats["GSAT0204"]["ok"]
     assert sats["GSAT0205"]["ok"]   # snapshot identity works without a dashboard registry row
     body = header(measured)
-    assert '1 of 2</span>' in body and '· 1 unknown · Status as of 06:41 UTC' in body
-    tiles = meo_overview.tiles(galileo, calm=True, status_lines=measured["status_lines"])
+    assert '1 of 2</span>' in body and '· 1 unknown · Operating status as of 06:41 UTC' in body
+    tiles = meo_overview.tiles(galileo, calm=True, operating=measured["operating"], as_of=measured["almanac_line"])
     card = unescape(tiles["GSAT0201"][0])
-    assert "Operating status" in card and f"not usable · {WHY} · {SOURCE}" in card
+    assert "Operating status" in card and "from the operator's own broadcast health flag" in card
+    assert "Its operator marks it not usable." in card
+    assert "Almanac" not in card
 
 
 @pytest.mark.parametrize("value", ["testing", "spare", "retired", "unknown"])
@@ -99,17 +102,18 @@ def test_no_snapshot_keeps_existing_counts_and_never_invents_status(reading, gal
     assert (measured["healthy"], measured["total"], measured["unknown"]) == (3, 3, 0)
     assert measured["healthy"] == sum(meo_overview.healthy(row) for row in galileo["rows"])
     assert all(sat["operating_status"] is None and sat["lifecycle_phase"] is None for sat in measured["sats"])
-    assert all(sat["operating_line"] == "Almanac not read" for sat in measured["sats"])
-    assert "Almanac not read" in header(measured)
-    assert "Almanac not read" in system_summary.whole("Galileo", [measured])["almanac_line"]
+    assert all(sat["operating"] == {"value": None, "why": None, "source": None}
+               for sat in measured["sats"])
+    assert "Operating status not read" in header(measured)
+    assert "Operating status not read" in system_summary.whole("Galileo", [measured])["almanac_line"]
 
 
 @pytest.mark.parametrize("live,stamp,words", [
-    (True, "2026-12-17T06:41:20Z", "Status as of 06:41 UTC"),
-    (True, "2026-12-16T06:41:20Z", "Status as of 16 Dec 06:41 UTC"),
-    (False, "2026-12-16T06:41:20Z", "Almanac not reached; status as of 16 Dec 06:41 UTC"),
-    (False, "2026-12-17T06:41:20Z", "Almanac not reached; status as of 17 Dec 06:41 UTC"),
-    (True, None, "Status as of 06:42 UTC"),   # the status engine's time unknown: the decider's
+    (True, "2026-12-17T06:41:20Z", "Operating status as of 06:41 UTC"),
+    (True, "2026-12-16T06:41:20Z", "Operating status as of 16 Dec 06:41 UTC"),
+    (False, "2026-12-16T06:41:20Z", "Operating status not refreshed; as of 16 Dec 06:41 UTC"),
+    (False, "2026-12-17T06:41:20Z", "Operating status not refreshed; as of 17 Dec 06:41 UTC"),
+    (True, None, "Operating status as of 06:42 UTC"),   # the status engine's time unknown: the decider's
 ])
 def test_age_words_use_the_older_of_status_and_decider_even_for_a_live_old_snapshot(reading, galileo, live, stamp, words):
     reading["live"] = live
@@ -127,7 +131,7 @@ def test_whole_adds_unknowns_and_keeps_age_words(reading, galileo):
     high, low = ({**measured, "name": name} for name in ("BeiDou-3", "BeiDou-3 MEO"))
     whole = system_summary.whole("BeiDou-3", [high, low])
     assert (whole["healthy"], whole["total"], whole["unknown"]) == (2, 4, 2)
-    assert whole["almanac_line"] == "Status as of 06:41 UTC"
+    assert whole["almanac_line"] == "Operating status as of 06:41 UTC"
 
 
 def test_slot_cards_include_status_for_scored_set_aside_and_settling_satellites(reading, monkeypatch):
@@ -140,7 +144,7 @@ def test_slot_cards_include_status_for_scored_set_aside_and_settling_satellites(
     monkeypatch.setattr(data, "load", with_settling)
     at = run(scope("NavIC"))
     cards = [card for body in htmls(at) for card in body.split('<div class="tile ')[1:]]
-    assert cards and all("Operating status" in card and "unknown" in card for card in cards)
+    assert cards and all("Operating status" in card and "no data" in card for card in cards)
     assert any("IRNSS-1D" in card for card in cards) and any("NVS-03" in card for card in cards)
 
 
@@ -167,11 +171,12 @@ def test_home_and_overview_show_the_same_counts_and_age(reading, monkeypatch, li
 
     bodies = htmls(run(satellites))
     assert any('0 of 1</span>' in body and '· 1 unknown' in body for body in bodies if 'class="ovh"' in body)
-    assert any(f"not usable · {WHY} · {SOURCE}" in unescape(body) for body in bodies)
+    assert any("not usable" in unescape(body) for body in bodies)
     bodies = htmls(run(scope("Galileo", shell.HOME)))
     card = next(body for body in bodies if body.startswith('<details class="sys ') and 'Galileo</b>' in body)
     assert '0 of 1 healthy and in place · 1 unknown' in card
-    expected_age = "Almanac not reached; status as of 17 Dec 06:41 UTC" if not live else "Status as of 17 Dec 06:41 UTC"
+    expected_age = ("Operating status not refreshed; as of 17 Dec 06:41 UTC"
+                    if not live else "Operating status as of 17 Dec 06:41 UTC")
     assert dates.html(expected_age) in card   # the dashboard test's frozen date differs from the snapshot's
     headline = next(body for body in bodies if body.startswith('<div class="head">') and "navigation satellites" in body)
     unknown = sum(int(found[1]) for body in bodies if body.startswith('<details class="sys ')
@@ -182,17 +187,18 @@ def test_home_and_overview_show_the_same_counts_and_age(reading, monkeypatch, li
 def test_status_words_are_escaped_on_the_card(reading, galileo):
     reading["snapshot"]["decisions"][0]["source"] = "<operator & archive>"
     measured = system_summary.summary("Galileo", galileo)
-    card = meo_overview.tiles(galileo, calm=True, status_lines=measured["status_lines"])["GSAT0201"][0]
+    card = meo_overview.tiles(galileo, calm=True, operating=measured["operating"],
+                              as_of=measured["almanac_line"])["GSAT0201"][0]
     assert "&lt;operator &amp; archive&gt;" in card and "<operator & archive>" not in card
 
 
 def test_combined_counts_retain_read_failures_beside_other_parts_ages():
     combined = almanac_status.combine([
-        {"unknown": 1, "almanac_read": True, "almanac_line": "Status as of 06:41 UTC"},
-        {"unknown": 2, "almanac_read": False, "almanac_line": "Almanac not read"},
+        {"unknown": 1, "almanac_read": True, "almanac_line": "Operating status as of 06:41 UTC"},
+        {"unknown": 2, "almanac_read": False, "almanac_line": "Operating status not read"},
     ])
     assert not combined["almanac_read"] and combined["unknown"] == 3
-    assert combined["almanac_line"] == "Status as of 06:41 UTC · Almanac not read"
+    assert combined["almanac_line"] == "Operating status as of 06:41 UTC · Operating status not read"
 
 
 
@@ -200,11 +206,12 @@ def test_the_age_is_the_older_of_the_status_engine_and_the_decider(reading, gali
     """The page shows the decider's output: if it failed after the status engine ran, the status is as old as the
     decisions, not as new as the engine's run."""
     reading["snapshot"]["as_of"].update(status="2026-12-17T06:41:20Z", decider="2026-12-16T06:42:00Z")
-    assert system_summary.summary("Galileo", galileo)["almanac_line"] == "Status as of 16 Dec 06:42 UTC"
+    assert system_summary.summary("Galileo", galileo)["almanac_line"] == "Operating status as of 16 Dec 06:42 UTC"
 
 
-@pytest.mark.parametrize("as_of,words", [(None, "Status as of unknown"),
-                                         ({"status": "2026-12-17T06:41:20.123Z", "decider": "2026-12-17T06:42:00Z"}, "Status as of 06:42 UTC")])
+@pytest.mark.parametrize("as_of,words", [(None, "Operating status as of unknown"),
+                                         ({"status": "2026-12-17T06:41:20.123Z", "decider": "2026-12-17T06:42:00Z"},
+                                          "Operating status as of 06:42 UTC")])
 def test_an_unexpected_as_of_never_breaks_a_page(reading, galileo, as_of, words):
     reading["snapshot"]["as_of"] = as_of
     assert system_summary.summary("Galileo", galileo)["almanac_line"] == words
@@ -223,11 +230,34 @@ def test_the_dashboard_reads_through_the_page_reader_that_never_waits(monkeypatc
 
 def test_before_the_decider_has_ever_written_the_age_is_the_status_engines(reading, galileo):
     reading["snapshot"]["as_of"] = {"status": "2026-12-17T06:41:20Z", "decider": None}
-    assert system_summary.summary("Galileo", galileo)["almanac_line"] == "Status as of 06:41 UTC"
+    assert system_summary.summary("Galileo", galileo)["almanac_line"] == "Operating status as of 06:41 UTC"
 
 
 
 def test_a_copy_from_disk_not_yet_checked_is_never_called_not_reached(reading, galileo):
     reading.update(live=False, error=snapshot.NOT_READ_YET)
     reading["snapshot"]["as_of"]["status"] = "2026-12-16T06:41:20Z"
-    assert system_summary.summary("Galileo", galileo)["almanac_line"] == "Status as of 16 Dec 06:41 UTC"
+    assert system_summary.summary("Galileo", galileo)["almanac_line"] == "Operating status as of 16 Dec 06:41 UTC"
+
+
+def test_operating_shape_and_header_words_do_not_use_almanac(reading, galileo):
+    measured = system_summary.summary("Galileo", galileo)
+    assert set(measured["operating"]["GSAT0201"]) == {"value", "why", "source"}
+    assert "Almanac" not in measured["almanac_line"]
+    assert "Almanac" not in header(measured)
+
+
+def test_one_status_time_is_said_once_on_home_whether_read_live_or_from_the_cache(monkeypatch):
+    snapshot = {"as_of": {"status": "2026-12-17T13:43:41Z", "decider": "2026-12-17T13:43:51Z"}}
+    import ui.almanac_status as status
+    from datetime import datetime as real, timezone as tz
+
+    class Today(real):
+        @classmethod
+        def now(cls, tzinfo=None):
+            return real(2026, 12, 17, 15, 0, tzinfo=tz.utc)
+    monkeypatch.setattr(status, "datetime", Today)
+    live = status._age_line({"snapshot": snapshot, "live": True})
+    cached = status._age_line({"snapshot": snapshot, "live": False, "error": status.almanac_snapshot.NOT_READ_YET})
+    assert live == cached == "Operating status as of 13:43 UTC"
+    assert status.combine([{"almanac_line": live}, {"almanac_line": cached}])["almanac_line"] == live

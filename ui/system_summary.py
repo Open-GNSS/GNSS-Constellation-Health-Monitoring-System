@@ -176,9 +176,9 @@ def summary(name, result, gap=None):
     healthy), "bad" (flagged unhealthy), "silent" (not in the day's file) or None (no broadcast check to read).
     settling: {satellite: which stage it is at} for the new satellites not scored yet, which are not counted. planes: plane_drift's rows for a
     system judged by plane, else {}. `gap` is ui.data.orbit_gap()'s payload.
-    One Almanac snapshot supplies operating_status, operating_line and lifecycle_phase per satellite. When read,
+    One operating-status snapshot supplies operating_status, operating and lifecycle_phase per satellite. When read,
     only in-service satellites can be healthy; the denominator includes in service and not usable, with unknown
-    counted separately. almanac_line gives the status engine's age or says the Almanac was not read.
+    counted separately. almanac_line gives the status engine's age or says operating status was not read.
     """
     by_plane = judged_by_plane(name)
     sats = _plane_satellites(result) if by_plane else _slot_satellites(result)

@@ -134,13 +134,13 @@ def test_tile_escapes_text_and_rejects_an_unknown_status():
 
 def test_calm_tile_sentence_order_is_next_step_then_slot_then_weakest():
     shared = {"style": "deadband", "signals": [], "checks": [], "age_html": '<span class="sat-age">orbit 0.9 days old</span>'}
-    with_next = surfaces.calm_tile("A", score=82.0, status="Fair", slot="off its slot", slot_status="warn",
+    with_next = surfaces.calm_tile("A", score=82.0, slot="off its slot", slot_status="warn",
                                    weakest=("Inclination", 70), next_step={"text": "By 3 Dec", "tone": "warn",
                                                                             "tip_html": '<span class="tt-trigger">By 3 Dec</span>'},
                                    **shared)
-    by_slot = surfaces.calm_tile("A", score=82.0, status="Fair", slot="off its slot, 1.3°", slot_status="warn",
+    by_slot = surfaces.calm_tile("A", score=82.0, slot="off its slot, 1.3°", slot_status="warn",
                                  weakest=("Inclination", 70), **shared)
-    by_weakest = surfaces.calm_tile("A", score=82.0, status="Fair", slot="in slot", slot_status="ok",
+    by_weakest = surfaces.calm_tile("A", score=82.0, slot="in slot", slot_status="ok",
                                     weakest=("Inclination", 70), **shared)
 
     assert '<span class="tt-trigger">By 3 Dec</span>' in with_next
@@ -149,7 +149,7 @@ def test_calm_tile_sentence_order_is_next_step_then_slot_then_weakest():
 
 
 def test_a_deadband_tile_with_no_forecast_shows_a_hollow_lane_and_its_reason():
-    html = surfaces.calm_tile("A", score=74.0, status="Fair", slot="in slot", slot_status="ok", weakest=("Drift", 74),
+    html = surfaces.calm_tile("A", score=74.0, slot="in slot", slot_status="ok", weakest=("Drift", 74),
                               age_html='<span class="sat-age">orbit 5.2 days old</span>', signals=[], checks=[],
                               style="deadband", forecast={"status": "no_data"})
     assert 'class="sat-deadband hollow"' in html
@@ -159,7 +159,7 @@ def test_a_deadband_tile_with_no_forecast_shows_a_hollow_lane_and_its_reason():
 def test_calm_tiles_draw_not_judged_checks_as_hollow():
     checks = [{"key": "clock", "label": "clock", "status": "idle", "square": "idle", "now": "not judged",
                "tip": "<span class='tt-note'>x</span>"}]
-    html = surfaces.calm_tile("A", score=88.0, status="Healthy", slot="in slot", slot_status="ok", weakest=("Drift", 88),
+    html = surfaces.calm_tile("A", score=88.0, slot="in slot", slot_status="ok", weakest=("Drift", 88),
                               age_html='<span class="sat-age">orbit 0.6 days old</span>', signals=[], checks=checks,
                               style="deadband")
     assert 'class="sat-check-seg idle hollow"' in html
@@ -169,7 +169,7 @@ def test_calm_tiles_draw_not_judged_checks_as_hollow():
 def test_calm_tiles_render_their_detail_rows_with_the_shared_calm_list():
     checks = [{"key": "clock", "label": "clock", "status": "ok", "square": "ok", "now": "steady",
                "tip": "<span class='tt-note'>x</span>"}]
-    html = surfaces.calm_tile("A", score=88.0, status="Healthy", slot="in slot", slot_status="ok", weakest=("Drift", 88),
+    html = surfaces.calm_tile("A", score=88.0, slot="in slot", slot_status="ok", weakest=("Drift", 88),
                               age_html='<span class="sat-age">orbit 0.6 days old</span>', signals=[], checks=checks,
                               style="deadband")
     assert 'class="sat-detail calm-detail"' in html and 'class="calm-list"' in html
@@ -177,9 +177,9 @@ def test_calm_tiles_render_their_detail_rows_with_the_shared_calm_list():
 
 
 def test_signal_pips_keep_their_section_link_and_accessible_name():
-    signals = [{"name": "L5", "state": "heard", "words": "tracked", "key": "signals_NavIC"},
-               {"name": "S", "state": "unseen", "words": "no data", "key": "signals_NavIC"}]
-    html = surfaces.calm_tile("A", score=91.0, status="Healthy", slot="in step", slot_status="ok",
+    signals = [{"name": "L5", "state": "heard", "words": "tracked", "key": "signals_NavIC", "day": "16 Dec"},
+               {"name": "S", "state": "unseen", "words": "no data", "key": "signals_NavIC", "day": "16 Dec"}]
+    html = surfaces.calm_tile("A", score=91.0, slot="in step", slot_status="ok",
                               age_html='<span class="sat-age">orbit 1.0 days old</span>', style="bezel", signals=signals,
                               checks=[{"key": "orbit", "label": "orbit", "status": "ok", "square": "ok", "now": "kept",
                                        "tip": "<span class='tt-note'>x</span>"}])
@@ -296,9 +296,108 @@ def test_the_bezel_ring_names_its_score_for_a_screen_reader():
     from ui import surfaces
 
     checks = [{"key": "orbit", "label": "orbit", "now": "kept", "status": "pass", "tip": "t"}]
-    html = surfaces.calm_tile("G01", score=96.7, status="Healthy", slot="in step", slot_status="ok", style="bezel",
+    html = surfaces.calm_tile("G01", score=96.7, slot="in step", slot_status="ok", style="bezel",
                               checks=checks)
-    assert 'aria-label="Score 96.7 of 100; orbit: kept' in html
+    assert 'aria-label="Orbit score 96.7 of 100; orbit: kept' in html
+
+
+def test_contract_not_usable_card_words_and_flag_placement():
+    checks = [
+        {"key": "orbit", "label": "orbit", "status": "ok", "square": "ok", "now": "kept", "tip": "tip orbit"},
+        {"key": "station", "label": "station", "status": "ok", "square": "ok", "now": "held", "tip": "tip station"},
+        {"key": "clock", "label": "clock", "status": "ok", "square": "ok", "now": "steady", "tip": "tip clock"},
+        {"key": "burns", "label": "burns", "status": "ok", "square": "ok", "now": "passes", "tip": "tip burns"},
+        {"key": "flag", "label": "health flag", "status": "bad", "square": "drop", "now": "unhealthy", "tip": "tip flag"},
+    ]
+    signals = [
+        {"name": "E1", "state": "heard", "words": "tracked", "key": "signals_Galileo", "day": "16 Dec"},
+        {"name": "E5a", "state": "heard", "words": "tracked", "key": "signals_Galileo", "day": "16 Dec"},
+    ]
+    html = surfaces.calm_tile(
+        "GSAT0201", score=100.0, slot="in step", slot_status="ok", style="bezel",
+        checks=checks, signals=signals, age_html='<span class="sat-age">orbit 0.3 days old</span>',
+        operating={"value": "not usable", "why": "the operator's own broadcast health flag",
+                   "source": "Broadcast health flag, IGS daily navigation file via BKG"},
+        as_of="Operating status as of 06:41 UTC",
+    )
+    assert "normal · 100.0" in html
+    assert ">not usable<" in html
+    assert "from the operator&#x27;s own broadcast health flag" in html
+    assert "Its operator marks it not usable." in html
+    assert ">Status<" not in html
+    assert html.count("Health flag") == 1
+    assert "calm_seg_GSAT0201_flag" not in html
+
+
+def test_contract_unknown_operating_status_reads_no_data():
+    html = surfaces.calm_tile(
+        "GSAT0204", score=84.0, slot="in step", slot_status="ok", style="bezel", checks=[],
+        operating={"value": "unknown", "why": None, "source": None},
+    )
+    assert "no data" in html and "the operator gave no status we hold" in html
+    assert ">unknown<" not in html and ">in service<" not in html
+
+
+def test_contract_operating_status_not_read_words():
+    html = surfaces.calm_tile(
+        "GSAT0204", score=84.0, slot="in step", slot_status="ok", style="bezel", checks=[],
+        operating={"value": None, "why": None, "source": None}, as_of="Operating status not read",
+    )
+    assert "no data" in html and "operating status not read" in html and "Operating status not read" in html
+
+
+def test_contract_set_aside_orbit_answer_has_reason_without_band_word():
+    html = surfaces.calm_tile("IRNSS-1D", score=None, slot="left its slot", slot_status="bad", checks=[],
+                              operating={"value": "unknown", "why": None, "source": None})
+    assert "left its slot" in html
+    assert "normal ·" not in html and "marginal ·" not in html and "degraded ·" not in html and "critical ·" not in html
+
+
+@pytest.mark.parametrize("score, expected", [(92.0, "normal"), (72.0, "marginal"), (50.0, "degraded"), (30.0, "critical")])
+def test_contract_orbit_words_follow_band_mapping(score, expected):
+    html = surfaces.calm_tile("A", score=score, slot="in slot", slot_status="ok", checks=[],
+                              operating={"value": "in service", "why": "w", "source": "s"})
+    assert f"{expected} · {score:.1f}" in html
+
+
+def test_the_orbit_word_follows_the_weakest_part_and_names_it():
+    # IRNSS-1I on 17 Dec: scores 92.5 overall, but its inclination scores 75 (its Orbit kept check fails)
+    html = surfaces.calm_tile("IRNSS-1I", score=92.5, slot="in slot", slot_status="ok", weakest=("Inclination", 75),
+                              checks=[], operating={"value": "in service", "why": "w", "source": "s"},
+                              age_html='<span class="sat-age">orbit 0.3 days old</span>')
+    assert "marginal · 92.5" in html and "normal · 92.5" not in html
+    assert "our measurement, from its orbit records · inclination 75, below 80 · " in html
+    steady = surfaces.calm_tile("A", score=92.5, slot="in slot", slot_status="ok", weakest=("Inclination", 85),
+                                checks=[], operating={"value": "in service", "why": "w", "source": "s"})
+    assert "normal · 92.5" in steady and "below 80" not in steady
+
+
+def test_contract_signal_answer_words_and_tones():
+    tracked = surfaces.calm_tile(
+        "A", score=90.0, slot="in slot", slot_status="ok", style="bezel",
+        checks=[{"key": "clock", "label": "clock", "status": "ok", "square": "ok", "now": "steady", "tip": "t"}],
+        signals=[{"name": "E1", "state": "heard", "words": "tracked", "key": "k", "day": "16 Dec"},
+                 {"name": "E5a", "state": "heard", "words": "tracked", "key": "k", "day": "16 Dec"},
+                 {"name": "E1 PRS", "state": "closed", "words": "authorized", "key": "k", "day": "16 Dec"}],
+    )
+    missing = surfaces.calm_tile(
+        "A", score=90.0, slot="in slot", slot_status="ok", style="bezel",
+        checks=[{"key": "clock", "label": "clock", "status": "ok", "square": "ok", "now": "steady", "tip": "t"}],
+        signals=[{"name": "E1", "state": "heard", "words": "tracked", "key": "k", "day": "16 Dec"},
+                 {"name": "E5a", "state": "missing", "words": "not tracked", "key": "k", "day": "16 Dec"}],
+    )
+    unseen = surfaces.calm_tile(
+        "A", score=90.0, slot="in slot", slot_status="ok", style="bezel",
+        checks=[{"key": "clock", "label": "clock", "status": "ok", "square": "ok", "now": "steady", "tip": "t"}],
+        signals=[{"name": "E1", "state": "unseen", "words": "no data", "key": "k", "day": "16 Dec"},
+                 {"name": "E5a", "state": "unseen", "words": "no data", "key": "k", "day": "16 Dec"}],
+    )
+    def signals_answer(html):   # the Signals row of the Answers section only
+        answers = html[html.index(">Answers<"):html.index("<h5>Orbit</h5>")]
+        return answers[answers.index(">Signals<"):]
+    assert "2 of 2 open signals tracked" in signals_answer(tracked) and 'calm-dot ok filled' in signals_answer(tracked)
+    assert "1 of 2 open signals not tracked" in signals_answer(missing) and 'calm-dot bad filled' in signals_answer(missing)
+    assert '<span>no data</span>' in signals_answer(unseen) and 'calm-dot idle hollow' in signals_answer(unseen)
 
 
 def test_every_compact_tile_outside_the_calm_cards_keeps_its_styles():
@@ -306,3 +405,89 @@ def test_every_compact_tile_outside_the_calm_cards_keeps_its_styles():
 
     css = (Path(__file__).resolve().parent.parent / "ui" / "theme.css").read_text()
     assert ".tile:not(.calm-card) .s {" in css and ".tile:not(.calm-card).ok {" in css
+
+
+def test_signals_answer_counts_the_missing_ones_not_the_heard_ones():
+    html = surfaces.calm_tile(
+        "A", score=90.0, slot="in slot", slot_status="ok", style="bezel", checks=[],
+        signals=[{"name": s, "state": "heard", "words": "tracked", "key": "k", "day": "16 Dec"} for s in ("E1", "E5a", "E5b")]
+        + [{"name": "E6", "state": "missing", "words": "not tracked", "key": "k", "day": "16 Dec"}])
+    assert "1 of 4 open signals not tracked" in html
+
+
+def test_a_stepped_clock_is_the_signals_answer_not_a_red_tracked_count():
+    html = surfaces.calm_tile(
+        "A", score=90.0, slot="in slot", slot_status="ok", style="bezel",
+        checks=[{"key": "clock", "label": "clock", "status": "bad", "square": "drop", "now": "stepped", "tip": "t"}],
+        signals=[{"name": "E1", "state": "heard", "words": "tracked", "key": "k", "day": "16 Dec"}])
+    assert "<span>clock stepped</span>" in html and "1 of 1 open signals tracked" not in html
+
+
+def test_an_in_service_decision_without_a_reason_never_says_no_status():
+    html = surfaces.calm_tile("A", score=90.0, slot="in slot", slot_status="ok", style="bezel",
+                              checks=[], operating={"value": "in service", "why": None, "source": None,
+                                                    })
+    assert ">in service<" in html and "gave no status" not in html
+
+
+def test_the_orbit_age_is_said_once_in_the_detail():
+    html = surfaces.calm_tile("A", score=90.0, slot="in slot", slot_status="ok", style="deadband",
+                              checks=[], age_html='<span class="sat-age">orbit 0.3 days old</span>')
+    detail = html[html.index('class="sat-detail'):]
+    assert detail.count("orbit 0.3 days old") == 1 and ">Orbit age<" not in detail
+
+
+def test_the_operator_status_never_claims_a_since_date_and_checks_use_their_full_names():
+    checks = [{"key": "orbit", "label": "orbit", "title": "Orbit kept", "status": "bad", "square": "drop",
+               "now": "not kept", "tip": "t"}]
+    html = surfaces.calm_tile("A", score=92.5, slot="in slot", slot_status="ok", checks=checks,
+                              operating={"value": "in service", "why": "the operator's own broadcast health flag",
+                                         "source": "s"}, as_of="Operating status as of 13:43 UTC")
+    assert "since" not in html.lower() and ">Since<" not in html
+    assert ">Orbit kept<" in html and ">As of<" not in html and "Operating status as of 13:43 UTC" in html
+
+
+@pytest.mark.parametrize("value", ["testing", "spare", "retired"])
+def test_every_operating_value_the_status_engine_can_decide_is_said_not_hidden_as_no_data(value):
+    # cloudflare/almanac/migrations/0001_core.sql: in service, not usable, testing, spare, retired, unknown
+    html = surfaces.calm_tile("A", score=90.0, slot="in slot", slot_status="ok", checks=[],
+                              operating={"value": value, "why": "a person's reviewed exclusion in the registry", "source": "s"})
+    answers = html[html.index(">Answers<"):html.index("<h5>Orbit</h5>")]
+    operating = answers[answers.index(">Operating status<"):answers.index(">Signals<")]
+    assert f"<span>{value}</span>" in operating and "no data" not in operating
+    assert "hollow" not in operating   # a decision we hold is drawn filled
+
+
+def test_a_set_aside_card_gives_its_whole_reason_in_the_orbit_answer():
+    html = surfaces.calm_tile("IRNSS-1D", score=None, slot="left its slot", slot_status="bad", checks=[],
+                              operating={"value": "unknown", "why": None, "source": None})
+    answers = html[html.index(">Answers<"):]
+    orbit_answer = answers[:answers.index(">Operating status<")]
+    assert "<span>set aside: left its slot</span>" in orbit_answer
+
+
+def test_the_health_flag_leaves_the_deadband_segments_and_the_bezel_ring():
+    checks = [{"key": "orbit", "label": "orbit", "status": "ok", "square": "ok", "now": "kept", "tip": "t"},
+              {"key": "flag", "label": "health flag", "status": "bad", "square": "drop", "now": "unhealthy", "tip": "t"}]
+    deadband = surfaces.calm_tile("A", score=90.0, slot="in slot", slot_status="ok", style="deadband", checks=checks)
+    bezel = surfaces.calm_tile("A", score=90.0, slot="in step", slot_status="ok", style="bezel", checks=checks)
+    face = deadband[:deadband.index('class="calm-scrim"')]
+    assert face.count('class="sat-check-seg') == 1 and 'sat-check-seg warn' not in face   # the orbit one, not the flag
+    ring = bezel[bezel.index('aria-label="Orbit score'):]
+    ring = ring[:ring.index('"', len('aria-label="'))]
+    assert "orbit: kept" in ring and "health flag" not in ring
+
+
+def test_the_detail_says_the_orbit_age_in_words_and_leaves_its_tooltip_to_the_face():
+    from ui import tooltip
+    age_html = tooltip.tip_html('<span class="sat-age stale">orbit 3.2 days old</span>', "<b>Epoch</b> 14 Dec", key="NavIC:A")
+    html = surfaces.calm_tile("A", score=90.0, slot="in slot", slot_status="ok", style="deadband", checks=[], age_html=age_html)
+    detail = html[html.index('class="sat-detail'):]
+    card_id = age_html.split('id="', 1)[1].split('"', 1)[0]
+    assert html.count(f'id="{card_id}"') == 1 and card_id not in detail
+    assert "our measurement, from its orbit records · orbit 3.2 days old" in detail
+
+
+def test_a_weakest_part_just_under_80_is_never_rounded_up_to_its_limit():
+    html = surfaces.calm_tile("A", score=95.0, slot="in slot", slot_status="ok", weakest=("Inclination", 79.6), checks=[])
+    assert "inclination 79.6, below 80" in html and "inclination 80, below 80" not in html

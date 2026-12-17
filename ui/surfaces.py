@@ -7,7 +7,7 @@ import base64
 import re
 from html import escape
 
-from analysis.score_rules import status_word
+from analysis.score_rules import STATUS_FROM, status_word
 
 STATUSES = ("ok", "warn", "bad", "idle", "accent")
 
@@ -95,59 +95,115 @@ def tile(name, orbit="", score=None, status="", slot="", slot_status="idle", wea
             f'<div class="r">{chips}{age_html}</div>{lines_html}{low}</div>')
 
 
-def calm_tile(name, orbit="", score=None, status="", slot="", slot_status="idle", weakest=None, age_html="",
+def calm_tile(name, orbit="", score=None, slot="", slot_status="idle", weakest=None, age_html="",
               unscored="set aside", name_html="", style="deadband", next_step=None, signals=None, checks=None, forecast=None,
-              status_line=""):
-    """One calm satellite card.
+              operating=None, as_of=""):
+    """One calm satellite card: three answers (orbit, operating status, signals), each with its source, then the
+    evidence for each in the same order.
+
+    The orbit word is the band of the score or of its weakest part, whichever is lower (the founder, 17 Dec: "the most
+    accurate score published"): a satellite scoring 92.5 with its inclination at 75 is marginal, not normal. operating is
+    {"value", "why", "source"} from ui.almanac_status.apply, None when the status was not read.
 
     style: deadband for slot-keeping constellations (GEO/IGSO), bezel for medium orbits.
     next_step is {"text", "tone", "tip_html"} from ui.next_step_data.tile_lines.
-    signals is [{"name", "state", "words", "key"}] from ui.signals_view.tile_pips.
+    signals is [{"name", "state", "words", "key", "day"}] from ui.signals_view.tile_pips.
     checks is [{"key", "label", "status", "square", "now", "tip"}] from ui.three_measures.tile_checks.
     """
     from ui import calm, tooltip
-    from ui.overview_settings import DEADBAND_TRAIL_DAYS, PART_TERMS, WEAKEST_SENTENCE_FROM
+    from ui.overview_settings import (ANSWER_LABELS, BEZEL_ARIA_WORDS, DEADBAND_TRAIL_DAYS, DETAIL_LABELS,
+                                      NOT_USABLE_SENTENCE, OPERATING_NO_DATA_SOURCE, OPERATING_NO_DATA_WORD,
+                                      OPERATING_NOT_READ_SOURCE, OPERATING_SOURCE_PREFIX,
+                                      OPERATING_TONE, OPERATING_WORDS, ORBIT_SOURCE_PREFIX, ORBIT_WEAK_PART, ORBIT_WORDS, PART_TERMS,
+                                      SCORE_OF_WORD, SIGNALS_CLOCK_PREFIX, SIGNALS_DAY_FALLBACK, SIGNALS_NO_DATA_WORD,
+                                      SIGNALS_NOT_TRACKED_WORDS, SIGNALS_SOURCE_PREFIX, SIGNALS_TRACKED_WORDS,
+                                      WEAKEST_SENTENCE_FROM)
     from ui.signal_settings import SIGNAL_STATES
 
     _check_status(slot_status)
     if style not in ("deadband", "bezel"):
         raise ValueError(f"unknown calm tile style {style!r}")
     edge = slot_status if score is None else band(score)
+    operating = operating or {}
     signals, checks = signals or [], checks or []
-    one_sentence = _one_sentence(slot, slot_status, weakest, next_step, score, unscored, PART_TERMS, WEAKEST_SENTENCE_FROM)
+    checks_by_key = {check.get("key"): check for check in checks}
+    face_checks = [check for check in checks if check.get("key") != "flag"]
+    orbit_checks = [checks_by_key[key] for key in ("orbit", "station", "burns") if key in checks_by_key]
+    clock_check, flag_check = checks_by_key.get("clock"), checks_by_key.get("flag")
+    one_sentence = _one_sentence(slot, slot_status, weakest, next_step, score, unscored, PART_TERMS, WEAKEST_SENTENCE_FROM,
+                                 operating, NOT_USABLE_SENTENCE)
     weak_text = _weakest_text(weakest, PART_TERMS)
-    check_rows = [
-        tooltip.tip_html(
-            calm.row(check["label"],
-                     calm.value(check["now"], _check_tone(check), filled=check["status"] != "idle"),
-                     value_html=True,
-                     row_class=f"calm-check { _check_tone(check) }{' hollow' if check['status'] == 'idle' else ''}"),
-            check["tip"], key=f"calm_row_{name}_{check['key']}")
-        for check in checks
-    ]
-    if not check_rows:
-        check_rows = [calm.row("Checks", "not read today")]
+
+    weak = weakest if weakest and weakest[1] is not None and weakest[1] < STATUS_FROM[0][1] else None
+    judged = min(score, weak[1]) if score is not None and weak else score
+    orbit_word = ORBIT_WORDS[status_word(judged)] if score is not None else ""
+    orbit_value = calm.value(f"{orbit_word} · {score:.1f}", band(judged), filled=True) if score is not None else \
+        calm.value(f"{unscored}: {slot or 'not known'}", "idle", filled=False)
+    orbit_source = " · ".join(part for part in (
+        ORBIT_SOURCE_PREFIX,
+        escape(ORBIT_WEAK_PART.format(term=PART_TERMS.get(weak[0], str(weak[0]).lower()), value=_below(weak[1], STATUS_FROM[0][1]),
+                                      limit=STATUS_FROM[0][1])) if weak else "",
+        _age_words(age_html)) if part)
+    orbit_answer = calm.row(ANSWER_LABELS["orbit"], orbit_value + f'<div class="calm-src">{orbit_source}</div>', value_html=True)
+
+    operating_value, operating_source = _operating_words(
+        operating, OPERATING_WORDS, OPERATING_NO_DATA_WORD, OPERATING_NO_DATA_SOURCE, OPERATING_NOT_READ_SOURCE,
+        OPERATING_SOURCE_PREFIX
+    )
+    operating_tone = OPERATING_TONE.get(operating.get("value"), "idle")
+    operating_filled = operating.get("value") not in ("unknown", None)   # a decision we hold is drawn filled
+    operating_answer = calm.row(
+        ANSWER_LABELS["operating"],
+        calm.value(operating_value, operating_tone, filled=operating_filled)
+        + f'<div class="calm-src">{escape(operating_source)}</div>',
+        value_html=True,
+    )
+
+    signal_words, signal_tone, signal_filled, signal_source = _signals_answer(
+        signals, clock_check, SIGNALS_DAY_FALLBACK, SIGNALS_SOURCE_PREFIX, SIGNALS_CLOCK_PREFIX, SIGNALS_TRACKED_WORDS,
+        SIGNALS_NOT_TRACKED_WORDS, SIGNALS_NO_DATA_WORD
+    )
+    signals_answer = calm.row(
+        ANSWER_LABELS["signals"],
+        calm.value(signal_words, signal_tone, filled=signal_filled) + f'<div class="calm-src">{escape(signal_source)}</div>',
+        value_html=True,
+    )
+
+    orbit_rows = []
+    if score is not None:
+        orbit_rows.append(calm.row(DETAIL_LABELS["score"], f"{score:.1f}"))
+    orbit_rows.append(calm.row(DETAIL_LABELS["weakest"], weak_text or "none"))
+    orbit_rows.extend(_check_row(name, check, calm, tooltip) for check in orbit_checks)
+    if not orbit_checks:
+        orbit_rows.append(calm.row(DETAIL_LABELS["checks_fallback"], DETAIL_LABELS["checks_not_read"]))
+
     signal_rows = _signal_rows(signals, SIGNAL_STATES, calm)
     if not signal_rows:
-        signal_rows = [calm.row("Signals", "no data")]
-    position_rows = _position_rows(slot, age_html, style, forecast, DEADBAND_TRAIL_DAYS, calm)
-    score_rows = [calm.row("Status", status.lower() if status else "not scored")]
-    if status_line:
-        score_rows.append(calm.row("Operating status", status_line))
-    score_rows.append(calm.row("Weakest", weak_text or "none"))
-    if score is not None:
-        score_rows.insert(0, calm.row("Score", f"{score:.1f}"))
+        signal_rows = [calm.row(ANSWER_LABELS["signals"], SIGNALS_NO_DATA_WORD)]
+    if clock_check:
+        signal_rows.append(_check_row(name, clock_check, calm, tooltip))
+    orbit_rows.extend(_position_rows(slot, style, forecast, DEADBAND_TRAIL_DAYS, calm, DETAIL_LABELS))
+
+    operating_rows = [calm.row(DETAIL_LABELS["decision"], calm.value(operating_value, operating_tone, filled=operating_filled),
+                               value_html=True)]
+    if flag_check:
+        operating_rows.append(_check_row(name, flag_check, calm, tooltip, label=DETAIL_LABELS["health_flag"]))
+    if source := operating.get("source"):
+        operating_rows.append(calm.row(DETAIL_LABELS["source"], source))
+    if as_of:
+        operating_rows.append(calm.row("", as_of))
+
     pips = "".join(_signal_pip(signal, SIGNAL_STATES) for signal in signals)
     kind = f' <span class="muted">{escape(orbit)}</span>' if orbit else ""
     sentence = f'<div class="sat-sentence calm-clamp-2">{one_sentence}</div>' if one_sentence else ""
     sections = []
     if one_sentence:
-        sections.append(calm.section("Summary", [calm.row("", one_sentence, value_html=True)]))
+        sections.append(calm.section(DETAIL_LABELS["summary"], [calm.row("", one_sentence, value_html=True)]))
     sections += [
-        calm.section("Checks", check_rows),
-        calm.section("Position", position_rows),
-        calm.section("Score", score_rows),
-        calm.section("Signals", signal_rows),
+        calm.section(DETAIL_LABELS["answers"], [orbit_answer, operating_answer, signals_answer]),
+        calm.section(ANSWER_LABELS["orbit"], orbit_rows),
+        calm.section(ANSWER_LABELS["operating"], operating_rows),
+        calm.section(ANSWER_LABELS["signals"], signal_rows),
     ]
     detail = (f'<i class="calm-scrim" aria-hidden="true"></i>'
               f'<div class="sat-detail calm-detail">{calm.detail_head(name)}{calm.list_html(sections)}</div>')
@@ -161,24 +217,28 @@ def calm_tile(name, orbit="", score=None, status="", slot="", slot_status="idle"
         subline = age_html + (f'<span class="sat-sub-note">{escape(reason)}</span>' if reason else "")
         checks_line = "".join(tooltip.tip_html(
             f'<span class="sat-check-seg {_check_tone(check)}{" hollow" if check["status"] == "idle" else ""}" style="--i:{at}"></span>',
-            check["tip"], key=f"calm_seg_{name}_{check['key']}") for at, check in enumerate(checks))
+            check["tip"], key=f"calm_seg_{name}_{check['key']}") for at, check in enumerate(face_checks))
         return (f'<div class="tile calm-card sat-card sat-deadband {edge}" tabindex="0">'
                 f'<div class="sat-head"><div class="sat-name">{escape(name)}{kind}{name_html}</div>'
-                f'<div class="sat-score {edge}">{score:.1f}</div></div>'
+                f'<div class="sat-score-wrap"><div class="sat-score {edge}">{score:.1f}</div>'
+                f'<div class="sat-score-of">{escape(SCORE_OF_WORD)}</div></div></div>'
                 f'<div class="sat-sub">{subline}<span class="sat-pips">{pips}</span></div>'
                 f'{picture}{sentence}<div class="sat-checks-line">{checks_line}</div>{detail}</div>')
 
-    ring, ring_label = _bezel_ring(checks)
-    ring_label = f"Score {score:.1f} of 100; {ring_label}"   # the score sits inside an image role: say it here
+    ring, ring_label = _bezel_ring(face_checks)
+    ring_label = BEZEL_ARIA_WORDS.format(score=score, checks=ring_label)   # the score sits inside an image role: say it here
     return (f'<div class="tile calm-card sat-card sat-bezel {edge}" tabindex="0">'
             f'<div class="sat-bezel-top"><div class="sat-bezel-ring" style="{ring}" role="img"'
-            f' aria-label="{escape(ring_label)}"><span class="sat-bezel-score {edge}">{score:.1f}</span></div>'
+            f' aria-label="{escape(ring_label)}"><span class="sat-bezel-score {edge}"><span>{score:.1f}</span>'
+            f'<small class="sat-score-of">{escape(SCORE_OF_WORD)}</small></span></div>'
             f'<div class="sat-meta"><div class="sat-name">{escape(name)}{kind}{name_html}</div>'
             f'<div class="sat-sub">{age_html}</div><div class="sat-pips">{pips}</div></div></div>'
             f'{sentence}{detail}</div>')
 
 
-def _one_sentence(slot, slot_status, weakest, next_step, score, unscored, terms, weakest_from):
+def _one_sentence(slot, slot_status, weakest, next_step, score, unscored, terms, weakest_from, operating, not_usable_sentence):
+    if operating.get("value") == "not usable":
+        return escape(_sentence_words(not_usable_sentence))
     if score is None:
         return escape(_sentence_words(f"{_first_upper(unscored)}: {slot or 'not known'}"))
     if next_step:
@@ -214,6 +274,62 @@ def _check_tone(check):
     return "ok" if check.get("square") == "ok" else "warn" if check.get("square") == "drop" else "idle"
 
 
+def _age_words(age_html):
+    """The orbit-age tag's own words, without its tooltip: the face keeps the tooltip, and one tooltip is drawn once."""
+    found = re.search(r'class="sat-age[^"]*">([^<]*)<', age_html or "")
+    return escape(found.group(1)) if found else ""
+
+
+def _below(value, limit):
+    """A part's score in words that never round up to the limit it is below: 75, and 79.6 rather than 80."""
+    return f"{value:.0f}" if round(value) < limit else f"{value:.1f}"
+
+
+def _check_row(name, check, calm, tooltip, label=None):
+    tone = _check_tone(check)
+    return tooltip.tip_html(
+        calm.row(label or check.get("title") or check["label"],
+                 calm.value(check["now"], tone, filled=check["status"] != "idle"),
+                 value_html=True,
+                 row_class=f"calm-check {tone}{' hollow' if check['status'] == 'idle' else ''}"),
+        check["tip"], key=f"calm_row_{name}_{check['key']}")
+
+
+def _operating_words(operating, words, no_data_word, no_data_source, not_read_source, source_prefix):
+    value = operating.get("value")
+    shown = words.get(value, value or no_data_word)   # a value added to the engine later is said as it is, never hidden
+    if value is None:
+        return shown, not_read_source
+    if value == "unknown":
+        return shown, no_data_source
+    # no "since": the decision's valid_from is the day our status engine first decided, not the operator's own date
+    return shown, source_prefix.format(why=operating["why"]) if operating.get("why") else ""
+
+
+def _signals_answer(signals, clock_check, fallback_day, source_prefix, clock_prefix, tracked_words, not_tracked_words, no_data_word):
+    open_signals = [signal for signal in signals if signal.get("state") != "closed"]
+    heard = sum(signal.get("state") in ("heard", "extra") for signal in open_signals)
+    missing = sum(signal.get("state") == "missing" for signal in open_signals)
+    total = len(open_signals)
+    clock_drop = bool(clock_check and clock_check.get("square") == "drop")
+    clock_ok = not clock_check or clock_check.get("square") == "ok"
+    if missing:
+        words, tone = not_tracked_words.format(missing=missing, open=total), "bad"
+    elif clock_drop:   # the signals are tracked; the clock is what fails
+        words, tone = clock_prefix.format(clock=clock_check.get("now", no_data_word)), "bad"
+    elif total > 0 and heard == total and clock_ok:
+        words, tone = tracked_words.format(heard=heard, open=total), "ok"
+    elif heard == 0:
+        words, tone = no_data_word, "idle"
+    else:
+        words, tone = tracked_words.format(heard=heard, open=total), "idle"
+    source = source_prefix.format(day=next((signal.get("day") for signal in signals if signal.get("day")), fallback_day))
+    if clock_check:
+        source += " · " + clock_prefix.format(clock=clock_check.get("now", no_data_word))
+    filled = not (tone == "idle" and words == no_data_word)
+    return words, tone, filled, source
+
+
 def _signal_rows(signals, states, calm):
     rows = []
     for signal in signals:
@@ -223,9 +339,8 @@ def _signal_rows(signals, states, calm):
     return rows
 
 
-def _position_rows(slot, age_html, style, forecast, trail_days, calm):
-    rows = [calm.row("Slot", slot or "not known")]
-    rows.append(calm.row("Orbit age", age_html or "not read", value_html=bool(age_html)))
+def _position_rows(slot, style, forecast, trail_days, calm, labels):
+    rows = [calm.row(labels["slot"], slot or "not known")]   # the orbit's age is in the Orbit answer's source line
     if style == "deadband":
         rows.extend(calm.row(label, value) for label, value in _forecast_rows(forecast, trail_days))
     return rows

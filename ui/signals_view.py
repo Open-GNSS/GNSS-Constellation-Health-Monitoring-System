@@ -259,6 +259,7 @@ def tile_pips(constellation):
     blocks = {name: found.get("block", "") for name, found in dashboard_registry_rows(constellation).items()}
     table = read_table(REGISTRY_SIGNALS_DECLARED_FILE)
     key = reveal.anchor(section_key(constellation))
+    day = _day_words(payload.get("day"))
     places = {s.get("name"): s.get("place") for s in payload.get("stations", []) if isinstance(s, dict)}
     place = lambda station: f"{station} ({places[station]})" if places.get(station) else station   # noqa: E731
     out = {}
@@ -269,13 +270,13 @@ def tile_pips(constellation):
         declared = [d for d in table if d["block"] and d["block"] == blocks.get(name)]
         if declared:
             states = compare([d for d in declared if d["kind"] == "signal"], row, can)
-            out[name] = [{"name": signal, "state": state, "words": SIGNAL_STATES[state][2], "key": key}
+            out[name] = [{"name": signal, "state": state, "words": SIGNAL_STATES[state][2], "key": key, "day": day}
                          for signal, state, _ in states]
             continue
         heard = sorted((row.get("signals") or {}).keys())
         stations = row.get("signals") or {}
-        out[name] = ([{"name": signal, "state": "heard", "key": key,
+        out[name] = ([{"name": signal, "state": "heard", "key": key, "day": day,
                        "words": f"{SIGNAL_STATES['heard'][2]}, by {', '.join(map(place, stations[signal]))}"}
                       for signal in heard]
-                     or [{"name": "signals", "state": "unseen", "words": SIGNAL_STATES["unseen"][2], "key": key}])
+                     or [{"name": "signals", "state": "unseen", "words": SIGNAL_STATES["unseen"][2], "key": key, "day": day}])
     return out
