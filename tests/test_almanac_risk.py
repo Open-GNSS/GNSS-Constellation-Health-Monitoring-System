@@ -358,3 +358,12 @@ def test_month_names_do_not_follow_the_locale(monkeypatch):
         finally:
             locale.setlocale(locale.LC_TIME, "C")
     assert "Dec 2026" in english
+
+
+def test_a_window_in_the_past_or_one_month_reads_naturally():
+    """Checkpoint B (17 Dec): BeiDou IGSO read "1 of 2 reach design life Mar 2024 – Mar 2024"."""
+    past = evidence(rows(plane_data(["2010-03-01", "2010-03-15"]))["E/2"])["findings"]
+    says = next(f["says"] for f in past if f["rule"] == "P2")
+    assert says == "2 of 2 reached design life in Mar 2020."
+    ahead = evidence(rows(plane_data(["2017-11-01", "2018-09-01", "2020-01-01", "2024-01-01"]))["E/2"])["findings"]
+    assert next(f["says"] for f in ahead if f["rule"] == "P2") == "2 of 4 reach design life Nov 2027 – Sep 2028."

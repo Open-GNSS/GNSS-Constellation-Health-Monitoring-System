@@ -205,7 +205,8 @@ def assertions(inputs):
         window = min(windows, key=lambda w: (-settings.RISK_SEVERITY.index(w["word"]), -w["count"], w["start"])) if windows else None
         if window:
             first, last = date.fromisoformat(window["start"]), date.fromisoformat(window["end"])
-            findings.append(_finding("P2", window["word"], f"{window['count']} of {count} reach design life {month(first)} – {month(last)}.", "members", "satellites", "window", "snapshot"))
+            findings.append(_finding("P2", window["word"], f"{window['count']} of {count} {'reached' if last < today else 'reach'} design life "
+                                                                  f"{'in ' + month(first) if month(first) == month(last) else month(first) + ' – ' + month(last)}.", "members", "satellites", "window", "snapshot"))
         lost = [svn for svn in own if out[svn]["value"] == "out of service"]
         if own and 2 * len(lost) >= len(own):
             findings.append(_finding("P4", "high", f"{len(lost)} of {len(own)} satellites assigned to this plane are out of service.", "assigned", "satellites"))
