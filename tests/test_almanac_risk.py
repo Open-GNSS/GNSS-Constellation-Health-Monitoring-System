@@ -303,3 +303,15 @@ def test_the_first_finding_is_the_one_that_sets_the_word():
     for row in rows(data).values():
         found = evidence(row)["findings"]
         assert found[0]["word"] == row["value"], (row["entity"], [f["word"] for f in found])
+
+
+@pytest.mark.parametrize("not_usable,word", [(2, "high"), (1, "moderate")])
+def test_half_a_plane_out_of_service_is_high(not_usable, word):
+    """Founder, 17 Dec: a plane with half or more of its satellites out of service is high risk, not moderate."""
+    data = plane_data(["2024-01-01", "2024-06-01", "2025-01-01", "2025-06-01"])
+    for row in data["snapshot"]["decisions"][:not_usable]:
+        row["value"] = "not usable"
+    plane = rows(data)["E/2"]
+    assert plane["value"] == word
+    if word == "high":
+        assert evidence(plane)["findings"][0]["says"] == "2 of 4 satellites assigned to this plane are out of service."

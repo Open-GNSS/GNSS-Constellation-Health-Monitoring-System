@@ -98,6 +98,7 @@ RISK_FINDING_RULES = {
     "P1": "A plane with no in-service members, or design life held for fewer than half, has no data.",
     "P2": "When at least half the in-service members reach design life within two years, the plane is high risk if that window starts within three years, otherwise moderate risk.",
     "P3": "A high-risk in-service member or an out-of-service satellite assigned to the plane makes it at least moderate risk.",
+    "P4": "When half or more of the satellites assigned to a plane are out of service, the plane is high risk.",
     "P0": "A plane with no raised finding is low risk.",
     "C1": "A constellation takes its most severe plane word, or no data when it has no planes.",
 }

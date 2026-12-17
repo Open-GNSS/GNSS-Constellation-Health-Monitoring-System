@@ -249,7 +249,8 @@ The rule IDs and one-sentence explanations live in `almanac/settings.py` (`RISK_
 - Planes: only in-service members count in the design-life denominator and windows. Under half with design life,
   or no members, is no data. Half or more reaching design life in the same two years is high when the window
   starts at most three years from the snapshot date, otherwise moderate. A high member or an out-of-service
-  satellite assigned to the plane raises moderate risk. Outages are excluded from the in-service denominator.
+  satellite assigned to the plane raises moderate risk; half or more of its assigned satellites out of service is
+  high (founder, 17 Dec). Outages are excluded from the in-service denominator.
 - Constellations take the worst plane word and report “x of y planes are high risk”. A satellite with no plane
   counts only at its own level. Every registry plane is assessed, including GEO, IGSO and empty planes.
 

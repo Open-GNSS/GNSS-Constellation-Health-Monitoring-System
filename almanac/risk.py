@@ -188,6 +188,9 @@ def assertions(inputs):
         if window:
             first, last = date.fromisoformat(window["start"]), date.fromisoformat(window["end"])
             findings.append(_finding("P2", window["word"], f"{window['count']} of {count} reach design life {first:%b %Y} – {last:%b %Y}.", "members", "satellites", "window", "snapshot"))
+        lost = [svn for svn in own if out[svn]["value"] == "out of service"]
+        if own and 2 * len(lost) >= len(own):
+            findings.append(_finding("P4", "high", f"{len(lost)} of {len(own)} satellites assigned to this plane are out of service.", "assigned", "satellites"))
         raised = [svn for svn in own if out[svn]["value"] == "out of service"
                   or (svn in members and out[svn]["value"] == "high")]
         if raised:
