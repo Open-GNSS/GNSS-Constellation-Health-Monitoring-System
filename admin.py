@@ -10,7 +10,7 @@ from html import escape
 import streamlit as st
 
 from console import common, pages
-from evidence import decisions
+from evidence import costs, decisions
 from evidence.decision_settings import READ_EVERY_SECONDS
 from ui import console, sign_in_fix
 
@@ -94,5 +94,6 @@ waiting = seen["status"]["waiting"]
 st.html(console.status_bar(
     [console.status("bad" if failing else "ok", f"{failing} job{'' if failing == 1 else 's'} failing"),
      console.status("warn" if off else "ok", f"{off} turned off"),
-     console.status("warn" if waiting else "ok", f"{waiting} waiting for a decision")],
+     console.status("warn" if waiting else "ok", f"{waiting} waiting for a decision"),
+     console.icon("costs") + escape(costs.status_words(costs.read_rows(), common.now().date()))],   # in the bar's own ink
     f"Read from GitHub {seen['read_at']:%H:%M} UTC · read again every {READ_EVERY_SECONDS // 60} minutes"))
