@@ -125,7 +125,10 @@ def test_same_inputs_twice_have_same_key_and_do_not_send_again(api, monkeypatch,
     monkeypatch.setattr(script, "_now", lambda: "2026-12-17T00:00:00Z")
     assert script.build(outbox) == first and first.read_bytes() == body
     key = json.loads(body)["idempotency_key"]
-    assert key == "status:" + hashlib.sha256(script._json_bytes(script.status.assertions(data))).hexdigest()
+    rows = script.status.assertions(data)
+    keyed = {"assertions": rows, "tracked": sorted(row["svn"] for row in data["dashboard_rows"]),
+             "observed_at": max((row["observed_at"] for row in rows), default=data["observed_at"])}
+    assert key == "status:" + hashlib.sha256(script._json_bytes(keyed)).hexdigest()
     send_all(outbox)
     calls = len(api.calls)
     assert script.build(outbox).parent.name == settings.SENT
@@ -292,14 +295,14 @@ def test_missing_receipt_assertion_id_prevents_decisions(api, monkeypatch, tmp_p
     assert ended.value.code == 1 and len(api.calls) == 1
 
 
-def test_changed_tracked_list_cannot_silently_reuse_assertions_only_key(api, monkeypatch, tmp_path):
+def test_a_newly_tracked_satellite_with_no_source_yet_is_a_new_batch_not_a_stopped_build(api, monkeypatch, tmp_path):
+    """Its assertions are the same (no source reports on it), but it must still get its "unknown" decision."""
     data = fake_inputs(monkeypatch)
     outbox = tmp_path / "status"
-    script.build(outbox)
+    first = json.loads(script.build(outbox).read_bytes())["idempotency_key"]
     data["dashboard_rows"].append({"svn": "G081", "dashboard_name": "NAVSTAR 84"})
-    with pytest.raises(RuntimeError, match="different decision context"):
-        script.build(outbox)
-    assert len(list((outbox / settings.OUTBOX).glob("*.json"))) == 1
+    second = json.loads(script.build(outbox).read_bytes())["idempotency_key"]
+    assert first != second and len(list((outbox / settings.OUTBOX).glob("*.json"))) == 2
 
 
 def test_identity_default_sends_canonical_batch_and_prints_receipt(api, monkeypatch, tmp_path, capsys):
@@ -311,8 +314,9 @@ def test_identity_default_sends_canonical_batch_and_prints_receipt(api, monkeypa
     batch = api.calls[0][1]
     assert api.calls[0][0] == "test-registry"
     assert seen == [("registry-sha", AT, {"E201": "E/1/1"})]
-    assert batch["idempotency_key"] == "registry:" + hashlib.sha256(script._json_bytes(section)).hexdigest()
-    assert batch["run"]["job"] == settings.IDENTITY_JOB and batch["run"]["code_version"] == "code-sha"
+    keyed = {**section, "assignments": identity.assignments()}
+    assert batch["idempotency_key"] == "registry:" + hashlib.sha256(script._json_bytes(keyed)).hexdigest()
+    assert batch["run"]["job"] == settings.IDENTITY_JOB and batch["run"]["code_version"] == "registry-sha"   # the commit it syncs
     assert json.loads(capsys.readouterr().out)["run_id"] == 2
     assert sent_records(tmp_path)
 
@@ -320,9 +324,8 @@ def test_identity_default_sends_canonical_batch_and_prints_receipt(api, monkeypa
 def test_identity_supports_build_then_send_and_stable_key(api, monkeypatch, tmp_path):
     monkeypatch.setattr(identity, "build", lambda *args: {"satellites": []})
     first = identity_script.build_batch(tmp_path)
-    monkeypatch.setattr(identity_script, "_now", lambda: "2026-12-17T00:00:00Z")
     second = identity_script.build_batch(tmp_path)
-    assert first["idempotency_key"] == second["idempotency_key"]
+    assert first == second   # byte for byte: the run is dated by the registry's commit, never the clock
     identity_script.main(["build", "--outbox", str(tmp_path)])
     assert not api.calls
     identity_script.main(["send", "--outbox", str(tmp_path)])
@@ -379,3 +382,40 @@ def test_an_identity_rerun_over_the_same_registry_keeps_its_key_after_the_slots_
                      {"satellites": [], "slot_periods": []}])
     monkeypatch.setattr(identity, "build", lambda *args: next(sections))
     assert identity_script.build_batch(tmp_path)["idempotency_key"] == identity_script.build_batch(tmp_path)["idempotency_key"]
+
+
+
+def test_a_slot_swap_is_a_new_identity_batch(api, monkeypatch, tmp_path):
+    monkeypatch.setattr(identity, "build", lambda *args: {"satellites": [], "slot_periods": []})
+    monkeypatch.setattr(identity, "assignments", lambda: [["G063", "G/A/1"], ["G064", None]])
+    before = identity_script.build_batch(tmp_path)["idempotency_key"]
+    monkeypatch.setattr(identity, "assignments", lambda: [["G063", None], ["G064", "G/A/1"]])
+    assert identity_script.build_batch(tmp_path)["idempotency_key"] != before
+
+
+def test_after_its_own_write_identity_never_takes_nothing_published_for_an_empty_almanac(api, monkeypatch, tmp_path):
+    monkeypatch.setattr(identity, "build", lambda *args: {"satellites": [], "slot_periods": []})
+    identity_script.main(["--outbox", str(tmp_path)])
+    monkeypatch.setattr(snapshot, "read", lambda **kwargs: {"snapshot": None, "live": True, "error": "nothing", "empty": True})
+    with pytest.raises(snapshot.SnapshotError):
+        identity_script.build_batch(tmp_path)
+
+
+def test_identity_reads_slots_from_its_own_newest_receipt_when_the_pointer_lags(api, monkeypatch, tmp_path):
+    seen = []
+    monkeypatch.setattr(identity, "build", lambda sha, at, slots: seen.append(slots) or {"satellites": [], "slot_periods": []})
+    identity_script.main(["--outbox", str(tmp_path)])
+    api.snap["satellites"] = [{"svn": "G063", "slot": "G/A/1"}]
+    monkeypatch.setattr(snapshot, "read", lambda **kwargs: {"snapshot": {"version": 0, "satellites": []}, "live": True,
+                                                          "error": None, "empty": False})
+    identity_script.build_batch(tmp_path)
+    assert seen[-1] == {"G063": "G/A/1"}
+
+
+def test_a_retirement_the_catalogue_dates_only_roughly_is_dated_when_we_learned_it():
+    data = input_data()
+    data["dashboard_rows"] = [{"svn": "I011", "dashboard_name": "NVS-02"}]
+    data["satellites_rows"] = [{"svn": "I011", "signal_id_now": ""}]
+    data["catalogue_rows"] = [{"svn": "I011", "operations_ended": "2025 Feb?"}]
+    rows = [row for row in script.status.assertions(data) if row["source"] == settings.CATALOGUE_SOURCE]
+    assert {row["valid_from"] for row in rows} == {AT} and all("2025 Feb?" in row["evidence"] for row in rows)

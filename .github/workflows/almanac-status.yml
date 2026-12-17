@@ -67,13 +67,32 @@ jobs:
 
       # Identity first, so every satellite the status engine writes about exists (a registry change merged just
       # before this run would otherwise refuse the whole day's batch). Unchanged identity is a held batch: no write.
-      - name: Sync identity
-        run: python scripts/almanac_identity.py sync --outbox "$ALMANAC_BRANCH_DIR/outbox/registry"
+      - name: Build identity
+        run: python scripts/almanac_identity.py build --outbox "$ALMANAC_BRANCH_DIR/outbox/registry"
 
-      - name: Save outbox after identity
+      - name: Save outbox after identity build
         if: always()
         env:
-          MESSAGE: "Almanac identity outbox"
+          MESSAGE: "Almanac identity outbox after build"
+        run: |
+          [ -d "$ALMANAC_BRANCH_DIR/outbox" ] || exit 0
+          cd "$ALMANAC_BRANCH_DIR"
+          git add -- outbox ':!outbox/*/snapshot-cache/**'
+          git diff --cached --quiet || git commit --quiet -m "$MESSAGE"
+          git push --quiet --set-upstream origin "$ALMANAC_BRANCH" \
+            || { git pull --rebase --quiet origin "$ALMANAC_BRANCH" && git push --quiet origin "$ALMANAC_BRANCH"; }
+
+      # A failed identity send must not stop today's status: it still fails the job (the last step) and its report.
+      - name: Send identity
+        id: identity
+        continue-on-error: true
+        run: python scripts/almanac_identity.py send --outbox "$ALMANAC_BRANCH_DIR/outbox/registry"
+
+
+      - name: Save outbox after identity send
+        if: always()
+        env:
+          MESSAGE: "Almanac identity outbox after send"
         run: |
           [ -d "$ALMANAC_BRANCH_DIR/outbox" ] || exit 0
           cd "$ALMANAC_BRANCH_DIR"
@@ -155,7 +174,7 @@ jobs:
         if: always()
         env:
           KEY: ${{ secrets.HEALTHCHECKS_PING_KEY }}
-          OUTCOME: ${{ job.status == 'success' && '0' || '1' }}
+          OUTCOME: ${{ job.status == 'success' && steps.identity.outcome != 'failure' && '0' || '1' }}
         run: |
           if [ -z "$KEY" ]; then
             echo "Not reported to Healthchecks.io: no key."
@@ -165,3 +184,9 @@ jobs:
           printf 'run_id=%s,result=%s\n' "${{ github.run_id }}" "${{ job.status }}" \
             | curl -fsS -m 10 --retry 3 --data-binary @- "https://hc-ping.com/$KEY/almanac-write/$OUTCOME?create=1" \
             || echo "::warning::Healthchecks.io did not take this report."
+
+      - name: Fail if identity failed
+        if: steps.identity.outcome == 'failure'
+        run: |
+          echo "::error::The identity sync failed (see Send identity): today's status went, but identity needs a person."
+          exit 1

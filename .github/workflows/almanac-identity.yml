@@ -96,5 +96,5 @@ jobs:
           [ -n "$KEY" ] || { echo "Not reported to Healthchecks.io: no key."; exit 0; }
           KEY=$(printf %s "$KEY" | tr -d '[:space:]')
           printf 'identity sync failed: run_id=%s\n' "${{ github.run_id }}" \
-            | curl -fsS -m 10 --retry 3 --data-binary @- "https://hc-ping.com/$KEY/almanac-write/fail" \
+            | curl -fsS -m 10 --retry 3 --data-binary @- "https://hc-ping.com/$KEY/almanac-write/fail?create=1" \
             || echo "::warning::Healthchecks.io did not take this report."
