@@ -127,7 +127,7 @@ def test_same_inputs_twice_have_same_key_and_do_not_send_again(api, monkeypatch,
     key = json.loads(body)["idempotency_key"]
     rows = script.status.assertions(data)
     keyed = {"assertions": rows, "tracked": sorted(row["svn"] for row in data["dashboard_rows"]),
-             "observed_at": max((row["observed_at"] for row in rows), default=data["observed_at"]),
+             "observed_at": data["observed_at"],
              "rules": {**settings.RULE_TABLES, "sources": settings.SOURCES, "rule_version": settings.RULE_VERSION},
              "registry": AT}   # the fixture's _git answers AT for any log
     assert key == "status:" + hashlib.sha256(script._json_bytes(keyed)).hexdigest()
@@ -136,6 +136,15 @@ def test_same_inputs_twice_have_same_key_and_do_not_send_again(api, monkeypatch,
     assert script.build(outbox).parent.name == settings.SENT
     send_all(outbox)
     assert len(api.calls) == calls
+
+
+def test_an_unknown_decision_is_dated_by_the_newest_input_not_the_newest_assertion(api, monkeypatch, tmp_path):
+    fake_inputs(monkeypatch)   # broadcast day 2026-12-15 (E201's assertion), registry commit AT on 16 Dec
+    outbox = tmp_path / "status"
+    script.build(outbox)
+    send_all(outbox)
+    decided = sent_records(tmp_path / "decider")[0]["batch"]["decisions"]
+    assert {row["valid_from"] for row in decided if row["entity"] == "G080"} == {AT}
 
 
 def test_pending_status_batches_are_replayed_oldest_first(api, monkeypatch, tmp_path):
