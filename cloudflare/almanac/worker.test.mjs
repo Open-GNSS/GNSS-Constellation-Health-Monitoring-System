@@ -1313,3 +1313,16 @@ test("the same key with other bytes, racing: 409 (never 422), and a null identit
   assert.equal((await handleWrite(new Request("https://almanac.opengnss.org/v1/write", { method: "POST", body: nullIdentity }),
     { DB: h.db, SNAPSHOTS: h.bucket }, "registry")).status, 400);
 });
+
+test("a snapshot takes D1's time once: every period query uses the same cutoff (SQLite's 'now' holds per statement)", async (t) => {
+  const h = await createHarness();
+  t.after(() => h.mf.dispose());
+  await seedIdentity(h, "registry:cutoff");
+  const seen = [];
+  const db = new Proxy(h.db, { get(target, name) {
+    if (name === "prepare") return (sql) => { seen.push(sql); return target.prepare(sql); };
+    return typeof target[name] === "function" ? target[name].bind(target) : target[name];
+  } });
+  await publishSnapshot({ DB: db, SNAPSHOTS: h.bucket });
+  assert.equal(seen.filter((sql) => sql.includes("'now'")).length, 1);
+});

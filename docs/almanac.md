@@ -89,7 +89,8 @@ client reads its retry set from it, the Worker turns every failure into one of t
 | 503 | D1, R2 or the network failed for now (a dropped connection included), the snapshot could not be published, or identity another request added between the checks and the write: send the same bytes after `Retry-After` | retry |
 
 "refuse": the batch moves to `refused/` with its reason, never retried. "retry": the same bytes again, with backoff,
-honouring `Retry-After`. Any other 5xx (Cloudflare's edge answers 502 or 504 itself) is retried too.
+honouring `Retry-After`. `Retry-After` is honoured within a run and not kept between runs: the Worker asks for at most
+60 seconds, which a run always waits out, and runs are hours apart. Any other 5xx (Cloudflare's edge answers 502 or 504 itself) is retried too.
 
 422 checks: every time is UTC `YYYY-MM-DDTHH:MM:SSZ` and not more than 5 minutes in the future; `valid_to` after
 `valid_from`; the entity, source and kind exist (in the database or earlier in the same request); the kind applies
