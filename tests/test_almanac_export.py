@@ -355,3 +355,14 @@ def test_only_the_almanacs_own_nothing_published_starts_from_scratch(tmp_path, d
     with pytest.raises(export.ExportError, match="answered HTTP 404"):
         export.export_archive(tmp_path, session=Lost(database), sleep=lambda _: None)
     assert not (tmp_path / "almanac").exists()
+
+
+def test_a_broken_url_for_the_cutoff_is_named_at_once_never_retried():
+    tries = []
+    class Broken:
+        def get(self, url, **options):
+            tries.append(url)
+            raise requests.exceptions.MissingSchema("no scheme")
+    with pytest.raises(export.ExportError, match="cutoff request is invalid"):
+        export._cutoff(Broken())
+    assert len(tries) == 1

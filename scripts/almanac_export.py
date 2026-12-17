@@ -93,6 +93,8 @@ def _cutoff(session):
         try:
             reply = session.get(f"{_base()}/v1/snapshot/latest", headers={"User-Agent": client.USER_AGENT},
                                 timeout=settings.TIMEOUT_SECONDS, allow_redirects=False)
+        except client._UNSENDABLE as error:   # a broken URL: retrying cannot help, and the cause is named
+            raise ExportError(f"the cutoff request is invalid ({type(error).__name__})") from error
         except requests.RequestException:
             continue
         if reply.status_code < 500:

@@ -136,7 +136,7 @@ export async function tick(at, env, fetcher = fetch) {
         throw new Error("the Almanac reports no such engine in as_of (check the watch row's engine)");
       }
       const last = pointer.as_of[row.engine];
-      const cadence = Number(row.cadence_hours), grace = Number(row.grace_hours);
+      const cadence = row.cadence_hours, grace = row.grace_hours;   // numbers as written: null is never 0
       if (typeof row.workflow !== "string" || !(Number.isFinite(cadence) && cadence > 0) || !(Number.isFinite(grace) && grace >= 0)) {
         throw new Error("its watch row needs workflow, cadence_hours above 0 and grace_hours of 0 or more");
       }

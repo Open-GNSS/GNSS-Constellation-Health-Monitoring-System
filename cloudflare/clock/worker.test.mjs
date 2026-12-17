@@ -294,3 +294,11 @@ test("a negative grace never brings a restart forward", quiet(async () => {
   assert.equal(result.failed, true);
   assert.equal(seen.filter((request) => request.url.endsWith("/almanac-status.yml/dispatches")).length, 0);
 }));
+
+test("a null grace is refused like a missing one, never taken as 0", quiet(async () => {
+  const table = { ...TABLE, watch: [{ engine: "status", workflow: "almanac-status.yml", cadence_hours: 24, grace_hours: null }] };
+  const { fetcher, seen } = github({ table });
+  const result = await tick(at("2026-12-17T01:05:00Z"), { ALMANAC: almanac({ status: 200, pointer: { as_of: { status: "2026-12-16T00:00:00Z" } } }), GITHUB_TOKEN: "t" }, fetcher);
+  assert.equal(result.failed, true);
+  assert.equal(seen.filter((request) => request.url.endsWith("/almanac-status.yml/dispatches")).length, 0);
+}));
