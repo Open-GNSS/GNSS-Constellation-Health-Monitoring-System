@@ -295,6 +295,9 @@ def constellation(name, window_days, params):
                                         "healthy and in their slot", _meta(result, window, window_days, today),
                                         official_status.line(name), with_sum=False),
         nutshell_health.funnel(measured, result)))
+    from almanac import snapshot as almanac_snapshot
+    from ui import almanac_risk
+    surfaces.show(almanac_risk.card_html(name, almanac_snapshot.read_for_page()))
     _gaps(name, result, today.date())
     if rows:
         _slot_picture(rows, result, name)

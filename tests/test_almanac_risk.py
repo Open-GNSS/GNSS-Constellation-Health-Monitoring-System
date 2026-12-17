@@ -292,3 +292,14 @@ def test_geo_and_igso_slots_count_and_unassigned_regional_satellites_do_not():
     assert evidence(built["E/I"])["inputs"]["members"] == []
     data["snapshot"]["satellites"][0]["slot"] = None
     assert "only for MEO" in rows(data)["E/I"]["evidence"]
+
+
+def test_the_first_finding_is_the_one_that_sets_the_word():
+    """The card shows a plane's first finding as its one line, so it must be the worst one (live snapshot 4: the
+    eccentric Galileo pair read "Moderate risk · There are no in-service satellites to assess")."""
+    data = plane_data(["2020-12-17", "2020-12-17"])
+    data["snapshot"]["decisions"] = [{**row, "value": "not usable"} if row["kind"] == "operating_status" else row
+                                     for row in data["snapshot"]["decisions"]]
+    for row in rows(data).values():
+        found = evidence(row)["findings"]
+        assert found[0]["word"] == row["value"], (row["entity"], [f["word"] for f in found])

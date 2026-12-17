@@ -89,6 +89,8 @@ def assertions(inputs):
 
     def add(entity, name, findings, used):
         used = {"snapshot": reference, "name": name, **used}
+        # Worst first: the card's one line for a plane is its first finding, so it is the one that sets the word.
+        findings = sorted(findings, key=lambda f: settings.RISK_SEVERITY.index(f["word"]), reverse=True)
         evidence = {"snapshot": reference, "findings": findings, "inputs": used}
         out[entity] = {"ref": f"{entity}/risk/{settings.RISK_SOURCE}", "entity": entity, "kind": settings.RISK_KIND,
                        "value": _worst(f["word"] for f in findings), "valid_from": snap["published_at"],

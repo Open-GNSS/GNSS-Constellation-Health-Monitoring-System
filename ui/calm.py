@@ -12,16 +12,17 @@ def _words(value, html=False):
     return str(value or "") if html else escape(str(value or ""))
 
 
-def dot(tone, filled=True):
+def dot(tone, filled=True, dashed=False):
     shape = "filled" if filled else "hollow"
-    return f'<i class="calm-dot {escape(tone)} {shape}" aria-hidden="true"></i>'
+    extra = " dashed" if dashed else ""
+    return f'<i class="calm-dot {escape(tone)} {shape}{extra}" aria-hidden="true"></i>'
 
 
-def value(words, tone="", filled=True, html=False):
+def value(words, tone="", filled=True, dashed=False, html=False):
     shown = _words(words, html=html)
     if not tone:
         return shown
-    return f'<span class="calm-value-dot">{dot(tone, filled)}<span>{shown}</span></span>'
+    return f'<span class="calm-value-dot">{dot(tone, filled, dashed=dashed)}<span>{shown}</span></span>'
 
 
 def row(label, shown, label_html=False, value_html=False, row_class=""):
