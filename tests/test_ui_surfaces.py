@@ -360,6 +360,18 @@ def test_contract_orbit_words_follow_band_mapping(score, expected):
     assert f"{expected} · {score:.1f}" in html
 
 
+def test_calm_tile_face_colour_follows_judged_score_not_the_headline_number():
+    op = {"value": "in service", "why": "w", "source": "s"}
+    critical = surfaces.calm_tile("A", score=71.9, slot="in slot", slot_status="ok", weakest=("inclination", 16),
+                                  checks=[], operating=op)
+    assert 'sat-deadband bad"' in critical and 'sat-score bad">71.9' in critical and "critical · 71.9" in critical
+    marginal = surfaces.calm_tile("A", score=92.5, slot="in slot", slot_status="ok", weakest=("inclination", 75),
+                                  checks=[], operating=op)
+    assert 'sat-score warn">92.5' in marginal and "marginal · 92.5" in marginal
+    healthy = surfaces.calm_tile("A", score=95.0, slot="in slot", slot_status="ok", checks=[], operating=op)
+    assert 'sat-score ok">95.0' in healthy and "normal · 95.0" in healthy
+
+
 def test_the_orbit_word_follows_the_weakest_part_and_names_it():
     # IRNSS-1I on 17 Dec: scores 92.5 overall, but its inclination scores 75 (its Orbit kept check fails)
     html = surfaces.calm_tile("IRNSS-1I", score=92.5, slot="in slot", slot_status="ok", weakest=("Inclination", 75),

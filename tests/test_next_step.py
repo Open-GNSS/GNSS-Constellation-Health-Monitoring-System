@@ -60,6 +60,15 @@ def test_nothing_due():
     assert N.constellation_line([f], NOW)[0].startswith("Nothing due in 30 days across 1 satellite")
 
 
+def test_tile_line_on_an_expected_date_names_the_usual_cycle_not_just_next():
+    f = {"status": "ok", "confirm": True, "pos": 0.0, "box": 0.5,
+         "rows": {"ideal": {"date": NOW + pd.Timedelta(days=3), "delta_lambda_dot_deg_per_day": -0.01},
+                  "last_chance": {"date": NOW + pd.Timedelta(days=20), "delta_lambda_dot_deg_per_day": -0.01}}}
+    text, tone = N.tile_line(f, NOW)
+    assert text.startswith("Expected E-W manoeuvre") and "usual cycle" in text
+    assert tone == "accent"
+
+
 def test_due_soon_says_when_it_reaches_the_edge_and_the_last_chance():
     frame, _ = history(NAME, x0=0.0, v0=-0.04)    # about 12 days to the edge
     f = N.satellite_forecast(NAME, frame, NO_BURNS, NOW, constellation="NavIC")

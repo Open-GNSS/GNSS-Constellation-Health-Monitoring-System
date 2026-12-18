@@ -133,7 +133,8 @@ GEO_HOW = {"Where": "a point every {grid}° over {area}, every {step} minutes ov
 # ---- Station-keeping (ui/nutshell_station.py) ----
 # The numbers are ui/next_step.py's look ahead (its settings in ui/next_step_settings.py); these are only its words.
 # Slot-keeping: the finding names the satellite that reaches its longitude deadband edge first ({date}: "15 December").
-SK_DUE = "{name} needs an east-west station-keeping manoeuvre by about {date}"
+SK_DUE = "{name} leaves its longitude deadband about {date} unless it manoeuvres by {last}"
+SK_EDGE = "{name} reaches its longitude deadband edge about {date}"
 SK_LATER = "No {constellation} satellite reaches its longitude deadband edge within {window} days; {name} is first, in about {days} days"
 SK_NONE = "Every {constellation} satellite stays inside its longitude deadband on its present drift"
 SK_OUT = {1: "{names} is outside its longitude deadband", 2: "{names} are outside their longitude deadbands"}

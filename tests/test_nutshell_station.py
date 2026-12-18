@@ -7,9 +7,12 @@ NOW = pd.Timestamp("2026-12-04 06:00")
 AS_OF = pd.Timestamp("2026-12-03 06:00")   # a day before NOW: edge_days counts from here
 
 
-def _f(name, edge_days, pos=0.1, box=0.5, status="ok", confirm=False):
-    return {"name": name, "status": status, "pos": pos, "box": box, "confirm": confirm, "edge_days": edge_days,
-            "as_of": AS_OF}
+def _f(name, edge_days, pos=0.1, box=0.5, status="ok", confirm=False, last_chance=None):
+    out = {"name": name, "status": status, "pos": pos, "box": box, "confirm": confirm, "edge_days": edge_days,
+           "as_of": AS_OF}
+    if last_chance is not None:
+        out["rows"] = {"last_chance": last_chance}
+    return out
 
 
 def test_rows_order_and_dates():
@@ -27,12 +30,29 @@ def test_rows_order_and_dates():
 
 def test_slot_titles():
     due = st_card.rows([_f("IRNSS-1G", 14), _f("IRNSS-1C", 70)], NOW)
-    assert st_card.slot_title("NavIC", due) == "IRNSS-1G needs an east-west station-keeping manoeuvre by about 17 December"
+    assert st_card.slot_title("NavIC", due) == "IRNSS-1G reaches its longitude deadband edge about 17 December"
     later = st_card.rows([_f("IRNSS-1C", 71)], NOW)
     assert "within 30 days; IRNSS-1C is first, in about 70 days" in st_card.slot_title("NavIC", later)
     assert st_card.slot_title("NavIC", st_card.rows([_f("A", None)], NOW)).startswith("Every NavIC satellite")
     out = st_card.rows([_f("QZS-2", 0, pos=5.1, box=5.0), _f("QZS-7", 0, pos=-0.6), _f("QZS-3", 15)], NOW)
     assert st_card.slot_title("QZSS", out) == "QZS-2 and QZS-7 are outside their longitude deadbands"
+
+
+def test_slot_title_names_deadband_edge_and_last_chance_on_the_same_calendar():
+    jan2, jan4 = pd.Timestamp("2027-01-02"), pd.Timestamp("2027-01-04")
+    with_last = [{"name": "IRNSS-1F", "edge": 17, "date": jan4, "last": jan2, "outside": False, "confirm": False}]
+    assert st_card.slot_title("NavIC", with_last) == (
+        "IRNSS-1F leaves its longitude deadband about 4 January unless it manoeuvres by 2 January")
+    without_last = [{"name": "IRNSS-1F", "edge": 17, "date": jan4, "last": None, "outside": False, "confirm": False}]
+    assert st_card.slot_title("NavIC", without_last) == "IRNSS-1F reaches its longitude deadband edge about 4 January"
+
+
+def test_rows_carry_last_chance_when_a_manoeuvre_is_due():
+    last = {"date": NOW + pd.Timedelta(days=8), "delta_lambda_dot_deg_per_day": -0.02}
+    drawn = st_card.rows([_f("A", 14, last_chance=last)], NOW)
+    assert drawn[0]["last"] == pd.Timestamp(last["date"]).tz_localize(None)
+    assert st_card.rows([_f("A", 14, last_chance={"date": last["date"], "delta_lambda_dot_deg_per_day": None})],
+                        NOW)[0]["last"] is None
 
 
 def test_planes():
@@ -47,3 +67,14 @@ def test_planes():
     drift["F"]["offset"] = -5.2
     assert st_card.years_to_limit(drift["F"]) == 0.0
     assert st_card.plane_title("GPS", drift) == "GPS plane F is past its ±5° RAAN limit"
+
+
+def test_the_title_turns_due_when_the_card_does_on_the_last_date_not_only_the_edge():
+    # DeepSeek's case: edge in 31 days, latest date to manoeuvre in 29. The card already says "Leaves its deadband in
+    # 31 d unless it manoeuvres by ..."; the title must give the same "by" date, not "none within 30 days".
+    last = {"date": NOW + pd.Timedelta(days=29), "delta_lambda_dot_deg_per_day": -0.02}
+    drawn = st_card.rows([_f("X", 33, last_chance=last)], NOW)   # 32 days from NOW
+    assert drawn[0]["edge"] > 30
+    title = st_card.slot_title("NavIC", drawn)
+    day = drawn[0]["last"]
+    assert title.startswith("X leaves its longitude deadband about") and title.endswith(f"unless it manoeuvres by {day.day} {day:%B}")
