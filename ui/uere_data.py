@@ -11,7 +11,7 @@ from skyfield.api import load
 from skyfield.framelib import itrs
 
 from analysis import uere_model as um
-from ui import geometry_settings as gs, nutshell_geometry as ng, nutshell_settings as ns, uere_settings as us
+from ui import coverage_data as cd, geometry_settings as gs, nutshell_settings as ns, uere_settings as us
 from ui.signal_settings import CIVIL_BANDS
 
 TERMS = ("sis", "iono", "tropo", "noise")
@@ -50,7 +50,7 @@ def day_cases(own, others, dual, accuracy, gim, coeffs, lats, lons, times, mask_
     page's job and the coverage map's job share.
 
     own: {name: EarthSatellite} the constellation's counted satellites; others: {part: {name: EarthSatellite}} every
-    other constellation's (nutshell_geometry.others_in_service); dual: names tracked on two civil bands
+    other constellation's (coverage_data.others_in_service); dual: names tracked on two civil bands
     (geometry_data.dual_frequency), None when that file was unreadable; accuracy: {name: (signal_id, accuracy_m)}
     (ui/data.py orbit_gap rows); gim: analysis/uere_model.read_ionex's map of map_day; coeffs: read_iono_coefficients
     of map_day's navigation file; times: the window instants (UTC); own_letter: the constellation's letter; factors:
@@ -142,10 +142,10 @@ def _cm(rows):
 
 
 def points(name):
-    """(lats, lons, names): the coverage grid's cell centres (nutshell_geometry.cells), then the constellation's key
+    """(lats, lons, names): the coverage grid's cell centres (coverage_data.cells), then the constellation's key
     places and every city a reader can pick, at their own coordinates, so the Geometry page's named places read their
     own point."""
-    lats, lons = ng.cells(name)
+    lats, lons = cd.cells(name)
     named = {**gs.PLACES[name], **gs.CITIES}
     return (np.concatenate([lats, [p[0] for p in named.values()]]), np.concatenate([lons, [p[1] for p in named.values()]]),
             [None] * len(lats) + list(named))

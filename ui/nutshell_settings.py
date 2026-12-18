@@ -3,6 +3,7 @@
 Tooltips follow one rule: a reader opens one to make the term easier, so it gives the term's real numbers and, where
 one helps, a picture; a definition alone is not enough. Example values in a tooltip are said to be examples.
 """
+from evidence.settings import ORBIT_DATA_URL
 from ui import palette
 
 METHOD_BUTTON = "Show the method"
@@ -83,9 +84,17 @@ FUNNEL_KEY = [("ok", "passes"), ("drop", "drops out here"), ("idle", "not judged
 # line (the "pdop" tooltip). The mask is the Geometry page's (ui/geometry_settings.py ELEVATION_MASK_DEG).
 GEO_MIN_SATS = 4
 GEO_MAX_PDOP = 6.0
-GEO_HOURS, GEO_STEP_MINUTES = 24, 30   # the last day, every 30 minutes
-# The grid, in degrees: a cell is served the share of the day its centre is. Our choice, for one cheap computation an
-# hour: a regional area has about 100 cells, the world 648.
+# The coverage map is worked out once a day on GitHub (scripts/coverage_map.py, .github/workflows/coverage-map.yml,
+# started by the clock at the time in evidence/schedule.json) and written to branch coverage-data; the page only reads it.
+# Each tile gets one PDOP every COVERAGE_WINDOW_MINUTES over the UTC day, from 00:00: 15, as the team suggested at the
+# last call, and the Geometry page's own trend step (ui/geometry_settings.py TREND_STEP_MINUTES), so a tile's day line
+# and Geometry's 24-hour graph share their moments. Change it here (10 also divides the hour); the next run uses it.
+COVERAGE_WINDOW_MINUTES = 15
+COVERAGE_URL = ORBIT_DATA_URL.replace("/orbit-data/", "/coverage-data/") + "{file}.json"   # {file}: the card's constellation, BeiDou's two parts as one
+COVERAGE_READ_EVERY_SECONDS = 600   # the page asks GitHub for the file at most this often
+COVERAGE_OLDEST_DAYS = 1   # a file for yesterday is still drawn, dated; an older one is not, and the card says so
+# The grid, in degrees: one tile per square, its PDOP worked out at its centre. Our choice: a regional area has about
+# 100 tiles, the world 648.
 GEO_GRID_DEG = {"regional": 5, "global": 10}
 # A regional constellation's service area: {name: (country, km around it)}, the cells whose centre lies within that
 # distance of one of the dashboard's places in the country (ui/geometry_settings.py PLACES and CITIES). NavIC's is
@@ -99,37 +108,68 @@ GEO_OUTSIDE = {"NavIC": ["Tehran, Iran", "Riyadh, Saudi Arabia", "Ulaanbaatar, M
                          "Jakarta, Indonesia"],
                "QZSS": ["Ulaanbaatar, Mongolia", "Chongqing, China", "Hanoi, Vietnam", "Bangkok, Thailand",
                         "Singapore, Singapore"]}
-GEO_BANDS = {"ok": 0.98, "warn": 0.90}   # share of the day served: ok from 98%, warn from 90%, bad under
-# BeiDou's two parts are one constellation to a receiver, so its card counts them together, with each part alone as a
-# what-if: {part: its button}. Loading the other part is one cached ui/data.py load.
-GEO_BEIDOU = {"BeiDou-3 MEO": "Medium orbit only", "BeiDou-3": "Inclined and geostationary only"}
-GEO_BEIDOU_ALL, GEO_BEIDOU_NAME = "All", "BeiDou"
-GEO_BEIDOU_PARTS = {"BeiDou-3 MEO": "BeiDou's medium orbit satellites",
-                    "BeiDou-3": "BeiDou's inclined and geostationary satellites"}
-GEO_TITLE = {"none": "{name} alone gives no position anywhere in {area} today",
-             "all": "{name} alone gives a position everywhere in {area}, all day",
-             "some": "{name} alone gives a position over {pct} of {area} today"}
-GEO_AREA_IN_TITLE = {"regional": "its service area", "global": "the world"}
-GEO_UNIT = "of {area} could fix a position from {name} alone, over the 24 h to {end}"
+# Tile fill: the Geometry page's colour for the PDOP's band (ui/geometry_settings.py QUALITY_STATUS: ok up to 5, warn
+# to 10, bad above), its opacity running along that colour's PDOP span from the first number to the second: deep green
+# at 1, pale at 5; amber 5 to 10; red deepening from 10 to the measure's top and beyond, and for no position. Our choice.
+GEO_SHADE = {"ok": (1.0, 0.3), "warn": (0.55, 0.9), "bad": (0.5, 1.0)}
+GEO_KEY_LABEL = "Key: the {measure} scale the tiles are shaded on"
+GEO_KEY_SCALE = "{measure}, lower is better"
+GEO_KEY_NONE = "no position"
+# What the maps show, and for which case. The daily file holds each case's measures per tile and moment
+# (ui/coverage_data.py), so moving to position error in metres (founder, 18 Dec, once uere-model's per-place UERE
+# lands) is GEO_MEASURE and that measure's bands (ui/nutshell_geometry.py bands). A case is "alone" or "multi" (this
+# constellation, or with every other's in-service satellites) and "single" or "dual" frequency, as Geometry's place
+# cards name them; the job works out "alone/single" today. Per measure: its name, unit, decimals shown, the step a day
+# line is packed in for the page (255 steps), the span its key and shading run over, and the tile chart's lowest top and
+# how many band edges it draws (the Geometry page's DOP graph: 3).
+COVERAGE_CASE = "alone/single"
+GEO_MEASURE = "pdop"
+GEO_MEASURES = {"pdop": {"name": "PDOP", "unit": "", "places": 2, "step": 0.1, "bottom": 1, "top": 25,
+                         "chart_floor": 6, "chart_edges": 3}}
+# Each tile's best and worst PDOP of the day as two maps side by side on one colour scale (small multiples; the
+# founder's pick of 18 Dec over a time strip and a range bar). A click on a tile turns the card to that tile's day.
+GEO_PAIR_CAPTIONS = {"best": "Best {measure} of the day", "worst": "Worst {measure} of the day"}
+# The day's average (founder, 18 Dec): over the moments with a position, stored by the daily job beside best and worst.
+GEO_MEAN_CAPTION = "Average {measure} of the day"
+GEO_HOVER_WORDS = {"best": "best", "mean": "average", "worst": "worst"}   # the small label over a hovered tile
+GEO_MAP_LABEL = "Map of {area}, each tile coloured by its {which} {measure} from {name} alone on {day}"
+GEO_NEAREST = "nearest named place: {place}, {km:,.0f} km away"
+GEO_NO_DATA = "no data"
+GEO_BACK = "Back to the maps"
+# BeiDou's two parts are one constellation to a receiver; both cards read the same coverage file.
+GEO_BEIDOU = ("BeiDou-3 MEO", "BeiDou-3")
+GEO_BEIDOU_NAME = "BeiDou"
 GEO_IN_SERVICE = "In service: {names}"
 GEO_STATUS_NOT_READ = "Operating status not read; counted: {names}"
-GEO_WHAT_IF = "What if {names}, not known to be in service, were counted: {n}"
-GEO_SHORT = ("A position needs <mark>{need} satellites</mark>; {name} has <mark class=\"bad\">{n} in service</mark>. "
-             "Receivers in its area get a position only by mixing it with GPS and the others.")
-GEO_SERVED = ("A place is served when <mark>{need} or more satellites</mark> are above {mask:g}° and PDOP{q} is "
-              "<mark>{pdop:g} or less</mark>, a position error of about {metres:g} m.")
-GEO_KEY = [("ok", "≥ 98% of the day"), ("warn", "90–98%"), ("bad", "under 90%, or none")]
-GEO_RING = "ring: a city outside the area, with its share"
+GEO_TITLE_RANGE = "{name} alone keeps {measure} between {best} and {worst} over {area} {when}"
+GEO_TITLE_SOME = "{name} alone gives no position over {pct} of {area} at some moment {when}"
+GEO_TITLE_NONE = "{name} alone gives no position anywhere in {area} {when}"
+GEO_WHEN_TODAY = "today"
+GEO_WHEN_DAY = "on {date}"
+GEO_UNIT_WORST = "worst {measure} over {area} {when}, {where} at {time} UTC"
+GEO_UNIT_BEST = "best {value} · {where} at {time} UTC"
+GEO_UNIT_SOME = "of {area} has no position at some moment {when}"
+GEO_NONE_NUM = "no position"
+GEO_UNIT_NONE = "anywhere in {area} at any moment {when}"
+GEO_STALE_LINE = "Today's map has not been worked out yet; this is {date}'s."
+GEO_NO_MAP_TITLE = "{name}: no coverage map for today"
+GEO_NEWEST_FILE = "The newest coverage file is for {date}"
+GEO_UNREADABLE = "The coverage file could not be read"
+GEO_MAP_HINT = "Click or tap a tile for its {measure} over the day"
+GEO_DAY_NOW = "{day_label} · now {now} UTC"
 GEO_FOUR = ("A phone's blue dot comes from its GNSS receiver timing radio signals. Each satellite tracked gives one "
             "distance: <mark>3</mark> pin down the place, a <mark>4th</mark> corrects the receiver's own cheap clock.")
 GEO_FOUR_LABELS = ("4 in view: a position", "3 in view: none")
 GEO_PDOP = ("Where the satellites sit matters too: bunched in one patch of sky they blur the fix. That blur is "
             "<b>PDOP</b>{q}, and the error is about <span class=\"nut-mono\">PDOP × {uere:g} m</span>.")
-GEO_HOW = {"Where": "a point every {grid}° over {area}, every {step} minutes over the last {hours} h",
-           "Served": "{need} or more satellites above {mask:g}° elevation and PDOP ≤ {pdop:g}, the GPS Standard "
-                     "Positioning Service line",
-           "Share": "<span class=\"nut-mono\">Σ cos(lat)·served / Σ cos(lat)</span>: each point counts for the area "
-                    "it stands for"}
+# The method's paragraph that explains the measure, and its tooltip's key (TIPS), by measure.
+GEO_MEASURE_METHOD = {"pdop": (GEO_PDOP, "pdop")}
+GEO_HOW = {"Where": "a {grid}° tile over {area}, its centre's {measure} every {window} min of the UTC day",
+           "Position": "{need} or more satellites above the elevation mask{q} of {mask:g}°",
+           "Best, average, worst": ("the day's lowest and highest {measure}, and its average over the moments with "
+                                    "a position; no position is the worst"),
+           "Worked out": "daily on GitHub (scripts/coverage_map.py); this file {made} UTC",
+           "Counted": "{counted}"}
 
 # ---- Station-keeping (ui/nutshell_station.py) ----
 # The numbers are ui/next_step.py's look ahead (its settings in ui/next_step_settings.py); these are only its words.
@@ -209,6 +249,10 @@ TIPS = {
               ("Bunched", "PDOP 6: near 30 m"),
               ("Limit", "6: above it the GPS standard stops counting a place as served")],
              "Position error ≈ PDOP × 5 m assumed range error.", "pdop"),
+    "mask": ("Elevation mask",
+             [("What", "a satellite lower in the sky than this angle above the horizon is not counted"),
+              ("This map", "{mask:g}°")],
+             "", ""),
     "dv": ("Δv, delta-v",
            [("What", "the change in speed the thrusters give the satellite, in m/s"),
             ("Stands for", "propellant spent: the tank is filled once, before launch"),

@@ -270,6 +270,7 @@ def constellation(name, window_days, params):
     measured = scores.summary(name, window_days, params)   # the one source of the score Home shows too
     operator_notices, notice_place = dashboard_news.operator_notices(name)
     calm.links()
+    nutshell_geometry.install()
     if judged_by_plane(name):   # judged by orbital plane, not longitude slot
         meo_overview.page(name, result, measured, nutshell_health.verdict, nutshell_health.funnel(measured, result),
                           notices=operator_notices, notice_place=notice_place)

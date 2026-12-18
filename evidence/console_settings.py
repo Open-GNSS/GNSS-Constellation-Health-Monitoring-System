@@ -18,6 +18,7 @@ ORBIT_AGES_WORKFLOW = "orbit-ages.yml"
 RINEX_CHECK_WORKFLOW = "rinex-check.yml"
 ALMANAC_EXPORT_WORKFLOW = "almanac-export.yml"
 UPDATE_TLE_WORKFLOW = "orbit-history.yml"
+COVERAGE_MAP_WORKFLOW = "coverage-map.yml"
 TESTS_WORKFLOW = "tests.yml"
 CONTACT_SCAN_WORKFLOW = "contact-scan.yml"
 UERE_MAP_WORKFLOW = "uere-map.yml"
@@ -82,6 +83,9 @@ JOBS: list[Job] = [
     Job(ALMANAC_EXPORT_WORKFLOW, "", "Almanac export",
         "Copies the whole Almanac into the archive as CSV, restored and checked in a fresh database", "almanac export",
         "almanac_export", (("almanac-export", "Almanac export"),), "runs/almanac-export.csv", False),
+    Job(COVERAGE_MAP_WORKFLOW, "", "Coverage map",
+        "Works out every coverage-map tile's PDOP for the UTC day, for Overview's Geometry card", None, "coverage_map",
+        (("coverage-map", "Coverage map"),), None, False),
     Job(UPDATE_TLE_WORKFLOW, "", "Update orbit data",
         "Refreshes private Space-Track orbit history in the archive", None, "update_tle_data",
         (("update-tle-data", "Update orbit data"),), None, False),

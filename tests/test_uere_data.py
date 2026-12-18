@@ -136,7 +136,7 @@ def test_the_ionosphere_comes_from_the_same_hour_of_the_map_day():
 
 
 def test_payload_is_point_by_window_in_whole_centimetres(monkeypatch):
-    monkeypatch.setattr(uere_data.ng, "cells", lambda _name: (np.array([22.5]), np.array([87.5])))
+    monkeypatch.setattr(uere_data.cd, "cells", lambda _name: (np.array([22.5]), np.array([87.5])))
     monkeypatch.setattr(uere_data.us, "UERE_WINDOW_MINUTES", 360)
     own = {f"G{i}": s for i, s in enumerate(_sky(10, 6))}
     sources = {"ionosphere": {"file": "x.inx", "day": MAP_DAY.isoformat(), "kind": "measured"}}
@@ -215,7 +215,7 @@ def test_nothing_to_count_returns_empty_cases():
 
 
 def _payload(monkeypatch):
-    monkeypatch.setattr(uere_data.ng, "cells", lambda _name: (np.array([22.5, 40.0]), np.array([87.5, 140.0])))
+    monkeypatch.setattr(uere_data.cd, "cells", lambda _name: (np.array([22.5, 40.0]), np.array([87.5, 140.0])))
     own = {f"G{i}": s for i, s in enumerate(_sky(15, 6))}
     return uere_data.build("GPS", own, {}, [], {"G0", "G1"}, {}, _gim([20.0] * 25), COEFFS, DAY, MAP_DAY,
                            {"ionosphere": {"file": "x.inx", "day": MAP_DAY.isoformat(), "kind": "measured"}},

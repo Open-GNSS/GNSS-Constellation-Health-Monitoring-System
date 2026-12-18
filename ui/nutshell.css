@@ -108,10 +108,59 @@
 .nut-news-key .accent { color: var(--accent-ink); } .nut-news-key .idle { color: var(--idle-ink); }
 
 /* geometry card */
-.nut-geo-key { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: var(--fs-small); color: var(--muted); }
-.nut-geo-key li { display: inline-flex; align-items: center; gap: 6px; }
-.nut-geo-key i { width: 11px; height: 11px; border-radius: 2px; opacity: .8; }
-.nut-geo-key i.ring { border-radius: 50%; border: 2.5px solid var(--track); box-sizing: border-box; opacity: 1; }
+.cov-map { position: relative; }
+.cov-map .nut-svg img { position: relative; z-index: 1; pointer-events: none; }   /* the picture over the tiles; clicks go through */
+.cov-tile { position: absolute; z-index: 0; cursor: pointer; }
+.cov-tile.city { border-radius: 50%; z-index: 2; }
+.cov-tile:hover, .cov-tile.hl { outline: 2px solid var(--ink); outline-offset: -1px; z-index: 2; }
+.cov-key { margin-top: 8px; max-width: 360px; }
+/* the hover label: over the map, placed by the page script inside the map's edges, so nothing on the page moves */
+.cov-hover { position: absolute; z-index: 3; pointer-events: none; display: grid; gap: 2px; min-width: 132px; max-width: 220px;
+  padding: 8px 10px; border-radius: 10px; background: var(--surface); border: 1px solid var(--edge);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18); font-size: 14px; line-height: 1.3; color: var(--ink); }
+.cov-hover[hidden] { display: none; }
+.cov-hover strong { font-size: 14px; font-weight: 600; margin-bottom: 2px; }
+.cov-hover > div { display: flex; justify-content: space-between; gap: 14px; }
+.cov-hover span, .cov-hover small { color: var(--muted); } .cov-hover small { font-size: 13px; margin-top: 2px; }
+.cov-hover b { font-variant-numeric: tabular-nums; } .cov-hover b.ok { color: var(--ok-ink); }
+.cov-hover b.warn { color: var(--warn-ink); } .cov-hover b.bad { color: var(--bad-ink); } .cov-hover b.nodata { color: var(--muted); font-weight: 500; }
+/* the maps and a tile's day share one grid cell: the card keeps its size whichever shows */
+.cov-panel { display: grid; }
+.cov-panel > .cov-maps, .cov-panel > .cov-detail { grid-area: 1 / 1; min-width: 0; }
+.cov-maps { display: grid; gap: 12px; align-content: start; }
+.cov-panel.open > .cov-maps { visibility: hidden; }
+.cov-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
+.cov-fig { margin: 0; display: grid; gap: 8px; align-content: start; }
+.cov-fig:first-child { padding-right: 16px; }
+.cov-fig + .cov-fig { border-left: 1px solid var(--edge); padding-left: 16px; }
+.nut-step:has(.cov-how) { grid-column: 1 / -1; }   /* the how-table, with the satellites counted, takes the full width */
+.cov-fig figcaption { font-size: var(--fs-body, 15px); color: var(--ink); font-weight: 600; }
+@media (max-width: 640px) {
+  .cov-pair { grid-template-columns: 1fr; }
+  .cov-fig:first-child { padding-right: 0; }
+  .cov-fig + .cov-fig { border-left: none; padding-left: 0; border-top: 1px solid var(--edge); padding-top: 14px; margin-top: 14px; }
+}
+.cov-detail { display: grid; gap: 14px; align-content: start; }
+.cov-detail[hidden] { display: none; }
+.cov-dh { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+.cov-dh b { display: block; font-size: 20px; color: var(--ink); }
+.cov-dh small { display: block; color: var(--muted); font-size: var(--fs-small); margin-top: 2px; }
+.cov-back { font: inherit; font-size: var(--fs-small); color: var(--accent-ink); background: var(--surface); border: 1px solid var(--edge);
+  border-radius: 999px; padding: 6px 14px; cursor: pointer; box-shadow: var(--raised-sm); }
+.cov-back:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.cov-nums { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.cov-nums > div { display: grid; gap: 2px; }
+.cov-nums > div + div { border-left: 1px solid var(--edge); padding-left: 16px; }
+.cov-nums small { color: var(--muted); font-size: var(--fs-small); }
+.cov-nums b { font-size: 34px; line-height: 1.1; } .cov-nums b.ok { color: var(--ok-ink); } .cov-nums b.warn { color: var(--warn-ink); }
+.cov-nums b.bad { color: var(--bad-ink); } .cov-nums b.nodata { color: var(--muted); font-size: 22px; font-weight: 500; }
+.cov-nums span { color: var(--ink); font-size: var(--fs-small); }
+.cov-detail svg { display: block; max-width: 100%; height: auto; }
+@media (max-width: 640px) {   /* best, average and worst one under another, a hairline between, as the maps stack */
+  .cov-nums { grid-template-columns: 1fr; gap: 10px; }
+  .cov-nums > div + div { border-left: none; padding-left: 0; border-top: 1px solid var(--edge); padding-top: 10px; }
+  .cov-nums b { font-size: 28px; }
+}
 
 /* Overview's health section: the score and its chips, who drops out at each step, the score's sum with its
    what-ifs, and the finding at its foot. One surface, so the score and what it adds up read as one thing. */
