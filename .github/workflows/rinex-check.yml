@@ -1,4 +1,4 @@
-# Measures once a day how far each tracked satellite's orbit record is from its own broadcast orbit, and
+# Measures three times a day how far each tracked satellite's orbit record is from its own broadcast orbit, and
 # fits a fresh SGP4 record to those broadcast positions when regular records are stale. It writes the day
 # report, gap JSON, fitted records and run log to the private archive, pings Healthchecks.io (rinex-check),
 # and publishes the derived orbit_gap.json plus fitted_orbits.json to branch orbit-checks, which the public

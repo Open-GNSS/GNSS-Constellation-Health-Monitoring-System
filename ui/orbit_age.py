@@ -33,7 +33,8 @@ _MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct",
 _REALTIME_SOURCE = BROADCAST_REALTIME_SOURCE[0]   # ui/data.py orbit_gap names the copy this way
 
 
-def _broadcast_when(iso):
+def broadcast_when(iso):
+    """"15 Dec 12:59 UTC" for a broadcast record time, in English whatever the locale (Home uses it too), or None."""
     try:
         at = datetime.fromisoformat(str(iso).replace("Z", "+00:00"))
     except ValueError:
@@ -53,7 +54,7 @@ def broadcast_from_words(gap, letters=None):
     by_source = {}
     for letter in letters:
         iso = newest.get(letter) or ""
-        if not iso or _broadcast_when(iso) is None:
+        if not iso or broadcast_when(iso) is None:
             continue
         by_source.setdefault(sources.get(letter) or "IGS daily file", []).append(letter)
     if not by_source:
@@ -64,10 +65,9 @@ def broadcast_from_words(gap, letters=None):
     parts = []
     for index, source in enumerate(order):
         group = by_source[source]
-        iso = max(newest[letter] for letter in group)
-        when = _broadcast_when(iso)
-        if when is None:
-            continue
+        first, last = min(newest[letter] for letter in group), max(newest[letter] for letter in group)
+        when = broadcast_when(last) if first == last else \
+            f"{broadcast_when(first)} to {broadcast_when(last)} by constellation"   # each Home card's time is in it
         if source == _REALTIME_SOURCE:
             source_words = "BKG's real-time copy"
         else:

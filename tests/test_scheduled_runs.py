@@ -188,7 +188,7 @@ def test_rinex_check_workflow_logs_archives_and_reports_to_healthchecks():
     workflow = (Path(__file__).resolve().parent.parent / ".github" / "workflows" / "rinex-check.yml").read_text()
 
     assert "name: RINEX check" in workflow
-    assert jobs.schedules("rinex-check.yml") == {"": ["0 6,14 * * *"]}   # a late daily file the same day
+    assert jobs.schedules("rinex-check.yml") == {"": ["0 6,14,22 * * *"]}   # a late daily file within 8 hours
     assert "python scripts/orbit_record_gap.py " in workflow
     assert "scripts/log_run.py --archive . --log rinex-check --job \"rinex check\"" in workflow
     assert "https://hc-ping.com/$KEY/rinex-check/$OUTCOME" in workflow

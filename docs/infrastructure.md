@@ -229,7 +229,7 @@ copies live in the private archive repository (`-archive`).
 | News for the dashboard | Branch `news-data`, `latest_news.json` | A new commit after each news or X run |
 | Orbit history in the private archive | Archive `orbits/space-track-history/*.json`; check `update-tle-data` | A new archive commit on Sundays (and on tracked-satellite list changes), from `orbit-history.yml` |
 | Orbit ages | Archive `runs/orbit-ages.csv`; checks `orbit-ages` (the run) and `orbit-fresh` (every satellite's record under 2 days) | Both up after 03:30 UTC each day |
-| RINEX check and fitted records | Archive `runs/rinex-check.csv`; branch `orbit-checks`, `orbit_gap.json` and `fitted_orbits.json`; check `rinex-check` | A new commit after each of its 06:00 and 14:00 UTC starts |
+| RINEX check and fitted records | Archive `runs/rinex-check.csv`; branch `orbit-checks`, `orbit_gap.json` and `fitted_orbits.json`; check `rinex-check` | A new commit after each of its 06:00, 14:00 and 22:00 UTC starts |
 | Registry and source record | Archive `runs/registry-update.csv`; checks `registry-update` and `source-record`; Console › Approvals | Each Sunday's run ends well; a change arrives as a pull request to decide |
 | The Almanac | `curl https://almanac.opengnss.org/v1/health` and `/v1/snapshot/latest`; Workers & Pages › `opengnss-almanac` › Logs | `{"ok": true}`; the pointer's `as_of` for each engine is within its cadence |
 | Dashboard and console | `dashboard.opengnss.org`, `console.opengnss.org`; the uptime check; `sudo journalctl -u opengnss-update -n 20` on the server | Each opens; the uptime check is passing; the last deploy did not roll back |
