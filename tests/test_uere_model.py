@@ -3,6 +3,7 @@
 The IONEX excerpt is ESA's rapid global ionosphere map for 17 Dec 2026 (ESA0OPSRAP_20263510000_01D_01H_GIM.INX.gz,
 navigation-office.esa.int), its first two hourly maps cut to latitudes 25° to 20° N."""
 import math
+from datetime import datetime, timezone
 from pathlib import Path
 
 import numpy as np
@@ -229,3 +230,11 @@ def test_a_pierce_point_across_the_pole_lands_on_the_far_side():
     lat, lon = um.pierce_point(math.radians(85.0), math.radians(20.0), 0.0, math.radians(10), 6371.0, 450.0)
     assert math.degrees(lat) == pytest.approx(180 - 85 - math.degrees(psi), abs=1e-6)
     assert (math.degrees(lon) - 200.0) % 360 == pytest.approx(0, abs=1e-6)
+
+
+def test_an_epoch_written_as_hour_24_is_the_next_midnight():
+    # IONEX allows hour 24 for the next day's 00:00 (Grok review: Python's datetime refuses it, which threw the map away)
+    text = FIXTURE.read_text().replace("  2026    12    17     1     0     0                        EPOCH OF CURRENT MAP",
+                                       "  2026    12    17    24     0     0                        EPOCH OF CURRENT MAP")
+    gim = um.read_ionex(text)
+    assert gim["epochs"][1] == datetime(2026, 12, 18, 0, tzinfo=timezone.utc)

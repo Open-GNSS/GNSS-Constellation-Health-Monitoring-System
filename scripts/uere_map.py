@@ -51,10 +51,13 @@ def _download_ionex(map_day):
 
 
 def _accuracy_dict(gap_payload):
-    out = {}
-    for row in (gap_payload.get("satellites") if isinstance(gap_payload, dict) else []) or []:
-        if row.get("satellite"):
-            out[row["satellite"]] = (row.get("signal_id"), row.get("accuracy_m"))
+    """{satellite: (signal ID, broadcast accuracy in metres)} from the orbit-gap rows. Stops the job when there are
+    none: every satellite would otherwise take the assumed figure in place of its broadcast one, unsaid."""
+    rows = gap_payload.get("satellites") if isinstance(gap_payload, dict) else None
+    out = {row["satellite"]: (row.get("signal_id"), row.get("accuracy_m"))
+           for row in rows or [] if isinstance(row, dict) and row.get("satellite")}
+    if not out:
+        sys.exit("The orbit-gap file (broadcast URA/SISA) could not be read; nothing written.")
     return out
 
 

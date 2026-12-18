@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import math
 from collections import Counter
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 import numpy as np
 from skyfield.api import wgs84
@@ -56,8 +56,10 @@ def read_ionex(text):
         while i < len(lines) and "END OF TEC MAP" not in lines[i]:
             row_line = lines[i]
             if "EPOCH OF CURRENT MAP" in row_line:
-                parts = [int(x) for x in row_line.split()[:6]]
-                cur_epoch = datetime(parts[0], parts[1], parts[2], parts[3], parts[4], parts[5], tzinfo=timezone.utc)
+                year, month, day, hour, minute, second = (int(x) for x in row_line.split()[:6])
+                # IONEX writes the next day's midnight as hour 24
+                cur_epoch = (datetime(year, month, day, tzinfo=timezone.utc)
+                             + timedelta(hours=hour, minutes=minute, seconds=second))
                 i += 1
                 continue
             if "LAT/LON1" in row_line:
