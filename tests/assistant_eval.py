@@ -20,7 +20,7 @@ QUESTIONS = [
     {"question": "What does the RINEX check job do, and where does it publish its results?",
      "facts": [("broadcast",), ("orbit-checks",)]},
     {"question": "At what time does the RINEX check run?",
-     "facts": [("06:00", "6:00")]},
+     "facts": [("06:00", "6:00"), ("14:00",), ("22:00",)]},
     {"question": "Which Healthchecks.io checks does the orbit ages job ping?",
      "facts": [("orbit-ages",), ("orbit-fresh",)]},
     {"question": "Where does the public dashboard get CelesTrak's data from?",

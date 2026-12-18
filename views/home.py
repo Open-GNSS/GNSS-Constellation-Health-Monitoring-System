@@ -8,13 +8,12 @@ with a button on to that system's Overview.
 """
 import re
 from collections import Counter
-from datetime import datetime
 from html import escape
 
 import streamlit as st
 import streamlit.components.v1 as components
 
-from ui import (almanac_status, burn_record, calm, home_data, scores, icons, library, library_shelves, marks, next_step, palette, reveal, sat_grid, shelf, shell,
+from ui import (almanac_status, burn_record, orbit_age, calm, home_data, scores, icons, library, library_shelves, marks, next_step, palette, reveal, sat_grid, shelf, shell,
                 surfaces, three_measures, time_range, tooltip)
 from ui.home_settings import (CAVEATS, CONTACT_ADDRESS, HEADLINE_BAR, HEADLINE_BAR_NO_READ,
                               HEADLINE_IN_PLACE, HEADLINE_IN_PLACE_NO_READ, HEAT_IN_SERVICE, HEAT_KEY, HEAT_MATCH, HEAT_MEASURE, HEAT_NOT_SCORED,
@@ -227,11 +226,8 @@ def _broadcast_line(system):
     newest = system.get("broadcast_newest")
     if not newest:
         return ""
-    try:
-        at = datetime.fromisoformat(str(newest).replace("Z", "+00:00"))
-    except ValueError:
-        return ""
-    return f'<div class="small muted">broadcast {at.day} {at:%b %H:%M} UTC</div>'
+    when = orbit_age.broadcast_when(newest)   # the World map and the orbit tables word it the same way
+    return f'<div class="small muted">broadcast {when}</div>' if when else ""
 
 
 def _row(system, unread=None, index=0, steps="", sentence=""):

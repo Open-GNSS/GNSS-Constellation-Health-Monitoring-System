@@ -469,7 +469,7 @@ STAGES = {
     "rinex_check": {
         "plain_name": "Measure orbit-record broadcast gaps and fit fresh records",
         "what_happens": [
-            "Once a day, a program compares each tracked satellite's nearest orbit record with its own broadcast orbit over the day, and fits a fresh orbit record to those broadcast positions where regular records are stale.",
+            "Three times a day, at 06:00, 14:00 and 22:00 UTC, a program compares each tracked satellite's nearest orbit record with its own broadcast orbit over the day, and fits a fresh orbit record to those broadcast positions where regular records are stale.",
             "It also checks yesterday's fitted record against today's broadcast positions, so a bad fit would be caught the next day.",
             "It saves the day's markdown report, gap JSON and fitted records in the private archive, then records one run-log line.",
             "It publishes the day's derived JSON and fitted records to branch orbit-checks for the public dashboard to read.",
@@ -508,7 +508,7 @@ STAGES = {
                 "evidence/console_settings.py",
             ],
             "limits": [
-                "The schedule assumes BKG's copy of yesterday's file is complete by 06:00 UTC; this is a best guess.",
+                "The IGS daily file for a day usually lands by 01:30 UTC the next day, but some days much later; until a run finds it, the newest day shown is a day older.",
                 "The branch publish step touches only orbit-checks, never main.",
             ],
         },

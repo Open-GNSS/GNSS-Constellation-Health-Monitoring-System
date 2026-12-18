@@ -18,17 +18,6 @@ PAGE_FILE = Path(__file__).with_name("world_view.html")
 LAND_FILE = Path(__file__).resolve().parents[1] / "figures" / "land.json"
 
 
-def _day_words(day):
-    """'25 Oct' for a YYYY-MM-DD day, or None when it cannot be read."""
-    if not isinstance(day, str):
-        return None
-    try:
-        at = datetime.strptime(day, "%Y-%m-%d").date()
-    except ValueError:
-        return None
-    return f"{at.day} {at:%b}"
-
-
 def _rows_by_satellite(gap):
     """{satellite: the orbit-gap row} for every row in the published payload."""
     if not isinstance(gap, dict):
@@ -134,7 +123,7 @@ def payload(systems, gap=None, now=None):
     entries = list(systems.items()) if isinstance(systems, dict) else list(systems)
     rows_by_satellite = _rows_by_satellite(gap)
     as_of = now.strftime("%H:%M") if isinstance(now, datetime) else (now or "")
-    day = _day_words((gap or {}).get("day"))
+    day = orbit_age._day_words((gap or {}).get("day"))
     shown_systems = []
     for entry in entries:
         system = entry.get("name") or entry.get("system")
@@ -163,6 +152,7 @@ def payload(systems, gap=None, now=None):
         "areas": world_settings.SERVICE_AREAS,
         "as_of": as_of,
         "day": day or "no IGS file",
+        "health_from": orbit_age.broadcast_from_words(gap or {}),
         "health_key": [
             {"words": "healthy", "status": "ok", "colour": world_settings.HEALTH_COLOURS["ok"]},
             {"words": "unhealthy", "status": "bad", "colour": world_settings.HEALTH_COLOURS["bad"]},

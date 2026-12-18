@@ -23,8 +23,8 @@
      "why": "03:30 UTC = 09:00 India time; it reads the archive job's copy of CelesTrak's GNSS group (latest_gnss.json on orbit-data, newest at 02:15 UTC) and never contacts CelesTrak itself"},
     {"workflow": "almanac-export.yml", "group": "", "cron": "35 4 * * *",
      "why": "once a day, 04:35 UTC = 10:05 India time; export every Almanac table and verify a full restore before saving the private archive"},
-    {"workflow": "rinex-check.yml", "group": "", "cron": "0 6 * * *",
-     "why": "06:00 UTC = 11:30 India time; by then BKG's copy of yesterday's IGS file is usually complete (best guess)"},
+    {"workflow": "rinex-check.yml", "group": "", "cron": "0 6,14,22 * * *",
+     "why": "06:00, 14:00 and 22:00 UTC = 11:30, 19:30 and 03:30 India time; the IGS daily file for a day usually lands at BKG by 01:30 UTC the next day, but some days much later (16 Dec: BKG 09:04, ESA 18:02 on 17 Dec; 15 Dec: BKG 08:52 on 17 Dec), so a late file is picked up within 8 hours instead of the next morning"},
     {"workflow": "orbit-history.yml", "group": "", "cron": "0 0 * * 0",
      "why": "Sundays 00:00 UTC = 05:30 India time; a change to the tracked-satellite list also starts it at once"}
   ],

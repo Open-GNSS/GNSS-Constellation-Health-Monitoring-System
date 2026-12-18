@@ -271,7 +271,7 @@ function ready() {
   buildSystems();
   buildLegend();
   $("foot").textContent = `Positions from each satellite's newest orbit record, as of ${DATA.as_of} UTC; `
-    + `broadcast health from the IGS file of ${DATA.day}. Work in progress.`;
+    + `${DATA.health_from || "broadcast health not available"}. Work in progress.`;
   resize();
   if ("ResizeObserver" in window) {
     const fitter = new ResizeObserver(() => { resize(); fitFrame(); });

@@ -106,7 +106,7 @@ jobs ran 9 to 20 hours late). The clock Worker (`cloudflare/clock/`) starts each
 | Job | When (UTC) | What it writes |
 |---|---|---|
 | `archive.yml` | Per group: documents daily 00:30, catalogues daily 00:45, orbit records every 2 hours from 00:15, news every 3 hours from 00:50, social daily 01:40, X every 6 hours from 00:55, Space-Track launches daily 02:20 | Raw copies to the private archive repository; the `news-data` and `orbit-data` branches |
-| `rinex-check.yml` | Daily, 06:00 | The `orbit-checks` branch, and the private archive |
+| `rinex-check.yml` | Daily, 06:00, 14:00 and 22:00 | The `orbit-checks` branch, and the private archive |
 | `orbit-history.yml` | Sundays 00:00, and whenever `registry/dashboard_satellites.csv` changes on `main` | `orbits/space-track-history/*.json` in the private archive repository |
 | `registry-update.yml` | Sundays 01:00 | A pull request when the IGS file or GCAT changed the registry tables |
 | `source-record.yml` | Sundays 02:00 | A pull request when the source record or grades changed |
