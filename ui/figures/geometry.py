@@ -256,6 +256,8 @@ def _case_words(case):
     if case.get("no_data") == "unreadable":
         return gs.CASE_NO_DATA_UNREADABLE
     if case.get("no_data"):
+        if not case["kind"].endswith("dual"):
+            return gs.CASE_NO_DATA_NONE_LEFT
         word, why = gs.CASE_NO_DATA_NO_DUAL
         return word, why.format(day=case["day"])
     if case.get("metres") is not None:

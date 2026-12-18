@@ -1225,3 +1225,27 @@ def test_broadcast_signal_in_space_names_urasisa_and_the_assumed_share():
 def test_without_the_operating_status_the_cards_say_the_file_counts_in_service_satellites():
     words = gf.file_words({"status": "status"})
     assert words == ("no data", "worked out for in-service satellites; the operating status could not be read")
+
+
+def test_a_single_frequency_case_with_nothing_left_is_not_called_a_dual_frequency_gap():
+    words = gf._case_words({"kind": "own_single", "no_data": "none", "read": READ, "day": "16 Dec"})
+    assert words == gs.CASE_NO_DATA_NONE_LEFT and "two civil bands" not in words[1]
+
+
+def test_a_file_window_without_a_position_says_so_where_the_page_has_one(todays_file, monkeypatch):
+    # Grok: live PDOP but no position in the file's 15 minutes showed "no data" with no reason
+    from ui import uere_data
+    full = uere_data.published
+
+    def blank(name, day):
+        payload = full(name, day)
+        for case in payload["cases"].values():
+            case["sigma_cm"] = [[None] * 96 for _ in case["sigma_cm"]]
+            case["seen"] = [[3] * 96 for _ in case["seen"]]
+        return payload
+
+    monkeypatch.setattr(uere_data, "published", blank)
+    at, _, _ = _two_places("BeiDou-3")
+    cards = next(body for body in htmls(at) if body.startswith('<div class="geo-places">'))
+    assert "no position in the file&#x27;s 15 minutes: 3 counted, 4 needed" in cards or \
+           "no position in the file's 15 minutes: 3 counted, 4 needed" in cards

@@ -38,3 +38,11 @@ def test_a_failed_write_leaves_no_half_file(tmp_path):
     with pytest.raises(TypeError):
         uere_map._write(out, {"bad": object()})
     assert not out.exists() and not list(tmp_path.iterdir())
+
+
+def test_the_day_is_tomorrow_only_from_20_utc():
+    # Grok: a 07:00 run starting late (12:10 UTC) built tomorrow's file and skipped today's remake
+    from datetime import datetime, timezone
+    at = lambda h, m=0: datetime(2026, 12, 18, h, m, tzinfo=timezone.utc)
+    assert [str(uere_map.file_day(at(h, m))) for h, m in ((7, 0), (12, 10), (19, 59), (20, 0), (23, 30))] == \
+        ["2026-12-18", "2026-12-18", "2026-12-18", "2026-12-19", "2026-12-19"]

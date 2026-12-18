@@ -36,7 +36,7 @@ jobs:
       - name: Build UERE files
         id: build
         run: |
-          DAY=$(date -u -d '+12 hours' +%Y-%m-%d)   # the UTC day that starts within 12 hours (scripts/uere_map.py)
+          DAY=$(date -u -d '+4 hours' +%Y-%m-%d)   # tomorrow from 20:00 UTC, else today (scripts/uere_map.py file_day)
           echo "day=$DAY" >> "$GITHUB_OUTPUT"
           python scripts/uere_map.py --out-dir "$RUNNER_TEMP/uere" --day "$DAY"
         env:

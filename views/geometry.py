@@ -164,9 +164,12 @@ def _with_errors(constellation, rows, now, mask, choice):
     out = []
     for row in rows:
         read = _read(constellation, row["place"], row["lat"], row["lon"], now, mask, choice, row["PDOP"] is not None)
-        said = gf.file_words(read)
-        out.append({**row, "metres": read["cases"].get("own_single", {}).get("metres"),   # none without a position now
-                    "error_note": said[1] if said else None, "read_km": read.get("km") or 0})
+        said, alone = gf.file_words(read), read["cases"].get("own_single", {})
+        note = said[1] if said else None
+        if not note and row["PDOP"] is not None and alone.get("metres") is None:   # the file's 15 minutes: no position
+            note = gs.CASE_WINDOW_NO_POSITION.format(seen=alone.get("seen", 0), needed=gs.MIN_FOR_FIX)
+        out.append({**row, "metres": alone.get("metres"),   # none without a position now
+                    "error_note": note, "read_km": read.get("km") or 0})
     return out
 
 

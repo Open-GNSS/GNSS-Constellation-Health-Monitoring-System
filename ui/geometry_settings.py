@@ -177,6 +177,9 @@ CASE_NO_POSITION_FEW = ("no position", "{seen} in view, {needed} needed")
 CASE_NO_POSITION_LAYOUT = ("no position", "layout too poor")
 CASE_NO_DATA_NO_DUAL = ("no data", "no satellite tracked on two civil bands on {day}")
 CASE_NO_DATA_UNREADABLE = ("no data", "the IGS tracking file could not be read")
+CASE_NO_DATA_NONE_LEFT = ("no data", "every satellite flags itself unfit")
+# Where the page gives a position now but the file's 15 minutes did not (a satellite rose since, or one was left out).
+CASE_WINDOW_NO_POSITION = "no position in the file's 15 minutes: {seen} counted, {needed} needed"
 # Where the daily position-error file (ui/uere_data.py) gives no number for now: (word, reason).
 CASE_NO_FILE = {"missing": ("no data", "the position-error file could not be read"),
                 "stale": ("no data", "the position-error file is for {day}"),

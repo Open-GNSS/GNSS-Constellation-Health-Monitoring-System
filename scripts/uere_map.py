@@ -51,6 +51,12 @@ def _download_ionex(map_day):
     return None, None, None
 
 
+def file_day(now):
+    """The UTC day a run makes the file for: tomorrow from 20:00 UTC (the 23:30 run, so the page has one from midnight),
+    else today (the 07:00 run remakes it with yesterday's ionosphere map, out by then; a late start still does)."""
+    return (now + timedelta(hours=4)).date()
+
+
 def _write(out, payload):
     """Write the JSON beside `out`, then rename it into place: a failed write never leaves a half file to publish."""
     part = out.with_suffix(".part")
@@ -84,9 +90,7 @@ def main():
     if reading["snapshot"] is None:
         sys.exit("Almanac not read: counted satellites would differ from the page; nothing written.")
 
-    # the UTC day that starts within 12 hours: run at 23:30 UTC it makes tomorrow's file, so the page has one from
-    # midnight; run at 07:00 UTC it remakes today's with yesterday's ionosphere map, out by then
-    today = args.day or (datetime.now(timezone.utc) + timedelta(hours=12)).date()
+    today = args.day or file_day(datetime.now(timezone.utc))
     gim = source_name = ionex_file = map_day = None
     for back in range(1, us.IONEX_DAYS_BACK + 1):
         map_day = today - timedelta(days=back)
