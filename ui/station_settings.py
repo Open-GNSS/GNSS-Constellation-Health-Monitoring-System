@@ -172,7 +172,8 @@ TERMS = {
 RHYTHM = "{names}, over the last {days} days: {steady} of {n} satellites on a steady east-west rhythm, every {span} days"
 RHYTHM_NONE = "{names}, over the last {days} days: no satellite has a steady east-west rhythm"
 # The manoeuvre classes column: what a bar is (under the column's key), and each bar's card
-CLASSES_READ = "Each bar is that satellite's part of the bar under the table. Hover or tap it for its counts."
+CLASSES_READ = ("Each bar is that satellite's part of the bar under the table. Hover or tap it for its counts. "
+                "\"6 of 6 classified\": routine burns of its classified ones.")
 CLASSES_LEAD = "{name}: {found} in the last {days} days"
 CLASSES_NOTE = "Burn record: {verdict}. This bar is its part of the constellation's bar under the table."
 INSIDE = "; {inside} of {known} inside the longitude deadband today"
@@ -190,6 +191,7 @@ RECORD = "{routine} of {decided} classified manoeuvres in the last 365 days were
 RECORD_NOT = "Irregular burns: {who}."
 RECORD_MORE = " and {n} more"   # burns of satellites past the three named, so the names add up to the irregular count
 RECORD_REST = "Not classified: {parts}."
+CLASSES_ROUTINE, CLASSES_NONE = "{routine} of {classified} classified", "none classified"   # routine of; CLASSES_READ says so   # the card's base
 RECORD_NONE = "No manoeuvre of the last 365 days could be counted as routine or irregular yet"
 RECORD_LINE = ("Not routine means a correction, or a manoeuvre of atypical size or direction: each word in the key "
                "opens what was tested.")
