@@ -78,7 +78,7 @@ def api(monkeypatch):
 
 def fake_inputs(monkeypatch, data=None):
     data = data or input_data()
-    monkeypatch.setattr(script, "read_inputs", lambda url: deepcopy(data))
+    monkeypatch.setattr(script, "read_inputs", lambda url, **kw: deepcopy(data))
     return data
 
 
@@ -446,7 +446,7 @@ def test_a_rule_change_over_the_same_inputs_is_a_new_batch_decided_by_the_new_ru
     fake_inputs(monkeypatch)
     outbox = tmp_path / "status"
     first = json.loads(script.build(outbox).read_bytes())["idempotency_key"]
-    monkeypatch.setattr(settings, "RULE_VERSION", "2")
+    monkeypatch.setattr(settings, "RULE_VERSION", str(int(settings.RULE_VERSION) + 1))
     second = json.loads(script.build(outbox).read_bytes())["idempotency_key"]
     assert first != second
 

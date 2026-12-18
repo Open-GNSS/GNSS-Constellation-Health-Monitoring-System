@@ -18,7 +18,8 @@ import streamlit as st
 from skyfield.api import load, wgs84
 from skyfield.framelib import itrs
 
-from ui import data, nutshell, palette, time_range
+from almanac import snapshot as almanac_snapshot
+from ui import almanac_status, data, nutshell, palette, time_range
 from ui import geometry_data as gd
 from ui import geometry_settings as gs
 from ui import nutshell_settings as ns
@@ -135,12 +136,13 @@ def _key(satellites):
     return tuple(sorted((name, float(sat.epoch.tt)) for name, sat in satellites.items()))
 
 
-def counted(result):
-    """(in service, marked): the Geometry page's "In service" satellites, and those it leaves out only because the
-    team marks them not in service (set-aside and new ones stay out, as views/geometry.py leaves them)."""
+def counted(result, constellation, reading=None):
+    """(in service, marked): the Geometry page's in-service satellites, and those left out only as not in service."""
+    reading = almanac_snapshot.read_for_page() if reading is None else reading
     every = list(dict.fromkeys(result["history"]["satellite"]))
     skipped = [*result["set_aside"], *result.get("moving", {})]
-    in_service = gd.chosen_satellites(every, skipped, "In service")
+    names = almanac_status.in_service_names(constellation, reading)
+    in_service = gd.chosen_satellites(every, skipped, "In service", names)
     marked = [n for n in gd.chosen_satellites(every, skipped, "All") if n not in in_service and n not in skipped]
     return in_service, marked
 
@@ -153,7 +155,7 @@ def scenarios(name, result):
         parts[other] = data.load(other, st.session_state.get("window_days", time_range.DEFAULT_DAYS), None)
     base, extra, alone = {}, {}, {}
     for part, res in parts.items():
-        in_service, marked = counted(res)
+        in_service, marked = counted(res, part)
         alone[part] = gd.satellites_from_history(res["history"], in_service)
         base.update(alone[part])
         extra.update(gd.satellites_from_history(res["history"], marked))

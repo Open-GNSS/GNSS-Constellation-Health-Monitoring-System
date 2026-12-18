@@ -150,7 +150,7 @@ async function writeDecision(harness, { idempotencyKey, assertionId, supersedes,
         kind: "operating_status",
         value,
         valid_from: "2026-12-16T00:00:00Z",
-        rule: "rule_2_broadcast_health",
+        rule: "rule_3_broadcast_health",
         rule_version: "1",
         supersedes,
         inputs: decisionInputs,
@@ -541,7 +541,7 @@ test("D1 refuses a second current decision with the message write.js maps to 409
   await seedIdentity(h, "registry:race");
   const insert = (ref) => h.db.prepare(
     "INSERT INTO decision (run_id, ref, entity_id, kind, value, valid_from, decided_at, rule, rule_version, supersedes, written_by) " +
-    "VALUES (1, ?, 'E210', 'operating_status', 'unknown', '2026-12-16T00:00:00Z', '2026-12-16T00:00:00Z', 'rule_5_unknown', '1', NULL, 'decider')"
+    "VALUES (1, ?, 'E210', 'operating_status', 'unknown', '2026-12-16T00:00:00Z', '2026-12-16T00:00:00Z', 'rule_6_unknown', '1', NULL, 'decider')"
   ).bind(ref).run();
   await insert("first");
   await assert.rejects(() => insert("second"), /decision race: a first decision exists/);
@@ -586,7 +586,7 @@ test("a decision is checked against its kind, and a failed run carries no rows",
   const onSource = await req(h, "/v1/write", { method: "POST", token: TOKENS.decider, body: {
     idempotency_key: "decider:on-source", run: run(),
     decisions: [{ ref: "d", entity: "broadcast-health", kind: "operating_status", value: "unknown",
-                  valid_from: "2026-12-16T00:00:00Z", rule: "rule_5_unknown", rule_version: "1", supersedes: null, inputs: [] }] } });
+                  valid_from: "2026-12-16T00:00:00Z", rule: "rule_6_unknown", rule_version: "1", supersedes: null, inputs: [] }] } });
   assert.equal(onSource.status, 422);
   assert.match(JSON.stringify(await onSource.json()), /does not apply to entity 'broadcast-health'/);
   const { response } = await writeStatusAssertion(h, "status:failed-with-rows");
@@ -992,7 +992,7 @@ test("each token writes only its sections; export writes nothing; an unset secre
   t.after(() => h.mf.dispose());
   await seedIdentity(h, "registry:roles");
   const decision = { ref: "d", entity: "E210", kind: "operating_status", value: "unknown", valid_from: "2026-12-16T00:00:00Z",
-    rule: "rule_5_unknown", rule_version: "1", supersedes: null, inputs: [] };
+    rule: "rule_6_unknown", rule_version: "1", supersedes: null, inputs: [] };
   const forbidden = [[TOKENS.status, { identity: { sources: [] } }], [TOKENS.status, { retractions: [] }], [TOKENS.status, { decisions: [decision] }],
     [TOKENS.registry, { decisions: [decision] }], [TOKENS.decider, { identity: { sources: [] } }], [TOKENS.decider, { assertions: [] }],
     [TOKENS.export, {}]];
@@ -1018,7 +1018,7 @@ test("decided_at comes from the clock: a body cannot set it", async (t) => {
   await seedIdentity(h, "registry:decided");
   const response = await post(h, TOKENS.decider, { idempotency_key: "decider:spoof", run: run(), decisions: [{ ref: "d", entity: "E210",
     kind: "operating_status", value: "unknown", valid_from: "2026-12-16T00:00:00Z", decided_at: "1970-01-01T00:00:00Z",
-    rule: "rule_5_unknown", rule_version: "1", supersedes: null, inputs: [] }] });
+    rule: "rule_6_unknown", rule_version: "1", supersedes: null, inputs: [] }] });
   assert.equal(response.status, 400);
 });
 

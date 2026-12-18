@@ -78,7 +78,12 @@ def test_the_service_area_and_the_cities_outside_it():
 def test_the_what_if_counts_those_marked_not_in_service_and_no_others():
     history = pd.DataFrame({"satellite": ["IRNSS-1B", "IRNSS-1C", "IRNSS-1D", "IRNSS-1I", "NVS-03"]})
     result = {"history": history, "set_aside": ["IRNSS-1D"], "moving": {"NVS-03": {}}}
-    in_service, marked = ng.counted(result)
+    reading = {"snapshot": {"satellites": [], "decisions": [
+        {"entity": "I002", "kind": "operating_status", "value": "in service"},
+        {"entity": "I003", "kind": "operating_status", "value": "not usable"},
+        {"entity": "I009", "kind": "operating_status", "value": "in service"},
+    ]}, "live": True, "error": None}
+    in_service, marked = ng.counted(result, "NavIC", reading)
     assert in_service == ["IRNSS-1B", "IRNSS-1I"]
     assert marked == ["IRNSS-1C"]   # IRNSS-1D is set aside and NVS-03 new: both stay out, as on the Geometry page
 

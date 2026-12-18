@@ -146,6 +146,7 @@ PARTS = {
             "The one record of what each source said, what we measured, and what we hold to be true, with the reason for every value shown. Nothing in it is ever edited.",
             ["Cloudflare D1 (SQLite) behind one Worker at almanac.opengnss.org; engines write only through its API, one transaction per request",
              "Engines write assertions; a separate decider writes decisions, each naming every assertion it used, beat, or was confirmed or contradicted by",
+             "Operating status takes the operator's own status page first (Galileo: the European GNSS Service Centre's table and its NAGU notices), then the broadcast health flag",
              "The database refuses UPDATE and DELETE; a wrong row is withdrawn by a retraction row with a reason and a name",
              "After each write an immutable, hashed snapshot with each decision's winning evidence goes to R2; the dashboard reads only that and keeps the last good copy",
              "The clock Worker restarts a silent engine once; every night the whole Almanac is copied to the private archive and restored to check it",

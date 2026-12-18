@@ -25,6 +25,27 @@ MASK = 5
 INDIA = ZoneInfo("Asia/Kolkata")
 
 
+@pytest.fixture(autouse=True)
+def geometry_without_operating_status(monkeypatch):
+    """Default Geometry runs behave as when operating status is not read (count every satellite)."""
+    from almanac import snapshot as almanac_snapshot
+
+    monkeypatch.setattr(almanac_snapshot, "read_for_page",
+                        lambda now=None: {"snapshot": None, "live": False, "error": None})
+
+
+def _navic_operating_snapshot(monkeypatch):
+    """NavIC snapshot matching the former INACTIVE_SATELLITES hand list (four in service)."""
+    from almanac import snapshot as almanac_snapshot
+
+    active, inactive = ("I002", "I009", "I010", "I012"), ("I003", "I004", "I005", "I006", "I007")
+    decisions = [{"entity": svn, "kind": "operating_status", "value": "in service"} for svn in active]
+    decisions += [{"entity": svn, "kind": "operating_status", "value": "not usable"} for svn in inactive]
+    monkeypatch.setattr(almanac_snapshot, "read_for_page", lambda now=None: {
+        "snapshot": {"satellites": [], "decisions": decisions}, "live": True, "error": None,
+    })
+
+
 @pytest.fixture(scope="module")
 def beidou():
     history = (load_orbit_history("beidou3") or {}).get("satellites") or {}
@@ -185,11 +206,28 @@ def test_a_typed_place_that_cannot_be_read_says_why(text, words):
         gd.parse_place(text)
 
 
+def test_in_service_names_from_snapshot():
+    from ui import almanac_status
+
+    reading = {"snapshot": None, "live": False, "error": None}
+    assert almanac_status.in_service_names("NavIC", reading) is None
+    reading = {"snapshot": {"satellites": [], "decisions": [
+        {"entity": "I002", "kind": "operating_status", "value": "in service"},
+        {"entity": "I003", "kind": "operating_status", "value": "not usable"},
+    ]}, "live": True, "error": None}
+    found = almanac_status.in_service_names("NavIC", reading)
+    assert "IRNSS-1B" in found and "IRNSS-1C" not in found   # I003 not usable
+    assert "IRNSS-1D" not in found   # no decision: not in service
+
+
 def test_in_service_leaves_out_satellites_set_aside_or_marked_not_in_service():
     names = ["IRNSS-1B", "IRNSS-1C", "IRNSS-1D", "NVS-01"]
+    in_service = {"IRNSS-1B", "NVS-01"}
 
-    assert gd.chosen_satellites(names, ["IRNSS-1D"], "In service") == ["IRNSS-1B", "NVS-01"]
+    assert gd.chosen_satellites(names, ["IRNSS-1D"], "In service", in_service) == ["IRNSS-1B", "NVS-01"]
     assert gd.chosen_satellites(names, ["IRNSS-1D"], "All") == names
+    # status not read: only the set-aside one is left out, never the whole list counted as in service by default
+    assert gd.chosen_satellites(names, ["IRNSS-1D"], "In service", None) == ["IRNSS-1B", "IRNSS-1C", "NVS-01"]
 
 
 def _history(rows):
@@ -598,7 +636,16 @@ def test_every_section_runs_for_beidou(section):
         assert len(lines) == len(CHINA_KEY_POINTS)
 
 
-def test_navic_in_service_says_who_is_left_out():
+def test_navic_in_service_says_who_is_left_out(monkeypatch):
+    from almanac import snapshot as almanac_snapshot
+
+    decisions = [{"entity": svn, "kind": "operating_status", "value": value}
+                 for svn, value in (("I002", "in service"), ("I003", "not usable"), ("I004", "not usable"),
+                                    ("I005", "not usable"), ("I006", "not usable"), ("I007", "not usable"),
+                                    ("I009", "in service"), ("I012", "in service"))]
+    monkeypatch.setattr(almanac_snapshot, "read_for_page", lambda now=None: {
+        "snapshot": {"satellites": [], "decisions": decisions}, "live": True, "error": None,
+    })
     at = run(_on("Geometry"))
 
     assert any("Left out as not in service" in body for body in htmls(at))
@@ -740,7 +787,8 @@ def test_compare_with_starts_at_the_listed_place_with_the_lowest_position_error_
     assert len(metres) == 2 and metres[1] <= metres[0]   # no worse than your place, which is a listed place too
 
 
-def test_compare_with_keeps_the_default_and_says_why_when_no_listed_place_has_a_position():
+def test_compare_with_keeps_the_default_and_says_why_when_no_listed_place_has_a_position(monkeypatch):
+    _navic_operating_snapshot(monkeypatch)
     _, stands, why = _two_places("NavIC")   # fewer than 4 NavIC satellites in service in the test data
 
     assert stands == ["Hyderabad, India", "Chongqing, China"]
@@ -749,7 +797,9 @@ def test_compare_with_keeps_the_default_and_says_why_when_no_listed_place_has_a_
     assert stands == ["Chongqing, China", "Hyderabad, India"]
 
 
-def test_navic_from_inside_its_service_area_says_all_stay_in_view_and_draws_no_timeline():
+def test_navic_from_inside_its_service_area_says_all_stay_in_view_and_draws_no_timeline(monkeypatch):
+    _navic_operating_snapshot(monkeypatch)
+
     def setup(at):
         at.session_state["geo_section"] = "Sky and ground"
         _on("Geometry")(at)

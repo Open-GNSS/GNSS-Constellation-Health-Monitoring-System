@@ -288,7 +288,7 @@ These are for the team to settle together. The next team call is Thu 29 Oct 2026
 | Registry | Should the catalogue's disagreements with the IGS file join the weekly proposal? | Follow-up to issue 14 |
 | Confidence | Is grade C right for the catalogue of space objects? | - |
 | Dashboard | Should the size of a constellation be the number of satellites tracked, or the number with data? Today it is the number tracked, so tracking three more NavIC satellites moves IRNSS-1G from healthy to fair. | - |
-| Dashboard | Which source decides that a satellite is "inactive"? Today it is a hand-typed list; the catalogue, the IGS file and orbit data each mean something different by it. | - |
+| Dashboard | Which source decides that a satellite is "inactive"? Since 18 Dec it is each satellite's operating status decision (for Galileo, the European GNSS Service Centre's status page first, then the broadcast flag), and the Geometry page reads it; is that order right? | - |
 | Sources | Which publications, subreddits and pages are on the first news list? | Issue 13 |
 | Sources | May we read galmon's public feed, and who emails its maintainer? | Issue 7 |
 | Extraction | Which language model, and what monthly spending ceiling? | Issue 15 |

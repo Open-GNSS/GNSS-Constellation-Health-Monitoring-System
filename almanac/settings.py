@@ -17,6 +17,7 @@ ATTEMPTS = 6
 BACKOFF_SECONDS = (10, 30, 90, 270, 300)
 RETRY_AFTER_CAP_SECONDS = 600   # the longest one wait in a run; a longer Retry-After leaves the batch for the next run
 TIMEOUT_SECONDS = (10, 60)
+GSC_TIMEOUT_SECONDS = (10, 60)
 # What each answer of POST /v1/write means is one table, shared with the Worker (cloudflare/almanac/answers.json).
 # The client retries the answers it marks "retry", and any other 5xx (Cloudflare's edge answers 502 or 504 itself).
 ANSWERS = json.loads((Path(__file__).resolve().parent.parent / "cloudflare" / "almanac" / "answers.json").read_text())["answers"]
@@ -36,28 +37,42 @@ READ_EVERY_SECONDS = 300   # the dashboard asks the Almanac at most this often p
 
 # Writers: source IDs, words and precedence are written once here.
 LEFT_OUT_SOURCE = "registry-left-out"
+GSC_SOURCE = "gsc-status"
 BROADCAST_SOURCE = "broadcast-health"
 COMMISSIONING_SOURCE = "commissioning"
 CATALOGUE_SOURCE = "catalogue"
 RISK_SOURCE = "risk-engine"
+GSC_STATUS_URL = "https://www.gsc-europa.eu/system-service-status/constellation-information"
+GSC_NAGU_PAGE_URL = "https://www.gsc-europa.eu/notice-advisory-to-galileo-users-nagu-{number}"
+GSC_NAGU_TEXT_URL = (
+    "https://www.gsc-europa.eu/sites/default/files/NOTICE_ADVISORY_TO_GALILEO_USERS_NAGU_{number}.txt"
+)
+GSC_STATUS_WORDS = {"USABLE": "in service", "NOT USABLE": "not usable", "NOT AVAILABLE": "not usable"}
+GSC_COLUMNS = (
+    "Satellite Name", "SV ID", "Clock", "Status", "Active NAGU", "NAGU Type", "NAGU Subject",
+)
 SOURCES = (
     {"id": LEFT_OUT_SOURCE, "name": "Registry left_out.csv: a person's reviewed exclusion", "origin": "person"},
+    {"id": GSC_SOURCE, "name": "European GNSS Service Centre: Galileo constellation status page and its NAGU notices",
+     "origin": "operator"},
     {"id": BROADCAST_SOURCE, "name": "Broadcast health flag, IGS daily navigation file via BKG", "origin": "operator"},
     {"id": COMMISSIONING_SOURCE, "name": "OpenGNSS commissioning check, analysis/commissioning.py", "origin": "opengnss"},
     {"id": CATALOGUE_SOURCE, "name": "IGS satellite metadata and GCAT catalogue, registry", "origin": "gcat"},
     {"id": RISK_SOURCE, "name": "OpenGNSS risk rules v1, almanac/risk.py", "origin": "opengnss"},
 )
-RULE_VERSION = "1"
+RULE_VERSION = "2"
 STATUS_KIND = "operating_status"
 LIFECYCLE_KIND = "lifecycle_phase"
 # Each kind's rules in written order: (rule id, the source it reads, why, as the page shows it under a satellite).
 # The first rule whose source said something decides; the last rule (no source) is "nothing decides: unknown".
 STATUS_RULES = (
     ("rule_1_left_out", LEFT_OUT_SOURCE, "a person's reviewed exclusion in the registry"),
-    ("rule_2_broadcast_health", BROADCAST_SOURCE, "the operator's own broadcast health flag"),
-    ("rule_3_commissioning", COMMISSIONING_SOURCE, "still moving to its slot or settling, by our orbit check"),
-    ("rule_4_no_signal_and_ops_ended", CATALOGUE_SOURCE, "no signal ID today, and the catalogue says operations ended"),
-    ("rule_5_unknown", None, "no source reports on it"),
+    ("rule_2_operator_status", GSC_SOURCE,
+     "the operator's own status page, the European GNSS Service Centre"),
+    ("rule_3_broadcast_health", BROADCAST_SOURCE, "the operator's own broadcast health flag"),
+    ("rule_4_commissioning", COMMISSIONING_SOURCE, "still moving to its slot or settling, by our orbit check"),
+    ("rule_5_no_signal_and_ops_ended", CATALOGUE_SOURCE, "no signal ID today, and the catalogue says operations ended"),
+    ("rule_6_unknown", None, "no source reports on it"),
 )
 # Lifecycle reads the same sources in another order: a satellite still moving or settling is commissioning even
 # while it broadcasts (often flagged unhealthy), so our orbit check comes before the broadcast flag here.

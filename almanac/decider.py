@@ -40,7 +40,10 @@ def decide(assertions_with_ids, current, rule_tables):
                         # The write API forbids a winner for unknown, even a person's explicit unknown.
                         role, why = ("beat" if value == "unknown" else "won"), words
                     elif origins[row["source"]] == origins[winner["source"]]:
-                        role, why = "beat", "Same source origin; lower rule rank, older observation or higher assertion ID."
+                        if ranked[row["source"]][0] > ranked[winner["source"]][0]:
+                            role, why = "beat", f"Outranked by {rule}: {words}."
+                        else:
+                            role, why = "beat", "Same source origin; lower rule rank, older observation or higher assertion ID."
                     elif row["value"] == value:
                         role, why = "confirms", "A different source origin gives the same value."
                     else:
@@ -51,7 +54,10 @@ def decide(assertions_with_ids, current, rule_tables):
             previous = current.get(kind, {}).get(svn)
             version = rule_tables.get("rule_version", settings.RULE_VERSION)
             if previous and (previous["value"], previous["rule"], previous.get("rule_version")) == (value, rule, version):
-                if kind != settings.RISK_KIND or previous.get("evidence") == (ordered[0].get("evidence") if ordered else None):
+                # a source that now dates the same value earlier (a notice read later) renews it; a later date never does
+                earlier = bool(ordered) and bool(previous.get("valid_from")) and valid_from < previous["valid_from"]
+                if not earlier and (kind != settings.RISK_KIND
+                                    or previous.get("evidence") == (ordered[0].get("evidence") if ordered else None)):
                     continue   # risk panels also renew when only their evidence changes
             out.append({"ref": f"{svn}/{kind}", "entity": svn, "kind": kind, "value": value,
                         "valid_from": valid_from, "rule": rule, "rule_version": version,

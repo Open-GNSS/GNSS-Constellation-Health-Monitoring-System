@@ -32,6 +32,9 @@ from ui.components.reel import reel
 from ui.components.sky_view import sky_view
 from ui.figures import geometry as gf
 from ui.picker import chosen_constellations
+from almanac import snapshot as almanac_snapshot
+from ui import almanac_status
+from ui.overview_settings import OPERATING_NOT_READ_WORDS
 
 CSS = Path(__file__).resolve().parent.parent / "ui" / "geometry.css"
 CHART = {"use_container_width": True, "config": {"displayModeBar": False}}
@@ -344,7 +347,7 @@ def _next_step(name, result):
         return {}
 
 
-def constellation(name, picks, section, choice, mask, window, now):
+def constellation(name, picks, section, choice, mask, window, now, in_service):
     """One constellation's part of the page. `picks` limits the satellite-by-satellite pictures (None: all)."""
     if name not in gs.PLACES:   # every system on the chips has places (gs.GLOBAL_PLACES for the MEO ones); a new one may not
         regional = ", ".join(list(gs.PLACES)[:-1]) + " and " + list(gs.PLACES)[-1]
@@ -352,7 +355,7 @@ def constellation(name, picks, section, choice, mask, window, now):
         return
     result = data.load(name, st.session_state["window_days"], st.session_state["params"])
     every = list(dict.fromkeys(result["history"]["satellite"]))
-    counted = gd.chosen_satellites(every, [*result["set_aside"], *result.get("moving", {})], choice)
+    counted = gd.chosen_satellites(every, [*result["set_aside"], *result.get("moving", {})], choice, in_service)
     left_out = [n for n in every if n not in counted]
     if left_out:
         surfaces.show(surfaces.notice(f"Left out as not in service: {', '.join(left_out)}", "idle"))
@@ -380,9 +383,13 @@ if not chosen:
 
 section = shell.segment("geo_section", gs.SECTIONS, label="Section")
 now = datetime.now(timezone.utc).replace(second=0, microsecond=0)
+reading = almanac_snapshot.read_for_page()
 choice, mask, window = gs.SATELLITE_CHOICES[0], gs.ELEVATION_MASK_DEG, gs.TRACK_WINDOWS[0]
 left, middle, right = st.columns([2, 2, 1], vertical_alignment="bottom")
-if any(n in gs.NOT_IN_SERVICE for c in chosen for n in data.SATELLITES[c]):
+in_service_by = {c: almanac_status.in_service_names(c, reading) for c in chosen}
+if reading["snapshot"] is None:   # status not read: only the set-aside satellites are left out, and the page says so
+    surfaces.show(f'<p class="small">{OPERATING_NOT_READ_WORDS}</p>')
+elif any(n not in in_service_by[c] for c in chosen for n in data.SATELLITES[c]):
     with left:
         choice = shell.segment("geo_satellites", gs.SATELLITE_CHOICES, label="Satellites")
 # a medium-orbit constellation's map draws the last few hours only, so the window is offered for the others
@@ -399,7 +406,7 @@ try:
     for name, picks in chosen.items():
         if st.session_state["compare"]:
             _heading(name)
-        constellation(name, picks, section, choice, mask, window, now)
+        constellation(name, picks, section, choice, mask, window, now, in_service_by.get(name))
 except ValueError as error:
     surfaces.show(surfaces.notice(str(error), "warn", inline=True))
 reveal.footer("geo_how", gs.HELP_SUMMARY, geometry_help.body())

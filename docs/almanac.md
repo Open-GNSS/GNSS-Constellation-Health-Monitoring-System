@@ -17,7 +17,7 @@ read its comments first. Migration [`0002_risk.sql`](../cloudflare/almanac/migra
 | Writer | Runs | Writes | Code |
 |---|---|---|---|
 | Identity sync (token `registry`) | `.github/workflows/almanac-status.yml`, first in every run (after each RINEX check, and by hand): the only identity writer | constellations, planes, slots, blocks, launches, satellites, their PRN, NORAD and COSPAR identifiers, slot periods (only when a slot changed), and the sources. A NORAD or COSPAR number first learned is held from launch; a corrected one is a new dated row. A satellite's block and launch are fixed once written: changing them is a migration | `almanac/identity.py`, `scripts/almanac_identity.py` |
-| Status engine (token `status`) | `.github/workflows/almanac-status.yml`: after each successful RINEX check, and when the clock's watchdog starts it | `operating_status` and `lifecycle_phase` assertions for every tracked satellite, from four sources (below) | `almanac/status.py`, `scripts/almanac_status.py` |
+| Status engine (token `status`) | `.github/workflows/almanac-status.yml`: after each successful RINEX check, and when the clock's watchdog starts it | `operating_status` and `lifecycle_phase` assertions for every tracked satellite, from five sources (below) | `almanac/status.py`, `scripts/almanac_status.py` |
 | Risk engine (token `risk`) | the same job, after the status decider receipt | projected `risk` assertions for tracked satellites, every registry plane and constellation, including the evidence behind each finding | `almanac/risk.py`, `scripts/almanac_risk.py` |
 | Decider (token `decider`) | the same job, after the status engine's receipt | a decision per entity and kind when its value or rule changed; risk also renews when its evidence changes, naming every input's part | `almanac/decider.py` |
 
@@ -25,28 +25,42 @@ All writers keep their outbox on the branch `almanac` (`outbox/<engine>/`), push
 delete that branch. `almanac-status.yml` reports to the Healthchecks.io check `almanac-write`.
 
 **Sources** (`almanac/settings.py` › `SOURCES`): `registry-left-out` (a person's reviewed exclusion, origin
-`person`), `broadcast-health` (the operator's broadcast health flag in the IGS daily navigation file, via BKG, origin
-`operator`), `commissioning` (our orbit check: new and still moving to its slot, or parked under 30 days, origin
+`person`), `gsc-status` (the European GNSS Service Centre Galileo constellation status page and its NAGU notices,
+origin `operator`), `broadcast-health` (the operator's broadcast health flag in the IGS daily navigation file, via BKG,
+origin `operator`), `commissioning` (our orbit check: new and still moving to its slot, or parked under 30 days, origin
 `opengnss`), `catalogue` (no signal ID today and operations ended, from the IGS metadata and GCAT, origin `gcat`).
 
-**Rules, in written order** (`STATUS_RULES`, `LIFECYCLE_RULES`; version 1; the first rule whose source said something
-decides):
+**Rules, in written order** (`STATUS_RULES`, `LIFECYCLE_RULES`; version 2, which moved the operating-status rules down one
+for the GSC rule; the first rule whose source said something decides):
 
 | | operating_status | lifecycle_phase |
 |---|---|---|
 | 1 | a person's exclusion | a person's exclusion |
-| 2 | the operator's broadcast flag (healthy: in service; unhealthy: not usable) | our commissioning check (on its way: drifting to slot; parked under 30 days: commissioning) |
-| 3 | our commissioning check (testing) | the operator's broadcast flag (operational) |
-| 4 | no signal and operations ended (retired) | no signal and operations ended (retired) |
-| 5 | nothing decides: **unknown**, never in service | nothing decides: unknown |
+| 2 | the operator's Galileo status page at GSC (USABLE: in service; NOT USABLE or NOT AVAILABLE: not usable) | our commissioning check (on its way: drifting to slot; parked under 30 days: commissioning) |
+| 3 | the operator's broadcast flag (healthy: in service; unhealthy: not usable) | the operator's broadcast flag (operational) |
+| 4 | our commissioning check (testing) | no signal and operations ended (retired) |
+| 5 | no signal and operations ended (retired) | nothing decides: unknown |
+| 6 | nothing decides: **unknown**, never in service | — |
 
 Every other assertion about the same satellite and kind is kept as an input: `confirms` or `contradicts` when it
-comes from another origin than the winner's, `beat` when from the same origin.
+comes from another origin than the winner's, `beat` when from the same origin (for two operator sources, the beaten
+input's `why` names the rule that outranked it).
+
+**Unreadable inputs**: an unreadable `orbit_gap.json`, GSC constellation page (a changed table, an unknown status
+word) or active NAGU notice stops the status build (no batch from partial inputs): yesterday's decisions stay, the job
+fails and Healthchecks `almanac-write` reports it. A notice that is read but does not date the satellite (it names
+another, or no start time) still gives the table's status, dated from the time the page was read, and says so in the
+evidence. Each GSC assertion's evidence names the page, the satellite, its SV ID, the status word, the NAGU number,
+type, subject and page, the NAGU start and the time read; `/v1/trace/<svn>/operating_status` shows it won and the
+broadcast flag it beat.
 
 **The dashboard** reads only the snapshot (`ui/almanac_status.py`): a satellite counts as healthy only when its
 operating status is in service; "x of y" counts in service and not usable, with unknown shown beside it; the count
 says how old the status is ("Status as of 06:41 UTC", or "Almanac not reached; status as of …"); each satellite's card
-shows its status, why, and the source. With no snapshot at all it says "Almanac not read" and applies no status.
+shows its status, why, and the source. With no snapshot at all it says "Almanac not read" and applies no status. The
+Geometry page's **In service** satellite filter reads the same snapshot (`ui/almanac_status.in_service_names`): only
+satellites whose operating status decision is in service; with no snapshot it leaves out only the satellites set
+aside and says "Operating status not read".
 
 ## Watching and keeping it (v1)
 
@@ -109,7 +123,7 @@ lands or nothing does. Every section is optional except `idempotency_key` and `r
                   "evidence": "orbit-checks:orbit_gap.json day=2026-12-16 satellite=GSAT0210 health=unhealthy",
                   "evidence_sha256": "41c0…(64 hex)"}],
   "decisions": [{"ref": "E210/operating_status", "entity": "E210", "kind": "operating_status", "value": "not usable",
-                 "valid_from": "2026-12-16T00:00:00Z", "rule": "rule_2_broadcast_health", "rule_version": "1",
+                 "valid_from": "2026-12-16T00:00:00Z", "rule": "rule_3_broadcast_health", "rule_version": "2",
                  "supersedes": 1234,
                  "inputs": [{"assertion": 5678, "role": "won", "why": "the operator's own broadcast flag"}]}],
   "retractions": [{"assertion": 5678, "reason": "wrong satellite in the file", "by": "github:login",
@@ -221,7 +235,7 @@ same version always gives the same bytes.
                  "prn": "E01", "norad": "41550", "cospar": "2016-030B", "slot": "E/2/B05"}],
  "decisions": [{"id": 9012, "entity": "E210", "kind": "operating_status", "value": "not usable",
                 "valid_from": "2026-12-16T00:00:00Z", "decided_at": "2026-12-17T06:41:40Z",
-                "rule": "rule_2_broadcast_health", "rule_version": "1",
+                "rule": "rule_3_broadcast_health", "rule_version": "2",
                 "why": "the operator's own broadcast flag", "source": "Broadcast health flag (BKG daily navigation file)",
                 "evidence": "orbit_gap.json: health=unhealthy",
                 "inputs": [{"assertion": 5678, "role": "won", "why": "the operator's own broadcast flag",
