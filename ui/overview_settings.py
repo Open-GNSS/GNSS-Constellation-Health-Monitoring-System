@@ -72,6 +72,7 @@ BEZEL_ARIA_WORDS = "Orbit score {score:.1f} of 100; {checks}"
 OPERATING_NOT_READ_WORDS = "Operating status not read"
 OPERATING_NOT_REFRESHED_WORDS = "Operating status not refreshed; as of {words}"
 OPERATING_AS_OF_WORDS = "Operating status as of {words}"
+OPERATING_NO_TIME_WORDS = "a time not given"   # a snapshot whose time cannot be read: never "unknown"
 
 DETAIL_LABELS = {
     "summary": "Summary",

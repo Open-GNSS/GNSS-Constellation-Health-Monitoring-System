@@ -392,6 +392,16 @@ button:focus-visible, [role="tab"]:focus-visible, summary:focus-visible, .tt-tri
 /* ---- calm ---- */
 .stApp { --calm-min: 250px; --calm-gap: 14px; --calm-break: 639.98px; --calm-detail-gap: 14px; --calm-sheet-z: 1000; }
 .head { display: flex; align-items: baseline; gap: 14px; margin: 4px 0 14px; }
+.head-home { flex-direction: column; align-items: stretch; gap: 10px; }
+.head-home [role="status"] { flex-wrap: wrap; }
+.home-bar { display: flex; gap: 3px; align-items: stretch; border-radius: 999px; overflow: hidden; background: var(--well);
+  box-shadow: var(--pressed); padding: 2px; min-height: 0.75rem; box-sizing: content-box; }   /* empty while counting = filled */
+.home-bar-seg { min-width: 4px; min-height: 0.75rem; border-radius: 999px; line-height: 1; }
+.home-bar-seg.ok { background: var(--ok); } .home-bar-seg.warn { background: var(--warn); }
+/* not usable is hatched, so it is never the solid red that is "set aside" in a card's ring */
+.home-bar-seg.no { background: repeating-linear-gradient(135deg, var(--bad) 0 4px, color-mix(in srgb, var(--bad) 40%, transparent) 4px 7px); }
+.home-bar-seg.none { background: var(--idle); }
+/* the legend reuses the card marks (.dots) */
 .calm-headline-num { font-size: var(--fs-num); font-weight: 250; font-variant-numeric: tabular-nums; line-height: 1.02; color: var(--ink); }
 .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 26px; }
 @media (max-width: 900px) { .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -430,6 +440,8 @@ button:focus-visible, [role="tab"]:focus-visible, summary:focus-visible, .tt-tri
 .calm-list-text { display: block; }   /* a sentence across the row */
 .calm-list-label { color: var(--muted); text-transform: uppercase; letter-spacing: .02em; font-size: var(--fs-small); }
 .calm-list-value { color: var(--ink); min-width: 0; overflow-wrap: anywhere; }
+/* a row whose value is a picture as wide as the card (a heat map): its label above it */
+.calm-list-row.calm-list-wide { grid-template-columns: minmax(0, 1fr); gap: 6px; }
 .calm-value-dot { display: inline-flex; align-items: center; gap: 8px; }
 .calm-dot { width: 8px; height: 8px; border-radius: 50%; border: 1px solid currentColor; background: currentColor; flex: none; }
 .calm-dot.hollow { background: transparent; }
@@ -935,9 +947,17 @@ table.grid .nt { margin-top: 2px; color: var(--idle-ink); font-size: var(--fs-sm
 .dots { display: flex; flex-wrap: wrap; gap: 5px 12px; }
 .dots.mixw { gap: 4px 14px; }   /* a card's states counted in words, each beside its mark */
 .mixw span { display: inline-flex; align-items: center; gap: 7px; }
+/* a count whose words wrap keeps its mark whole, beside its first line */
+.dots.mixw > span { align-items: flex-start; }
+.dots.mixw > span > i { flex: none; margin-top: calc(0.5lh - 5.5px); }
+.dots.mixw > span > i.none { margin-top: calc(0.5lh - 1.5px); }
 .dots i { width: 11px; height: 11px; border-radius: 50%; background: var(--idle); }
 /* each state has its own shape, so colour is never the only sign: round, diamond, square, ring */
 .dots i.ok { background: var(--ok); } .dots i.warn { background: var(--warn); border-radius: 2px; transform: rotate(45deg) scale(.82); } .dots i.bad { background: var(--bad); border-radius: 2px; } .dots i.accent { background: transparent; border: 2px solid var(--accent); }
+/* not usable by its operator: a cross; no data: a dash (Home's bar, and a card's "not usable") */
+.dots i.no { border-radius: 0; background: linear-gradient(45deg, transparent 38%, var(--bad) 38% 62%, transparent 62%),
+  linear-gradient(-45deg, transparent 38%, var(--bad) 38% 62%, transparent 62%); }
+.dots i.none { height: 3px; border-radius: 2px; background: var(--idle); }
 .sys-m { flex: 1 0 130px; max-width: 180px; display: flex; flex-direction: column; gap: 4px; }
 .sys-m .s { font-size: var(--fs-section); font-weight: var(--fw-num); line-height: 1.1; }
 /* Home's cards (views/home.py _row) on a bento grid: as many to a row as fit, each closed card a tile; an opened card
@@ -1446,6 +1466,11 @@ img.pic-dark { display: var(--pic-dark, block); } img.pic-light { display: var(-
 .sg.counted { grid-template-columns: max-content max-content minmax(0, 1fr); }
 /* a column right of the squares (Home: each check's weight in the score), set off by a groove */
 .sg.counted.after { grid-template-columns: max-content max-content minmax(0, 1fr) max-content; }
+/* on a phone the squares keep the room: the weights stay in the card face's "how this is scored" */
+@media (max-width: 640px) {
+  .sg.counted.after { grid-template-columns: max-content max-content minmax(0, 1fr); }
+  .sg.counted.after .sg-w { display: none; }
+}
 .sg-w { align-self: stretch; display: flex; align-items: center; justify-content: flex-end; gap: 4px; padding-left: 14px; white-space: nowrap;
   box-shadow: inset 1px 0 0 var(--sink), inset 2px 0 0 var(--lift); font-family: var(--font-numbers, ui-monospace, monospace); font-weight: 600; }
 .sg-w.none, .sg-w .muted { color: var(--muted); font-weight: 400; font-family: inherit; }

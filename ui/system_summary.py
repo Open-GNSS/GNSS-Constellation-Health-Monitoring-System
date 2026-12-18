@@ -105,8 +105,9 @@ def score_of(counts, system):
 def score_from(parts, usable=None):
     """(score, kept, usable_part) from score parts and optional usable counts.
 
-    kept is the weighted score from the measured checks alone. usable is (ok, judged) from broadcast health flags
-    ("ok" and "bad" only), and scales kept by ok / judged when judged > 0.
+    kept is the weighted score from the measured checks alone. usable is (in service, in service + not usable) from
+    the snapshot's operating_status on each satellite; unknown and unset are left out. When judged is zero or usable
+    is None the measured score is not scaled.
     """
     if not parts:
         return None, None, None
@@ -122,7 +123,7 @@ def _measures(sats, system):
     """{"orbit", "station", "clock", "care": (how many pass, how many were judged), "clock_typical_ns", "score",
     "kept_score", "score_parts", "usable", "usable_part"} over `sats`: the four measures counted ("care" is the burn
     record), the middle of the satellites' typical clock steps (None when no clock was heard), and the score from
-    measured checks scaled by the operator's broadcast health flags (score_from())."""
+    measured checks scaled by the in-service share of operating status (score_from())."""
     def count(key):
         judged = [sat[key] for sat in sats if sat.get(key) is not None]
         return sum(judged), len(judged)
@@ -132,9 +133,13 @@ def _measures(sats, system):
     counts = {"orbit": count("orbit"), "station": count("station"), "clock": count("clock_steady"),
               "care": count("care"), "clock_typical_ns": median(typical) if typical else None}
     _, counts["score_parts"] = score_of(counts, system)
-    ok = sum(sat.get("broadcast") == "ok" for sat in sats)
-    bad = sum(sat.get("broadcast") == "bad" for sat in sats)
-    counts["usable"] = (ok, ok + bad) if ok + bad else None
+    statuses = [sat.get("operating_status") for sat in sats]
+    # The whole constellation shares one snapshot read: every status unset means the score is not scaled.
+    if statuses and any(status is not None for status in statuses):
+        judged = [status for status in statuses if status in ("in service", "not usable")]
+        counts["usable"] = (judged.count("in service"), len(judged)) if judged else None
+    else:
+        counts["usable"] = None
     counts["score"], counts["kept_score"], counts["usable_part"] = score_from(counts["score_parts"], counts["usable"])
     return counts
 
@@ -177,8 +182,8 @@ def summary(name, result, gap=None):
     settling: {satellite: which stage it is at} for the new satellites not scored yet, which are not counted. planes: plane_drift's rows for a
     system judged by plane, else {}. `gap` is ui.data.orbit_gap()'s payload.
     One operating-status snapshot supplies operating_status, operating and lifecycle_phase per satellite. When read,
-    only in-service satellites can be healthy; the denominator includes in service and not usable, with unknown
-    counted separately. almanac_line gives the status engine's age or says operating status was not read.
+    only in-service satellites can be healthy; the denominator is every satellite in service, not usable or with no
+    data (ui/almanac_status.py COUNTED), and how many have no data is said beside it. almanac_line gives the status engine's age or says operating status was not read.
     """
     by_plane = judged_by_plane(name)
     sats = _plane_satellites(result) if by_plane else _slot_satellites(result)

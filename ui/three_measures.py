@@ -15,7 +15,8 @@ MEASURES = [("orbit", "Orbit kept"), ("station", "Station held"), ("clock", "Clo
 STATION_LINE = {"slot": "in its slot and not drifting", "plane": "in step with its plane"}
 FLAG = {"ok": ("healthy", "ok"), "bad": ("unhealthy", "bad"), "silent": ("not in the broadcast file", "idle"),
         None: ("not read", "idle")}
-USABLE_LABEL = "Flagged usable by its operator"
+USABLE_LABEL = "In service, by its operator"
+USABLE_COUNT = "{ok} of {judged} with a status"   # the share's own set: a satellite with no data is in neither
 
 
 def _chip(words, count, of):
@@ -67,7 +68,7 @@ def score_sum(summary, total=True):
         words += f"; {applies - len(rates)} not read today, so the others count for its share"
     if usable:
         ok, judged, share = usable
-        words += f"; {USABLE_LABEL}: {ok} of {judged}, factor {share:.2f}"
+        words += f"; {USABLE_LABEL}: {USABLE_COUNT.format(ok=ok, judged=judged)}, factor {share:.2f}"
     # each part as wide as its weight, its weight said over it; filled as far as its pass rate; the points it adds under
     points = _whole_points([(key, rate * factor, weight) for key, rate, weight in rates], score)
     parts = "".join(
@@ -82,7 +83,7 @@ def score_sum(summary, total=True):
     if usable:
         ok, judged, share = usable
         usable_html = (f'<div class="ssum-usable small"><span>{escape(USABLE_LABEL)}</span>'
-                       f'<b class="num">{ok} of {judged}</b><span>× {share:.2f}</span></div>')
+                       f'<b class="num">{escape(USABLE_COUNT.format(ok=ok, judged=judged))}</b><span>× {share:.2f}</span></div>')
     total_html = (f'<span class="ss-eq" aria-hidden="true">=</span><div class="ss-total {surfaces.band(score)}" '
                   f'aria-hidden="true"><b class="num">{score}</b><small>/100</small></div>') if total else ""
     return (f'<div class="ssum-wrap" role="img" aria-label="{escape(words)}">{key}<div class="ssum">'

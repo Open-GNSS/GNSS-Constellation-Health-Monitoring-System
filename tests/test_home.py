@@ -44,13 +44,15 @@ def test_a_cards_states_ring_its_score_and_are_counted_in_words_beside_each_mark
 
     # the ring: one part per state, in proportion, opening at the bottom like a speedometer
     ring = re.search(r'--ring: conic-gradient\(from -135deg, ([^"]+)\)"', head).group(1)
-    assert ring.startswith("var(--ok) 0.0deg") and "var(--bad)" in ring and "var(--warn)" in ring
-    # the same counts in words, each beside its mark, so colour is never the only sign; none a link in the head
-    assert re.search(r'<span><i class="ok"></i>\d+ healthy and in place</span>', head)
-    assert '<span><i class="bad"></i>1 set aside</span>' in head and "how-link" not in head
+    assert ring.startswith("var(--ok) 0.0deg") and "var(--warn)" in ring
+    # the same counts in words, each beside its mark, so colour is never the only sign; none a link in the head.
+    # The parts are the bar's (18 Dec): a set-aside satellite is in its operating status's part, named as a reason
+    assert re.search(r'<span><i class="ok"></i>\d+ (in service, )?healthy and in place</span>', head)
+    assert re.search(r'<span><i class="warn"></i>\d+ (in service, )?not counted healthy: [^<]*\d set aside', head)
+    assert 'class="bad"' not in head and "how-link" not in head
     # opened, each state's words open their own explanation in "Need help reading this page?"
-    assert re.search(r'<a class="how-link" href="#how-not-counted-healthy"[^>]*>not counted healthy</a>', body)
-    assert '<a class="how-link" href="#how-set-aside"' in body
+    # (test data has no status read: the two parts then link to the card that explains every part)
+    assert re.search(r'<a class="how-link" href="#how-what-is-measured"[^>]*>not counted healthy</a>', body)
 
 
 def test_a_system_with_no_satellites_draws_no_empty_split(monkeypatch):
@@ -267,9 +269,10 @@ def test_the_words_a_row_explains_are_links_to_the_point_in_how_to_read_that_exp
     navic = next(row for row in rows_of(bodies) if "NavIC</b>" in row)
     links = re.findall(r'<a class="how-link" href="#([^"]+)"[^>]*>([^<]+)</a>', navic)
     # opened: the measures in the score, then what is shown beside it, then the states, each landing on its point
-    assert links[:6] == [("how-" + words.replace(" ", "-"), words) for words in (
-        "orbit kept", "station held", "clock steady", "burn record", "says healthy", "flag matches our check")]
-    assert ("how-not-counted-healthy", "not counted healthy") in links and ("how-set-aside", "set aside") in links
+    assert links[:7] == [("how-" + words.replace(" ", "-"), words) for words in (
+        "orbit kept", "station held", "clock steady", "burn record", "in service", "says healthy",
+        "flag matches our check")]
+    assert ("how-what-is-measured", "not counted healthy") in links   # no status read in test data
     assert {target for target, _ in links} <= targets
     assert 'class="calm-list"' in navic   # every constellation card detail is a calm list
 
@@ -281,7 +284,9 @@ def test_how_to_read_says_it_in_short_bullets_with_a_picture_for_each_term():
     assert re.findall(r"<h4>([^<]+)</h4>", measured) == ["The score", "The states round the score",
                                                        "Key health attributes", "Extra details"]
     # each state beside its own mark, each attribute beside its icon, the score beside a small ring
-    assert re.search(r'id="how-not-counted-healthy"[^>]*><div class="how-term-face"><span class="how-pic"><span class="dots"><i class="warn"></i>', measured)
+    for kind, point in (("ok", "in-service-healthy-and-in-place"), ("warn", "in-service-not-counted-healthy"),
+                        ("no", "not-usable-by-its-operator"), ("none", "no-data")):   # the bar's parts, its marks
+        assert re.search(rf'id="how-{point}"[^>]*><div class="how-term-face"><span class="how-pic"><span class="dots"><i class="{kind}"></i>', measured)
     assert re.search(r'id="how-clock-steady"[^>]*><div class="how-term-face"><span class="how-pic"><span class="ic"', measured)
     assert 'id="how-score" tabindex="0"><div class="how-term-face"><span class="how-pic"><span class="gauge mini"' in measured
     # the mission weights as bars, from ui/limits.py, now in each term's detail list
@@ -356,10 +361,10 @@ def test_a_satellite_is_judged_on_orbit_station_and_clock_and_not_judged_where_n
 def test_an_open_card_is_a_heat_map_of_its_satellites_a_column_each_in_name_order():
     navic = next(row for row in rows(run()) if "NavIC</b>" in row)
     body = navic.split("</summary>")[1]
-    assert '<div class="tiles in">' not in body and body.count('class="sg-row"') == 6   # 4 checks, says healthy, matches
+    assert '<div class="tiles in">' not in body and body.count('class="sg-row"') == 7   # 4 checks, in service, says healthy, matches
     labels = re.findall(r'<div class="sg-l">.*?>([a-z ]+)</a></div><div class="sg-n">([^<]+)</div>', body)
-    assert [words for words, _ in labels] == ["orbit kept", "station held", "clock steady", "burn record", "says healthy",
-                                              "flag matches our check"]
+    assert [words for words, _ in labels] == ["orbit kept", "station held", "clock steady", "burn record", "in service",
+                                              "says healthy", "flag matches our check"]
     assert re.fullmatch(r"\d+ of 7", labels[0][1]) and labels[2][1] == "not read"   # 7 scored; no broadcast check in tests
     names = re.findall(r"<span class=\"tt-card\"[^>]*><b>([^<]+)</b><br>orbit", body)
     scored = [n for n in names]
@@ -634,8 +639,8 @@ def test_score_sum_shows_operator_flagged_usable_share_only_when_flags_were_read
     no_share = {**with_share, "score": 100, "usable": None, "usable_part": None}
 
     html = three_measures.score_sum(with_share)
-    assert "Flagged usable by its operator" in html and "27 of 30" in html and "× 0.90" in html
-    assert "Flagged usable by its operator" not in three_measures.score_sum(no_share)
+    assert "In service, by its operator" in html and "27 of 30" in html and "× 0.90" in html
+    assert "In service, by its operator" not in three_measures.score_sum(no_share)
 
 
 def test_a_set_aside_satellite_says_why_it_has_no_burn_record():
@@ -685,8 +690,8 @@ def test_how_scored_names_the_flag_multiplier_only_when_there_is_a_score():
     rates = [("clock", 100.0, .4), ("orbit", 100.0, .35), ("station", 100.0, .25)]
     scored = {"name": "Galileo", "score": 90, "score_parts": rates, "burn_record": None, "usable": (27, 30)}
     unscored = {**scored, "score": None, "score_parts": []}
-    assert "27 of 30 flagged usable" in home._how_scored(scored, 0)
-    assert "flagged usable" not in home._how_scored(unscored, 1)
+    assert "has in service: 27 of 30" in home._how_scored(scored, 0)
+    assert "multiplied" not in home._how_scored(unscored, 1)
 
 
 def test_a_satellite_not_counted_healthy_is_counted_under_the_first_reason_that_applies():
@@ -699,29 +704,29 @@ def test_a_satellite_not_counted_healthy_is_counted_under_the_first_reason_that_
 
     plane = {"plane": 100.0, "spacing": 100.0}
     assert home._reason(sat(broadcast="bad", score=40.0))[1] == "flagged unhealthy"
-    assert home._reason(sat(status="not usable"))[1] == "not usable"
+    assert home._reason({**sat(score=40.0), "group": "set aside"})[1] == "set aside"
     assert home._reason(sat(state=palette.SLOT_OFF, score=50.0))[1] == "off its slot"
     assert home._reason(sat(state=palette.SLOT_OFF, parts={**plane, "plane": 0.0}))[1] == "off its plane"   # a 0 score is still under
     assert home._reason(sat(state=palette.SLOT_OFF, parts={**plane, "spacing": 90.0}))[1] == "out of step"
     assert home._reason(sat(state=palette.SLOT_OFF, parts=plane))[1] == "not in its listed plane"
     assert home._reason(sat(score=79.9, broadcast="silent"))[1] == "score under 80"
-    assert home._reason(sat(broadcast="silent", status="unknown"))[1] == "not in the broadcast file"
-    assert home._reason(sat(status="unknown", state=palette.SLOT_UNKNOWN))[1] == "no service status"
+    assert home._reason(sat(broadcast="silent"))[1] == "not in the broadcast file"
     assert home._reason(sat(state=palette.SLOT_UNKNOWN, score=None))[1] == "position not known"
     assert home._reason(sat(score=None, broadcast=None, status=None))[1] == "no score"
 
-    # the face: each reason beside the amber mark, largest first; the other states as before
-    system = {"sats": [sat(state=palette.SLOT_OFF, parts={**plane, "spacing": 90.0})] * 2 + [sat(broadcast="bad")]
+    # the face: one amber mark, its reasons after it in words, largest first (18 Dec: one mark, one meaning)
+    system = {"name": "Test", "almanac_read": True, "settling": {},
+              "sats": [sat(state=palette.SLOT_OFF, parts={**plane, "spacing": 90.0})] * 2 + [sat(broadcast="bad")]
               + [{**sat(), "ok": True}]}
-    assert home._counted(system, home._split({**system, "settling": {}})) == (
-        '<span><i class="ok"></i>1 healthy and in place</span><span><i class="warn"></i>2 out of step</span>'
-        '<span><i class="warn"></i>1 flagged unhealthy</span>')
+    assert home._counted(system, home._split(system)) == (
+        '<span><i class="ok"></i>1 in service, healthy and in place</span>'
+        '<span><i class="warn"></i>3 in service, not counted healthy: 2 out of step, 1 flagged unhealthy</span>')
 
 
 def test_the_not_counted_healthy_card_says_each_rule_as_the_code_applies_it():
     """Review of #356 (17 Dec): the card claimed every status other than in service is shown, and that a score under
     80 means the satellite is where it should be; "unknown" is no data, and the score rule also fires with no position."""
     measured = next(items for _, title, items in home_settings.HOW if title == "What is measured")
-    card = dict(next(item[1] for item in measured if isinstance(item, tuple) and item[0] == "Not counted healthy"))
-    assert "other than in service or unknown" in card["Not usable"]
-    assert "where it should be" not in card["Score under 80"]
+    card = dict(next(item[1] for item in measured if isinstance(item, tuple) and item[0] == "In service, not counted healthy"))
+    assert "Not usable" not in card   # its own part now, with its own mark (18 Dec)
+    assert "where it should be" not in card["Score under 80"] and "graveyard" in card["Set aside"]

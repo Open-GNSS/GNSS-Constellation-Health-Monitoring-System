@@ -23,8 +23,9 @@ def test_the_readers_own_limits_reach_home_too():
     assert scores.frozen({"z_threshold": 4.0}) == (("z_threshold", 4.0),) and scores.frozen(None) == ()
 
 
-def _sat(broadcast):
-    return {"orbit": True, "station": True, "clock_steady": True, "care": True, "broadcast": broadcast}
+def _sat(operating_status, broadcast="ok"):
+    return {"orbit": True, "station": True, "clock_steady": True, "care": True, "broadcast": broadcast,
+            "operating_status": operating_status}
 
 
 def _part(name, sats):
@@ -34,23 +35,24 @@ def _part(name, sats):
             "broadcast_newest": None, "broadcast_source": None, **measured}
 
 
-def test_all_measures_passing_with_27_of_30_flagged_usable_scores_90():
-    measured = system_summary._measures([_sat("ok")] * 27 + [_sat("bad")] * 3, "Galileo")
+def test_all_measures_passing_with_27_of_30_in_service_scores_90():
+    measured = system_summary._measures([_sat("in service")] * 27 + [_sat("not usable", broadcast="bad")] * 3, "Galileo")
     assert measured["score"] == 90 and measured["usable"] == (27, 30)
 
 
-def test_no_flags_leave_score_unchanged_and_no_usable_part_is_reported():
-    measured = system_summary._measures([_sat(None)] * 30, "Galileo")
+def test_no_operating_status_leaves_score_unchanged_and_no_usable_part_is_reported():
+    measured = system_summary._measures([_sat(None, broadcast="bad")] * 30, "Galileo")
     assert measured["score"] == 100 and measured.get("usable_part") is None
 
 
-def test_silent_satellites_do_not_change_the_usable_share():
-    measured = system_summary._measures([_sat("ok")] * 24 + [_sat("bad")] * 3 + [_sat("silent")] * 3, "Galileo")
+def test_unknown_operating_status_stays_out_of_the_usable_share():
+    measured = system_summary._measures([_sat("in service")] * 24 + [_sat("not usable", broadcast="bad")] * 3
+                                        + [_sat("unknown", broadcast="silent")] * 3, "Galileo")
     assert measured["score"] == 89 and measured["usable"] == (24, 27)
 
 
-def test_whole_system_uses_each_parts_flags_once():
-    high = _part("BeiDou-3", [_sat("ok")] * 9 + [_sat("bad")])
-    low = _part("BeiDou-3 MEO", [_sat("ok"), _sat("bad")])
+def test_whole_system_uses_each_parts_operating_status_once():
+    high = _part("BeiDou-3", [_sat("in service")] * 9 + [_sat("not usable")])
+    low = _part("BeiDou-3 MEO", [_sat("in service"), _sat("not usable")])
     whole = system_summary.whole("BeiDou-3", [high, low])
     assert whole["usable"] == (10, 12) and whole["score"] == 83

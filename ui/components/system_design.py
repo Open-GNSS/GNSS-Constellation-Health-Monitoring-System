@@ -151,7 +151,7 @@ PARTS = {
              "After each write an immutable, hashed snapshot with each decision's winning evidence goes to R2; the dashboard reads only that and keeps the last good copy",
              "The clock Worker restarts a silent engine once; every night the whole Almanac is copied to the private archive and restored to check it",
              "Risk follows status: reviewed design lives, launch dates checked against SATCAT and measured plane membership; every finding stays and the worst word wins"],
-            ["The dashboard counts satellites from the status engine's decisions and shows how old the status is; a satellite with no decision is unknown",
+            ["The dashboard counts satellites from the status engine's decisions and shows how old the status is; a satellite with no decision has no data",
              "A risk card under each constellation's score shows the word, its planes and why; a risk decision renews when its evidence changes",
              "Down: writes wait in each engine's outbox and are sent on its next run; the dashboard keeps its last good snapshot"],
             "cloudflare/almanac/ · almanac/ · scripts/almanac_export.py · docs/almanac.md"),
