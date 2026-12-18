@@ -1,0 +1,184 @@
+"""Risk card on Overview: words, planes per view, escaping, and the golden snapshot fixture."""
+import json
+import re
+from pathlib import Path
+
+from almanac import decider, settings
+from ui import almanac_risk
+
+from tests.test_almanac_risk import AT, golden_inputs, evidence, rows
+
+FIXTURE = Path(__file__).parent / "fixtures" / "almanac_risk_snapshot.json"
+FORBIDDEN = re.compile(
+    r"\b(S[0-6]|P[0-3]|C1|risk_[0-9]|operating_status|design_life|evidence_sha256|used_fraction)\b")
+
+
+def _reading(snapshot):
+    return {"snapshot": snapshot, "live": True, "error": None, "age_seconds": 0}
+
+
+def build_snapshot():
+    """Registry golden inputs, risk assertions, and decider-shaped risk decisions for preview."""
+    data = golden_inputs()
+    built = rows(data)
+    snap = data["snapshot"]
+    assertions = [{**row, "id": index} for index, row in enumerate(built.values(), 1)]
+    context = {"risk": settings.RISK_RULES, "tracked": [], "observed_at": AT, "sources": settings.SOURCES,
+               "rule_version": settings.RULE_VERSION}
+    risk_decisions = decider.decide(assertions, {}, context)
+    by_entity = {row["entity"]: row for row in assertions}
+    decisions = list(snap.get("decisions") or [])
+    for row in risk_decisions:
+        winner = by_entity.get(row["entity"])
+        why = ""
+        if winner:
+            findings = evidence(winner).get("findings") or []
+            if findings:
+                why = findings[0]["says"]
+        decisions.append({**row, "evidence": winner["evidence"] if winner else None, "why": why})
+    snap = {**snap, "schema": "almanac-snapshot/1", "decisions": decisions}
+    return snap
+
+
+def test_fixture_snapshot_written():
+    snap = build_snapshot()
+    FIXTURE.write_text(json.dumps(snap, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    assert FIXTURE.exists()
+    loaded = json.loads(FIXTURE.read_text(encoding="utf-8"))
+    assert any(d["kind"] == settings.RISK_KIND and d.get("why") for d in loaded["decisions"])
+
+
+def test_beidou_meo_high_risk_lists_three_planes():
+    html = almanac_risk.card_html("BeiDou-3 MEO", _reading(build_snapshot()))
+    assert "High risk" in html
+    assert "Plane A" in html and "Plane B" in html and "Plane C" in html
+    assert "3 of 3 planes are high risk." in html
+
+
+def test_beidou_igso_geo_lists_only_its_planes():
+    html = almanac_risk.card_html("BeiDou-3", _reading(build_snapshot()))
+    assert "GEO" in html and "IGSO" in html   # named as the page groups them
+    assert "Plane A" not in html and "Plane B" not in html and "Plane C" not in html
+
+
+def test_risk_not_read_without_snapshot():
+    html = almanac_risk.card_html("GPS", _reading(None))
+    assert "Risk not read" in html
+    assert "Almanac" not in html   # founder, 17 Dec: no "Almanac" in public dashboard text
+    assert "Low risk" not in html and "High risk" not in html
+
+
+def test_no_rule_ids_or_field_names_and_text_is_escaped():
+    snap = build_snapshot()
+    for row in snap["decisions"]:
+        if row.get("entity") == "C/1" and row.get("kind") == settings.RISK_KIND:
+            payload = json.loads(row["evidence"])
+            payload["findings"][0]["says"] = "Watch <b>&amp;</b> here"
+            row["evidence"] = json.dumps(payload)
+            row["why"] = payload["findings"][0]["says"]
+            break
+    html = almanac_risk.card_html("BeiDou-3 MEO", _reading(snap))
+    assert FORBIDDEN.search(html) is None
+    assert "Watch &lt;b&gt;&amp;amp;&lt;/b&gt; here" in html
+    assert "Watch <b>" not in html
+
+
+def test_risk_card_matches_fixture_file():
+    snap = build_snapshot()
+    assert snap == json.loads(FIXTURE.read_text(encoding="utf-8"))
+
+def _plane_detail(html, plane):
+    """The detail panel of one plane row."""
+    row = html.split(f"<b>{plane}</b>", 1)[1]
+    return row.split('class="calm-detail"', 1)[1].split("</div></div>", 1)[0]
+
+
+def test_only_the_rows_are_openable_cards_not_the_card_around_them():
+    """The outer card must not be a calm-card: :focus-within on it opened every plane's panel at once."""
+    html = almanac_risk.card_html("BeiDou-3 MEO", _reading(build_snapshot()))
+    assert html.startswith("<section") and "calm-card" not in html.split(">", 1)[0]
+
+
+def test_a_planes_sources_name_each_design_life_and_never_a_file_path():
+    detail = _plane_detail(almanac_risk.card_html("BeiDou-3 MEO", _reading(build_snapshot())), "Plane B")
+    assert "Launch dates from the IGS satellite metadata file" in detail   # the offline fixture has no SATCAT rows
+    assert "BDS-3M-CAST: 10 years (Space-PNT Report #4, citing Xinhua); 12 years in CAST" in detail
+    assert "latest_gnss.json" not in detail and "orbit-data/" not in detail and "registry/" not in detail
+
+
+def test_why_is_a_numbered_list_with_the_number_beside_the_words():
+    detail = _plane_detail(almanac_risk.card_html("BeiDou-3 MEO", _reading(build_snapshot())), "Plane B")
+    assert "<ol" in detail and "<li>" in detail
+
+
+def test_regional_planes_are_named_as_the_page_groups_them():
+    """Review round 1 (Grok): QZSS plane I read "Plane I" under a page that groups it as QZO."""
+    from almanac.risk import plane_name
+    assert plane_name("I", "QZSS") == "QZO"
+    assert plane_name("I", "NavIC") == "IGSO" and plane_name("G", "NavIC") == "GEO"
+    assert plane_name("G", "BeiDou") == "GEO" and plane_name("I", "BeiDou") == "IGSO"
+    assert plane_name("1", "BeiDou") == "Plane A"
+
+
+def test_a_no_data_constellation_still_lists_its_planes():
+    """Review round 1 (both): with the constellation at No data the card dropped every plane row."""
+    snap = build_snapshot()
+    snap["decisions"] = [{**d, "value": "no data"} if d["kind"] == settings.RISK_KIND and d["entity"] == "C" else d
+                         for d in snap["decisions"]]
+    html = almanac_risk.card_html("BeiDou-3 MEO", _reading(snap))
+    assert "No data" in html and "Plane A" in html and "Plane B" in html
+
+
+def test_a_planes_panel_lists_each_satellite_with_its_word():
+    """The contract: v1 shows satellites inside the plane panel (review round 1, Grok)."""
+    detail = _plane_detail(almanac_risk.card_html("BeiDou-3 MEO", _reading(build_snapshot())), "Plane B")
+    assert "Its satellites" in detail and "C232" in detail   # its PRN when the snapshot has one and re.search(r"(Low|Moderate|High) risk", detail)
+
+
+def test_a_part_page_takes_its_word_from_its_own_planes():
+    """Review round 2 (Grok): both BeiDou pages showed the constellation's word, so a high MEO plane made the IGSO & GEO
+    page High risk while its own line said no plane was high."""
+    snap = build_snapshot()
+    for d in snap["decisions"]:
+        if d["kind"] == settings.RISK_KIND and d["entity"] in ("C/G", "C/I"):
+            d["value"] = "low"
+    html = almanac_risk.card_html("BeiDou-3", _reading(snap))
+    face = re.search(r'<div class="risk-word [^"]*">(.*?)</div>', html).group(1)
+    assert "Low risk" in face and "High risk" not in face
+    assert "BeiDou-3 as a whole, across all its planes: High risk." in html   # the panel still says the whole
+
+
+def test_a_part_pages_plane_names_the_whole_constellations_word():
+    """Review round 3 (Grok): on BeiDou's IGSO & GEO page a GEO plane said "BeiDou-3 ... is Low risk too" while
+    BeiDou as a whole was High risk."""
+    snap = build_snapshot()
+    for d in snap["decisions"]:
+        if d["kind"] == settings.RISK_KIND and d["entity"] in ("C/G", "C/I"):
+            d["value"] = "low"
+    html = almanac_risk.card_html("BeiDou-3", _reading(snap))
+    assert "BeiDou-3 takes its worst plane, so it is Low risk too." not in html
+    assert "BeiDou-3 as a whole is High risk" in html
+
+
+def test_launch_and_life_lines_say_which_source_is_missing_or_overridden():
+    """Review round 4 (DeepSeek): mixed "not checked" reasons read "SATCAT has none of them"; an operator override hid
+    the design-life table's own figure."""
+    line = almanac_risk._launch_line(["not checked: no registry launch date", "not checked: SATCAT has no launch date"])
+    assert "SATCAT has none" not in line and "1 with no registry launch date" in line
+    life = {"years": 20.0, "source": "Operator", "file": "registry/bus_budgets.csv",
+            "block": {"block": "BDS-3M-CAST", "years": "10", "source": "Space-PNT", "other_years": "12", "other_source": "CAST"}}
+    text = almanac_risk._life_line(life)
+    assert "20 years (Operator)" in text and "10 years in Space-PNT" in text
+
+
+def test_a_part_pages_first_reason_is_the_plane_that_set_its_word():
+    """Review round 5 (both): GEO Low and IGSO No data read "No data: GEO: Low risk."."""
+    snap = build_snapshot()
+    for d in snap["decisions"]:
+        if d["kind"] == settings.RISK_KIND and d["entity"] == "C/G":
+            d["value"] = "low"
+        if d["kind"] == settings.RISK_KIND and d["entity"] == "C/I":
+            d["value"] = "no data"
+    html = almanac_risk.card_html("BeiDou-3", _reading(snap))
+    face = re.search(r'<div class="risk-word [^"]*">(.*?)</div>', html).group(1)
+    assert "IGSO: No data" in face and "GEO: Low risk" not in face

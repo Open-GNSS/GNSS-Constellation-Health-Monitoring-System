@@ -8,6 +8,12 @@ export const ROLE_CONFIG = {
     writes: new Set(["assertions"]),
     assertionKinds: new Set(["operating_status", "lifecycle_phase"]),
   },
+  risk: {
+    secret: "TOKEN_RISK",
+    engine: "risk",
+    writes: new Set(["assertions"]),
+    assertionKinds: new Set(["risk"]),
+  },
   registry: {
     secret: "TOKEN_REGISTRY",
     engine: "registry",

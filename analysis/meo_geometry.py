@@ -133,7 +133,7 @@ def _name_planes(index, registry_planes):
     names = {}
     for k in set(index):
         given = [p for j, p in zip(index, registry_planes) if j == k and p]
-        names[k] = max(set(given), key=given.count) if given else f"unnamed {k + 1}"
+        names[k] = max(sorted(set(given)), key=given.count) if given else f"unnamed {k + 1}"
     return names
 
 

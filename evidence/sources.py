@@ -28,6 +28,10 @@ CELESTRAK_BEIDOU_URL = "https://celestrak.org/NORAD/elements/gp.php?GROUP=beidou
 # newer objects cannot be written as TLE. CelesTrak asks for one download per 2 hours at most.
 CELESTRAK_GNSS_URL = "https://celestrak.org/NORAD/elements/gp.php?GROUP=gnss&FORMAT=json"
 
+# Independent launch-date check for the risk job; missing GNSS entries are asked for by catalogue number.
+CELESTRAK_SATCAT_URL = "https://celestrak.org/satcat/records.php?GROUP=gnss&FORMAT=csv"
+CELESTRAK_SATCAT_NUMBER_URL = "https://celestrak.org/satcat/records.php?CATNR={norad}&FORMAT=csv"
+
 # Space-Track: payloads launched in the last RECENT_LAUNCH_DAYS days and still in orbit, in a period range wide enough to
 # hold every navigation orbit (evidence/recent_launches.py picks them out). Needs a login, so it is read by
 # evidence/recent_launches.py, not fetched like the rest; the address is what the archive files the copy under.

@@ -10,7 +10,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: almanac-status   # the one writer of identity and status: two runs never overlap on the outbox
+  group: almanac-status   # the one writer of identity, status and risk: two runs never overlap on the outbox
   cancel-in-progress: false
 
 jobs:
@@ -19,6 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
+      ALMANAC_TOKEN_RISK: ${{ secrets.ALMANAC_TOKEN_RISK }}
       ALMANAC_TOKEN_STATUS: ${{ secrets.ALMANAC_TOKEN_STATUS }}
       ALMANAC_TOKEN_DECIDER: ${{ secrets.ALMANAC_TOKEN_DECIDER }}
       ALMANAC_TOKEN_REGISTRY: ${{ secrets.ALMANAC_TOKEN_REGISTRY }}
@@ -177,6 +178,7 @@ jobs:
             || { git pull --rebase --quiet origin "$ALMANAC_BRANCH" && git push --quiet origin "$ALMANAC_BRANCH"; }
 
       - name: Send decisions
+        id: status_decisions
         if: steps.identity_build.outcome == 'success' && steps.identity.outcome == 'success' && steps.identity_build.outputs.deferred != 'true'
         run: python scripts/almanac_status.py send-decider --outbox "$ALMANAC_BRANCH_DIR/outbox/status"
 
@@ -184,6 +186,75 @@ jobs:
         if: always()
         env:
           MESSAGE: "Almanac decider outbox after send"
+        run: |
+          [ -d "$ALMANAC_BRANCH_DIR/outbox" ] || exit 0
+          cd "$ALMANAC_BRANCH_DIR"
+          git add -- outbox ':!outbox/*/snapshot-cache/**'
+          git diff --cached --quiet || git commit --quiet -m "$MESSAGE"
+          git push --quiet --set-upstream origin "$ALMANAC_BRANCH" \
+            || { git pull --rebase --quiet origin "$ALMANAC_BRANCH" && git push --quiet origin "$ALMANAC_BRANCH"; }
+
+      # Risk reads the immutable snapshot in the status decider's receipt, then follows the same durable loop.
+      - name: Read latest_gnss.json from orbit-data
+        if: steps.status_decisions.outcome == 'success'
+        run: git fetch --quiet origin orbit-data && git show FETCH_HEAD:latest_gnss.json > "$RUNNER_TEMP/latest_gnss.json"
+
+      - name: Build risk outbox
+        if: steps.status_decisions.outcome == 'success'
+        run: python scripts/almanac_risk.py build --orbit-file "$RUNNER_TEMP/latest_gnss.json" --outbox "$ALMANAC_BRANCH_DIR/outbox/risk"
+
+      - name: Save outbox after risk build
+        if: always()
+        env:
+          MESSAGE: "Almanac risk outbox after risk build"
+        run: |
+          [ -d "$ALMANAC_BRANCH_DIR/outbox" ] || exit 0
+          cd "$ALMANAC_BRANCH_DIR"
+          git add -- outbox ':!outbox/*/snapshot-cache/**'
+          git diff --cached --quiet || git commit --quiet -m "$MESSAGE"
+          git push --quiet --set-upstream origin "$ALMANAC_BRANCH" \
+            || { git pull --rebase --quiet origin "$ALMANAC_BRANCH" && git push --quiet origin "$ALMANAC_BRANCH"; }
+
+      - name: Send risk outbox
+        if: steps.status_decisions.outcome == 'success'
+        run: python scripts/almanac_risk.py send-risk --outbox "$ALMANAC_BRANCH_DIR/outbox/risk"
+
+      - name: Save outbox after risk send
+        if: always()
+        env:
+          MESSAGE: "Almanac risk outbox after risk send"
+        run: |
+          [ -d "$ALMANAC_BRANCH_DIR/outbox" ] || exit 0
+          cd "$ALMANAC_BRANCH_DIR"
+          git add -- outbox ':!outbox/*/snapshot-cache/**'
+          git diff --cached --quiet || git commit --quiet -m "$MESSAGE"
+          git push --quiet --set-upstream origin "$ALMANAC_BRANCH" \
+            || { git pull --rebase --quiet origin "$ALMANAC_BRANCH" && git push --quiet origin "$ALMANAC_BRANCH"; }
+
+      - name: Decide risk
+        if: steps.status_decisions.outcome == 'success'
+        run: python scripts/almanac_risk.py decide --outbox "$ALMANAC_BRANCH_DIR/outbox/risk"
+
+      - name: Save outbox after risk decide
+        if: always()
+        env:
+          MESSAGE: "Almanac risk outbox after risk decide"
+        run: |
+          [ -d "$ALMANAC_BRANCH_DIR/outbox" ] || exit 0
+          cd "$ALMANAC_BRANCH_DIR"
+          git add -- outbox ':!outbox/*/snapshot-cache/**'
+          git diff --cached --quiet || git commit --quiet -m "$MESSAGE"
+          git push --quiet --set-upstream origin "$ALMANAC_BRANCH" \
+            || { git pull --rebase --quiet origin "$ALMANAC_BRANCH" && git push --quiet origin "$ALMANAC_BRANCH"; }
+
+      - name: Send risk decisions
+        if: steps.status_decisions.outcome == 'success'
+        run: python scripts/almanac_risk.py send-decider --outbox "$ALMANAC_BRANCH_DIR/outbox/risk"
+
+      - name: Save outbox after risk decisions
+        if: always()
+        env:
+          MESSAGE: "Almanac risk outbox after risk decisions"
         run: |
           [ -d "$ALMANAC_BRANCH_DIR/outbox" ] || exit 0
           cd "$ALMANAC_BRANCH_DIR"

@@ -10,8 +10,9 @@ import { resolveRole } from "./worker.js";
 
 const scriptPath = new URL("./worker.js", import.meta.url).pathname;
 const migrationSql = readFileSync(new URL("./migrations/0001_core.sql", import.meta.url), "utf8");
+const allMigrations = migrationSql + "\n" + readFileSync(new URL("./migrations/0002_risk.sql", import.meta.url), "utf8");
 const migrationStatements = (() => {
-  const cleanedLines = migrationSql.split("\n").map((line) => line.replace(/--.*$/, "").trim());
+  const cleanedLines = allMigrations.split("\n").map((line) => line.replace(/--.*$/, "").trim());
   const statements = [];
   let current = "";
   let inTrigger = false;
@@ -33,6 +34,7 @@ const migrationStatements = (() => {
 
 const TOKENS = {
   status: "token-status",
+  risk: "token-risk",
   registry: "token-registry",
   decider: "token-decider",
   export: "token-export",
@@ -75,6 +77,7 @@ async function createHarness({ limit = 60 } = {}) {
     ratelimits: { PUBLIC_READS: { simple: { limit, period: 60 } } },
     bindings: {
       TOKEN_STATUS: TOKENS.status,
+      TOKEN_RISK: TOKENS.risk,
       TOKEN_REGISTRY: TOKENS.registry,
       TOKEN_DECIDER: TOKENS.decider,
       TOKEN_EXPORT: TOKENS.export,
@@ -1353,11 +1356,78 @@ test("a body over the limit is refused before it is held twice: by its Content-L
 
 test("every role's secret is compared whatever the token, and an export cursor past a safe integer is refused", async (t) => {
   const read = [];
-  const env = new Proxy({ TOKEN_STATUS: "s", TOKEN_REGISTRY: "r", TOKEN_DECIDER: "d", TOKEN_EXPORT: "e" },
+  const env = new Proxy({ TOKEN_STATUS: "s", TOKEN_RISK: "risk", TOKEN_REGISTRY: "r", TOKEN_DECIDER: "d", TOKEN_EXPORT: "e" },
     { get(target, name) { read.push(name); return target[name]; } });
   assert.equal(resolveRole(new Request("https://x/", { headers: { Authorization: "Bearer s" } }), env), "status");
-  assert.equal(new Set(read.filter((name) => String(name).startsWith("TOKEN_"))).size, 4);
+  assert.equal(new Set(read.filter((name) => String(name).startsWith("TOKEN_"))).size, 5);
   const h = await createHarness();
   t.after(() => h.mf.dispose());
   assert.equal((await req(h, "/v1/export/run?after=99999999999999999999&until=1", { token: TOKENS.export })).status, 400);
+});
+
+// Risk v1 shares the same append-only API and snapshot.
+test("risk token accepts only risk assertions; all three entity types and words round-trip", async (t) => {
+  const h = await createHarness();
+  t.after(() => h.mf.dispose());
+  await seedIdentity(h);
+  const added = await req(h, "/v1/write", { method: "POST", token: TOKENS.registry,
+    body: { idempotency_key: "registry:risk-source", run: run(), identity: { sources: [
+      { id: "risk-engine", name: "OpenGNSS risk rules v1", origin: "opengnss" }] } } });
+  assert.equal(added.status, 200);
+  const evidence = JSON.stringify({ snapshot: { version: 42, sha256: "a".repeat(64) },
+    findings: [{ word: "high", says: "6 of 10 reach design life Nov 2027 – Sep 2028.", rule: "P2", used: ["members"] }],
+    inputs: { members: ["E210"] } });
+  for (const [index, value] of ["low", "moderate", "high", "out of service", "no data"].entries()) {
+    const assertions = ["E210", "E/2", "E"].map(entity => ({ ref: `${entity}/risk`, entity, kind: "risk", value,
+      valid_from: iso(), observed_at: iso(), basis: "projected", method: "risk rules v1 (almanac/risk.py)",
+      source: "risk-engine", evidence, evidence_sha256: "b".repeat(64) }));
+    const body = { idempotency_key: `risk:${index}`, run: run(), assertions };
+    const written = await req(h, "/v1/write", { method: "POST", token: TOKENS.risk, body });
+    assert.equal(written.status, 200, JSON.stringify(await written.clone().json()));
+    const receipt = await written.json();
+    assert.equal((await req(h, "/v1/write", { method: "POST", token: TOKENS.status, body })).status, 403);
+    const decisions = [];
+    for (const assertion of assertions) {
+      const held = await h.db.prepare("SELECT id FROM decision WHERE entity_id = ? AND kind = 'risk' ORDER BY id DESC LIMIT 1").bind(assertion.entity).first();
+      decisions.push({ ref: assertion.ref, entity: assertion.entity, kind: "risk", value, valid_from: iso(),
+        rule: "risk_1_engine", rule_version: "1", supersedes: held?.id ?? null,
+        inputs: [{ assertion: receipt.assertions[assertion.ref], role: "won", why: "risk engine" }] });
+    }
+    const decided = await req(h, "/v1/write", { method: "POST", token: TOKENS.decider,
+      body: { idempotency_key: `decider:risk-${index}`, run: run(), decisions } });
+    assert.equal(decided.status, 200);
+    const snap = await buildSnapshot({ DB: h.db });
+    assert.ok(snap.decisions.every(d => d.evidence === evidence && d.inputs[0].source.origin === "opengnss"));
+    assert.ok(snap.as_of.risk);
+  }
+  for (const section of ["identity", "decisions", "retractions"]) {
+    const forbidden = await req(h, "/v1/write", { method: "POST", token: TOKENS.risk,
+      body: { idempotency_key: `risk:forbidden-${section}`, run: run(), [section]: section === "identity" ? {} : [] } });
+    assert.equal(forbidden.status, 403);
+  }
+  const forbiddenKind = await req(h, "/v1/write", { method: "POST", token: TOKENS.risk,
+    body: { idempotency_key: "risk:status", run: run(), assertions: [{ kind: "operating_status" }] } });
+  assert.equal(forbiddenKind.status, 403);
+});
+
+test("risk unknown is only a decider value; missing risk secrets authenticate nobody", async (t) => {
+  assert.equal(resolveRole(new Request("https://example.test", { headers: { Authorization: "Bearer token-risk" } }), {}), null);
+  const h = await createHarness();
+  t.after(() => h.mf.dispose());
+  await seedIdentity(h);
+  const decision = await req(h, "/v1/write", { method: "POST", token: TOKENS.decider,
+    body: { idempotency_key: "decider:risk-unknown", run: run(), decisions: [{ ref: "E/risk", entity: "E", kind: "risk",
+      value: "unknown", valid_from: iso(), rule: "risk_2_unknown", rule_version: "1", supersedes: null, inputs: [] }] } });
+  assert.equal(decision.status, 200);
+  const snap = await buildSnapshot({ DB: h.db });
+  assert.equal(snap.decisions[0].evidence, null);
+  assert.deepEqual(snap.decisions[0].inputs, []);
+  const invalid = await req(h, "/v1/write", { method: "POST", token: TOKENS.risk,
+    body: { idempotency_key: "risk:invalid", run: run(), assertions: [{ ref: "x", entity: "E/2/B05", kind: "risk",
+      value: "unknown", valid_from: iso(), observed_at: iso(), basis: "projected", method: "risk rules v1",
+      source: "broadcast-health", evidence: "x" }] } });
+  assert.equal(invalid.status, 422);
+  const problems = (await invalid.json()).problems.join(" ");
+  assert.match(problems, /does not apply/);
+  assert.match(problems, /not allowed/);
 });
