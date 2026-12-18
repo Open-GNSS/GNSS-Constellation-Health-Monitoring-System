@@ -168,3 +168,32 @@ def test_each_dual_satellite_takes_the_pair_its_bands_allow():
                                np.array([KOLKATA[1]]), [datetime(2026, 12, 17, 6, tzinfo=timezone.utc)], 5.0, MAP_DAY,
                                "G", factors={n: 2.978 for n in own})["own_dual"]["terms"]["noise"][0, 0]
     assert wide == pytest.approx(plain * 2.978 / 2.5883, rel=1e-3)
+
+
+def test_a_window_after_midnight_reads_its_own_hour_of_the_map_day():
+    # gpt-6-astra review: windows spanning midnight were shifted by the first window's day difference
+    own = {f"G{i}": s for i, s in enumerate(_sky(12, 6))}
+    gim = _gim([5.0] + [80.0] * 24)
+    late = [datetime(2026, 12, 17, 23, 45, tzinfo=timezone.utc), datetime(2026, 12, 18, 0, 0, tzinfo=timezone.utc)]
+    both = _cases(own, gim=gim, times=late)["own_single"]["terms"]["iono"][0, 1]
+    alone = _cases(own, gim=gim, times=late[1:])["own_single"]["terms"]["iono"][0, 0]
+    assert both == pytest.approx(alone)
+
+
+def test_klobuchar_reads_gps_time():
+    # gpt-6-astra review: the model's time is GPS time, UTC + the header's leap seconds. With a map the same at every
+    # hour, an hour of "leap seconds" at 06:00 UTC must give what no leap seconds gives at 07:00.
+    own = {f"G{i}": s for i, s in enumerate(_sky(13, 6))}
+    six, seven = (datetime(2026, 12, 17, h, tzinfo=timezone.utc) for h in (6, 7))
+    lagged = uere_data.day_cases(own, {}, None, {}, _gim([20.0] * 25), dict(COEFFS, leap_seconds=3600),
+                                 np.array([KOLKATA[0]]), np.array([KOLKATA[1]]), [six], 5.0, MAP_DAY, "G")
+    later = _cases(own, times=[seven])
+    plain = _cases(own, times=[six])
+    iono = lambda c: c["own_single"]["terms"]["iono"][0, 0]
+    assert iono(lagged) == pytest.approx(iono(later)) and iono(lagged) != pytest.approx(iono(plain))
+
+
+def test_nothing_to_count_returns_empty_cases():
+    cases = uere_data.day_cases({}, {}, set(), {}, _gim([5.0]), COEFFS, np.array([0.0]), np.array([0.0]),
+                                [datetime(2026, 12, 17, tzinfo=timezone.utc)], 5.0, MAP_DAY, "G")
+    assert all(case["no_data"] == "none" for case in cases.values())

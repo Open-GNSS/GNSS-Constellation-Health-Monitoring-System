@@ -10,3 +10,31 @@ def test_no_broadcast_accuracy_rows_stops_the_job():
         uere_map._accuracy_dict({})
     assert uere_map._accuracy_dict({"satellites": [{"satellite": "NAVSTAR 64", "signal_id": "G05",
                                                     "accuracy_m": 2.0}]}) == {"NAVSTAR 64": ("G05", 2.0)}
+
+
+def test_a_broken_first_map_falls_back_to_the_next_source(monkeypatch):
+    import gzip
+    from datetime import date
+    from pathlib import Path
+    good = gzip.compress((Path(__file__).parent / "fixtures" / "ionex_esa_rapid_2026351_india.inx").read_bytes())
+    replies = iter([good[:-4], good])   # CODE cut short, then ESA whole
+
+    class Reply:
+        status_code = 200
+
+        def __init__(self, content):
+            self.content = content
+
+        def raise_for_status(self):
+            pass
+
+    monkeypatch.setattr(uere_map.requests, "get", lambda *a, **k: Reply(next(replies)))
+    gim, name, _ = uere_map._download_ionex(date(2026, 12, 17))
+    assert gim is not None and name.startswith("ESA")
+
+
+def test_a_failed_write_leaves_no_half_file(tmp_path):
+    out = tmp_path / "GPS.json"
+    with pytest.raises(TypeError):
+        uere_map._write(out, {"bad": object()})
+    assert not out.exists() and not list(tmp_path.iterdir())

@@ -238,3 +238,43 @@ def test_an_epoch_written_as_hour_24_is_the_next_midnight():
                                        "  2026    12    17    24     0     0                        EPOCH OF CURRENT MAP")
     gim = um.read_ionex(text)
     assert gim["epochs"][1] == datetime(2026, 12, 18, 0, tzinfo=timezone.utc)
+
+
+def _three_maps(values, hours=(0, 1, 2)):
+    lats, lons = np.array([25.0, 22.5, 20.0]), np.arange(-180, 181, 5.0)
+    return {"epochs": [datetime(2026, 12, 17, h, tzinfo=timezone.utc) for h in hours], "lats": lats, "lons": lons,
+            "tec": np.stack([np.full((3, 73), float(v)) for v in values]), "height_km": 450.0, "radius_km": 6371.0}
+
+
+def test_a_missing_value_with_no_weight_does_not_blank_the_answer():
+    # gpt-6-astra review: at exactly 00:00 a missing 01:00 map blanked a complete 00:00 one (0 × NaN)
+    gim = _three_maps([100.0, np.nan, 5.0])
+    assert um.vtec(gim, gim["epochs"][0], 22.5, 87.5) == pytest.approx(100.0)
+    assert np.isnan(um.vtec(gim, gim["epochs"][0] + (gim["epochs"][1] - gim["epochs"][0]) / 2, 22.5, 87.5))
+    exact = _three_maps([10.0, 10.0, 10.0])
+    exact["tec"][0, 1, 54] = np.nan   # 22.5° N, 90° E missing: 85° E itself is still read
+    assert um.vtec(exact, exact["epochs"][0], 22.5, 85.0) == pytest.approx(10.0)
+
+
+def test_maps_at_uneven_times_interpolate_between_their_own_epochs():
+    # gpt-6-astra review: maps at 00, 01 and 03 h with 0, 10, 30 TECU gave 30 at 02 h, not 20
+    gim = _three_maps([0.0, 10.0, 30.0], hours=(0, 1, 3))
+    assert um.vtec(gim, datetime(2026, 12, 17, 2, tzinfo=timezone.utc), 22.5, 87.5) == pytest.approx(20.0)
+
+
+def test_an_exponent_inside_a_map_applies_from_there_on():
+    # gpt-6-astra review: the last EXPONENT line in the file rescaled every map
+    lines = FIXTURE.read_text().splitlines(keepends=True)
+    second = [i for i, line in enumerate(lines) if "EPOCH OF CURRENT MAP" in line][1]
+    lines.insert(second + 1, "    -2".ljust(60) + "EXPONENT\n")
+    gim = um.read_ionex("".join(lines))
+    row = list(gim["lats"]).index(22.5)
+    assert gim["tec"][0, row, 53] == pytest.approx(4.6)
+    assert gim["tec"][1, row, 53] < 1.0
+
+
+def test_leap_seconds_come_from_the_navigation_header():
+    coeffs = um.read_iono_coefficients(HEADER.replace("                                                            END OF HEADER",
+                                                      "    18                                                      LEAP SECONDS\n"
+                                                      "                                                            END OF HEADER"))
+    assert coeffs["leap_seconds"] == 18

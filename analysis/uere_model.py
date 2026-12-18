@@ -21,6 +21,8 @@ def read_ionex(text):
     height_km = 450.0
     radius_km = 6371.0
     for line in lines:
+        if "END OF HEADER" in line:
+            break
         if "LAT1 / LAT2 / DLAT" in line:
             parts = line.split()[:3]
             lat1, lat2, dlat = float(parts[0]), float(parts[1]), float(parts[2])
@@ -55,6 +57,10 @@ def read_ionex(text):
         i += 1
         while i < len(lines) and "END OF TEC MAP" not in lines[i]:
             row_line = lines[i]
+            if "EXPONENT" in row_line[60:]:   # a new exponent holds from here on (IONEX 1.1)
+                exponent = int(row_line.split()[0])
+                i += 1
+                continue
             if "EPOCH OF CURRENT MAP" in row_line:
                 year, month, day, hour, minute, second = (int(x) for x in row_line.split()[:6])
                 # IONEX writes the next day's midnight as hour 24
@@ -91,10 +97,16 @@ def read_ionex(text):
     return {"epochs": epochs, "lats": lats, "lons": lons, "tec": tec, "height_km": height_km, "radius_km": radius_km}
 
 
+def _blend(a, b, t):
+    """(1 − t) a + t b, where a weight of zero takes nothing from its side, so a missing value there does not blank the
+    answer; a missing value with weight stays missing."""
+    return np.where(t == 0, a, np.where(t == 1, b, (1 - t) * a + t * b))
+
+
 def vtec(gim, when, lat_deg, lon_deg):
-    """VTEC in TECU at the pierce points: bilinear in latitude and longitude, linear in time between the two hourly maps
-    around `when` (held at the first or last map outside them). NaN where any corner is NaN. Takes arrays; a scalar in
-    gives a float out.
+    """VTEC in TECU at the pierce points: bilinear in latitude and longitude, linear in time between the two maps
+    around `when` (held at the first or last map outside them). NaN where a value it needs is missing. Takes arrays; a
+    scalar in gives a float out.
 
     ponytail: plain linear time interpolation; IONEX's rotated-map method matters for 2-hour maps, these are hourly."""
     lat = np.asarray(lat_deg, float)
@@ -102,15 +114,14 @@ def vtec(gim, when, lat_deg, lon_deg):
     lats, lons, tec, epochs = gim["lats"], gim["lons"], gim["tec"], gim["epochs"]
     if not epochs:
         return np.full(lat.shape, np.nan) if lat.ndim else float("nan")
-    seconds = (when - epochs[0]).total_seconds()
-    step = (epochs[1] - epochs[0]).total_seconds() if len(epochs) > 1 else 1.0
-    k = np.clip(seconds / step, 0, len(epochs) - 1)
-    k0 = min(int(k), max(len(epochs) - 2, 0))
+    seconds = np.array([(e - epochs[0]).total_seconds() for e in epochs])   # maps need not be evenly spaced
+    now = min(max((when - epochs[0]).total_seconds(), 0.0), seconds[-1])
+    k0 = min(int(np.searchsorted(seconds, now, side="right")) - 1, max(len(epochs) - 2, 0))
     k1 = min(k0 + 1, len(epochs) - 1)
-    tk = k - k0
-    # latitude: fractional row (the grid may run north to south), held at the edge rows
+    tk = 0.0 if k1 == k0 else (now - seconds[k0]) / (seconds[k1] - seconds[k0])
     known = np.isfinite(lat) & np.isfinite(lon)
     lat, lon = np.where(known, lat, lats[0]), np.where(known, lon, lons[0])   # a NaN place reads a cell, then is NaN
+    # latitude: fractional row (the grid may run north to south), held at the edge rows
     i = np.clip((lat - lats[0]) / (lats[1] - lats[0]), 0, len(lats) - 1)
     i0 = np.minimum(np.floor(i).astype(int), len(lats) - 2)
     ti = i - i0
@@ -121,10 +132,9 @@ def vtec(gim, when, lat_deg, lon_deg):
 
     def at(m):
         z = tec[m]
-        return ((1 - ti) * ((1 - tj) * z[i0, j0] + tj * z[i0, j0 + 1])
-                + ti * ((1 - tj) * z[i0 + 1, j0] + tj * z[i0 + 1, j0 + 1]))
+        return _blend(_blend(z[i0, j0], z[i0, j0 + 1], tj), _blend(z[i0 + 1, j0], z[i0 + 1, j0 + 1], tj), ti)
 
-    out = np.where(known, (1 - tk) * at(k0) + tk * at(k1), np.nan)   # NaN in any corner stays NaN
+    out = np.where(known, _blend(at(k0), at(k1), tk), np.nan)
     return float(out) if out.ndim == 0 else out
 
 
@@ -174,6 +184,9 @@ def read_iono_coefficients(nav_text):
     coeffs = {}
     bdsa, bdsb = [], []
     for line in nav_text.splitlines():
+        if "LEAP SECONDS" in line[60:]:
+            coeffs["leap_seconds"] = int(line[:6])   # GPS time minus UTC, for the model's GPS time of day
+            continue
         if "IONOSPHERIC CORR" not in line:
             continue
         label = line[0:4].strip()
@@ -273,8 +286,7 @@ def range_terms(enu, lats, lons, letters, sis, gim, map_when, coeffs, seconds_of
 
     letters: each satellite's constellation letter; sis: each satellite's signal-in-space σ (metres); dual_factor: each
     satellite's ionosphere-free noise factor (default: its constellation's DUAL_PAIR_HZ pair). The ionosphere
-    is the measured map at map_when minus the letter's broadcast model at seconds_of_day (the window's UTC time of day,
-    standing in for GPS time of day: 18 s apart, nothing at this scale)."""
+    is the measured map at map_when minus the letter's broadcast model at seconds_of_day (GPS time of day)."""
     above = in_view(enu, 0)   # above the horizon; the elevation mask is the caller's
     el = np.where(above, np.arcsin(np.clip(np.nan_to_num(enu[..., 2]), -1, 1)), np.nan)
     az = np.arctan2(enu[..., 0], enu[..., 1])

@@ -78,8 +78,8 @@ def day_cases(own, others, dual, accuracy, gim, coeffs, lats, lons, times, mask_
             sis_assumed.append(name)
     default = {x: um.iono_free_factor(*us.DUAL_PAIR_HZ[x][:2]) for x in set(letters)}
     factor = [(factors or {}).get(name, default[letter]) for name, letter in zip(names, letters)]
-    own_col = np.array([name in own for name in names])
-    dual_col = np.array([dual is not None and name in dual for name in names])
+    own_col = np.array([name in own for name in names], bool)
+    dual_col = np.array([dual is not None and name in dual for name in names], bool)
     columns = {"own_single": own_col, "multi_single": np.ones(len(names), bool),
                "own_dual": own_col & dual_col, "multi_dual": dual_col}
 
@@ -98,12 +98,13 @@ def day_cases(own, others, dual, accuracy, gim, coeffs, lats, lons, times, mask_
     if not names:
         return out
     positions = np.stack([sat.at(_ts.from_datetimes(times)).frame_xyz(itrs).km for sat in satellites.values()])
-    shift = timedelta(days=(times[0].date() - map_day).days)
+    leap = coeffs.get("leap_seconds", 0)
     for w, when in enumerate(times):
+        on_map_day = datetime.combine(map_day, when.timetz())   # the same UTC time of day on the map's day
         enu = um.look(positions[:, :, w], lats, lons)
         view = um.in_view(enu, mask_deg)
-        terms = um.range_terms(enu, lats, lons, letters, sis, gim, when - shift, coeffs,
-                               when.hour * 3600 + when.minute * 60 + when.second, factor)
+        gps_seconds = (when.hour * 3600 + when.minute * 60 + when.second + leap) % 86400
+        terms = um.range_terms(enu, lats, lons, letters, sis, gim, on_map_day, coeffs, gps_seconds, factor)
         for kind, case in out.items():
             if case["no_data"]:
                 continue

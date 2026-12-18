@@ -9,6 +9,7 @@ import logging
 import sys
 import time
 import warnings
+import zlib
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
@@ -45,9 +46,20 @@ def _download_ionex(map_day):
             reply.raise_for_status()
             text = gzip.decompress(reply.content).decode("ascii", "replace")
             return um.read_ionex(text), name, Path(url).name
-        except (requests.RequestException, OSError, ValueError):
+        except (requests.RequestException, OSError, EOFError, zlib.error, ValueError):   # cut short or corrupt: the next
             continue
     return None, None, None
+
+
+def _write(out, payload):
+    """Write the JSON beside `out`, then rename it into place: a failed write never leaves a half file to publish."""
+    part = out.with_suffix(".part")
+    try:
+        part.write_text(json.dumps(payload, separators=(",", ":")), encoding="utf-8")
+    except BaseException:
+        part.unlink(missing_ok=True)
+        raise
+    part.replace(out)
 
 
 def _accuracy_dict(gap_payload):
@@ -121,7 +133,7 @@ def main():
                 name, own, others, missing, dual, accuracy, gim, coeffs, today, map_day, sources_base, factors=factors,
             )
             out = args.out_dir / f"{us.FILE_NAMES[name]}.json"
-            out.write_text(json.dumps(payload, separators=(",", ":")), encoding="utf-8")
+            _write(out, payload)
             written += 1
             print(f"{out.name}: {out.stat().st_size // 1024} KiB, {time.perf_counter() - t0:.1f} s")
         except Exception as error:
