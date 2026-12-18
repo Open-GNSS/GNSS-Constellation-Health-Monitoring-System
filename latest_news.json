@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-18T09:53:06Z",
+ "generated_at": "2026-12-18T12:52:40Z",
  "items": [
   {
    "address": "https://www.euspa.europa.eu/pressroom/in-the-news/galileo-emergency-warning-satellite-service-moves-closer-operational-launch",
@@ -16,6 +16,38 @@
    "summary": "",
    "title": "Galileo Emergency Warning Satellite Service Moves Closer to Operational Launch",
    "via": "https://www.euspa.europa.eu/rss.xml"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMixgFBVV95cUxQbV8yTmg5VTBfd25EV1N5eXNqUEY0QUc0V1pYNXBKeTBCMjl0ZkdTcXhXTDRGNTlQMHFJM0xlZ2w0MTg5azBQbnR0QmZjdlluZ2lMV0dtME5qNFVlUFRaNUZ1MjBXQzZZNmtKczNjcElIQkRKNzFUOVlCb21XbDJYTG9SNFBJWXk0QlVZelJicHlSQkVEcVBMYzRpczNuOF9LYmRwUGhuU2trVlI4SFVjVHF6ZVZ1N1JweFg3blZySV9EcGpjWHc?oc=5",
+   "category": "other",
+   "constellations": [
+    "Galileo"
+   ],
+   "fetched_at": "2026-12-18T12:52:40Z",
+   "grade": "B",
+   "grade_standing": "confirmed",
+   "outlet": "ESA",
+   "published_at": "2026-12-18T09:41:20Z",
+   "source_id": "esa.int",
+   "summary": "",
+   "title": "What is Galileo?",
+   "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMi0wFBVV95cUxQelNhS0VDUlhONERGOGdXYloxR0s5Yk9xaEFwUVZaOER3VXNRZG5Qam4zUGFPZlFRUVBRcGZKaXV5UzJvNzFZNTJ2RGVPVUY2RGpjT0VmVXV5X0xteGY4YTl3ZVlFRDdTc1hIMGtRZ2I2akRtVDAzcFc5S2xTdklMTHVXSWthbVY5aDVYd0dTQlA0bElLYWdtUTBHQUlON2hCMHVvLTBzNTBYNG1lWU0zV3QtV0ZiZDk0b3l4M1RNdkVUeFNBZ3JLU1hiV1FySW80VEdB?oc=5",
+   "category": "other",
+   "constellations": [
+    "Galileo"
+   ],
+   "fetched_at": "2026-12-18T12:52:40Z",
+   "grade": "B",
+   "grade_standing": "confirmed",
+   "outlet": "ESA",
+   "published_at": "2026-12-18T08:37:44Z",
+   "source_id": "esa.int",
+   "summary": "",
+   "title": "The first four satellites: Galileo IOV",
+   "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
    "address": "https://news.google.com/rss/articles/CBMivgFBVV95cUxOOF9pLWRmSTBEX2NOZDhIX0dzY2pGOFdRbDBULU5MNWNyS3habklvU0ZBQ1lwWjJ5LTdjb00wRGYya3dPdHZjRDBvVHFtMEtQX1pnR3ZBZzFtRG5Lb0xHRnQtVzBGSy1mbnJnZG0tY0R5NXItQ3huRkFrRy1za2pranRobkpSYlFtR1NocGFoTVBvM3BuSDFoRzA1TzAxVlZLY3RTZU1Hejl1NzBIRzB3TXFxeUt6bFFJZ042aW5n?oc=5",
@@ -1770,38 +1802,6 @@
    "summary": "",
    "title": "China’s GPS rival BeiDou expands reach with 27% rise in compatible devices",
    "via": "https://news.google.com/rss/search?q=BeiDou+satellite&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
-   "address": "https://news.google.com/rss/articles/CBMiwgFBVV95cUxNYTRIMGZmR2tKUjZFTV9pLVRZUjJVTHFEbUMxYmJIRF9XRG04RUdLUGFJSEx2T1dDaEprUUlDMmdIcllSRWtKbFFNRFBMakJCSUY1T3hZNXhwSHdBOC0wSzQxb3JYSHFpMV9rbFc0R1Zaa3pnVGRUYk10aWEwcl9TX0J6blZnclg5ZGFCTFlwUlFqVWx3VUZGSko2RHRUUkJxTWVvQ25DaEEzcmFyZi1RNlMzaVZhMzNtUHJncG11dmI1dw?oc=5",
-   "category": "other",
-   "constellations": [
-    "Galileo"
-   ],
-   "fetched_at": "2026-11-19T21:02:54Z",
-   "grade": "B",
-   "grade_standing": "confirmed",
-   "outlet": "ESA",
-   "published_at": "2026-11-17T08:00:00Z",
-   "source_id": "esa.int",
-   "summary": "",
-   "title": "What is Galileo?",
-   "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
-   "address": "https://news.google.com/rss/articles/CBMi0wFBVV95cUxQbEYyenVkNWxBaUM4VmJjRktLbFZLVFBOM1FHb1NpVm5uYTVzT2JJMmMwd3dvUWhsUm0telRnN3luVjZlTVd1ZnFKUDlXbHkwTkJqOF91ZDVaQVBHUVpvYjVVNGFxRjJpeGdSU2ZoYVdHcVBXVWxUZ3FrcWNseXE4cFRQMHZIakc0ajhyV2s0VlBqSThETjktT0hWb1RMeXoteHRkcF9kRmNUNVBZYzFjMG9NNkltdHh1TENKMm9BWVVmWjktVHBuWTVSakMwUndtd3dr?oc=5",
-   "category": "other",
-   "constellations": [
-    "Galileo"
-   ],
-   "fetched_at": "2026-12-16T18:52:34Z",
-   "grade": "B",
-   "grade_standing": "confirmed",
-   "outlet": "ESA",
-   "published_at": "2026-11-17T08:00:00Z",
-   "source_id": "esa.int",
-   "summary": "",
-   "title": "The first four satellites: Galileo IOV",
-   "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
    "address": "https://news.google.com/rss/articles/CBMiYkFVX3lxTE13S1h1bjAxN2VINXFYNVR6cE5za1JwVFNlMmVMQ3FtajMyS2RabUl4SVFLemlHbEdaMjVLSmYxdzR0bGlMa3E5Vl8ydFRuZWYtTWlTTFNzSmJGVlVIVV81MGdR?oc=5",
