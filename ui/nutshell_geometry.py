@@ -1,39 +1,46 @@
-"""Overview's Geometry card: where the constellation alone gave a position over the last day.
+"""Overview's Geometry card: where the constellation alone could get a position today, read from the daily coverage file.
 
-A place is served when a GNSS receiver there sees enough of the constellation's satellites above the elevation mask
-with PDOP low enough (ui/nutshell_settings.py "Geometry"). The headline is the share of the service area served,
-averaged over the day, each grid point weighted by cos(latitude) for the area it stands for. The satellites are the
-Geometry page's (ui/geometry_data.py chosen_satellites and satellites_from_history); the what-if counts those whose
-operating status is not in service. BeiDou's two parts are one constellation to a receiver, so they are counted together.
+Each tile's best and worst of the day, in the measure ns.GEO_MEASURE names (PDOP today), are coloured by that measure's
+bands (the Geometry page's). Nothing is worked out on the page: scripts/coverage_map.py writes <constellation>.json on
+branch coverage-data (ui/nutshell_settings.py).
 """
 import json
 import math
 import re
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from html import escape
 from pathlib import Path
 
 import numpy as np
+import requests
 import streamlit as st
-from skyfield.api import load, wgs84
-from skyfield.framelib import itrs
+import streamlit.components.v1 as components
 
-from almanac import snapshot as almanac_snapshot
-from ui import almanac_status, data, nutshell, palette, time_range
-from ui import geometry_data as gd
 from ui import geometry_settings as gs
+from ui import nutshell, palette, tooltip
 from ui import nutshell_settings as ns
+from ui.coverage_data import km_between
+from ui.figures.geometry import latlon_words
 
-LAND = Path(__file__).with_name("figures") / "land.json"   # Natural Earth 110 m coastlines, as ui/figures uses them
-EARTH_KM = 6371.0
-WIDTH = 440   # the map's viewBox width: narrow enough that its words stay readable on a 375 px phone
-_ts = load.timescale()
-_TONES = {"ok": palette.OK, "warn": palette.WARN, "bad": palette.BAD}
+LAND = Path(__file__).with_name("figures") / "land.json"
+WIDTH = 440
+_STATUS_COLOUR = {"ok": palette.OK, "warn": palette.WARN, "bad": palette.BAD}
 _COMPASS = re.compile(r"^((North|South|East|West)ernmost|Capital) ")
+_MASK_TIP = 0
 
 
-def tone(share):
-    return "ok" if share >= ns.GEO_BANDS["ok"] else "warn" if share >= ns.GEO_BANDS["warn"] else "bad"
+@st.cache_data(ttl=ns.COVERAGE_READ_EVERY_SECONDS, show_spinner=False)
+def read(file):
+    """The coverage JSON for `file`, or None when GitHub does not answer or the body is not JSON."""
+    try:
+        return requests.get(ns.COVERAGE_URL.format(file=file), timeout=8).json()
+    except (requests.RequestException, ValueError, TypeError):
+        return None
+
+
+def file_name(name):
+    """The coverage file's constellation name: both BeiDou parts read BeiDou."""
+    return ns.GEO_BEIDOU_NAME if name in ns.GEO_BEIDOU else name
 
 
 def pct(share):
@@ -46,172 +53,197 @@ def pct(share):
     return f"{round(value)}%"
 
 
-def area_share(lats, day_shares):
-    """Σ cos(lat)·served / Σ cos(lat): the area's share served, each point counting for the area it stands for."""
-    weights = np.cos(np.radians(np.asarray(lats, float)))
-    return float((weights * np.asarray(day_shares, float)).sum() / weights.sum())
-
-
-def km_between(lat1, lon1, lat2, lon2):
-    """Great-circle distance in km (haversine); takes arrays."""
-    p1, p2, dl = np.radians(lat1), np.radians(lat2), np.radians(np.asarray(lon2) - np.asarray(lon1))
-    a = np.sin((p2 - p1) / 2) ** 2 + np.cos(p1) * np.cos(p2) * np.sin(dl / 2) ** 2
-    return 2 * EARTH_KM * np.arcsin(np.sqrt(a))
-
-
-def area_places(name):
-    """The dashboard's places in a regional constellation's country: its key places and the cities there."""
-    country, _ = ns.GEO_AREAS[name]
-    return [*gs.PLACES[name].values(), *(p for city, p in gs.CITIES.items() if city.endswith(f", {country}"))]
-
-
-def in_area(name, lats, lons):
-    """True where a point lies in a regional constellation's service area: within its reach of a place in the country."""
-    _, reach = ns.GEO_AREAS[name]
-    lats, lons = np.asarray(lats, float), np.asarray(lons, float)
-    inside = np.zeros(lats.shape, bool)
-    for lat, lon in area_places(name):
-        inside |= km_between(lats, lons, lat, lon) <= reach
-    return inside
-
-
-def cells(name):
-    """(lats, lons) of the grid cells' centres the share is counted over: the service area, or the world."""
-    step = ns.GEO_GRID_DEG["regional" if name in ns.GEO_AREAS else "global"]
-    lats, lons = np.meshgrid(np.arange(-90 + step / 2, 90, step), np.arange(-180 + step / 2, 180, step), indexing="ij")
-    lats, lons = lats.ravel(), lons.ravel()
-    if name not in ns.GEO_AREAS:
-        return lats, lons
-    inside = in_area(name, lats, lons)
-    return lats[inside], lons[inside]
-
-
-def served(sat_km, lats, lons, mask_deg):
-    """True where a receiver at each point gets a position from these satellites at one moment: GEO_MIN_SATS or more
-    above the mask, and PDOP at most GEO_MAX_PDOP. sat_km: (satellites, 3) Earth-fixed positions in km.
-
-    The maths of analysis/dop_calculations.py calculate_dop_for_location (a row of east, north, up and 1 per satellite
-    in view; PDOP from the trace of (AᵀA)⁻¹), batched over the points: one call there per point and step costs about
-    1.5 ms, near a minute for the world's 648 points over a day. tests/test_nutshell_geometry.py checks the two agree."""
-    lats, lons = np.asarray(lats, float), np.asarray(lons, float)
-    phi, lam = np.radians(lats), np.radians(lons)
-    axes = (np.stack([-np.sin(lam), np.cos(lam), np.zeros_like(lam)], -1),                            # east
-            np.stack([-np.sin(phi) * np.cos(lam), -np.sin(phi) * np.sin(lam), np.cos(phi)], -1),      # north
-            np.stack([np.cos(phi) * np.cos(lam), np.cos(phi) * np.sin(lam), np.sin(phi)], -1))        # up
-    here = wgs84.latlon(lats, lons).itrs_xyz.km.T.reshape(-1, 3)
-    sight = np.asarray(sat_km, float)[None] - here[:, None]
-    sight /= np.linalg.norm(sight, axis=-1, keepdims=True)
-    enu = np.stack([np.einsum("psk,pk->ps", sight, axis) for axis in axes], -1)
-    seen = enu[..., 2] > np.sin(np.radians(mask_deg))
-    rows = np.concatenate([enu, np.ones(seen.shape + (1,))], -1) * seen[..., None]   # a satellite out of view adds nothing
-    normal = np.einsum("psi,psj->pij", rows, rows)
-    ok = (seen.sum(1) >= ns.GEO_MIN_SATS) & (np.abs(np.linalg.det(normal)) > 1e-10)   # dop_calculations' singular test
-    out = np.zeros(len(lats), bool)
-    if ok.any():
-        cov = np.linalg.inv(normal[ok])
-        out[ok] = np.sqrt(np.trace(cov[:, :3, :3], axis1=1, axis2=2)) <= ns.GEO_MAX_PDOP
-    return out
-
-
-def step_times(end):
-    """The moments counted: every GEO_STEP_MINUTES over the GEO_HOURS up to `end`, oldest first."""
-    count = ns.GEO_HOURS * 60 // ns.GEO_STEP_MINUTES
-    return [end - timedelta(minutes=ns.GEO_STEP_MINUTES * i) for i in range(count, -1, -1)]
-
-
-# ponytail: a 5° (regional) or 10° (world) grid every 30 minutes; a finer grid costs the square in time and memory.
-@st.cache_data(ttl=3600, show_spinner=False, max_entries=16)
-def day_shares(key, _satellites, lats, lons, end, mask_deg):
-    """Each point's share of the day served. `key` names the element sets, so new ones are counted afresh."""
-    if len(_satellites) < ns.GEO_MIN_SATS:
-        return np.zeros(len(lats))
-    times = step_times(end)
-    at = _ts.from_datetimes(times)
-    positions = np.stack([sat.at(at).frame_xyz(itrs).km for sat in _satellites.values()])   # (satellites, 3, times)
-    hits = sum(served(positions[:, :, i], lats, lons, mask_deg).astype(float) for i in range(len(times)))
-    return hits / len(times)
-
-
-def _key(satellites):
-    return tuple(sorted((name, float(sat.epoch.tt)) for name, sat in satellites.items()))
-
-
-def counted(result, constellation, reading=None):
-    """(in service, marked): the Geometry page's in-service satellites, and those left out only as not in service."""
-    reading = almanac_snapshot.read_for_page() if reading is None else reading
-    every = list(dict.fromkeys(result["history"]["satellite"]))
-    skipped = [*result["set_aside"], *result.get("moving", {})]
-    names = almanac_status.in_service_names(constellation, reading)
-    in_service = gd.chosen_satellites(every, skipped, "In service", names)
-    marked = [n for n in gd.chosen_satellites(every, skipped, "All") if n not in in_service and n not in skipped]
-    return in_service, marked
-
-
-def others_in_service(constellation, reading, load):
-    """({part: {name: EarthSatellite}}, [what has no orbit data]): every other part's in-service satellites (counted),
-    for the Geometry page's multi-constellation cases. load(part) is ui/data.py's load for that part. What has no orbit
-    data is named, never dropped unsaid: a part whose load fails, and a satellite in service by the Almanac (every
-    tracked one when it was not read), not set aside, yet without an element set."""
-    out, missing = {}, []
-    for part in data.SATELLITES:
-        if part == constellation:
-            continue
-        try:
-            result = load(part)
-        except ValueError:
-            missing.append(part)
-            continue
-        in_service, _ = counted(result, part, reading)
-        found = gd.satellites_from_history(result["history"], in_service)
-        names, skipped = almanac_status.in_service_names(part, reading), {*result["set_aside"], *result.get("moving", {})}
-        missing += [name for name, norad in data.SATELLITES[part].items() if norad is not None and name not in found
-                    and name not in skipped and (names is None or name in names)]
-        if found:
-            out[part] = found
-    return out, missing
-
-
-def scenarios(name, result):
-    """[(button label, name in words, {satellite: EarthSatellite})], the first the one the card is about."""
-    parts = {name: result}
-    if name in ns.GEO_BEIDOU:   # its other part, as Overview's own line loads it (a cached ui/data.py load)
-        other = next(p for p in ns.GEO_BEIDOU if p != name)
-        parts[other] = data.load(other, st.session_state.get("window_days", time_range.DEFAULT_DAYS), None)
-    base, extra, alone = {}, {}, {}
-    reading = almanac_snapshot.read_for_page()
-    for part, res in parts.items():
-        in_service, marked = counted(res, part, reading)
-        alone[part] = gd.satellites_from_history(res["history"], in_service)
-        base.update(alone[part])
-        extra.update(gd.satellites_from_history(res["history"], marked))
-    words = ns.GEO_BEIDOU_NAME if name in ns.GEO_BEIDOU else name
-    counted_words = ns.GEO_IN_SERVICE if reading["snapshot"] is not None else ns.GEO_STATUS_NOT_READ
-    first = ns.GEO_BEIDOU_ALL if name in ns.GEO_BEIDOU else counted_words.format(names=", ".join(base))
-    out = [(first, words, base)]
-    if extra:
-        out.append((ns.GEO_WHAT_IF.format(names=", ".join(extra), n=len(base) + len(extra)), words, {**base, **extra}))
-    if name in ns.GEO_BEIDOU:
-        out += [(ns.GEO_BEIDOU[part], ns.GEO_BEIDOU_PARTS[part], alone[part]) for part in ns.GEO_BEIDOU]
-    return out
-
-
-def title(name_words, share, regional):
-    area = ns.GEO_AREA_IN_TITLE["regional" if regional else "global"]
-    if share <= 0:
-        return ns.GEO_TITLE["none"].format(name=name_words, area=area)
-    if share >= 1:
-        return ns.GEO_TITLE["all"].format(name=name_words, area=area)
-    return ns.GEO_TITLE["some"].format(name=name_words, area=area, pct=pct(share))
-
-
 def short_name(place):
-    """"Northernmost (Siachen Glacier)" -> "Siachen Glacier"; "Urumqi (Xinjiang)" -> "Urumqi"; "Tokyo, Japan" -> "Tokyo"."""
+    """"Northernmost (Siachen Glacier)" -> "Siachen Glacier"; "Tokyo, Japan" -> "Tokyo"."""
     inner = place[place.find("(") + 1:place.rfind(")")] if _COMPASS.match(place) else place.split(" (")[0]
     return inner.split(" - ")[-1].split(", ")[0]
 
 
+def mask_q(mask_deg):
+    """A ? beside the elevation mask, with this file's degrees."""
+    global _MASK_TIP
+    _MASK_TIP += 1
+    lead, items, note, _ = ns.TIPS["mask"]
+    body = tooltip.glance(lead, [("", term, words.format(mask=mask_deg)) for term, words in items], note)
+    return tooltip.tip_html('<span class="nut-q" aria-label="What does this mean?">?</span>', body,
+                            key=f"nut_q_mask_{_MASK_TIP}")
+
+
+def measure():
+    """The settings of the measure the maps show (ns.GEO_MEASURES)."""
+    return ns.GEO_MEASURES[ns.GEO_MEASURE]
+
+
+def said():
+    """The measure's words for the settings' templates: {measure}."""
+    return {"measure": measure()["name"]}
+
+
+def bands():
+    """[(band word, low, high, status)] of the measure the maps show. PDOP: the Geometry page's quality bands
+    (config DOP_QUALITY_THRESHOLDS, gs.QUALITY_STATUS). Metres join here, from Geometry's metres_status (#368), when
+    uere-model's position error lands."""
+    if ns.GEO_MEASURE == "pdop":
+        return [(band.lower(), low, high, gs.QUALITY_STATUS[band]) for band, (low, high) in gs.DOP_BANDS["PDOP"].items()]
+    raise ValueError(f"no bands for the measure {ns.GEO_MEASURE!r}")
+
+
+def _band(value):
+    """The band a value falls in: low <= value < high, as assess_dop_quality reads them; past the last, the last."""
+    return next((b for b in bands() if b[1] <= value < b[2]), bands()[-1])
+
+
+def _status_span(status):
+    """(lowest, highest) value of the bands a status covers, kept inside the measure's bottom and top: past the top
+    every value is drawn alike."""
+    m, edges = measure(), [edge for _, low, high, st_ in bands() if st_ == status for edge in (low, high)]
+    return max(min(edges), m["bottom"]), min(max(edges), m["top"])
+
+
+def band_fill(value):
+    """(fill colour, opacity) for a value, or None for no position: the Geometry page's status colour for its band,
+    shaded along that status's span (ns.GEO_SHADE), so PDOP 1.1 and 3.6 differ though both are "ok"."""
+    if value is None:
+        return palette.BAD, ns.GEO_SHADE["bad"][1]
+    status = _band(value)[3]
+    low, high = _status_span(status)
+    start, end = ns.GEO_SHADE[status]
+    share = min(max((value - low) / (high - low), 0.0), 1.0)
+    return _STATUS_COLOUR[status], round(start + (end - start) * share, 2)
+
+
+def band_word(value):
+    """The band in words, lower case, or 'no position'."""
+    return "no position" if value is None else _band(value)[0]
+
+
+def status_tone(value):
+    """ok, warn or bad for a value, or bad with no position."""
+    return "bad" if value is None else _band(value)[3]
+
+
+def chart_edges():
+    """What the tile's day chart draws (_COV_SCRIPT): {"floor": its lowest top, "edges": [[edge, word, status]]}, the
+    first m["chart_edges"] band edges above the scale's bottom, each named by the band under it and coloured by the one
+    above, as the Geometry page's DOP graph draws them (PDOP: excellent below 2, good below 5, moderate below 10)."""
+    m, listed = measure(), bands()
+    edges = [[high, word, listed[i + 1][3]] for i, (word, _, high, _) in enumerate(listed[:-1]) if high > m["bottom"]]
+    return {"floor": m["chart_floor"], "edges": edges[:m["chart_edges"]]}
+
+
+def shown(value, places=None):
+    """A value as the card writes it: the measure's decimals (or `places`) and its unit."""
+    m = measure()
+    return f"{value:.{m['places'] if places is None else places}f}{m['unit']}"
+
+
+def encode_day(series, per_unit):
+    """A day line packed for the page (data-p): per moment two hex digits, the value in the measure's steps up to 254,
+    ff = no position. `series` holds the file's integers (value × per_unit) or None."""
+    per_step = round(per_unit * measure()["step"], 9)   # 100 × 0.1 is 10, not 10.000000000000002: 115 packs as 12
+    return "".join("ff" if v is None else f"{min(254, round(v / per_step)):02x}" for v in series)
+
+
+def decode_day(blob):
+    """encode_day read back, in the measure's units."""
+    step = measure()["step"]
+    return [None if blob[i:i + 2] == "ff" else round(int(blob[i:i + 2], 16) * step, 6) for i in range(0, len(blob), 2)]
+
+
+_B36 = "0123456789abcdefghijklmnopqrstuvwxyz"
+
+
+def encode_seen(series):
+    """Per-window one base-36 digit for data-s."""
+    return "".join(_B36[min(35, int(s))] for s in series)
+
+
+def decode_seen(blob):
+    return [_B36.index(ch) for ch in blob]
+
+
+def _day_words(day_iso):
+    """'17 Dec', with the year when it is not this year's (a year-old file must not read as today's date)."""
+    d = date.fromisoformat(day_iso)
+    return f"{d.day} {d:%b}" + ("" if d.year == datetime.now(timezone.utc).year else f" {d.year}")
+
+
+def _when_word(day_iso, today):
+    return ns.GEO_WHEN_TODAY if date.fromisoformat(day_iso) == today else ns.GEO_WHEN_DAY.format(date=_day_words(day_iso))
+
+
+def point_name(city, lat, lon):
+    return short_name(city) if city else latlon_words(lat, lon, places=0)
+
+
+def nearest_place(name, lat, lon):
+    """'Delhi, 310 km away': the nearest of the dashboard's named places (the constellation's key places and the world
+    cities, ui/geometry_settings.py), so a tile reads as somewhere a reader knows."""
+    named = {**gs.CITIES, **{short_name(p): point for p, point in gs.PLACES.get(name, {}).items()}}
+    names = list(named)
+    km = km_between(lat, lon, np.array([named[c][0] for c in names]), np.array([named[c][1] for c in names]))
+    nearest = int(np.argmin(km))
+    return ns.GEO_NEAREST.format(place=gs.city_short(names[nearest]), km=round(float(km[nearest]), -1))
+
+
+def _tile_count(points):
+    return sum(1 for city in points["city"] if city is None)
+
+
+def area_no_fix_share(lats, no_fix):
+    """Σ cos(lat)·[no_fix>0] / Σ cos(lat) over tiles."""
+    weights = np.cos(np.radians(np.asarray(lats, float)))
+    hits = np.asarray(no_fix, int) > 0
+    return float((weights * hits).sum() / weights.sum()) if weights.sum() else 0.0
+
+
+def title(name_words, alone, points, area, day_iso, today):
+    """The card heading from this set's alone slice."""
+    return headline(alone, points, area, name_words, day_iso, today)[0]
+
+
+def headline(alone, points, area, name_words, day_iso, today):
+    """(title, headline html, tone of the big number). The big number is the area's worst of the day; when some
+    tile has no position at some moment, it is the share of the area that had none (cos(latitude) weighted)."""
+    n = _tile_count(points)
+    lats = points["lat"][:n]
+    bests, worsts, fixes = alone["best"][:n], alone["worst"][:n], alone["no_fix"][:n]
+    when = _when_word(day_iso, today)
+    share = area_no_fix_share(lats, fixes)
+    if all(b is None for b in bests):
+        title = ns.GEO_TITLE_NONE.format(name=name_words, area=area, when=when)
+        top = (f'<div class="nut-hl"><span class="nut-num bad">{escape(ns.GEO_NONE_NUM)}</span>'
+               f'<span class="nut-unit">{escape(ns.GEO_UNIT_NONE.format(area=area, when=when))}</span></div>')
+        return title, top, "bad"
+    best_i = min((i for i in range(n) if bests[i] is not None), key=lambda i: bests[i])
+    if share > 0:
+        title = ns.GEO_TITLE_SOME.format(name=name_words, area=area, when=when, pct=pct(share))
+        big, tone, unit = pct(share), "bad", ns.GEO_UNIT_SOME.format(area=area, when=when)
+    else:
+        worst_i = max(range(n), key=lambda i: worsts[i])
+        few = max(measure()["places"] - 1, 0)   # the title rounds one place more
+        title = ns.GEO_TITLE_RANGE.format(name=name_words, area=area, when=when, best=shown(bests[best_i], few),
+                                          worst=shown(worsts[worst_i], few), **said())
+        big, tone = shown(worsts[worst_i]), status_tone(worsts[worst_i])
+        unit = ns.GEO_UNIT_WORST.format(**said(), area=area, when=when, where=_where(points, worst_i),
+                                        time=_window_hhmm(alone["_start"], alone["_win"], alone["worst_at"][worst_i]))
+    best_line = ns.GEO_UNIT_BEST.format(value=shown(bests[best_i]), where=_where(points, best_i),
+                                        time=_window_hhmm(alone["_start"], alone["_win"], alone["best_at"][best_i]))
+    top = (f'<div class="nut-hl"><span class="nut-num {tone}">{escape(big)}</span>'
+           f'<span class="nut-unit">{escape(unit)}</span></div><p class="nut-line">{escape(best_line)}</p>')
+    return title, top, tone
+
+
+def _where(points, i):
+    return point_name(points["city"][i], points["lat"][i], points["lon"][i])
+
+
+def _window_hhmm(start_iso, win_min, index):
+    start = datetime.fromisoformat(start_iso.replace("Z", "+00:00"))
+    return (start + timedelta(minutes=int(index) * win_min)).strftime("%H:%M")
+
+
 def _frame(lats, lons, others, step):
-    """(west, east, south, north) of the map: the cells and the cities around them, or the world."""
     if step == ns.GEO_GRID_DEG["global"]:
         return -180, 180, -90, 90
     la = [*lats, *(p[0] for p in others)]
@@ -222,12 +254,10 @@ def _frame(lats, lons, others, step):
 
 
 def _label(x, y, text, taken, size=12):
-    """Words that read over the colours: a halo in the well's colour drawn under the letters. Set right of its point,
-    else left, above or below, the first that stays on the map and clear of the dots and labels in `taken` (boxes)."""
-    wide = 0.58 * size * len(text)   # ponytail: an average letter width; a long name may still touch a neighbour
+    wide = 0.58 * size * len(text)
     spots = [(x + 7, y + 4, "start", x + 7), (x - 7, y + 4, "end", x - 7 - wide),
              (x, y - 9, "middle", x - wide / 2), (x, y + 17, "middle", x - wide / 2)]
-    boxes = [(x0, x0 + wide, ty - size + 2, ty + 2) for _, ty, _, x0 in spots]   # cap height to baseline
+    boxes = [(x0, x0 + wide, ty - size + 2, ty + 2) for _, ty, _, x0 in spots]
     clear = lambda b: 0 <= b[0] and b[1] <= WIDTH and not any(b[0] < t[1] and t[0] < b[1] and b[2] < t[3] and t[2] < b[3]
                                                               for t in taken)
     pick = next((i for i, b in enumerate(boxes) if clear(b)), 0)
@@ -239,8 +269,6 @@ def _label(x, y, text, taken, size=12):
 
 
 def _land(west, east, south, north, x, y, k):
-    """The coastlines over the frame, faint, so the grid reads as a map. On the world map (about 1 px a degree) points
-    are whole pixels and islands under 3° across are left out, to keep the picture light."""
     rings = json.loads(LAND.read_text(encoding="utf-8"))["rings"]
     places, smallest = (0, 3) if k < 2 else (1, 0)
     paths = []
@@ -256,56 +284,118 @@ def _land(west, east, south, north, x, y, k):
                                 "stroke_width": 0.7, "clip_path": "url(#frame)"})
 
 
-def map_svg(name, lats, lons, shares, outside, label):
-    """The area as a grid, each cell coloured by its share of the day served; key places labelled; cities outside the
-    area as rings with their own share. outside: [(city, lat, lon, share)]."""
-    step = ns.GEO_GRID_DEG["regional" if name in ns.GEO_AREAS else "global"]
+def band_css(pdop):
+    """band_fill as a CSS colour that follows the theme: the status's variable mixed with transparency."""
+    colour, opacity = band_fill(pdop)
+    status = next(k for k, v in _STATUS_COLOUR.items() if v == colour)
+    return f"color-mix(in srgb, var(--{status}) {round(100 * opacity)}%, transparent)"
+
+
+def map_html(name, doc, alone, label, colour_by, *, now_min="", carry=True):
+    """One map of the area: each tile a span painted by its `colour_by` value of the day ("best" or "worst"), under a
+    picture of the grid, the coastlines and the places (an image takes no hover, so the spans take it through it).
+    carry: the tiles hold their day for the floating detail; a second map of the same tiles leaves it to the first."""
+    points, step = doc["points"], float(doc["grid_deg"])
+    n = _tile_count(points)
+    lats, lons = points["lat"][:n], points["lon"][:n]
+    outside = [(points["city"][i], points["lat"][i], points["lon"][i], i)
+               for i in range(n, len(points["lat"])) if points["city"][i]]
     west, east, south, north = _frame(lats, lons, [(la, lo) for _, la, lo, _ in outside], step)
     k = WIDTH / (east - west)
     height = (north - south) * k
     x, y = (lambda lon: (lon - west) * k), (lambda lat: (north - lat) * k)
     body = [f'<defs><clipPath id="frame">{nutshell.el("rect", {"width": WIDTH, "height": f"{height:.1f}"})}</clipPath></defs>']
-    # Neighbouring cells of one colour in a row are one strip, and the grid's lines are drawn over them: the world's
-    # 648 cells as a shape each would make the picture ten times heavier.
-    strips = {}
-    for la, lo, s in sorted(zip(lats, lons, shares), key=lambda c: (-c[0], c[1])):
-        runs = strips.setdefault(tone(s), [])
-        if runs and runs[-1][0] == la and math.isclose(runs[-1][2], lo - step):
-            runs[-1][2] = lo
-        else:
-            runs.append([la, lo, lo])
-    body += [nutshell.el("path", {"d": "".join(f"M{x(lo0 - step / 2):.1f} {y(la + step / 2):.1f}h{(lo1 - lo0 + step) * k:.1f}"
-                                               f"v{step * k:.1f}h-{(lo1 - lo0 + step) * k:.1f}z" for la, lo0, lo1 in runs),
-                                  "fill": _TONES[t], "fill_opacity": 0.75}) for t, runs in strips.items()]
-    lines = [f"M{x(lo):.1f} 0V{height:.1f}" for lo in range(west, east + 1, step)]
-    lines += [f"M0 {y(la):.1f}H{WIDTH}" for la in range(south, north + 1, step)]
+    istep = int(step)
+    lines = [f"M{x(lo):.1f} 0V{height:.1f}" for lo in range(int(west), int(east) + 1, istep)]
+    lines += [f"M0 {y(la):.1f}H{WIDTH}" for la in range(int(south), int(north) + 1, istep)]
     body.append(nutshell.el("path", {"d": "".join(lines), "stroke": palette.WELL, "stroke_width": 1.2}))
     body.append(_land(west, east, south, north, x, y, k))
     places = {}
     for place, point in (gs.PLACES[name] if name in ns.GEO_AREAS else gs.GLOBAL_PLACES).items():
-        places.setdefault(point, place)   # one label where two places share a point (Tokyo is easternmost and capital)
-    points = [*places, *((la, lo) for _, la, lo, _ in outside)]
-    taken = [(x(lo) - 5, x(lo) + 5, y(la) - 5, y(la) + 5) for la, lo in points]   # no label covers a dot
+        places.setdefault(point, place)   # one label where two places share a point
+    dots = [*places, *((la, lo) for _, la, lo, _ in outside)]
+    taken = [(x(lo) - 5, x(lo) + 5, y(la) - 5, y(la) + 5) for la, lo in dots]
     for (la, lo), place in places.items():
         body += [nutshell.el("circle", {"cx": f"{x(lo):.1f}", "cy": f"{y(la):.1f}", "r": 3, "fill": palette.INK,
                                         "stroke": palette.WELL, "stroke_width": 1.5}),
                  _label(x(lo), y(la), short_name(place), taken)]
-    for city, la, lo, s in outside:
-        body += [nutshell.el("circle", {"cx": f"{x(lo):.1f}", "cy": f"{y(la):.1f}", "r": 4.5, "fill": palette.WELL,
-                                        "stroke": _TONES[tone(s)], "stroke_width": 2.5}),
-                 _label(x(lo), y(la), f"{short_name(city)} {pct(s)}", taken)]
-    return nutshell.svg(f"0 0 {WIDTH} {height:.0f}", body, label)
+    for city, la, lo, _ in outside:   # the ring is drawn here; its colour is the span under it
+        body += [nutshell.el("circle", {"cx": f"{x(lo):.1f}", "cy": f"{y(la):.1f}", "r": 6, "fill": "none",
+                                        "stroke": palette.INK, "stroke_width": 1.2}),
+                 _label(x(lo), y(la), short_name(city), taken)]
+    tiles = []
+    for i in range(len(points["lat"])):
+        la, lo = points["lat"][i], points["lon"][i]
+        best, worst, mean = alone["best"][i], alone["worst"][i], alone["mean"][i]
+        name_i = point_name(points["city"][i], la, lo)
+        city = bool(points["city"][i])
+        left, top, wide, tall = ((x(lo) - 6, y(la) - 6, 12, 12) if city else
+                                 (x(lo - step / 2), y(la + step / 2), step * k, step * k))
+        # no tabindex: a tap that focused the span could scroll the page and close the detail it opened
+        attrs = {"class": "cov-tile city" if city else "cov-tile", "role": "img", "data-i": str(i),
+                 "style": (f"left:{100 * left / WIDTH:.3f}%;top:{100 * top / height:.3f}%;"
+                           f"width:{100 * wide / WIDTH:.3f}%;height:{100 * tall / height:.3f}%;"
+                           f"background:{band_css(best if colour_by == 'best' else worst)}"),
+                 "aria-label": (f"{name_i}: best {measure()['name']} {_value_words(best)}, average {measure()['name']} "
+                                f"{'no position all day' if mean is None else _value_words(mean)}, worst {_value_words(worst)}")}
+        if carry:
+            attrs.update({"data-name": name_i, "data-near": "" if city else nearest_place(name, la, lo), "data-p": encode_day(alone["values"][i], alone["per_unit"]),
+                          "data-s": encode_seen(alone["seen"][i]),
+                          # as stored (4 places): printed to 2 in the detail, its band judged on this value
+                          "data-b": "" if best is None else f"{best:g}", "data-w": "" if worst is None else f"{worst:g}",
+                          "data-m": "" if mean is None else f"{mean:g}",   # the job's average, never worked out here
+                          "data-bi": "" if alone["best_at"][i] is None else str(alone["best_at"][i]),
+                          "data-wi": "" if alone["worst_at"][i] is None else str(alone["worst_at"][i]),
+                          "data-n": str(alone["no_fix"][i])})
+        tiles.append("<span " + " ".join(f'{k}="{escape(v, quote=True)}"' for k, v in attrs.items()) + "></span>")
+    svg_html = nutshell.svg(f"0 0 {WIDTH} {height:.2f}", body, label)
+    head = svg_html.index(">") + 1   # inside the picture's box, before the image, so the spans sit under it
+    m = measure()
+    words = {"measure": m["name"], "unit": m["unit"], "places": m["places"], "step": m["step"],
+             "captions": {**{k: v.format(**said()) for k, v in ns.GEO_PAIR_CAPTIONS.items()},
+                          "mean": ns.GEO_MEAN_CAPTION.format(**said())},
+             "short": ns.GEO_HOVER_WORDS,
+             "bands": [[high if high != float("inf") else 1e9, word, status] for word, _, high, status in bands()],
+             "chart": chart_edges()}
+    return (f'<div class="cov-map" data-start="{escape(doc["start"], quote=True)}" data-win="{int(doc["window_minutes"])}" '
+            f'data-now="{escape(now_min, quote=True)}" data-words="{escape(json.dumps(words), quote=True)}">'
+            f'{svg_html[:head]}{"".join(tiles)}{svg_html[head:]}</div>')
 
 
-def _legend(regional):
-    keys = [(f'<i style="background:var(--{t})"></i>', words) for t, words in ns.GEO_KEY]
-    if regional:
-        keys.append(('<i class="ring"></i>', ns.GEO_RING))
-    return '<ul class="nut-geo-key">' + "".join(f"<li>{mark}{escape(words)}</li>" for mark, words in keys) + "</ul>"
+def _value_words(value):
+    return "no position at some moment" if value is None else f"{shown(value)}, {band_word(value)}"
+
+
+def key_svg():
+    """The key, as one picture: the scale the tiles are shaded on, the measure's bottom to its top (log, so 1 to 2 is
+    as wide as 10 to 20) and no position, the band edges marked with their numbers and words."""
+    el, body, m = nutshell.el, [], measure()
+    left, right, bar_y, bottom, top = 8, 262, 6, m["bottom"], m["top"]
+    x = lambda v: left + (right - left) * math.log(min(max(v, bottom), top) / bottom) / math.log(top / bottom)
+    for i in range(120):
+        v0, v1 = bottom * (top / bottom) ** (i / 120), bottom * (top / bottom) ** ((i + 1) / 120)
+        colour, opacity = band_fill((v0 + v1) / 2)
+        body.append(el("rect", {"x": f"{x(v0):.2f}", "y": bar_y, "width": f"{x(v1) - x(v0):.2f}", "height": 12,
+                                "fill": colour, "fill_opacity": opacity, "shape_rendering": "crispEdges"}))
+    colour, opacity = band_fill(None)
+    body += [el("rect", {"x": right + 10, "y": bar_y, "width": 26, "height": 12, "fill": colour, "fill_opacity": opacity}),
+             el("text", {"x": right + 23, "y": bar_y + 26, "fill": palette.MUTED, "font_size": 10, "text_anchor": "middle"},
+                ns.GEO_KEY_NONE)]
+    for word, low, high, _ in bands():
+        if high <= bottom or low >= top:   # off the scale (PDOP's "ideal", under 1)
+            continue
+        if low >= bottom:
+            body += [el("line", {"x1": f"{x(low):.1f}", "x2": f"{x(low):.1f}", "y1": bar_y - 2, "y2": bar_y + 14,
+                                 "stroke": palette.INK, "stroke_width": 1}),
+                     el("text", {"x": f"{x(low):.1f}", "y": bar_y + 26, "fill": palette.INK, "font_size": 10,
+                                 "text_anchor": "middle"}, f"{low:g}")]
+        body.append(el("text", {"x": f"{(x(low) + x(high)) / 2:.1f}", "y": bar_y + 40, "fill": palette.MUTED,
+                                "font_size": 10, "text_anchor": "middle"}, word))
+    body += [el("text", {"x": left, "y": bar_y + 56, "fill": palette.MUTED, "font_size": 10}, ns.GEO_KEY_SCALE.format(**said()))]
+    return f'<div class="cov-key">{nutshell.svg("0 0 310 66", body, ns.GEO_KEY_LABEL.format(**said()))}</div>'
 
 
 def four_svg():
-    """Four satellites in view give a position; three do not."""
     body = []
     for ox, spread, ok in ((0, (-62, -22, 22, 62), True), (170, (-58, 0, 58), False)):
         px, py, colour = ox + 80, 64, palette.OK if ok else palette.BAD
@@ -321,55 +411,247 @@ def four_svg():
     return nutshell.svg("0 0 330 92", body, "Four satellites in view give a position; three do not")
 
 
-def _line(words, satellites, mask):
-    """Why the share is what it is: too few satellites for a position, or what "served" asks. Its ? is its own."""
-    if len(satellites) < ns.GEO_MIN_SATS:
-        return f"<div>{ns.GEO_SHORT.format(need=ns.GEO_MIN_SATS, name=escape(words), n=len(satellites))}</div>"
-    served = ns.GEO_SERVED.format(need=ns.GEO_MIN_SATS, mask=mask, q=nutshell.q("pdop"), pdop=ns.GEO_MAX_PDOP,
-                                  metres=ns.GEO_MAX_PDOP * gs.UERE_M)
-    return f"<div>{served}</div>"
+_NEEDED = ("day", "start", "window_minutes", "windows", "mask_deg", "uere_m", "grid_deg", "area", "points", "sets")
+
+
+def day_of(doc):
+    """The card's set's case (ns.COVERAGE_CASE) in the measure the maps show (ns.GEO_MEASURE): {"values" (the file's
+    integers, value × per_unit, None for no position), "per_unit", "best", "best_at", "worst", "worst_at", "mean",
+    "no_fix", "seen"}, one entry per point. None when the file does not hold them."""
+    try:
+        case = doc["sets"][0]["cases"][ns.COVERAGE_CASE]
+        day = {**case["measures"][ns.GEO_MEASURE], "seen": case["seen"]}
+    except (KeyError, IndexError, TypeError, AttributeError):
+        return None
+    return day if all(key in day for key in _DAY_KEYS) else None
+
+
+_DAY_KEYS = ("values", "per_unit", "best", "best_at", "worst", "worst_at", "mean", "no_fix", "seen")
+
+
+def _file_day_mode(doc, today):
+    """today, yesterday, old, or missing: missing also when the file lacks what the card reads, this measure and case
+    among it (the card then says the file could not be read, rather than vanish)."""
+    if not isinstance(doc, dict) or any(key not in doc for key in _NEEDED) or day_of(doc) is None:
+        return "missing"
+    try:
+        file_day = date.fromisoformat(doc["day"])
+    except (KeyError, ValueError, TypeError):
+        return "missing"
+    if file_day == today:
+        return "today"
+    if (today - file_day).days == ns.COVERAGE_OLDEST_DAYS:
+        return "yesterday"
+    return "old"
+
+
+def _panel(name, doc, sset, today, *, now_min=""):
+    """The card's face: the headline, then two maps side by side on one colour scale, each tile's best of the day
+    and its worst (small multiples). A click on a tile turns the face to that tile's day (_COV_SCRIPT fills .cov-detail,
+    which shares the maps' grid cell, so the card keeps its size); its Back button turns it back."""
+    alone = {**day_of(doc), "_start": doc["start"], "_win": int(doc["window_minutes"])}
+    words, area, day = sset["words"], doc["area"], _day_words(doc["day"])
+    title, top, _ = headline(alone, doc["points"], area, words, doc["day"], today)
+    mode = _file_day_mode(doc, today)
+    day_label = f"Today, {day} UTC" if mode == "today" else f"{day} UTC"
+    day_line = (ns.GEO_DAY_NOW.format(day_label=day_label, now=f"{datetime.now(timezone.utc):%H:%M}")
+                if mode == "today" and now_min != "" else day_label)
+    stale = f'<p class="nut-line">{escape(ns.GEO_STALE_LINE.format(date=day))}</p>' if mode == "yesterday" else ""
+    m = said()
+    foot = f'{stale}<p class="nut-line">{escape(ns.GEO_MAP_HINT.format(**m))} · {escape(day_line)}</p>'
+    maps = "".join(
+        f'<figure class="cov-fig"><figcaption>{escape(caption.format(**m))}</figcaption>'
+        f'{map_html(name, doc, alone, ns.GEO_MAP_LABEL.format(**m, which=which, area=area, name=words, day=day), which, now_min=now_min, carry=which == "best")}'
+        f'</figure>' for which, caption in ns.GEO_PAIR_CAPTIONS.items())
+    detail = (f'<div class="cov-detail" role="region" aria-live="polite" data-words="{escape(words, quote=True)}" hidden>'
+              f'</div>')
+    return title, (f'<div class="cov-panel"><div class="cov-maps">{top}<div class="cov-pair">{maps}</div>{key_svg()}'
+                   f'{foot}</div>{detail}</div>')
 
 
 def card(name, result, params, rank):
-    """The Geometry card's html, or None when the constellation has no places or no satellites to count."""
-    if name not in gs.PLACES:
+    """The Geometry card's html, or None when the constellation has no places on the Geometry page."""
+    del result, params  # the coverage file carries the satellites counted
+    if name not in gs.PLACES and name not in ns.GEO_BEIDOU:
         return None
-    options = scenarios(name, result)
-    if not options[0][2]:
-        return None
-    regional = name in ns.GEO_AREAS
-    mask = float((params or {}).get("elevation_mask_deg", gs.ELEVATION_MASK_DEG))
-    end = datetime.now(timezone.utc).replace(minute=0, second=0, microsecond=0)   # the hour, as ui/data.py load
-    lats, lons = cells(name)
-    outside = []
-    if regional:
-        found = [(c, *gs.CITIES[c]) for c in ns.GEO_OUTSIDE.get(name, [])]
-        away = ~in_area(name, [la for _, la, _ in found], [lo for _, _, lo in found])
-        outside = [city for city, out in zip(found, away) if out]
-    all_lats = tuple(float(v) for v in [*lats, *(la for _, la, _ in outside)])
-    all_lons = tuple(float(v) for v in [*lons, *(lo for _, _, lo in outside)])
-    country, reach = ns.GEO_AREAS.get(name, ("", 0))
-    area = ns.GEO_AREA_WORDS["regional" if regional else "global"].format(country=country, km=reach)
-    when = f"{end.day} {end:%b %H:%M} UTC"
-    panels, shares_of_area = [], []
-    for label, words, satellites in options:
-        shares = day_shares(_key(satellites), satellites, all_lats, all_lons, end, mask)
-        cell, ring = shares[:len(lats)], shares[len(lats):]
-        share = area_share(lats, cell)
-        shares_of_area.append(share)
-        unit = ns.GEO_UNIT.format(area=area, name=words, end=when)
-        top = (f'<div class="nut-hl"><span class="nut-num {tone(share)}">{pct(share)}</span>'
-               f'<span class="nut-unit">{escape(unit)}</span></div>')
-        picture = map_svg(name, lats, lons, cell, [(c, la, lo, s) for (c, la, lo), s in zip(outside, ring)],
-                          f"Map of {area}, each cell coloured by the share of the 24 h to {when} that {words} alone "
-                          f"gave a position there")
-        panels.append((label, nutshell.split(picture + _legend(bool(outside)), top + _line(words, satellites, mask))))
-    pic = nutshell.what_if(f"nut_geo_{re.sub(r'[^a-z0-9]', '_', name.lower())}", panels)
-    method_q = "" if len(options[0][2]) >= ns.GEO_MIN_SATS else nutshell.q("pdop")   # PDOP named in the line, or here
-    how = {"grid": ns.GEO_GRID_DEG["regional" if regional else "global"], "area": area, "step": ns.GEO_STEP_MINUTES,
-           "hours": ns.GEO_HOURS, "need": ns.GEO_MIN_SATS, "mask": mask, "pdop": ns.GEO_MAX_PDOP}
+    today = datetime.now(timezone.utc).date()
+    doc = read(file_name(name))
+    mode = _file_day_mode(doc, today)
+    words = ns.GEO_BEIDOU_NAME if name in ns.GEO_BEIDOU else name
+    if mode in ("old", "missing"):
+        line = ns.GEO_NEWEST_FILE.format(date=_day_words(doc["day"])) if mode == "old" else ns.GEO_UNREADABLE
+        title = ns.GEO_NO_MAP_TITLE.format(name=words)
+        pic = f"<p class='nut-line'>{escape(line)}</p>"
+        return nutshell.card(rank, title, "Geometry", pic, "", nutshell.method(_method_table(doc if mode == "old" else None, name)))
+    now_min = ""
+    if mode == "today":
+        start = datetime.fromisoformat(doc["start"].replace("Z", "+00:00"))
+        now_min = str(min(1440, max(0, int((datetime.now(timezone.utc) - start).total_seconds() // 60))))
+    title, panel = _panel(name, doc, doc["sets"][0], today, now_min=now_min)
+    return nutshell.card(rank, title, "Geometry", panel, "", nutshell.method(_method_table(doc, name)))
+
+
+def _method_table(doc, name):
+    mask = float(doc["mask_deg"]) if doc else gs.ELEVATION_MASK_DEG
+    mq = mask_q(mask)
+    made = ""
+    if doc and doc.get("made"):
+        made = datetime.fromisoformat(doc["made"].replace("Z", "+00:00")).strftime("%d %b %H:%M")
+    grid = doc["grid_deg"] if doc else ns.GEO_GRID_DEG["regional" if name in ns.GEO_AREAS else "global"]
+    area = doc["area"] if doc else ""
+    window = doc["window_minutes"] if doc else ns.COVERAGE_WINDOW_MINUTES
+    uere = doc["uere_m"] if doc else gs.UERE_M
+    grid, area, window, made = (escape(str(v)) for v in (grid, area, window, made))
+    counted = escape(doc["sets"][0]["label"]) if doc and doc.get("sets") else ns.GEO_NO_DATA
+    words = {**said(), "grid": grid, "area": area, "window": window, "need": ns.GEO_MIN_SATS, "mask": mask, "q": mq,
+             "made": made or ns.GEO_NO_DATA, "uere": uere, "counted": counted}
+    explain, tip = ns.GEO_MEASURE_METHOD[ns.GEO_MEASURE]
     steps = [f"<div>{ns.GEO_FOUR}</div>{four_svg()}",
-             f"<div>{ns.GEO_PDOP.format(q=method_q, uere=gs.UERE_M)}</div>",
-             '<dl class="nut-kv">' + "".join(f"<dt>{k}</dt><dd>{v.format(**how)}</dd>" for k, v in ns.GEO_HOW.items())
+             f"<div>{explain.format(q=nutshell.q(tip), uere=uere)}</div>",
+             '<dl class="nut-kv cov-how">' + "".join(f"<dt>{k}</dt><dd>{v.format(**words)}</dd>" for k, v in ns.GEO_HOW.items())
              + "</dl>"]
-    return nutshell.card(rank, title(options[0][1], shares_of_area[0], regional), "Geometry", pic, "", nutshell.method(steps))
+    return steps
+
+
+_COV_SCRIPT = r"""<script>
+const page = window.parent.document;
+if (!page.getElementById("cov-detail-4")) {
+  const script = page.createElement("script"); script.id = "cov-detail-4";
+  script.textContent = `(function () {
+  // The coverage card (ui/nutshell_geometry.py): hovering a tile outlines it on both maps; a click turns the card's face
+  // to that tile's day, drawn in the space the maps take (so the card keeps its size), and Back turns it back.
+  const doc = document;
+  // Each map carries the measure it shows (data-words): its name, unit, decimals, the step its day lines are packed in,
+  // the captions, and its bands as [upper edge, word, status] (ui/nutshell_geometry.py map_html).
+  const BACK = "__BACK__", NO_DATA = "__NO_DATA__";
+  const wordsOf = (map) => JSON.parse(map.dataset.words);
+  const band = (W, v) => W.bands.find((b) => v < b[0]) || W.bands[W.bands.length - 1];
+  const tone = (s) => (["ok", "warn", "bad"].includes(s) ? s : "idle");   // only a status the stylesheet knows
+  const valueAt = (W, p, i) => { const h = p.substr(i * 2, 2); return h === "ff" ? null : Math.round(parseInt(h, 16) * W.step * 1e6) / 1e6; };
+  const hhmm = (start, minutes) => { const t = new Date(start.getTime() + minutes * 60000);
+    return String(t.getUTCHours()).padStart(2, "0") + ":" + String(t.getUTCMinutes()).padStart(2, "0"); };
+  const span = (m) => ((m >= 60 ? Math.floor(m / 60) + " h " : "") + (m % 60 ? (m % 60) + " min" : "")).trim();
+  const esc = (t) => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const source = (tile) => tile.dataset.p !== undefined ? tile :
+    tile.closest(".cov-panel").querySelector('.cov-tile[data-p][data-i="' + tile.dataset.i + '"]');
+  function outline(tile, on) {
+    const panel = tile.closest(".cov-panel"); if (!panel) return;
+    for (const t of panel.querySelectorAll('.cov-tile[data-i="' + tile.dataset.i + '"]')) t.classList.toggle("hl", on);
+  }
+  function float(tile) {   // a small label over the hovered tile: its best, average and worst, as the job stored them
+    const map = tile.closest(".cov-map"), src = source(tile); if (!map || !src) return;
+    const W = wordsOf(map), d = src.dataset, n = +d.n, total = d.s.length;
+    let label = map.querySelector(".cov-hover");
+    if (!label) { label = doc.createElement("div"); label.className = "cov-hover"; label.setAttribute("aria-hidden", "true"); map.appendChild(label); }
+    const row = (k, v) => '<div><span>' + esc(W.short[k]) + '</span><b class="' + (v === "" ? "nodata" : tone(band(W, +v)[2])) + '">' +
+      (v === "" ? NO_DATA : (+v).toFixed(W.places) + esc(W.unit)) + "</b></div>";
+    label.innerHTML = "<strong>" + esc(d.name) + "</strong>" + row("best", d.b) + row("mean", d.m) + row("worst", d.w) +
+      (n ? "<small>no position at " + n + " of " + total + " moments</small>" : "");
+    label.hidden = false;
+    // placed by the map's box, over the tile (under it near the top), inside the map's edges: nothing on the page moves
+    const m = map.getBoundingClientRect(), t = tile.getBoundingClientRect(), w = label.offsetWidth, h = label.offsetHeight;
+    let top = t.top - m.top - h - 6; if (top < 0) top = Math.min(t.bottom - m.top + 6, m.height - h);
+    label.style.left = Math.max(0, Math.min(m.width - w, t.left - m.left + t.width / 2 - w / 2)) + "px";
+    label.style.top = Math.max(0, top) + "px";
+  }
+  function sink(root) { for (const l of root.querySelectorAll(".cov-hover")) l.hidden = true; }
+  function number(W, label, value, at, words) {
+    if (value === "") return '<div><small>' + esc(label) + '</small><b class="nodata">' + NO_DATA + '</b><span>' + esc(words) + '</span></div>';
+    const b = band(W, +value);   // the stored value's band: PDOP 4.9962 is good, though it prints as 5.00
+    return '<div><small>' + esc(label) + '</small><b class="num ' + tone(b[2]) + '">' + (+value).toFixed(W.places) + esc(W.unit) + '</b><span>' + esc(b[1] + " · at " + at + " UTC") + '</span></div>';
+  }
+  function mean(W, value, over) {   // the day's average: over the moments with a position, and how many had none
+    if (value === "") return '<div><small>' + esc(W.captions.mean) + '</small><b class="nodata">' + NO_DATA + '</b><span>no position all day</span></div>';
+    const b = band(W, +value);
+    return '<div><small>' + esc(W.captions.mean) + '</small><b class="num ' + tone(b[2]) + '">' + (+value).toFixed(W.places) + esc(W.unit) + '</b><span>' + esc(b[1] + " · " + over) + '</span></div>';
+  }
+  function chart(d, map, wide, tall) {
+    const W = wordsOf(map), cap = 254 * W.step;
+    const win = +map.dataset.win, start = new Date(map.dataset.start), n = d.s.length;
+    const nowMin = map.dataset.now === "" ? null : +map.dataset.now;
+    const values = Array.from({length: n}, (_, i) => valueAt(W, d.p, i)), seen = Array.from(d.s, (c) => parseInt(c, 36));
+    // from 0 to the day's highest, at least the measure's floor (PDOP: 6), at most the packed cap
+    const top = Math.min(cap, Math.max(W.chart.floor, Math.ceil(Math.max(0, ...values.filter((v) => v !== null)))));
+    const L = 34, R = 12, T = 18, bars = 46, lineH = tall - bars - 34;
+    const x = (i) => L + (wide - L - R) * i / n, y = (v) => T + lineH * (1 - Math.min(v, top) / top);
+    let g = '<svg viewBox="0 0 ' + wide + " " + tall + '" width="' + wide + '" height="' + tall + '" role="img" aria-label="' + esc(W.measure) + ' over the day">';
+    let run = -1;
+    for (let i = 0; i <= n; i++) {   // stretches without a position: shaded and named
+      if (i < n && values[i] === null) { if (run < 0) run = i; continue; }
+      if (run >= 0) { g += '<rect x="' + x(run) + '" y="' + T + '" width="' + (x(i) - x(run)) + '" height="' + lineH + '" fill="var(--bad)" fill-opacity="0.18"/>';
+        if (x(i) - x(run) > 60) g += '<text x="' + (x(run) + 4) + '" y="' + (T + 14) + '" fill="var(--muted)" font-size="12">no position</text>';
+        run = -1; }
+    }
+    // each band edge in the colour of the band above it, as the Geometry page's DOP graph draws them
+    for (const [edge, word, status] of W.chart.edges) { if (edge >= top) continue;
+      g += '<line x1="' + L + '" x2="' + (wide - R) + '" y1="' + y(edge) + '" y2="' + y(edge) + '" stroke="var(--' + tone(status) + ')" stroke-dasharray="3 4"/>';
+      g += '<text x="' + (wide - R) + '" y="' + (y(edge) - 4) + '" fill="var(--' + tone(status) + '-ink)" font-size="12" text-anchor="end">' + esc(word + " below " + edge) + '</text>';
+    }
+    for (const v of [0, top]) g += '<text x="' + (L - 6) + '" y="' + (y(v) + 4) + '" fill="var(--muted)" font-size="12" text-anchor="end">' + (v === cap ? Math.floor(cap) + "+" : v) + '</text>';
+    let path = "", gap = true;
+    values.forEach((v, i) => { if (v === null) { gap = true; return; } path += (gap ? "M" : "L") + x(i).toFixed(1) + " " + y(v).toFixed(1); gap = false; });
+    g += '<path d="' + path + '" fill="none" stroke="var(--ink)" stroke-width="2"/>';
+    if (d.m) { const ym = y(+d.m);   // the day's average, as the job stored it
+      g += '<line x1="' + L + '" x2="' + (wide - R) + '" y1="' + ym + '" y2="' + ym + '" stroke="var(--ink)" stroke-opacity="0.6" stroke-dasharray="8 4"/>';
+      g += '<text x="' + (L + 4) + '" y="' + (ym - 5) + '" fill="var(--ink)" font-size="12" font-weight="600" stroke="var(--surface)" stroke-width="4" paint-order="stroke">' + esc(W.short.mean + " " + (+d.m).toFixed(W.places) + W.unit) + '</text>'; }
+    if (d.b) g += '<circle cx="' + x(+d.bi) + '" cy="' + y(+d.b) + '" r="5" fill="var(--ok)"/>';
+    if (d.w) g += '<circle cx="' + x(+d.wi) + '" cy="' + y(+d.w) + '" r="5" fill="none" stroke="var(--ink)" stroke-width="2"/>';
+    for (const h of [0, 6, 12, 18, 24]) g += '<text x="' + x(h * 60 / win) + '" y="' + (T + lineH + 16) + '" fill="var(--muted)" font-size="12" text-anchor="' + (h === 0 ? "start" : h === 24 ? "end" : "middle") + '">' + String(h).padStart(2, "0") + ":00</text>";
+    const most = Math.max(8, ...seen), base = tall - 2, barTop = tall - bars + 8;
+    for (let i = 0; i < n; i++) { const h = (base - barTop) * seen[i] / most;
+      g += '<rect x="' + x(i) + '" y="' + (base - h) + '" width="' + Math.max(1, x(i + 1) - x(i) - 1) + '" height="' + h + '" fill="var(--' + (seen[i] < 4 ? "bad" : "muted") + ')" fill-opacity="0.55"/>'; }
+    const four = base - (base - barTop) * 4 / most;
+    g += '<line x1="' + L + '" x2="' + (wide - R) + '" y1="' + four + '" y2="' + four + '" stroke="var(--bad)" stroke-dasharray="2 3"/>';
+    g += '<text x="' + (L - 6) + '" y="' + (four + 4) + '" fill="var(--muted)" font-size="12" text-anchor="end">4</text>';
+    if (nowMin !== null) { const nx = x(nowMin / win);
+      g += '<line x1="' + nx + '" x2="' + nx + '" y1="' + (T - 4) + '" y2="' + base + '" stroke="var(--accent)" stroke-width="2"/>';
+      g += '<text x="' + nx + '" y="' + (T - 6) + '" fill="var(--accent-ink)" font-size="12" font-weight="600" text-anchor="' + (nx > wide - 70 ? "end" : nx < 70 ? "start" : "middle") + '">now ' + hhmm(start, nowMin) + " UTC</text>"; }
+    return g + "</svg>";
+  }
+  function why(d, win, start) {   // the reason a number is missing, from the tile's own windows
+    const n = d.s.length, gaps = [];
+    for (let i = 0; i < n; i++) if (d.p.substr(i * 2, 2) === "ff") gaps.push(i);
+    if (!gaps.length) return "";
+    const fewest = Math.min(...gaps.map((i) => parseInt(d.s[i], 36)));
+    const reason = fewest < 4 ? "no position: " + fewest + " in view, 4 needed" : "no position: satellites too bunched to solve";
+    return reason + " · " + gaps.length + " of " + n + " moments (" + span(gaps.length * win) + "), first at " + hhmm(start, gaps[0] * win) + " UTC";
+  }
+  function open(tile) {
+    const src = source(tile); if (!src) return;
+    const panel = tile.closest(".cov-panel"), maps = panel.querySelector(".cov-maps"), box = panel.querySelector(".cov-detail");
+    const map = src.closest(".cov-map"), d = src.dataset, win = +map.dataset.win, start = new Date(map.dataset.start), W = wordsOf(map);
+    const missing = why(d, win, start), n = +d.n, total = d.s.length;
+    const over = n ? "over " + (total - n) + " of " + total + " moments; " + n + " without a position" : "over all " + total + " moments";
+    sink(panel);
+    box.innerHTML = '<div class="cov-dh"><div><b>' + esc(d.name) + "</b><small>" + esc(d.near || "") + "</small></div>" +
+      '<button type="button" class="cov-back">&larr; ' + BACK + "</button></div>" +
+      '<div class="cov-nums">' + number(W, W.captions.best, d.b, d.b ? hhmm(start, +d.bi * win) : "", missing || "no position all day") +
+      mean(W, d.m, over) + number(W, W.captions.worst, d.w, d.w ? hhmm(start, +d.wi * win) : "", missing) + "</div>";
+    box.hidden = false; panel.classList.add("open");
+    const wide = Math.max(280, box.clientWidth), tall = Math.max(200, maps.offsetHeight - box.offsetHeight - 12);
+    box.insertAdjacentHTML("beforeend", chart(d, map, wide, tall) +
+      '<p class="nut-line">Satellites in view under the line, by moment; under 4, no position.</p>');
+    box.querySelector(".cov-back").focus({preventScroll: true});
+  }
+  function shut(panel) {
+    if (!panel || !panel.classList.contains("open")) return;
+    panel.classList.remove("open"); sink(panel); const box = panel.querySelector(".cov-detail"); box.hidden = true; box.innerHTML = "";
+  }
+  doc.addEventListener("pointerover", (e) => { const t = e.target.closest && e.target.closest(".cov-tile"); if (t) { outline(t, true); float(t); } });
+  doc.addEventListener("pointerout", (e) => { const t = e.target.closest && e.target.closest(".cov-tile");
+    if (t) { outline(t, false); const map = t.closest(".cov-map"); if (map) sink(map); } });
+  doc.addEventListener("click", (e) => {
+    const back = e.target.closest && e.target.closest(".cov-back"); if (back) { shut(back.closest(".cov-panel")); return; }
+    const t = e.target.closest && e.target.closest(".cov-tile"); if (t) open(t);
+  });
+  doc.addEventListener("keydown", (e) => { if (e.key === "Escape") for (const p of doc.querySelectorAll(".cov-panel.open")) shut(p); });
+})();`;
+  page.head.appendChild(script);
+}
+</script>"""
+
+
+def install():
+    """Install the coverage card's page script once per Overview page (each map carries its measure's words)."""
+    components.html(_COV_SCRIPT.replace("__BACK__", escape(ns.GEO_BACK)).replace("__NO_DATA__", escape(ns.GEO_NO_DATA)),
+                    height=0)

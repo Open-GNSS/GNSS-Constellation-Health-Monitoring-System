@@ -1,0 +1,88 @@
+"""Work out each Geometry card constellation's daily coverage once, on GitHub (ui/coverage_data.py).
+
+    python scripts/coverage_map.py --out-dir DIR [--day YYYY-MM-DD]
+
+The UTC day's windows are written as one JSON file per card constellation on branch coverage-data (.github/workflows/coverage-map.yml).
+Space-Track is asked when SPACETRACK_USERNAME and SPACETRACK_PASSWORD are set, as on the server.
+"""
+import argparse
+import json
+import logging
+import sys
+import time
+import warnings
+from datetime import date, datetime, timezone
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+warnings.filterwarnings("ignore")
+logging.disable(logging.WARNING)
+
+from almanac import snapshot as almanac_snapshot  # noqa: E402
+from ui import coverage_data as cd, data, geometry_settings as gs, nutshell_settings as ns, time_range  # noqa: E402
+
+ALMANAC_TIMEOUT = (10, 60)   # seconds to connect, to read
+
+
+def _plain(value):
+    if hasattr(value, "item"):
+        return value.item()
+    raise TypeError(f"{type(value).__name__} is not JSON")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    parser.add_argument("--out-dir", required=True, type=Path)
+    parser.add_argument("--day", type=date.fromisoformat,
+                        default=datetime.now(timezone.utc).date())
+    args = parser.parse_args()
+    args.out_dir.mkdir(parents=True, exist_ok=True)
+
+    data.refresh()
+    # Which satellites are in service comes from the Almanac. Without it the map would count every satellite, unlike
+    # the Geometry page, so nothing is written: yesterday's files stay, the card says so with their date, and the job
+    # fails for Healthchecks to report. A writer's wait, not a page's: the runner has no copy kept on disk.
+    reading = almanac_snapshot.read(timeout=ALMANAC_TIMEOUT)
+    if reading["snapshot"] is None:
+        sys.exit(f"The Almanac's operating status could not be read ({reading.get('error')}); nothing written.")
+    written = 0
+    beidou_done = False
+    for name in gs.PLACES:
+        if name in ns.GEO_BEIDOU:
+            if beidou_done:
+                continue
+            beidou_done = True
+            other_name = next(p for p in ns.GEO_BEIDOU if p != name)
+            try:
+                result = data.load(name, time_range.DEFAULT_DAYS)
+                other = data.load(other_name, time_range.DEFAULT_DAYS)
+            except Exception as error:
+                print(f"{ns.GEO_BEIDOU_NAME} not built: {type(error).__name__}: {error}", file=sys.stderr)
+                continue
+        else:
+            try:
+                result = data.load(name, time_range.DEFAULT_DAYS)
+                other = None
+            except Exception as error:
+                print(f"{name} not built: {type(error).__name__}: {error}", file=sys.stderr)
+                continue
+        out = args.out_dir / f"{cd.file_name(name)}.json"
+        started = time.perf_counter()
+        try:
+            payload = cd.build(name, result, args.day, reading=reading, other=other)
+            out.write_text(json.dumps(payload, default=_plain, separators=(",", ":")))
+        except Exception as error:
+            print(f"{cd.file_name(name)} not built: {type(error).__name__}: {error}", file=sys.stderr)
+            continue
+        elapsed = time.perf_counter() - started
+        print(f"{out.name}: {out.stat().st_size} bytes in {elapsed:.1f} s")
+        written += 1
+
+    if not written:
+        sys.exit("No constellation could be built; nothing written.")
+    print(f"Wrote {written} file(s) for {args.day.isoformat()}.")
+
+
+if __name__ == "__main__":
+    main()

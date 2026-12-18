@@ -1,132 +1,388 @@
-"""The Geometry card's numbers: the batched served test agrees with analysis/dop_calculations.py point by point, the
-share weights each point by cos(latitude), the day's steps run in order, and the what-if names the right satellites."""
-from datetime import datetime, timedelta, timezone
+"""Coverage map card: reads the daily file only, colours tiles by PDOP bands, and never computes sky geometry on the page."""
+import re
+from html import unescape
+from pathlib import Path
+from datetime import date, datetime, timezone
 
-import numpy as np
-import pandas as pd
-from skyfield.api import EarthSatellite, load
-from skyfield.framelib import itrs
+import pytest
 
-from analysis.dop_calculations import calculate_dop_for_location
-from ui import geometry_settings as gs
+from analysis.dop_calculations import assess_dop_quality
 from ui import nutshell_geometry as ng
 from ui import nutshell_settings as ns
 
-# Six GPS element sets of 2 Dec 2026, few enough that some places see under 4 satellites and some a poor PDOP.
-TLES = [
-    ("NAVSTAR 48", "1 26407U 00040A   26336.98958333  .00000000  00000-0  00000+0 0  9990",
-     "2 26407  54.8220 208.4645 0113882 305.5350 179.4272  2.00559144    07"),
-    ("NAVSTAR 51", "1 27663U 03005A   26336.98958333  .00000000  00000-0  00000+0 0  9999",
-     "2 27663  54.8510 208.2689 0154164  54.6986 204.8337  2.00551406    03"),
-    ("NAVSTAR 54", "1 28190U 04009A   26336.98958333  .00000000  00000-0  00000+0 0  9990",
-     "2 28190  54.6987 268.8511 0119173 178.2717 239.8681  2.00570460    08"),
-    ("NAVSTAR 56", "1 28474U 04045A   26336.98958333  .00000000  00000-0  00000+0 0  9995",
-     "2 28474  55.0272 318.0785 0175375 321.4871 157.6098  2.00563045    05"),
-    ("NAVSTAR 57", "1 28874U 05038A   26336.98958333  .00000000  00000-0  00000+0 0  9992",
-     "2 28874  54.7502 266.3507 0127537 299.9209 143.5948  2.00554069    03"),
-    ("NAVSTAR 58", "1 29486U 06042A   26336.98958333  .00000000  00000-0  00000+0 0  9998",
-     "2 29486  54.7289 144.6296 0109848  59.5000 286.2375  2.00562325    05"),
-]
-WHEN = datetime(2026, 12, 3, 6, 0, tzinfo=timezone.utc)
+
+def _utc_today():
+    """The card's today: the UTC date (in India the local date runs ahead of it until 05:30)."""
+    return datetime.now(timezone.utc).date()
 
 
-def test_served_agrees_with_the_dop_calculation_everywhere():
-    ts = load.timescale()
-    satellites = {name: EarthSatellite(l1, l2, name, ts) for name, l1, l2 in TLES}
-    at = ts.from_datetime(WHEN)
-    positions = np.stack([sat.at(at).frame_xyz(itrs).km for sat in satellites.values()])
-    lats, lons = np.meshgrid(np.arange(-75, 90, 15.0), np.arange(-165, 180, 30.0), indexing="ij")
-    lats, lons = lats.ravel(), lons.ravel()
-    got = ng.served(positions, lats, lons, gs.ELEVATION_MASK_DEG)
-    want = []
-    for lat, lon in zip(lats, lons):
-        dop, seen, _ = calculate_dop_for_location(satellites, lat, lon, WHEN, elevation_mask_deg=gs.ELEVATION_MASK_DEG)
-        want.append(bool(dop) and len(seen) >= ns.GEO_MIN_SATS and dop["PDOP"] <= ns.GEO_MAX_PDOP)
-    assert got.tolist() == want
-    assert 0 < sum(want) < len(want)   # the case tests both answers
+def _alone(pdop_rows, *, best=None, worst=None, best_at=0, worst_at=0, no_fix=0, mean=None):
+    nwin = len(pdop_rows[0])
+    n = len(pdop_rows)
+    if isinstance(no_fix, int):
+        no_fix = [no_fix] * n
+    return {
+        "values": pdop_rows, "per_unit": 100,
+        "seen": [[5] * nwin for _ in range(n)],
+        "best": [best if best is not None else 1.49 for _ in range(n)],
+        "best_at": [best_at for _ in range(n)],
+        "worst": [worst if worst is not None else 2.31 for _ in range(n)],
+        "worst_at": [worst_at for _ in range(n)],
+        "mean": [mean if mean is not None else 1.9 for _ in range(n)],
+        "no_fix": list(no_fix),
+    }
 
 
-def test_the_share_weights_each_point_by_the_area_it_stands_for():
-    assert ng.area_share([0, 60], [1, 0]) == np.float64(1 / 1.5)   # cos 60° = 0.5: the point at 60° counts half
-    assert ng.area_share([10, 20, 30], [1, 1, 1]) == 1.0
-    assert ng.area_share([10, 20], [0, 0]) == 0.0
+def _case(alone):
+    """A test day (as _alone makes it) in the file's shape: the case the card reads, its seen and its PDOP."""
+    return {ns.COVERAGE_CASE: {"seen": alone["seen"], "measures": {"pdop": {k: v for k, v in alone.items() if k != "seen"}}}}
 
 
-def test_the_day_runs_in_order_up_to_its_end():
-    end = datetime(2026, 12, 4, 9, tzinfo=timezone.utc)
-    times = ng.step_times(end)
-    assert len(times) == ns.GEO_HOURS * 60 // ns.GEO_STEP_MINUTES + 1
-    assert times[0] == end - timedelta(hours=ns.GEO_HOURS) and times[-1] == end
-    assert times == sorted(times)
+def _doc(day, alone, *, sets=None, regional=False):
+    sets = sets or [{"label": "In service: A", "words": "NavIC", "satellites": ["A"], "cases": _case(alone)}]
+    return {
+        "version": 2,
+        "constellation": "NavIC",
+        "made": f"{day}T00:41:07Z",
+        "day": day,
+        "start": f"{day}T00:00:00Z",
+        "window_minutes": 15,
+        "windows": 96,
+        "mask_deg": 5.0,
+        "uere_m": 5.0,
+        "grid_deg": 5,
+        "regional": regional,
+        "area": "India and 1,500 km around",
+        "elements": {},
+        "points": {"lat": [20.0, 35.0], "lon": [80.0, 51.0], "city": [None, "Tehran, Iran"]},
+        "sets": sets,
+    }
 
 
-def test_fewer_satellites_than_a_fix_needs_serve_nowhere():
-    shares = ng.day_shares((), {}, (20.0, 30.0), (80.0, 90.0), WHEN, 5.0)
-    assert shares.tolist() == [0.0, 0.0]
+def test_band_colours_match_geometry():
+    assert ng.status_tone(1.5) == "ok"
+    assert ng.status_tone(3) == "ok"
+    assert ng.status_tone(7) == "warn"
+    assert ng.status_tone(None) == "bad"
+    assert assess_word(1.5) == "excellent"
+    assert assess_word(3) == "good"
+    assert assess_word(7) == "moderate"
 
 
-def test_the_service_area_and_the_cities_outside_it():
-    assert ng.in_area("NavIC", [8.08], [77.55])[0]         # Kanyakumari, India's southern tip
-    assert not ng.in_area("NavIC", [51.51], [-0.13])[0]    # London
-    lats, lons = ng.cells("NavIC")
-    assert 50 < len(lats) < 200 and len(ng.cells("GPS")[0]) == 18 * 36
-    for name, cities in ns.GEO_OUTSIDE.items():   # every listed city is drawn: each lies outside its area
-        points = [gs.CITIES[c] for c in cities]
-        assert not ng.in_area(name, [p[0] for p in points], [p[1] for p in points]).any(), name
+def assess_word(v):
+    from analysis.dop_calculations import assess_dop_quality
+    return assess_dop_quality("PDOP", v).lower()
 
 
-def test_the_what_if_counts_those_marked_not_in_service_and_no_others():
-    history = pd.DataFrame({"satellite": ["IRNSS-1B", "IRNSS-1C", "IRNSS-1D", "IRNSS-1I", "NVS-03"]})
-    result = {"history": history, "set_aside": ["IRNSS-1D"], "moving": {"NVS-03": {}}}
-    reading = {"snapshot": {"satellites": [], "decisions": [
-        {"entity": "I002", "kind": "operating_status", "value": "in service"},
-        {"entity": "I003", "kind": "operating_status", "value": "not usable"},
-        {"entity": "I009", "kind": "operating_status", "value": "in service"},
-    ]}, "live": True, "error": None}
-    in_service, marked = ng.counted(result, "NavIC", reading)
-    assert in_service == ["IRNSS-1B", "IRNSS-1I"]
-    assert marked == ["IRNSS-1C"]   # IRNSS-1D is set aside and NVS-03 new: both stay out, as on the Geometry page
+def test_encode_and_decode_pdop_and_seen():
+    blob = ng.encode_day([150, None, 2540], 100)
+    assert blob == "0ffffe"
+    assert ng.decode_day(blob) == [1.5, None, 25.4]
+    assert ng.decode_day(ng.encode_day([None], 100)) == [None]
+    seen = ng.encode_seen([0, 10, 35, 40])
+    assert seen == "0azz"  # 10 -> a, 35 and 40 capped to z
+    assert ng.decode_seen(seen) == [0, 10, 35, 35]
 
 
-def test_the_words():
-    assert [ng.pct(v) for v in (0, 0.0004, 0.4, 0.995, 0.9999, 1)] == ["0%", "0.1%", "40%", "99.5%", "99.9%", "100%"]
-    assert [ng.tone(v) for v in (1, 0.98, 0.95, 0.5)] == ["ok", "ok", "warn", "bad"]
-    assert ng.title("NavIC", 0, True) == "NavIC alone gives no position anywhere in its service area today"
-    assert ng.title("GPS", 1, False) == "GPS alone gives a position everywhere in the world, all day"
-    assert ng.title("QZSS", 0.995, True) == "QZSS alone gives a position over 99.5% of its service area today"
-    assert [ng.short_name(p) for p in ("Northernmost (Hokkaido - Wakkanai)", "Northernmost (Mohe, Heilongjiang)",
-                                       "Urumqi (Xinjiang)", "Hong Kong, China")] == ["Wakkanai", "Mohe", "Urumqi",
-                                                                                     "Hong Kong"]
+def test_titles_all_some_and_none():
+    today = date(2026, 12, 18)
+    points = {"lat": [10.0, 20.0], "lon": [80.0, 90.0], "city": [None, None]}
+    alone_ok = {**_alone([[150, 150], [160, 160]], no_fix=0),
+                "_start": "2026-12-18T00:00:00Z", "_win": 15, "_windows": 96}
+    t = ng.title("NavIC", alone_ok, points, "the area", "2026-12-18", today)
+    assert "keeps PDOP between" in t and "today" in t
+    alone_some = alone_ok.copy()
+    alone_some["no_fix"] = [9, 0]
+    t2 = ng.title("NavIC", alone_some, points, "the area", "2026-12-18", today)
+    assert "no position over" in t2 and "%" in t2
+    alone_none = alone_ok.copy()
+    alone_none["best"] = [None, None]
+    t3 = ng.title("NavIC", alone_none, points, "the area", "2026-12-18", today)
+    assert "no position anywhere" in t3
 
 
-def test_without_the_operating_status_the_card_says_so_and_never_calls_satellites_in_service(monkeypatch):
-    history = pd.DataFrame({"satellite": ["IRNSS-1B", "IRNSS-1C", "IRNSS-1D"]})
-    result = {"history": history, "set_aside": ["IRNSS-1D"], "moving": {}}
-    monkeypatch.setattr(ng.gd, "satellites_from_history", lambda history, names: {n: n for n in names})
-    monkeypatch.setattr(ng.almanac_snapshot, "read_for_page", lambda: {"snapshot": None, "live": False, "error": "x"})
-    label = ng.scenarios("NavIC", result)[0][0]
-    assert label == "Operating status not read; counted: IRNSS-1B, IRNSS-1C" and "In service" not in label
-    snapshot = {"satellites": [], "decisions": [{"entity": "I002", "kind": "operating_status", "value": "in service"}]}
-    monkeypatch.setattr(ng.almanac_snapshot, "read_for_page", lambda: {"snapshot": snapshot, "live": True, "error": None})
-    options = ng.scenarios("NavIC", result)
-    assert options[0][0] == "In service: IRNSS-1B"
-    assert options[1][0].startswith("What if IRNSS-1C, not known to be in service, were counted")
+def test_yesterday_has_no_now(monkeypatch):
+    yesterday = (_utc_today() - __import__("datetime").timedelta(days=ns.COVERAGE_OLDEST_DAYS)).isoformat()
+    alone = _alone([[150] * 4, [160] * 4])
+    doc = _doc(yesterday, alone)
+    html = ng.map_html("NavIC", doc, alone, "x", "worst", now_min="")
+    assert 'data-now=""' in html
+    panel_title, panel = ng._panel("NavIC", doc, doc["sets"][0], _utc_today(), now_min="")
+    assert "map has not been worked out yet" in panel
 
 
-def test_the_multi_constellation_set_names_what_has_no_orbit_data(monkeypatch):
-    # DeepSeek: an in-service satellite without an element set, or a part that will not load, must be named, never
-    # dropped unsaid from the Geometry page's multi-constellation cases
-    from ui import data
-    monkeypatch.setattr(data, "SATELLITES", {"NavIC": {}, "GPS": {name: i for i, (name, _, _) in enumerate(TLES, 1)},
-                                             "GLONASS": {"R1": 1}})
-    history = pd.DataFrame([{"satellite": name, "EPOCH": pd.Timestamp("2026-12-02"), "TLE_LINE1": one, "TLE_LINE2": two}
-                            for name, one, two in TLES[:4]])
+def test_old_and_unreadable_files(monkeypatch):
+    alone = _alone([[150] * 2])
+    old_day = "2020-01-01"
+    doc = _doc(old_day, alone)
+    monkeypatch.setattr(ng, "read", lambda f: doc)
+    html = ng.card("NavIC", {}, {}, 1)
+    assert ns.GEO_NO_MAP_TITLE.format(name="NavIC")[:20] in html
+    assert "newest coverage" in html.lower() or "2020" in html
+    monkeypatch.setattr(ng, "read", lambda f: None)
+    html2 = ng.card("NavIC", {}, {}, 1)
+    assert ns.GEO_UNREADABLE in html2
 
-    def load(part):
-        if part == "GLONASS":
-            raise ValueError("no orbit data")
-        return {"history": history, "set_aside": ["NAVSTAR 48"]}
 
-    others, missing = ng.others_in_service("NavIC", {"snapshot": None}, load)
-    assert sorted(others["GPS"]) == ["NAVSTAR 51", "NAVSTAR 54", "NAVSTAR 56"]   # NAVSTAR 48 is set aside
-    assert sorted(missing) == ["GLONASS", "NAVSTAR 57", "NAVSTAR 58"]
+def test_the_card_never_imports_skyfield_or_data_load(monkeypatch):
+    def boom(*a, **k):
+        raise AssertionError("must not compute on the page")
+
+    monkeypatch.setattr("skyfield.api.load", boom)
+    monkeypatch.setattr("ui.data.load", boom)
+    alone = _alone([[150, 160], [170, 180]])
+    doc = _doc(_utc_today().isoformat(), alone)
+    monkeypatch.setattr(ng, "read", lambda f: doc)
+    ng.card("NavIC", {}, {}, 1)
+
+
+def test_file_name_for_beidou():
+    assert ng.file_name("BeiDou-3 MEO") == ns.GEO_BEIDOU_NAME
+    assert ng.file_name("GPS") == "GPS"
+
+
+def test_pct_and_short_name():
+    assert ng.pct(0.9999) == "99.9%"
+    assert ng.short_name("Tokyo, Japan") == "Tokyo"
+
+
+@pytest.fixture(autouse=True)
+def _clear_read_cache():
+    if hasattr(ng.read, "clear"):
+        ng.read.clear()
+
+def _svg_text(html):
+    """The drawn svg behind a picture's data-URI images, for checks on what a picture says."""
+    import base64
+    import re
+    return "".join(base64.b64decode(m).decode() for m in re.findall(r'base64,([A-Za-z0-9+/=]+)', html))
+
+
+def test_tiles_take_geometry_colour_shaded_along_the_pdop():
+    from ui import palette
+    (c1, o1), (c2, o2) = ng.band_fill(1.1), ng.band_fill(3.6)
+    assert c1 == c2 == palette.OK and o1 > o2   # both "ok", yet 1.1 reads deeper than 3.6
+    assert ng.band_fill(7)[0] == palette.WARN and ng.band_fill(12)[0] == palette.BAD
+    assert ng.band_fill(None) == (palette.BAD, ns.GEO_SHADE["bad"][1])
+    assert ng.band_fill(80)[1] == ng.band_fill(ns.GEO_MEASURES["pdop"]["top"])[1] == ns.GEO_SHADE["bad"][1]
+    assert all(0 < ng.band_fill(v)[1] <= 1 for v in (0.8, 1, 2, 4.99, 5, 9.99, 10, 19, 25, 100))
+
+
+def test_each_tile_is_a_sized_span_over_the_picture():
+    alone = _alone([[150, 200], [300, 400]], best=1.5, worst=3.0)
+    html = ng.map_html("NavIC", _doc("2026-12-18", alone, regional=True), alone, "test", "worst")
+    assert "nut-mark" not in html   # not a 0×0 mark: % sizes would resolve to nothing
+    spans = [s for s in html.split("<span ")[1:] if s.startswith('class="cov-tile')]   # the tile and the city
+    assert len(spans) == 2
+    for span in spans:
+        assert all(f"{side}:" in span for side in ("left", "top", "width", "height")) and "width:0.000%" not in span
+
+
+def test_every_city_outside_the_area_is_named_on_the_map():
+    alone = _alone([[150], [160], [170]])
+    doc = _doc("2026-12-18", alone, regional=True)
+    doc["points"] = {"lat": [20.0, 35.0, 24.7], "lon": [80.0, 51.0, 46.7], "city": [None, "Tehran, Iran", "Riyadh, Saudi Arabia"]}
+    drawn = _svg_text(ng.map_html("NavIC", doc, alone, "x", "worst"))
+    assert ">Tehran<" in drawn and ">Riyadh<" in drawn
+
+
+def test_the_headline_number_is_the_worst_pdop_or_the_share_without_a_position():
+    today = date(2026, 12, 18)
+    points = {"lat": [0.0, 60.0], "lon": [80.0, 90.0], "city": [None, None]}
+    alone = {**_alone([[150], [160]]), "best": [1.2, 1.4], "worst": [2.5, 3.6], "best_at": [4, 8], "worst_at": [9, 40],
+             "_start": "2026-12-18T00:00:00Z", "_win": 15}
+    title, top, tone = ng.headline(alone, points, "the world", "GPS", "2026-12-18", today)
+    assert title == "GPS alone keeps PDOP between 1.2 and 3.6 over the world today"
+    assert ">3.60<" in top and "60° N, 90° E at 10:00 UTC" in top and tone == "ok"
+    assert "best 1.20 · 0° N, 80° E at 01:00 UTC" in top
+    gap = {**alone, "worst": [2.5, None], "no_fix": [0, 3]}
+    title, top, tone = ng.headline(gap, points, "the world", "GPS", "2026-12-18", today)
+    assert ">33%<" in top and tone == "bad"   # cos 60° = 0.5: the tile at 60° counts a third of the weight
+    assert title == "GPS alone gives no position over 33% of the world at some moment today"
+    _, top, _ = ng.headline(gap, points, "the world", "GPS", "2026-12-17", today)
+    assert "on 17 Dec" in top
+
+
+def test_the_detail_script_runs_in_the_page_it_is_put_in():
+    body = ng._COV_SCRIPT.split("script.textContent = `", 1)[1].split("`;", 1)[0]
+    assert "page." not in body and "const doc = document" in body   # `page` exists only in the frame that installs it
+    assert "pointerleave" not in body   # it does not bubble, so a listener on the document never hears it
+
+
+def test_strings_from_the_file_are_escaped_in_the_method(monkeypatch):
+    alone = _alone([[150, 160], [170, 180]])
+    doc = _doc(_utc_today().isoformat(), alone)
+    doc["area"] = "<img src=x onerror=alert(1)>"
+    monkeypatch.setattr(ng, "read", lambda f: doc)
+    html = ng.card("NavIC", {}, {}, 1)
+    assert "<img src=x" not in html and "&lt;img src=x" in html
+
+
+def test_a_file_from_another_year_says_its_year():
+    assert ng._day_words("2020-01-01") == "1 Jan 2020"
+    assert ng._day_words(datetime.now(timezone.utc).date().isoformat()).count(" ") == 1
+
+
+def test_the_detail_counts_moments_without_a_position_not_one_stretch():
+    assert "no position for" not in ng._COV_SCRIPT and " moments (" in ng._COV_SCRIPT
+
+
+def test_a_tile_takes_no_focus_so_a_tap_never_scrolls_the_page():
+    alone = _alone([[150, 200], [300, 400]])
+    html = ng.map_html("NavIC", _doc("2026-12-18", alone, regional=True), alone, "x", "best")
+    assert "tabindex" not in html and "focusin" not in ng._COV_SCRIPT
+
+
+def test_the_card_is_two_maps_on_one_scale_with_no_what_if_buttons(monkeypatch):
+    alone = _alone([[150, 200], [300, 400]], best=1.5, worst=3.0)
+    doc = {**_doc(_utc_today().isoformat(), alone, regional=True), "windows": 2}
+    doc["sets"] = [*doc["sets"], {**doc["sets"][0], "label": "What if B were counted"}]   # an older file's extra set
+    monkeypatch.setattr(ng, "read", lambda f: doc)
+    html = ng.card("NavIC", {}, {}, 1)
+    assert html.count('class="cov-map"') == 2 and html.count("data-p=") == 2   # the day is carried once, on the first map
+    assert ">Best PDOP of the day<" in html and ">Worst PDOP of the day<" in html
+    assert 'type="radio"' not in html and "What if" not in html
+    assert '<div class="cov-detail"' in html and " hidden>" in html   # filled by a click, in the maps' grid cell
+
+
+def test_the_method_names_the_satellites_counted(monkeypatch):
+    alone = _alone([[150, 160], [170, 180]])
+    doc = _doc(_utc_today().isoformat(), alone)
+    monkeypatch.setattr(ng, "read", lambda f: doc)
+    assert "<dt>Counted</dt><dd>In service: A</dd>" in ng.card("NavIC", {}, {}, 1)
+    assert f"<dt>Counted</dt><dd>{ns.GEO_NO_DATA}</dd>" in "".join(ng._method_table(None, "NavIC"))
+
+
+def test_a_tile_names_its_nearest_named_place():
+    assert ng.nearest_place("NavIC", 28.6, 77.2) == "nearest named place: Delhi, 0 km away"
+    assert ng.nearest_place("GPS", 0.0, -160.0).startswith("nearest named place: Honolulu, ")
+
+
+def test_a_click_opens_the_tile_s_day_in_the_card_and_hover_only_outlines():
+    body = ng._COV_SCRIPT.split("script.textContent = `", 1)[1].split("`;", 1)[0]
+    hover = body[body.index('addEventListener("pointerover"'):body.index('addEventListener("pointerout"')]
+    assert "outline(" in hover and "open(" not in hover
+    click = body[body.index('addEventListener("click"'):]
+    assert "open(t)" in click and "shut(" in click and "Escape" in body
+    assert "no position: \" + fewest + \" in view, 4 needed" in body or "in view, 4 needed" in body
+    assert "wordsOf(map)" in ng._COV_SCRIPT and "cov-detail-float" not in ng._COV_SCRIPT
+
+
+
+def test_a_file_without_what_the_card_reads_says_so_rather_than_vanish(monkeypatch):
+    for broken in ({}, {"day": _utc_today().isoformat()}, {**_doc(_utc_today().isoformat(), _alone([[150]])), "sets": []}):
+        monkeypatch.setattr(ng, "read", lambda f, b=broken: b)
+        html = ng.card("NavIC", {}, {}, 1)
+        assert ns.GEO_UNREADABLE in html
+
+
+def test_the_detail_judges_the_band_on_the_stored_value_not_its_print():
+    alone = _alone([[499, 500], [300, 300]], best=1.5, worst=4.9962)
+    html = ng.map_html("NavIC", _doc("2026-12-18", alone), alone, "x", "best")
+    assert 'data-w="4.9962"' in html   # good, as on the Geometry page; "5.00" would be judged moderate
+    assert "(+value).toFixed(W.places)" in ng._COV_SCRIPT and "band(W, +value)" in ng._COV_SCRIPT
+
+
+def test_another_measure_is_a_settings_and_data_change(monkeypatch):
+    """Metres stand in for uere-model's position error: the card draws whatever measure settings name, from the case
+    the file holds; only that measure's bands are code (here a stand-in for Geometry's metres_status)."""
+    alone = {**_alone([[600, 900], [1200, 3000]]), "per_unit": 100, "best": [6.0, 12.0], "worst": [9.0, 30.0]}
+    doc = {**_doc(_utc_today().isoformat(), alone), "windows": 2}
+    case = doc["sets"][0]["cases"][ns.COVERAGE_CASE]
+    case["measures"] = {"metres": case["measures"].pop("pdop")}
+    monkeypatch.setattr(ns, "GEO_MEASURES", {**ns.GEO_MEASURES, "metres": {"name": "position error", "unit": " m",
+                                                                             "places": 0, "step": 1, "bottom": 1, "top": 150,
+                                                                             "chart_floor": 30, "chart_edges": 3}})
+    monkeypatch.setattr(ns, "GEO_MEASURE_METHOD", {**ns.GEO_MEASURE_METHOD, "metres": ("Position error{q}.", "pdop")})
+    monkeypatch.setattr(ns, "GEO_MEASURE", "metres")
+    monkeypatch.setattr(ng, "bands", lambda: [("good", 0, 25, "ok"), ("moderate", 25, 50, "warn"), ("poor", 50, 1e9, "bad")])
+    monkeypatch.setattr(ng, "read", lambda f: doc)
+    html = ng.card("NavIC", {}, {}, 1)
+    assert ">Best position error of the day<" in html and "PDOP of the day" not in html
+    assert "NavIC alone keeps position error between 6 m and 9 m" in html   # the second point is a city, not a tile
+    assert 'data-p="0609"' in html   # 6 m and 9 m in whole-metre steps
+    assert "&quot;unit&quot;: &quot; m&quot;" in html
+
+
+def test_a_file_without_the_measure_the_maps_show_says_so(monkeypatch):
+    doc = _doc(_utc_today().isoformat(), _alone([[150, 160], [170, 180]]))   # PDOP only
+    monkeypatch.setattr(ns, "GEO_MEASURES", {**ns.GEO_MEASURES, "metres": {**ns.GEO_MEASURES["pdop"], "name": "position error"}})
+    monkeypatch.setattr(ns, "GEO_MEASURE_METHOD", {**ns.GEO_MEASURE_METHOD, "metres": ("Position error{q}.", "pdop")})
+    monkeypatch.setattr(ns, "GEO_MEASURE", "metres")
+    monkeypatch.setattr(ng, "read", lambda f: doc)
+    assert ns.GEO_UNREADABLE in ng.card("NavIC", {}, {}, 1)
+
+
+def test_the_day_line_packs_halves_as_before():
+    assert ng.encode_day([115, 15, 2545], 100) == "0c02fe"   # 1.15 -> 1.2, 0.15 -> 0.2 (round half to even), capped
+
+
+def test_the_key_marks_every_band_edge_on_its_scale():
+    drawn = _svg_text(ng.key_svg())   # each picture comes twice, dark and light
+    assert drawn.count("<line") == 2 * 5 and all(f">{v}<" in drawn for v in (1, 2, 5, 10, 20))
+
+
+def test_a_measure_missing_what_the_card_reads_is_unreadable(monkeypatch):
+    doc = _doc(_utc_today().isoformat(), _alone([[150, 160], [170, 180]]))
+    del doc["sets"][0]["cases"][ns.COVERAGE_CASE]["measures"]["pdop"]["worst_at"]
+    monkeypatch.setattr(ng, "read", lambda f: doc)
+    assert ns.GEO_UNREADABLE in ng.card("NavIC", {}, {}, 1)
+
+
+def test_the_tile_chart_draws_the_geometry_graph_s_edges_from_the_map_s_data(monkeypatch):
+    assert ng.chart_edges() == {"floor": 6, "edges": [[2, "excellent", "ok"], [5, "good", "warn"], [10, "moderate", "bad"]]}
+    body = ng._COV_SCRIPT.split("script.textContent = `", 1)[1]
+    assert "for (const [edge, word, status] of W.chart.edges)" in body and "BANDS[k" not in body
+    monkeypatch.setattr(ns, "GEO_MEASURES", {**ns.GEO_MEASURES, "metres": {**ns.GEO_MEASURES["pdop"], "bottom": 1,
+                                                                             "chart_floor": 30, "chart_edges": 3}})
+    monkeypatch.setattr(ns, "GEO_MEASURE", "metres")
+    monkeypatch.setattr(ng, "bands", lambda: [("good", 0, 25, "ok"), ("moderate", 25, 50, "warn"), ("poor", 50, 1e9, "bad")])
+    assert ng.chart_edges() == {"floor": 30, "edges": [[25, "good", "warn"], [50, "moderate", "bad"]]}
+
+
+def test_the_method_explains_the_measure_the_maps_show(monkeypatch):
+    assert "<b>PDOP</b>" in "".join(ng._method_table(None, "NavIC"))
+    monkeypatch.setattr(ns, "GEO_MEASURES", {**ns.GEO_MEASURES, "metres": ns.GEO_MEASURES["pdop"]})
+    monkeypatch.setattr(ns, "GEO_MEASURE_METHOD", {**ns.GEO_MEASURE_METHOD, "metres": ("Position error{q}: {uere:g} m.", "pdop")})
+    monkeypatch.setattr(ns, "GEO_MEASURE", "metres")
+    method = "".join(ng._method_table(None, "NavIC"))
+    assert "Position error" in method and "<b>PDOP</b>" not in method
+
+
+def test_the_script_escapes_band_words_and_takes_only_known_statuses():
+    body = ng._COV_SCRIPT.split("script.textContent = `", 1)[1]
+    assert 'esc(word + " below " + edge)' in body and "var(--' + tone(status)" in body and "num ' + tone(b[2])" in body
+
+
+def test_each_tile_carries_its_stored_average_and_a_file_without_it_is_unreadable(monkeypatch):
+    alone = _alone([[150, 200], [300, 400]], mean=1.8457)
+    html = ng.map_html("NavIC", _doc("2026-12-18", alone), alone, "x", "best")
+    assert html.count('data-m="1.8457"') == 2   # as stored, never worked out on the page
+    assert "average PDOP 1.85" in html   # the tile's spoken label
+    words = html.split('data-words="', 1)[1].split('"', 1)[0]
+    assert "Average PDOP of the day" in unescape(words)
+    second = ng.map_html("NavIC", _doc("2026-12-18", alone), alone, "x", "worst", carry=False)
+    assert "data-m=" not in second
+    doc = _doc(_utc_today().isoformat(), _alone([[150, 160], [170, 180]]))
+    del doc["sets"][0]["cases"][ns.COVERAGE_CASE]["measures"]["pdop"]["mean"]
+    monkeypatch.setattr(ng, "read", lambda f: doc)
+    assert ns.GEO_UNREADABLE in ng.card("NavIC", {}, {}, 1)
+
+
+def test_the_detail_shows_the_average_beside_best_and_worst_and_draws_it_on_the_chart():
+    body = ng._COV_SCRIPT.split("script.textContent = `", 1)[1].split("`;", 1)[0]
+    opened = body[body.index("function open("):body.index("function shut(")]
+    assert opened.index("W.captions.best") < opened.index("mean(W, d.m, over)") < opened.index("W.captions.worst")
+    assert "without a position" in opened   # the average counts only moments with one, and says how many had none
+    assert "d.m" in body[body.index("function chart("):body.index("function why(")]   # the average's line on the day
+
+
+def test_hover_floats_best_average_and_worst_without_moving_the_page():
+    body = ng._COV_SCRIPT.split("script.textContent = `", 1)[1].split("`;", 1)[0]
+    hover = body[body.index('addEventListener("pointerover"'):body.index('addEventListener("pointerout"')]
+    assert "float(" in hover and "open(" not in hover
+    label = body[body.index("function float("):body.index("function sink(")]
+    assert 'row("best", d.b) + row("mean", d.m) + row("worst", d.w)' in label and "no position at " in label
+    css = (Path(ng.__file__).parent / "nutshell.css").read_text()
+    rule = css[css.index(".cov-hover {"):].split("}", 1)[0]
+    assert "position: absolute" in rule and "pointer-events: none" in rule
