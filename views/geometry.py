@@ -151,11 +151,8 @@ def _position_quality(constellation, satellites, now, mask, choice, more):
     with st.container(key="geo_qmap"):
         st.plotly_chart(gf.quality_map(rows, by_name[you], by_name[vs], (x_range, y_range)), **CHART)
     key_rows = gd.dop_rows(satellites, gs.PLACES[constellation], now, mask)
-    unfixed = sum(row["GDOP"] is None for row in key_rows)
     reveal.section(f"geo_dop_{constellation}", "Every DOP value at the key places",
-                   f"{reveal.count(len(key_rows), 'place')} · " + (f"{unfixed} without a position" if unfixed
-                                                                    else "a position at every place"),
-                   gf.dop_grid(key_rows))
+                   f"{reveal.count(len(key_rows), 'place')} · {gf.dop_summary(key_rows)}", gf.dop_grid(key_rows))
     if all(row["GDOP"] is None for row in key_rows):
         surfaces.show(surfaces.notice("Fewer than 4 of these satellites are in view at every place, so no position "
                                       "can be worked out.", "bad"))

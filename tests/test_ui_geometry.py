@@ -562,6 +562,28 @@ def test_place_cards_show_satellites_in_view_and_metres_and_compare_the_two():
     assert "about equally" in gf.compare_words(here, _row("Same", 9, 1.5))
 
 
+def test_a_place_card_names_the_test_overview_counts_a_place_served_by():
+    # 18 Dec live, NavIC: Overview said "no position anywhere, 0%" while Geometry said "about 45 m at Kolkata". Both
+    # were right: a place counts as served at PDOP 6 or less; Kolkata's PDOP was about 9. Each card now says so.
+    from ui import nutshell_settings as ns
+    kolkata, port_blair = _row("Kolkata, India", 4, 9.0), _row("Port Blair, India", 4, 8.8)
+    cards = gf.place_cards(kolkata, port_blair)
+    assert f"PDOP 9.0 now, over the {ns.GEO_MAX_PDOP:g} a place needs to count as served" in cards
+    assert f"PDOP 1.5 now, within the {ns.GEO_MAX_PDOP:g} a place needs to count as served" in gf.place_cards(
+        _row("Hyderabad, India", 9, 1.5), kolkata)
+    # 45 m against 44 m is not "1.0 times more tightly": a ratio under 1.15 reads as about equal
+    assert "about equally" in gf.compare_words(kolkata, port_blair) and "1.0 times" not in cards
+    # the DOP table's line counts the places over that PDOP too
+    assert gf.dop_summary([kolkata, port_blair, _row("Delhi, India", 9, 1.5)]) == \
+        f"a position at every place now · PDOP over {ns.GEO_MAX_PDOP:g} at 2"
+    assert gf.dop_summary([_row("A", 3, None), kolkata]) == f"1 without a position · PDOP over {ns.GEO_MAX_PDOP:g} at 1"
+    assert gf.dop_summary([_row("Delhi, India", 9, 1.5)]) == "a position at every place now"
+    # a zero error never divides (DeepSeek and Grok): two zeros are equal, a zero against more is simply tighter
+    zero = {"place": "A", "metres": 0.0}
+    assert "about equally" in gf.compare_words(zero, {"place": "B", "metres": 0.0})
+    assert gf.compare_words(zero, {"place": "B", "metres": 45.0}) == "A is pinned down more tightly than B."
+
+
 def test_bunched_satellites_leave_a_bigger_patch_where_the_receiver_could_be():
     assert gf.overlap_area(gs.BUNCHED_ANGLES) > 2 * gf.overlap_area(gs.SPREAD_ANGLES) > 0
     corners = gf.where_you_could_be(gs.SPREAD_ANGLES)

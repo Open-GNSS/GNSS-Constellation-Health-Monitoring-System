@@ -179,7 +179,28 @@ def place_card(label, row):
             f'<small>{latlon_words(row["lat"], row["lon"])}</small>'
             f'<span class="geo-metres num {status}">{"&asymp; " if row["metres"] is not None else ""}{escape(metres)}</span>'
             f'<small>{error_tip("expected position error", key=label)}</small>'
-            f'<span>{row["seen"]} satellite{"" if row["seen"] == 1 else "s"} in view {surfaces.chip(fix, status)}</span></div>')
+            f'<span>{row["seen"]} satellite{"" if row["seen"] == 1 else "s"} in view {surfaces.chip(fix, status)}</span>'
+            f'{_served_test(row["PDOP"])}</div>')
+
+
+def _served_test(pdop):
+    """The PDOP against the limit a place needs to count as served on Overview; '' with no position."""
+    if pdop is None:
+        return ""
+    from ui.nutshell_settings import GEO_MAX_PDOP
+    side = "within" if pdop <= GEO_MAX_PDOP else "over"
+    return f'<small>{escape(gs.SERVED_TEST.format(pdop=pdop, side=side, limit=GEO_MAX_PDOP))}</small>'
+
+
+def dop_summary(rows):
+    """The DOP table's line: places without a position, and those whose PDOP is over the served limit."""
+    from ui.nutshell_settings import GEO_MAX_PDOP
+    unfixed = sum(row["PDOP"] is None for row in rows)
+    over = sum(row["PDOP"] is not None and row["PDOP"] > GEO_MAX_PDOP for row in rows)
+    said = [f"{unfixed} without a position" if unfixed else "a position at every place now"]
+    if over:
+        said.append(gs.DOP_SUMMARY_OVER.format(limit=GEO_MAX_PDOP, n=over))
+    return " · ".join(said)
 
 
 def compare_words(you, other):
@@ -187,9 +208,11 @@ def compare_words(you, other):
     a, b = you["metres"], other["metres"]
     if a is None or b is None:
         return "At least one of the two places has no position now, so they cannot be compared."
-    if round(a) == round(b):
+    if max(a, b) <= gs.SAME_RATIO * min(a, b):   # multiplied, so a zero error never divides
         return f"{you['place']} and {other['place']} are about equally well pinned down."
     better, worse = (you, other) if a < b else (other, you)
+    if not better["metres"]:
+        return f"{better['place']} is pinned down more tightly than {worse['place']}."
     return (f"{better['place']} is pinned down about {worse['metres'] / better['metres']:.1f} times more tightly "
             f"than {worse['place']}.")
 
