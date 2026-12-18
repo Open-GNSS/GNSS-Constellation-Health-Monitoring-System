@@ -96,4 +96,28 @@ def assertions(inputs):
             add(svn, settings.CATALOGUE_SOURCE, "reported", "retired", "retired", registry_at,
                 f"registry/satellites.csv: svn={svn}; registry/catalogue.csv: operations_ended={ended}",
                 valid_from=_ended_day(ended, registry_at))
+
+    gsc = inputs.get("gsc")
+    if gsc:
+        by_name = {row["name"]: row for row in gsc["rows"]}
+        read_at = gsc["read_at"]
+        digest = gsc["sha256"]
+        for row in dashboard:
+            svn, name = row["svn"], row["dashboard_name"]
+            entry = by_name.get(name)
+            if not entry:
+                continue
+            # The active notice's start dates the status, never past the time read: a planned notice starts later
+            # (and the write API refuses a time ahead of now), so that row is dated from the read.
+            stated_start = entry.get("start")
+            start = stated_start if stated_start and stated_start <= read_at else read_at
+            nagu = entry["nagu"] or "none"
+            stated = entry.get("start") or ("none" if not entry["nagu"] else "not stated for this satellite")
+            page = entry["nagu_page"] or "none"
+            add(svn, settings.GSC_SOURCE, "reported", entry["value"], None, read_at,
+                (f"gsc-europa.eu constellation-information ({settings.GSC_STATUS_URL}): satellite={name}; "
+                 f"sv_id={entry['sv_id']}; status={entry['status']}; nagu={nagu}; nagu_page={page}; "
+                 f"nagu_type={entry['nagu_type']}; nagu_subject={entry['nagu_subject']}; nagu_start={stated}; "
+                 f"read_at={read_at}"),
+                valid_from=start, sha=digest)
     return sorted(out, key=lambda row: row["ref"])

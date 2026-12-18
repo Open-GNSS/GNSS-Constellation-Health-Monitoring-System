@@ -32,7 +32,8 @@ def test_every_assertion_has_a_role_and_winner_uses_rule_words():
 
 def test_same_origin_beats_even_a_different_source_with_a_different_value():
     tables = context()
-    tables["sources"][1]["origin"] = tables["sources"][0]["origin"]
+    broadcast = next(row for row in tables["sources"] if row["id"] == settings.BROADCAST_SOURCE)
+    broadcast["origin"] = tables["sources"][0]["origin"]
     result = status_decision([assertion(), assertion(2, settings.BROADCAST_SOURCE, "in service")], tables=tables)
     assert result["inputs"][1]["role"] == "beat"
 
@@ -54,7 +55,7 @@ def test_unknown_has_no_inputs_and_uses_newest_run_observation_for_both_kinds():
     assert len(result) == 2
     assert all(row["value"] == "unknown" and row["inputs"] == [] and row["supersedes"] is None for row in result)
     assert all(row["valid_from"] == "2026-12-17T00:00:00Z" for row in result)
-    assert {row["rule"] for row in result} == {"rule_5_unknown", settings.LIFECYCLE_RULES[-1][0]}
+    assert {row["rule"] for row in result} == {"rule_6_unknown", settings.LIFECYCLE_RULES[-1][0]}
     assert all(row["value"] == "unknown" for row in decider.decide([], {}, context()))
 
 
@@ -71,7 +72,7 @@ def test_changed_value_supersedes_current_id():
 
 
 def test_changed_rule_with_same_value_also_supersedes_current_id():
-    current = {settings.STATUS_KIND: {"G001": {"id": 42, "value": "retired", "rule": "rule_4_no_signal_and_ops_ended"}}}
+    current = {settings.STATUS_KIND: {"G001": {"id": 42, "value": "retired", "rule": "rule_5_no_signal_and_ops_ended"}}}
     assert status_decision([assertion()], current)["supersedes"] == 42
 
 

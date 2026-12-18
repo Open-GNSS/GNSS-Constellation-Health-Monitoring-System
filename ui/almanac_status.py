@@ -69,6 +69,18 @@ def apply(name, sats, reading, moving=()):
     }
 
 
+def in_service_names(constellation, reading):
+    """The constellation's satellite names whose operating status is in service, or None when the snapshot was not
+    read. Names map to SVNs as apply() maps them; a name with no decision is not in service."""
+    snapshot = reading["snapshot"]
+    if snapshot is None:
+        return None
+    identities = {row["name"]: row["svn"] for row in snapshot.get("satellites", []) if row.get("name")}
+    identities.update({name: row["svn"] for name, row in dashboard_registry_rows(constellation).items()})
+    operating = almanac_snapshot.current(snapshot, "operating_status")
+    return {name for name, svn in identities.items() if operating.get(svn, {}).get("value") == "in service"}
+
+
 def combine(parts):
     """Add unknown counts and retain each distinct age or read failure across a system or Home's headline."""
     lines = dict.fromkeys(part.get("almanac_line", OPERATING_NOT_READ_WORDS) for part in parts)

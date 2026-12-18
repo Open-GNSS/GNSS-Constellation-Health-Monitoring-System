@@ -47,11 +47,11 @@ def test_left_out_reason_not_in_service_is_not_inferred_as_in_service():
 
 
 @pytest.mark.parametrize("health,value", [(0, "in service"), (130, "not usable")])
-def test_rule_2_broadcast_health_sets_in_service_or_not_usable(health, value):
+def test_rule_3_broadcast_health_sets_in_service_or_not_usable(health, value):
     data = inputs(health=health)
     rows, decisions = evaluate(data)
     assert decisions[settings.STATUS_KIND]["value"] == value
-    assert decisions[settings.STATUS_KIND]["rule"] == "rule_2_broadcast_health"
+    assert decisions[settings.STATUS_KIND]["rule"] == "rule_3_broadcast_health"
     assert decisions[settings.LIFECYCLE_KIND]["value"] == "operational"
     assert all(row["valid_from"] == row["observed_at"] == DAY + "T00:00:00Z" for row in rows)
     assert all(row["evidence_sha256"] == hashlib.sha256(data["orbit_gap_bytes"]).hexdigest() for row in rows)
@@ -61,10 +61,10 @@ def test_rule_2_broadcast_health_sets_in_service_or_not_usable(health, value):
 
 @pytest.mark.parametrize("stage,phase", [(commissioning.ON_ITS_WAY, "drifting to slot"),
                                          (commissioning.NEWLY_PARKED, "commissioning")])
-def test_rule_3_commissioning_stage_marks_testing(stage, phase):
+def test_rule_4_commissioning_stage_marks_testing(stage, phase):
     rows, decisions = evaluate(inputs("I012", "NVS-03", stage=stage))
     assert decisions[settings.STATUS_KIND]["value"] == "testing"
-    assert decisions[settings.STATUS_KIND]["rule"] == "rule_3_commissioning"
+    assert decisions[settings.STATUS_KIND]["rule"] == "rule_4_commissioning"
     assert decisions[settings.LIFECYCLE_KIND]["value"] == phase
     assert all(row["observed_at"] == "2026-12-14T12:34:56Z" and row["basis"] == "measured" for row in rows)
 
@@ -74,7 +74,7 @@ def test_rule_4_no_signal_id_and_catalogue_operations_ended_marks_retired():
     assert all(row["value"] == "retired" for row in rows)
     assert all(row["valid_from"] == "2014-05-27T00:00:00Z" and row["observed_at"] == AT for row in rows)
     assert all(row["source"] == settings.CATALOGUE_SOURCE and row["basis"] == "reported" for row in rows)
-    assert decisions[settings.STATUS_KIND]["rule"] == "rule_4_no_signal_and_ops_ended"
+    assert decisions[settings.STATUS_KIND]["rule"] == "rule_5_no_signal_and_ops_ended"
 
 
 def test_silent_in_daily_file_is_unknown_when_no_other_rule_applies():
@@ -92,7 +92,7 @@ def test_nothing_known_is_unknown():
     data["orbit_gap_bytes"] = b'{}'
     rows, decisions = evaluate(data)
     assert rows == []
-    assert decisions[settings.STATUS_KIND]["rule"] == "rule_5_unknown"
+    assert decisions[settings.STATUS_KIND]["rule"] == "rule_6_unknown"
     assert decisions[settings.STATUS_KIND]["value"] == "unknown"
 
 

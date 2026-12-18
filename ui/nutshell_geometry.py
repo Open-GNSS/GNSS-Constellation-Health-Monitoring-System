@@ -3,8 +3,8 @@
 A place is served when a GNSS receiver there sees enough of the constellation's satellites above the elevation mask
 with PDOP low enough (ui/nutshell_settings.py "Geometry"). The headline is the share of the service area served,
 averaged over the day, each grid point weighted by cos(latitude) for the area it stands for. The satellites are the
-Geometry page's (ui/geometry_data.py chosen_satellites and satellites_from_history); the what-if counts those the team
-marks not in service. BeiDou's two parts are one constellation to a receiver, so they are counted together.
+Geometry page's (ui/geometry_data.py chosen_satellites and satellites_from_history); the what-if counts those whose
+operating status is not in service. BeiDou's two parts are one constellation to a receiver, so they are counted together.
 """
 import json
 import math
@@ -18,7 +18,8 @@ import streamlit as st
 from skyfield.api import load, wgs84
 from skyfield.framelib import itrs
 
-from ui import data, nutshell, palette, time_range
+from almanac import snapshot as almanac_snapshot
+from ui import almanac_status, data, nutshell, palette, time_range
 from ui import geometry_data as gd
 from ui import geometry_settings as gs
 from ui import nutshell_settings as ns
@@ -135,12 +136,13 @@ def _key(satellites):
     return tuple(sorted((name, float(sat.epoch.tt)) for name, sat in satellites.items()))
 
 
-def counted(result):
-    """(in service, marked): the Geometry page's "In service" satellites, and those it leaves out only because the
-    team marks them not in service (set-aside and new ones stay out, as views/geometry.py leaves them)."""
+def counted(result, constellation, reading=None):
+    """(in service, marked): the Geometry page's in-service satellites, and those left out only as not in service."""
+    reading = almanac_snapshot.read_for_page() if reading is None else reading
     every = list(dict.fromkeys(result["history"]["satellite"]))
     skipped = [*result["set_aside"], *result.get("moving", {})]
-    in_service = gd.chosen_satellites(every, skipped, "In service")
+    names = almanac_status.in_service_names(constellation, reading)
+    in_service = gd.chosen_satellites(every, skipped, "In service", names)
     marked = [n for n in gd.chosen_satellites(every, skipped, "All") if n not in in_service and n not in skipped]
     return in_service, marked
 
@@ -152,13 +154,15 @@ def scenarios(name, result):
         other = next(p for p in ns.GEO_BEIDOU if p != name)
         parts[other] = data.load(other, st.session_state.get("window_days", time_range.DEFAULT_DAYS), None)
     base, extra, alone = {}, {}, {}
+    reading = almanac_snapshot.read_for_page()
     for part, res in parts.items():
-        in_service, marked = counted(res)
+        in_service, marked = counted(res, part, reading)
         alone[part] = gd.satellites_from_history(res["history"], in_service)
         base.update(alone[part])
         extra.update(gd.satellites_from_history(res["history"], marked))
     words = ns.GEO_BEIDOU_NAME if name in ns.GEO_BEIDOU else name
-    first = ns.GEO_BEIDOU_ALL if name in ns.GEO_BEIDOU else ns.GEO_IN_SERVICE.format(names=", ".join(base))
+    counted_words = ns.GEO_IN_SERVICE if reading["snapshot"] is not None else ns.GEO_STATUS_NOT_READ
+    first = ns.GEO_BEIDOU_ALL if name in ns.GEO_BEIDOU else counted_words.format(names=", ".join(base))
     out = [(first, words, base)]
     if extra:
         out.append((ns.GEO_WHAT_IF.format(names=", ".join(extra), n=len(base) + len(extra)), words, {**base, **extra}))

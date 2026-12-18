@@ -16,7 +16,7 @@ import requests
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from almanac import client, decider, settings, snapshot, status  # noqa: E402
+from almanac import client, decider, gsc, settings, snapshot, status  # noqa: E402
 from analysis import commissioning  # noqa: E402
 from analysis.drift_analysis import calculate_longitudinal_drift  # noqa: E402
 from data.orbit_history import get_data_file_path  # noqa: E402
@@ -48,6 +48,43 @@ def _git(*args):
 
 def _json_bytes(value):
     return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()
+
+
+_GSC_HEADERS = {"User-Agent": "OpenGNSS status reader"}
+
+
+def read_gsc(*, get=requests.get, directory=None):
+    """GSC constellation page and active NAGU texts, or the same from a local folder."""
+    label = "gsc-europa.eu constellation status"
+    try:
+        if directory is not None:
+            page = Path(directory) / "constellation-information.html"
+            raw = page.read_bytes()
+            read_at = status.utc(datetime.fromtimestamp(page.stat().st_mtime, timezone.utc))
+
+            def text_bytes(number):
+                return (Path(directory) / f"nagu-{number}.txt").read_bytes()
+        else:
+            reply = get(settings.GSC_STATUS_URL, timeout=settings.GSC_TIMEOUT_SECONDS, headers=_GSC_HEADERS)
+            reply.raise_for_status()
+            raw = reply.content
+            read_at = _now()
+
+            def text_bytes(number):
+                url = settings.GSC_NAGU_TEXT_URL.format(number=number)
+                got = get(url, timeout=settings.GSC_TIMEOUT_SECONDS, headers=_GSC_HEADERS)
+                got.raise_for_status()
+                return got.content
+        rows = gsc.parse_table(raw)
+        digest = hashlib.sha256(raw).hexdigest()
+        for row in rows:
+            if not row["nagu"]:
+                row["start"] = None
+                continue
+            row["start"] = gsc.notice_start(text_bytes(row["nagu"]), row["nagu"], row["name"])
+        return {"rows": rows, "read_at": read_at, "sha256": digest}
+    except (requests.RequestException, OSError, ValueError, TypeError) as error:
+        raise SourceReadError(label, str(error)) from error
 
 
 def _orbit_gap(where):
@@ -144,9 +181,10 @@ def _commissioning(dashboard, satellites):
     return stages, epochs
 
 
-def read_inputs(orbit_gap_url):
+def read_inputs(orbit_gap_url, *, gsc_dir=None, gsc_get=requests.get):
     # Read the broadcast first: an unreadable daily file must not start building assertions.
     raw, day = _orbit_gap(orbit_gap_url)
+    gsc_input = read_gsc(get=gsc_get, directory=gsc_dir)
     dashboard = _registry(REGISTRY_DASHBOARD_SATELLITES_FILE, REGISTRY_DASHBOARD_SATELLITE_COLUMNS)
     left_out = _registry(REGISTRY_LEFT_OUT_FILE, REGISTRY_LEFT_OUT_COLUMNS)
     # A satellite the IGS file does not list yet is in sightings.csv (same columns): it counts for every rule too.
@@ -155,14 +193,15 @@ def read_inputs(orbit_gap_url):
     catalogue = _registry(REGISTRY_CATALOGUE_FILE, REGISTRY_CATALOGUE_COLUMNS)
     stages, epochs = _commissioning(dashboard, satellites)
     registry_time = status.utc(_git("log", "-1", "--format=%cI", "--", "registry"))
+    observed = max([registry_time, day, gsc_input["read_at"], *epochs])
     return {"dashboard_rows": dashboard, "left_out_rows": left_out, "satellites_rows": satellites,
             "catalogue_rows": catalogue, "commissioning": stages, "registry_commit_time": registry_time,
-            "orbit_gap_bytes": raw, "observed_at": max([registry_time, day, *epochs])}
+            "orbit_gap_bytes": raw, "gsc": gsc_input, "observed_at": observed}
 
 
-def build(outbox, orbit_gap_url=ORBIT_GAP_URL):
+def build(outbox, orbit_gap_url=ORBIT_GAP_URL, *, gsc_dir=None, gsc_get=requests.get):
     started = _now()
-    inputs = read_inputs(orbit_gap_url)
+    inputs = read_inputs(orbit_gap_url, gsc_dir=gsc_dir, gsc_get=gsc_get)
     rows = status.assertions(inputs)
     tracked = sorted(row["svn"] for row in inputs["dashboard_rows"])
     observed = inputs["observed_at"]   # the newest input, not the newest assertion: it dates "unknown" decisions
@@ -253,17 +292,18 @@ def main(argv=None):
             source = sub.add_mutually_exclusive_group()
             source.add_argument("--orbit-gap-file", type=Path, help="orbit_gap.json as read from the orbit-checks branch")
             source.add_argument("--orbit-gap-url", default=ORBIT_GAP_URL)
+            sub.add_argument("--gsc-dir", type=Path, help="constellation-information.html and nagu-<n>.txt for a trial run")
     args = parser.parse_args(argv)
     try:
         if args.command == "build":
-            print(build(args.outbox, args.orbit_gap_file or args.orbit_gap_url))
+            print(build(args.outbox, args.orbit_gap_file or args.orbit_gap_url, gsc_dir=args.gsc_dir))
         elif args.command == "decide":
             print(decide(args.outbox) or "nothing to decide")
         else:
             for receipt in (send_status if args.command == "send-status" else send_decider)(args.outbox):
                 print(json.dumps(receipt, sort_keys=True))
     except (client.AlmanacRefused, client.AlmanacUnavailable, RuntimeError, OSError, ValueError, KeyError,
-            subprocess.CalledProcessError) as error:
+            subprocess.CalledProcessError, SourceReadError) as error:
         print(getattr(error, "body", str(error)), file=sys.stderr)
         raise SystemExit(1) from error
 

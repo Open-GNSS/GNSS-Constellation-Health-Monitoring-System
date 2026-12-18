@@ -41,11 +41,12 @@ def orbit_types(health, history):
     return types
 
 
-def chosen_satellites(names, set_aside, choice):
-    """The satellites the page counts: all of them, or ("In service") without those set aside or marked not in service."""
+def chosen_satellites(names, set_aside, choice, in_service=None):
+    """The satellites the page counts: all of them, or ("In service") those whose operating status is in service, less
+    those set aside. in_service None means the status was not read: then only the set-aside ones are left out."""
     if choice == "All":
         return list(names)
-    return [n for n in names if n not in set_aside and n not in gs.NOT_IN_SERVICE]
+    return [n for n in names if n not in set_aside and (in_service is None or n in in_service)]
 
 
 def error_metres(dop, uere_m=gs.UERE_M):

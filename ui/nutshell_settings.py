@@ -112,7 +112,8 @@ GEO_TITLE = {"none": "{name} alone gives no position anywhere in {area} today",
 GEO_AREA_IN_TITLE = {"regional": "its service area", "global": "the world"}
 GEO_UNIT = "of {area} could fix a position from {name} alone, over the 24 h to {end}"
 GEO_IN_SERVICE = "In service: {names}"
-GEO_WHAT_IF = "What if {names}, marked not in service, were counted: {n}"
+GEO_STATUS_NOT_READ = "Operating status not read; counted: {names}"
+GEO_WHAT_IF = "What if {names}, not known to be in service, were counted: {n}"
 GEO_SHORT = ("A position needs <mark>{need} satellites</mark>; {name} has <mark class=\"bad\">{n} in service</mark>. "
              "Receivers in its area get a position only by mixing it with GPS and the others.")
 GEO_SERVED = ("A place is served when <mark>{need} or more satellites</mark> are above {mask:g}° and PDOP{q} is "

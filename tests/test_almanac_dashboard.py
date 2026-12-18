@@ -25,10 +25,10 @@ SNAPSHOT = {
                    {"svn": "E205", "name": "GSAT0205"}],
     "decisions": [
         {"entity": "E201", "kind": "operating_status", "value": "not usable",
-         "rule": "rule_2_broadcast_health", "why": WHY, "source": SOURCE, "valid_from": "2026-12-16T00:00:00Z"},
+         "rule": "rule_3_broadcast_health", "why": WHY, "source": SOURCE, "valid_from": "2026-12-16T00:00:00Z"},
         {"entity": "E201", "kind": "lifecycle_phase", "value": "operational"},
         {"entity": "E205", "kind": "operating_status", "value": "in service",
-         "rule": "rule_2_broadcast_health", "why": WHY, "source": SOURCE, "valid_from": "2026-12-10T00:00:00Z"},
+         "rule": "rule_3_broadcast_health", "why": WHY, "source": SOURCE, "valid_from": "2026-12-10T00:00:00Z"},
     ],
 }
 

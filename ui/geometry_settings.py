@@ -3,7 +3,7 @@ time is stepped, and what each measure means and should be.
 
 The places and the quality bands are the team's, from config/config.py (as app.py used them).
 """
-from config.config import (CHINA_KEY_POINTS, DEFAULT_PARAMS, DOP_QUALITY_THRESHOLDS, INACTIVE_SATELLITES,
+from config.config import (CHINA_KEY_POINTS, DEFAULT_PARAMS, DOP_QUALITY_THRESHOLDS,
                            INDIA_EXTREME_POINTS, JAPAN_KEY_POINTS, MEO_SYSTEMS)
 from analysis.score_rules import DRIFT_TOLERANCE_TILTED
 from ui import palette
@@ -81,8 +81,6 @@ def city_short(name):
     return name.split(" (")[0].split(",")[0]
 
 
-# Satellites the team marks as not in service. "In service" leaves them out, as app.py did by default.
-NOT_IN_SERVICE = tuple(INACTIVE_SATELLITES)
 SATELLITE_CHOICES = ["In service", "All"]
 MIN_FOR_FIX = 4   # satellites a position needs
 CHOOSE_ALL = "Choose All to include satellites the page sets aside."
