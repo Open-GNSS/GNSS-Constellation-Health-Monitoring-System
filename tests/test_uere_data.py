@@ -152,6 +152,15 @@ def test_each_dual_satellite_takes_the_pair_its_bands_allow():
     assert factors["G0"] == pytest.approx(2.978, abs=1e-3)
     assert factors["G1"] == pytest.approx(2.588, abs=1e-3)
     assert factors["I0"] == pytest.approx(1.318, abs=1e-3)
+    # Grok review: the carriers heard, not the band's stand-in: BeiDou B1I (1561.098) + B2a gives 2.662, not B1C/B2a's
+    # 2.588; Galileo E1 + E5b (1207.14) gives 2.809
+    beidou = {"satellites": [{"satellite": "C0", "signal_id": "C41", "signals": {"B1I": {}, "B2a": {}}},
+                             {"satellite": "E0", "signal_id": "E05", "signals": {"E1": {}, "E5b": {}}},
+                             {"satellite": "C1", "signal_id": "C42", "signals": {"B1I": {}, "B1C": {}}}]}
+    other = uere_data.dual_factors(beidou)
+    assert other["C0"] == pytest.approx(2.662, abs=1e-3)
+    assert other["E0"] == pytest.approx(2.809, abs=1e-3)
+    assert "C1" not in other   # two signals on one band are not dual frequency
     own = {f"G{i}": s for i, s in enumerate(_sky(11, 6))}
     dual = set(own)
     plain = _cases(own, dual=dual)["own_dual"]["terms"]["noise"][0, 0]

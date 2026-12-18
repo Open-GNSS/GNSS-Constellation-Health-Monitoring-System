@@ -107,6 +107,8 @@ def vtec(gim, when, lat_deg, lon_deg):
     k1 = min(k0 + 1, len(epochs) - 1)
     tk = k - k0
     # latitude: fractional row (the grid may run north to south), held at the edge rows
+    known = np.isfinite(lat) & np.isfinite(lon)
+    lat, lon = np.where(known, lat, lats[0]), np.where(known, lon, lons[0])   # a NaN place reads a cell, then is NaN
     i = np.clip((lat - lats[0]) / (lats[1] - lats[0]), 0, len(lats) - 1)
     i0 = np.minimum(np.floor(i).astype(int), len(lats) - 2)
     ti = i - i0
@@ -120,7 +122,7 @@ def vtec(gim, when, lat_deg, lon_deg):
         return ((1 - ti) * ((1 - tj) * z[i0, j0] + tj * z[i0, j0 + 1])
                 + ti * ((1 - tj) * z[i0 + 1, j0] + tj * z[i0 + 1, j0 + 1]))
 
-    out = (1 - tk) * at(k0) + tk * at(k1)   # NaN in any corner stays NaN
+    out = np.where(known, (1 - tk) * at(k0) + tk * at(k1), np.nan)   # NaN in any corner stays NaN
     return float(out) if out.ndim == 0 else out
 
 
@@ -138,8 +140,10 @@ def slant_delay_m(vtec_tecu, mapping_m, carrier_hz):
 def pierce_point(lat_rad, lon_rad, az_rad, el_rad, radius_km, height_km):
     """(lat, lon) in radians where the line of sight crosses the shell at height_km (ESA TM-23/1 §5.4.1)."""
     psi = np.pi / 2.0 - el_rad - np.arcsin(radius_km * np.cos(el_rad) / (radius_km + height_km))
-    phi = np.arcsin(np.sin(lat_rad) * np.cos(psi) + np.cos(lat_rad) * np.sin(psi) * np.cos(az_rad))
-    return phi, lon_rad + np.arcsin(np.sin(psi) * np.sin(az_rad) / np.cos(phi))
+    phi = np.arcsin(np.clip(np.sin(lat_rad) * np.cos(psi) + np.cos(lat_rad) * np.sin(psi) * np.cos(az_rad), -1, 1))
+    # the longitude offset by atan2, exact on the sphere, also when the line crosses a pole (arcsin stops at 90°)
+    return phi, lon_rad + np.arctan2(np.sin(psi) * np.sin(az_rad),
+                                     np.cos(psi) * np.cos(lat_rad) - np.sin(psi) * np.sin(lat_rad) * np.cos(az_rad))
 
 
 def tropo_sigma_m(el_rad):
@@ -269,8 +273,8 @@ def range_terms(enu, lats, lons, letters, sis, gim, map_when, coeffs, seconds_of
     satellite's ionosphere-free noise factor (default: its constellation's DUAL_PAIR_HZ pair). The ionosphere
     is the measured map at map_when minus the letter's broadcast model at seconds_of_day (the window's UTC time of day,
     standing in for GPS time of day: 18 s apart, nothing at this scale)."""
-    seen = in_view(enu, -90)   # finite line of sight; the mask is applied by the caller
-    el = np.where(seen, np.arcsin(np.clip(np.nan_to_num(enu[..., 2]), -1, 1)), np.nan)
+    above = in_view(enu, 0)   # above the horizon; the elevation mask is the caller's
+    el = np.where(above, np.arcsin(np.clip(np.nan_to_num(enu[..., 2]), -1, 1)), np.nan)
     az = np.arctan2(enu[..., 0], enu[..., 1])
     lat = np.radians(np.asarray(lats, float))[:, None]
     lon = np.radians(np.asarray(lons, float))[:, None]

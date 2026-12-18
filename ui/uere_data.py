@@ -25,19 +25,20 @@ def day_times(day, window_minutes=None):
 
 
 def dual_factors(payload):
-    """{satellite: ionosphere-free noise factor}: of the civil bands IGS stations heard it on (the signals file that
-    geometry_data.dual_frequency reads, its rows read the same way), the pair with the smallest factor, the one a
-    receiver would combine. Satellites heard on fewer than two bands are left out."""
+    """{satellite: ionosphere-free noise factor}: of the open civil signals IGS stations heard it on (the signals file
+    geometry_data.dual_frequency reads, its rows read the same way), the pair on two different bands (CIVIL_BANDS) with
+    the smallest factor, the one a receiver would combine. Satellites heard on fewer than two bands are left out."""
     rows = payload.get("satellites") if isinstance(payload, dict) else None
     out = {}
     for row in rows if isinstance(rows, list) else []:
         if not isinstance(row, dict) or "satellite" not in row or not isinstance(row.get("signals"), dict):
             continue
         letter = str(row.get("signal_id") or "")[:1]
-        bands = {CIVIL_BANDS.get(letter, {}).get(name) for name in row["signals"]} - {None}
-        carriers = [us.BAND_HZ[letter][band] for band in bands if band in us.BAND_HZ.get(letter, {})]
-        if len(carriers) >= 2:
-            out[row["satellite"]] = min(um.iono_free_factor(a, b) for a, b in combinations(carriers, 2))
+        bands, carriers = CIVIL_BANDS.get(letter, {}), us.SIGNAL_HZ.get(letter, {})
+        heard = [name for name in row["signals"] if name in bands and name in carriers]
+        pairs = [(carriers[a], carriers[b]) for a, b in combinations(heard, 2) if bands[a] != bands[b]]
+        if pairs:
+            out[row["satellite"]] = min(um.iono_free_factor(*pair) for pair in pairs)
     return out
 
 

@@ -75,15 +75,15 @@ SINGLE_CARRIER_HZ = {
     "I": 1176.45e6,   # L5: NavIC's open single-frequency service is on L5
 }
 
-# Carrier of each civil band as ui/signal_settings.py CIVIL_BANDS names them, per constellation (Hz). Where a band holds
-# two signals (Galileo and BeiDou "L5": E5a/B2a 1176.45 and E5b/B2b 1207.14 MHz; BeiDou "L1": B1I 1561.098 and B1C
-# 1575.42 MHz) the one a dual-frequency receiver pairs (E5a, B2a, B1C) stands for the band.
-BAND_HZ = {
-    "G": {"L1": 1575.42e6, "L2": 1227.60e6, "L5": 1176.45e6},
-    "R": {"L1": 1602.0e6, "L2": 1246.0e6, "L5": 1202.025e6},
-    "E": {"L1": 1575.42e6, "L5": 1176.45e6, "L6": 1278.75e6},
-    "C": {"L1": 1575.42e6, "L5": 1176.45e6, "L6": 1268.52e6},
-    "J": {"L1": 1575.42e6, "L2": 1227.60e6, "L5": 1176.45e6, "L6": 1278.75e6},
+# Carrier of each open civil signal, named as ui/signal_settings.py CIVIL_BANDS names them (Hz), from the same ICDs.
+# GLONASS's FDMA G1 and G2 are 1602 + k × 0.5625 and 1246 + k × 0.4375 MHz by channel k: the centre stands for all.
+SIGNAL_HZ = {
+    "G": {"L1 C/A": 1575.42e6, "L1C": 1575.42e6, "L2C": 1227.60e6, "L5": 1176.45e6},
+    "R": {"G1": 1602.0e6, "G1a": 1600.995e6, "G2": 1246.0e6, "G2a": 1248.06e6, "G3": 1202.025e6},
+    "E": {"E1": 1575.42e6, "E5a": 1176.45e6, "E5b": 1207.14e6, "E5 (AltBOC)": 1191.795e6, "E6": 1278.75e6},
+    "C": {"B1I": 1561.098e6, "B1C": 1575.42e6, "B2a": 1176.45e6, "B2I": 1207.14e6, "B2b": 1207.14e6,
+          "B2 (a+b)": 1191.795e6, "B3I": 1268.52e6},
+    "J": {"L1 C/A": 1575.42e6, "L1C": 1575.42e6, "L2C": 1227.60e6, "L5": 1176.45e6, "L6": 1278.75e6, "L6E": 1278.75e6},
     "I": {"L1": 1575.42e6, "L5": 1176.45e6, "S": 2492.028e6},
 }
 

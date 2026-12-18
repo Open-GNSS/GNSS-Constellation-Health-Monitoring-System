@@ -204,3 +204,28 @@ def test_noise_at_zenith_and_horizon():
 def test_the_noise_factor_is_positive_whichever_carrier_comes_first():
     # NavIC's pair is L5 (1176.45 MHz) and S (2492.028 MHz): the higher carrier second must not flip the sign
     assert um.iono_free_factor(1176.45e6, 2492.028e6) == pytest.approx(1.3183, abs=1e-4)
+
+
+def test_a_satellite_below_the_horizon_gives_no_terms_and_no_crash():
+    # Grok review: at Singapore a satellite at −43° elevation, 10° azimuth puts the pierce point on the pole (NaN
+    # longitude), which crashed vtec and skipped the whole constellation's file
+    el, az = math.radians(-43.0), math.radians(10.0)
+    enu = np.array([[[math.cos(el) * math.sin(az), math.cos(el) * math.cos(az), math.sin(el)],
+                     [0.0, 0.0, 1.0]]])
+    gim = um.read_ionex(FIXTURE.read_text())
+    coeffs = um.read_iono_coefficients(HEADER)
+    from datetime import datetime, timezone
+    terms = um.range_terms(enu, [1.35], [103.82], ["G", "G"], [2.0, 2.0], gim,
+                           datetime(2026, 12, 17, 0, 30, tzinfo=timezone.utc), coeffs, 1800)
+    assert np.isnan(terms["iono_single"][0, 0]) and np.isnan(terms["sis"][0, 0])
+    assert np.isfinite(terms["iono_single"][0, 1])
+    assert np.isnan(um.vtec(gim, gim["epochs"][0], np.array([np.nan, 22.5]), np.array([0.0, 87.5]))[0])
+
+
+def test_a_pierce_point_across_the_pole_lands_on_the_far_side():
+    # 85° N looking north at 10° elevation: the line crosses the pole, so the pierce point lies on the meridian 180°
+    # away. (arcsin form of the longitude offset cannot exceed 90° and put it on the near side.)
+    psi = math.pi / 2 - math.radians(10) - math.asin(6371 * math.cos(math.radians(10)) / 6821)
+    lat, lon = um.pierce_point(math.radians(85.0), math.radians(20.0), 0.0, math.radians(10), 6371.0, 450.0)
+    assert math.degrees(lat) == pytest.approx(180 - 85 - math.degrees(psi), abs=1e-6)
+    assert (math.degrees(lon) - 200.0) % 360 == pytest.approx(0, abs=1e-6)
