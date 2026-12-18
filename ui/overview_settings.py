@@ -13,6 +13,10 @@ PART_TERMS = {
 
 # Calm tiles: one sentence and one picture.
 WEAKEST_SENTENCE_FROM = 80
+# A weak part on the card's face, said with its measured value and limit (ui/measures.py part_words); a part with no
+# single measured value says what its number is. Never a bare "(0)".
+WEAKEST_MEASURED = "{term} {now}, {where} its limit of {should}"
+WEAKEST_SCORED = "{term} scores {score:.0f} of 100, its lowest part"
 DEADBAND_TRAIL_DAYS = 30
 
 # The orbit answer's word for each band (analysis/score_rules.py STATUS_FROM), of the score or its weakest part.

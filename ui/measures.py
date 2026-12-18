@@ -202,6 +202,26 @@ def _every(every, since):
         else f"every {every:.0f} d, overdue after {due:.0f}"
 
 
+def part_words(label, health, constellation, params):
+    """A weak score part said with the satellite's measured value and its limit, from the same cell the limits table
+    shows: "Inclination 6.98°, outside its limit of 5° ±1°". None when the part has no single measured value or the
+    value is not known (the card then says what its score is)."""
+    from ui.overview_settings import PART_TERMS, WEAKEST_MEASURED
+    p = thresholds(constellation, params)
+    # no Longitude: a satellite weak on it is off its slot, and the card's slot sentence already says by how much
+    cells = {"Inclination": lambda: inclination(health, requirement(str(health.get("Satellite", ""))), p),
+             "Drift": lambda: drift(health, p)}
+    if label not in cells:
+        return None
+    measured = cells[label]()
+    if measured["status"] not in ("ok", "warn", "bad"):   # not known, or no limit to say it against
+        return None
+    term = PART_TERMS.get(label, label.lower())
+    should = measured["should"].removesuffix(" · outside")
+    return WEAKEST_MEASURED.format(term=term[:1].upper() + term[1:], now=measured["now"], should=should,
+                                   where="inside" if measured["status"] == "ok" else "outside")
+
+
 def outside(rows):
     """(how many of the table's rows have a cell outside its limit, those columns' headings in lower case): a cell
     marked warn or bad; "to confirm" and no data are idle, so neither counts."""

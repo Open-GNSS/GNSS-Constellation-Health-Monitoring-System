@@ -145,7 +145,12 @@ def test_calm_tile_sentence_order_is_next_step_then_slot_then_weakest():
 
     assert '<span class="tt-trigger">By 3 Dec</span>' in with_next
     assert "off its slot, 1.3°." in by_slot
-    assert "Inclination is its weakest measure (70)." in by_weakest
+    # a bare part score means nothing on the face (founder, 18 Dec): with no measured value it says what the number is
+    assert "Inclination scores 70 of 100, its lowest part." in by_weakest and "weakest measure" not in by_weakest
+    # with the measured value, the satellite's own value and its limit, from the limits table (ui/measures.py)
+    measured = surfaces.calm_tile("A", score=82.0, slot="in slot", slot_status="ok", weakest=("Inclination", 0),
+                                  weakest_words="Inclination 6.98°, outside its limit of 5° ±1°", **shared)
+    assert "Inclination 6.98°, outside its limit of 5° ±1°." in measured and "weakest measure" not in measured
 
 
 def test_a_deadband_tile_with_no_forecast_shows_a_hollow_lane_and_its_reason():

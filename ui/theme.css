@@ -144,6 +144,9 @@ button:focus-visible, [role="tab"]:focus-visible, summary:focus-visible, .tt-tri
 .st-key-page_foot > :has(.footer) { flex: 1 1 200px; order: 1; }
 .st-key-page_foot > .st-key-contact_open { flex: 0 0 auto; order: 2; }   /* the button is its own container: right of the credits */
 .st-key-page_foot > :has(iframe) { position: absolute; width: 0 !important; height: 0; overflow: hidden; }   /* the close guard: no room */
+/* a script-only frame (components.html(..., height=0)) takes no room: its 24 px line box and the gaps either side left a
+   blank band under the page tabs (NavIC Overview, 18 Dec) */
+[data-testid="stElementContainer"]:has(> iframe[data-testid="stIFrame"][height="0"]) { position: absolute; width: 0 !important; height: 0; overflow: hidden; }
 /* Contact us: a raised pill in the accent colour, its mail mark from the button's icon */
 .st-key-contact_open button { min-height: 0; padding: 10px 22px; border-radius: 999px; border: 0; background: var(--surface);
   box-shadow: var(--raised-sm); color: var(--accent-ink); font-weight: 600; transition: box-shadow 160ms ease, background 160ms ease; }
