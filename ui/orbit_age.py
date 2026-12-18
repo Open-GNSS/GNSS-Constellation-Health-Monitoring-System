@@ -5,7 +5,9 @@ from datetime import datetime
 from html import escape
 
 from data import spacetrack
+from evidence.registry_tables import constellation_names
 from evidence.settings import (
+    BROADCAST_REALTIME_SOURCE,
     ORBIT_ALERT_DAYS,
     ORBIT_STALE_DAYS
 )
@@ -25,6 +27,57 @@ def _tag_words(row):
 
 def _when(epoch):
     return "not known" if epoch is None else f"{epoch.day} {epoch:%b %H:%M} UTC"
+
+
+_MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+_REALTIME_SOURCE = BROADCAST_REALTIME_SOURCE[0]   # ui/data.py orbit_gap names the copy this way
+
+
+def _broadcast_when(iso):
+    try:
+        at = datetime.fromisoformat(str(iso).replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return f"{at.day} {_MONTHS[at.month - 1]} {at.strftime('%H:%M')} UTC"
+
+
+def broadcast_from_words(gap, letters=None):
+    """Words for where broadcast health comes from and how new it is, or '' when there is nothing to say."""
+    if not isinstance(gap, dict):
+        return ""
+    newest = gap.get("broadcast_newest") or {}
+    sources = gap.get("broadcast_source") or {}
+    if letters is None:
+        letters = list(newest)
+    names = constellation_names()
+    by_source = {}
+    for letter in letters:
+        iso = newest.get(letter) or ""
+        if not iso or _broadcast_when(iso) is None:
+            continue
+        by_source.setdefault(sources.get(letter) or "IGS daily file", []).append(letter)
+    if not by_source:
+        return ""
+    order = ([_REALTIME_SOURCE] if _REALTIME_SOURCE in by_source else []) + sorted(
+        key for key in by_source if key != _REALTIME_SOURCE
+    )
+    parts = []
+    for index, source in enumerate(order):
+        group = by_source[source]
+        iso = max(newest[letter] for letter in group)
+        when = _broadcast_when(iso)
+        if when is None:
+            continue
+        if source == _REALTIME_SOURCE:
+            source_words = "BKG's real-time copy"
+        else:
+            source_words = f"the IGS daily file (via {source})"
+        if index == 0:
+            parts.append(f"broadcast health from {source_words}, newest {when}")
+        else:
+            label = " and ".join(dict.fromkeys(names.get(letter, letter) for letter in sorted(group)))
+            parts.append(f"{label} from {source_words}, newest {when}")
+    return "; ".join(parts)
 
 
 def _day_words(day):
@@ -233,8 +286,16 @@ def section_markup(rows, spacetrack_note="ok", gap=None):
     old = sum(row["status"] in ("warn", "bad") for row in rows)   # ui/age_rule.py: 2 days old or more
     none = sum(row["status"] == "idle" for row in rows)           # no orbit record at all
     gap_day = _day_words(gap.get("day")) if isinstance(gap, dict) else None
-    summary = " · ".join([reveal.count(total, "satellite"),
-                          f"broadcast ephemeris of {gap_day}" if gap_day else "broadcast ephemeris not available",
+    table_statuses = _status_by_satellite(gap or {})
+    table_letters = []
+    for row in rows:
+        signal_id = (table_statuses.get(row["satellite"]) or {}).get("signal_id") or ""
+        if signal_id[:1] and signal_id[0] not in table_letters:
+            table_letters.append(signal_id[0])
+    broadcast_line = broadcast_from_words(gap, table_letters) if isinstance(gap, dict) else ""
+    summary = " · ".join([reveal.count(total, "satellite")]
+                         + ([broadcast_line] if broadcast_line else [])
+                         + [f"broadcast ephemeris of {gap_day}" if gap_day else "broadcast ephemeris not available",
                           f"{reveal.count(under, 'orbit record')} under {ORBIT_ALERT_DAYS:g} days old"]
                          + ([f"{reveal.count(old, 'orbit record')} {ORBIT_ALERT_DAYS:g} days old or more"] if old else [])
                          + ([f"{reveal.count(none, 'satellite')} with no orbit record"] if none else []))

@@ -163,6 +163,7 @@ def payload(systems, gap=None, now=None):
         "areas": world_settings.SERVICE_AREAS,
         "as_of": as_of,
         "day": day or "no IGS file",
+        "health_from": orbit_age.broadcast_from_words(gap or {}),
         "health_key": [
             {"words": "healthy", "status": "ok", "colour": world_settings.HEALTH_COLOURS["ok"]},
             {"words": "unhealthy", "status": "bad", "colour": world_settings.HEALTH_COLOURS["bad"]},
