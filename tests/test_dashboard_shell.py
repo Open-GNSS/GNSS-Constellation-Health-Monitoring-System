@@ -281,7 +281,7 @@ def test_rows_from_celestrak_make_the_chip_say_today_and_its_time(monkeypatch):
     at = run()
     chips = " ".join(htmls(at))
 
-    assert 'class="chip ok">Orbit data 6<sup>th</sup> Oct 12:00' in chips   # the frozen clock's time, in UTC without a browser
+    assert 'class="chip ok">Orbit data 6<sup>th</sup> Oct 12:00 UTC' in chips   # the frozen clock's time, in UTC without a browser
     assert len(tiles(at)) == 8
 
 
@@ -371,7 +371,7 @@ def test_a_failed_copy_read_keeps_the_archive_and_says_so(monkeypatch):
     chips = " ".join(htmls(at))
 
     assert 'class="chip warn">Orbit data 4<sup>th</sup> Oct, 2 days old' in chips
-    assert 'class="chip warn">Orbit fetch failing since 12:00' in chips   # the frozen clock's time, in UTC
+    assert 'class="chip warn">Orbit fetch failing since 12:00 UTC' in chips   # the frozen clock's time, in UTC
     assert len(tiles(at)) == 8
 
 
@@ -381,21 +381,21 @@ def test_while_the_archive_jobs_copy_stands_in_the_chip_says_so_not_failing(monk
 
     assert "<b>Source</b> Orbits from " in chips   # in the data chip's tip, so the bar keeps one chip
     assert "CelesTrak failing" not in chips
-    assert 'class="chip ok">Orbit data 6<sup>th</sup> Oct 11:00' in chips   # the copy's own age, not the orbit history's
+    assert 'class="chip ok">Orbit data 6<sup>th</sup> Oct 11:00 UTC' in chips   # the copy's own age, not the orbit history's
 
 
 def test_the_copy_chip_says_which_copy_and_when_the_next_orbital_run_is_due(monkeypatch):
     monkeypatch.setattr(celestrak, "fetch_copy", lambda norads: ({}, set(), FROZEN - timedelta(hours=1)))
     chips = " ".join(htmls(run(lambda at: at.button(key="refresh_button").click())))
 
-    assert "<b>Source</b> Orbits from " in chips and ", newest copy from 11:00 · next fetch about 12:15" in chips   # the chip's tip
+    assert "<b>Source</b> Orbits from " in chips and ", newest copy from 11:00 UTC · next fetch about 12:15 UTC" in chips   # the chip's tip
 
 
 def test_when_the_copy_read_fails_the_chip_says_the_archive_copy_is_failing(monkeypatch):
     celestrak.state.update(tried=FROZEN, ok=False, failing_since=FROZEN, fetched=FROZEN - timedelta(hours=1))
     chips = " ".join(htmls(run()))
 
-    assert 'class="chip warn">Orbit fetch failing since 12:00' in chips
+    assert 'class="chip warn">Orbit fetch failing since 12:00 UTC' in chips
     assert "<b>Source</b>" not in chips and "CelesTrak failing" not in chips
 
 
@@ -415,7 +415,7 @@ def test_a_failing_copy_read_since_yesterday_says_since_when(monkeypatch):
     celestrak.state.update(tried=FROZEN, ok=False, failing_since=FROZEN)
     chips = " ".join(htmls(run(now=FROZEN + timedelta(days=1))))   # due again: tried, and refused again
 
-    assert 'class="chip warn">Orbit fetch failing since 6<sup>th</sup> Oct 12:00' in chips
+    assert 'class="chip warn">Orbit fetch failing since 6<sup>th</sup> Oct 12:00 UTC' in chips
     assert 'class="chip bad">Orbit data 4<sup>th</sup> Oct, 3 days old' in chips   # the saved copies stay in use
 
 
@@ -426,31 +426,35 @@ def test_age_words():
     assert age_words(taken, now) == ("Orbit data 4 Oct, 10 days old", "bad")
     assert age_words(taken, now.replace(day=11)) == ("Orbit data 4 Oct, 7 days old", "bad")
     assert age_words(taken, now.replace(day=5)) == ("Orbit data 4 Oct, 1 day old", "ok")
-    assert age_words(taken, now.replace(day=4)) == ("Orbit data 4 Oct 04:19", "ok")
+    assert age_words(taken, now.replace(day=4)) == ("Orbit data 4 Oct 04:19 UTC", "ok")
     assert age_words("Unknown", now)[1] == "idle"
+    # 18 Dec: "Orbit data 18 Dec 07:45" sat beside a "05:26 UTC" clock with no zone of its own; each time says its zone
+    from zoneinfo import ZoneInfo
+    assert age_words("2026-12-18T02:15:00+00:00", datetime.fromisoformat("2026-12-18T05:26:00+00:00"),
+                     ZoneInfo("Asia/Kolkata")) == ("Orbit data 18 Dec 07:45 IST", "ok")
 
 
 def test_failing_words():
     now = datetime.fromisoformat("2026-10-19T10:00:00+00:00")
 
-    assert failing_words(now.replace(hour=8, minute=2), now) == "CelesTrak failing since 08:02"
-    assert failing_words(now.replace(day=18, hour=23), now) == "CelesTrak failing since 18 Oct 23:00"
-    assert failing_words(now.replace(hour=8, minute=2), now, what="Orbit fetch") == "Orbit fetch failing since 08:02"
+    assert failing_words(now.replace(hour=8, minute=2), now) == "CelesTrak failing since 08:02 UTC"
+    assert failing_words(now.replace(day=18, hour=23), now) == "CelesTrak failing since 18 Oct 23:00 UTC"
+    assert failing_words(now.replace(hour=8, minute=2), now, what="Orbit fetch") == "Orbit fetch failing since 08:02 UTC"
 
 
 def test_copy_words_say_the_copy_time_and_the_next_orbital_run():
     now = FROZEN.replace(hour=9, minute=0)
 
     assert copy_words(now.replace(hour=5, minute=6), now) == \
-        "Orbits from CelesTrak, newest copy from 05:06 · next fetch about 10:15"
+        "Orbits from CelesTrak, newest copy from 05:06 UTC · next fetch about 10:15 UTC"
     assert copy_words(now.replace(hour=5, minute=6), FROZEN.replace(hour=21, minute=0)) == \
-        "Orbits from CelesTrak, newest copy from 05:06 · next fetch about 22:15"
+        "Orbits from CelesTrak, newest copy from 05:06 UTC · next fetch about 22:15 UTC"
 
 
 def test_copy_words_leaves_out_the_next_time_without_a_readable_schedule(monkeypatch, tmp_path):
     monkeypatch.setattr(shell.jobs, "schedules", lambda workflow: {})
 
-    assert copy_words(FROZEN - timedelta(hours=1), FROZEN) == "Orbits from CelesTrak, newest copy from 11:00"
+    assert copy_words(FROZEN - timedelta(hours=1), FROZEN) == "Orbits from CelesTrak, newest copy from 11:00 UTC"
 
 
 def _on(page):

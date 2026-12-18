@@ -104,7 +104,7 @@ def age_words(data_time, now, tz=timezone.utc):
         return "Orbit data date not known", "idle"
     taken = (taken if taken.tzinfo else taken.replace(tzinfo=timezone.utc)).astimezone(tz)
     days = (now.astimezone(tz).date() - taken.date()).days
-    age = f" {taken:%H:%M}" if days <= 0 else ", 1 day old" if days == 1 else f", {days} days old"
+    age = f" {taken:%H:%M %Z}" if days <= 0 else ", 1 day old" if days == 1 else f", {days} days old"
     elapsed = (now - taken).total_seconds() / 86400   # coloured by time passed, as the orbit-age strip is
     status = orbit_age_status(elapsed)
     return f"Orbit data {taken.day} {taken:%b}{age}", status
@@ -113,7 +113,7 @@ def age_words(data_time, now, tz=timezone.utc):
 def _day_time(moment, now, tz):
     """'14:02' for a moment today in `tz`, '18 Oct 14:02' for another day."""
     moment = moment.astimezone(tz)
-    return f"{moment:%H:%M}" if moment.date() == now.astimezone(tz).date() else f"{moment.day} {moment:%b %H:%M}"
+    return f"{moment:%H:%M %Z}" if moment.date() == now.astimezone(tz).date() else f"{moment.day} {moment:%b %H:%M %Z}"
 
 
 def failing_words(since, now, tz=timezone.utc, what="CelesTrak"):
