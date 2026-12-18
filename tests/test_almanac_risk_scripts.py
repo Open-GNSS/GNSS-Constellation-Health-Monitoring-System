@@ -1,0 +1,140 @@
+"""The risk sibling uses the status writer's receipt and outbox protocol, offline."""
+from copy import deepcopy
+import json
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+import requests
+
+from almanac import client, settings, snapshot
+from scripts import almanac_status as status_script
+from tests.test_almanac_risk import inputs, AT
+from tests.test_almanac_scripts import api   # the same offline API and durable-client fixture
+
+
+def script():
+    from scripts import almanac_risk
+    return almanac_risk
+
+
+def test_risk_build_send_decide_and_rerun(api, monkeypatch, tmp_path):
+    job = script()
+    monkeypatch.setenv("ALMANAC_TOKEN_RISK", "test-risk")
+    monkeypatch.setattr(job, "read_inputs", lambda *args: deepcopy(inputs()))
+    outbox = tmp_path / "risk"
+    first = job.build(outbox, tmp_path / "orbit.json")
+    original = first.read_bytes()
+    assert job.build(outbox, tmp_path / "orbit.json").read_bytes() == original
+    job.send_risk(outbox)
+    job.decide(outbox)
+    assert api.calls[0][0] == "test-risk"
+    job.send_decider(outbox)
+    assert api.calls[-1][0] == "test-decider"
+    assert {r["entity"] for r in api.calls[-1][1]["decisions"]} == {"E210", "E/2", "E"}
+    assert job.build(outbox, tmp_path / "orbit.json").read_bytes() == original
+    assert job.decide(outbox) is None
+
+
+def test_other_engine_decision_receipt_never_marks_status_decided(api, monkeypatch, tmp_path):
+    from tests.test_almanac_scripts import fake_inputs
+    job = script()
+    fake_inputs(monkeypatch)
+    status_out = tmp_path / "status"
+    status_script.build(status_out)
+    status_script.send_status(status_out)
+    monkeypatch.setattr(job, "read_inputs", lambda *args: deepcopy(inputs()))
+    monkeypatch.setenv("ALMANAC_TOKEN_RISK", "test-risk")
+    job.build(tmp_path / "risk", tmp_path / "orbits.json")
+    job.send_risk(tmp_path / "risk")
+    job.decide(tmp_path / "risk")
+    job.send_decider(tmp_path / "risk")
+    path = status_script.decide(status_out)
+    assert path is not None and json.loads(path.read_bytes())["idempotency_key"] == "decider:status-run-2"
+
+
+def reply(text):
+    return SimpleNamespace(status_code=200, content=text.encode(), text=text, raise_for_status=lambda: None)
+
+
+def test_satcat_group_and_outside_rows_are_checked_without_inventing_missing_dates(monkeypatch):
+    job = script()
+    calls = []
+    def get(url, **kwargs):
+        calls.append(url)
+        return reply("NORAD_CAT_ID,LAUNCH_DATE\n41550,2016-05-24\n" if "GROUP" in url else "No SATCAT records found")
+    monkeypatch.setattr(requests, "get", get)
+    rows, sources = job._satcat({"41550", "99999"})
+    assert rows == [{"NORAD_CAT_ID": "41550", "LAUNCH_DATE": "2016-05-24"}]
+    assert len(calls) == 2 and "CATNR=99999" in calls[1] and len(sources) == 2
+
+
+@pytest.mark.parametrize("body", ["<html>failure</html>", "NORAD_CAT_ID,OTHER\n", "NORAD_CAT_ID,LAUNCH_DATE\n41550,not-date\n"])
+def test_unreadable_satcat_is_not_silence(monkeypatch, body):
+    job = script()
+    monkeypatch.setattr(requests, "get", lambda *a, **kw: reply(body))
+    with pytest.raises(status_script.SourceReadError):
+        job._satcat({"41550"})
+
+
+def test_missing_status_receipt_builds_nothing(tmp_path):
+    job = script()
+    with pytest.raises(RuntimeError, match="status.*receipt"):
+        job.build(tmp_path / "risk", tmp_path / "orbits.json")
+    assert not (tmp_path / "risk").exists()
+
+
+def test_bad_orbits_fail_but_valid_empty_copy_means_no_plane_check(tmp_path):
+    job = script()
+    path = tmp_path / "orbits.json"
+    path.write_text('{"rows":[],"fetched_at":"2026-12-17T00:00:00Z"}')
+    assert job._orbits(path)[0] == []
+    path.write_text('{"rows":[{"NORAD_CAT_ID":41550}],"fetched_at":"2026-12-17T00:00:00Z"}')
+    with pytest.raises(status_script.SourceReadError):
+        job._orbits(path)
+
+
+def ready_inputs(monkeypatch):
+    job = script()
+    data = inputs()
+    monkeypatch.setattr(client, "sent", lambda root: [
+        ({"idempotency_key": "decider:status-run-7"}, {"run_id": 8, "snapshot": {"version": 8, "sha256": "a" * 64}}),
+        ({"idempotency_key": "decider:risk-run-9"}, {"run_id": 10, "snapshot": {"version": 10, "sha256": "b" * 64}})])
+    seen = []
+    def exact(version, sha256):
+        seen.append((version, sha256))
+        return deepcopy(data["snapshot"])
+    monkeypatch.setattr(snapshot, "fetch_exact", exact)
+    monkeypatch.setattr(job, "_satcat", lambda wanted: ([], []))
+    return job, seen
+
+
+def test_reads_status_receipt_snapshot_not_pointer_or_later_risk_receipt(monkeypatch, tmp_path):
+    job, seen = ready_inputs(monkeypatch)
+    read = job.read_inputs(tmp_path / "risk", Path(__file__).parent / "fixtures/risk_orbits.json")
+    assert seen == [(8, "a" * 64)]
+    assert read["design_life_rows"] and read["satellites_rows"] and read["orbit_rows"]
+
+
+@pytest.mark.parametrize("table", ["dashboard_satellites.csv", "satellites.csv", "sightings.csv", "design_life.csv", "bus_budgets.csv"])
+def test_any_unreadable_registry_source_prevents_a_partial_batch(monkeypatch, tmp_path, table):
+    job, _ = ready_inputs(monkeypatch)
+    real = status_script.read_table
+    def read(name):
+        if name == table:
+            raise OSError("unreadable")
+        return real(name)
+    monkeypatch.setattr(status_script, "read_table", read)
+    with pytest.raises(status_script.SourceReadError, match=table):
+        job.build(tmp_path / "risk", Path(__file__).parent / "fixtures/risk_orbits.json")
+    assert not (tmp_path / "risk").exists()
+
+
+def test_source_outage_leaves_no_partial_risk_outbox(monkeypatch, tmp_path):
+    job, _ = ready_inputs(monkeypatch)
+    def unavailable(wanted):
+        raise status_script.SourceReadError("SATCAT", "offline")
+    monkeypatch.setattr(job, "_satcat", unavailable)
+    with pytest.raises(status_script.SourceReadError, match="SATCAT"):
+        job.build(tmp_path / "risk", Path(__file__).parent / "fixtures/risk_orbits.json")
+    assert not (tmp_path / "risk").exists()

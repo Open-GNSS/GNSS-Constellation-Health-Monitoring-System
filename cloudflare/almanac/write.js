@@ -693,7 +693,7 @@ async function writeChecked(rawBody, env, roleName) {
       if (decisionKind.value_type === "text" && typeof row.value !== "string") refusedProblems.push(`decisions[${index}].value: expected text`);
       if (decisionKind.value_type === "number" && !(typeof row.value === "number" && Number.isFinite(row.value))) refusedProblems.push(`decisions[${index}].value: expected a finite number`);
       const allowed = decisionKind.allowed_values ? JSON.parse(decisionKind.allowed_values) : null;
-      if (allowed && !allowed.includes(row.value)) refusedProblems.push(`decisions[${index}].value: ${JSON.stringify(row.value)} is not allowed for kind '${row.kind}'`);
+      if (allowed && !allowed.includes(row.value) && !(row.kind === "risk" && row.value === "unknown")) refusedProblems.push(`decisions[${index}].value: ${JSON.stringify(row.value)} is not allowed for kind '${row.kind}'`);
     }
     checkTime(`decisions[${index}].valid_from`, row.valid_from, nowMs, refusedProblems);
     if (typeof row.rule !== "string" || !row.rule.trim()) refusedProblems.push(`decisions[${index}].rule: must be non-empty`);

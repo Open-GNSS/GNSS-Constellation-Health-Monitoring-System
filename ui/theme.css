@@ -430,8 +430,21 @@ button:focus-visible, [role="tab"]:focus-visible, summary:focus-visible, .tt-tri
 .calm-value-dot { display: inline-flex; align-items: center; gap: 8px; }
 .calm-dot { width: 8px; height: 8px; border-radius: 50%; border: 1px solid currentColor; background: currentColor; flex: none; }
 .calm-dot.hollow { background: transparent; }
+.calm-dot.dashed { background: transparent; border-style: dashed; }
 .calm-dot.ok { color: var(--ok); } .calm-dot.warn { color: var(--warn); } .calm-dot.bad { color: var(--bad); }
 .calm-dot.idle { color: var(--idle); } .calm-dot.accent { color: var(--accent); }
+.risk-card { background: var(--surface); border-radius: 24px; border: 1px solid var(--edge); box-shadow: var(--raised-sm); padding: 16px; min-width: 0; position: relative; display: grid; gap: 10px; margin: 0 0 18px; }   /* a calm card's look; not a calm-card itself, or :focus-within would open every row's detail at once */
+.risk-why { margin: 0; padding-left: 1.4em; } .risk-why li + li { margin-top: 6px; }
+.risk-card .calm-card.risk-plane-row { box-shadow: none; border: 0; border-radius: 0; border-top: 1px solid var(--edge); padding: 12px 0 0; margin: 0; }
+.risk-card .calm-card.risk-plane-row:first-of-type { border-top: 0; padding-top: 0; }
+.risk-head { font-size: var(--fs-small); color: var(--muted); }
+.risk-word { display: flex; align-items: center; gap: 10px; font-size: var(--fs-num); font-weight: 250; line-height: 1.02; font-variant-numeric: tabular-nums; }
+.risk-word.ok { color: var(--ok-ink); } .risk-word.warn { color: var(--warn-ink); } .risk-word.bad { color: var(--bad-ink); } .risk-word.idle { color: var(--idle-ink); font-size: var(--fs-section); font-weight: 400; }
+.risk-summary { padding: 0; box-shadow: none; border: 0; }
+.risk-sub, .risk-plane-face { font-size: var(--fs-small); color: var(--muted); }
+.risk-plane-face { display: grid; grid-template-columns: minmax(0, auto) minmax(0, 1fr) auto; gap: 8px 12px; align-items: baseline; }
+.risk-plane-face b { color: var(--ink); font-weight: 600; }
+.risk-plane-face .risk-plane-says { min-width: 0; overflow-wrap: anywhere; }
 /* a click (or tap, or Tab) on a card opens its detail as a floating window over the page, which does not move:
    centred on a wide screen, a bottom sheet on a phone; Done, Escape or the dimmed page close it (ui/calm.py) */
 .calm-scrim { display: block; position: fixed; inset: 0; z-index: calc(var(--calm-sheet-z) - 1); background: rgba(0,0,0,.35);
