@@ -389,6 +389,15 @@ button:focus-visible, [role="tab"]:focus-visible, summary:focus-visible, .tt-tri
 /* ---- calm ---- */
 .stApp { --calm-min: 250px; --calm-gap: 14px; --calm-break: 639.98px; --calm-detail-gap: 14px; --calm-sheet-z: 1000; }
 .head { display: flex; align-items: baseline; gap: 14px; margin: 4px 0 14px; }
+.head-home { flex-direction: column; align-items: stretch; gap: 10px; }
+.head-home [role="status"] { flex-wrap: wrap; }
+.home-bar { display: flex; gap: 3px; align-items: stretch; border-radius: 999px; overflow: hidden; background: var(--well);
+  box-shadow: var(--pressed); padding: 2px; min-height: 0.75rem; box-sizing: content-box; }   /* empty while counting = filled */
+.home-bar-seg { min-width: 4px; min-height: 0.75rem; border-radius: 999px; line-height: 1; }
+.home-bar-seg.ok { background: var(--ok); } .home-bar-seg.warn { background: var(--warn); }
+.home-bar-seg.bad { background: var(--bad); } .home-bar-seg.idle { background: var(--idle); }
+/* the legend reuses the card marks (.dots); no data is a ring, so no two parts share a shape */
+.home-bar-keys i.idle { background: transparent; border: 2px solid var(--idle); }
 .calm-headline-num { font-size: var(--fs-num); font-weight: 250; font-variant-numeric: tabular-nums; line-height: 1.02; color: var(--ink); }
 .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 26px; }
 @media (max-width: 900px) { .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

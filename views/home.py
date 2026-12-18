@@ -16,9 +16,11 @@ import streamlit.components.v1 as components
 
 from ui import (almanac_status, burn_record, calm, home_data, scores, icons, library, library_shelves, marks, next_step, palette, reveal, sat_grid, shelf, shell,
                 surfaces, three_measures, time_range, tooltip)
-from ui.home_settings import (CAVEATS, CONTACT_ADDRESS, HEAT_KEY, HEAT_MATCH, HEAT_MEASURE, HEAT_NOT_SCORED, HEAT_ROWS, HEAT_SCALES, HEAT_SAYS, HEAT_SET_ASIDE,
-                              HEAT_WEIGHT_HEAD, HOW, HOW_LINKS,
+from ui.home_settings import (CAVEATS, CONTACT_ADDRESS, HEADLINE_BAR, HEADLINE_BAR_NO_READ,
+                              HEADLINE_IN_PLACE, HEADLINE_IN_PLACE_NO_READ, HEAT_IN_SERVICE, HEAT_KEY, HEAT_MATCH, HEAT_MEASURE, HEAT_NOT_SCORED,
+                              HEAT_ROWS, HEAT_SCALES, HEAT_SAYS, HEAT_SET_ASIDE, HEAT_WEIGHT_HEAD, HOW, HOW_LINKS,
                               SYSTEMS, WEIGHT_TONES)
+from ui.overview_settings import OPERATING_AS_OF_WORDS
 from ui.limits import CARE_MAX_SHARE, CARE_RECENT_DAYS, MEASURE_WEIGHTS, MISSION
 from ui.system_summary import HEALTHY_FROM, whole
 from ui.systems import SYSTEMS as SYSTEMS_PARTS, part_name
@@ -120,7 +122,7 @@ def _how_scored(system, index):
     used, mission = len(system["score_parts"]), MISSION.get(system["name"], "global")
     weights = sorted(_weights(system).items(), key=lambda item: -item[1])
     usable = system.get("usable")
-    usable_note = (f" Then multiplied by the broadcast health flag share: {usable[0]} of {usable[1]} flagged usable."
+    usable_note = (f" Then multiplied by the share its operator has in service: {usable[0]} of {usable[1]}."
                    if used and usable and usable[1] else "")
     return tooltip.tip_html('how this is scored', tooltip.glance(
         f"{len(weights)} measures, weighed for a {mission} constellation", [
@@ -180,8 +182,13 @@ def _heat(system, index):
     keys = [key for key in HEAT_ROWS if key != "care" or system["burn_record"]]   # no burn record where no burns were found
     rows = [row(HEAT_ROWS[key][0], [aside if sat["group"] == "set aside" else (state[sat.get(key)], HEAT_ROWS[key][1][sat.get(key)])
                                     for sat in sats], key) for key in keys]
+    in_service, service_said = HEAT_IN_SERVICE
+
+    # every satellite's status, set-aside ones too: they are in the row's count (the score's share), as in "x of y"
+    rows.append(row(in_service, [service_said.get(sat.get("operating_status"), ("idle", sat.get("operating_status")))
+                                 for sat in sats], "usable"))
     says, said = HEAT_SAYS
-    rows.append(row(says, [aside if sat["group"] == "set aside" else said[sat.get("broadcast")] for sat in sats], "usable"))
+    rows.append(row(says, [aside if sat["group"] == "set aside" else said[sat.get("broadcast")] for sat in sats], "broadcast"))
     match, matched = HEAT_MATCH
     agree = [None if sat.get("broadcast") not in ("ok", "bad") else (sat["broadcast"] == "ok") == sat["ok"] for sat in sats]
     rows.append(row(match, [aside if sat["group"] == "set aside" else (state[a], matched[a]) for sat, a in zip(sats, agree)]))
@@ -262,7 +269,8 @@ def _row(system, unread=None, index=0, steps="", sentence=""):
         notes_rows.insert(0, calm.row("Irregular burns", f'<div class="tiles seen">{_burns_tile(system)}</div>', value_html=True))
     if notes_rows:
         sections.append(calm.section("Notes", notes_rows))
-    count_line = almanac_status.count_words(system, f"{system['healthy']} of {system['total']} healthy and in place")
+    count_line = almanac_status.count_words(system, f"{system['healthy']} of {system['total']} healthy and in place",
+                                            status_time=False)
     return (f'<details class="sys card calm-card {surfaces.band(system["score"]) if system["score"] is not None else "idle"}">'
             # the face in the same places on every card: the name and the ring on top, the rest across the card, the
             # sentence at the foot (ui/theme.css .face-head / .face-body)
@@ -316,21 +324,87 @@ def _waiting(name):
             '<div class="sys-mid small">counting its satellites</div></div>')
 
 
-def _headline(wholes=None, made=None):
-    """The count across every constellation, when it was counted if that was not just now (`made`, the published
-    copy's time), and what a row is. Before the counting is done (wholes is None) the count's place says so."""
+def _bar_buckets(wholes):
+    """Each Home bar part's satellites, by the same rules as the count (ui/almanac_status.py apply): in service and
+    healthy, in service and not, not usable, no data. With no status read, healthy and not."""
+    combined = almanac_status.combine(list(wholes.values()))
+    sats = [sat for whole in wholes.values() for sat in whole["sats"]]
+    buckets = {kind: [] for kind, _ in HEADLINE_BAR}
+    if not combined["almanac_read"]:
+        for sat in sats:
+            buckets["ok" if sat.get("ok") else "warn"].append(sat)
+        return buckets, combined
+    for sat in sats:
+        status = sat.get("operating_status")
+        if status == "in service":
+            buckets["ok" if sat.get("ok") else "warn"].append(sat)
+        elif status == "not usable":
+            buckets["bad"].append(sat)
+        elif status == "unknown":
+            buckets["idle"].append(sat)
+        # testing, spare, retired: outside "x of y" (ui/almanac_status.py apply), so outside the bar too
+    return buckets, combined
+
+
+def _by_name(sat):
+    """A satellite's name as a sort key with its numbers as numbers: BeiDou-3 M9 before BeiDou-3 M10."""
+    return [int(part) if part.isdigit() else part for part in re.split(r"(\d+)", sat["name"])]
+
+
+def _bar_legend(kind, label, sats, index, healthy=None):
+    """One bar legend entry: its mark, count and words. Focus or hover shows who is in it: for the healthy part, how
+    many in each constellation (`healthy`, {constellation: count}); for the others each satellite by name, and for
+    those not counted healthy the reason the cards give (_reason)."""
+    if kind == "ok" and healthy:
+        body = escape(" · ".join(f"{name} {count}" for name, count in healthy.items() if count))
+    elif kind == "warn":
+        body = '<span class="tt-items">' + "".join(
+            f'<span class="tt-item"><span></span><span>{escape(sat["name"])}: '
+            f'{escape(dict(STATES)["bad"] if sat["group"] == "set aside" else _reason(sat)[1])}</span></span>'
+            for sat in sorted(sats, key=_by_name)) + "</span>"
+    else:
+        body = escape(", ".join(sat["name"] for sat in sorted(sats, key=_by_name)))
+    trigger = f'<span class="home-bar-key"><i class="{kind}"></i><b class="num">{len(sats)}</b> {escape(label)}</span>'
+    return tooltip.tip_html(trigger, body, key=f"home_bar_{index}_{kind}")
+
+
+def _headline_bar(buckets, parts, counting=False, healthy=None):
+    """The four-part bar and legend under the headline count; empty while counting."""
+    if counting:
+        # in the same box as a loaded entry (tooltip.tip_html's trigger), so the legend keeps its height
+        legend = "".join(f'<span class="tt"><span class="tt-trigger"><span class="home-bar-key"><i class="{kind}"></i>'
+                         f'<b class="num">…</b> {escape(label)}</span></span></span>' for kind, label in parts)
+        aria = "counting satellites across every constellation"
+        return (f'<div class="home-bar" role="img" aria-label="{escape(aria)}"></div>'
+                f'<div class="home-bar-keys dots mixw small muted">{legend}</div>')
+    shown = [(kind, label, buckets[kind]) for kind, label in parts if buckets.get(kind)]
+    aria = ", ".join(f"{len(sats)} {label}" for kind, label, sats in shown)
+    segs = "".join(f'<span class="home-bar-seg {kind}" style="flex:{len(sats)}"></span>' for kind, label, sats in shown)
+    legend = "".join(_bar_legend(kind, label, sats, at, healthy) for at, (kind, label, sats) in enumerate(shown))
+    return (f'<div class="home-bar" role="img" aria-label="{escape(aria)}">{segs}</div>'
+            f'<div class="home-bar-keys dots mixw small muted">{legend}</div>')
+
+
+def _headline(wholes=None):
+    """The count across every constellation, once with its operating-status time, and the four-part bar beneath."""
     if wholes is None:
-        count, words = "…", "counting every constellation"
+        # the loaded line's words with its figures still to come, so nothing below moves when they arrive
+        count = "… of …"
+        words = (HEADLINE_IN_PLACE.format(constellations=reveal.count(len(SYSTEMS_PARTS), "constellation"))
+                 + " · " + OPERATING_AS_OF_WORDS.format(words="…"))
+        bar = _headline_bar({}, HEADLINE_BAR, counting=True)
     else:
         healthy, total = sum(s["healthy"] for s in wholes.values()), sum(s["total"] for s in wholes.values())
         count = f"{healthy} of {total}"
-        words = f"navigation satellites healthy and in place, across {reveal.count(len(wholes), 'constellation')}"
-        words = almanac_status.count_words(almanac_status.combine(list(wholes.values())), words)
-        words += f" · counted {made:%d %b %H:%M} UTC" if made else ""
-    # One status for the whole page, in both states, so a screen reader hears "counting" and then the count, not six
-    # rows each saying so.
-    return (f'<div class="head"><span role="status"><span class="calm-headline-num">{count}</span> '
-            f'<span class="muted">{escape(words)}</span></span></div>')
+        buckets, combined = _bar_buckets(wholes)
+        parts = HEADLINE_BAR if combined["almanac_read"] else HEADLINE_BAR_NO_READ
+        constellations = reveal.count(len(wholes), "constellation")
+        # the bar says how many have no data; the line says it once, with the one status time
+        line = HEADLINE_IN_PLACE if combined["almanac_read"] else HEADLINE_IN_PLACE_NO_READ
+        words = line.format(constellations=constellations) + " · " + combined["almanac_line"]
+        bar = _headline_bar(buckets, parts, healthy={name: whole["healthy"] for name, whole in wholes.items()})
+    return (f'<div class="head head-home"><span role="status"><span class="calm-headline-num">{count}</span> '
+            f'<span class="muted">{escape(words)}</span></span>{bar}</div>')
 
 
 def _why(error):

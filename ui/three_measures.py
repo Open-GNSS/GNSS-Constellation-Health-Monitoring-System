@@ -15,7 +15,7 @@ MEASURES = [("orbit", "Orbit kept"), ("station", "Station held"), ("clock", "Clo
 STATION_LINE = {"slot": "in its slot and not drifting", "plane": "in step with its plane"}
 FLAG = {"ok": ("healthy", "ok"), "bad": ("unhealthy", "bad"), "silent": ("not in the broadcast file", "idle"),
         None: ("not read", "idle")}
-USABLE_LABEL = "Flagged usable by its operator"
+USABLE_LABEL = "In service, by its operator"
 
 
 def _chip(words, count, of):

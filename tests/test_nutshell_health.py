@@ -41,7 +41,8 @@ def test_usable_share_can_be_the_costliest_part_and_is_named_in_the_title():
                         usable=(27, 30))
     lost = nh.losses(measured)
     assert lost[0][0] == "usable" and round(lost[0][1], 1) == 10.0
-    assert nh.title(measured) == "Galileo scores 90: its clocks are within limits, but Galileo flags 3 of 30 unhealthy"
+    assert nh.title(measured) == ("Galileo scores 90: its clocks are within limits, "
+                                  "but its operator marks 3 of 30 not usable")
 
 
 def test_one_more_uses_the_same_score_rule_as_the_header():

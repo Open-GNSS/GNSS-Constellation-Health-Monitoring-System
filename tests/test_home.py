@@ -267,8 +267,9 @@ def test_the_words_a_row_explains_are_links_to_the_point_in_how_to_read_that_exp
     navic = next(row for row in rows_of(bodies) if "NavIC</b>" in row)
     links = re.findall(r'<a class="how-link" href="#([^"]+)"[^>]*>([^<]+)</a>', navic)
     # opened: the measures in the score, then what is shown beside it, then the states, each landing on its point
-    assert links[:6] == [("how-" + words.replace(" ", "-"), words) for words in (
-        "orbit kept", "station held", "clock steady", "burn record", "says healthy", "flag matches our check")]
+    assert links[:7] == [("how-" + words.replace(" ", "-"), words) for words in (
+        "orbit kept", "station held", "clock steady", "burn record", "in service", "says healthy",
+        "flag matches our check")]
     assert ("how-not-counted-healthy", "not counted healthy") in links and ("how-set-aside", "set aside") in links
     assert {target for target, _ in links} <= targets
     assert 'class="calm-list"' in navic   # every constellation card detail is a calm list
@@ -356,10 +357,10 @@ def test_a_satellite_is_judged_on_orbit_station_and_clock_and_not_judged_where_n
 def test_an_open_card_is_a_heat_map_of_its_satellites_a_column_each_in_name_order():
     navic = next(row for row in rows(run()) if "NavIC</b>" in row)
     body = navic.split("</summary>")[1]
-    assert '<div class="tiles in">' not in body and body.count('class="sg-row"') == 6   # 4 checks, says healthy, matches
+    assert '<div class="tiles in">' not in body and body.count('class="sg-row"') == 7   # 4 checks, in service, says healthy, matches
     labels = re.findall(r'<div class="sg-l">.*?>([a-z ]+)</a></div><div class="sg-n">([^<]+)</div>', body)
-    assert [words for words, _ in labels] == ["orbit kept", "station held", "clock steady", "burn record", "says healthy",
-                                              "flag matches our check"]
+    assert [words for words, _ in labels] == ["orbit kept", "station held", "clock steady", "burn record", "in service",
+                                              "says healthy", "flag matches our check"]
     assert re.fullmatch(r"\d+ of 7", labels[0][1]) and labels[2][1] == "not read"   # 7 scored; no broadcast check in tests
     names = re.findall(r"<span class=\"tt-card\"[^>]*><b>([^<]+)</b><br>orbit", body)
     scored = [n for n in names]
@@ -634,8 +635,8 @@ def test_score_sum_shows_operator_flagged_usable_share_only_when_flags_were_read
     no_share = {**with_share, "score": 100, "usable": None, "usable_part": None}
 
     html = three_measures.score_sum(with_share)
-    assert "Flagged usable by its operator" in html and "27 of 30" in html and "× 0.90" in html
-    assert "Flagged usable by its operator" not in three_measures.score_sum(no_share)
+    assert "In service, by its operator" in html and "27 of 30" in html and "× 0.90" in html
+    assert "In service, by its operator" not in three_measures.score_sum(no_share)
 
 
 def test_a_set_aside_satellite_says_why_it_has_no_burn_record():
@@ -685,8 +686,8 @@ def test_how_scored_names_the_flag_multiplier_only_when_there_is_a_score():
     rates = [("clock", 100.0, .4), ("orbit", 100.0, .35), ("station", 100.0, .25)]
     scored = {"name": "Galileo", "score": 90, "score_parts": rates, "burn_record": None, "usable": (27, 30)}
     unscored = {**scored, "score": None, "score_parts": []}
-    assert "27 of 30 flagged usable" in home._how_scored(scored, 0)
-    assert "flagged usable" not in home._how_scored(unscored, 1)
+    assert "has in service: 27 of 30" in home._how_scored(scored, 0)
+    assert "multiplied" not in home._how_scored(unscored, 1)
 
 
 def test_a_satellite_not_counted_healthy_is_counted_under_the_first_reason_that_applies():
@@ -723,5 +724,5 @@ def test_the_not_counted_healthy_card_says_each_rule_as_the_code_applies_it():
     80 means the satellite is where it should be; "unknown" is no data, and the score rule also fires with no position."""
     measured = next(items for _, title, items in home_settings.HOW if title == "What is measured")
     card = dict(next(item[1] for item in measured if isinstance(item, tuple) and item[0] == "Not counted healthy"))
-    assert "other than in service or unknown" in card["Not usable"]
+    assert "operator's operating status is not usable" in card["Not usable"]
     assert "where it should be" not in card["Score under 80"]

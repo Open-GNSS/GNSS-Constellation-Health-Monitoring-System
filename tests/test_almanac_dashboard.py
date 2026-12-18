@@ -71,7 +71,7 @@ def test_decisions_control_health_denominator_and_card_words(reading, galileo):
     assert not sats["GSAT0204"]["ok"]
     assert sats["GSAT0205"]["ok"]   # snapshot identity works without a dashboard registry row
     body = header(measured)
-    assert '1 of 2</span>' in body and '· 1 unknown · Operating status as of 06:41 UTC' in body
+    assert '1 of 2</span>' in body and '· 1 no data · Operating status as of 06:41 UTC' in body
     tiles = meo_overview.tiles(galileo, calm=True, operating=measured["operating"], as_of=measured["almanac_line"])
     card = unescape(tiles["GSAT0201"][0])
     assert "Operating status" in card and "from the operator's own broadcast health flag" in card
@@ -172,18 +172,20 @@ def test_home_and_overview_show_the_same_counts_and_age(reading, monkeypatch, li
         at.session_state["meo_view"] = "Satellites"
 
     bodies = htmls(run(satellites))
-    assert any('0 of 1</span>' in body and '· 1 unknown' in body for body in bodies if 'class="ovh"' in body)
+    assert any('0 of 1</span>' in body and '· 1 no data' in body for body in bodies if 'class="ovh"' in body)
     assert any("not usable" in unescape(body) for body in bodies)
     bodies = htmls(run(scope("Galileo", shell.HOME)))
     card = next(body for body in bodies if body.startswith('<details class="sys ') and 'Galileo</b>' in body)
-    assert '0 of 1 healthy and in place · 1 unknown' in card
+    assert '0 of 1 healthy and in place · 1 no data' in card
     expected_age = ("Operating status not refreshed; as of 17 Dec 06:41 UTC"
                     if not live else "Operating status as of 17 Dec 06:41 UTC")
-    assert dates.html(expected_age) in card   # the dashboard test's frozen date differs from the snapshot's
-    headline = next(body for body in bodies if body.startswith('<div class="head">') and "navigation satellites" in body)
-    unknown = sum(int(found[1]) for body in bodies if body.startswith('<details class="sys ')
-                  for found in re.finditer(r'of \d+ healthy and in place · (\d+) unknown', body))
-    assert f"· {unknown} unknown" in headline and dates.html(expected_age) in headline
+    assert dates.html(expected_age) not in card.split("face-head")[1].split("</div>")[0]
+    headline = next(body for body in bodies if '<div class="head head-home">' in body and "in service and in place" in body)
+    no_data = sum(int(found[1]) for body in bodies if body.startswith('<details class="sys ')
+                  for found in re.finditer(r'healthy and in place · (\d+) no data', body))
+    # the bar's legend says how many have no data, and the line says the status time once; neither repeats it
+    assert f'<b class="num">{no_data}</b> no data' in headline and headline.count(dates.html(expected_age)) == 1
+    assert "· no data" not in headline and "home-bar" in headline and "unknown" not in headline
 
 
 def test_status_words_are_escaped_on_the_card(reading, galileo):
@@ -211,7 +213,7 @@ def test_the_age_is_the_older_of_the_status_engine_and_the_decider(reading, gali
     assert system_summary.summary("Galileo", galileo)["almanac_line"] == "Operating status as of 16 Dec 06:42 UTC"
 
 
-@pytest.mark.parametrize("as_of,words", [(None, "Operating status as of unknown"),
+@pytest.mark.parametrize("as_of,words", [(None, "Operating status as of a time not given"),
                                          ({"status": "2026-12-17T06:41:20.123Z", "decider": "2026-12-17T06:42:00Z"},
                                           "Operating status as of 06:42 UTC")])
 def test_an_unexpected_as_of_never_breaks_a_page(reading, galileo, as_of, words):

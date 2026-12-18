@@ -3,7 +3,7 @@ from datetime import datetime, timezone
 
 from almanac import snapshot as almanac_snapshot
 from evidence.registry_tables import dashboard_registry_rows
-from ui.overview_settings import (OPERATING_AS_OF_WORDS, OPERATING_NOT_READ_WORDS,
+from ui.overview_settings import (OPERATING_AS_OF_WORDS, OPERATING_NO_TIME_WORDS, OPERATING_NOT_READ_WORDS,
                                   OPERATING_NOT_REFRESHED_WORDS)
 
 
@@ -24,7 +24,7 @@ def _age_line(reading):
     # one form for one time: a page that read the same snapshot from its cache says it the same way (Home printed
     # "as of 17 Dec 13:43 UTC · as of 13:43 UTC" for one status on 17 Dec)
     dated = not reached or (when is not None and when.date() != datetime.now(timezone.utc).date())
-    words = when.strftime("%d %b %H:%M UTC" if dated else "%H:%M UTC") if when else "unknown"
+    words = when.strftime("%d %b %H:%M UTC" if dated else "%H:%M UTC") if when else OPERATING_NO_TIME_WORDS
     return (OPERATING_AS_OF_WORDS.format(words=words) if reached
             else OPERATING_NOT_REFRESHED_WORDS.format(words=words))
 
@@ -77,8 +77,10 @@ def combine(parts):
             "almanac_line": " · ".join(lines) or OPERATING_NOT_READ_WORDS}
 
 
-def count_words(summary, words):
-    """The count's existing muted words, followed by unknown satellites and the status age."""
+def count_words(summary, words, *, status_time=True):
+    """The count's muted words, optional no-data satellites, and optionally the operating-status age once."""
     if summary.get("unknown"):
-        words += f" · {summary['unknown']} unknown"
-    return words + " · " + summary.get("almanac_line", OPERATING_NOT_READ_WORDS)
+        words += f" · {summary['unknown']} no data"
+    if status_time:
+        words += " · " + summary.get("almanac_line", OPERATING_NOT_READ_WORDS)
+    return words

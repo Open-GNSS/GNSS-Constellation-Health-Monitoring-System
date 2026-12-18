@@ -41,13 +41,23 @@ HEAT_ROWS = {
 HEAT_WEIGHT_HEAD = "Weight in score"
 HEAT_MEASURE = {"clock_steady": "clock"}   # a row's key where the score names that measure differently
 HEAT_NOT_SCORED = "shown, not scored"
-HEAT_SCALES = "multiplies the score: × {share:.2f}"   # the says-healthy row: the share flagged usable
+HEAT_SCALES = "multiplies the score: × {share:.2f}"   # the in-service row: the share in service over in service + not usable
+HEAT_IN_SERVICE = ("in service", {"in service": ("ok", "in service"), "not usable": ("drop", "not usable, by its operator"),
+                                   "unknown": ("idle", "no data"), None: ("idle", "no data")})
+# a status other than these (testing, spare, retired) is said in its own word, not as no data
 HEAT_SAYS = ("says healthy", {"ok": ("ok", "flags itself healthy"), "bad": ("drop", "flags itself unhealthy"),
                               "silent": ("drop", "not in the broadcast file"), None: ("idle", "no broadcast check read")})
 HEAT_MATCH = ("flag matches our check", {True: "its flag matches our count", False: "its flag and our count disagree",
                                          None: "no flag to compare"})
 HEAT_SET_ASIDE = "set aside: not scored"
 HEAT_KEY = [("ok", "passes"), ("drop", "fails"), ("idle", "not judged"), ("out", "set aside")]
+
+# Home headline (views/home.py _headline): the muted words after the big count and the four-part bar's legend labels.
+HEADLINE_IN_PLACE = "in service and in place, across {constellations}"
+HEADLINE_IN_PLACE_NO_READ = "healthy and in place, across {constellations}"   # no operating status read: no "in service"
+HEADLINE_BAR = [("ok", "in service, healthy and in place"), ("warn", "in service, not counted healthy"),
+                ("bad", "not usable, by its operator"), ("idle", "no data")]
+HEADLINE_BAR_NO_READ = [("ok", "healthy and in place"), ("warn", "not counted healthy")]
 
 # "Worth a look": the rules, in the order their findings are listed. {rule: (name, what it compares)}.
 RULES = {
@@ -101,8 +111,7 @@ HOW = [
         ("Not counted healthy", [("Means", "still in the total, but not healthy and in place; the card counts each "
                                            "under the first of these that applies"),
                                  ("Flagged unhealthy", "the health flag it broadcasts says unhealthy"),
-                                 ("Not usable", "the Almanac records an operating status other than in service or "
-                                                "unknown; the card shows that status, such as not usable"),
+                                 ("Not usable", "the operator's operating status is not usable; the card shows that status"),
                                  ("Off its slot", "outside its slot's longitude deadband (one held over a longitude)"),
                                  ("Off its plane, out of step", "its RAAN offset, or its gap to its neighbours along "
                                                                 "the plane, is outside the limit (one in a medium orbit)"),
@@ -130,9 +139,14 @@ HOW = [
                           ("Why it matters", "a position is worked out from time: 1 ns off is 30 cm off")],
          "hourglass"),
         "Extra details",
+        ("In service", [("Means", "the operator has the satellite in service, by the operating status we hold for it"),
+                        ("From", "the health flag the operator broadcasts, our check of a new satellite's first months, the "
+                                 "satellite catalogue's retired list, and reasons written in our satellite registry"),
+                        ("In the score", "it scales the measured score by the share in service: in service over in "
+                                         "service and not usable; a satellite with no data is in neither")], "mark:ok"),
         ("Says healthy", [("Means", "the broadcast health flag each satellite sends about itself"),
                           ("From", "BKG's real-time copy of the broadcast messages, read every 20 minutes (the IGS daily file where it has none)"),
-                          ("In the score", "it scales the measured score by the share flagged usable by the operator: ok flags over all ok or bad flags")], "broadcast"),
+                          ("In the score", "shown on an opened card, not multiplied into the score")], "broadcast"),
         ("Flag matches our check", [("Means", "the operator's flag says healthy exactly where our orbit check does"),
                                     ("Why it matters", "where they differ, one of the two needs a closer look")],
          "circle-check"),
@@ -208,6 +222,7 @@ HOW_LINKS = {
     "clock steady": "What is measured",
     "burn record": "What is measured",
     "irregular burns": "What is measured",
+    "in service": "What is measured",
     "says healthy": "What is measured",
     "not scored yet": "What we are working towards",
 }
