@@ -34,8 +34,9 @@ def test_the_bar_is_one_100_percent_row_with_counts_and_words_and_nothing_for_no
     # each word of the key opens what was tested, with the limits the classifier uses
     assert "Correction: the satellite was already off before the burn" in bar and "3 or more east-west manoeuvres within 7 days" in bar
     assert "Class uncertain: found, but counted neither way" in bar and "fewer than 3 earlier manoeuvres of its own" in bar
-    # no bare number in the key: each count says what it counts, and its share of the bar
-    assert '<b class="num">2</b> manoeuvres, 40%' in bar and bar.count('<b class="num">1</b> manoeuvre, 20%') == 3
+    # no bare number in the key: each count says of how many found, the bar's own total (never a share of another base)
+    assert '<b class="num">2</b> of 5 found' in bar and bar.count('<b class="num">1</b> of 5 found') == 3
+    assert "manoeuvres, 40%" not in bar and "manoeuvre, 20%" not in bar
     assert burn_ledger.bar(None) == ""
 
 

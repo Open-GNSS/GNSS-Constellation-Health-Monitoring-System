@@ -234,10 +234,15 @@ def record_claim(record, counts):
     """The burn record's finding: how many of the manoeuvres counted were routine, and whose the others were."""
     if not record or not record["decided"]:
         return W.RECORD_NONE
-    said = W.RECORD.format(routine=record[ROUTINE], decided=record["decided"])
+    said = W.RECORD.format(routine=record[ROUTINE], found=sum(record.get(group, 0) for group, _ in GROUPS))
     whose = sorted(((c[RESPONSE] + c[OFF], name) for name, c in counts.items() if c[RESPONSE] + c[OFF]), reverse=True)
     if whose:
+        more = sum(n for n, _ in whose[3:])
         said += W.RECORD_NOT.format(n=record["irregular"], who=", ".join(f"{name} ({n})" for n, name in whose[:3]))
+        said += W.RECORD_MORE.format(n=more) if more else ""
+    rest = [f"{record[group]} {words}" for group, words in GROUPS if group not in (ROUTINE, RESPONSE, OFF) and record.get(group)]
+    if rest:
+        said += W.RECORD_REST.format(parts=", ".join(rest))
     return said
 
 

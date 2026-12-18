@@ -220,9 +220,19 @@ def test_the_chapter_two_findings_count_steady_rhythms_deadbands_and_routine_bur
         "1 of 2 inside the longitude deadband today")
     assert story.rhythm_claim(["NavIC"], rows[1:], []) == "NavIC, over the last 365 days: no satellite has a steady east-west rhythm"
     counts = {"A": {"routine": 5, "planned": 0, "response": 2, "off": 1, "open": 1}, "B": {"routine": 4, "planned": 0, "response": 0, "off": 0, "open": 0}}
-    record = {"routine": 9, "decided": 12, "irregular": 3}
-    assert story.record_claim(record, counts) == ("9 of 12 manoeuvres counted in the last 365 days were routine; "
+    record = {"routine": 9, "planned": 0, "response": 2, "off": 1, "open": 0, "decided": 12, "irregular": 3}
+    assert story.record_claim(record, counts) == ("9 of 12 manoeuvres found in the last 365 days were routine; "
                                                   "the 3 that were not: A (3)")
+    # 18 Dec live NavIC: the bar beside the claim draws 86 burns (61 + 7 + 18); the claim counts the same 86 and names
+    # the 18 left out of "7 of 68 burns irregular", so every number on the card adds up
+    live = {"routine": 61, "planned": 0, "response": 7, "off": 0, "open": 18, "decided": 68, "irregular": 7}
+    assert story.record_claim(live, {"IRNSS-1G": {"routine": 6, "planned": 0, "response": 7, "off": 0, "open": 3}}) == (
+        "61 of 86 manoeuvres found in the last 365 days were routine; the 7 that were not: IRNSS-1G (7); "
+        "counted neither way: 18 class uncertain")
+    # more than three satellites: the ones not named are counted, so the names add up to "the N that were not"
+    four = {f"S{i}": {"routine": 0, "planned": 0, "response": 1, "off": 0, "open": 0} for i in range(1, 5)}
+    assert story.record_claim({"routine": 5, "planned": 0, "response": 4, "off": 0, "open": 0, "decided": 9, "irregular": 4},
+                              four).endswith("the 4 that were not: S4 (1), S3 (1), S2 (1) and 1 more")
     assert story.record_claim({"routine": 0, "decided": 0, "irregular": 0}, {}) == W.RECORD_NONE
 
 
