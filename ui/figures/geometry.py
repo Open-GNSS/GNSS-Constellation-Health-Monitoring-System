@@ -188,7 +188,7 @@ def _term_words(term, dual, read, letter):
     model = gs.CASE_MULTI_MODEL if letter is None else ((read.get("models") or {}).get(letter) or {}).get("iono_words", "")
     sources = read.get("sources") or {}
     models = read.get("models") or {}
-    published = (models.get(letter, {}).get("sis_published_from", "") if letter else
+    published = gs.CASE_SIS_BROADCAST_FROM if read.get("sis_source") == "broadcast" else (models.get(letter, {}).get("sis_published_from", "") if letter else
                  "; ".join(dict.fromkeys(m.get("sis_published_from", "") for m in models.values())))
     return gs.CASE_TERM_WORDS[term][1][dual].format(
         sis=SIS_SOURCE_WORDS.get(read.get("sis_source"), ""), sis_from=published or "per constellation",
@@ -216,6 +216,8 @@ def _case_tip(case, constellation):
         for term, (label, _) in gs.CASE_TERM_WORDS.items():
             if terms.get(term) is not None:
                 said = f"{terms[term]:.2f} m, {_term_words(term, dual, read, letter)}"
+                if term == "sis" and case.get("sis_assumed"):
+                    said += f"; {gs.CASE_SIS_ASSUMED.format(n=case['sis_assumed'])}"
                 if term == "iono" and not dual and case.get("no_map"):
                     said += f"; {gs.CASE_NO_MAP.format(n=case['no_map'])}"
                 items.append(("", label, said))

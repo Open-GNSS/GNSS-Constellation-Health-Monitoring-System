@@ -144,14 +144,17 @@ def _city_rows(satellites, cities, when, mask):
 
 def _read(constellation, place, lat, lon, now, mask, choice, live_fix=True):
     """The daily position-error file's four cases at one place now (ui/uere_data.py at_place). "settings" in place of
-    numbers when the page's elevation mask or satellites are not those the file was worked out for: it says so rather
-    than show another set's metres."""
+    numbers when the page's elevation mask or satellites are not those the file was worked out for, or when the
+    operating status was not read (the page then counts every satellite): it says so rather than show another set's
+    metres."""
     payload = uere_data.published(constellation, now.date().isoformat())
     read = {**uere_data.at_place(payload, place, lat, lon, now, live_fix),
             "letter": us.CONSTELLATION_LETTER[constellation],
             "mask": payload.get("mask_deg", gs.ELEVATION_MASK_DEG)}
     if read["status"] == "ok" and (mask != read["mask"] or choice != gs.SATELLITE_CHOICES[0]):
         read = {**read, "status": "settings", "cases": {}}
+    elif read["status"] == "ok" and almanac_snapshot.read_for_page()["snapshot"] is None:
+        read = {**read, "status": "status", "cases": {}}   # "In service" then counts every satellite, not the file's
     return read
 
 

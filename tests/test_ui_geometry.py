@@ -915,6 +915,14 @@ def todays_file(monkeypatch):
                 "cases": {kind: case for kind, *_ in gs.CASE_ROW_LABELS}}
 
     monkeypatch.setattr(uere_data, "published", published)
+    # the file counts in-service satellites, so the page must have read the operating status: every satellite in service
+    from almanac import snapshot as almanac_snapshot
+    from ui import data
+    from ui.almanac_status import dashboard_registry_rows
+    decisions = [{"entity": row["svn"], "kind": "operating_status", "value": "in service"}
+                 for part in data.SATELLITES for row in dashboard_registry_rows(part).values()]
+    monkeypatch.setattr(almanac_snapshot, "read_for_page", lambda now=None: {
+        "snapshot": {"satellites": [], "decisions": decisions}, "live": True, "error": None})
 
 
 def test_a_place_picked_by_hand_stands_for_the_session_whatever_the_browser_says(todays_file):
@@ -1203,3 +1211,17 @@ def test_a_place_read_at_a_nearby_point_says_so_on_the_card_and_in_its_line():
     row = {**_row("Your location (22.0° N, 87.0° E)", 9, 1.5), "read_km": 75.0}
     assert "at the nearest point worked out, 75 km away" in gf.place_cards(row, _row("B", 9, 2.0))
     assert "at the nearest point worked out, 75 km away" in gf.place_line(row)
+
+
+def test_broadcast_signal_in_space_names_urasisa_and_the_assumed_share():
+    # Grok: with SIS_SOURCE "broadcast" the tooltip still cited the published papers, and never said assumed
+    sent = {**READ, "sis_source": "broadcast"}
+    case = {**_case("multi_single", 1.9, 0.6, read=sent), "sis_assumed": 22}
+    cards = gf.place_cards(_row("A", 9, 1.5), _row("B", 9, 2.0), {"A": [case]}, "NavIC")
+    assert "5.00 m, broadcast by each satellite (URA/SISA)" in cards and "Montenbruck" not in cards.split("Signal in space")[1][:200]
+    assert "22 of them broadcast none and take the published figure, assumed" in cards
+
+
+def test_without_the_operating_status_the_cards_say_the_file_counts_in_service_satellites():
+    words = gf.file_words({"status": "status"})
+    assert words == ("no data", "worked out for in-service satellites; the operating status could not be read")

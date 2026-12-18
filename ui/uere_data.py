@@ -209,7 +209,7 @@ def url(name, day):
     return us.UERE_URL.format(file=us.file_name(name, day))
 
 
-@st.cache_data(ttl=3600, show_spinner=False)
+@st.cache_data(ttl=600, show_spinner=False)   # ten minutes: the 07:00 UTC remake of today's file, or a late one, shows soon
 def published(name, day):
     """One constellation's published file for one UTC day ("YYYY-MM-DD"), or {} when it cannot be read. The day is
     part of the cache's key, so a new day asks afresh."""

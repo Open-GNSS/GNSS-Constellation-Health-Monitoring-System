@@ -180,7 +180,10 @@ CASE_NO_DATA_UNREADABLE = ("no data", "the IGS tracking file could not be read")
 # Where the daily position-error file (ui/uere_data.py) gives no number for now: (word, reason).
 CASE_NO_FILE = {"missing": ("no data", "the position-error file could not be read"),
                 "stale": ("no data", "the position-error file is for {day}"),
-                "settings": ("no data", "worked out daily at {mask:g}° for in-service satellites")}
+                "settings": ("no data", "worked out daily at {mask:g}° for in-service satellites"),
+                "status": ("no data", "worked out for in-service satellites; the operating status could not be read")}
+CASE_SIS_BROADCAST_FROM = "each satellite's own, BKG's copy of the broadcast messages"
+CASE_SIS_ASSUMED = "{n} of them broadcast none and take the published figure, assumed"
 # What every metre figure on the page is, said once: behind "position error" wherever it is written, and in the help.
 # (label, words). Facts: civil GPS is not degraded (Selective Availability ended 2 May 2000); GPS.gov's SPS
 # Performance Standard gives about 9 m horizontal, 95 %, worldwide.
