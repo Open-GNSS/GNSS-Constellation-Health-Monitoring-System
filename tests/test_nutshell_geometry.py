@@ -97,3 +97,17 @@ def test_the_words():
     assert [ng.short_name(p) for p in ("Northernmost (Hokkaido - Wakkanai)", "Northernmost (Mohe, Heilongjiang)",
                                        "Urumqi (Xinjiang)", "Hong Kong, China")] == ["Wakkanai", "Mohe", "Urumqi",
                                                                                      "Hong Kong"]
+
+
+def test_without_the_operating_status_the_card_says_so_and_never_calls_satellites_in_service(monkeypatch):
+    history = pd.DataFrame({"satellite": ["IRNSS-1B", "IRNSS-1C", "IRNSS-1D"]})
+    result = {"history": history, "set_aside": ["IRNSS-1D"], "moving": {}}
+    monkeypatch.setattr(ng.gd, "satellites_from_history", lambda history, names: {n: n for n in names})
+    monkeypatch.setattr(ng.almanac_snapshot, "read_for_page", lambda: {"snapshot": None, "live": False, "error": "x"})
+    label = ng.scenarios("NavIC", result)[0][0]
+    assert label == "Operating status not read; counted: IRNSS-1B, IRNSS-1C" and "In service" not in label
+    snapshot = {"satellites": [], "decisions": [{"entity": "I002", "kind": "operating_status", "value": "in service"}]}
+    monkeypatch.setattr(ng.almanac_snapshot, "read_for_page", lambda: {"snapshot": snapshot, "live": True, "error": None})
+    options = ng.scenarios("NavIC", result)
+    assert options[0][0] == "In service: IRNSS-1B"
+    assert options[1][0].startswith("What if IRNSS-1C, not known to be in service, were counted")

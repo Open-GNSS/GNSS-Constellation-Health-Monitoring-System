@@ -358,7 +358,7 @@ def constellation(name, picks, section, choice, mask, window, now, in_service):
     counted = gd.chosen_satellites(every, [*result["set_aside"], *result.get("moving", {})], choice, in_service)
     left_out = [n for n in every if n not in counted]
     if left_out:
-        surfaces.show(surfaces.notice(f"Left out as not in service: {', '.join(left_out)}", "idle"))
+        surfaces.show(surfaces.notice(f"Left out, not known to be in service: {', '.join(left_out)}", "idle"))
     if no_data := [n for n, norad in data.SATELLITES[name].items() if norad is not None and n not in every]:
         surfaces.show(surfaces.notice(f"No orbit data, so not drawn: {', '.join(no_data)}", "warn"))
     satellites = gd.satellites_from_history(result["history"], counted)

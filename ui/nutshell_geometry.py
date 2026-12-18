@@ -3,8 +3,8 @@
 A place is served when a GNSS receiver there sees enough of the constellation's satellites above the elevation mask
 with PDOP low enough (ui/nutshell_settings.py "Geometry"). The headline is the share of the service area served,
 averaged over the day, each grid point weighted by cos(latitude) for the area it stands for. The satellites are the
-Geometry page's (ui/geometry_data.py chosen_satellites and satellites_from_history); the what-if counts those the team
-marks not in service. BeiDou's two parts are one constellation to a receiver, so they are counted together.
+Geometry page's (ui/geometry_data.py chosen_satellites and satellites_from_history); the what-if counts those whose
+operating status is not in service. BeiDou's two parts are one constellation to a receiver, so they are counted together.
 """
 import json
 import math
@@ -154,13 +154,15 @@ def scenarios(name, result):
         other = next(p for p in ns.GEO_BEIDOU if p != name)
         parts[other] = data.load(other, st.session_state.get("window_days", time_range.DEFAULT_DAYS), None)
     base, extra, alone = {}, {}, {}
+    reading = almanac_snapshot.read_for_page()
     for part, res in parts.items():
-        in_service, marked = counted(res, part)
+        in_service, marked = counted(res, part, reading)
         alone[part] = gd.satellites_from_history(res["history"], in_service)
         base.update(alone[part])
         extra.update(gd.satellites_from_history(res["history"], marked))
     words = ns.GEO_BEIDOU_NAME if name in ns.GEO_BEIDOU else name
-    first = ns.GEO_BEIDOU_ALL if name in ns.GEO_BEIDOU else ns.GEO_IN_SERVICE.format(names=", ".join(base))
+    counted_words = ns.GEO_IN_SERVICE if reading["snapshot"] is not None else ns.GEO_STATUS_NOT_READ
+    first = ns.GEO_BEIDOU_ALL if name in ns.GEO_BEIDOU else counted_words.format(names=", ".join(base))
     out = [(first, words, base)]
     if extra:
         out.append((ns.GEO_WHAT_IF.format(names=", ".join(extra), n=len(base) + len(extra)), words, {**base, **extra}))

@@ -648,7 +648,7 @@ def test_navic_in_service_says_who_is_left_out(monkeypatch):
     })
     at = run(_on("Geometry"))
 
-    assert any("Left out as not in service" in body for body in htmls(at))
+    assert any("Left out, not known to be in service" in body for body in htmls(at))
 
 
 def test_compare_draws_a_part_per_constellation_and_trends_only_for_the_picks():
