@@ -328,3 +328,35 @@ def get_dop_quality(gdop_value):
         str: Quality assessment ('Ideal', 'Excellent', 'Good', 'Moderate', 'Fair', 'Poor')
     """
     return assess_dop_quality('GDOP', gdop_value)
+
+def pdop_grid(sat_km, lats, lons, elevation_mask_deg=5):
+    """PDOP and satellites in view at many places at one moment: (pdop, seen), one value each per place, pdop NaN
+    where there is no position (fewer than 4 in view, or a layout too poor to solve). sat_km: (satellites, 3)
+    Earth-fixed positions in km.
+
+    calculate_dop_for_location's maths (a row of east, north, up and 1 per satellite in view; PDOP from the trace of
+    (AᵀA)⁻¹), batched over the places: one call there per place and moment costs about 1.5 ms, which the coverage map's
+    tiles over a day (scripts/coverage_map.py) cannot afford. tests/test_coverage_day.py checks the two agree."""
+    lats, lons = np.asarray(lats, float), np.asarray(lons, float)
+    phi, lam = np.radians(lats), np.radians(lons)
+    axes = (np.stack([-np.sin(lam), np.cos(lam), np.zeros_like(lam)], -1),                            # east
+            np.stack([-np.sin(phi) * np.cos(lam), -np.sin(phi) * np.sin(lam), np.cos(phi)], -1),      # north
+            np.stack([np.cos(phi) * np.cos(lam), np.cos(phi) * np.sin(lam), np.sin(phi)], -1))        # up
+    here = wgs84.latlon(lats, lons).itrs_xyz.km.T.reshape(-1, 3)
+    sight = np.asarray(sat_km, float).reshape(-1, 3)[None] - here[:, None]
+    sight /= np.linalg.norm(sight, axis=-1, keepdims=True)
+    enu = np.stack([np.einsum("psk,pk->ps", sight, axis) for axis in axes], -1)
+    # a satellite SGP4 could not place (NaN) is out of view, as calculate_dop_for_location leaves it out
+    in_view = np.isfinite(enu).all(-1) & (np.nan_to_num(enu[..., 2], nan=-1.0) > np.sin(np.radians(elevation_mask_deg)))
+    rows = np.where(in_view[..., None], np.concatenate([enu, np.ones(in_view.shape + (1,))], -1), 0.0)   # out of view adds nothing
+    normal = np.einsum("psi,psj->pij", rows, rows)
+    seen = in_view.sum(1)
+    # calculate_dop_values' tests, each batched: a layout it refuses is no position here too
+    ok = (seen >= 4) & (np.linalg.cond(normal) <= 1e8) & (np.abs(np.linalg.det(normal)) >= 1e-10)
+    pdop = np.full(len(lats), np.nan)
+    if ok.any():
+        cov = np.diagonal(np.linalg.inv(normal[ok]), axis1=1, axis2=2)   # (places, 4): east, north, up, clock
+        g, p, h, v = (np.sqrt(np.clip(x, 0, None)) for x in (cov.sum(1), cov[:, :3].sum(1), cov[:, :2].sum(1), cov[:, 2]))
+        sound = (cov > 0).all(1) & (g >= p - 0.001) & (p >= h - 0.001) & (p >= v - 0.001) & (g <= 100.0)
+        pdop[np.flatnonzero(ok)[sound]] = p[sound]
+    return pdop, seen

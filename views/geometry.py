@@ -24,7 +24,7 @@ from skyfield.api import EarthSatellite
 from analysis.raan_analysis import analyze_raan_spacing
 from evidence.registry_tables import judged_by_plane
 from ui import limits, data, next_step, next_step_data, reveal, shell, surfaces, tooltip, viewer_place
-from ui import nutshell_geometry
+from ui import coverage_data
 from ui.orbit_age import _day_words
 from ui import geometry_data as gd
 from ui import geometry_help
@@ -144,7 +144,7 @@ def _cases(constellation, own, places, when, mask):
     """{place: the four position-error cases}: this constellation alone and with every other one's in-service
     satellites (multi-constellation), each on single frequency and on dual frequency (only satellites the IGS
     stations tracked on two civil bands: gd.dual_frequency). places: {place: (lat, lon)}, the two cards' places."""
-    others, missing = nutshell_geometry.others_in_service(
+    others, missing = coverage_data.others_in_service(
         constellation, almanac_snapshot.read_for_page(),
         lambda part: data.load(part, st.session_state["window_days"], _params(part)))
     multi = {**own, **{name: sat for part in others.values() for name, sat in part.items()}}
