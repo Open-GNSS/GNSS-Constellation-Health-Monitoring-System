@@ -54,13 +54,15 @@ evidence. Each GSC assertion's evidence names the page, the satellite, its SV ID
 type, subject and page, the NAGU start and the time read; `/v1/trace/<svn>/operating_status` shows it won and the
 broadcast flag it beat.
 
+**The Geometry page's In service filter** reads the same snapshot (`ui/almanac_status.in_service_names`): only
+satellites whose operating status decision is in service are counted; with no snapshot it leaves out only the
+satellites set aside and says "Operating status not read". The hand-typed list it used is gone from the dashboard
+(`config.INACTIVE_SATELLITES` stays for the team's earlier app, `app.py`).
+
 **The dashboard** reads only the snapshot (`ui/almanac_status.py`): a satellite counts as healthy only when its
 operating status is in service; "x of y" counts in service and not usable, with unknown shown beside it; the count
 says how old the status is ("Status as of 06:41 UTC", or "Almanac not reached; status as of …"); each satellite's card
-shows its status, why, and the source. With no snapshot at all it says "Almanac not read" and applies no status. The
-Geometry page's **In service** satellite filter reads the same snapshot (`ui/almanac_status.in_service_names`): only
-satellites whose operating status decision is in service; with no snapshot it leaves out only the satellites set
-aside and says "Operating status not read".
+shows its status, why, and the source. With no snapshot at all it says "Almanac not read" and applies no status.
 
 ## Watching and keeping it (v1)
 
