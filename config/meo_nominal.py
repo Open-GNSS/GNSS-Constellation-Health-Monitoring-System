@@ -149,7 +149,8 @@ MEANINGS = {
 PLANE_MEANINGS = {
     "In step": ("In step", [("What", "the satellites whose gaps to their neighbours along the plane are within the "
                                      "limit of the gaps between their slots")]),
-    "Need a look": ("Need a look", [("What", "the satellites with any measure well past its limit (a part score under 80)")]),
+    "Outside a limit": ("Outside a limit", [("What", "the satellites with any measure outside its limit, then which "
+                                                       "measures: the ones the table below marks outside")]),
     "Node": ("Node", [("What", "how far this plane's ascending node (where it crosses the equator going north) sits "
                                "from the pattern of equally spaced planes"),
                       ("Pattern", "fitted to every satellite of the constellation")]),
