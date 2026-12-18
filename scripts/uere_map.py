@@ -53,7 +53,7 @@ def _download_ionex(map_day):
 
 def file_day(now):
     """The UTC day a run makes the file for: tomorrow from 20:00 UTC (the 23:30 run, so the page has one from midnight),
-    else today (the 07:00 run remakes it with yesterday's ionosphere map, out by then; a late start still does)."""
+    else today (the 07:15 run remakes it with yesterday's ionosphere map, out by then; a late start still does)."""
     return (now + timedelta(hours=4)).date()
 
 
