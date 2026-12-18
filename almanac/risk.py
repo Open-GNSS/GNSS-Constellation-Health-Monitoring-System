@@ -158,9 +158,12 @@ def assertions(inputs):
             reason = check if disagrees else "the launch date is missing" if not launched else "the launch date is after this snapshot"
             findings.append(_finding("S6", "no data", f"For {name}, {reason}; age cannot be assessed.", "launch"))
         if used is not None:
-            for threshold, rule, word in ((1, "S4", "high"), (0.8, "S5", "moderate")):
-                if used >= threshold:
-                    findings.append(_finding(rule, word, f"{name} has used {math.floor(used * 100)}% of its {years:g}-year design life; it {'reached' if used >= 1 else 'reaches'} design life in {month(end)}.", "launch", "design_life", "snapshot"))
+            sentence = (f"{name} has used {math.floor(used * 100)}% of its {years:g}-year design life; "
+                        f"it {'reached' if used >= 1 else 'reaches'} design life in {month(end)}.")
+            if used >= 1:
+                findings.append(_finding("S4", "high", sentence, "launch", "design_life", "snapshot"))
+            elif used >= 0.8:
+                findings.append(_finding("S5", "moderate", sentence, "launch", "design_life", "snapshot"))
         if not findings:
             findings.append(_finding("S0", "low", f"No risk rule is raised for {name}.", "operating_status", "launch", "design_life"))
         add(svn, name, findings, {"operating_status": status, "launch": launch, "design_life": life,
@@ -205,15 +208,23 @@ def assertions(inputs):
         window = min(windows, key=lambda w: (-settings.RISK_SEVERITY.index(w["word"]), -w["count"], w["start"])) if windows else None
         if window:
             first, last = date.fromisoformat(window["start"]), date.fromisoformat(window["end"])
-            findings.append(_finding("P2", window["word"], f"{window['count']} of {count} {'reached' if last < today else 'reach'} design life "
-                                                                  f"{'in ' + month(first) if month(first) == month(last) else month(first) + ' – ' + month(last)}.", "members", "satellites", "window", "snapshot"))
+            k = window["count"]
+            when = "in " + month(first) if month(first) == month(last) else month(first) + " – " + month(last)
+            if last < today:
+                verb = "reached"
+            else:
+                verb = "reaches" if k == 1 else "reach"
+            noun = f"in-service satellite{'' if count == 1 else 's'}"
+            findings.append(_finding("P2", window["word"], f"{k} of {count} {noun} {verb} design life {when}.",
+                                      "members", "satellites", "window", "snapshot"))
+        def of_assigned(n):
+            return f"{n} of {len(own)} satellite{'' if len(own) == 1 else 's'} assigned to this plane {'is' if n == 1 else 'are'}"
         lost = [svn for svn in own if out[svn]["value"] == "out of service"]
         if own and 2 * len(lost) >= len(own):
-            findings.append(_finding("P4", "high", f"{len(lost)} of {len(own)} satellites assigned to this plane are out of service.", "assigned", "satellites"))
-        raised = [svn for svn in own if out[svn]["value"] == "out of service"
-                  or (svn in members and out[svn]["value"] == "high")]
+            findings.append(_finding("P4", "high", f"{of_assigned(len(lost))} out of service.", "assigned", "satellites"))
+        raised = [svn for svn in own if out[svn]["value"] in ("high", "out of service")]   # whatever its status
         if raised:
-            findings.append(_finding("P3", "moderate", f"{len(raised)} of {len(own)} satellites assigned to this plane are high risk or out of service.", "assigned", "satellites"))
+            findings.append(_finding("P3", "moderate", f"{of_assigned(len(raised))} high risk or out of service.", "assigned", "satellites"))
         if not findings:
             findings.append(_finding("P0", "low", f"No plane risk rule is raised for the {count} in-service satellites.", "members", "satellites"))
         add(entity, plane_name(plane["name"], names[plane["constellation"]]), findings,

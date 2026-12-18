@@ -44,11 +44,11 @@ def evidence(row):
 @pytest.mark.parametrize("launch,years,status,word,rules", [
     ("2020-12-17", "10", "in service", "low", {"S0"}),
     ("2018-12-17", "10", "in service", "moderate", {"S5"}),
-    ("2016-12-17", "10", "in service", "high", {"S4", "S5"}),
+    ("2016-12-17", "10", "in service", "high", {"S4"}),
     ("2020-12-17", "", "in service", "no data", {"S3"}),
     ("2020-12-17", "10", "unknown", "no data", {"S2"}),
-    ("2010-12-17", "10", "unknown", "high", {"S2", "S4", "S5"}),
-    ("2010-12-17", "10", "not usable", "out of service", {"S1", "S4", "S5"}),
+    ("2010-12-17", "10", "unknown", "high", {"S2", "S4"}),
+    ("2010-12-17", "10", "not usable", "out of service", {"S1", "S4"}),
     ("2020-12-17", "", "retired", "out of service", {"S1", "S3"}),
 ])
 def test_every_satellite_rule(launch, years, status, word, rules):
@@ -364,12 +364,78 @@ def test_a_window_in_the_past_or_one_month_reads_naturally():
     """Checkpoint B (17 Dec): BeiDou IGSO read "1 of 2 reach design life Mar 2024 – Mar 2024"."""
     past = evidence(rows(plane_data(["2010-03-01", "2010-03-15"]))["E/2"])["findings"]
     says = next(f["says"] for f in past if f["rule"] == "P2")
-    assert says == "2 of 2 reached design life in Mar 2020."
+    assert says == "2 of 2 in-service satellites reached design life in Mar 2020."
     ahead = evidence(rows(plane_data(["2017-11-01", "2018-09-01", "2020-01-01", "2024-01-01"]))["E/2"])["findings"]
-    assert next(f["says"] for f in ahead if f["rule"] == "P2") == "2 of 4 reach design life Nov 2027 – Sep 2028."
+    assert next(f["says"] for f in ahead if f["rule"] == "P2") == "2 of 4 in-service satellites reach design life Nov 2027 – Sep 2028."
 
 
 def test_out_of_service_says_independent_source_not_origin():
     """Checkpoint B (17 Dec): "not yet confirmed by another origin" is our internal word, not the reader's."""
     says = evidence(rows(inputs(operating="not usable"))["E210"])["findings"][0]["says"]
     assert says.endswith("is not usable; not yet confirmed by an independent source.") and "origin" not in says
+
+
+def live_inputs():
+    """The reviewed registry with every satellite's operating status as live risk snapshot 9 (18 Dec) held it."""
+    from pathlib import Path
+    live = json.loads((Path(__file__).parent / "fixtures/risk_live_2026-12-18.json").read_text())
+    data = golden_inputs()
+    data["snapshot"]["published_at"] = live["published_at"]
+    data["snapshot"]["decisions"] = [{"entity": svn, "kind": "operating_status", "value": value, "inputs": []}
+                                     for svn, value in sorted(live["statuses"].items())]
+    data["satcat_rows"] = live["satcat_disagreements"]
+    return data, live["words"]
+
+
+def test_no_plane_or_constellation_word_changes_from_the_live_words():
+    """18 Dec fixes (P2 says "in-service", P3 counts every assigned satellite, S5 below 100% only) change sentences,
+    never a word: every satellite, plane and constellation reads as live snapshot 9 did."""
+    data, words = live_inputs()
+    assert {entity: row["value"] for entity, row in rows(data).items()} == words
+
+
+def test_high_risk_satellites_of_unknown_status_count_in_their_plane():
+    """Live page, 18 Dec: NavIC IGSO said "1 of 5 ... high risk or out of service" while I002 and I005 (status
+    unknown) were both High."""
+    built = rows(live_inputs()[0])
+    says = next(f["says"] for f in evidence(built["I/I"])["findings"] if f["rule"] == "P3")
+    assert says == "2 of 5 satellites assigned to this plane are high risk or out of service."
+    assert {built[svn]["value"] for svn in ("I002", "I005")} == {"high"}
+
+
+def test_the_design_life_window_says_it_counts_in_service_satellites():
+    """Live page, 18 Dec: NavIC GEO read "1 of 1 reach design life in May 2035" beside three High satellites."""
+    built = rows(live_inputs()[0])
+    says = next(f["says"] for f in evidence(built["I/G"])["findings"] if f["rule"] == "P2")
+    assert says == "1 of 1 in-service satellite reaches design life in May 2035."
+    ahead = evidence(rows(plane_data(["2017-11-01", "2018-09-01", "2019-06-01", "2024-01-01", "2024-06-01"]))["E/2"])
+    assert next(f["says"] for f in ahead["findings"] if f["rule"] == "P2").startswith("3 of 5 in-service satellites reach ")
+
+
+def test_a_satellite_past_design_life_stores_each_sentence_once():
+    """S4 and S5 stored the same sentence twice for a satellite at or past 100% of its design life."""
+    for row in rows(live_inputs()[0]).values():
+        said = [f["says"] for f in evidence(row)["findings"]]
+        assert len(said) == len(set(said)), (row["entity"], said)
+
+
+def test_satellites_sharing_a_slot_each_count_in_their_plane():
+    """Review of the build (Cursor counted one satellite per slot): NavIC I004 and I005 share slot 112E; each is its
+    own satellite and each counts."""
+    plane = rows(plane_data(["2010-01-01", "2010-06-01"]))["E/2"]
+    says = next(f["says"] for f in evidence(plane)["findings"] if f["rule"] == "P3")
+    assert says == "2 of 2 satellites assigned to this plane are high risk or out of service."
+
+
+def test_plane_counts_read_in_the_singular():
+    """Review (DeepSeek): P3 and P4 read "1 of 1 satellites assigned to this plane are ..."."""
+    one = evidence(rows(plane_data(["2010-01-01"]))["E/2"])["findings"]
+    assert next(f["says"] for f in one if f["rule"] == "P3") == \
+        "1 of 1 satellite assigned to this plane is high risk or out of service."
+    data = plane_data(["2010-01-01"])
+    data["snapshot"]["decisions"][0]["value"] = "not usable"
+    lost = evidence(rows(data)["E/2"])["findings"]
+    assert next(f["says"] for f in lost if f["rule"] == "P4") == "1 of 1 satellite assigned to this plane is out of service."
+    some = evidence(rows(plane_data(["2010-01-01", "2024-01-01", "2024-06-01"]))["E/2"])["findings"]
+    assert next(f["says"] for f in some if f["rule"] == "P3") == \
+        "1 of 3 satellites assigned to this plane is high risk or out of service."

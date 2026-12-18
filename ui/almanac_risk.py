@@ -55,8 +55,25 @@ def _high_line(plane_cards):
     if not total:
         return ""
     if not high:
-        return "No plane is high risk."
-    return f"{high} of {total} planes are high risk."
+        plane_part = "No plane is high risk"
+    else:
+        plane_part = (
+            f"{high} of {total} plane{'s' if total != 1 else ''} "
+            f"{'is' if high == 1 else 'are'} high risk"
+        )
+    satellites = {}
+    for card in plane_cards:
+        for svn, row in ((card.get("inputs") or {}).get("satellites") or {}).items():
+            satellites.setdefault(svn, row.get("word"))
+    n = len(satellites)
+    raised = sum(1 for word in satellites.values() if word in ("high", "out of service"))
+    if raised:
+        sat_part = (
+            f"{raised} of {n} satellite{'s' if n != 1 else ''} "
+            f"{'is' if raised == 1 else 'are'} high risk or out of service"
+        )
+        return f"{plane_part} · {sat_part}."
+    return f"{plane_part}."
 
 
 def _life_line(life):
