@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-17T21:53:01Z",
+ "generated_at": "2026-12-18T00:51:44Z",
  "items": [
   {
    "address": "https://news.google.com/rss/articles/CBMif0FVX3lxTE14THE0Y05mR0dCamJ5S2x0LWlOakotVERDZU5vRmVTTXN4d1RhN0dJYmx6Wm00SWJoX3MxU241M3JrTFFySmNzMzR1b3BOSUt5OUJuTUZFc05oNVlHOGZON1BQS2lLMWc3MUhPajBaVGJZT3J3QW90TVpTd3UzYWs?oc=5",
@@ -4448,9 +4448,8 @@
     "GPS"
    ],
    "fetched_at": "2026-11-07T10:43:19Z",
-   "grade": "F",
-   "grade_from": "record",
-   "grade_standing": "provisional",
+   "grade": "",
+   "grade_standing": "not graded",
    "outlet": "DW.com",
    "published_at": "2026-10-30T16:42:08Z",
    "source_id": "dw.com",
@@ -7607,9 +7606,8 @@
     "Galileo"
    ],
    "fetched_at": "2026-10-19T22:40:40Z",
-   "grade": "F",
-   "grade_from": "record",
-   "grade_standing": "provisional",
+   "grade": "",
+   "grade_standing": "not graded",
    "outlet": "https://defence-industry-space.ec.europa.eu/",
    "published_at": "2026-05-29T07:00:00Z",
    "source_id": "defence-industry-space.ec.europa.eu",
@@ -9204,15 +9202,13 @@
    "reason": "General news outlet"
   },
   "defence-industry-space.ec.europa.eu": {
-   "grade": "F",
-   "grade_from": "record",
-   "grade_standing": "provisional",
+   "grade": "",
+   "grade_standing": "not graded",
    "graded_by": "",
    "kind": "",
    "name": "defence-industry-space.ec.europa.eu",
    "note": "",
-   "reason": "From the checked-claims record, waiting for approval.",
-   "record_line": "F · cannot be judged yet: 2 of 3 claims checked"
+   "reason": ""
   },
   "defence-industry.eu": {
    "grade": "C",
@@ -9298,15 +9294,13 @@
    "record_line": "F · cannot be judged yet: 1 of 3 claims checked"
   },
   "dw.com": {
-   "grade": "F",
-   "grade_from": "record",
-   "grade_standing": "provisional",
+   "grade": "",
+   "grade_standing": "not graded",
    "graded_by": "",
    "kind": "",
    "name": "dw.com",
    "note": "",
-   "reason": "From the checked-claims record, waiting for approval.",
-   "record_line": "F · cannot be judged yet: 1 of 3 claims checked"
+   "reason": ""
   },
   "e.vnexpress.net": {
    "grade": "D",
