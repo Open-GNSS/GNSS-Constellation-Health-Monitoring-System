@@ -263,3 +263,14 @@ def test_the_tables_classified_counts_add_up_to_the_burn_cards_base():
     shown = [re.search(r"(\d+) of (\d+) classified<", story._classes(name, c, {})) for name, c in counts.items()]
     assert sum(int(m.group(2)) for m in shown if m) == record["decided"]
     assert sum(int(m.group(1)) for m in shown if m) == record["routine"]
+
+
+def test_the_classes_cell_takes_its_counts_width_with_no_fixed_width():
+    # 18 Dec: "12 of 12 classified" ran past the column's edge: the count had a fixed 10.5em column and the table's
+    # last column could shrink below its content. The count now takes its own width and the column never goes under it.
+    from pathlib import Path
+    css = Path("ui/theme.css").read_text()
+    cell = re.search(r"\.rh :is\(\.fu-cell\.cl, \.fu-h:last-child\) \{ grid-template-columns: ([^;]+);", css).group(1)
+    assert cell.split()[-1] == "auto" and "em" not in cell
+    row = re.search(r"^\.rh \{ display: grid; grid-template-columns: ([^;]+);", css, re.M).group(1)
+    assert row.rstrip().endswith("minmax(min-content, 1.7fr)")
