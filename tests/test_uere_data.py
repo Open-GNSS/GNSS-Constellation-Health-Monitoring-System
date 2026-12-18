@@ -52,7 +52,8 @@ def _cases(own, others=None, dual=None, accuracy=None, gim=None, times=None):
                                np.array([KOLKATA[0]]), np.array([KOLKATA[1]]), times, 5.0, MAP_DAY, "G")
 
 
-def test_one_case_equals_the_model_worked_by_hand():
+def test_one_case_equals_the_model_worked_by_hand(monkeypatch):
+    monkeypatch.setattr(uere_data.us, "SIS_SOURCE", "broadcast")
     sats = _sky(1, 7)
     own = {f"G{i}": s for i, s in enumerate(sats)}
     accuracy = {name: (name, 2.0) for name in own}
@@ -100,13 +101,27 @@ def test_three_satellites_give_no_position():
     assert np.isnan(case["sigma"][0, 0]) and case["seen"][0, 0] == 3
 
 
-def test_a_satellite_without_broadcast_accuracy_takes_the_sourced_figure():
+def test_broadcast_source_takes_each_satellites_own_and_the_published_figure_where_none(monkeypatch):
+    monkeypatch.setattr(uere_data.us, "SIS_SOURCE", "broadcast")
     own = {f"G{i}": s for i, s in enumerate(_sky(7, 5))}
     others = {"GLONASS": {"R1": _sky(8, 1)[0]}}
     cases = _cases(own, others, accuracy={n: (n, 2.0) for n in own})
     assert cases["multi_single"]["sis_assumed"] == ["R1"]
     rms = cases["multi_single"]["terms"]["sis"][0, 0]
-    assert rms == pytest.approx(np.sqrt((5 * 2.0 ** 2 + us.SIS_ASSUMED_M["R"] ** 2) / 6))
+    assert rms == pytest.approx(np.sqrt((5 * 2.0 ** 2 + us.SIS_PUBLISHED_M["R"] ** 2) / 6))
+
+
+def test_published_source_is_the_default_and_a_self_flagged_satellite_is_left_out():
+    assert us.SIS_SOURCE == "published"
+    own = {f"I{i}": s for i, s in enumerate(_sky(14, 6))}
+    accuracy = {n: (n, 2.0) for n in own} | {"I0": ("I05", 8192.0)}   # NavIC sent 8192 m on 17 Dec 2026
+    case = uere_data.day_cases(own, {}, None, accuracy, _gim([20.0] * 25), COEFFS, np.array([KOLKATA[0]]),
+                               np.array([KOLKATA[1]]), [datetime(2026, 12, 17, 6, tzinfo=timezone.utc)], 5.0, MAP_DAY,
+                               "I")["own_single"]
+    assert case["flagged"] == ["I0"] and "I0" not in case["satellites"] and case["seen"][0, 0] == 5
+    assert case["terms"]["sis"][0, 0] == pytest.approx(us.SIS_PUBLISHED_M["I"])
+    assert case["sis_assumed"] == []
+    assert case["pdop"][0, 0] > 0
 
 
 def test_the_ionosphere_comes_from_the_same_hour_of_the_map_day():
@@ -129,7 +144,7 @@ def test_payload_is_point_by_window_in_whole_centimetres(monkeypatch):
                               now=datetime(2026, 12, 18, tzinfo=timezone.utc))
     points = 1 + len({**gs.PLACES["GPS"], **gs.CITIES})
     assert len(payload["points"]["lat"]) == points and payload["points"]["place"][0] is None
-    assert list(payload["cases"]) == [kind for kind, _ in gs.CASE_ROW_LABELS]
+    assert list(payload["cases"]) == [kind for kind, *_ in gs.CASE_ROW_LABELS]
     single = payload["cases"]["own_single"]
     assert len(single["sigma_cm"]) == points and len(single["sigma_cm"][0]) == payload["windows"] == 4
     assert all(isinstance(v, int) for v in single["sigma_cm"][0])
@@ -197,3 +212,36 @@ def test_nothing_to_count_returns_empty_cases():
     cases = uere_data.day_cases({}, {}, set(), {}, _gim([5.0]), COEFFS, np.array([0.0]), np.array([0.0]),
                                 [datetime(2026, 12, 17, tzinfo=timezone.utc)], 5.0, MAP_DAY, "G")
     assert all(case["no_data"] == "none" for case in cases.values())
+
+
+def _payload(monkeypatch):
+    monkeypatch.setattr(uere_data.ng, "cells", lambda _name: (np.array([22.5, 40.0]), np.array([87.5, 140.0])))
+    own = {f"G{i}": s for i, s in enumerate(_sky(15, 6))}
+    return uere_data.build("GPS", own, {}, [], {"G0", "G1"}, {}, _gim([20.0] * 25), COEFFS, DAY, MAP_DAY,
+                           {"ionosphere": {"file": "x.inx", "day": MAP_DAY.isoformat(), "kind": "measured"}},
+                           now=datetime(2026, 12, 17, tzinfo=timezone.utc))
+
+
+def test_a_named_place_reads_its_own_point_and_the_window_now(monkeypatch):
+    payload = _payload(monkeypatch)
+    now = datetime(2026, 12, 17, 6, 20, tzinfo=timezone.utc)   # the 06:15 window, the 25th
+    read = uere_data.at_place(payload, "Kolkata, India", 22.57, 88.36, now)
+    i = payload["points"]["place"].index("Kolkata, India")
+    assert read["status"] == "ok" and read["km"] == 0
+    assert read["cases"]["own_single"]["metres"] == payload["cases"]["own_single"]["sigma_cm"][i][25] / 100
+    dual = read["cases"]["own_dual"]   # 2 satellites tracked on two bands: a case, but no position
+    assert dual["no_data"] is None and dual["metres"] is None and dual["seen"] == 2
+
+
+def test_any_other_place_reads_the_nearest_point_and_says_how_far(monkeypatch):
+    payload = _payload(monkeypatch)
+    read = uere_data.at_place(payload, "My position", 22.0, 87.0, datetime(2026, 12, 17, 6, tzinfo=timezone.utc))
+    assert 70 < read["km"] < 80   # 22.5° N 87.5° E, the nearest grid point
+
+
+def test_a_file_for_another_day_or_none_says_so(monkeypatch):
+    payload = _payload(monkeypatch)
+    stale = uere_data.at_place(payload, "Kolkata, India", 22.57, 88.36, datetime(2026, 12, 18, 6, tzinfo=timezone.utc))
+    assert stale["status"] == "stale" and stale["day"] == "2026-12-17" and stale["cases"] == {}
+    assert uere_data.at_place({}, "Kolkata, India", 22.57, 88.36, datetime(2026, 12, 18, tzinfo=timezone.utc))[
+        "status"] == "missing"

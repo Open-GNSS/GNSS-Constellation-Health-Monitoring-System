@@ -84,7 +84,9 @@ def main():
     if reading["snapshot"] is None:
         sys.exit("Almanac not read: counted satellites would differ from the page; nothing written.")
 
-    today = args.day or datetime.now(timezone.utc).date()
+    # the UTC day that starts within 12 hours: run at 23:30 UTC it makes tomorrow's file, so the page has one from
+    # midnight; run at 07:00 UTC it remakes today's with yesterday's ionosphere map, out by then
+    today = args.day or (datetime.now(timezone.utc) + timedelta(hours=12)).date()
     gim = source_name = ionex_file = map_day = None
     for back in range(1, us.IONEX_DAYS_BACK + 1):
         map_day = today - timedelta(days=back)

@@ -33,6 +33,8 @@ CONSTELLATION_LETTER = {
     "QZSS": "J",
 }
 
+LETTER_NAMES = {"G": "GPS", "E": "Galileo", "R": "GLONASS", "C": "BeiDou", "I": "NavIC", "J": "QZSS"}
+
 FILE_NAMES = {key: re.sub(r"[^A-Za-z0-9-]", "-", key) for key in CONSTELLATION_LETTER}
 
 # Galileo OS SDD 1.3, Nov 2023, p.49, Table 34: ionosphere residual 0.03 m at 90°, 0.08 m at 5°; × M(E) gives 0.082 at 5°.
@@ -97,12 +99,32 @@ DUAL_PAIR_HZ = {
     "I": (1176.45e6, 2492.028e6, "L5", "S"),
 }
 
-# Measured global RMS signal-in-space range error from the literature (when no broadcast accuracy):
+# Where each satellite's signal-in-space error comes from: "published", the measured global RMS signal-in-space range
+# error (SISRE) per constellation below, or "broadcast", each satellite's own URA/SISA. Founder's choice, pending (18 Dec
+# 2026); "published" by default: on 17 Dec it put the modelled position error within about 30 % of the error measured
+# from IGS observations at IISC and MIZU, while the broadcast values (an operator's conservative bound: Galileo sends
+# 3.12 m for every satellite) overstated it 1.3 to 2.3 times. Either way a satellite that flags itself (SIS_FLAG_M) is
+# left out.
+SIS_SOURCE = "published"
+SIS_SOURCE_WORDS = {"published": "measured, published", "broadcast": "broadcast by each satellite (URA/SISA)"}
+# A broadcast accuracy at or over this many metres flags the satellite as unfit: IS-GPS-200N Table 20-I, URA index 15,
+# "over 6144 m ... use the SV at their own risk"; NavIC sent 8192 m for one satellite on 17 Dec 2026.
+SIS_FLAG_M = 6144.0
+# Measured global RMS SISRE per constellation (metres), used with SIS_SOURCE "published", and with "broadcast" where a
+# satellite broadcasts none (GLONASS never does):
 # R: Hauschild & Montenbruck, NAVIGATION 68(2):419–432, 2021, doi 10.1002/navi.416, §2 Fig. 1 p.421, Sept 2020.
 # G: Montenbruck & Steigenberger, GPS Solutions 29:33, 2025, Table 3 p.8, L1 C/A, Aug 2024.
-# E: same, E1. C: same, BDS-3 B1C. J: QZSS's own measured figure not found; GPS's L1 C/A value used.
+# E: same, E1. C: same, BDS-3 B1C. J: QZSS's own measured figure not found; GPS's L1 C/A value stands in.
 # I: Montenbruck, Steigenberger & Riley, ION ITM 2015, p.1 "five meter level"; 2014 data, old.
-SIS_ASSUMED_M = {"R": 2.5, "G": 0.40, "E": 0.23, "C": 0.44, "J": 0.40, "I": 5.0}
+SIS_PUBLISHED_M = {"R": 2.5, "G": 0.40, "E": 0.23, "C": 0.44, "J": 0.40, "I": 5.0}
+SIS_PUBLISHED_FROM = {"R": "Hauschild and Montenbruck 2021", "G": "Montenbruck and Steigenberger 2025",
+                      "E": "Montenbruck and Steigenberger 2025", "C": "Montenbruck and Steigenberger 2025",
+                      "J": "GPS's figure, Montenbruck and Steigenberger 2025 (QZSS's own not found)",
+                      "I": "Montenbruck, Steigenberger and Riley 2015"}
+
+# The published files (scripts/uere_map.py, .github/workflows/uere-map.yml): {file} is FILE_NAMES[constellation].
+UERE_URL = ("https://raw.githubusercontent.com/Open-GNSS/GNSS-Constellation-Health-Monitoring-System/uere-data/"
+            "{file}.json")
 
 # 40.3 m³/s² × 1e16 el/m² for slant ionosphere delay in metres.
 IONO_SLANT_COEFF = 40.3e16

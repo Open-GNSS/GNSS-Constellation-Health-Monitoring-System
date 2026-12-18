@@ -106,12 +106,11 @@ def test_dual_frequency_counts_two_civil_bands_and_skips_bad_rows():
                                              {"satellite": "QZS-3", "signal_id": "J03", "signals": {"L1C": [], "L1S": []}}]}) == {"QZS-2"}
 
 
-def test_dop_rows_take_a_uere_argument(beidou):
-    row = gd.dop_rows(beidou, {"Capital (Beijing)": CHINA_KEY_POINTS["Capital (Beijing)"]}, WHEN, MASK,
-                      uere_m=gs.UERE_DUAL_M)[0]
+def test_dop_rows_carry_the_layout_and_no_metres(beidou):
+    # metres come from the daily position-error file (ui/uere_data.py), never PDOP × a constant
+    row = gd.dop_rows(beidou, {"Capital (Beijing)": CHINA_KEY_POINTS["Capital (Beijing)"]}, WHEN, MASK)[0]
 
-    assert row["PDOP"] is not None
-    assert row["metres"] == pytest.approx(row["PDOP"] * gs.UERE_DUAL_M)
+    assert row["PDOP"] is not None and "metres" not in row and "ground_metres" not in row
 
 
 def test_too_few_satellites_give_no_values(beidou):
@@ -350,7 +349,8 @@ def test_the_help_names_every_measure_with_its_meaning_and_says_once_what_a_metr
     assert all(f"<b>{k}</b>" in body for k, _, _ in gs.DOP_MEASURES)
     assert body.count(">Should be</span>") == 5 and "no set target" in body
     assert body.count("Selective Availability ended on 2 May 2000") == 1 and "about 9 m horizontal" in body
-    assert f"× {gs.UERE_M:g} m" in body and "four rows under it compare multi-constellation and dual frequency" in body
+    assert "weighted least squares" in body and "four rows under it compare multi-constellation and dual frequency" in body
+    assert "× 5 m" not in body and "Signal in space" in body and "measured, published" in body
     assert body.count('class="how well') == len(gs.HELP) and "<svg" not in body   # the sketches as images
     for heading in ("Spread across the sky", "Bunched together", "Ground map", "Sky", "Plane spacing", "The map"):
         assert f">{heading}<" in body
@@ -563,17 +563,11 @@ def test_when_nothing_rises_or_sets_one_line_says_so_with_the_numbers():
 
 # ---- position quality in metres ----
 
-def test_error_in_metres_is_the_dop_times_one_distance_error():
-    assert gd.error_metres(2.0, 5.0) == 10.0 and gd.error_metres(None) is None
-    assert gd.error_metres(1.0) == gs.UERE_M
+def test_the_bands_follow_the_configured_pdop_bands():
+    rows = dict(gf.band_rows())
 
-
-def test_the_bands_in_metres_follow_the_configured_pdop_bands():
-    rows = {band: (dop, metres) for band, dop, metres, _ in gf.band_rows()}
-
-    assert rows["Excellent"] == ("1 to 2", f"{1 * gs.UERE_M:g} to {2 * gs.UERE_M:g} m")
-    assert rows["Poor"] == ("over 20", f"over {20 * gs.UERE_M:g} m")
-    assert set(rows) == set(gs.DOP_BANDS["PDOP"]) == set(gs.BAND_LIKE)
+    assert rows["Excellent"] == "1 to 2" and rows["Poor"] == "over 20" and set(rows) == set(gs.DOP_BANDS["PDOP"])
+    assert "m<" not in gf.band_table()   # no metres per band: a range error is each satellite's own
     assert gf.metres_words(6.46) == "6.5 m" and gf.metres_words(12.4) == "12 m" and gf.metres_words(None) == "no position"
 
 
@@ -585,8 +579,10 @@ def test_every_city_is_on_the_earth_and_every_default_place_is_a_city():
     assert gs.default_places("GPS") == gs.GLOBAL_DEFAULT_PLACES and gs.default_places("NavIC")[0] == "Hyderabad, India"
 
 
-def _row(place, seen, pdop):
-    return {"place": place, "lat": 17.39, "lon": 78.49, "seen": seen, "PDOP": pdop, "metres": gd.error_metres(pdop)}
+def _row(place, seen, pdop, metres="pdop"):
+    """A place's row as the page gives it: metres from the daily file (a stand-in, 5 × PDOP, unless given)."""
+    metres = (None if pdop is None else 5 * pdop) if metres == "pdop" else metres
+    return {"place": place, "lat": 17.39, "lon": 78.49, "seen": seen, "PDOP": pdop, "metres": metres}
 
 
 def test_place_cards_show_satellites_in_view_and_metres_and_compare_the_two():
@@ -599,53 +595,82 @@ def test_place_cards_show_satellites_in_view_and_metres_and_compare_the_two():
     assert "Hyderabad, India is pinned down about 2.0 times more tightly than &lt;Chongqing&gt;" in cards
     assert "no position" in gf.place_cards(_row("A", 3, None), here) and "cannot be compared" in gf.compare_words(_row("A", 3, None), here)
     assert "about equally" in gf.compare_words(here, _row("Same", 9, 1.5))
+    # a position now but no file figure: "no data" with the reason, never "no position"
+    stale = {**_row("Delhi, India", 9, 1.5, metres=None), "error_note": "the position-error file is for 17 Dec"}
+    cards = gf.place_cards(stale, here)
+    assert ">no data<" in cards and "the position-error file is for 17 Dec" in cards
+    assert gf.compare_words(stale, here) == "No position error for now to compare the two places by."
 
 
-def _case(kind, row, no_data=None, used=12):
-    return {"kind": kind, "row": None if no_data else row, "used": used, "counted": 30, "constellations": "NavIC, GPS",
-            "day": "16 Dec", "no_data": no_data, "missing": "GLONASS" if kind.startswith("multi") else ""}
+READ = {"status": "ok", "day": "2026-12-18", "made": "2026-12-18T07:02:11Z", "km": 0.0, "letter": "I", "mask": 5.0,
+        "sis_source": "published", "missing": ["GLONASS"],
+        "sources": {"ionosphere": {"day": "2026-12-17"}, "signals_day": "2026-12-16"},
+        "models": {"I": {"iono_words": "GPS Klobuchar: the IGS navigation file carries no NavIC coefficients",
+                         "sis_published_from": "Montenbruck, Steigenberger and Riley 2015"},
+                   "G": {"iono_words": "IS-GPS-200 Klobuchar (GPSA/GPSB)", "sis_published_from": "x"}}}
 
 
-def test_a_position_error_takes_the_colour_of_its_band_in_metres():
-    # the PDOP bands times UERE_M: under 25 m ok, 25 to 50 m warn, over 50 m bad (as the map's legend)
-    assert [gf.metres_status(m) for m in (0.0, 1.1, 24.9, 25.0, 49.9, 50.0, 1e6)] == ["ok", "ok", "ok", "warn", "warn",
-                                                                                       "bad", "bad"]
+def _case(kind, metres=None, pdop=None, seen=8, no_data=None, used=12, read=READ):
+    terms = {"sis": 5.0, "iono": 1.23, "tropo": 0.31, "noise": 0.25} if seen else {}
+    return {"kind": kind, "metres": metres, "pdop": pdop, "seen": seen, "terms": terms, "used": used, "counted": 30,
+            "constellations": "NavIC, GPS", "day": "16 Dec", "no_data": no_data, "flagged": [], "read": read,
+            "missing": "GLONASS" if kind.startswith("multi") else ""}
 
 
 def test_each_place_card_compares_four_cases():
     # 16 Dec IGS file: every NavIC satellite tracked on L5 only, so NavIC alone has no dual-frequency case (no data)
     kinds = [kind for kind, *_ in gs.CASE_ROW_LABELS]
     here, there = _row("<Kolkata>", 6, 9.0), _row("Hanoi, Vietnam", 2, None)
-    long = _row("<Kolkata>", 9, 20.0)   # 100 m: poor, in the same colour as any 100 m
-    cases = {"<Kolkata>": [_case(kinds[0], here), _case(kinds[1], long), _case(kinds[2], here, "none", 0),
-                           _case(kinds[3], _row("<Kolkata>", 20, 1.2))],
-             "Hanoi, Vietnam": [_case(kinds[0], there), _case(kinds[1], _row("Hanoi, Vietnam", 5, None)),
-                                _case(kinds[2], there, "unreadable"), _case(kinds[3], there, "unreadable")]}
+    cases = {"<Kolkata>": [_case(kinds[0], 45.0, 9.0), _case(kinds[1], 100.0, 20.0), _case(kinds[2], no_data="none", used=0),
+                           _case(kinds[3], 2.3, 1.2, seen=20)],
+             "Hanoi, Vietnam": [_case(kinds[0], seen=2), _case(kinds[1], seen=5),
+                                _case(kinds[2], no_data="unreadable"), _case(kinds[3], no_data="unreadable")]}
 
     cards = gf.place_cards(here, there, cases, "NavIC")
 
     assert cards.count('class="geo-case"') == 8 and cards.count('class="geo-cases"') == 2   # the same rows in both
-    # the number in its band's colour by metres, one scale for every case (the founder, 18 Dec: no bars)
+    # the number in the colour of its layout's band (PDOP 20: poor; 1.2: excellent), no bars (the founder, 18 Dec)
     assert '<span class="geo-case-num num bad">&asymp; 100 m</span>' in cards and "geo-case-track" not in cards
-    assert '<span class="geo-case-num num ok">&asymp; 6.0 m</span>' in cards   # 1.2 x 5 m: excellent
-    # each heading in two parts, the satellites used strong (the founder, 18 Dec); the tooltip names the whole row
+    assert '<span class="geo-case-num num ok">&asymp; 2.3 m</span>' in cards
     assert "<b>NavIC alone</b><span>single frequency</span>" in cards and "<b>Multi-constellation</b><span>dual frequency" in cards
     assert "NavIC alone · dual frequency" in cards
-    # "no data" / "no position" stand where a number would, in grey, the reason on a small line under them
     no_data = '<span class="geo-case-num num idle">no data</span><small>{}</small>'
     assert no_data.format("no satellite tracked on two civil bands on 16 Dec") in cards
     assert no_data.format("the IGS tracking file could not be read") in cards
     assert '<span class="geo-case-num num idle">no position</span><small>2 in view, 4 needed</small>' in cards
-    assert "<small>layout too poor</small>" in cards   # 5 in view and no PDOP
+    assert "<small>layout too poor</small>" in cards   # 5 in view and no position
     assert "&lt;Kolkata&gt;" in cards and "<Kolkata>" not in cards
-    # each row's card defines its terms and names its numbers' sources; no "PDOP 0.0" where there is no position
-    assert "Galileo OS Service Definition Document 1.3, Table 34" in cards and "Kaplan and Hegarty" in cards
-    assert "0 of 30 counted satellites tracked on two civil bands by" in cards   # "IGS" is a link
+    # each row's card names every range-error term with its value and kind, and the source of each number
+    assert "5.00 m, measured, published: Montenbruck, Steigenberger and Riley 2015" in cards
+    assert "1.23 m, measured, the CODE global ionosphere map of 17 Dec at this time, less the broadcast correction " \
+           "(GPS Klobuchar: the " in cards   # "IGS" after it is a link
+    assert "0.31 m, modelled, what is left after a receiver&#x27;s standard correction: RTCA DO-229" in cards
+    assert "0.25 m, assumed, noise and multipath of an aviation-grade receiver" in cards
+    assert "1.23 m, assumed, what dual frequency leaves: Galileo OS Service Definition Document 1.3, Table 34" in cards
+    assert "Kaplan and Hegarty" not in cards and "PDOP × UERE" not in cards
+    assert "worked out at 07:02 UTC" in cards and "this place" in cards
+    assert "0 of 30 counted satellites tracked on two civil bands by" in cards
     assert "</b> 9.0 now" in cards and "</b> 0.0 now" not in cards and "ionospheric correction" in cards
-    # a constellation whose orbit data could not be loaded is named as not counted, never dropped silently (DeepSeek)
     assert gs.CASE_MISSING.format(parts="GLONASS") in cards
-    # without cases the card is as before
     assert "geo-cases" not in gf.place_cards(_row("A", 9, 1.5), _row("B", 9, 2.0))
+
+
+def test_a_case_without_the_days_file_says_so_with_its_date():
+    kinds = [kind for kind, *_ in gs.CASE_ROW_LABELS]
+    for read, words in (({"status": "missing"}, "the position-error file could not be read"),
+                        ({"status": "stale", "day": "2026-12-17"}, "the position-error file is for 17 Dec"),
+                        ({"status": "settings", "mask": 5.0}, "worked out daily at 5° for in-service satellites")):
+        cards = gf.place_cards(_row("A", 9, 1.5), _row("B", 9, 2.0),
+                               {"A": [{"kind": k, "read": read, "constellations": "GPS", "used": 0, "counted": 0}
+                                      for k in kinds]}, "GPS")
+        assert cards.count('<span class="geo-case-num num idle">no data</span></span>') == 4   # the reason once, below
+        assert cards.count(f"<b>No data</b> {words}") == 4 or cards.count(words) >= 4   # and in each row's card
+
+
+def test_a_far_place_reads_the_nearest_point_and_says_how_far():
+    far = {**READ, "km": 412.0}
+    cards = gf.place_cards(_row("A", 9, 1.5), _row("B", 9, 2.0), {"A": [_case("own_single", 7.5, 1.5, read=far)]}, "NavIC")
+    assert "the nearest point worked out, 412 km away" in cards
 
 
 def test_a_place_card_names_the_test_overview_counts_a_place_served_by():
@@ -665,9 +690,9 @@ def test_a_place_card_names_the_test_overview_counts_a_place_served_by():
     assert gf.dop_summary([_row("A", 3, None), kolkata]) == f"1 without a position · PDOP over {ns.GEO_MAX_PDOP:g} at 1"
     assert gf.dop_summary([_row("Delhi, India", 9, 1.5)]) == "a position at every place now"
     # a zero error never divides (DeepSeek and Grok): two zeros are equal, a zero against more is simply tighter
-    zero = {"place": "A", "metres": 0.0}
-    assert "about equally" in gf.compare_words(zero, {"place": "B", "metres": 0.0})
-    assert gf.compare_words(zero, {"place": "B", "metres": 45.0}) == "A is pinned down more tightly than B."
+    zero = {"place": "A", "metres": 0.0, "PDOP": 1.0}
+    assert "about equally" in gf.compare_words(zero, {"place": "B", "metres": 0.0, "PDOP": 1.0})
+    assert gf.compare_words(zero, {"place": "B", "metres": 45.0, "PDOP": 9.0}) == "A is pinned down more tightly than B."
 
 
 def test_bunched_satellites_leave_a_bigger_patch_where_the_receiver_could_be():
@@ -868,7 +893,32 @@ def test_sky_and_ground_moves_with_your_place_until_another_place_is_picked_ther
     assert _heads(run(picked_first))[0] == '<div class="geo-head">The sky above Capital (Delhi)</div>'
 
 
-def test_a_place_picked_by_hand_stands_for_the_session_whatever_the_browser_says():
+@pytest.fixture
+def todays_file(monkeypatch):
+    """A daily position-error file for today for every constellation (ui/uere_data.py), its own figure rising
+    through the places in file order: 3.0 m, 3.1 m, ... so the lowest is the first listed."""
+    from datetime import datetime, timezone
+    from ui import uere_data
+
+    def published(name):
+        day = datetime.now(timezone.utc).date().isoformat()
+        named = {**gs.PLACES[name], **gs.CITIES}
+        grid = lambda value: [[value(i)] * 96 for i in range(len(named))]
+        case = {"satellites": ["A"] * 8, "no_data": None, "sigma_cm": grid(lambda i: 300 + 10 * i),
+                "seen": grid(lambda i: 8), "pdop_x100": grid(lambda i: 150),
+                "terms_cm": {t: grid(lambda i: 50) for t in uere_data.TERMS}, "iono_without_map": 0, "sis_assumed": [],
+                "flagged": []}
+        return {"version": 1, "day": day, "made": f"{day}T07:00:00Z", "start": f"{day}T00:00:00Z", "window_minutes": 15,
+                "windows": 96, "mask_deg": float(gs.ELEVATION_MASK_DEG), "models": {}, "sources": {},
+                "sis_source": "published", "missing": [],
+                "points": {"lat": [p[0] for p in named.values()], "lon": [p[1] for p in named.values()],
+                           "place": list(named)},
+                "cases": {kind: case for kind, *_ in gs.CASE_ROW_LABELS}}
+
+    monkeypatch.setattr(uere_data, "published", published)
+
+
+def test_a_place_picked_by_hand_stands_for_the_session_whatever_the_browser_says(todays_file):
     _, stands, why = _two_places("BeiDou-3", viewer_position=(12.3, 77.6), geo_you_picked="Lima, Peru",
                                  **{"geo_vs_picked_BeiDou-3": "Cairo, Egypt"})
 
@@ -886,7 +936,7 @@ def test_the_place_with_the_lowest_position_error_is_the_first_of_the_lowest_and
 
 
 @pytest.mark.parametrize("scope", ["QZSS", "BeiDou-3"])
-def test_compare_with_starts_at_the_listed_place_with_the_lowest_position_error_now(scope):
+def test_compare_with_starts_at_the_listed_place_with_the_lowest_position_error_now(scope, todays_file):
     at, stands, why = _two_places(scope)
 
     assert why[1] == f"lowest position error from {scope} alone now" and stands[1] in gs.CITIES and stands[1] != stands[0]
@@ -988,8 +1038,8 @@ def test_the_maps_key_is_a_row_of_marks_with_words_and_no_hex():
     key = gf.quality_legend_html()
 
     assert key.count("<li>") == 5 and "swatch diamond" in key and "swatch square" in key and "swatch ring" in key
-    assert "under 25 m" in key and "Your place" in key and not re.search(r"#[0-9a-fA-F]{3,6}\b", key)
-    assert 'class="lead"' in key and "Position error now" in key and "Selective Availability" in key   # said behind the words
+    assert "PDOP under 5" in key and "Your place" in key and not re.search(r"#[0-9a-fA-F]{3,6}\b", key)
+    assert 'class="lead"' in key and "PDOP</span>" in key and " m<" not in key   # the dots are the layout's band
 
 
 def test_a_one_step_pass_has_a_width_and_a_stretch_ends_at_the_first_step_below():
@@ -1119,3 +1169,16 @@ def test_a_plane_has_one_colour_on_the_map_in_the_sky_and_in_the_lanes(beidou):
     rows = [{"satellite": name, "in_view": False, "windows": []} for name in names]
     planes = [lane.split(" · ")[1] for lane in gf.view_timeline(rows, types, WHEN, INDIA).layout.yaxis.categoryarray]
     assert planes == sorted(planes)   # each satellite's lane under its plane
+
+
+def test_without_the_days_position_error_file_the_cards_say_no_data_and_why():
+    at, _, _ = _two_places("BeiDou-3")   # tests publish no file (tests/conftest.py)
+    cards = next(body for body in htmls(at) if body.startswith('<div class="geo-places">'))
+    assert cards.count('class="geo-metres num') == 2 and "the position-error file could not be read" in cards
+    assert "&asymp;" not in cards and "× 5 m" not in cards
+
+
+def test_with_the_days_file_the_cards_show_its_metres(todays_file):
+    at, stands, _ = _two_places("BeiDou-3")
+    cards = next(body for body in htmls(at) if body.startswith('<div class="geo-places">'))
+    assert re.search(r'class="geo-metres[^"]*">&asymp; \d+\.\d m<', cards) and "could not be read" not in cards

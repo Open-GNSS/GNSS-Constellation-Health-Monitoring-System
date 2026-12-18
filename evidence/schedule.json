@@ -25,6 +25,10 @@
      "why": "once a day, 04:35 UTC = 10:05 India time; export every Almanac table and verify a full restore before saving the private archive"},
     {"workflow": "rinex-check.yml", "group": "", "cron": "0 6,14,22 * * *",
      "why": "06:00, 14:00 and 22:00 UTC = 11:30, 19:30 and 03:30 India time; the IGS daily file for a day usually lands at BKG by 01:30 UTC the next day, but some days much later (16 Dec: BKG 09:04, ESA 18:02 on 17 Dec; 15 Dec: BKG 08:52 on 17 Dec), so a late file is picked up within 8 hours instead of the next morning"},
+    {"workflow": "uere-map.yml", "group": "", "cron": "30 23 * * *",
+     "why": "23:30 UTC = 05:00 India time: tomorrow's position-error file, so Geometry has one from midnight UTC; its ionosphere is the newest map then, two days old"},
+    {"workflow": "uere-map.yml", "group": "", "cron": "0 7 * * *",
+     "why": "07:00 UTC = 12:30 India time: today's file again with yesterday's ionosphere map, which CODE publishes at about 06:24 UTC"},
     {"workflow": "orbit-history.yml", "group": "", "cron": "0 0 * * 0",
      "why": "Sundays 00:00 UTC = 05:30 India time; a change to the tracked-satellite list also starts it at once"}
   ],

@@ -2,8 +2,7 @@
 name: UERE map
 
 on:
-  # To be started by the clock (cloudflare/clock/, evidence/schedule.json) after 06:30 UTC, once CODE's rapid ionosphere
-  # map for yesterday is out (about 06:24 UTC); until then, by hand. GitHub's own schedule drops runs.
+  # Started by the clock (cloudflare/clock/) at the times in evidence/schedule.json; GitHub's own schedule drops runs.
   workflow_dispatch:
 
 permissions:
@@ -37,7 +36,7 @@ jobs:
       - name: Build UERE files
         id: build
         run: |
-          DAY=$(date -u +%Y-%m-%d)
+          DAY=$(date -u -d '+12 hours' +%Y-%m-%d)   # the UTC day that starts within 12 hours (scripts/uere_map.py)
           echo "day=$DAY" >> "$GITHUB_OUTPUT"
           python scripts/uere_map.py --out-dir "$RUNNER_TEMP/uere" --day "$DAY"
         env:

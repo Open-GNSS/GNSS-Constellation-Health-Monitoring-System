@@ -5,6 +5,8 @@ from datetime import datetime, timedelta, timezone
 from itertools import combinations
 
 import numpy as np
+import requests
+import streamlit as st
 from skyfield.api import load
 from skyfield.framelib import itrs
 
@@ -57,8 +59,10 @@ def day_cases(own, others, dual, accuracy, gim, coeffs, lats, lons, times, mask_
 
     Each case: {"satellites": [names], "no_data": None | "unreadable" | "none", "sigma": (places, windows) metres NaN
     where there is no position, "seen": (places, windows) satellites used in view, "terms": {term: (places, windows)
-    root-mean-square over the satellites used, NaN where none}, "iono_without_map": satellite-windows in view whose
-    map value was missing, "sis_assumed": [names whose signal-in-space σ was assumed]}. A no_data case has no arrays."""
+    root-mean-square over the satellites used, NaN where none}, "pdop": (places, windows) the unweighted PDOP of the
+    satellites used, "iono_without_map": satellite-windows in view whose map value was missing, "sis_assumed": [names
+    with SIS_SOURCE "broadcast" that broadcast no accuracy], "flagged": [names left out: their broadcast accuracy is
+    SIS_FLAG_M or more]}. A no_data case has no arrays. The signal-in-space σ comes from us.SIS_SOURCE."""
     letter_of = {name: own_letter for name in own}
     satellites = dict(own)
     for part, group in others.items():
@@ -68,24 +72,28 @@ def day_cases(own, others, dual, accuracy, gim, coeffs, lats, lons, times, mask_
                 letter_of[name] = us.CONSTELLATION_LETTER[part]
     names = list(satellites)
     letters = [letter_of[name] for name in names]
-    sis, sis_assumed = [], []
+    sis, sis_assumed, flagged = [], [], []
     for name, letter in zip(names, letters):
         broadcast = (accuracy.get(name) or (None, None))[1]
-        if isinstance(broadcast, (int, float)) and not isinstance(broadcast, bool) and broadcast > 0:
+        sent = isinstance(broadcast, (int, float)) and not isinstance(broadcast, bool) and broadcast > 0
+        if sent and broadcast >= us.SIS_FLAG_M:
+            flagged.append(name)
+        if us.SIS_SOURCE == "broadcast" and sent:
             sis.append(float(broadcast))
         else:
-            sis.append(us.SIS_ASSUMED_M[letter])
-            sis_assumed.append(name)
+            sis.append(us.SIS_PUBLISHED_M[letter])
+            if us.SIS_SOURCE == "broadcast":
+                sis_assumed.append(name)
     default = {x: um.iono_free_factor(*us.DUAL_PAIR_HZ[x][:2]) for x in set(letters)}
     factor = [(factors or {}).get(name, default[letter]) for name, letter in zip(names, letters)]
-    own_col = np.array([name in own for name in names], bool)
+    fit = np.array([name not in flagged for name in names], bool)   # a satellite flagging itself is left out
+    own_col = np.array([name in own for name in names], bool) & fit
     dual_col = np.array([dual is not None and name in dual for name in names], bool)
-    columns = {"own_single": own_col, "multi_single": np.ones(len(names), bool),
-               "own_dual": own_col & dual_col, "multi_dual": dual_col}
+    columns = {"own_single": own_col, "multi_single": fit, "own_dual": own_col & dual_col, "multi_dual": fit & dual_col}
 
     shape = (len(lats), len(times))
     out = {}
-    for kind, _ in gs.CASE_ROW_LABELS:
+    for kind, *_ in gs.CASE_ROW_LABELS:
         used = [n for n, c in zip(names, columns[kind]) if c]
         if kind.endswith("dual") and dual is None:
             out[kind] = {"satellites": used, "no_data": "unreadable"}
@@ -94,7 +102,8 @@ def day_cases(own, others, dual, accuracy, gim, coeffs, lats, lons, times, mask_
         else:
             out[kind] = {"satellites": used, "no_data": None, "sigma": np.full(shape, np.nan),
                          "seen": np.zeros(shape, int), "terms": {t: np.full(shape, np.nan) for t in TERMS},
-                         "iono_without_map": 0, "sis_assumed": [n for n in sis_assumed if n in used]}
+                         "pdop": np.full(shape, np.nan), "iono_without_map": 0,
+                         "sis_assumed": [n for n in sis_assumed if n in used], "flagged": flagged}
     if not names:
         return out
     positions = np.stack([sat.at(_ts.from_datetimes(times)).frame_xyz(itrs).km for sat in satellites.values()])
@@ -112,7 +121,7 @@ def day_cases(own, others, dual, accuracy, gim, coeffs, lats, lons, times, mask_
             band = "dual" if kind.endswith("dual") else "single"
             parts = {"sis": terms["sis"], "iono": terms[f"iono_{band}"], "tropo": terms["tropo"],
                      "noise": terms[f"noise_{band}"]}
-            case["sigma"][:, w], _ = um.weighted_fix(enu, seen, um.uere_rss(*parts.values()))
+            case["sigma"][:, w], case["pdop"][:, w] = um.weighted_fix(enu, seen, um.uere_rss(*parts.values()))
             case["seen"][:, w] = seen.sum(1)
             with np.errstate(invalid="ignore"):
                 for term, values in parts.items():
@@ -142,7 +151,8 @@ def model_words(letter, coeffs):
     f1, f2, n1, n2 = us.DUAL_PAIR_HZ[letter]
     return {"iono_model": um.klobuchar_model_for_letter(letter, coeffs)[2], "iono_words": us.IONO_MODEL_WORDS[letter],
             "single_carrier_mhz": us.SINGLE_CARRIER_HZ[letter] / 1e6, "dual_pair": [n1, n2],
-            "if_factor": round(um.iono_free_factor(f1, f2), 4), "sis_assumed_m": us.SIS_ASSUMED_M[letter]}
+            "if_factor": round(um.iono_free_factor(f1, f2), 4), "sis_published_m": us.SIS_PUBLISHED_M[letter],
+            "sis_published_from": us.SIS_PUBLISHED_FROM[letter]}
 
 
 def build(name, own, others, missing, dual, accuracy, gim, coeffs, day, map_day, sources, now=None, factors=None):
@@ -166,7 +176,8 @@ def build(name, own, others, missing, dual, accuracy, gim, coeffs, day, map_day,
         payload_cases[kind] = {"satellites": case["satellites"], "no_data": None, "sigma_cm": _cm(case["sigma"]),
                                "seen": case["seen"].tolist(),
                                "terms_cm": {t: _cm(v) for t, v in case["terms"].items()},
-                               "iono_without_map": case["iono_without_map"], "sis_assumed": case["sis_assumed"]}
+                               "pdop_x100": _cm(case["pdop"]), "iono_without_map": case["iono_without_map"],
+                               "sis_assumed": case["sis_assumed"], "flagged": case["flagged"]}
     return {
         "version": 1,
         "constellation": name,
@@ -179,8 +190,59 @@ def build(name, own, others, missing, dual, accuracy, gim, coeffs, day, map_day,
         "grid_deg": ns.GEO_GRID_DEG["regional" if regional else "global"],
         "regional": regional,
         "sources": sources,
+        "sis_source": us.SIS_SOURCE,
         "models": {x: model_words(x, coeffs) for x in sorted(letters)},
         "missing": missing,
         "points": {"lat": lats.tolist(), "lon": lons.tolist(), "place": place},
         "cases": payload_cases,
     }
+
+
+@st.cache_data(ttl=3600, show_spinner=False)
+def published(name):
+    """One constellation's published file (us.UERE_URL), or {} when it cannot be read."""
+    try:
+        payload = requests.get(us.UERE_URL.format(file=us.FILE_NAMES[name]), timeout=8).json()
+    except (requests.RequestException, ValueError, KeyError):
+        return {}
+    return payload if isinstance(payload, dict) and payload.get("version") == 1 else {}
+
+
+def _km(lat1, lon1, lat2, lon2):
+    """Great-circle distances in km (haversine); takes arrays."""
+    p1, p2, dl = np.radians(lat1), np.radians(lat2), np.radians(np.asarray(lon2) - np.asarray(lon1))
+    return 2 * 6371.0 * np.arcsin(np.sqrt(np.sin((p2 - p1) / 2) ** 2 + np.cos(p1) * np.cos(p2) * np.sin(dl / 2) ** 2))
+
+
+def at_place(payload, place, lat, lon, now):
+    """The four cases at one place now, read from a published file: {"status": "ok" | "missing" | "stale", "day",
+    "made", "km": how far the point read is from the place (0 for a named place, which is in the file), "cases":
+    {kind: {"metres", "pdop" (None where no position), "seen", "terms": {term: metres}, "no_data", "used",
+    "sis_assumed", "flagged"}}, "models", "sources", "sis_source"}. "stale" when the file is for another UTC day than
+    `now`'s (its numbers are that day's satellites at that time), "missing" when there is none: no cases then."""
+    if not payload:
+        return {"status": "missing", "cases": {}}
+    out = {key: payload.get(key) for key in ("day", "made", "models", "sources", "sis_source", "missing")}
+    if payload.get("day") != now.date().isoformat():
+        return {**out, "status": "stale", "cases": {}}
+    points = payload["points"]
+    if place in points["place"]:
+        i, km = points["place"].index(place), 0.0
+    else:
+        far = _km(lat, lon, np.array(points["lat"]), np.array(points["lon"]))
+        i = int(np.argmin(far))
+        km = float(far[i])
+    start = datetime.fromisoformat(payload["start"].replace("Z", "+00:00"))
+    w = min(max(int((now - start).total_seconds() // (payload["window_minutes"] * 60)), 0), payload["windows"] - 1)
+    cases = {}
+    for kind, case in payload["cases"].items():
+        if case.get("no_data"):
+            cases[kind] = {"no_data": case["no_data"], "used": len(case.get("satellites", []))}
+            continue
+        sigma, pdop = case["sigma_cm"][i][w], case["pdop_x100"][i][w]
+        cases[kind] = {"no_data": None, "metres": None if sigma is None else sigma / 100,
+                       "pdop": None if pdop is None else pdop / 100, "seen": case["seen"][i][w],
+                       "terms": {t: (None if v[i][w] is None else v[i][w] / 100) for t, v in case["terms_cm"].items()},
+                       "used": len(case["satellites"]), "sis_assumed": len(case.get("sis_assumed", [])),
+                       "flagged": case.get("flagged", [])}
+    return {**out, "status": "ok", "km": km, "cases": cases}

@@ -56,7 +56,7 @@
 .st-key-geo_ask { position: absolute; width: 0; height: 0; overflow: hidden; }
 /* the one plain line under a picture or a card's head: what it says right now */
 .geo-say { margin: 4px 0 8px; font-size: var(--fs-body); color: var(--ink); font-weight: 600; overflow-wrap: anywhere; }
-.geo-bands .br { display: grid; grid-template-columns: minmax(80px, 1fr) minmax(70px, 1fr) minmax(90px, 1.2fr) minmax(0, 2fr); gap: 10px;
+.geo-bands .br { display: grid; grid-template-columns: minmax(80px, 1fr) minmax(70px, 2fr); gap: 10px;
   padding: 7px 0; font-size: var(--fs-body); }
 .geo-bands .br + .br { border-top: 1px solid var(--edge); }
 .geo-bands .br.hd { color: var(--fc-small); font-size: var(--fs-small); font-weight: 600; padding-top: 0; }
@@ -73,9 +73,6 @@
   .geo-places { grid-template-columns: minmax(0, 1fr); }
   .geo-case-value small { max-width: 11em; }   /* the reason wraps under its word; the heading keeps its room */
   [class*="st-key-geo_card_"] { padding: 12px 8px 4px; }
-  .geo-bands .br { grid-template-columns: minmax(70px, 1fr) minmax(0, 1fr) minmax(0, 1.2fr); }
-  .geo-bands .br > :last-child { grid-column: 1 / -1; color: var(--fc-small); }
-  .geo-bands .br.hd > :last-child { display: none; }
 }
 /* the city map is as wide as its card and half as tall, the shape its degrees are drawn in (MAP_ASPECT), so land fills it */
 .st-key-geo_qmap [data-testid="stPlotlyChart"], .st-key-geo_qmap .js-plotly-plot, .st-key-geo_qmap .plot-container { aspect-ratio: 2 / 1; height: auto !important; width: 100%; }
@@ -93,8 +90,4 @@
 /* the help's two sketches, spread and bunched, side by side; one under the other on a narrow phone */
 .geo-sketches { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 8px 20px; margin-top: 8px; }
 .geo-sketch { margin: 0; display: grid; gap: 4px; }
-/* the quality bands in a help column: band, PDOP and metres in a row, what that is like under them */
-.how .geo-bands .br { grid-template-columns: minmax(70px, 1fr) minmax(0, 1fr) minmax(0, 1.2fr); }
-.how .geo-bands .br > :last-child { grid-column: 1 / -1; color: var(--fc-small); }
-.how .geo-bands .br.hd > :last-child { display: none; }
 .geo-sketch figcaption { font-size: var(--fs-small); font-weight: 600; color: var(--ink); }

@@ -20,6 +20,7 @@ ALMANAC_EXPORT_WORKFLOW = "almanac-export.yml"
 UPDATE_TLE_WORKFLOW = "orbit-history.yml"
 TESTS_WORKFLOW = "tests.yml"
 CONTACT_SCAN_WORKFLOW = "contact-scan.yml"
+UERE_MAP_WORKFLOW = "uere-map.yml"
 
 ARCHIVE_ALL_LOG = "archive all"
 ARCHIVE_LOG_ALIASES = {ARCHIVE_ALL_LOG: ARCHIVE_WORKFLOW}
@@ -84,6 +85,9 @@ JOBS: list[Job] = [
     Job(UPDATE_TLE_WORKFLOW, "", "Update orbit data",
         "Refreshes private Space-Track orbit history in the archive", None, "update_tle_data",
         (("update-tle-data", "Update orbit data"),), None, False),
+    Job(UERE_MAP_WORKFLOW, "", "Position error map",
+        "Works out each satellite's range error and the position error at every place for the UTC day, for Geometry",
+        None, "uere_map", (("uere-map", "Position error map"),), None, False),
     Job(CONTACT_SCAN_WORKFLOW, "", "Contact attachment scan",
         "Scans the contact inbox's attachments for viruses with ClamAV", None, "contact_scan", (), None, False),
     Job(TESTS_WORKFLOW, "", "Tests", "Runs every test on each change", None, "tests", (), None, False),
