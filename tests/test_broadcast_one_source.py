@@ -59,20 +59,31 @@ def test_the_readme_and_console_words_say_both_runs():
     assert "06:00, 14:00 and 22:00 UTC" in words and "same day" not in words
 
 
-def test_home_and_the_tables_word_the_month_the_same_in_any_locale(monkeypatch):
-    """Review (Grok): Home used %b, which follows the process locale, and the shared words a fixed English month."""
-    import locale
+def test_home_and_the_tables_word_the_month_the_same_in_any_locale():
+    """Reviews (Grok): %b follows the process locale, so Home, the map and the orbit tables could print "Dez" beside
+    "Dec". A locale test is skipped where the locale is not installed (CI), so the source is checked instead."""
+    import inspect
+    from ui import orbit_age
+    from ui.components import world_view
     home = _home()
-    gap = _payload(monkeypatch)
-    summary = _summary(monkeypatch, "QZSS", gap)
-    try:
-        locale.setlocale(locale.LC_TIME, "de_DE.UTF-8")
-    except locale.Error:
-        return
-    try:
-        assert "broadcast 15 Dec 12:59 UTC" in home._broadcast_line(summary)
-    finally:
-        locale.setlocale(locale.LC_TIME, "C")
+    for source in (inspect.getsource(orbit_age), inspect.getsource(world_view), inspect.getsource(home._broadcast_line)):
+        assert "%b" not in source
+    assert orbit_age._day_words("2026-12-14") == "14 Dec" and orbit_age.broadcast_when("2026-12-15T12:59:42") == "15 Dec 12:59 UTC"
+
+
+def test_the_design_doc_says_three_runs_and_the_real_time_copy():
+    """Review (Grok): docs/system-design.md still called the RINEX check a daily job and said health came from the
+    daily IGS file."""
+    doc = (ROOT / "docs/system-design.md").read_text(encoding="utf-8")
+    row = next(line for line in doc.splitlines() if line.startswith("| RINEX check |"))
+    assert "Daily job" not in row and "06:00, 14:00 and 22:00 UTC" in row
+    assert "broadcast health and accuracy from the daily IGS file" not in doc
+
+
+def test_the_assistant_eval_asks_for_every_run_time():
+    from tests.assistant_eval import QUESTIONS
+    case = next(c for c in QUESTIONS if c["question"] == "At what time does the RINEX check run?")
+    assert {fact[0] for fact in case["facts"]} >= {"06:00", "14:00", "22:00"}
 
 
 def test_the_rinex_workflow_header_says_how_often_it_runs():

@@ -26,7 +26,7 @@ def _tag_words(row):
 
 
 def _when(epoch):
-    return "not known" if epoch is None else f"{epoch.day} {epoch:%b %H:%M} UTC"
+    return "not known" if epoch is None else f"{epoch.day} {_MONTHS[epoch.month - 1]} {epoch:%H:%M} UTC"
 
 
 _MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
@@ -88,7 +88,7 @@ def _day_words(day):
         at = datetime.strptime(day, "%Y-%m-%d").date()
     except ValueError:
         return None
-    return f"{at.day} {at:%b}"
+    return f"{at.day} {_MONTHS[at.month - 1]}"
 
 
 def _gap_by_satellite(gap):
