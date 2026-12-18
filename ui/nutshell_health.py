@@ -8,7 +8,7 @@ from html import escape
 
 from analysis.commissioning import SETTLING_DAYS
 from evidence.registry_tables import judged_by_plane
-from ui import icons, limits, nutshell, sat_grid, surfaces, systems, three_measures
+from ui import almanac_status, icons, limits, nutshell, sat_grid, surfaces, systems, three_measures
 from ui import nutshell_settings as ns
 from ui.home_settings import WEIGHT_TONES
 from ui import system_summary
@@ -99,10 +99,16 @@ def funnel(measured, result):
     well = [healthy(s) for s in sats] + gone
     q = "" if kind == "plane" else nutshell.q("deadband")
 
+    # the header's satellites (ui/almanac_status.py COUNTED, or all measured when no status was read): every row is
+    # out of these, so the last row's count is the header's (D1, 18 Dec: "3 of 4" in the header, "3 of 6" at the
+    # funnel's foot). A new satellite, or one testing, spare or retired, is drawn with its reason but outside the count.
+    inside = {s["name"] for s in measured["sats"] if s.get("operating_status") in (None, *almanac_status.COUNTED)}
+    counted = [name in inside for name in columns]
+
     def label(words, cells, tip=""):
-        """(the step's name, "x of y"): x pass, of the y satellites that reached this step."""
-        reached = sum(state != "out" for state, _ in cells)
-        return f"{escape(words)}{tip}", f'<b>{sum(state == "ok" for state, _ in cells)}</b> of {reached}'
+        """(the step's name, "x of y"): x pass, of the header's satellites."""
+        passed = sum(state == "ok" for (state, _), inside in zip(cells, counted) if inside)
+        return f"{escape(words)}{tip}", f'<b>{passed}</b> of {sum(counted)}'
 
     rows = [(label(ns.FUNNEL_STEPS["tracked"], tracked), tracked),
             (label(ns.FUNNEL_STEPS["scored"], scored), scored),

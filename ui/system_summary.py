@@ -182,8 +182,8 @@ def summary(name, result, gap=None):
     settling: {satellite: which stage it is at} for the new satellites not scored yet, which are not counted. planes: plane_drift's rows for a
     system judged by plane, else {}. `gap` is ui.data.orbit_gap()'s payload.
     One operating-status snapshot supplies operating_status, operating and lifecycle_phase per satellite. When read,
-    only in-service satellites can be healthy; the denominator includes in service and not usable, with unknown
-    counted separately. almanac_line gives the status engine's age or says operating status was not read.
+    only in-service satellites can be healthy; the denominator is every satellite in service, not usable or with no
+    data (ui/almanac_status.py COUNTED), and how many have no data is said beside it. almanac_line gives the status engine's age or says operating status was not read.
     """
     by_plane = judged_by_plane(name)
     sats = _plane_satellites(result) if by_plane else _slot_satellites(result)

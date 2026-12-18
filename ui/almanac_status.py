@@ -6,6 +6,8 @@ from evidence.registry_tables import dashboard_registry_rows
 from ui.overview_settings import (OPERATING_AS_OF_WORDS, OPERATING_NO_TIME_WORDS, OPERATING_NOT_READ_WORDS,
                                   OPERATING_NOT_REFRESHED_WORDS)
 
+COUNTED = ("in service", "not usable", "unknown")   # the operating statuses inside "x of y"
+
 
 def _age_line(reading):
     snapshot = reading["snapshot"]
@@ -61,7 +63,9 @@ def apply(name, sats, reading, moving=()):
             sat["ok"] = sat["ok"] and sat["operating_status"] == "in service"
     return {
         "healthy": sum(sat["ok"] for sat in sats),
-        "total": sum(sat["operating_status"] in ("in service", "not usable") for sat in sats) if available else len(sats),
+        # one denominator for every count of these satellites (Home's card and bar, Overview's header and funnel):
+        # in service, not usable and no data; testing, spare and retired are outside it
+        "total": sum(sat["operating_status"] in COUNTED for sat in sats) if available else len(sats),
         "unknown": sum(sat["operating_status"] == "unknown" for sat in sats),
         "almanac_read": available,
         "almanac_line": _age_line(reading),
@@ -77,10 +81,8 @@ def combine(parts):
             "almanac_line": " · ".join(lines) or OPERATING_NOT_READ_WORDS}
 
 
-def count_words(summary, words, *, status_time=True):
-    """The count's muted words, optional no-data satellites, and optionally the operating-status age once."""
+def count_words(summary, words):
+    """The count's muted words, how many of its satellites have no data, and the operating-status age once."""
     if summary.get("unknown"):
         words += f" · {summary['unknown']} no data"
-    if status_time:
-        words += " · " + summary.get("almanac_line", OPERATING_NOT_READ_WORDS)
-    return words
+    return words + " · " + summary.get("almanac_line", OPERATING_NOT_READ_WORDS)

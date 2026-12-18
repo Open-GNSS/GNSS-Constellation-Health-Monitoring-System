@@ -56,7 +56,8 @@ def test_one_more_uses_the_same_score_rule_as_the_header():
 def test_funnel_is_a_column_per_satellite_with_why_in_each_square():
     result = {"health": pd.DataFrame({"Satellite": ["A", "B", "C"]}), "set_aside": ["D"], "moving": {"E": "2026-11-01"}}
     html = nh.funnel(_measured(), result)
-    for count in ("<b>5</b>", "<b>3</b>", "<b>2</b>", "<b>1</b>"):   # tracked, scored, in position, healthy
+    # tracked, scored, in position, healthy: each of the header's 4; new E is drawn, outside the count (18 Dec)
+    for count in ("<b>4</b> of 4", "<b>3</b> of 4", "<b>2</b> of 4", "<b>1</b> of 4"):
         assert count in html
     assert html.count('class="sg-row"') == 4 and html.count("sg-sq ") == 4 * 5 + 4   # 4 rows of 5, then the key
     assert "<b>D</b><br>set aside: not scored" in html and "<b>E</b><br>new since 2026-11-01" in html

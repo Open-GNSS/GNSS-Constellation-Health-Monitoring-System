@@ -43,11 +43,15 @@ Every other assertion about the same satellite and kind is kept as an input: `co
 comes from another origin than the winner's, `beat` when from the same origin.
 
 **The dashboard** reads only the snapshot (`ui/almanac_status.py`): a satellite counts as healthy only when its
-operating status is in service; "x of y" counts in service and not usable, with no data shown beside it; the count
+operating status is in service; "x of y" has one denominator everywhere (Home's cards and bar, Overview's header and
+funnel): every satellite in service, not usable or with no data, how many have no data said beside it (testing, spare
+and retired are outside it); the count
 says how old the status is ("Operating status as of 06:41 UTC", or "Operating status not refreshed; as of …"); each
 satellite's card shows its status, why, and the source. Each constellation's score is scaled by its share in service:
-in service over in service and not usable (no data is in neither). Home says the count once, in one line and a bar of
-four parts (in service and healthy, in service and not, not usable, no data). With no snapshot at all it says
+in service over in service and not usable (no data is in neither), said as "4 of 4 with a status". Home says the count
+once, in one line and a bar of four parts (in service and healthy, in service and not, not usable, no data); each
+constellation's card has the same four parts with the same marks, the amber one's reasons named after it. With no
+snapshot at all it says
 "Operating status not read" and applies no status.
 
 ## Watching and keeping it (v1)

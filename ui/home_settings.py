@@ -43,7 +43,7 @@ HEAT_MEASURE = {"clock_steady": "clock"}   # a row's key where the score names t
 HEAT_NOT_SCORED = "shown, not scored"
 HEAT_SCALES = "multiplies the score: × {share:.2f}"   # the in-service row: the share in service over in service + not usable
 HEAT_IN_SERVICE = ("in service", {"in service": ("ok", "in service"), "not usable": ("drop", "not usable, by its operator"),
-                                   "unknown": ("idle", "no data"), None: ("idle", "no data")})
+                                   "unknown": ("idle", "no data"), None: ("idle", "status not read")})
 # a status other than these (testing, spare, retired) is said in its own word, not as no data
 HEAT_SAYS = ("says healthy", {"ok": ("ok", "flags itself healthy"), "bad": ("drop", "flags itself unhealthy"),
                               "silent": ("drop", "not in the broadcast file"), None: ("idle", "no broadcast check read")})
@@ -87,7 +87,7 @@ EXPLAINED = {
 # "Need help reading this page?": the same order the whole dashboard follows. (icon in ui/icons.py MASKED, heading,
 # [(term, words, picture)]). A plain string among the points starts a group under that small heading. words is one
 # short line or a list of short bullets. picture, drawn before the term, is an icon name (ui/icons.py MASKED), a
-# state's mark ("mark:ok", "mark:warn", "mark:bad", "mark:accent"), "gauge" (a small score ring) or "weights" (the
+# state's mark ("mark:ok", "mark:warn", "mark:no", "mark:none": the bar's parts, ui/theme.css), "gauge" (a small score ring) or "weights" (the
 # mission weights as bars, from ui/limits.py), or "" for none.
 HOW = [
     ("radar", "What is measured", [
@@ -105,24 +105,27 @@ HOW = [
                                   "every position fix"),
                      ("Global", "8 to 12 satellites in view: a receiver can leave out one bad clock")], "weights"),
         "The states round the score",
-        ("Healthy and in place", [("Means", "its orbit scores 80 or more of 100, and it is where it should be: in its "
-                                            "slot, or in step with its plane"),
-                                  ("Colours", "our line: green from 80, amber from 60")], "mark:ok"),
-        ("Not counted healthy", [("Means", "still in the total, but not healthy and in place; the card counts each "
-                                           "under the first of these that applies"),
+        ("In service, healthy and in place", [("Means", "its operator has it in service, its orbit scores 80 or more "
+                                                       "of 100, and it is where it should be: in its slot, or in step "
+                                                       "with its plane"),
+                                              ("Colours", "our line: green from 80, amber from 60")], "mark:ok"),
+        ("In service, not counted healthy", [("Means", "its operator has it in service, but it is not healthy and in "
+                                                       "place; the card names the first of these that applies"),
                                  ("Flagged unhealthy", "the health flag it broadcasts says unhealthy"),
-                                 ("Not usable", "the operator's operating status is not usable; the card shows that status"),
+                                 ("Set aside", "retired: moved up to a graveyard orbit, above the working ones, after its "
+                                               "service ended; never judged"),
                                  ("Off its slot", "outside its slot's longitude deadband (one held over a longitude)"),
                                  ("Off its plane, out of step", "its RAAN offset, or its gap to its neighbours along "
                                                                 "the plane, is outside the limit (one in a medium orbit)"),
                                  ("Not in its listed plane", "the IGS satellite file lists it in another plane"),
                                  ("Score under 80", "its score is under 80 of 100"),
-                                 ("No data", "not in the broadcast file, no service status, position not known or no "
-                                             "score: nothing to show it healthy, which is not a fault found")],
+                                 ("Not in the broadcast file, position not known, no score",
+                                  "nothing to show it healthy, which is not a fault found")],
          "mark:warn"),
-        ("Set aside", [("Means", "retired: moved up to a graveyard orbit, above the working ones, after its service "
-                                 "ended"),
-                       ("Counted?", "in the total, never judged")], "mark:bad"),
+        ("Not usable, by its operator", [("Means", "the operating status we hold for it says not usable"),
+                                         ("Counted?", "in the total, never healthy")], "mark:no"),
+        ("No data", [("Means", "we hold no operating status for it"),
+                     ("Counted?", "in the total, never healthy; not a fault found")], "mark:none"),
         "Key health attributes",
         ("Orbit kept", [("Means", "the satellite is on the orbit it was placed in"),
                         ("Passes when", "every part of its orbit scores 80 or more of 100: its inclination for one held over a "
@@ -143,7 +146,7 @@ HOW = [
                         ("From", "the health flag the operator broadcasts, our check of a new satellite's first months, the "
                                  "satellite catalogue's retired list, and reasons written in our satellite registry"),
                         ("In the score", "it scales the measured score by the share in service: in service over in "
-                                         "service and not usable; a satellite with no data is in neither")], "mark:ok"),
+                                         "service and not usable; a satellite with no data is in neither")], "power"),
         ("Says healthy", [("Means", "the broadcast health flag each satellite sends about itself"),
                           ("From", "BKG's real-time copy of the broadcast messages, read every 20 minutes (the IGS daily file where it has none)"),
                           ("In the score", "shown on an opened card, not multiplied into the score")], "broadcast"),
@@ -213,9 +216,12 @@ CONTACT_ADDRESS = "contact@opengnss.org"
 HOW_LINKS = {
     "score": "What is measured",
     "flag matches our check": "What is measured",
+    "in service, healthy and in place": "What is measured",
+    "in service, not counted healthy": "What is measured",
+    "not usable, by its operator": "What is measured",
+    "no data": "What is measured",
     "healthy and in place": "What is measured",
     "not counted healthy": "What is measured",
-    "set aside": "What is measured",
     "new, not scored yet": "What we are working towards",
     "orbit kept": "What is measured",
     "station held": "What is measured",

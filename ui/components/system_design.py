@@ -149,7 +149,7 @@ PARTS = {
              "The database refuses UPDATE and DELETE; a wrong row is withdrawn by a retraction row with a reason and a name",
              "After each write an immutable, hashed snapshot goes to R2; the dashboard reads only that and keeps the last good copy",
              "The clock Worker restarts a silent engine once; every night the whole Almanac is copied to the private archive and restored to check it"],
-            ["The dashboard counts satellites from the status engine's decisions and shows how old the status is; a satellite with no decision is unknown",
+            ["The dashboard counts satellites from the status engine's decisions and shows how old the status is; a satellite with no decision has no data",
              "Down: writes wait in each engine's outbox and are sent on its next run; the dashboard keeps its last good snapshot"],
             "cloudflare/almanac/ · almanac/ · scripts/almanac_export.py · docs/almanac.md"),
     "ext": ("Claim extraction", "planned",

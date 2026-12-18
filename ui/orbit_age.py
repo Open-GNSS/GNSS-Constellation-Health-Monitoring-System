@@ -128,7 +128,7 @@ def _broadcast_items(status):
     if not status:
         return []
     words, _ = health_words(status)
-    items = [("", "Broadcast health", "unknown" if words == "-" else words)]
+    items = [("", "Broadcast health", "no data" if words == "-" else words)]
     accuracy = status.get("accuracy_m")
     if isinstance(accuracy, (int, float)) and not isinstance(accuracy, bool):
         items.append(("", "Broadcast accuracy", f"{accuracy:.1f} m"))

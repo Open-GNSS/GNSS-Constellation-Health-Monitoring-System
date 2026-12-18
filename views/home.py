@@ -25,14 +25,9 @@ from ui.limits import CARE_MAX_SHARE, CARE_RECENT_DAYS, MEASURE_WEIGHTS, MISSION
 from ui.system_summary import HEALTHY_FROM, whole
 from ui.systems import SYSTEMS as SYSTEMS_PARTS, part_name
 
-# The states a satellite can be in: (class, what it means), in the order a row lists them. Each has its own mark
-# (ui/theme.css: round, diamond, square, ring), so the colour only backs it up.
-STATES = [("ok", "healthy and in place"), ("warn", "not counted healthy"), ("bad", "set aside"),
-          ("accent", "new, not scored yet")]
-
-
-def _dot(sat):
-    return "ok" if sat["ok"] else "bad" if sat["state"] == palette.SLOT_LEFT else "warn"
+# A card's states are the bar's parts (ui/home_settings.py HEADLINE_BAR), each with its own mark in ui/theme.css
+# (round, diamond, cross, dash), so one mark means one thing on the whole page; a new satellite not scored yet is the ring.
+NEW_WORDS = "new, not scored yet"
 
 
 def _under(score, line):
@@ -40,49 +35,50 @@ def _under(score, line):
 
 
 def _reason(sat):
-    """Why a satellite still in the total is not counted healthy: (its rule's place, words) for the first rule that
-    applies, those measured or reported before those that are no data. The rules are ui/system_summary.py's and
-    ui/almanac_status.py's; ui/home_settings.py HOW's "Not counted healthy" card says each in full."""
-    parts, status, state, score = sat.get("parts") or {}, sat.get("operating_status"), sat["state"], sat["score"]
+    """Why a satellite in service is not counted healthy: (its rule's place, words) for the first rule that applies,
+    those measured or reported before those that are no data. The rules are ui/system_summary.py's; ui/home_settings.py
+    HOW's "In service, not counted healthy" card says each in full. Its operating status is not among them: not
+    usable and no data are parts of their own (_bar_buckets)."""
+    parts, state, score = sat.get("parts") or {}, sat["state"], sat["score"]
     by_plane, off = "plane" in parts or "spacing" in parts, state == palette.SLOT_OFF
     rules = [("flagged unhealthy", sat.get("broadcast") == "bad"),
-             (status, status not in (None, "in service", "unknown")),   # the Almanac's own word: "not usable", ...
+             ("set aside", sat.get("group") == "set aside"),   # retired to a graveyard orbit: in the total, never judged
              ("off its slot", off and not by_plane),
              ("off its plane", off and by_plane and _under(parts.get("plane"), 100)),
              ("out of step", off and by_plane and _under(parts.get("spacing"), 100)),
              ("not in its listed plane", off and by_plane),   # the IGS satellite file names another plane
              (f"score under {HEALTHY_FROM:g}", _under(score, HEALTHY_FROM)),
              ("not in the broadcast file", sat.get("broadcast") == "silent"),
-             ("no service status", status == "unknown"),
              ("position not known", state == palette.SLOT_UNKNOWN),
              ("no score", score is None)]
     return next(((at, words) for at, (words, applies) in enumerate(rules) if applies), (len(rules), "not counted healthy"))
 
 
 def _counted(system, split):
-    """The card face's counts in words, each beside its mark; the amber ones by reason, largest first."""
+    """The card face's counts in words, each beside its part's mark; after the amber one, its reasons, largest first,
+    so one mark means one part and the reasons are told apart in words."""
     out = []
     for kind, meaning, count in split:
-        if kind != "warn":
-            out.append(f'<span><i class="{kind}"></i>{count} {escape(meaning)}</span>')
-            continue
-        reasons = Counter(_reason(sat) for sat in system["sats"] if _dot(sat) == "warn")
-        # "not usable" (the operator's word) has its own mark, the one Home's bar gives it (ui/home_settings.py HEADLINE_BAR)
-        out += [f'<span><i class="{"no" if words == "not usable" else "warn"}"></i>{n} {escape(words)}</span>'
-                for (_, words), n in sorted(reasons.items(), key=lambda reason: (-reason[1], reason[0][0]))]
+        words = meaning
+        if kind == "warn":
+            reasons = Counter(_reason(sat) for sat in _bar_buckets({system["name"]: system})[0]["warn"])
+            words += ": " + ", ".join(f"{n} {reason}" for (_, reason), n in
+                                      sorted(reasons.items(), key=lambda item: (-item[1], item[0][0])))
+        out.append(f'<span><i class="{kind}"></i>{count} {escape(words)}</span>')
     return "".join(out)
 
 
 ARC, GAP = 270, 3   # the gauge's ring: degrees it spans (open at the bottom, like a speedometer), and between parts
+RING_COLOURS = {"no": "bad", "none": "idle"}   # a part's colour in the ring where its class is not a colour's name
 
 
 def _split(system):
-    """[(state, what it means, how many)] for the states that have any satellite, in STATES' order."""
-    counts = {kind: 0 for kind, _ in STATES}
-    for sat in system["sats"]:
-        counts[_dot(sat)] += 1
-    counts["accent"] = len(system["settling"])
-    return [(kind, meaning, counts[kind]) for kind, meaning in STATES if counts[kind]]
+    """[(part, what it means, how many)] for the bar's parts that have any satellite, in the bar's order (Home's bar
+    and every card by one rule, _bar_buckets), then the new satellites not scored yet."""
+    buckets, combined = _bar_buckets({system["name"]: system})
+    parts = HEADLINE_BAR if combined["almanac_read"] else HEADLINE_BAR_NO_READ
+    split = [(kind, meaning, len(buckets[kind])) for kind, meaning in parts if buckets[kind]]
+    return split + ([("accent", NEW_WORDS, len(system["settling"]))] if system["settling"] else [])
 
 
 def _gauge(system, split):
@@ -92,7 +88,8 @@ def _gauge(system, split):
     gaps = GAP * (len(split) > 1)
     for kind, _, count in split:
         end = at + (ARC - gaps * len(split)) * count / total
-        stops += [f"var(--{kind}) {at:.1f}deg {end:.1f}deg", f"transparent {end:.1f}deg {end + gaps:.1f}deg"]
+        colour = RING_COLOURS.get(kind, kind)
+        stops += [f"var(--{colour}) {at:.1f}deg {end:.1f}deg", f"transparent {end:.1f}deg {end + gaps:.1f}deg"]
         at = end + gaps
     ring = f"conic-gradient(from {-ARC / 2:g}deg, {', '.join(stops)}, transparent {at:.1f}deg)" if split else "none"
     score = system["score"]
@@ -123,7 +120,8 @@ def _how_scored(system, index):
     used, mission = len(system["score_parts"]), MISSION.get(system["name"], "global")
     weights = sorted(_weights(system).items(), key=lambda item: -item[1])
     usable = system.get("usable")
-    usable_note = (f" Then multiplied by the share its operator has in service: {usable[0]} of {usable[1]}."
+    usable_note = (f" Then multiplied by the share its operator has in service: "
+                   f"{three_measures.USABLE_COUNT.format(ok=usable[0], judged=usable[1])}."
                    if used and usable and usable[1] else "")
     return tooltip.tip_html('how this is scored', tooltip.glance(
         f"{len(weights)} measures, weighed for a {mission} constellation", [
@@ -171,7 +169,7 @@ def _heat(system, index):
         judged = [state for state, _ in cells if state in ("ok", "drop")]
         count = f"{judged.count('ok')} of {len(judged)}" if judged else "not read"
         if key == "usable" and system.get("usable") and system["usable"][1]:   # the score's share: silent ones not judged
-            count = "{} of {}".format(*system["usable"])
+            count = "{} of {}".format(*system["usable"])   # like every row: of the squares judged, no data grey
         measure = HEAT_MEASURE.get(key, key)   # the row's key is the satellite's field; the score's may differ
         usable = system.get("usable_part")
         weight = (HEAT_SCALES.format(share=usable[2]) if key == "usable" and usable
@@ -255,7 +253,7 @@ def _row(system, unread=None, index=0, steps="", sentence=""):
     key = "".join(f'<span><i class="{kind}"></i>{_explained(meaning)}</span>' for kind, meaning, _ in split)
     # the face's one sentence: the constellation's own next-step line (a sentence written for people), else its first note
     teaser = sentence or (notes[0] if notes else "")
-    satellites = [calm.row("Key health attributes", _heat(system, index), value_html=True)]
+    satellites = [calm.row("Key health attributes", _heat(system, index), value_html=True, row_class="calm-list-wide")]
     if record := three_measures.record_line(name):
         satellites.insert(0, calm.row("Record", record, value_html=True))
     if chips:
@@ -270,8 +268,7 @@ def _row(system, unread=None, index=0, steps="", sentence=""):
         notes_rows.insert(0, calm.row("Irregular burns", f'<div class="tiles seen">{_burns_tile(system)}</div>', value_html=True))
     if notes_rows:
         sections.append(calm.section("Notes", notes_rows))
-    count_line = almanac_status.count_words(system, f"{system['healthy']} of {system['total']} healthy and in place",
-                                            status_time=False)
+    count_line = f"{system['healthy']} of {system['total']} healthy and in place"   # no data: its own part below
     return (f'<details class="sys card calm-card {surfaces.band(system["score"]) if system["score"] is not None else "idle"}">'
             # the face in the same places on every card: the name and the ring on top, the rest across the card, the
             # sentence at the foot (ui/theme.css .face-head / .face-body)
@@ -282,7 +279,7 @@ def _row(system, unread=None, index=0, steps="", sentence=""):
             f'<div class="face-body"><div class="dots mixw small">{counted}</div>'
             f'{_broadcast_line(system)}'
             f'<span class="small">{_how_scored(system, index)}</span>'
-            + (f'<div class="sys-teaser calm-clamp-2">{escape(teaser)}</div>' if teaser else "")
+            + (f'<div class="sys-teaser">{escape(teaser)}</div>' if teaser else "")
             + '</div></summary>'
             '<div class="card-more home-open">'
             + calm.list_html(sections) + "</div></details>")
@@ -361,7 +358,7 @@ def _bar_legend(kind, label, sats, index, healthy=None):
     elif kind == "warn":
         body = '<span class="tt-items">' + "".join(
             f'<span class="tt-item"><span></span><span>{escape(sat["name"])}: '
-            f'{escape(dict(STATES)["bad"] if sat["group"] == "set aside" else _reason(sat)[1])}</span></span>'
+            f'{escape(_reason(sat)[1])}</span></span>'
             for sat in sorted(sats, key=_by_name)) + "</span>"
     else:
         body = escape(", ".join(sat["name"] for sat in sorted(sats, key=_by_name)))
@@ -421,7 +418,7 @@ def _picture(name):
         return ""
     if name.startswith("mark:"):
         return f'<span class="dots"><i class="{name[5:]}"></i></span>'
-    if name == "gauge":   # a sample ring: a score of 80, most satellites healthy, a few to look at, one set aside
+    if name == "gauge":   # a sample ring: a score of 80, most satellites healthy, a few not, one not usable
         return ('<span class="gauge mini" style="--ring: conic-gradient(from -135deg, var(--ok) 0deg 190deg, '
                 'transparent 190deg 193deg, var(--warn) 193deg 245deg, transparent 245deg 248deg, var(--bad) 248deg '
                 '270deg, transparent 270deg)" aria-hidden="true"><b class="num ok">80</b></span>')
