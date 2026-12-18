@@ -169,16 +169,82 @@ def _error_class(row):
     return quality("PDOP", row["PDOP"], row["seen"])
 
 
-def place_card(label, row):
-    """One place's card: its name and where it is, the satellites in view, and the position error in metres."""
+def _case_label(case, constellation):
+    return dict(gs.CASE_ROW_LABELS)[case["kind"]].format(constellation=constellation)
+
+
+def _case_tip(case, constellation):
+    """One case row's card: what the row is, its terms defined, and where each of its numbers comes from."""
+    dual, multi, row = case["kind"].endswith("dual"), case["kind"].startswith("multi"), case.get("row")
+    items = [("", "Worked out", gs.CASE_WORKED_OUT)]
+    if row and row["PDOP"] is not None:
+        items.append(("", "PDOP", f'{gs.CASE_PDOP.format(pdop=row["PDOP"])}: {gs.CASE_TERMS["PDOP"]}'))
+    else:
+        items.append(("", "PDOP", gs.CASE_TERMS["PDOP"]))
+    items.append(("", "UERE", f'{gs.CASE_UERE[dual]}: {gs.CASE_TERMS["UERE"]}'))
+    items.append(("", "Dual frequency" if dual else "Single frequency",
+                  gs.CASE_TERMS["Dual frequency" if dual else "Single frequency"]))
+    if multi:
+        items.append(("", "Multi-constellation", gs.CASE_TERMS["Multi-constellation"]))
+    if row:
+        items.append(("", "Satellites", gs.CASE_SATELLITES.format(seen=row["seen"], total=case["used"],
+                                                                  constellations=case["constellations"])))
+    if case.get("missing"):
+        items.append(("", "Not counted", gs.CASE_MISSING.format(parts=case["missing"])))
+    if dual and case.get("no_data") != "unreadable":
+        items.append(("", "Two bands", gs.CASE_BANDS.format(qualified=case["used"], counted=case["counted"],
+                                                            day=case["day"])))
+    return glance(_case_label(case, constellation), items)
+
+
+def _case_words(case):
+    """What a case row says where it has no bar: no data, or no position (None when it has a position)."""
+    if case.get("no_data") == "unreadable":
+        return gs.CASE_NO_DATA_UNREADABLE
+    if case.get("no_data"):
+        return gs.CASE_NO_DATA_NO_DUAL.format(day=case["day"])
+    row = case["row"]
+    if row["metres"] is not None:
+        return None
+    if row["seen"] < gs.MIN_FOR_FIX:
+        return gs.CASE_NO_POSITION_FEW.format(seen=row["seen"], needed=gs.MIN_FOR_FIX)
+    return gs.CASE_NO_POSITION_LAYOUT
+
+
+def case_rows(cases, constellation, card_label):
+    """The four position-error cases under a place card's big number: each a label (its card defines the terms and
+    names the sources), then a bar on one fixed axis (gs.BAR_MAX_M) with its metres, or the words that say why
+    there is no number."""
+    lines = ""
+    for case in cases:
+        label = tip_html(escape(_case_label(case, constellation)), _case_tip(case, constellation),
+                         key=f"{card_label}_{case['kind']}")
+        words = _case_words(case)
+        if words:
+            lines += f'<div class="geo-case">{label}<span class="geo-case-none">{escape(words)}</span></div>'
+            continue
+        row = case["row"]
+        _, status = quality("PDOP", row["PDOP"], row["seen"])
+        width = min(row["metres"] / gs.BAR_MAX_M, 1) * 100
+        lines += (f'<div class="geo-case">{label}<span class="geo-case-track"><i class="{status}" '
+                  f'style="width:{width:.1f}%"></i></span><span class="geo-case-num num">'
+                  f'&asymp; {escape(metres_words(row["metres"]))}</span></div>')
+    return f'<div class="geo-cases">{lines}</div>'
+
+
+def place_card(label, row, cases=None, constellation=""):
+    """One place's card: its name and where it is, the position error in metres (with the four cases under it, when
+    given: case_rows), and the satellites in view."""
     word, status = _error_class(row)
     metres = metres_words(row["metres"])
     fix = "no position: fewer than 4 in view" if row["PDOP"] is None and row["seen"] < 4 else (
         "no position: layout too poor" if row["PDOP"] is None else f"{word}")
+    case_block = case_rows(cases, constellation, label) if cases else ""
     return (f'<div class="geo-place {status}"><small>{escape(label)}</small><b class="gp">{escape(row["place"])}</b>'
             f'<small>{latlon_words(row["lat"], row["lon"])}</small>'
             f'<span class="geo-metres num {status}">{"&asymp; " if row["metres"] is not None else ""}{escape(metres)}</span>'
             f'<small>{error_tip("expected position error", key=label)}</small>'
+            f'{case_block}'
             f'<span>{row["seen"]} satellite{"" if row["seen"] == 1 else "s"} in view {surfaces.chip(fix, status)}</span>'
             f'{_served_test(row["PDOP"])}</div>')
 
@@ -217,9 +283,12 @@ def compare_words(you, other):
             f"than {worse['place']}.")
 
 
-def place_cards(you, other):
-    """The two places side by side (one under the other on a phone), and the line that compares them."""
-    cards = place_card(gs.YOU_LABEL, you) + place_card(gs.COMPARE_LABEL, other)
+def place_cards(you, other, cases=None, constellation=""):
+    """The two places side by side (one under the other on a phone), and the line that compares them. cases:
+    {place: [the four cases]}, as views/geometry.py builds them; None for none."""
+    cases = cases or {}
+    cards = (place_card(gs.YOU_LABEL, you, cases.get(you["place"]), constellation)
+             + place_card(gs.COMPARE_LABEL, other, cases.get(other["place"]), constellation))
     return f'<div class="geo-places">{cards}</div><p class="geo-say">{escape(compare_words(you, other))}</p>'
 
 

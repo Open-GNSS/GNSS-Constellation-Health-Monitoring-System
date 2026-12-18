@@ -125,6 +125,44 @@ DOP_MEASURES = [
 # range of the user range error budgets in Kaplan and Hegarty, Understanding GPS/GNSS (3rd ed., 2017); GPS.gov quotes
 # about 4.9 m (95 %) for a phone in the open. Not measured here: change it and every metre figure follows.
 UERE_M = 5.0
+# Dual frequency: 1.59 m, 1σ, the total of the Galileo OS Service Definition Document, issue 1.3 (Nov 2023), p. 49,
+# Table 34, typical UERE budget for dual frequency E1/E5a, rural vehicle, at 5° elevation (0.72 m at 90°); the residual
+# ionospheric error falls from 6–3 m (Table 33, single frequency) to 0.08–0.03 m. A Galileo budget, applied to every
+# constellation as UERE_M is.
+# https://www.gsc-europa.eu/sites/default/files/sites/all/files/Galileo-OS-SDD_v1.3.pdf
+UERE_DUAL_M = 1.59
+# Place-card case bars share one axis from zero to this length (metres). Our choice: the moderate PDOP band's upper edge
+# times UERE_M, so the axis never moves; a longer error fills the bar and its number says so.
+BAR_MAX_M = DOP_QUALITY_THRESHOLDS["PDOP"]["Moderate"][1] * UERE_M
+# The four position-error cases under each place card (label templates; {constellation} is the page's constellation).
+CASE_ROW_LABELS = (
+    ("own_single", "{constellation} alone · single frequency"),
+    ("multi_single", "Multi-constellation · single frequency"),
+    ("own_dual", "{constellation} alone · dual frequency"),
+    ("multi_dual", "Multi-constellation · dual frequency"),
+)
+# What each row's tooltip defines, by term, and the sources it names for the row's numbers.
+CASE_TERMS = {
+    "PDOP": "position dilution of precision: how the satellites' layout scales one range error into a position error",
+    "UERE": "user equivalent range error: the error in one satellite's measured range, one standard deviation",
+    "Single frequency": "one civil band: the ionosphere's delay is only modelled, the largest error left",
+    "Dual frequency": "two civil bands: the dual-frequency ionospheric correction removes almost all of the "
+                      "ionosphere's delay",
+    "Multi-constellation": "every constellation's in-service satellites above the elevation mask together, as a "
+                           "receiver that mixes them",
+}
+CASE_WORKED_OUT = "PDOP × UERE"
+CASE_PDOP = "{pdop:.1f} now"
+CASE_SATELLITES = "{seen} of {total} counted in view: {constellations}"
+CASE_UERE = {False: f"{UERE_M:g} m, assumed (Kaplan and Hegarty; GPS.gov)",
+             True: f"{UERE_DUAL_M:g} m, Galileo OS Service Definition Document 1.3, Table 34"}
+CASE_BANDS = ("{qualified} of {counted} counted satellites tracked on two civil bands by IGS stations on {day} (the "
+              "Signals section)")
+CASE_MISSING = "{parts}: no orbit data could be loaded"
+CASE_NO_POSITION_FEW = "no position: {seen} in view, {needed} needed"
+CASE_NO_POSITION_LAYOUT = "no position: layout too poor"
+CASE_NO_DATA_NO_DUAL = "no data: no satellite tracked on two civil bands on {day}"
+CASE_NO_DATA_UNREADABLE = "no data: the IGS tracking file could not be read"
 # What every metre figure on the page is, said once: behind "position error" wherever it is written, and in the help.
 # (label, words). Facts: civil GPS is not degraded (Selective Availability ended 2 May 2000); GPS.gov's SPS
 # Performance Standard gives about 9 m horizontal, 95 %, worldwide.
@@ -132,8 +170,9 @@ POSITION_ERROR_LEAD = "Position error: an approximation, not a measurement"
 POSITION_ERROR = [
     ("Worked out", f"PDOP of the satellites above the elevation mask × {UERE_M:g} m, the assumed user equivalent "
                    "range error (UERE: one standard deviation, single frequency)"),
-    ("Counts", "this constellation alone, on its open civil signals: not a phone that mixes several constellations, "
-               "nor the authorized or precise signals some constellations also offer"),
+    ("Counts", f"the big number is this constellation alone, single frequency ({UERE_M:g} m); the four bars under it "
+               "compare multi-constellation and dual frequency (open civil signals only, not authorized or precise "
+               "signals)"),
     ("For scale", "GPS.gov's SPS Performance Standard gives about 9 m horizontal (95 %) worldwide for civil GPS, "
                   "which has not been degraded since Selective Availability ended on 2 May 2000"),
 ]

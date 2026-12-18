@@ -24,6 +24,8 @@ from skyfield.api import EarthSatellite
 from analysis.raan_analysis import analyze_raan_spacing
 from evidence.registry_tables import judged_by_plane
 from ui import limits, data, next_step, next_step_data, reveal, shell, surfaces, tooltip, viewer_place
+from ui import nutshell_geometry
+from ui.orbit_age import _day_words
 from ui import geometry_data as gd
 from ui import geometry_help
 from ui import geometry_settings as gs
@@ -134,8 +136,58 @@ def _place_pickers(constellation, you, vs, why_you, why_vs):
 # cache_resource, as the trend: the satellites count by their element set; the clock is on five-minute steps.
 @st.cache_resource(show_spinner=False, max_entries=16,
                    hash_funcs={EarthSatellite: lambda sat: (sat.name, sat.model.satnum, sat.epoch.tt)})
-def _city_rows(satellites, cities, when, mask):
-    return gd.dop_rows(satellites, dict(cities), when, mask)
+def _city_rows(satellites, cities, when, mask, uere_m=gs.UERE_M):
+    return gd.dop_rows(satellites, dict(cities), when, mask, uere_m=uere_m)
+
+
+# Kept for the hour (ui/data.py's loads change on the hour), the settings and every other part's operating status (the
+# Almanac): `status` is only the key, so a status change shows at once. _reading is the same reading, not hashed.
+@st.cache_resource(show_spinner=False, max_entries=4)
+def _others_in_service(constellation, hour, window_days, settings, status, _reading):
+    """({part: {name: EarthSatellite}}, [parts whose orbit data could not be loaded]): every other part's in-service
+    satellites (ui/nutshell_geometry.py counted), for multi-constellation geometry."""
+    out, missing = {}, []
+    for part in data.SATELLITES:
+        if part == constellation:
+            continue
+        try:
+            result = data.load(part, window_days, _params(part))
+        except ValueError:
+            missing.append(part)
+            continue
+        in_service, _ = nutshell_geometry.counted(result, part, _reading)
+        if found := gd.satellites_from_history(result["history"], in_service):
+            out[part] = found
+    return out, missing
+
+
+def _cases(constellation, own, places, when, mask):
+    """{place: the four position-error cases}: this constellation alone and with every other one's in-service
+    satellites (multi-constellation), each on single frequency and on dual frequency (only satellites the IGS
+    stations tracked on two civil bands: gd.dual_frequency). places: {place: (lat, lon)}, the two cards' places."""
+    reading = almanac_snapshot.read_for_page()
+    names = {part: almanac_status.in_service_names(part, reading) for part in data.SATELLITES if part != constellation}
+    status = tuple((part, None if found is None else tuple(sorted(found))) for part, found in names.items())
+    others, missing = _others_in_service(constellation, when.replace(minute=0), st.session_state["window_days"],
+                                         repr(sorted(st.session_state["params"].items())), status, reading)
+    multi = {**own, **{name: sat for part in others.values() for name, sat in part.items()}}
+    payload = data.signals_heard()
+    dual, day = gd.dual_frequency(payload), _day_words(payload.get("day")) or "the latest day"
+    words = {"own": constellation, "multi": ", ".join([constellation, *others])}
+    sets = {"own": own, "multi": multi}
+    out = {place: [] for place in places}
+    for kind, _ in gs.CASE_ROW_LABELS:
+        scope, is_dual = kind.split("_")[0], kind.endswith("dual")
+        counted = sets[scope]
+        sats = {n: s for n, s in counted.items() if n in dual} if is_dual and dual is not None else counted
+        no_data = ("unreadable" if dual is None else "none" if not sats else None) if is_dual else None
+        rows = {} if no_data else {row["place"]: row for row in _city_rows(
+            sats, tuple(places.items()), when, mask, gs.UERE_DUAL_M if is_dual else gs.UERE_M)}
+        for place in places:
+            out[place].append({"kind": kind, "row": rows.get(place), "used": len(sats), "counted": len(counted),
+                               "constellations": words[scope], "day": day, "no_data": no_data,
+                               "missing": ", ".join(missing) if scope == "multi" else ""})
+    return out
 
 
 def _position_quality(constellation, satellites, now, mask, choice, more):
@@ -146,7 +198,9 @@ def _position_quality(constellation, satellites, now, mask, choice, more):
     x_range, y_range = gf.map_ranges(list(gs.PLACES[constellation].values()), [here, there])
     rows = [row for name, row in by_name.items() if name in (you, vs)   # the map's cities: those inside it
             or (x_range[0] <= row["lon"] <= x_range[1] and y_range[0] <= row["lat"] <= y_range[1])]
-    surfaces.show(gf.place_cards(by_name[you], by_name[vs]))
+    when = now - timedelta(minutes=now.minute % gs.CITY_STEP_MINUTES)   # the cities' own steps, as _places
+    cases = _cases(constellation, satellites, {you: here, vs: there}, when, mask)
+    surfaces.show(gf.place_cards(by_name[you], by_name[vs], cases, constellation))
     surfaces.show(gf.quality_legend_html())
     with st.container(key="geo_qmap"):
         st.plotly_chart(gf.quality_map(rows, by_name[you], by_name[vs], (x_range, y_range)), **CHART)
