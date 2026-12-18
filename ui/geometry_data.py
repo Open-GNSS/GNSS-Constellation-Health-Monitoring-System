@@ -76,13 +76,10 @@ def dual_frequency(payload):
         return None
     dual = set()
     for row in rows:
-        if not isinstance(row, dict) or "satellite" not in row:
+        if not isinstance(row, dict) or "satellite" not in row or not isinstance(row.get("signals"), dict):
             continue
-        letter = (row.get("signal_id") or "")[:1]
-        bands = CIVIL_BANDS.get(letter)
-        if not bands:
-            continue
-        tracked = {bands[name] for name in (row.get("signals") or {}) if name in bands}
+        bands = CIVIL_BANDS.get(str(row.get("signal_id") or "")[:1], {})
+        tracked = {bands[name] for name in row["signals"] if name in bands}
         if len(tracked) >= 2:
             dual.add(row["satellite"])
     return dual

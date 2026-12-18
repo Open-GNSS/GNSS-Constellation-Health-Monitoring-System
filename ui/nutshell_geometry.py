@@ -147,6 +147,30 @@ def counted(result, constellation, reading=None):
     return in_service, marked
 
 
+def others_in_service(constellation, reading, load):
+    """({part: {name: EarthSatellite}}, [what has no orbit data]): every other part's in-service satellites (counted),
+    for the Geometry page's multi-constellation cases. load(part) is ui/data.py's load for that part. What has no orbit
+    data is named, never dropped unsaid: a part whose load fails, and a satellite in service by the Almanac (every
+    tracked one when it was not read), not set aside, yet without an element set."""
+    out, missing = {}, []
+    for part in data.SATELLITES:
+        if part == constellation:
+            continue
+        try:
+            result = load(part)
+        except ValueError:
+            missing.append(part)
+            continue
+        in_service, _ = counted(result, part, reading)
+        found = gd.satellites_from_history(result["history"], in_service)
+        names, skipped = almanac_status.in_service_names(part, reading), {*result["set_aside"], *result.get("moving", {})}
+        missing += [name for name, norad in data.SATELLITES[part].items() if norad is not None and name not in found
+                    and name not in skipped and (names is None or name in names)]
+        if found:
+            out[part] = found
+    return out, missing
+
+
 def scenarios(name, result):
     """[(button label, name in words, {satellite: EarthSatellite})], the first the one the card is about."""
     parts = {name: result}

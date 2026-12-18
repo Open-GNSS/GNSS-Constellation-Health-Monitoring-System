@@ -158,7 +158,7 @@ CASE_UERE = {False: f"{UERE_M:g} m, assumed (Kaplan and Hegarty; GPS.gov)",
              True: f"{UERE_DUAL_M:g} m, Galileo OS Service Definition Document 1.3, Table 34"}
 CASE_BANDS = ("{qualified} of {counted} counted satellites tracked on two civil bands by IGS stations on {day} (the "
               "Signals section)")
-CASE_MISSING = "{parts}: no orbit data could be loaded"
+CASE_MISSING = "no orbit data, so not counted: {parts}"
 CASE_NO_POSITION_FEW = "no position: {seen} in view, {needed} needed"
 CASE_NO_POSITION_LAYOUT = "no position: layout too poor"
 CASE_NO_DATA_NO_DUAL = "no data: no satellite tracked on two civil bands on {day}"

@@ -140,36 +140,13 @@ def _city_rows(satellites, cities, when, mask, uere_m=gs.UERE_M):
     return gd.dop_rows(satellites, dict(cities), when, mask, uere_m=uere_m)
 
 
-# Kept for the hour (ui/data.py's loads change on the hour), the settings and every other part's operating status (the
-# Almanac): `status` is only the key, so a status change shows at once. _reading is the same reading, not hashed.
-@st.cache_resource(show_spinner=False, max_entries=4)
-def _others_in_service(constellation, hour, window_days, settings, status, _reading):
-    """({part: {name: EarthSatellite}}, [parts whose orbit data could not be loaded]): every other part's in-service
-    satellites (ui/nutshell_geometry.py counted), for multi-constellation geometry."""
-    out, missing = {}, []
-    for part in data.SATELLITES:
-        if part == constellation:
-            continue
-        try:
-            result = data.load(part, window_days, _params(part))
-        except ValueError:
-            missing.append(part)
-            continue
-        in_service, _ = nutshell_geometry.counted(result, part, _reading)
-        if found := gd.satellites_from_history(result["history"], in_service):
-            out[part] = found
-    return out, missing
-
-
 def _cases(constellation, own, places, when, mask):
     """{place: the four position-error cases}: this constellation alone and with every other one's in-service
     satellites (multi-constellation), each on single frequency and on dual frequency (only satellites the IGS
     stations tracked on two civil bands: gd.dual_frequency). places: {place: (lat, lon)}, the two cards' places."""
-    reading = almanac_snapshot.read_for_page()
-    names = {part: almanac_status.in_service_names(part, reading) for part in data.SATELLITES if part != constellation}
-    status = tuple((part, None if found is None else tuple(sorted(found))) for part, found in names.items())
-    others, missing = _others_in_service(constellation, when.replace(minute=0), st.session_state["window_days"],
-                                         repr(sorted(st.session_state["params"].items())), status, reading)
+    others, missing = nutshell_geometry.others_in_service(
+        constellation, almanac_snapshot.read_for_page(),
+        lambda part: data.load(part, st.session_state["window_days"], _params(part)))
     multi = {**own, **{name: sat for part in others.values() for name, sat in part.items()}}
     payload = data.signals_heard()
     dual, day = gd.dual_frequency(payload), _day_words(payload.get("day")) or "the latest day"

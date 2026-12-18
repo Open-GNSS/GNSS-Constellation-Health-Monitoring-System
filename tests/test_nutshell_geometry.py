@@ -111,3 +111,22 @@ def test_without_the_operating_status_the_card_says_so_and_never_calls_satellite
     options = ng.scenarios("NavIC", result)
     assert options[0][0] == "In service: IRNSS-1B"
     assert options[1][0].startswith("What if IRNSS-1C, not known to be in service, were counted")
+
+
+def test_the_multi_constellation_set_names_what_has_no_orbit_data(monkeypatch):
+    # DeepSeek: an in-service satellite without an element set, or a part that will not load, must be named, never
+    # dropped unsaid from the Geometry page's multi-constellation cases
+    from ui import data
+    monkeypatch.setattr(data, "SATELLITES", {"NavIC": {}, "GPS": {name: i for i, (name, _, _) in enumerate(TLES, 1)},
+                                             "GLONASS": {"R1": 1}})
+    history = pd.DataFrame([{"satellite": name, "EPOCH": pd.Timestamp("2026-12-02"), "TLE_LINE1": one, "TLE_LINE2": two}
+                            for name, one, two in TLES[:4]])
+
+    def load(part):
+        if part == "GLONASS":
+            raise ValueError("no orbit data")
+        return {"history": history, "set_aside": ["NAVSTAR 48"]}
+
+    others, missing = ng.others_in_service("NavIC", {"snapshot": None}, load)
+    assert sorted(others["GPS"]) == ["NAVSTAR 51", "NAVSTAR 54", "NAVSTAR 56"]   # NAVSTAR 48 is set aside
+    assert sorted(missing) == ["GLONASS", "NAVSTAR 57", "NAVSTAR 58"]

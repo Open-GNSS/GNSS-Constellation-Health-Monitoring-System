@@ -92,6 +92,7 @@ def test_dual_frequency_counts_two_civil_bands_and_skips_bad_rows():
         {"satellite": "BDS-2", "signal_id": "C02", "signals": {"B1I": ["IISC"], "B3I": ["IISC"]}},
         "not a row",
         {"no satellite key": True},
+        {"satellite": "GPS-3", "signal_id": 7, "signals": [{"L1 C/A": [], "L2C": []}]},   # malformed: skipped (Grok)
     ]}
     dual = gd.dual_frequency(payload)
     assert dual == {"GPS-2", "BDS-2"}
