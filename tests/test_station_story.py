@@ -188,7 +188,9 @@ def test_the_pattern_table_has_a_row_per_satellite_on_one_scale_of_days_with_its
     assert ">30 d</span>" in a and ">steady</span>" in a and 'class="cycle"' in a
     assert '<i style="width:25.5%"></i><u style="left:25.5%"></u>' in a   # 10.2 of 40 days, and now at its end
     assert "0.12° east of its slot" in a and "±0.5° (GEO): inside it" in a and ">+0.12°</span>" in a
-    assert "1 of 3 routine" in a and "does not pass" in a
+    # one base across the page (founder, 18 Dec): the classified burns, as the burn card's "61 of 68 classified";
+    # A's class uncertain burn is drawn in its bar but left out of the count
+    assert "1 of 2 classified" in a and "1 of 3 routine" not in a and "does not pass" in a
     assert a.count('class="lb-seg') == 3                                  # the burn of 400 days ago is outside the year
     # its classes bar: the constellation bar's own parts, each with its count inside (shown when the bar opens), and a
     # card that gives every count its unit and its share: never a bare number
@@ -196,7 +198,7 @@ def test_the_pattern_table_has_a_row_per_satellite_on_one_scale_of_days_with_its
             '<b class="num">1</b></span><span class="lb-seg open" style="flex:1"><b class="num">1</b></span>') in a
     assert 'aria-label="A: 1 routine, 1 correction, 1 class uncertain"' in a
     assert "A: 3 manoeuvres in the last 365 days" in a
-    assert "<b>Correction</b> 1 manoeuvre, 33%" in a and "<b>Class uncertain</b> 1 manoeuvre, 33%" in a
+    assert "<b>Correction</b> 1 manoeuvre<" in a and "<b>Class uncertain</b> 1 manoeuvre<" in a and "33%" not in a
     assert "This bar is its part of the constellation&#x27;s bar under the table." in a
     # one key for the column, in its head and once over the rows for a narrow screen: only the classes some bar has
     head = html.split('<div class="rh hd">')[1].split('<div class="rh">')[0]
@@ -244,3 +246,31 @@ def test_the_fuel_finding_names_the_satellite_with_the_least_left_and_says_it_is
     assert story.fuel_claim({"A": {"rate": 0.5, "years": (900.0, 1900.0)}}) == (
         "Every satellite has more than 30 years of station-keeping propellant left by this estimate")
     assert story.fuel_claim({"C": None}) == W.FUEL_RATE
+
+
+def test_the_tables_classified_counts_add_up_to_the_burn_cards_base():
+    # 18 Dec live NavIC: the burn card said "61 of 68 classified"; the table above it must count the same 68
+    from ui import burn_record
+    rows = [("A", 5, "routine east-west", True), ("A", 15, "response", True), ("A", 25, "routine east-west", False),
+            ("B", 30, "routine north-south", True), ("B", 50, "off pattern", True), ("C", 60, "artefact", False),
+            ("C", 90, "relocation", True), ("C", 120, "routine east-west", True)]
+    table = _classified(*rows)
+    counts = story.class_counts([table], NOW)
+    record = burn_record.record_of(table, NOW)
+    classified = sum(c["routine"] + c["response"] + c["off"] for c in counts.values())
+    assert classified == record["decided"] and sum(c["routine"] for c in counts.values()) == record["routine"]
+    # and what the table shows: the "N of M classified" of each satellite's cell add up to the card's own numbers
+    shown = [re.search(r"(\d+) of (\d+) classified<", story._classes(name, c, {})) for name, c in counts.items()]
+    assert sum(int(m.group(2)) for m in shown if m) == record["decided"]
+    assert sum(int(m.group(1)) for m in shown if m) == record["routine"]
+
+
+def test_the_classes_cell_takes_its_counts_width_with_no_fixed_width():
+    # 18 Dec: "12 of 12 classified" ran past the column's edge: the count had a fixed 10.5em column and the table's
+    # last column could shrink below its content. The count now takes its own width and the column never goes under it.
+    from pathlib import Path
+    css = Path("ui/theme.css").read_text()
+    cell = re.search(r"\.rh :is\(\.fu-cell\.cl, \.fu-h:last-child\) \{ grid-template-columns: ([^;]+);", css).group(1)
+    assert cell.split()[-1] == "auto" and "em" not in cell
+    row = re.search(r"^\.rh \{ display: grid; grid-template-columns: ([^;]+);", css, re.M).group(1)
+    assert row.rstrip().endswith("minmax(min-content, 1.7fr)")

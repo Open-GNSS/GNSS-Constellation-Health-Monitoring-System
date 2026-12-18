@@ -336,21 +336,23 @@ def _deadband(name, f, now):
 def _classes(name, counts, care):
     """What the satellite's manoeuvres of the last 365 days were: its part of the constellation's burn record bar
     (ui/burn_ledger.py bar), in the same colours and words. Thin until the pointer or the keyboard is on it, when it
-    opens to show each class's count; its tooltip lists each class with its count and share and says whether the
-    satellite passes. Beside it, how many of them were routine."""
+    opens to show each class's count; its tooltip lists each class with its count and says whether the
+    satellite passes. Beside it, how many of its classified burns were routine: the burn card's base."""
     label = W.PATTERN_HEADS[3][0]
     total = sum(counts.values()) if counts else 0
     if not total:
         return f'<span class="fu-cell cl" data-l="{label}">{DASH}</span>'
+    classified = counts[ROUTINE] + counts[RESPONSE] + counts[OFF]   # the burn card's base (ui/burn_record.py decided)
+    routine = W.CLASSES_ROUTINE.format(routine=counts[ROUTINE], classified=classified) if classified else W.CLASSES_NONE
     shown = [(group, words, counts[group]) for group, words in GROUPS if counts[group]]
     segments = "".join(f'<span class="lb-seg {group}" style="flex:{n}"><b class="num">{n}</b></span>' for group, _, n in shown)
     said = ", ".join(f"{n} {words}" for _, words, n in shown)
     bar = f'<span class="lb-bar" role="img" aria-label="{escape(name, quote=True)}: {escape(said, quote=True)}">{segments}</span>'
     card = tooltip.glance(W.CLASSES_LEAD.format(name=name, found=count(total, "manoeuvre"), days=S.WINDOW_DAYS),
-                          [("", words.capitalize(), f"{count(n, 'manoeuvre')}, {n / total:.0%}") for _, words, n in shown],
+                          [("", words.capitalize(), count(n, "manoeuvre")) for _, words, n in shown],
                           W.CLASSES_NOTE.format(verdict=W.CARE_WORDS[care.get(name)][0]))
     return (f'<span class="fu-cell cl" data-l="{label}"><span class="cl-track">{tooltip.tip_html(bar, card, key=f"cl-{name}")}</span>'
-            f'<span class="fu-v"><span class="num">{counts[ROUTINE]} of {total} routine</span></span></span>')
+            f'<span class="fu-v"><span class="num">{escape(routine)}</span></span></span>')
 
 
 def classes_key(counts, uid):
