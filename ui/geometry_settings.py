@@ -61,6 +61,11 @@ CITY_STEP_MINUTES = 5     # the cities' position quality is worked out on the cl
 MAP_REGION_PAD_DEG = 14   # a regional constellation's map shows its key places and this much around them
 MAP_MIN_SPAN_DEG = 70     # ...and is never narrower than this, so a small region still shows its surroundings
 YOU_LABEL, COMPARE_LABEL = "Your place", "Compare with"
+# Each place card names the test Overview's coverage card counts a place "served" by (ui/nutshell_settings.py
+# GEO_MAX_PDOP), so "no position anywhere" there and "about 45 m" here read as the same facts (18 Dec).
+SERVED_TEST = "PDOP {pdop:.1f} now, {side} the {limit:g} a place needs to count as served"
+SAME_RATIO = 1.15   # two errors closer than this read as about equal, never "1.0 times more tightly"
+DOP_SUMMARY_OVER = "PDOP over {limit:g} at {n}"
 YOUR_LOCATION = "Your location"   # the reader's own position among the places, written with its latitude and longitude
 ZONE_CITY = "your time zone's city"   # written after a time zone's city that is not a listed one: "Denver (...)"
 # The line under each of the two pickers: why it stands at that place (ui/viewer_place.py for your place's three sources).
