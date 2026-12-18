@@ -306,16 +306,16 @@ def tile_line(f, now):
         return None
     if f["confirm"]:
         ideal = _row_days(f, "ideal", now)
-        return (f"Next E-W manoeuvre {_range(f['rows']['ideal']['date'], now)}", "accent") if ideal is not None and ideal <= N.SOON_DAYS else None
+        return (N.TILE_EXPECTED.format(when=_range(f['rows']['ideal']['date'], now)), "accent") if ideal is not None and ideal <= N.SOON_DAYS else None
     if abs(f["pos"]) > f["box"]:
         return "Outside its deadband", "warn"
     edge, last = _edge_days(f, now), _row_days(f, "last_chance", now)
     if edge is not None and last is not None and last <= N.NEAR_DAYS:
-        return f"Leaves its deadband in {edge} d unless it manoeuvres by {_day(f['rows']['last_chance']['date'])}", \
+        return N.TILE_LEAVES.format(edge=edge, day=_day(f['rows']['last_chance']['date'])), \
             "warn" if last <= N.SOON_DAYS else "accent"
     ideal = _row_days(f, "ideal", now)
     if ideal is not None and ideal <= N.SOON_DAYS:
-        return f"Next E-W manoeuvre {_range(f['rows']['ideal']['date'], now)}", "accent"
+        return N.TILE_EXPECTED.format(when=_range(f['rows']['ideal']['date'], now)), "accent"
     return None
 
 

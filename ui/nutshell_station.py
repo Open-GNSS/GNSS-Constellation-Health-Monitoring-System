@@ -42,10 +42,15 @@ def rows(forecasts, now):
             continue
         edge = next_step._edge_days(f, now)
         outside = not f["confirm"] and abs(f["pos"]) > f["box"]
+        last_row = (f.get("rows") or {}).get("last_chance")
+        last = (None if f["status"] != "ok" or f["confirm"] or outside or not last_row
+                or last_row.get("date") is None or last_row.get("delta_lambda_dot_deg_per_day") is None
+                else pd.Timestamp(last_row["date"]).tz_localize(None))
         out.append({"name": f["name"], "pos": f["pos"] / f["box"], "box": f["box"], "edge": 0 if outside else edge,
                     "spread": 0 if outside or edge is None else spread(edge),
                     "date": None if edge is None else now + pd.Timedelta(days=0 if outside else edge),
-                    "outside": outside, "confirm": bool(f["confirm"])})
+                    "outside": outside, "confirm": bool(f["confirm"]), "last": last,
+                    "last_days": None if last is None else next_step._row_days(f, "last_chance", now)})
     return sorted(out, key=lambda r: (r["confirm"], not r["outside"], r["edge"] is None, r["edge"] or 0))
 
 
@@ -62,8 +67,13 @@ def slot_title(constellation, drawn):
     first = soonest(drawn)
     if first is None:
         return ns.SK_NONE.format(constellation=constellation)
-    if first["edge"] <= N.NEAR_DAYS:
-        return ns.SK_DUE.format(name=first["name"], date=f"{first['date'].day} {first['date']:%B}")
+    # due on the card's own test as well (ui/next_step.py tile_line): the latest date falls inside the window
+    if first["edge"] <= N.NEAR_DAYS or (first.get("last_days") is not None and first["last_days"] <= N.NEAR_DAYS):
+        date = f"{first['date'].day} {first['date']:%B}"
+        if first.get("last") is not None:
+            last = f"{first['last'].day} {first['last']:%B}"
+            return ns.SK_DUE.format(name=first["name"], date=date, last=last)
+        return ns.SK_EDGE.format(name=first["name"], date=date)
     return ns.SK_LATER.format(constellation=constellation, window=N.NEAR_DAYS, name=first["name"], days=first["edge"])
 
 

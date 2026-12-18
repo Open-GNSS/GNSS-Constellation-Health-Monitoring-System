@@ -145,7 +145,12 @@ def test_calm_tile_sentence_order_is_next_step_then_slot_then_weakest():
 
     assert '<span class="tt-trigger">By 3 Dec</span>' in with_next
     assert "off its slot, 1.3°." in by_slot
-    assert "Inclination is its weakest measure (70)." in by_weakest
+    # a bare part score means nothing on the face (founder, 18 Dec): with no measured value it says what the number is
+    assert "Inclination scores 70 of 100, its lowest part." in by_weakest and "weakest measure" not in by_weakest
+    # with the measured value, the satellite's own value and its limit, from the limits table (ui/measures.py)
+    measured = surfaces.calm_tile("A", score=82.0, slot="in slot", slot_status="ok", weakest=("Inclination", 0),
+                                  weakest_words="Inclination 6.98°, outside its limit of 5° ±1°", **shared)
+    assert "Inclination 6.98°, outside its limit of 5° ±1°." in measured and "weakest measure" not in measured
 
 
 def test_a_deadband_tile_with_no_forecast_shows_a_hollow_lane_and_its_reason():
@@ -358,6 +363,18 @@ def test_contract_orbit_words_follow_band_mapping(score, expected):
     html = surfaces.calm_tile("A", score=score, slot="in slot", slot_status="ok", checks=[],
                               operating={"value": "in service", "why": "w", "source": "s"})
     assert f"{expected} · {score:.1f}" in html
+
+
+def test_calm_tile_face_colour_follows_judged_score_not_the_headline_number():
+    op = {"value": "in service", "why": "w", "source": "s"}
+    critical = surfaces.calm_tile("A", score=71.9, slot="in slot", slot_status="ok", weakest=("inclination", 16),
+                                  checks=[], operating=op)
+    assert 'sat-deadband bad"' in critical and 'sat-score bad">71.9' in critical and "critical · 71.9" in critical
+    marginal = surfaces.calm_tile("A", score=92.5, slot="in slot", slot_status="ok", weakest=("inclination", 75),
+                                  checks=[], operating=op)
+    assert 'sat-score warn">92.5' in marginal and "marginal · 92.5" in marginal
+    healthy = surfaces.calm_tile("A", score=95.0, slot="in slot", slot_status="ok", checks=[], operating=op)
+    assert 'sat-score ok">95.0' in healthy and "normal · 95.0" in healthy
 
 
 def test_the_orbit_word_follows_the_weakest_part_and_names_it():

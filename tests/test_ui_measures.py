@@ -120,3 +120,20 @@ def test_eccentricity_in_km_and_the_geostationary_limit():
     assert geo["status"] == "ok" and "±42 km" in geo["note"] and "(±368 km)" in geo["should"]
     assert measures.eccentricity(0.01, {"ecc_max": 0.099}, "GEO")["status"] == "warn"   # QZSS's tilted-orbit limit is not GEO's
     assert measures.eccentricity(0.01, {"ecc_max": 0.099}, "IGSO")["status"] == "ok"
+
+
+def test_weakest_words_give_the_measured_value_and_its_limit_from_the_limits_table():
+    # 18 Dec live, IRNSS-1C: its card said "Inclination is its weakest measure (0)"; the limits table had 6.98°
+    params = measures.thresholds("NavIC", {})
+    tol = params["inclination_tolerance"]
+    health = {"Satellite": "IRNSS-1C", "Type": "GEO", "Incl. (°)": 6.98, "Incl. Dev. (°)": 1.98, "Target Incl. (°)": 5.0}
+    assert measures.part_words("Inclination", health, "NavIC", params) == \
+        f"Inclination 6.98°, outside its limit of 5° ±{tol:g}°"
+    inside = {**health, "Incl. (°)": 5.3, "Incl. Dev. (°)": 0.3}
+    assert measures.part_words("Inclination", inside, "NavIC", params).startswith("Inclination 5.30°, inside its limit")
+    # no value, or a part with no single measured value: None, and the card says what its score is instead
+    assert measures.part_words("Inclination", {"Satellite": "IRNSS-1C", "Type": "GEO"}, "NavIC", params) is None
+    assert measures.part_words("Upkeep", health, "NavIC", params) is None
+    # weak on longitude means off its slot: the card's slot sentence says it ("off its slot, 0.60°"), not this
+    assert measures.part_words("Longitude", {**health, "Designated Lon (°)": 83.0, "Current Mean Lon (°)": 83.6}, "NavIC",
+                               params) is None

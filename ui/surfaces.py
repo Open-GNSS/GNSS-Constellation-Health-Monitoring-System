@@ -98,7 +98,7 @@ def tile(name, orbit="", score=None, status="", slot="", slot_status="idle", wea
 
 def calm_tile(name, orbit="", score=None, slot="", slot_status="idle", weakest=None, age_html="",
               unscored="set aside", name_html="", style="deadband", next_step=None, signals=None, checks=None, forecast=None,
-              operating=None, as_of="", notice=None, notice_place=None):
+              operating=None, as_of="", notice=None, notice_place=None, weakest_words=""):
     """One calm satellite card: three answers (orbit, operating status, signals), each with its source, then the
     evidence for each in the same order.
 
@@ -125,19 +125,18 @@ def calm_tile(name, orbit="", score=None, slot="", slot_status="idle", weakest=N
     _check_status(slot_status)
     if style not in ("deadband", "bezel"):
         raise ValueError(f"unknown calm tile style {style!r}")
-    edge = slot_status if score is None else band(score)
     operating = operating or {}
     signals, checks = signals or [], checks or []
     checks_by_key = {check.get("key"): check for check in checks}
     face_checks = [check for check in checks if check.get("key") != "flag"]
     orbit_checks = [checks_by_key[key] for key in ("orbit", "station", "burns") if key in checks_by_key]
     clock_check, flag_check = checks_by_key.get("clock"), checks_by_key.get("flag")
-    one_sentence = _one_sentence(slot, slot_status, weakest, next_step, score, unscored, PART_TERMS, WEAKEST_SENTENCE_FROM,
-                                 operating, NOT_USABLE_SENTENCE, NOT_USABLE_NOTICE_FACE, notice)
-    weak_text = _weakest_text(weakest, PART_TERMS)
-
     weak = weakest if weakest and weakest[1] is not None and weakest[1] < STATUS_FROM[0][1] else None
     judged = min(score, weak[1]) if score is not None and weak else score
+    edge = slot_status if score is None else band(judged)
+    one_sentence = _one_sentence(slot, slot_status, weakest, next_step, score, unscored, PART_TERMS, WEAKEST_SENTENCE_FROM,
+                                 operating, NOT_USABLE_SENTENCE, NOT_USABLE_NOTICE_FACE, notice, weakest_words)
+    weak_text = _weakest_text(weakest, PART_TERMS)
     orbit_word = ORBIT_WORDS[status_word(judged)] if score is not None else ""
     orbit_value = calm.value(f"{orbit_word} · {score:.1f}", band(judged), filled=True) if score is not None else \
         calm.value(f"{unscored}: {slot or 'not known'}", "idle", filled=False)
@@ -242,7 +241,7 @@ def calm_tile(name, orbit="", score=None, slot="", slot_status="idle", weakest=N
 
 
 def _one_sentence(slot, slot_status, weakest, next_step, score, unscored, terms, weakest_from, operating,
-                  not_usable_sentence, not_usable_notice_sentence, notice):
+                  not_usable_sentence, not_usable_notice_sentence, notice, weakest_words=""):
     if operating.get("value") == "not usable":
         if notice:
             from ui.overview_settings import NOTICE_FROM
@@ -258,8 +257,11 @@ def _one_sentence(slot, slot_status, weakest, next_step, score, unscored, terms,
     if slot_status != "ok" and slot:
         return escape(_sentence_words(slot))
     if weakest and weakest[1] is not None and weakest[1] < weakest_from:
+        if weakest_words:
+            return escape(_sentence_words(weakest_words))
+        from ui.overview_settings import WEAKEST_SCORED
         term = terms.get(weakest[0], str(weakest[0]).lower())
-        return escape(f"{_first_upper(term)} is its weakest measure ({weakest[1]:.0f}).")
+        return escape(_sentence_words(WEAKEST_SCORED.format(term=_first_upper(term), score=weakest[1])))
     return ""
 
 
