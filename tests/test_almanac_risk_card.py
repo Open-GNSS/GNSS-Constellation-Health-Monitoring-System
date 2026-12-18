@@ -6,7 +6,8 @@ from pathlib import Path
 from almanac import decider, settings
 from ui import almanac_risk
 
-from tests.test_almanac_risk import AT, golden_inputs, evidence, rows
+from evidence.registry_tables import dashboard_systems
+from tests.test_almanac_risk import AT, golden_inputs, evidence, live_inputs, rows
 
 FIXTURE = Path(__file__).parent / "fixtures" / "almanac_risk_snapshot.json"
 FORBIDDEN = re.compile(
@@ -17,9 +18,9 @@ def _reading(snapshot):
     return {"snapshot": snapshot, "live": True, "error": None, "age_seconds": 0}
 
 
-def build_snapshot():
+def build_snapshot(data=None):
     """Registry golden inputs, risk assertions, and decider-shaped risk decisions for preview."""
-    data = golden_inputs()
+    data = data or golden_inputs()
     built = rows(data)
     snap = data["snapshot"]
     assertions = [{**row, "id": index} for index, row in enumerate(built.values(), 1)]
@@ -52,7 +53,7 @@ def test_beidou_meo_high_risk_lists_three_planes():
     html = almanac_risk.card_html("BeiDou-3 MEO", _reading(build_snapshot()))
     assert "High risk" in html
     assert "Plane A" in html and "Plane B" in html and "Plane C" in html
-    assert "3 of 3 planes are high risk." in html
+    assert "3 of 3 planes are high risk" in html
 
 
 def test_beidou_igso_geo_lists_only_its_planes():
@@ -182,3 +183,36 @@ def test_a_part_pages_first_reason_is_the_plane_that_set_its_word():
     html = almanac_risk.card_html("BeiDou-3", _reading(snap))
     face = re.search(r'<div class="risk-word [^"]*">(.*?)</div>', html).group(1)
     assert "IGSO: No data" in face and "GEO: Low risk" not in face
+
+
+def _headline(html):
+    return html.split('<div class="risk-sub">', 1)[1].split("</div>", 1)[0]
+
+
+def test_the_headline_names_high_risk_satellites_when_no_plane_is_high():
+    """Live GPS card, 18 Dec: "No plane is high risk" above six planes that each hold high-risk satellites."""
+    html = almanac_risk.card_html("GPS", _reading(build_snapshot(live_inputs()[0])))
+    assert _headline(html) == "No plane is high risk · 18 of 32 satellites are high risk or out of service."
+
+
+def test_every_page_headline_counts_the_satellites_its_planes_count():
+    """Every page: the headline's satellite count is the satellites of its shown planes that are high risk or out of
+    service, the same satellites the plane rows count, and plane counts agree in number."""
+    snap = build_snapshot(live_inputs()[0])
+    for page in (row["page_name"] for row in dashboard_systems()):
+        html = almanac_risk.card_html(page, _reading(snap))
+        planes = [almanac_risk.risk.card(snap, plane) for plane in almanac_risk._plane_ids(page, snap)
+                  if any(d["entity"] == plane and d["kind"] == settings.RISK_KIND for d in snap["decisions"])]
+        satellites = {svn: s["word"] for card in planes for svn, s in card["inputs"]["satellites"].items()}
+        raised = sum(word in ("high", "out of service") for word in satellites.values())
+        line = _headline(html)
+        if raised:
+            assert f"{raised} of {len(satellites)} satellite" in line, (page, line)
+        else:
+            assert "satellite" not in line, (page, line)
+        assert "1 of 1 planes" not in line and "1 planes" not in line, (page, line)
+
+
+def test_one_plane_and_one_satellite_read_in_the_singular():
+    line = almanac_risk._high_line([{"word": "High risk", "inputs": {"satellites": {"E201": {"word": "high"}}}}])
+    assert line == "1 of 1 plane is high risk · 1 of 1 satellite is high risk or out of service."

@@ -252,7 +252,9 @@ The rule IDs and one-sentence explanations live in `almanac/settings.py` (`RISK_
   Any assigned satellite that is high risk or out of service, whatever its operating status (including unknown),
   raises the plane to at least moderate; half or more of its assigned satellites out of service is high (founder,
   17 Dec). Outages are excluded from the in-service denominator.
-- Constellations take the worst plane word and report “x of y planes are high risk”. Only planes holding a tracked
+- Constellations take the worst plane word and report “x of y planes are high risk”. The card's headline also counts
+  the satellites of its planes that are high risk or out of service (“No plane is high risk · 18 of 32 satellites
+  are high risk or out of service.”), so a calm plane count never sits above rows of high-risk satellites. Only planes holding a tracked
   satellite are assessed. A page showing part of a constellation (BeiDou-3's MEO, and IGSO & GEO) takes its word
   from its own planes, and its panel says the whole constellation's word. A satellite with no plane
   counts only at its own level. Every registry plane is assessed, including GEO, IGSO and empty planes.
