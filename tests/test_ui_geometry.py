@@ -347,7 +347,7 @@ def test_the_help_names_every_measure_with_its_meaning_and_says_once_what_a_metr
     assert all(f"<b>{k}</b>" in body for k, _, _ in gs.DOP_MEASURES)
     assert body.count(">Should be</span>") == 5 and "no set target" in body
     assert body.count("Selective Availability ended on 2 May 2000") == 1 and "about 9 m horizontal" in body
-    assert f"× {gs.UERE_M:g} m" in body and "four bars under it compare multi-constellation and dual frequency" in body
+    assert f"× {gs.UERE_M:g} m" in body and "four rows under it compare multi-constellation and dual frequency" in body
     assert body.count('class="how well') == len(gs.HELP) and "<svg" not in body   # the sketches as images
     for heading in ("Spread across the sky", "Bunched together", "Ground map", "Sky", "Plane spacing", "The map"):
         assert f">{heading}<" in body
@@ -603,11 +603,17 @@ def _case(kind, row, no_data=None, used=12):
             "day": "16 Dec", "no_data": no_data, "missing": "GLONASS" if kind.startswith("multi") else ""}
 
 
-def test_each_place_card_compares_four_cases_on_one_fixed_axis():
+def test_a_position_error_takes_the_colour_of_its_band_in_metres():
+    # the PDOP bands times UERE_M: under 25 m ok, 25 to 50 m warn, over 50 m bad (as the map's legend)
+    assert [gf.metres_status(m) for m in (0.0, 1.1, 24.9, 25.0, 49.9, 50.0, 1e6)] == ["ok", "ok", "ok", "warn", "warn",
+                                                                                       "bad", "bad"]
+
+
+def test_each_place_card_compares_four_cases():
     # 16 Dec IGS file: every NavIC satellite tracked on L5 only, so NavIC alone has no dual-frequency case (no data)
     kinds = [kind for kind, _ in gs.CASE_ROW_LABELS]
     here, there = _row("<Kolkata>", 6, 9.0), _row("Hanoi, Vietnam", 2, None)
-    long = _row("<Kolkata>", 9, gs.BAR_MAX_M / gs.UERE_M + 5)   # past the axis: the bar is full, the number says so
+    long = _row("<Kolkata>", 9, 20.0)   # 100 m: poor, in the same colour as any 100 m
     cases = {"<Kolkata>": [_case(kinds[0], here), _case(kinds[1], long), _case(kinds[2], here, "none", 0),
                            _case(kinds[3], _row("<Kolkata>", 20, 1.2))],
              "Hanoi, Vietnam": [_case(kinds[0], there), _case(kinds[1], _row("Hanoi, Vietnam", 5, None)),
@@ -616,7 +622,9 @@ def test_each_place_card_compares_four_cases_on_one_fixed_axis():
     cards = gf.place_cards(here, there, cases, "NavIC")
 
     assert cards.count('class="geo-case"') == 8 and cards.count('class="geo-cases"') == 2   # the same rows in both
-    assert 'style="width:100.0%"' in cards and f"&asymp; {gf.metres_words(long['metres'])}" in cards
+    # the number in its band's colour by metres, one scale for every case (the founder, 18 Dec: no bars)
+    assert '<span class="geo-case-num num bad">&asymp; 100 m</span>' in cards and "geo-case-track" not in cards
+    assert '<span class="geo-case-num num ok">&asymp; 6.0 m</span>' in cards   # 1.2 x 5 m: excellent
     assert "NavIC alone · single frequency" in cards and "Multi-constellation · dual frequency" in cards
     assert gs.CASE_NO_DATA_NO_DUAL.format(day="16 Dec") in cards and gs.CASE_NO_DATA_UNREADABLE in cards
     assert gs.CASE_NO_POSITION_FEW.format(seen=2, needed=gs.MIN_FOR_FIX) in cards
@@ -625,7 +633,7 @@ def test_each_place_card_compares_four_cases_on_one_fixed_axis():
     # each row's card defines its terms and names its numbers' sources; no "PDOP 0.0" where there is no position
     assert "Galileo OS Service Definition Document 1.3, Table 34" in cards and "Kaplan and Hegarty" in cards
     assert "0 of 30 counted satellites tracked on two civil bands by" in cards   # "IGS" is a link
-    assert "9.0 now" in cards and "0.0 now" not in cards and "ionospheric correction" in cards
+    assert "</b> 9.0 now" in cards and "</b> 0.0 now" not in cards and "ionospheric correction" in cards
     # a constellation whose orbit data could not be loaded is named as not counted, never dropped silently (DeepSeek)
     assert gs.CASE_MISSING.format(parts="GLONASS") in cards
     # without cases the card is as before

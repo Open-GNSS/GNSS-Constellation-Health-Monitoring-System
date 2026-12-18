@@ -131,9 +131,6 @@ UERE_M = 5.0
 # constellation as UERE_M is.
 # https://www.gsc-europa.eu/sites/default/files/sites/all/files/Galileo-OS-SDD_v1.3.pdf
 UERE_DUAL_M = 1.59
-# Place-card case bars share one axis from zero to this length (metres). Our choice: the moderate PDOP band's upper edge
-# times UERE_M, so the axis never moves; a longer error fills the bar and its number says so.
-BAR_MAX_M = DOP_QUALITY_THRESHOLDS["PDOP"]["Moderate"][1] * UERE_M
 # The four position-error cases under each place card (label templates; {constellation} is the page's constellation).
 CASE_ROW_LABELS = (
     ("own_single", "{constellation} alone · single frequency"),
@@ -170,7 +167,7 @@ POSITION_ERROR_LEAD = "Position error: an approximation, not a measurement"
 POSITION_ERROR = [
     ("Worked out", f"PDOP of the satellites above the elevation mask × {UERE_M:g} m, the assumed user equivalent "
                    "range error (UERE: one standard deviation, single frequency)"),
-    ("Counts", f"the big number is this constellation alone, single frequency ({UERE_M:g} m); the four bars under it "
+    ("Counts", f"the big number is this constellation alone, single frequency ({UERE_M:g} m); the four rows under it "
                "compare multi-constellation and dual frequency (open civil signals only, not authorized or precise "
                "signals)"),
     ("For scale", "GPS.gov's SPS Performance Standard gives about 9 m horizontal (95 %) worldwide for civil GPS, "

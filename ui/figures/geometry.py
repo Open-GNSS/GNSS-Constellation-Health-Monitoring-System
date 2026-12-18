@@ -211,10 +211,17 @@ def _case_words(case):
     return gs.CASE_NO_POSITION_LAYOUT
 
 
+def metres_status(metres):
+    """The status colour of a position error in metres: the PDOP quality band it falls in, each edge times gs.UERE_M
+    (as band_rows writes them), so one colour means the same metres in every case, whatever its UERE."""
+    band = next(band for band, (low, high) in gs.DOP_BANDS["PDOP"].items() if metres < high * gs.UERE_M)
+    return gs.QUALITY_STATUS[band]
+
+
 def case_rows(cases, constellation, card_label):
     """The four position-error cases under a place card's big number: each a label (its card defines the terms and
-    names the sources), then a bar on one fixed axis (gs.BAR_MAX_M) with its metres, or the words that say why
-    there is no number."""
+    names the sources), then its metres in the colour of their band (metres_status), or the words that say why there
+    is no number."""
     lines = ""
     for case in cases:
         label = tip_html(escape(_case_label(case, constellation)), _case_tip(case, constellation),
@@ -223,12 +230,9 @@ def case_rows(cases, constellation, card_label):
         if words:
             lines += f'<div class="geo-case">{label}<span class="geo-case-none">{escape(words)}</span></div>'
             continue
-        row = case["row"]
-        _, status = quality("PDOP", row["PDOP"], row["seen"])
-        width = min(row["metres"] / gs.BAR_MAX_M, 1) * 100
-        lines += (f'<div class="geo-case">{label}<span class="geo-case-track"><i class="{status}" '
-                  f'style="width:{width:.1f}%"></i></span><span class="geo-case-num num">'
-                  f'&asymp; {escape(metres_words(row["metres"]))}</span></div>')
+        metres = case["row"]["metres"]
+        lines += (f'<div class="geo-case">{label}<span class="geo-case-num num {metres_status(metres)}">'
+                  f'&asymp; {escape(metres_words(metres))}</span></div>')
     return f'<div class="geo-cases">{lines}</div>'
 
 

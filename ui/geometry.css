@@ -35,15 +35,14 @@
 .geo-place .gp { font-size: var(--fs-section); }
 .geo-metres { font-size: var(--fs-num); font-weight: var(--fw-num); line-height: 1.1; margin-top: 6px; }
 .geo-metres.ok { color: var(--ok-ink); } .geo-metres.warn { color: var(--warn-ink); } .geo-metres.bad { color: var(--bad-ink); }
-/* the four position-error cases under a place card's number: label, bar on one fixed axis, metres */
-.geo-cases { display: flex; flex-direction: column; gap: 6px; margin: 8px 0 4px; }
-.geo-case { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(48px, 1fr) 4.5em; gap: 4px 10px; align-items: center;
+/* the four position-error cases under a place card's number: label, then its metres a step smaller than the card's own,
+   coloured by their band; "no data" and "no position" in plain small words under the label */
+.geo-cases { display: flex; flex-direction: column; gap: 6px; margin: 10px 0 4px; padding-top: 8px; border-top: 1px solid var(--edge); }
+.geo-case { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; align-items: baseline;
   font-size: var(--fs-small); color: var(--fc-small); }
-.geo-case-track { display: block; height: 8px; border-radius: 4px; background: var(--well); box-shadow: var(--pressed); overflow: hidden; }
-.geo-case-track i { display: block; height: 100%; border-radius: inherit; background: var(--idle); }
-.geo-case-track i.ok { background: var(--ok); } .geo-case-track i.warn { background: var(--warn); } .geo-case-track i.bad { background: var(--bad); }
-.geo-case-num { color: var(--ink); font-weight: var(--fw-num); text-align: right; white-space: nowrap; }
-.geo-case-none { grid-column: 2 / -1; overflow-wrap: anywhere; }
+.geo-case-num { font-size: var(--fs-section); font-weight: var(--fw-num); text-align: right; white-space: nowrap; }
+.geo-case-num.ok { color: var(--ok-ink); } .geo-case-num.warn { color: var(--warn-ink); } .geo-case-num.bad { color: var(--bad-ink); }
+.geo-case-none { grid-column: 1 / -1; overflow-wrap: anywhere; }
 .geo-place > span:last-child { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; margin-top: 4px; }
 /* under each of the two place pickers: why it stands at that place */
 .geo-why { margin: -10px 0 6px 2px; font-size: var(--fs-small); color: var(--fc-small); overflow-wrap: anywhere; }
@@ -66,8 +65,6 @@
   margin-right: 8px; border-radius: 50%; box-shadow: var(--pressed); color: var(--accent-ink); font-size: var(--fs-small); font-weight: 700; }
 @media (max-width: 639.98px) {
   .geo-places { grid-template-columns: minmax(0, 1fr); }
-  .geo-case { grid-template-columns: minmax(0, 1fr) 4.5em; }
-  .geo-case > :first-child, .geo-case-none { grid-column: 1 / -1; }
   [class*="st-key-geo_card_"] { padding: 12px 8px 4px; }
   .geo-bands .br { grid-template-columns: minmax(70px, 1fr) minmax(0, 1fr) minmax(0, 1.2fr); }
   .geo-bands .br > :last-child { grid-column: 1 / -1; color: var(--fc-small); }
