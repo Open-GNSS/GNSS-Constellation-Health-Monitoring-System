@@ -1249,3 +1249,11 @@ def test_a_file_window_without_a_position_says_so_where_the_page_has_one(todays_
     cards = next(body for body in htmls(at) if body.startswith('<div class="geo-places">'))
     assert "no position in the file&#x27;s 15 minutes: 3 counted, 4 needed" in cards or \
            "no position in the file's 15 minutes: 3 counted, 4 needed" in cards
+
+
+def test_the_sky_line_and_a_window_without_a_position_say_why():
+    row = {**_row("Kolkata, India", 9, 1.3, metres=None), "error_note": "the position-error file could not be read"}
+    assert "the position-error file could not be read" in gf.place_line(row)
+    assert gf.window_note(5) == "no position in the file's 15 minutes: layout too poor"
+    assert gf.window_note(3) == "no position in the file's 15 minutes: 3 counted, 4 needed"
+    assert gf.file_words({"status": "range", "days": 90})[1] == "worked out daily from the last 90 days of orbit records"

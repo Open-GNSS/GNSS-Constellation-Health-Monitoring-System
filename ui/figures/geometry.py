@@ -245,7 +245,14 @@ def file_words(read):
     if read.get("status") not in gs.CASE_NO_FILE:
         return None
     word, why = gs.CASE_NO_FILE[read["status"]]
-    return word, why.format(day=_day_words(read.get("day")), mask=read.get("mask", 0))
+    return word, why.format(day=_day_words(read.get("day")), mask=read.get("mask", 0), days=read.get("days", 0))
+
+
+def window_note(seen):
+    """Why the file's 15 minutes give no position where the page has one now: too few counted, or a layout too poor."""
+    why = (gs.CASE_NO_POSITION_FEW[1].format(seen=seen, needed=gs.MIN_FOR_FIX).replace("in view", "counted")
+           if seen < gs.MIN_FOR_FIX else gs.CASE_NO_POSITION_LAYOUT[1])
+    return gs.CASE_WINDOW_NO_POSITION.format(why=why)
 
 
 def _case_words(case):
@@ -530,7 +537,8 @@ def place_line(row):
     if row["PDOP"] is None:
         return start + ("fewer than the 4 a position needs." if row["seen"] < 4 else "but spread too poorly for a position.")
     if row.get("metres") is None:
-        return start + f"PDOP {row['PDOP']:.1f} ({word}); {error_tip('position error', key=row['place'])}: no data now."
+        why = f" ({escape(row['error_note'])})" if row.get("error_note") else ""
+        return start + f"PDOP {row['PDOP']:.1f} ({word}); {error_tip('position error', key=row['place'])}: no data now{why}."
     nearest = f", {escape(gs.CASE_NEAREST.format(km=row['read_km']))}" if row.get("read_km") else ""
     return start + f"{error_tip('position error', key=row['place'])} about {metres_words(row['metres'])}{nearest} ({word})."
 

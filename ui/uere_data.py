@@ -226,13 +226,14 @@ def _km(lat1, lon1, lat2, lon2):
     return 2 * 6371.0 * np.arcsin(np.sqrt(np.sin((p2 - p1) / 2) ** 2 + np.cos(p1) * np.cos(p2) * np.sin(dl / 2) ** 2))
 
 
-def at_place(payload, place, lat, lon, now, live_fix=True):
+def at_place(payload, place, lat, lon, now, live_fix=True, live_seen=None):
     """The four cases at one place now, read from a published file: {"status": "ok" | "missing" | "stale", "day",
     "made", "km": how far the point read is from the place (0 for a named place, which is in the file), "cases":
     {kind: {"metres", "pdop" (None where no position), "seen", "terms": {term: metres}, "no_data", "used",
     "sis_assumed", "flagged"}}, "models", "sources", "sis_source"}. "stale" when the file is for another UTC day than
     `now`'s (its numbers are that day's satellites at that time), "missing" when there is none: no cases then.
-    live_fix False (the page's own satellites give no position here now): this constellation alone has no metres."""
+    live_fix False (the page's own satellites give no position here now): this constellation alone has no metres, and
+    its count is the page's (live_seen), so the reason said is the page's."""
     if not payload:
         return {"status": "missing", "cases": {}}
     out = {key: payload.get(key) for key in ("day", "made", "models", "sources", "sis_source", "missing")}
@@ -253,10 +254,12 @@ def at_place(payload, place, lat, lon, now, live_fix=True):
             cases[kind] = {"no_data": case["no_data"], "used": len(case.get("satellites", []))}
             continue
         sigma, pdop = case["sigma_cm"][i][w], case["pdop_x100"][i][w]
+        seen = case["seen"][i][w]
         if not live_fix and kind.startswith("own"):
             sigma = pdop = None
+            seen = seen if live_seen is None else live_seen
         cases[kind] = {"no_data": None, "metres": None if sigma is None else sigma / 100,
-                       "pdop": None if pdop is None else pdop / 100, "seen": case["seen"][i][w],
+                       "pdop": None if pdop is None else pdop / 100, "seen": seen,
                        "terms": {t: (None if v[i][w] is None else v[i][w] / 100) for t, v in case["terms_cm"].items()},
                        "used": len(case["satellites"]), "sis_assumed": len(case.get("sis_assumed", [])),
                        "no_map": (case.get("no_map") or [[0] * (w + 1)] * (i + 1))[i][w],
