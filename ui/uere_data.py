@@ -2,6 +2,7 @@
 cases the Geometry page shows (alone or multi-constellation, single or dual frequency). The page and the coverage map
 read the published JSON or call day_cases; nothing here draws."""
 from datetime import datetime, timedelta, timezone
+from itertools import combinations
 
 import numpy as np
 from skyfield.api import load
@@ -9,6 +10,7 @@ from skyfield.framelib import itrs
 
 from analysis import uere_model as um
 from ui import geometry_settings as gs, nutshell_geometry as ng, nutshell_settings as ns, uere_settings as us
+from ui.signal_settings import CIVIL_BANDS
 
 TERMS = ("sis", "iono", "tropo", "noise")
 _ts = load.timescale()
@@ -22,7 +24,25 @@ def day_times(day, window_minutes=None):
     return [start + timedelta(minutes=window_minutes * i) for i in range(1440 // window_minutes)]
 
 
-def day_cases(own, others, dual, accuracy, gim, coeffs, lats, lons, times, mask_deg, map_day, own_letter):
+def dual_factors(payload):
+    """{satellite: ionosphere-free noise factor}: of the civil bands IGS stations heard it on (the signals file that
+    geometry_data.dual_frequency reads, its rows read the same way), the pair with the smallest factor, the one a
+    receiver would combine. Satellites heard on fewer than two bands are left out."""
+    rows = payload.get("satellites") if isinstance(payload, dict) else None
+    out = {}
+    for row in rows if isinstance(rows, list) else []:
+        if not isinstance(row, dict) or "satellite" not in row or not isinstance(row.get("signals"), dict):
+            continue
+        letter = str(row.get("signal_id") or "")[:1]
+        bands = {CIVIL_BANDS.get(letter, {}).get(name) for name in row["signals"]} - {None}
+        carriers = [us.BAND_HZ[letter][band] for band in bands if band in us.BAND_HZ.get(letter, {})]
+        if len(carriers) >= 2:
+            out[row["satellite"]] = min(um.iono_free_factor(a, b) for a, b in combinations(carriers, 2))
+    return out
+
+
+def day_cases(own, others, dual, accuracy, gim, coeffs, lats, lons, times, mask_deg, map_day, own_letter,
+              factors=None):
     """{case: {...}} for the four cases of gs.CASE_ROW_LABELS at every place and window: the batched call the Geometry
     page's job and the coverage map's job share.
 
@@ -30,7 +50,8 @@ def day_cases(own, others, dual, accuracy, gim, coeffs, lats, lons, times, mask_
     other constellation's (nutshell_geometry.others_in_service); dual: names tracked on two civil bands
     (geometry_data.dual_frequency), None when that file was unreadable; accuracy: {name: (signal_id, accuracy_m)}
     (ui/data.py orbit_gap rows); gim: analysis/uere_model.read_ionex's map of map_day; coeffs: read_iono_coefficients
-    of map_day's navigation file; times: the window instants (UTC); own_letter: the constellation's letter.
+    of map_day's navigation file; times: the window instants (UTC); own_letter: the constellation's letter; factors:
+    dual_factors' {satellite: noise factor}, a satellite not in it taking its constellation's DUAL_PAIR_HZ pair.
     The ionosphere for a window comes from the map at the same UTC time of day on map_day.
 
     Each case: {"satellites": [names], "no_data": None | "unreadable" | "none", "sigma": (places, windows) metres NaN
@@ -54,6 +75,8 @@ def day_cases(own, others, dual, accuracy, gim, coeffs, lats, lons, times, mask_
         else:
             sis.append(us.SIS_ASSUMED_M[letter])
             sis_assumed.append(name)
+    default = {x: um.iono_free_factor(*us.DUAL_PAIR_HZ[x][:2]) for x in set(letters)}
+    factor = [(factors or {}).get(name, default[letter]) for name, letter in zip(names, letters)]
     own_col = np.array([name in own for name in names])
     dual_col = np.array([dual is not None and name in dual for name in names])
     columns = {"own_single": own_col, "multi_single": np.ones(len(names), bool),
@@ -79,7 +102,7 @@ def day_cases(own, others, dual, accuracy, gim, coeffs, lats, lons, times, mask_
         enu = um.look(positions[:, :, w], lats, lons)
         view = um.in_view(enu, mask_deg)
         terms = um.range_terms(enu, lats, lons, letters, sis, gim, when - shift, coeffs,
-                               when.hour * 3600 + when.minute * 60 + when.second)
+                               when.hour * 3600 + when.minute * 60 + when.second, factor)
         for kind, case in out.items():
             if case["no_data"]:
                 continue
@@ -120,7 +143,7 @@ def model_words(letter, coeffs):
             "if_factor": round(um.iono_free_factor(f1, f2), 4), "sis_assumed_m": us.SIS_ASSUMED_M[letter]}
 
 
-def build(name, own, others, missing, dual, accuracy, gim, coeffs, day, map_day, sources, now=None):
+def build(name, own, others, missing, dual, accuracy, gim, coeffs, day, map_day, sources, now=None, factors=None):
     """One constellation's JSON payload (version 1); metres in whole centimetres, arrays [point][window]. Raises
     ValueError when the constellation has no satellites to count (the job then keeps yesterday's file)."""
     if not own:
@@ -130,7 +153,7 @@ def build(name, own, others, missing, dual, accuracy, gim, coeffs, day, map_day,
     lats, lons, place = points(name)
     letter = us.CONSTELLATION_LETTER[name]
     cases = day_cases(own, others, dual, accuracy, gim, coeffs, lats, lons, times, gs.ELEVATION_MASK_DEG, map_day,
-                      letter)
+                      letter, factors)
     letters = {letter, *(us.CONSTELLATION_LETTER[part] for part in others)}
     regional = name in ns.GEO_AREAS
     payload_cases = {}

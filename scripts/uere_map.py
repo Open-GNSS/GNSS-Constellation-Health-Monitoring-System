@@ -88,6 +88,7 @@ def main():
     accuracy = _accuracy_dict(gap)
     signals = data.signals_heard()
     dual = gd.dual_frequency(signals)
+    factors = uere_data.dual_factors(signals)
 
     nav_file = f"BRDC00IGS_R_{map_day.year}{map_day.timetuple().tm_yday:03d}0000_01D_MN.rnx"
     sources_base = {
@@ -114,7 +115,7 @@ def main():
                 raise ValueError("no in-service satellites with orbit data")
             others, missing = ng.others_in_service(name, reading, lambda part: data.load(part, time_range.DEFAULT_DAYS))
             payload = uere_data.build(
-                name, own, others, missing, dual, accuracy, gim, coeffs, today, map_day, sources_base,
+                name, own, others, missing, dual, accuracy, gim, coeffs, today, map_day, sources_base, factors=factors,
             )
             out = args.out_dir / f"{us.FILE_NAMES[name]}.json"
             out.write_text(json.dumps(payload, separators=(",", ":")), encoding="utf-8")

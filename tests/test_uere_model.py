@@ -199,3 +199,8 @@ def test_noise_at_zenith_and_horizon():
     mp_5 = 0.13 + 0.53 * math.exp(-5 / 10)
     n_5 = 0.15 + 0.43 * math.exp(-5 / 6.9)
     assert um.noise_sigma_single_m(math.radians(5)) == pytest.approx(math.sqrt(mp_5**2 + n_5**2), rel=1e-6)
+
+
+def test_the_noise_factor_is_positive_whichever_carrier_comes_first():
+    # NavIC's pair is L5 (1176.45 MHz) and S (2492.028 MHz): the higher carrier second must not flip the sign
+    assert um.iono_free_factor(1176.45e6, 2492.028e6) == pytest.approx(1.3183, abs=1e-4)

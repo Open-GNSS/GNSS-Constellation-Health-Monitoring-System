@@ -148,8 +148,9 @@ def tropo_sigma_m(el_rad):
 
 
 def iono_free_factor(f1, f2):
-    """Noise amplification for an ionosphere-free combination (equal noise on both carriers)."""
-    return math.sqrt(f1**4 + f2**4) / (f1**2 - f2**2)
+    """Noise amplification of the ionosphere-free combination of carriers f1 and f2 (either order), equal noise on
+    both: sqrt(f1⁴ + f2⁴) / |f1² − f2²|, the square root of ARAIM Milestone 3 Eq. (37)'s variance factor."""
+    return math.sqrt(f1**4 + f2**4) / abs(f1**2 - f2**2)
 
 
 def _parse_fortran_floats(text, count=4):
@@ -260,11 +261,12 @@ def in_view(enu, mask_deg):
     return np.nan_to_num(enu[..., 2], nan=-1.0) > np.sin(np.radians(mask_deg))
 
 
-def range_terms(enu, lats, lons, letters, sis, gim, map_when, coeffs, seconds_of_day):
+def range_terms(enu, lats, lons, letters, sis, gim, map_when, coeffs, seconds_of_day, dual_factor=None):
     """Each satellite's 1σ range error terms in metres at each place, (places, satellites) arrays, NaN out of view:
     sis, iono_single, iono_dual, tropo, noise_single, noise_dual; and has_map (bool: the map had a value).
 
-    letters: each satellite's constellation letter; sis: each satellite's signal-in-space σ (metres). The ionosphere
+    letters: each satellite's constellation letter; sis: each satellite's signal-in-space σ (metres); dual_factor: each
+    satellite's ionosphere-free noise factor (default: its constellation's DUAL_PAIR_HZ pair). The ionosphere
     is the measured map at map_when minus the letter's broadcast model at seconds_of_day (the window's UTC time of day,
     standing in for GPS time of day: 18 s apart, nothing at this scale)."""
     seen = in_view(enu, -90)   # finite line of sight; the mask is applied by the caller
@@ -289,7 +291,8 @@ def range_terms(enu, lats, lons, letters, sis, gim, map_when, coeffs, seconds_of
     measured = slant_delay_m(vertical, m_e, single_hz)
     iono_single = np.where(has_map, np.abs(measured - model), us.IONO_NO_MAP_M_FACTOR * np.abs(model))
     noise = noise_sigma_single_m(el)
-    factor = np.array([iono_free_factor(*us.DUAL_PAIR_HZ[x][:2]) for x in letters])
+    factor = (np.array([iono_free_factor(*us.DUAL_PAIR_HZ[x][:2]) for x in letters]) if dual_factor is None
+              else np.asarray(dual_factor, float))
     return {"sis": np.where(np.isfinite(el), np.asarray(sis, float)[None, :], np.nan),
             "iono_single": iono_single, "iono_dual": us.DUAL_IONO_ZENITH_M * m_e, "tropo": tropo_sigma_m(el),
             "noise_single": noise, "noise_dual": noise * factor, "has_map": has_map}

@@ -140,3 +140,22 @@ def test_payload_is_point_by_window_in_whole_centimetres(monkeypatch):
 def test_no_satellites_to_count_raises():
     with pytest.raises(ValueError):
         uere_data.build("GPS", {}, {}, [], None, {}, _gim([5.0]), COEFFS, DAY, MAP_DAY, {})
+
+
+def test_each_dual_satellite_takes_the_pair_its_bands_allow():
+    # a GPS satellite heard on L1 and L2C only (no L5) gets the L1/L2 factor 2.978, one heard on L1, L2C and L5 the
+    # smaller L1/L5 factor 2.588, as a receiver would choose
+    payload = {"satellites": [{"satellite": "G0", "signal_id": "G01", "signals": {"L1 C/A": {}, "L2C": {}}},
+                              {"satellite": "G1", "signal_id": "G02", "signals": {"L1 C/A": {}, "L2C": {}, "L5": {}}},
+                              {"satellite": "I0", "signal_id": "I02", "signals": {"L5": {}, "S": {}}}]}
+    factors = uere_data.dual_factors(payload)
+    assert factors["G0"] == pytest.approx(2.978, abs=1e-3)
+    assert factors["G1"] == pytest.approx(2.588, abs=1e-3)
+    assert factors["I0"] == pytest.approx(1.318, abs=1e-3)
+    own = {f"G{i}": s for i, s in enumerate(_sky(11, 6))}
+    dual = set(own)
+    plain = _cases(own, dual=dual)["own_dual"]["terms"]["noise"][0, 0]
+    wide = uere_data.day_cases(own, {}, dual, {}, _gim([20.0] * 25), COEFFS, np.array([KOLKATA[0]]),
+                               np.array([KOLKATA[1]]), [datetime(2026, 12, 17, 6, tzinfo=timezone.utc)], 5.0, MAP_DAY,
+                               "G", factors={n: 2.978 for n in own})["own_dual"]["terms"]["noise"][0, 0]
+    assert wide == pytest.approx(plain * 2.978 / 2.5883, rel=1e-3)
