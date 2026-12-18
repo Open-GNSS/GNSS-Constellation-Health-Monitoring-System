@@ -1,6 +1,55 @@
 {
- "generated_at": "2026-12-18T06:52:25Z",
+ "generated_at": "2026-12-18T09:53:06Z",
  "items": [
+  {
+   "address": "https://www.euspa.europa.eu/pressroom/in-the-news/galileo-emergency-warning-satellite-service-moves-closer-operational-launch",
+   "category": "launch",
+   "constellations": [
+    "Galileo"
+   ],
+   "fetched_at": "2026-12-18T09:51:19Z",
+   "grade": "A",
+   "grade_standing": "confirmed",
+   "outlet": "EU Agency for the Space Programme (EUSPA): news",
+   "published_at": "2026-12-18T10:39:57Z",
+   "source_id": "euspa.europa.eu",
+   "summary": "",
+   "title": "Galileo Emergency Warning Satellite Service Moves Closer to Operational Launch",
+   "via": "https://www.euspa.europa.eu/rss.xml"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMivgFBVV95cUxOOF9pLWRmSTBEX2NOZDhIX0dzY2pGOFdRbDBULU5MNWNyS3habklvU0ZBQ1lwWjJ5LTdjb00wRGYya3dPdHZjRDBvVHFtMEtQX1pnR3ZBZzFtRG5Lb0xHRnQtVzBGSy1mbnJnZG0tY0R5NXItQ3huRkFrRy1za2pranRobkpSYlFtR1NocGFoTVBvM3BuSDFoRzA1TzAxVlZLY3RTZU1Hejl1NzBIRzB3TXFxeUt6bFFJZ042aW5n?oc=5",
+   "category": "signal and service",
+   "constellations": [
+    "NavIC"
+   ],
+   "fetched_at": "2026-12-18T09:52:03Z",
+   "grade": "D",
+   "grade_standing": "provisional",
+   "outlet": "NewsBytes",
+   "published_at": "2026-12-18T07:43:55Z",
+   "source_id": "newsbytesapp.com",
+   "summary": "",
+   "title": "ISRO operationalises NVS-03 to boost NavIC standalone positioning services",
+   "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMi0AFBVV95cUxPNHByaUYyRWtid1BFVkRTUWNhQzFodnpCaVdTaEZENVhTRUcwV0hxR040SUFtaWJ1M2xNWHh5ZGM4aVlpZ1pIVy1MXzg1a2JrdFNyT1VnVTFYTkRNd0FEMHhETS0zUUNZTjAyZVRMY3dpVlVBdy0ySmx2MTFWVExUbVRmUVNEZDItdnhaOWpfdk1MOUNSTVZNSl9haEhFQ3R0eVoxWWkxNWtoUER4eElKbDRNV3BwM0wzWnVxaXFWUTc2eHlCSTFxbzdFMHdZWm9Z0gHWAUFVX3lxTE03OEtHUFphVWxqaG1jazlCRWJVRUpzc0pNSGQwelFkR1hXUDk3QjdzQmV2b0EwM29LVU93UDJKZXlVUnVKaWZkM2dfU2paUFViT0R6bFVPeFNQUjZuU3pPanl6ZG5GZzU4Nk4zZWFaald6YnJBRnNjMmROZ08xLW9rOEdCWldqM21mbmxKVTJQcVRMSk5kSnR3RnNJbGxEcktiTHVHYm9VZjVBWDJ0X2NpSGZwQWtydXJ0eXFNWWdiVjQtT1JJT0dvLTgyZ1ZwODItdGUwQmc?oc=5",
+   "category": "other",
+   "constellations": [
+    "GPS",
+    "NavIC"
+   ],
+   "fetched_at": "2026-12-18T09:52:03Z",
+   "grade": "D",
+   "grade_standing": "provisional",
+   "outlet": "India Today",
+   "published_at": "2026-12-18T07:26:54Z",
+   "source_id": "indiatoday.in",
+   "summary": "",
+   "title": "India's desi GPS is back. But to keep NavIC running, Isro needs more satellites",
+   "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
+  },
   {
    "address": "https://news.google.com/rss/articles/CBMif0FVX3lxTE14THE0Y05mR0dCamJ5S2x0LWlOakotVERDZU5vRmVTTXN4d1RhN0dJYmx6Wm00SWJoX3MxU241M3JrTFFySmNzMzR1b3BOSUt5OUJuTUZFc05oNVlHOGZON1BQS2lLMWc3MUhPajBaVGJZT3J3QW90TVpTd3UzYWs?oc=5",
    "category": "programme and policy",
@@ -63,22 +112,6 @@
    "source_id": "esa.int",
    "summary": "",
    "title": "Galileo satellites and constellation",
-   "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
-   "address": "https://news.google.com/rss/articles/CBMipwFBVV95cUxNdUUzMzF1bGNGTDBya1hTdDVMWEZwWkI1dVBEYjNwLVVJVHVzY1h2RjAwRTlCNHZ5R0x3cUxDX0k4eVRLaWlaT0ZSckEtUEZSYWhqMUsxUXBhTHlaaFFlVGFUVXhzMGU0VnYtdlRDOXczdkpUajc4Ql9sd2FjY1Y3ZGVRYXh4WElVZnZvbi1TTVFvdGxYeUFHM0kteXZ3aDAzTDd6ZkVkNA?oc=5",
-   "category": "launch",
-   "constellations": [
-    "Galileo"
-   ],
-   "fetched_at": "2026-12-17T03:52:39Z",
-   "grade": "C",
-   "grade_standing": "confirmed",
-   "outlet": "GPS World",
-   "published_at": "2026-12-17T02:21:29Z",
-   "source_id": "gpsworld.com",
-   "summary": "",
-   "title": "Galileo Emergency Warning Satellite Service Moves Closer to Operational Launch",
    "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
@@ -4282,38 +4315,6 @@
    "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
-   "address": "https://news.google.com/rss/articles/CBMi2AFBVV95cUxQalZGZ2ZnaUtGLWw4amE0eFNIU0FkNFFkT2tFc0RwTWVNVGVqM2oxdXpWWC1mb1RmTDB1UmVGVmVDWjEtMnRNVkpNVS1WU1NsSW4wdDlOOExacU9mc2xNQ0FtSXJTRVRsZ2ZsMnBKQ0FLbkRVejNGTjlaQjZ0WFFGazE2Tm9aOUNXRGJrZ0RLSnk2bENZTDNvaXh4U3hBV25ZaGFsa2ZoT0ZLdXdvU3BTaXN0b1NaUjVyY1JvWG55X2pRbXNPbWNBVGVaZmc5Q0h5b1k0ODNOM2w?oc=5",
-   "category": "launch",
-   "constellations": [
-    "NavIC"
-   ],
-   "fetched_at": "2026-11-04T11:37:55Z",
-   "grade": "D",
-   "grade_standing": "provisional",
-   "outlet": "The Economic Times",
-   "published_at": "2026-10-31T05:36:56Z",
-   "source_id": "m.economictimes.com",
-   "summary": "",
-   "title": "'Outstanding accomplishment': ISRO chief hails NVS-03 launch success, NavIC boost",
-   "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
-   "address": "https://news.google.com/rss/articles/CBMirgFBVV95cUxNZElCVHlQczY1blJKMmsxNlgwUTFnRy1LWFFNYXF0bHRKT29xMlNFODJkdTVfaVhGOEJhLWlWT2xxTXlqSS1lUFlsS3FrWGhGS05UUFdJbTR5bXRRemotLTQxd2xZRFlwSF9Tam9OdW80RUVXNXhoSVBqQTJxa2owWGdfMXZta2Uyc1dRQkRxcnR0eUZpQUhBZlZUMVBXaDQ0NVZrTjV2UFhZbjdGMlE?oc=5",
-   "category": "launch",
-   "constellations": [
-    "NavIC"
-   ],
-   "fetched_at": "2026-10-31T09:59:34Z",
-   "grade": "D",
-   "grade_standing": "provisional",
-   "outlet": "India News Network",
-   "published_at": "2026-10-31T05:33:54Z",
-   "source_id": "indianewsnetwork.com",
-   "summary": "",
-   "title": "ISRO Successfully Launches NVS-03 Satellite to Enhance NavIC System",
-   "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
    "address": "https://news.google.com/rss/articles/CBMiqwFBVV95cUxQaHlWQTJWQWhncWJTLUJHSUNpaXVFLWswRkJfVXVNMkxZQ0pQY0ZtZmtudHhBc0ljQVAwbEptWnpnX1FaNWwzSC1EYzl5b3RDMnllU0VnZFAyNHlHckRDZzBMVDNyT2FpampqOEEycDh5NnZwNGVTMGUzUlFoRnlldnFpZ3ZjSll2TTNGZ2lDWVBGZ0ZVVHhEZmFDQ1J0OHJrVTFCbXR1WFJQcW8?oc=5",
    "category": "launch",
    "constellations": [
@@ -8170,23 +8171,6 @@
    "via": "https://news.google.com/rss/search?q=%22GPS+III%22+OR+%22GPS+satellite%22+launch&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
-   "address": "https://news.google.com/rss/articles/CBMi5wFBVV95cUxOQndXQ0E4cXQwNFpadk5XcmRVRUZaS3RkVldQdEtBdnRPRGxXMVU5UjZURXkyelQwTDFZSy1qb1FtbWpiX3hRS3E4OEpqRFZodzlTMzZ1N3dGMnNTSmVYazhyaWFWT3FTcjdQbDE4Ni1DYV93RVo1V19UQVFVNnZ1Mk9iemp1Y2taNFVtZVVneU4waDZzTC1zU2ZPc3pvRlhHS2l0VkR3ZkV0M0NCeW11MHQzSGgwdHc4NGJTUTB3SmM3RldzYktJYy1YVmVGa1huWnF5VDhnTnl2MFYyS0tsYUtoQTNuV2c?oc=5",
-   "category": "other",
-   "constellations": [
-    "GPS"
-   ],
-   "fetched_at": "2026-10-19T22:40:29Z",
-   "grade": "F",
-   "grade_from": "record",
-   "grade_standing": "provisional",
-   "outlet": "DVIDS",
-   "published_at": "2026-04-21T07:00:00Z",
-   "source_id": "dvidshub.net",
-   "summary": "",
-   "title": ".S. Space Force delivers final GPS III to orbit, advancing its most resilient constellation for military, civil capabilities",
-   "via": "https://news.google.com/rss/search?q=%22GPS+III%22+OR+%22GPS+satellite%22+launch&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
    "address": "https://news.google.com/rss/articles/CBMiX0FVX3lxTE1nS05USjlKNVRxMzY1OUdmQU5ya2gwS21DVHBpZkZFN2hYdDFHR2JicC01cnBhR2dfYXZfbWdweDBKY0otM3dpaWVOUkJDRTlRNGNlaGJWdWoxOXRfWEdn?oc=5",
    "category": "other",
    "constellations": [
@@ -9780,15 +9764,6 @@
    "graded_by": "",
    "kind": "outlet found through a discovery feed",
    "name": "Indiablooms",
-   "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
-   "reason": "General news outlet"
-  },
-  "indianewsnetwork.com": {
-   "grade": "D",
-   "grade_standing": "provisional",
-   "graded_by": "",
-   "kind": "outlet found through a discovery feed",
-   "name": "India News Network",
    "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
    "reason": "General news outlet"
   },
