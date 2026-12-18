@@ -244,13 +244,14 @@ Every rule is checked; every yes remains a finding, even when a more severe find
 The rule IDs and one-sentence explanations live in `almanac/settings.py` (`RISK_FINDING_RULES`).
 
 - Satellites: not usable or retired is out of service (confirmed only when another source origin confirms it);
-  unknown status or missing design life is no data; at least 100% used is high and at least 80% used is moderate.
+  unknown status or missing design life is no data; at least 100% used is high; at least 80% and under 100% is moderate.
   Missing, future or disputed launch dates mean no age data; no age thresholds are evaluated from those dates.
-- Planes: only in-service members count in the design-life denominator and windows. Under half with design life,
-  or no members, is no data. Half or more reaching design life in the same two years is high when the window
-  starts at most three years from the snapshot date, otherwise moderate. A high member or an out-of-service
-  satellite assigned to the plane raises moderate risk; half or more of its assigned satellites out of service is
-  high (founder, 17 Dec). Outages are excluded from the in-service denominator.
+- Planes: only in-service members count in the design-life denominator and windows; the design-life finding says
+  “in-service”. Under half with design life, or no members, is no data. Half or more reaching design life in the
+  same two years is high when the window starts at most three years from the snapshot date, otherwise moderate.
+  Any assigned satellite that is high risk or out of service, whatever its operating status (including unknown),
+  raises the plane to at least moderate; half or more of its assigned satellites out of service is high (founder,
+  17 Dec). Outages are excluded from the in-service denominator.
 - Constellations take the worst plane word and report “x of y planes are high risk”. Only planes holding a tracked
   satellite are assessed. A page showing part of a constellation (BeiDou-3's MEO, and IGSO & GEO) takes its word
   from its own planes, and its panel says the whole constellation's word. A satellite with no plane
