@@ -366,7 +366,7 @@ def test_an_open_card_is_a_heat_map_of_its_satellites_a_column_each_in_name_orde
     assert scored == sorted(scored) and len(scored) == 7
     assert "set aside: not scored" in body   # the set-aside ones are columns too, last
     # the burns judged in a year, beside the heat map
-    assert re.search(r"\d+ <small>of \d+ burns irregular</small></b><span class=\"small\">(\d+% \(\d+–\d+%\)|too few to rate)", body)
+    assert re.search(r"\d+ <small>of \d+ classified burns irregular</small></b><span class=\"small\">(\d+% \(\d+–\d+%\)|too few to rate)", body)
 
 
 def test_clock_stepped_fires_for_a_step_past_the_line_and_not_for_steady_clocks():
@@ -538,9 +538,9 @@ def test_the_burn_record_counts_what_the_burns_were_and_says_too_few_to_rate_und
 
     assert (record["routine"], record["response"], record["off"], record["planned"], record["open"], record["artefact"]) == (8, 1, 0, 1, 1, 1)
     assert (record["decided"], record["irregular"]) == (9, 1)
-    assert burn_record.words(record) == "1 of 9 burns irregular (11%, 2–44%)"
+    assert burn_record.words(record) == "1 of 9 classified burns irregular (11%, 2–44%)"
     small = burn_record.record_of(pd.DataFrame(rows[:3] + rows[8:9]), now)
-    assert burn_record.words(small).startswith("too few to rate (1 of 4 burns irregular")
+    assert burn_record.words(small).startswith("too few to rate (1 of 4 classified burns irregular")
     assert burn_record.words(None) == "" and burn_record.record_of(None) is None
     both = burn_record.combine([record, small, None])
     assert both["decided"] == 13 and both["irregular"] == 2 and both["routine"] == 11

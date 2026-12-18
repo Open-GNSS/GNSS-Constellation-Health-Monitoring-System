@@ -199,7 +199,7 @@ def _burns_tile(system):
         value = '<b class="idle">too few to rate</b>'
     else:
         share = f'{round(100 * rec["irregular"] / rec["decided"])}% ({round(100 * rec["low"])}–{round(100 * rec["high"])}%)'
-        value = (f'<b class="num">{rec["irregular"]} <small>of {rec["decided"]} burns irregular</small></b>'
+        value = (f'<b class="num">{rec["irregular"]} <small>of {rec["decided"]} classified burns irregular</small></b>'
                  f'<span class="small">{share if burn_record.rated(rec) else "too few to rate"}</span>')
     return (f'<div class="tile"><span class="small">{_explained("irregular burns")}, 365 days</span>{value}</div>')
 

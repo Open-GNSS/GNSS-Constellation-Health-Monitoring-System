@@ -244,8 +244,9 @@ surfaces.show(surfaces.raised(story.patterns(rhythm_rows, forecasts, class_count
 ledger = ""
 for name, table in tables.items():
     record, own = burn_record.record_of(table), set(table["satellite"]) if table is not None else set()
-    ledger += burn_ledger.bar(record, (f"{name}: " if len(results) > 1 else "") + story.record_claim(
-        record, {satellite: n for satellite, n in class_counts.items() if satellite in own}))
+    own_counts = {satellite: n for satellite, n in class_counts.items() if satellite in own}
+    ledger += burn_ledger.bar(record, (f"{name}: " if len(results) > 1 else "") + story.record_claim(record, own_counts),
+                              story.record_detail(record, own_counts))
 if ledger:
     surfaces.show(surfaces.raised(ledger + story.line(escape(W.RECORD_LINE))))
 counts = _counts(results, chosen, window_days, today)

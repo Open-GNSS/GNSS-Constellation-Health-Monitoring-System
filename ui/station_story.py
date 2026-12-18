@@ -231,14 +231,27 @@ def rhythm_claim(names, rows, forecasts):
 
 
 def record_claim(record, counts):
-    """The burn record's finding: how many of the manoeuvres counted were routine, and whose the others were."""
+    """The burn record's heading: how many of the classified manoeuvres were routine (the irregular rate's own base)."""
     if not record or not record["decided"]:
         return W.RECORD_NONE
-    said = W.RECORD.format(routine=record[ROUTINE], decided=record["decided"])
+    return W.RECORD.format(routine=record[ROUTINE], decided=record["decided"])
+
+
+def record_detail(record, counts):
+    """The line under the heading: whose burns were irregular (three named, the rest counted), then the burns found
+    but not classified, so every part of the bar is accounted for. "" when there is nothing to add."""
+    if not record:
+        return ""
+    said = []
     whose = sorted(((c[RESPONSE] + c[OFF], name) for name, c in counts.items() if c[RESPONSE] + c[OFF]), reverse=True)
     if whose:
-        said += W.RECORD_NOT.format(n=record["irregular"], who=", ".join(f"{name} ({n})" for n, name in whose[:3]))
-    return said
+        more = sum(n for n, _ in whose[3:])
+        said.append(W.RECORD_NOT.format(who=", ".join(f"{name} ({n})" for n, name in whose[:3])
+                                        + (W.RECORD_MORE.format(n=more) if more else "")))
+    rest = [f"{record[group]} {words}" for group, words in GROUPS if group not in (ROUTINE, RESPONSE, OFF) and record.get(group)]
+    if rest:
+        said.append(W.RECORD_REST.format(parts=", ".join(rest)))
+    return " ".join(said)
 
 
 def _head(words, key, scale_html=""):

@@ -220,9 +220,20 @@ def test_the_chapter_two_findings_count_steady_rhythms_deadbands_and_routine_bur
         "1 of 2 inside the longitude deadband today")
     assert story.rhythm_claim(["NavIC"], rows[1:], []) == "NavIC, over the last 365 days: no satellite has a steady east-west rhythm"
     counts = {"A": {"routine": 5, "planned": 0, "response": 2, "off": 1, "open": 1}, "B": {"routine": 4, "planned": 0, "response": 0, "off": 0, "open": 0}}
-    record = {"routine": 9, "decided": 12, "irregular": 3}
-    assert story.record_claim(record, counts) == ("9 of 12 manoeuvres counted in the last 365 days were routine; "
-                                                  "the 3 that were not: A (3)")
+    record = {"routine": 9, "planned": 0, "response": 2, "off": 1, "open": 0, "decided": 12, "irregular": 3}
+    # the heading is one fact over one base (founder, 18 Dec): the classified burns, the base of the irregular rate
+    assert story.record_claim(record, counts) == "9 of 12 classified manoeuvres in the last 365 days were routine"
+    assert story.record_detail(record, counts) == "Irregular burns: A (3)."
+    # 18 Dec live NavIC: no semicolons in the heading; who was irregular and the 18 not classified go on the line below
+    live = {"routine": 61, "planned": 0, "response": 7, "off": 0, "open": 18, "decided": 68, "irregular": 7}
+    g = {"IRNSS-1G": {"routine": 6, "planned": 0, "response": 7, "off": 0, "open": 3}}
+    assert story.record_claim(live, g) == "61 of 68 classified manoeuvres in the last 365 days were routine"
+    assert ";" not in story.record_claim(live, g)
+    assert story.record_detail(live, g) == "Irregular burns: IRNSS-1G (7). Not classified: 18 class uncertain."
+    # more than three satellites: the ones not named are counted, so the names add up to the irregular count
+    four = {f"S{i}": {"routine": 0, "planned": 0, "response": 1, "off": 0, "open": 0} for i in range(1, 5)}
+    assert story.record_detail({"routine": 5, "planned": 0, "response": 4, "off": 0, "open": 0, "decided": 9, "irregular": 4},
+                               four) == "Irregular burns: S4 (1), S3 (1), S2 (1) and 1 more."
     assert story.record_claim({"routine": 0, "decided": 0, "irregular": 0}, {}) == W.RECORD_NONE
 
 
