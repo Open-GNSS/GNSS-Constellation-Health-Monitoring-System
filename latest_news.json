@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-18T18:52:45Z",
+ "generated_at": "2026-12-18T21:52:55Z",
  "items": [
   {
    "address": "https://www.euspa.europa.eu/pressroom/in-the-news/galileo-emergency-warning-satellite-service-moves-closer-operational-launch",
@@ -83,6 +83,22 @@
    "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
+   "address": "https://news.google.com/rss/articles/CBMiygFBVV95cUxNeE82VmxkZjJMbllBemdnT1VHYnh5elVoSEFVbENZcUpZX0xDMHBKZEdvUnlPVVVOTmM1TzBBSEFOZkZEdmVXd2ZiT3Z2UWM1OC04ZzJ1US1UMDRHR1NCdE5hTGFxWGhQXzRsRS1JaEJfZEQzSGt0TWRNZEMzWW1Hczl2em5FOXJJeHZidHdOd2VZNDlIdURtbXJ6cHFOSXJnbzczeUZPUmJNTTE0S3VKaUkxVU9GUVBCQ19WTFBXZGdVZGR2VmpSQTJB?oc=5",
+   "category": "other",
+   "constellations": [
+    "Galileo"
+   ],
+   "fetched_at": "2026-12-18T21:52:44Z",
+   "grade": "B",
+   "grade_standing": "confirmed",
+   "outlet": "ESA",
+   "published_at": "2026-12-18T06:37:23Z",
+   "source_id": "esa.int",
+   "summary": "",
+   "title": "Galileo satellites and constellation",
+   "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
    "address": "https://news.google.com/rss/articles/CBMif0FVX3lxTE14THE0Y05mR0dCamJ5S2x0LWlOakotVERDZU5vRmVTTXN4d1RhN0dJYmx6Wm00SWJoX3MxU241M3JrTFFySmNzMzR1b3BOSUt5OUJuTUZFc05oNVlHOGZON1BQS2lLMWc3MUhPajBaVGJZT3J3QW90TVpTd3UzYWs?oc=5",
    "category": "programme and policy",
    "constellations": [
@@ -129,22 +145,6 @@
    "summary": "@arnavaspc28 Both NavIC and the upcoming KPS are regional systems. Most of their ground stations sit in one area, so every station sees the satellites from almost the same angle. That limits how accurately the orbit and clock can be worked out. A station in another country gives a wider view and…",
    "title": "@arnavaspc28 Both NavIC and the upcoming KPS are regional systems. Most of their ground stations sit in one area, so…",
    "via": "https://x.com/iSpaceFlight_in"
-  },
-  {
-   "address": "https://news.google.com/rss/articles/CBMiygFBVV95cUxOcWVZbWQxaVJVT0tXbThNVU5QcnhxWjVOZTBRSFlCYlJwZkFzRU1CQklKNVpmR2hzc1FlMWs1VFFXamJXaXpCUEVoaWdTcDNXajFzbVFjY09DVTRJNHZQc3JqZXE2U0tWOVBOUTU1R21HSXdaVDJsZkVTQUdlcGlOWjhCaDBtQ1g2UzZVdE4wWmxoR0pFLW4zZUNUUzVBRUhudzE0a24zSkZtSU15NGZRRVVlS3FZX2ZaOXBCd2NqaGdYNEtpTkRLaW9R?oc=5",
-   "category": "other",
-   "constellations": [
-    "Galileo"
-   ],
-   "fetched_at": "2026-12-17T15:59:41Z",
-   "grade": "B",
-   "grade_standing": "confirmed",
-   "outlet": "ESA",
-   "published_at": "2026-12-17T03:17:21Z",
-   "source_id": "esa.int",
-   "summary": "",
-   "title": "Galileo satellites and constellation",
-   "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
    "address": "https://news.google.com/rss/articles/CBMivgFBVV95cUxPODRUekpvV2tSd1E1ekFvLVlNM1ZQdnA2TW9vTFRsRFFNc09WT2F2dWxCMGlxUkRwU3ZpTkJ6clZDZlFuSUEzNzB4SjRWVlRlblBmdFhuLTdFUXJ3YU5FMVRwdTVUN1JxcklBckNWY3N0R04xVm1GT2NNMmpiUWE1bGlleFVrUVZReEQtdWhwSjNEZWN2Q1o0WFRra3ZuMFFsMEpQSWp3Q1hkaXFSa3VUYWVXLWs4SkxET203UHV3?oc=5",
