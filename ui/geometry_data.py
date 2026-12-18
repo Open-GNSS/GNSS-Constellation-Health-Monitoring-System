@@ -74,15 +74,13 @@ def dual_frequency(payload):
     rows = payload.get("satellites") if isinstance(payload, dict) else None
     if not isinstance(rows, list):
         return None
-    dual = set()
+    tracked = {}   # a satellite can have a row per signal ID it was heard under that day: its bands are put together
     for row in rows:
         if not isinstance(row, dict) or "satellite" not in row or not isinstance(row.get("signals"), dict):
             continue
         bands = CIVIL_BANDS.get(str(row.get("signal_id") or "")[:1], {})
-        tracked = {bands[name] for name in row["signals"] if name in bands}
-        if len(tracked) >= 2:
-            dual.add(row["satellite"])
-    return dual
+        tracked.setdefault(row["satellite"], set()).update(bands[name] for name in row["signals"] if name in bands)
+    return {name for name, found in tracked.items() if len(found) >= 2}
 
 
 def best_place(rows):

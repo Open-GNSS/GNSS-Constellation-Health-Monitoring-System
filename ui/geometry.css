@@ -35,14 +35,20 @@
 .geo-place .gp { font-size: var(--fs-section); }
 .geo-metres { font-size: var(--fs-num); font-weight: var(--fw-num); line-height: 1.1; margin-top: 6px; }
 .geo-metres.ok { color: var(--ok-ink); } .geo-metres.warn { color: var(--warn-ink); } .geo-metres.bad { color: var(--bad-ink); }
-/* the four position-error cases under a place card's number: label, then its metres a step smaller than the card's own,
-   coloured by their band; "no data" and "no position" in plain small words under the label */
-.geo-cases { display: flex; flex-direction: column; gap: 6px; margin: 10px 0 4px; padding-top: 8px; border-top: 1px solid var(--edge); }
-.geo-case { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; align-items: baseline;
-  font-size: var(--fs-small); color: var(--fc-small); }
-.geo-case-num { font-size: var(--fs-section); font-weight: var(--fw-num); text-align: right; white-space: nowrap; }
+/* the four position-error cases under a place card's number, between hairlines (as the calm lists): on the left the
+   heading in two parts, the satellites used strong and the frequency quiet under it; on the right the metres a step
+   smaller than the card's own, coloured by their band, or "no data" / "no position" in grey with the reason under it */
+.geo-cases { margin: 10px 0 4px; border-top: 1px solid var(--edge); }
+.geo-case { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; padding: 9px 0; }
+.geo-case + .geo-case { border-top: 1px solid var(--edge); }
+.geo-case-head .tt-trigger { display: inline-flex; flex-direction: column; gap: 1px; }
+.geo-case-head .tt-trigger > b { font-size: var(--fs-body); font-weight: 600; color: var(--ink); }   /* the trigger only, never its card */
+.geo-case-head .tt-trigger > span { font-size: var(--fs-small); color: var(--fc-small); }
+.geo-case-value { display: flex; flex-direction: column; align-items: flex-end; text-align: right; min-width: 0; }
+.geo-case-value small { font-size: var(--fs-small); color: var(--fc-small); max-width: 24em; overflow-wrap: anywhere; }
+.geo-case-num { font-size: var(--fs-section); font-weight: var(--fw-num); white-space: nowrap; line-height: 1.2; }
 .geo-case-num.ok { color: var(--ok-ink); } .geo-case-num.warn { color: var(--warn-ink); } .geo-case-num.bad { color: var(--bad-ink); }
-.geo-case-none { grid-column: 1 / -1; overflow-wrap: anywhere; }
+.geo-case-num.idle { color: var(--fc-small); }
 .geo-place > span:last-child { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; margin-top: 4px; }
 /* under each of the two place pickers: why it stands at that place */
 .geo-why { margin: -10px 0 6px 2px; font-size: var(--fs-small); color: var(--fc-small); overflow-wrap: anywhere; }
@@ -65,6 +71,7 @@
   margin-right: 8px; border-radius: 50%; box-shadow: var(--pressed); color: var(--accent-ink); font-size: var(--fs-small); font-weight: 700; }
 @media (max-width: 639.98px) {
   .geo-places { grid-template-columns: minmax(0, 1fr); }
+  .geo-case-value small { max-width: 11em; }   /* the reason wraps under its word; the heading keeps its room */
   [class*="st-key-geo_card_"] { padding: 12px 8px 4px; }
   .geo-bands .br { grid-template-columns: minmax(70px, 1fr) minmax(0, 1fr) minmax(0, 1.2fr); }
   .geo-bands .br > :last-child { grid-column: 1 / -1; color: var(--fc-small); }

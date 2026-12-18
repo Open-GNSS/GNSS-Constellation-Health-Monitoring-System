@@ -132,15 +132,18 @@ UERE_M = 5.0
 # https://www.gsc-europa.eu/sites/default/files/sites/all/files/Galileo-OS-SDD_v1.3.pdf
 UERE_DUAL_M = 1.59
 # The four position-error cases under each place card (label templates; {constellation} is the page's constellation).
+# (kind, the satellites used, the frequency): the row's heading in two parts, the first the stronger.
 CASE_ROW_LABELS = (
-    ("own_single", "{constellation} alone · single frequency"),
-    ("multi_single", "Multi-constellation · single frequency"),
-    ("own_dual", "{constellation} alone · dual frequency"),
-    ("multi_dual", "Multi-constellation · dual frequency"),
+    ("own_single", "{constellation} alone", "single frequency"),
+    ("multi_single", "Multi-constellation", "single frequency"),
+    ("own_dual", "{constellation} alone", "dual frequency"),
+    ("multi_dual", "Multi-constellation", "dual frequency"),
 )
 # What each row's tooltip defines, by term, and the sources it names for the row's numbers.
 CASE_TERMS = {
-    "PDOP": "position dilution of precision: how the satellites' layout scales one range error into a position error",
+    "PDOP": "position dilution of precision: how the satellites' layout scales one range error into a position error; "
+            "worked out here from each satellite's newest element set (the orbit data in the header), above the "
+            "elevation mask set on this page",
     "UERE": "user equivalent range error: the error in one satellite's measured range, one standard deviation",
     "Single frequency": "one civil band: the ionosphere's delay is only modelled, the largest error left",
     "Dual frequency": "two civil bands: the dual-frequency ionospheric correction removes almost all of the "
@@ -156,10 +159,11 @@ CASE_UERE = {False: f"{UERE_M:g} m, assumed (Kaplan and Hegarty; GPS.gov)",
 CASE_BANDS = ("{qualified} of {counted} counted satellites tracked on two civil bands by IGS stations on {day} (the "
               "Signals section)")
 CASE_MISSING = "no orbit data, so not counted: {parts}"
-CASE_NO_POSITION_FEW = "no position: {seen} in view, {needed} needed"
-CASE_NO_POSITION_LAYOUT = "no position: layout too poor"
-CASE_NO_DATA_NO_DUAL = "no data: no satellite tracked on two civil bands on {day}"
-CASE_NO_DATA_UNREADABLE = "no data: the IGS tracking file could not be read"
+# Where a case has no number: (the word in the number's place, the reason on the small line under it).
+CASE_NO_POSITION_FEW = ("no position", "{seen} in view, {needed} needed")
+CASE_NO_POSITION_LAYOUT = ("no position", "layout too poor")
+CASE_NO_DATA_NO_DUAL = ("no data", "no satellite tracked on two civil bands on {day}")
+CASE_NO_DATA_UNREADABLE = ("no data", "the IGS tracking file could not be read")
 # What every metre figure on the page is, said once: behind "position error" wherever it is written, and in the help.
 # (label, words). Facts: civil GPS is not degraded (Selective Availability ended 2 May 2000); GPS.gov's SPS
 # Performance Standard gives about 9 m horizontal, 95 %, worldwide.

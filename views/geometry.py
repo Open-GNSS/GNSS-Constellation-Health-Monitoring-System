@@ -153,7 +153,7 @@ def _cases(constellation, own, places, when, mask):
     words = {"own": constellation, "multi": ", ".join([constellation, *others])}
     sets = {"own": own, "multi": multi}
     out = {place: [] for place in places}
-    for kind, _ in gs.CASE_ROW_LABELS:
+    for kind, *_ in gs.CASE_ROW_LABELS:
         scope, is_dual = kind.split("_")[0], kind.endswith("dual")
         counted = sets[scope]
         sats = {n: s for n, s in counted.items() if n in dual} if is_dual and dual is not None else counted

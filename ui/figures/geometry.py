@@ -170,7 +170,9 @@ def _error_class(row):
 
 
 def _case_label(case, constellation):
-    return dict(gs.CASE_ROW_LABELS)[case["kind"]].format(constellation=constellation)
+    """(the satellites used, the frequency): the row's heading in two parts."""
+    used, frequency = next((used, frequency) for kind, used, frequency in gs.CASE_ROW_LABELS if kind == case["kind"])
+    return used.format(constellation=constellation), frequency
 
 
 def _case_tip(case, constellation):
@@ -194,20 +196,22 @@ def _case_tip(case, constellation):
     if dual and case.get("no_data") != "unreadable":
         items.append(("", "Two bands", gs.CASE_BANDS.format(qualified=case["used"], counted=case["counted"],
                                                             day=case["day"])))
-    return glance(_case_label(case, constellation), items)
+    return glance(" · ".join(_case_label(case, constellation)), items)
 
 
 def _case_words(case):
-    """What a case row says where it has no bar: no data, or no position (None when it has a position)."""
+    """(the word in the number's place, the reason under it) where a case has no number; None where it has one."""
     if case.get("no_data") == "unreadable":
         return gs.CASE_NO_DATA_UNREADABLE
     if case.get("no_data"):
-        return gs.CASE_NO_DATA_NO_DUAL.format(day=case["day"])
+        word, why = gs.CASE_NO_DATA_NO_DUAL
+        return word, why.format(day=case["day"])
     row = case["row"]
     if row["metres"] is not None:
         return None
     if row["seen"] < gs.MIN_FOR_FIX:
-        return gs.CASE_NO_POSITION_FEW.format(seen=row["seen"], needed=gs.MIN_FOR_FIX)
+        word, why = gs.CASE_NO_POSITION_FEW
+        return word, why.format(seen=row["seen"], needed=gs.MIN_FOR_FIX)
     return gs.CASE_NO_POSITION_LAYOUT
 
 
@@ -219,20 +223,24 @@ def metres_status(metres):
 
 
 def case_rows(cases, constellation, card_label):
-    """The four position-error cases under a place card's big number: each a label (its card defines the terms and
-    names the sources), then its metres in the colour of their band (metres_status), or the words that say why there
-    is no number."""
+    """The four position-error cases under a place card's big number, between hairlines: each a heading in two parts
+    (the satellites used, stronger; the frequency, quieter), whose card defines the terms and names the sources; then
+    on the right its metres in the colour of their band (metres_status), or "no data" / "no position" in grey in the
+    same place, with the reason on a small line under it."""
     lines = ""
     for case in cases:
-        label = tip_html(escape(_case_label(case, constellation)), _case_tip(case, constellation),
-                         key=f"{card_label}_{case['kind']}")
+        used, frequency = _case_label(case, constellation)
+        heading = tip_html(f'<b>{escape(used)}</b><span>{escape(frequency)}</span>', _case_tip(case, constellation),
+                           key=f"{card_label}_{case['kind']}")
         words = _case_words(case)
         if words:
-            lines += f'<div class="geo-case">{label}<span class="geo-case-none">{escape(words)}</span></div>'
-            continue
-        metres = case["row"]["metres"]
-        lines += (f'<div class="geo-case">{label}<span class="geo-case-num num {metres_status(metres)}">'
-                  f'&asymp; {escape(metres_words(metres))}</span></div>')
+            value = (f'<span class="geo-case-value"><span class="geo-case-num num idle">{escape(words[0])}</span>'
+                     f'<small>{escape(words[1])}</small></span>')
+        else:
+            metres = case["row"]["metres"]
+            value = (f'<span class="geo-case-value"><span class="geo-case-num num {metres_status(metres)}">'
+                     f'&asymp; {escape(metres_words(metres))}</span></span>')
+        lines += f'<div class="geo-case"><span class="geo-case-head">{heading}</span>{value}</div>'
     return f'<div class="geo-cases">{lines}</div>'
 
 

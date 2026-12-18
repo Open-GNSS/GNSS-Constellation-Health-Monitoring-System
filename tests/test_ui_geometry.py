@@ -96,6 +96,9 @@ def test_dual_frequency_counts_two_civil_bands_and_skips_bad_rows():
     ]}
     dual = gd.dual_frequency(payload)
     assert dual == {"GPS-2", "BDS-2"}
+    # a satellite heard under two signal IDs that day: its bands from both rows count together (Grok)
+    assert gd.dual_frequency({"satellites": [{"satellite": "GPS-4", "signal_id": "G04", "signals": {"L1 C/A": []}},
+                                             {"satellite": "GPS-4", "signal_id": "G33", "signals": {"L5": []}}]}) == {"GPS-4"}
     # a published file of the wrong shape reads as unreadable, never as a crash (DeepSeek)
     assert gd.dual_frequency({"satellites": None}) is None and gd.dual_frequency([]) is None
     # QZSS L6 is an open civil band (DeepSeek); L1S is augmentation
@@ -611,7 +614,7 @@ def test_a_position_error_takes_the_colour_of_its_band_in_metres():
 
 def test_each_place_card_compares_four_cases():
     # 16 Dec IGS file: every NavIC satellite tracked on L5 only, so NavIC alone has no dual-frequency case (no data)
-    kinds = [kind for kind, _ in gs.CASE_ROW_LABELS]
+    kinds = [kind for kind, *_ in gs.CASE_ROW_LABELS]
     here, there = _row("<Kolkata>", 6, 9.0), _row("Hanoi, Vietnam", 2, None)
     long = _row("<Kolkata>", 9, 20.0)   # 100 m: poor, in the same colour as any 100 m
     cases = {"<Kolkata>": [_case(kinds[0], here), _case(kinds[1], long), _case(kinds[2], here, "none", 0),
@@ -625,10 +628,15 @@ def test_each_place_card_compares_four_cases():
     # the number in its band's colour by metres, one scale for every case (the founder, 18 Dec: no bars)
     assert '<span class="geo-case-num num bad">&asymp; 100 m</span>' in cards and "geo-case-track" not in cards
     assert '<span class="geo-case-num num ok">&asymp; 6.0 m</span>' in cards   # 1.2 x 5 m: excellent
-    assert "NavIC alone · single frequency" in cards and "Multi-constellation · dual frequency" in cards
-    assert gs.CASE_NO_DATA_NO_DUAL.format(day="16 Dec") in cards and gs.CASE_NO_DATA_UNREADABLE in cards
-    assert gs.CASE_NO_POSITION_FEW.format(seen=2, needed=gs.MIN_FOR_FIX) in cards
-    assert gs.CASE_NO_POSITION_LAYOUT in cards   # 5 in view and no PDOP
+    # each heading in two parts, the satellites used strong (the founder, 18 Dec); the tooltip names the whole row
+    assert "<b>NavIC alone</b><span>single frequency</span>" in cards and "<b>Multi-constellation</b><span>dual frequency" in cards
+    assert "NavIC alone · dual frequency" in cards
+    # "no data" / "no position" stand where a number would, in grey, the reason on a small line under them
+    no_data = '<span class="geo-case-num num idle">no data</span><small>{}</small>'
+    assert no_data.format("no satellite tracked on two civil bands on 16 Dec") in cards
+    assert no_data.format("the IGS tracking file could not be read") in cards
+    assert '<span class="geo-case-num num idle">no position</span><small>2 in view, 4 needed</small>' in cards
+    assert "<small>layout too poor</small>" in cards   # 5 in view and no PDOP
     assert "&lt;Kolkata&gt;" in cards and "<Kolkata>" not in cards
     # each row's card defines its terms and names its numbers' sources; no "PDOP 0.0" where there is no position
     assert "Galileo OS Service Definition Document 1.3, Table 34" in cards and "Kaplan and Hegarty" in cards
