@@ -171,10 +171,16 @@ def _strip(members):
     return surfaces.picture(plane_strip(sats))
 
 
+def _outside(rows):
+    """(how many of rows have any check outside its limit, the checks' terms in LABELS order): the same satellites
+    the table marks "outside", since a part scores 100 exactly while within its limit (analysis/meo_geometry.part_score)."""
+    over = [{check[0] for check in row["checks"] if check[4] < 100} for row in rows]
+    return sum(bool(checks) for checks in over), [PART_TERMS[LABELS[m]] for m in LABELS if any(m in c for c in over)]
+
+
 def _counts(members):
-    """(in step, need a look) among one plane's satellites."""
-    return (sum(state_of(row)[0] == palette.SLOT_IN for row in members),
-            sum(any(surfaces.band(check[4]) != "ok" for check in row["checks"]) for row in members))
+    """(in step, (outside a limit, which checks)) among one plane's satellites."""
+    return sum(state_of(row)[0] == palette.SLOT_IN for row in members), _outside(members)
 
 
 def _fact(name, words, status, plane=""):
@@ -197,9 +203,10 @@ def _against(value, limit):
 
 
 def _plane_card(plane, members, drift):
-    """One plane, plane-level only: its strip, how many in step and need a look, and its drift."""
-    in_step, look = _counts(members)
-    facts = [_fact("Need a look", reveal.count(look, "satellite") if look else "none", "warn" if look else "ok", plane)]
+    """One plane, plane-level only: its strip, how many in step and outside a limit (and which), and its drift."""
+    in_step, (outside, which) = _counts(members)
+    facts = [_fact("Outside a limit", f"{outside} · {', '.join(which)}" if outside else "none",
+                   "warn" if outside else "ok", plane)]
     if plane in NOT_PLANES:   # not a plane of slots: no strip, nothing to be in step with or drift from
         facts.append('<span>Its own orbit: no slots, no plane to drift from</span>' if plane == EXTENDED else
                      '<span>No plane or slot given yet: nothing to score it against</span>')
@@ -263,9 +270,9 @@ def evidence(name, result):
     orbit_age.show(name, result)
     planes = by_plane(result["rows"])
     in_order = [row for members in planes.values() for row in members]
-    look = sum(_counts(members)[1] for members in planes.values())
+    outside, which = _outside(in_order)
     reveal.section("meo_should_be", "Every satellite against its limits",
                    f"{reveal.count(len(in_order), 'satellite')} · "
-                   + (f"{look} need{'s' if look == 1 else ''} a look" if look else "all within limits"),
+                   + (f"{outside} outside a limit: {', '.join(which)}" if outside else "all within limits"),
                    _should_be_table(name, in_order) + f'<ul class="small meanings">{_sources(name)}</ul>', open=True)
 

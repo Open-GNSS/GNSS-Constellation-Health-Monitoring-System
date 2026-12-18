@@ -143,8 +143,11 @@ def test_section_markup_says_counts_space_track_note_and_stale_since_when():
 
     summary, body, stale_notice = orbit_age.section_markup(rows, spacetrack_note="busy")
 
-    assert summary == ("3 satellites · broadcast ephemeris not available · 1 orbit records under 2 days old · "
-                       "2 need a look · Space-Track: busy")
+    assert summary == ("3 satellites · broadcast ephemeris not available · 1 orbit record under 2 days old · "
+                       "1 orbit record 2 days old or more · 1 satellite with no orbit record · Space-Track: busy")
+    # with every record fresh, neither count is said at all
+    assert orbit_age.section_markup(rows[:1])[0] == ("1 satellite · broadcast ephemeris not available · "
+                                                     "1 orbit record under 2 days old")
     assert "Satellite" in body and "Orbit record epoch (UTC)" in body and "Record age" in body and "Record source" in body
     assert "Position difference" in body
     assert 'class="num bad"' in body and "3.1 days" in body

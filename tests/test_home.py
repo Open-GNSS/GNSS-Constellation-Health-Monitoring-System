@@ -49,7 +49,7 @@ def test_a_cards_states_ring_its_score_and_are_counted_in_words_beside_each_mark
     assert re.search(r'<span><i class="ok"></i>\d+ healthy and in place</span>', head)
     assert '<span><i class="bad"></i>1 set aside</span>' in head and "how-link" not in head
     # opened, each state's words open their own explanation in "Need help reading this page?"
-    assert re.search(r'<a class="how-link" href="#how-needs-a-look"[^>]*>needs a look</a>', body)
+    assert re.search(r'<a class="how-link" href="#how-not-counted-healthy"[^>]*>not counted healthy</a>', body)
     assert '<a class="how-link" href="#how-set-aside"' in body
 
 
@@ -269,7 +269,7 @@ def test_the_words_a_row_explains_are_links_to_the_point_in_how_to_read_that_exp
     # opened: the measures in the score, then what is shown beside it, then the states, each landing on its point
     assert links[:6] == [("how-" + words.replace(" ", "-"), words) for words in (
         "orbit kept", "station held", "clock steady", "burn record", "says healthy", "flag matches our check")]
-    assert ("how-needs-a-look", "needs a look") in links and ("how-set-aside", "set aside") in links
+    assert ("how-not-counted-healthy", "not counted healthy") in links and ("how-set-aside", "set aside") in links
     assert {target for target, _ in links} <= targets
     assert 'class="calm-list"' in navic   # every constellation card detail is a calm list
 
@@ -281,7 +281,7 @@ def test_how_to_read_says_it_in_short_bullets_with_a_picture_for_each_term():
     assert re.findall(r"<h4>([^<]+)</h4>", measured) == ["The score", "The states round the score",
                                                        "Key health attributes", "Extra details"]
     # each state beside its own mark, each attribute beside its icon, the score beside a small ring
-    assert re.search(r'id="how-needs-a-look"[^>]*><div class="how-term-face"><span class="how-pic"><span class="dots"><i class="warn"></i>', measured)
+    assert re.search(r'id="how-not-counted-healthy"[^>]*><div class="how-term-face"><span class="how-pic"><span class="dots"><i class="warn"></i>', measured)
     assert re.search(r'id="how-clock-steady"[^>]*><div class="how-term-face"><span class="how-pic"><span class="ic"', measured)
     assert 'id="how-score" tabindex="0"><div class="how-term-face"><span class="how-pic"><span class="gauge mini"' in measured
     # the mission weights as bars, from ui/limits.py, now in each term's detail list
@@ -687,3 +687,41 @@ def test_how_scored_names_the_flag_multiplier_only_when_there_is_a_score():
     unscored = {**scored, "score": None, "score_parts": []}
     assert "27 of 30 flagged usable" in home._how_scored(scored, 0)
     assert "flagged usable" not in home._how_scored(unscored, 1)
+
+
+def test_a_satellite_not_counted_healthy_is_counted_under_the_first_reason_that_applies():
+    """17 Dec: "needs a look" said nothing; the card face now names why, measured or reported before no data."""
+    from views import home
+
+    def sat(score=95.0, state=palette.SLOT_IN, broadcast="ok", status="in service", parts=None):
+        return {"ok": False, "score": score, "state": state, "broadcast": broadcast, "operating_status": status,
+                "parts": parts or {"Inclination": 100.0}}
+
+    plane = {"plane": 100.0, "spacing": 100.0}
+    assert home._reason(sat(broadcast="bad", score=40.0))[1] == "flagged unhealthy"
+    assert home._reason(sat(status="not usable"))[1] == "not usable"
+    assert home._reason(sat(state=palette.SLOT_OFF, score=50.0))[1] == "off its slot"
+    assert home._reason(sat(state=palette.SLOT_OFF, parts={**plane, "plane": 0.0}))[1] == "off its plane"   # a 0 score is still under
+    assert home._reason(sat(state=palette.SLOT_OFF, parts={**plane, "spacing": 90.0}))[1] == "out of step"
+    assert home._reason(sat(state=palette.SLOT_OFF, parts=plane))[1] == "not in its listed plane"
+    assert home._reason(sat(score=79.9, broadcast="silent"))[1] == "score under 80"
+    assert home._reason(sat(broadcast="silent", status="unknown"))[1] == "not in the broadcast file"
+    assert home._reason(sat(status="unknown", state=palette.SLOT_UNKNOWN))[1] == "no service status"
+    assert home._reason(sat(state=palette.SLOT_UNKNOWN, score=None))[1] == "position not known"
+    assert home._reason(sat(score=None, broadcast=None, status=None))[1] == "no score"
+
+    # the face: each reason beside the amber mark, largest first; the other states as before
+    system = {"sats": [sat(state=palette.SLOT_OFF, parts={**plane, "spacing": 90.0})] * 2 + [sat(broadcast="bad")]
+              + [{**sat(), "ok": True}]}
+    assert home._counted(system, home._split({**system, "settling": {}})) == (
+        '<span><i class="ok"></i>1 healthy and in place</span><span><i class="warn"></i>2 out of step</span>'
+        '<span><i class="warn"></i>1 flagged unhealthy</span>')
+
+
+def test_the_not_counted_healthy_card_says_each_rule_as_the_code_applies_it():
+    """Review of #356 (17 Dec): the card claimed every status other than in service is shown, and that a score under
+    80 means the satellite is where it should be; "unknown" is no data, and the score rule also fires with no position."""
+    measured = next(items for _, title, items in home_settings.HOW if title == "What is measured")
+    card = dict(next(item[1] for item in measured if isinstance(item, tuple) and item[0] == "Not counted healthy"))
+    assert "other than in service or unknown" in card["Not usable"]
+    assert "where it should be" not in card["Score under 80"]

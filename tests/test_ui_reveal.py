@@ -5,7 +5,7 @@ from ui import reveal
 
 
 def test_the_header_is_the_title_in_bold_then_the_summary():
-    assert reveal.label("Every burn", "8 satellites · 2 need a look") == "**Every burn** 8 satellites · 2 need a look"
+    assert reveal.label("Every burn", "8 satellites · 2 outside a limit") == "**Every burn** 8 satellites · 2 outside a limit"
     assert reveal.label("Notes") == "**Notes**"
 
 

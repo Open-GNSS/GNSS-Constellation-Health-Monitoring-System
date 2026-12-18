@@ -6,10 +6,15 @@ from pathlib import Path
 
 from ui import palette
 from ui import system_summary
-from views import home
 
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
+
+
+def _home():
+    """views/home.py, imported here, inside a test: importing it draws Home (see the last test)."""
+    from views import home
+    return home
 
 
 class _Reply:
@@ -73,6 +78,7 @@ def _summary(monkeypatch, name, gap):
 
 
 def test_realtime_copy_replaces_broadcast_health_and_marks_source(monkeypatch):
+    home = _home()   # first: drawing Home must not meet this test's stubbed network
     dashboard_data, payload = _orbit_gap_from_fixtures(
         monkeypatch, "orbit_gap_14dec_partial.json", "realtime_349.rnx"
     )
@@ -93,6 +99,7 @@ def test_realtime_copy_replaces_broadcast_health_and_marks_source(monkeypatch):
 
 
 def test_partial_daily_without_realtime_has_no_broadcast_verdict_for_missing_constellations(monkeypatch):
+    home = _home()   # first: drawing Home must not meet this test's stubbed network
     dashboard_data, payload = _orbit_gap_from_fixtures(monkeypatch, "orbit_gap_14dec_partial.json")
 
     assert not {"G", "J", "I"} & set(payload["broadcast_newest"])   # none of them in the early copy
@@ -107,6 +114,7 @@ def test_partial_daily_without_realtime_has_no_broadcast_verdict_for_missing_con
 
 
 def test_complete_daily_without_realtime_keeps_galileo_count(monkeypatch):
+    home = _home()   # first: drawing Home must not meet this test's stubbed network
     dashboard_data, payload = _orbit_gap_from_fixtures(monkeypatch, "orbit_gap_12dec_bkg.json")
     galileo = _summary(monkeypatch, "Galileo", payload)
 
@@ -136,3 +144,15 @@ def test_just_after_midnight_yesterdays_copy_keeps_satellites_from_reading_silen
     monkeypatch.setattr(dashboard_data.requests, "get", get)
     gps = [row for row in dashboard_data.orbit_gap()["satellites"] if (row.get("signal_id") or "").startswith("G")]
     assert len(gps) == 32 and all(row["health"] == 0 for row in gps)
+
+
+def test_no_test_module_builds_a_page_when_it_is_imported():
+    """A page module (views/*.py) draws its page when imported. Imported at the top of a test module, that happens
+    while pytest collects, before conftest's patches: Home then read this machine's Almanac copy and started a live
+    read whose answer landed in a later test's memory (17 Dec: one failure in about six full runs). Import pages
+    inside the test that needs them."""
+    import re
+
+    top_level = [path.name for path in Path(__file__).resolve().parent.glob("test_*.py")
+                 if re.search(r"^(from views\b|import views\b)", path.read_text(), re.MULTILINE)]
+    assert top_level == []
