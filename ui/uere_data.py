@@ -1,0 +1,161 @@
+"""Daily position error per place and window from each satellite's own range error (scripts/uere_map.py): the four
+cases the Geometry page shows (alone or multi-constellation, single or dual frequency). The page and the coverage map
+read the published JSON or call day_cases; nothing here draws."""
+from datetime import datetime, timedelta, timezone
+
+import numpy as np
+from skyfield.api import load
+from skyfield.framelib import itrs
+
+from analysis import uere_model as um
+from ui import geometry_settings as gs, nutshell_geometry as ng, nutshell_settings as ns, uere_settings as us
+
+TERMS = ("sis", "iono", "tropo", "noise")
+_ts = load.timescale()
+
+
+def day_times(day, window_minutes=None):
+    """Window instants from 00:00 UTC of `day`, every window_minutes (the setting by default), for 24 hours."""
+    window_minutes = window_minutes or us.UERE_WINDOW_MINUTES
+    assert 1440 % window_minutes == 0, "window_minutes must divide 1440"
+    start = datetime(day.year, day.month, day.day, tzinfo=timezone.utc)
+    return [start + timedelta(minutes=window_minutes * i) for i in range(1440 // window_minutes)]
+
+
+def day_cases(own, others, dual, accuracy, gim, coeffs, lats, lons, times, mask_deg, map_day, own_letter):
+    """{case: {...}} for the four cases of gs.CASE_ROW_LABELS at every place and window: the batched call the Geometry
+    page's job and the coverage map's job share.
+
+    own: {name: EarthSatellite} the constellation's counted satellites; others: {part: {name: EarthSatellite}} every
+    other constellation's (nutshell_geometry.others_in_service); dual: names tracked on two civil bands
+    (geometry_data.dual_frequency), None when that file was unreadable; accuracy: {name: (signal_id, accuracy_m)}
+    (ui/data.py orbit_gap rows); gim: analysis/uere_model.read_ionex's map of map_day; coeffs: read_iono_coefficients
+    of map_day's navigation file; times: the window instants (UTC); own_letter: the constellation's letter.
+    The ionosphere for a window comes from the map at the same UTC time of day on map_day.
+
+    Each case: {"satellites": [names], "no_data": None | "unreadable" | "none", "sigma": (places, windows) metres NaN
+    where there is no position, "seen": (places, windows) satellites used in view, "terms": {term: (places, windows)
+    root-mean-square over the satellites used, NaN where none}, "iono_without_map": satellite-windows in view whose
+    map value was missing, "sis_assumed": [names whose signal-in-space σ was assumed]}. A no_data case has no arrays."""
+    letter_of = {name: own_letter for name in own}
+    satellites = dict(own)
+    for part, group in others.items():
+        for name, sat in group.items():
+            if name not in satellites:
+                satellites[name] = sat
+                letter_of[name] = us.CONSTELLATION_LETTER[part]
+    names = list(satellites)
+    letters = [letter_of[name] for name in names]
+    sis, sis_assumed = [], []
+    for name, letter in zip(names, letters):
+        broadcast = (accuracy.get(name) or (None, None))[1]
+        if isinstance(broadcast, (int, float)) and not isinstance(broadcast, bool) and broadcast > 0:
+            sis.append(float(broadcast))
+        else:
+            sis.append(us.SIS_ASSUMED_M[letter])
+            sis_assumed.append(name)
+    own_col = np.array([name in own for name in names])
+    dual_col = np.array([dual is not None and name in dual for name in names])
+    columns = {"own_single": own_col, "multi_single": np.ones(len(names), bool),
+               "own_dual": own_col & dual_col, "multi_dual": dual_col}
+
+    shape = (len(lats), len(times))
+    out = {}
+    for kind, _ in gs.CASE_ROW_LABELS:
+        used = [n for n, c in zip(names, columns[kind]) if c]
+        if kind.endswith("dual") and dual is None:
+            out[kind] = {"satellites": used, "no_data": "unreadable"}
+        elif not used:
+            out[kind] = {"satellites": used, "no_data": "none"}
+        else:
+            out[kind] = {"satellites": used, "no_data": None, "sigma": np.full(shape, np.nan),
+                         "seen": np.zeros(shape, int), "terms": {t: np.full(shape, np.nan) for t in TERMS},
+                         "iono_without_map": 0, "sis_assumed": [n for n in sis_assumed if n in used]}
+    if not names:
+        return out
+    positions = np.stack([sat.at(_ts.from_datetimes(times)).frame_xyz(itrs).km for sat in satellites.values()])
+    shift = timedelta(days=(times[0].date() - map_day).days)
+    for w, when in enumerate(times):
+        enu = um.look(positions[:, :, w], lats, lons)
+        view = um.in_view(enu, mask_deg)
+        terms = um.range_terms(enu, lats, lons, letters, sis, gim, when - shift, coeffs,
+                               when.hour * 3600 + when.minute * 60 + when.second)
+        for kind, case in out.items():
+            if case["no_data"]:
+                continue
+            seen = view & columns[kind][None, :]
+            band = "dual" if kind.endswith("dual") else "single"
+            parts = {"sis": terms["sis"], "iono": terms[f"iono_{band}"], "tropo": terms["tropo"],
+                     "noise": terms[f"noise_{band}"]}
+            case["sigma"][:, w], _ = um.weighted_fix(enu, seen, um.uere_rss(*parts.values()))
+            case["seen"][:, w] = seen.sum(1)
+            with np.errstate(invalid="ignore"):
+                for term, values in parts.items():
+                    case["terms"][term][:, w] = np.sqrt((np.where(seen, values, 0.0) ** 2).sum(1) / seen.sum(1))
+            if band == "single":
+                case["iono_without_map"] += int((seen & ~terms["has_map"]).sum())
+    return out
+
+
+def _cm(rows):
+    """Metres to whole centimetres, None where NaN."""
+    return [[None if np.isnan(v) else int(round(v * 100)) for v in row] for row in rows]
+
+
+def points(name):
+    """(lats, lons, names): the coverage grid's cell centres (nutshell_geometry.cells), then the constellation's key
+    places and every city a reader can pick, at their own coordinates, so the Geometry page's named places read their
+    own point."""
+    lats, lons = ng.cells(name)
+    named = {**gs.PLACES[name], **gs.CITIES}
+    return (np.concatenate([lats, [p[0] for p in named.values()]]), np.concatenate([lons, [p[1] for p in named.values()]]),
+            [None] * len(lats) + list(named))
+
+
+def model_words(letter, coeffs):
+    """What the file says about one constellation's terms: its ionosphere model, carriers and assumed figures."""
+    f1, f2, n1, n2 = us.DUAL_PAIR_HZ[letter]
+    return {"iono_model": um.klobuchar_model_for_letter(letter, coeffs)[2], "iono_words": us.IONO_MODEL_WORDS[letter],
+            "single_carrier_mhz": us.SINGLE_CARRIER_HZ[letter] / 1e6, "dual_pair": [n1, n2],
+            "if_factor": round(um.iono_free_factor(f1, f2), 4), "sis_assumed_m": us.SIS_ASSUMED_M[letter]}
+
+
+def build(name, own, others, missing, dual, accuracy, gim, coeffs, day, map_day, sources, now=None):
+    """One constellation's JSON payload (version 1); metres in whole centimetres, arrays [point][window]. Raises
+    ValueError when the constellation has no satellites to count (the job then keeps yesterday's file)."""
+    if not own:
+        raise ValueError(f"no satellites to count for {name}")
+    now = datetime.now(timezone.utc) if now is None else now
+    times = day_times(day)
+    lats, lons, place = points(name)
+    letter = us.CONSTELLATION_LETTER[name]
+    cases = day_cases(own, others, dual, accuracy, gim, coeffs, lats, lons, times, gs.ELEVATION_MASK_DEG, map_day,
+                      letter)
+    letters = {letter, *(us.CONSTELLATION_LETTER[part] for part in others)}
+    regional = name in ns.GEO_AREAS
+    payload_cases = {}
+    for kind, case in cases.items():
+        if case["no_data"]:
+            payload_cases[kind] = case
+            continue
+        payload_cases[kind] = {"satellites": case["satellites"], "no_data": None, "sigma_cm": _cm(case["sigma"]),
+                               "seen": case["seen"].tolist(),
+                               "terms_cm": {t: _cm(v) for t, v in case["terms"].items()},
+                               "iono_without_map": case["iono_without_map"], "sis_assumed": case["sis_assumed"]}
+    return {
+        "version": 1,
+        "constellation": name,
+        "made": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "day": day.isoformat(),
+        "start": times[0].strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "window_minutes": 1440 // len(times),
+        "windows": len(times),
+        "mask_deg": float(gs.ELEVATION_MASK_DEG),
+        "grid_deg": ns.GEO_GRID_DEG["regional" if regional else "global"],
+        "regional": regional,
+        "sources": sources,
+        "models": {x: model_words(x, coeffs) for x in sorted(letters)},
+        "missing": missing,
+        "points": {"lat": lats.tolist(), "lon": lons.tolist(), "place": place},
+        "cases": payload_cases,
+    }

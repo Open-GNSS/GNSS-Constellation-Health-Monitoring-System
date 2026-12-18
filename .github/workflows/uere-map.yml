@@ -1,0 +1,86 @@
+# Daily position error per place and window from each satellite's own range error (scripts/uere_map.py, ui/uere_data.py).
+name: UERE map
+
+on:
+  # To be started by the clock (cloudflare/clock/, evidence/schedule.json) after 06:30 UTC, once CODE's rapid ionosphere
+  # map for yesterday is out (about 06:24 UTC); until then, by hand. GitHub's own schedule drops runs.
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: uere-map
+  cancel-in-progress: false
+
+jobs:
+  run:
+    if: github.repository == 'Open-GNSS/GNSS-Constellation-Health-Monitoring-System'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check out the archive history folder
+        uses: actions/checkout@v4
+        with:
+          repository: Open-GNSS/GNSS-Constellation-Health-Monitoring-System-archive
+          ssh-key: ${{ secrets.ARCHIVE_DEPLOY_KEY }}
+          path: archive
+          sparse-checkout: orbits/space-track-history
+          sparse-checkout-cone-mode: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - run: pip install -r requirements.txt
+      - name: Build UERE files
+        id: build
+        run: |
+          DAY=$(date -u +%Y-%m-%d)
+          echo "day=$DAY" >> "$GITHUB_OUTPUT"
+          python scripts/uere_map.py --out-dir "$RUNNER_TEMP/uere" --day "$DAY"
+        env:
+          ORBIT_HISTORY_DIR: archive/orbits/space-track-history
+          SPACETRACK_USERNAME: ${{ secrets.SPACETRACK_USERNAME }}
+          SPACETRACK_PASSWORD: ${{ secrets.SPACETRACK_PASSWORD }}
+      # Its own branch, one commit replaced each day, as uere-data: the files are worked out again each day from the
+      # archived element sets, the ionosphere map and the broadcast file, so their history would only slow every job
+      # that fetches a data branch. A constellation that failed today keeps yesterday's file, which says its own day.
+      - name: Publish on uere-data
+        env:
+          DAY: ${{ steps.build.outputs.day }}
+        run: |
+          git worktree add --detach --no-checkout "$RUNNER_TEMP/uere-data" HEAD
+          cd "$RUNNER_TEMP/uere-data"
+          git switch --quiet --orphan uere-data
+          # Yesterday's files first, so a constellation that failed today keeps its last one. Only "no such branch"
+          # (exit 2, the first run) goes on without them; any other failure stops before the forced push.
+          if git ls-remote --exit-code --heads origin uere-data > /dev/null; then
+            git fetch --quiet --depth 1 origin uere-data
+            git checkout --quiet FETCH_HEAD -- .
+          else
+            remote_exit=$?
+            [ "$remote_exit" -eq 2 ] || exit "$remote_exit"
+          fi
+          cp "$RUNNER_TEMP/uere"/*.json .
+          for file in *.json; do git add -- "$file"; done
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit --quiet -m "UERE map for $DAY"
+          git push --quiet --force origin uere-data
+
+      - name: Tell Healthchecks.io how uere-map went
+        if: always()
+        env:
+          KEY: ${{ secrets.HEALTHCHECKS_PING_KEY }}
+          OUTCOME: ${{ job.status == 'success' && '0' || '1' }}
+        run: |
+          if [ -z "$KEY" ]; then
+            echo "Not reported to Healthchecks.io: no key."
+            exit 0
+          fi
+          KEY=$(printf %s "$KEY" | tr -d '[:space:]')
+          printf 'run_id=%s,result=%s\n' "${{ github.run_id }}" "${{ job.status }}" \
+            | curl -fsS -m 10 --retry 3 --data-binary @- "https://hc-ping.com/$KEY/uere-map/$OUTCOME?create=1" \
+            || echo "::warning::Healthchecks.io did not take this report."

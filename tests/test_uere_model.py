@@ -1,0 +1,201 @@
+"""The per-satellite range error model (analysis/uere_model.py), each term pinned to a published or hand-worked value.
+
+The IONEX excerpt is ESA's rapid global ionosphere map for 17 Dec 2026 (ESA0OPSRAP_20263510000_01D_01H_GIM.INX.gz,
+navigation-office.esa.int), its first two hourly maps cut to latitudes 25° to 20° N."""
+import math
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+from analysis import uere_model as um
+from analysis.dop_calculations import calculate_dop_values
+
+FIXTURE = Path(__file__).parent / "fixtures" / "ionex_esa_rapid_2026351_india.inx"
+L1, L2, L5 = 1575.42e6, 1227.60e6, 1176.45e6
+
+
+def test_ionex_reads_the_real_excerpt():
+    gim = um.read_ionex(FIXTURE.read_text())
+    assert gim["height_km"] == 450.0 and gim["radius_km"] == 6371.0
+    assert [e.hour for e in gim["epochs"]] == [0, 1]
+    assert list(gim["lats"]) == [25.0, 22.5, 20.0]
+    assert gim["lons"][0] == -180.0 and gim["lons"][-1] == 180.0 and len(gim["lons"]) == 73
+    # 22.5° N, 85° E and 90° E at 00:00 UTC: 46 and 41 in the file, × 10^-1 (EXPONENT -1)
+    row = list(gim["lats"]).index(22.5)
+    assert gim["tec"][0, row, 53] == pytest.approx(4.6)
+    assert gim["tec"][0, row, 54] == pytest.approx(4.1)
+
+
+def test_vtec_interpolates_between_grid_points_and_maps():
+    gim = um.read_ionex(FIXTURE.read_text())
+    t0 = gim["epochs"][0]
+    assert um.vtec(gim, t0, 22.5, 87.5) == pytest.approx((4.6 + 4.1) / 2)
+    halfway = t0 + (gim["epochs"][1] - t0) / 2
+    row = list(gim["lats"]).index(22.5)
+    assert um.vtec(gim, halfway, 22.5, 85.0) == pytest.approx((gim["tec"][0, row, 53] + gim["tec"][1, row, 53]) / 2)
+
+
+def test_one_tecu_on_l1_is_16_centimetres():
+    # 40.3 × 10^16 / f², f = 1575.42 MHz: 0.1624 m per TECU (zenith, M = 1)
+    assert um.slant_delay_m(1.0, 1.0, L1) == pytest.approx(0.16237, abs=1e-5)
+    # NavIC's single frequency is L5: (1575.42 / 1176.45)² = 1.793 times L1
+    assert um.slant_delay_m(1.0, 1.0, L5) / um.slant_delay_m(1.0, 1.0, L1) == pytest.approx((L1 / L5) ** 2)
+
+
+@pytest.mark.parametrize("elevation, expected", [(90, 1.0), (30, 1.7008), (5, 2.7296), (0, 2.7995)])
+def test_thin_shell_mapping_at_450_km(elevation, expected):
+    # M(E) = 1 / sqrt(1 − (R cos E / (R + h))²), R 6371 km, h 450 km
+    assert um.mapping(math.radians(elevation), 6371.0, 450.0) == pytest.approx(expected, abs=1e-4)
+
+
+def test_pierce_point_overhead_is_the_place_itself():
+    lat, lon = um.pierce_point(math.radians(22.57), math.radians(88.36), 0.0, math.pi / 2, 6371.0, 450.0)
+    assert math.degrees(lat) == pytest.approx(22.57) and math.degrees(lon) == pytest.approx(88.36)
+
+
+@pytest.mark.parametrize("elevation, expected", [(90, 0.12), (30, 0.2393), (5, 1.2262)])
+def test_troposphere_residual_follows_do_229(elevation, expected):
+    # RTCA DO-229 A.4.2.4: 0.12 m × 1.001 / sqrt(0.002001 + sin²E)
+    assert um.tropo_sigma_m(math.radians(elevation)) == pytest.approx(expected, abs=1e-4)
+
+
+@pytest.mark.parametrize("pair, expected", [((L1, L2), 2.978), ((L1, L5), 2.588)])
+def test_ionosphere_free_noise_factor(pair, expected):
+    # sqrt(f1⁴ + f2⁴) / (f1² − f2²): the noise of the ionosphere-free combination over one frequency's
+    assert um.iono_free_factor(*pair) == pytest.approx(expected, abs=1e-3)
+
+
+def _sky(rng, n):
+    """n satellites at GPS height spread over the sky above 22.57° N, 88.36° E: Earth-fixed km."""
+    from skyfield.api import wgs84
+    here = wgs84.latlon(22.57, 88.36).itrs_xyz.km
+    up = here / np.linalg.norm(here)
+    out = []
+    while len(out) < n:
+        v = rng.normal(size=3)
+        v /= np.linalg.norm(v)
+        if v @ up > 0.2:
+            out.append(here + 22000 * v)
+    return np.array(out)
+
+
+def test_equal_errors_give_pdop_times_the_error():
+    sats = _sky(np.random.default_rng(1), 8)
+    sigma, pdop, seen = um.position_sigma_grid(sats, np.full((1, 8), 3.0), [22.57], [88.36], 5)
+    assert seen[0] == 8
+    assert sigma[0] == pytest.approx(pdop[0] * 3.0)
+
+
+def test_unweighted_pdop_matches_the_geometry_page_routine():
+    from skyfield.api import wgs84
+    sats = _sky(np.random.default_rng(2), 7)
+    here = wgs84.latlon(22.57, 88.36)
+    phi, lam = math.radians(22.57), math.radians(88.36)
+    east = np.array([-math.sin(lam), math.cos(lam), 0])
+    north = np.array([-math.sin(phi) * math.cos(lam), -math.sin(phi) * math.sin(lam), math.cos(phi)])
+    up = np.array([math.cos(phi) * math.cos(lam), math.cos(phi) * math.sin(lam), math.sin(phi)])
+    sight = sats - here.itrs_xyz.km
+    sight /= np.linalg.norm(sight, axis=1, keepdims=True)
+    rows = np.array([[s @ east, s @ north, s @ up, 1] for s in sight if s @ up > math.sin(math.radians(5))])
+    _, pdop, _ = um.position_sigma_grid(sats, np.ones((1, 7)), [22.57], [88.36], 5)
+    assert pdop[0] == pytest.approx(calculate_dop_values(rows)["PDOP"])
+
+
+def test_three_satellites_give_no_position():
+    sats = _sky(np.random.default_rng(3), 3)
+    sigma, pdop, seen = um.position_sigma_grid(sats, np.ones((1, 3)), [22.57], [88.36], 5)
+    assert seen[0] == 3 and np.isnan(sigma[0]) and np.isnan(pdop[0])
+
+
+def test_a_satellite_with_a_huge_error_counts_as_left_out():
+    sats = _sky(np.random.default_rng(4), 8)
+    sigma = np.full((1, 8), 2.0)
+    sigma[0, 0] = 1e6
+    with_bad, _, _ = um.position_sigma_grid(sats, sigma, [22.57], [88.36], 5)
+    without, _, _ = um.position_sigma_grid(sats[1:], sigma[:, 1:], [22.57], [88.36], 5)
+    assert with_bad[0] == pytest.approx(without[0], rel=1e-6)
+
+
+def test_weighting_never_does_worse_than_the_worst_error_times_pdop():
+    sats = _sky(np.random.default_rng(5), 9)
+    sigma = np.random.default_rng(6).uniform(0.5, 6.0, size=(1, 9))
+    weighted, pdop, _ = um.position_sigma_grid(sats, sigma, [22.57], [88.36], 5)
+    assert sigma.min() * pdop[0] - 1e-9 <= weighted[0] <= sigma.max() * pdop[0] + 1e-9
+
+
+# Real header lines of the IGS merged navigation file for 17 Dec 2026 (BRDC00IGS_R_20263510000_01D_MN.rnx, BKG).
+HEADER = """\
+GAL    1.1200D+02 -2.5781D-01 -3.1738D-03                   IONOSPHERIC CORR
+GPSA   1.3970D-08 -1.4901D-08 -5.9605D-08  1.1921D-07       IONOSPHERIC CORR
+GPSB   1.1878D+05 -2.4576D+05  0.0000D+00  8.5197D+05       IONOSPHERIC CORR
+BDSA   2.6077D-08 -5.2154D-08 -3.5763D-07  8.3447D-07 W 02  IONOSPHERIC CORR
+BDSA   3.4459D-08  2.2352D-08 -8.3447D-07  1.4901D-06 M 05  IONOSPHERIC CORR
+BDSA   2.6077D-08 -5.2154D-08 -3.5763D-07  8.3447D-07 W 06  IONOSPHERIC CORR
+BDSB   1.1059D+05  6.5536D+04 -1.1141D+06  9.1750D+05 W 02  IONOSPHERIC CORR
+BDSB   1.5770D+05 -8.0282D+05  5.0463D+06 -3.9322D+06 M 05  IONOSPHERIC CORR
+BDSB   1.1059D+05  6.5536D+04 -1.1141D+06  9.1750D+05 W 06  IONOSPHERIC CORR
+QZSA   1.6764D-08  1.4901D-08 -2.9802D-07 -5.9605D-07       IONOSPHERIC CORR
+QZSB   1.2698D+05  9.8304D+04 -1.3107D+05  3.3423D+06       IONOSPHERIC CORR
+                                                            END OF HEADER
+"""
+
+
+def test_broadcast_ionosphere_coefficients_from_the_header():
+    coeffs = um.read_iono_coefficients(HEADER)
+    assert coeffs["GPSA"] == pytest.approx([1.3970e-08, -1.4901e-08, -5.9605e-08, 1.1921e-07])
+    assert coeffs["GPSB"] == pytest.approx([1.1878e05, -2.4576e05, 0.0, 8.5197e05])
+    assert coeffs["QZSB"][3] == pytest.approx(3.3423e06)
+    assert coeffs["GAL"] == pytest.approx([1.1200e02, -2.5781e-01, -3.1738e-03])
+    assert coeffs["BDSA"] == pytest.approx([2.6077e-08, -5.2154e-08, -3.5763e-07, 8.3447e-07])   # the most frequent set
+    assert "IRNA" not in coeffs
+
+
+def _klobuchar_reference(alpha, beta, lat_deg, lon_deg, az_rad, el_rad, seconds_of_day):
+    """IS-GPS-200 §20.3.3.5.2.5 on L1, scalar metres (speed of light × seconds)."""
+    c = 299792458.0
+    phi_u = math.radians(lat_deg)
+    lam_u = math.radians(lon_deg)
+    e_semi = math.degrees(el_rad) / 180.0
+    psi = 0.0137 / (e_semi + 0.11) - 0.022
+    phi_i = phi_u / math.pi + psi * math.cos(az_rad)
+    phi_i = max(-0.416, min(0.416, phi_i))
+    lam_i = lam_u / math.pi + psi * math.sin(az_rad) / math.cos(phi_i * math.pi)
+    phi_m = phi_i + 0.064 * math.cos((lam_i - 1.617) * math.pi)
+    t = (4.32e4 * lam_i + seconds_of_day) % 86400.0
+    f = 1.0 + 16.0 * (0.53 - e_semi) ** 3
+    per = sum(beta[n] * phi_m**n for n in range(4))
+    if per < 72000:
+        per = 72000
+    amp = sum(alpha[n] * phi_m**n for n in range(4))
+    if amp < 0:
+        amp = 0
+    x = 2 * math.pi * (t - 50400.0) / per
+    if abs(x) < 1.57:
+        t_iono = f * (5e-9 + amp * (1.0 - x**2 / 2.0 + x**4 / 24.0))
+    else:
+        t_iono = f * 5e-9
+    return t_iono * c
+
+
+@pytest.mark.parametrize(
+    "lat, lon, az, el, seconds",
+    [
+        (22.57, 88.36, 1.2, math.radians(75), 43200.0),    # day, high elevation
+        (22.57, 88.36, 0.5, math.radians(12), 7200.0),     # night, low elevation
+        (35.0, 139.7, 2.0, math.radians(45), 50400.0),     # midday, medium elevation
+    ],
+)
+def test_klobuchar_matches_is_gps_200(lat, lon, az, el, seconds):
+    coeffs = um.read_iono_coefficients(HEADER)
+    alpha, beta = coeffs["GPSA"], coeffs["GPSB"]
+    ref = _klobuchar_reference(alpha, beta, lat, lon, az, el, seconds)
+    got = float(um.klobuchar_m(alpha, beta, lat, lon, az, el, seconds))
+    assert got == pytest.approx(ref, rel=1e-9)
+
+
+def test_noise_at_zenith_and_horizon():
+    assert um.noise_sigma_single_m(math.radians(90)) == pytest.approx(math.sqrt(0.13**2 + 0.15**2), rel=1e-3)
+    mp_5 = 0.13 + 0.53 * math.exp(-5 / 10)
+    n_5 = 0.15 + 0.43 * math.exp(-5 / 6.9)
+    assert um.noise_sigma_single_m(math.radians(5)) == pytest.approx(math.sqrt(mp_5**2 + n_5**2), rel=1e-6)

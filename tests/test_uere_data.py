@@ -1,0 +1,142 @@
+"""ui/uere_data.py: the four cases per place and window, on satellites held still at GNSS height over Kolkata."""
+from datetime import date, datetime, timedelta, timezone
+
+import numpy as np
+import pytest
+from skyfield.api import wgs84
+
+from analysis import uere_model as um
+from ui import geometry_settings as gs, uere_data, uere_settings as us
+
+KOLKATA = (22.57, 88.36)
+DAY, MAP_DAY = date(2026, 12, 17), date(2026, 12, 16)
+COEFFS = {"GPSA": [1.3970e-08, -1.4901e-08, -5.9605e-08, 1.1921e-07],
+          "GPSB": [1.1878e05, -2.4576e05, 0.0, 8.5197e05]}
+
+
+class _Still:
+    """Stands in for an EarthSatellite: the same Earth-fixed position at every instant."""
+
+    def __init__(self, km):
+        self.km = np.asarray(km, float)
+
+    def at(self, times):
+        km, n = self.km, len(times)
+        return type("P", (), {"frame_xyz": lambda _self, _frame: type("K", (), {"km": np.repeat(km[:, None], n, 1)})()})()
+
+
+def _sky(seed, n):
+    """n satellites 20 000 km away in directions above 15° from Kolkata."""
+    here = wgs84.latlon(*KOLKATA).itrs_xyz.km
+    up, rng, out = here / np.linalg.norm(here), np.random.default_rng(seed), []
+    while len(out) < n:
+        v = rng.normal(size=3)
+        v /= np.linalg.norm(v)
+        if v @ up > 0.3:
+            out.append(_Still(here + 20000 * v))
+    return out
+
+
+def _gim(tec_by_hour):
+    """A world map with the same TEC everywhere, a different value each hour of MAP_DAY."""
+    lats, lons = np.arange(87.5, -88, -2.5), np.arange(-180, 181, 5.0)
+    tec = np.stack([np.full((len(lats), len(lons)), float(v)) for v in tec_by_hour])
+    start = datetime(MAP_DAY.year, MAP_DAY.month, MAP_DAY.day, tzinfo=timezone.utc)
+    return {"epochs": [start + timedelta(hours=h) for h in range(len(tec_by_hour))], "lats": lats, "lons": lons,
+            "tec": tec, "height_km": 450.0, "radius_km": 6371.0}
+
+
+def _cases(own, others=None, dual=None, accuracy=None, gim=None, times=None):
+    times = times or [datetime(2026, 12, 17, 6, tzinfo=timezone.utc)]
+    return uere_data.day_cases(own, others or {}, dual, accuracy or {}, gim or _gim([20.0] * 25), COEFFS,
+                               np.array([KOLKATA[0]]), np.array([KOLKATA[1]]), times, 5.0, MAP_DAY, "G")
+
+
+def test_one_case_equals_the_model_worked_by_hand():
+    sats = _sky(1, 7)
+    own = {f"G{i}": s for i, s in enumerate(sats)}
+    accuracy = {name: (name, 2.0) for name in own}
+    when = datetime(2026, 12, 17, 6, tzinfo=timezone.utc)
+    case = _cases(own, accuracy=accuracy, times=[when])["own_single"]
+    km = np.stack([s.km for s in sats])
+    enu = um.look(km, [KOLKATA[0]], [KOLKATA[1]])
+    terms = um.range_terms(enu, [KOLKATA[0]], [KOLKATA[1]], ["G"] * 7, [2.0] * 7, _gim([20.0] * 25),
+                           when - timedelta(days=1), COEFFS, 6 * 3600)
+    uere = um.uere_rss(terms["sis"], terms["iono_single"], terms["tropo"], terms["noise_single"])
+    expected, _, _ = um.position_sigma_grid(km, uere, [KOLKATA[0]], [KOLKATA[1]], 5.0)
+    assert case["sigma"][0, 0] == pytest.approx(expected[0])
+    assert case["seen"][0, 0] == 7
+    assert case["terms"]["sis"][0, 0] == pytest.approx(2.0)
+
+
+def test_more_constellations_never_make_the_error_larger():
+    own = {f"G{i}": s for i, s in enumerate(_sky(2, 5))}
+    others = {"Galileo": {f"E{i}": s for i, s in enumerate(_sky(3, 6))}}
+    cases = _cases(own, others, accuracy={n: (n, 2.0) for n in own})
+    assert cases["multi_single"]["sigma"][0, 0] <= cases["own_single"]["sigma"][0, 0]
+    assert cases["multi_single"]["seen"][0, 0] == 11
+
+
+def test_dual_frequency_uses_only_the_satellites_tracked_on_two_bands():
+    own = {f"G{i}": s for i, s in enumerate(_sky(4, 8))}
+    dual = {"G0", "G1", "G2", "G3", "G4"}
+    cases = _cases(own, dual=dual)
+    assert cases["own_dual"]["satellites"] == ["G0", "G1", "G2", "G3", "G4"]
+    assert cases["own_dual"]["seen"][0, 0] == 5
+    # the dual ionosphere residual is SDD Table 34's 0.03 m zenith value mapped down to each satellite
+    assert cases["own_dual"]["terms"]["iono"][0, 0] < 0.09
+
+
+def test_no_signals_file_and_no_dual_satellite_say_which():
+    own = {f"G{i}": s for i, s in enumerate(_sky(5, 6))}
+    unreadable, none = _cases(own, dual=None), _cases(own, dual=set())
+    assert unreadable["own_dual"] == {"satellites": [], "no_data": "unreadable"}
+    assert none["multi_dual"]["no_data"] == "none"
+    assert unreadable["own_single"]["no_data"] is None
+
+
+def test_three_satellites_give_no_position():
+    case = _cases({f"G{i}": s for i, s in enumerate(_sky(6, 3))})["own_single"]
+    assert np.isnan(case["sigma"][0, 0]) and case["seen"][0, 0] == 3
+
+
+def test_a_satellite_without_broadcast_accuracy_takes_the_sourced_figure():
+    own = {f"G{i}": s for i, s in enumerate(_sky(7, 5))}
+    others = {"GLONASS": {"R1": _sky(8, 1)[0]}}
+    cases = _cases(own, others, accuracy={n: (n, 2.0) for n in own})
+    assert cases["multi_single"]["sis_assumed"] == ["R1"]
+    rms = cases["multi_single"]["terms"]["sis"][0, 0]
+    assert rms == pytest.approx(np.sqrt((5 * 2.0 ** 2 + us.SIS_ASSUMED_M["R"] ** 2) / 6))
+
+
+def test_the_ionosphere_comes_from_the_same_hour_of_the_map_day():
+    own = {f"G{i}": s for i, s in enumerate(_sky(9, 6))}
+    quiet, busy = _gim([5.0] * 25), _gim([5.0] * 6 + [80.0] * 19)
+    at_three = [datetime(2026, 12, 17, 3, tzinfo=timezone.utc)]
+    at_nine = [datetime(2026, 12, 17, 9, tzinfo=timezone.utc)]
+    assert _cases(own, gim=busy, times=at_three)["own_single"]["terms"]["iono"][0, 0] == pytest.approx(
+        _cases(own, gim=quiet, times=at_three)["own_single"]["terms"]["iono"][0, 0])
+    assert (_cases(own, gim=busy, times=at_nine)["own_single"]["terms"]["iono"][0, 0]
+            > _cases(own, gim=quiet, times=at_nine)["own_single"]["terms"]["iono"][0, 0] + 1)
+
+
+def test_payload_is_point_by_window_in_whole_centimetres(monkeypatch):
+    monkeypatch.setattr(uere_data.ng, "cells", lambda _name: (np.array([22.5]), np.array([87.5])))
+    monkeypatch.setattr(uere_data.us, "UERE_WINDOW_MINUTES", 360)
+    own = {f"G{i}": s for i, s in enumerate(_sky(10, 6))}
+    sources = {"ionosphere": {"file": "x.inx", "day": MAP_DAY.isoformat(), "kind": "measured"}}
+    payload = uere_data.build("GPS", own, {}, [], None, {}, _gim([20.0] * 25), COEFFS, DAY, MAP_DAY, sources,
+                              now=datetime(2026, 12, 18, tzinfo=timezone.utc))
+    points = 1 + len({**gs.PLACES["GPS"], **gs.CITIES})
+    assert len(payload["points"]["lat"]) == points and payload["points"]["place"][0] is None
+    assert list(payload["cases"]) == [kind for kind, _ in gs.CASE_ROW_LABELS]
+    single = payload["cases"]["own_single"]
+    assert len(single["sigma_cm"]) == points and len(single["sigma_cm"][0]) == payload["windows"] == 4
+    assert all(isinstance(v, int) for v in single["sigma_cm"][0])
+    assert payload["cases"]["own_dual"]["no_data"] == "unreadable"
+    assert payload["models"]["G"]["if_factor"] == pytest.approx(2.5883, abs=1e-4)
+
+
+def test_no_satellites_to_count_raises():
+    with pytest.raises(ValueError):
+        uere_data.build("GPS", {}, {}, [], None, {}, _gim([5.0]), COEFFS, DAY, MAP_DAY, {})

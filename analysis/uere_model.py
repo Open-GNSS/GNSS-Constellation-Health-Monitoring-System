@@ -1,0 +1,336 @@
+"""Per-satellite range error and weighted position error; pure numpy, no I/O except parsing text."""
+from __future__ import annotations
+
+import math
+from collections import Counter
+from datetime import datetime, timezone
+
+import numpy as np
+from skyfield.api import wgs84
+
+from ui import uere_settings as us
+
+_KLOBUCHAR_L1_HZ = 1575.42e6
+
+
+def read_ionex(text):
+    """Parse an IONEX file into epochs, lat/lon grids, and TEC in TECU."""
+    lines = text.splitlines()
+    lat1 = lat2 = dlat = lon1 = lon2 = dlon = None
+    exponent = -1
+    height_km = 450.0
+    radius_km = 6371.0
+    for line in lines:
+        if "LAT1 / LAT2 / DLAT" in line:
+            parts = line.split()[:3]
+            lat1, lat2, dlat = float(parts[0]), float(parts[1]), float(parts[2])
+        elif "LON1 / LON2 / DLON" in line:
+            parts = line.split()[:3]
+            lon1, lon2, dlon = float(parts[0]), float(parts[1]), float(parts[2])
+        elif "EXPONENT" in line and "END" not in line:
+            try:
+                exponent = int(line.split()[0])
+            except (IndexError, ValueError):
+                pass
+        elif "HGT1" in line and "/" in line:
+            height_km = float(line.split()[0])
+        elif "BASE RADIUS" in line:
+            radius_km = float(line.split()[0])
+    if lat1 is None:
+        raise ValueError("IONEX header missing latitude grid")
+    nlat = int(round((lat2 - lat1) / dlat)) + 1
+    nlon = int(round((lon2 - lon1) / dlon)) + 1
+    lats = np.array([lat1 + i * dlat for i in range(nlat)])
+    lons = np.array([lon1 + i * dlon for i in range(nlon)])
+
+    epochs, maps = [], []
+    i = 0
+    while i < len(lines):
+        line = lines[i]
+        if "START OF TEC MAP" not in line:
+            i += 1
+            continue
+        cur_map = np.full((nlat, nlon), np.nan)
+        cur_epoch = None
+        i += 1
+        while i < len(lines) and "END OF TEC MAP" not in lines[i]:
+            row_line = lines[i]
+            if "EPOCH OF CURRENT MAP" in row_line:
+                parts = [int(x) for x in row_line.split()[:6]]
+                cur_epoch = datetime(parts[0], parts[1], parts[2], parts[3], parts[4], parts[5], tzinfo=timezone.utc)
+                i += 1
+                continue
+            if "LAT/LON1" in row_line:
+                lat = float(row_line[2:8])
+                row_idx = int(round((lat - lat1) / dlat))
+                values = []
+                i += 1
+                while len(values) < nlon and i < len(lines):
+                    data = lines[i]
+                    if "END OF TEC MAP" in data or "LAT/LON1" in data or "EPOCH OF CURRENT MAP" in data:
+                        break
+                    for c in range(0, len(data), 5):
+                        field = data[c : c + 5].strip()
+                        if not field or not field.lstrip("-").isdigit():
+                            continue
+                        val = int(field)
+                        values.append(np.nan if val == 9999 else val * (10**exponent))
+                        if len(values) >= nlon:
+                            break
+                    i += 1
+                cur_map[row_idx, : min(nlon, len(values))] = values[:nlon]
+                continue
+            i += 1
+        if cur_epoch is not None:
+            epochs.append(cur_epoch)
+            maps.append(cur_map)
+        i += 1
+    tec = np.stack(maps) if maps else np.zeros((0, nlat, nlon))
+    return {"epochs": epochs, "lats": lats, "lons": lons, "tec": tec, "height_km": height_km, "radius_km": radius_km}
+
+
+def vtec(gim, when, lat_deg, lon_deg):
+    """VTEC in TECU at the pierce points: bilinear in latitude and longitude, linear in time between the two hourly maps
+    around `when` (held at the first or last map outside them). NaN where any corner is NaN. Takes arrays; a scalar in
+    gives a float out.
+
+    ponytail: plain linear time interpolation; IONEX's rotated-map method matters for 2-hour maps, these are hourly."""
+    lat = np.asarray(lat_deg, float)
+    lon = np.asarray(lon_deg, float)
+    lats, lons, tec, epochs = gim["lats"], gim["lons"], gim["tec"], gim["epochs"]
+    if not epochs:
+        return np.full(lat.shape, np.nan) if lat.ndim else float("nan")
+    seconds = (when - epochs[0]).total_seconds()
+    step = (epochs[1] - epochs[0]).total_seconds() if len(epochs) > 1 else 1.0
+    k = np.clip(seconds / step, 0, len(epochs) - 1)
+    k0 = min(int(k), max(len(epochs) - 2, 0))
+    k1 = min(k0 + 1, len(epochs) - 1)
+    tk = k - k0
+    # latitude: fractional row (the grid may run north to south), held at the edge rows
+    i = np.clip((lat - lats[0]) / (lats[1] - lats[0]), 0, len(lats) - 1)
+    i0 = np.minimum(np.floor(i).astype(int), len(lats) - 2)
+    ti = i - i0
+    # longitude: the grid spans 360° with its last column the first again, so wrap on len − 1 columns
+    j = np.mod((lon - lons[0]) / (lons[1] - lons[0]), len(lons) - 1)
+    j0 = np.minimum(np.floor(j).astype(int), len(lons) - 2)
+    tj = j - j0
+
+    def at(m):
+        z = tec[m]
+        return ((1 - ti) * ((1 - tj) * z[i0, j0] + tj * z[i0, j0 + 1])
+                + ti * ((1 - tj) * z[i0 + 1, j0] + tj * z[i0 + 1, j0 + 1]))
+
+    out = (1 - tk) * at(k0) + tk * at(k1)   # NaN in any corner stays NaN
+    return float(out) if out.ndim == 0 else out
+
+
+def mapping(el_rad, radius_km, height_km):
+    """Thin-shell mapping function M(E) = 1 / sqrt(1 − (R cos E / (R + h))²): slant over vertical delay."""
+    x = radius_km * np.cos(el_rad) / (radius_km + height_km)
+    return 1.0 / np.sqrt(1.0 - x * x)
+
+
+def slant_delay_m(vtec_tecu, mapping_m, carrier_hz):
+    """Slant ionospheric delay in metres on carrier f (Hz): 40.3·10¹⁶ × VTEC (TECU) × M(E) / f²."""
+    return us.IONO_SLANT_COEFF * vtec_tecu * mapping_m / (carrier_hz * carrier_hz)
+
+
+def pierce_point(lat_rad, lon_rad, az_rad, el_rad, radius_km, height_km):
+    """(lat, lon) in radians where the line of sight crosses the shell at height_km (ESA TM-23/1 §5.4.1)."""
+    psi = np.pi / 2.0 - el_rad - np.arcsin(radius_km * np.cos(el_rad) / (radius_km + height_km))
+    phi = np.arcsin(np.sin(lat_rad) * np.cos(psi) + np.cos(lat_rad) * np.sin(psi) * np.cos(az_rad))
+    return phi, lon_rad + np.arcsin(np.sin(psi) * np.sin(az_rad) / np.cos(phi))
+
+
+def tropo_sigma_m(el_rad):
+    """1σ troposphere residual after a standard model (m): 0.12 m × 1.001 / sqrt(0.002001 + sin²E), RTCA DO-229."""
+    return us.TROPO_ZENITH_RESIDUAL_M * 1.001 / np.sqrt(0.002001 + np.sin(el_rad) ** 2)
+
+
+def iono_free_factor(f1, f2):
+    """Noise amplification for an ionosphere-free combination (equal noise on both carriers)."""
+    return math.sqrt(f1**4 + f2**4) / (f1**2 - f2**2)
+
+
+def _parse_fortran_floats(text, count=4):
+    """Read `count` Fortran D exponents from column 5 of a RINEX header line."""
+    out = []
+    for k in range(count):
+        start = 5 + k * 12
+        field = text[start : start + 12].replace("D", "E").replace("d", "E")
+        out.append(float(field))
+    return out
+
+
+def read_iono_coefficients(nav_text):
+    """Broadcast ionosphere coefficients from RINEX header IONOSPHERIC CORR lines."""
+    coeffs = {}
+    bdsa, bdsb = [], []
+    for line in nav_text.splitlines():
+        if "IONOSPHERIC CORR" not in line:
+            continue
+        label = line[0:4].strip()
+        if label in ("GPSA", "GPSB", "QZSA", "QZSB"):
+            coeffs[label] = _parse_fortran_floats(line)
+        elif label == "GAL":
+            coeffs["GAL"] = _parse_fortran_floats(line, count=3)
+        elif label in ("BDSA", "BDSB"):
+            vals = tuple(_parse_fortran_floats(line))
+            (bdsa if label == "BDSA" else bdsb).append(vals)
+    if bdsa:
+        coeffs["BDSA"] = list(Counter(bdsa).most_common(1)[0][0])
+    if bdsb:
+        coeffs["BDSB"] = list(Counter(bdsb).most_common(1)[0][0])
+    return coeffs
+
+
+def klobuchar_m(alpha, beta, lat_deg, lon_deg, az_rad, el_rad, seconds_of_day):
+    """Klobuchar ionospheric delay in metres on L1; vectorised over places."""
+    # IS-GPS-200: E and lat in semicircles, azimuth in radians; t = UTC seconds of day standing in for GPS time of day.
+    scalar = np.isscalar(lat_deg) and np.isscalar(lon_deg) and np.isscalar(az_rad) and np.isscalar(el_rad)
+    lat = np.atleast_1d(np.asarray(lat_deg, float))
+    lon = np.atleast_1d(np.asarray(lon_deg, float))
+    az = np.atleast_1d(np.asarray(az_rad, float))
+    el = np.atleast_1d(np.asarray(el_rad, float))
+    t_gps = np.atleast_1d(np.asarray(seconds_of_day, float))
+    shape = np.broadcast_shapes(lat.shape, lon.shape, az.shape, el.shape, t_gps.shape)
+    lat = np.broadcast_to(lat, shape)
+    lon = np.broadcast_to(lon, shape)
+    az = np.broadcast_to(az, shape)
+    el = np.broadcast_to(el, shape)
+    t_gps = np.broadcast_to(t_gps, shape)
+
+    phi_u = np.radians(lat)
+    lam_u = np.radians(lon)
+    e_semi = el / math.pi
+    psi = 0.0137 / (e_semi + 0.11) - 0.022
+    phi_i = phi_u / math.pi + psi * np.cos(az)
+    phi_i = np.clip(phi_i, -0.416, 0.416)
+    lam_i = lam_u / math.pi + psi * np.sin(az) / np.cos(phi_i * math.pi)
+    phi_m = phi_i + 0.064 * np.cos((lam_i - 1.617) * math.pi)
+    t = (4.32e4 * lam_i + t_gps) % 86400.0
+    f = 1.0 + 16.0 * (0.53 - e_semi) ** 3
+
+    beta = np.asarray(beta, float)
+    alpha = np.asarray(alpha, float)
+    per = sum(beta[n] * phi_m**n for n in range(4))
+    per = np.where(per < 72000.0, 72000.0, per)
+    amp = sum(alpha[n] * phi_m**n for n in range(4))
+    amp = np.where(amp < 0.0, 0.0, amp)
+    x = 2.0 * math.pi * (t - 50400.0) / per
+    night = f * 5e-9
+    day = f * (5e-9 + amp * (1.0 - x**2 / 2.0 + x**4 / 24.0))
+    t_iono = np.where(np.abs(x) < 1.57, day, night)
+    out = t_iono * us.SPEED_OF_LIGHT_M_S
+    return float(np.asarray(out).reshape(-1)[0]) if scalar else out
+
+
+def noise_sigma_single_m(el_rad):
+    """1σ receiver noise and multipath on one carrier (m), ASSUMED: EU-US WG-C ARAIM Milestone 3 Report (25 Feb 2016),
+    Annex A.VI.1, Eq. (37), p.90, airborne multipath (DO-229) and AAD-A receiver noise. An aviation-grade receiver: a
+    phone's is larger."""
+    theta = np.degrees(el_rad)
+    return np.hypot(0.13 + 0.53 * np.exp(-theta / 10.0), 0.15 + 0.43 * np.exp(-theta / 6.9))
+
+
+def klobuchar_model_for_letter(letter, coeffs):
+    """Return (alpha, beta, model_key) for a constellation letter."""
+    model = us.IONO_MODEL[letter]
+    if model == "klobuchar-qzss" and "QZSA" in coeffs and "QZSB" in coeffs:
+        return coeffs["QZSA"], coeffs["QZSB"], "klobuchar-qzss"
+    return coeffs["GPSA"], coeffs["GPSB"], "klobuchar-gps"
+
+
+def look(sat_km, lats, lons):
+    """Unit lines of sight in east, north, up: (places, satellites, 3). A satellite with no position (NaN) stays NaN.
+    The frame of ui/nutshell_geometry.served and analysis/dop_calculations.pdop_grid."""
+    lats, lons = np.asarray(lats, float), np.asarray(lons, float)
+    phi, lam = np.radians(lats), np.radians(lons)
+    axes = (np.stack([-np.sin(lam), np.cos(lam), np.zeros_like(lam)], -1),                            # east
+            np.stack([-np.sin(phi) * np.cos(lam), -np.sin(phi) * np.sin(lam), np.cos(phi)], -1),      # north
+            np.stack([np.cos(phi) * np.cos(lam), np.cos(phi) * np.sin(lam), np.sin(phi)], -1))        # up
+    here = wgs84.latlon(lats, lons).itrs_xyz.km.T.reshape(-1, 3)
+    sight = np.asarray(sat_km, float).reshape(-1, 3)[None] - here[:, None]
+    sight /= np.linalg.norm(sight, axis=-1, keepdims=True)
+    return np.stack([np.einsum("psk,pk->ps", sight, axis) for axis in axes], -1)
+
+
+def in_view(enu, mask_deg):
+    """True where a satellite is above the elevation mask (a NaN position is out of view)."""
+    return np.nan_to_num(enu[..., 2], nan=-1.0) > np.sin(np.radians(mask_deg))
+
+
+def range_terms(enu, lats, lons, letters, sis, gim, map_when, coeffs, seconds_of_day):
+    """Each satellite's 1σ range error terms in metres at each place, (places, satellites) arrays, NaN out of view:
+    sis, iono_single, iono_dual, tropo, noise_single, noise_dual; and has_map (bool: the map had a value).
+
+    letters: each satellite's constellation letter; sis: each satellite's signal-in-space σ (metres). The ionosphere
+    is the measured map at map_when minus the letter's broadcast model at seconds_of_day (the window's UTC time of day,
+    standing in for GPS time of day: 18 s apart, nothing at this scale)."""
+    seen = in_view(enu, -90)   # finite line of sight; the mask is applied by the caller
+    el = np.where(seen, np.arcsin(np.clip(np.nan_to_num(enu[..., 2]), -1, 1)), np.nan)
+    az = np.arctan2(enu[..., 0], enu[..., 1])
+    lat = np.radians(np.asarray(lats, float))[:, None]
+    lon = np.radians(np.asarray(lons, float))[:, None]
+    r_km, h_km = gim["radius_km"], gim["height_km"]
+    m_e = mapping(el, r_km, h_km)
+    ipp_lat, ipp_lon = pierce_point(lat, lon, az, el, r_km, h_km)
+    vertical = vtec(gim, map_when, np.degrees(ipp_lat), np.degrees(ipp_lon))
+    letters = np.asarray(letters)
+    single_hz = np.array([us.SINGLE_CARRIER_HZ[x] for x in letters])
+    model = np.full(el.shape, np.nan)
+    for letter in set(letters.tolist()):
+        alpha, beta, _ = klobuchar_model_for_letter(letter, coeffs)
+        cols = letters == letter
+        model[:, cols] = klobuchar_m(alpha, beta, np.degrees(lat), np.degrees(lon), az[:, cols], el[:, cols],
+                                     seconds_of_day)
+    model *= (_KLOBUCHAR_L1_HZ / single_hz) ** 2   # the L1 delay moved to each satellite's single carrier
+    has_map = np.isfinite(vertical) & np.isfinite(el)
+    measured = slant_delay_m(vertical, m_e, single_hz)
+    iono_single = np.where(has_map, np.abs(measured - model), us.IONO_NO_MAP_M_FACTOR * np.abs(model))
+    noise = noise_sigma_single_m(el)
+    factor = np.array([iono_free_factor(*us.DUAL_PAIR_HZ[x][:2]) for x in letters])
+    return {"sis": np.where(np.isfinite(el), np.asarray(sis, float)[None, :], np.nan),
+            "iono_single": iono_single, "iono_dual": us.DUAL_IONO_ZENITH_M * m_e, "tropo": tropo_sigma_m(el),
+            "noise_single": noise, "noise_dual": noise * factor, "has_map": has_map}
+
+
+def weighted_fix(enu, seen, sigma):
+    """(σ_3D, PDOP) per place: the 1σ 3D position error from weighted least squares, W = diag(1/σ_i²),
+    σ_3D = sqrt(trace of the position block of (AᵀWA)⁻¹), and the unweighted PDOP; NaN where there is no position.
+
+    seen: (places, satellites) the satellites used; sigma: their 1σ range errors. A position exists only where the
+    UNWEIGHTED layout passes every test of analysis/dop_calculations.calculate_dop_values (4 or more, condition number,
+    determinant, positive variances, GDOP ≥ PDOP ≥ HDOP and VDOP, GDOP ≤ 100), batched, so a place gets a figure
+    exactly where the Geometry page gets a PDOP. With every σ_i equal to s, σ_3D = PDOP × s."""
+    rows = np.where(seen[..., None], np.concatenate([np.nan_to_num(enu), np.ones(seen.shape + (1,))], -1), 0.0)
+    normal = np.einsum("psi,psj->pij", rows, rows)
+    count = seen.sum(1)
+    sigma = np.where(seen, sigma, 1.0)
+    ok = (count >= 4) & np.isfinite(sigma).all(1) & (sigma > 0).all(1)
+    ok[ok] = (np.linalg.cond(normal[ok]) <= 1e8) & (np.abs(np.linalg.det(normal[ok])) >= 1e-10)
+    sigma_3d, pdop = np.full(len(seen), np.nan), np.full(len(seen), np.nan)
+    if not ok.any():
+        return sigma_3d, pdop
+    cov = np.diagonal(np.linalg.inv(normal[ok]), axis1=1, axis2=2)   # east, north, up, clock
+    g, p, h, v = (np.sqrt(np.clip(x, 0, None)) for x in (cov.sum(1), cov[:, :3].sum(1), cov[:, :2].sum(1), cov[:, 2]))
+    sound = (cov > 0).all(1) & (g >= p - 0.001) & (p >= h - 0.001) & (p >= v - 0.001) & (g <= 100.0)
+    good = np.flatnonzero(ok)[sound]
+    weighted = rows[good] / sigma[good][..., None]
+    cov_w = np.linalg.inv(np.einsum("psi,psj->pij", weighted, weighted))
+    sigma_3d[good] = np.sqrt(np.trace(cov_w[:, :3, :3], axis1=1, axis2=2))
+    pdop[good] = p[sound]
+    return sigma_3d, pdop
+
+
+def position_sigma_grid(sat_km, sigma, lats, lons, mask_deg):
+    """(σ_3D, PDOP, satellites in view) per place at one moment; sigma (places, satellites) metres. See weighted_fix."""
+    enu = look(sat_km, lats, lons)
+    seen = in_view(enu, mask_deg)
+    sigma_3d, pdop = weighted_fix(enu, seen, np.broadcast_to(np.asarray(sigma, float), seen.shape))
+    return sigma_3d, pdop, seen.sum(1)
+
+
+def uere_rss(*terms):
+    """Root-sum-square of 1σ terms."""
+    return np.sqrt(sum(np.square(t) for t in terms))
