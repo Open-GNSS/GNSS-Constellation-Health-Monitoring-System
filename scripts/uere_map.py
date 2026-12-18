@@ -134,7 +134,7 @@ def main():
             payload = uere_data.build(
                 name, own, others, missing, dual, accuracy, gim, coeffs, today, map_day, sources_base, factors=factors,
             )
-            out = args.out_dir / f"{us.FILE_NAMES[name]}.json"
+            out = args.out_dir / f"{us.file_name(name, today)}.json"
             _write(out, payload)
             written += 1
             print(f"{out.name}: {out.stat().st_size // 1024} KiB, {time.perf_counter() - t0:.1f} s")

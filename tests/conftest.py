@@ -23,7 +23,7 @@ def private_celestrak_copy(monkeypatch, tmp_path):
     monkeypatch.setattr(data, "orbit_gap", lambda: {})
     monkeypatch.setattr(data, "fitted_orbits", lambda: {})
     monkeypatch.setattr(data, "signals_heard", lambda: {})
-    monkeypatch.setattr(uere_data, "published", lambda name: {})   # no daily position-error file, unless a test gives one
+    monkeypatch.setattr(uere_data, "published", lambda name, day: {})   # no daily position-error file, unless a test gives one
     monkeypatch.setattr(home_data, "_snapshot", lambda: {})
     # No test asks the live Almanac: by default it has published nothing; a test that needs a snapshot sets its own.
     monkeypatch.setattr(almanac_snapshot, "_MEMO", {"at": None, "read": None})   # no test sees another's copy

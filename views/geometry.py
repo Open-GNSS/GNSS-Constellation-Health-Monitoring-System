@@ -142,12 +142,13 @@ def _city_rows(satellites, cities, when, mask):
     return gd.dop_rows(satellites, dict(cities), when, mask)
 
 
-def _read(constellation, place, lat, lon, now, mask, choice):
+def _read(constellation, place, lat, lon, now, mask, choice, live_fix=True):
     """The daily position-error file's four cases at one place now (ui/uere_data.py at_place). "settings" in place of
     numbers when the page's elevation mask or satellites are not those the file was worked out for: it says so rather
     than show another set's metres."""
-    payload = uere_data.published(constellation)
-    read = {**uere_data.at_place(payload, place, lat, lon, now), "letter": us.CONSTELLATION_LETTER[constellation],
+    payload = uere_data.published(constellation, now.date().isoformat())
+    read = {**uere_data.at_place(payload, place, lat, lon, now, live_fix),
+            "letter": us.CONSTELLATION_LETTER[constellation],
             "mask": payload.get("mask_deg", gs.ELEVATION_MASK_DEG)}
     if read["status"] == "ok" and (mask != read["mask"] or choice != gs.SATELLITE_CHOICES[0]):
         read = {**read, "status": "settings", "cases": {}}
@@ -159,21 +160,21 @@ def _with_errors(constellation, rows, now, mask, choice):
     "error_note" (why) where it gives none."""
     out = []
     for row in rows:
-        read = _read(constellation, row["place"], row["lat"], row["lon"], now, mask, choice)
+        read = _read(constellation, row["place"], row["lat"], row["lon"], now, mask, choice, row["PDOP"] is not None)
         said = gf.file_words(read)
-        metres = read["cases"].get("own_single", {}).get("metres")
-        out.append({**row, "metres": None if row["PDOP"] is None else metres,   # no position now: no metres either
-                    "error_note": said[1] if said else None})
+        out.append({**row, "metres": read["cases"].get("own_single", {}).get("metres"),   # none without a position now
+                    "error_note": said[1] if said else None, "read_km": read.get("km") or 0})
     return out
 
 
-def _cases(constellation, places, now, mask, choice):
+def _cases(constellation, places, now, mask, choice, fixed):
     """{place: the four position-error cases}, read from the daily file (ui/uere_data.py): this constellation alone
     and with every other one's in-service satellites (multi-constellation), each on single frequency and on dual
-    frequency (only satellites the IGS stations tracked on two civil bands). places: {place: (lat, lon)}."""
+    frequency (only satellites the IGS stations tracked on two civil bands). places: {place: (lat, lon)}; fixed:
+    {place: whether the page's own satellites give it a position now (no metres alone where they do not)}."""
     out = {}
     for place, (lat, lon) in places.items():
-        read = _read(constellation, place, lat, lon, now, mask, choice)
+        read = _read(constellation, place, lat, lon, now, mask, choice, fixed[place])
         signals_day = _day_words((read.get("sources") or {}).get("signals_day")) or "the latest day"
         everyone = ", ".join(us.LETTER_NAMES[x] for x in (read.get("models") or {})) or "every constellation"
         counted = read["cases"].get("own_single", {}).get("used", 0)
@@ -196,7 +197,8 @@ def _position_quality(constellation, satellites, now, mask, choice, more):
     x_range, y_range = gf.map_ranges(list(gs.PLACES[constellation].values()), [here, there])
     rows = [row for name, row in by_name.items() if name in (you, vs)   # the map's cities: those inside it
             or (x_range[0] <= row["lon"] <= x_range[1] and y_range[0] <= row["lat"] <= y_range[1])]
-    cases = _cases(constellation, {you: here, vs: there}, now, mask, choice)
+    cases = _cases(constellation, {you: here, vs: there}, now, mask, choice,
+                   {place: by_name[place]["PDOP"] is not None for place in (you, vs)})
     surfaces.show(gf.place_cards(by_name[you], by_name[vs], cases, constellation))
     surfaces.show(gf.quality_legend_html())
     with st.container(key="geo_qmap"):

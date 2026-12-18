@@ -604,7 +604,8 @@ def test_place_cards_show_satellites_in_view_and_metres_and_compare_the_two():
 
 READ = {"status": "ok", "day": "2026-12-18", "made": "2026-12-18T07:02:11Z", "km": 0.0, "letter": "I", "mask": 5.0,
         "sis_source": "published", "missing": ["GLONASS"],
-        "sources": {"ionosphere": {"day": "2026-12-17"}, "signals_day": "2026-12-16"},
+        "sources": {"ionosphere": {"day": "2026-12-17", "name": "CODE rapid global ionosphere map"},
+                    "signals_day": "2026-12-16"},
         "models": {"I": {"iono_words": "GPS Klobuchar: the IGS navigation file carries no NavIC coefficients",
                          "sis_published_from": "Montenbruck, Steigenberger and Riley 2015"},
                    "G": {"iono_words": "IS-GPS-200 Klobuchar (GPSA/GPSB)", "sis_published_from": "x"}}}
@@ -642,7 +643,7 @@ def test_each_place_card_compares_four_cases():
     assert "&lt;Kolkata&gt;" in cards and "<Kolkata>" not in cards
     # each row's card names every range-error term with its value and kind, and the source of each number
     assert "5.00 m, measured, published: Montenbruck, Steigenberger and Riley 2015" in cards
-    assert "1.23 m, measured, the CODE global ionosphere map of 17 Dec at this time, less the broadcast correction " \
+    assert "1.23 m, measured, the CODE rapid global ionosphere map of 17 Dec at this time, less the broadcast correction " \
            "(GPS Klobuchar: the " in cards   # "IGS" after it is a link
     assert "0.31 m, modelled, what is left after a receiver&#x27;s standard correction: RTCA DO-229" in cards
     assert "0.25 m, assumed, noise and multipath of an aviation-grade receiver" in cards
@@ -897,11 +898,9 @@ def test_sky_and_ground_moves_with_your_place_until_another_place_is_picked_ther
 def todays_file(monkeypatch):
     """A daily position-error file for today for every constellation (ui/uere_data.py), its own figure rising
     through the places in file order: 3.0 m, 3.1 m, ... so the lowest is the first listed."""
-    from datetime import datetime, timezone
     from ui import uere_data
 
-    def published(name):
-        day = datetime.now(timezone.utc).date().isoformat()
+    def published(name, day):
         named = {**gs.PLACES[name], **gs.CITIES}
         grid = lambda value: [[value(i)] * 96 for i in range(len(named))]
         case = {"satellites": ["A"] * 8, "no_data": None, "sigma_cm": grid(lambda i: 300 + 10 * i),
@@ -1182,3 +1181,25 @@ def test_with_the_days_file_the_cards_show_its_metres(todays_file):
     at, stands, _ = _two_places("BeiDou-3")
     cards = next(body for body in htmls(at) if body.startswith('<div class="geo-places">'))
     assert re.search(r'class="geo-metres[^"]*">&asymp; \d+\.\d m<', cards) and "could not be read" not in cards
+
+
+def test_the_map_named_is_the_one_used_and_the_dual_factor_is_not_one_constellations():
+    esa = {**READ, "sources": {"ionosphere": {"day": "2026-12-16", "name": "ESA rapid global ionosphere map"},
+                               "signals_day": "2026-12-16"}}
+    cards = gf.place_cards(_row("A", 9, 1.5), _row("B", 9, 2.0),
+                           {"A": [_case("own_single", 7.5, 1.5, read=esa), _case("own_dual", 3.0, 1.5, read=esa)]}, "NavIC")
+    assert "measured, the ESA rapid global ionosphere map of 16" in cards and "CODE rapid" not in cards
+    assert "2.6 for L1 and L5" not in cards
+    assert "CODE global ionosphere map of the day before" not in gs.POSITION_ERROR[2][1]
+
+
+def test_satellites_off_the_map_are_said_to_be_assumed():
+    case = {**_case("own_single", 7.5, 1.5), "no_map": 2}
+    cards = gf.place_cards(_row("A", 9, 1.5), _row("B", 9, 2.0), {"A": [case]}, "NavIC")
+    assert "2 of them had no map value: half the broadcast correction, assumed" in cards
+
+
+def test_a_place_read_at_a_nearby_point_says_so_on_the_card_and_in_its_line():
+    row = {**_row("Your location (22.0° N, 87.0° E)", 9, 1.5), "read_km": 75.0}
+    assert "at the nearest point worked out, 75 km away" in gf.place_cards(row, _row("B", 9, 2.0))
+    assert "at the nearest point worked out, 75 km away" in gf.place_line(row)

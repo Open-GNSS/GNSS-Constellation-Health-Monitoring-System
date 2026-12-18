@@ -45,7 +45,8 @@ jobs:
           SPACETRACK_PASSWORD: ${{ secrets.SPACETRACK_PASSWORD }}
       # Its own branch, one commit replaced each day, as uere-data: the files are worked out again each day from the
       # archived element sets, the ionosphere map and the broadcast file, so their history would only slow every job
-      # that fetches a data branch. A constellation that failed today keeps yesterday's file, which says its own day.
+      # that fetches a data branch. Each day's file has its own name; a constellation that failed has none for that day, and
+      # the page says so.
       - name: Publish on uere-data
         env:
           DAY: ${{ steps.build.outputs.day }}
@@ -63,6 +64,12 @@ jobs:
             [ "$remote_exit" -eq 2 ] || exit "$remote_exit"
           fi
           cp "$RUNNER_TEMP/uere"/*.json .
+          # Each day's file has its own name (GPS-2026-12-18.json): keep yesterday's, today's and tomorrow's only
+          KEEP_FROM=$(date -u -d "$DAY -2 days" +%Y-%m-%d)
+          for file in *.json; do
+            stem=${file%.json}
+            if [[ "${stem: -10}" < "$KEEP_FROM" ]]; then rm -- "$file"; fi
+          done
           for file in *.json; do git add -- "$file"; done
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

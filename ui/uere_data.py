@@ -102,8 +102,11 @@ def day_cases(own, others, dual, accuracy, gim, coeffs, lats, lons, times, mask_
         else:
             out[kind] = {"satellites": used, "no_data": None, "sigma": np.full(shape, np.nan),
                          "seen": np.zeros(shape, int), "terms": {t: np.full(shape, np.nan) for t in TERMS},
-                         "pdop": np.full(shape, np.nan), "iono_without_map": 0,
-                         "sis_assumed": [n for n in sis_assumed if n in used], "flagged": flagged}
+                         "pdop": np.full(shape, np.nan), "no_map": np.zeros(shape, int), "iono_without_map": 0,
+                         "sis_assumed": [n for n in sis_assumed if n in used],
+                         # the flagged ones this case would otherwise have counted
+                         "flagged": [n for n in flagged if (kind.startswith("multi") or n in own)
+                                     and (kind.endswith("single") or (dual is not None and n in dual))]}
     if not names:
         return out
     positions = np.stack([sat.at(_ts.from_datetimes(times)).frame_xyz(itrs).km for sat in satellites.values()])
@@ -127,7 +130,9 @@ def day_cases(own, others, dual, accuracy, gim, coeffs, lats, lons, times, mask_
                 for term, values in parts.items():
                     case["terms"][term][:, w] = np.sqrt((np.where(seen, values, 0.0) ** 2).sum(1) / seen.sum(1))
             if band == "single":
-                case["iono_without_map"] += int((seen & ~terms["has_map"]).sum())
+                off_map = seen & ~terms["has_map"]
+                case["no_map"][:, w] = off_map.sum(1)
+                case["iono_without_map"] += int(off_map.sum())
     return out
 
 
@@ -176,7 +181,8 @@ def build(name, own, others, missing, dual, accuracy, gim, coeffs, day, map_day,
         payload_cases[kind] = {"satellites": case["satellites"], "no_data": None, "sigma_cm": _cm(case["sigma"]),
                                "seen": case["seen"].tolist(),
                                "terms_cm": {t: _cm(v) for t, v in case["terms"].items()},
-                               "pdop_x100": _cm(case["pdop"]), "iono_without_map": case["iono_without_map"],
+                               "pdop_x100": _cm(case["pdop"]), "no_map": case["no_map"].tolist(),
+                               "iono_without_map": case["iono_without_map"],
                                "sis_assumed": case["sis_assumed"], "flagged": case["flagged"]}
     return {
         "version": 1,
@@ -198,11 +204,17 @@ def build(name, own, others, missing, dual, accuracy, gim, coeffs, day, map_day,
     }
 
 
+def url(name, day):
+    """Where one constellation's file for one UTC day is published (us.UERE_URL)."""
+    return us.UERE_URL.format(file=us.file_name(name, day))
+
+
 @st.cache_data(ttl=3600, show_spinner=False)
-def published(name):
-    """One constellation's published file (us.UERE_URL), or {} when it cannot be read."""
+def published(name, day):
+    """One constellation's published file for one UTC day ("YYYY-MM-DD"), or {} when it cannot be read. The day is
+    part of the cache's key, so a new day asks afresh."""
     try:
-        payload = requests.get(us.UERE_URL.format(file=us.FILE_NAMES[name]), timeout=8).json()
+        payload = requests.get(url(name, day), timeout=8).json()
     except (requests.RequestException, ValueError, KeyError):
         return {}
     return payload if isinstance(payload, dict) and payload.get("version") == 1 else {}
@@ -214,12 +226,13 @@ def _km(lat1, lon1, lat2, lon2):
     return 2 * 6371.0 * np.arcsin(np.sqrt(np.sin((p2 - p1) / 2) ** 2 + np.cos(p1) * np.cos(p2) * np.sin(dl / 2) ** 2))
 
 
-def at_place(payload, place, lat, lon, now):
+def at_place(payload, place, lat, lon, now, live_fix=True):
     """The four cases at one place now, read from a published file: {"status": "ok" | "missing" | "stale", "day",
     "made", "km": how far the point read is from the place (0 for a named place, which is in the file), "cases":
     {kind: {"metres", "pdop" (None where no position), "seen", "terms": {term: metres}, "no_data", "used",
     "sis_assumed", "flagged"}}, "models", "sources", "sis_source"}. "stale" when the file is for another UTC day than
-    `now`'s (its numbers are that day's satellites at that time), "missing" when there is none: no cases then."""
+    `now`'s (its numbers are that day's satellites at that time), "missing" when there is none: no cases then.
+    live_fix False (the page's own satellites give no position here now): this constellation alone has no metres."""
     if not payload:
         return {"status": "missing", "cases": {}}
     out = {key: payload.get(key) for key in ("day", "made", "models", "sources", "sis_source", "missing")}
@@ -240,9 +253,12 @@ def at_place(payload, place, lat, lon, now):
             cases[kind] = {"no_data": case["no_data"], "used": len(case.get("satellites", []))}
             continue
         sigma, pdop = case["sigma_cm"][i][w], case["pdop_x100"][i][w]
+        if not live_fix and kind.startswith("own"):
+            sigma = pdop = None
         cases[kind] = {"no_data": None, "metres": None if sigma is None else sigma / 100,
                        "pdop": None if pdop is None else pdop / 100, "seen": case["seen"][i][w],
                        "terms": {t: (None if v[i][w] is None else v[i][w] / 100) for t, v in case["terms_cm"].items()},
                        "used": len(case["satellites"]), "sis_assumed": len(case.get("sis_assumed", [])),
+                       "no_map": (case.get("no_map") or [[0] * (w + 1)] * (i + 1))[i][w],
                        "flagged": case.get("flagged", [])}
     return {**out, "status": "ok", "km": km, "cases": cases}

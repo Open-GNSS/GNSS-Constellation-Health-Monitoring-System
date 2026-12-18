@@ -153,18 +153,20 @@ CASE_RANGE_LEAD = "typical of the {seen} in view (root mean square, one standard
 # model, {map_day} the ionosphere map's day, {sis} uere_settings.SIS_SOURCE_WORDS, {sis_from} its source.
 CASE_TERM_WORDS = {
     "sis": ("Signal in space", {False: "{sis}: {sis_from}", True: "{sis}: {sis_from}"}),
-    "iono": ("Ionosphere", {False: "measured, the CODE global ionosphere map of {map_day} at this time, less the "
-                                   "broadcast correction ({model})",
+    "iono": ("Ionosphere", {False: "measured, the {map_name} of {map_day} at this time, less the broadcast "
+                                   "correction ({model})",
                             True: "assumed, what dual frequency leaves: Galileo OS Service Definition Document 1.3, "
                                   "Table 34"}),
     "tropo": ("Troposphere", {False: "modelled, what is left after a receiver's standard correction: RTCA DO-229",
                               True: "modelled, what is left after a receiver's standard correction: RTCA DO-229"}),
     "noise": ("Receiver", {False: "assumed, noise and multipath of an aviation-grade receiver (EU-US ARAIM Milestone 3); "
                                   "a phone's are larger",
-                           True: "assumed, as single frequency, times the dual-frequency combination's noise factor "
-                                 "(about 2.6 for L1 and L5)"}),
+                           True: "assumed, as single frequency, times the noise factor of the two signals each "
+                                 "satellite was heard on"}),
 }
 CASE_MULTI_MODEL = "each constellation's own, or GPS's where its own is not built yet"
+CASE_NO_MAP = "{n} of them had no map value: half the broadcast correction, assumed (IS-GPS-200)"
+CASE_NEAREST = "at the nearest point worked out, {km:,.0f} km away"
 CASE_READ_AT = {True: "this place", False: "the nearest point worked out, {km:,.0f} km away"}
 CASE_FLAGGED = "left out, as each broadcast an accuracy over 6,144 m: {names}"
 CASE_BANDS = ("{qualified} of {counted} counted satellites tracked on two civil bands by IGS stations on {day} (the "
@@ -188,8 +190,8 @@ POSITION_ERROR = [
                    "in space, ionosphere, troposphere and receiver together; the satellites are then counted by those "
                    "errors (weighted least squares). Once a day, for every 15 minutes of the UTC day"),
     ("Signal in space", f"{SIS_SOURCE_WORDS[SIS_SOURCE]}, per constellation"),
-    ("Ionosphere", "measured: the CODE global ionosphere map of the day before at the same time, less the "
-                   "constellation's broadcast correction"),
+    ("Ionosphere", "measured: the newest global ionosphere map (CODE's, else ESA's) at the same time of day, less "
+                   "the constellation's broadcast correction; each tooltip names the map and its day"),
     ("Troposphere", "modelled: what is left after a receiver's standard correction (RTCA DO-229)"),
     ("Receiver", "assumed: noise and multipath of an aviation-grade receiver (EU-US ARAIM Milestone 3); a phone's "
                  "are larger"),

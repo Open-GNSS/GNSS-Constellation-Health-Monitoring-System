@@ -245,3 +245,41 @@ def test_a_file_for_another_day_or_none_says_so(monkeypatch):
     assert stale["status"] == "stale" and stale["day"] == "2026-12-17" and stale["cases"] == {}
     assert uere_data.at_place({}, "Kolkata, India", 22.57, 88.36, datetime(2026, 12, 18, tzinfo=timezone.utc))[
         "status"] == "missing"
+
+
+# ---- Grok and DeepSeek review of the Geometry integration ----
+
+def test_each_days_file_has_its_own_name_so_tomorrows_never_replaces_todays():
+    # Grok: the 23:30 UTC run replaced today's file with tomorrow's, and the page said "no data" until midnight
+    assert us.file_name("BeiDou-3 MEO", date(2026, 12, 19)) == "BeiDou-3-MEO-2026-12-19"
+
+
+def test_the_page_asks_for_the_days_own_file():
+    # Grok: a one-hour cache of a single file kept yesterday's after midnight; the day is now in the name and the key
+    assert uere_data.url("GPS", "2026-12-17").endswith("/uere-data/GPS-2026-12-17.json")
+
+
+def test_flagged_satellites_are_listed_only_in_the_cases_that_would_count_them():
+    own = {f"G{i}": s for i, s in enumerate(_sky(16, 6))}
+    others = {"NavIC": {"IRNSS-1I": _sky(17, 1)[0]}}
+    cases = uere_data.day_cases(own, others, None, {"IRNSS-1I": ("I09", 8192.0)}, _gim([20.0] * 25), COEFFS,
+                                np.array([KOLKATA[0]]), np.array([KOLKATA[1]]),
+                                [datetime(2026, 12, 17, 6, tzinfo=timezone.utc)], 5.0, MAP_DAY, "G")
+    assert cases["own_single"]["flagged"] == [] and cases["multi_single"]["flagged"] == ["IRNSS-1I"]
+
+
+def test_a_window_with_satellites_off_the_map_says_how_many(monkeypatch):
+    own = {f"G{i}": s for i, s in enumerate(_sky(18, 6))}
+    blank = _gim([np.nan] * 25)
+    case = _cases(own, gim=blank)["own_single"]
+    assert case["no_map"][0, 0] == 6
+    payload = _payload(monkeypatch)
+    read = uere_data.at_place(payload, "Kolkata, India", 22.57, 88.36, datetime(2026, 12, 17, 6, tzinfo=timezone.utc))
+    assert read["cases"]["own_single"]["no_map"] == 0
+
+
+def test_no_live_position_means_no_metres_for_this_constellation_alone(monkeypatch):
+    payload = _payload(monkeypatch)
+    read = uere_data.at_place(payload, "Kolkata, India", 22.57, 88.36, datetime(2026, 12, 17, 6, tzinfo=timezone.utc),
+                              live_fix=False)
+    assert read["cases"]["own_single"]["metres"] is None and read["cases"]["own_single"]["seen"] == 6

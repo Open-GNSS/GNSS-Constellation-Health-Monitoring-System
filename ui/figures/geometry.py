@@ -192,7 +192,8 @@ def _term_words(term, dual, read, letter):
                  "; ".join(dict.fromkeys(m.get("sis_published_from", "") for m in models.values())))
     return gs.CASE_TERM_WORDS[term][1][dual].format(
         sis=SIS_SOURCE_WORDS.get(read.get("sis_source"), ""), sis_from=published or "per constellation",
-        model=model, map_day=_day_words(((sources.get("ionosphere") or {}).get("day")) or ""))
+        model=model, map_day=_day_words(((sources.get("ionosphere") or {}).get("day")) or ""),
+        map_name=(sources.get("ionosphere") or {}).get("name") or "global ionosphere map")
 
 
 def _case_tip(case, constellation):
@@ -214,7 +215,10 @@ def _case_tip(case, constellation):
         letter = None if multi else (read.get("letter") or "")
         for term, (label, _) in gs.CASE_TERM_WORDS.items():
             if terms.get(term) is not None:
-                items.append(("", label, f"{terms[term]:.2f} m, {_term_words(term, dual, read, letter)}"))
+                said = f"{terms[term]:.2f} m, {_term_words(term, dual, read, letter)}"
+                if term == "iono" and not dual and case.get("no_map"):
+                    said += f"; {gs.CASE_NO_MAP.format(n=case['no_map'])}"
+                items.append(("", label, said))
     items.append(("", "Dual frequency" if dual else "Single frequency",
                   gs.CASE_TERMS["Dual frequency" if dual else "Single frequency"]))
     if multi:
@@ -289,7 +293,8 @@ def place_card(label, row, cases=None, constellation=""):
     given: case_rows), and the satellites in view."""
     word, status = _error_class(row)
     metres = error_words(row)
-    note = f'<small>{escape(row["error_note"])}</small>' if row.get("metres") is None and row.get("error_note") else ""
+    note = f'<small>{escape(row["error_note"])}</small>' if row.get("metres") is None and row.get("error_note") else (
+        f'<small>{escape(gs.CASE_NEAREST.format(km=row["read_km"]))}</small>' if row.get("read_km") else "")
     fix = "no position: fewer than 4 in view" if row["PDOP"] is None and row["seen"] < 4 else (
         "no position: layout too poor" if row["PDOP"] is None else f"{word}")
     case_block = case_rows(cases, constellation, label) if cases else ""
@@ -522,7 +527,8 @@ def place_line(row):
         return start + ("fewer than the 4 a position needs." if row["seen"] < 4 else "but spread too poorly for a position.")
     if row.get("metres") is None:
         return start + f"PDOP {row['PDOP']:.1f} ({word}); {error_tip('position error', key=row['place'])}: no data now."
-    return start + f"{error_tip('position error', key=row['place'])} about {metres_words(row['metres'])} ({word})."
+    nearest = f", {escape(gs.CASE_NEAREST.format(km=row['read_km']))}" if row.get("read_km") else ""
+    return start + f"{error_tip('position error', key=row['place'])} about {metres_words(row['metres'])}{nearest} ({word})."
 
 
 def gdop_summary(series):

@@ -37,6 +37,12 @@ LETTER_NAMES = {"G": "GPS", "E": "Galileo", "R": "GLONASS", "C": "BeiDou", "I": 
 
 FILE_NAMES = {key: re.sub(r"[^A-Za-z0-9-]", "-", key) for key in CONSTELLATION_LETTER}
 
+
+def file_name(constellation, day):
+    """One constellation's file for one UTC day, e.g. GPS-2026-12-18: each day its own, so tomorrow's (made at 23:30 UTC)
+    never replaces today's while today lasts."""
+    return f"{FILE_NAMES[constellation]}-{day.isoformat() if hasattr(day, 'isoformat') else day}"
+
 # Galileo OS SDD 1.3, Nov 2023, p.49, Table 34: ionosphere residual 0.03 m at 90°, 0.08 m at 5°; × M(E) gives 0.082 at 5°.
 DUAL_IONO_ZENITH_M = 0.03
 
@@ -122,7 +128,7 @@ SIS_PUBLISHED_FROM = {"R": "Hauschild and Montenbruck 2021", "G": "Montenbruck a
                       "J": "GPS's figure, Montenbruck and Steigenberger 2025 (QZSS's own not found)",
                       "I": "Montenbruck, Steigenberger and Riley 2015"}
 
-# The published files (scripts/uere_map.py, .github/workflows/uere-map.yml): {file} is FILE_NAMES[constellation].
+# The published files (scripts/uere_map.py, .github/workflows/uere-map.yml): {file} is file_name(constellation, day).
 UERE_URL = ("https://raw.githubusercontent.com/Open-GNSS/GNSS-Constellation-Health-Monitoring-System/uere-data/"
             "{file}.json")
 
