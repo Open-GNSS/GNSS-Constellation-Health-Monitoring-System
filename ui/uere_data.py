@@ -233,7 +233,7 @@ def at_place(payload, place, lat, lon, now, live_fix=True, live_seen=None):
     "sis_assumed", "flagged"}}, "models", "sources", "sis_source"}. "stale" when the file is for another UTC day than
     `now`'s (its numbers are that day's satellites at that time), "missing" when there is none: no cases then.
     live_fix False (the page's own satellites give no position here now): this constellation alone has no metres, and
-    its count is the page's (live_seen), so the reason said is the page's."""
+    carries "live_seen", the page's count, for the reason said."""
     if not payload:
         return {"status": "missing", "cases": {}}
     out = {key: payload.get(key) for key in ("day", "made", "models", "sources", "sis_source", "missing")}
@@ -254,12 +254,12 @@ def at_place(payload, place, lat, lon, now, live_fix=True, live_seen=None):
             cases[kind] = {"no_data": case["no_data"], "used": len(case.get("satellites", []))}
             continue
         sigma, pdop = case["sigma_cm"][i][w], case["pdop_x100"][i][w]
-        seen = case["seen"][i][w]
+        live = {}
         if not live_fix and kind.startswith("own"):
             sigma = pdop = None
-            seen = seen if live_seen is None else live_seen
-        cases[kind] = {"no_data": None, "metres": None if sigma is None else sigma / 100,
-                       "pdop": None if pdop is None else pdop / 100, "seen": seen,
+            live = {"live_seen": live_seen}   # the reason said is the page's; the terms and count stay the file's
+        cases[kind] = {"no_data": None, "metres": None if sigma is None else sigma / 100, **live,
+                       "pdop": None if pdop is None else pdop / 100, "seen": case["seen"][i][w],
                        "terms": {t: (None if v[i][w] is None else v[i][w] / 100) for t, v in case["terms_cm"].items()},
                        "used": len(case["satellites"]), "sis_assumed": len(case.get("sis_assumed", [])),
                        "no_map": (case.get("no_map") or [[0] * (w + 1)] * (i + 1))[i][w],

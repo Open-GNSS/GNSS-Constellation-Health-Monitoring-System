@@ -1257,3 +1257,13 @@ def test_the_sky_line_and_a_window_without_a_position_say_why():
     assert gf.window_note(5) == "no position in the file's 15 minutes: layout too poor"
     assert gf.window_note(3) == "no position in the file's 15 minutes: 3 counted, 4 needed"
     assert gf.file_words({"status": "range", "days": 90})[1] == "worked out daily from the last 90 days of orbit records"
+
+
+def test_a_place_whose_satellites_all_flag_themselves_says_so_not_a_window_gap():
+    # Grok: "0 counted, 4 needed" where every counted satellite broadcast an accuracy over 6,144 m
+    read = {"status": "ok", "cases": {"own_single": {"no_data": "none", "used": 0}}}
+    assert gf.error_note(read, _row("Hyderabad, India", 6, 2.0, metres=None)) == gs.CASE_NO_DATA_NONE_LEFT[1]
+    gap = {"status": "ok", "cases": {"own_single": {"no_data": None, "metres": None, "seen": 3}}}
+    assert gf.error_note(gap, _row("Hyderabad, India", 6, 2.0, metres=None)).endswith("3 counted, 4 needed")
+    case = {**_case("own_single", seen=6), "live_seen": 3}
+    assert gf._case_words(case)[1] == "3 in view, 4 needed"

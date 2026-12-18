@@ -169,12 +169,8 @@ def _with_errors(constellation, rows, now, mask, choice):
     for row in rows:
         read = _read(constellation, row["place"], row["lat"], row["lon"], now, mask, choice, row["PDOP"] is not None,
                      row["seen"])
-        said, alone = gf.file_words(read), read["cases"].get("own_single", {})
-        note = said[1] if said else None
-        if not note and row["PDOP"] is not None and alone.get("metres") is None:   # the file's 15 minutes: no position
-            note = gf.window_note(alone.get("seen", 0))
-        out.append({**row, "metres": alone.get("metres"),   # none without a position now
-                    "error_note": note, "read_km": read.get("km") or 0})
+        out.append({**row, "metres": read["cases"].get("own_single", {}).get("metres"),   # none without a position now
+                    "error_note": gf.error_note(read, row), "read_km": read.get("km") or 0})
     return out
 
 

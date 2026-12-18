@@ -289,5 +289,7 @@ def test_no_live_position_gives_the_live_count_for_the_reason(monkeypatch):
     payload = _payload(monkeypatch)
     read = uere_data.at_place(payload, "Kolkata, India", 22.57, 88.36, datetime(2026, 12, 17, 6, tzinfo=timezone.utc),
                               live_fix=False, live_seen=3)
-    assert read["cases"]["own_single"]["seen"] == 3 and read["cases"]["own_single"]["metres"] is None
-    assert read["cases"]["multi_single"]["seen"] == 6   # the multi-constellation cases keep the file's own
+    alone = read["cases"]["own_single"]
+    assert alone["live_seen"] == 3 and alone["metres"] is None
+    assert alone["seen"] == 6 and alone["terms"]["sis"] is not None   # the tooltip's count and terms stay the file's
+    assert "live_seen" not in read["cases"]["multi_single"]

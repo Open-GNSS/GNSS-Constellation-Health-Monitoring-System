@@ -248,6 +248,19 @@ def file_words(read):
     return word, why.format(day=_day_words(read.get("day")), mask=read.get("mask", 0), days=read.get("days", 0))
 
 
+def error_note(read, row):
+    """Why a place has no metres from the daily file now, or None: the file itself (file_words), nothing left to count,
+    or the file's 15 minutes without a position where the page has one now (window_note)."""
+    said, alone = file_words(read), read["cases"].get("own_single", {})
+    if said:
+        return said[1]
+    if row["PDOP"] is None or alone.get("metres") is not None:
+        return None
+    if alone.get("no_data"):
+        return gs.CASE_NO_DATA_NONE_LEFT[1]
+    return window_note(alone.get("seen", 0))
+
+
 def window_note(seen):
     """Why the file's 15 minutes give no position where the page has one now: too few counted, or a layout too poor."""
     why = (gs.CASE_NO_POSITION_FEW[1].format(seen=seen, needed=gs.MIN_FOR_FIX).replace("in view", "counted")
@@ -269,9 +282,10 @@ def _case_words(case):
         return word, why.format(day=case["day"])
     if case.get("metres") is not None:
         return None
-    if case["seen"] < gs.MIN_FOR_FIX:
+    seen = case["seen"] if case.get("live_seen") is None else case["live_seen"]   # the page's, where it has no position
+    if seen < gs.MIN_FOR_FIX:
         word, why = gs.CASE_NO_POSITION_FEW
-        return word, why.format(seen=case["seen"], needed=gs.MIN_FOR_FIX)
+        return word, why.format(seen=seen, needed=gs.MIN_FOR_FIX)
     return gs.CASE_NO_POSITION_LAYOUT
 
 
