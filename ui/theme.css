@@ -395,9 +395,10 @@ button:focus-visible, [role="tab"]:focus-visible, summary:focus-visible, .tt-tri
   box-shadow: var(--pressed); padding: 2px; min-height: 0.75rem; box-sizing: content-box; }   /* empty while counting = filled */
 .home-bar-seg { min-width: 4px; min-height: 0.75rem; border-radius: 999px; line-height: 1; }
 .home-bar-seg.ok { background: var(--ok); } .home-bar-seg.warn { background: var(--warn); }
-.home-bar-seg.bad { background: var(--bad); } .home-bar-seg.idle { background: var(--idle); }
-/* the legend reuses the card marks (.dots); no data is a ring, so no two parts share a shape */
-.home-bar-keys i.idle { background: transparent; border: 2px solid var(--idle); }
+/* not usable is hatched, so it is never the solid red that is "set aside" in a card's ring */
+.home-bar-seg.no { background: repeating-linear-gradient(135deg, var(--bad) 0 4px, color-mix(in srgb, var(--bad) 40%, transparent) 4px 7px); }
+.home-bar-seg.none { background: var(--idle); }
+/* the legend reuses the card marks (.dots) */
 .calm-headline-num { font-size: var(--fs-num); font-weight: 250; font-variant-numeric: tabular-nums; line-height: 1.02; color: var(--ink); }
 .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 26px; }
 @media (max-width: 900px) { .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -931,6 +932,10 @@ table.grid .nt { margin-top: 2px; color: var(--idle-ink); font-size: var(--fs-sm
 .dots i { width: 11px; height: 11px; border-radius: 50%; background: var(--idle); }
 /* each state has its own shape, so colour is never the only sign: round, diamond, square, ring */
 .dots i.ok { background: var(--ok); } .dots i.warn { background: var(--warn); border-radius: 2px; transform: rotate(45deg) scale(.82); } .dots i.bad { background: var(--bad); border-radius: 2px; } .dots i.accent { background: transparent; border: 2px solid var(--accent); }
+/* not usable by its operator: a cross; no data: a dash (Home's bar, and a card's "not usable") */
+.dots i.no { border-radius: 0; background: linear-gradient(45deg, transparent 38%, var(--bad) 38% 62%, transparent 62%),
+  linear-gradient(-45deg, transparent 38%, var(--bad) 38% 62%, transparent 62%); }
+.dots i.none { height: 3px; border-radius: 2px; background: var(--idle); }
 .sys-m { flex: 1 0 130px; max-width: 180px; display: flex; flex-direction: column; gap: 4px; }
 .sys-m .s { font-size: var(--fs-section); font-weight: var(--fw-num); line-height: 1.1; }
 /* Home's cards (views/home.py _row) on a bento grid: as many to a row as fit, each closed card a tile; an opened card

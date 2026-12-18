@@ -64,8 +64,8 @@ def test_headline_renders_four_parts_tooltips_and_one_status_time():
     assert html.count("as of") == 1
     assert "no data" in html and "unknown" not in html
     assert 'class="home-bar-seg ok"' in html and 'class="home-bar-seg warn"' in html
-    assert 'class="home-bar-seg bad"' in html and 'class="home-bar-seg idle"' in html
-    assert "home-bar-seg bad" in html   # one not-usable satellite; no part with count zero is drawn
+    assert 'class="home-bar-seg no"' in html and 'class="home-bar-seg none"' in html
+    assert "home-bar-seg no" in html   # one not-usable satellite; no part with count zero is drawn
     plain = unescape(html)
     assert "A 2 · B 1" in plain and "SAT3" in plain and "SAT4" in plain
     assert "not counted healthy" in html
@@ -100,7 +100,7 @@ def test_the_bar_counts_every_satellite_the_line_counts_set_aside_included_and_d
     assert sum(counts) == total == 7 and "SAT7" in unescape(html)
     assert "SAT2: flagged unhealthy" in unescape(html)   # each not-counted-healthy one with its reason
     wholes["A"]["sats"] = [sat for sat in wholes["A"]["sats"] if sat["operating_status"] != "unknown"]
-    assert "home-bar-seg idle" not in home._headline(wholes) and "no data" not in home._headline(wholes)
+    assert "home-bar-seg none" not in home._headline(wholes) and "no data" not in home._headline(wholes)
 
 
 def test_the_healthy_part_lists_how_many_in_each_constellation_not_every_name():
@@ -130,7 +130,7 @@ def test_with_no_status_read_the_line_does_not_say_in_service():
     from views import home
     html = home._headline(_unread(_fixture_wholes()))
     assert "in service" not in html and "healthy and in place, across 2 constellations" in html
-    assert "Operating status not read" in html and "home-bar-seg bad" not in html and "home-bar-seg idle" not in html
+    assert "Operating status not read" in html and "home-bar-seg no" not in html and "home-bar-seg none" not in html
 
 
 def test_a_status_other_than_in_service_not_usable_or_unknown_stays_outside_the_bar_as_it_stays_outside_the_count():
@@ -195,3 +195,24 @@ def test_a_status_with_no_time_never_says_unknown():
     """Grok review, 18 Dec: a snapshot whose as_of cannot be read said "Operating status as of unknown"."""
     line = almanac_status._age_line({"snapshot": {"as_of": {}}, "live": True})
     assert "unknown" not in line and line.startswith("Operating status as of")
+
+
+def test_one_mark_means_one_thing_across_the_bar_and_the_cards():
+    """Founder's rule via the master session, 18 Dec: on 17 Dec's build a red square meant "set aside" on the cards and
+    "not usable" on the bar. Every mark on the bar's legend means on the cards what it means on the bar."""
+    import re
+    from pathlib import Path
+    from views import home
+    from ui.home_settings import HEADLINE_BAR, HEADLINE_BAR_NO_READ
+    card = {kind: meaning for kind, meaning in home.STATES} | {"no": "not usable"}
+    for kind, label in HEADLINE_BAR + HEADLINE_BAR_NO_READ:
+        assert kind not in card or card[kind] in label, (kind, label)
+    assert len({kind for kind, _ in HEADLINE_BAR}) == len(HEADLINE_BAR)
+    # a satellite its operator marks not usable has that same mark on its card's face
+    whole = {"sats": [{"name": "E09", "ok": False, "state": "in slot", "score": 100.0, "operating_status": "not usable",
+                       "broadcast": "bad", "parts": {}}]}
+    whole["sats"][0]["broadcast"] = "ok"
+    assert '<i class="no"></i>1 not usable' in home._counted(whole, [("warn", "not counted healthy", 1)])
+    # each mark has its own shape in the theme (round, diamond, square, ring, cross, dash)
+    css = Path("ui/theme.css").read_text()
+    assert re.search(r"\.dots i\.no \{", css) and re.search(r"\.dots i\.none \{", css)

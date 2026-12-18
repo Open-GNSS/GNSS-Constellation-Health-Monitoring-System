@@ -56,7 +56,7 @@ HEAT_KEY = [("ok", "passes"), ("drop", "fails"), ("idle", "not judged"), ("out",
 HEADLINE_IN_PLACE = "in service and in place, across {constellations}"
 HEADLINE_IN_PLACE_NO_READ = "healthy and in place, across {constellations}"   # no operating status read: no "in service"
 HEADLINE_BAR = [("ok", "in service, healthy and in place"), ("warn", "in service, not counted healthy"),
-                ("bad", "not usable, by its operator"), ("idle", "no data")]
+                ("no", "not usable, by its operator"), ("none", "no data")]   # cross and dash: no card mark means otherwise
 HEADLINE_BAR_NO_READ = [("ok", "healthy and in place"), ("warn", "not counted healthy")]
 
 # "Worth a look": the rules, in the order their findings are listed. {rule: (name, what it compares)}.

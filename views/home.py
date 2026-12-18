@@ -67,7 +67,8 @@ def _counted(system, split):
             out.append(f'<span><i class="{kind}"></i>{count} {escape(meaning)}</span>')
             continue
         reasons = Counter(_reason(sat) for sat in system["sats"] if _dot(sat) == "warn")
-        out += [f'<span><i class="warn"></i>{n} {escape(words)}</span>'
+        # "not usable" (the operator's word) has its own mark, the one Home's bar gives it (ui/home_settings.py HEADLINE_BAR)
+        out += [f'<span><i class="{"no" if words == "not usable" else "warn"}"></i>{n} {escape(words)}</span>'
                 for (_, words), n in sorted(reasons.items(), key=lambda reason: (-reason[1], reason[0][0]))]
     return "".join(out)
 
@@ -339,9 +340,9 @@ def _bar_buckets(wholes):
         if status == "in service":
             buckets["ok" if sat.get("ok") else "warn"].append(sat)
         elif status == "not usable":
-            buckets["bad"].append(sat)
+            buckets["no"].append(sat)
         elif status == "unknown":
-            buckets["idle"].append(sat)
+            buckets["none"].append(sat)
         # testing, spare, retired: outside "x of y" (ui/almanac_status.py apply), so outside the bar too
     return buckets, combined
 
