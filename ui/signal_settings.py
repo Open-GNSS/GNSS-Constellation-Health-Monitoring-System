@@ -43,6 +43,16 @@ SIGNALS = {
           ("5", "IQX", "L5"), ("5", "DPZ", "L5S"), ("6", "SLXZ", "L6"), ("6", "E", "L6E")],
     "I": [("5", "ABCX", "L5"), ("9", "ABCX", "S"), ("1", "DPX", "L1")],
 }
+# Open civil ranging signals only, named as SIGNALS names them (the same ICDs as the table above). Two signals on one
+# carrier band (e.g. L1 C/A and L1C) are one band for dual-frequency geometry.
+CIVIL_BANDS = {
+    "G": {"L1 C/A": "L1", "L1C": "L1", "L2C": "L2", "L5": "L5"},
+    "R": {"G1": "L1", "G1a": "L1", "G2": "L2", "G2a": "L2", "G3": "L5"},
+    "E": {"E1": "L1", "E5a": "L5", "E5b": "L5", "E5 (AltBOC)": "L5", "E6": "L6"},
+    "C": {"B1I": "L1", "B1C": "L1", "B2a": "L5", "B2I": "L5", "B2b": "L5", "B2 (a+b)": "L5", "B3I": "L6"},
+    "J": {"L1 C/A": "L1", "L1C": "L1", "L2C": "L2", "L5": "L5", "L6": "L6", "L6E": "L6"},   # L1S, L1Sb, L5S: augmentation
+    "I": {"L1": "L1", "L5": "L5", "S": "S"},
+}
 
 
 def signal_name(system, code):

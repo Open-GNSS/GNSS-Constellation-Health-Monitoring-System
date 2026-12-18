@@ -19,6 +19,7 @@ from ui import geometry_data as gd
 from ui import geometry_settings as gs
 from ui import palette, shell
 from ui.figures import geometry as gf
+from ui.signal_settings import CIVIL_BANDS, SIGNALS
 
 WHEN = datetime(2026, 10, 4, 6, 0, tzinfo=timezone.utc)   # just after the history element sets
 MASK = 5
@@ -73,6 +74,44 @@ def test_a_dop_row_per_place_with_the_values_in_order(beidou):
     for r in rows:
         assert 4 <= r["seen"] <= len(beidou)
         assert r["GDOP"] >= r["PDOP"] >= max(r["HDOP"], r["VDOP"])
+
+
+def test_civil_band_names_are_signal_names():
+    for letter, bands in CIVIL_BANDS.items():
+        declared = {name for _, _, name in SIGNALS[letter]}
+        assert set(bands) <= declared
+
+
+def test_dual_frequency_counts_two_civil_bands_and_skips_bad_rows():
+    assert gd.dual_frequency({}) is None
+    payload = {"satellites": [
+        {"satellite": "NavIC-1", "signal_id": "I01", "signals": {"L5": ["IISC"]}},
+        {"satellite": "GPS-1", "signal_id": "G01", "signals": {"L1 C/A": ["IISC"], "L2 P(Y)": ["IISC"]}},
+        {"satellite": "GPS-2", "signal_id": "G02", "signals": {"L1 C/A": ["IISC"], "L2C": ["IISC"]}},
+        {"satellite": "BDS-1", "signal_id": "C01", "signals": {"B1I": ["IISC"], "B1C": ["IISC"]}},
+        {"satellite": "BDS-2", "signal_id": "C02", "signals": {"B1I": ["IISC"], "B3I": ["IISC"]}},
+        "not a row",
+        {"no satellite key": True},
+        {"satellite": "GPS-3", "signal_id": 7, "signals": [{"L1 C/A": [], "L2C": []}]},   # malformed: skipped (Grok)
+    ]}
+    dual = gd.dual_frequency(payload)
+    assert dual == {"GPS-2", "BDS-2"}
+    # a satellite heard under two signal IDs that day: its bands from both rows count together (Grok)
+    assert gd.dual_frequency({"satellites": [{"satellite": "GPS-4", "signal_id": "G04", "signals": {"L1 C/A": []}},
+                                             {"satellite": "GPS-4", "signal_id": "G33", "signals": {"L5": []}}]}) == {"GPS-4"}
+    # a published file of the wrong shape reads as unreadable, never as a crash (DeepSeek)
+    assert gd.dual_frequency({"satellites": None}) is None and gd.dual_frequency([]) is None
+    # QZSS L6 is an open civil band (DeepSeek); L1S is augmentation
+    assert gd.dual_frequency({"satellites": [{"satellite": "QZS-2", "signal_id": "J02", "signals": {"L1 C/A": [], "L6": []}},
+                                             {"satellite": "QZS-3", "signal_id": "J03", "signals": {"L1C": [], "L1S": []}}]}) == {"QZS-2"}
+
+
+def test_dop_rows_take_a_uere_argument(beidou):
+    row = gd.dop_rows(beidou, {"Capital (Beijing)": CHINA_KEY_POINTS["Capital (Beijing)"]}, WHEN, MASK,
+                      uere_m=gs.UERE_DUAL_M)[0]
+
+    assert row["PDOP"] is not None
+    assert row["metres"] == pytest.approx(row["PDOP"] * gs.UERE_DUAL_M)
 
 
 def test_too_few_satellites_give_no_values(beidou):
@@ -311,7 +350,7 @@ def test_the_help_names_every_measure_with_its_meaning_and_says_once_what_a_metr
     assert all(f"<b>{k}</b>" in body for k, _, _ in gs.DOP_MEASURES)
     assert body.count(">Should be</span>") == 5 and "no set target" in body
     assert body.count("Selective Availability ended on 2 May 2000") == 1 and "about 9 m horizontal" in body
-    assert f"× {gs.UERE_M:g} m" in body and "not a phone that mixes several constellations" in body
+    assert f"× {gs.UERE_M:g} m" in body and "four rows under it compare multi-constellation and dual frequency" in body
     assert body.count('class="how well') == len(gs.HELP) and "<svg" not in body   # the sketches as images
     for heading in ("Spread across the sky", "Bunched together", "Ground map", "Sky", "Plane spacing", "The map"):
         assert f">{heading}<" in body
@@ -562,6 +601,53 @@ def test_place_cards_show_satellites_in_view_and_metres_and_compare_the_two():
     assert "about equally" in gf.compare_words(here, _row("Same", 9, 1.5))
 
 
+def _case(kind, row, no_data=None, used=12):
+    return {"kind": kind, "row": None if no_data else row, "used": used, "counted": 30, "constellations": "NavIC, GPS",
+            "day": "16 Dec", "no_data": no_data, "missing": "GLONASS" if kind.startswith("multi") else ""}
+
+
+def test_a_position_error_takes_the_colour_of_its_band_in_metres():
+    # the PDOP bands times UERE_M: under 25 m ok, 25 to 50 m warn, over 50 m bad (as the map's legend)
+    assert [gf.metres_status(m) for m in (0.0, 1.1, 24.9, 25.0, 49.9, 50.0, 1e6)] == ["ok", "ok", "ok", "warn", "warn",
+                                                                                       "bad", "bad"]
+
+
+def test_each_place_card_compares_four_cases():
+    # 16 Dec IGS file: every NavIC satellite tracked on L5 only, so NavIC alone has no dual-frequency case (no data)
+    kinds = [kind for kind, *_ in gs.CASE_ROW_LABELS]
+    here, there = _row("<Kolkata>", 6, 9.0), _row("Hanoi, Vietnam", 2, None)
+    long = _row("<Kolkata>", 9, 20.0)   # 100 m: poor, in the same colour as any 100 m
+    cases = {"<Kolkata>": [_case(kinds[0], here), _case(kinds[1], long), _case(kinds[2], here, "none", 0),
+                           _case(kinds[3], _row("<Kolkata>", 20, 1.2))],
+             "Hanoi, Vietnam": [_case(kinds[0], there), _case(kinds[1], _row("Hanoi, Vietnam", 5, None)),
+                                _case(kinds[2], there, "unreadable"), _case(kinds[3], there, "unreadable")]}
+
+    cards = gf.place_cards(here, there, cases, "NavIC")
+
+    assert cards.count('class="geo-case"') == 8 and cards.count('class="geo-cases"') == 2   # the same rows in both
+    # the number in its band's colour by metres, one scale for every case (the founder, 18 Dec: no bars)
+    assert '<span class="geo-case-num num bad">&asymp; 100 m</span>' in cards and "geo-case-track" not in cards
+    assert '<span class="geo-case-num num ok">&asymp; 6.0 m</span>' in cards   # 1.2 x 5 m: excellent
+    # each heading in two parts, the satellites used strong (the founder, 18 Dec); the tooltip names the whole row
+    assert "<b>NavIC alone</b><span>single frequency</span>" in cards and "<b>Multi-constellation</b><span>dual frequency" in cards
+    assert "NavIC alone · dual frequency" in cards
+    # "no data" / "no position" stand where a number would, in grey, the reason on a small line under them
+    no_data = '<span class="geo-case-num num idle">no data</span><small>{}</small>'
+    assert no_data.format("no satellite tracked on two civil bands on 16 Dec") in cards
+    assert no_data.format("the IGS tracking file could not be read") in cards
+    assert '<span class="geo-case-num num idle">no position</span><small>2 in view, 4 needed</small>' in cards
+    assert "<small>layout too poor</small>" in cards   # 5 in view and no PDOP
+    assert "&lt;Kolkata&gt;" in cards and "<Kolkata>" not in cards
+    # each row's card defines its terms and names its numbers' sources; no "PDOP 0.0" where there is no position
+    assert "Galileo OS Service Definition Document 1.3, Table 34" in cards and "Kaplan and Hegarty" in cards
+    assert "0 of 30 counted satellites tracked on two civil bands by" in cards   # "IGS" is a link
+    assert "</b> 9.0 now" in cards and "</b> 0.0 now" not in cards and "ionospheric correction" in cards
+    # a constellation whose orbit data could not be loaded is named as not counted, never dropped silently (DeepSeek)
+    assert gs.CASE_MISSING.format(parts="GLONASS") in cards
+    # without cases the card is as before
+    assert "geo-cases" not in gf.place_cards(_row("A", 9, 1.5), _row("B", 9, 2.0))
+
+
 def test_a_place_card_names_the_test_overview_counts_a_place_served_by():
     # 18 Dec live, NavIC: Overview said "no position anywhere, 0%" while Geometry said "about 45 m at Kolkata". Both
     # were right: a place counts as served at PDOP 6 or less; Kolkata's PDOP was about 9. Each card now says so.
@@ -805,7 +891,7 @@ def test_compare_with_starts_at_the_listed_place_with_the_lowest_position_error_
 
     assert why[1] == f"lowest position error from {scope} alone now" and stands[1] in gs.CITIES and stands[1] != stands[0]
     cards = next(body for body in htmls(at) if body.startswith('<div class="geo-places">'))
-    metres = [float(m.replace(",", "")) for m in re.findall(r"&asymp; ([\d.,]+) m<", cards)]
+    metres = [float(m.replace(",", "")) for m in re.findall(r'class="geo-metres[^"]*">&asymp; ([\d.,]+) m<', cards)]
     assert len(metres) == 2 and metres[1] <= metres[0]   # no worse than your place, which is a listed place too
 
 

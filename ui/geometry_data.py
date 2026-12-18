@@ -18,6 +18,7 @@ from analysis.raan_analysis import circular_mean_deg
 from config.config import (BEIDOU3_SERVICE_REQUIREMENTS, DEFAULT_PARAMS, NAVIK_SERVICE_REQUIREMENTS, R_EARTH,
                            QZSS_SERVICE_REQUIREMENTS)
 from ui import geometry_settings as gs
+from ui.signal_settings import CIVIL_BANDS
 
 REQUIREMENTS = {"NavIC": NAVIK_SERVICE_REQUIREMENTS, "QZSS": QZSS_SERVICE_REQUIREMENTS,
                 "BeiDou-3": BEIDOU3_SERVICE_REQUIREMENTS}
@@ -54,16 +55,32 @@ def error_metres(dop, uere_m=gs.UERE_M):
     return None if dop is None else dop * uere_m
 
 
-def dop_rows(satellites, places, when, mask_deg):
+def dop_rows(satellites, places, when, mask_deg, uere_m=gs.UERE_M):
     """One row per place: place, lat, lon, seen (satellites in view), each DOP value (None without a position), and
-    metres (the 3D position error, PDOP x gs.UERE_M) and ground_metres (HDOP x gs.UERE_M)."""
+    metres (the 3D position error, PDOP × uere_m) and ground_metres (HDOP × uere_m)."""
     rows = []
     for place, (lat, lon) in places.items():
         dop, seen, _ = calculate_dop_for_location(satellites, lat, lon, when, elevation_mask_deg=mask_deg)
         values = {key: (dop[key] if dop else None) for key in DOP_KEYS}
         rows.append({"place": place, "lat": lat, "lon": lon, "seen": len(seen), **values,
-                     "metres": error_metres(values["PDOP"]), "ground_metres": error_metres(values["HDOP"])})
+                     "metres": error_metres(values["PDOP"], uere_m),
+                     "ground_metres": error_metres(values["HDOP"], uere_m)})
     return rows
+
+
+def dual_frequency(payload):
+    """The set of satellite names whose tracked signals cover at least two different civil bands that day, or None when
+    the payload has no satellites list (unreadable). Malformed rows are skipped, as ui/signals_view.py does."""
+    rows = payload.get("satellites") if isinstance(payload, dict) else None
+    if not isinstance(rows, list):
+        return None
+    tracked = {}   # a satellite can have a row per signal ID it was heard under that day: its bands are put together
+    for row in rows:
+        if not isinstance(row, dict) or "satellite" not in row or not isinstance(row.get("signals"), dict):
+            continue
+        bands = CIVIL_BANDS.get(str(row.get("signal_id") or "")[:1], {})
+        tracked.setdefault(row["satellite"], set()).update(bands[name] for name in row["signals"] if name in bands)
+    return {name for name, found in tracked.items() if len(found) >= 2}
 
 
 def best_place(rows):
