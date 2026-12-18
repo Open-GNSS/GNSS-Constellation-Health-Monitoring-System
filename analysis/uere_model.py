@@ -20,6 +20,7 @@ def read_ionex(text):
     exponent = -1
     height_km = 450.0
     radius_km = 6371.0
+    declared = None
     for line in lines:
         if "END OF HEADER" in line:
             break
@@ -38,6 +39,8 @@ def read_ionex(text):
             height_km = float(line.split()[0])
         elif "BASE RADIUS" in line:
             radius_km = float(line.split()[0])
+        elif "# OF MAPS IN FILE" in line:
+            declared = int(line.split()[0])
     if lat1 is None:
         raise ValueError("IONEX header missing latitude grid")
     nlat = int(round((lat2 - lat1) / dlat)) + 1
@@ -49,6 +52,8 @@ def read_ionex(text):
     i = 0
     while i < len(lines):
         line = lines[i]
+        if "EXPONENT" in line[60:] and "END OF HEADER" not in line:   # holds from here on, across map types (IONEX 1.1)
+            exponent = int(line.split()[0])
         if "START OF TEC MAP" not in line:
             i += 1
             continue
@@ -93,7 +98,9 @@ def read_ionex(text):
             epochs.append(cur_epoch)
             maps.append(cur_map)
         i += 1
-    tec = np.stack(maps) if maps else np.zeros((0, nlat, nlon))
+    if not maps or (declared is not None and len(maps) != declared):   # cut short: refused, so the next source is tried
+        raise ValueError(f"IONEX has {len(maps)} TEC maps, declares {declared}")
+    tec = np.stack(maps)
     return {"epochs": epochs, "lats": lats, "lons": lons, "tec": tec, "height_km": height_km, "radius_km": radius_km}
 
 
@@ -125,14 +132,17 @@ def vtec(gim, when, lat_deg, lon_deg):
     i = np.clip((lat - lats[0]) / (lats[1] - lats[0]), 0, len(lats) - 1)
     i0 = np.minimum(np.floor(i).astype(int), len(lats) - 2)
     ti = i - i0
-    # longitude: the grid spans 360° with its last column the first again, so wrap on len − 1 columns
-    j = np.mod((lon - lons[0]) / (lons[1] - lons[0]), len(lons) - 1)
-    j0 = np.minimum(np.floor(j).astype(int), len(lons) - 2)
+    # longitude: wrap on the distinct columns (a grid may repeat its first column as its last, at +360°)
+    step = lons[1] - lons[0]
+    columns = len(lons) - 1 if np.isclose(lons[-1] - lons[0], 360.0) else len(lons)
+    j = np.mod((lon - lons[0]) / step, columns)
+    j0 = np.minimum(np.floor(j).astype(int), columns - 1)
+    j1 = (j0 + 1) % columns
     tj = j - j0
 
     def at(m):
         z = tec[m]
-        return _blend(_blend(z[i0, j0], z[i0, j0 + 1], tj), _blend(z[i0 + 1, j0], z[i0 + 1, j0 + 1], tj), ti)
+        return _blend(_blend(z[i0, j0], z[i0, j1], tj), _blend(z[i0 + 1, j0], z[i0 + 1, j1], tj), ti)
 
     out = np.where(known, _blend(at(k0), at(k1), tk), np.nan)
     return float(out) if out.ndim == 0 else out

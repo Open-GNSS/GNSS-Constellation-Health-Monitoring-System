@@ -278,3 +278,29 @@ def test_leap_seconds_come_from_the_navigation_header():
                                                       "    18                                                      LEAP SECONDS\n"
                                                       "                                                            END OF HEADER"))
     assert coeffs["leap_seconds"] == 18
+
+
+def test_an_exponent_between_maps_also_holds_from_there_on():
+    lines = FIXTURE.read_text().splitlines(keepends=True)
+    second = [i for i, line in enumerate(lines) if "START OF TEC MAP" in line][1]
+    lines.insert(second, "    -2".ljust(60) + "EXPONENT\n")
+    gim = um.read_ionex("".join(lines))
+    row = list(gim["lats"]).index(22.5)
+    assert gim["tec"][1, row, 53] == pytest.approx(0.78)
+
+
+def test_a_grid_without_the_repeated_last_column_wraps_too():
+    # gpt-6-astra review: LON1/LON2/DLON 0/355/5, column k holds k TECU: 355° is 71, 357.5° halfway back to 0
+    gim = {"epochs": [datetime(2026, 12, 17, tzinfo=timezone.utc)], "lats": np.array([25.0, 20.0]),
+           "lons": np.arange(0, 360, 5.0), "tec": np.tile(np.arange(72.0), (1, 2, 1)), "height_km": 450.0,
+           "radius_km": 6371.0}
+    assert um.vtec(gim, gim["epochs"][0], 22.5, 355.0) == pytest.approx(71.0)
+    assert um.vtec(gim, gim["epochs"][0], 22.5, -2.5) == pytest.approx(35.5)
+
+
+def test_a_file_with_fewer_maps_than_it_declares_is_refused():
+    # gpt-6-astra review: a file cut after its first map was taken as the whole day
+    text = FIXTURE.read_text()
+    cut = text[:text.index("END OF TEC MAP") + len("END OF TEC MAP")] + "\n"
+    with pytest.raises(ValueError):
+        um.read_ionex(cut)
