@@ -185,10 +185,11 @@ CARE_WORDS = {True: ("passes", "ok"), False: ("does not pass", "warn"), None: ("
 NO_POSITION = {"no_slot": "no slot listed for it", "no_data": "too few element sets to fit its longitude",
                "stale": f"its newest element set is over {N.STALE_ORBIT_DAYS} days old",
                "settling": f"it manoeuvred less than {N.FIT_MIN_SPAN_DAYS:g} days ago: its drift is not yet readable"}
-RECORD = "{routine} of {found} manoeuvres found in the last 365 days were routine"   # found: the whole bar beside it
-RECORD_REST = "; counted neither way: {parts}"   # the bar's parts outside the irregular count, so "x of y irregular" adds up
-RECORD_NOT = "; the {n} that were not: {who}"
-RECORD_MORE = " and {n} more"   # burns of satellites past the three named, so the names add up to {n}
+RECORD = "{routine} of {decided} classified manoeuvres in the last 365 days were routine"   # one fact, one base
+# The line under the heading: whose burns were irregular, then the found burns left unclassified (the bar draws them).
+RECORD_NOT = "Irregular burns: {who}."
+RECORD_MORE = " and {n} more"   # burns of satellites past the three named, so the names add up to the irregular count
+RECORD_REST = "Not classified: {parts}."
 RECORD_NONE = "No manoeuvre of the last 365 days could be counted as routine or irregular yet"
 RECORD_LINE = ("Not routine means a correction, or a manoeuvre of atypical size or direction: each word in the key "
                "opens what was tested.")

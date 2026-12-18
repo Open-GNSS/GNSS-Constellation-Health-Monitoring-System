@@ -28,15 +28,16 @@ def test_the_bar_is_one_100_percent_row_with_counts_and_words_and_nothing_for_no
     for words in ("routine", "relocation or end of life", "correction", "class uncertain"):
         assert words in bar
     assert "not judged" not in bar and "planned moves" not in bar
-    assert "1 of 3 burns irregular" in bar and "too few to rate" in bar   # 3 judged burns: under 8
+    assert "1 of 3 classified burns irregular" in bar and "too few to rate" in bar   # 3 judged burns: under 8
     assert ('role="img" aria-label="Burn record, last 365 days: 2 routine, 1 relocation or end of life, 1 correction, '
             '1 class uncertain"') in bar
     # each word of the key opens what was tested, with the limits the classifier uses
     assert "Correction: the satellite was already off before the burn" in bar and "3 or more east-west manoeuvres within 7 days" in bar
     assert "Class uncertain: found, but counted neither way" in bar and "fewer than 3 earlier manoeuvres of its own" in bar
-    # no bare number in the key: each count says of how many found, the bar's own total (never a share of another base)
-    assert '<b class="num">2</b> of 5 found' in bar and bar.count('<b class="num">1</b> of 5 found') == 3
-    assert "manoeuvres, 40%" not in bar and "manoeuvre, 20%" not in bar
+    # no bare number in the key: each count says what it counts; the bar's total is said once, at the key's end, and no
+    # share of another base is given
+    assert '<b class="num">2</b> manoeuvres' in bar and bar.count('<b class="num">1</b> manoeuvre<') == 3
+    assert "5 found in all" in bar and "of 5 found" not in bar and "40%" not in bar
     assert burn_ledger.bar(None) == ""
 
 
