@@ -160,6 +160,32 @@ def _ints(row, per_unit):
     return [None if np.isnan(v) else int(round(v * per_unit)) for v in row]
 
 
+METRES_PER_UNIT = 100   # the file keeps metres as whole centimetres: 1.44 m is 144
+_CASE_UERE = {"alone/single": "own_single", "multi/single": "multi_single", "alone/dual": "own_dual",
+              "multi/dual": "multi_dual"}   # ns.COVERAGE_CASE as uere-model's day_cases names it
+
+
+def metres_measure(name, satellites, reading, uere, lats, lons, times, mask_deg):
+    """(the case's "metres" measure, what it was made from): each point's 3D position error (1 sigma) at every window
+    from uere-model's day_cases, and its best, worst and mean as summary gives them for PDOP."""
+    from ui import uere_data, uere_settings as us   # uere_data reads this module: imported here, not at the top
+
+    others, _ = others_in_service(name, reading, lambda part: data.load(part, time_range.DEFAULT_DAYS))
+    if name in ns.GEO_BEIDOU:   # BeiDou's two parts are both "own" here, as counted_set counts them
+        for part in ns.GEO_BEIDOU:
+            others.pop(part, None)
+    case = uere_data.day_cases(satellites, others, uere["dual"], uere["accuracy"], uere["gim"], uere["coeffs"], lats,
+                               lons, times, mask_deg, uere["map_day"], us.CONSTELLATION_LETTER[name],
+                               uere["factors"])[_CASE_UERE[ns.COVERAGE_CASE]]
+    if case["no_data"]:
+        raise ValueError(f"no position error for {name}: {case['no_data']}")
+    sigma = case["sigma"]
+    measure = {"per_unit": METRES_PER_UNIT, "values": [_ints(row, METRES_PER_UNIT) for row in sigma], **summary(sigma)}
+    made_from = {"ionosphere": uere["sources"]["ionosphere"], "sis_source": us.SIS_SOURCE,
+                 "flagged": case["flagged"], "iono_without_map": case["iono_without_map"]}
+    return measure, made_from
+
+
 def _epoch_z(sat):
     return sat.epoch.utc_datetime().replace(tzinfo=timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
@@ -168,8 +194,10 @@ def file_name(name):
     return ns.GEO_BEIDOU_NAME if name in ns.GEO_BEIDOU else name
 
 
-def build(name, result, day, reading=None, other=None, now=None):
-    """One constellation's coverage JSON (version 1 contract); `other` is the other BeiDou part's load result."""
+def build(name, result, day, reading=None, other=None, now=None, uere=None):
+    """One constellation's coverage JSON (version 2 contract); `other` is the other BeiDou part's load result. uere:
+    scripts/uere_map.py inputs(day), and the case's position error in metres is worked out beside PDOP by uere-model's
+    day_cases (ui/uere_data.py); without it the file holds PDOP alone."""
     now = datetime.now(timezone.utc) if now is None else now
     regional = name in ns.GEO_AREAS
     mask_deg = float(gs.ELEVATION_MASK_DEG)
@@ -195,8 +223,11 @@ def build(name, result, day, reading=None, other=None, now=None):
     pdop, seen = day_grid(satellites, all_lats, all_lons, times, mask_deg)
     # A set holds its cases (alone or multi, single or dual frequency; the job works out ns.COVERAGE_CASE today), each
     # its satellites in view and its measures (PDOP today; uere-model adds position error in metres beside it).
-    pdop_measure = {"per_unit": PDOP_PER_UNIT, "values": [_ints(row, PDOP_PER_UNIT) for row in pdop], **summary(pdop)}
-    cases = {ns.COVERAGE_CASE: {"seen": seen.tolist(), "measures": {"pdop": pdop_measure}}}
+    measures = {"pdop": {"per_unit": PDOP_PER_UNIT, "values": [_ints(row, PDOP_PER_UNIT) for row in pdop], **summary(pdop)}}
+    made_from = None
+    if uere is not None:
+        measures["metres"], made_from = metres_measure(name, satellites, reading, uere, all_lats, all_lons, times, mask_deg)
+    cases = {ns.COVERAGE_CASE: {"seen": seen.tolist(), "measures": measures}}
     sets = [{"label": label, "words": words, "satellites": list(satellites), "cases": cases}]
     constellation = ns.GEO_BEIDOU_NAME if name in ns.GEO_BEIDOU else name
     day_s = start.date().isoformat()
@@ -216,4 +247,5 @@ def build(name, result, day, reading=None, other=None, now=None):
         "elements": elements,
         "points": {"lat": all_lats.tolist(), "lon": all_lons.tolist(), "city": city_labels},
         "sets": sets,
+        "uere": made_from,
     }

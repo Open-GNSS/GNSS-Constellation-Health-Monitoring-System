@@ -79,18 +79,10 @@ def _accuracy_dict(gap_payload):
     return out
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    parser.add_argument("--out-dir", required=True, type=Path)
-    parser.add_argument("--day", type=lambda s: datetime.strptime(s, "%Y-%m-%d").date())
-    args = parser.parse_args()
-
-    data.refresh()
-    reading = almanac_snapshot.read(timeout=(10, 60))
-    if reading["snapshot"] is None:
-        sys.exit("Almanac not read: counted satellites would differ from the page; nothing written.")
-
-    today = args.day or file_day(datetime.now(timezone.utc))
+def inputs(today):
+    """What day_cases needs besides the satellites, for a file of `today`: {"gim", "coeffs", "map_day", "accuracy",
+    "dual", "factors", "sources"}. The coverage map's job (scripts/coverage_map.py) asks the same. Stops the job when
+    the ionosphere map, the broadcast coefficients or the broadcast accuracies cannot be read."""
     gim = source_name = ionex_file = map_day = None
     for back in range(1, us.IONEX_DAYS_BACK + 1):
         map_day = today - timedelta(days=back)
@@ -108,11 +100,8 @@ def main():
     gap = data.orbit_gap()
     accuracy = _accuracy_dict(gap)
     signals = data.signals_heard()
-    dual = gd.dual_frequency(signals)
-    factors = uere_data.dual_factors(signals)
-
     nav_file = f"BRDC00IGS_R_{map_day.year}{map_day.timetuple().tm_yday:03d}0000_01D_MN.rnx"
-    sources_base = {
+    sources = {
         "ionosphere": {"file": ionex_file, "day": map_day.isoformat(), "kind": "measured", "name": source_name},
         "broadcast_model": {
             "file": nav_file,
@@ -123,6 +112,26 @@ def main():
         "accuracy": gap.get("broadcast_source") or {},
         "signals_day": signals.get("day") if isinstance(signals, dict) else None,
     }
+    return {"gim": gim, "coeffs": coeffs, "map_day": map_day, "accuracy": accuracy,
+            "dual": gd.dual_frequency(signals), "factors": uere_data.dual_factors(signals), "sources": sources}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    parser.add_argument("--out-dir", required=True, type=Path)
+    parser.add_argument("--day", type=lambda s: datetime.strptime(s, "%Y-%m-%d").date())
+    args = parser.parse_args()
+
+    data.refresh()
+    reading = almanac_snapshot.read(timeout=(10, 60))
+    if reading["snapshot"] is None:
+        sys.exit("Almanac not read: counted satellites would differ from the page; nothing written.")
+
+    today = args.day or file_day(datetime.now(timezone.utc))
+    got = inputs(today)
+    gim, coeffs, map_day, accuracy, dual, factors = (got[k] for k in ("gim", "coeffs", "map_day", "accuracy", "dual",
+                                                                       "factors"))
+    sources_base = got["sources"]
 
     args.out_dir.mkdir(parents=True, exist_ok=True)
     written = 0
