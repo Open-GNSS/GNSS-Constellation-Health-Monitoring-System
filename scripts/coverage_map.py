@@ -2,7 +2,9 @@
 
     python scripts/coverage_map.py --out-dir DIR [--day YYYY-MM-DD]
 
-The UTC day's windows are written as one JSON file per card constellation on branch coverage-data (.github/workflows/coverage-map.yml).
+The UTC day's windows are written as one JSON file per card constellation and day (GPS-2026-12-19.json) on branch
+coverage-data (.github/workflows/coverage-map.yml). Without --day, the day uere_map makes: tomorrow from 20:00 UTC (the
+23:35 run), else today (the 07:20 run, with yesterday's ionosphere map), so Overview and Geometry share theirs.
 Space-Track is asked when SPACETRACK_USERNAME and SPACETRACK_PASSWORD are set, as on the server.
 """
 import argparse
@@ -36,7 +38,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--out-dir", required=True, type=Path)
     parser.add_argument("--day", type=date.fromisoformat,
-                        default=datetime.now(timezone.utc).date())
+                        default=uere_map.file_day(datetime.now(timezone.utc)))
     args = parser.parse_args()
     args.out_dir.mkdir(parents=True, exist_ok=True)
 
@@ -71,7 +73,7 @@ def main():
             except Exception as error:
                 print(f"{name} not built: {type(error).__name__}: {error}", file=sys.stderr)
                 continue
-        out = args.out_dir / f"{cd.file_name(name)}.json"
+        out = args.out_dir / f"{cd.day_file(name, args.day)}.json"
         started = time.perf_counter()
         try:
             payload = cd.build(name, result, args.day, reading=reading, other=other, uere=uere)

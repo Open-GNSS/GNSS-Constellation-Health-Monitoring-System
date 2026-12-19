@@ -19,7 +19,7 @@ import streamlit.components.v1 as components
 from ui import geometry_settings as gs
 from ui import nutshell, palette, tooltip
 from ui import nutshell_settings as ns
-from ui.coverage_data import km_between
+from ui.coverage_data import day_file, km_between
 from ui.figures.geometry import latlon_words
 
 LAND = Path(__file__).with_name("figures") / "land.json"
@@ -36,6 +36,16 @@ def read(file):
         return requests.get(ns.COVERAGE_URL.format(file=file), timeout=8).json()
     except (requests.RequestException, ValueError, TypeError):
         return None
+
+
+def newest(name, today):
+    """Today's coverage file, else yesterday's (drawn dated), else the undated file the job wrote before files were
+    named by day. ponytail: the undated read goes once coverage-data holds only dated files (the first 07:20 run)."""
+    for file in (day_file(name, today), day_file(name, today - timedelta(days=1)), file_name(name)):
+        doc = read(file)
+        if isinstance(doc, dict):
+            return doc
+    return None
 
 
 def file_name(name):
@@ -490,7 +500,7 @@ def card(name, result, params, rank):
     if name not in gs.PLACES and name not in ns.GEO_BEIDOU:
         return None
     today = datetime.now(timezone.utc).date()
-    doc = read(file_name(name))
+    doc = newest(name, today)
     mode = _file_day_mode(doc, today)
     words = ns.GEO_BEIDOU_NAME if name in ns.GEO_BEIDOU else name
     if mode in ("old", "missing"):
