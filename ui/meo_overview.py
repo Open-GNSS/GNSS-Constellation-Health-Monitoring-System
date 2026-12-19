@@ -16,14 +16,17 @@ from analysis.meo_geometry import EXTENDED, NO_PLANE, WEIGHTS, part_score, plane
 MEO_SCORE_WEIGHTS = [(term, round(100 * WEIGHTS[key])) for key, term in (
     ("spacing", "along-track spacing"), ("plane", "RAAN offset"), ("inclination", "inclination"),
     ("height", "semi-major axis"), ("eccentricity", "eccentricity"))]
+from almanac import risk
+from almanac import snapshot as almanac_snapshot
 from analysis.score_rules import STATUS_FROM
 from config.config import TRACKED_NOT_IN_REGISTRY
 from evidence.registry_tables import left_out_notice, new_on_dashboard
 from config.meo_nominal import MEANINGS, NOMINAL, PLANE_MEANINGS
-from ui import official_status, orbit_age, orbit_section, palette, reveal, shell, signals_view, surfaces, tooltip
+from ui import (almanac_risk, almanac_status, calm, official_status, orbit_age, orbit_section, palette, reveal, shell,
+                signals_view, surfaces, tooltip)
 from ui.data import SATELLITES
 from ui.figures.plane_strip import plane_strip
-from ui.overview_settings import PART_TERMS, PLANE_NOT_USABLE_WORDS
+from ui.overview_settings import PART_TERMS, PLANE_NOT_USABLE_WORDS, RISK_LEGEND
 
 HEALTHY_FROM = STATUS_FROM[0][1]
 VIEWS = ["Planes", "Satellites"]   # the switch over the planes, kept in session_state["meo_view"]
@@ -162,20 +165,44 @@ def by_plane(rows):
     return dict(sorted(planes.items(), key=lambda item: (item[0] in NOT_PLANES, item[0])))
 
 
-def _strip(members, operating=None, as_of=""):
-    """The plane's strip. operating: ui.almanac_status.apply's {name: decision}, the same status the tiles show; a
-    satellite its operator marks not usable is drawn in that colour and says so, whatever its geometry."""
-    operating = operating or {}
+def satellite_risks(name, reading):
+    """{satellite name: (risk v1 word, its first reason)}, read as the risk card reads it (almanac.risk.card), or {}
+    when the snapshot was not read. A satellite its operator marks not usable in the same snapshot is Out of service,
+    whatever the risk engine last said."""
+    snapshot = (reading or {}).get("snapshot")
+    if snapshot is None:
+        return {}
+    operating = almanac_snapshot.current(snapshot, "operating_status")
+    out = {}
+    for satellite, svn in almanac_status.svns(name, snapshot).items():
+        card = risk.card(snapshot, svn)
+        word, says = card["word"], almanac_risk.first_says(card)
+        if operating.get(svn, {}).get("value") == "not usable" and word != "Out of service":
+            word, says = "Out of service", PLANE_NOT_USABLE_WORDS
+        out[satellite] = (word, says)
+    return out
+
+
+def risk_legend():
+    """The plane strips' five risk words, each with its mark as the risk card draws it."""
+    return ('<div class="facts plane-risk-legend" aria-label="Dot colour: the satellite\'s risk">'
+            + "".join(f'<span>{calm.value(word, *almanac_risk.risk_tone(word))}</span>' for word in RISK_LEGEND) + "</div>")
+
+
+def _strip(members, risks=None):
+    """The plane's strip. risks: satellite_risks(); with none (the snapshot not read) the dots keep their geometry
+    colours."""
+    risks = risks or {}
     sats = []
     for row in members:
         state, words, _ = state_of(row)
-        title = f"{row['name']} ({row['signal_id']}), slot {row['slot'] or 'none'}: {words}"
-        decision = operating.get(row["name"]) or {}
-        not_usable = decision.get("value") == "not usable"
-        if not_usable:
-            title += "; " + " · ".join(filter(None, (PLANE_NOT_USABLE_WORDS, decision.get("source"), as_of)))
-        sats.append({"label": row["signal_id"], "u": row["u"], "slot_at": row["slot_at"], "state": state, "title": title,
-                     "not_usable": not_usable})
+        word, says = risks.get(row["name"], (None, ""))
+        if risks and word is None:
+            word = "No data"
+        sats.append({"name": row["name"], "label": row["signal_id"], "u": row["u"], "slot_at": row["slot_at"],
+                     "state": state, "orbit": f"slot {row['slot'] or 'none'}: {words}", "risk": word, "why": says,
+                     "title": f"{row['name']} ({row['signal_id']}), slot {row['slot'] or 'none'}: {words}"
+                              + (f"; {word}" + (f": {says}" if says else "") if word else "")})
     return surfaces.picture(plane_strip(sats))
 
 
@@ -210,8 +237,8 @@ def _against(value, limit):
     return f"{abs(value):.1f}° · over {limit:g}°", "bad" if surfaces.band(part_score(value, limit)) == "bad" else "warn"
 
 
-def _plane_card(plane, members, drift, operating=None, as_of=""):
-    """One plane, plane-level only: its strip (operating, as_of: as _strip), how many in step and outside a limit (and which), and its drift."""
+def _plane_card(plane, members, drift, risks=None):
+    """One plane, plane-level only: its strip (risks: as _strip), how many in step and outside a limit (and which), and its drift."""
     in_step, (outside, which) = _counts(members)
     facts = [_fact("Outside a limit", f"{outside} · {', '.join(which)}" if outside else "none",
                    "warn" if outside else "ok", plane)]
@@ -230,7 +257,7 @@ def _plane_card(plane, members, drift, operating=None, as_of=""):
              _fact("Drift", moving, "idle", plane),
              _fact("Gaps", *(_against(drift["gap"], drift["gap_limit"]) if drift["gap"] is not None
                              else ("not measured", "idle")), plane)]
-    return surfaces.raised(_strip(members, operating, as_of) + f'<div class="facts">{"".join(facts)}</div>',
+    return surfaces.raised(_strip(members, risks) + f'<div class="facts">{"".join(facts)}</div>',
                            title=f"Plane {plane} · {len(members)}")
 
 
@@ -249,9 +276,11 @@ def page(name, result, measured, verdict, funnel_html="", notices=None, notice_p
     planes = by_plane(result["rows"])
     if shell.segment("meo_view", VIEWS, label="Show planes or satellites") == "Planes":   # each satellite first
         drift = plane_drift(name, result["rows"])
+        risks = satellite_risks(name, almanac_snapshot.read_for_page())
+        if risks:
+            surfaces.show(risk_legend())
         for plane, members in planes.items():
-            surfaces.show(_plane_card(plane, members, drift.get(plane), measured.get("operating"),
-                                      measured.get("almanac_line", "")))
+            surfaces.show(_plane_card(plane, members, drift.get(plane), risks))
     else:
         for plane, members in planes.items():
             line = reveal.count(len(members), "satellite") + ("" if plane in NOT_PLANES
@@ -262,8 +291,6 @@ def page(name, result, measured, verdict, funnel_html="", notices=None, notice_p
     surfaces.show(verdict(measured, three_measures.header(measured, measured["healthy"], measured["total"], "healthy and in step",
                                                           official_html=official_status.line(name), with_sum=False),
                           funnel_html))
-    from almanac import snapshot as almanac_snapshot
-    from ui import almanac_risk
     surfaces.show(almanac_risk.card_html(name, almanac_snapshot.read_for_page()))
     surfaces.show(surfaces.notice(result["history_note"], "idle"))
     _gaps(name, result, today)

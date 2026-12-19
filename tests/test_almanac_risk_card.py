@@ -54,6 +54,7 @@ def test_beidou_meo_high_risk_lists_three_planes():
     assert "High risk" in html
     assert "Plane A" in html and "Plane B" in html and "Plane C" in html
     assert "3 of 3 planes are high risk" in html
+    assert "How this is worked out ›" in html   # 19 Dec: the card says it opens
 
 
 def test_beidou_igso_geo_lists_only_its_planes():
@@ -64,6 +65,7 @@ def test_beidou_igso_geo_lists_only_its_planes():
 
 def test_risk_not_read_without_snapshot():
     html = almanac_risk.card_html("GPS", _reading(None))
+    assert "How this is worked out" not in html   # a card that does not open does not say it does
     assert "Risk not read" in html
     assert "Almanac" not in html   # founder, 17 Dec: no "Almanac" in public dashboard text
     assert "Low risk" not in html and "High risk" not in html

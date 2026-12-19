@@ -456,6 +456,12 @@ button:focus-visible, [role="tab"]:focus-visible, summary:focus-visible, .tt-tri
 .risk-word { display: flex; align-items: center; gap: 10px; font-size: var(--fs-num); font-weight: 250; line-height: 1.02; font-variant-numeric: tabular-nums; }
 .risk-word.ok { color: var(--ok-ink); } .risk-word.warn { color: var(--warn-ink); } .risk-word.bad { color: var(--bad-ink); } .risk-word.idle { color: var(--idle-ink); font-size: var(--fs-section); font-weight: 400; }
 .risk-summary { padding: 0; box-shadow: none; border: 0; }
+/* the risk card opens on a click: it says so, and shows it on hover and focus */
+.risk-how { font-size: var(--fs-small); color: var(--accent); margin-top: 4px; }
+.risk-card .calm-card { cursor: pointer; border-radius: 12px; transition: background-color 160ms ease; }
+.risk-card .calm-card:hover, .risk-card .calm-card:focus-visible { background-color: color-mix(in srgb, var(--accent) 7%, transparent); }
+.risk-card .calm-card:hover .risk-how, .risk-card .calm-card:focus-visible .risk-how { text-decoration: underline; }
+.plane-risk-legend { font-size: var(--fs-small); margin: 0 0 10px; }
 .risk-sub, .risk-plane-face { font-size: var(--fs-small); color: var(--muted); }
 .risk-plane-face { display: grid; grid-template-columns: minmax(0, auto) minmax(0, 1fr) auto; gap: 8px 12px; align-items: baseline; }
 .risk-plane-face b { color: var(--ink); font-weight: 600; }
