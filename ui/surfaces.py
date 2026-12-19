@@ -98,7 +98,7 @@ def tile(name, orbit="", score=None, status="", slot="", slot_status="idle", wea
 
 def calm_tile(name, orbit="", score=None, slot="", slot_status="idle", weakest=None, age_html="",
               unscored="set aside", name_html="", style="deadband", next_step=None, signals=None, checks=None, forecast=None,
-              operating=None, as_of="", notice=None, notice_place=None, weakest_words=""):
+              operating=None, as_of="", notice=None, notice_place=None, weakest_words="", risk=None):
     """One calm satellite card: three answers (orbit, operating status, signals), each with its source, then the
     evidence for each in the same order.
 
@@ -110,6 +110,10 @@ def calm_tile(name, orbit="", score=None, slot="", slot_status="idle", weakest=N
     next_step is {"text", "tone", "tip_html"} from ui.next_step_data.tile_lines.
     signals is [{"name", "state", "words", "key", "day"}] from ui.signals_view.tile_pips.
     checks is [{"key", "label", "status", "square", "now", "tip"}] from ui.three_measures.tile_checks.
+    risk is (risk word, its one-line reason, (source, link)) from ui.almanac_risk.satellite_risks, None when risk was not
+    read. It is folded into the score on the face (ui.almanac_risk.scored), so the tile shows one number and one colour;
+    the score's hover and the opened card's first section say the risk, its reason and its source. The orbit answer and
+    rows keep the orbit score as measured.
     """
     from ui import calm, tooltip
     from ui.overview_settings import (ANSWER_LABELS, BEZEL_ARIA_WORDS, DEADBAND_TRAIL_DAYS, DETAIL_LABELS,
@@ -117,7 +121,7 @@ def calm_tile(name, orbit="", score=None, slot="", slot_status="idle", weakest=N
                                       OPERATING_NO_DATA_WORD, OPERATING_NOT_READ_SOURCE, OPERATING_SOURCE_PREFIX,
                                       OPERATING_TONE, OPERATING_WORDS, ORBIT_SOURCE_PREFIX, ORBIT_WEAK_PART, ORBIT_WORDS,
                                       PART_TERMS, REASON_NO_NOTICE, REASON_NO_SOURCE, REASON_PLACE_PREFIX,
-                                      SCORE_OF_WORD, SIGNALS_CLOCK_PREFIX, SIGNALS_DAY_FALLBACK,
+                                      SCORE_OF_WORD, SCORE_WITH_RISK_WORD, SIGNALS_CLOCK_PREFIX, SIGNALS_DAY_FALLBACK,
                                       SIGNALS_NO_DATA_WORD, SIGNALS_NOT_TRACKED_WORDS, SIGNALS_SOURCE_PREFIX,
                                       SIGNALS_TRACKED_WORDS, WEAKEST_SENTENCE_FROM)
     from ui.signal_settings import SIGNAL_STATES
@@ -132,13 +136,17 @@ def calm_tile(name, orbit="", score=None, slot="", slot_status="idle", weakest=N
     orbit_checks = [checks_by_key[key] for key in ("orbit", "station", "burns") if key in checks_by_key]
     clock_check, flag_check = checks_by_key.get("clock"), checks_by_key.get("flag")
     weak = weakest if weakest and weakest[1] is not None and weakest[1] < STATUS_FROM[0][1] else None
+    from ui.almanac_risk import scored
+    raw = score
+    score, factor = scored(raw, risk)
+    orbit_judged = min(raw, weak[1]) if raw is not None and weak else raw
     judged = min(score, weak[1]) if score is not None and weak else score
     edge = slot_status if score is None else band(judged)
     one_sentence = _one_sentence(slot, slot_status, weakest, next_step, score, unscored, PART_TERMS, WEAKEST_SENTENCE_FROM,
                                  operating, NOT_USABLE_SENTENCE, NOT_USABLE_NOTICE_FACE, notice, weakest_words)
     weak_text = _weakest_text(weakest, PART_TERMS)
-    orbit_word = ORBIT_WORDS[status_word(judged)] if score is not None else ""
-    orbit_value = calm.value(f"{orbit_word} · {score:.1f}", band(judged), filled=True) if score is not None else \
+    orbit_word = ORBIT_WORDS[status_word(orbit_judged)] if raw is not None else ""
+    orbit_value = calm.value(f"{orbit_word} · {raw:.1f}", band(orbit_judged), filled=True) if raw is not None else \
         calm.value(f"{unscored}: {slot or 'not known'}", "idle", filled=False)
     orbit_source = " · ".join(part for part in (
         ORBIT_SOURCE_PREFIX,
@@ -171,8 +179,8 @@ def calm_tile(name, orbit="", score=None, slot="", slot_status="idle", weakest=N
     )
 
     orbit_rows = []
-    if score is not None:
-        orbit_rows.append(calm.row(DETAIL_LABELS["score"], f"{score:.1f}"))
+    if raw is not None:
+        orbit_rows.append(calm.row(DETAIL_LABELS["score"], f"{raw:.1f}"))
     orbit_rows.append(calm.row(DETAIL_LABELS["weakest"], weak_text or "none"))
     orbit_rows.extend(_check_row(name, check, calm, tooltip) for check in orbit_checks)
     if not orbit_checks:
@@ -209,6 +217,25 @@ def calm_tile(name, orbit="", score=None, slot="", slot_status="idle", weakest=N
         calm.section(ANSWER_LABELS["operating"], operating_rows),
         calm.section(ANSWER_LABELS["signals"], signal_rows),
     ]
+    score_html = f"{score:.1f}" if score is not None else ""
+    score_of = SCORE_WITH_RISK_WORD if factor is not None else SCORE_OF_WORD
+    # risk lowered the score out of the top band: the checks take its colour, so no green is drawn around it
+    lowered = edge if factor is not None and factor < 1 and edge in ("warn", "bad") else None
+    if risk:
+        from ui.almanac_risk import risk_tone
+        from ui.overview_settings import RISK_SCORE_WORDS
+        word, why, (source, link) = risk[0] or "No data", risk[1], risk[2]
+        made = RISK_SCORE_WORDS.format(raw=raw, factor=factor, word=word) if factor is not None else ""
+        source_html = (f'<a class="tt-src" href="{escape(link, quote=True)}" target="_blank" rel="noopener noreferrer">'
+                       f'{escape(source)}</a>' if link else tooltip.link_sources(escape(source)))
+        if score is not None:
+            score_html = tooltip.tip_html(score_html, tooltip.glance(word, [("", "Why", why)] * bool(why) + [("", "Score", made)])
+                                          + f'<span class="tt-note">Source: {source_html}</span>', key=f"risk_{name}")
+        risk_rows = [calm.row("", calm.value(word, *risk_tone(word)) + (f" {escape(why)}" if why else ""), value_html=True)]
+        if made:
+            risk_rows.append(calm.row(DETAIL_LABELS["score"], made))
+        risk_rows.append(calm.row(DETAIL_LABELS["source"], source_html, value_html=True))
+        sections.insert(0, calm.section("Risk", risk_rows))
     detail = (f'<i class="calm-scrim" aria-hidden="true"></i>'
               f'<div class="sat-detail calm-detail">{calm.detail_head(name)}{calm.list_html(sections)}</div>')
     if score is None:
@@ -220,21 +247,23 @@ def calm_tile(name, orbit="", score=None, slot="", slot_status="idle", weakest=N
         picture, reason = _deadband_picture(forecast, DEADBAND_TRAIL_DAYS)
         subline = age_html + (f'<span class="sat-sub-note">{escape(reason)}</span>' if reason else "")
         checks_line = "".join(tooltip.tip_html(
-            f'<span class="sat-check-seg {_check_tone(check)}{" hollow" if check["status"] == "idle" else ""}" style="--i:{at}"></span>',
+            f'<span class="sat-check-seg {lowered or _check_tone(check)}{" hollow" if check["status"] == "idle" else ""}" style="--i:{at}"></span>',
             check["tip"], key=f"calm_seg_{name}_{check['key']}") for at, check in enumerate(face_checks))
         return (f'<div class="tile calm-card sat-card sat-deadband {edge}" tabindex="0">'
                 f'<div class="sat-head"><div class="sat-name">{escape(name)}{kind}{name_html}</div>'
-                f'<div class="sat-score-wrap"><div class="sat-score {edge}">{score:.1f}</div>'
-                f'<div class="sat-score-of">{escape(SCORE_OF_WORD)}</div></div></div>'
+                f'<div class="sat-score-wrap"><div class="sat-score {edge}">{score_html}</div>'
+                f'<div class="sat-score-of">{escape(score_of)}</div></div></div>'
                 f'<div class="sat-sub">{subline}<span class="sat-pips">{pips}</span></div>'
                 f'{picture}{sentence}<div class="sat-checks-line">{checks_line}</div>{detail}</div>')
 
-    ring, ring_label = _bezel_ring(face_checks)
+    ring, ring_label = _bezel_ring(face_checks, lowered)
     ring_label = BEZEL_ARIA_WORDS.format(score=score, checks=ring_label)   # the score sits inside an image role: say it here
+    if risk:
+        ring_label += f"; {risk[0] or 'No data'}" + (f": {risk[1]}" if risk[1] else "")
     return (f'<div class="tile calm-card sat-card sat-bezel {edge}" tabindex="0">'
             f'<div class="sat-bezel-top"><div class="sat-bezel-ring" style="{ring}" role="img"'
-            f' aria-label="{escape(ring_label)}"><span class="sat-bezel-score {edge}"><span>{score:.1f}</span>'
-            f'<small class="sat-score-of">{escape(SCORE_OF_WORD)}</small></span></div>'
+            f' aria-label="{escape(ring_label)}"><span class="sat-bezel-score {edge}"><span>{score_html}</span>'
+            f'<small class="sat-score-of">{escape(score_of)}</small></span></div>'
             f'<div class="sat-meta"><div class="sat-name">{escape(name)}{kind}{name_html}</div>'
             f'<div class="sat-sub">{age_html}</div><div class="sat-pips">{pips}</div></div></div>'
             f'{sentence}{detail}</div>')
@@ -513,7 +542,8 @@ def _deadband_picture(forecast, trail_days):
     ), reason
 
 
-def _bezel_ring(checks):
+def _bezel_ring(checks, tone=None):
+    """The ring's arcs, one per check in its own colour, or all in `tone` (a score its risk lowered: one colour)."""
     if not checks:
         return "--ring: var(--track) 0deg 360deg;", "checks not read"
     gap = 3.0
@@ -523,7 +553,7 @@ def _bezel_ring(checks):
     for at, check in enumerate(checks):
         start = at * seg + gap / 2
         end = (at + 1) * seg - gap / 2
-        colour = "var(--track)" if check["status"] == "idle" else f'var(--{_check_tone(check)})'
+        colour = "var(--track)" if check["status"] == "idle" else f'var(--{tone or _check_tone(check)})'
         parts.append(f"var(--well) {last:.3f}deg {start:.3f}deg")
         parts.append(f"{colour} {start:.3f}deg {end:.3f}deg")
         last = end

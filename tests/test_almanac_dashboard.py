@@ -1,6 +1,7 @@
 """Dashboard counts and cards read the same Almanac snapshot. No network."""
 from copy import deepcopy
 from html import unescape
+import json
 import re
 from unittest.mock import Mock
 
@@ -12,7 +13,7 @@ from almanac import snapshot
 from test_dashboard_shell import (celestrak_answers_with_nothing_new, htmls, run,  # noqa: F401 (fixtures)
                                   segmented_controls_rerun)
 from test_meo_pages import celestrak_answers_with_two_galileo_satellites, scope  # noqa: F401 (fixture)
-from ui import almanac_status, data, dates, meo_overview, shell, system_summary, three_measures
+from ui import almanac_risk, almanac_status, data, dates, meo_overview, shell, system_summary, three_measures
 
 
 SOURCE = "Broadcast health flag, IGS daily navigation file via BKG"
@@ -267,3 +268,61 @@ def test_one_status_time_is_said_once_on_home_whether_read_live_or_from_the_cach
     cached = status._age_line({"snapshot": snapshot, "live": False, "error": status.almanac_snapshot.NOT_READ_YET})
     assert live == cached == "Operating status as of 13:43 UTC"
     assert status.combine([{"almanac_line": live}, {"almanac_line": cached}])["almanac_line"] == live
+
+
+def test_healthy_count_follows_the_score_with_its_risk(reading, galileo):
+    """A satellite counts healthy by the score its tile shows: GSAT0205 scores 100 on orbit, but High risk folds it to
+    70, out of the top band, so the header no longer counts it beside a tile that says 70."""
+    assert system_summary.summary("Galileo", galileo)["healthy"] == 1
+    reading["snapshot"]["decisions"].append({"entity": "E205", "kind": "risk", "value": "high", "evidence": json.dumps(
+        {"findings": [{"word": "high", "says": "GSAT0205 has used 126% of its design life.", "rule": "S2"}]})})
+    measured = system_summary.summary("Galileo", galileo)
+    assert measured["healthy"] == 0 and not {sat["name"]: sat for sat in measured["sats"]}["GSAT0205"]["ok"]
+
+
+def test_plane_view_colours_each_satellite_by_its_risk(reading, galileo):
+    """19 Dec (founder): the plane view shows each satellite's risk, not only "not usable" text. E01 is not usable
+    by its operator, so Out of service even with no risk decision; E03 is Moderate; E02 has no risk: No data."""
+    from ui import palette
+    from ui.figures.plane_strip import plane_strip
+    reading["snapshot"]["decisions"].append({"entity": "E205", "kind": "risk", "value": "moderate", "evidence": json.dumps(
+        {"findings": [{"word": "moderate", "says": "GSAT0205 has used 88% of its design life.", "rule": "S2"}]})})
+    risks = almanac_risk.satellite_risks("Galileo", reading)
+    engine = ("OpenGNSS risk rules v1", "https://almanac.opengnss.org/v1/snapshot/latest")
+    assert risks["GSAT0201"][:2] == ("Out of service", "not usable, by its operator")
+    assert risks["GSAT0201"][2] == (SOURCE, None)   # a broadcast flag: linked by its own name (BKG), not the operator's page
+    assert risks["GSAT0204"] == ("No data", "", engine)
+    assert risks["GSAT0205"] == ("Moderate risk", "GSAT0205 has used 88% of its design life.", engine)
+    for row in galileo["rows"]:
+        row.update(slot=row["signal_id"], slot_at=row["u"])
+    drift = {"rate": 0.0, "offset": 0.0, "offset_limit": 2, "gap": None, "gap_limit": 2}
+    card = unescape(meo_overview._plane_card("A", galileo["rows"], drift, risks))
+    assert card.count('class="sbelt-spot"') == 3   # every dot can be hovered
+    assert "Out of service: not usable, by its operator" in card and "Moderate risk: GSAT0205 has used 88%" in card
+    sats = [{"name": "n", "label": label, "u": u, "slot_at": None, "state": palette.SLOT_IN, "orbit": "", "title": label,
+             "risk": word, "why": ""} for label, u, word in (("E01", 0, "Out of service"), ("E02", 90, "No data"),
+                                                              ("E03", 180, "Moderate risk"))]
+    svg = re.search(r"<svg.*</svg>", plane_strip(sats)).group(0)
+    assert f'fill="none" stroke="{palette.BAD}"' in svg   # out of service: hollow, as on the risk card
+    assert f'fill="none" stroke="{palette.IDLE}" stroke-width="2" stroke-dasharray' in svg and f'fill="{palette.WARN}"' in svg
+    legend = almanac_risk.legend()
+    assert all(word in legend for word in ("Low risk", "Moderate risk", "High risk", "Out of service", "No data"))
+    assert almanac_risk.satellite_risks("Galileo", {"snapshot": None}) == {}   # not read: geometry colours, no legend
+    # the Satellites view (founder, 19 Dec): the risk is in the score, one number and one colour, no badge beside it
+    from ui.overview_settings import RISK_LEGEND, RISK_SCORE_FACTORS
+    assert set(RISK_SCORE_FACTORS) == set(RISK_LEGEND)   # every risk word has a factor
+    measured = {row["name"]: row["score"] for row in galileo["rows"]}
+    tiles = meo_overview.tiles(galileo, calm=True, risks=risks)
+    e01, e05 = unescape(tiles["GSAT0201"][0]), unescape(tiles["GSAT0205"][0])
+    assert 'class="sat-risk"' not in e01   # no separate badge
+    assert '<span class="sat-bezel-score bad">' in e01 and ">0.0<" in e01   # out of service: 0, coloured by the score
+    assert "var(--ok)" not in e01   # its check arcs take the score's colour: no green around a 0
+    assert "Out of service" in e01 and "not usable, by its operator" in e01 and '>BKG</a>' in e01
+    moderate = measured["GSAT0205"] * RISK_SCORE_FACTORS["Moderate risk"]
+    assert f">{moderate:.1f}<" in e05 and f"{measured['GSAT0205']:.1f} orbit score × 0.9 for Moderate risk" in e05
+    gsc = "European GNSS Service Centre: Galileo constellation status page"   # the operator's own word: its page is linked
+    next(row for row in reading["snapshot"]["decisions"] if row["entity"] == "E201")["source"] = gsc
+    assert almanac_risk.satellite_risks("Galileo", reading)["GSAT0201"][2] == (
+        gsc, "https://www.gsc-europa.eu/system-service-status/constellation-information")
+    plain = unescape(meo_overview.tiles(galileo, calm=True)["GSAT0201"][0])   # risk not read: the score as measured
+    assert f">{measured['GSAT0201']:.1f}<" in plain and "tt-src" not in plain

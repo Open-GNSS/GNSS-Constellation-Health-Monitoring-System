@@ -16,11 +16,13 @@ from analysis.meo_geometry import EXTENDED, NO_PLANE, WEIGHTS, part_score, plane
 MEO_SCORE_WEIGHTS = [(term, round(100 * WEIGHTS[key])) for key, term in (
     ("spacing", "along-track spacing"), ("plane", "RAAN offset"), ("inclination", "inclination"),
     ("height", "semi-major axis"), ("eccentricity", "eccentricity"))]
+from almanac import snapshot as almanac_snapshot
 from analysis.score_rules import STATUS_FROM
 from config.config import TRACKED_NOT_IN_REGISTRY
 from evidence.registry_tables import left_out_notice, new_on_dashboard
 from config.meo_nominal import MEANINGS, NOMINAL, PLANE_MEANINGS
-from ui import official_status, orbit_age, orbit_section, palette, reveal, shell, signals_view, surfaces, tooltip
+from ui import (almanac_risk, official_status, orbit_age, orbit_section, palette, reveal, shell,
+                signals_view, surfaces, tooltip)
 from ui.data import SATELLITES
 from ui.figures.plane_strip import plane_strip
 from ui.overview_settings import PART_TERMS
@@ -68,8 +70,10 @@ def healthy(row):
 
 
 def tiles(result, tags=None, calm=False, signals=None, checks=None, operating=None, as_of="",
-          notices=None, notice_place=None):
-    """{name: (tile html, counts as healthy, health row)}, in the order of result["rows"]."""
+          notices=None, notice_place=None, risks=None):
+    """{name: (tile html, counts as healthy, health row)}, in the order of result["rows"]. risks:
+    almanac_risk.satellite_risks()."""
+    risks = risks or {}
     tags, signals, checks = tags or {}, signals or {}, checks or {}
     operating = operating or {}
     notices = notices or {}
@@ -85,7 +89,7 @@ def tiles(result, tags=None, calm=False, signals=None, checks=None, operating=No
         html = surfaces.calm_tile(*args[:3], *args[4:], age_html=tags.get(row["name"], ""), unscored="no score", style="bezel",
                                   signals=signals.get(row["name"]), checks=checks.get(row["name"]),
                                   operating=operating.get(row["name"]), as_of=as_of, notice=notices.get(row["name"]),
-                                  notice_place=notice_place) if calm else \
+                                  notice_place=notice_place, risk=risks.get(row["name"])) if calm else \
             surfaces.tile(*args, age_html=tags.get(row["name"], ""))
         out[row["name"]] = (html, healthy(row), health[row["name"]])
     return out
@@ -162,12 +166,20 @@ def by_plane(rows):
     return dict(sorted(planes.items(), key=lambda item: (item[0] in NOT_PLANES, item[0])))
 
 
-def _strip(members):
+def _strip(members, risks=None):
+    """The plane's strip. risks: almanac_risk.satellite_risks(); with none (the snapshot not read) the dots keep their geometry
+    colours."""
+    risks = risks or {}
     sats = []
     for row in members:
         state, words, _ = state_of(row)
-        sats.append({"label": row["signal_id"], "u": row["u"], "slot_at": row["slot_at"], "state": state,
-                     "title": f"{row['name']} ({row['signal_id']}), slot {row['slot'] or 'none'}: {words}"})
+        word, says, _ = risks.get(row["name"], (None, "", None))
+        if risks and word is None:
+            word = "No data"
+        sats.append({"name": row["name"], "label": row["signal_id"], "u": row["u"], "slot_at": row["slot_at"],
+                     "state": state, "orbit": f"slot {row['slot'] or 'none'}: {words}", "risk": word, "why": says,
+                     "title": f"{row['name']} ({row['signal_id']}), slot {row['slot'] or 'none'}: {words}"
+                              + (f"; {word}" + (f": {says}" if says else "") if word else "")})
     return surfaces.picture(plane_strip(sats))
 
 
@@ -202,8 +214,8 @@ def _against(value, limit):
     return f"{abs(value):.1f}° · over {limit:g}°", "bad" if surfaces.band(part_score(value, limit)) == "bad" else "warn"
 
 
-def _plane_card(plane, members, drift):
-    """One plane, plane-level only: its strip, how many in step and outside a limit (and which), and its drift."""
+def _plane_card(plane, members, drift, risks=None):
+    """One plane, plane-level only: its strip (risks: as _strip), how many in step and outside a limit (and which), and its drift."""
     in_step, (outside, which) = _counts(members)
     facts = [_fact("Outside a limit", f"{outside} · {', '.join(which)}" if outside else "none",
                    "warn" if outside else "ok", plane)]
@@ -222,7 +234,7 @@ def _plane_card(plane, members, drift):
              _fact("Drift", moving, "idle", plane),
              _fact("Gaps", *(_against(drift["gap"], drift["gap_limit"]) if drift["gap"] is not None
                              else ("not measured", "idle")), plane)]
-    return surfaces.raised(_strip(members) + f'<div class="facts">{"".join(facts)}</div>',
+    return surfaces.raised(_strip(members, risks) + f'<div class="facts">{"".join(facts)}</div>',
                            title=f"Plane {plane} · {len(members)}")
 
 
@@ -234,15 +246,19 @@ def page(name, result, measured, verdict, funnel_html="", notices=None, notice_p
     from ui import three_measures   # it reads this module's labels
 
     tags = orbit_age.calm_tags(name, result)
+    risks = almanac_risk.satellite_risks(name, almanac_snapshot.read_for_page())
     shown = tiles(result, tags, calm=True, signals=signals_view.tile_pips(name), checks=three_measures.tile_checks(measured),
                   operating=measured.get("operating"), as_of=measured.get("almanac_line", ""),
-                  notices=notices, notice_place=notice_place)
+                  notices=notices, notice_place=notice_place, risks=risks)
     today = datetime.now(timezone.utc).date()
     planes = by_plane(result["rows"])
-    if shell.segment("meo_view", VIEWS, label="Show planes or satellites") == "Planes":   # each satellite first
+    view = shell.segment("meo_view", VIEWS, label="Show planes or satellites")
+    if view == "Planes":   # each satellite first
+        if risks:   # the dots' marks; a tile carries its risk in its score
+            surfaces.show(almanac_risk.legend())
         drift = plane_drift(name, result["rows"])
         for plane, members in planes.items():
-            surfaces.show(_plane_card(plane, members, drift.get(plane)))
+            surfaces.show(_plane_card(plane, members, drift.get(plane), risks))
     else:
         for plane, members in planes.items():
             line = reveal.count(len(members), "satellite") + ("" if plane in NOT_PLANES
@@ -253,8 +269,6 @@ def page(name, result, measured, verdict, funnel_html="", notices=None, notice_p
     surfaces.show(verdict(measured, three_measures.header(measured, measured["healthy"], measured["total"], "healthy and in step",
                                                           official_html=official_status.line(name), with_sum=False),
                           funnel_html))
-    from almanac import snapshot as almanac_snapshot
-    from ui import almanac_risk
     surfaces.show(almanac_risk.card_html(name, almanac_snapshot.read_for_page()))
     surfaces.show(surfaces.notice(result["history_note"], "idle"))
     _gaps(name, result, today)

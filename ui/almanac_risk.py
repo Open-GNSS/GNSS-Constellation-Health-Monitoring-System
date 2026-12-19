@@ -3,8 +3,13 @@ from datetime import datetime, timezone
 from html import escape
 
 from almanac import risk, settings
+from evidence.settings import SOURCE_LINKS
 from evidence.registry_tables import _membership, constellation_names, registry_name
-from ui import calm, systems
+from almanac import snapshot as almanac_snapshot
+from ui import almanac_status, calm, systems
+from ui.official_status_settings import OFFICIAL_STATUS_URLS
+from ui.overview_settings import (OPERATOR_NOT_USABLE_WORDS, OPERATOR_SOURCE_WORDS, RISK_ENGINE_SOURCE, RISK_LEGEND,
+                                  RISK_SCORE_FACTORS)
 
 
 def _letter(view_name):
@@ -29,7 +34,7 @@ def _as_of_line(published_at):
     return f"as of {when.day} {risk.month(when)}"
 
 
-def _tone(word):
+def risk_tone(word):
     """(edge class, filled, dashed) for a displayed risk word."""
     if word is None:
         return "idle", False, False
@@ -44,7 +49,7 @@ def _tone(word):
     return "idle", False, True
 
 
-def _first_says(card):
+def first_says(card):
     findings = card.get("findings") or []
     return findings[0]["says"] if findings else ""
 
@@ -148,7 +153,7 @@ def _detail(title, card, snapshot, *, up_the_chain):
         for svn in own:
             sat = risk.card(snapshot, svn)
             label = prn.get(svn) or svn
-            lines.append(calm.row(label, f"{sat.get('word') or 'No data'}. {_first_says(sat)}".strip()))
+            lines.append(calm.row(label, f"{sat.get('word') or 'No data'}. {first_says(sat)}".strip()))
         sections.append(calm.section("Its satellites", lines))
     sections += [
         calm.section("How we decide", how or [calm.row("", "No rule explanation is recorded.")]),
@@ -168,9 +173,9 @@ def _shown_line(card):
     if card.get("word") is None:
         return escape(card.get("says") or "Risk not read"), "idle", False, False, True
     word = card.get("word") or "No data"
-    tone, filled, dashed = _tone(word)
+    tone, filled, dashed = risk_tone(word)
     if word == "No data":
-        reason = _first_says(card) or card.get("says") or "Risk has not been reported yet."
+        reason = first_says(card) or card.get("says") or "Risk has not been reported yet."
         text = f"{word}: {reason}" if reason else word
         return escape(text), tone, filled, dashed, True
     return escape(word), tone, filled, dashed, False
@@ -223,7 +228,7 @@ def card_html(view_name, reading):
         summary = _focus_card(system_name, const_face, const_detail, "risk-summary")
         plane_bits = []
         for plane_id, card in plane_cards:
-            says = _first_says(card)
+            says = first_says(card)
             p_word = card.get("word")
             if p_word is None or p_word == "No data":
                 p_tone = "idle"
@@ -231,7 +236,7 @@ def card_html(view_name, reading):
                 pip = calm.dot(p_tone, filled=p_filled, dashed=p_dashed)
                 label = escape(p_word or card.get("says") or "No data")
             else:
-                p_tone, p_filled, p_dashed = _tone(p_word)
+                p_tone, p_filled, p_dashed = risk_tone(p_word)
                 pip = calm.dot(p_tone, filled=p_filled, dashed=p_dashed)
                 label = escape(p_word)
             face = (f'<div class="risk-plane-face"><b>{escape(card.get("name") or plane_id)}</b>'
@@ -250,3 +255,41 @@ def card_html(view_name, reading):
 
     return (f'<section class="risk-card" aria-label="Risk">'
             f'<div class="risk-head">{head}</div>{const_face}</section>')
+
+def satellite_risks(view_name, reading):
+    """{satellite name: (risk v1 word, its first reason, (source name, its link or None))}, read as the card reads it
+    (almanac.risk.card), or {} when the snapshot was not read. A satellite its operator marks not usable in the same
+    snapshot is Out of service, whatever the risk engine last said, and its source is the operator's status page."""
+    snapshot = (reading or {}).get("snapshot")
+    if snapshot is None:
+        return {}
+    operating = almanac_snapshot.current(snapshot, "operating_status")
+    operator_link = OFFICIAL_STATUS_URLS.get(systems.system_of(view_name))
+    out = {}
+    for satellite, svn in almanac_status.svns(view_name, snapshot).items():
+        card = risk.card(snapshot, svn)
+        word, says, source = card["word"], first_says(card), RISK_ENGINE_SOURCE
+        decision = operating.get(svn, {})
+        if decision.get("value") == "not usable":
+            said = str(decision.get("source") or OPERATOR_SOURCE_WORDS)
+            # the operator's page only when the word came from it: a broadcast flag via BKG is linked by its own name
+            source = (said, None if any(known in said for known in SOURCE_LINKS) else operator_link)
+            if word != "Out of service":
+                word, says = "Out of service", OPERATOR_NOT_USABLE_WORDS
+        out[satellite] = (word, says, source)
+    return out
+
+
+def scored(score, risk_read):
+    """(the score with its risk folded in, the factor used): the orbit score times RISK_SCORE_FACTORS of its risk word.
+    The score unchanged, factor None, when there is no score or no risk read."""
+    if score is None or not risk_read:
+        return score, None
+    factor = RISK_SCORE_FACTORS.get(risk_read[0] or "No data", 1.0)
+    return score * factor, factor
+
+
+def legend():
+    """The five risk words, each with its mark as the card draws it: for the plane strips' dots."""
+    return ('<div class="facts plane-risk-legend" aria-label="Each satellite\'s risk">'
+            + "".join(f'<span>{calm.value(word, *risk_tone(word))}</span>' for word in RISK_LEGEND) + "</div>")
