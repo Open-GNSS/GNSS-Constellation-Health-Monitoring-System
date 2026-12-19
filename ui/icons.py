@@ -23,6 +23,7 @@ TABLER = {
     "maximize": ['M4 8v-2a2 2 0 0 1 2 -2h2', 'M4 16v2a2 2 0 0 0 2 2h2', 'M16 4h2a2 2 0 0 1 2 2v2', 'M16 20h2a2 2 0 0 0 2 -2v-2'],
     "chevron-down": ['M6 9l6 6l6 -6'],
     "chevron-up": ['M6 15l6 -6l6 6'],
+    "chevron-right": ['M9 18l6 -6l-6 -6'],   # lucide/shadcn chevron-right: a card that opens
     "search": ['M10 10m-7 0a7 7 0 1 0 14 0a7 7 0 1 0 -14 0', 'M21 21l-6 -6'],
     "map": ['M3 7l6 -3l6 3l6 -3v13l-6 3l-6 -3l-6 3v-13', 'M9 4v13', 'M15 7v13'],
     "click": ['M3 12l3 0', 'M12 3l0 3', 'M7.8 7.8l-2.2 -2.2', 'M16.2 7.8l2.2 -2.2', 'M7.8 16.2l-2.2 2.2',
@@ -65,7 +66,7 @@ STATUS_ICONS = {"ok": "circle-check", "warn": "alert-triangle", "bad": "alert-ci
                 "accent": "info-circle"}
 # The icons the stylesheet carries as --ic-<name>: the inbox's bell, its "mark read" tick, the status icons, and the
 # Sky and ground card's (ui/geometry_settings.py SKY_GROUND_KEY), the Library's. An icon a page shows must be here.
-MASKED = ("bell", "check", *dict.fromkeys(STATUS_ICONS.values()), "map", "click", "radar", "player-play", "planet",
+MASKED = ("bell", "check", "chevron-right", *dict.fromkeys(STATUS_ICONS.values()), "map", "click", "radar", "player-play", "planet",
           # the Library's column help (evidence/library_settings.py LIBRARY_COLUMN_HELP)
           "rocket", "power", "broadcast", "calculator", "hourglass", "coin", "database",
           # the Library's shelves (ui/shelf_settings.py)

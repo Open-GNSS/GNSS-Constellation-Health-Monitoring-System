@@ -303,7 +303,7 @@ def test_the_bezel_ring_names_its_score_for_a_screen_reader():
     checks = [{"key": "orbit", "label": "orbit", "now": "kept", "status": "pass", "tip": "t"}]
     html = surfaces.calm_tile("G01", score=96.7, slot="in step", slot_status="ok", style="bezel",
                               checks=checks)
-    assert 'aria-label="Orbit score 96.7 of 100; orbit: kept' in html
+    assert 'aria-label="Score 96.7 of 100; orbit: kept' in html
 
 
 def test_contract_not_usable_card_words_and_flag_placement():
@@ -490,7 +490,7 @@ def test_the_health_flag_leaves_the_deadband_segments_and_the_bezel_ring():
     bezel = surfaces.calm_tile("A", score=90.0, slot="in step", slot_status="ok", style="bezel", checks=checks)
     face = deadband[:deadband.index('class="calm-scrim"')]
     assert face.count('class="sat-check-seg') == 1 and 'sat-check-seg warn' not in face   # the orbit one, not the flag
-    ring = bezel[bezel.index('aria-label="Orbit score'):]
+    ring = bezel[bezel.index('aria-label="Score'):]
     ring = ring[:ring.index('"', len('aria-label="'))]
     assert "orbit: kept" in ring and "health flag" not in ring
 
