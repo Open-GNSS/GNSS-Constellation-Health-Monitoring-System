@@ -81,11 +81,13 @@ def said():
 
 def bands():
     """[(band word, low, high, status)] of the measure the maps show. PDOP: the Geometry page's quality bands
-    (config DOP_QUALITY_THRESHOLDS, gs.QUALITY_STATUS). Metres join here, from Geometry's metres_status (#368), when
-    uere-model's position error lands."""
-    if ns.GEO_MEASURE == "pdop":
-        return [(band.lower(), low, high, gs.QUALITY_STATUS[band]) for band, (low, high) in gs.DOP_BANDS["PDOP"].items()]
-    raise ValueError(f"no bands for the measure {ns.GEO_MEASURE!r}")
+    (config DOP_QUALITY_THRESHOLDS, gs.QUALITY_STATUS). Metres: Geometry's metres_status (#368), the same bands with
+    each edge × gs.UERE_M, so one colour means the same metres as there."""
+    scale = {"pdop": 1, "metres": gs.UERE_M}.get(ns.GEO_MEASURE)
+    if scale is None:
+        raise ValueError(f"no bands for the measure {ns.GEO_MEASURE!r}")
+    return [(band.lower(), low * scale, high * scale, gs.QUALITY_STATUS[band])
+            for band, (low, high) in gs.DOP_BANDS["PDOP"].items()]
 
 
 def _band(value):
@@ -291,6 +293,19 @@ def band_css(pdop):
     return f"color-mix(in srgb, var(--{status}) {round(100 * opacity)}%, transparent)"
 
 
+def pdop_line(doc, i):
+    """The quieter line under a tile's metres: its PDOP of the day from the same file, or "" when the maps show PDOP
+    or the file has none."""
+    if ns.GEO_MEASURE == "pdop":
+        return ""
+    try:
+        pdop = doc["sets"][0]["cases"][ns.COVERAGE_CASE]["measures"]["pdop"]
+        values = {k: pdop[k][i] for k in ("best", "mean", "worst")}
+    except (KeyError, IndexError, TypeError):
+        return ""
+    return ns.GEO_PDOP_LINE.format(**{k: ns.GEO_NONE_NUM if v is None else f"{v:.2f}" for k, v in values.items()})
+
+
 def map_html(name, doc, alone, label, colour_by, *, now_min="", carry=True):
     """One map of the area: each tile a span painted by its `colour_by` value of the day ("best" or "worst"), under a
     picture of the grid, the coastlines and the places (an image takes no hover, so the spans take it through it).
@@ -346,7 +361,7 @@ def map_html(name, doc, alone, label, colour_by, *, now_min="", carry=True):
                           "data-m": "" if mean is None else f"{mean:g}",   # the job's average, never worked out here
                           "data-bi": "" if alone["best_at"][i] is None else str(alone["best_at"][i]),
                           "data-wi": "" if alone["worst_at"][i] is None else str(alone["worst_at"][i]),
-                          "data-n": str(alone["no_fix"][i])})
+                          "data-n": str(alone["no_fix"][i]), "data-x": pdop_line(doc, i)})
         tiles.append("<span " + " ".join(f'{k}="{escape(v, quote=True)}"' for k, v in attrs.items()) + "></span>")
     svg_html = nutshell.svg(f"0 0 {WIDTH} {height:.2f}", body, label)
     head = svg_html.index(">") + 1   # inside the picture's box, before the image, so the spans sit under it
@@ -491,6 +506,16 @@ def card(name, result, params, rank):
     return nutshell.card(rank, title, "Geometry", panel, "", nutshell.method(_method_table(doc, name)))
 
 
+def _made_from(doc):
+    """What the file's metres were made from, for the method's words: the signal-in-space source and the named
+    ionosphere map with its day (uere-model's inputs)."""
+    from ui import uere_settings as us
+    made = (doc or {}).get("uere") or {}
+    iono = made.get("ionosphere") or {}
+    return {"sis": us.SIS_SOURCE_WORDS.get(made.get("sis_source"), ns.GEO_NO_DATA), "iono": iono.get("name") or ns.GEO_NO_DATA,
+            "iono_day": _day_words(iono["day"]) if iono.get("day") else ns.GEO_NO_DATA}
+
+
 def _method_table(doc, name):
     mask = float(doc["mask_deg"]) if doc else gs.ELEVATION_MASK_DEG
     mq = mask_q(mask)
@@ -507,7 +532,7 @@ def _method_table(doc, name):
              "made": made or ns.GEO_NO_DATA, "uere": uere, "counted": counted}
     explain, tip = ns.GEO_MEASURE_METHOD[ns.GEO_MEASURE]
     steps = [f"<div>{ns.GEO_FOUR}</div>{four_svg()}",
-             f"<div>{explain.format(q=nutshell.q(tip), uere=uere)}</div>",
+             f"<div>{explain.format(q=nutshell.q(tip), uere=uere, **_made_from(doc))}</div>",
              '<dl class="nut-kv cov-how">' + "".join(f"<dt>{k}</dt><dd>{v.format(**words)}</dd>" for k, v in ns.GEO_HOW.items())
              + "</dl>"]
     return steps
@@ -515,8 +540,8 @@ def _method_table(doc, name):
 
 _COV_SCRIPT = r"""<script>
 const page = window.parent.document;
-if (!page.getElementById("cov-detail-4")) {
-  const script = page.createElement("script"); script.id = "cov-detail-4";
+if (!page.getElementById("cov-detail-5")) {
+  const script = page.createElement("script"); script.id = "cov-detail-5";
   script.textContent = `(function () {
   // The coverage card (ui/nutshell_geometry.py): hovering a tile outlines it on both maps; a click turns the card's face
   // to that tile's day, drawn in the space the maps take (so the card keeps its size), and Back turns it back.
@@ -546,7 +571,7 @@ if (!page.getElementById("cov-detail-4")) {
     const row = (k, v) => '<div><span>' + esc(W.short[k]) + '</span><b class="' + (v === "" ? "nodata" : tone(band(W, +v)[2])) + '">' +
       (v === "" ? NO_DATA : (+v).toFixed(W.places) + esc(W.unit)) + "</b></div>";
     label.innerHTML = "<strong>" + esc(d.name) + "</strong>" + row("best", d.b) + row("mean", d.m) + row("worst", d.w) +
-      (n ? "<small>no position at " + n + " of " + total + " moments</small>" : "");
+      (d.x ? "<small>" + esc(d.x) + "</small>" : "") + (n ? "<small>no position at " + n + " of " + total + " moments</small>" : "");
     label.hidden = false;
     // placed by the map's box, over the tile (under it near the top), inside the map's edges: nothing on the page moves
     const m = map.getBoundingClientRect(), t = tile.getBoundingClientRect(), w = label.offsetWidth, h = label.offsetHeight;
@@ -626,7 +651,8 @@ if (!page.getElementById("cov-detail-4")) {
     box.innerHTML = '<div class="cov-dh"><div><b>' + esc(d.name) + "</b><small>" + esc(d.near || "") + "</small></div>" +
       '<button type="button" class="cov-back">&larr; ' + BACK + "</button></div>" +
       '<div class="cov-nums">' + number(W, W.captions.best, d.b, d.b ? hhmm(start, +d.bi * win) : "", missing || "no position all day") +
-      mean(W, d.m, over) + number(W, W.captions.worst, d.w, d.w ? hhmm(start, +d.wi * win) : "", missing) + "</div>";
+      mean(W, d.m, over) + number(W, W.captions.worst, d.w, d.w ? hhmm(start, +d.wi * win) : "", missing) + "</div>" +
+      (d.x ? '<p class="nut-line">' + esc(d.x) + "</p>" : "");
     box.hidden = false; panel.classList.add("open");
     const wide = Math.max(280, box.clientWidth), tall = Math.max(200, maps.offsetHeight - box.offsetHeight - 12);
     box.insertAdjacentHTML("beforeend", chart(d, map, wide, tall) +

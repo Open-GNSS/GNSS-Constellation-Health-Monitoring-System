@@ -11,6 +11,12 @@ from ui import nutshell_geometry as ng
 from ui import nutshell_settings as ns
 
 
+@pytest.fixture(autouse=True)
+def _pdop_maps(monkeypatch):
+    """These tests build PDOP days; the metres tests below switch the measure themselves."""
+    monkeypatch.setattr(ns, "GEO_MEASURE", "pdop")
+
+
 def _utc_today():
     """The card's today: the UTC date (in India the local date runs ahead of it until 05:30)."""
     return datetime.now(timezone.utc).date()
@@ -386,3 +392,28 @@ def test_hover_floats_best_average_and_worst_without_moving_the_page():
     css = (Path(ng.__file__).parent / "nutshell.css").read_text()
     rule = css[css.index(".cov-hover {"):].split("}", 1)[0]
     assert "position: absolute" in rule and "pointer-events: none" in rule
+
+
+def test_metres_bands_are_geometrys_metres_status(monkeypatch):
+    """Metres take the Geometry page's metres_status rule (#368): PDOP's band edges × gs.UERE_M, same statuses."""
+    from ui import geometry_settings as gs
+    monkeypatch.setattr(ns, "GEO_MEASURE", "metres")
+    pdop = [(band.lower(), low, high, gs.QUALITY_STATUS[band]) for band, (low, high) in gs.DOP_BANDS["PDOP"].items()]
+    assert ng.bands() == [(w, low * gs.UERE_M, high * gs.UERE_M, s) for w, low, high, s in pdop]
+    for value in (0.5, 4.9, 12.0, 30.0, 60.0, 500.0):   # every status's span has width: no division by zero
+        assert ng.band_fill(value)[1] > 0
+
+
+def test_metres_tile_carries_its_pdop_quietly(monkeypatch):
+    """Under metres, each tile carries its PDOP of the day from the same file for the hover and the detail."""
+    alone = _alone([[150, 160], [None, 170]], no_fix=[0, 1])
+    doc = _doc(_utc_today().isoformat(), alone)
+    case = doc["sets"][0]["cases"][ns.COVERAGE_CASE]
+    case["measures"]["metres"] = {**case["measures"]["pdop"], "best": [3.1, None], "worst": [4.2, None],
+                                  "mean": [3.6, None]}
+    case["measures"]["pdop"] = {**case["measures"]["pdop"], "worst": [2.31, None]}
+    monkeypatch.setattr(ns, "GEO_MEASURE", "metres")
+    assert ng.pdop_line(doc, 0) == "PDOP: best 1.49 · average 1.90 · worst 2.31"
+    assert ng.pdop_line(doc, 1) == "PDOP: best 1.49 · average 1.90 · worst no position"
+    monkeypatch.setattr(ns, "GEO_MEASURE", "pdop")
+    assert ng.pdop_line(doc, 0) == ""

@@ -20,6 +20,7 @@ warnings.filterwarnings("ignore")
 logging.disable(logging.WARNING)
 
 from almanac import snapshot as almanac_snapshot  # noqa: E402
+from scripts import uere_map  # noqa: E402
 from ui import coverage_data as cd, data, geometry_settings as gs, nutshell_settings as ns, time_range  # noqa: E402
 
 ALMANAC_TIMEOUT = (10, 60)   # seconds to connect, to read
@@ -46,6 +47,9 @@ def main():
     reading = almanac_snapshot.read(timeout=ALMANAC_TIMEOUT)
     if reading["snapshot"] is None:
         sys.exit(f"The Almanac's operating status could not be read ({reading.get('error')}); nothing written.")
+    # Position error in metres beside PDOP: uere-model's inputs (ionosphere map, broadcast model and accuracies), asked
+    # once. Without them the job stops, as uere_map does: the card shows metres, and yesterday's file says so dated.
+    uere = uere_map.inputs(args.day)
     written = 0
     beidou_done = False
     for name in gs.PLACES:
@@ -70,7 +74,7 @@ def main():
         out = args.out_dir / f"{cd.file_name(name)}.json"
         started = time.perf_counter()
         try:
-            payload = cd.build(name, result, args.day, reading=reading, other=other)
+            payload = cd.build(name, result, args.day, reading=reading, other=other, uere=uere)
             out.write_text(json.dumps(payload, default=_plain, separators=(",", ":")))
         except Exception as error:
             print(f"{cd.file_name(name)} not built: {type(error).__name__}: {error}", file=sys.stderr)
