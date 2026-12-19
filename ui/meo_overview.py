@@ -173,7 +173,7 @@ def _strip(members, risks=None):
     sats = []
     for row in members:
         state, words, _ = state_of(row)
-        word, says = risks.get(row["name"], (None, ""))
+        word, says, _ = risks.get(row["name"], (None, "", None))
         if risks and word is None:
             word = "No data"
         sats.append({"name": row["name"], "label": row["signal_id"], "u": row["u"], "slot_at": row["slot_at"],
@@ -253,9 +253,9 @@ def page(name, result, measured, verdict, funnel_html="", notices=None, notice_p
     today = datetime.now(timezone.utc).date()
     planes = by_plane(result["rows"])
     view = shell.segment("meo_view", VIEWS, label="Show planes or satellites")
-    if risks:   # the dots' and the badges' marks
-        surfaces.show(almanac_risk.legend())
     if view == "Planes":   # each satellite first
+        if risks:   # the dots' marks; a tile carries its risk in its score
+            surfaces.show(almanac_risk.legend())
         drift = plane_drift(name, result["rows"])
         for plane, members in planes.items():
             surfaces.show(_plane_card(plane, members, drift.get(plane), risks))

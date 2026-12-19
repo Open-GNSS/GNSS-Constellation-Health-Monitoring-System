@@ -47,7 +47,14 @@ SIGNALS_NO_DATA_WORD = "no data"
 
 OPERATOR_NOT_USABLE_WORDS = "not usable, by its operator"   # a satellite's risk reason when its operator overrides risk
 RISK_LEGEND = ("Low risk", "Moderate risk", "High risk", "Out of service", "No data")   # almanac/settings.RISK_WORDS
-RISK_BADGE_ARIA = "Risk: {word}. {why}"   # a tile's risk badge, said aloud
+# A satellite's score is its orbit score times its risk's factor, so the tile shows one number and one colour (the
+# founder, 19 Dec: "having a 100 and all green and saying out of service is stupid"). Out of service is 0, as the
+# constellation score already counts a not-usable satellite (ui/system_summary.score_from); No data leaves the score as
+# measured. Moderate and High are a first setting, for the team to set.
+RISK_SCORE_FACTORS = {"Low risk": 1.0, "Moderate risk": 0.9, "High risk": 0.7, "Out of service": 0.0, "No data": 1.0}
+RISK_SCORE_WORDS = "{raw:.1f} orbit score × {factor:g} for {word}"   # how a tile's score was made, in its hover and card
+RISK_ENGINE_SOURCE = ("OpenGNSS risk rules v1", "https://almanac.opengnss.org/v1/snapshot/latest")
+OPERATOR_SOURCE_WORDS = "its operator's status page"   # when the snapshot names no source for an operator's word
 NOT_USABLE_SENTENCE = "Its operator marks it not usable."
 NOT_USABLE_NOTICE_FACE = "Its operator marks it not usable: {notice}."
 NOTICE_FROM = "{number}, from {day}"
@@ -70,7 +77,8 @@ OPERATOR_NOTICES = {
 }
 
 SCORE_OF_WORD = "orbit"
-BEZEL_ARIA_WORDS = "Orbit score {score:.1f} of 100; {checks}"
+SCORE_WITH_RISK_WORD = "orbit × risk"   # under a score with its risk folded in (RISK_SCORE_FACTORS)
+BEZEL_ARIA_WORDS = "Score {score:.1f} of 100; {checks}"
 
 OPERATING_NOT_READ_WORDS = "Operating status not read"
 OPERATING_NOT_REFRESHED_WORDS = "Operating status not refreshed; as of {words}"

@@ -3,10 +3,13 @@ from datetime import datetime, timezone
 from html import escape
 
 from almanac import risk, settings
+from evidence.settings import SOURCE_LINKS
 from evidence.registry_tables import _membership, constellation_names, registry_name
 from almanac import snapshot as almanac_snapshot
 from ui import almanac_status, calm, systems
-from ui.overview_settings import OPERATOR_NOT_USABLE_WORDS, RISK_LEGEND
+from ui.official_status_settings import OFFICIAL_STATUS_URLS
+from ui.overview_settings import (OPERATOR_NOT_USABLE_WORDS, OPERATOR_SOURCE_WORDS, RISK_ENGINE_SOURCE, RISK_LEGEND,
+                                  RISK_SCORE_FACTORS)
 
 
 def _letter(view_name):
@@ -254,24 +257,39 @@ def card_html(view_name, reading):
             f'<div class="risk-head">{head}</div>{const_face}</section>')
 
 def satellite_risks(view_name, reading):
-    """{satellite name: (risk v1 word, its first reason)}, read as the card reads it (almanac.risk.card), or {} when
-    the snapshot was not read. A satellite its operator marks not usable in the same snapshot is Out of service,
-    whatever the risk engine last said."""
+    """{satellite name: (risk v1 word, its first reason, (source name, its link or None))}, read as the card reads it
+    (almanac.risk.card), or {} when the snapshot was not read. A satellite its operator marks not usable in the same
+    snapshot is Out of service, whatever the risk engine last said, and its source is the operator's status page."""
     snapshot = (reading or {}).get("snapshot")
     if snapshot is None:
         return {}
     operating = almanac_snapshot.current(snapshot, "operating_status")
+    operator_link = OFFICIAL_STATUS_URLS.get(systems.system_of(view_name))
     out = {}
     for satellite, svn in almanac_status.svns(view_name, snapshot).items():
         card = risk.card(snapshot, svn)
-        word, says = card["word"], first_says(card)
-        if operating.get(svn, {}).get("value") == "not usable" and word != "Out of service":
-            word, says = "Out of service", OPERATOR_NOT_USABLE_WORDS
-        out[satellite] = (word, says)
+        word, says, source = card["word"], first_says(card), RISK_ENGINE_SOURCE
+        decision = operating.get(svn, {})
+        if decision.get("value") == "not usable":
+            said = str(decision.get("source") or OPERATOR_SOURCE_WORDS)
+            # the operator's page only when the word came from it: a broadcast flag via BKG is linked by its own name
+            source = (said, None if any(known in said for known in SOURCE_LINKS) else operator_link)
+            if word != "Out of service":
+                word, says = "Out of service", OPERATOR_NOT_USABLE_WORDS
+        out[satellite] = (word, says, source)
     return out
 
 
+def scored(score, risk_read):
+    """(the score with its risk folded in, the factor used): the orbit score times RISK_SCORE_FACTORS of its risk word.
+    The score unchanged, factor None, when there is no score or no risk read."""
+    if score is None or not risk_read:
+        return score, None
+    factor = RISK_SCORE_FACTORS.get(risk_read[0] or "No data", 1.0)
+    return score * factor, factor
+
+
 def legend():
-    """The five risk words, each with its mark as the card draws it: for plane dots and tile badges."""
+    """The five risk words, each with its mark as the card draws it: for the plane strips' dots."""
     return ('<div class="facts plane-risk-legend" aria-label="Each satellite\'s risk">'
             + "".join(f'<span>{calm.value(word, *risk_tone(word))}</span>' for word in RISK_LEGEND) + "</div>")

@@ -458,19 +458,20 @@ button:focus-visible, [role="tab"]:focus-visible, summary:focus-visible, .tt-tri
 .risk-summary { padding: 0; box-shadow: none; border: 0; }
 /* a card that opens shows it in form, not words: a chevron in its corner, a raised shadow and pointer on hover, a
    focus ring (19 Dec, founder: "just adding the text does not mean it looks clickable") */
-.calm-card[tabindex]::after { content: "›"; position: absolute; right: 12px; bottom: 8px; width: 22px; height: 22px;
-  display: grid; place-items: center; border-radius: 50%; font-size: 17px; line-height: 1; color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 10%, transparent); transform: rotate(90deg); pointer-events: none;
-  transition: background-color 160ms ease; }
-.calm-card[tabindex]:is(:hover, :focus-visible)::after { background: color-mix(in srgb, var(--accent) 22%, transparent); }
+.calm-card[tabindex] { cursor: pointer; padding-right: 40px; }
+.calm-card[tabindex]::after { content: ""; position: absolute; right: 10px; top: 50%; width: 22px; height: 22px;
+  margin-top: -11px; background-color: var(--accent); opacity: .55; pointer-events: none;
+  -webkit-mask: var(--ic-chevron-right) center / contain no-repeat; mask: var(--ic-chevron-right) center / contain no-repeat;
+  transition: opacity 160ms ease, transform 160ms ease; }
+.calm-card[tabindex]:is(:hover, :focus-visible)::after { opacity: 1; transform: translateX(2px); }
 .calm-card[tabindex]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 /* [tabindex] lifts these past .risk-card .calm-card.risk-plane-row's padding and flat shadow */
-.risk-card .calm-card[tabindex] { cursor: pointer; border-radius: 12px; padding-right: 40px; transition: box-shadow 160ms ease, background-color 160ms ease; }
+.risk-card .calm-card[tabindex] { border-radius: 12px; padding-right: 40px; transition: box-shadow 160ms ease, background-color 160ms ease; }
 .risk-card .calm-card[tabindex]:is(:hover, :focus-visible) { box-shadow: var(--raised-sm); background-color: color-mix(in srgb, var(--accent) 5%, transparent); }
-.risk-card .calm-card[tabindex]::after { top: 50%; bottom: auto; margin-top: -11px; }   /* a short row: centred */
-.calm-card.sat-card[tabindex] { padding-bottom: 38px; }   /* the corner chevron sits below the tile's last line */
+/* a plane row pads 12px above its words and none below: the chevron sits at the words' middle, 6px down */
+.risk-card .calm-card.risk-plane-row[tabindex]::after { margin-top: -5px; }
 .plane-risk-legend { font-size: var(--fs-small); margin: 0 0 10px; }
-.sat-risk { font-weight: 600; margin: 8px 0 2px; }   /* read at a glance: the word at body size */
+.calm-detail a.tt-src { color: inherit; text-decoration: underline dotted; text-decoration-thickness: 1px; text-underline-offset: 3px; }   /* a source, as in a tooltip */
 .risk-sub, .risk-plane-face { font-size: var(--fs-small); color: var(--muted); }
 .risk-plane-face { display: grid; grid-template-columns: minmax(0, auto) minmax(0, 1fr) auto; gap: 8px 12px; align-items: baseline; }
 .risk-plane-face b { color: var(--ink); font-weight: 600; }
@@ -528,7 +529,7 @@ button:focus-visible, [role="tab"]:focus-visible, summary:focus-visible, .tt-tri
 .sat-sentence .tt-trigger { text-decoration: none; }
 .sat-checks-line { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; min-height: 6px; }
 .sat-check-seg { height: 3px; border-radius: 999px; display: block; transform-origin: left center; animation: sat-seg-in .55s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i) * 80ms); }
-.sat-check-seg.ok { background: var(--ok); } .sat-check-seg.warn { background: var(--warn); } .sat-check-seg.idle { background: var(--idle); }
+.sat-check-seg.ok { background: var(--ok); } .sat-check-seg.warn { background: var(--warn); } .sat-check-seg.bad { background: var(--bad); } .sat-check-seg.idle { background: var(--idle); }
 .sat-check-seg.hollow { background: none; box-shadow: inset 0 0 0 1px var(--track); }
 .sat-detail .tt, .sat-detail .tt-trigger { display: block; text-decoration: none; }
 .sat-deadband { margin: 2px 0 12px; }   /* room for the W and E under the lane */

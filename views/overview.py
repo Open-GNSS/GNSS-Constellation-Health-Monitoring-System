@@ -287,8 +287,6 @@ def constellation(name, window_days, params):
     from almanac import snapshot as almanac_snapshot
     from ui import almanac_risk
     risks = almanac_risk.satellite_risks(name, almanac_snapshot.read_for_page())
-    if risks:
-        surfaces.show(almanac_risk.legend())
     tiles, rows = _tiles(result, tags, three_measures.clock_marks(name), confirm, typed=False, calm=True,
                          next_steps=ahead, signals=signals_view.tile_pips(name), checks=three_measures.tile_checks(measured),
                          forecasts=forecasts, operating=measured.get("operating"),
