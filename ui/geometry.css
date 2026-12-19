@@ -97,9 +97,19 @@
 .geo-tip-top { font-size: var(--fs-section); font-weight: 700; color: var(--ink); line-height: 1.25; }
 .geo-tip-table { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 2px 10px; margin: 2px 0; }
 .geo-tip-row { display: contents; }
-.geo-tip-row > span { padding: 3px 0; border-top: 1px solid var(--edge); font-size: var(--fs-small); color: var(--fc-small); }
+.geo-tip-row > * { padding: 3px 0; border-top: 1px solid var(--edge); font-size: var(--fs-small); color: var(--fc-small); }
 .geo-tip-row > .num { text-align: right; }
-.geo-tip-row.top > span { color: var(--ink); font-weight: 700; }
-.geo-tip-kind { justify-self: start; padding: 0 7px !important; border-radius: 999px; box-shadow: var(--pressed); }
+.geo-tip-name { cursor: help; text-decoration: underline dotted var(--muted); text-underline-offset: 3px; }
+/* the error that weighs most: the accent, a bar before its name */
+.geo-tip-row.top > * { color: var(--ink); font-weight: 700; }
+.geo-tip-row.top > .geo-tip-name { color: var(--accent-ink); box-shadow: inset 3px 0 0 var(--accent); padding-left: 7px; }
+/* each kind its own calm colour from the palette's categorical set (not the ok/warn/bad of status) */
+.geo-tip-kind { justify-self: start; align-self: center; padding: 0 7px !important; border-radius: 999px; border: 1px solid currentColor;
+  font-weight: 600; line-height: 1.5; }
+.geo-tip-kind.k-measured { color: var(--plane-4) !important; }
+.geo-tip-kind.k-modelled { color: var(--plane-3) !important; }
+.geo-tip-kind.k-broadcast { color: var(--plane-1) !important; }
+.geo-tip-kind.k-assumed { color: var(--plane-2) !important; }
+a.geo-tip-kind { text-decoration: underline dotted currentColor; text-underline-offset: 2px; }
 .geo-tip-fact { font-size: var(--fs-small); color: var(--ink); }
 .geo-tip-foot { font-size: var(--fs-small); color: var(--fc-small); font-style: italic; }

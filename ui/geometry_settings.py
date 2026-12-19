@@ -138,26 +138,49 @@ CASE_ROW_LABELS = (
 # with its kind; three short facts; definitions only in the page's help.
 CASE_TOP = "≈ {metres} · mostly {what} ({share}{shared})"
 CASE_TOP_SHARED = ", shared across the sky"
-CASE_TERM_ROWS = (   # (term, label, what it is in the top line)
-    ("iono", "Ionosphere", "the ionosphere"), ("sis", "Signal in space", "the satellites' own orbit and clock errors"),
-    ("tropo", "Troposphere", "the troposphere"), ("noise", "Receiver", "the receiver's noise and multipath"))
-# Each term's kind on the table, by frequency (False single, True dual), and its source on hover of the kind.
+CASE_TERM_ROWS = (   # (term, the error's name, what it means on hover, what it is in the top line)
+    ("iono", "Ionospheric delay error",
+     "the delay the signal picks up crossing the charged upper atmosphere, left after the receiver's broadcast correction",
+     "the ionospheric delay error"),
+    ("sis", "Satellite orbit and clock error", "how far the satellite's broadcast orbit and clock are from the truth",
+     "the satellites' orbit and clock error"),
+    ("tropo", "Tropospheric delay error",
+     "the delay in the lower atmosphere's air and water vapour, left after the receiver's standard correction",
+     "the tropospheric delay error"),
+    ("noise", "Receiver noise and multipath", "the receiver's own noise, and signals reflected off nearby surfaces",
+     "receiver noise and multipath"))
+# Each term's kind on the table, by frequency (False single, True dual), the source it links to and that source's name
+# (shown on hover of the kind). The ionosphere map's own link is the day's file (uere_settings.ionex_url).
 CASE_KIND = {
-    "sis": {"published": ("measured", "published measured signal-in-space error per constellation (Montenbruck and "
-                                      "Steigenberger 2025; Hauschild and Montenbruck 2021; Montenbruck et al. 2015)"),
-            "broadcast": ("broadcast", "each satellite's own URA/SISA, BKG's copy of the broadcast messages")},
-    "iono": {False: ("measured", "the global ionosphere map less the constellation's broadcast correction; one error "
-                                 "across the sky, not averaged away"),
-             True: ("assumed", "what dual frequency leaves: Galileo OS Service Definition Document 1.3, Table 34")},
-    "tropo": {False: ("modelled", "what a receiver's standard correction leaves: RTCA DO-229; one zenith error shared"),
-              True: ("modelled", "what a receiver's standard correction leaves: RTCA DO-229; one zenith error shared")},
-    "noise": {False: ("assumed", "an aviation-grade receiver: EU-US ARAIM Milestone 3, Eq. 37; a phone's is larger"),
-              True: ("assumed", "an aviation-grade receiver (ARAIM Milestone 3), times the two signals' noise factor")},
+    "sis": {"published": ("measured", None, "published measured orbit and clock error per constellation"),
+            "broadcast": ("broadcast", "https://igs.bkg.bund.de/root_ftp/IGS/BRDC/",
+                          "each satellite's own URA/SISA, BKG's copy of the broadcast messages")},
+    "iono": {False: ("measured", None, "the global ionosphere map less the broadcast correction"),
+             True: ("assumed", "https://www.gsc-europa.eu/sites/default/files/sites/all/files/Galileo-OS-SDD_v1.3.pdf",
+                    "Galileo OS Service Definition Document 1.3, Table 34")},
+    "tropo": {False: ("modelled", "https://gssc.esa.int/navipedia/GNSS_Book/ESA_GNSS-Book_TM-23_Vol_I.pdf",
+                      "RTCA DO-229, as given in ESA's GNSS Data Processing Vol. I, Eq. 5.61"),
+              True: ("modelled", "https://gssc.esa.int/navipedia/GNSS_Book/ESA_GNSS-Book_TM-23_Vol_I.pdf",
+                     "RTCA DO-229, as given in ESA's GNSS Data Processing Vol. I, Eq. 5.61")},
+    "noise": {False: ("assumed", "https://ec.europa.eu/docsroom/documents/15641/attachments/1/translations/en/"
+                                 "renditions/pdf", "EU-US ARAIM Milestone 3 Report, Eq. 37 (an aviation-grade receiver)"),
+              True: ("assumed", "https://ec.europa.eu/docsroom/documents/15641/attachments/1/translations/en/"
+                                "renditions/pdf", "EU-US ARAIM Milestone 3 Report, Eq. 37, times the two signals' factor")},
 }
+# The published measured orbit and clock error per constellation letter: (where, name).
+CASE_SIS_PAPERS = {
+    "G": ("https://doi.org/10.1007/s10291-024-01793-6", "Montenbruck and Steigenberger 2025"),
+    "E": ("https://doi.org/10.1007/s10291-024-01793-6", "Montenbruck and Steigenberger 2025"),
+    "C": ("https://doi.org/10.1007/s10291-024-01793-6", "Montenbruck and Steigenberger 2025"),
+    "J": ("https://doi.org/10.1007/s10291-024-01793-6", "Montenbruck and Steigenberger 2025 (GPS's, for QZSS)"),
+    "R": ("https://doi.org/10.1002/navi.416", "Hauschild and Montenbruck 2021"),
+    "I": ("https://ilrs.gsfc.nasa.gov/docs/2015/IONITM_15_IRNSS_Montenbruck.pdf", "Montenbruck, Steigenberger and Riley 2015"),
+}
+CASE_CHECK_LINK = ("https://network.igs.org/IISC00IND", "IISC")
 CASE_SHARE_HEAD = ("Adds to the error", "m", "")
 CASE_FACT_SATELLITES = "{seen} in view, of {used} counted: {constellations}"
-CASE_FACT_MAP = "Ionosphere map: {map_name}, {map_day}"
-CASE_FACT_CHECK = "Checked at IISC on 17 Dec: worked out about 25 % under the error measured there"
+CASE_FACT_MAP = "Ionosphere map: {map_name}, {map_day}"   # map_name: a link to the day's file
+CASE_FACT_CHECK = "Checked at {station} on 17 Dec: worked out about 25 % under the error measured there"
 CASE_FACT_NEAREST = "Read at the nearest point worked out, {km:,.0f} km away"
 CASE_FACT_FLAGGED = "Left out, each broadcasting an accuracy over 6,144 m: {names}"
 CASE_FACT_BANDS = "{qualified} of {counted} counted were tracked on two civil bands on {day}"

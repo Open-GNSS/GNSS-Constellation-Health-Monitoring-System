@@ -645,12 +645,15 @@ def test_each_place_card_compares_four_cases():
     assert "&lt;Kolkata&gt;" in cards and "<Kolkata>" not in cards
     # each row's card, at a glance: on top the metres and the term that weighs most; a table of each term's share
     # with its kind, the largest marked; short facts; definitions only in the help (the founder, 19 Dec)
-    assert "≈ 45 m · mostly the ionosphere (1.40 m, shared across the sky)" in cards
-    assert '<span class="geo-tip-row top"><span>Ionosphere</span><span class="num">1.40 m</span>' in cards
-    assert 'title="published measured signal-in-space error per constellation' in cards and ">measured<" in cards
-    assert ">modelled<" in cards and ">assumed<" in cards
-    assert "Ionosphere map: CODE rapid global ionosphere map, 17 Dec" in cards
-    assert gs.CASE_FACT_CHECK in cards and gs.CASE_FOOT in cards
+    assert "≈ 45 m · mostly the ionospheric delay error (1.40 m, shared across the sky)" in cards
+    assert ('<span class="geo-tip-row top"><span class="geo-tip-name" title="the delay the signal picks up crossing the '
+            "charged upper atmosphere") in cards and ">Ionospheric delay error</span><span class=\"num\">1.40 m</span>" in cards
+    assert ">Satellite orbit and clock error<" in cards and ">Tropospheric delay error<" in cards
+    assert ">Receiver noise and multipath<" in cards
+    assert ">measured</a>" in cards and ">modelled</a>" in cards and ">assumed</a>" in cards
+    assert ('Ionosphere map: <a class="tt-src" href="https://zhw-b.s3.cloud.switch.ch/aiub/CODE/'
+            'COD0OPSRAP_20263510000_01D_01H_GIM.INX.gz" target="_blank"') in cards
+    assert "about 25 % under the error measured there" in cards and gs.CASE_FOOT in cards
     assert "Kaplan and Hegarty" not in cards and "PDOP × UERE" not in cards and "position dilution" not in cards
     assert "0 of 30 counted were tracked on two civil bands" in cards or "tracked on two civil bands on 16 Dec" in cards
     assert gs.CASE_MISSING.format(parts="GLONASS") in cards
@@ -1197,7 +1200,8 @@ def test_the_map_named_is_the_one_used_and_the_dual_factor_is_not_one_constellat
                                "signals_day": "2026-12-16"}}
     cards = gf.place_cards(_row("A", 9, 1.5), _row("B", 9, 2.0),
                            {"A": [_case("own_single", 7.5, 1.5, read=esa), _case("own_dual", 3.0, 1.5, read=esa)]}, "NavIC")
-    assert "Ionosphere map: ESA rapid global ionosphere map, 16 Dec" in cards and "CODE rapid" not in cards
+    assert ">ESA rapid global ionosphere map</a>, 16 Dec" in cards and "CODE rapid" not in cards
+    assert "ESA0OPSRAP_20263500000_01D_01H_GIM.INX.gz" in cards
     assert "2.6 for L1 and L5" not in cards
     assert "CODE global ionosphere map of the day before" not in gs.POSITION_ERROR[2][1]
 
@@ -1275,8 +1279,10 @@ def test_multi_constellation_no_position_counts_a_clock_per_constellation_and_du
     case = {**_case("multi_single", seen=4), "metres": None}
     assert gf._case_words(case)[1] == gs.CASE_NO_POSITION_MULTI[1].format(seen=4)
     dual = gf.place_cards(_row("A", 9, 1.5), _row("B", 9, 2.0), {"A": [_case("multi_dual", 0.8, 0.7)]}, "NavIC")
-    assert "mostly the ionosphere (1.40 m)" in dual   # on dual frequency the ionosphere's residual is not shared
-    assert 'title="what dual frequency leaves: Galileo OS Service Definition Document 1.3, Table 34">assumed<' in dual
+    assert "mostly the ionospheric delay error (1.40 m)" in dual   # on dual frequency its residual is not shared
+    assert ('href="https://www.gsc-europa.eu/sites/default/files/sites/all/files/Galileo-OS-SDD_v1.3.pdf" '
+            'target="_blank" rel="noopener noreferrer" title="Galileo OS Service Definition Document 1.3, Table 34">'
+            'assumed</a>') in dual
 
 
 def test_a_card_without_shares_still_leads_with_its_metres_and_an_all_off_map_ionosphere_is_assumed():
@@ -1287,6 +1293,18 @@ def test_a_card_without_shares_still_leads_with_its_metres_and_an_all_off_map_io
     # Grok: every satellite off the map leaves the half-model guess: assumed, not measured, and not shared
     off = {**_case("own_single", 7.5, 1.5), "no_map": 8, "seen": 8}
     cards = gf.place_cards(_row("A", 9, 1.5), _row("B", 9, 2.0), {"A": [off]}, "NavIC")
-    assert "mostly the ionosphere (1.40 m)" in cards and "shared across the sky" not in cards
-    assert '<span class="geo-tip-row top"><span>Ionosphere</span><span class="num">1.40 m</span><span class="geo-tip-kind" title="' in cards
-    assert '>assumed</span></span><span class="geo-tip-row"><span>Signal in space' in cards
+    assert "mostly the ionospheric delay error (1.40 m)" in cards and "shared across the sky" not in cards
+    assert '<span class="geo-tip-kind k-assumed" title="8 had no ionosphere map value' in cards
+
+
+def test_every_source_a_card_names_is_a_link_that_opens_in_a_new_tab():
+    # the founder (19 Dec), a standing rule: any source named in a tooltip gets a dotted-underline link
+    cards = gf.place_cards(_row("A", 9, 1.5), _row("B", 9, 2.0),
+                           {"A": [_case("own_single", 7.5, 1.5), _case("own_dual", 3.0, 1.5)]}, "NavIC")
+    for href in ("https://ilrs.gsfc.nasa.gov/docs/2015/IONITM_15_IRNSS_Montenbruck.pdf",     # NavIC's published error
+                 "https://gssc.esa.int/navipedia/GNSS_Book/ESA_GNSS-Book_TM-23_Vol_I.pdf",  # DO-229 troposphere
+                 "https://ec.europa.eu/docsroom/documents/15641/",                           # ARAIM receiver
+                 "https://network.igs.org/IISC00IND"):                                        # the IISC check
+        assert f'href="{href}' in cards
+    assert all('target="_blank" rel="noopener noreferrer"' in link for link in cards.split("<a ")[1:])
+    assert 'class="tt-src geo-tip-kind k-measured"' in cards and 'class="tt-src geo-tip-kind k-modelled"' in cards

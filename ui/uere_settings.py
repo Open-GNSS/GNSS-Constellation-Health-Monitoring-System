@@ -1,9 +1,17 @@
 """Constants for the daily UERE map (ui/uere_data.py, scripts/uere_map.py, analysis/uere_model.py)."""
 
 import re
+from datetime import date
 
 # Same as the coverage map's 15-minute window, the team's suggestion; one setting once both are merged.
 UERE_WINDOW_MINUTES = 15
+
+def ionex_url(name, day):
+    """The address of one source's map for one day ("YYYY-MM-DD"), or None for a source not listed."""
+    at = date.fromisoformat(day)
+    return next((template.format(year=at.year, doy=at.timetuple().tm_yday, week=(at - date(1980, 1, 6)).days // 7)
+                 for source, template in IONEX_SOURCES if source == name), None)
+
 
 # The newest map from day−1, day−2, day−3; older: no data.
 IONEX_DAYS_BACK = 3
