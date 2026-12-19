@@ -1,6 +1,22 @@
 {
- "generated_at": "2026-12-19T00:57:54Z",
+ "generated_at": "2026-12-19T03:52:41Z",
  "items": [
+  {
+   "address": "https://news.google.com/rss/articles/CBMitgFBVV95cUxOUmxBVGw4aUpxTWtUNzN4QTNyRnVrYWRLVFdacmdLbWFUa2JKQ0J0SjNlQWlVWm9fOEoxczZZd1hHTy1QbExfWkxORVozdjNaYTY4RjZ5U0ZCbkJleVQwdXpzWEJzN1o2Q2lLc0t1dVl4eGxobm9hOUdzaFR5THN1d1ZzeERtY2cwdnhxMjBxUkN6NmJYYTY5ejRScmNTd3lfenYzYU1QRnZvRVVKMHQwNUZrYm1ud9IBuwFBVV95cUxQN2ZBcWxlVE5kVXIzLUpNU2hfcGF4NXhWbG41cktVMXZiY1BQYVBMWUlJNEkxV0hCOFBMaGxoSVVvZjBFemkxaHQzX3hrRGVVNklyVlAwUG5SY3pDOTkxZkx3VVVEOUlaaVhoLVNWM1Q4VmdlRHZRVGJYTkxYUXVjMWtZTzcxZUEwSXYyaUpkbUV2TDBnZTZIYmtHdlNrREJlblpVd1VyRlNXSUxTOU5qRU5NbjNqTnRzel93?oc=5",
+   "category": "launch",
+   "constellations": [
+    "NavIC"
+   ],
+   "fetched_at": "2026-12-19T03:51:59Z",
+   "grade": "D",
+   "grade_standing": "provisional",
+   "outlet": "Business Standard",
+   "published_at": "2026-12-19T03:30:00Z",
+   "source_id": "business-standard.com",
+   "summary": "",
+   "title": "Isro's 2026 milestones: NavIC restored, Gaganyaan moves closer to launch",
+   "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
+  },
   {
    "address": "https://www.euspa.europa.eu/pressroom/in-the-news/galileo-emergency-warning-satellite-service-moves-closer-operational-launch",
    "category": "launch",
@@ -658,6 +674,22 @@
    "summary": "Image: Shutterstock What’s new: South Korea expanding its eLoran system in response to continued interference with GPS signals from North Korea. Why it’s important: Governments are trying to cope with chronic interference with GPS/GNSS signals. This is especially important for South Korean maritime…",
    "title": "GPS Backup: South Korea Plans Three More eLoran Stations – TechTimes",
    "via": "https://rntfnd.org/feed/"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMijwFBVV95cUxNejlpbmEtYURiUHZnZGUyVFJ2aFFiVmlDSHVOSjJCVGl6dmtNN2g3b2cyYURTMnBoUzFxbTRPaDVFcTZkYkRqNmU0TURQaGZXZFlzbnJqYmI3MHR5UHhjX2s4dEpBNzUtd041MFBZUXBkLWNjQU9HS1E3NThISjNBdzZFSDJVWFFfQS1ST290VQ?oc=5",
+   "category": "other",
+   "constellations": [
+    "Galileo"
+   ],
+   "fetched_at": "2026-12-19T03:52:41Z",
+   "grade": "",
+   "grade_standing": "not graded",
+   "outlet": "Indra Group",
+   "published_at": "2026-12-07T07:15:53Z",
+   "source_id": "indragroup.com",
+   "summary": "",
+   "title": "Indra Group to develop Galileo’s new remote stations",
+   "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
    "address": "https://x.com/Stellarixorine/status/2129387948269588876",
@@ -4312,22 +4344,6 @@
    "source_id": "manoramayearbook.in",
    "summary": "",
    "title": "GSLV-F18 places navigation satellite NVS-03 into orbit | What is NavIC? | Explained",
-   "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
-   "address": "https://news.google.com/rss/articles/CBMic0FVX3lxTE4xRHJVOFo4SWFDcDZwMzFYb2Z6a3R0eWJUVTJmQlJJbDdNc3gyMHdYWlNKQ3RWX0lrYVlMMy1HQXQ2clp2UTJIT2p5ZGFvOThhY1ZfRzA1T21vT0NjZGxtOHdIdkpYUVB1aVpndnM4TU9NeWM?oc=5",
-   "category": "other",
-   "constellations": [
-    "NavIC"
-   ],
-   "fetched_at": "2026-10-31T09:59:34Z",
-   "grade": "D",
-   "grade_standing": "provisional",
-   "outlet": "prameyanews.com",
-   "published_at": "2026-10-31T05:37:54Z",
-   "source_id": "prameyanews.com",
-   "summary": "",
-   "title": "ISRO deploys next-generation NVS-03 navigation satellite for upgrading India's NavIC network",
    "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
@@ -8568,22 +8584,6 @@
    "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
-   "address": "https://news.google.com/rss/articles/CBMiggFBVV95cUxOS2piN1ZJVndzNWJPOGlKMlY5X1lyUjdPd0lZdkY3a2JsTVJNY1NLSWU3bEpuV3ZYcUNRdXJtYXd1WnlGZVRKLVQwVHc5VFRleFRVZUEtSTFhcy1KOEF0bWh3Y1VqZVBzWDVOMGlWRkpFR011R19kVUtham9LLV9MMFhB?oc=5",
-   "category": "other",
-   "constellations": [
-    "Galileo"
-   ],
-   "fetched_at": "2026-10-27T15:35:42Z",
-   "grade": "C",
-   "grade_standing": "confirmed",
-   "outlet": "GPS World",
-   "published_at": "2026-02-10T08:00:00Z",
-   "source_id": "gpsworld.com",
-   "summary": "",
-   "title": "Three ways R&D has shaped Galileo Second Generation",
-   "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
    "address": "https://news.google.com/rss/articles/CBMimgFBVV95cUxNNG9yWWlWQXBtTVpOWUx3Ml9FQWUzU2dzWWZxSDZzLTIySFdRQV9qdy0tUkYycXpkdnRVZllJdlM0N3B1d3pEUGtvVjNhTHlEaVRnYWxHdFJ3ZkVqSi1YZGhDMW5CaGFjcUVrOUtwbE5tc2VhV3RVYXVidG4wSHZ0WDZJWFBmQzE4VV8yanVOYkJlMnRnWnA3OXFB?oc=5",
    "category": "signal and service",
    "constellations": [
@@ -9843,6 +9843,15 @@
    "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
    "reason": "General news outlet"
   },
+  "indragroup.com": {
+   "grade": "",
+   "grade_standing": "not graded",
+   "graded_by": "",
+   "kind": "",
+   "name": "indragroup.com",
+   "note": "",
+   "reason": ""
+  },
   "infomance.com": {
    "grade": "D",
    "grade_standing": "provisional",
@@ -10437,15 +10446,6 @@
    "graded_by": "",
    "kind": "outlet found through a discovery feed",
    "name": "Pragativadi",
-   "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
-   "reason": "General news outlet"
-  },
-  "prameyanews.com": {
-   "grade": "D",
-   "grade_standing": "provisional",
-   "graded_by": "",
-   "kind": "outlet found through a discovery feed",
-   "name": "prameyanews.com",
    "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
    "reason": "General news outlet"
   },
