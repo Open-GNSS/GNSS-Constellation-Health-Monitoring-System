@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-18T21:52:55Z",
+ "generated_at": "2026-12-19T00:57:54Z",
  "items": [
   {
    "address": "https://www.euspa.europa.eu/pressroom/in-the-news/galileo-emergency-warning-satellite-service-moves-closer-operational-launch",
@@ -7069,9 +7069,8 @@
     "Galileo"
    ],
    "fetched_at": "2026-10-19T22:40:40Z",
-   "grade": "F",
-   "grade_from": "record",
-   "grade_standing": "provisional",
+   "grade": "",
+   "grade_standing": "not graded",
    "outlet": "Spatial Source",
    "published_at": "2026-07-27T07:00:00Z",
    "source_id": "spatialsource.com.au",
@@ -7459,9 +7458,8 @@
     "Galileo"
    ],
    "fetched_at": "2026-10-19T22:40:40Z",
-   "grade": "F",
-   "grade_from": "record",
-   "grade_standing": "provisional",
+   "grade": "",
+   "grade_standing": "not graded",
    "outlet": "Spatial Source",
    "published_at": "2026-06-16T07:00:00Z",
    "source_id": "spatialsource.com.au",
@@ -8010,9 +8008,8 @@
     "GPS"
    ],
    "fetched_at": "2026-10-19T22:40:29Z",
-   "grade": "F",
-   "grade_from": "record",
-   "grade_standing": "provisional",
+   "grade": "",
+   "grade_standing": "not graded",
    "outlet": "Spatial Source",
    "published_at": "2026-04-23T07:00:00Z",
    "source_id": "spatialsource.com.au",
@@ -8523,16 +8520,16 @@
    "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
-   "address": "https://news.google.com/rss/articles/CBMiswFBVV95cUxQUTVoS01mWERQaHo4eV9TaE1nMjdINHpqcEtWMlR1Z0lBVGZHOG9jMW9hVzhGZ0hMVndXc1V0aW03eG1fLTFRTm5HRXlFRmVidDBDdXN1ckdZdDRzakM1X1ZJUnJXMDAtc3J4VlRtVEEtZGFOVU5SRjVrZHNKUzVYLVJjT1MzRnVGMmE2UExzMi1HT2NqVnFQWVNldkFfTWVKN0JJY2plU0lHQjhpaGthZzktRQ?oc=5",
+   "address": "https://news.google.com/rss/articles/CBMiTEFVX3lxTE9obE42MWJfQ05SRklXeTVxd0JKWEgtYUlNT3djQkFoa3dwQ09yMFoxZ21jMG40NHJISzZ5UFVrR2ZhSWhvSHptTXRBNlI?oc=5",
    "category": "other",
    "constellations": [
     "BeiDou-3"
    ],
-   "fetched_at": "2026-10-19T22:40:19Z",
+   "fetched_at": "2026-12-19T00:57:33Z",
    "grade": "C",
    "grade_standing": "provisional",
-   "outlet": "Defensemirror.com",
-   "published_at": "2026-02-24T11:21:06Z",
+   "outlet": "Defense Mirror",
+   "published_at": "2026-02-24T15:17:24Z",
    "source_id": "defensemirror.com",
    "summary": "",
    "title": "China Provides Stealth Aircraft Hunting Radar, BeiDou Satellite Link to Iran",
@@ -10619,15 +10616,13 @@
    "reason": "Specialist or trade press in its field"
   },
   "spatialsource.com.au": {
-   "grade": "F",
-   "grade_from": "record",
-   "grade_standing": "provisional",
+   "grade": "",
+   "grade_standing": "not graded",
    "graded_by": "",
    "kind": "",
    "name": "spatialsource.com.au",
    "note": "",
-   "reason": "From the checked-claims record, waiting for approval.",
-   "record_line": "F · cannot be judged yet: 1 of 3 claims checked"
+   "reason": ""
   },
   "splash247.com": {
    "grade": "C",
