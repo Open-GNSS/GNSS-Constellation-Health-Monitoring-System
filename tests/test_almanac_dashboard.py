@@ -13,7 +13,7 @@ from almanac import snapshot
 from test_dashboard_shell import (celestrak_answers_with_nothing_new, htmls, run,  # noqa: F401 (fixtures)
                                   segmented_controls_rerun)
 from test_meo_pages import celestrak_answers_with_two_galileo_satellites, scope  # noqa: F401 (fixture)
-from ui import almanac_status, data, dates, meo_overview, shell, system_summary, three_measures
+from ui import almanac_risk, almanac_status, data, dates, meo_overview, shell, system_summary, three_measures
 
 
 SOURCE = "Broadcast health flag, IGS daily navigation file via BKG"
@@ -277,7 +277,7 @@ def test_plane_view_colours_each_satellite_by_its_risk(reading, galileo):
     from ui.figures.plane_strip import plane_strip
     reading["snapshot"]["decisions"].append({"entity": "E205", "kind": "risk", "value": "moderate", "evidence": json.dumps(
         {"findings": [{"word": "moderate", "says": "GSAT0205 has used 88% of its design life.", "rule": "S2"}]})})
-    risks = meo_overview.satellite_risks("Galileo", reading)
+    risks = almanac_risk.satellite_risks("Galileo", reading)
     assert risks["GSAT0201"] == ("Out of service", "not usable, by its operator")
     assert risks["GSAT0204"] == ("No data", "")
     assert risks["GSAT0205"] == ("Moderate risk", "GSAT0205 has used 88% of its design life.")
@@ -293,6 +293,13 @@ def test_plane_view_colours_each_satellite_by_its_risk(reading, galileo):
     svg = re.search(r"<svg.*</svg>", plane_strip(sats)).group(0)
     assert f'fill="none" stroke="{palette.BAD}"' in svg   # out of service: hollow, as on the risk card
     assert f'fill="none" stroke="{palette.IDLE}" stroke-width="2" stroke-dasharray' in svg and f'fill="{palette.WARN}"' in svg
-    legend = meo_overview.risk_legend()
+    legend = almanac_risk.legend()
     assert all(word in legend for word in ("Low risk", "Moderate risk", "High risk", "Out of service", "No data"))
-    assert meo_overview.satellite_risks("Galileo", {"snapshot": None}) == {}   # not read: geometry colours, no legend
+    assert almanac_risk.satellite_risks("Galileo", {"snapshot": None}) == {}   # not read: geometry colours, no legend
+    # the Satellites view: each tile carries the same mark and word, its reason on hover and in the opened card
+    tiles = meo_overview.tiles(galileo, calm=True, risks=risks)
+    e01 = unescape(tiles["GSAT0201"][0])
+    badge = e01.split('class="sat-risk"')[1].split('class="sat-sentence')[0]
+    assert "calm-dot bad hollow" in badge and "Out of service" in badge and "not usable, by its operator" in badge
+    assert "Moderate risk" in unescape(tiles["GSAT0205"][0]).split('class="sat-risk"')[1][:600]
+    assert 'class="sat-risk"' not in meo_overview.tiles(galileo, calm=True)["GSAT0201"][0]   # risk not read: no badge
