@@ -145,9 +145,10 @@ CASE_TERMS = {
                            "receiver that mixes them",
 }
 CASE_WORKED_OUT = ("each satellite's range weighted by its own error (weighted least squares), one receiver clock per "
-                   "constellation; what the satellites share (the ionosphere's error, one troposphere zenith error) is "
-                   "counted as shared, so more satellites do not average it away. For this 15 minutes; the file for "
-                   "{day} was worked out at {made} UTC")
+                   "constellation; what the satellites share ({shared}) is counted as shared, so more satellites do not "
+                   "average it away. For this 15 minutes; the file for {day} was worked out at {made} UTC")
+CASE_SHARED = {False: "the ionosphere's measured error, one troposphere zenith error",
+               True: "one troposphere zenith error; dual frequency leaves the ionosphere's own to each satellite"}
 CASE_PDOP = "{pdop:.1f} now"
 CASE_SATELLITES = "{seen} of {total} counted in view: {constellations}"
 CASE_RANGE_LEAD = "typical of the {seen} in view (root mean square, one standard deviation), of which:"
@@ -180,6 +181,8 @@ CASE_MISSING = "no orbit data, so not counted: {parts}"
 # Where a case has no number: (the word in the number's place, the reason on the small line under it).
 CASE_NO_POSITION_FEW = ("no position", "{seen} in view, {needed} needed")
 CASE_NO_POSITION_LAYOUT = ("no position", "layout too poor")
+# Several constellations: one receiver clock each, so a position needs 3 + one per constellation in view.
+CASE_NO_POSITION_MULTI = ("no position", "{seen} in view: 3 plus one per constellation needed, or the layout too poor")
 CASE_NO_DATA_NO_DUAL = ("no data", "no satellite tracked on two civil bands on {day}")
 CASE_NO_DATA_UNREADABLE = ("no data", "the IGS tracking file could not be read")
 CASE_NO_DATA_NONE_LEFT = ("no data", "every satellite flags itself unfit")
@@ -200,9 +203,9 @@ POSITION_ERROR_LEAD = "Position error: worked out, not measured"
 POSITION_ERROR = [
     ("Worked out", "each satellite above the elevation mask has its own range error, one standard deviation: signal "
                    "in space, ionosphere, troposphere and receiver together; the satellites are then counted by those "
-                   "errors (weighted least squares), one receiver clock per constellation. The ionosphere's measured "
-                   "error and one troposphere zenith error are shared by the satellites, so adding satellites does not "
-                   "average them away. Once a day, for every 15 minutes of the UTC day"),
+                   "errors (weighted least squares), one receiver clock per constellation. One troposphere zenith error "
+                   "and, on single frequency, the ionosphere's measured error are shared by the satellites, so adding "
+                   "satellites does not average them away. Once a day, for every 15 minutes of the UTC day"),
     ("Checked", "at IGS station IISC, Bengaluru, on 17 Dec 2026: GPS alone 1.7 m worked out against about 2.2 m "
                 "measured from its observations; every constellation together 1.4 m against about 1.8 m"),
     ("Signal in space", f"{SIS_SOURCE_WORDS[SIS_SOURCE]}, per constellation"),

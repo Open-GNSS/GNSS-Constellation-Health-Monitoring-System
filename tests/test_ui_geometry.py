@@ -639,7 +639,7 @@ def test_each_place_card_compares_four_cases():
     assert no_data.format("no satellite tracked on two civil bands on 16 Dec") in cards
     assert no_data.format("the IGS tracking file could not be read") in cards
     assert '<span class="geo-case-num num idle">no position</span><small>2 in view, 4 needed</small>' in cards
-    assert "<small>layout too poor</small>" in cards   # 5 in view and no position
+    assert "<small>5 in view: 3 plus one per constellation needed, or the layout too poor</small>" in cards   # multi
     assert "&lt;Kolkata&gt;" in cards and "<Kolkata>" not in cards
     # each row's card names every range-error term with its value and kind, and the source of each number
     assert "5.00 m, measured, published: Montenbruck, Steigenberger and Riley 2015" in cards
@@ -1267,3 +1267,12 @@ def test_a_place_whose_satellites_all_flag_themselves_says_so_not_a_window_gap()
     assert gf.error_note(gap, _row("Hyderabad, India", 6, 2.0, metres=None)).endswith("3 counted, 4 needed")
     case = {**_case("own_single", seen=6), "live_seen": 3}
     assert gf._case_words(case)[1] == "3 in view, 4 needed"
+
+
+def test_multi_constellation_no_position_counts_a_clock_per_constellation_and_dual_shares_only_the_troposphere():
+    # Grok: 3 GPS + 1 Galileo is "no position" because 5 are needed, not a poor layout
+    case = {**_case("multi_single", seen=4), "metres": None}
+    assert gf._case_words(case)[1] == gs.CASE_NO_POSITION_MULTI[1].format(seen=4)
+    dual = gf.place_cards(_row("A", 9, 1.5), _row("B", 9, 2.0), {"A": [_case("multi_dual", 0.8, 0.7)]}, "NavIC")
+    assert "one troposphere zenith error" in dual and "the ionosphere&#x27;s error" not in dual \
+        and "the ionosphere's error" not in dual

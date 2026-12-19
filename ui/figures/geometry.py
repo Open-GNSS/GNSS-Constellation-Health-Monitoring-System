@@ -203,7 +203,7 @@ def _case_tip(case, constellation):
     items = [("", "No data", file_words(read)[1])] if file_words(read) else []
     counted = read.get("status") == "ok" and not case.get("no_data")
     if counted:
-        items.append(("", "Worked out", gs.CASE_WORKED_OUT.format(day=_day_words(read.get("day")),
+        items.append(("", "Worked out", gs.CASE_WORKED_OUT.format(day=_day_words(read.get("day")), shared=gs.CASE_SHARED[dual],
                                                                   made=(read.get("made") or "")[11:16])))
     if case.get("pdop") is not None:
         items.append(("", "PDOP", f'{gs.CASE_PDOP.format(pdop=case["pdop"])}: {gs.CASE_TERMS["PDOP"]}'))
@@ -283,6 +283,9 @@ def _case_words(case):
     if case.get("metres") is not None:
         return None
     seen = case["seen"] if case.get("live_seen") is None else case["live_seen"]   # the page's, where it has no position
+    if case["kind"].startswith("multi"):
+        word, why = gs.CASE_NO_POSITION_MULTI
+        return word, why.format(seen=seen)
     if seen < gs.MIN_FOR_FIX:
         word, why = gs.CASE_NO_POSITION_FEW
         return word, why.format(seen=seen, needed=gs.MIN_FOR_FIX)
