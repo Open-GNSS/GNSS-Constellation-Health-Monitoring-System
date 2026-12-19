@@ -192,6 +192,17 @@ def test_every_city_outside_the_area_is_named_on_the_map():
     assert ">Tehran<" in drawn and ">Riyadh<" in drawn
 
 
+def test_the_land_shows_through_the_tiles_a_faded_sea_then_the_coast_in_a_halo():
+    alone = _alone([[150], [160]])
+    doc = _doc("2026-12-18", alone, regional=True)
+    doc["points"] = {"lat": [20.0, 10.0], "lon": [80.0, 85.0], "city": [None, None]}
+    drawn = _svg_text(ng.map_html("NavIC", doc, alone, "x", "worst"))
+    sea = drawn.index(f'fill-rule="evenodd" fill-opacity="{ns.GEO_SEA_FADE}"')   # the frame less the land: only the sea
+    assert 0 < ns.GEO_SEA_FADE <= 0.2   # more fades a sea tile toward the next step (ui/nutshell_settings.py)
+    halo, line = drawn.index('stroke-width="2.6"', sea), drawn.index('stroke-width="0.9"', sea)
+    assert sea < halo < line   # the coast over the fade, its line over its halo
+
+
 def test_the_headline_number_is_the_worst_pdop_or_the_share_without_a_position():
     today = date(2026, 12, 18)
     points = {"lat": [0.0, 60.0], "lon": [80.0, 90.0], "city": [None, None]}
