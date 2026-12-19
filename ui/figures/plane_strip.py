@@ -27,7 +27,8 @@ def opening(angles):
 
 
 def plane_strip(satellites):
-    """HTML with one SVG. satellites: [{label, u, slot_at (or None), state (palette.SLOT_*), title}]."""
+    """HTML with one SVG. satellites: [{label, u, slot_at (or None), state (palette.SLOT_*), title, not_usable}].
+    not_usable (its operator says so) draws the dot in the not-usable colour over its slot state."""
     start = opening([sat["u"] for sat in satellites] + [sat["slot_at"] for sat in satellites if sat["slot_at"] is not None])
 
     def _x(u):
@@ -39,7 +40,7 @@ def plane_strip(satellites):
             out.append(f'<circle cx="{_x(sat["slot_at"]):.1f}" cy="{LINE_Y}" r="9" fill="none" '
                        f'stroke="{palette.ACCENT}" stroke-width="2"/>')
     for sat in satellites:
-        colour = palette.SLOT_COLOURS[sat["state"]]
+        colour = palette.BAD if sat.get("not_usable") else palette.SLOT_COLOURS[sat["state"]]
         out.append(f'<circle cx="{_x(sat["u"]):.1f}" cy="{LINE_Y}" r="5.5" fill="{colour}">'
                    f'<title>{escape(sat["title"])}</title></circle>')
     labels, rows = centred_labels([(_x(sat["u"]), sat["label"]) for sat in satellites])

@@ -45,6 +45,7 @@ SIGNALS_TRACKED_WORDS = "{heard} of {open} open signals tracked"
 SIGNALS_NOT_TRACKED_WORDS = "{missing} of {open} open signals not tracked"
 SIGNALS_NO_DATA_WORD = "no data"
 
+PLANE_NOT_USABLE_WORDS = "not usable, by its operator"   # a plane strip's hover, before the source and the age
 NOT_USABLE_SENTENCE = "Its operator marks it not usable."
 NOT_USABLE_NOTICE_FACE = "Its operator marks it not usable: {notice}."
 NOTICE_FROM = "{number}, from {day}"
