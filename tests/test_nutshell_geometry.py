@@ -11,6 +11,12 @@ from ui import nutshell_geometry as ng
 from ui import nutshell_settings as ns
 
 
+@pytest.fixture(autouse=True)
+def _pdop_maps(monkeypatch):
+    """These tests build PDOP days; the metres tests below switch the measure themselves."""
+    monkeypatch.setattr(ns, "GEO_MEASURE", "pdop")
+
+
 def _utc_today():
     """The card's today: the UTC date (in India the local date runs ahead of it until 05:30)."""
     return datetime.now(timezone.utc).date()
@@ -186,6 +192,17 @@ def test_every_city_outside_the_area_is_named_on_the_map():
     assert ">Tehran<" in drawn and ">Riyadh<" in drawn
 
 
+def test_the_land_shows_through_the_tiles_a_faded_sea_then_the_coast_in_a_halo():
+    alone = _alone([[150], [160]])
+    doc = _doc("2026-12-18", alone, regional=True)
+    doc["points"] = {"lat": [20.0, 10.0], "lon": [80.0, 85.0], "city": [None, None]}
+    drawn = _svg_text(ng.map_html("NavIC", doc, alone, "x", "worst"))
+    sea = drawn.index(f'fill-rule="evenodd" fill-opacity="{ns.GEO_SEA_FADE}"')   # the frame less the land: only the sea
+    assert 0 < ns.GEO_SEA_FADE <= 0.2   # more fades a sea tile toward the next step (ui/nutshell_settings.py)
+    halo, line = drawn.index('stroke-width="2.6"', sea), drawn.index('stroke-width="0.9"', sea)
+    assert sea < halo < line   # the coast over the fade, its line over its halo
+
+
 def test_the_headline_number_is_the_worst_pdop_or_the_share_without_a_position():
     today = date(2026, 12, 18)
     points = {"lat": [0.0, 60.0], "lon": [80.0, 90.0], "city": [None, None]}
@@ -337,7 +354,7 @@ def test_the_tile_chart_draws_the_geometry_graph_s_edges_from_the_map_s_data(mon
                                                                              "chart_floor": 30, "chart_edges": 3}})
     monkeypatch.setattr(ns, "GEO_MEASURE", "metres")
     monkeypatch.setattr(ng, "bands", lambda: [("good", 0, 25, "ok"), ("moderate", 25, 50, "warn"), ("poor", 50, 1e9, "bad")])
-    assert ng.chart_edges() == {"floor": 30, "edges": [[25, "good", "warn"], [50, "moderate", "bad"]]}
+    assert ng.chart_edges() == {"floor": 30, "edges": [[25, "", "warn"], [50, "", "bad"]]}   # a step: its number alone
 
 
 def test_the_method_explains_the_measure_the_maps_show(monkeypatch):
@@ -351,7 +368,8 @@ def test_the_method_explains_the_measure_the_maps_show(monkeypatch):
 
 def test_the_script_escapes_band_words_and_takes_only_known_statuses():
     body = ng._COV_SCRIPT.split("script.textContent = `", 1)[1]
-    assert 'esc(word + " below " + edge)' in body and "var(--' + tone(status)" in body and "num ' + tone(b[2])" in body
+    assert 'esc((word ? word + " below " : "") + edge + W.unit)' in body and "ink(status, \"\")" in body
+    assert "num ' + tone(b[2])" in body and "/^#[0-9a-f]{6}$/i.test(s)" in body   # only a colour as a colour
 
 
 def test_each_tile_carries_its_stored_average_and_a_file_without_it_is_unreadable(monkeypatch):
@@ -386,3 +404,50 @@ def test_hover_floats_best_average_and_worst_without_moving_the_page():
     css = (Path(ng.__file__).parent / "nutshell.css").read_text()
     rule = css[css.index(".cov-hover {"):].split("}", 1)[0]
     assert "position: absolute" in rule and "pointer-events: none" in rule
+
+
+def test_metres_take_the_shared_step_scale(monkeypatch):
+    """Metres are drawn in the steps Geometry's numbers use (gs.METRE_SCALE): one solid colour per step, grey for no
+    position, every step a different colour, and the key names every step."""
+    from ui import geometry_settings as gs
+    monkeypatch.setattr(ns, "GEO_MEASURE", "metres")
+    assert [b[3] for b in ng.bands()] == [colour for _, colour in gs.METRE_SCALE]
+    assert [b[0] for b in ng.bands()][:2] == ["under 1 m", "1–2 m"] and ng.bands()[-1][0] == "25 m and over"
+    assert ng.band_fill(1.5) == (gs.METRE_SCALE[1][1], 1.0) and ng.band_fill(2.0) == (gs.METRE_SCALE[2][1], 1.0)
+    assert ng.band_fill(None) == (gs.METRE_NONE, 1.0) and ng.band_css(40.0) == gs.METRE_SCALE[-1][1]
+    assert len({colour for _, colour in gs.METRE_SCALE} | {gs.METRE_NONE}) == len(gs.METRE_SCALE) + 1
+    import base64
+    key = base64.b64decode(re.search(r"base64,([^\"]+)", ng.key_svg()).group(1)).decode()
+    assert all(b[0] in unescape(key) for b in ng.bands()) and ns.GEO_KEY_NONE in key
+
+
+def test_metres_tile_carries_its_pdop_quietly(monkeypatch):
+    """Under metres, each tile carries its PDOP of the day from the same file for the hover and the detail."""
+    alone = _alone([[150, 160], [None, 170]], no_fix=[0, 1])
+    doc = _doc(_utc_today().isoformat(), alone)
+    case = doc["sets"][0]["cases"][ns.COVERAGE_CASE]
+    case["measures"]["metres"] = {**case["measures"]["pdop"], "best": [3.1, None], "worst": [4.2, None],
+                                  "mean": [3.6, None]}
+    case["measures"]["pdop"] = {**case["measures"]["pdop"], "worst": [2.31, None]}
+    monkeypatch.setattr(ns, "GEO_MEASURE", "metres")
+    assert ng.pdop_line(doc, 0) == "PDOP: best 1.49 · average 1.90 · worst 2.31"
+    assert ng.pdop_line(doc, 1) == "PDOP: best 1.49 · average 1.90 · worst no position"
+    monkeypatch.setattr(ns, "GEO_MEASURE", "pdop")
+    assert ng.pdop_line(doc, 0) == ""
+
+
+def test_the_card_reads_today_s_file_then_yesterday_s_then_the_undated_one(monkeypatch):
+    """Files are named by day (tomorrow's, made at 23:35 UTC, never replaces today's); before the first dated run the
+    undated file is read."""
+    from datetime import timedelta
+    today = date(2026, 12, 19)
+    asked = []
+    store = {"GPS-2026-12-20": "tomorrow", "GPS-2026-12-18": "yesterday", "GPS": "undated"}
+    monkeypatch.setattr(ng, "read", lambda f: asked.append(f) or ({"day": store[f]} if f in store else None))
+    assert ng.newest("GPS", today) == {"day": "yesterday"}
+    assert asked == ["GPS-2026-12-19", "GPS-2026-12-18"]
+    store["GPS-2026-12-19"] = "today"
+    assert ng.newest("GPS", today) == {"day": "today"}
+    assert ng.newest("BeiDou-3 MEO", today + timedelta(days=5)) is None
+    store.clear(); store["NavIC"] = "undated"
+    assert ng.newest("NavIC", today) == {"day": "undated"}

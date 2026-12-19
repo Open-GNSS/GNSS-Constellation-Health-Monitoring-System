@@ -123,9 +123,19 @@ GEO_KEY_NONE = "no position"
 # line is packed in for the page (255 steps), the span its key and shading run over, and the tile chart's lowest top and
 # how many band edges it draws (the Geometry page's DOP graph: 3).
 COVERAGE_CASE = "alone/single"
-GEO_MEASURE = "pdop"
+GEO_MEASURE = "metres"
+# metres: position error, 3D, one standard deviation, from uere-model's day_cases (ui/uere_data.py); its bands are the
+# Geometry page's metres_status (#368), PDOP's band edges × gs.UERE_M (ui/nutshell_geometry.py bands).
 GEO_MEASURES = {"pdop": {"name": "PDOP", "unit": "", "places": 2, "step": 0.1, "bottom": 1, "top": 25,
-                         "chart_floor": 6, "chart_edges": 3}}
+                         "chart_floor": 6, "chart_edges": 3},
+                "metres": {"name": "position error", "unit": " m", "places": 1, "step": 0.4, "bottom": 0.5, "top": 100,
+                           "chart_floor": 5, "chart_edges": 6}}
+# Under a tile's metres, quieter: the same tile's PDOP of the day, from the same file (any measure but PDOP).
+GEO_PDOP_LINE = "PDOP: best {best} · average {mean} · worst {worst}"
+# How far the coverage maps fade the sea toward the page, so the land under the tiles keeps the fuller colour and its
+# outline shows. 0.15 leaves every faded step at least ΔE 12 nearer its own key colour than any other step on both themes
+# (0.3 already does not on the dark one: green and yellow both read as yellow-green).
+GEO_SEA_FADE = 0.15
 # Each tile's best and worst PDOP of the day as two maps side by side on one colour scale (small multiples; the
 # founder's pick of 18 Dec over a time strip and a range bar). A click on a tile turns the card to that tile's day.
 GEO_PAIR_CAPTIONS = {"best": "Best {measure} of the day", "worst": "Worst {measure} of the day"}
@@ -162,8 +172,14 @@ GEO_FOUR = ("A phone's blue dot comes from its GNSS receiver timing radio signal
 GEO_FOUR_LABELS = ("4 in view: a position", "3 in view: none")
 GEO_PDOP = ("Where the satellites sit matters too: bunched in one patch of sky they blur the fix. That blur is "
             "<b>PDOP</b>{q}, and the error is about <span class=\"nut-mono\">PDOP × {uere:g} m</span>.")
+GEO_METRES = ("Each tile's number is its <b>position error</b>{q}: the 3D error, one standard deviation, of a fix that "
+              "weights every satellite in view by its own range error (UERE). Each satellite's UERE is the root-sum-"
+              "square of four terms: <b>signal in space</b> ({sis}); <b>ionosphere</b>, measured, the {iono} map of "
+              "{iono_day} less the constellation's broadcast model; <b>troposphere</b>, modelled (RTCA DO-229); "
+              "<b>receiver noise and multipath</b>, assumed (EU-US ARAIM report). The colours are the "
+              "position-error steps Geometry's numbers use.")
 # The method's paragraph that explains the measure, and its tooltip's key (TIPS), by measure.
-GEO_MEASURE_METHOD = {"pdop": (GEO_PDOP, "pdop")}
+GEO_MEASURE_METHOD = {"pdop": (GEO_PDOP, "pdop"), "metres": (GEO_METRES, "metres")}
 GEO_HOW = {"Where": "a {grid}° tile over {area}, its centre's {measure} every {window} min of the UTC day",
            "Position": "{need} or more satellites above the elevation mask{q} of {mask:g}°",
            "Best, average, worst": ("the day's lowest and highest {measure}, and its average over the moments with "
@@ -249,6 +265,13 @@ TIPS = {
               ("Bunched", "PDOP 6: near 30 m"),
               ("Limit", "6: above it the GPS standard stops counting a place as served")],
              "Position error ≈ PDOP × 5 m assumed range error.", "pdop"),
+    "metres": ("Position error, 3D, one standard deviation",
+               [("What", "how far a fix from this constellation alone lands from the true place, at this moment"),
+                ("Signal in space", "measured, published, per constellation"),
+                ("Ionosphere", "measured map less the broadcast model, single frequency"),
+                ("Troposphere", "modelled, RTCA DO-229"),
+                ("Receiver", "noise and multipath, assumed, EU-US ARAIM report")],
+               "Each satellite is weighted by its own range error; the same geometry as PDOP.", "pdop"),
     "mask": ("Elevation mask",
              [("What", "a satellite lower in the sky than this angle above the horizon is not counted"),
               ("This map", "{mask:g}°")],

@@ -7,6 +7,7 @@ from config.config import (CHINA_KEY_POINTS, DEFAULT_PARAMS, DOP_QUALITY_THRESHO
                            INDIA_EXTREME_POINTS, JAPAN_KEY_POINTS, MEO_SYSTEMS)
 from analysis.score_rules import DRIFT_TOLERANCE_TILTED
 from ui import palette
+from ui.uere_settings import SIS_SOURCE, SIS_SOURCE_WORDS
 
 # The page's sections, in the order offered.
 SECTIONS = ["Position quality", "Sky and ground", "Orbit trends"]
@@ -120,17 +121,25 @@ DOP_MEASURES = [
     ("VDOP", "Vertical", "where you are up and down"),
     ("TDOP", "Time", "the receiver's own clock"),
 ]
-# What a distance measurement is worth. ASSUMPTION, ours: about 5 m (one standard deviation) of user equivalent range
-# error (UERE) in each satellite's measured range for a single-frequency civil receiver. Its size is in the few-metre
-# range of the user range error budgets in Kaplan and Hegarty, Understanding GPS/GNSS (3rd ed., 2017); GPS.gov quotes
-# about 4.9 m (95 %) for a phone in the open. Not measured here: change it and every metre figure follows.
+# Overview's Geometry card only (ui/nutshell_geometry.py), until it reads the daily position-error files as Geometry
+# does (ui/uere_data.py): ASSUMPTION, about 5 m (one standard deviation) of user equivalent range error, single
+# frequency (Kaplan and Hegarty, Understanding GPS/GNSS, 3rd ed., 2017; GPS.gov). Geometry no longer uses it.
 UERE_M = 5.0
-# Dual frequency: 1.59 m, 1σ, the total of the Galileo OS Service Definition Document, issue 1.3 (Nov 2023), p. 49,
-# Table 34, typical UERE budget for dual frequency E1/E5a, rural vehicle, at 5° elevation (0.72 m at 90°); the residual
-# ionospheric error falls from 6–3 m (Table 33, single frequency) to 0.08–0.03 m. A Galileo budget, applied to every
-# constellation as UERE_M is.
-# https://www.gsc-europa.eu/sites/default/files/sites/all/files/Galileo-OS-SDD_v1.3.pdf
-UERE_DUAL_M = 1.59
+# Position error's colour scale: one table for Geometry's numbers and Overview's coverage maps (ui/figures/geometry.py
+# metre_step). The good-to-bad order readers know from air-quality maps: the US EPA Air Quality Index colours, green,
+# yellow, orange, red, purple, maroon (EPA, Technical Assistance Document for the Reporting of Daily Air Quality - the
+# Air Quality Index, EPA-454/B-24-002, May 2024, the AQI colour table: RGB 0,228,0 / 255,255,0 / 255,126,0 /
+# 255,0,0 / 143,63,151 / 126,0,35), with yellow-green (CSS "yellowgreen", 154,205,50) between green and yellow for a
+# seventh step. Neighbouring steps differ by ΔE*ab 38 to 107 (a just-noticeable difference is about 2.3); every step is
+# ΔE 56 or more from the dark theme's background and 80 or more from a light one. Red and green are hard to tell apart
+# for some readers, so colour is never the only cue: the key names each step's range and every number is written
+# beside its square. The edges split the 19 Dec 2026 coverage files (one constellation alone, single frequency, every
+# tile and moment): GPS, Galileo and BeiDou run from about 0.8 m at their best to 5-6 m at their worst, so 1, 2, 3 and
+# 5 m split them; GLONASS 4-10 m and QZSS 4-17 m fall in 5-10 and 10-25; NavIC alone is 30 m and over, the last step.
+# [(upper edge in metres, colour)], the last open-ended. No position and no data are grey (METRE_NONE).
+METRE_SCALE = [(1, "#00e400"), (2, "#9acd32"), (3, "#ffff00"), (5, "#ff7e00"), (10, "#ff0000"), (25, "#8f3f97"),
+               (float("inf"), "#7e0023")]
+METRE_NONE = "#6b7280"
 # The four position-error cases under each place card (label templates; {constellation} is the page's constellation).
 # (kind, the satellites used, the frequency): the row's heading in two parts, the first the stronger.
 CASE_ROW_LABELS = (
@@ -139,41 +148,79 @@ CASE_ROW_LABELS = (
     ("own_dual", "{constellation} alone", "dual frequency"),
     ("multi_dual", "Multi-constellation", "dual frequency"),
 )
-# What each row's tooltip defines, by term, and the sources it names for the row's numbers.
-CASE_TERMS = {
-    "PDOP": "position dilution of precision: how the satellites' layout scales one range error into a position error; "
-            "worked out here from each satellite's newest element set (the orbit data in the header), above the "
-            "elevation mask set on this page",
-    "UERE": "user equivalent range error: the error in one satellite's measured range, one standard deviation",
-    "Single frequency": "one civil band: the ionosphere's delay is only modelled, the largest error left",
-    "Dual frequency": "two civil bands: the dual-frequency ionospheric correction removes almost all of the "
-                      "ionosphere's delay",
-    "Multi-constellation": "every constellation's in-service satellites above the elevation mask together, as a "
-                           "receiver that mixes them",
+# Each case row's card, read at a glance (the founder, 19 Dec: prioritise, organise, highlight what matters): a large
+# top line, the metres and the term that weighs most now; a four-row table of each term's share of the position error
+# with its kind; three short facts; definitions only in the page's help.
+CASE_TOP = "≈ {metres} · mostly {what} ({share}{shared})"
+CASE_TOP_SHARED = ", shared across the sky"
+CASE_TERM_ROWS = (   # (term, label, what it is in the top line)
+    ("iono", "Ionosphere", "the ionosphere"), ("sis", "Signal in space", "the satellites' own orbit and clock errors"),
+    ("tropo", "Troposphere", "the troposphere"), ("noise", "Receiver", "the receiver's noise and multipath"))
+# Each term's kind on the table, by frequency (False single, True dual), and its source on hover of the kind.
+CASE_KIND = {
+    "sis": {"published": ("measured", "published measured signal-in-space error per constellation (Montenbruck and "
+                                      "Steigenberger 2025; Hauschild and Montenbruck 2021; Montenbruck et al. 2015)"),
+            "broadcast": ("broadcast", "each satellite's own URA/SISA, BKG's copy of the broadcast messages")},
+    "iono": {False: ("measured", "the global ionosphere map less the constellation's broadcast correction; one error "
+                                 "across the sky, not averaged away"),
+             True: ("assumed", "what dual frequency leaves: Galileo OS Service Definition Document 1.3, Table 34")},
+    "tropo": {False: ("modelled", "what a receiver's standard correction leaves: RTCA DO-229; one zenith error shared"),
+              True: ("modelled", "what a receiver's standard correction leaves: RTCA DO-229; one zenith error shared")},
+    "noise": {False: ("assumed", "an aviation-grade receiver: EU-US ARAIM Milestone 3, Eq. 37; a phone's is larger"),
+              True: ("assumed", "an aviation-grade receiver (ARAIM Milestone 3), times the two signals' noise factor")},
 }
-CASE_WORKED_OUT = "PDOP × UERE"
-CASE_PDOP = "{pdop:.1f} now"
-CASE_SATELLITES = "{seen} of {total} counted in view: {constellations}"
-CASE_UERE = {False: f"{UERE_M:g} m, assumed (Kaplan and Hegarty; GPS.gov)",
-             True: f"{UERE_DUAL_M:g} m, Galileo OS Service Definition Document 1.3, Table 34"}
-CASE_BANDS = ("{qualified} of {counted} counted satellites tracked on two civil bands by IGS stations on {day} (the "
-              "Signals section)")
-CASE_MISSING = "no orbit data, so not counted: {parts}"
+CASE_SHARE_HEAD = ("Adds to the error", "m", "")
+CASE_FACT_SATELLITES = "{seen} in view, of {used} counted: {constellations}"
+CASE_FACT_MAP = "Ionosphere map: {map_name}, {map_day}"
+CASE_FACT_CHECK = "Checked at IISC on 17 Dec: worked out about 25 % under the error measured there"
+CASE_FACT_NEAREST = "Read at the nearest point worked out, {km:,.0f} km away"
+CASE_FACT_FLAGGED = "Left out, each broadcasting an accuracy over 6,144 m: {names}"
+CASE_FACT_BANDS = "{qualified} of {counted} counted were tracked on two civil bands on {day}"
+CASE_FACT_NO_MAP = "{n} had no ionosphere map value: half the broadcast correction, assumed"
+CASE_FACT_SIS_ASSUMED = "{n} broadcast no accuracy and take the published figure, assumed"
+CASE_FOOT = "What PDOP, single and dual frequency mean: the help at the foot of the page"
+CASE_MISSING = "No orbit data, so not counted: {parts}"
+CASE_NEAREST = "at the nearest point worked out, {km:,.0f} km away"
 # Where a case has no number: (the word in the number's place, the reason on the small line under it).
 CASE_NO_POSITION_FEW = ("no position", "{seen} in view, {needed} needed")
 CASE_NO_POSITION_LAYOUT = ("no position", "layout too poor")
+# Several constellations: one receiver clock each, so a position needs 3 + one per constellation in view.
+CASE_NO_POSITION_MULTI = ("no position", "{seen} in view: 3 plus one per constellation needed, or the layout too poor")
 CASE_NO_DATA_NO_DUAL = ("no data", "no satellite tracked on two civil bands on {day}")
 CASE_NO_DATA_UNREADABLE = ("no data", "the IGS tracking file could not be read")
+CASE_NO_DATA_NONE_LEFT = ("no data", "every satellite flags itself unfit")
+# Where the page gives a position now but the file's 15 minutes did not (a satellite rose since, or one was left out).
+CASE_WINDOW_NO_POSITION = "no position in the file's 15 minutes: {why}"
+# Where the daily position-error file (ui/uere_data.py) gives no number for now: (word, reason).
+CASE_NO_FILE = {"missing": ("no data", "the position-error file could not be read"),
+                "stale": ("no data", "the position-error file is for {day}"),
+                "settings": ("no data", "worked out daily at {mask:g}° for in-service satellites"),
+                "status": ("no data", "worked out for in-service satellites; the operating status could not be read"),
+                "range": ("no data", "worked out daily from the last {days} days of orbit records")}
 # What every metre figure on the page is, said once: behind "position error" wherever it is written, and in the help.
 # (label, words). Facts: civil GPS is not degraded (Selective Availability ended 2 May 2000); GPS.gov's SPS
 # Performance Standard gives about 9 m horizontal, 95 %, worldwide.
-POSITION_ERROR_LEAD = "Position error: an approximation, not a measurement"
+POSITION_ERROR_LEAD = "Position error: worked out, not measured"
 POSITION_ERROR = [
-    ("Worked out", f"PDOP of the satellites above the elevation mask × {UERE_M:g} m, the assumed user equivalent "
-                   "range error (UERE: one standard deviation, single frequency)"),
-    ("Counts", f"the big number is this constellation alone, single frequency ({UERE_M:g} m); the four rows under it "
-               "compare multi-constellation and dual frequency (open civil signals only, not authorized or precise "
-               "signals)"),
+    ("Worked out", "each satellite above the elevation mask has its own range error, one standard deviation: signal "
+                   "in space, ionosphere, troposphere and receiver together; the satellites are then counted by those "
+                   "errors (weighted least squares), one receiver clock per constellation. One troposphere zenith error "
+                   "and, on single frequency, the ionosphere's measured error are shared by the satellites, so adding "
+                   "satellites does not average them away. Once a day, for every 15 minutes of the UTC day"),
+    ("Checked", "at IGS station IISC, Bengaluru, on 17 Dec 2026: GPS alone 1.7 m worked out against about 2.2 m "
+                "measured from its observations; every constellation together 1.4 m against about 1.8 m"),
+    ("Signal in space", f"{SIS_SOURCE_WORDS[SIS_SOURCE]}, per constellation"),
+    ("Ionosphere", "measured: the newest global ionosphere map (CODE's, else ESA's) at the same time of day, less "
+                   "the constellation's broadcast correction; each tooltip names the map and its day"),
+    ("Troposphere", "modelled: what is left after a receiver's standard correction (RTCA DO-229)"),
+    ("Receiver", "assumed: noise and multipath of an aviation-grade receiver (EU-US ARAIM Milestone 3); a phone's "
+                 "are larger"),
+    ("Single or dual frequency", "one civil band leaves the ionosphere's delay to a model, the largest error left; "
+                                 "two bands remove almost all of it"),
+    ("Multi-constellation", "every constellation's in-service satellites together, as a receiver that mixes them, "
+                            "one receiver clock per constellation"),
+    ("Counts", "the big number is this constellation alone, single frequency; the four rows under it compare "
+               "multi-constellation and dual frequency (open civil signals only, not authorized or precise signals)"),
     ("For scale", "GPS.gov's SPS Performance Standard gives about 9 m horizontal (95 %) worldwide for civil GPS, "
                   "which has not been degraded since Selective Availability ended on 2 May 2000"),
 ]
@@ -193,9 +240,6 @@ BUNCHED_ANGLES = (80, 100)     # ...and two bunched together overhead
 SPREAD_TITLES = ("Spread across the sky", "Bunched together")
 SPREAD_WORDS = [("Rings", "each satellite's range, as wide as its error: the same error for all four"),
                 ("Lit patch", "where the receiver could be: small when spread, a long smear when bunched")]
-# What each band's metres are like, to the upper edge of the band (roughly: 5 m a car, 10 m a bus, 25 m a swimming pool).
-BAND_LIKE = {"Ideal": "a large car", "Excellent": "a bus", "Good": "a swimming pool", "Moderate": "an Olympic pool",
-             "Fair": "a football pitch", "Poor": "more than a football pitch"}
 DOP_BANDS = DOP_QUALITY_THRESHOLDS
 SEEN_WORDS = "above the elevation mask; a position needs at least 4"
 SEEN_POINTS = [("Counted", "above the elevation mask"), ("Needed", f"at least {MIN_FOR_FIX} for a position")]   # the same, in a tooltip
@@ -256,7 +300,8 @@ HELP = [
         ("Spread or bunched", SPREAD_WORDS, "spread"),
         "Each DOP",
         "In metres",
-        ("Quality bands", [("Bands", DOP_SOURCE), ("Metres", f"PDOP × {UERE_M:g} m, to the band's upper edge")], "bands"),
+        ("Quality bands", [("Bands", DOP_SOURCE), ("Metres", "no fixed metres per band: each place's come from each "
+                                                             "satellite's own range error (Position error)")], "bands"),
     ]),
     ("planet", "Sky and ground", [
         *[(term, words, icon) for icon, term, words in SKY_GROUND_KEY],
