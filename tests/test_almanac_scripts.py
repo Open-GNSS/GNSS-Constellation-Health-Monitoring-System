@@ -53,6 +53,17 @@ class FakeAPI:
         return SimpleNamespace(status_code=200, headers={}, json=lambda: receipt)
 
 
+GSC_SAVED = Path(__file__).parent / "fixtures" / "gsc"   # the GSC page and notices, saved (tests/test_almanac_gsc.py)
+
+
+@pytest.fixture(autouse=True)
+def saved_gsc_pages(monkeypatch):
+    """No test here reads gsc-europa.eu: read_gsc's own folder seam reads the saved copy (19 Dec: the live page timed
+    out on 3.12). read_gsc binds requests.get when it is defined, so patching requests.get never reached it."""
+    real = script.read_gsc
+    monkeypatch.setattr(script, "read_gsc", lambda *, get=None, directory=None: real(directory=directory or GSC_SAVED))
+
+
 @pytest.fixture
 def api(monkeypatch):
     api = FakeAPI()
