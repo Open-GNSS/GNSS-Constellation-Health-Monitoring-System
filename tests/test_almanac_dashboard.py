@@ -267,3 +267,22 @@ def test_one_status_time_is_said_once_on_home_whether_read_live_or_from_the_cach
     cached = status._age_line({"snapshot": snapshot, "live": False, "error": status.almanac_snapshot.NOT_READ_YET})
     assert live == cached == "Operating status as of 13:43 UTC"
     assert status.combine([{"almanac_line": live}, {"almanac_line": cached}])["almanac_line"] == live
+
+
+def test_plane_view_marks_a_satellite_its_operator_says_is_not_usable(reading, galileo, monkeypatch):
+    """19 Dec: the Galileo plane view drew E01 and E22 like any satellite while the card said 5 not usable."""
+    from ui import palette
+    from ui.figures.plane_strip import plane_strip
+    drawn = []
+    monkeypatch.setattr(meo_overview, "plane_strip", lambda sats: drawn.extend(sats) or "<svg></svg>")
+    measured = system_summary.summary("Galileo", galileo)
+    for row in galileo["rows"]:
+        row.update(slot=row["signal_id"], slot_at=row["u"])
+    drift = {"rate": 0.0, "offset": 0.0, "offset_limit": 2, "gap": None, "gap_limit": 2}
+    meo_overview._plane_card("A", galileo["rows"], drift, measured["operating"], measured["almanac_line"])
+    sats = {sat["label"]: sat for sat in drawn}
+    assert sats["E01"]["not_usable"] and not sats["E02"]["not_usable"] and not sats["E03"]["not_usable"]
+    assert f'fill="{palette.BAD}"' in plane_strip(drawn) and f'fill="{palette.BAD}"' not in plane_strip(drawn[1:])
+    assert sats["E01"]["title"].endswith(f"in step; not usable, by its operator · {SOURCE} · Operating status as of 06:41 UTC")
+    for label in ("E02", "E03"):   # no data and in service are drawn by their geometry, as before
+        assert sats[label]["state"] == palette.SLOT_IN and "not usable" not in sats[label]["title"]
