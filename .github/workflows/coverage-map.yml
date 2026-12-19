@@ -36,7 +36,7 @@ jobs:
       - name: Build coverage files
         id: build
         run: |
-          DAY=$(date -u +%Y-%m-%d)
+          DAY=$(date -u -d '+4 hours' +%Y-%m-%d)   # tomorrow from 20:00 UTC, else today, as uere-map.yml
           echo "day=$DAY" >> "$GITHUB_OUTPUT"
           python scripts/coverage_map.py --out-dir "$RUNNER_TEMP/coverage" --day "$DAY"
         env:
@@ -64,6 +64,15 @@ jobs:
             [ "$remote_exit" -eq 2 ] || exit "$remote_exit"
           fi
           cp "$RUNNER_TEMP/coverage"/*.json .
+          # Each day's file has its own name (GPS-2026-12-19.json): keep yesterday's, today's and tomorrow's only. The
+          # undated files from before go at the first run that makes today's, so the card always has one to read.
+          KEEP_FROM=$(date -u -d "$DAY -2 days" +%Y-%m-%d)
+          for file in *.json; do
+            stem=${file%.json}
+            if [[ ! "$stem" =~ -[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]; then
+              if [ "$DAY" = "$(date -u +%Y-%m-%d)" ]; then git rm --quiet -- "$file"; fi
+            elif [[ "${stem: -10}" < "$KEEP_FROM" ]]; then git rm --quiet -- "$file"; fi
+          done
           for file in *.json; do git add -- "$file"; done
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

@@ -417,3 +417,20 @@ def test_metres_tile_carries_its_pdop_quietly(monkeypatch):
     assert ng.pdop_line(doc, 1) == "PDOP: best 1.49 · average 1.90 · worst no position"
     monkeypatch.setattr(ns, "GEO_MEASURE", "pdop")
     assert ng.pdop_line(doc, 0) == ""
+
+
+def test_the_card_reads_today_s_file_then_yesterday_s_then_the_undated_one(monkeypatch):
+    """Files are named by day (tomorrow's, made at 23:35 UTC, never replaces today's); before the first dated run the
+    undated file is read."""
+    from datetime import timedelta
+    today = date(2026, 12, 19)
+    asked = []
+    store = {"GPS-2026-12-20": "tomorrow", "GPS-2026-12-18": "yesterday", "GPS": "undated"}
+    monkeypatch.setattr(ng, "read", lambda f: asked.append(f) or ({"day": store[f]} if f in store else None))
+    assert ng.newest("GPS", today) == {"day": "yesterday"}
+    assert asked == ["GPS-2026-12-19", "GPS-2026-12-18"]
+    store["GPS-2026-12-19"] = "today"
+    assert ng.newest("GPS", today) == {"day": "today"}
+    assert ng.newest("BeiDou-3 MEO", today + timedelta(days=5)) is None
+    store.clear(); store["NavIC"] = "undated"
+    assert ng.newest("NavIC", today) == {"day": "undated"}

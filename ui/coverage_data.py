@@ -196,6 +196,12 @@ def file_name(name):
     return ns.GEO_BEIDOU_NAME if name in ns.GEO_BEIDOU else name
 
 
+def day_file(name, day):
+    """One constellation's file for one UTC day, e.g. GPS-2026-12-19, as uere-data names them: tomorrow's (made at
+    23:35 UTC) never replaces today's while today lasts."""
+    return f"{file_name(name)}-{day.isoformat()}"
+
+
 def build(name, result, day, reading=None, other=None, now=None, uere=None):
     """One constellation's coverage JSON (version 2 contract); `other` is the other BeiDou part's load result. uere:
     scripts/uere_map.py inputs(day), and the case's position error in metres is worked out beside PDOP by uere-model's
