@@ -304,3 +304,55 @@ def test_a_file_with_fewer_maps_than_it_declares_is_refused():
     cut = text[:text.index("END OF TEC MAP") + len("END OF TEC MAP")] + "\n"
     with pytest.raises(ValueError):
         um.read_ionex(cut)
+
+
+def test_one_clock_per_constellation_as_a_multi_constellation_receiver_solves():
+    # the master's hand check (18 Dec): a multi-constellation fix needs each system's time offset as an unknown
+    sats = _sky(np.random.default_rng(20), 10)
+    groups = ["G"] * 6 + ["E"] * 4
+    sigma = np.full((1, 10), 2.0)
+    shared, _, _ = um.position_sigma_grid(sats, sigma, [22.57], [88.36], 5)
+    own, pdop, _ = um.position_sigma_grid(sats, sigma, [22.57], [88.36], 5, groups)
+    # by hand: rows [e, n, u, 1 if G, 1 if E]
+    enu = um.look(sats, [22.57], [88.36])[0]
+    A = np.hstack([enu, np.array([[g == "G", g == "E"] for g in groups], float)])
+    assert own[0] == pytest.approx(2.0 * np.sqrt(np.trace(np.linalg.inv(A.T @ A)[:3, :3])))
+    assert own[0] >= shared[0] and pdop[0] == pytest.approx(own[0] / 2.0)
+    # one constellation: the same as one clock for all
+    alone, _, _ = um.position_sigma_grid(sats, sigma, [22.57], [88.36], 5, ["G"] * 10)
+    assert alone[0] == pytest.approx(shared[0])
+    # a constellation with one satellite in view adds a clock and a range: it tells the position nothing
+    one_e = ["G"] * 9 + ["E"]
+    lone, _, _ = um.position_sigma_grid(sats, sigma, [22.57], [88.36], 5, one_e)
+    gps_only, _, _ = um.position_sigma_grid(sats[:9], sigma[:, :9], [22.57], [88.36], 5)
+    assert lone[0] == pytest.approx(gps_only[0])
+    # 3 + 2 clocks unknowns: four satellites from two constellations give no position
+    four, _, _ = um.position_sigma_grid(sats[:4], sigma[:, :4], [22.57], [88.36], 5, ["G", "G", "E", "E"])
+    assert np.isnan(four[0])
+
+
+def test_an_error_shared_by_every_satellite_goes_into_the_clock_and_a_mapped_one_does_not_shrink():
+    sats = _sky(np.random.default_rng(21), 9)
+    enu = um.look(sats, [22.57], [88.36])
+    seen = um.in_view(enu, 5)
+    sigma = np.full((1, 9), 1.0)
+    base, _ = um.weighted_fix(enu, seen, sigma, independent=np.zeros((1, 9)))
+    assert base[0] == pytest.approx(0.0, abs=1e-12)
+    # the same 3 m on every range is a clock error: the position does not move
+    flat, _ = um.weighted_fix(enu, seen, sigma, independent=np.zeros((1, 9)), bias=np.full((1, 9), 3.0))
+    assert flat[0] == pytest.approx(0.0, abs=1e-9)
+    # a zenith error mapped to each satellite moves the position, and 30 more satellites do not average it away
+    mapping = 1 / np.sin(np.arcsin(enu[0, :, 2]))
+    few, _ = um.weighted_fix(enu, seen, sigma, independent=np.zeros((1, 9)), common=0.12 * mapping[None])
+    many_sats = np.vstack([sats, _sky(np.random.default_rng(22), 30)])
+    enu_many = um.look(many_sats, [22.57], [88.36])
+    many, _ = um.weighted_fix(enu_many, um.in_view(enu_many, 5), np.full((1, 39), 1.0), independent=np.zeros((1, 39)),
+                              common=0.12 / enu_many[0, :, 2][None])
+    lone_few, _ = um.weighted_fix(enu, seen, sigma)
+    lone_many, _ = um.weighted_fix(enu_many, um.in_view(enu_many, 5), np.full((1, 39), 1.0))
+    assert few[0] > 0.01 and many[0] / few[0] > 0.9    # shared: no smaller with four times the satellites
+    assert lone_many[0] / lone_few[0] < 0.7             # independent: shrinks
+    # without shared errors the old answer: R = W⁻¹
+    plain, _ = um.weighted_fix(enu, seen, np.full((1, 9), 2.0))
+    same, _ = um.weighted_fix(enu, seen, np.full((1, 9), 2.0), independent=np.full((1, 9), 4.0))
+    assert same[0] == pytest.approx(plain[0])

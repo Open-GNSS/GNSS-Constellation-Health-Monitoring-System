@@ -124,7 +124,14 @@ def day_cases(own, others, dual, accuracy, gim, coeffs, lats, lons, times, mask_
             band = "dual" if kind.endswith("dual") else "single"
             parts = {"sis": terms["sis"], "iono": terms[f"iono_{band}"], "tropo": terms["tropo"],
                      "noise": terms[f"noise_{band}"]}
-            case["sigma"][:, w], case["pdop"][:, w] = um.weighted_fix(enu, seen, um.uere_rss(*parts.values()))
+            # weighted by each satellite's whole error; propagated with what is shared: one troposphere zenith error
+            # mapped to every satellite, and the measured ionosphere error itself (single frequency)
+            # off the map the ionosphere stays an independent guess (half the model); dual's residual is independent
+            iono_own = np.where(terms["has_map"], 0.0, parts["iono"]) if band == "single" else parts["iono"]
+            own_var = parts["sis"] ** 2 + parts["noise"] ** 2 + iono_own ** 2
+            case["sigma"][:, w], case["pdop"][:, w] = um.weighted_fix(
+                enu, seen, um.uere_rss(*parts.values()), letters, independent=own_var, common=parts["tropo"],
+                bias=terms["iono_signed"] if band == "single" else None)
             case["seen"][:, w] = seen.sum(1)
             with np.errstate(invalid="ignore"):
                 for term, values in parts.items():

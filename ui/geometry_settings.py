@@ -144,8 +144,10 @@ CASE_TERMS = {
     "Multi-constellation": "every constellation's in-service satellites above the elevation mask together, as a "
                            "receiver that mixes them",
 }
-CASE_WORKED_OUT = ("each satellite's range counted by its own error (weighted least squares), for this 15 minutes; "
-                   "the file for {day} was worked out at {made} UTC")
+CASE_WORKED_OUT = ("each satellite's range weighted by its own error (weighted least squares), one receiver clock per "
+                   "constellation; what the satellites share (the ionosphere's error, one troposphere zenith error) is "
+                   "counted as shared, so more satellites do not average it away. For this 15 minutes; the file for "
+                   "{day} was worked out at {made} UTC")
 CASE_PDOP = "{pdop:.1f} now"
 CASE_SATELLITES = "{seen} of {total} counted in view: {constellations}"
 CASE_RANGE_LEAD = "typical of the {seen} in view (root mean square, one standard deviation), of which:"
@@ -154,11 +156,14 @@ CASE_RANGE_LEAD = "typical of the {seen} in view (root mean square, one standard
 CASE_TERM_WORDS = {
     "sis": ("Signal in space", {False: "{sis}: {sis_from}", True: "{sis}: {sis_from}"}),
     "iono": ("Ionosphere", {False: "measured, the {map_name} of {map_day} at this time, less the broadcast "
-                                   "correction ({model})",
+                                   "correction ({model}); counted as the error itself, the same sign over much of the "
+                                   "sky",
                             True: "assumed, what dual frequency leaves: Galileo OS Service Definition Document 1.3, "
                                   "Table 34"}),
-    "tropo": ("Troposphere", {False: "modelled, what is left after a receiver's standard correction: RTCA DO-229",
-                              True: "modelled, what is left after a receiver's standard correction: RTCA DO-229"}),
+    "tropo": ("Troposphere", {False: "modelled, what is left after a receiver's standard correction: RTCA DO-229; one "
+                                     "zenith error shared by every satellite",
+                              True: "modelled, what is left after a receiver's standard correction: RTCA DO-229; one "
+                                    "zenith error shared by every satellite"}),
     "noise": ("Receiver", {False: "assumed, noise and multipath of an aviation-grade receiver (EU-US ARAIM Milestone 3); "
                                   "a phone's are larger",
                            True: "assumed, as single frequency, times the noise factor of the two signals each "
@@ -195,7 +200,11 @@ POSITION_ERROR_LEAD = "Position error: worked out, not measured"
 POSITION_ERROR = [
     ("Worked out", "each satellite above the elevation mask has its own range error, one standard deviation: signal "
                    "in space, ionosphere, troposphere and receiver together; the satellites are then counted by those "
-                   "errors (weighted least squares). Once a day, for every 15 minutes of the UTC day"),
+                   "errors (weighted least squares), one receiver clock per constellation. The ionosphere's measured "
+                   "error and one troposphere zenith error are shared by the satellites, so adding satellites does not "
+                   "average them away. Once a day, for every 15 minutes of the UTC day"),
+    ("Checked", "at IGS station IISC, Bengaluru, on 17 Dec 2026: GPS alone 1.7 m worked out against about 2.2 m "
+                "measured from its observations; every constellation together 1.4 m against about 1.8 m"),
     ("Signal in space", f"{SIS_SOURCE_WORDS[SIS_SOURCE]}, per constellation"),
     ("Ionosphere", "measured: the newest global ionosphere map (CODE's, else ESA's) at the same time of day, less "
                    "the constellation's broadcast correction; each tooltip names the map and its day"),

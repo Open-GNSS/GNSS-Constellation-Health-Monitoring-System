@@ -292,7 +292,8 @@ def in_view(enu, mask_deg):
 
 def range_terms(enu, lats, lons, letters, sis, gim, map_when, coeffs, seconds_of_day, dual_factor=None):
     """Each satellite's 1σ range error terms in metres at each place, (places, satellites) arrays, NaN out of view:
-    sis, iono_single, iono_dual, tropo, noise_single, noise_dual; and has_map (bool: the map had a value).
+    sis, iono_single, iono_dual, tropo, noise_single, noise_dual; iono_signed (the single-frequency error itself,
+    map less model, 0 off the map); and has_map (bool: the map had a value).
 
     letters: each satellite's constellation letter; sis: each satellite's signal-in-space σ (metres); dual_factor: each
     satellite's ionosphere-free noise factor (default: its constellation's DUAL_PAIR_HZ pair). The ionosphere
@@ -318,47 +319,78 @@ def range_terms(enu, lats, lons, letters, sis, gim, map_when, coeffs, seconds_of
     has_map = np.isfinite(vertical) & np.isfinite(el)
     measured = slant_delay_m(vertical, m_e, single_hz)
     iono_single = np.where(has_map, np.abs(measured - model), us.IONO_NO_MAP_M_FACTOR * np.abs(model))
+    iono_signed = np.where(has_map, measured - model, 0.0)   # the error itself, same sign over much of the sky
     noise = noise_sigma_single_m(el)
     factor = (np.array([iono_free_factor(*us.DUAL_PAIR_HZ[x][:2]) for x in letters]) if dual_factor is None
               else np.asarray(dual_factor, float))
     return {"sis": np.where(np.isfinite(el), np.asarray(sis, float)[None, :], np.nan),
-            "iono_single": iono_single, "iono_dual": us.DUAL_IONO_ZENITH_M * m_e, "tropo": tropo_sigma_m(el),
+            "iono_single": iono_single, "iono_signed": iono_signed, "iono_dual": us.DUAL_IONO_ZENITH_M * m_e,
+            "tropo": tropo_sigma_m(el),
             "noise_single": noise, "noise_dual": noise * factor, "has_map": has_map}
 
 
-def weighted_fix(enu, seen, sigma):
+def weighted_fix(enu, seen, sigma, groups=None, independent=None, common=None, bias=None):
     """(σ_3D, PDOP) per place: the 1σ 3D position error from weighted least squares, W = diag(1/σ_i²),
     σ_3D = sqrt(trace of the position block of (AᵀWA)⁻¹), and the unweighted PDOP; NaN where there is no position.
 
-    seen: (places, satellites) the satellites used; sigma: their 1σ range errors. A position exists only where the
-    UNWEIGHTED layout passes every test of analysis/dop_calculations.calculate_dop_values (4 or more, condition number,
-    determinant, positive variances, GDOP ≥ PDOP ≥ HDOP and VDOP, GDOP ≤ 100), batched, so a place gets a figure
-    exactly where the Geometry page gets a PDOP. With every σ_i equal to s, σ_3D = PDOP × s."""
-    rows = np.where(seen[..., None], np.concatenate([np.nan_to_num(enu), np.ones(seen.shape + (1,))], -1), 0.0)
-    normal = np.einsum("psi,psj->pij", rows, rows)
+    seen: (places, satellites) the satellites used; sigma: their 1σ range errors; groups: each satellite's
+    constellation (any labels), one receiver clock unknown per constellation, as a multi-constellation receiver solves
+    for each system's time offset (inter-system bias); None is one clock for all. A position exists only where the
+    UNWEIGHTED layout passes every test of analysis/dop_calculations.calculate_dop_values (3 + one per clock or more in
+    view, condition number, determinant, positive variances, GDOP ≥ PDOP ≥ HDOP and VDOP, GDOP ≤ 100), batched, so with
+    one constellation a place gets a figure exactly where the Geometry page gets a PDOP. With every σ_i equal to s,
+    σ_3D = PDOP × s.
+
+    The receiver weights by sigma (W); the error it is left with need not be independent across satellites. With
+    independent (each satellite's own variance, metres²), common (a per-satellite 1σ shared by all: one zenith error
+    mapped to each, covariance c cᵀ) and bias (an error vector itself, metres: the measured ionosphere residual, the
+    same sign over much of the sky), σ_3D² = trace of the position block of K R Kᵀ + |K b|²,
+    K = (AᵀWA)⁻¹AᵀW, R = diag(independent) + c cᵀ. Without them R = W⁻¹ and σ_3D² = trace (AᵀWA)⁻¹. Independent errors
+    shrink as satellites are added; shared ones do not, which is why a multi-constellation fix measured at IISC on 17
+    Dec 2026 was only 1.25 times better than GPS alone."""
+    labels = np.zeros(seen.shape[1], int) if groups is None else np.unique(np.asarray(groups), return_inverse=True)[1]
+    clocks = np.eye(labels.max() + 1)[labels]                                   # (satellites, clocks): one-hot
+    ones = np.broadcast_to(clocks, seen.shape + clocks.shape[1:])
+    rows = np.where(seen[..., None], np.concatenate([np.nan_to_num(enu), ones], -1), 0.0)
+    in_view = (seen[..., None] & (clocks[None] > 0)).any(1)                      # (places, clocks) with a satellite
     count = seen.sum(1)
+    pad = np.zeros((len(seen), rows.shape[-1]))
+    pad[:, 3:] = ~in_view                                                        # a clock with nothing in view: fixed
+    normal = np.einsum("psi,psj->pij", rows, rows) + pad[:, :, None] * np.eye(rows.shape[-1])
     sigma = np.where(seen, sigma, 1.0)
-    ok = (count >= 4) & np.isfinite(sigma).all(1) & (sigma > 0).all(1)
+    ok = (count >= 3 + in_view.sum(1)) & np.isfinite(sigma).all(1) & (sigma > 0).all(1)
     ok[ok] = (np.linalg.cond(normal[ok]) <= 1e8) & (np.abs(np.linalg.det(normal[ok])) >= 1e-10)
     sigma_3d, pdop = np.full(len(seen), np.nan), np.full(len(seen), np.nan)
     if not ok.any():
         return sigma_3d, pdop
-    cov = np.diagonal(np.linalg.inv(normal[ok]), axis1=1, axis2=2)   # east, north, up, clock
-    g, p, h, v = (np.sqrt(np.clip(x, 0, None)) for x in (cov.sum(1), cov[:, :3].sum(1), cov[:, :2].sum(1), cov[:, 2]))
+    cov = np.diagonal(np.linalg.inv(normal[ok]), axis1=1, axis2=2)   # east, north, up, then each clock
+    time = np.where(in_view[ok], cov[:, 3:], 0.0).sum(1)
+    g, p, h, v = (np.sqrt(np.clip(x, 0, None)) for x in (cov[:, :3].sum(1) + time, cov[:, :3].sum(1),
+                                                          cov[:, :2].sum(1), cov[:, 2]))
     sound = (cov > 0).all(1) & (g >= p - 0.001) & (p >= h - 0.001) & (p >= v - 0.001) & (g <= 100.0)
     good = np.flatnonzero(ok)[sound]
     weighted = rows[good] / sigma[good][..., None]
-    cov_w = np.linalg.inv(np.einsum("psi,psj->pij", weighted, weighted))
-    sigma_3d[good] = np.sqrt(np.trace(cov_w[:, :3, :3], axis1=1, axis2=2))
+    cov_w = np.linalg.inv(np.einsum("psi,psj->pij", weighted, weighted) + pad[good][:, :, None] * np.eye(rows.shape[-1]))
+    if independent is None and common is None and bias is None:
+        sigma_3d[good] = np.sqrt(np.trace(cov_w[:, :3, :3], axis1=1, axis2=2))
+    else:
+        gain = np.einsum("pij,psj->pis", cov_w, rows[good] / sigma[good][..., None] ** 2)[:, :3]   # K, position rows
+        pick = lambda x: np.where(seen[good], np.broadcast_to(np.asarray(x, float), seen.shape)[good], 0.0)
+        var = (gain ** 2 * pick(sigma ** 2 if independent is None else independent)[:, None]).sum((1, 2))
+        if common is not None:
+            var += (np.einsum("pis,ps->pi", gain, pick(common)) ** 2).sum(1)
+        if bias is not None:
+            var += (np.einsum("pis,ps->pi", gain, pick(bias)) ** 2).sum(1)
+        sigma_3d[good] = np.sqrt(var)
     pdop[good] = p[sound]
     return sigma_3d, pdop
 
 
-def position_sigma_grid(sat_km, sigma, lats, lons, mask_deg):
+def position_sigma_grid(sat_km, sigma, lats, lons, mask_deg, groups=None):
     """(σ_3D, PDOP, satellites in view) per place at one moment; sigma (places, satellites) metres. See weighted_fix."""
     enu = look(sat_km, lats, lons)
     seen = in_view(enu, mask_deg)
-    sigma_3d, pdop = weighted_fix(enu, seen, np.broadcast_to(np.asarray(sigma, float), seen.shape))
+    sigma_3d, pdop = weighted_fix(enu, seen, np.broadcast_to(np.asarray(sigma, float), seen.shape), groups)
     return sigma_3d, pdop, seen.sum(1)
 
 

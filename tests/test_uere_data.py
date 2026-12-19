@@ -63,9 +63,16 @@ def test_one_case_equals_the_model_worked_by_hand(monkeypatch):
     enu = um.look(km, [KOLKATA[0]], [KOLKATA[1]])
     terms = um.range_terms(enu, [KOLKATA[0]], [KOLKATA[1]], ["G"] * 7, [2.0] * 7, _gim([20.0] * 25),
                            when - timedelta(days=1), COEFFS, 6 * 3600)
-    uere = um.uere_rss(terms["sis"], terms["iono_single"], terms["tropo"], terms["noise_single"])
-    expected, _, _ = um.position_sigma_grid(km, uere, [KOLKATA[0]], [KOLKATA[1]], 5.0)
-    assert case["sigma"][0, 0] == pytest.approx(expected[0])
+    # by hand, plain numpy: weights 1/UERE², error propagated as K R Kᵀ + (K b)(K b)ᵀ, K = (AᵀWA)⁻¹AᵀW
+    t = {k: v[0] for k, v in terms.items()}
+    A = np.hstack([enu[0], np.ones((7, 1))])
+    uere = np.sqrt(t["sis"] ** 2 + t["iono_single"] ** 2 + t["tropo"] ** 2 + t["noise_single"] ** 2)
+    W = np.diag(1 / uere ** 2)
+    K = np.linalg.inv(A.T @ W @ A) @ A.T @ W
+    R = np.diag(t["sis"] ** 2 + t["noise_single"] ** 2) + np.outer(t["tropo"], t["tropo"])
+    b = K @ t["iono_signed"]
+    expected = np.sqrt(np.trace((K @ R @ K.T)[:3, :3]) + b[:3] @ b[:3])
+    assert case["sigma"][0, 0] == pytest.approx(expected)
     assert case["seen"][0, 0] == 7
     assert case["terms"]["sis"][0, 0] == pytest.approx(2.0)
 

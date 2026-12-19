@@ -130,7 +130,7 @@ def main():
         t0 = time.perf_counter()
         try:
             result = data.load(name, time_range.DEFAULT_DAYS)
-            own_names, _ = cd.counted(result, name, reading)
+            own_names = cd.counted(result, name, reading)
             own = gd.satellites_from_history(result["history"], own_names)
             if not own:
                 raise ValueError("no in-service satellites with orbit data")
