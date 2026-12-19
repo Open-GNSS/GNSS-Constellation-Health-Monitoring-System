@@ -1277,3 +1277,16 @@ def test_multi_constellation_no_position_counts_a_clock_per_constellation_and_du
     dual = gf.place_cards(_row("A", 9, 1.5), _row("B", 9, 2.0), {"A": [_case("multi_dual", 0.8, 0.7)]}, "NavIC")
     assert "mostly the ionosphere (1.40 m)" in dual   # on dual frequency the ionosphere's residual is not shared
     assert 'title="what dual frequency leaves: Galileo OS Service Definition Document 1.3, Table 34">assumed<' in dual
+
+
+def test_a_card_without_shares_still_leads_with_its_metres_and_an_all_off_map_ionosphere_is_assumed():
+    # Grok: a file made before the shares showed a card without its metres
+    plain = {**_case("own_single", 7.5, 1.5), "share": {}}
+    cards = gf.place_cards(_row("A", 9, 1.5), _row("B", 9, 2.0), {"A": [plain]}, "NavIC")
+    assert '<span class="geo-tip-top">≈ 7.5 m</span>' in cards
+    # Grok: every satellite off the map leaves the half-model guess: assumed, not measured, and not shared
+    off = {**_case("own_single", 7.5, 1.5), "no_map": 8, "seen": 8}
+    cards = gf.place_cards(_row("A", 9, 1.5), _row("B", 9, 2.0), {"A": [off]}, "NavIC")
+    assert "mostly the ionosphere (1.40 m)" in cards and "shared across the sky" not in cards
+    assert '<span class="geo-tip-row top"><span>Ionosphere</span><span class="num">1.40 m</span><span class="geo-tip-kind" title="' in cards
+    assert '>assumed</span></span><span class="geo-tip-row"><span>Signal in space' in cards

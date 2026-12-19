@@ -195,13 +195,14 @@ def _case_tip(case, constellation):
     title = f'<span class="tt-lead">{escape(" · ".join(_case_label(case, constellation)))}</span>'
     words = _case_words(case)
     share = {t: v for t, v in (case.get("share") or {}).items() if v is not None}
-    if words or not share:
+    if words or not share:   # no number, or a file made before the shares: the metres alone
         why = (f'<span class="geo-tip-top">{escape(words[0])}</span><span class="geo-tip-fact">{escape(words[1])}</span>'
-               if words else "")
+               if words else f'<span class="geo-tip-top">≈ {escape(metres_words(case["metres"]))}</span>')
         return f'<span class="geo-tip">{title}{why}<span class="geo-tip-foot">{escape(gs.CASE_FOOT)}</span></span>'
     top = max(share, key=share.get)
     what = next(w for t, _, w in gs.CASE_TERM_ROWS if t == top)
-    shared = gs.CASE_TOP_SHARED if (top == "tropo" or (top == "iono" and not dual)) else ""
+    guessed = not dual and case.get("seen") and case.get("no_map", 0) >= case["seen"]   # every one off the map
+    shared = gs.CASE_TOP_SHARED if (top == "tropo" or (top == "iono" and not dual and not guessed)) else ""
     lead = gs.CASE_TOP.format(metres=metres_words(case["metres"]), what=what, share=_share_words(share[top]),
                               shared=shared)
     rows = ""
@@ -209,6 +210,8 @@ def _case_tip(case, constellation):
         if term not in share:
             continue
         kind, source = gs.CASE_KIND[term][(read.get("sis_source") or "published") if term == "sis" else dual]
+        if term == "iono" and guessed:
+            kind, source = "assumed", gs.CASE_FACT_NO_MAP.format(n=case["no_map"])
         rows += (f'<span class="geo-tip-row{" top" if term == top else ""}"><span>{escape(label)}</span>'
                  f'<span class="num">{_share_words(share[term])}</span>'
                  f'<span class="geo-tip-kind" title="{escape(source)}">{escape(kind)}</span></span>')
