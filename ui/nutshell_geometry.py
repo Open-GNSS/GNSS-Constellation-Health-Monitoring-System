@@ -20,7 +20,7 @@ from ui import geometry_settings as gs
 from ui import nutshell, palette, tooltip
 from ui import nutshell_settings as ns
 from ui.coverage_data import day_file, km_between
-from ui.figures.geometry import latlon_words
+from ui.figures.geometry import latlon_words, metre_steps
 
 LAND = Path(__file__).with_name("figures") / "land.json"
 WIDTH = 440
@@ -91,13 +91,18 @@ def said():
 
 def bands():
     """[(band word, low, high, status)] of the measure the maps show. PDOP: the Geometry page's quality bands
-    (config DOP_QUALITY_THRESHOLDS, gs.QUALITY_STATUS). Metres: Geometry's metres_status (#368), the same bands with
-    each edge × gs.UERE_M, so one colour means the same metres as there."""
-    scale = {"pdop": 1, "metres": gs.UERE_M}.get(ns.GEO_MEASURE)
-    if scale is None:
+    (config DOP_QUALITY_THRESHOLDS, gs.QUALITY_STATUS). Metres: the position-error scale Geometry's numbers use
+    (gs.METRE_SCALE), its "status" a colour."""
+    if ns.GEO_MEASURE == "metres":
+        return metre_steps()
+    if ns.GEO_MEASURE != "pdop":
         raise ValueError(f"no bands for the measure {ns.GEO_MEASURE!r}")
-    return [(band.lower(), low * scale, high * scale, gs.QUALITY_STATUS[band])
-            for band, (low, high) in gs.DOP_BANDS["PDOP"].items()]
+    return [(band.lower(), low, high, gs.QUALITY_STATUS[band]) for band, (low, high) in gs.DOP_BANDS["PDOP"].items()]
+
+
+def stepped():
+    """True when the maps' measure is drawn in discrete colour steps (metres), not status shades (PDOP)."""
+    return ns.GEO_MEASURE == "metres"
 
 
 def _band(value):
@@ -114,7 +119,10 @@ def _status_span(status):
 
 def band_fill(value):
     """(fill colour, opacity) for a value, or None for no position: the Geometry page's status colour for its band,
-    shaded along that status's span (ns.GEO_SHADE), so PDOP 1.1 and 3.6 differ though both are "ok"."""
+    shaded along that status's span (ns.GEO_SHADE), so PDOP 1.1 and 3.6 differ though both are "ok". Metres: its
+    step's own colour, grey for no position."""
+    if stepped():
+        return (gs.METRE_NONE, 1.0) if value is None else (_band(value)[3], 1.0)
     if value is None:
         return palette.BAD, ns.GEO_SHADE["bad"][1]
     status = _band(value)[3]
@@ -130,7 +138,10 @@ def band_word(value):
 
 
 def status_tone(value):
-    """ok, warn or bad for a value, or bad with no position."""
+    """ok, warn or bad for a value, or bad with no position; idle (the text colour) for metres, whose colour is its
+    step's square."""
+    if stepped():
+        return "idle"
     return "bad" if value is None else _band(value)[3]
 
 
@@ -139,7 +150,8 @@ def chart_edges():
     first m["chart_edges"] band edges above the scale's bottom, each named by the band under it and coloured by the one
     above, as the Geometry page's DOP graph draws them (PDOP: excellent below 2, good below 5, moderate below 10)."""
     m, listed = measure(), bands()
-    edges = [[high, word, listed[i + 1][3]] for i, (word, _, high, _) in enumerate(listed[:-1]) if high > m["bottom"]]
+    edges = [[high, "" if stepped() else word, listed[i + 1][3]]   # a step's edge is named by its number alone
+             for i, (word, _, high, _) in enumerate(listed[:-1]) if high > m["bottom"]]
     return {"floor": m["chart_floor"], "edges": edges[:m["chart_edges"]]}
 
 
@@ -299,6 +311,8 @@ def _land(west, east, south, north, x, y, k):
 def band_css(pdop):
     """band_fill as a CSS colour that follows the theme: the status's variable mixed with transparency."""
     colour, opacity = band_fill(pdop)
+    if stepped():
+        return colour
     status = next(k for k, v in _STATUS_COLOUR.items() if v == colour)
     return f"color-mix(in srgb, var(--{status}) {round(100 * opacity)}%, transparent)"
 
@@ -394,6 +408,8 @@ def _value_words(value):
 def key_svg():
     """The key, as one picture: the scale the tiles are shaded on, the measure's bottom to its top (log, so 1 to 2 is
     as wide as 10 to 20) and no position, the band edges marked with their numbers and words."""
+    if stepped():
+        return _step_key()
     el, body, m = nutshell.el, [], measure()
     left, right, bar_y, bottom, top = 8, 262, 6, m["bottom"], m["top"]
     x = lambda v: left + (right - left) * math.log(min(max(v, bottom), top) / bottom) / math.log(top / bottom)
@@ -418,6 +434,17 @@ def key_svg():
                                 "font_size": 10, "text_anchor": "middle"}, word))
     body += [el("text", {"x": left, "y": bar_y + 56, "fill": palette.MUTED, "font_size": 10}, ns.GEO_KEY_SCALE.format(**said()))]
     return f'<div class="cov-key">{nutshell.svg("0 0 310 66", body, ns.GEO_KEY_LABEL.format(**said()))}</div>'
+
+
+def _step_key():
+    """The key for a stepped measure: one square per step with its range, then no position in grey."""
+    el, body = nutshell.el, []
+    for i, (words, _, _, colour) in enumerate([*bands(), (ns.GEO_KEY_NONE, 0, 0, gs.METRE_NONE)]):
+        x, y = 8 + 112 * (i % 4), 6 + 24 * (i // 4)   # two rows of four, so the words stay readable
+        body += [el("rect", {"x": x, "y": y, "width": 16, "height": 16, "rx": 3, "fill": colour}),
+                 el("text", {"x": x + 22, "y": y + 13, "fill": palette.INK, "font_size": 12}, words)]
+    body.append(el("text", {"x": 8, "y": 70, "fill": palette.MUTED, "font_size": 11}, ns.GEO_KEY_SCALE.format(**said())))
+    return f'<div class="cov-key cov-key-steps">{nutshell.svg("0 0 456 76", body, ns.GEO_KEY_LABEL.format(**said()))}</div>'
 
 
 def four_svg():
@@ -550,8 +577,8 @@ def _method_table(doc, name):
 
 _COV_SCRIPT = r"""<script>
 const page = window.parent.document;
-if (!page.getElementById("cov-detail-5")) {
-  const script = page.createElement("script"); script.id = "cov-detail-5";
+if (!page.getElementById("cov-detail-6")) {
+  const script = page.createElement("script"); script.id = "cov-detail-6";
   script.textContent = `(function () {
   // The coverage card (ui/nutshell_geometry.py): hovering a tile outlines it on both maps; a click turns the card's face
   // to that tile's day, drawn in the space the maps take (so the card keeps its size), and Back turns it back.
@@ -562,6 +589,9 @@ if (!page.getElementById("cov-detail-5")) {
   const wordsOf = (map) => JSON.parse(map.dataset.words);
   const band = (W, v) => W.bands.find((b) => v < b[0]) || W.bands[W.bands.length - 1];
   const tone = (s) => (["ok", "warn", "bad"].includes(s) ? s : "idle");   // only a status the stylesheet knows
+  // a stepped measure (metres) names its step by colour: a small square before the number, the text stays ink
+  const sw = (s) => (/^#[0-9a-f]{6}$/i.test(s) ? '<i class="cov-sw" style="background:' + s + '"></i>' : "");
+  const ink = (s, part) => (/^#[0-9a-f]{6}$/i.test(s) ? (part ? "var(--muted)" : s) : "var(--" + tone(s) + part + ")");
   const valueAt = (W, p, i) => { const h = p.substr(i * 2, 2); return h === "ff" ? null : Math.round(parseInt(h, 16) * W.step * 1e6) / 1e6; };
   const hhmm = (start, minutes) => { const t = new Date(start.getTime() + minutes * 60000);
     return String(t.getUTCHours()).padStart(2, "0") + ":" + String(t.getUTCMinutes()).padStart(2, "0"); };
@@ -579,7 +609,7 @@ if (!page.getElementById("cov-detail-5")) {
     let label = map.querySelector(".cov-hover");
     if (!label) { label = doc.createElement("div"); label.className = "cov-hover"; label.setAttribute("aria-hidden", "true"); map.appendChild(label); }
     const row = (k, v) => '<div><span>' + esc(W.short[k]) + '</span><b class="' + (v === "" ? "nodata" : tone(band(W, +v)[2])) + '">' +
-      (v === "" ? NO_DATA : (+v).toFixed(W.places) + esc(W.unit)) + "</b></div>";
+      (v === "" ? NO_DATA : sw(band(W, +v)[2]) + (+v).toFixed(W.places) + esc(W.unit)) + "</b></div>";
     label.innerHTML = "<strong>" + esc(d.name) + "</strong>" + row("best", d.b) + row("mean", d.m) + row("worst", d.w) +
       (d.x ? "<small>" + esc(d.x) + "</small>" : "") + (n ? "<small>no position at " + n + " of " + total + " moments</small>" : "");
     label.hidden = false;
@@ -593,12 +623,12 @@ if (!page.getElementById("cov-detail-5")) {
   function number(W, label, value, at, words) {
     if (value === "") return '<div><small>' + esc(label) + '</small><b class="nodata">' + NO_DATA + '</b><span>' + esc(words) + '</span></div>';
     const b = band(W, +value);   // the stored value's band: PDOP 4.9962 is good, though it prints as 5.00
-    return '<div><small>' + esc(label) + '</small><b class="num ' + tone(b[2]) + '">' + (+value).toFixed(W.places) + esc(W.unit) + '</b><span>' + esc(b[1] + " · at " + at + " UTC") + '</span></div>';
+    return '<div><small>' + esc(label) + '</small><b class="num ' + tone(b[2]) + '">' + sw(b[2]) + (+value).toFixed(W.places) + esc(W.unit) + '</b><span>' + esc(b[1] + " · at " + at + " UTC") + '</span></div>';
   }
   function mean(W, value, over) {   // the day's average: over the moments with a position, and how many had none
     if (value === "") return '<div><small>' + esc(W.captions.mean) + '</small><b class="nodata">' + NO_DATA + '</b><span>no position all day</span></div>';
     const b = band(W, +value);
-    return '<div><small>' + esc(W.captions.mean) + '</small><b class="num ' + tone(b[2]) + '">' + (+value).toFixed(W.places) + esc(W.unit) + '</b><span>' + esc(b[1] + " · " + over) + '</span></div>';
+    return '<div><small>' + esc(W.captions.mean) + '</small><b class="num ' + tone(b[2]) + '">' + sw(b[2]) + (+value).toFixed(W.places) + esc(W.unit) + '</b><span>' + esc(b[1] + " · " + over) + '</span></div>';
   }
   function chart(d, map, wide, tall) {
     const W = wordsOf(map), cap = 254 * W.step;
@@ -618,9 +648,10 @@ if (!page.getElementById("cov-detail-5")) {
         run = -1; }
     }
     // each band edge in the colour of the band above it, as the Geometry page's DOP graph draws them
-    for (const [edge, word, status] of W.chart.edges) { if (edge >= top) continue;
-      g += '<line x1="' + L + '" x2="' + (wide - R) + '" y1="' + y(edge) + '" y2="' + y(edge) + '" stroke="var(--' + tone(status) + ')" stroke-dasharray="3 4"/>';
-      g += '<text x="' + (wide - R) + '" y="' + (y(edge) - 4) + '" fill="var(--' + tone(status) + '-ink)" font-size="12" text-anchor="end">' + esc(word + " below " + edge) + '</text>';
+    let lastY = Infinity;   // an edge closer than 14 px to the one under it is left out: its label would overlap
+    for (const [edge, word, status] of W.chart.edges) { if (edge >= top || lastY - y(edge) < 14) continue; lastY = y(edge);
+      g += '<line x1="' + L + '" x2="' + (wide - R) + '" y1="' + y(edge) + '" y2="' + y(edge) + '" stroke="' + ink(status, "") + '" stroke-dasharray="3 4"/>';
+      g += '<text x="' + (wide - R) + '" y="' + (y(edge) - 4) + '" fill="' + ink(status, "-ink") + '" font-size="12" text-anchor="end">' + esc((word ? word + " below " : "") + edge + W.unit) + '</text>';
     }
     for (const v of [0, top]) g += '<text x="' + (L - 6) + '" y="' + (y(v) + 4) + '" fill="var(--muted)" font-size="12" text-anchor="end">' + (v === cap ? Math.floor(cap) + "+" : v) + '</text>';
     let path = "", gap = true;

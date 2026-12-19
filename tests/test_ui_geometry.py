@@ -633,9 +633,10 @@ def test_each_place_card_compares_four_cases():
     cards = gf.place_cards(here, there, cases, "NavIC")
 
     assert cards.count('class="geo-case"') == 8 and cards.count('class="geo-cases"') == 2   # the same rows in both
-    # the number in the colour of its layout's band (PDOP 20: poor; 1.2: excellent), no bars (the founder, 18 Dec)
-    assert '<span class="geo-case-num num bad">&asymp; 100 m</span>' in cards and "geo-case-track" not in cards
-    assert '<span class="geo-case-num num ok">&asymp; 2.3 m</span>' in cards
+    # the number after a square in its position-error step's colour (gs.METRE_SCALE), no bars (the founder, 18 Dec)
+    assert f'background:{gs.METRE_SCALE[-1][1]}"></i><span class="geo-case-num num">&asymp; 100 m</span>' in cards
+    assert f'background:{gs.METRE_SCALE[2][1]}"></i><span class="geo-case-num num">&asymp; 2.3 m</span>' in cards
+    assert "geo-case-track" not in cards
     assert "<b>NavIC alone</b><span>single frequency</span>" in cards and "<b>Multi-constellation</b><span>dual frequency" in cards
     assert "NavIC alone · dual frequency" in cards
     no_data = '<span class="geo-case-num num idle">no data</span><small>{}</small>'
