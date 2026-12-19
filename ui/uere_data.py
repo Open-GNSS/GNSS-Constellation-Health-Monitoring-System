@@ -59,7 +59,8 @@ def day_cases(own, others, dual, accuracy, gim, coeffs, lats, lons, times, mask_
 
     Each case: {"satellites": [names], "no_data": None | "unreadable" | "none", "sigma": (places, windows) metres NaN
     where there is no position, "seen": (places, windows) satellites used in view, "terms": {term: (places, windows)
-    root-mean-square over the satellites used, NaN where none}, "pdop": (places, windows) the unweighted PDOP of the
+    root-mean-square over the satellites used, NaN where none}, "share": {term: (places, windows) its part of sigma, the
+    four adding up as a root-sum-square to it}, "pdop": (places, windows) the unweighted PDOP of the
     satellites used, "iono_without_map": satellite-windows in view whose map value was missing, "sis_assumed": [names
     with SIS_SOURCE "broadcast" that broadcast no accuracy], "flagged": [names left out: their broadcast accuracy is
     SIS_FLAG_M or more]}. A no_data case has no arrays. The signal-in-space σ comes from us.SIS_SOURCE."""
@@ -102,6 +103,7 @@ def day_cases(own, others, dual, accuracy, gim, coeffs, lats, lons, times, mask_
         else:
             out[kind] = {"satellites": used, "no_data": None, "sigma": np.full(shape, np.nan),
                          "seen": np.zeros(shape, int), "terms": {t: np.full(shape, np.nan) for t in TERMS},
+                         "share": {t: np.full(shape, np.nan) for t in TERMS},
                          "pdop": np.full(shape, np.nan), "no_map": np.zeros(shape, int), "iono_without_map": 0,
                          "sis_assumed": [n for n in sis_assumed if n in used],
                          # the flagged ones this case would otherwise have counted
@@ -125,13 +127,21 @@ def day_cases(own, others, dual, accuracy, gim, coeffs, lats, lons, times, mask_
             parts = {"sis": terms["sis"], "iono": terms[f"iono_{band}"], "tropo": terms["tropo"],
                      "noise": terms[f"noise_{band}"]}
             # weighted by each satellite's whole error; propagated with what is shared: one troposphere zenith error
-            # mapped to every satellite, and the measured ionosphere error itself (single frequency)
-            # off the map the ionosphere stays an independent guess (half the model); dual's residual is independent
-            iono_own = np.where(terms["has_map"], 0.0, parts["iono"]) if band == "single" else parts["iono"]
-            own_var = parts["sis"] ** 2 + parts["noise"] ** 2 + iono_own ** 2
-            case["sigma"][:, w], case["pdop"][:, w] = um.weighted_fix(
-                enu, seen, um.uere_rss(*parts.values()), letters, independent=own_var, common=parts["tropo"],
-                bias=terms["iono_signed"] if band == "single" else None)
+            # mapped to every satellite, and the measured ionosphere error itself (single frequency); off the map the
+            # ionosphere stays an independent guess (half the model), and dual frequency's residual is independent
+            if band == "single":
+                iono = [("iono", "error", terms["iono_signed"]),
+                        ("iono_off_map", "variance", np.where(terms["has_map"], 0.0, parts["iono"]) ** 2)]
+            else:
+                iono = [("iono", "variance", parts["iono"] ** 2)]
+            case["sigma"][:, w], case["pdop"][:, w], shares = um.weighted_fix(
+                enu, seen, um.uere_rss(*parts.values()), letters,
+                parts=[("sis", "variance", parts["sis"] ** 2), ("noise", "variance", parts["noise"] ** 2),
+                       ("tropo", "shared", parts["tropo"]), *iono])
+            if band == "single":   # one ionosphere share: the measured error and, off the map, the guess
+                shares["iono"] = np.hypot(shares["iono"], shares.pop("iono_off_map"))
+            for term in TERMS:
+                case["share"][term][:, w] = shares[term]
             case["seen"][:, w] = seen.sum(1)
             with np.errstate(invalid="ignore"):
                 for term, values in parts.items():
@@ -188,6 +198,7 @@ def build(name, own, others, missing, dual, accuracy, gim, coeffs, day, map_day,
         payload_cases[kind] = {"satellites": case["satellites"], "no_data": None, "sigma_cm": _cm(case["sigma"]),
                                "seen": case["seen"].tolist(),
                                "terms_cm": {t: _cm(v) for t, v in case["terms"].items()},
+                               "share_cm": {t: _cm(v) for t, v in case["share"].items()},
                                "pdop_x100": _cm(case["pdop"]), "no_map": case["no_map"].tolist(),
                                "iono_without_map": case["iono_without_map"],
                                "sis_assumed": case["sis_assumed"], "flagged": case["flagged"]}
@@ -268,6 +279,8 @@ def at_place(payload, place, lat, lon, now, live_fix=True, live_seen=None):
         cases[kind] = {"no_data": None, "metres": None if sigma is None else sigma / 100, **live,
                        "pdop": None if pdop is None else pdop / 100, "seen": case["seen"][i][w],
                        "terms": {t: (None if v[i][w] is None else v[i][w] / 100) for t, v in case["terms_cm"].items()},
+                       "share": {t: (None if v[i][w] is None else v[i][w] / 100)
+                                 for t, v in (case.get("share_cm") or {}).items()},
                        "used": len(case["satellites"]), "sis_assumed": len(case.get("sis_assumed", [])),
                        "no_map": (case.get("no_map") or [[0] * (w + 1)] * (i + 1))[i][w],
                        "flagged": case.get("flagged", [])}

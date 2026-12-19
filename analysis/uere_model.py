@@ -329,7 +329,7 @@ def range_terms(enu, lats, lons, letters, sis, gim, map_when, coeffs, seconds_of
             "noise_single": noise, "noise_dual": noise * factor, "has_map": has_map}
 
 
-def weighted_fix(enu, seen, sigma, groups=None, independent=None, common=None, bias=None):
+def weighted_fix(enu, seen, sigma, groups=None, independent=None, common=None, bias=None, parts=None):
     """(σ_3D, PDOP) per place: the 1σ 3D position error from weighted least squares, W = diag(1/σ_i²),
     σ_3D = sqrt(trace of the position block of (AᵀWA)⁻¹), and the unweighted PDOP; NaN where there is no position.
 
@@ -347,7 +347,11 @@ def weighted_fix(enu, seen, sigma, groups=None, independent=None, common=None, b
     same sign over much of the sky), σ_3D² = trace of the position block of K R Kᵀ + |K b|²,
     K = (AᵀWA)⁻¹AᵀW, R = diag(independent) + c cᵀ. Without them R = W⁻¹ and σ_3D² = trace (AᵀWA)⁻¹. Independent errors
     shrink as satellites are added; shared ones do not, which is why a multi-constellation fix measured at IISC on 17
-    Dec 2026 was only 1.25 times better than GPS alone."""
+    Dec 2026 was only 1.25 times better than GPS alone.
+
+    parts: [(name, how, values)] in place of independent/common/bias, how "variance" (each satellite's own, metres²),
+    "shared" (as common) or "error" (as bias); then a third value is returned, {name: its share of σ_3D per place}, the
+    shares adding up as a root-sum-square to σ_3D."""
     labels = np.zeros(seen.shape[1], int) if groups is None else np.unique(np.asarray(groups), return_inverse=True)[1]
     clocks = np.eye(labels.max() + 1)[labels]                                   # (satellites, clocks): one-hot
     ones = np.broadcast_to(clocks, seen.shape + clocks.shape[1:])
@@ -362,7 +366,8 @@ def weighted_fix(enu, seen, sigma, groups=None, independent=None, common=None, b
     ok[ok] = (np.linalg.cond(normal[ok]) <= 1e8) & (np.abs(np.linalg.det(normal[ok])) >= 1e-10)
     sigma_3d, pdop = np.full(len(seen), np.nan), np.full(len(seen), np.nan)
     if not ok.any():
-        return sigma_3d, pdop
+        return (sigma_3d, pdop, {name: np.full(len(seen), np.nan) for name, _, _ in parts}) if parts is not None else (
+            sigma_3d, pdop)
     cov = np.diagonal(np.linalg.inv(normal[ok]), axis1=1, axis2=2)   # east, north, up, then each clock
     time = np.where(in_view[ok], cov[:, 3:], 0.0).sum(1)
     g, p, h, v = (np.sqrt(np.clip(x, 0, None)) for x in (cov[:, :3].sum(1) + time, cov[:, :3].sum(1),
@@ -371,19 +376,27 @@ def weighted_fix(enu, seen, sigma, groups=None, independent=None, common=None, b
     good = np.flatnonzero(ok)[sound]
     weighted = rows[good] / sigma[good][..., None]
     cov_w = np.linalg.inv(np.einsum("psi,psj->pij", weighted, weighted) + pad[good][:, :, None] * np.eye(rows.shape[-1]))
-    if independent is None and common is None and bias is None:
+    split = list(parts or [])
+    if independent is not None or common is not None:
+        split += [("own", "variance", independent if independent is not None else sigma ** 2)]
+    split += [("shared", "shared", common)] if common is not None else []
+    split += [("error", "error", bias)] if bias is not None else []
+    shares = {name: np.full(len(seen), np.nan) for name, _, _ in (parts or [])}
+    if not split:
         sigma_3d[good] = np.sqrt(np.trace(cov_w[:, :3, :3], axis1=1, axis2=2))
     else:
         gain = np.einsum("pij,psj->pis", cov_w, rows[good] / sigma[good][..., None] ** 2)[:, :3]   # K, position rows
         pick = lambda x: np.where(seen[good], np.broadcast_to(np.asarray(x, float), seen.shape)[good], 0.0)
-        var = (gain ** 2 * pick(sigma ** 2 if independent is None else independent)[:, None]).sum((1, 2))
-        if common is not None:
-            var += (np.einsum("pis,ps->pi", gain, pick(common)) ** 2).sum(1)
-        if bias is not None:
-            var += (np.einsum("pis,ps->pi", gain, pick(bias)) ** 2).sum(1)
+        var = np.zeros(len(good))
+        for name, how, values in split:
+            part = ((gain ** 2 * pick(values)[:, None]).sum((1, 2)) if how == "variance"
+                    else (np.einsum("pis,ps->pi", gain, pick(values)) ** 2).sum(1))
+            var += part
+            if name in shares:
+                shares[name][good] = np.sqrt(part)
         sigma_3d[good] = np.sqrt(var)
     pdop[good] = p[sound]
-    return sigma_3d, pdop
+    return (sigma_3d, pdop, shares) if parts is not None else (sigma_3d, pdop)
 
 
 def position_sigma_grid(sat_km, sigma, lats, lons, mask_deg, groups=None):

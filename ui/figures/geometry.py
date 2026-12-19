@@ -20,7 +20,6 @@ from ui import geometry_settings as gs
 from ui import palette, surfaces, type_scale
 from ui.figures.orbits_3d import LAND_FILE
 from ui.orbit_age import _day_words as _day
-from ui.uere_settings import SIS_SOURCE_WORDS
 from ui.tooltip import PLOTLY_HOVER, glance, tip_html, plotly_label_backing, plotly_line, plotly_template
 
 CLEAR = "rgba(0,0,0,0)"
@@ -183,61 +182,58 @@ def _day_words(day):
     return _day(day) or ""
 
 
-def _term_words(term, dual, read, letter):
-    """One range-error term's kind and source, for a case's card."""
-    model = gs.CASE_MULTI_MODEL if letter is None else ((read.get("models") or {}).get(letter) or {}).get("iono_words", "")
-    sources = read.get("sources") or {}
-    models = read.get("models") or {}
-    published = gs.CASE_SIS_BROADCAST_FROM if read.get("sis_source") == "broadcast" else (models.get(letter, {}).get("sis_published_from", "") if letter else
-                 "; ".join(dict.fromkeys(m.get("sis_published_from", "") for m in models.values())))
-    return gs.CASE_TERM_WORDS[term][1][dual].format(
-        sis=SIS_SOURCE_WORDS.get(read.get("sis_source"), ""), sis_from=published or "per constellation",
-        model=model, map_day=_day_words(((sources.get("ionosphere") or {}).get("day")) or ""),
-        map_name=(sources.get("ionosphere") or {}).get("name") or "global ionosphere map")
+def _share_words(metres):
+    """A term's share of the position error: '0.84 m' (hundredths below 10 m), '35 m' above."""
+    return f"{metres:.2f} m" if metres < 10 else f"{metres:,.0f} m"
 
 
 def _case_tip(case, constellation):
-    """One case row's card: what the row is, each range-error term with its value and whether it is measured,
-    modelled, broadcast or assumed, and where each number comes from."""
+    """One case row's card, read at a glance: on top, large, its metres and the term that weighs most now; a table of
+    each term's share of the position error with its kind (measured, modelled, broadcast or assumed), the largest
+    marked; then a few short facts; definitions only in the page's help."""
     dual, multi, read = case["kind"].endswith("dual"), case["kind"].startswith("multi"), case.get("read") or {}
-    items = [("", "No data", file_words(read)[1])] if file_words(read) else []
-    counted = read.get("status") == "ok" and not case.get("no_data")
-    if counted:
-        items.append(("", "Worked out", gs.CASE_WORKED_OUT.format(day=_day_words(read.get("day")), shared=gs.CASE_SHARED[dual],
-                                                                  made=(read.get("made") or "")[11:16])))
-    if case.get("pdop") is not None:
-        items.append(("", "PDOP", f'{gs.CASE_PDOP.format(pdop=case["pdop"])}: {gs.CASE_TERMS["PDOP"]}'))
-    else:
-        items.append(("", "PDOP", gs.CASE_TERMS["PDOP"]))
-    terms = case.get("terms") or {}
-    if any(v is not None for v in terms.values()):
-        items.append(("", "Range error", gs.CASE_RANGE_LEAD.format(seen=case["seen"])))
-        letter = None if multi else (read.get("letter") or "")
-        for term, (label, _) in gs.CASE_TERM_WORDS.items():
-            if terms.get(term) is not None:
-                said = f"{terms[term]:.2f} m, {_term_words(term, dual, read, letter)}"
-                if term == "sis" and case.get("sis_assumed"):
-                    said += f"; {gs.CASE_SIS_ASSUMED.format(n=case['sis_assumed'])}"
-                if term == "iono" and not dual and case.get("no_map"):
-                    said += f"; {gs.CASE_NO_MAP.format(n=case['no_map'])}"
-                items.append(("", label, said))
-    items.append(("", "Dual frequency" if dual else "Single frequency",
-                  gs.CASE_TERMS["Dual frequency" if dual else "Single frequency"]))
-    if multi:
-        items.append(("", "Multi-constellation", gs.CASE_TERMS["Multi-constellation"]))
-    if case.get("seen") is not None:
-        items.append(("", "Satellites", gs.CASE_SATELLITES.format(seen=case["seen"], total=case["used"],
-                                                                  constellations=case["constellations"])))
-    if counted:
-        items.append(("", "Read at", gs.CASE_READ_AT[read.get("km") == 0].format(km=read.get("km") or 0)))
+    title = f'<span class="tt-lead">{escape(" · ".join(_case_label(case, constellation)))}</span>'
+    words = _case_words(case)
+    share = {t: v for t, v in (case.get("share") or {}).items() if v is not None}
+    if words or not share:
+        why = (f'<span class="geo-tip-top">{escape(words[0])}</span><span class="geo-tip-fact">{escape(words[1])}</span>'
+               if words else "")
+        return f'<span class="geo-tip">{title}{why}<span class="geo-tip-foot">{escape(gs.CASE_FOOT)}</span></span>'
+    top = max(share, key=share.get)
+    what = next(w for t, _, w in gs.CASE_TERM_ROWS if t == top)
+    shared = gs.CASE_TOP_SHARED if (top == "tropo" or (top == "iono" and not dual)) else ""
+    lead = gs.CASE_TOP.format(metres=metres_words(case["metres"]), what=what, share=_share_words(share[top]),
+                              shared=shared)
+    rows = ""
+    for term, label, _ in gs.CASE_TERM_ROWS:
+        if term not in share:
+            continue
+        kind, source = gs.CASE_KIND[term][(read.get("sis_source") or "published") if term == "sis" else dual]
+        rows += (f'<span class="geo-tip-row{" top" if term == top else ""}"><span>{escape(label)}</span>'
+                 f'<span class="num">{_share_words(share[term])}</span>'
+                 f'<span class="geo-tip-kind" title="{escape(source)}">{escape(kind)}</span></span>')
+    sources = read.get("sources") or {}
+    facts = [gs.CASE_FACT_SATELLITES.format(seen=case["seen"], used=case["used"], constellations=case["constellations"])]
+    if not dual and (sources.get("ionosphere") or {}).get("name"):
+        facts.append(gs.CASE_FACT_MAP.format(map_name=sources["ionosphere"]["name"],
+                                             map_day=_day_words(sources["ionosphere"].get("day"))))
+    if read.get("km"):
+        facts.append(gs.CASE_FACT_NEAREST.format(km=read["km"]))
+    if not dual and case.get("no_map"):
+        facts.append(gs.CASE_FACT_NO_MAP.format(n=case["no_map"]))
+    if case.get("sis_assumed"):
+        facts.append(gs.CASE_FACT_SIS_ASSUMED.format(n=case["sis_assumed"]))
     if case.get("flagged"):
-        items.append(("", "Left out", gs.CASE_FLAGGED.format(names=", ".join(case["flagged"]))))
-    if case.get("missing"):
-        items.append(("", "Not counted", gs.CASE_MISSING.format(parts=case["missing"])))
-    if dual and case.get("no_data") != "unreadable" and read.get("status") == "ok":
-        items.append(("", "Two bands", gs.CASE_BANDS.format(qualified=case["used"], counted=case["counted"],
-                                                            day=case["day"])))
-    return glance(" · ".join(_case_label(case, constellation)), items)
+        facts.append(gs.CASE_FACT_FLAGGED.format(names=", ".join(case["flagged"])))
+    if multi and case.get("missing"):
+        facts.append(gs.CASE_MISSING.format(parts=case["missing"]))
+    if dual:
+        facts.append(gs.CASE_FACT_BANDS.format(qualified=case["used"], counted=case["counted"], day=case["day"]))
+    facts.append(gs.CASE_FACT_CHECK)
+    return (f'<span class="geo-tip">{title}<span class="geo-tip-top">{escape(lead)}</span>'
+            f'<span class="geo-tip-table">{rows}</span>'
+            + "".join(f'<span class="geo-tip-fact">{escape(fact)}</span>' for fact in facts)
+            + f'<span class="geo-tip-foot">{escape(gs.CASE_FOOT)}</span></span>')
 
 
 def file_words(read):

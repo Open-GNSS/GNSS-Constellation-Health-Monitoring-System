@@ -613,7 +613,9 @@ READ = {"status": "ok", "day": "2026-12-18", "made": "2026-12-18T07:02:11Z", "km
 
 def _case(kind, metres=None, pdop=None, seen=8, no_data=None, used=12, read=READ):
     terms = {"sis": 5.0, "iono": 1.23, "tropo": 0.31, "noise": 0.25} if seen else {}
-    return {"kind": kind, "metres": metres, "pdop": pdop, "seen": seen, "terms": terms, "used": used, "counted": 30,
+    share = {"sis": 0.9, "iono": 1.4, "tropo": 0.3, "noise": 0.2} if metres else {}
+    return {"kind": kind, "metres": metres, "pdop": pdop, "seen": seen, "terms": terms, "share": share, "used": used,
+            "counted": 30,
             "constellations": "NavIC, GPS", "day": "16 Dec", "no_data": no_data, "flagged": [], "read": read,
             "missing": "GLONASS" if kind.startswith("multi") else ""}
 
@@ -641,17 +643,16 @@ def test_each_place_card_compares_four_cases():
     assert '<span class="geo-case-num num idle">no position</span><small>2 in view, 4 needed</small>' in cards
     assert "<small>5 in view: 3 plus one per constellation needed, or the layout too poor</small>" in cards   # multi
     assert "&lt;Kolkata&gt;" in cards and "<Kolkata>" not in cards
-    # each row's card names every range-error term with its value and kind, and the source of each number
-    assert "5.00 m, measured, published: Montenbruck, Steigenberger and Riley 2015" in cards
-    assert "1.23 m, measured, the CODE rapid global ionosphere map of 17 Dec at this time, less the broadcast correction " \
-           "(GPS Klobuchar: the " in cards   # "IGS" after it is a link
-    assert "0.31 m, modelled, what is left after a receiver&#x27;s standard correction: RTCA DO-229" in cards
-    assert "0.25 m, assumed, noise and multipath of an aviation-grade receiver" in cards
-    assert "1.23 m, assumed, what dual frequency leaves: Galileo OS Service Definition Document 1.3, Table 34" in cards
-    assert "Kaplan and Hegarty" not in cards and "PDOP × UERE" not in cards
-    assert "worked out at 07:02 UTC" in cards and "this place" in cards
-    assert "0 of 30 counted satellites tracked on two civil bands by" in cards
-    assert "</b> 9.0 now" in cards and "</b> 0.0 now" not in cards and "ionospheric correction" in cards
+    # each row's card, at a glance: on top the metres and the term that weighs most; a table of each term's share
+    # with its kind, the largest marked; short facts; definitions only in the help (the founder, 19 Dec)
+    assert "≈ 45 m · mostly the ionosphere (1.40 m, shared across the sky)" in cards
+    assert '<span class="geo-tip-row top"><span>Ionosphere</span><span class="num">1.40 m</span>' in cards
+    assert 'title="published measured signal-in-space error per constellation' in cards and ">measured<" in cards
+    assert ">modelled<" in cards and ">assumed<" in cards
+    assert "Ionosphere map: CODE rapid global ionosphere map, 17 Dec" in cards
+    assert gs.CASE_FACT_CHECK in cards and gs.CASE_FOOT in cards
+    assert "Kaplan and Hegarty" not in cards and "PDOP × UERE" not in cards and "position dilution" not in cards
+    assert "0 of 30 counted were tracked on two civil bands" in cards or "tracked on two civil bands on 16 Dec" in cards
     assert gs.CASE_MISSING.format(parts="GLONASS") in cards
     assert "geo-cases" not in gf.place_cards(_row("A", 9, 1.5), _row("B", 9, 2.0))
 
@@ -671,7 +672,7 @@ def test_a_case_without_the_days_file_says_so_with_its_date():
 def test_a_far_place_reads_the_nearest_point_and_says_how_far():
     far = {**READ, "km": 412.0}
     cards = gf.place_cards(_row("A", 9, 1.5), _row("B", 9, 2.0), {"A": [_case("own_single", 7.5, 1.5, read=far)]}, "NavIC")
-    assert "the nearest point worked out, 412 km away" in cards
+    assert "Read at the nearest point worked out, 412 km away" in cards
 
 
 def test_a_place_card_names_the_test_overview_counts_a_place_served_by():
@@ -1196,7 +1197,7 @@ def test_the_map_named_is_the_one_used_and_the_dual_factor_is_not_one_constellat
                                "signals_day": "2026-12-16"}}
     cards = gf.place_cards(_row("A", 9, 1.5), _row("B", 9, 2.0),
                            {"A": [_case("own_single", 7.5, 1.5, read=esa), _case("own_dual", 3.0, 1.5, read=esa)]}, "NavIC")
-    assert "measured, the ESA rapid global ionosphere map of 16" in cards and "CODE rapid" not in cards
+    assert "Ionosphere map: ESA rapid global ionosphere map, 16 Dec" in cards and "CODE rapid" not in cards
     assert "2.6 for L1 and L5" not in cards
     assert "CODE global ionosphere map of the day before" not in gs.POSITION_ERROR[2][1]
 
@@ -1204,7 +1205,7 @@ def test_the_map_named_is_the_one_used_and_the_dual_factor_is_not_one_constellat
 def test_satellites_off_the_map_are_said_to_be_assumed():
     case = {**_case("own_single", 7.5, 1.5), "no_map": 2}
     cards = gf.place_cards(_row("A", 9, 1.5), _row("B", 9, 2.0), {"A": [case]}, "NavIC")
-    assert "2 of them had no map value: half the broadcast correction, assumed" in cards
+    assert "2 had no ionosphere map value: half the broadcast correction, assumed" in cards
 
 
 def test_a_place_read_at_a_nearby_point_says_so_on_the_card_and_in_its_line():
@@ -1218,8 +1219,8 @@ def test_broadcast_signal_in_space_names_urasisa_and_the_assumed_share():
     sent = {**READ, "sis_source": "broadcast"}
     case = {**_case("multi_single", 1.9, 0.6, read=sent), "sis_assumed": 22}
     cards = gf.place_cards(_row("A", 9, 1.5), _row("B", 9, 2.0), {"A": [case]}, "NavIC")
-    assert "5.00 m, broadcast by each satellite (URA/SISA)" in cards and "Montenbruck" not in cards.split("Signal in space")[1][:200]
-    assert "22 of them broadcast none and take the published figure, assumed" in cards
+    assert ">broadcast<" in cards and "each satellite&#x27;s own URA/SISA" in cards
+    assert "22 broadcast no accuracy and take the published figure, assumed" in cards
 
 
 def test_without_the_operating_status_the_cards_say_the_file_counts_in_service_satellites():
@@ -1274,5 +1275,5 @@ def test_multi_constellation_no_position_counts_a_clock_per_constellation_and_du
     case = {**_case("multi_single", seen=4), "metres": None}
     assert gf._case_words(case)[1] == gs.CASE_NO_POSITION_MULTI[1].format(seen=4)
     dual = gf.place_cards(_row("A", 9, 1.5), _row("B", 9, 2.0), {"A": [_case("multi_dual", 0.8, 0.7)]}, "NavIC")
-    assert "one troposphere zenith error" in dual and "the ionosphere&#x27;s error" not in dual \
-        and "the ionosphere's error" not in dual
+    assert "mostly the ionosphere (1.40 m)" in dual   # on dual frequency the ionosphere's residual is not shared
+    assert 'title="what dual frequency leaves: Galileo OS Service Definition Document 1.3, Table 34">assumed<' in dual

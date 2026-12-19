@@ -300,3 +300,12 @@ def test_no_live_position_gives_the_live_count_for_the_reason(monkeypatch):
     assert alone["live_seen"] == 3 and alone["metres"] is None
     assert alone["seen"] == 6 and alone["terms"]["sis"] is not None   # the tooltip's count and terms stay the file's
     assert "live_seen" not in read["cases"]["multi_single"]
+
+
+def test_each_terms_share_of_the_position_error_adds_up_to_it():
+    # the founder (19 Dec): a glanceable tooltip names the term that dominates the position error now
+    own = {f"G{i}": s for i, s in enumerate(_sky(19, 8))}
+    for kind in ("own_single", "own_dual"):
+        case = _cases(own, dual=set(own))[kind]
+        shares = np.array([case["share"][t][0, 0] for t in uere_data.TERMS])
+        assert np.sqrt((shares ** 2).sum()) == pytest.approx(case["sigma"][0, 0])

@@ -133,51 +133,39 @@ CASE_ROW_LABELS = (
     ("own_dual", "{constellation} alone", "dual frequency"),
     ("multi_dual", "Multi-constellation", "dual frequency"),
 )
-# What each row's tooltip defines, by term, and the sources it names for the row's numbers.
-CASE_TERMS = {
-    "PDOP": "position dilution of precision: how the satellites' layout scales a range error into a position error; "
-            "worked out here from each satellite's newest element set (the orbit data in the header), above the "
-            "elevation mask set on this page",
-    "Single frequency": "one civil band: the ionosphere's delay is only modelled, the largest error left",
-    "Dual frequency": "two civil bands: the dual-frequency ionospheric correction removes almost all of the "
-                      "ionosphere's delay",
-    "Multi-constellation": "every constellation's in-service satellites above the elevation mask together, as a "
-                           "receiver that mixes them",
+# Each case row's card, read at a glance (the founder, 19 Dec: prioritise, organise, highlight what matters): a large
+# top line, the metres and the term that weighs most now; a four-row table of each term's share of the position error
+# with its kind; three short facts; definitions only in the page's help.
+CASE_TOP = "≈ {metres} · mostly {what} ({share}{shared})"
+CASE_TOP_SHARED = ", shared across the sky"
+CASE_TERM_ROWS = (   # (term, label, what it is in the top line)
+    ("iono", "Ionosphere", "the ionosphere"), ("sis", "Signal in space", "the satellites' own orbit and clock errors"),
+    ("tropo", "Troposphere", "the troposphere"), ("noise", "Receiver", "the receiver's noise and multipath"))
+# Each term's kind on the table, by frequency (False single, True dual), and its source on hover of the kind.
+CASE_KIND = {
+    "sis": {"published": ("measured", "published measured signal-in-space error per constellation (Montenbruck and "
+                                      "Steigenberger 2025; Hauschild and Montenbruck 2021; Montenbruck et al. 2015)"),
+            "broadcast": ("broadcast", "each satellite's own URA/SISA, BKG's copy of the broadcast messages")},
+    "iono": {False: ("measured", "the global ionosphere map less the constellation's broadcast correction; one error "
+                                 "across the sky, not averaged away"),
+             True: ("assumed", "what dual frequency leaves: Galileo OS Service Definition Document 1.3, Table 34")},
+    "tropo": {False: ("modelled", "what a receiver's standard correction leaves: RTCA DO-229; one zenith error shared"),
+              True: ("modelled", "what a receiver's standard correction leaves: RTCA DO-229; one zenith error shared")},
+    "noise": {False: ("assumed", "an aviation-grade receiver: EU-US ARAIM Milestone 3, Eq. 37; a phone's is larger"),
+              True: ("assumed", "an aviation-grade receiver (ARAIM Milestone 3), times the two signals' noise factor")},
 }
-CASE_WORKED_OUT = ("each satellite's range weighted by its own error (weighted least squares), one receiver clock per "
-                   "constellation; what the satellites share ({shared}) is counted as shared, so more satellites do not "
-                   "average it away. For this 15 minutes; the file for {day} was worked out at {made} UTC")
-CASE_SHARED = {False: "the ionosphere's measured error, one troposphere zenith error",
-               True: "one troposphere zenith error; dual frequency leaves the ionosphere's own to each satellite"}
-CASE_PDOP = "{pdop:.1f} now"
-CASE_SATELLITES = "{seen} of {total} counted in view: {constellations}"
-CASE_RANGE_LEAD = "typical of the {seen} in view (root mean square, one standard deviation), of which:"
-# Each range error term: (label, kind and source by frequency). {model} is the constellation's broadcast ionosphere
-# model, {map_day} the ionosphere map's day, {sis} uere_settings.SIS_SOURCE_WORDS, {sis_from} its source.
-CASE_TERM_WORDS = {
-    "sis": ("Signal in space", {False: "{sis}: {sis_from}", True: "{sis}: {sis_from}"}),
-    "iono": ("Ionosphere", {False: "measured, the {map_name} of {map_day} at this time, less the broadcast "
-                                   "correction ({model}); counted as the error itself, the same sign over much of the "
-                                   "sky",
-                            True: "assumed, what dual frequency leaves: Galileo OS Service Definition Document 1.3, "
-                                  "Table 34"}),
-    "tropo": ("Troposphere", {False: "modelled, what is left after a receiver's standard correction: RTCA DO-229; one "
-                                     "zenith error shared by every satellite",
-                              True: "modelled, what is left after a receiver's standard correction: RTCA DO-229; one "
-                                    "zenith error shared by every satellite"}),
-    "noise": ("Receiver", {False: "assumed, noise and multipath of an aviation-grade receiver (EU-US ARAIM Milestone 3); "
-                                  "a phone's are larger",
-                           True: "assumed, as single frequency, times the noise factor of the two signals each "
-                                 "satellite was heard on"}),
-}
-CASE_MULTI_MODEL = "each constellation's own, or GPS's where its own is not built yet"
-CASE_NO_MAP = "{n} of them had no map value: half the broadcast correction, assumed (IS-GPS-200)"
+CASE_SHARE_HEAD = ("Adds to the error", "m", "")
+CASE_FACT_SATELLITES = "{seen} in view, of {used} counted: {constellations}"
+CASE_FACT_MAP = "Ionosphere map: {map_name}, {map_day}"
+CASE_FACT_CHECK = "Checked at IISC on 17 Dec: worked out about 25 % under the error measured there"
+CASE_FACT_NEAREST = "Read at the nearest point worked out, {km:,.0f} km away"
+CASE_FACT_FLAGGED = "Left out, each broadcasting an accuracy over 6,144 m: {names}"
+CASE_FACT_BANDS = "{qualified} of {counted} counted were tracked on two civil bands on {day}"
+CASE_FACT_NO_MAP = "{n} had no ionosphere map value: half the broadcast correction, assumed"
+CASE_FACT_SIS_ASSUMED = "{n} broadcast no accuracy and take the published figure, assumed"
+CASE_FOOT = "What PDOP, single and dual frequency mean: the help at the foot of the page"
+CASE_MISSING = "No orbit data, so not counted: {parts}"
 CASE_NEAREST = "at the nearest point worked out, {km:,.0f} km away"
-CASE_READ_AT = {True: "this place", False: "the nearest point worked out, {km:,.0f} km away"}
-CASE_FLAGGED = "left out, as each broadcast an accuracy over 6,144 m: {names}"
-CASE_BANDS = ("{qualified} of {counted} counted satellites tracked on two civil bands by IGS stations on {day} (the "
-              "Signals section)")
-CASE_MISSING = "no orbit data, so not counted: {parts}"
 # Where a case has no number: (the word in the number's place, the reason on the small line under it).
 CASE_NO_POSITION_FEW = ("no position", "{seen} in view, {needed} needed")
 CASE_NO_POSITION_LAYOUT = ("no position", "layout too poor")
@@ -194,8 +182,6 @@ CASE_NO_FILE = {"missing": ("no data", "the position-error file could not be rea
                 "settings": ("no data", "worked out daily at {mask:g}° for in-service satellites"),
                 "status": ("no data", "worked out for in-service satellites; the operating status could not be read"),
                 "range": ("no data", "worked out daily from the last {days} days of orbit records")}
-CASE_SIS_BROADCAST_FROM = "each satellite's own, BKG's copy of the broadcast messages"
-CASE_SIS_ASSUMED = "{n} of them broadcast none and take the published figure, assumed"
 # What every metre figure on the page is, said once: behind "position error" wherever it is written, and in the help.
 # (label, words). Facts: civil GPS is not degraded (Selective Availability ended 2 May 2000); GPS.gov's SPS
 # Performance Standard gives about 9 m horizontal, 95 %, worldwide.
@@ -214,6 +200,10 @@ POSITION_ERROR = [
     ("Troposphere", "modelled: what is left after a receiver's standard correction (RTCA DO-229)"),
     ("Receiver", "assumed: noise and multipath of an aviation-grade receiver (EU-US ARAIM Milestone 3); a phone's "
                  "are larger"),
+    ("Single or dual frequency", "one civil band leaves the ionosphere's delay to a model, the largest error left; "
+                                 "two bands remove almost all of it"),
+    ("Multi-constellation", "every constellation's in-service satellites together, as a receiver that mixes them, "
+                            "one receiver clock per constellation"),
     ("Counts", "the big number is this constellation alone, single frequency; the four rows under it compare "
                "multi-constellation and dual frequency (open civil signals only, not authorized or precise signals)"),
     ("For scale", "GPS.gov's SPS Performance Standard gives about 9 m horizontal (95 %) worldwide for civil GPS, "
