@@ -577,8 +577,8 @@ def _method_table(doc, name):
 
 _COV_SCRIPT = r"""<script>
 const page = window.parent.document;
-if (!page.getElementById("cov-detail-6")) {
-  const script = page.createElement("script"); script.id = "cov-detail-6";
+if (!page.getElementById("cov-detail-7")) {
+  const script = page.createElement("script"); script.id = "cov-detail-7";
   script.textContent = `(function () {
   // The coverage card (ui/nutshell_geometry.py): hovering a tile outlines it on both maps; a click turns the card's face
   // to that tile's day, drawn in the space the maps take (so the card keeps its size), and Back turns it back.
@@ -609,7 +609,8 @@ if (!page.getElementById("cov-detail-6")) {
     let label = map.querySelector(".cov-hover");
     if (!label) { label = doc.createElement("div"); label.className = "cov-hover"; label.setAttribute("aria-hidden", "true"); map.appendChild(label); }
     const row = (k, v) => '<div><span>' + esc(W.short[k]) + '</span><b class="' + (v === "" ? "nodata" : tone(band(W, +v)[2])) + '">' +
-      (v === "" ? NO_DATA : sw(band(W, +v)[2]) + (+v).toFixed(W.places) + esc(W.unit)) + "</b></div>";
+      (v === "" ? NO_DATA : sw(band(W, +v)[2]) + (+v).toFixed(W.places) + esc(W.unit) +
+        (sw(band(W, +v)[2]) ? " <small>" + esc(band(W, +v)[1]) + "</small>" : "")) + "</b></div>";   // a step names its range
     label.innerHTML = "<strong>" + esc(d.name) + "</strong>" + row("best", d.b) + row("mean", d.m) + row("worst", d.w) +
       (d.x ? "<small>" + esc(d.x) + "</small>" : "") + (n ? "<small>no position at " + n + " of " + total + " moments</small>" : "");
     label.hidden = false;

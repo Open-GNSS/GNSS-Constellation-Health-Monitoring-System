@@ -126,16 +126,19 @@ DOP_MEASURES = [
 # frequency (Kaplan and Hegarty, Understanding GPS/GNSS, 3rd ed., 2017; GPS.gov). Geometry no longer uses it.
 UERE_M = 5.0
 # Position error's colour scale: one table for Geometry's numbers and Overview's coverage maps (ui/figures/geometry.py
-# metre_step). Seven steps, each a different hue and lightness: viridis (van der Walt and Smith, matplotlib, 2015),
-# perceptually uniform and readable with the common colour-vision deficiencies, sampled at 1.0, 0.85, 0.7, 0.55, 0.4,
-# 0.27 and 0.15 so the darkest stays clear of the dark theme's background. Neighbouring steps differ by ΔE*ab 29 to 39
-# (a just-noticeable difference is about 2.3), CIELAB lightness 91 down to 27: bright is a small error. The edges split
-# the 19 Dec 2026 coverage files (one constellation alone, single frequency, every tile and moment): GPS, Galileo and
-# BeiDou run from about 0.8 m at their best to 5-6 m at their worst, so 1, 2, 3 and 5 m split them; GLONASS 4-10 m and
-# QZSS 4-17 m fall in 5-10 and 10-25; NavIC alone is 30 m and over, the last step. Our choice.
+# metre_step). The good-to-bad order readers know from air-quality maps: the US EPA Air Quality Index colours, green,
+# yellow, orange, red, purple, maroon (EPA, Technical Assistance Document for the Reporting of Daily Air Quality - the
+# Air Quality Index, EPA-454/B-24-002, May 2024, the AQI colour table: RGB 0,228,0 / 255,255,0 / 255,126,0 /
+# 255,0,0 / 143,63,151 / 126,0,35), with yellow-green (CSS "yellowgreen", 154,205,50) between green and yellow for a
+# seventh step. Neighbouring steps differ by ΔE*ab 38 to 107 (a just-noticeable difference is about 2.3); every step is
+# ΔE 56 or more from the dark theme's background and 80 or more from a light one. Red and green are hard to tell apart
+# for some readers, so colour is never the only cue: the key names each step's range and every number is written
+# beside its square. The edges split the 19 Dec 2026 coverage files (one constellation alone, single frequency, every
+# tile and moment): GPS, Galileo and BeiDou run from about 0.8 m at their best to 5-6 m at their worst, so 1, 2, 3 and
+# 5 m split them; GLONASS 4-10 m and QZSS 4-17 m fall in 5-10 and 10-25; NavIC alone is 30 m and over, the last step.
 # [(upper edge in metres, colour)], the last open-ended. No position and no data are grey (METRE_NONE).
-METRE_SCALE = [(1, "#fde725"), (2, "#a0da39"), (3, "#4ac16d"), (5, "#1fa187"), (10, "#277f8e"), (25, "#365c8d"),
-               (float("inf"), "#46327e")]
+METRE_SCALE = [(1, "#00e400"), (2, "#9acd32"), (3, "#ffff00"), (5, "#ff7e00"), (10, "#ff0000"), (25, "#8f3f97"),
+               (float("inf"), "#7e0023")]
 METRE_NONE = "#6b7280"
 # The four position-error cases under each place card (label templates; {constellation} is the page's constellation).
 # (kind, the satellites used, the frequency): the row's heading in two parts, the first the stronger.
