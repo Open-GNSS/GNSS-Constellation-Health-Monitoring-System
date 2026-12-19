@@ -50,21 +50,14 @@ def chosen_satellites(names, set_aside, choice, in_service=None):
     return [n for n in names if n not in set_aside and (in_service is None or n in in_service)]
 
 
-def error_metres(dop, uere_m=gs.UERE_M):
-    """The position error a DOP value gives, in metres: DOP x the error of one distance measurement (None without a DOP)."""
-    return None if dop is None else dop * uere_m
-
-
-def dop_rows(satellites, places, when, mask_deg, uere_m=gs.UERE_M):
-    """One row per place: place, lat, lon, seen (satellites in view), each DOP value (None without a position), and
-    metres (the 3D position error, PDOP × uere_m) and ground_metres (HDOP × uere_m)."""
+def dop_rows(satellites, places, when, mask_deg):
+    """One row per place: place, lat, lon, seen (satellites in view) and each DOP value (None without a position). The
+    position error in metres is not here: it comes from the daily file (ui/uere_data.py at_place)."""
     rows = []
     for place, (lat, lon) in places.items():
         dop, seen, _ = calculate_dop_for_location(satellites, lat, lon, when, elevation_mask_deg=mask_deg)
         values = {key: (dop[key] if dop else None) for key in DOP_KEYS}
-        rows.append({"place": place, "lat": lat, "lon": lon, "seen": len(seen), **values,
-                     "metres": error_metres(values["PDOP"], uere_m),
-                     "ground_metres": error_metres(values["HDOP"], uere_m)})
+        rows.append({"place": place, "lat": lat, "lon": lon, "seen": len(seen), **values})
     return rows
 
 
@@ -86,7 +79,7 @@ def dual_frequency(payload):
 def best_place(rows):
     """The place with the lowest position error among dop_rows' rows (the first of equals); None when none of them
     has a position."""
-    fixed = [row for row in rows if row["metres"] is not None]
+    fixed = [row for row in rows if row.get("metres") is not None]
     return min(fixed, key=lambda row: row["metres"])["place"] if fixed else None
 
 
