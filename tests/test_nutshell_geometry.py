@@ -343,7 +343,7 @@ def test_the_tile_chart_draws_the_geometry_graph_s_edges_from_the_map_s_data(mon
                                                                              "chart_floor": 30, "chart_edges": 3}})
     monkeypatch.setattr(ns, "GEO_MEASURE", "metres")
     monkeypatch.setattr(ng, "bands", lambda: [("good", 0, 25, "ok"), ("moderate", 25, 50, "warn"), ("poor", 50, 1e9, "bad")])
-    assert ng.chart_edges() == {"floor": 30, "edges": [[25, "good", "warn"], [50, "moderate", "bad"]]}
+    assert ng.chart_edges() == {"floor": 30, "edges": [[25, "", "warn"], [50, "", "bad"]]}   # a step: its number alone
 
 
 def test_the_method_explains_the_measure_the_maps_show(monkeypatch):
@@ -357,7 +357,8 @@ def test_the_method_explains_the_measure_the_maps_show(monkeypatch):
 
 def test_the_script_escapes_band_words_and_takes_only_known_statuses():
     body = ng._COV_SCRIPT.split("script.textContent = `", 1)[1]
-    assert 'esc(word + " below " + edge)' in body and "var(--' + tone(status)" in body and "num ' + tone(b[2])" in body
+    assert 'esc((word ? word + " below " : "") + edge + W.unit)' in body and "ink(status, \"\")" in body
+    assert "num ' + tone(b[2])" in body and "/^#[0-9a-f]{6}$/i.test(s)" in body   # only a colour as a colour
 
 
 def test_each_tile_carries_its_stored_average_and_a_file_without_it_is_unreadable(monkeypatch):
@@ -394,14 +395,19 @@ def test_hover_floats_best_average_and_worst_without_moving_the_page():
     assert "position: absolute" in rule and "pointer-events: none" in rule
 
 
-def test_metres_bands_are_geometrys_metres_status(monkeypatch):
-    """Metres take the Geometry page's metres_status rule (#368): PDOP's band edges × gs.UERE_M, same statuses."""
+def test_metres_take_the_shared_step_scale(monkeypatch):
+    """Metres are drawn in the steps Geometry's numbers use (gs.METRE_SCALE): one solid colour per step, grey for no
+    position, every step a different colour, and the key names every step."""
     from ui import geometry_settings as gs
     monkeypatch.setattr(ns, "GEO_MEASURE", "metres")
-    pdop = [(band.lower(), low, high, gs.QUALITY_STATUS[band]) for band, (low, high) in gs.DOP_BANDS["PDOP"].items()]
-    assert ng.bands() == [(w, low * gs.UERE_M, high * gs.UERE_M, s) for w, low, high, s in pdop]
-    for value in (0.5, 4.9, 12.0, 30.0, 60.0, 500.0):   # every status's span has width: no division by zero
-        assert ng.band_fill(value)[1] > 0
+    assert [b[3] for b in ng.bands()] == [colour for _, colour in gs.METRE_SCALE]
+    assert [b[0] for b in ng.bands()][:2] == ["under 1 m", "1–2 m"] and ng.bands()[-1][0] == "25 m and over"
+    assert ng.band_fill(1.5) == (gs.METRE_SCALE[1][1], 1.0) and ng.band_fill(2.0) == (gs.METRE_SCALE[2][1], 1.0)
+    assert ng.band_fill(None) == (gs.METRE_NONE, 1.0) and ng.band_css(40.0) == gs.METRE_SCALE[-1][1]
+    assert len({colour for _, colour in gs.METRE_SCALE} | {gs.METRE_NONE}) == len(gs.METRE_SCALE) + 1
+    import base64
+    key = base64.b64decode(re.search(r"base64,([^\"]+)", ng.key_svg()).group(1)).decode()
+    assert all(b[0] in unescape(key) for b in ng.bands()) and ns.GEO_KEY_NONE in key
 
 
 def test_metres_tile_carries_its_pdop_quietly(monkeypatch):

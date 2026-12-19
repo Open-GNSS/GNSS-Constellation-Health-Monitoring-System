@@ -125,6 +125,18 @@ DOP_MEASURES = [
 # does (ui/uere_data.py): ASSUMPTION, about 5 m (one standard deviation) of user equivalent range error, single
 # frequency (Kaplan and Hegarty, Understanding GPS/GNSS, 3rd ed., 2017; GPS.gov). Geometry no longer uses it.
 UERE_M = 5.0
+# Position error's colour scale: one table for Geometry's numbers and Overview's coverage maps (ui/figures/geometry.py
+# metre_step). Seven steps, each a different hue and lightness: viridis (van der Walt and Smith, matplotlib, 2015),
+# perceptually uniform and readable with the common colour-vision deficiencies, sampled at 1.0, 0.85, 0.7, 0.55, 0.4,
+# 0.27 and 0.15 so the darkest stays clear of the dark theme's background. Neighbouring steps differ by ΔE*ab 29 to 39
+# (a just-noticeable difference is about 2.3), CIELAB lightness 91 down to 27: bright is a small error. The edges split
+# the 19 Dec 2026 coverage files (one constellation alone, single frequency, every tile and moment): GPS, Galileo and
+# BeiDou run from about 0.8 m at their best to 5-6 m at their worst, so 1, 2, 3 and 5 m split them; GLONASS 4-10 m and
+# QZSS 4-17 m fall in 5-10 and 10-25; NavIC alone is 30 m and over, the last step. Our choice.
+# [(upper edge in metres, colour)], the last open-ended. No position and no data are grey (METRE_NONE).
+METRE_SCALE = [(1, "#fde725"), (2, "#a0da39"), (3, "#4ac16d"), (5, "#1fa187"), (10, "#277f8e"), (25, "#365c8d"),
+               (float("inf"), "#46327e")]
+METRE_NONE = "#6b7280"
 # The four position-error cases under each place card (label templates; {constellation} is the page's constellation).
 # (kind, the satellites used, the frequency): the row's heading in two parts, the first the stronger.
 CASE_ROW_LABELS = (

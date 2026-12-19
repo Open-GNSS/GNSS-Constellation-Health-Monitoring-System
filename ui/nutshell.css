@@ -114,6 +114,8 @@
 .cov-tile.city { border-radius: 50%; z-index: 2; }
 .cov-tile:hover, .cov-tile.hl { outline: 2px solid var(--ink); outline-offset: -1px; z-index: 2; }
 .cov-key { margin-top: 8px; max-width: 360px; }
+.cov-key-steps { max-width: 460px; }
+.cov-sw { display: inline-block; width: .7em; height: .7em; border-radius: 2px; margin-right: .3em; vertical-align: baseline; }
 /* the hover label: over the map, placed by the page script inside the map's edges, so nothing on the page moves */
 .cov-hover { position: absolute; z-index: 3; pointer-events: none; display: grid; gap: 2px; min-width: 132px; max-width: 220px;
   padding: 8px 10px; border-radius: 10px; background: var(--surface); border: 1px solid var(--edge);

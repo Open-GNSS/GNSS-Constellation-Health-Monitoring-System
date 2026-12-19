@@ -128,8 +128,8 @@ GEO_MEASURE = "metres"
 # Geometry page's metres_status (#368), PDOP's band edges × gs.UERE_M (ui/nutshell_geometry.py bands).
 GEO_MEASURES = {"pdop": {"name": "PDOP", "unit": "", "places": 2, "step": 0.1, "bottom": 1, "top": 25,
                          "chart_floor": 6, "chart_edges": 3},
-                "metres": {"name": "position error", "unit": " m", "places": 1, "step": 0.4, "bottom": 1, "top": 100,
-                           "chart_floor": 5, "chart_edges": 3}}
+                "metres": {"name": "position error", "unit": " m", "places": 1, "step": 0.4, "bottom": 0.5, "top": 100,
+                           "chart_floor": 5, "chart_edges": 6}}
 # Under a tile's metres, quieter: the same tile's PDOP of the day, from the same file (any measure but PDOP).
 GEO_PDOP_LINE = "PDOP: best {best} · average {mean} · worst {worst}"
 # Each tile's best and worst PDOP of the day as two maps side by side on one colour scale (small multiples; the
@@ -172,8 +172,8 @@ GEO_METRES = ("Each tile's number is its <b>position error</b>{q}: the 3D error,
               "weights every satellite in view by its own range error (UERE). Each satellite's UERE is the root-sum-"
               "square of four terms: <b>signal in space</b> ({sis}); <b>ionosphere</b>, measured, the {iono} map of "
               "{iono_day} less the constellation's broadcast model; <b>troposphere</b>, modelled (RTCA DO-229); "
-              "<b>receiver noise and multipath</b>, assumed (EU-US ARAIM report). The colours are the PDOP bands "
-              "× {uere:g} m.")
+              "<b>receiver noise and multipath</b>, assumed (EU-US ARAIM report). The colours are the "
+              "position-error steps Geometry's numbers use.")
 # The method's paragraph that explains the measure, and its tooltip's key (TIPS), by measure.
 GEO_MEASURE_METHOD = {"pdop": (GEO_PDOP, "pdop"), "metres": (GEO_METRES, "metres")}
 GEO_HOW = {"Where": "a {grid}° tile over {area}, its centre's {measure} every {window} min of the UTC day",
