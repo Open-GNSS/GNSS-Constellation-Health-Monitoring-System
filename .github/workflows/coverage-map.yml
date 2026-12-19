@@ -16,7 +16,7 @@ jobs:
   run:
     if: github.repository == 'Open-GNSS/GNSS-Constellation-Health-Monitoring-System'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60   # as uere-map.yml: day_cases runs here too
     steps:
       - uses: actions/checkout@v4
       - name: Check out the archive history folder

@@ -175,7 +175,7 @@ GEO_METRES = ("Each tile's number is its <b>position error</b>{q}: the 3D error,
               "<b>receiver noise and multipath</b>, assumed (EU-US ARAIM report). The colours are the PDOP bands "
               "× {uere:g} m.")
 # The method's paragraph that explains the measure, and its tooltip's key (TIPS), by measure.
-GEO_MEASURE_METHOD = {"pdop": (GEO_PDOP, "pdop"), "metres": (GEO_METRES, "pdop")}
+GEO_MEASURE_METHOD = {"pdop": (GEO_PDOP, "pdop"), "metres": (GEO_METRES, "metres")}
 GEO_HOW = {"Where": "a {grid}° tile over {area}, its centre's {measure} every {window} min of the UTC day",
            "Position": "{need} or more satellites above the elevation mask{q} of {mask:g}°",
            "Best, average, worst": ("the day's lowest and highest {measure}, and its average over the moments with "
@@ -261,6 +261,13 @@ TIPS = {
               ("Bunched", "PDOP 6: near 30 m"),
               ("Limit", "6: above it the GPS standard stops counting a place as served")],
              "Position error ≈ PDOP × 5 m assumed range error.", "pdop"),
+    "metres": ("Position error, 3D, one standard deviation",
+               [("What", "how far a fix from this constellation alone lands from the true place, at this moment"),
+                ("Signal in space", "measured, published, per constellation"),
+                ("Ionosphere", "measured map less the broadcast model, single frequency"),
+                ("Troposphere", "modelled, RTCA DO-229"),
+                ("Receiver", "noise and multipath, assumed, EU-US ARAIM report")],
+               "Each satellite is weighted by its own range error; the same geometry as PDOP.", "pdop"),
     "mask": ("Elevation mask",
              [("What", "a satellite lower in the sky than this angle above the horizon is not counted"),
               ("This map", "{mask:g}°")],
