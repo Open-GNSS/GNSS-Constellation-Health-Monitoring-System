@@ -4,8 +4,9 @@ from html import escape
 
 from almanac import risk, settings
 from evidence.registry_tables import _membership, constellation_names, registry_name
-from ui import calm, systems
-from ui.overview_settings import RISK_HOW_LINK
+from almanac import snapshot as almanac_snapshot
+from ui import almanac_status, calm, systems
+from ui.overview_settings import OPERATOR_NOT_USABLE_WORDS, RISK_LEGEND
 
 
 def _letter(view_name):
@@ -221,8 +222,7 @@ def card_html(view_name, reading):
     if snapshot is not None and const_word:
         sub = escape(_high_line([card for _, card in plane_cards]))
         const_detail = _detail(system_name, constellation, snapshot, up_the_chain="Each plane is decided from its own satellites.")
-        how = f'<div class="risk-how">{escape(RISK_HOW_LINK)}</div>'   # only a card that opens says so
-        summary = _focus_card(system_name, const_face + how, const_detail, "risk-summary")
+        summary = _focus_card(system_name, const_face, const_detail, "risk-summary")
         plane_bits = []
         for plane_id, card in plane_cards:
             says = first_says(card)
@@ -252,3 +252,26 @@ def card_html(view_name, reading):
 
     return (f'<section class="risk-card" aria-label="Risk">'
             f'<div class="risk-head">{head}</div>{const_face}</section>')
+
+def satellite_risks(view_name, reading):
+    """{satellite name: (risk v1 word, its first reason)}, read as the card reads it (almanac.risk.card), or {} when
+    the snapshot was not read. A satellite its operator marks not usable in the same snapshot is Out of service,
+    whatever the risk engine last said."""
+    snapshot = (reading or {}).get("snapshot")
+    if snapshot is None:
+        return {}
+    operating = almanac_snapshot.current(snapshot, "operating_status")
+    out = {}
+    for satellite, svn in almanac_status.svns(view_name, snapshot).items():
+        card = risk.card(snapshot, svn)
+        word, says = card["word"], first_says(card)
+        if operating.get(svn, {}).get("value") == "not usable" and word != "Out of service":
+            word, says = "Out of service", OPERATOR_NOT_USABLE_WORDS
+        out[satellite] = (word, says)
+    return out
+
+
+def legend():
+    """The five risk words, each with its mark as the card draws it: for plane dots and tile badges."""
+    return ('<div class="facts plane-risk-legend" aria-label="Each satellite\'s risk">'
+            + "".join(f'<span>{calm.value(word, *risk_tone(word))}</span>' for word in RISK_LEGEND) + "</div>")

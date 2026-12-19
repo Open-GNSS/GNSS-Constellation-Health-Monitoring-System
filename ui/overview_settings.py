@@ -45,9 +45,9 @@ SIGNALS_TRACKED_WORDS = "{heard} of {open} open signals tracked"
 SIGNALS_NOT_TRACKED_WORDS = "{missing} of {open} open signals not tracked"
 SIGNALS_NO_DATA_WORD = "no data"
 
-PLANE_NOT_USABLE_WORDS = "not usable, by its operator"   # a plane strip dot's reason when the operator overrides risk
+OPERATOR_NOT_USABLE_WORDS = "not usable, by its operator"   # a satellite's risk reason when its operator overrides risk
 RISK_LEGEND = ("Low risk", "Moderate risk", "High risk", "Out of service", "No data")   # almanac/settings.RISK_WORDS
-RISK_HOW_LINK = "How this is worked out ›"   # the risk card says it opens
+RISK_BADGE_ARIA = "Risk: {word}. {why}"   # a tile's risk badge, said aloud
 NOT_USABLE_SENTENCE = "Its operator marks it not usable."
 NOT_USABLE_NOTICE_FACE = "Its operator marks it not usable: {notice}."
 NOTICE_FROM = "{number}, from {day}"

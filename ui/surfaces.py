@@ -98,7 +98,7 @@ def tile(name, orbit="", score=None, status="", slot="", slot_status="idle", wea
 
 def calm_tile(name, orbit="", score=None, slot="", slot_status="idle", weakest=None, age_html="",
               unscored="set aside", name_html="", style="deadband", next_step=None, signals=None, checks=None, forecast=None,
-              operating=None, as_of="", notice=None, notice_place=None, weakest_words=""):
+              operating=None, as_of="", notice=None, notice_place=None, weakest_words="", risk=None):
     """One calm satellite card: three answers (orbit, operating status, signals), each with its source, then the
     evidence for each in the same order.
 
@@ -110,6 +110,8 @@ def calm_tile(name, orbit="", score=None, slot="", slot_status="idle", weakest=N
     next_step is {"text", "tone", "tip_html"} from ui.next_step_data.tile_lines.
     signals is [{"name", "state", "words", "key", "day"}] from ui.signals_view.tile_pips.
     checks is [{"key", "label", "status", "square", "now", "tip"}] from ui.three_measures.tile_checks.
+    risk is (risk word, its one-line reason) from ui.almanac_risk.satellite_risks, None when risk was not read: a badge
+    in the legend's marks, its reason on hover and first in the opened card.
     """
     from ui import calm, tooltip
     from ui.overview_settings import (ANSWER_LABELS, BEZEL_ARIA_WORDS, DEADBAND_TRAIL_DAYS, DETAIL_LABELS,
@@ -209,8 +211,19 @@ def calm_tile(name, orbit="", score=None, slot="", slot_status="idle", weakest=N
         calm.section(ANSWER_LABELS["operating"], operating_rows),
         calm.section(ANSWER_LABELS["signals"], signal_rows),
     ]
+    badge = ""
+    if risk:
+        from ui.almanac_risk import risk_tone
+        from ui.overview_settings import RISK_BADGE_ARIA
+        word, why = risk
+        mark = calm.value(word, *risk_tone(word))
+        badge = (f'<div class="sat-risk" role="note" aria-label="{escape(RISK_BADGE_ARIA.format(word=word, why=why or ""), quote=True)}">'
+                 + (tooltip.tip_html(mark, tooltip.glance(word, [("", "Why", why)]), key=f"risk_{name}") if why else mark)
+                 + "</div>")
+        sections.insert(0, calm.section("Risk", [calm.row("", f"{mark} {escape(why)}" if why else mark, value_html=True)]))
     detail = (f'<i class="calm-scrim" aria-hidden="true"></i>'
               f'<div class="sat-detail calm-detail">{calm.detail_head(name)}{calm.list_html(sections)}</div>')
+    sentence = badge + sentence
     if score is None:
         return (f'<div class="tile calm-card sat-card sat-{style} {edge}" tabindex="0"><div class="sat-head"><div class="sat-name">'
                 f'{escape(name)}{kind}{name_html}</div></div><div class="sat-sub">{age_html}<span class="sat-pips">{pips}</span>'
