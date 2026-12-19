@@ -132,6 +132,10 @@ GEO_MEASURES = {"pdop": {"name": "PDOP", "unit": "", "places": 2, "step": 0.1, "
                            "chart_floor": 5, "chart_edges": 6}}
 # Under a tile's metres, quieter: the same tile's PDOP of the day, from the same file (any measure but PDOP).
 GEO_PDOP_LINE = "PDOP: best {best} · average {mean} · worst {worst}"
+# How far the coverage maps fade the sea toward the page, so the land under the tiles keeps the fuller colour and its
+# outline shows. 0.15 leaves every faded step at least ΔE 12 nearer its own key colour than any other step on both themes
+# (0.3 already does not on the dark one: green and yellow both read as yellow-green).
+GEO_SEA_FADE = 0.15
 # Each tile's best and worst PDOP of the day as two maps side by side on one colour scale (small multiples; the
 # founder's pick of 18 Dec over a time strip and a range bar). A click on a tile turns the card to that tile's day.
 GEO_PAIR_CAPTIONS = {"best": "Best {measure} of the day", "worst": "Worst {measure} of the day"}

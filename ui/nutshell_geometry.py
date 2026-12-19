@@ -304,8 +304,15 @@ def _land(west, east, south, north, x, y, k):
         if not any(west - 5 <= lo <= east + 5 and south - 5 <= la <= north + 5 for lo, la in pts):
             continue
         paths.append("M" + "L".join(f"{x(lo):.{places}f} {y(la):.{places}f}" for lo, la in pts) + "Z")
-    return nutshell.el("path", {"d": "".join(paths), "fill": "none", "stroke": palette.INK, "stroke_opacity": 0.45,
-                                "stroke_width": 0.7, "clip_path": "url(#frame)"})
+    # Drawn over the tiles: the sea faded a little toward the page so the land keeps the fuller colour (ns.GEO_SEA_FADE
+    # says how far, and why no further), then the coast as a thin line in a halo that shows over any step.
+    d = "".join(paths)
+    sea = nutshell.el("path", {"d": f"M0 0H{WIDTH}V{y(south):.1f}H0Z{d}", "fill": palette.WELL, "fill_rule": "evenodd",
+                               "fill_opacity": ns.GEO_SEA_FADE})
+    coast = [nutshell.el("path", {"d": d, "fill": "none", "stroke": colour, "stroke_opacity": opacity, "stroke_width": width,
+                                  "stroke_linejoin": "round"})
+             for colour, opacity, width in ((palette.WELL, 0.85, 2.6), (palette.INK, 0.9, 0.9))]
+    return f'<g clip-path="url(#frame)">{sea}{"".join(coast)}</g>'
 
 
 def band_css(pdop):
