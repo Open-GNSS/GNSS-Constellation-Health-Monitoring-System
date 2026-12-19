@@ -5,6 +5,7 @@ from html import escape
 from almanac import risk, settings
 from evidence.registry_tables import _membership, constellation_names, registry_name
 from ui import calm, systems
+from ui.overview_settings import RISK_HOW_LINK
 
 
 def _letter(view_name):
@@ -29,7 +30,7 @@ def _as_of_line(published_at):
     return f"as of {when.day} {risk.month(when)}"
 
 
-def _tone(word):
+def risk_tone(word):
     """(edge class, filled, dashed) for a displayed risk word."""
     if word is None:
         return "idle", False, False
@@ -44,7 +45,7 @@ def _tone(word):
     return "idle", False, True
 
 
-def _first_says(card):
+def first_says(card):
     findings = card.get("findings") or []
     return findings[0]["says"] if findings else ""
 
@@ -148,7 +149,7 @@ def _detail(title, card, snapshot, *, up_the_chain):
         for svn in own:
             sat = risk.card(snapshot, svn)
             label = prn.get(svn) or svn
-            lines.append(calm.row(label, f"{sat.get('word') or 'No data'}. {_first_says(sat)}".strip()))
+            lines.append(calm.row(label, f"{sat.get('word') or 'No data'}. {first_says(sat)}".strip()))
         sections.append(calm.section("Its satellites", lines))
     sections += [
         calm.section("How we decide", how or [calm.row("", "No rule explanation is recorded.")]),
@@ -168,9 +169,9 @@ def _shown_line(card):
     if card.get("word") is None:
         return escape(card.get("says") or "Risk not read"), "idle", False, False, True
     word = card.get("word") or "No data"
-    tone, filled, dashed = _tone(word)
+    tone, filled, dashed = risk_tone(word)
     if word == "No data":
-        reason = _first_says(card) or card.get("says") or "Risk has not been reported yet."
+        reason = first_says(card) or card.get("says") or "Risk has not been reported yet."
         text = f"{word}: {reason}" if reason else word
         return escape(text), tone, filled, dashed, True
     return escape(word), tone, filled, dashed, False
@@ -220,10 +221,11 @@ def card_html(view_name, reading):
     if snapshot is not None and const_word:
         sub = escape(_high_line([card for _, card in plane_cards]))
         const_detail = _detail(system_name, constellation, snapshot, up_the_chain="Each plane is decided from its own satellites.")
-        summary = _focus_card(system_name, const_face, const_detail, "risk-summary")
+        how = f'<div class="risk-how">{escape(RISK_HOW_LINK)}</div>'   # only a card that opens says so
+        summary = _focus_card(system_name, const_face + how, const_detail, "risk-summary")
         plane_bits = []
         for plane_id, card in plane_cards:
-            says = _first_says(card)
+            says = first_says(card)
             p_word = card.get("word")
             if p_word is None or p_word == "No data":
                 p_tone = "idle"
@@ -231,7 +233,7 @@ def card_html(view_name, reading):
                 pip = calm.dot(p_tone, filled=p_filled, dashed=p_dashed)
                 label = escape(p_word or card.get("says") or "No data")
             else:
-                p_tone, p_filled, p_dashed = _tone(p_word)
+                p_tone, p_filled, p_dashed = risk_tone(p_word)
                 pip = calm.dot(p_tone, filled=p_filled, dashed=p_dashed)
                 label = escape(p_word)
             face = (f'<div class="risk-plane-face"><b>{escape(card.get("name") or plane_id)}</b>'

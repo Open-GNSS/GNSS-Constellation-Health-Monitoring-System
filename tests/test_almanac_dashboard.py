@@ -1,6 +1,7 @@
 """Dashboard counts and cards read the same Almanac snapshot. No network."""
 from copy import deepcopy
 from html import unescape
+import json
 import re
 from unittest.mock import Mock
 
@@ -269,20 +270,29 @@ def test_one_status_time_is_said_once_on_home_whether_read_live_or_from_the_cach
     assert status.combine([{"almanac_line": live}, {"almanac_line": cached}])["almanac_line"] == live
 
 
-def test_plane_view_marks_a_satellite_its_operator_says_is_not_usable(reading, galileo, monkeypatch):
-    """19 Dec: the Galileo plane view drew E01 and E22 like any satellite while the card said 5 not usable."""
+def test_plane_view_colours_each_satellite_by_its_risk(reading, galileo):
+    """19 Dec (founder): the plane view shows each satellite's risk, not only "not usable" text. E01 is not usable
+    by its operator, so Out of service even with no risk decision; E03 is Moderate; E02 has no risk: No data."""
     from ui import palette
     from ui.figures.plane_strip import plane_strip
-    drawn = []
-    monkeypatch.setattr(meo_overview, "plane_strip", lambda sats: drawn.extend(sats) or "<svg></svg>")
-    measured = system_summary.summary("Galileo", galileo)
+    reading["snapshot"]["decisions"].append({"entity": "E205", "kind": "risk", "value": "moderate", "evidence": json.dumps(
+        {"findings": [{"word": "moderate", "says": "GSAT0205 has used 88% of its design life.", "rule": "S2"}]})})
+    risks = meo_overview.satellite_risks("Galileo", reading)
+    assert risks["GSAT0201"] == ("Out of service", "not usable, by its operator")
+    assert risks["GSAT0204"] == ("No data", "")
+    assert risks["GSAT0205"] == ("Moderate risk", "GSAT0205 has used 88% of its design life.")
     for row in galileo["rows"]:
         row.update(slot=row["signal_id"], slot_at=row["u"])
     drift = {"rate": 0.0, "offset": 0.0, "offset_limit": 2, "gap": None, "gap_limit": 2}
-    meo_overview._plane_card("A", galileo["rows"], drift, measured["operating"], measured["almanac_line"])
-    sats = {sat["label"]: sat for sat in drawn}
-    assert sats["E01"]["not_usable"] and not sats["E02"]["not_usable"] and not sats["E03"]["not_usable"]
-    assert f'fill="{palette.BAD}"' in plane_strip(drawn) and f'fill="{palette.BAD}"' not in plane_strip(drawn[1:])
-    assert sats["E01"]["title"].endswith(f"in step; not usable, by its operator · {SOURCE} · Operating status as of 06:41 UTC")
-    for label in ("E02", "E03"):   # no data and in service are drawn by their geometry, as before
-        assert sats[label]["state"] == palette.SLOT_IN and "not usable" not in sats[label]["title"]
+    card = unescape(meo_overview._plane_card("A", galileo["rows"], drift, risks))
+    assert card.count('class="sbelt-spot"') == 3   # every dot can be hovered
+    assert "Out of service: not usable, by its operator" in card and "Moderate risk: GSAT0205 has used 88%" in card
+    sats = [{"name": "n", "label": label, "u": u, "slot_at": None, "state": palette.SLOT_IN, "orbit": "", "title": label,
+             "risk": word, "why": ""} for label, u, word in (("E01", 0, "Out of service"), ("E02", 90, "No data"),
+                                                              ("E03", 180, "Moderate risk"))]
+    svg = re.search(r"<svg.*</svg>", plane_strip(sats)).group(0)
+    assert f'fill="none" stroke="{palette.BAD}"' in svg   # out of service: hollow, as on the risk card
+    assert f'fill="none" stroke="{palette.IDLE}" stroke-width="2" stroke-dasharray' in svg and f'fill="{palette.WARN}"' in svg
+    legend = meo_overview.risk_legend()
+    assert all(word in legend for word in ("Low risk", "Moderate risk", "High risk", "Out of service", "No data"))
+    assert meo_overview.satellite_risks("Galileo", {"snapshot": None}) == {}   # not read: geometry colours, no legend
