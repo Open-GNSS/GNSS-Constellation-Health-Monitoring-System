@@ -68,7 +68,8 @@ jobs:
           KEEP_FROM=$(date -u -d "$DAY -2 days" +%Y-%m-%d)
           for file in *.json; do
             stem=${file%.json}
-            if [[ "${stem: -10}" < "$KEEP_FROM" ]]; then rm -- "$file"; fi
+            # checked out from the branch, so staged: git rm takes it out of the index too, or it would stay in the commit
+            if [[ "${stem: -10}" < "$KEEP_FROM" ]]; then git rm -q -f --ignore-unmatch -- "$file"; rm -f -- "$file"; fi
           done
           for file in *.json; do git add -- "$file"; done
           git config user.name "github-actions[bot]"
