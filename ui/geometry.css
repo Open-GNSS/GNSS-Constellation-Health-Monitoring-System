@@ -33,16 +33,16 @@
 .geo-place.ok { border-top-color: var(--ok); } .geo-place.warn { border-top-color: var(--warn); } .geo-place.bad { border-top-color: var(--bad); }
 .geo-place small { color: var(--fc-small); font-size: var(--fs-small); }
 .geo-place .gp { font-size: var(--fs-section); }
-.geo-metres { font-size: var(--fs-num); font-weight: var(--fw-num); line-height: 1.1; margin-top: 6px; }
-.geo-metres.ok { color: var(--ok-ink); } .geo-metres.warn { color: var(--warn-ink); } .geo-metres.bad { color: var(--bad-ink); }
+.geo-metres { font-size: var(--fs-num); font-weight: var(--fw-num); line-height: 1.1; margin-top: 12px; }
+.geo-metres.ok { color: var(--ok-ink); } .geo-metres.warn { color: var(--warn-ink); } .geo-metres.bad { color: var(--bad-ink); } .geo-metres.idle { color: var(--fc-small); }
 /* the four position-error cases under a place card's number, between hairlines (as the calm lists): on the left the
    heading in two parts, the satellites used strong and the frequency quiet under it; on the right the metres a step
    smaller than the card's own, coloured by their band, or "no data" / "no position" in grey with the reason under it */
-.geo-cases { margin: 10px 0 4px; border-top: 1px solid var(--edge); }
-.geo-case { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; padding: 9px 0; }
+.geo-cases { margin: 14px 0 10px; border-top: 1px solid var(--edge); border-bottom: 1px solid var(--edge); }
+.geo-case { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; padding: 11px 0; }
 .geo-case + .geo-case { border-top: 1px solid var(--edge); }
-.geo-case-head .tt-trigger { display: inline-flex; flex-direction: column; gap: 1px; }
-.geo-case-head .tt-trigger > b { font-size: var(--fs-body); font-weight: 600; color: var(--ink); }   /* the trigger only, never its card */
+.geo-case-head .tt-trigger { display: inline-flex; flex-direction: column; gap: 2px; }
+.geo-case-head .tt-trigger > b { font-size: var(--fs-body); font-weight: 500; color: var(--ink); }   /* the trigger only, never its card */
 .geo-case-head .tt-trigger > span { font-size: var(--fs-small); color: var(--fc-small); }
 .geo-case-value { display: flex; flex-direction: column; align-items: flex-end; text-align: right; min-width: 0; }
 .geo-case-value small { font-size: var(--fs-small); color: var(--fc-small); max-width: 24em; overflow-wrap: anywhere; }
@@ -91,25 +91,33 @@
 .geo-sketches { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 8px 20px; margin-top: 8px; }
 .geo-sketch { margin: 0; display: grid; gap: 4px; }
 .geo-sketch figcaption { font-size: var(--fs-small); font-weight: 600; color: var(--ink); }
-/* a case row's card, read at a glance: the metres and what weighs most, large; each term's share in a table with its
-   kind, the largest marked; short facts; the pointer to the help, quieter (the founder, 19 Dec) */
-.geo-tip { display: grid; gap: 6px; min-width: 0; }
-.geo-tip-top { font-size: var(--fs-section); font-weight: 700; color: var(--ink); line-height: 1.25; }
-.geo-tip-table { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 2px 10px; margin: 2px 0; }
-.geo-tip-row { display: contents; }
-.geo-tip-row > * { padding: 3px 0; border-top: 1px solid var(--edge); font-size: var(--fs-small); color: var(--fc-small); }
-.geo-tip-row > .num { text-align: right; }
-.geo-tip-name { cursor: help; text-decoration: underline dotted var(--muted); text-underline-offset: 3px; }
-/* the error that weighs most: the accent, a bar before its name */
-.geo-tip-row.top > * { color: var(--ink); font-weight: 700; }
-.geo-tip-row.top > .geo-tip-name { color: var(--accent-ink); box-shadow: inset 3px 0 0 var(--accent); padding-left: 7px; }
-/* each kind its own calm colour from the palette's categorical set (not the ok/warn/bad of status) */
-.geo-tip-kind { justify-self: start; align-self: center; padding: 0 7px !important; border-radius: 999px; border: 1px solid currentColor;
-  font-weight: 600; line-height: 1.5; }
-.geo-tip-kind.k-measured { color: var(--plane-4) !important; }
-.geo-tip-kind.k-modelled { color: var(--plane-3) !important; }
-.geo-tip-kind.k-broadcast { color: var(--plane-1) !important; }
-.geo-tip-kind.k-assumed { color: var(--plane-2) !important; }
-a.geo-tip-kind { text-decoration: underline dotted currentColor; text-underline-offset: 2px; }
-.geo-tip-fact { font-size: var(--fs-small); color: var(--ink); }
-.geo-tip-foot { font-size: var(--fs-small); color: var(--fc-small); font-style: italic; }
+/* a case row's card, read at a glance, in blocks a hairline apart: the metres alone, large and bold, with what weighs
+   most under them; each term's share in a table, names medium, the largest marked; short facts and the pointer to the
+   help, small and regular. Kind tags: a soft tint of their colour with the text in the same hue, all one size, each a
+   dotted link to its source. Nothing under the small level (12 px on a phone). (the founder, 19 Dec) */
+.geo-tip { display: grid; gap: 0; min-width: 0; }
+.tt-card:has(> .geo-tip) { max-width: min(400px, calc(100vw - 32px)); }   /* each error's name on one line on a desktop */
+.geo-tip > .tt-lead { margin-bottom: 6px; font-size: var(--fs-small); font-weight: 600; color: var(--fc-small); }
+.geo-tip-top { display: grid; gap: 2px; padding-bottom: 10px; }
+.geo-tip-num { font-size: var(--fs-num); font-weight: var(--fw-num); line-height: 1.1; color: var(--ink); }
+.geo-tip-say { font-size: var(--fs-body); font-weight: 500; color: var(--ink); line-height: 1.35; }
+.geo-tip-table { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; column-gap: 12px;
+  border-top: 1px solid var(--edge); border-bottom: 1px solid var(--edge); }
+.geo-tip-row { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; padding: 7px 0; }
+.geo-tip-row + .geo-tip-row { border-top: 1px solid var(--edge); }
+.geo-tip-row > * { font-size: var(--fs-body); color: var(--ink); }
+.geo-tip-row > .num { text-align: right; font-weight: 600; }
+.geo-tip-name { font-weight: 500; cursor: help; text-decoration: underline dotted var(--muted); text-underline-offset: 3px; }
+.geo-tip-row.top > .geo-tip-name { color: var(--accent-ink); font-weight: 600; box-shadow: inset 3px 0 0 var(--accent); padding-left: 9px; }
+.geo-tip-row.top > .num { color: var(--accent-ink); font-weight: 700; }
+.geo-tip-kind.k-measured { --kind: var(--plane-4); } .geo-tip-kind.k-modelled { --kind: var(--plane-3); }
+.geo-tip-kind.k-broadcast { --kind: var(--plane-1); } .geo-tip-kind.k-assumed { --kind: var(--plane-2); }
+.tt-card .geo-tip-row > .geo-tip-kind, .tt-card .geo-tip-row > a.geo-tip-kind:is(:hover, :focus-visible) {
+  display: block; justify-self: stretch; text-align: center; padding: 2px 10px; border-radius: 999px;
+  font-size: var(--fs-small); font-weight: 600; line-height: 1.4; color: var(--kind);
+  background: color-mix(in srgb, var(--kind) 15%, transparent); }
+.tt-card a.geo-tip-kind { text-decoration: underline dotted currentColor; text-decoration-thickness: 1px; text-underline-offset: 2px; }
+.tt-card a.geo-tip-kind:is(:hover, :focus-visible) { text-decoration-style: solid; }
+.geo-tip-facts { display: grid; gap: 4px; padding: 10px 0; }
+.geo-tip-fact { font-size: var(--fs-small); font-weight: 400; color: var(--ink); line-height: 1.45; }
+.geo-tip-foot { padding-top: 8px; border-top: 1px solid var(--edge); font-size: var(--fs-small); color: var(--fc-small); }

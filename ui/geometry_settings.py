@@ -136,7 +136,7 @@ CASE_ROW_LABELS = (
 # Each case row's card, read at a glance (the founder, 19 Dec: prioritise, organise, highlight what matters): a large
 # top line, the metres and the term that weighs most now; a four-row table of each term's share of the position error
 # with its kind; three short facts; definitions only in the page's help.
-CASE_TOP = "≈ {metres} · mostly {what} ({share}{shared})"
+CASE_TOP = "mostly {what} ({share}{shared})"   # under the metres, which stand alone and large
 CASE_TOP_SHARED = ", shared across the sky"
 CASE_TERM_ROWS = (   # (term, the error's name, what it means on hover, what it is in the top line)
     ("iono", "Ionospheric delay error",

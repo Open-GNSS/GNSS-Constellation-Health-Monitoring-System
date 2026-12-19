@@ -645,7 +645,8 @@ def test_each_place_card_compares_four_cases():
     assert "&lt;Kolkata&gt;" in cards and "<Kolkata>" not in cards
     # each row's card, at a glance: on top the metres and the term that weighs most; a table of each term's share
     # with its kind, the largest marked; short facts; definitions only in the help (the founder, 19 Dec)
-    assert "≈ 45 m · mostly the ionospheric delay error (1.40 m, shared across the sky)" in cards
+    assert ('<span class="geo-tip-top"><span class="geo-tip-num num">≈ 45 m</span><span class="geo-tip-say">mostly the '
+            "ionospheric delay error (1.40 m, shared across the sky)</span>") in cards   # the metres alone, large
     assert ('<span class="geo-tip-row top"><span class="geo-tip-name" title="the delay the signal picks up crossing the '
             "charged upper atmosphere") in cards and ">Ionospheric delay error</span><span class=\"num\">1.40 m</span>" in cards
     assert ">Satellite orbit and clock error<" in cards and ">Tropospheric delay error<" in cards
@@ -1187,6 +1188,7 @@ def test_without_the_days_position_error_file_the_cards_say_no_data_and_why():
     cards = next(body for body in htmls(at) if body.startswith('<div class="geo-places">'))
     assert cards.count('class="geo-metres num') == 2 and "the position-error file could not be read" in cards
     assert "&asymp;" not in cards and "× 5 m" not in cards
+    assert '<span class="geo-metres num idle">no data</span>' in cards   # grey: no data is no verdict, never green
 
 
 def test_with_the_days_file_the_cards_show_its_metres(todays_file):
@@ -1289,7 +1291,7 @@ def test_a_card_without_shares_still_leads_with_its_metres_and_an_all_off_map_io
     # Grok: a file made before the shares showed a card without its metres
     plain = {**_case("own_single", 7.5, 1.5), "share": {}}
     cards = gf.place_cards(_row("A", 9, 1.5), _row("B", 9, 2.0), {"A": [plain]}, "NavIC")
-    assert '<span class="geo-tip-top">≈ 7.5 m</span>' in cards
+    assert '<span class="geo-tip-top"><span class="geo-tip-num num">≈ 7.5 m</span></span>' in cards
     # Grok: every satellite off the map leaves the half-model guess: assumed, not measured, and not shared
     off = {**_case("own_single", 7.5, 1.5), "no_map": 8, "seen": 8}
     cards = gf.place_cards(_row("A", 9, 1.5), _row("B", 9, 2.0), {"A": [off]}, "NavIC")

@@ -213,6 +213,11 @@ def _kind(term, dual, read, letter, guessed, no_map):
     return kind, _link(href, kind, name, f"geo-tip-kind k-{kind}")
 
 
+def _tip_metres(metres):
+    """A card's metres, alone on top, large and bold."""
+    return f'<span class="geo-tip-num num">≈ {escape(metres_words(metres))}</span>'
+
+
 def _case_tip(case, constellation):
     """One case row's card, read at a glance: on top, large, its metres and the error that weighs most now; a table of
     each error's share of the position error, its name explained on hover, its kind (measured, modelled, broadcast or
@@ -223,15 +228,15 @@ def _case_tip(case, constellation):
     words = _case_words(case)
     share = {t: v for t, v in (case.get("share") or {}).items() if v is not None}
     if words or not share:   # no number, or a file made before the shares: the metres alone
-        why = (f'<span class="geo-tip-top">{escape(words[0])}</span><span class="geo-tip-fact">{escape(words[1])}</span>'
-               if words else f'<span class="geo-tip-top">≈ {escape(metres_words(case["metres"]))}</span>')
+        why = (f'<span class="geo-tip-top"><span class="geo-tip-say">{escape(words[0])}</span></span>'
+               f'<span class="geo-tip-facts"><span class="geo-tip-fact">{escape(words[1])}</span></span>'
+               if words else f'<span class="geo-tip-top">{_tip_metres(case["metres"])}</span>')
         return f'<span class="geo-tip">{title}{why}<span class="geo-tip-foot">{escape(gs.CASE_FOOT)}</span></span>'
     top = max(share, key=share.get)
     what = next(w for t, _, _, w in gs.CASE_TERM_ROWS if t == top)
     guessed = bool(not dual and case.get("seen") and case.get("no_map", 0) >= case["seen"])   # every one off the map
     shared = gs.CASE_TOP_SHARED if (top == "tropo" or (top == "iono" and not dual and not guessed)) else ""
-    lead = gs.CASE_TOP.format(metres=metres_words(case["metres"]), what=what, share=_share_words(share[top]),
-                              shared=shared)
+    lead = gs.CASE_TOP.format(what=what, share=_share_words(share[top]), shared=shared)
     letter = None if multi else read.get("letter")
     rows = ""
     for term, label, meaning, _ in gs.CASE_TERM_ROWS:
@@ -263,10 +268,11 @@ def _case_tip(case, constellation):
     if dual:
         facts.append(escape(gs.CASE_FACT_BANDS.format(qualified=case["used"], counted=case["counted"], day=case["day"])))
     facts.append(escape(gs.CASE_FACT_CHECK).replace("{station}", _link(*gs.CASE_CHECK_LINK)))
-    return (f'<span class="geo-tip">{title}<span class="geo-tip-top">{escape(lead)}</span>'
-            f'<span class="geo-tip-table">{rows}</span>'
+    return (f'<span class="geo-tip">{title}<span class="geo-tip-top">{_tip_metres(case["metres"])}'
+            f'<span class="geo-tip-say">{escape(lead)}</span></span>'
+            f'<span class="geo-tip-table">{rows}</span><span class="geo-tip-facts">'
             + "".join(f'<span class="geo-tip-fact">{fact}</span>' for fact in facts)
-            + f'<span class="geo-tip-foot">{escape(gs.CASE_FOOT)}</span></span>')
+            + f'</span><span class="geo-tip-foot">{escape(gs.CASE_FOOT)}</span></span>')
 
 
 def file_words(read):
@@ -357,7 +363,8 @@ def place_card(label, row, cases=None, constellation=""):
     case_block = case_rows(cases, constellation, label) if cases else ""
     return (f'<div class="geo-place {status}"><small>{escape(label)}</small><b class="gp">{escape(row["place"])}</b>'
             f'<small>{latlon_words(row["lat"], row["lon"])}</small>'
-            f'<span class="geo-metres num {status}">{"&asymp; " if row.get("metres") is not None else ""}{escape(metres)}</span>'
+            f'<span class="geo-metres num {status if metres != "no data" else "idle"}">'   # "no data" is no verdict: grey
+            f'{"&asymp; " if row.get("metres") is not None else ""}{escape(metres)}</span>'
             f'{note}<small>{error_tip("expected position error", key=label)}</small>'
             f'{case_block}'
             f'<span>{row["seen"]} satellite{"" if row["seen"] == 1 else "s"} in view {surfaces.chip(fix, status)}</span>'
