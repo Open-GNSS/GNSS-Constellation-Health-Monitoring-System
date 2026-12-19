@@ -180,7 +180,9 @@ def metres_measure(name, satellites, reading, uere, lats, lons, times, mask_deg)
     if case["no_data"]:
         raise ValueError(f"no position error for {name}: {case['no_data']}")
     sigma = case["sigma"]
-    measure = {"per_unit": METRES_PER_UNIT, "values": [_ints(row, METRES_PER_UNIT) for row in sigma], **summary(sigma)}
+    # its own satellites in view: day_cases leaves out a satellite that flags itself, which PDOP's count keeps
+    measure = {"per_unit": METRES_PER_UNIT, "values": [_ints(row, METRES_PER_UNIT) for row in sigma], **summary(sigma),
+               "seen": case["seen"].tolist()}
     made_from = {"ionosphere": uere["sources"]["ionosphere"], "sis_source": us.SIS_SOURCE,
                  "flagged": case["flagged"], "iono_without_map": case["iono_without_map"]}
     return measure, made_from

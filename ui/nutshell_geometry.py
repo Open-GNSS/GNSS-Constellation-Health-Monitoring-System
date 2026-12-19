@@ -435,7 +435,7 @@ def day_of(doc):
     "no_fix", "seen"}, one entry per point. None when the file does not hold them."""
     try:
         case = doc["sets"][0]["cases"][ns.COVERAGE_CASE]
-        day = {**case["measures"][ns.GEO_MEASURE], "seen": case["seen"]}
+        day = {"seen": case["seen"], **case["measures"][ns.GEO_MEASURE]}   # a measure's own seen, where it has one
     except (KeyError, IndexError, TypeError, AttributeError):
         return None
     return day if all(key in day for key in _DAY_KEYS) else None
