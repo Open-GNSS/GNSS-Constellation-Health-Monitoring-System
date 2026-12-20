@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-20T06:51:21Z",
+ "generated_at": "2026-12-20T09:52:09Z",
  "items": [
   {
    "address": "https://news.google.com/rss/articles/CBMifEFVX3lxTE1oNm9KcWpzTWs2emVyYnR1TFVEaGNnWkJqQ2VSQjBtbVQtN1Y5SGxkcWZ5OWhJVnZKdVBaNzhNaUZaNlhoSThDOUhXZE9idl9MN2FJUnRUMDFBMjJlaFlaRFNpeGV1aVAzSVFvODRfOGd0WFFHdXBaWFhla18?oc=5",
@@ -8712,22 +8712,6 @@
    "summary": "",
    "title": "JAXA fails in third attempt to put Michibiki No. 5 satellite into orbit",
    "via": "https://news.google.com/rss/search?q=QZSS+OR+Michibiki+satellite&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
-   "address": "https://news.google.com/rss/articles/CBMiwAFBVV95cUxNVGNGT1VjTG54R3VBNmlWRDBBa3RFdl8wMGdPY2hOLUE0M0hEc3B2dVhPM0dXb2tORmoyMzJFTWhEMjM0MmlvaTJRODBza25WMllMU1lBQVB3R1pNYmdoQXhyMnR3Y292UEZJVUZRbGMwYmttSXpwd25idXJSYkJPVmdVUzNqbVB2RTB4aXpUbVRsZlQ2aFJaLTZZTjFEWllobF81Z1VYRWJmdW1aWVlGYVFxX1NmdmotblM0VDh6RjHSAcABQVVfeXFMUHBnWXlUWGNlZktKTDBTSWcyUU4waTg5aUhhM01tRndJM2kwY0tJZldWSmxzM0c3SDFrcndMaTFIaUl1TDU5YmozRi1tSGVDeXR6STRPQ05FQ0FpNUF5czl1QXpSREdGYmJZN0o1T3Vyb0pheU5sa016WFZYeU5hamU0TzlsRXpqOVFpLVZYTUQ3aVNuNmd0SjFicDVZb0VBanA1Q1FSRkZZa2syUVMzRUhqUnA3V2ZaLTVjNTg1alI5?oc=5",
-   "category": "signal and service",
-   "constellations": [
-    "BeiDou-3"
-   ],
-   "fetched_at": "2026-10-19T22:40:19Z",
-   "grade": "D",
-   "grade_standing": "provisional",
-   "outlet": "South China Morning Post",
-   "published_at": "2025-12-20T08:00:00Z",
-   "source_id": "scmp.com",
-   "summary": "",
-   "title": "Targeted jamming incident blinds GPS and BeiDou in east China’s Nanjing",
-   "via": "https://news.google.com/rss/search?q=BeiDou+satellite&hl=en-IN&gl=IN&ceid=IN:en"
   }
  ],
  "notices": {
