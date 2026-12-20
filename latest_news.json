@@ -1,6 +1,22 @@
 {
- "generated_at": "2026-12-19T21:58:16Z",
+ "generated_at": "2026-12-20T00:52:35Z",
  "items": [
+  {
+   "address": "https://news.google.com/rss/articles/CBMifEFVX3lxTE1oNm9KcWpzTWs2emVyYnR1TFVEaGNnWkJqQ2VSQjBtbVQtN1Y5SGxkcWZ5OWhJVnZKdVBaNzhNaUZaNlhoSThDOUhXZE9idl9MN2FJUnRUMDFBMjJlaFlaRFNpeGV1aVAzSVFvODRfOGd0WFFHdXBaWFhla18?oc=5",
+   "category": "signal and service",
+   "constellations": [
+    "Galileo"
+   ],
+   "fetched_at": "2026-12-20T00:52:35Z",
+   "grade": "B",
+   "grade_standing": "confirmed",
+   "outlet": "ESA",
+   "published_at": "2026-12-19T19:07:31Z",
+   "source_id": "esa.int",
+   "summary": "",
+   "title": "Two new Galileo satellites enter service",
+   "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
+  },
   {
    "address": "https://news.google.com/rss/articles/CBMiiwJBVV95cUxQNFQ2ZW8yODVERkNOY29CLTdzR3oxMmdPTTQzRVZ0LXVmSGtqa1Q5Z2U0T0xpNmswOGFMOGhpRlpsejByeXpPdjd2TzB1cVhCS2hpdU13Q1VGQWt0SUExVDBVQXBLNFg1U1ZHc0EtRWdDZEs3QzE4ZUd1ZktQRVVCazgyVHd0d2pVSjU1UGVvSTdPdFFray1ubWM5MVV1d0FZODhqN0dYaUpYaGVtSThsYWE5SFhDc3JqTkRrV2NBc1EtUllqNm1SVTBrXzB0SXRVSExTaHVyTVVQakllelc2RDFwR2VNT29kczVwWTZ4MDUtaUs5UFJ5TmJDc05hMUpoZFZXODY1RGlCdGfSAZICQVVfeXFMTmx0MU1YN29KTkI1WDN1OGg5S1Y5MVpCM2plZlAzOFdTUE5Cdk4tekxKcnR6aUdLYVBEc2lCNWRzMWYxLWlLeWd6UUx1RlZWZjlpdTlCUnpyelM0TTZsWG5VQlBmUUNWVXdYbWkwQmFjSXowVzJKMXhmOEp0aDdKR1l2cjhfeEsxaGdEYXRBWHN4aVpwQWlyRWN5VGQtd1AzX3ZBQ29aZXVnR05fcTB4T2I4WjNGSHI1NVQxa2ZPd2xhNFZuclVOcVUxZ3J4M3l0dkUxWHg1R0N5bUlFcDNtWXUwVUZ3bHdtWnlDS3pVaDc4R1I1WjFvdkxhZHcwSlNyMU51QzhER0VxNlBaak4zV0U0Zw?oc=5",
    "category": "other",
@@ -450,22 +466,6 @@
    "summary": "",
    "title": "Tajikistan to host station for Russia’s GLONASS satellite navigation system",
    "via": "https://news.google.com/rss/search?q=GLONASS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
-   "address": "https://news.google.com/rss/articles/CBMifEFVX3lxTE1fWXdHWkE3WU1aaUJEV0RjWjYzX1JGT2NRVC1Rb1RaaFJqY19rZjl0YW5tOHhmRmVQMWhmbUtPTzJiWEZiZ2YwcmZfYTJyTkIyTUNDODVoQmdyNmJ0V194LS10bU5kcWNQMlRrTUVRc09ITEE0WjloalNhOGk?oc=5",
-   "category": "signal and service",
-   "constellations": [
-    "Galileo"
-   ],
-   "fetched_at": "2026-12-12T22:47:28Z",
-   "grade": "B",
-   "grade_standing": "confirmed",
-   "outlet": "ESA",
-   "published_at": "2026-12-11T15:25:53Z",
-   "source_id": "esa.int",
-   "summary": "",
-   "title": "Two new Galileo satellites enter service",
-   "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
    "address": "https://rntfnd.org/2026/12/11/us-govt-will-hear-from-gps-users-cgsic-meeting-announced/",
