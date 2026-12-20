@@ -19,6 +19,8 @@ from ui import geometry_data as gd
 from ui import geometry_settings as gs
 from ui import palette, surfaces, type_scale
 from ui.figures.orbits_3d import LAND_FILE
+from ui.orbit_age import _day_words as _day
+from ui import uere_settings as us
 from ui.tooltip import PLOTLY_HOVER, glance, tip_html, plotly_label_backing, plotly_line, plotly_template
 
 CLEAR = "rgba(0,0,0,0)"
@@ -146,23 +148,24 @@ def metres_words(metres):
     return f"{metres:.1f} m" if metres < 10 else f"{metres:,.0f} m"
 
 
+def error_words(row):
+    """A place's position error in words: its metres; 'no position' without a PDOP; 'no data' when the PDOP is there
+    but the daily file gives no metres for now (row["error_note"] says why)."""
+    if row.get("metres") is not None:
+        return metres_words(row["metres"])
+    return "no position" if row["PDOP"] is None else "no data"
+
+
 def band_rows():
-    """[(band word, its PDOP range, its position error in metres, what that is like)] from the configured PDOP bands,
-    each edge times gs.UERE_M. The metres are to the band's upper edge; the last has none."""
-    rows = []
-    for band, (low, high) in gs.DOP_BANDS["PDOP"].items():
-        dop = f"{low:g} to {high:g}" if high != float("inf") else f"over {low:g}"
-        metres = (f"{low * gs.UERE_M:g} to {high * gs.UERE_M:g} m" if high != float("inf") else f"over {low * gs.UERE_M:g} m")
-        rows.append((band, dop, metres, gs.BAND_LIKE[band]))
-    return rows
+    """[(band word, its PDOP range)] from the configured PDOP bands."""
+    return [(band, f"{low:g} to {high:g}" if high != float("inf") else f"over {low:g}")
+            for band, (low, high) in gs.DOP_BANDS["PDOP"].items()]
 
 
 def band_table():
-    """The quality bands in metres: band, DOP, metres, and what that length is like."""
-    lines = "".join(f'<div class="br"><b>{escape(band)}</b><span class="num">{dop}</span><span class="num">{metres}</span>'
-                    f'<span>{escape(like)}</span></div>' for band, dop, metres, like in band_rows())
-    head = '<div class="br hd"><span>Band</span><span>PDOP</span><span>Error</span><span>About as long as</span></div>'
-    return f'<div class="geo-bands">{head}{lines}</div>'
+    """The quality bands: band and PDOP."""
+    lines = "".join(f'<div class="br"><b>{escape(band)}</b><span class="num">{dop}</span></div>' for band, dop in band_rows())
+    return f'<div class="geo-bands"><div class="br hd"><span>Band</span><span>PDOP</span></div>{lines}</div>'
 
 
 def _error_class(row):
@@ -175,57 +178,165 @@ def _case_label(case, constellation):
     return used.format(constellation=constellation), frequency
 
 
+def _day_words(day):
+    """'17 Dec' from '2026-12-17'; '' without one (ui/orbit_age.py)."""
+    return _day(day) or ""
+
+
+def _share_words(metres):
+    """A term's share of the position error: '0.84 m' (hundredths below 10 m), '35 m' above."""
+    return f"{metres:.2f} m" if metres < 10 else f"{metres:,.0f} m"
+
+
+def source_link(href, words, spoken="", cls=""):
+    """A source, as a link that opens in a new tab with a dotted underline (the dashboard's tt-src). spoken: what a
+    screen reader says where the words alone do not name the source; never a hover box (the founder, 20 Dec)."""
+    return (f'<a class="tt-src{" " + cls if cls else ""}" href="{escape(href, quote=True)}" target="_blank" '
+            f'rel="noopener noreferrer"{f" aria-label={chr(34)}{escape(spoken, quote=True)}{chr(34)}" if spoken else ""}>'
+            f'{escape(words)}</a>')
+
+
+def _kind(term, dual, read, letter, guessed):
+    """(kind, the kind as a tag linked to its source) for one term's row."""
+    if term == "iono" and guessed:
+        return "assumed", f'<span class="geo-tip-kind k-assumed">assumed</span>'
+    kind, href, name = gs.CASE_KIND[term][(read.get("sis_source") or "published") if term == "sis" else dual]
+    sources = read.get("sources") or {}
+    if term == "sis" and href is None:   # the published paper of this constellation, or each one's for several
+        papers = [gs.CASE_SIS_PAPERS[x] for x in ([letter] if letter else (read.get("models") or {})) if x in gs.CASE_SIS_PAPERS]
+        href, name = papers[0][0], "; ".join(dict.fromkeys(p[1] for p in papers)) or name
+    if term == "iono" and href is None:
+        found = sources.get("ionosphere") or {}
+        href = us.ionex_url(found.get("name"), found.get("day")) if found.get("name") and found.get("day") else None
+        name = f'{found.get("name", "")}, {_day_words(found.get("day"))}, {name}'
+    if not href:
+        return kind, f'<span class="geo-tip-kind k-{kind}">{escape(kind)}</span>'
+    return kind, source_link(href, kind, f"{kind}: {name}", f"geo-tip-kind k-{kind}")
+
+
+# The foot of a card: a link that opens the page's help at what the errors and tags mean (ui/reveal.py links).
+_TIP_FOOT = (f'<span class="geo-tip-foot"><a href="#{gs.CASE_HELP_ID}" data-open="{gs.HELP_KEY}">'
+             f'{escape(gs.CASE_FOOT)}</a></span>')
+
+
+def _tip_metres(metres):
+    """A card's metres, alone on top, large and bold."""
+    return f'<span class="geo-tip-num num">≈ {escape(metres_words(metres))}</span>'
+
+
 def _case_tip(case, constellation):
-    """One case row's card: what the row is, its terms defined, and where each of its numbers comes from."""
-    dual, multi, row = case["kind"].endswith("dual"), case["kind"].startswith("multi"), case.get("row")
-    items = [("", "Worked out", gs.CASE_WORKED_OUT)]
-    if row and row["PDOP"] is not None:
-        items.append(("", "PDOP", f'{gs.CASE_PDOP.format(pdop=row["PDOP"])}: {gs.CASE_TERMS["PDOP"]}'))
-    else:
-        items.append(("", "PDOP", gs.CASE_TERMS["PDOP"]))
-    items.append(("", "UERE", f'{gs.CASE_UERE[dual]}: {gs.CASE_TERMS["UERE"]}'))
-    items.append(("", "Dual frequency" if dual else "Single frequency",
-                  gs.CASE_TERMS["Dual frequency" if dual else "Single frequency"]))
-    if multi:
-        items.append(("", "Multi-constellation", gs.CASE_TERMS["Multi-constellation"]))
-    if row:
-        items.append(("", "Satellites", gs.CASE_SATELLITES.format(seen=row["seen"], total=case["used"],
-                                                                  constellations=case["constellations"])))
-    if case.get("missing"):
-        items.append(("", "Not counted", gs.CASE_MISSING.format(parts=case["missing"])))
-    if dual and case.get("no_data") != "unreadable":
-        items.append(("", "Two bands", gs.CASE_BANDS.format(qualified=case["used"], counted=case["counted"],
-                                                            day=case["day"])))
-    return glance(" · ".join(_case_label(case, constellation)), items)
+    """One case row's card, read at a glance: on top, large, its metres and the error that weighs most now; a table of
+    each error's share of the position error, its kind (measured, modelled, broadcast or
+    assumed) a coloured tag linked to its source, the largest row marked; then a few short facts, every source named a
+    link; definitions only in the page's help, which the foot opens. No hover box of its own inside the card."""
+    dual, multi, read = case["kind"].endswith("dual"), case["kind"].startswith("multi"), case.get("read") or {}
+    title = f'<span class="tt-lead">{escape(" · ".join(_case_label(case, constellation)))}</span>'
+    words = _case_words(case)
+    share = {t: v for t, v in (case.get("share") or {}).items() if v is not None}
+    if words or not share:   # no number, or a file made before the shares: the metres alone
+        why = (f'<span class="geo-tip-top"><span class="geo-tip-say">{escape(words[0])}</span></span>'
+               f'<span class="geo-tip-facts"><span class="geo-tip-fact">{escape(words[1])}</span></span>'
+               if words else f'<span class="geo-tip-top">{_tip_metres(case["metres"])}</span>')
+        return f'<span class="geo-tip">{title}{why}{_TIP_FOOT}</span>'
+    top = max(share, key=share.get)
+    what = next(w for t, _, _, w in gs.CASE_TERM_ROWS if t == top)
+    guessed = bool(not dual and case.get("seen") and case.get("no_map", 0) >= case["seen"])   # every one off the map
+    shared = gs.CASE_TOP_SHARED if (top == "tropo" or (top == "iono" and not dual and not guessed)) else ""
+    lead = gs.CASE_TOP.format(what=what, share=_share_words(share[top]), shared=shared)
+    letter = None if multi else read.get("letter")
+    rows = ""
+    for term, label, _, _ in gs.CASE_TERM_ROWS:
+        if term not in share:
+            continue
+        _, tag = _kind(term, dual, read, letter, guessed)
+        rows += (f'<span class="geo-tip-row{" top" if term == top else ""}">'
+                 f'<span class="geo-tip-name">{escape(label)}</span>'
+                 f'<span class="num">{_share_words(share[term])}</span>{tag}</span>')
+    sources = read.get("sources") or {}
+    facts = [escape(gs.CASE_FACT_SATELLITES.format(seen=case["seen"], used=case["used"],
+                                                   constellations=case["constellations"]))]
+    found = sources.get("ionosphere") or {}
+    if not dual and found.get("name") and not guessed:   # no satellite on the map: it gave this case nothing
+        where = us.ionex_url(found["name"], found.get("day")) if found.get("day") else None
+        name = source_link(where, found["name"]) if where else escape(found["name"])
+        facts.append(escape(gs.CASE_FACT_MAP).replace("{map_name}", name).replace(
+            "{map_day}", escape(_day_words(found.get("day")))))
+    if read.get("km"):
+        facts.append(escape(gs.CASE_FACT_NEAREST.format(km=read["km"])))
+    if not dual and case.get("no_map"):
+        facts.append(escape(gs.CASE_FACT_NO_MAP.format(n=case["no_map"])))
+    if case.get("sis_assumed"):
+        facts.append(escape(gs.CASE_FACT_SIS_ASSUMED.format(n=case["sis_assumed"])))
+    if case.get("flagged"):
+        facts.append(escape(gs.CASE_FACT_FLAGGED.format(names=", ".join(case["flagged"]))))
+    if multi and case.get("missing"):
+        facts.append(escape(gs.CASE_MISSING.format(parts=case["missing"])))
+    if dual:
+        facts.append(escape(gs.CASE_FACT_BANDS.format(qualified=case["used"], counted=case["counted"], day=case["day"])))
+    facts.append(escape(gs.CASE_FACT_CHECK).replace("{station}", source_link(*gs.CASE_CHECK_LINK)))
+    return (f'<span class="geo-tip">{title}<span class="geo-tip-top">{_tip_metres(case["metres"])}'
+            f'<span class="geo-tip-say">{escape(lead)}</span></span>'
+            f'<span class="geo-tip-table">{rows}</span><span class="geo-tip-facts">'
+            + "".join(f'<span class="geo-tip-fact">{fact}</span>' for fact in facts)
+            + f'</span>{_TIP_FOOT}</span>')
+
+
+def file_words(read):
+    """(word, reason) when the daily position-error file gives no number for now (gs.CASE_NO_FILE); None when it does."""
+    if read.get("status") not in gs.CASE_NO_FILE:
+        return None
+    word, why = gs.CASE_NO_FILE[read["status"]]
+    return word, why.format(day=_day_words(read.get("day")), mask=read.get("mask", 0), days=read.get("days", 0))
+
+
+def error_note(read, row):
+    """Why a place has no metres from the daily file now, or None: the file itself (file_words), nothing left to count,
+    or the file's 15 minutes without a position where the page has one now (window_note)."""
+    said, alone = file_words(read), read["cases"].get("own_single", {})
+    if said:
+        return said[1]
+    if row["PDOP"] is None or alone.get("metres") is not None:
+        return None
+    if alone.get("no_data"):
+        return gs.CASE_NO_DATA_NONE_LEFT[1]
+    return window_note(alone.get("seen", 0))
+
+
+def window_note(seen):
+    """Why the file's 15 minutes give no position where the page has one now: too few counted, or a layout too poor."""
+    why = (gs.CASE_NO_POSITION_FEW[1].format(seen=seen, needed=gs.MIN_FOR_FIX).replace("in view", "counted")
+           if seen < gs.MIN_FOR_FIX else gs.CASE_NO_POSITION_LAYOUT[1])
+    return gs.CASE_WINDOW_NO_POSITION.format(why=why)
 
 
 def _case_words(case):
     """(the word in the number's place, the reason under it) where a case has no number; None where it has one."""
+    read = case.get("read") or {}
+    if file_words(read):
+        return file_words(read)
     if case.get("no_data") == "unreadable":
         return gs.CASE_NO_DATA_UNREADABLE
     if case.get("no_data"):
+        if not case["kind"].endswith("dual"):
+            return gs.CASE_NO_DATA_NONE_LEFT
         word, why = gs.CASE_NO_DATA_NO_DUAL
         return word, why.format(day=case["day"])
-    row = case["row"]
-    if row["metres"] is not None:
+    if case.get("metres") is not None:
         return None
-    if row["seen"] < gs.MIN_FOR_FIX:
+    seen = case["seen"] if case.get("live_seen") is None else case["live_seen"]   # the page's, where it has no position
+    if case["kind"].startswith("multi"):
+        word, why = gs.CASE_NO_POSITION_MULTI
+        return word, why.format(seen=seen)
+    if seen < gs.MIN_FOR_FIX:
         word, why = gs.CASE_NO_POSITION_FEW
-        return word, why.format(seen=row["seen"], needed=gs.MIN_FOR_FIX)
+        return word, why.format(seen=seen, needed=gs.MIN_FOR_FIX)
     return gs.CASE_NO_POSITION_LAYOUT
-
-
-def metres_status(metres):
-    """The status colour of a position error in metres: the PDOP quality band it falls in, each edge times gs.UERE_M
-    (as band_rows writes them), so one colour means the same metres in every case, whatever its UERE."""
-    band = next(band for band, (low, high) in gs.DOP_BANDS["PDOP"].items() if metres < high * gs.UERE_M)
-    return gs.QUALITY_STATUS[band]
 
 
 def case_rows(cases, constellation, card_label):
     """The four position-error cases under a place card's big number, between hairlines: each a heading in two parts
     (the satellites used, stronger; the frequency, quieter), whose card defines the terms and names the sources; then
-    on the right its metres in the colour of their band (metres_status), or "no data" / "no position" in grey in the
+    on the right its metres in the colour of its PDOP's band, or "no data" / "no position" in grey in the
     same place, with the reason on a small line under it."""
     lines = ""
     for case in cases:
@@ -233,13 +344,15 @@ def case_rows(cases, constellation, card_label):
         heading = tip_html(f'<b>{escape(used)}</b><span>{escape(frequency)}</span>', _case_tip(case, constellation),
                            key=f"{card_label}_{case['kind']}")
         words = _case_words(case)
+        file_level = file_words(case.get("read") or {})   # said once, under the card's big number; here in the card
         if words:
+            why = "" if file_level else f'<small>{escape(words[1])}</small>'
             value = (f'<span class="geo-case-value"><span class="geo-case-num num idle">{escape(words[0])}</span>'
-                     f'<small>{escape(words[1])}</small></span>')
+                     f'{why}</span>')
         else:
-            metres = case["row"]["metres"]
-            value = (f'<span class="geo-case-value"><span class="geo-case-num num {metres_status(metres)}">'
-                     f'&asymp; {escape(metres_words(metres))}</span></span>')
+            status = quality("PDOP", case["pdop"], case["seen"])[1]   # the colour of its layout's band
+            value = (f'<span class="geo-case-value"><span class="geo-case-num num {status}">'
+                     f'&asymp; {escape(metres_words(case["metres"]))}</span></span>')
         lines += f'<div class="geo-case"><span class="geo-case-head">{heading}</span>{value}</div>'
     return f'<div class="geo-cases">{lines}</div>'
 
@@ -248,14 +361,17 @@ def place_card(label, row, cases=None, constellation=""):
     """One place's card: its name and where it is, the position error in metres (with the four cases under it, when
     given: case_rows), and the satellites in view."""
     word, status = _error_class(row)
-    metres = metres_words(row["metres"])
+    metres = error_words(row)
+    note = f'<small>{escape(row["error_note"])}</small>' if row.get("metres") is None and row.get("error_note") else (
+        f'<small>{escape(gs.CASE_NEAREST.format(km=row["read_km"]))}</small>' if row.get("read_km") else "")
     fix = "no position: fewer than 4 in view" if row["PDOP"] is None and row["seen"] < 4 else (
         "no position: layout too poor" if row["PDOP"] is None else f"{word}")
     case_block = case_rows(cases, constellation, label) if cases else ""
     return (f'<div class="geo-place {status}"><small>{escape(label)}</small><b class="gp">{escape(row["place"])}</b>'
             f'<small>{latlon_words(row["lat"], row["lon"])}</small>'
-            f'<span class="geo-metres num {status}">{"&asymp; " if row["metres"] is not None else ""}{escape(metres)}</span>'
-            f'<small>{error_tip("expected position error", key=label)}</small>'
+            f'<span class="geo-metres num {status if metres != "no data" else "idle"}">'   # "no data" is no verdict: grey
+            f'{"&asymp; " if row.get("metres") is not None else ""}{escape(metres)}</span>'
+            f'{note}<small>{error_tip("expected position error", key=label)}</small>'
             f'{case_block}'
             f'<span>{row["seen"]} satellite{"" if row["seen"] == 1 else "s"} in view {surfaces.chip(fix, status)}</span>'
             f'{_served_test(row["PDOP"])}</div>')
@@ -283,9 +399,11 @@ def dop_summary(rows):
 
 def compare_words(you, other):
     """One line: how the two places' position error compare, in plain words."""
-    a, b = you["metres"], other["metres"]
-    if a is None or b is None:
+    a, b = you.get("metres"), other.get("metres")
+    if you["PDOP"] is None or other["PDOP"] is None:
         return "At least one of the two places has no position now, so they cannot be compared."
+    if a is None or b is None:
+        return "No position error for now to compare the two places by."
     if max(a, b) <= gs.SAME_RATIO * min(a, b):   # multiplied, so a zero error never divides
         return f"{you['place']} and {other['place']} are about equally well pinned down."
     better, worse = (you, other) if a < b else (other, you)
@@ -305,11 +423,11 @@ def place_cards(you, other, cases=None, constellation=""):
 
 
 def quality_legend():
-    """[(status, symbol, words)]: what each dot's colour and shape say, from the PDOP bands in metres."""
+    """[(status, symbol, words)]: what each dot's colour and shape say: its PDOP's band, as the DOP table colours it."""
     bands = gs.DOP_BANDS["PDOP"]
-    ok, warn = bands["Good"][1] * gs.UERE_M, bands["Moderate"][1] * gs.UERE_M
-    return [("ok", "circle", f"under {ok:g} m"), ("warn", "diamond", f"{ok:g} to {warn:g} m"),
-            ("bad", "square", f"over {warn:g} m, or no position")]
+    ok, warn = bands["Good"][1], bands["Moderate"][1]
+    return [("ok", "circle", f"PDOP under {ok:g}"), ("warn", "diamond", f"{ok:g} to {warn:g}"),
+            ("bad", "square", f"over {warn:g}, or no position")]
 
 
 def quality_map(rows, you, other, ranges):
@@ -325,7 +443,7 @@ def quality_map(rows, you, other, ranges):
             x=[r["lon"] for r in mine], y=[r["lat"] for r in mine], mode="markers", name=words, showlegend=False,
             marker={"symbol": symbol, "size": 11, "color": {"ok": palette.OK, "warn": palette.WARN, "bad": palette.BAD}[status],
                     "line": {"color": palette.PLATFORM, "width": 1}},
-            customdata=[[escape(r["place"]), r["seen"], metres_words(r["metres"]), _error_class(r)[0]] for r in mine],
+            customdata=[[escape(r["place"]), r["seen"], error_words(r), _error_class(r)[0]] for r in mine],
             hovertemplate=plotly_template("%{customdata[0]}", ("In view", "%{customdata[1]} satellites"),
                                           ("Expected error", "%{customdata[2]}"), ("Quality", "%{customdata[3]}"))))
     middle = [(ranges[0][0] + ranges[0][1]) / 2, (ranges[1][0] + ranges[1][1]) / 2]
@@ -350,7 +468,7 @@ def quality_legend_html():
     shape = {"circle": "swatch", "diamond": "swatch diamond", "square": "swatch square", "ring": "swatch ring"}
     items = "".join(f'<li><span class="{shape[mark]}" style="--c:{colour};background:{colour}"></span>{escape(words)}</li>'
                     for colour, words, mark in marks)
-    lead = f'<li class="lead">{error_tip("Position error now", key="legend")}</li>'
+    lead = f'<li class="lead">{dop_tip("PDOP", "legend")} now</li>'
     return f'<ul class="geo-legend" aria-label="Map key">{lead}{items}</ul>'
 
 
@@ -477,7 +595,11 @@ def place_line(row):
     start = f"{escape(row['place'])}: {row['seen']} in view now, "
     if row["PDOP"] is None:
         return start + ("fewer than the 4 a position needs." if row["seen"] < 4 else "but spread too poorly for a position.")
-    return start + f"{error_tip('position error', key=row['place'])} about {metres_words(row['metres'])} ({word})."
+    if row.get("metres") is None:
+        why = f" ({escape(row['error_note'])})" if row.get("error_note") else ""
+        return start + f"PDOP {row['PDOP']:.1f} ({word}); {error_tip('position error', key=row['place'])}: no data now{why}."
+    nearest = f", {escape(gs.CASE_NEAREST.format(km=row['read_km']))}" if row.get("read_km") else ""
+    return start + f"{error_tip('position error', key=row['place'])} about {metres_words(row['metres'])}{nearest} ({word})."
 
 
 def gdop_summary(series):
