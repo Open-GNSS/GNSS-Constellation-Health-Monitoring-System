@@ -1,6 +1,23 @@
 {
- "generated_at": "2026-12-20T09:52:09Z",
+ "generated_at": "2026-12-20T12:52:38Z",
  "items": [
+  {
+   "address": "https://news.google.com/rss/articles/CBMickFVX3lxTFBROUdwckVCcWVXdG96TkJKZXFENTBFaXF1ckx2RURzY1hXclZEUnNtVUc3dUhYVDVubXQ0N3lkYzZXZXR0TWtwX1JFMlJmLS15ZE9ZajJxdjc1SExzQmxjNnRta0FMNVQwVXBYQTlFUjNvQQ?oc=5",
+   "category": "other",
+   "constellations": [
+    "Galileo"
+   ],
+   "fetched_at": "2026-12-20T12:52:38Z",
+   "grade": "F",
+   "grade_from": "record",
+   "grade_standing": "provisional",
+   "outlet": "KeepTrack",
+   "published_at": "2026-12-20T00:00:00Z",
+   "source_id": "keeptrack.space",
+   "summary": "",
+   "title": "What Galileo 5 and 6 Did With the Wrong Orbit",
+   "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
+  },
   {
    "address": "https://news.google.com/rss/articles/CBMifEFVX3lxTE1oNm9KcWpzTWs2emVyYnR1TFVEaGNnWkJqQ2VSQjBtbVQtN1Y5SGxkcWZ5OWhJVnZKdVBaNzhNaUZaNlhoSThDOUhXZE9idl9MN2FJUnRUMDFBMjJlaFlaRFNpeGV1aVAzSVFvODRfOGd0WFFHdXBaWFhla18?oc=5",
    "category": "signal and service",
@@ -8568,22 +8585,6 @@
    "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
-   "address": "https://news.google.com/rss/articles/CBMi8AFBVV95cUxQV2s5UmpMUDFTWTYtS2YtcnAtUG1iRllPODhsWk9wWms0WDNpTThmODFTTHFuejV4eU02R1oweFctbjdQSlV0dmRfMXZLLVB1ZndQQmNhRXBua1J4NjZ4YTZrUjNWYzVlUGtNekp6dXZnOTB1MlluOFpsaWt5LXo3VnlkRnVVMEFDVm55UERaaVl3VXlpVFl2alRucVUzYjlnWGUtemxpTXVWRENLTWhXLWNGRjRSdExJeV83MmVEUmhuMmVfU0J2aXpKX2M0UzNfSmtMLUQzdTljTGtnbU5CLVkzcUZSZmNzUVlJUENTMUg?oc=5",
-   "category": "signal and service",
-   "constellations": [
-    "Galileo"
-   ],
-   "fetched_at": "2026-10-22T12:31:14Z",
-   "grade": "B",
-   "grade_standing": "provisional",
-   "outlet": "NASA (.gov)",
-   "published_at": "2026-02-18T08:00:00Z",
-   "source_id": "nasa.gov",
-   "summary": "",
-   "title": "Flight Testing GPS-Galileo Interoperability for Positioning, Navigation, and Timing Applications",
-   "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
    "address": "https://news.google.com/rss/articles/CBMimgFBVV95cUxNNG9yWWlWQXBtTVpOWUx3Ml9FQWUzU2dzWWZxSDZzLTIySFdRQV9qdy0tUkYycXpkdnRVZllJdlM0N3B1d3pEUGtvVjNhTHlEaVRnYWxHdFJ3ZkVqSi1YZGhDMW5CaGFjcUVrOUtwbE5tc2VhV3RVYXVidG4wSHZ0WDZJWFBmQzE4VV8yanVOYkJlMnRnWnA3OXFB?oc=5",
    "category": "signal and service",
    "constellations": [
@@ -10158,15 +10159,6 @@
    "note": "",
    "reason": "From the checked-claims record, waiting for approval.",
    "record_line": "F · cannot be judged yet: 1 of 3 claims checked"
-  },
-  "nasa.gov": {
-   "grade": "B",
-   "grade_standing": "provisional",
-   "graded_by": "",
-   "kind": "outlet found through a discovery feed",
-   "name": "NASA (.gov)",
-   "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
-   "reason": "A US government space agency: first-hand on its own work, not a GNSS operator"
   },
   "nationpathindia.com": {
    "grade": "D",
