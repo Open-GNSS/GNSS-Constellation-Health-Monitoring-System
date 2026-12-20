@@ -169,8 +169,10 @@ def plane(summary):
 
 
 def odd(summary):
-    """A satellite whose score is far under its system's median, by the system's own spread."""
-    scored = [sat for sat in summary["sats"] if sat["score"] is not None]
+    """A satellite whose orbit score is far under its system's median, by the system's own spread. The orbit's alone:
+    one its operator marks not usable scores 0, which is not an orbit standing out."""
+    scored = [{**sat, "score": sat.get("orbit_score", sat["score"])} for sat in summary["sats"]]
+    scored = [sat for sat in scored if sat["score"] is not None]
     if len(scored) < ODD_NEEDS:
         return []
     middle = median(sat["score"] for sat in scored)

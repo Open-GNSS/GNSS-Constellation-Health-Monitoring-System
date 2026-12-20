@@ -10,7 +10,7 @@ from statistics import median
 
 from almanac import snapshot as almanac_snapshot
 from evidence.registry_tables import dashboard_registry_rows, judged_by_plane, listed_longitude
-from ui import almanac_risk, almanac_status, burn_record, limits, meo_overview, orbit_age, orbit_section, palette, systems
+from ui import almanac_status, burn_record, limits, meo_overview, orbit_age, orbit_section, palette, satellite_score, systems
 from ui.figures.slot_rows import as_number
 
 HEALTHY_FROM = meo_overview.HEALTHY_FROM   # one top band for both kinds of system
@@ -212,14 +212,16 @@ def summary(name, result, gap=None):
     flagged = [sat for sat in checked if sat["broadcast"] in ("ok", "bad")]
     record = _burn_record(name, result, sats)   # sets sat["care"]: must run before _measures() counts it
     reading = almanac_snapshot.read_for_page()
-    # A satellite counts healthy by the score its tile shows: its orbit score with its risk folded in
-    # (ui/almanac_risk.scored), so a High-risk tile out of the top band is not counted healthy beside it.
-    risks = almanac_risk.satellite_risks(name, reading)
+    # A satellite's score, and whether it counts healthy, is the one its tile shows: the lower of orbit and
+    # dependability (ui/satellite_score.py). The orbit's own stays beside it, for what judges the orbit alone.
+    moving = dict.fromkeys(result.get("moving") or {})
+    readings = satellite_score.readings(name, {**moving, **{sat["name"]: sat["score"] for sat in sats}}, reading,
+                                        satellite_score.published_loss(name))
     for sat in sats:
-        folded, _ = almanac_risk.scored(sat["score"], risks.get(sat["name"]))
-        sat["ok"] = sat["ok"] and (folded is None or folded >= HEALTHY_FROM)
+        sat["orbit_score"], sat["score"] = sat["score"], readings[sat["name"]]["score"]
+        sat["ok"] = sat["ok"] and sat["score"] >= HEALTHY_FROM
     status = almanac_status.apply(name, sats, reading, result.get("moving") or {})
-    return {"name": name, "sats": sats, **status,
+    return {"name": name, "sats": sats, "readings": readings, **status,
             # the operator's own word against our check: its flag says healthy exactly where we count it healthy
             "flag_agrees": (sum((sat["broadcast"] == "ok") == sat["placed"] for sat in flagged), len(flagged)),
             "burn_record": record,

@@ -473,7 +473,7 @@ button:focus-visible, [role="tab"]:focus-visible, summary:focus-visible, .tt-tri
 .risk-card .calm-card[tabindex]:is(:hover, :focus-visible) { box-shadow: var(--raised-sm); background-color: color-mix(in srgb, var(--accent) 5%, transparent); }
 /* a plane row pads 12px above its words and none below: the chevron sits at the words' middle, 6px down */
 .risk-card .calm-card.risk-plane-row[tabindex]::after { margin-top: -5px; }
-.plane-risk-legend { font-size: var(--fs-small); margin: 0 0 10px; }
+.plane-legend { font-size: var(--fs-small); margin: 0 0 10px; }
 .calm-detail a.tt-src { color: inherit; text-decoration: underline dotted; text-decoration-thickness: 1px; text-underline-offset: 3px; }   /* a source, as in a tooltip */
 .risk-sub, .risk-plane-face { font-size: var(--fs-small); color: var(--muted); }
 .risk-plane-face { display: grid; grid-template-columns: minmax(0, auto) minmax(0, 1fr) auto; gap: 8px 12px; align-items: baseline; }
@@ -563,7 +563,7 @@ button:focus-visible, [role="tab"]:focus-visible, summary:focus-visible, .tt-tri
 .sat-bezel-ring::after { background: conic-gradient(from -90deg, transparent 0deg var(--sweep), var(--surface) var(--sweep) 360deg); }
 .sat-bezel-score { position: absolute; inset: 0; display: grid; place-content: center; gap: 2px; font-size: 23px; font-weight: 250;   /* "100.0" clears the ring's inside */
   letter-spacing: -.02em; line-height: 1; font-variant-numeric: tabular-nums; text-align: center; }
-.sat-bezel-score .sat-score-of { font-size: 11px; }
+.sat-bezel-score .sat-score-of { font-size: 11px; letter-spacing: 0; }   /* "out of service" clears the ring */
 .sat-meta { min-width: 0; display: grid; gap: 6px; }
 .sat-meta .sat-sub { justify-content: flex-start; min-height: 0; }
 .sat-meta .sat-pips { margin-left: 0; justify-content: flex-start; }

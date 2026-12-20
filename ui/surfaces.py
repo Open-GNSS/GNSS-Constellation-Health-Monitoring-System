@@ -96,9 +96,31 @@ def tile(name, orbit="", score=None, status="", slot="", slot_status="idle", wea
             f'<div class="r">{chips}{age_html}</div>{lines_html}{low}</div>')
 
 
+def judged(score, weakest):
+    """The number a satellite's colour is read from: its score, or its weakest orbit part where that is lower and out of
+    the top band. The tiles and the plane strips both take their colour from it. weakest: (label, score) or None."""
+    low = weakest[1] if weakest and weakest[1] is not None else None
+    return low if score is not None and low is not None and low < STATUS_FROM[0][1] and low < score else score
+
+
+def _score_why(scored, weak_text):
+    """One line on why the score is what it is: the orbit's, when the orbit set it under a known dependability."""
+    from ui.overview_settings import ORBIT_WHY, ORBIT_WHY_WEAK
+    if scored["by"] == "orbit" and scored["dependability"] is not None and scored["orbit"] is not None \
+            and round(scored["orbit"], 1) < round(scored["dependability"], 1):
+        return ORBIT_WHY_WEAK.format(weakest=weak_text) if weak_text else ORBIT_WHY
+    return scored["why"] or scored["missing"]
+
+
+def _source_links(sources, tooltip):
+    """The sources as dotted links: each to its own page, or to the sources its words name."""
+    return " · ".join(f'<a class="tt-src" href="{escape(link, quote=True)}" target="_blank" rel="noopener noreferrer">'
+                      f'{escape(words)}</a>' if link else tooltip.link_sources(escape(words)) for words, link in sources)
+
+
 def calm_tile(name, orbit="", score=None, slot="", slot_status="idle", weakest=None, age_html="",
               unscored="set aside", name_html="", style="deadband", next_step=None, signals=None, checks=None, forecast=None,
-              operating=None, as_of="", notice=None, notice_place=None, weakest_words="", risk=None):
+              operating=None, as_of="", notice=None, notice_place=None, weakest_words="", scored=None):
     """One calm satellite card: three answers (orbit, operating status, signals), each with its source, then the
     evidence for each in the same order.
 
@@ -110,18 +132,17 @@ def calm_tile(name, orbit="", score=None, slot="", slot_status="idle", weakest=N
     next_step is {"text", "tone", "tip_html"} from ui.next_step_data.tile_lines.
     signals is [{"name", "state", "words", "key", "day"}] from ui.signals_view.tile_pips.
     checks is [{"key", "label", "status", "square", "now", "tip"}] from ui.three_measures.tile_checks.
-    risk is (risk word, its one-line reason, (source, link)) from ui.almanac_risk.satellite_risks, None when risk was not
-    read. It is folded into the score on the face (ui.almanac_risk.scored), so the tile shows one number and one colour;
-    the score's hover and the opened card's first section say the risk, its reason and its source. The orbit answer and
-    rows keep the orbit score as measured.
+    scored is this satellite's reading from ui.satellite_score.readings, None when there is none: the face shows its
+    score (the lower of orbit and dependability) under the name of the one that set it; the score's hover and the opened
+    card's first section give both, the reason and its sources. score stays the orbit score, as the orbit rows show it.
     """
     from ui import calm, tooltip
-    from ui.overview_settings import (ANSWER_LABELS, BEZEL_ARIA_WORDS, DEADBAND_TRAIL_DAYS, DETAIL_LABELS,
+    from ui.overview_settings import (ANSWER_LABELS, BEZEL_ARIA_WORDS, DEADBAND_TRAIL_DAYS, DEPENDABILITY_MEANS, DETAIL_LABELS,
                                       NOT_USABLE_NOTICE_FACE, NOT_USABLE_SENTENCE, OPERATING_NO_DATA_SOURCE,
                                       OPERATING_NO_DATA_WORD, OPERATING_NOT_READ_SOURCE, OPERATING_SOURCE_PREFIX,
                                       OPERATING_TONE, OPERATING_WORDS, ORBIT_SOURCE_PREFIX, ORBIT_WEAK_PART, ORBIT_WORDS,
                                       PART_TERMS, REASON_NO_NOTICE, REASON_NO_SOURCE, REASON_PLACE_PREFIX,
-                                      SCORE_OF_WORD, SCORE_WITH_RISK_WORD, SIGNALS_CLOCK_PREFIX, SIGNALS_DAY_FALLBACK,
+                                      SCORE_LEAD, SCORE_OF_WORD, SIGNALS_CLOCK_PREFIX, SIGNALS_DAY_FALLBACK,
                                       SIGNALS_NO_DATA_WORD, SIGNALS_NOT_TRACKED_WORDS, SIGNALS_SOURCE_PREFIX,
                                       SIGNALS_TRACKED_WORDS, WEAKEST_SENTENCE_FROM)
     from ui.signal_settings import SIGNAL_STATES
@@ -136,14 +157,11 @@ def calm_tile(name, orbit="", score=None, slot="", slot_status="idle", weakest=N
     orbit_checks = [checks_by_key[key] for key in ("orbit", "station", "burns") if key in checks_by_key]
     clock_check, flag_check = checks_by_key.get("clock"), checks_by_key.get("flag")
     weak = weakest if weakest and weakest[1] is not None and weakest[1] < STATUS_FROM[0][1] else None
-    from ui.almanac_risk import scored
-    raw = score
-    score, factor = scored(raw, risk)
-    orbit_judged = min(raw, weak[1]) if raw is not None and weak else raw
-    judged = min(score, weak[1]) if score is not None and weak else score
-    edge = slot_status if score is None else band(judged)
+    raw, score = score, scored["score"] if scored else score
+    orbit_judged = judged(raw, weakest)
+    edge = slot_status if score is None else band(judged(score, weakest))
     one_sentence = _one_sentence(slot, slot_status, weakest, next_step, score, unscored, PART_TERMS, WEAKEST_SENTENCE_FROM,
-                                 operating, NOT_USABLE_SENTENCE, NOT_USABLE_NOTICE_FACE, notice, weakest_words)
+                                 operating, NOT_USABLE_SENTENCE, NOT_USABLE_NOTICE_FACE, notice, weakest_words, scored)
     weak_text = _weakest_text(weakest, PART_TERMS)
     orbit_word = ORBIT_WORDS[status_word(orbit_judged)] if raw is not None else ""
     orbit_value = calm.value(f"{orbit_word} · {raw:.1f}", band(orbit_judged), filled=True) if raw is not None else \
@@ -218,24 +236,26 @@ def calm_tile(name, orbit="", score=None, slot="", slot_status="idle", weakest=N
         calm.section(ANSWER_LABELS["signals"], signal_rows),
     ]
     score_html = f"{score:.1f}" if score is not None else ""
-    score_of = SCORE_WITH_RISK_WORD if factor is not None else SCORE_OF_WORD
-    # risk lowered the score out of the top band: the checks take its colour, so no green is drawn around it
-    lowered = edge if factor is not None and factor < 1 and edge in ("warn", "bad") else None
-    if risk:
-        from ui.almanac_risk import risk_tone
-        from ui.overview_settings import RISK_SCORE_WORDS
-        word, why, (source, link) = risk[0] or "No data", risk[1], risk[2]
-        made = RISK_SCORE_WORDS.format(raw=raw, factor=factor, word=word) if factor is not None else ""
-        source_html = (f'<a class="tt-src" href="{escape(link, quote=True)}" target="_blank" rel="noopener noreferrer">'
-                       f'{escape(source)}</a>' if link else tooltip.link_sources(escape(source)))
+    score_of = scored["by"] if scored else SCORE_OF_WORD
+    if scored:
+        why, sources = _score_why(scored, weak_text), _source_links(scored["sources"], tooltip)
+        orbit_said = "no score" if raw is None else f"{raw:.1f}"
+        depends_said = "no data" if scored["dependability"] is None else f"{scored['dependability']:.1f}"
         if score is not None:
-            score_html = tooltip.tip_html(score_html, tooltip.glance(word, [("", "Why", why)] * bool(why) + [("", "Score", made)])
-                                          + f'<span class="tt-note">Source: {source_html}</span>', key=f"risk_{name}")
-        risk_rows = [calm.row("", calm.value(word, *risk_tone(word)) + (f" {escape(why)}" if why else ""), value_html=True)]
-        if made:
-            risk_rows.append(calm.row(DETAIL_LABELS["score"], made))
-        risk_rows.append(calm.row(DETAIL_LABELS["source"], source_html, value_html=True))
-        sections.insert(0, calm.section("Risk", risk_rows))
+            items = [("", "Orbit", orbit_said), ("", "Dependability", depends_said)] + [("", "Why", why)] * bool(why)
+            score_html = tooltip.tip_html(score_html, tooltip.glance(SCORE_LEAD.format(score=score), items)
+                                          + (f'<span class="tt-note">{sources}</span>' if sources else ""), key=f"score_{name}")
+        missing = f'<div class="calm-src">{escape(scored["missing"])}</div>' if scored["missing"] else ""
+        score_rows = [calm.row("Orbit", orbit_said), calm.row(
+            tooltip.tip_html("Dependability", tooltip.glance(*DEPENDABILITY_MEANS), key=f"means_{name}"), depends_said + missing,
+            label_html=True, value_html=True)]
+        if why and why != scored["missing"]:   # what is missing is said beside Dependability already
+            score_rows.append(calm.row("Why", why))
+        if sources:
+            score_rows.append(calm.row(DETAIL_LABELS["source"], sources, value_html=True))
+        sections.insert(0, calm.section(DETAIL_LABELS["score"], score_rows))
+    # a score something else than the orbit set, out of the top band: the checks take its colour, so no green is drawn round it
+    lowered = edge if scored and scored["by"] != "orbit" and edge in ("warn", "bad") else None
     detail = (f'<i class="calm-scrim" aria-hidden="true"></i>'
               f'<div class="sat-detail calm-detail">{calm.detail_head(name)}{calm.list_html(sections)}</div>')
     if score is None:
@@ -258,8 +278,8 @@ def calm_tile(name, orbit="", score=None, slot="", slot_status="idle", weakest=N
 
     ring, ring_label = _bezel_ring(face_checks, lowered)
     ring_label = BEZEL_ARIA_WORDS.format(score=score, checks=ring_label)   # the score sits inside an image role: say it here
-    if risk:
-        ring_label += f"; {risk[0] or 'No data'}" + (f": {risk[1]}" if risk[1] else "")
+    if scored:
+        ring_label += f"; set by {scored['by']}" + (f": {why}" if why else "")
     return (f'<div class="tile calm-card sat-card sat-bezel {edge}" tabindex="0">'
             f'<div class="sat-bezel-top"><div class="sat-bezel-ring" style="{ring}" role="img"'
             f' aria-label="{escape(ring_label)}"><span class="sat-bezel-score {edge}"><span>{score_html}</span>'
@@ -270,7 +290,7 @@ def calm_tile(name, orbit="", score=None, slot="", slot_status="idle", weakest=N
 
 
 def _one_sentence(slot, slot_status, weakest, next_step, score, unscored, terms, weakest_from, operating,
-                  not_usable_sentence, not_usable_notice_sentence, notice, weakest_words=""):
+                  not_usable_sentence, not_usable_notice_sentence, notice, weakest_words="", scored=None):
     if operating.get("value") == "not usable":
         if notice:
             from ui.overview_settings import NOTICE_FROM
@@ -285,6 +305,8 @@ def _one_sentence(slot, slot_status, weakest, next_step, score, unscored, terms,
         return next_step.get("tip_html", escape(next_step["text"]))
     if slot_status != "ok" and slot:
         return escape(_sentence_words(slot))
+    if scored and scored["by"] == "dependability" and score < weakest_from:
+        return escape(_sentence_words(scored["why"]))
     if weakest and weakest[1] is not None and weakest[1] < weakest_from:
         if weakest_words:
             return escape(_sentence_words(weakest_words))

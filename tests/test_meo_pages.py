@@ -99,6 +99,7 @@ def test_a_plane_card_says_which_way_its_node_drifts():
     from ui import meo_overview
 
     members = [{"plane": "A", "plane_agrees": True, "signal_id": "G01", "name": "S", "u": 10.0, "slot": "A1",
+                "score": 100, "parts": {"plane": 100, "spacing": 100},
                 "slot_at": 10.0, "checks": [("plane", 0.0, 1.2, 1.2, 100), ("spacing", 60.0, 61.0, 1.0, 100)]}]
     drift = {"offset": 1.2, "offset_limit": 2.0, "rate": 0.3, "gap": 1.0, "gap_limit": 8.0}
 

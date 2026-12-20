@@ -8,7 +8,7 @@ from skyfield.framelib import itrs
 
 from almanac import snapshot as almanac_snapshot
 from analysis.dop_calculations import pdop_grid
-from ui import almanac_status, data, geometry_data as gd, geometry_settings as gs, nutshell_settings as ns, time_range
+from ui import almanac_status, coverage_loss, data, geometry_data as gd, geometry_settings as gs, nutshell_settings as ns, time_range
 
 EARTH_KM = 6371.0
 _ts = load.timescale()
@@ -313,4 +313,5 @@ def build(name, result, day, reading=None, other=None, now=None, uere=None):
         "points": {"lat": all_lats.tolist(), "lon": all_lons.tolist(), "city": city_labels},
         "sets": sets,
         "uere": made_from,
+        "loss": coverage_loss.figures(satellites, lats, lons, times, mask_deg, day_grid),   # the area's own tiles only
     }
