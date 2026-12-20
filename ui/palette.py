@@ -14,6 +14,7 @@ SURFACE = PLATFORM     # raised cards, tiles and controls
 LIFT = "#2b3039"       # the lighter shadow, up and to the left
 SINK = "#14171b"       # the darker shadow, down and to the right
 WELL = "#1a1d23"       # a pressed-in area
+TILE_GAP = "#e0e4ec"   # the gap that parts a coverage map's tiles: light in both themes, see below
 TRACK = "#3a404b"      # axes, rails and quiet lines in pictures
 FILL = "#4a5361"       # a neutral bar or shape in pictures
 
@@ -35,10 +36,15 @@ IDLE_INK = IDLE
 # The light look (Settings, Theme): one page colour, one raised surface colour, one pressed colour. A status has a mark
 # value (at least 3:1 on page, surface and well: alerts sit on the well) and an -ink value for words.
 # Pictures drawn in Python keep the dark values above; ui/theme.py puts these in their place in the browser.
-LIGHT = {"platform": "#e9edf2", "surface": "#f8f9fb", "lift": "#ffffff", "sink": "#b8c0cc", "well": "#e6eaf0",
+LIGHT = {"platform": "#e9edf2", "surface": "#f8f9fb", "lift": "#ffffff", "sink": "#b8c0cc", "well": "#e6eaf0", "tile-gap": "#e6eaf0",
          "track": "#b3bbc7", "fill": "#98a2b1", "ink": "#11161d", "muted": "#465061",
          "accent": "#2f6fe0", "ok": "#1a8a4f", "warn": "#b96f00", "bad": "#dc3d33", "idle": "#76808f",
          "accent-ink": "#1d55c0", "ok-ink": "#146c41", "warn-ink": "#8a4f00", "bad-ink": "#b3261e", "idle-ink": "#566070"}
+
+# A coverage map's gap (tile-gap) crosses every position-error step (ui/geometry_settings.py METRE_SCALE), dark maroon to
+# yellow, and no one colour is 3:1 against both ends. On the dark theme the well's own dark was 1.4:1 on maroon, so the
+# gap is light there too: 8.6:1 on maroon, 5.0 on purple, 3.8 on grey, 3.1 on red; the light steps differ by hue
+# (ΔE 75 or more), as they do on the light theme, where the gap is the well itself.
 
 # How a satellite stands against ITS OWN slot, and how each state is drawn.
 # Never judge a satellite against the nearest slot: one that drifts onto
@@ -71,7 +77,7 @@ PLANE_COLOURS = ("#79b4f2", "#ef9a5a", "#b993f5", "#5cc8c2", "#ee8fc0", "#b9d36b
 LIGHT_PLANE_COLOURS = ("#2b63a8", "#a8541a", "#6b45b8", "#16797a", "#a3336f", "#5a7012")
 
 # Every colour that follows the theme, by its CSS variable's name (ui/theme.py defines both sets on :root).
-DARK = {"platform": PLATFORM, "surface": SURFACE, "lift": LIFT, "sink": SINK, "well": WELL, "track": TRACK, "fill": FILL,
+DARK = {"platform": PLATFORM, "surface": SURFACE, "lift": LIFT, "sink": SINK, "well": WELL, "tile-gap": TILE_GAP, "track": TRACK, "fill": FILL,
         "ink": INK, "muted": MUTED, "accent": ACCENT, "ok": OK, "warn": WARN, "bad": BAD, "idle": IDLE,
         "accent-ink": ACCENT_INK, "ok-ink": OK_INK, "warn-ink": WARN_INK, "bad-ink": BAD_INK, "idle-ink": IDLE_INK}
 THEMED_DARK = {**DARK, **{f"sys-{key.lower()}": colour for key, colour in CONSTELLATION_COLOURS.items()},

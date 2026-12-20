@@ -9,7 +9,6 @@ import math
 import re
 from datetime import date, datetime, timedelta, timezone
 from html import escape
-from pathlib import Path
 
 import numpy as np
 import requests
@@ -20,9 +19,9 @@ from ui import geometry_settings as gs
 from ui import nutshell, palette, tooltip
 from ui import nutshell_settings as ns
 from ui.coverage_data import day_file, km_between
+from ui.figures import coast_tiles
 from ui.figures.geometry import latlon_words, metre_steps
 
-LAND = Path(__file__).with_name("figures") / "land.json"
 WIDTH = 440
 _STATUS_COLOUR = {"ok": palette.OK, "warn": palette.WARN, "bad": palette.BAD}
 _COMPASS = re.compile(r"^((North|South|East|West)ernmost|Capital) ")
@@ -292,27 +291,19 @@ def _label(x, y, text, taken, size=12):
                                 "stroke_linejoin": "round", "text_anchor": anchor}, text)
 
 
-def _land(west, east, south, north, x, y, k):
-    rings = json.loads(LAND.read_text(encoding="utf-8"))["rings"]
-    places, smallest = (0, 3) if k < 2 else (1, 0)
-    paths = []
-    for ring in rings:
-        pts = list(zip(ring[0::2], ring[1::2]))
-        lons, lats = ring[0::2], ring[1::2]
-        if max(max(lons) - min(lons), max(lats) - min(lats)) < smallest:
-            continue
-        if not any(west - 5 <= lo <= east + 5 and south - 5 <= la <= north + 5 for lo, la in pts):
-            continue
-        paths.append("M" + "L".join(f"{x(lo):.{places}f} {y(la):.{places}f}" for lo, la in pts) + "Z")
-    # Drawn over the tiles: the sea faded a little toward the page so the land keeps the fuller colour (ns.GEO_SEA_FADE
-    # says how far, and why no further), then the coast as a thin line in a halo that shows over any step.
-    d = "".join(paths)
-    sea = nutshell.el("path", {"d": f"M0 0H{WIDTH}V{y(south):.1f}H0Z{d}", "fill": palette.WELL, "fill_rule": "evenodd",
-                               "fill_opacity": ns.GEO_SEA_FADE})
-    coast = [nutshell.el("path", {"d": d, "fill": "none", "stroke": colour, "stroke_opacity": opacity, "stroke_width": width,
-                                  "stroke_linejoin": "round"})
-             for colour, opacity, width in ((palette.WELL, 0.85, 2.6), (palette.INK, 0.9, 0.9))]
-    return f'<g clip-path="url(#frame)">{sea}{"".join(coast)}</g>'
+def _cut_lines(west, east, south, north, k, step, centres):
+    """What the picture draws over the tiles: the sea's parts faded a little toward the page (ns.GEO_SEA_FADE says how
+    far), then one gap between neighbouring tiles and, where the coast crosses a tile, between its parts. The coast itself
+    is a line only where the map has no tile."""
+    land = coast_tiles.coast(west, east, south, north, k, step, centres)
+    drawn = [nutshell.el("path", {"d": coast_tiles.path((ring for part in land["sea"] for ring in part), closed=True),
+                                  "fill": palette.WELL, "fill_rule": "evenodd", "fill_opacity": ns.GEO_SEA_FADE}),
+             nutshell.el("path", {"d": coast_tiles.path(land["edges"] + land["cuts"]), "fill": "none",
+                                  "stroke": palette.TILE_GAP, "stroke_width": ns.GEO_TILE_GAP, "stroke_linejoin": "round"})]
+    if land["outside"]:
+        drawn.append(nutshell.el("path", {"d": coast_tiles.path(land["outside"]), "fill": "none", "stroke": palette.INK,
+                                          "stroke_opacity": 0.9, "stroke_width": 0.9, "stroke_linejoin": "round"}))
+    return drawn
 
 
 def band_css(pdop):
@@ -339,7 +330,8 @@ def pdop_line(doc, i):
 
 def map_html(name, doc, alone, label, colour_by, *, now_min="", carry=True):
     """One map of the area: each tile a span painted by its `colour_by` value of the day ("best" or "worst"), under a
-    picture of the grid, the coastlines and the places (an image takes no hover, so the spans take it through it).
+    picture of the gaps between tiles and along the coast, and the places (an image takes no hover, so the spans take it
+    through it: a tile the coast cuts in parts is one span, so it keeps one value, one hover and one click).
     carry: the tiles hold their day for the floating detail; a second map of the same tiles leaves it to the first."""
     points, step = doc["points"], float(doc["grid_deg"])
     n = _tile_count(points)
@@ -350,12 +342,7 @@ def map_html(name, doc, alone, label, colour_by, *, now_min="", carry=True):
     k = WIDTH / (east - west)
     height = (north - south) * k
     x, y = (lambda lon: (lon - west) * k), (lambda lat: (north - lat) * k)
-    body = [f'<defs><clipPath id="frame">{nutshell.el("rect", {"width": WIDTH, "height": f"{height:.1f}"})}</clipPath></defs>']
-    istep = int(step)
-    lines = [f"M{x(lo):.1f} 0V{height:.1f}" for lo in range(int(west), int(east) + 1, istep)]
-    lines += [f"M0 {y(la):.1f}H{WIDTH}" for la in range(int(south), int(north) + 1, istep)]
-    body.append(nutshell.el("path", {"d": "".join(lines), "stroke": palette.WELL, "stroke_width": 1.2}))
-    body.append(_land(west, east, south, north, x, y, k))
+    body = _cut_lines(west, east, south, north, k, step, tuple(zip(lats, lons)))
     places = {}
     for place, point in (gs.PLACES[name] if name in ns.GEO_AREAS else gs.GLOBAL_PLACES).items():
         places.setdefault(point, place)   # one label where two places share a point

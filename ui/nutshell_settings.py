@@ -136,6 +136,16 @@ GEO_PDOP_LINE = "PDOP: best {best} · average {mean} · worst {worst}"
 # outline shows. 0.15 leaves every faded step at least ΔE 12 nearer its own key colour than any other step on both themes
 # (0.3 already does not on the dark one: green and yellow both read as yellow-green).
 GEO_SEA_FADE = 0.15
+# The coverage maps' one gap, in the map's units (440 across): between two tiles, and along the coast where it cuts a
+# tile in parts (ui/figures/coast_tiles.py). One stroke draws both, so the two cannot differ.
+GEO_TILE_GAP = 1.2
+# How closely a cut follows the coast: it stays within this share of a tile's side, so fjords do not become slivers.
+GEO_COAST_DETAIL = 0.04
+# The thinnest part a cut may leave, as its mean width (twice its area over the length of its edges) in the map's units.
+# The gap takes half its own width from each side, so a strip one gap wide would vanish: this leaves a little to see.
+# A coast that would leave less does not cut the tile there. Much more and the world's 12-unit tiles lose most of their
+# coast; much less and the Arctic islands become crumbs.
+GEO_PART_MIN = 1.5
 # Each tile's best and worst PDOP of the day as two maps side by side on one colour scale (small multiples; the
 # founder's pick of 18 Dec over a time strip and a range bar). A click on a tile turns the card to that tile's day.
 GEO_PAIR_CAPTIONS = {"best": "Best {measure} of the day", "worst": "Worst {measure} of the day"}
