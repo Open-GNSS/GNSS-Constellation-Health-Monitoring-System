@@ -2,6 +2,7 @@
 import json
 import re
 from datetime import datetime, timedelta, timezone
+from html import escape
 from types import SimpleNamespace
 from zoneinfo import ZoneInfo
 
@@ -350,7 +351,7 @@ def test_the_help_names_every_measure_with_its_meaning_and_says_once_what_a_metr
     assert body.count(">Should be</span>") == 5 and "no set target" in body
     assert body.count("Selective Availability ended on 2 May 2000") == 1 and "about 9 m horizontal" in body
     assert "weighted least squares" in body and "four rows under it compare multi-constellation and dual frequency" in body
-    assert "× 5 m" not in body and "Signal in space" in body and "measured, published" in body
+    assert "× 5 m" not in body and "Satellite orbit and clock error" in body and "measured, published" in body
     assert body.count('class="how well') == len(gs.HELP) and "<svg" not in body   # the sketches as images
     for heading in ("Spread across the sky", "Bunched together", "Ground map", "Sky", "Plane spacing", "The map"):
         assert f">{heading}<" in body
@@ -647,8 +648,8 @@ def test_each_place_card_compares_four_cases():
     # with its kind, the largest marked; short facts; definitions only in the help (the founder, 19 Dec)
     assert ('<span class="geo-tip-top"><span class="geo-tip-num num">≈ 45 m</span><span class="geo-tip-say">mostly the '
             "ionospheric delay error (1.40 m, shared across the sky)</span>") in cards   # the metres alone, large
-    assert ('<span class="geo-tip-row top"><span class="geo-tip-name" title="the delay the signal picks up crossing the '
-            "charged upper atmosphere") in cards and ">Ionospheric delay error</span><span class=\"num\">1.40 m</span>" in cards
+    assert ('<span class="geo-tip-row top"><span class="geo-tip-name">Ionospheric delay error</span>'
+            '<span class="num">1.40 m</span>') in cards
     assert ">Satellite orbit and clock error<" in cards and ">Tropospheric delay error<" in cards
     assert ">Receiver noise and multipath<" in cards
     assert ">measured</a>" in cards and ">modelled</a>" in cards and ">assumed</a>" in cards
@@ -1283,7 +1284,7 @@ def test_multi_constellation_no_position_counts_a_clock_per_constellation_and_du
     dual = gf.place_cards(_row("A", 9, 1.5), _row("B", 9, 2.0), {"A": [_case("multi_dual", 0.8, 0.7)]}, "NavIC")
     assert "mostly the ionospheric delay error (1.40 m)" in dual   # on dual frequency its residual is not shared
     assert ('href="https://www.gsc-europa.eu/sites/default/files/sites/all/files/Galileo-OS-SDD_v1.3.pdf" '
-            'target="_blank" rel="noopener noreferrer" title="Galileo OS Service Definition Document 1.3, Table 34">'
+            'target="_blank" rel="noopener noreferrer" aria-label="assumed: Galileo OS Service Definition Document 1.3, Table 34">'
             'assumed</a>') in dual
 
 
@@ -1296,7 +1297,8 @@ def test_a_card_without_shares_still_leads_with_its_metres_and_an_all_off_map_io
     off = {**_case("own_single", 7.5, 1.5), "no_map": 8, "seen": 8}
     cards = gf.place_cards(_row("A", 9, 1.5), _row("B", 9, 2.0), {"A": [off]}, "NavIC")
     assert "mostly the ionospheric delay error (1.40 m)" in cards and "shared across the sky" not in cards
-    assert '<span class="geo-tip-kind k-assumed" title="8 had no ionosphere map value' in cards
+    assert '<span class="geo-tip-kind k-assumed">assumed</span>' in cards
+    assert gs.CASE_FACT_NO_MAP.format(n=8) in cards and "Ionosphere map:" not in cards   # said once, as a fact
 
 
 def test_every_source_a_card_names_is_a_link_that_opens_in_a_new_tab():
@@ -1308,5 +1310,29 @@ def test_every_source_a_card_names_is_a_link_that_opens_in_a_new_tab():
                  "https://ec.europa.eu/docsroom/documents/15641/",                           # ARAIM receiver
                  "https://network.igs.org/IISC00IND"):                                        # the IISC check
         assert f'href="{href}' in cards
-    assert all('target="_blank" rel="noopener noreferrer"' in link for link in cards.split("<a ")[1:])
+    assert all('target="_blank" rel="noopener noreferrer"' in link for link in cards.split("<a ")[1:]
+               if "data-open" not in link)
     assert 'class="tt-src geo-tip-kind k-measured"' in cards and 'class="tt-src geo-tip-kind k-modelled"' in cards
+
+
+def test_nothing_inside_a_case_card_opens_a_hover_box_and_its_foot_leads_to_the_help_that_says_it():
+    # the founder (20 Dec): the browser's own hover boxes inside the card; their words are in the page's help instead
+    from ui import geometry_help
+    off = {**_case("own_single", 7.5, 1.5), "no_map": 8, "seen": 8}
+    cards = gf.place_cards(_row("A", 9, 1.5), _row("B", 9, 2.0), {
+        "A": [_case(kind, 7.5, 1.5) for kind, *_ in gs.CASE_ROW_LABELS], "B": [off, _case("own_dual", seen=2)]}, "NavIC")
+    tips = cards.split('<span class="geo-tip">')[1:]
+    assert len(tips) == 6 and " title=" not in "".join(tips)
+    foot = f'href="#{gs.CASE_HELP_ID}" data-open="{gs.HELP_KEY}"'
+    assert all(foot in tip for tip in tips)
+    body = geometry_help.body()
+    assert body.count(f'id="{gs.CASE_HELP_ID}"') == 1   # the entry the foot goes to
+    for term, name, meaning, _ in gs.CASE_TERM_ROWS:
+        assert body.count(f'<span class="how-lab">{name}</span>') == 1 and f"<span>{escape(meaning)}</span>" in body
+    for tag in ("Measured", "Modelled", "Broadcast", "Assumed"):
+        assert f'<span class="how-lab">{tag}</span>' in body
+    for href in {href for href, _ in gs.CASE_SIS_PAPERS.values()} | {
+            kind[1] for kinds in gs.CASE_KIND.values() for at, kind in kinds.items() if kind[1] and at != "broadcast"}:
+        assert f'href="{escape(href)}" target="_blank"' in body, href   # each source by name, as a link
+    said = {label: body.count(f'<span class="how-lab">{label}</span>') for label, _ in gs.POSITION_ERROR}
+    assert all(n == (label not in gs._SAID_THERE) for label, n in said.items())   # each error once, by the card's name

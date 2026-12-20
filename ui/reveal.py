@@ -71,7 +71,8 @@ def section(key, title, summary, body_html, open=False, group=None, lazy=False):
 
 
 def anchor(key):
-    """A section's key as section() writes it, for a link to it: <a href="#key" data-open="key"> (see links)."""
+    """A section's key as section() writes it, for a link to it: <a href="#key" data-open="key"> (see links).
+    The href may name the id of one entry inside the section instead; the link then goes to that entry."""
     return re.sub(r"\W", "_", key)
 
 
@@ -80,8 +81,8 @@ def anchor(key):
 # a frame of no height adds it to the page.
 _LINKS_SCRIPT = """<script>
 const page = window.parent.document;
-if (!page.getElementById("reveal-links-2")) {   // a new id with each change, so an open page takes the new one
-  const script = page.createElement("script"); script.id = "reveal-links-2";
+if (!page.getElementById("reveal-links-3")) {   // a new id with each change, so an open page takes the new one
+  const script = page.createElement("script"); script.id = "reveal-links-3";
   script.textContent = `document.addEventListener("click", event => {
     // on the click, not the change: Streamlit's checkbox is controlled, so by "change" it reads unchecked again until
     // its own state comes back; on the click it already reads the state the reader asked for
@@ -103,10 +104,29 @@ if (!page.getElementById("reveal-links-2")) {   // a new id with each change, so
     if (!section) return;
     event.preventDefault();
     if (header && !header.checked) header.click();
+    // the link's own address may name one entry inside the section: go to that one, and light it
+    const named = document.getElementById(link.getAttribute("href").slice(1));
+    const entry = named && section.contains(named) ? named : null, to = entry || section;
+    const card = link.closest(".tt-card");   // a link in a tooltip: its card closes, or a phone's sheet covers the entry
+    if (card) {   // closed until the reader's next move after the scroll: a tapped card can stay hovered on a phone
+      link.blur(); card.style.display = "none";
+      setTimeout(() => ["pointermove", "pointerdown", "keydown"].forEach(
+        kind => document.addEventListener(kind, () => { card.style.display = ""; }, {once: true, capture: true})), 900);
+    }
     const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     // centred, where a reader who scrolled there would hold it to read; a section taller than the window shows its top
-    setTimeout(() => section.scrollIntoView({behavior: calm ? "auto" : "smooth",
-                                             block: section.offsetHeight < innerHeight ? "center" : "start"}), 260);
+    const go = () => to.scrollIntoView({behavior: calm ? "auto" : "smooth",
+                                        block: to.offsetHeight < innerHeight ? "center" : "start"});
+    setTimeout(() => {   // again, once, where the page grew on the way (a chart still drawing) and left it out of view
+      const at = to.getBoundingClientRect();
+      if (at.bottom < 0 || at.top > innerHeight) go();
+    }, 1400);
+    setTimeout(() => {
+      go();
+      if (!entry) return;
+      entry.tabIndex = -1; entry.focus({preventScroll: true});   // the keyboard goes on from the entry
+      entry.classList.add("lit"); setTimeout(() => entry.classList.remove("lit"), 1600);
+    }, 260);
   });`;
   page.head.appendChild(script);
 }

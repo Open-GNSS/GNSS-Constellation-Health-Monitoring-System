@@ -23,19 +23,28 @@ def _picture(name):
     return icons.mask(name) if name else ""
 
 
-def _point(term, words, picture=""):
-    """One point: its icon, its term, then one line or short bullets, a (label, words) bullet led by its label. A
-    picture that is a drawing ("spread", "bands") goes under the words, at full width."""
+def _bullet(words, links=()):
+    """A labelled bullet's words, then on a line of their own its sources, each a link that opens in a new tab."""
+    named = "; ".join(gf.source_link(*link) for link in links)
+    return (f"<span>{escape(words)}</span>"
+            + (f'<small>Source{"s" if len(links) > 1 else ""}: {named}</small>' if links else ""))
+
+
+def _point(term, words, picture="", anchor=""):
+    """One point: its icon, its term, then one line or short bullets, a (label, words) bullet led by its label, its
+    sources after it. A picture that is a drawing ("spread", "bands") goes under the words, at full width. anchor: the
+    id a link on the page can lead to; such a point takes the full width, its bullets side by side."""
     if isinstance(words, str):
         lines = f"<span>{escape(words)}</span>"
     else:
         labelled = ' class="how-labelled"' if all(isinstance(line, tuple) for line in words) else ""
         lines = f"<ul{labelled}>" + "".join(
-            f'<li><span class="how-lab">{escape(line[0])}</span> {escape(line[1])}</li>' if isinstance(line, tuple)
+            f'<li><span class="how-lab">{escape(line[0])}</span> {_bullet(*line[1:])}</li>' if isinstance(line, tuple)
             else f"<li>{escape(line)}</li>" for line in words) + "</ul>"
     drawn = picture in ("spread", "bands")
     side, below = ("", _picture(picture)) if drawn else (_picture(picture), "")
-    return (f'<div class="how-p"><span class="how-pic">{side}</span>'
+    place = f'class="how-p wide" id="{anchor}"' if anchor else 'class="how-p"'
+    return (f'<div {place}><span class="how-pic">{side}</span>'
             f'<div><b>{escape(term)}</b>{lines}{below}</div></div>')
 
 

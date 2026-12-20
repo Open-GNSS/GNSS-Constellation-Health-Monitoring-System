@@ -466,4 +466,5 @@ try:
         constellation(name, picks, section, choice, mask, window, now, in_service_by.get(name))
 except ValueError as error:
     surfaces.show(surfaces.notice(str(error), "warn", inline=True))
-reveal.footer("geo_how", gs.HELP_SUMMARY, geometry_help.body())
+reveal.footer(gs.HELP_KEY, gs.HELP_SUMMARY, geometry_help.body())
+reveal.links()   # the foot of a position-error card opens the help at what the errors and tags mean

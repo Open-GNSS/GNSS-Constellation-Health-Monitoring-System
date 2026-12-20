@@ -93,7 +93,7 @@
 .geo-sketch figcaption { font-size: var(--fs-small); font-weight: 600; color: var(--ink); }
 /* a case row's card, read at a glance, in blocks a hairline apart: the metres alone, large and bold, with what weighs
    most under them; each term's share in a table, names medium, the largest marked; short facts and the pointer to the
-   help, small and regular. Kind tags: a soft tint of their colour with the text in the same hue, all one size, each a
+   help, a link to it, small and regular. Kind tags: a soft tint of their colour with the text in the same hue, all one size, each a
    dotted link to its source. Nothing under the small level (12 px on a phone). (the founder, 19 Dec) */
 .geo-tip { display: grid; gap: 0; min-width: 0; }
 .tt-card:has(> .geo-tip) { max-width: min(400px, calc(100vw - 32px)); }   /* each error's name on one line on a desktop */
@@ -107,7 +107,7 @@
 .geo-tip-row + .geo-tip-row { border-top: 1px solid var(--edge); }
 .geo-tip-row > * { font-size: var(--fs-body); color: var(--ink); }
 .geo-tip-row > .num { text-align: right; font-weight: 600; }
-.geo-tip-name { font-weight: 500; cursor: help; text-decoration: underline dotted var(--muted); text-underline-offset: 3px; }
+.geo-tip-name { font-weight: 500; }
 .geo-tip-row.top > .geo-tip-name { color: var(--accent-ink); font-weight: 600; box-shadow: inset 3px 0 0 var(--accent); padding-left: 9px; }
 .geo-tip-row.top > .num { color: var(--accent-ink); font-weight: 700; }
 .geo-tip-kind.k-measured { --kind: var(--plane-4); } .geo-tip-kind.k-modelled { --kind: var(--plane-3); }
@@ -121,3 +121,6 @@
 .geo-tip-facts { display: grid; gap: 4px; padding: 10px 0; }
 .geo-tip-fact { font-size: var(--fs-small); font-weight: 400; color: var(--ink); line-height: 1.45; }
 .geo-tip-foot { padding-top: 8px; border-top: 1px solid var(--edge); font-size: var(--fs-small); color: var(--fc-small); }
+.how-labelled small { font-size: var(--fs-small); color: var(--fc-small); }   /* the sources under a line of the help */
+.geo-tip-foot a, .how-p a.tt-src { color: inherit; text-decoration: underline dotted; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.geo-tip-foot a:is(:hover, :focus-visible), .how-p a.tt-src:is(:hover, :focus-visible) { color: var(--accent-ink); text-decoration-style: solid; }

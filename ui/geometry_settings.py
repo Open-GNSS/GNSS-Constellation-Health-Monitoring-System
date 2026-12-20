@@ -138,19 +138,25 @@ CASE_ROW_LABELS = (
 # with its kind; three short facts; definitions only in the page's help.
 CASE_TOP = "mostly {what} ({share}{shared})"   # under the metres, which stand alone and large
 CASE_TOP_SHARED = ", shared across the sky"
-CASE_TERM_ROWS = (   # (term, the error's name, what it means on hover, what it is in the top line)
+CASE_TERM_ROWS = (   # (term, the error's name, what it means, in the help; what it is in the top line)
     ("iono", "Ionospheric delay error",
-     "the delay the signal picks up crossing the charged upper atmosphere, left after the receiver's broadcast correction",
+     "the delay crossing the charged upper atmosphere: the newest global map (CODE's, else ESA's) at the same time of day, "
+     "less the constellation's broadcast correction. Assumed where the map has no value, and on dual frequency",
      "the ionospheric delay error"),
-    ("sis", "Satellite orbit and clock error", "how far the satellite's broadcast orbit and clock are from the truth",
+    ("sis", "Satellite orbit and clock error",
+     "how far the satellite's broadcast orbit and clock are from the truth: "
+     f"{SIS_SOURCE_WORDS[SIS_SOURCE]}, per constellation",
      "the satellites' orbit and clock error"),
     ("tropo", "Tropospheric delay error",
-     "the delay in the lower atmosphere's air and water vapour, left after the receiver's standard correction",
+     "the delay in the lower atmosphere's air and water vapour, left after a receiver's standard correction",
      "the tropospheric delay error"),
-    ("noise", "Receiver noise and multipath", "the receiver's own noise, and signals reflected off nearby surfaces",
+    ("noise", "Receiver noise and multipath",
+     "the receiver's own noise, and signals reflected off nearby surfaces: an aviation-grade receiver's; a phone's are larger. "
+     "On dual frequency, times the two signals' factor",
      "receiver noise and multipath"))
 # Each term's kind on the table, by frequency (False single, True dual), the source it links to and that source's name
-# (shown on hover of the kind). The ionosphere map's own link is the day's file (uere_settings.ionex_url).
+# (read out to a screen reader; on the page, the help names each source). The ionosphere map's own link is the day's
+# file (uere_settings.ionex_url).
 CASE_KIND = {
     "sis": {"published": ("measured", None, "published measured orbit and clock error per constellation"),
             "broadcast": ("broadcast", "https://igs.bkg.bund.de/root_ftp/IGS/BRDC/",
@@ -186,7 +192,7 @@ CASE_FACT_FLAGGED = "Left out, each broadcasting an accuracy over 6,144 m: {name
 CASE_FACT_BANDS = "{qualified} of {counted} counted were tracked on two civil bands on {day}"
 CASE_FACT_NO_MAP = "{n} had no ionosphere map value: half the broadcast correction, assumed"
 CASE_FACT_SIS_ASSUMED = "{n} broadcast no accuracy and take the published figure, assumed"
-CASE_FOOT = "What PDOP, single and dual frequency mean: the help at the foot of the page"
+CASE_FOOT = "What the errors and tags mean: Need help reading this page?"   # a link to that entry (CASE_HELP_ID)
 CASE_MISSING = "No orbit data, so not counted: {parts}"
 CASE_NEAREST = "at the nearest point worked out, {km:,.0f} km away"
 # Where a case has no number: (the word in the number's place, the reason on the small line under it).
@@ -219,7 +225,7 @@ POSITION_ERROR = [
                 "measured from its observations; every constellation together 1.4 m against about 1.8 m"),
     ("Signal in space", f"{SIS_SOURCE_WORDS[SIS_SOURCE]}, per constellation"),
     ("Ionosphere", "measured: the newest global ionosphere map (CODE's, else ESA's) at the same time of day, less "
-                   "the constellation's broadcast correction; each tooltip names the map and its day"),
+                   "the constellation's broadcast correction; a card that used a map names it and its day"),
     ("Troposphere", "modelled: what is left after a receiver's standard correction (RTCA DO-229)"),
     ("Receiver", "assumed: noise and multipath of an aviation-grade receiver (EU-US ARAIM Milestone 3); a phone's "
                  "are larger"),
@@ -231,6 +237,30 @@ POSITION_ERROR = [
                "multi-constellation and dual frequency (open civil signals only, not authorized or precise signals)"),
     ("For scale", "GPS.gov's SPS Performance Standard gives about 9 m horizontal (95 %) worldwide for civil GPS, "
                   "which has not been degraded since Selective Availability ended on 2 May 2000"),
+]
+# The help's two entries on what a case row's card shows, where the card's foot leads: nothing in the card opens a hover
+# box of its own (the founder, 20 Dec). Each error under its name in the card, with its sources as links; the help's
+# "Position error" leaves out the four lines of POSITION_ERROR that say the same.
+CASE_HELP_ID = "geo-how-errors"
+CASE_HELP_TITLE = "The errors in it"
+_SAID_THERE = ("Signal in space", "Ionosphere", "Troposphere", "Receiver")
+_SOURCES = {
+    "iono": [("https://www.aiub.unibe.ch/research/code___analysis_center/index_eng.html", "CODE"),
+             ("http://navigation-office.esa.int/GNSS_based_products.html", "ESA"),
+             (CASE_KIND["iono"][True][1], CASE_KIND["iono"][True][2] + ", for dual frequency")],
+    "sis": [(CASE_SIS_PAPERS["G"][0], CASE_SIS_PAPERS["G"][1] + " for GPS, Galileo and BeiDou, and GPS's figure for QZSS"),
+            (CASE_SIS_PAPERS["R"][0], CASE_SIS_PAPERS["R"][1] + " for GLONASS"),
+            (CASE_SIS_PAPERS["I"][0], CASE_SIS_PAPERS["I"][1] + " for NavIC")]
+    if SIS_SOURCE == "published" else [CASE_KIND["sis"]["broadcast"][1:]],
+    "tropo": [CASE_KIND["tropo"][False][1:]],
+    "noise": [CASE_KIND["noise"][False][1:]],
+}
+CASE_ERRORS = [(name, meaning, _SOURCES[term]) for term, name, meaning, _ in CASE_TERM_ROWS]
+CASE_TAGS = [
+    ("Measured", "from observations: the day's ionosphere map, the published orbit and clock errors"),
+    ("Modelled", "from a standard formula, not observed at this place"),
+    ("Broadcast", "what each satellite says of its own accuracy (URA or SISA)"),
+    ("Assumed", "a typical figure, not measured for this place or day"),
 ]
 # From first principles, one step at a time: (term, words), in the help.
 DOP_STEPS = [
@@ -286,11 +316,16 @@ PLANE_ORDER = ("A", "B", "C", "D", "E", "F", "1", "2", "3")
 
 # "Need help reading this page?" (ui/geometry_help.py), as on Home: (icon in ui/icons.py MASKED, heading, points). A
 # plain string among the points starts a group under that small heading. A point is (term, words, picture): words one
-# line, or short bullets, (label, words) for a labelled one. picture: an icon name, "spread" (the two sketches) or
-# "bands" (the quality bands in metres), drawn with the point; "" for none. "Each DOP" is filled from DOP_MEASURES.
+# line, or short bullets, (label, words) for a labelled one, (label, words, [(address, source)]) with its
+# sources. picture: an icon name, "spread" (the two sketches) or "bands" (the quality bands in metres), drawn with the
+# point; "" for none; after it, the id a link leads to (such a point takes the full width, its bullets side by side).
+# "Each DOP" is filled from DOP_MEASURES.
 HELP = [
     ("radar", "Position quality", [
-        ("Position error", POSITION_ERROR, "satellite"),
+        ("Position error", [(label, words) for label, words in POSITION_ERROR if label not in _SAID_THERE], "satellite",
+         "geo-how-position"),
+        (CASE_HELP_TITLE, CASE_ERRORS, "broadcast", CASE_HELP_ID),
+        ("The tags on them", CASE_TAGS, "info-circle", "geo-how-tags"),
         ("The map", [("Dots", "each city, by its position error now; colour and shape always agree"),
                      ("Rings", "your place and the place you compare with"),
                      ("Cities", "those in the constellation's service area; all of them for a global constellation")],
@@ -325,6 +360,7 @@ HELP = [
                     "the Overview", "info-circle"),
     ]),
 ]
+HELP_KEY = "geo_how"   # the help's section (ui/reveal.py footer), which a card's foot opens
 HELP_SUMMARY = "position error, DOP, the sky and ground, the orbit trends"
 
 SPACING_STATUS = {"Ideal": "ok", "Good": "ok", "Moderate": "warn", "Poor": "bad", "N/A": "idle"}
