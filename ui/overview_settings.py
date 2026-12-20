@@ -19,7 +19,7 @@ WEAKEST_MEASURED = "{term} {now}, {where} its limit of {should}"
 WEAKEST_SCORED = "{term} scores {score:.0f} of 100, its lowest part"
 DEADBAND_TRAIL_DAYS = 30
 
-# The orbit answer's word for each band (analysis/score_rules.py STATUS_FROM), of the score or its weakest part.
+# The orbit answer's word for each band (analysis/score_rules.py STATUS_FROM), of the orbit score.
 ORBIT_WORDS = {"Healthy": "normal", "Fair": "marginal", "Degraded": "degraded", "Critical": "critical"}
 
 ANSWER_LABELS = {"orbit": "Orbit", "operating": "Operating status", "signals": "Signals"}
@@ -102,7 +102,6 @@ SCORE_OF_WORD = "orbit"   # under a score with no reading of which of the two se
 # (tone, filled, dashed), and the two states that have no band.
 PLANE_LEGEND = (("Score 80 or more", "ok", True, False), ("60 to 79", "warn", True, False), ("Under 60", "bad", True, False),
                 ("Out of service", "bad", False, False), ("No score", "idle", False, True))
-PLANE_LEGEND_NOTE = "An orbit part under 80 sets the colour when it is lower than the score."   # ui/surfaces.py judged
 BEZEL_ARIA_WORDS = "Score {score:.1f} of 100; {checks}"
 
 OPERATING_NOT_READ_WORDS = "Operating status not read"

@@ -17,8 +17,8 @@ from config.config import TRACKED_NOT_IN_REGISTRY
 from evidence.registry_tables import judged_by_plane, left_out_notice, new_on_dashboard
 from ui import (almanac_status, calm, data, limits, measures, meo_overview, nutshell, nutshell_geometry,
                 nutshell_health, nutshell_news, nutshell_station, official_status, orbit_age, orbit_section, marks,
-                next_step, next_step_data, palette, reveal, scores, shell, signals_view, surfaces, systems, three_measures, time_range,
-                tooltip)
+                next_step, next_step_data, palette, reveal, satellite_score, scores, shell, signals_view, surfaces, systems,
+                three_measures, time_range, tooltip)
 from ui.data import SATELLITES
 from ui.figures.constellation_3d import slot_legend
 from ui.figures.slot_rows import as_number, slot_words
@@ -191,7 +191,7 @@ def _measures(key, rows, title="Each satellite against its limits"):
     reveal.section(key, title, summary, surfaces.table([("Satellite", "")] + measures.COLUMNS, rows, head_tips=True), open=True)
 
 
-def _slot_picture(rows, result, name):
+def _slot_picture(rows, result, name, readings):
     """The slots against their satellites, flat or in 3D."""
     switch, legend = st.columns([1, 1], vertical_alignment="center")
     with switch:
@@ -199,7 +199,8 @@ def _slot_picture(rows, result, name):
     if view == "Flat":   # the 3D view carries its own key under the picture
         confirm = [(palette.IDLE, f"{SLOT_CONFIRM}: kept steadily off the slot in our table; drawn with a ?")]
         legend.html(f'<div class="right">{tooltip.legend(slot_legend() + confirm, "Slot legend")}</div>')
-    orbit_section.render_belt(rows, view, result["history"], result["health"], name)
+    orbit_section.render_belt(rows, view, result["history"],
+                              satellite_score.in_table(result["health"], readings), name)
 
 
 def _system_line(name, window_days, params):
@@ -306,7 +307,7 @@ def constellation(name, window_days, params):
     surfaces.show(almanac_risk.card_html(name, almanac_snapshot.read_for_page()))
     _gaps(name, result, today.date())
     if rows:
-        _slot_picture(rows, result, name)
+        _slot_picture(rows, result, name, measured["readings"])
     _sections(name, result, params)
     signals_view.section(name)
     for kind, names in groups.items():

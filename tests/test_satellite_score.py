@@ -99,10 +99,17 @@ def test_a_tile_shows_one_number_its_name_and_both_scores_in_the_detail():
     assert ">95.0<" in missing and "no data" in missing and "not been published" in missing
 
 
-def test_the_face_says_why_when_dependability_sets_a_low_score():
-    face = lambda read: surfaces.calm_tile("GSAT0201", score=95.0, slot="in slot", slot_status="ok", checks=[], scored=read)
-    said = '<div class="sat-sentence calm-clamp-2">Past its 10-year design life, and no other satellite can cover for it.'
-    assert said in face(_read()) and "sat-sentence" not in face(_read(loss=_loss(0.25)))
+def test_the_face_gives_the_reason_when_dependability_sets_the_score():
+    """IRNSS-1I, 20 Dec: 90 from dependability, while its next manoeuvre was the sentence. The reason is on the face; the
+    manoeuvre stays in the card."""
+    step = {"text": "Next east-west manoeuvre 20-21 Dec", "tone": "ok"}
+    html = surfaces.calm_tile("GSAT0201", score=95.0, slot="in slot", slot_status="ok", checks=[], next_step=step,
+                              scored=_read(word="moderate", used=0.86))
+    face, card = html.split('<div class="sat-detail')
+    assert ">86% through its 10-year design life, and no other satellite can cover for it.</div>" in face
+    assert "Next east-west" not in face and "Next east-west" in card
+    by_orbit = surfaces.calm_tile("GSAT0201", score=60.0, slot="in slot", slot_status="ok", checks=[], next_step=step, scored=_read(60.0))
+    assert "Next east-west" in by_orbit.split('<div class="sat-detail')[0]
 
 
 def _row(name, score, part=100):
@@ -111,23 +118,61 @@ def _row(name, score, part=100):
             "checks": [("plane", "", "", 0, part), ("spacing", "", "", 0, 100)]}
 
 
-def test_planes_and_satellites_give_every_satellite_the_same_colour(monkeypatch):
-    """Each score from each rule, and one marginal part under a high score: the dot is the tile's colour."""
+def _reading(score, by="orbit"):
+    return {"score": score, "by": by, "orbit": 100.0, "dependability": None, "missing": "", "why": "", "sources": []}
+
+
+@pytest.mark.parametrize("part", [100, 75, 10])
+def test_every_score_s_tile_and_dot_take_the_band_of_the_number_they_show(monkeypatch, part):
+    """Every score a tile can print, 0.0 to 100.0, whatever its weakest orbit part: number, tile and dot agree."""
     import pandas as pd
-    def read(score, by="orbit"):
-        return {"score": score, "by": by, "orbit": 100.0, "dependability": None, "missing": "", "why": "", "sources": []}
-    cases = {"S01": (100, 100, read(100.0)), "S02": (100, 100, read(70.0, "dependability")),
-             "S03": (100, 100, read(0.0, "out of service")), "S04": (95, 75, read(95.0)), "S05": (50, 50, read(50.0))}
-    rows = [_row(name, orbit, part) for name, (orbit, part, _) in cases.items()]
-    reads = {name: case[2] for name, case in cases.items()}
+    scores = [n / 10 for n in range(0, 1001)] + [79.96, 59.96]   # those two print as 80.0 and 60.0
+    rows = [_row(f"S{i:04}", score, part) for i, score in enumerate(scores)]
+    reads = {row["name"]: _read(row["score"], loss=None) for row in rows}
     drawn = []
     monkeypatch.setattr(meo_overview, "plane_strip", lambda sats: drawn.extend(sats) or "")
     meo_overview._strip(rows, reads)
     tiles = meo_overview.tiles({"rows": rows, "health": pd.DataFrame([{"Satellite": r["name"]} for r in rows])},
                                calm=True, scored=reads)
     for sat in drawn:
-        assert f'<span class="sat-bezel-score {sat["tone"]}">' in tiles[sat["name"]][0], sat["name"]
-    assert [sat["tone"] for sat in drawn] == ["ok", "warn", "bad", "warn", "bad"]
+        html = tiles[sat["name"]][0]
+        said, shown = re.search(r'sat-bezel-score (\w+)"><span><span class="tt"><span[^>]*>([\d.]+)<', html).groups()
+        assert said == sat["tone"] == surfaces.band(float(shown)), (sat["name"], shown, part)
+        assert f'sat-bezel {said}"' in html and sat["score"].startswith(shown)
+
+
+def _colours(ring):
+    return re.findall(r"var\(--(ok|warn|bad)\)", ring)
+
+
+def test_the_ring_takes_the_number_s_colour_and_a_failed_check_keeps_its_own():
+    checks = [{"key": key, "label": key, "status": "ok", "square": square, "now": "", "tip": ""}
+              for key, square in (("orbit", "ok"), ("station", "drop"), ("clock", "ok"))]
+    tile = lambda read: surfaces.calm_tile("S", score=100.0, slot="in step", style="bezel", checks=checks, scored=read)
+    ring = lambda read: _colours(re.search(r'sat-bezel-ring" style="([^"]*)"', tile(read)).group(1))
+    assert ring(_reading(95.0)) == ["ok", "warn", "ok"]
+    assert ring(_reading(50.0)) == ["bad", "warn", "bad"]
+    assert ring(_reading(70.0, "dependability")) == ["warn", "warn", "warn"]
+    assert ring(_reading(0.0, "out of service")) == ["bad", "bad", "bad"]
+
+
+def test_a_slot_satellite_s_check_line_keeps_each_check_s_own_colour():
+    """Its line is under the picture, not round the number. Out of service alone takes it over: no green under a 0."""
+    checks = [{"key": key, "label": key, "status": "ok", "square": square, "now": "", "tip": ""}
+              for key, square in (("orbit", "ok"), ("station", "drop"))]
+    line = lambda read: re.findall(r'sat-check-seg (\w+)"', surfaces.calm_tile(
+        "S", score=100.0, slot="in slot", slot_status="ok", checks=checks, scored=read))
+    assert line(_reading(70.0, "dependability")) == ["ok", "warn"]
+    assert line(_reading(0.0, "out of service")) == ["bad", "bad"]
+
+
+def test_the_3d_view_s_card_gives_the_tile_s_score():
+    import pandas as pd
+    from ui.components.orbit_view import hover_cards
+    health = pd.DataFrame([{"Satellite": "GSAT0210", "Type": "MEO", "Overall Score": 100.0}])
+    row = {"name": "GSAT0210", "note": "", "state": "in slot", "deviation_deg": 0.0}
+    card = hover_cards([row], satellite_score.in_table(health, {"GSAT0210": _reading(0.0, "out of service")}))[0]
+    assert (card["score"], card["band"]) == (0.0, "bad")
 
 
 def test_the_loss_is_the_share_of_the_position_giving_place_and_time(monkeypatch):

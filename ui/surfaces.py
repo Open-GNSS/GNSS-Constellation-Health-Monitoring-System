@@ -96,13 +96,6 @@ def tile(name, orbit="", score=None, status="", slot="", slot_status="idle", wea
             f'<div class="r">{chips}{age_html}</div>{lines_html}{low}</div>')
 
 
-def judged(score, weakest):
-    """The number a satellite's colour is read from: its score, or its weakest orbit part where that is lower and out of
-    the top band. The tiles and the plane strips both take their colour from it. weakest: (label, score) or None."""
-    low = weakest[1] if weakest and weakest[1] is not None else None
-    return low if score is not None and low is not None and low < STATUS_FROM[0][1] and low < score else score
-
-
 def _score_why(scored, weak_text):
     """One line on why the score is what it is: the orbit's, when the orbit set it under a known dependability."""
     from ui.overview_settings import ORBIT_WHY, ORBIT_WHY_WEAK
@@ -124,9 +117,9 @@ def calm_tile(name, orbit="", score=None, slot="", slot_status="idle", weakest=N
     """One calm satellite card: three answers (orbit, operating status, signals), each with its source, then the
     evidence for each in the same order.
 
-    The orbit word is the band of the score or of its weakest part, whichever is lower (the founder, 17 Dec: "the most
-    accurate score published"): a satellite scoring 92.5 with its inclination at 75 is marginal, not normal. operating is
-    {"value", "why", "source"} from ui.almanac_status.apply, None when the status was not read.
+    A number and its colour always agree (the founder, 19 Dec): each takes the band of the number shown. A weak orbit part
+    is said beside it: its check, the sentence and the orbit answer's source line. operating is {"value", "why",
+    "source"} from ui.almanac_status.apply, None when the status was not read.
 
     style: deadband for slot-keeping constellations (GEO/IGSO), bezel for medium orbits.
     next_step is {"text", "tone", "tip_html"} from ui.next_step_data.tile_lines.
@@ -157,14 +150,13 @@ def calm_tile(name, orbit="", score=None, slot="", slot_status="idle", weakest=N
     orbit_checks = [checks_by_key[key] for key in ("orbit", "station", "burns") if key in checks_by_key]
     clock_check, flag_check = checks_by_key.get("clock"), checks_by_key.get("flag")
     weak = weakest if weakest and weakest[1] is not None and weakest[1] < STATUS_FROM[0][1] else None
-    raw, score = score, scored["score"] if scored else score
-    orbit_judged = judged(raw, weakest)
-    edge = slot_status if score is None else band(judged(score, weakest))
+    raw, score = (None if n is None else round(n, 1) for n in (score, scored["score"] if scored else score))   # as printed
+    edge = slot_status if score is None else band(score)
     one_sentence = _one_sentence(slot, slot_status, weakest, next_step, score, unscored, PART_TERMS, WEAKEST_SENTENCE_FROM,
-                                 operating, NOT_USABLE_SENTENCE, NOT_USABLE_NOTICE_FACE, notice, weakest_words, scored)
+                                 operating, NOT_USABLE_SENTENCE, NOT_USABLE_NOTICE_FACE, notice, weakest_words)
     weak_text = _weakest_text(weakest, PART_TERMS)
-    orbit_word = ORBIT_WORDS[status_word(orbit_judged)] if raw is not None else ""
-    orbit_value = calm.value(f"{orbit_word} · {raw:.1f}", band(orbit_judged), filled=True) if raw is not None else \
+    orbit_word = ORBIT_WORDS[status_word(raw)] if raw is not None else ""
+    orbit_value = calm.value(f"{orbit_word} · {raw:.1f}", band(raw), filled=True) if raw is not None else \
         calm.value(f"{unscored}: {slot or 'not known'}", "idle", filled=False)
     orbit_source = " · ".join(part for part in (
         ORBIT_SOURCE_PREFIX,
@@ -225,7 +217,9 @@ def calm_tile(name, orbit="", score=None, slot="", slot_status="idle", weakest=N
 
     pips = "".join(_signal_pip(signal, SIGNAL_STATES) for signal in signals)
     kind = f' <span class="muted">{escape(orbit)}</span>' if orbit else ""
-    sentence = f'<div class="sat-sentence calm-clamp-2">{one_sentence}</div>' if one_sentence else ""
+    # the face gives the reason for its number; the sentence it stands in for stays in the card's summary
+    said = escape(_sentence_words(scored["why"])) if scored and scored["by"] == "dependability" else one_sentence
+    sentence = f'<div class="sat-sentence calm-clamp-2">{said}</div>' if said else ""
     sections = []
     if one_sentence:
         sections.append(calm.section(DETAIL_LABELS["summary"], [calm.row("", one_sentence, value_html=True)]))
@@ -254,8 +248,7 @@ def calm_tile(name, orbit="", score=None, slot="", slot_status="idle", weakest=N
         if sources:
             score_rows.append(calm.row(DETAIL_LABELS["source"], sources, value_html=True))
         sections.insert(0, calm.section(DETAIL_LABELS["score"], score_rows))
-    # a score something else than the orbit set, out of the top band: the checks take its colour, so no green is drawn round it
-    lowered = edge if scored and scored["by"] != "orbit" and edge in ("warn", "bad") else None
+    out = "bad" if scored and scored["by"] == "out of service" else None   # every check in it: no green beside a 0
     detail = (f'<i class="calm-scrim" aria-hidden="true"></i>'
               f'<div class="sat-detail calm-detail">{calm.detail_head(name)}{calm.list_html(sections)}</div>')
     if score is None:
@@ -267,7 +260,7 @@ def calm_tile(name, orbit="", score=None, slot="", slot_status="idle", weakest=N
         picture, reason = _deadband_picture(forecast, DEADBAND_TRAIL_DAYS)
         subline = age_html + (f'<span class="sat-sub-note">{escape(reason)}</span>' if reason else "")
         checks_line = "".join(tooltip.tip_html(
-            f'<span class="sat-check-seg {lowered or _check_tone(check)}{" hollow" if check["status"] == "idle" else ""}" style="--i:{at}"></span>',
+            f'<span class="sat-check-seg {out or _check_tone(check)}{" hollow" if check["status"] == "idle" else ""}" style="--i:{at}"></span>',
             check["tip"], key=f"calm_seg_{name}_{check['key']}") for at, check in enumerate(face_checks))
         return (f'<div class="tile calm-card sat-card sat-deadband {edge}" tabindex="0">'
                 f'<div class="sat-head"><div class="sat-name">{escape(name)}{kind}{name_html}</div>'
@@ -276,7 +269,7 @@ def calm_tile(name, orbit="", score=None, slot="", slot_status="idle", weakest=N
                 f'<div class="sat-sub">{subline}<span class="sat-pips">{pips}</span></div>'
                 f'{picture}{sentence}<div class="sat-checks-line">{checks_line}</div>{detail}</div>')
 
-    ring, ring_label = _bezel_ring(face_checks, lowered)
+    ring, ring_label = _bezel_ring(face_checks, edge, out)
     ring_label = BEZEL_ARIA_WORDS.format(score=score, checks=ring_label)   # the score sits inside an image role: say it here
     if scored:
         ring_label += f"; set by {scored['by']}" + (f": {why}" if why else "")
@@ -290,7 +283,7 @@ def calm_tile(name, orbit="", score=None, slot="", slot_status="idle", weakest=N
 
 
 def _one_sentence(slot, slot_status, weakest, next_step, score, unscored, terms, weakest_from, operating,
-                  not_usable_sentence, not_usable_notice_sentence, notice, weakest_words="", scored=None):
+                  not_usable_sentence, not_usable_notice_sentence, notice, weakest_words=""):
     if operating.get("value") == "not usable":
         if notice:
             from ui.overview_settings import NOTICE_FROM
@@ -305,8 +298,6 @@ def _one_sentence(slot, slot_status, weakest, next_step, score, unscored, terms,
         return next_step.get("tip_html", escape(next_step["text"]))
     if slot_status != "ok" and slot:
         return escape(_sentence_words(slot))
-    if scored and scored["by"] == "dependability" and score < weakest_from:
-        return escape(_sentence_words(scored["why"]))
     if weakest and weakest[1] is not None and weakest[1] < weakest_from:
         if weakest_words:
             return escape(_sentence_words(weakest_words))
@@ -564,8 +555,9 @@ def _deadband_picture(forecast, trail_days):
     ), reason
 
 
-def _bezel_ring(checks, tone=None):
-    """The ring's arcs, one per check in its own colour, or all in `tone` (a score its risk lowered: one colour)."""
+def _bezel_ring(checks, edge, out=None):
+    """The ring's arcs, one per check: those that pass in the score's colour (edge), one that fails in its own, or all
+    in `out` when given."""
     if not checks:
         return "--ring: var(--track) 0deg 360deg;", "checks not read"
     gap = 3.0
@@ -575,7 +567,7 @@ def _bezel_ring(checks, tone=None):
     for at, check in enumerate(checks):
         start = at * seg + gap / 2
         end = (at + 1) * seg - gap / 2
-        colour = "var(--track)" if check["status"] == "idle" else f'var(--{tone or _check_tone(check)})'
+        colour = "var(--track)" if check["status"] == "idle" else f'var(--{out or (edge if check.get("square") == "ok" else _check_tone(check))})'
         parts.append(f"var(--well) {last:.3f}deg {start:.3f}deg")
         parts.append(f"{colour} {start:.3f}deg {end:.3f}deg")
         last = end

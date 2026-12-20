@@ -91,6 +91,7 @@ def readings(view_name, orbit_scores, reading, loss):
     operating, identities = almanac_snapshot.current(snapshot, "operating_status"), almanac_status.svns(view_name, snapshot)
     out = {}
     for name, orbit in orbit_scores.items():
+        orbit = None if orbit is None else round(orbit, 1)   # as every page prints it: 79.96 is 80.0, and counts as it
         read = {"score": orbit, "by": "orbit", "orbit": orbit, "dependability": None, "why": "", "missing": MISSING_NOT_READ,
                 "sources": []}
         out[name] = read
@@ -114,6 +115,11 @@ def readings(view_name, orbit_scores, reading, loss):
             continue
         read["dependability"] = depends
         read["sources"].append((LOSS_SOURCE_WORDS.format(day=loss["day"]), ns.COVERAGE_URL.format(file=loss.get("file", ""))))
-        if orbit is not None and depends < round(orbit, 1):   # two that read the same are the orbit's
+        if orbit is not None and depends < orbit:   # two that read the same are the orbit's
             read.update(score=depends, by="dependability")
     return out
+
+
+def in_table(health, readings):
+    """The health table with each satellite's score in place of its orbit score, for the 3D view's cards."""
+    return health.assign(**{"Overall Score": [readings[name]["score"] for name in health["Satellite"].astype(str)]})

@@ -21,11 +21,11 @@ from analysis.score_rules import STATUS_FROM
 from config.config import TRACKED_NOT_IN_REGISTRY
 from evidence.registry_tables import left_out_notice, new_on_dashboard
 from config.meo_nominal import MEANINGS, NOMINAL, PLANE_MEANINGS
-from ui import (almanac_risk, calm as calm_marks, official_status, orbit_age, orbit_section, palette, reveal, shell,
-                signals_view, surfaces, tooltip)
+from ui import (almanac_risk, calm as calm_marks, official_status, orbit_age, orbit_section, palette, reveal,
+                satellite_score, shell, signals_view, surfaces, tooltip)
 from ui.data import SATELLITES
 from ui.figures.plane_strip import plane_strip
-from ui.overview_settings import PART_TERMS, PLANE_LEGEND, PLANE_LEGEND_NOTE
+from ui.overview_settings import PART_TERMS, PLANE_LEGEND
 
 HEALTHY_FROM = STATUS_FROM[0][1]
 VIEWS = ["Planes", "Satellites"]   # the switch over the planes, kept in session_state["meo_view"]
@@ -69,11 +69,6 @@ def healthy(row):
     return row["score"] is not None and row["score"] >= HEALTHY_FROM and state_of(row)[0] != palette.SLOT_OFF
 
 
-def _weakest(row):
-    """(label, score) of its lowest part, or None."""
-    return min(((LABELS[m], s) for m, s in row["parts"].items()), key=lambda part: part[1], default=None)
-
-
 def tiles(result, tags=None, calm=False, signals=None, checks=None, operating=None, as_of="",
           notices=None, notice_place=None, scored=None):
     """{name: (tile html, counts as healthy, health row)}, in the order of result["rows"]. scored: the summary's
@@ -86,7 +81,7 @@ def tiles(result, tags=None, calm=False, signals=None, checks=None, operating=No
     out = {}
     for row in result["rows"]:
         state, words, _ = state_of(row)
-        weakest = _weakest(row)
+        weakest = min(((LABELS[m], s) for m, s in row["parts"].items()), key=lambda part: part[1], default=None)
         args = (
             row["name"], row["signal_id"], row["score"], row["status"].split(" ", 1)[-1], words,
             orbit_section.CHIP_STATUS[state], weakest if weakest and weakest[1] < 100 else None,
@@ -177,8 +172,8 @@ def _strip(members, scored=None):
     for row in members:
         state, words, _ = state_of(row)
         read = (scored or {}).get(row["name"]) or {"score": row["score"], "by": "orbit"}
-        score = read["score"]
-        tone = surfaces.band(surfaces.judged(score, _weakest(row))) if score is not None else "idle"
+        score = None if read["score"] is None else round(read["score"], 1)   # as printed, so the colour agrees with it
+        tone = surfaces.band(score) if score is not None else "idle"
         said = "no score" if score is None else f"{score:.1f}, {read['by']}"
         sats.append({"name": row["name"], "label": row["signal_id"], "u": row["u"], "slot_at": row["slot_at"],
                      "tone": tone, "filled": read["by"] != "out of service" and score is not None, "dashed": score is None,
@@ -190,8 +185,7 @@ def _strip(members, scored=None):
 def _legend():
     """The strips' key: the tiles' score bands, each with its mark (ui/overview_settings.py PLANE_LEGEND)."""
     return ('<div class="facts plane-legend" aria-label="Each satellite\'s score">'
-            + "".join(f"<span>{calm_marks.value(*entry)}</span>" for entry in PLANE_LEGEND)
-            + f'<span class="muted">{escape(PLANE_LEGEND_NOTE)}</span></div>')
+            + "".join(f"<span>{calm_marks.value(*entry)}</span>" for entry in PLANE_LEGEND) + "</div>")
 
 
 def _outside(rows):
@@ -257,7 +251,7 @@ def page(name, result, measured, verdict, funnel_html="", notices=None, notice_p
     from ui import three_measures   # it reads this module's labels
 
     tags = orbit_age.calm_tags(name, result)
-    scored = measured.get("readings")
+    scored = measured["readings"]
     shown = tiles(result, tags, calm=True, signals=signals_view.tile_pips(name), checks=three_measures.tile_checks(measured),
                   operating=measured.get("operating"), as_of=measured.get("almanac_line", ""),
                   notices=notices, notice_place=notice_place, scored=scored)
@@ -285,7 +279,8 @@ def page(name, result, measured, verdict, funnel_html="", notices=None, notice_p
     in_order = [row for members in planes.values() for row in members]
     rows = [{"name": row["name"], "slot_lon": None, "actual_lon": None, "note": "", "state": state,
              "deviation_deg": off} for row in in_order for state, _, off in [state_of(row)]]
-    orbit_section.render_belt(rows, "3D", result["history"], result["health"], name)
+    orbit_section.render_belt(rows, "3D", result["history"],
+                              satellite_score.in_table(result["health"], measured["readings"]), name)
 
 
 def evidence(name, result):
