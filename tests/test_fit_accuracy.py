@@ -55,7 +55,7 @@ def test_orbit_class_is_the_dashboards_geo_igso_qzo_rule_or_meo():
 
 def _measure(fits, shift_km=1.0):
     day = D + timedelta(days=2)
-    return fit_accuracy.measure(day, fits, {56564: _positions(day, shift_km)}, (1, 2), "now")["comparisons"]
+    return fit_accuracy.measure(day, fits, {56564: _positions(day, shift_km)}, {56564: "C59"}, (1, 2), "now")["comparisons"]
 
 
 def test_records_one_and_two_days_old_are_measured_against_the_check_day():
@@ -76,7 +76,7 @@ def test_a_refused_fit_between_is_a_burn_and_a_missing_day_cannot_rule_one_out()
     two_days = [entry for entry in _measure(fits) if entry["age_days"] == 2][0]
     assert two_days["excluded"] == "no fit on 2026-10-21 to rule out a burn"
     day = D + timedelta(days=2)
-    payload = fit_accuracy.measure(day, fits, {56564: _positions(day)}, (1, 2), "")
+    payload = fit_accuracy.measure(day, fits, {56564: _positions(day)}, {56564: "C59"}, (1, 2), "")
     assert payload["fitted_days_missing"] == ["2026-10-21"]                # its records are named missing, not left out
     assert fit_accuracy.summed([payload], [], {}, "")["fitted_days_missing"] == ["2026-10-21"]
 
@@ -86,13 +86,19 @@ def test_a_record_fitted_to_a_signal_the_registry_later_gives_another_satellite_
     # the day's file was measured: the check is made when pooling, so a swap learned later still takes the day out
     fits = {D + timedelta(days=k): _fit_file(D + timedelta(days=k), signal_id="C59") for k in range(3)}
     day = {"day": "2026-10-22", "comparisons": _measure(fits)}
-    assert day["comparisons"][0]["signal_id"] == "C59" and "errors_km" in day["comparisons"][0]
-    as_then = fit_accuracy.summed([day], [], {"2026-10-21": {56564: "C59"}, "2026-10-20": {56564: "C59"}}, "")
-    assert as_then["excluded"] == [] and as_then["constellations"][0]["ages"]["1"]["samples"] == 96
-    learned = fit_accuracy.summed([day], [], {"2026-10-21": {56564: "C60"}, "2026-10-20": {56564: "C59"}}, "")
+    assert day["comparisons"][0]["signal_id"] == day["comparisons"][0]["check_signal_id"] == "C59"
+    as_then = {when: {56564: "C59"} for when in ("2026-10-20", "2026-10-21", "2026-10-22")}
+    pooled = fit_accuracy.summed([day], [], as_then, "")
+    assert pooled["excluded"] == [] and pooled["constellations"][0]["ages"]["1"]["samples"] == 96
+    learned = fit_accuracy.summed([day], [], {**as_then, "2026-10-21": {56564: "C60"}}, "")     # fitted under it
     assert [item["age_days"] for item in learned["excluded"]] == [1]
     assert learned["excluded"][0]["reason"] == ("fitted to C59; the registry now gives this satellite C60 on 2026-10-21 "
                                                 "(a swap it learned later)")
+    # the R01/R26 case: the swap came at 22:26 on the fitted day, so that day still reads the old ID at noon, but the
+    # check day's positions were read under the old ID: both comparisons go
+    learned = fit_accuracy.summed([day], [], {**as_then, "2026-10-22": {56564: "C60"}}, "")
+    assert [item["age_days"] for item in learned["excluded"]] == [1, 2]
+    assert learned["excluded"][0]["reason"].startswith("compared with C59; the registry now gives this satellite C60 on 2026-10-22")
 
 
 def _day(check, comparisons):
@@ -100,14 +106,19 @@ def _day(check, comparisons):
 
 
 def _entry(fitted_day, age, errors, satellite="NAVSTAR 70", constellation="GPS", kind="MEO"):
-    return {"satellite": satellite, "norad": satellite, "signal_id": "G06", "constellation": constellation,
+    return {"satellite": satellite, "norad": satellite, "signal_id": "G06", "check_signal_id": "G06",
+            "constellation": constellation,
             "orbit_class": kind, "fitted_day": fitted_day, "age_days": age, "errors_km": errors}
 
 
 def _registry(days):
-    """The registry agreeing with every entry: each satellite still holds the signal it was fitted to."""
-    return {entry["fitted_day"]: {entry["norad"]: entry["signal_id"] for entry in day["comparisons"]}
-            for day in days for entry in day["comparisons"]}
+    """The registry agreeing with every entry: each satellite still holds the signal it was fitted to and read under."""
+    out = {}
+    for day in days:
+        for entry in day["comparisons"]:
+            out.setdefault(entry["fitted_day"], {})[entry["norad"]] = entry["signal_id"]
+            out.setdefault(day["day"], {})[entry["norad"]] = entry["check_signal_id"]
+    return out
 
 
 def test_pooled_numbers_are_over_every_sample_and_name_their_days():

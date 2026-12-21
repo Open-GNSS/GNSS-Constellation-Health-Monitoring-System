@@ -76,12 +76,13 @@ def _burn_between(fits, norad, fitted_day, day):
     return None
 
 
-def measure(day, fits, positions, ages, checked):
+def measure(day, fits, positions, signals, ages, checked):
     """One check day's comparisons: every record fitted `age` days before `day`, against `day`'s broadcast positions.
 
     fits: {date: fitted-orbit payload (scripts/orbit_record_gap.py), or None when that day has none}, `day` included.
-    positions: {norad: [(utc, Earth-fixed xyz km)]} from `day`'s broadcast file, for the satellites it carries.
-    Each comparison keeps the signal ID the record was fitted to, for `summed` to check against the registry.
+    positions: {norad: [(utc, Earth-fixed xyz km)]} from `day`'s broadcast file, for the satellites it carries, read
+    under the signal IDs in signals ({norad: signal ID} on `day`, from the registry). Each comparison keeps both signal
+    IDs, the one its record was fitted to and the one its positions were read under, for `summed` to check.
     """
     out = []
     for age in ages:
@@ -93,6 +94,7 @@ def measure(day, fits, positions, ages, checked):
             norad = int(satellite["norad"])
             name = constellation(satellite.get("signal_id"))
             entry = {"satellite": satellite.get("satellite"), "norad": norad, "signal_id": satellite.get("signal_id"),
+                     "check_signal_id": signals.get(norad),
                      "constellation": name, "orbit_class": orbit_class(row, name),
                      "fitted_day": fitted_day.isoformat(), "age_days": age, "record_epoch": row.get("EPOCH"),
                      "fit_km": satellite.get("fit_km")}
@@ -133,28 +135,32 @@ def _burn_found(burns, entry, day):
     return None
 
 
-def _swapped(signals, entry):
-    """Why a record was another satellite's, or None: it was fitted to a signal ID the registry now gives this satellite
-    no longer on its fitted day (a swap the registry learned later, as GLONASS R01/R26 on 23 Nov 2026)."""
-    now_named = signals.get(entry["fitted_day"], {}).get(entry.get("norad"))
-    if now_named == entry.get("signal_id"):
-        return None
-    return (f"fitted to {entry.get('signal_id')}; the registry now gives this satellite {now_named or 'no signal ID'} "
-            f"on {entry['fitted_day']} (a swap it learned later)")
+def _swapped(signals, entry, check_day):
+    """Why a record or its positions were another satellite's, or None: the record was fitted, or the check day's
+    positions read, under a signal ID the registry no longer gives this satellite that day (a swap it learned later,
+    as GLONASS R01/R26 on 23 Nov 2026)."""
+    for when, used, words in ((entry["fitted_day"], entry.get("signal_id"), "fitted to"),
+                              (check_day, entry.get("check_signal_id"), "compared with")):
+        now_named = signals.get(when, {}).get(entry.get("norad"))
+        if now_named != used:
+            return (f"{words} {used}; the registry now gives this satellite {now_named or 'no signal ID'} on {when} "
+                    "(a swap it learned later)")
+    return None
 
 
 def summed(days, burns, signals, made):
     """Pool per-day payloads (from `measure`) into error against age per constellation, orbit class and satellite.
 
     burns: [(satellite name, window start, window end, where it was found)] with aware UTC datetimes, from the burn
-    detector. signals: {fitted day (ISO): {norad: signal ID}} as the registry gives them now. Both are applied here,
+    detector. signals: {day (ISO): {norad: signal ID}} as the registry gives them now, for every fitted and check day.
+    Both are applied here,
     not when measured, so a burn found or a swap learned after its day still takes that day out.
     """
     groups, satellites, excluded = {}, {}, []
     for payload in sorted(days, key=lambda item: item["day"]):
         day = datetime.fromisoformat(payload["day"]).date()
         for entry in payload.get("comparisons", []):
-            reason = entry.get("excluded") or _swapped(signals, entry) or _burn_found(burns, entry, day)
+            reason = entry.get("excluded") or _swapped(signals, entry, payload["day"]) or _burn_found(burns, entry, day)
             if reason:
                 excluded.append({"satellite": entry["satellite"], "fitted_day": entry["fitted_day"],
                                  "check_day": payload["day"], "age_days": entry["age_days"], "reason": reason})

@@ -136,13 +136,16 @@ if __name__ == "__main__":
     if arguments.step == "measure":
         text = org.navigation_text(arguments.day, arguments.file)
         fits = fits_around(arguments.day, arguments.fitted_dir, arguments.today_fitted)
-        payload = fit_accuracy.measure(arguments.day, fits, positions(arguments.day, text), FIT_ACCURACY_AGES, checked)
+        payload = fit_accuracy.measure(arguments.day, fits, positions(arguments.day, text),
+                                       signals_then([arguments.day.isoformat()])[arguments.day.isoformat()],
+                                       FIT_ACCURACY_AGES, checked)
         measured = [entry for entry in payload["comparisons"] if "errors_km" in entry]
         print(f"{arguments.day}: {len(measured)} of {len(payload['comparisons'])} fitted records measured")
     else:
         days = days_in(arguments.dir, FIT_ACCURACY_WINDOW_DAYS)
-        fitted_days = {entry["fitted_day"] for payload in days for entry in payload.get("comparisons", [])}
+        named_on = {entry["fitted_day"] for payload in days for entry in payload.get("comparisons", [])}
+        named_on |= {payload["day"] for payload in days}
         payload = fit_accuracy.summed(days, history_burns(now) + fitted_burns(arguments.fitted_dir),
-                                      signals_then(fitted_days), checked)
+                                      signals_then(named_on), checked)
         print(f"{len(payload['check_days'])} check days, {len(payload['excluded'])} satellite-days left out")
     _write(arguments.out, payload)
