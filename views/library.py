@@ -6,7 +6,8 @@ What each shelf holds is in ui/shelf_settings.py; the cards are built in ui/shel
 (ui/reveal.py); our datasets open, so the page opens on what we offer.
 
 Another page can send the reader to a shelf: before this page runs it sets st.session_state["library_jump"] to
-{"shelf": "datasets" | "cite"}. This page takes it, opens that shelf and scrolls to it.
+{"shelf": "datasets" | "cite"}. This page takes it, opens that shelf and scrolls to it. A link can send the reader to
+the risk rules: /library?rule=s4 opens them at that rule (ui/risk_rules.py link), ?rule=all at their top.
 """
 from datetime import datetime, timezone
 from html import escape
@@ -15,7 +16,8 @@ import streamlit as st
 import streamlit.components.v1 as components
 
 from data import celestrak
-from ui import library, master_map_page, reveal, shelf, surfaces
+from almanac import snapshot as almanac_snapshot
+from ui import library, master_map_page, reveal, risk_rules, satellite_score, shelf, surfaces
 from ui.components.citation import citation_frame
 from ui.components.copy_buttons import copy_buttons_frame
 from ui.pages_data import load_master_map_data, with_live_feed
@@ -29,6 +31,9 @@ JUMP = LIBRARY_JUMP
 jump = st.session_state.pop(JUMP, None) or {}
 SHOWN = ("datasets", "cite")   # the shelves on this page; stories and the satellites' lives are on Home
 jump_section = SHELVES[jump["shelf"]][2] if jump.get("shelf") in SHOWN else None
+jump_entry = risk_rules.jump(st.query_params.pop("rule", None))   # once: the address loses it, so a redraw stays put
+if jump_entry is not None:
+    jump_section, jump_entry = "library_risk", jump_entry or None
 if jump_section:
     st.session_state.setdefault(reveal.MEMORY, {})[jump_section] = True
 
@@ -68,6 +73,9 @@ reveal.section("library_identity", "Which source says what about each satellite"
                "where each comes from, how often we read it and how fresh it is",
                master_map_page.sources(master_map_page.freshness(with_live_feed(load_master_map_data(), celestrak.state),
                                                                  celestrak.state, now)))
+reading = almanac_snapshot.read_for_page()
+reveal.section("library_risk", risk_rules.rs.TITLE, risk_rules.summary(reading),
+               risk_rules.html(reading, satellite_score.published_loss(risk_rules.rs.EXAMPLE[0])))
 reveal.section("library_people", "Others who collect and share GNSS data",
                f"{reveal.count(sum(len(people) for _, people in COLLEAGUES), 'place')} to follow, by constellation; some of our data starts with them",
                shelf.colleagues_html(COLLEAGUES))
@@ -91,7 +99,7 @@ reveal.section("library_cite", "Citations", f"our data and the dashboard · {rev
 
 if jump_section:
     st.session_state["_library_jumps"] = st.session_state.get("_library_jumps", 0) + 1
-    components.html(shelf.scroll_script(jump_section, st.session_state["_library_jumps"]), height=0)
+    components.html(shelf.scroll_script(jump_section, st.session_state["_library_jumps"], jump_entry), height=0)
 
 # ---- Contact us: its own shelf; the footer leaves its copy out on this page (ui/shell.py footer) ----
 from ui import contact  # noqa: E402  (kept down here with the section it draws)

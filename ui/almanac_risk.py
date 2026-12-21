@@ -7,6 +7,7 @@ from almanac import risk, settings
 from evidence.registry_tables import _membership, constellation_names, registry_name
 from ui import almanac_status, calm, systems
 from ui.overview_settings import RISK_SCORE_CLAUSE, WITHIN_SAYS
+from ui.risk_rules_settings import ALL as RULES_ALL, CARD_LINK, LINK as RULES_LINK
 
 
 def _letter(view_name):
@@ -164,6 +165,10 @@ def _detail(title, card, snapshot, *, up_the_chain, scored=None):
             continue
         seen.add(rule)
         how.append(calm.row("", finding.get("how", "")))
+    rule = (findings[0].get("rule") if findings else "") or RULES_ALL
+    rule = rule.lower() if rule.lower() in {r.lower() for r in settings.RISK_FINDING_RULES} else RULES_ALL
+    how.append(calm.row("", f'<a class="tt-src" href="{escape(RULES_LINK.format(rule=rule), quote=True)}" target="_blank" '
+                            f'rel="noopener noreferrer">{escape(CARD_LINK)}</a>', value_html=True))
     sections = [calm.section("Why", why or [calm.row("", "No finding is recorded.")])]
     own = (card.get("inputs") or {}).get("assigned") or []
     if own:   # a plane: each of its satellites, with its own word and why (v1 shows satellites here)

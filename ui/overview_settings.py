@@ -2,6 +2,7 @@
 
 Each part is named on the page by its technical term (ui/measures.py COLUMNS defines each in the shared tooltip).
 """
+from ui.risk_rules_settings import ALL as RULES_ALL, LINK as RULES_LINK
 
 # A score part's label (analysis/score_rules.py SCORE_PARTS, ui/meo_overview.py LABELS) to its technical term.
 PART_TERMS = {
@@ -59,7 +60,7 @@ WITHIN_SAYS = "{name} has used {used}% of its {years:g}-year design life."
 # A high or moderate satellite's row then says what its risk does to its score, in the tile's own words (LOSS_*), so
 # "High risk" beside a tile scoring 100 does not read as a contradiction. "is" when the risk sets the score, else "stays".
 RISK_SCORE_CLAUSE = "{lost}, so its score {verb} {score:.1f}."
-RISK_ENGINE_SOURCE = ("OpenGNSS risk rules v1", "https://almanac.opengnss.org/v1/snapshot/latest")
+RISK_ENGINE_SOURCE = ("OpenGNSS risk rules v1", RULES_LINK.format(rule=RULES_ALL))   # the rules on the Library
 LOSS_READ_EVERY_SECONDS = 3600   # the figures change once a day; Home reads every constellation's, so not each 10 minutes
 LOSS_SOURCE_WORDS = "Coverage file, {day}"
 OPERATOR_SOURCE_WORDS = "its operator's status page"   # when the snapshot names no source for an operator's word

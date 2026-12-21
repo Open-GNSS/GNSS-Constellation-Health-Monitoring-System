@@ -273,13 +273,17 @@ def story_html(story):
             f'<span><i>Latest</i><span>{escape(_day_words(newest) or "date not given")}</span></span></span></div>')
 
 
-def scroll_script(section, nonce):
-    """A script for an empty component frame that brings a section into view in the page around it. Streamlit draws
-    the page after the frame loads, so it looks again for a few seconds; nonce makes each jump a new frame. The section
-    lands centred, or at its top when it is taller than the window."""
-    target = json.dumps(f".st-key-rv_{section}")
-    return (f"<script>/* {nonce} */ const doc = window.parent.document; let tries = 0;"
-            f"(function go() {{ const el = doc.querySelector({target});"
+def scroll_script(section, nonce, entry=None):
+    """A script for an empty component frame that brings a section into view in the page around it, or one entry in it
+    by its id (lit a moment, as a link inside a page does). Streamlit draws the page after the frame loads, and a phone
+    can move it back to the top a moment later, so it holds the place for a few seconds, until the reader scrolls, taps
+    or types; nonce makes each jump a new frame. It lands centred, or at its top when it is taller than the window."""
+    target = json.dumps(f"#{entry}" if entry else f".st-key-rv_{section}")
+    return (f"<script>/* {nonce} */ const doc = window.parent.document; let tries = 0, held = 0, moved = false;"
+            f"['wheel', 'touchstart', 'keydown', 'pointerdown'].forEach(kind => doc.addEventListener(kind, () => {{ moved = true; }},"
+            f" {{once: true, capture: true}}));"
+            f"(function go() {{ if (moved) return; const el = doc.querySelector({target});"
             f" if (el) {{ el.scrollIntoView({{block: el.offsetHeight < doc.defaultView.innerHeight ? 'center' : 'start'}});"
-            f" if (tries++ < 3) setTimeout(go, 400); }}"
+            f" if ({'true' if entry else 'false'} && !held) {{ el.classList.add('lit'); setTimeout(() => el.classList.remove('lit'), 1600); }}"
+            f" if (held++ < 10) setTimeout(go, 400); }}"
             f" else if (tries++ < 40) setTimeout(go, 150); }})();</script>")

@@ -20,7 +20,7 @@ from ui.official_status_settings import OFFICIAL_STATUS_URLS
 from ui.overview_settings import (AGE_PAST, AGE_THROUGH, LOSS_ALL, LOSS_NONE, LOSS_READ_EVERY_SECONDS, LOSS_SOME,
                                   LOSS_SOURCE_WORDS, MISSING_LOSS, MISSING_NOT_COUNTED, MISSING_NOT_READ,
                                   MISSING_RISK, MISSING_STATUS, OPERATOR_SOURCE_WORDS, OUT_OF_SERVICE_WHY,
-                                  RISK_CHANCE, RISK_ENGINE_SOURCE)
+                                  RISK_CHANCE, RISK_ENGINE_SOURCE, RULES_ALL, RULES_LINK)
 
 ZERO_STATUS = ("not usable", "retired")
 
@@ -111,7 +111,8 @@ def readings(view_name, orbit_scores, reading, loss):
         card = risk.card(snapshot, identities.get(name))
         share = (loss or {}).get("by_satellite", {}).get(name)
         depends, read["why"], read["missing"] = _dependability(card, status, share, loss)
-        read["sources"] = [RISK_ENGINE_SOURCE]
+        rule = (card.get("findings") or [{}])[0].get("rule") or RULES_ALL   # the rule that set its risk word
+        read["sources"] = [(RISK_ENGINE_SOURCE[0], RULES_LINK.format(rule=rule.lower()))]
         if depends is None:
             continue
         read["dependability"], read["lost"] = depends, _lost(share)
