@@ -633,9 +633,10 @@ def test_each_place_card_compares_four_cases():
     cards = gf.place_cards(here, there, cases, "NavIC")
 
     assert cards.count('class="geo-case"') == 8 and cards.count('class="geo-cases"') == 2   # the same rows in both
-    # the number in the colour of its layout's band (PDOP 20: poor; 1.2: excellent), no bars (the founder, 18 Dec)
-    assert '<span class="geo-case-num num bad">&asymp; 100 m</span>' in cards and "geo-case-track" not in cards
-    assert '<span class="geo-case-num num ok">&asymp; 2.3 m</span>' in cards
+    # the number after a square in its position-error step's colour (gs.METRE_SCALE), no bars (the founder, 18 Dec)
+    assert f'background:{gs.METRE_SCALE[-1][1]}"></i><span class="geo-case-num num">&asymp; 100 m</span>' in cards
+    assert f'background:{gs.METRE_SCALE[2][1]}"></i><span class="geo-case-num num">&asymp; 2.3 m</span>' in cards
+    assert "geo-case-track" not in cards
     assert "<b>NavIC alone</b><span>single frequency</span>" in cards and "<b>Multi-constellation</b><span>dual frequency" in cards
     assert "NavIC alone · dual frequency" in cards
     no_data = '<span class="geo-case-num num idle">no data</span><small>{}</small>'
@@ -1014,13 +1015,13 @@ def test_a_typed_place_moves_the_sky_there_and_a_bad_one_says_why():
 def test_coming_back_to_the_section_the_inputs_show_the_place_still_chosen():
     def setup(at):   # as after another section: the place is kept, the inputs' own state is gone
         _sky_and_ground(at)
-        at.session_state["geo_where_BeiDou-3"] = ("Westernmost (Wuqia, Xinjiang)", 39.7, 75.3)
+        at.session_state["geo_where_BeiDou-3"] = ("Westernmost (Pamirs, Xinjiang)", 39.38, 73.5)
 
     at = run(setup)
 
     args = wheel(at, "geo_pick_BeiDou-3")
-    assert args["labels"][args["index"]] == "Westernmost (Wuqia, Xinjiang)"
-    assert at.text_input(key="geo_coords_BeiDou-3").value == "39.7, 75.3"
+    assert args["labels"][args["index"]] == "Westernmost (Pamirs, Xinjiang)"
+    assert at.text_input(key="geo_coords_BeiDou-3").value == "39.38, 73.5"
 
 
 def test_a_click_on_a_satellite_marker_uses_its_position_not_its_words():

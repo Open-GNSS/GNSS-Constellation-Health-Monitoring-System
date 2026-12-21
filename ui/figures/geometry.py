@@ -141,6 +141,33 @@ def dop_grid(rows):
     return surfaces.raised(f'<div class="geo-grid" style="--n:{len(gs.DOP_MEASURES) + 1}">{"".join(lines)}</div>')
 
 
+def metre_steps():
+    """[(words, low, high, colour)] of the position-error scale (gs.METRE_SCALE): "under 1 m", "1-2 m", ... "25 m
+    and over"."""
+    out, low = [], 0.0
+    for high, colour in gs.METRE_SCALE:
+        words = (f"under {high:g} m" if low == 0 else f"{low:g} m and over" if high == float("inf")
+                 else f"{low:g}–{high:g} m")
+        out.append((words, low, high, colour))
+        low = high
+    return out
+
+
+def metre_step(metres):
+    """(words, colour) of a position error's step, or ("no position", gs.METRE_NONE) without one."""
+    if metres is None:
+        return "no position", gs.METRE_NONE
+    words, _, _, colour = next(s for s in metre_steps() if metres < s[2])
+    return words, colour
+
+
+def metre_swatch(metres):
+    """A small square in the step's colour, set before a number in metres; the number stays in the text colour, so it
+    reads on either theme."""
+    return (f'<i aria-hidden="true" style="display:inline-block;width:.7em;height:.7em;border-radius:2px;'
+            f'margin-right:.3em;vertical-align:baseline;background:{metre_step(metres)[1]}"></i>')
+
+
 def metres_words(metres):
     """'12 m', '6.5 m' (a tenth below 10 m), or 'no position' without one."""
     if metres is None:
@@ -336,7 +363,7 @@ def _case_words(case):
 def case_rows(cases, constellation, card_label):
     """The four position-error cases under a place card's big number, between hairlines: each a heading in two parts
     (the satellites used, stronger; the frequency, quieter), whose card defines the terms and names the sources; then
-    on the right its metres in the colour of its PDOP's band, or "no data" / "no position" in grey in the
+    on the right its metres after a square in its step's colour (metre_step), or "no data" / "no position" in grey in the
     same place, with the reason on a small line under it."""
     lines = ""
     for case in cases:
@@ -350,9 +377,8 @@ def case_rows(cases, constellation, card_label):
             value = (f'<span class="geo-case-value"><span class="geo-case-num num idle">{escape(words[0])}</span>'
                      f'{why}</span>')
         else:
-            status = quality("PDOP", case["pdop"], case["seen"])[1]   # the colour of its layout's band
-            value = (f'<span class="geo-case-value"><span class="geo-case-num num {status}">'
-                     f'&asymp; {escape(metres_words(case["metres"]))}</span></span>')
+            value = (f'<span class="geo-case-value"><span>{metre_swatch(case["metres"])}<span class="geo-case-num num">'
+                     f'&asymp; {escape(metres_words(case["metres"]))}</span></span></span>')   # one line: square, number
         lines += f'<div class="geo-case"><span class="geo-case-head">{heading}</span>{value}</div>'
     return f'<div class="geo-cases">{lines}</div>'
 
@@ -369,8 +395,9 @@ def place_card(label, row, cases=None, constellation=""):
     case_block = case_rows(cases, constellation, label) if cases else ""
     return (f'<div class="geo-place {status}"><small>{escape(label)}</small><b class="gp">{escape(row["place"])}</b>'
             f'<small>{latlon_words(row["lat"], row["lon"])}</small>'
-            f'<span class="geo-metres num {status if metres != "no data" else "idle"}">'   # "no data" is no verdict: grey
-            f'{"&asymp; " if row.get("metres") is not None else ""}{escape(metres)}</span>'
+            f'<span>{metre_swatch(row["metres"]) if row.get("metres") is not None else ""}'   # one line: square, number
+            f'<span class="geo-metres num{" idle" if metres == "no data" else ""}">'   # "no data" is no verdict: grey
+            f'{"&asymp; " if row.get("metres") is not None else ""}{escape(metres)}</span></span>'
             f'{note}<small>{error_tip("expected position error", key=label)}</small>'
             f'{case_block}'
             f'<span>{row["seen"]} satellite{"" if row["seen"] == 1 else "s"} in view {surfaces.chip(fix, status)}</span>'

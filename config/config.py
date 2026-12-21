@@ -50,36 +50,86 @@ GENERATIONS = {row["page_name"]: (row["registry_name"], row["generation_prefix"]
 PLANE_KINDS = {"G": "GEO", "I": "IGSO"}
 MEO_KIND = "MEO"
 
-# India's extreme geographical points for DOP analysis
+# Each constellation's places of interest: its country's capital, four extreme points and the constellation's control
+# centre (the founder's pick of 21 Dec: no launch sites), in internationally recognised territory. Coordinates from the
+# page named above each list, read on 21 Dec 2026; Wikipedia's own sources for Russia and China, never their
+# government or operator sites.
+
+# India's extreme geographical points for DOP analysis (the team's list). Guhar Moti and Kibithu corrected from
+# https://en.wikipedia.org/wiki/Guhar_Moti and https://en.wikipedia.org/wiki/Kibithu; Siachen, which India
+# administers and Pakistan disputes, stays as the team chose.
 INDIA_EXTREME_POINTS = {
     "Northernmost (Siachen Glacier)": (35.5, 77.0),
     "Southernmost (Indira Point)": (6.75, 93.85),
-    "Easternmost (Kibithu)": (28.0, 97.0),
-    "Westernmost (Guhar Moti)": (23.7, 68.1),
+    "Easternmost (Kibithu)": (28.28, 97.02),
+    "Westernmost (Guhar Moti)": (23.71, 68.54),
     "Capital (Delhi)": (28.7, 77.1)
 }
 
-# Japan's key geographical points for QZSS DOP analysis
+# Japan, all its undisputed territory (QZSS serves the remote islands): https://en.wikipedia.org/wiki/Extreme_points_of_Japan
+# and each place's own page. Hateruma, inhabited, as the southernmost rather than Okinotorishima, whose standing as an
+# island is contested. QZSS's main master control station is at Hitachi-Ota, Kobe its backup
+# (https://www.gpsworld.com/the-status-of-qzss/); its position is the city's.
 JAPAN_KEY_POINTS = {
-    "Northernmost (Hokkaido - Wakkanai)": (45.4, 141.7),
-    "Southernmost (Okinawa - Ishigaki)": (24.3, 124.2),
-    "Easternmost (Tokyo)": (35.7, 139.7),
-    "Westernmost (Kyushu - Nagasaki)": (32.8, 129.9),
-    "Capital (Tokyo)": (35.7, 139.7)
+    "Northernmost (Cape Sōya, Wakkanai, Hokkaido)": (45.52, 141.94),
+    "Southernmost (Hateruma, Okinawa)": (24.07, 123.78),
+    "Easternmost (Minamitorishima)": (24.29, 153.98),
+    "Westernmost (Yonaguni, Okinawa)": (24.46, 122.99),
+    "Capital (Tokyo)": (35.69, 139.69),
+    "QZSS master control station (Hitachi-Ota, Ibaraki)": (36.54, 140.53)
 }
 
-# China's key geographical points for BeiDou-3 DOP analysis
+# China's key geographical points for BeiDou-3 DOP analysis (the team's list; both BeiDou-3 parts take it). Extremes
+# corrected from https://en.wikipedia.org/wiki/Extreme_points_of_China: the southern tip of Hainan, the undisputed
+# southernmost point, in place of Sansha on the Paracels, which Vietnam and Taiwan also claim.
 CHINA_KEY_POINTS = {
-    "Northernmost (Mohe, Heilongjiang)": (53.5, 122.5),
-    "Southernmost (Sansha, Hainan)": (16.8, 112.3),
-    "Easternmost (Fuyuan, Heilongjiang)": (48.4, 134.7),
-    "Westernmost (Wuqia, Xinjiang)": (39.7, 75.3),
+    "Northernmost (Mohe, Heilongjiang)": (53.55, 123.27),
+    "Southernmost (Hainan, near Sanya)": (18.16, 109.57),
+    "Easternmost (Fuyuan, Heilongjiang)": (47.74, 134.77),
+    "Westernmost (Pamirs, Xinjiang)": (39.38, 73.50),
     "Capital (Beijing)": (39.9, 116.4),
     "Shanghai": (31.2, 121.5),
     "Guangzhou": (23.1, 113.3),
     "Chengdu": (30.7, 104.1),
     "Urumqi (Xinjiang)": (43.8, 87.6),
     "Lhasa (Tibet)": (29.7, 91.1)
+}
+
+# The United States, all 50 states: https://en.wikipedia.org/wiki/Extreme_points_of_the_United_States. Attu lies across
+# the date line, so its longitude is east. GPS's Master Control Station: https://en.wikipedia.org/wiki/Schriever_Space_Force_Base
+US_KEY_POINTS = {
+    "Northernmost (Utqiagvik, Alaska)": (71.30, -156.77),
+    "Southernmost (Ka Lae, Hawaii)": (18.91, -155.68),
+    "Easternmost (West Quoddy Head, Maine)": (44.82, -66.95),
+    "Westernmost (Attu Island, Alaska)": (52.92, 172.44),
+    "Capital (Washington, D.C.)": (38.90, -77.02),
+    "GPS Master Control Station (Schriever SFB, Colorado)": (38.80, -104.53)
+}
+
+# The European Union in Europe, its outermost regions left out: https://en.wikipedia.org/wiki/Extreme_points_of_the_European_Union
+# and each place's own page. Cape Greco in the government-controlled area of Cyprus. Brussels, seat of the Commission
+# (the EU has no capital). The Galileo Control Centre that runs the navigation mission:
+# https://en.wikipedia.org/wiki/Fucino_Space_Centre
+EU_KEY_POINTS = {
+    "Northernmost (Nuorgam, Finland)": (70.08, 27.88),
+    "Southernmost (Gavdos, Greece)": (34.83, 24.08),
+    "Easternmost (Cape Greco, Cyprus)": (35.00, 34.02),
+    "Westernmost (Dunmore Head, Ireland)": (52.11, -10.48),
+    "Capital (Brussels)": (50.85, 4.35),
+    "Galileo Control Centre (Fucino, Italy)": (41.98, 13.60)
+}
+
+# Russia, internationally recognised territory (none of these is in the Kuril Islands or Crimea):
+# https://en.wikipedia.org/wiki/Extreme_points_of_Russia. Cape Dezhnev, the mainland's easternmost point, across the date
+# line (https://en.wikipedia.org/wiki/Cape_Dezhnyov). The system control centre at Krasnoznamensk, in the ground
+# segment's table at https://en.wikipedia.org/wiki/GLONASS; its position is the town's.
+RUSSIA_KEY_POINTS = {
+    "Northernmost (Cape Fligely, Franz Josef Land)": (81.84, 59.24),
+    "Southernmost (Ragdan, Dagestan)": (41.22, 47.86),
+    "Easternmost (Cape Dezhnev, Chukotka)": (66.08, -169.65),
+    "Westernmost (Vistula Spit, Kaliningrad)": (54.46, 19.64),
+    "Capital (Moscow)": (55.76, 37.62),
+    "GLONASS control centre (Krasnoznamensk)": (55.60, 37.04)
 }
 
 # NavIC service requirements (target longitudes and inclinations)

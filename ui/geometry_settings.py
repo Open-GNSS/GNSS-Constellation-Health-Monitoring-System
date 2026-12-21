@@ -3,8 +3,8 @@ time is stepped, and what each measure means and should be.
 
 The places and the quality bands are the team's, from config/config.py (as app.py used them).
 """
-from config.config import (CHINA_KEY_POINTS, DEFAULT_PARAMS, DOP_QUALITY_THRESHOLDS,
-                           INDIA_EXTREME_POINTS, JAPAN_KEY_POINTS, MEO_SYSTEMS)
+from config.config import (CHINA_KEY_POINTS, DEFAULT_PARAMS, DOP_QUALITY_THRESHOLDS, EU_KEY_POINTS,
+                           INDIA_EXTREME_POINTS, JAPAN_KEY_POINTS, RUSSIA_KEY_POINTS, US_KEY_POINTS)
 from analysis.score_rules import DRIFT_TOLERANCE_TILTED
 from ui import palette
 from ui.uere_settings import SIS_SOURCE, SIS_SOURCE_WORDS
@@ -12,15 +12,12 @@ from ui.uere_settings import SIS_SOURCE, SIS_SOURCE_WORDS
 # The page's sections, in the order offered.
 SECTIONS = ["Position quality", "Sky and ground", "Orbit trends"]
 
-# The places each constellation's position quality is worked out for: {name: (latitude, longitude)}.
-# The global systems (MEO) have no service area of their own to bound, so they take places already on the regional
-# lists, spread from 7° N to 54° N and 77° E to 140° E. Our choice; any other place can be typed or clicked.
-GLOBAL_PLACES = {name: places[name] for places, name in (
-    (INDIA_EXTREME_POINTS, "Capital (Delhi)"), (INDIA_EXTREME_POINTS, "Southernmost (Indira Point)"),
-    (CHINA_KEY_POINTS, "Capital (Beijing)"), (CHINA_KEY_POINTS, "Northernmost (Mohe, Heilongjiang)"),
-    (JAPAN_KEY_POINTS, "Capital (Tokyo)"))}
+# The places each constellation's position quality is worked out for, and marked on its maps: {name: (latitude,
+# longitude)}, the places its operating country cares about (config/config.py: capital, extreme points, control centre;
+# the founder's pick of 21 Dec). Both BeiDou-3 parts take China's. Any other place can be typed or clicked.
 PLACES = {"NavIC": INDIA_EXTREME_POINTS, "QZSS": JAPAN_KEY_POINTS, "BeiDou-3": CHINA_KEY_POINTS,
-          **{system: GLOBAL_PLACES for system in MEO_SYSTEMS}}
+          "BeiDou-3 MEO": CHINA_KEY_POINTS, "GPS": US_KEY_POINTS, "Galileo": EU_KEY_POINTS,
+          "GLONASS": RUSSIA_KEY_POINTS}
 
 # World cities a reader can choose as "your place" and to compare with: {"city, country": (latitude, longitude)}.
 # Capitals and large cities on every continent, so a reader from anywhere finds somewhere they know. Our choice, in
@@ -125,6 +122,21 @@ DOP_MEASURES = [
 # does (ui/uere_data.py): ASSUMPTION, about 5 m (one standard deviation) of user equivalent range error, single
 # frequency (Kaplan and Hegarty, Understanding GPS/GNSS, 3rd ed., 2017; GPS.gov). Geometry no longer uses it.
 UERE_M = 5.0
+# Position error's colour scale: one table for Geometry's numbers and Overview's coverage maps (ui/figures/geometry.py
+# metre_step). The good-to-bad order readers know from air-quality maps: the US EPA Air Quality Index colours, green,
+# yellow, orange, red, purple, maroon (EPA, Technical Assistance Document for the Reporting of Daily Air Quality - the
+# Air Quality Index, EPA-454/B-24-002, May 2024, the AQI colour table: RGB 0,228,0 / 255,255,0 / 255,126,0 /
+# 255,0,0 / 143,63,151 / 126,0,35), with yellow-green (CSS "yellowgreen", 154,205,50) between green and yellow for a
+# seventh step. Neighbouring steps differ by ΔE*ab 38 to 107 (a just-noticeable difference is about 2.3); every step is
+# ΔE 56 or more from the dark theme's background and 80 or more from a light one. Red and green are hard to tell apart
+# for some readers, so colour is never the only cue: the key names each step's range and every number is written
+# beside its square. The edges split the 19 Dec 2026 coverage files (one constellation alone, single frequency, every
+# tile and moment): GPS, Galileo and BeiDou run from about 0.8 m at their best to 5-6 m at their worst, so 1, 2, 3 and
+# 5 m split them; GLONASS 4-10 m and QZSS 4-17 m fall in 5-10 and 10-25; NavIC alone is 30 m and over, the last step.
+# [(upper edge in metres, colour)], the last open-ended. No position and no data are grey (METRE_NONE).
+METRE_SCALE = [(1, "#00e400"), (2, "#9acd32"), (3, "#ffff00"), (5, "#ff7e00"), (10, "#ff0000"), (25, "#8f3f97"),
+               (float("inf"), "#7e0023")]
+METRE_NONE = "#6b7280"
 # The four position-error cases under each place card (label templates; {constellation} is the page's constellation).
 # (kind, the satellites used, the frequency): the row's heading in two parts, the first the stronger.
 CASE_ROW_LABELS = (

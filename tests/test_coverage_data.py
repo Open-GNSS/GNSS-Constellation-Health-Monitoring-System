@@ -276,3 +276,54 @@ def test_the_multi_constellation_set_names_what_has_no_orbit_data(monkeypatch):
     others, missing = cd.others_in_service("NavIC", {"snapshot": None}, load)
     assert sorted(others["GPS"]) == ["NAVSTAR 51", "NAVSTAR 54", "NAVSTAR 56"]   # NAVSTAR 48 is set aside
     assert sorted(missing) == ["GLONASS", "NAVSTAR 57", "NAVSTAR 58"]
+
+
+def _square_of(i, lats, lons, step):
+    return lats[i] - step / 2, lats[i] + step / 2, lons[i] - step / 2, lons[i] + step / 2
+
+
+def test_every_drawing_square_lies_in_exactly_one_detail_square(monkeypatch):
+    """World and regional grids, the date line, the poles and the regional area's edge: drawing square f lies inside
+    detail square f // k² and in no other, and the drawing squares cover every detail square whole."""
+    from ui import nutshell_geometry as ng   # noqa: F401  (the regional area needs the page's places)
+    for name in ("GPS", "NavIC", "QZSS"):
+        detail = ns.GEO_DETAIL_DEG["regional" if name in ns.GEO_AREAS else "global"]
+        lats, lons = cd.cells(name)
+        fine_lats, fine_lons = cd.drawn_centres(lats, lons, detail, ns.GEO_DRAW_DEG)
+        k = round(detail / ns.GEO_DRAW_DEG)
+        assert len(fine_lats) == len(lats) * k * k
+        squares = {(round(la, 6), round(lo, 6)) for la, lo in zip(lats, lons)}
+        for f, (la, lo) in enumerate(zip(fine_lats, fine_lons)):
+            south, north, west, east = _square_of(f // (k * k), lats, lons, detail)
+            assert south < la < north and west < lo < east
+            assert -90 - 1e-9 < la - ns.GEO_DRAW_DEG / 2 and la + ns.GEO_DRAW_DEG / 2 < 90 + 1e-9   # never past a pole
+            assert -180 - 1e-9 < lo - ns.GEO_DRAW_DEG / 2 and lo + ns.GEO_DRAW_DEG / 2 < 180 + 1e-9   # nor the date line
+            # the detail square holding it, found from its own position, is that one and no other
+            holder = (round((la // detail) * detail + detail / 2, 6), round((lo // detail) * detail + detail / 2, 6))
+            assert holder == (round(lats[f // (k * k)], 6), round(lons[f // (k * k)], 6)) and holder in squares
+        covered = sum(ns.GEO_DRAW_DEG ** 2 for _ in fine_lats)
+        assert abs(covered - len(lats) * detail ** 2) < 1e-6   # whole detail squares, nothing outside them
+    try:
+        cd.drawn_centres([0.0], [0.0], 10, 3)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("a 10° square cannot hold whole 3° squares")
+
+
+def test_the_drawing_file_keeps_each_square_s_best_worst_and_mean_only(monkeypatch):
+    satellites = _gps()
+    monkeypatch.setattr(ns, "GEO_MEASURE", "pdop")
+    monkeypatch.setattr(cd, "counted_set", lambda name, res, **_: ("Counted", "GPS", satellites))
+    detail = {"constellation": "GPS", "day": DAY.isoformat(), "grid_deg": 10, "window_minutes": 15, "mask_deg": MASK,
+              "points": {"lat": [25.0, 5.0], "lon": [-145.0, 175.0], "city": [None, None]}}
+    now = datetime(2026, 12, 18, tzinfo=timezone.utc)
+    fine = cd.build_fine("GPS", {}, DAY, detail, now=now)
+    assert {"best", "worst", "mean", "draw_deg", "grid_deg", "detail_points", "day", "measure"} <= set(fine)
+    assert "values" not in fine and fine["detail_points"] == 2 and fine["measure"] == "pdop"
+    assert len(fine["best"]) == len(fine["worst"]) == 2 * 16
+    lats, lons = cd.drawn_centres([25.0, 5.0], [-145.0, 175.0], 10, ns.GEO_DRAW_DEG)
+    pdop, _ = cd.day_grid(satellites, lats, lons, cd.day_times(DAY, 15), MASK)
+    assert fine["best"] == cd.summary(pdop)["best"]   # each square its own day, worked out at its own centre
+    assert cd.fine_file("BeiDou-3", DAY) == f"{ns.GEO_BEIDOU_NAME}-fine-2026-12-03"
+    json.dumps(fine)

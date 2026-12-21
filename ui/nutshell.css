@@ -110,12 +110,20 @@
 /* geometry card */
 .cov-map { position: relative; }
 .cov-map .nut-svg img { position: relative; z-index: 1; pointer-events: none; }   /* the picture over the tiles; clicks go through */
-.cov-tile { position: absolute; z-index: 0; cursor: pointer; }
+.cov-tile { position: absolute; cursor: pointer; }
 .cov-tile.city { border-radius: 50%; z-index: 2; }
-.cov-tile:hover, .cov-tile.hl { outline: 2px solid var(--ink); outline-offset: -1px; z-index: 2; }
+/* drawn finer, the outline is the drawn square under the pointer (.cov-sub), not the tile that holds it */
+.cov-map.fine .cov-tile:not(.city):hover::after, .cov-map.fine .cov-tile:not(.city).hl::after { content: none; }
+.cov-sub { position: absolute; z-index: 2; pointer-events: none; outline: 2px solid var(--ink); outline-offset: -1px; }
+.cov-sub[hidden] { display: none; }
+/* the outline goes over the picture while the tile stays under it, so a tile the coast cuts keeps its gap when hovered */
+.cov-tile:hover::after, .cov-tile.hl::after { content: ""; position: absolute; inset: 0; z-index: 2; border-radius: inherit;
+  outline: 2px solid var(--ink); outline-offset: -1px; }
 .cov-key { margin-top: 8px; max-width: 360px; }
+.cov-key-steps { max-width: 460px; }
+.cov-sw { display: inline-block; width: .7em; height: .7em; border-radius: 2px; margin-right: .3em; vertical-align: baseline; }
 /* the hover label: over the map, placed by the page script inside the map's edges, so nothing on the page moves */
-.cov-hover { position: absolute; z-index: 3; pointer-events: none; display: grid; gap: 2px; min-width: 132px; max-width: 220px;
+.cov-hover { position: absolute; z-index: 3; pointer-events: none; display: grid; gap: 2px; min-width: 132px; max-width: 250px;
   padding: 8px 10px; border-radius: 10px; background: var(--surface); border: 1px solid var(--edge);
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18); font-size: 14px; line-height: 1.3; color: var(--ink); }
 .cov-hover[hidden] { display: none; }

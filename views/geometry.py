@@ -412,7 +412,7 @@ def _next_step(name, result):
 
 def constellation(name, picks, section, choice, mask, window, now, in_service):
     """One constellation's part of the page. `picks` limits the satellite-by-satellite pictures (None: all)."""
-    if name not in gs.PLACES:   # every system on the chips has places (gs.GLOBAL_PLACES for the MEO ones); a new one may not
+    if name not in gs.PLACES:   # every system on the chips has places (its own country's); a new one may not
         regional = ", ".join(list(gs.PLACES)[:-1]) + " and " + list(gs.PLACES)[-1]
         surfaces.show(surfaces.notice(f"Geometry covers {regional} only, not yet {name}.", "idle", inline=True))
         return

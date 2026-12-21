@@ -175,9 +175,10 @@ def test_a_listed_slot_without_a_spacing_check_says_why_not_that_the_slot_is_unl
 
 
 @pytest.mark.parametrize("section", ["Position quality", "Sky and ground", "Orbit trends"])
-def test_geometry_covers_a_meo_system_at_the_global_places(section):
+def test_geometry_covers_a_meo_system_at_its_own_places(section):
     """Their static MEO app (ElectricPlant19/Static_MEO_GNSS_Monitor) works out DOP for the MEO systems; the Geometry
-    page now does too, at places already on the regional lists, instead of saying it covers the regional systems only."""
+    page now does too, at its operating country's places (Galileo: the EU's), instead of saying it covers the regional
+    systems only."""
     def setup(at):
         at.session_state["scope"], at.session_state["page"] = "Galileo", "Geometry"
         at.session_state["geo_section"] = section
@@ -188,7 +189,7 @@ def test_geometry_covers_a_meo_system_at_the_global_places(section):
     assert not at.exception, [e.value for e in at.exception]
     assert not any("Geometry covers" in body for body in bodies)
     if section == "Position quality":
-        assert any("Capital (Delhi)" in body for body in bodies) and any("Capital (Tokyo)" in body for body in bodies)
+        assert any("Capital (Brussels)" in body for body in bodies) and any("Nuorgam" in body for body in bodies)
     if section == "Orbit trends":   # drift and centre mean nothing for a satellite that circles the globe
         specs = [chart.proto.spec for chart in at.get("plotly_chart")]
         assert specs and all("Inclination" in spec and "Altitude" in spec for spec in specs)

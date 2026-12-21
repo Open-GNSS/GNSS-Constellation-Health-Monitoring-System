@@ -31,8 +31,10 @@
      "why": "07:15 UTC = 12:45 India time: today's file again with yesterday's ionosphere map, which CODE publishes at about 06:24 UTC"},
     {"workflow": "orbit-history.yml", "group": "", "cron": "0 0 * * 0",
      "why": "Sundays 00:00 UTC = 05:30 India time; a change to the tracked-satellite list also starts it at once"},
-    {"workflow": "coverage-map.yml", "group": "", "cron": "40 0 * * *",
-     "why": "once a day, 00:40 UTC = 06:10 India time, after the 00:15 orbit copy is published: every coverage-map tile's PDOP for the UTC day (scripts/coverage_map.py)"}
+    {"workflow": "coverage-map.yml", "group": "", "cron": "35 23 * * *",
+     "why": "23:35 UTC = 05:05 India time, five minutes after uere-map (two lines never share a tick): tomorrow's coverage file (each tile's position error and PDOP), so Overview has one from midnight UTC; its ionosphere is the newest map then, two days old"},
+    {"workflow": "coverage-map.yml", "group": "", "cron": "20 7 * * *",
+     "why": "07:20 UTC = 12:50 India time, five minutes after uere-map: today's file again with yesterday's ionosphere map, so Overview and Geometry read the same map all day"}
   ],
   "watch": [
     {"engine": "status", "workflow": "almanac-status.yml", "cadence_hours": 24, "grace_hours": 6,
