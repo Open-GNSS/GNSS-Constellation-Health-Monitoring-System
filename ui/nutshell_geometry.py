@@ -4,8 +4,11 @@ Each tile's best and worst of the day, in the measure ns.GEO_MEASURE names (PDOP
 bands (the Geometry page's). Nothing is worked out on the page: scripts/coverage_map.py writes <constellation>.json on
 branch coverage-data (ui/nutshell_settings.py).
 """
+import base64
+import io
 import json
 import math
+from functools import lru_cache
 import re
 from datetime import date, datetime, timedelta, timezone
 from html import escape
@@ -18,7 +21,7 @@ import streamlit.components.v1 as components
 from ui import geometry_settings as gs
 from ui import nutshell, palette, tooltip
 from ui import nutshell_settings as ns
-from ui.coverage_data import day_file, km_between
+from ui.coverage_data import day_file, drawn_centres, fine_file, km_between
 from ui.figures import coast_tiles
 from ui.figures.geometry import latlon_words, metre_steps
 
@@ -45,6 +48,31 @@ def newest(name, today):
         if isinstance(doc, dict):
             return doc
     return None
+
+
+def fine_of(name, doc):
+    """The drawing grid's colours for the detail file's day (coverage_data.build_fine): {"draw_deg", "best", "worst"},
+    one value per drawing square in the measure the maps show, or None when that file is missing, is of another day or
+    grid, or holds another measure (the maps then draw the detail squares, and the card says so)."""
+    try:
+        fine = read(fine_file(name, date.fromisoformat(doc["day"])))
+        squares = _tile_count(doc["points"]) * round(float(doc["grid_deg"]) / float(fine["draw_deg"])) ** 2
+        if (fine["day"] != doc["day"] or float(fine["grid_deg"]) != float(doc["grid_deg"])
+                or fine["measure"] != ns.GEO_MEASURE or fine["detail_points"] != _tile_count(doc["points"])
+                or not all(len(fine[key]) == squares for key in ("best", "worst"))):
+            return None
+        return {"draw_deg": float(fine["draw_deg"]), "best": fine["best"], "worst": fine["worst"]}
+    except (KeyError, TypeError, ValueError, ZeroDivisionError):
+        return None
+
+
+def square_words(lat, lon, step):
+    """'10° square 20–30° N, 140–150° W': the extent of the square centred at (lat, lon), whose edges never straddle
+    the equator or the prime meridian (the grid's edges are whole multiples of its step)."""
+    def span(centre, positive, negative):
+        low, high = centre - step / 2, centre + step / 2
+        return f"{abs(high):g}–{abs(low):g}° {negative}" if high <= 0 else f"{low:g}–{high:g}° {positive}"
+    return f"{step:g}° square {span(lat, 'N', 'S')}, {span(lon, 'E', 'W')}"
 
 
 def file_name(name):
@@ -267,7 +295,7 @@ def _window_hhmm(start_iso, win_min, index):
 
 
 def _frame(lats, lons, others, step):
-    if step == ns.GEO_GRID_DEG["global"]:
+    if step == ns.GEO_DETAIL_DEG["global"]:
         return -180, 180, -90, 90
     la = [*lats, *(p[0] for p in others)]
     lo = [*lons, *(p[1] for p in others)]
@@ -291,6 +319,52 @@ def _label(x, y, text, taken, size=12):
                                 "stroke_linejoin": "round", "text_anchor": anchor}, text)
 
 
+def _merged(parts):
+    """The rings of some parts, each row's whole squares that touch drawn as one rectangle (a world of 2.5° squares
+    has about 7,000 at sea): the same area, far fewer corners."""
+    whole, rings = {}, []
+    for part in parts:
+        (x0, y0), (x1, y1) = part[0][0], part[0][2 % len(part[0])]
+        if len(part) > 1 or part[0] != [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]:   # not a whole square
+            rings += part
+            continue
+        whole.setdefault((y0, y1), []).append((x0, x1))
+    for (y0, y1), spans in whole.items():
+        spans.sort()
+        start, end = spans[0]
+        for a, b in spans[1:] + [(None, None)]:
+            if a is not None and abs(a - end) < 1e-6:
+                end = b
+                continue
+            rings.append([(start, y0), (end, y0), (end, y1), (start, y1)])
+            start, end = a, b
+    return rings
+
+
+@lru_cache(maxsize=32)   # one small picture per map and day: a rerun of the page draws it again from here
+def _colours(lats, lons, values, step, west, north, cols, rows, width, height):
+    """The squares' colours as one picture laid over the map: each square its own value's colour in its own pixel,
+    stretched without blending, so no colour stands for a value that was not worked out; no square, no colour."""
+    from PIL import Image
+    picture = Image.new("RGBA", (cols, rows), (0, 0, 0, 0))
+    pixels = picture.load()
+    fill = {value: band_fill(value)[0] for value in set(values)}   # each value's colour once, not every square's
+    for lat, lon, value in zip(lats, lons, values):
+        colour = fill[value]
+        pixels[round((lon - west) / step - 0.5), round((north - lat) / step - 0.5)] = (
+            *(int(colour[i:i + 2], 16) for i in (1, 3, 5)), 255)
+    png = io.BytesIO()
+    picture.save(png, "PNG", optimize=True)
+    return (f'<image href="data:image/png;base64,{base64.b64encode(png.getvalue()).decode("ascii")}" x="0" y="0" '
+            f'width="{width}" height="{height:.2f}" preserveAspectRatio="none" style="image-rendering:pixelated"/>')
+
+
+def _gap(step, k):
+    """The line between two neighbouring squares of `step` degrees, `k` map units to a degree (ns.GEO_GAP_SHARE)."""
+    return round(min(ns.GEO_GAP_SHARE * step * k, ns.GEO_COAST_GAP), 2)
+
+
+@lru_cache(maxsize=16)
 def _cut_lines(west, east, south, north, k, step, centres, tile_gap):
     """What the picture draws over the tiles: the sea's parts faded a little toward the page (ns.GEO_SEA_FADE says how
     far), then the gap between neighbouring tiles (`tile_gap` wide, none at 0) and, where the coast crosses a tile, the
@@ -299,14 +373,14 @@ def _cut_lines(west, east, south, north, k, step, centres, tile_gap):
     land = coast_tiles.coast(west, east, south, north, k, step, centres)
     by_width = {tile_gap: land["edges"]} if tile_gap else {}   # one path per width: where the two meet, one stroke
     by_width[ns.GEO_COAST_GAP] = by_width.get(ns.GEO_COAST_GAP, []) + land["cuts"] + land["uncut"]
-    drawn = [nutshell.el("path", {"d": coast_tiles.path((ring for part in land["sea"] for ring in part), closed=True),
+    drawn = [nutshell.el("path", {"d": coast_tiles.path(_merged(land["sea"]), closed=True),
                                   "fill": palette.WELL, "fill_rule": "evenodd", "fill_opacity": ns.GEO_SEA_FADE})]
     drawn += [nutshell.el("path", {"d": coast_tiles.path(lines), "fill": "none", "stroke": palette.TILE_GAP,
                                    "stroke_width": wide, "stroke_linejoin": "round"}) for wide, lines in by_width.items()]
     if land["outside"]:
         drawn.append(nutshell.el("path", {"d": coast_tiles.path(land["outside"]), "fill": "none", "stroke": palette.INK,
                                           "stroke_opacity": 0.9, "stroke_width": 0.9, "stroke_linejoin": "round"}))
-    return drawn
+    return tuple(drawn)   # kept per grid: the coast and the grid do not change from day to day
 
 
 def band_css(pdop):
@@ -331,7 +405,7 @@ def pdop_line(doc, i):
     return ns.GEO_PDOP_LINE.format(**{k: ns.GEO_NONE_NUM if v is None else f"{v:.2f}" for k, v in values.items()})
 
 
-def map_html(name, doc, alone, label, colour_by, *, now_min="", carry=True):
+def map_html(name, doc, alone, label, colour_by, *, now_min="", carry=True, fine=None):
     """One map of the area: each tile a span painted by its `colour_by` value of the day ("best" or "worst"), under a
     picture of the gaps between tiles and along the coast, and the places (an image takes no hover, so the spans take it
     through it: a tile the coast cuts in parts is one span, so it keeps one value, one hover and one click).
@@ -345,8 +419,14 @@ def map_html(name, doc, alone, label, colour_by, *, now_min="", carry=True):
     k = WIDTH / (east - west)
     height = (north - south) * k
     x, y = (lambda lon: (lon - west) * k), (lambda lat: (north - lat) * k)
-    tile_gap = ns.GEO_TILE_GAP["regional" if name in ns.GEO_AREAS else "global"]
-    body = _cut_lines(west, east, south, north, k, step, tuple(zip(lats, lons)), tile_gap)
+    if fine:   # the drawing grid's squares, under the detail squares a hover reads
+        draw = fine["draw_deg"]
+        fine_lats, fine_lons = drawn_centres(lats, lons, step, draw)
+        body = [_colours(tuple(fine_lats), tuple(fine_lons), tuple(fine[colour_by]), draw, west, north, round((east - west) / draw),
+                         round((north - south) / draw), WIDTH, height),
+                *_cut_lines(west, east, south, north, k, draw, tuple(zip(fine_lats, fine_lons)), _gap(draw, k))]
+    else:
+        body = list(_cut_lines(west, east, south, north, k, step, tuple(zip(lats, lons)), _gap(step, k)))
     places = {}
     for place, point in (gs.PLACES[name] if name in ns.GEO_AREAS else gs.GLOBAL_PLACES).items():
         places.setdefault(point, place)   # one label where two places share a point
@@ -364,15 +444,17 @@ def map_html(name, doc, alone, label, colour_by, *, now_min="", carry=True):
     for i in range(len(points["lat"])):
         la, lo = points["lat"][i], points["lon"][i]
         best, worst, mean = alone["best"][i], alone["worst"][i], alone["mean"][i]
-        name_i = point_name(points["city"][i], la, lo)
         city = bool(points["city"][i])
+        # drawn finer, a tile's numbers are its detail square's: its heading names that square, which a hover outlines
+        name_i = square_words(la, lo, step) if fine and not city else point_name(points["city"][i], la, lo)
         left, top, wide, tall = ((x(lo) - 6, y(la) - 6, 12, 12) if city else
                                  (x(lo - step / 2), y(la + step / 2), step * k, step * k))
         # no tabindex: a tap that focused the span could scroll the page and close the detail it opened
         attrs = {"class": "cov-tile city" if city else "cov-tile", "role": "img", "data-i": str(i),
                  "style": (f"left:{100 * left / WIDTH:.3f}%;top:{100 * top / height:.3f}%;"
-                           f"width:{100 * wide / WIDTH:.3f}%;height:{100 * tall / height:.3f}%;"
-                           f"background:{band_css(best if colour_by == 'best' else worst)}"),
+                           f"width:{100 * wide / WIDTH:.3f}%;height:{100 * tall / height:.3f}%"
+                           # drawn finer, the picture over the tiles carries the colours
+                           + ("" if fine and not city else f";background:{band_css(best if colour_by == 'best' else worst)}")),
                  "aria-label": (f"{name_i}: best {measure()['name']} {_value_words(best)}, average {measure()['name']} "
                                 f"{'no position all day' if mean is None else _value_words(mean)}, worst {_value_words(worst)}")}
         if carry:
@@ -495,7 +577,7 @@ def _file_day_mode(doc, today):
     return "old"
 
 
-def _panel(name, doc, sset, today, *, now_min=""):
+def _panel(name, doc, sset, today, *, now_min="", fine=None):
     """The card's face: the headline, then two maps side by side on one colour scale, each tile's best of the day
     and its worst (small multiples). A click on a tile turns the face to that tile's day (_COV_SCRIPT fills .cov-detail,
     which shares the maps' grid cell, so the card keeps its size); its Back button turns it back."""
@@ -507,11 +589,14 @@ def _panel(name, doc, sset, today, *, now_min=""):
     day_line = (ns.GEO_DAY_NOW.format(day_label=day_label, now=f"{datetime.now(timezone.utc):%H:%M}")
                 if mode == "today" and now_min != "" else day_label)
     stale = f'<p class="nut-line">{escape(ns.GEO_STALE_LINE.format(date=day))}</p>' if mode == "yesterday" else ""
+    if fine is None:   # the drawing grid's file is missing or not this day's: the detail squares are drawn
+        coarse = ns.GEO_DRAWN_COARSE.format(grid=f"{float(doc['grid_deg']):g}", draw=f"{ns.GEO_DRAW_DEG:g}")
+        stale += f'<p class="nut-line">{escape(coarse)}</p>'
     m = said()
     foot = f'{stale}<p class="nut-line">{escape(ns.GEO_MAP_HINT.format(**m))} · {escape(day_line)}</p>'
     maps = "".join(
         f'<figure class="cov-fig"><figcaption>{escape(caption.format(**m))}</figcaption>'
-        f'{map_html(name, doc, alone, ns.GEO_MAP_LABEL.format(**m, which=which, area=area, name=words, day=day), which, now_min=now_min, carry=which == "best")}'
+        f'{map_html(name, doc, alone, ns.GEO_MAP_LABEL.format(**m, which=which, area=area, name=words, day=day), which, now_min=now_min, carry=which == "best", fine=fine)}'
         f'</figure>' for which, caption in ns.GEO_PAIR_CAPTIONS.items())
     detail = (f'<div class="cov-detail" role="region" aria-live="polite" data-words="{escape(words, quote=True)}" hidden>'
               f'</div>')
@@ -537,7 +622,7 @@ def card(name, result, params, rank):
     if mode == "today":
         start = datetime.fromisoformat(doc["start"].replace("Z", "+00:00"))
         now_min = str(min(1440, max(0, int((datetime.now(timezone.utc) - start).total_seconds() // 60))))
-    title, panel = _panel(name, doc, doc["sets"][0], today, now_min=now_min)
+    title, panel = _panel(name, doc, doc["sets"][0], today, now_min=now_min, fine=fine_of(name, doc))
     return nutshell.card(rank, title, "Geometry", panel, "", nutshell.method(_method_table(doc, name)))
 
 
@@ -557,13 +642,13 @@ def _method_table(doc, name):
     made = ""
     if doc and doc.get("made"):
         made = datetime.fromisoformat(doc["made"].replace("Z", "+00:00")).strftime("%d %b %H:%M")
-    grid = doc["grid_deg"] if doc else ns.GEO_GRID_DEG["regional" if name in ns.GEO_AREAS else "global"]
+    grid = doc["grid_deg"] if doc else ns.GEO_DETAIL_DEG["regional" if name in ns.GEO_AREAS else "global"]
     area = doc["area"] if doc else ""
     window = doc["window_minutes"] if doc else ns.COVERAGE_WINDOW_MINUTES
     uere = doc["uere_m"] if doc else gs.UERE_M
     grid, area, window, made = (escape(str(v)) for v in (grid, area, window, made))
     counted = escape(doc["sets"][0]["label"]) if doc and doc.get("sets") else ns.GEO_NO_DATA
-    words = {**said(), "grid": grid, "area": area, "window": window, "need": ns.GEO_MIN_SATS, "mask": mask, "q": mq,
+    words = {**said(), "grid": grid, "draw": f"{ns.GEO_DRAW_DEG:g}", "area": area, "window": window, "need": ns.GEO_MIN_SATS, "mask": mask, "q": mq,
              "made": made or ns.GEO_NO_DATA, "uere": uere, "counted": counted}
     explain, tip = ns.GEO_MEASURE_METHOD[ns.GEO_MEASURE]
     steps = [f"<div>{ns.GEO_FOUR}</div>{four_svg()}",

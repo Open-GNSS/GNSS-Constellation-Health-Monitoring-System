@@ -119,7 +119,7 @@
 .cov-key-steps { max-width: 460px; }
 .cov-sw { display: inline-block; width: .7em; height: .7em; border-radius: 2px; margin-right: .3em; vertical-align: baseline; }
 /* the hover label: over the map, placed by the page script inside the map's edges, so nothing on the page moves */
-.cov-hover { position: absolute; z-index: 3; pointer-events: none; display: grid; gap: 2px; min-width: 132px; max-width: 220px;
+.cov-hover { position: absolute; z-index: 3; pointer-events: none; display: grid; gap: 2px; min-width: 132px; max-width: 250px;
   padding: 8px 10px; border-radius: 10px; background: var(--surface); border: 1px solid var(--edge);
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18); font-size: 14px; line-height: 1.3; color: var(--ink); }
 .cov-hover[hidden] { display: none; }

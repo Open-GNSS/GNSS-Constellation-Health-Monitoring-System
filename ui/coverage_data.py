@@ -39,7 +39,7 @@ def in_area(name, lats, lons):
 
 def cells(name):
     """(lats, lons) of the grid cells' centres the share is counted over: the service area, or the world."""
-    step = ns.GEO_GRID_DEG["regional" if name in ns.GEO_AREAS else "global"]
+    step = ns.GEO_DETAIL_DEG["regional" if name in ns.GEO_AREAS else "global"]
     lats, lons = np.meshgrid(np.arange(-90 + step / 2, 90, step), np.arange(-180 + step / 2, 180, step), indexing="ij")
     lats, lons = lats.ravel(), lons.ravel()
     if name not in ns.GEO_AREAS:
@@ -165,20 +165,32 @@ _CASE_UERE = {"alone/single": "own_single", "multi/single": "multi_single", "alo
               "multi/dual": "multi_dual"}   # ns.COVERAGE_CASE as uere-model's day_cases names it
 
 
+def _metres_case(name, satellites, reading, uere, lats, lons, times, mask_deg):
+    """uere-model's day_cases for the case the maps show (ns.COVERAGE_CASE) alone. Other constellations' satellites
+    are asked for only by a multi-constellation case: a constellation alone is worked out from its own."""
+    from ui import uere_data, uere_settings as us   # uere_data reads this module: imported here, not at the top
+
+    kind = _CASE_UERE[ns.COVERAGE_CASE]
+    others = {}
+    if kind.startswith("multi"):
+        others, _ = others_in_service(name, reading, lambda part: data.load(part, time_range.DEFAULT_DAYS))
+        if name in ns.GEO_BEIDOU:   # BeiDou's two parts are both "own" here, as counted_set counts them
+            for part in ns.GEO_BEIDOU:
+                others.pop(part, None)
+    case = uere_data.day_cases(satellites, others, uere["dual"], uere["accuracy"], uere["gim"], uere["coeffs"], lats,
+                               lons, times, mask_deg, uere["map_day"], us.CONSTELLATION_LETTER[name],
+                               uere["factors"], kinds=(kind,))[kind]
+    if case["no_data"]:
+        raise ValueError(f"no position error for {name}: {case['no_data']}")
+    return case
+
+
 def metres_measure(name, satellites, reading, uere, lats, lons, times, mask_deg):
     """(the case's "metres" measure, what it was made from): each point's 3D position error (1 sigma) at every window
     from uere-model's day_cases, and its best, worst and mean as summary gives them for PDOP."""
-    from ui import uere_data, uere_settings as us   # uere_data reads this module: imported here, not at the top
+    from ui import uere_settings as us
 
-    others, _ = others_in_service(name, reading, lambda part: data.load(part, time_range.DEFAULT_DAYS))
-    if name in ns.GEO_BEIDOU:   # BeiDou's two parts are both "own" here, as counted_set counts them
-        for part in ns.GEO_BEIDOU:
-            others.pop(part, None)
-    case = uere_data.day_cases(satellites, others, uere["dual"], uere["accuracy"], uere["gim"], uere["coeffs"], lats,
-                               lons, times, mask_deg, uere["map_day"], us.CONSTELLATION_LETTER[name],
-                               uere["factors"])[_CASE_UERE[ns.COVERAGE_CASE]]
-    if case["no_data"]:
-        raise ValueError(f"no position error for {name}: {case['no_data']}")
+    case = _metres_case(name, satellites, reading, uere, lats, lons, times, mask_deg)
     sigma = case["sigma"]
     # its own satellites in view: day_cases leaves out a satellite that flags itself, which PDOP's count keeps
     measure = {"per_unit": METRES_PER_UNIT, "values": [_ints(row, METRES_PER_UNIT) for row in sigma], **summary(sigma),
@@ -186,6 +198,51 @@ def metres_measure(name, satellites, reading, uere, lats, lons, times, mask_deg)
     made_from = {"ionosphere": uere["sources"]["ionosphere"], "sis_source": us.SIS_SOURCE,
                  "flagged": case["flagged"], "iono_without_map": case["iono_without_map"]}
     return measure, made_from
+
+
+def drawn_centres(lats, lons, detail_deg, draw_deg):
+    """(lats, lons) of the drawing squares inside each detail square centred at (lats, lons): square by square in the
+    order given, each one's from south to north, west to east. Drawing square f lies in detail square f // k², k the
+    number of drawing squares along a detail square's side."""
+    k = round(detail_deg / draw_deg)
+    if k < 1 or abs(k * draw_deg - detail_deg) > 1e-9:
+        raise ValueError(f"a {detail_deg}° square does not hold whole {draw_deg}° squares")
+    offsets = [-detail_deg / 2 + (j + 0.5) * draw_deg for j in range(k)]
+    return ([lat + dy for lat in lats for dy in offsets for _ in offsets],
+            [lon + dx for lon in lons for _ in offsets for dx in offsets])
+
+
+def fine_file(name, day):
+    """The drawing grid's file for one constellation and day, e.g. GPS-fine-2026-12-21 (its name ends with the day, as
+    the job's clean-up keeps three days by it)."""
+    return f"{file_name(name)}-fine-{day.isoformat()}"
+
+
+def build_fine(name, result, day, detail, reading=None, other=None, uere=None, now=None):
+    """The drawing grid's colours for one constellation's day (version 1): each square of `detail` (build's payload)
+    cut into squares of ns.GEO_DRAW_DEG, each with its own best, worst and mean of the day in the measure the maps show
+    (ns.GEO_MEASURE), worked out at its centre as the detail squares are. Only those three: a hover reads the detail."""
+    now = datetime.now(timezone.utc) if now is None else now
+    points = detail["points"]
+    tiles = [i for i, city in enumerate(points["city"]) if city is None]
+    lats, lons = drawn_centres([points["lat"][i] for i in tiles], [points["lon"][i] for i in tiles],
+                               float(detail["grid_deg"]), ns.GEO_DRAW_DEG)
+    _, _, satellites = counted_set(name, result, reading=reading, other=other)
+    if not satellites:
+        raise ValueError(f"no satellites to count for {name}")
+    times = day_times(date.fromisoformat(detail["day"]), int(detail["window_minutes"]))
+    mask_deg = float(detail["mask_deg"])
+    if ns.GEO_MEASURE == "metres":
+        if uere is None:
+            raise ValueError("no position error inputs")
+        values = _metres_case(name, satellites, reading, uere, lats, lons, times, mask_deg)["sigma"]
+    else:
+        values = day_grid(satellites, lats, lons, times, mask_deg)[0]
+    day_summary = summary(values)
+    return {"version": 1, "constellation": detail["constellation"], "made": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "day": detail["day"], "measure": ns.GEO_MEASURE, "case": ns.COVERAGE_CASE,
+            "grid_deg": detail["grid_deg"], "draw_deg": ns.GEO_DRAW_DEG, "detail_points": len(tiles),
+            **{key: day_summary[key] for key in ("best", "worst", "mean")}}
 
 
 def _epoch_z(sat):
@@ -249,7 +306,7 @@ def build(name, result, day, reading=None, other=None, now=None, uere=None):
         "windows": 1440 // window_minutes,
         "mask_deg": mask_deg,
         "uere_m": float(gs.UERE_M),
-        "grid_deg": ns.GEO_GRID_DEG[grid_key],
+        "grid_deg": ns.GEO_DETAIL_DEG[grid_key],
         "regional": regional,
         "area": area,
         "elements": elements,

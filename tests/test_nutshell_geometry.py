@@ -1,6 +1,6 @@
 """Coverage map card: reads the daily file only, colours tiles by PDOP bands, and never computes sky geometry on the page."""
 import re
-from html import unescape
+from html import escape, unescape
 from pathlib import Path
 from datetime import date, datetime, timezone
 
@@ -206,7 +206,7 @@ def test_a_regional_map_draws_the_gap_between_tiles_as_wide_as_along_the_coast()
     html = ng.map_html("NavIC", doc, alone, "x", "worst")
     assert html.count('class="cov-tile"') == 2   # a tile the coast cuts is still one tile to hover and click
     drawn = _svg_text(html)
-    assert ns.GEO_TILE_GAP["regional"] == ns.GEO_COAST_GAP
+    assert ng._gap(5, 5.5) == ns.GEO_COAST_GAP   # a regional map's squares: the line as wide as the coast's
     (wide, lines), = _gaps(drawn)   # one path: the line between the tiles meets the coast's cuts in one stroke
     assert wide == ns.GEO_COAST_GAP and lines > 1
     assert f'fill-rule="evenodd" fill-opacity="{ns.GEO_SEA_FADE}"' in drawn
@@ -220,7 +220,8 @@ def test_the_world_map_draws_the_gap_between_tiles_and_a_coast_that_never_breaks
     alone = _alone([[150]] * len(lats))
     doc = {**_doc("2026-12-18", alone), "grid_deg": 10, "points": {"lat": lats, "lon": lons, "city": [None] * len(lats)}}
     html = ng.map_html("GPS", doc, alone, "x", "worst")
-    assert ns.GEO_TILE_GAP["global"] == ns.GEO_COAST_GAP   # the founder's pick of 21 Dec: the lines stay
+    assert ng._gap(10, ng.WIDTH / 360) == ns.GEO_COAST_GAP   # the founder's pick of 21 Dec: the lines stay
+    assert ng._gap(ns.GEO_DRAW_DEG, ng.WIDTH / 360) == 0.31   # a tenth of a 2.5° square: its colour still reads
     land = coast_tiles.coast(-180, 180, -90, 90, ng.WIDTH / 360, 10.0, tuple(zip(lats, lons)))
     assert land["edges"] and land["uncut"]
     # one stroke: the lines between tiles, the cuts and the coast too fine to cut a tile, so the coast never breaks
@@ -475,3 +476,59 @@ def test_the_card_reads_today_s_file_then_yesterday_s_then_the_undated_one(monke
     assert ng.newest("BeiDou-3 MEO", today + timedelta(days=5)) is None
     store.clear(); store["NavIC"] = "undated"
     assert ng.newest("NavIC", today) == {"day": "undated"}
+
+
+def _fine_for(doc, alone, step=10.0):
+    from ui.coverage_data import drawn_centres
+    n = ng._tile_count(doc["points"])
+    lats, lons = drawn_centres(doc["points"]["lat"][:n], doc["points"]["lon"][:n], step, ns.GEO_DRAW_DEG)
+    return {"draw_deg": ns.GEO_DRAW_DEG, "best": [1.5] * len(lats), "worst": [30.0] * len(lats)}, lats, lons
+
+
+def test_square_words_name_the_detail_square():
+    assert ng.square_words(25.0, -145.0, 10) == "10° square 20–30° N, 140–150° W"
+    assert ng.square_words(-5.0, 175.0, 10) == "10° square 0–10° S, 170–180° E"   # the equator and the date line
+    assert ng.square_words(85.0, -175.0, 10) == "10° square 80–90° N, 170–180° W"   # the pole
+    assert ng.square_words(22.5, 72.5, 5) == "5° square 20–25° N, 70–75° E"
+
+
+def test_drawn_finer_a_hover_or_click_on_any_small_square_reads_its_detail_square():
+    alone = _alone([[150], [160]], best=1.2, worst=7.5)
+    doc = {**_doc("2026-12-18", alone), "grid_deg": 10,
+           "points": {"lat": [25.0, -85.0], "lon": [-145.0, 175.0], "city": [None, None]}}
+    fine, lats, lons = _fine_for(doc, alone)
+    html = ng.map_html("GPS", doc, alone, "x", "worst", fine=fine)
+    spans = re.findall(r'<span class="cov-tile" ([^>]*)>', html)
+    assert len(spans) == 2   # one tile per detail square: its outline, its numbers, its day
+    style = [dict(re.findall(r'(left|top|width|height):([0-9.]+)%', s)) for s in spans]
+    assert all("background" not in s for s in spans)   # the picture carries the colours
+    k2 = 16
+    for f, (la, lo) in enumerate(zip(lats, lons)):   # every small square sits inside its detail square's tile
+        x, y = 100 * (lo + 180) / 360, 100 * (90 - la) / 180
+        box = {key: float(v) for key, v in style[f // k2].items()}
+        assert box["left"] < x < box["left"] + box["width"] and box["top"] < y < box["top"] + box["height"]
+    first = unescape(spans[0])
+    assert 'data-name="10° square 20–30° N, 140–150° W"' in first and 'data-w="7.5"' in first and 'data-p="' in first
+    drawn = _svg_text(html)
+    assert "image/png" in drawn and 'image-rendering:pixelated' in drawn
+
+
+def test_the_card_draws_the_detail_squares_and_says_so_when_the_fine_file_is_missing_or_another_day(monkeypatch):
+    alone = _alone([[150], [160]])
+    doc = {**_doc("2026-12-18", alone), "grid_deg": 10,
+           "points": {"lat": [25.0, -85.0], "lon": [-145.0, 175.0], "city": [None, None]}}
+    fine, _, _ = _fine_for(doc, alone)
+    stored = {**fine, "day": "2026-12-18", "grid_deg": 10, "measure": ns.GEO_MEASURE, "detail_points": 2}
+    monkeypatch.setattr(ng, "read", lambda file: None)
+    assert ng.fine_of("GPS", doc) is None
+    monkeypatch.setattr(ng, "read", lambda file: {**stored, "day": "2026-12-17"})
+    assert ng.fine_of("GPS", doc) is None   # older than the detail file
+    monkeypatch.setattr(ng, "read", lambda file: {**stored, "best": stored["best"][:-1]})
+    assert ng.fine_of("GPS", doc) is None   # not every square
+    monkeypatch.setattr(ng, "read", lambda file: stored)
+    assert ng.fine_of("GPS", doc)["worst"] == fine["worst"]
+    _, coarse = ng._panel("GPS", doc, doc["sets"][0], date(2026, 12, 18), fine=None)
+    assert escape(ns.GEO_DRAWN_COARSE.format(grid="10", draw=f"{ns.GEO_DRAW_DEG:g}")) in coarse
+    assert "background:" in coarse and "image/png" not in _svg_text(coarse)
+    _, drawn = ng._panel("GPS", doc, doc["sets"][0], date(2026, 12, 18), fine=fine)
+    assert "not ready" not in drawn and "image/png" in _svg_text(drawn)

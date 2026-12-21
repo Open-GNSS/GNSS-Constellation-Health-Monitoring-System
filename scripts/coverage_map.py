@@ -3,7 +3,9 @@
     python scripts/coverage_map.py --out-dir DIR [--day YYYY-MM-DD]
 
 The UTC day's windows are written as one JSON file per card constellation and day (GPS-2026-12-19.json) on branch
-coverage-data (.github/workflows/coverage-map.yml). Without --day, the day uere_map makes: tomorrow from 20:00 UTC (the
+coverage-data (.github/workflows/coverage-map.yml), on the detail grid; beside it the drawing grid's colours
+(GPS-fine-2026-12-19.json, ui/nutshell_settings.py GEO_DRAW_DEG). A constellation whose drawing file fails keeps its
+detail file: the card then draws the detail squares and says so. Without --day, the day uere_map makes: tomorrow from 20:00 UTC (the
 23:35 run), else today (the 07:20 run, with yesterday's ionosphere map), so Overview and Geometry share theirs.
 Space-Track is asked when SPACETRACK_USERNAME and SPACETRACK_PASSWORD are set, as on the server.
 """
@@ -84,6 +86,14 @@ def main():
         elapsed = time.perf_counter() - started
         print(f"{out.name}: {out.stat().st_size} bytes in {elapsed:.1f} s")
         written += 1
+        started = time.perf_counter()
+        fine_out = args.out_dir / f"{cd.fine_file(name, args.day)}.json"
+        try:
+            fine = cd.build_fine(name, result, args.day, payload, reading=reading, other=other, uere=uere)
+            fine_out.write_text(json.dumps(fine, default=_plain, separators=(",", ":")))
+            print(f"{fine_out.name}: {fine_out.stat().st_size} bytes in {time.perf_counter() - started:.1f} s")
+        except Exception as error:
+            print(f"{fine_out.name} not built: {type(error).__name__}: {error}", file=sys.stderr)
 
     if not written:
         sys.exit("No constellation could be built; nothing written.")

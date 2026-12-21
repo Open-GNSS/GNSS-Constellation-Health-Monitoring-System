@@ -43,9 +43,9 @@ jobs:
           ORBIT_HISTORY_DIR: archive/orbits/space-track-history
           SPACETRACK_USERNAME: ${{ secrets.SPACETRACK_USERNAME }}
           SPACETRACK_PASSWORD: ${{ secrets.SPACETRACK_PASSWORD }}
-      # Its own branch, one commit replaced each day: the files are about 0.7 MB a day compressed and are worked out
-      # again from the archived element sets, so keeping their history on orbit-data would only make every job that
-      # fetches orbit-data slower (about 250 MB a year). A constellation that failed today keeps yesterday's file, which
+      # Its own branch, one commit replaced each day: the files are about 1.2 MB a day compressed (0.3 MB of it the
+      # 2.5° drawing files, GPS-fine-2026-12-21.json) and are worked out again from the archived element sets, so
+      # keeping their history on orbit-data would only make every job that fetches orbit-data slower. A constellation that failed today keeps yesterday's file, which
       # the card shows with its date. The dashboard reads coverage-data (ui/nutshell_settings.py COVERAGE_URL).
       - name: Publish on coverage-data
         env:

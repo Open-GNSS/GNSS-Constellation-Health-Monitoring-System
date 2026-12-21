@@ -93,9 +93,15 @@ COVERAGE_WINDOW_MINUTES = 15
 COVERAGE_URL = ORBIT_DATA_URL.replace("/orbit-data/", "/coverage-data/") + "{file}.json"   # {file}: the card's constellation, BeiDou's two parts as one
 COVERAGE_READ_EVERY_SECONDS = 600   # the page asks GitHub for the file at most this often
 COVERAGE_OLDEST_DAYS = 1   # a file for yesterday is still drawn, dated; an older one is not, and the card says so
-# The grid, in degrees: one tile per square, its PDOP worked out at its centre. Our choice: a regional area has about
-# 100 tiles, the world 648.
-GEO_GRID_DEG = {"regional": 5, "global": 10}
+# The coverage maps' two grids, in degrees, each square's figures worked out at its centre (never filled in between).
+# Detail: the squares a hover or a click reads, each with every moment of its day for the day chart; the Geometry page's
+# position-error files (uere-data) use it too. A regional area has about 100, the world 648.
+GEO_DETAIL_DEG = {"regional": 5, "global": 10}
+# Drawing: the squares the maps are coloured in, each its own best and worst of the day, kept in a small file of their
+# own (coverage_data.build_fine). Finer squares read as a map; a reader who wants one place's figures has the Geometry
+# page, so only the colours are kept at this step (the founder, 21 Dec). A detail square holds whole drawing squares:
+# hovering any of them reads, and outlines, the detail square that holds it.
+GEO_DRAW_DEG = 2.5
 # A regional constellation's service area: {name: (country, km around it)}, the cells whose centre lies within that
 # distance of one of the dashboard's places in the country (ui/geometry_settings.py PLACES and CITIES). NavIC's is
 # ISRO's primary service area, India and 1,500 km around; QZSS's is our choice, the same reach around Japan (its
@@ -136,13 +142,14 @@ GEO_PDOP_LINE = "PDOP: best {best} · average {mean} · worst {worst}"
 # outline shows. 0.15 leaves every faded step at least ΔE 12 nearer its own key colour than any other step on both themes
 # (0.3 already does not on the dark one: green and yellow both read as yellow-green).
 GEO_SEA_FADE = 0.15
-# The coverage maps' gaps, in the map's units (440 across). Along the coast, where it cuts a tile in parts
-# (ui/figures/coast_tiles.py):
+# The coverage maps' gaps, in the map's units (440 across). Along the coast, where it cuts a square in parts
+# (ui/figures/coast_tiles.py), and the most a line between two squares may take:
 GEO_COAST_GAP = 1.2
-# Between two neighbouring tiles, per kind of map (GEO_GRID_DEG). Both keep the coast's gap between their tiles: the
-# world's tiles touching (no gap, tried 21 Dec) looked pixelated to the founder. At 0 two tiles may show a seam of the
-# page where they meet between pixels (at 1.5x pixel density), so that needs an overlap first.
-GEO_TILE_GAP = {"regional": 1.2, "global": 1.2}
+# The line between two neighbouring squares, as a share of a square's side (at most GEO_COAST_GAP): a tenth, as the
+# world's 10° squares had (1.2 of 12.2). The world's 2.5° squares get 0.3 (0.4 already turns their colours pale); a
+# regional map's, and any 10° or 5° squares drawn when the fine file is missing, keep 1.2. Squares that touch (tried
+# 21 Dec) looked pixelated to the founder.
+GEO_GAP_SHARE = 0.1
 # How closely a cut follows the coast: it stays within this share of a tile's side, so fjords do not become slivers.
 GEO_COAST_DETAIL = 0.04
 # The thinnest part a cut may leave, as its mean width (twice its area over the length of its edges) in the map's units.
@@ -176,6 +183,8 @@ GEO_UNIT_SOME = "of {area} has no position at some moment {when}"
 GEO_NONE_NUM = "no position"
 GEO_UNIT_NONE = "anywhere in {area} at any moment {when}"
 GEO_STALE_LINE = "Today's map has not been worked out yet; this is {date}'s."
+# When the drawing grid's file (GEO_DRAW_DEG) is missing or not the detail file's day, the detail squares are drawn.
+GEO_DRAWN_COARSE = "Drawn in {grid}° squares: the {draw}° colours for this day are not ready."
 GEO_NO_MAP_TITLE = "{name}: no coverage map for today"
 GEO_NEWEST_FILE = "The newest coverage file is for {date}"
 GEO_UNREADABLE = "The coverage file could not be read"
@@ -195,6 +204,8 @@ GEO_METRES = ("Each tile's number is its <b>position error</b>{q}: the 3D error,
 # The method's paragraph that explains the measure, and its tooltip's key (TIPS), by measure.
 GEO_MEASURE_METHOD = {"pdop": (GEO_PDOP, "pdop"), "metres": (GEO_METRES, "metres")}
 GEO_HOW = {"Where": "a {grid}° tile over {area}, its centre's {measure} every {window} min of the UTC day",
+           "Drawn": ("in {draw}° squares, each coloured by its own best or worst, worked out at its centre the same "
+                     "way; a hover or a click reads the {grid}° tile that holds it"),
            "Position": "{need} or more satellites above the elevation mask{q} of {mask:g}°",
            "Best, average, worst": ("the day's lowest and highest {measure}, and its average over the moments with "
                                     "a position; no position is the worst"),

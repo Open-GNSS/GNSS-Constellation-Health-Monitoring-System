@@ -45,7 +45,7 @@ def dual_factors(payload):
 
 
 def day_cases(own, others, dual, accuracy, gim, coeffs, lats, lons, times, mask_deg, map_day, own_letter,
-              factors=None):
+              factors=None, kinds=None):
     """{case: {...}} for the four cases of gs.CASE_ROW_LABELS at every place and window: the batched call the Geometry
     page's job and the coverage map's job share.
 
@@ -54,7 +54,8 @@ def day_cases(own, others, dual, accuracy, gim, coeffs, lats, lons, times, mask_
     (geometry_data.dual_frequency), None when that file was unreadable; accuracy: {name: (signal_id, accuracy_m)}
     (ui/data.py orbit_gap rows); gim: analysis/uere_model.read_ionex's map of map_day; coeffs: read_iono_coefficients
     of map_day's navigation file; times: the window instants (UTC); own_letter: the constellation's letter; factors:
-    dual_factors' {satellite: noise factor}, a satellite not in it taking its constellation's DUAL_PAIR_HZ pair.
+    dual_factors' {satellite: noise factor}, a satellite not in it taking its constellation's DUAL_PAIR_HZ pair;
+    kinds: the cases to work out (all four when None), as the coverage map needs only one.
     The ionosphere for a window comes from the map at the same UTC time of day on map_day.
 
     Each case: {"satellites": [names], "no_data": None | "unreadable" | "none", "sigma": (places, windows) metres NaN
@@ -95,6 +96,8 @@ def day_cases(own, others, dual, accuracy, gim, coeffs, lats, lons, times, mask_
     shape = (len(lats), len(times))
     out = {}
     for kind, *_ in gs.CASE_ROW_LABELS:
+        if kinds is not None and kind not in kinds:
+            continue
         used = [n for n, c in zip(names, columns[kind]) if c]
         if kind.endswith("dual") and dual is None:
             out[kind] = {"satellites": used, "no_data": "unreadable"}
@@ -211,7 +214,7 @@ def build(name, own, others, missing, dual, accuracy, gim, coeffs, day, map_day,
         "window_minutes": 1440 // len(times),
         "windows": len(times),
         "mask_deg": float(gs.ELEVATION_MASK_DEG),
-        "grid_deg": ns.GEO_GRID_DEG["regional" if regional else "global"],
+        "grid_deg": ns.GEO_DETAIL_DEG["regional" if regional else "global"],
         "regional": regional,
         "sources": sources,
         "sis_source": us.SIS_SOURCE,
