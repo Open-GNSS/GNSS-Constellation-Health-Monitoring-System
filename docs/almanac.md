@@ -73,12 +73,16 @@ snapshot at all it says
 
 ## Watching and keeping it (v1)
 
-- **The watchdog** is the clock Worker (`cloudflare/clock/`), on its existing 5-minute tick, through a service binding
-  to the Almanac. For each engine in `evidence/schedule.json` › `watch` it reads the snapshot pointer's `as_of`; on
-  any tick in the hour after the engine's cadence plus grace (status: 24 h + 6 h) it starts that engine's workflow,
-  unless GitHub already holds a run of it since that moment (so once, with no state of its own, and a missed tick
-  never loses it), and says so in the tick's report to the Healthchecks.io check `clock`. If the engine stays silent, the check
-  `almanac-write` (pinged by the status job) emails. No new cron trigger.
+- **The watchdog** is the clock Worker (`cloudflare/clock/`), on its existing 5-minute tick. For each engine in
+  `evidence/schedule.json` › `watch` it reads the engine's last write: the snapshot pointer's `as_of` (through a service
+  binding to the Almanac), or, for a row with a `branch`, that branch's newest commit from GitHub's branch API (coverage
+  `coverage-data`, UERE `uere-data`, news `news-data`, orbit checks `orbit-checks`). On any tick in the hour after the
+  engine's cadence plus grace (status: 24 h + 6 h; news: 3 h + 4 h, when the News page says news is late) it starts
+  that engine's workflow, with its group, unless GitHub already holds a run of it (of that group: archive.yml's run
+  title ends ": <group>") since that moment, or this tick has just started it on its schedule (so once, with no state
+  of its own, and a missed tick never loses it), and says so in the tick's report to the Healthchecks.io check
+  `clock`. After that hour, a still-silent engine gets one line a day at 00:00 UTC in that report; each engine's own
+  check (`almanac-write`, `coverage-map`, `uere-map`, `archive-news`, `rinex-check`) emails. No new cron trigger.
 - **The nightly export** (`.github/workflows/almanac-export.yml`, started by the clock at 04:35 UTC) reads the
   snapshot pointer's version as its one cutoff, pages every table up to it with the export token, writes
   `almanac/<table>.csv` to the private archive (`\N` for NULL; text that reads like it gets one more backslash),

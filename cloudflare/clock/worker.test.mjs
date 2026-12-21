@@ -25,15 +25,25 @@ function almanac({ status = 404, pointer = { as_of: { status: "2026-12-16T00:01:
 const tick = (at, env, fetcher) => workerTick(at, { ALMANAC: almanac(), ...env }, fetcher);
 
 // Answers the table, then whatever `dispatch` says for each start; records every request.
-function github({ table = TABLE, tableStatus = 200, dispatch = 204, runs = () => 0 } = {}) {
+// A branch's newest commit is far in the future unless a case says otherwise: a branch engine is never late by default.
+const FRESH = "2026-12-31T00:00:00Z";
+function github({ table = TABLE, tableStatus = 200, dispatch = 204, runs = () => [], branches = () => FRESH } = {}) {
   const seen = [];
   const fetcher = async (url, options = {}) => {
     seen.push({ url, method: options.method ?? "GET", headers: options.headers ?? {}, body: options.body });
     if (url === TABLE_URL) return new Response(JSON.stringify(table), { status: tableStatus });
-    if (url.includes("/runs?")) {   // GitHub's record of runs: as many as the case says, plus every start it saw since
+    if (url.includes("/runs?")) {   // GitHub's record of runs: the titles the case says, plus every start it saw since
       const workflow = url.split("/workflows/")[1].split("/")[0];
-      const started = seen.filter((request) => request.url.endsWith(`/${workflow}/dispatches`)).length;
-      return new Response(JSON.stringify({ total_count: runs(url) + started }));
+      const said = runs(url);
+      const titles = [...(typeof said === "number" ? Array(said).fill("a run") : said),
+        ...seen.filter((request) => request.url.endsWith(`/${workflow}/dispatches`))
+          .map((request) => `Archive sources: ${JSON.parse(request.body).inputs?.group ?? "all"}`)];
+      return new Response(JSON.stringify({ total_count: titles.length, workflow_runs: titles.map((display_title) => ({ display_title })) }));
+    }
+    if (url.includes("/branches/")) {   // a branch's newest commit, as GitHub's branch API answers it
+      const date = branches(decodeURIComponent(url.split("/branches/")[1]));
+      if (typeof date === "number") return new Response("Branch not found", { status: date });
+      return new Response(JSON.stringify({ name: "b", commit: { sha: "abc", commit: { committer: { date } } } }));
     }
     if (url.startsWith("https://hc-ping.com/")) return new Response("OK");
     return new Response(dispatch === 204 ? null : "Bad credentials", { status: dispatch });
@@ -70,13 +80,27 @@ test("every line of the real table fires in a week of 5-minute ticks, and no two
 });
 
 test("every watched engine has a real workflow with workflow_dispatch", () => {
-  assert.deepEqual(TABLE.watch.map((row) => row.engine), ["status"]);
+  assert.deepEqual(TABLE.watch.map((row) => [row.engine, row.branch ?? null]),
+    [["status", null], ["coverage", "coverage-data"], ["uere", "uere-data"], ["news", "news-data"], ["orbit checks", "orbit-checks"]]);
   for (const row of TABLE.watch) {
     const path = new URL(`../../.github/workflows/${row.workflow}`, import.meta.url);
     assert.ok(existsSync(path), `${row.workflow} does not exist`);
-    assert.match(readFileSync(path, "utf8"), /workflow_dispatch:/);
+    const workflow = readFileSync(path, "utf8");
+    assert.match(workflow, /workflow_dispatch:/);
     assert.ok(row.cadence_hours > 0 && row.grace_hours >= 0 && row.why);
+    if (row.group) {   // the Worker tells this group's runs by their title (worker.js ranSince)
+      assert.match(workflow, /^run-name: "Archive sources: \$\{\{ inputs\.group \|\| 'all' \}\}"$/m);
+      assert.match(workflow, new RegExp(`options: \\[[^\\]]*\\b${row.group}\\b`));
+    }
+    if (row.branch) assert.match(workflow, new RegExp(`\\b${row.branch}\\b`), `${row.workflow} never writes ${row.branch}`);
   }
+});
+
+test("news counts as late when the News page says it is", async () => {
+  const { NEWS_LATE_HOURS } = { NEWS_LATE_HOURS: Number(readFileSync(new URL("../../evidence/news_settings.py", import.meta.url), "utf8")
+    .match(/^NEWS_LATE_HOURS = (\d+)/m)[1]) };
+  const news = TABLE.watch.find((row) => row.engine === "news");
+  assert.equal(news.cadence_hours + news.grace_hours, NEWS_LATE_HOURS);
 });
 
 test("the nightly export is due at 04:35 UTC and uses the existing tick", () => {
@@ -111,7 +135,7 @@ test("a minute with nothing due starts nothing and pings nothing", quiet(async (
   const result = await tick(at("2026-12-16T04:10:00Z"), { GITHUB_TOKEN: "token-1", HEALTHCHECKS_PING_KEY: "key-1" }, fetcher);
 
   assert.deepEqual(result, { lines: [], failed: false });
-  assert.deepEqual(seen.map((request) => request.url), [TABLE_URL]);
+  assert.deepEqual(seen.map((request) => request.url).filter((url) => !url.includes("/branches/")), [TABLE_URL]);
 }));
 
 test("a start that worked pings the clock check with /0 and the log line", quiet(async () => {
@@ -136,8 +160,11 @@ test("without a token nothing is sent to GitHub and the tick fails", quiet(async
   const { fetcher, seen } = github();
   const result = await tick(at("2026-12-16T04:15:00Z"), {}, fetcher);
 
-  assert.deepEqual(result, { lines: ["FAILED to start archive.yml orbital: the GITHUB_TOKEN secret is not set"], failed: true });
-  assert.equal(seen.some((request) => request.method === "POST"), false);   // and no key, so no ping
+  assert.equal(result.failed, true);
+  assert.equal(result.lines[0], "FAILED to start archive.yml orbital: the GITHUB_TOKEN secret is not set");
+  assert.deepEqual(result.lines.slice(1), ["coverage", "uere", "news", "orbit checks"]
+    .map((engine) => `FAILED to watch ${engine}: the GITHUB_TOKEN secret is not set`));
+  assert.deepEqual(seen.map((request) => request.url), [TABLE_URL]);   // nothing sent to GitHub's API, and no key, so no ping
 }));
 
 test("a table that cannot be read is a failure, pinged, and starts nothing", quiet(async () => {
@@ -146,7 +173,7 @@ test("a table that cannot be read is a failure, pinged, and starts nothing", qui
 
   assert.equal(result.failed, true);
   assert.match(result.lines[0], /^FAILED to read the schedule table .*: GitHub answered 404$/);
-  assert.deepEqual(seen.map((request) => request.url), [TABLE_URL, `https://hc-ping.com/key-1/${CHECK}/1`]);
+  assert.deepEqual(seen.map((request) => request.url), [TABLE_URL, `https://hc-ping.com/key-1/${CHECK}/1`]);   // no table, no watch list
 }));
 
 test("a bad line in the table is a failure on every tick; the good lines still start", quiet(async () => {
@@ -166,7 +193,7 @@ test("a fresh engine starts nothing and reads only through the service binding",
   const result = await tick(at("2026-12-17T05:05:00Z"), { ALMANAC, GITHUB_TOKEN: "token-1", HEALTHCHECKS_PING_KEY: "key-1" }, fetcher);
   assert.deepEqual(result, { lines: [], failed: false });
   assert.deepEqual(ALMANAC.seen, ["https://almanac/v1/snapshot/latest"]);
-  assert.deepEqual(seen.map((request) => request.url), [TABLE_URL]);
+  assert.deepEqual(seen.map((request) => request.url).filter((url) => !url.includes("/branches/")), [TABLE_URL]);
 }));
 
 test("past cadence plus grace the engine is restarted once, even when the deadline falls on a tick", quiet(async () => {
@@ -301,4 +328,91 @@ test("a null grace is refused like a missing one, never taken as 0", quiet(async
   const result = await tick(at("2026-12-17T01:05:00Z"), { ALMANAC: almanac({ status: 200, pointer: { as_of: { status: "2026-12-16T00:00:00Z" } } }), GITHUB_TOKEN: "t" }, fetcher);
   assert.equal(result.failed, true);
   assert.equal(seen.filter((request) => request.url.endsWith("/almanac-status.yml/dispatches")).length, 0);
+}));
+
+// ---- Engines that publish on their own branch (evidence/schedule.json watch rows with "branch").
+const BRANCH_API = "https://api.github.com/repos/Open-GNSS/GNSS-Constellation-Health-Monitoring-System/branches/";
+const fresh = () => almanac({ status: 200, pointer: { as_of: { status: "2026-12-30T00:00:00Z" } } });
+
+test("a branch engine's last write is its branch's newest commit, read with the token", quiet(async () => {
+  const { fetcher, seen } = github();
+  const result = await tick(at("2026-12-17T05:05:00Z"), { ALMANAC: fresh(), GITHUB_TOKEN: "token-1" }, fetcher);
+  assert.deepEqual(result, { lines: [], failed: false });
+  const reads = seen.filter((request) => request.url.includes("/branches/"));
+  assert.deepEqual(reads.map((request) => request.url),
+    ["coverage-data", "uere-data", "news-data", "orbit-checks"].map((branch) => BRANCH_API + branch));
+  assert.ok(reads.every((request) => request.headers.Authorization === "Bearer token-1" && request.headers["User-Agent"]));
+}));
+
+test("a late news branch restarts the news group once, on main, with its group", quiet(async () => {
+  const { fetcher, seen } = github({ branches: (name) => (name === "news-data" ? "2026-12-17T00:00:00Z" : FRESH) });
+  const env = { ALMANAC: fresh(), GITHUB_TOKEN: "token-1" };   // news: 3 + 4 h, deadline 07:00
+  assert.deepEqual((await tick(at("2026-12-17T07:00:00Z"), env, fetcher)).lines, []);
+  assert.deepEqual(await tick(at("2026-12-17T07:05:00Z"), env, fetcher),
+    { lines: ["re-started archive.yml news: news last wrote 2026-12-17T00:00:00Z"], failed: false });
+  const start = seen.find((request) => request.url.endsWith("/archive.yml/dispatches"));
+  assert.deepEqual(JSON.parse(start.body), { ref: "main", inputs: { group: "news" } });
+  assert.match(decodeURIComponent(seen.find((request) => request.url.includes("/runs?")).url), /per_page=100&created=>=2026-12-17T07:00:00Z$/);
+  for (const minute of ["10", "30", "55"]) {   // the restart's own run (titled ': news') stops another
+    assert.deepEqual((await tick(at(`2026-12-17T07:${minute}:00Z`), env, fetcher)).lines, []);
+  }
+  assert.equal(seen.filter((request) => request.url.endsWith("/archive.yml/dispatches")).length, 1);
+}));
+
+test("another archive group's run since the deadline is not a news run; a news run is", quiet(async () => {
+  const late = (name) => (name === "news-data" ? "2026-12-17T00:00:00Z" : FRESH);
+  const others = github({ branches: late, runs: () => ["Archive sources: orbital", "Archive sources", "Archive sources: newsx"] });
+  const env = { ALMANAC: fresh(), GITHUB_TOKEN: "token-1" };
+  assert.deepEqual((await tick(at("2026-12-17T07:05:00Z"), env, others.fetcher)).lines,
+    ["re-started archive.yml news: news last wrote 2026-12-17T00:00:00Z"]);
+  const ran = github({ branches: late, runs: () => ["Archive sources: news"] });
+  assert.deepEqual((await tick(at("2026-12-17T07:05:00Z"), env, ran.fetcher)).lines, []);
+  assert.equal(ran.seen.filter((request) => request.method === "POST").length, 0);
+}));
+
+test("a restart is not sent when this tick has just started the same job on its schedule", quiet(async () => {
+  // news due at 06:50 (cron '50 */3'); news-data last changed 23:45, so 06:45 is its deadline and 06:50 is in the hour
+  const { fetcher, seen } = github({ branches: (name) => (name === "news-data" ? "2026-12-16T23:45:00Z" : FRESH) });
+  const result = await tick(at("2026-12-17T06:50:00Z"), { ALMANAC: fresh(), GITHUB_TOKEN: "token-1" }, fetcher);
+  assert.deepEqual(result, { lines: ["started archive.yml news"], failed: false });
+  assert.equal(seen.filter((request) => request.url.endsWith("/archive.yml/dispatches")).length, 1);
+}));
+
+test("branch engines are watched even when the Almanac has published nothing or cannot be read", quiet(async () => {
+  const late = (name) => (name === "coverage-data" ? "2026-12-16T00:41:00Z" : FRESH);   // 24 + 3 h: deadline 17 Dec 03:41
+  const nothing = github({ branches: late });
+  assert.deepEqual((await tick(at("2026-12-17T03:45:00Z"), { ALMANAC: almanac(), GITHUB_TOKEN: "t" }, nothing.fetcher)).lines,
+    ["re-started coverage-map.yml: coverage last wrote 2026-12-16T00:41:00Z"]);
+  const down = github({ branches: late });
+  const result = await tick(at("2026-12-17T03:45:00Z"), { ALMANAC: almanac({ error: new Error("binding down") }), GITHUB_TOKEN: "t" }, down.fetcher);
+  assert.deepEqual(result.lines, ["FAILED to read the Almanac pointer: binding down",
+                                  "re-started coverage-map.yml: coverage last wrote 2026-12-16T00:41:00Z"]);
+}));
+
+test("a branch GitHub cannot show, or a commit with no date, is a failure; the other rows are still watched", quiet(async () => {
+  const { fetcher } = github({ branches: (name) => (name === "uere-data" ? 404 : name === "orbit-checks" ? null
+    : name === "coverage-data" ? "2026-12-16T00:41:00Z" : FRESH) });
+  const result = await tick(at("2026-12-17T03:45:00Z"), { ALMANAC: fresh(), GITHUB_TOKEN: "t" }, fetcher);
+  assert.equal(result.failed, true);
+  assert.deepEqual(result.lines, [
+    "re-started coverage-map.yml: coverage last wrote 2026-12-16T00:41:00Z",
+    "FAILED to watch uere: GitHub answered 404 when asked for branch uere-data",
+    "FAILED to watch orbit checks: branch orbit-checks shows no commit time",
+  ]);
+}));
+
+test("a late branch engine past its hour gets the daily silence line, never another restart", quiet(async () => {
+  const { fetcher, seen } = github({ branches: (name) => (name === "orbit-checks" ? "2026-12-15T06:02:00Z" : FRESH) });
+  const env = { ALMANAC: fresh(), GITHUB_TOKEN: "t" };
+  assert.deepEqual((await tick(at("2026-12-17T00:00:00Z"), env, fetcher)).lines, ["orbit checks silent since 2026-12-15T06:02:00Z"]);
+  assert.equal(seen.filter((request) => request.url.includes("/runs?") || request.method === "POST").length, 0);
+}));
+
+test("a branch row's branch must be a name", quiet(async () => {
+  const table = { ...TABLE, watch: [{ engine: "coverage", branch: 7, workflow: "coverage-map.yml", cadence_hours: 24, grace_hours: 3 }] };
+  const { fetcher, seen } = github({ table });
+  const result = await tick(at("2026-12-17T03:45:00Z"), { ALMANAC: fresh(), GITHUB_TOKEN: "t" }, fetcher);
+  assert.equal(result.failed, true);
+  assert.match(result.lines.join("\n"), /FAILED to watch coverage: its branch must be a branch name/);
+  assert.equal(seen.filter((request) => request.url.includes("/branches/")).length, 0);
 }));
