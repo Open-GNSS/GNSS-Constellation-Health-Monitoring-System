@@ -903,13 +903,17 @@ def test_sky_and_ground_moves_with_your_place_until_another_place_is_picked_ther
 @pytest.fixture
 def todays_file(monkeypatch):
     """A daily position-error file for today for every constellation (ui/uere_data.py), its own figure rising
-    through the places in file order: 3.0 m, 3.1 m, ... so the lowest is the first listed."""
-    from ui import uere_data
+    through the places in file order: 3.0 m, 3.1 m, ... so the lowest is the first listed. It counts the satellites
+    the job would (ui/coverage_data.py counted, over the default 90 days), as the job's file does."""
+    from ui import coverage_data, uere_data
+    from ui import data as ui_data
+    from ui.time_range import DEFAULT_DAYS
 
     def published(name, day):
         named = {**gs.PLACES[name], **gs.CITIES}
         grid = lambda value: [[value(i)] * 96 for i in range(len(named))]
-        case = {"satellites": ["A"] * 8, "no_data": None, "sigma_cm": grid(lambda i: 300 + 10 * i),
+        counted = coverage_data.counted(ui_data.load(name, DEFAULT_DAYS, None), name)
+        case = {"satellites": counted, "no_data": None, "sigma_cm": grid(lambda i: 300 + 10 * i),
                 "seen": grid(lambda i: 8), "pdop_x100": grid(lambda i: 150),
                 "terms_cm": {t: grid(lambda i: 50) for t in uere_data.TERMS}, "iono_without_map": 0, "sis_assumed": [],
                 "flagged": []}
@@ -1264,7 +1268,8 @@ def test_the_sky_line_and_a_window_without_a_position_say_why():
     assert "the position-error file could not be read" in gf.place_line(row)
     assert gf.window_note(5) == "no position in the file's 15 minutes: layout too poor"
     assert gf.window_note(3) == "no position in the file's 15 minutes: 3 counted, 4 needed"
-    assert gf.file_words({"status": "range", "days": 90})[1] == "worked out daily from the last 90 days of orbit records"
+    assert gf.file_words({"status": "satellites", "differ": "GPS BIIF-1"})[1] == (
+        "worked out for other satellites than the page counts now: GPS BIIF-1")
 
 
 def test_a_place_whose_satellites_all_flag_themselves_says_so_not_a_window_gap():
@@ -1336,3 +1341,67 @@ def test_nothing_inside_a_case_card_opens_a_hover_box_and_its_foot_leads_to_the_
         assert f'href="{escape(href)}" target="_blank"' in body, href   # each source by name, as a link
     said = {label: body.count(f'<span class="how-lab">{label}</span>') for label, _ in gs.POSITION_ERROR}
     assert all(n == (label not in gs._SAID_THERE) for label, n in said.items())   # each error once, by the card's name
+
+
+@pytest.mark.parametrize("days", [22, 74, 90])
+def test_any_time_range_shows_the_files_metres_while_it_counts_the_same_satellites(todays_file, days):
+    # live, 20 Dec: the range shrinks itself to the days held (74 for Galileo, 22 for BeiDou), and every page then
+    # said "no data"; what matters is whether this range counts the satellites the file counted, not its length
+    at, _, _ = _two_places("BeiDou-3", window_days=days)
+    cards = next(body for body in htmls(at) if body.startswith('<div class="geo-places">'))
+    assert re.search(r'class="geo-metres[^"]*">&asymp; \d+\.\d m<', cards) and "no data" not in cards
+
+
+@pytest.mark.parametrize("days", [22, 90])
+def test_a_file_that_counted_other_satellites_gives_no_metres_and_names_them(todays_file, monkeypatch, days):
+    from ui import uere_data
+    full = uere_data.published
+
+    def other(name, day):
+        payload = full(name, day)
+        for case in payload["cases"].values():
+            case["satellites"] = [*case["satellites"][1:], "BEIDOU-3 M99"]
+        return payload
+
+    monkeypatch.setattr(uere_data, "published", other)
+    at, _, _ = _two_places("BeiDou-3", window_days=days)
+    cards = next(body for body in htmls(at) if body.startswith('<div class="geo-places">'))
+    assert "&asymp;" not in cards and "worked out for other satellites than the page counts now" in cards
+    assert "BEIDOU-3 M99" in cards
+
+
+def test_the_page_keeps_one_window_of_a_file_not_the_whole_day(todays_file):
+    from ui import uere_data
+    whole = uere_data.published("BeiDou-3", "2026-12-20")
+    at = datetime(2026, 12, 20, 17, 40, tzinfo=timezone.utc)
+    kept = uere_data.window("BeiDou-3", "2026-12-20", at)
+    assert kept["windows"] == 1 and kept["start"] == "2026-12-20T17:30:00Z"
+    w = 17 * 4 + 2
+    case, full = kept["cases"]["own_single"], whole["cases"]["own_single"]
+    assert case["sigma_cm"] == [row[w:w + 1] for row in full["sigma_cm"]] and case["satellites"] == full["satellites"]
+    assert uere_data.at_place(kept, "Delhi, India", 0, 0, at)["cases"] == uere_data.at_place(whole, "Delhi, India", 0, 0, at)["cases"]
+    assert uere_data.window("BeiDou-3", "2026-12-20", at) is kept   # one shared copy, not one per call
+
+
+def test_counted_names_come_from_the_multi_constellation_case_when_its_own_has_none_and_odd_files_read_as_none(
+        monkeypatch):
+    # Grok: every satellite of its own flagging itself leaves the own case without names; the multi-constellation
+    # case still names them, among the others
+    from ui import uere_data
+    own = {"G01", "G02"}
+    every = {"cases": {"own_single": {"satellites": [], "no_data": "none"},
+                       "multi_single": {"satellites": ["E01", "R01"], "flagged": ["G01", "G02"], "no_data": None}}}
+    assert uere_data.counted(every, own | {"G03"}) == own
+    usable = {"cases": {"own_single": {"satellites": ["G01"], "flagged": ["G02"], "no_data": None}}}
+    assert uere_data.counted(usable, own) == own
+    assert uere_data.counted({"cases": {"own_single": {"satellites": None, "no_data": None}}}, own) is None
+    assert uere_data.counted({}, own) is None
+    # Grok: a window of 0 minutes, rows shorter than the windows said, or none at all, read as unreadable
+    at = datetime(2026, 12, 20, 17, 30, tzinfo=timezone.utc)
+    base = {"start": "2026-12-20T00:00:00Z", "window_minutes": 15, "windows": 96,
+            "cases": {"own_single": {"satellites": ["G01"], "no_data": None, "sigma_cm": [[1] * 96]}}}
+    for bad in ({"window_minutes": 0}, {"windows": 0},
+                {"cases": {"own_single": {"satellites": ["G01"], "no_data": None, "sigma_cm": [[1] * 10]}}}):
+        uere_data.window.clear()
+        monkeypatch.setattr(uere_data, "published", lambda name, day, bad=bad: {**base, **bad})
+        assert uere_data.window("GPS", "2026-12-20", at) == {}, bad

@@ -26,7 +26,6 @@ from evidence.registry_tables import judged_by_plane
 from ui import limits, data, next_step, next_step_data, reveal, shell, surfaces, tooltip, viewer_place
 from ui import uere_data
 from ui import uere_settings as us
-from ui.time_range import DEFAULT_DAYS
 from ui.orbit_age import _day_words
 from ui import geometry_data as gd
 from ui import geometry_help
@@ -119,7 +118,7 @@ def _places(constellation, satellites, now, mask, choice):
     cities = _cities()
     when = now - timedelta(minutes=now.minute % gs.CITY_STEP_MINUTES)
     by_name = {row["place"]: row for row in _with_errors(
-        constellation, _city_rows(satellites, tuple(cities.items()), when, mask), now, mask, choice)}
+        constellation, _city_rows(satellites, tuple(cities.items()), when, mask), now, mask, choice, list(satellites))}
     you, why_you = _your_place(constellation, cities)
     vs, why_vs = _compare_place(constellation, you, by_name)
     return you, vs, why_you, why_vs, by_name
@@ -143,12 +142,15 @@ def _city_rows(satellites, cities, when, mask):
     return gd.dop_rows(satellites, dict(cities), when, mask)
 
 
-def _read(constellation, place, lat, lon, now, mask, choice, live_fix=True, live_seen=None):
+def _read(constellation, place, lat, lon, now, mask, choice, names, live_fix=True, live_seen=None):
     """The daily position-error file's four cases at one place now (ui/uere_data.py at_place). "settings" in place of
-    numbers when the page's elevation mask or satellites are not those the file was worked out for, or when the
-    operating status was not read (the page then counts every satellite): it says so rather than show another set's
-    metres."""
-    payload = uere_data.published(constellation, now.date().isoformat())
+    numbers when the page's elevation mask or satellites are not those the file was worked out for, "status" when the
+    operating status was not read (the page then counts every satellite), "satellites" when the page counts other
+    satellites than the file did (names: the page's; a time range can set others aside): it says so rather than show
+    another set's metres."""
+    step = us.UERE_WINDOW_MINUTES   # the window's start, so every run in those 15 minutes shares one kept copy
+    payload = uere_data.window(constellation, now.date().isoformat(),
+                               now.replace(minute=now.minute - now.minute % step, second=0, microsecond=0))
     read = {**uere_data.at_place(payload, place, lat, lon, now, live_fix, live_seen),
             "letter": us.CONSTELLATION_LETTER[constellation],
             "mask": payload.get("mask_deg", gs.ELEVATION_MASK_DEG)}
@@ -156,32 +158,34 @@ def _read(constellation, place, lat, lon, now, mask, choice, live_fix=True, live
         read = {**read, "status": "settings", "cases": {}}
     elif read["status"] == "ok" and almanac_snapshot.read_for_page()["snapshot"] is None:
         read = {**read, "status": "status", "cases": {}}   # "In service" then counts every satellite, not the file's
-    elif read["status"] == "ok" and st.session_state.get("window_days", DEFAULT_DAYS) != DEFAULT_DAYS:
-        # another time range can set other satellites aside (graveyard orbits) than the file's 90 days did
-        read = {**read, "status": "range", "cases": {}, "days": DEFAULT_DAYS}
+    elif read["status"] == "ok" and (held := uere_data.counted(payload, data.SATELLITES[constellation])) is not None and held != set(names):
+        # the time range can set other satellites aside (graveyard orbits) than the file's 90 days did: only then
+        differ = sorted(held ^ set(names))
+        read = {**read, "status": "satellites", "cases": {},
+                "differ": ", ".join(differ[:3]) + (f" and {len(differ) - 3} more" if len(differ) > 3 else "")}
     return read
 
 
-def _with_errors(constellation, rows, now, mask, choice):
+def _with_errors(constellation, rows, now, mask, choice, names):
     """gd.dop_rows rows with "metres": this constellation alone, single frequency, now, from the daily file; None and
     "error_note" (why) where it gives none."""
     out = []
     for row in rows:
-        read = _read(constellation, row["place"], row["lat"], row["lon"], now, mask, choice, row["PDOP"] is not None,
+        read = _read(constellation, row["place"], row["lat"], row["lon"], now, mask, choice, names, row["PDOP"] is not None,
                      row["seen"])
         out.append({**row, "metres": read["cases"].get("own_single", {}).get("metres"),   # none without a position now
                     "error_note": gf.error_note(read, row), "read_km": read.get("km") or 0})
     return out
 
 
-def _cases(constellation, places, now, mask, choice, live):
+def _cases(constellation, places, now, mask, choice, live, names):
     """{place: the four position-error cases}, read from the daily file (ui/uere_data.py): this constellation alone
     and with every other one's in-service satellites (multi-constellation), each on single frequency and on dual
     frequency (only satellites the IGS stations tracked on two civil bands). places: {place: (lat, lon)}; live:
     {place: its gd.dop_rows row now (no metres for this constellation alone where it has no position)}."""
     out = {}
     for place, (lat, lon) in places.items():
-        read = _read(constellation, place, lat, lon, now, mask, choice, live[place]["PDOP"] is not None,
+        read = _read(constellation, place, lat, lon, now, mask, choice, names, live[place]["PDOP"] is not None,
                      live[place]["seen"])
         signals_day = _day_words((read.get("sources") or {}).get("signals_day")) or "the latest day"
         everyone = ", ".join(us.LETTER_NAMES[x] for x in (read.get("models") or {})) or "every constellation"
@@ -205,7 +209,8 @@ def _position_quality(constellation, satellites, now, mask, choice, more):
     x_range, y_range = gf.map_ranges(list(gs.PLACES[constellation].values()), [here, there])
     rows = [row for name, row in by_name.items() if name in (you, vs)   # the map's cities: those inside it
             or (x_range[0] <= row["lon"] <= x_range[1] and y_range[0] <= row["lat"] <= y_range[1])]
-    cases = _cases(constellation, {you: here, vs: there}, now, mask, choice, {place: by_name[place] for place in (you, vs)})
+    cases = _cases(constellation, {you: here, vs: there}, now, mask, choice, {place: by_name[place] for place in (you, vs)},
+                   list(satellites))
     surfaces.show(gf.place_cards(by_name[you], by_name[vs], cases, constellation))
     surfaces.show(gf.quality_legend_html())
     with st.container(key="geo_qmap"):
@@ -314,7 +319,8 @@ def _sky_and_ground(constellation, satellites, own, types, now, mask, window, re
     zone = shell.viewer_zone()
     by_plane = judged_by_plane(constellation)
     _heading(f"The sky above {escape(name)}")
-    here = _with_errors(constellation, gd.dop_rows(satellites, {name: (lat, lon)}, now, mask), now, mask, choice)[0]
+    here = _with_errors(constellation, gd.dop_rows(satellites, {name: (lat, lon)}, now, mask), now, mask, choice,
+                        list(satellites))[0]
     surfaces.show(f'<p class="geo-say">{gf.place_line(here)} {gf.latlon_words(lat, lon)}.</p>')
     ground, sky = st.columns([3, 2])
     with ground:

@@ -227,15 +227,59 @@ def url(name, day):
     return us.UERE_URL.format(file=us.file_name(name, day))
 
 
-@st.cache_data(ttl=600, show_spinner=False)   # ten minutes: the 07:15 UTC remake of today's file, or a late one, shows soon
 def published(name, day):
-    """One constellation's published file for one UTC day ("YYYY-MM-DD"), or {} when it cannot be read. The day is
-    part of the cache's key, so a new day asks afresh."""
+    """One constellation's published file for one UTC day ("YYYY-MM-DD"), or {} when it cannot be read. Not kept:
+    window() keeps the one window the page reads."""
     try:
         payload = requests.get(url(name, day), timeout=8).json()
     except (requests.RequestException, ValueError, KeyError):
         return {}
     return payload if isinstance(payload, dict) and payload.get("version") == 1 else {}
+
+
+_ARRAYS = ("sigma_cm", "pdop_x100", "seen", "no_map")   # a case's [point][window] arrays; terms_cm and share_cm hold more
+
+
+# One shared copy per constellation and window, for every reader: a global file is about 35 MB once read, and the page
+# needs only the window it shows (the server has under 1 GB). Ten minutes, so the 07:15 UTC remake of today's file, or
+# a late one, shows soon; a new window or day is a new key.
+@st.cache_resource(ttl=600, max_entries=16, show_spinner=False)
+def window(name, day, at):
+    """published(name, day) cut to the one window holding `at` (UTC): every [point][window] array keeps that window
+    alone, so at_place reads it as before ("windows" 1, "start" that window's). {} when the file cannot be read or is
+    not of that shape. Shared, never changed by a reader."""
+    payload = published(name, day)
+    try:
+        start = datetime.fromisoformat(payload["start"].replace("Z", "+00:00"))
+        step = timedelta(minutes=payload["window_minutes"])
+        w = min(max(int((at - start) // step), 0), payload["windows"] - 1)
+
+        def cut(grid):
+            rows = [row[w:w + 1] for row in grid]
+            if any(len(row) != 1 for row in rows):   # no such window in it: not the shape it says
+                raise ValueError("short row")
+            return rows
+
+        cases = {kind: case if case.get("no_data") else
+                 {**case, **{key: cut(case[key]) for key in _ARRAYS if key in case},
+                  **{key: {t: cut(v) for t, v in case[key].items()} for key in ("terms_cm", "share_cm") if key in case}}
+                 for kind, case in payload["cases"].items()}
+    except (KeyError, TypeError, ValueError, AttributeError, ZeroDivisionError):
+        return {}
+    return {**payload, "cases": cases, "windows": 1, "start": (start + w * step).strftime("%Y-%m-%dT%H:%M:%SZ")}
+
+
+def counted(payload, own_names):
+    """The satellites of the file's own constellation it counted: those it used and those it left out as flagging
+    themselves unfit. Where its own case has none fit to use, and so names none, the multi-constellation case's that
+    are in own_names (every satellite of this constellation, data.SATELLITES). None where it cannot say."""
+    cases = (payload or {}).get("cases") or {}
+    for kind, mine in (("own_single", None), ("multi_single", set(own_names))):
+        case = cases.get(kind) or {}
+        names = [*(case.get("satellites") or []), *(case.get("flagged") or [])]
+        if not case.get("no_data") and isinstance(case.get("satellites"), list) and all(isinstance(n, str) for n in names):
+            return set(names) if mine is None else set(names) & mine
+    return None
 
 
 def _km(lat1, lon1, lat2, lon2):

@@ -210,7 +210,7 @@ CASE_NO_FILE = {"missing": ("no data", "the position-error file could not be rea
                 "stale": ("no data", "the position-error file is for {day}"),
                 "settings": ("no data", "worked out daily at {mask:g}° for in-service satellites"),
                 "status": ("no data", "worked out for in-service satellites; the operating status could not be read"),
-                "range": ("no data", "worked out daily from the last {days} days of orbit records")}
+                "satellites": ("no data", "worked out for other satellites than the page counts now: {differ}")}
 # What every metre figure on the page is, said once: behind "position error" wherever it is written, and in the help.
 # (label, words). Facts: civil GPS is not degraded (Selective Availability ended 2 May 2000); GPS.gov's SPS
 # Performance Standard gives about 9 m horizontal, 95 %, worldwide.
