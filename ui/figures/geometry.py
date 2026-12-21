@@ -286,7 +286,7 @@ def file_words(read):
     if read.get("status") not in gs.CASE_NO_FILE:
         return None
     word, why = gs.CASE_NO_FILE[read["status"]]
-    return word, why.format(day=_day_words(read.get("day")), mask=read.get("mask", 0), days=read.get("days", 0))
+    return word, why.format(day=_day_words(read.get("day")), mask=read.get("mask", 0), differ=read.get("differ", ""))
 
 
 def error_note(read, row):
