@@ -1,6 +1,22 @@
 {
- "generated_at": "2026-12-20T21:51:36Z",
+ "generated_at": "2026-12-21T00:53:06Z",
  "items": [
+  {
+   "address": "https://news.google.com/rss/articles/CBMib0FVX3lxTFBjemRSdmlnd1F3YnFaVncwRWNHbWZSTnJSN1BRaEx5cllWNEM3OFFXTDI5V2Q3WHR3c3JkTnVhZnBjajQ0RWlIekV6WGxnRldILVZYVUppanpzQWs2bkV1Ny13aU84WG1TblpINDJ2NA?oc=5",
+   "category": "launch",
+   "constellations": [
+    "NavIC"
+   ],
+   "fetched_at": "2026-12-21T00:53:06Z",
+   "grade": "B",
+   "grade_standing": "confirmed",
+   "outlet": "Press Information Bureau",
+   "published_at": "2026-12-20T03:35:02Z",
+   "source_id": "pib.gov.in",
+   "summary": "",
+   "title": "GSLV-F18/NVS-03 Mission",
+   "via": "https://news.google.com/rss/search?q=site%3Apib.gov.in+ISRO+OR+NavIC+OR+satellite&hl=en-IN&gl=IN&ceid=IN:en"
+  },
   {
    "address": "https://news.google.com/rss/articles/CBMickFVX3lxTFBROUdwckVCcWVXdG96TkJKZXFENTBFaXF1ckx2RURzY1hXclZEUnNtVUc3dUhYVDVubXQ0N3lkYzZXZXR0TWtwX1JFMlJmLS15ZE9ZajJxdjc1SExzQmxjNnRta0FMNVQwVXBYQTlFUjNvQQ?oc=5",
    "category": "other",
@@ -403,22 +419,6 @@
    "summary": "",
    "title": "România testează Galileo EWSS, sistemul de alerte de urgență prin satelit care funcționează și când cade rețeaua mobilă",
    "via": "https://www.euspa.europa.eu/rss.xml"
-  },
-  {
-   "address": "https://news.google.com/rss/articles/CBMid0FVX3lxTFBkaEUxamdqZ3Zrb1B4Y2NjTlY4MzR0Uk5HTU1qTkRRbkh2dk5nQlVLNi1kMkk2b01idEVBOUxnU2djMUZXYm5WLVB4V2dpLWpzSXdYM3RRN3ZtcUpxM2Zpal9QanJubWpWZ3Y5VXJDTTRYLWphZXU4?oc=5",
-   "category": "launch",
-   "constellations": [
-    "NavIC"
-   ],
-   "fetched_at": "2026-12-16T18:52:55Z",
-   "grade": "B",
-   "grade_standing": "confirmed",
-   "outlet": "Press Information Bureau",
-   "published_at": "2026-12-14T17:57:06Z",
-   "source_id": "pib.gov.in",
-   "summary": "",
-   "title": "GSLV-F18/NVS-03 Mission",
-   "via": "https://news.google.com/rss/search?q=site%3Apib.gov.in+ISRO+OR+NavIC+OR+satellite&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
    "address": "https://news.google.com/rss/articles/CBMinAFBVV95cUxPQ1h3MTdpMXR0eGJDVmtQRFhxLTB0Ml9nT0piVDFIcFRvUGxPbkNzUGdldVprelBMV2JiLWhJVFZaRVpJUHVKVEtJZGFqMFNCYm1VVGtxVncycWo0d1BMUzJSQU1vWHI1aFFFdVFTM21iRnp5OFJQQVMyRTl5THB2Mnk0dmc1ek42aXhFZGNDcXVPZkNRQkwzbUVFeUk?oc=5",
