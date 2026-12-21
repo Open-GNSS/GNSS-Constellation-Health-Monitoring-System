@@ -227,6 +227,20 @@ def test_a_fitted_row_card_and_table_say_fit_and_leave_out_the_published_gap():
     assert "3.2 km" not in body
 
 
+def test_a_fitted_row_card_says_how_far_its_records_were_measured_off_once_aged(monkeypatch):
+    monkeypatch.setattr(dashboard_data, "fit_accuracy", lambda: {"satellites": [
+        {"satellite": "IRNSS-1B", "ages": {"1": {"median_km": 1.23}, "3": {"median_km": 2.96}}},
+        {"satellite": "IRNSS-1C", "ages": {"1": {"median_km": 9.9}}}]})
+    row = {"satellite": "IRNSS-1B", "epoch": datetime(2026, 12, 20, 23, 45, tzinfo=timezone.utc),
+           "source": "fitted to broadcast", "age_days": 1.2, "status": "ok", "fit_km": 1.1}
+
+    html = orbit_age.tag(row)
+
+    assert "Measured once aged typically 1.2 km off a day on, 3.0 km three days on, fit_accuracy.json" in _words(html)
+    assert 'class="tt-src"' in html and "orbit-checks/fit_accuracy.json" in html   # the source, a dotted link
+    assert "Measured once aged" not in _words(orbit_age.tag({**row, "source": "CelesTrak"}))
+
+
 BROADCAST_GAP = {
     **GAP,
     "satellites": [

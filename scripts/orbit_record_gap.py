@@ -38,6 +38,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from analysis.broadcast_orbit import (FIT, nearest, position, read_glonass, read_navigation,  # noqa: E402
                                       read_status, seconds_from_toe, system_time, time_corrections)
 from analysis.broadcast_clock import clocks as broadcast_clocks  # noqa: E402
+from analysis.fit_accuracy import errors_km  # noqa: E402
 from analysis.orbit_fit import fit as fit_orbit  # noqa: E402
 from data import celestrak  # noqa: E402
 from data.orbit_history import load_orbit_history  # noqa: E402
@@ -294,16 +295,8 @@ def glonass_samples(glonass, signal_id, day):
 
 
 def _fitted_gap(samples, row):
-    """The median distance in km between a fitted record (rolled with SGP4) and broadcast positions, or None.
-    Only the record's TLE lines are used, so its epoch text never needs reading."""
-    try:
-        satellite = EarthSatellite(row["TLE_LINE1"], row["TLE_LINE2"], ts=_ts)
-    except (KeyError, TypeError, ValueError):
-        return None
-    gaps = []
-    for utc, fixed in samples:
-        t = _ts.from_datetime(utc)
-        gaps.append(float(np.linalg.norm(itrs.rotation_at(t).T @ fixed - satellite.at(t).position.km)))
+    """The median distance in km between a fitted record (rolled with SGP4) and broadcast positions, or None."""
+    gaps = errors_km(row, samples)
     return statistics.median(gaps) if gaps else None
 
 
