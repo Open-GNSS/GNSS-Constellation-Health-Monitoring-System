@@ -290,3 +290,30 @@ def test_an_unreadable_advisory_stops_the_build():
 
     with pytest.raises(script.SourceReadError):
         script.read_nanu(get=get, now=lambda: AT)
+
+
+def test_a_newer_nanu_with_the_same_word_renews_the_decision_so_the_card_quotes_it():
+    """Grok review, round 1: UNUSUFN 2026103 then UNUSABLE 2026104 (still inside its window) both say not usable from
+    09:37; the decision must move to 2026104, or the card and trace keep quoting the superseded notice."""
+    def run(oa, numbers, current, now, previous):
+        advisory = nanu.parse_advisory(_raw(oa))
+        rows = nanu.statuses(advisory, _nanus(*numbers), nanu.parse_nanu(_raw(f"{current}.nnu")), now)
+        data = _status_inputs({"read_at": now, "advisory": advisory, "rows": rows})
+        assertions = [{**row, "id": index} for index, row in enumerate(status.assertions(data), 1)]
+        context = {**settings.RULE_TABLES, "sources": settings.SOURCES, "rule_version": settings.RULE_VERSION,
+                   "tracked": ["G067", "G081"], "observed_at": now}
+        by_id = {row["id"]: row for row in assertions}
+        out = {}
+        for decision in decider.decide(assertions, {settings.STATUS_KIND: previous}, context):
+            if decision["kind"] == settings.STATUS_KIND:
+                won = [by_id[i["assertion"]] for i in decision["inputs"] if i["role"] == "won"]
+                out[decision["entity"]] = {**decision, "id": 1, "evidence": won[0]["evidence"] if won else None}
+        return out
+
+    first = run("oa-326.oa1", [], "2026103", "2026-11-22T12:00:00Z", {})
+    assert "nanu=2026103" in first["G081"]["evidence"]
+    again = run("oa-326.oa1", [], "2026103", "2026-11-22T20:00:00Z", first)   # the same notice read later
+    assert "G081" not in again
+    newer = run("oa-327.oa1", ["2026103", "2026104"], "2026104", "2026-11-22T12:30:00Z", first)
+    assert newer["G081"]["value"] == "not usable" and "nanu=2026104" in newer["G081"]["evidence"]
+    assert newer["G081"]["supersedes"] == 1

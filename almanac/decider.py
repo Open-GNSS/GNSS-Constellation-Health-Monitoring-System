@@ -1,6 +1,16 @@
 """Deterministic decisions over one engine batch, retaining every input's role."""
 
+import re
+
 from almanac import settings
+
+_NOTICE = re.compile(r"\b(?:nanu|nagu)=(\d{7})\b")
+
+
+def _notice(evidence):
+    """The operator's notice number an assertion rests on (GPS NANU, Galileo NAGU), or None."""
+    found = _NOTICE.search(evidence or "")
+    return found.group(1) if found else None
 
 
 def decide(assertions_with_ids, current, rule_tables):
@@ -56,8 +66,11 @@ def decide(assertions_with_ids, current, rule_tables):
             if previous and (previous["value"], previous["rule"], previous.get("rule_version")) == (value, rule, version):
                 # a source that now dates the same value earlier (a notice read later) renews it; a later date never does
                 earlier = bool(ordered) and bool(previous.get("valid_from")) and valid_from < previous["valid_from"]
-                if not earlier and (kind != settings.RISK_KIND
-                                    or previous.get("evidence") == (ordered[0].get("evidence") if ordered else None)):
+                evidence = ordered[0].get("evidence") if ordered else None
+                # a newer operator notice saying the same word renews it too, so the card and trace quote that notice
+                # (only against evidence we hold: a decision read without it is never renewed on this ground)
+                same_notice = previous.get("evidence") is None or _notice(previous["evidence"]) == _notice(evidence)
+                if not earlier and same_notice and (kind != settings.RISK_KIND or previous.get("evidence") == evidence):
                     continue   # risk panels also renew when only their evidence changes
             out.append({"ref": f"{svn}/{kind}", "entity": svn, "kind": kind, "value": value,
                         "valid_from": valid_from, "rule": rule, "rule_version": version,
