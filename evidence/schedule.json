@@ -44,7 +44,7 @@
      "why": "the position-error map publishes at about 23:34 and 07:20 UTC, at most 16 hours apart; two hours more and it is restarted. Healthchecks uere-map alerts"},
     {"engine": "news", "branch": "news-data", "workflow": "archive.yml", "group": "news", "cadence_hours": 3, "grace_hours": 4,
      "why": "news is collected every 3 hours and news-data changes when latest_news.json does; at 7 hours the News page says news is late (NEWS_LATE_HOURS), so restart the news group then. Healthchecks archive-news alerts"},
-    {"engine": "orbit checks", "branch": "orbit-checks", "workflow": "rinex-check.yml", "cadence_hours": 24, "grace_hours": 12,
-     "why": "orbit-checks gets a commit when a new day's IGS file is checked, once a day; BKG's file is sometimes a day late, so restart only after 36 hours. Healthchecks rinex-check alerts"}
+    {"engine": "orbit checks", "branch": "orbit-checks", "workflow": "rinex-check.yml", "cadence_hours": 8, "grace_hours": 4,
+     "why": "every RINEX check run (06:00, 14:00, 22:00 UTC, up to 40 minutes) commits to orbit-checks, its check time included, even when BKG's file is late; 12 hours without one means a run failed, so restart it. A late IGS file shows as the day on the page, not here. Healthchecks rinex-check alerts"}
   ]
 }

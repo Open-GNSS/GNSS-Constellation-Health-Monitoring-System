@@ -423,3 +423,13 @@ test("a branch row's branch must be a name", quiet(async () => {
   assert.match(result.lines.join("\n"), /FAILED to watch coverage: its branch must be a branch name/);
   assert.equal(seen.filter((request) => request.url.includes("/branches/")).length, 0);
 }));
+
+test("a RINEX check run that failed (no orbit-checks commit for 12 h) is restarted before the next scheduled one", quiet(async () => {
+  // 06:02 run published; the 14:00 run failed; deadline 18:02, the next scheduled run is 22:00
+  const { fetcher, seen } = github({ branches: (name) => (name === "orbit-checks" ? "2026-12-17T06:02:00Z" : FRESH) });
+  const env = { ALMANAC: fresh(), GITHUB_TOKEN: "t" };
+  assert.deepEqual((await tick(at("2026-12-17T18:00:00Z"), env, fetcher)).lines, []);
+  assert.deepEqual((await tick(at("2026-12-17T18:05:00Z"), env, fetcher)).lines,
+    ["re-started rinex-check.yml: orbit checks last wrote 2026-12-17T06:02:00Z"]);
+  assert.deepEqual(JSON.parse(seen.find((request) => request.url.endsWith("/rinex-check.yml/dispatches")).body), { ref: "main" });
+}));
