@@ -1,6 +1,22 @@
 {
- "generated_at": "2026-12-21T00:53:06Z",
+ "generated_at": "2026-12-21T03:52:08Z",
  "items": [
+  {
+   "address": "https://news.google.com/rss/articles/CBMi5gFBVV95cUxPU2ZlNktua3Y4TUVMZHhGVVVGbE5ZOTRIVjBEcEIzZWN4ckpYOU1BMDdRVEZwd3BvbWp0SDAwNVRPNy1JVmtnaTc4eHJFSE1hVlAzRjRzSE9pYXh4bnlIanVQaHRDcU1zVjlqMDByXzdUVng5TDFiOEx5QjdDWXBWSDJ1Q1RhSm1Fa2pNLXRUM3pSN05uWjBqWWhhMEdMTU5lTGczUkdTTFc3QU1SNjdZMWVBcDlYVzFRRzBNU29UZnpVWWt5NVJ1dVZBN0V5b3huMlhVeUlfbVg1M0RCN05MTmthcGhlUQ?oc=5",
+   "category": "launch",
+   "constellations": [
+    "NavIC"
+   ],
+   "fetched_at": "2026-12-21T03:52:08Z",
+   "grade": "",
+   "grade_standing": "not graded",
+   "outlet": "Press Trust of India",
+   "published_at": "2026-12-20T13:27:09Z",
+   "source_id": "ptinews.com",
+   "summary": "",
+   "title": "ISRO's GSLV rocket successfully places NVS-03 satellite into 'designated' orbit, NavIC constellation restored",
+   "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
+  },
   {
    "address": "https://news.google.com/rss/articles/CBMib0FVX3lxTFBjemRSdmlnd1F3YnFaVncwRWNHbWZSTnJSN1BRaEx5cllWNEM3OFFXTDI5V2Q3WHR3c3JkTnVhZnBjajQ0RWlIekV6WGxnRldILVZYVUppanpzQWs2bkV1Ny13aU84WG1TblpINDJ2NA?oc=5",
    "category": "launch",
@@ -4345,22 +4361,6 @@
    "source_id": "instagram.com",
    "summary": "",
    "title": "ISRO has successfully deployed its GSLV-F18 rocket carrying the next-generation navigation satellite NVS-03, placing it in the intended Geosynchronous Transfer Orbit (GTO). The rocket lifted off from the Satish Dhawan Space Centre in Sriharikota at 11:51 p.",
-   "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
-   "address": "https://news.google.com/rss/articles/CBMi0wFBVV95cUxPTlcyTWZhRlNwZFhqdEVqNkJLUk9rc0V0dVd5TzZkQnhkMEozN0ZFWlNDNi1iekpDYjFQUV9HMkRmVkhNMENPODB5Rl8xQ1VTTHdJQ3IzREdUZk9KekZHeDNpMGNrLTkzZTFnRER4dzNfckJVdjVvQ2VoZUNadko3R2F0T3JTMS1aWVNDWGE2a2Z5ajFqQWNlaUJpQmFReUxRRGoySk9CZU9VYXB3VjYyRDEwWUFQM1JFYkNwaE9ZQjRfQXYtMHFWVUNsZENqVldHQ3pR?oc=5",
-   "category": "launch",
-   "constellations": [
-    "NavIC"
-   ],
-   "fetched_at": "2026-10-31T09:59:34Z",
-   "grade": "D",
-   "grade_standing": "provisional",
-   "outlet": "Mid-Day",
-   "published_at": "2026-10-31T06:06:18Z",
-   "source_id": "mid-day.com",
-   "summary": "",
-   "title": "ISRO`s GSLV launches NVS-03, restoring NavIC to minimum operational configuration",
    "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
@@ -10086,15 +10086,6 @@
    "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
    "reason": "General news outlet"
   },
-  "mid-day.com": {
-   "grade": "D",
-   "grade_standing": "provisional",
-   "graded_by": "",
-   "kind": "outlet found through a discovery feed",
-   "name": "Mid-Day",
-   "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
-   "reason": "General news outlet"
-  },
   "militarnyi.com": {
    "grade": "",
    "grade_standing": "not graded",
@@ -10424,6 +10415,15 @@
    "name": "Pragativadi",
    "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
    "reason": "General news outlet"
+  },
+  "ptinews.com": {
+   "grade": "",
+   "grade_standing": "not graded",
+   "graded_by": "",
+   "kind": "",
+   "name": "ptinews.com",
+   "note": "",
+   "reason": ""
   },
   "qazinform.com": {
    "grade": "F",
