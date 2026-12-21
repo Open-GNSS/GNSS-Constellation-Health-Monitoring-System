@@ -1,6 +1,22 @@
 {
- "generated_at": "2026-12-21T12:54:24Z",
+ "generated_at": "2026-12-21T15:53:13Z",
  "items": [
+  {
+   "address": "https://news.google.com/rss/articles/CBMivgFBVV95cUxQSUNPOWZHY3dVTlZNS0pjY1BRQ0ljMjV6RUNCRFZtZGgtUWMtTV9Xckk2TkNxTG50czI4Wk92RWg0cEFYSnhVNzFMYTZZVGZVSm50V3Z1TkZpY2FDaEJvU1REX0Z4Q2ZwOE1UaTBvVG53dTlQcHRfdW53bFVMVjVJczNHNGxYWWwyblFlR3lmV2xKazRMU0JhSGNkVmJBSkd0WDRZUE5STFMzNnFlQ1lrSVdMVVNxdFNJZFozMV9n?oc=5",
+   "category": "signal and service",
+   "constellations": [
+    "Galileo"
+   ],
+   "fetched_at": "2026-12-21T15:52:42Z",
+   "grade": "",
+   "grade_standing": "not graded",
+   "outlet": "KarloBag.eu",
+   "published_at": "2026-12-21T13:23:40Z",
+   "source_id": "karlobag.eu",
+   "summary": "",
+   "title": "Galileo's new signal generator for next-gen satellites",
+   "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
+  },
   {
    "address": "https://news.google.com/rss/articles/CBMi5gFBVV95cUxPU2ZlNktua3Y4TUVMZHhGVVVGbE5ZOTRIVjBEcEIzZWN4ckpYOU1BMDdRVEZwd3BvbWp0SDAwNVRPNy1JVmtnaTc4eHJFSE1hVlAzRjRzSE9pYXh4bnlIanVQaHRDcU1zVjlqMDByXzdUVng5TDFiOEx5QjdDWXBWSDJ1Q1RhSm1Fa2pNLXRUM3pSN05uWjBqWWhhMEdMTU5lTGczUkdTTFc3QU1SNjdZMWVBcDlYVzFRRzBNU29UZnpVWWt5NVJ1dVZBN0V5b3huMlhVeUlfbVg1M0RCN05MTmthcGhlUQ?oc=5",
    "category": "launch",
@@ -8569,22 +8585,6 @@
    "via": "https://news.google.com/rss/search?q=BeiDou+satellite&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
-   "address": "https://news.google.com/rss/articles/CBMisAFBVV95cUxORDVDTGlJYllraERSNW1mdnlqeUJDazAyUnNDRDlFWFR4ZjJ5R3NETkRmSlpYZEFxR3dhSmRrSER1VC1aRmhScXRkd1dDWENqTjlhTlhzeUwyZENGQ0FYSlFfTUVUaW5ydW9HWktHeDVsemw2TVJTZzVTNW95VnhFNWlPeVp5N0RNWW9BTWUtbE9Xa3BtNnJCODhkdlItSV9NSEhnNklFVGxlZVZDZnlBNg?oc=5",
-   "category": "signal and service",
-   "constellations": [
-    "Galileo"
-   ],
-   "fetched_at": "2026-10-19T22:40:40Z",
-   "grade": "B",
-   "grade_standing": "confirmed",
-   "outlet": "European Space Agency",
-   "published_at": "2026-02-24T10:24:37Z",
-   "source_id": "esa.int",
-   "summary": "",
-   "title": "Galileo vs. spoofing: ESA tests in real-world environments",
-   "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
    "address": "https://news.google.com/rss/articles/CBMimgFBVV95cUxNNG9yWWlWQXBtTVpOWUx3Ml9FQWUzU2dzWWZxSDZzLTIySFdRQV9qdy0tUkYycXpkdnRVZllJdlM0N3B1d3pEUGtvVjNhTHlEaVRnYWxHdFJ3ZkVqSi1YZGhDMW5CaGFjcUVrOUtwbE5tc2VhV3RVYXVidG4wSHZ0WDZJWFBmQzE4VV8yanVOYkJlMnRnWnA3OXFB?oc=5",
    "category": "signal and service",
    "constellations": [
@@ -9964,6 +9964,15 @@
    "name": "Jharkhand State News",
    "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
    "reason": "General news outlet"
+  },
+  "karlobag.eu": {
+   "grade": "",
+   "grade_standing": "not graded",
+   "graded_by": "",
+   "kind": "",
+   "name": "karlobag.eu",
+   "note": "",
+   "reason": ""
   },
   "keeptrack.space": {
    "grade": "F",
