@@ -76,6 +76,10 @@ def test_a_refused_fit_between_is_a_burn_and_a_missing_day_cannot_rule_one_out()
     fits[D + timedelta(days=1)] = None
     two_days = [entry for entry in _measure(fits) if entry["age_days"] == 2][0]
     assert two_days["excluded"] == "no fit on 2026-10-21 to rule out a burn"
+    day = D + timedelta(days=2)
+    payload = fit_accuracy.measure(day, fits, {56564: _positions(day)}, {when: {56564: "C59"} for when in fits}, (1, 2), "")
+    assert payload["fitted_days_missing"] == ["2026-10-21"]                # its records are named missing, not left out
+    assert fit_accuracy.summed([payload], [], "")["fitted_days_missing"] == ["2026-10-21"]
 
 
 def test_a_record_fitted_to_a_signal_the_registry_now_gives_another_satellite_is_left_out():

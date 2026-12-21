@@ -116,7 +116,10 @@ def measure(day, fits, positions, signals, ages, checked):
             else:
                 entry["errors_km"] = [round(value, 2) for value in errors]   # 10 m: the TLE lines themselves round to tens of metres
             out.append(entry)
-    return {"day": day.isoformat(), "checked": checked, "ages": list(ages), "comparisons": out}
+    # a fitted day with no file gives no comparisons at all: named here, so the gap is said rather than left out
+    missing = [(day - timedelta(days=age)).isoformat() for age in ages if fits.get(day - timedelta(days=age)) is None]
+    return {"day": day.isoformat(), "checked": checked, "ages": list(ages), "fitted_days_missing": missing,
+            "comparisons": out}
 
 
 def _stats(errors, days):
@@ -183,5 +186,6 @@ def summed(days, burns, made):
                                  for age, pool in sorted(own["ages"].items())}}
                        for name, own in sorted(satellites.items())],
         "excluded": excluded,
+        "fitted_days_missing": sorted({when for payload in days for when in payload.get("fitted_days_missing", [])}),
     }
 
