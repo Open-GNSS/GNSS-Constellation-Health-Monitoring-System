@@ -67,11 +67,14 @@ jobs:
           # Each day's file has its own name (GPS-2026-12-19.json): keep yesterday's, today's and tomorrow's only. The
           # undated files from before go at the first run that makes today's, so the card always has one to read.
           KEEP_FROM=$(date -u -d "$DAY -2 days" +%Y-%m-%d)
+          # checked out from the branch, so staged: a plain git rm refuses them (run 50750843739); -f takes a file out
+          # of the index too, or it would stay in the commit, as uere-map.yml does
+          drop() { git rm -q -f --ignore-unmatch -- "$1"; rm -f -- "$1"; }
           for file in *.json; do
             stem=${file%.json}
             if [[ ! "$stem" =~ -[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]; then
-              if [ "$DAY" = "$(date -u +%Y-%m-%d)" ]; then git rm --quiet -- "$file"; fi
-            elif [[ "${stem: -10}" < "$KEEP_FROM" ]]; then git rm --quiet -- "$file"; fi
+              if [ "$DAY" = "$(date -u +%Y-%m-%d)" ]; then drop "$file"; fi
+            elif [[ "${stem: -10}" < "$KEEP_FROM" ]]; then drop "$file"; fi
           done
           for file in *.json; do git add -- "$file"; done
           git config user.name "github-actions[bot]"

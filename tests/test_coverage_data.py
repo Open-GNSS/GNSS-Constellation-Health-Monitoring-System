@@ -252,6 +252,20 @@ def test_the_publish_step_never_force_pushes_without_yesterdays_files():
     assert publish.index("exit \"$remote_exit\"") < publish.index("git push --quiet --force")
 
 
+def test_the_publish_steps_remove_files_the_checkout_staged():
+    """Yesterday's files come back staged (git checkout FETCH_HEAD -- .), and a plain git rm refuses a staged file, so
+    run 50750843739 published nothing. Every removal in both publish steps forces it out of the index."""
+    import re
+    from pathlib import Path
+    root = Path(__file__).resolve().parent.parent / ".github/workflows"
+    for name, branch in (("coverage-map.yml", "coverage-data"), ("uere-map.yml", "uere-data")):
+        text = (root / name).read_text()
+        publish = text[text.index(f"- name: Publish on {branch}"):]
+        code = "\n".join(line for line in publish.splitlines() if not line.strip().startswith("#"))
+        removals = re.findall(r"git rm [^;\n]*", code)
+        assert removals and all(" -f " in r for r in removals), (name, removals)
+
+
 def test_a_constellation_with_no_satellites_to_count_is_not_built(monkeypatch):
     import pytest
     monkeypatch.setattr(cd, "counted_set", lambda *a, **k: ("In service: ", "NavIC", {}))
