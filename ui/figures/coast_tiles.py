@@ -131,24 +131,26 @@ def _crosses(line, others):
 
 
 def _cut_tile(square, arcs):
-    """(the tile's parts, the cuts between them). A part is [its outline, its holes...]."""
-    parts, cuts = [[square]], []
+    """(the tile's parts, the cuts between them, the coast from edge to edge it did not cut along). A part is [its
+    outline, its holes...]."""
+    parts, cuts, uncut = [[square]], [], []
     for points, closed in sorted(arcs, key=lambda a: a[1]):   # from edge to edge first: an island is a hole in a part
         line = points + points[:1] if closed else points
-        if _crosses(line, cuts):
-            continue
-        for n, part in enumerate(parts):
-            if closed:
-                new = [[*part, points], [points]] if inside(*points[0], _edges(part))[0] else None
-            else:
-                new = _split(part[0], points)
-                new = new and [[ring] for ring in new]
-            if new:
-                if min(map(width, new)) >= ns.GEO_PART_MIN:
-                    parts[n:n + 1] = new
-                    cuts.append(line)
-                break
-    return parts, cuts
+        if not _crosses(line, cuts):
+            for n, part in enumerate(parts):
+                if closed:
+                    new = [[*part, points], [points]] if inside(*points[0], _edges(part))[0] else None
+                else:
+                    new = _split(part[0], points)
+                    new = new and [[ring] for ring in new]
+                if new:
+                    if min(map(width, new)) >= ns.GEO_PART_MIN:
+                        parts[n:n + 1] = new
+                        cuts.append(line)
+                    break
+        if not closed and line not in cuts:
+            uncut.append(line)
+    return parts, cuts, uncut
 
 
 def _is_land(part, coast_edges):
@@ -176,7 +178,8 @@ def _runs(numbers):
 def coast(west, east, south, north, k, step, centres):
     """The coast on one grid of tiles, `centres` their (lat, lon): {"tiles": [its parts, ...] in the order given, "sea":
     every part that is water, "edges": the lines between neighbouring tiles, "cuts": the cuts between a tile's parts,
-    "outside": the coast where the map has no tile}."""
+    "uncut": the coast from edge to edge of a tile, too fine to cut it (a map with no gap between its tiles draws it, so
+    its coast runs on unbroken), "outside": the coast where the map has no tile}."""
     size = step * k
     rings = [_simple_ring([((lon - west) * k, (north - lat) * k) for lon, lat in ring], ns.GEO_COAST_DETAIL * size)
              for ring in _rings()]
@@ -185,13 +188,14 @@ def coast(west, east, south, north, k, step, centres):
     for ring in rings:
         for cell, found in _arcs(ring, size).items():
             arcs.setdefault(cell, []).extend(found)
-    tiles, cuts, sea = [], [], []
+    tiles, cuts, uncut, sea = [], [], [], []
     cells = [(round((lon - west) / step - 0.5), round((north - lat) / step - 0.5)) for lat, lon in centres]
     for c, r in cells:
         square = [(c * size, r * size), ((c + 1) * size, r * size), ((c + 1) * size, (r + 1) * size), (c * size, (r + 1) * size)]
-        parts, cut = _cut_tile(square, arcs.get((c, r), []))
+        parts, cut, left = _cut_tile(square, arcs.get((c, r), []))
         tiles.append(parts)
         cuts += cut
+        uncut += left
         sea += [part for part in parts if not _is_land(part, coast_edges)]
     at = set(cells)
     edges = [[(c * size, a * size), (c * size, b * size)] for c in range(1, round((east - west) / step))
@@ -201,7 +205,7 @@ def coast(west, east, south, north, k, step, centres):
     on_map = lambda c, r: 0 <= c < (east - west) / step and 0 <= r < (north - south) / step
     outside = [points + points[:1] if closed else points for cell, found in arcs.items()
                if on_map(*cell) and cell not in at for points, closed in found]
-    return {"tiles": tiles, "sea": sea, "edges": edges, "cuts": cuts, "outside": outside}
+    return {"tiles": tiles, "sea": sea, "edges": edges, "cuts": cuts, "uncut": uncut, "outside": outside}
 
 
 def path(lines, closed=False):

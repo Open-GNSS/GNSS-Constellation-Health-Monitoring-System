@@ -192,19 +192,50 @@ def test_every_city_outside_the_area_is_named_on_the_map():
     assert ">Tehran<" in drawn and ">Riyadh<" in drawn
 
 
-def test_one_stroke_draws_the_gap_between_tiles_and_along_the_coast():
-    import re
+def _gaps(drawn):
+    """[(stroke width, the lines it draws)] of a picture's gap paths."""
     from ui import palette
+    return [(float(w), d.count("M")) for d, w in re.findall(rf'<path d="([^"]*)" fill="none" stroke="{palette.TILE_GAP}" '
+                                                          rf'stroke-width="([0-9.]+)"', drawn)]
+
+
+def test_a_regional_map_draws_the_gap_between_tiles_as_wide_as_along_the_coast():
     alone = _alone([[150], [160]])
     doc = _doc("2026-12-18", alone, regional=True)
     doc["points"] = {"lat": [22.5, 17.5], "lon": [72.5, 72.5], "city": [None, None]}   # both on India's west coast
     html = ng.map_html("NavIC", doc, alone, "x", "worst")
     assert html.count('class="cov-tile"') == 2   # a tile the coast cuts is still one tile to hover and click
+    assert '<div class="cov-map" ' in html   # its tiles do not reach under each other
     drawn = _svg_text(html)
-    gap, = re.findall(rf'<path d="([^"]+)" fill="none" stroke="{palette.TILE_GAP}" stroke-width="{ns.GEO_TILE_GAP}"', drawn)
-    assert gap.count("M") > 1   # the line between the two tiles and the coast's cuts, in one path
+    assert ns.GEO_TILE_GAP["regional"] == ns.GEO_COAST_GAP
+    (wide, lines), = _gaps(drawn)   # one path: the line between the tiles meets the coast's cuts in one stroke
+    assert wide == ns.GEO_COAST_GAP and lines > 1
     assert f'fill-rule="evenodd" fill-opacity="{ns.GEO_SEA_FADE}"' in drawn
     assert 0 < ns.GEO_SEA_FADE <= 0.2   # more fades a sea tile toward the next step (ui/nutshell_settings.py)
+
+
+def test_the_world_map_s_tiles_touch_and_its_coast_is_its_only_line():
+    from ui.figures import coast_tiles
+    lats = [lat + 5.0 for lat in range(-90, 90, 10) for _ in range(36)]
+    lons = [lon + 5.0 for _ in range(18) for lon in range(-180, 180, 10)]
+    alone = _alone([[150]] * len(lats))
+    doc = {**_doc("2026-12-18", alone), "grid_deg": 10, "points": {"lat": lats, "lon": lons, "city": [None] * len(lats)}}
+    html = ng.map_html("GPS", doc, alone, "x", "worst")
+    assert ns.GEO_TILE_GAP["global"] == 0 and '<div class="cov-map joined" ' in html
+    land = coast_tiles.coast(-180, 180, -90, 90, ng.WIDTH / 360, 10.0, tuple(zip(lats, lons)))
+    assert land["edges"] and land["uncut"]
+    # no line between tiles; the coast's one gap draws the cuts and the coast too fine to cut a tile, so it never breaks
+    assert _gaps(_svg_text(html)) == [(ns.GEO_COAST_GAP, len(land["cuts"]) + len(land["uncut"]))]
+
+
+def test_touching_tiles_reach_a_pixel_under_their_neighbours_so_no_seam_shows():
+    css = (Path(ng.__file__).parent / "nutshell.css").read_text()
+    rule = lambda head: css[css.index(head):].split("}", 1)[0]
+    tile = rule(".cov-map.joined .cov-tile:not(.city) {")
+    assert "box-sizing: content-box" in tile and "padding: 0 1px 1px 0" in tile   # over the seam, not inside the tile
+    assert "overflow: hidden" in rule(".cov-map.joined .nut-svg {")   # the last row and column stay inside the map
+    outline = rule(".cov-map.joined .cov-tile:not(.city)::after {")   # hover and click outline the tile, whole and alone
+    assert "inset: 0 1px 1px 0" in outline and "outline-offset: -2px" in outline
 
 
 def test_the_headline_number_is_the_worst_pdop_or_the_share_without_a_position():

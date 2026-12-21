@@ -136,9 +136,14 @@ GEO_PDOP_LINE = "PDOP: best {best} · average {mean} · worst {worst}"
 # outline shows. 0.15 leaves every faded step at least ΔE 12 nearer its own key colour than any other step on both themes
 # (0.3 already does not on the dark one: green and yellow both read as yellow-green).
 GEO_SEA_FADE = 0.15
-# The coverage maps' one gap, in the map's units (440 across): between two tiles, and along the coast where it cuts a
-# tile in parts (ui/figures/coast_tiles.py). One stroke draws both, so the two cannot differ.
-GEO_TILE_GAP = 1.2
+# The coverage maps' gaps, in the map's units (440 across). Along the coast, where it cuts a tile in parts
+# (ui/figures/coast_tiles.py):
+GEO_COAST_GAP = 1.2
+# Between two neighbouring tiles, per kind of map (GEO_GRID_DEG). A regional map's tiles keep the coast's gap between
+# them. The world's tiles touch (the founder's pick of 21 Dec), so its coast is the only line on it and runs on unbroken:
+# with no gap between the tiles, the coast too fine to cut a tile is drawn as well, and each tile reaches a pixel under
+# its right and lower neighbours, so no seam shows between them.
+GEO_TILE_GAP = {"regional": 1.2, "global": 0}
 # How closely a cut follows the coast: it stays within this share of a tile's side, so fjords do not become slivers.
 GEO_COAST_DETAIL = 0.04
 # The thinnest part a cut may leave, as its mean width (twice its area over the length of its edges) in the map's units.

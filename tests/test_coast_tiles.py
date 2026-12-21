@@ -50,6 +50,19 @@ def test_a_tile_with_no_coast_is_one_square_and_an_island_inside_a_tile_is_a_par
     assert len(around) == 2 and around[1] == island[0]   # the hole in the sea is the island's own outline
 
 
+def test_with_the_coast_too_fine_to_cut_the_world_s_coast_runs_on_unbroken():
+    """Where a tile is too small for a cut its coast is kept apart ("uncut"); the cuts and it together leave no loose end
+    inside the map, so a map whose tiles touch (no gap line to stand in for the coast) draws a coast with no breaks."""
+    from collections import Counter
+    _, land = _cut(WORLD)
+    assert all(line[0] != line[-1] for line in land["uncut"])   # only coast from edge to edge, no islands
+    inner = lambda p: 1e-6 < p[0] < 440 - 1e-6 and 1e-6 < p[1] < 220 - 1e-6   # the date line and the pole are no coast
+    loose = lambda lines: [p for p, n in Counter(p for line in lines if line[0] != line[-1]
+                                                 for p in (line[0], line[-1])).items() if n % 2 and inner(p)]
+    assert loose(land["cuts"])   # the cuts alone break off where the coast is too fine
+    assert loose(land["cuts"] + land["uncut"]) == []
+
+
 def test_the_gap_runs_only_between_neighbouring_tiles():
     _, land = _cut(WORLD)
     assert len(land["edges"]) == 35 + 17   # every line of the grid but the map's own four edges
