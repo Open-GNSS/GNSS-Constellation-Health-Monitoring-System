@@ -53,10 +53,9 @@ def test_orbit_class_is_the_dashboards_geo_igso_qzo_rule_or_meo():
     assert fit_accuracy.orbit_class({"MEAN_MOTION": "2.0056", "INCLINATION": "55.0"}, "GPS") == "MEO"
 
 
-def _measure(fits, shift_km=1.0, signals=None):
+def _measure(fits, shift_km=1.0):
     day = D + timedelta(days=2)
-    signals = signals or {when: {56564: "C59"} for when in fits}
-    return fit_accuracy.measure(day, fits, {56564: _positions(day, shift_km)}, signals, (1, 2), "now")["comparisons"]
+    return fit_accuracy.measure(day, fits, {56564: _positions(day, shift_km)}, (1, 2), "now")["comparisons"]
 
 
 def test_records_one_and_two_days_old_are_measured_against_the_check_day():
@@ -77,18 +76,23 @@ def test_a_refused_fit_between_is_a_burn_and_a_missing_day_cannot_rule_one_out()
     two_days = [entry for entry in _measure(fits) if entry["age_days"] == 2][0]
     assert two_days["excluded"] == "no fit on 2026-10-21 to rule out a burn"
     day = D + timedelta(days=2)
-    payload = fit_accuracy.measure(day, fits, {56564: _positions(day)}, {when: {56564: "C59"} for when in fits}, (1, 2), "")
+    payload = fit_accuracy.measure(day, fits, {56564: _positions(day)}, (1, 2), "")
     assert payload["fitted_days_missing"] == ["2026-10-21"]                # its records are named missing, not left out
-    assert fit_accuracy.summed([payload], [], "")["fitted_days_missing"] == ["2026-10-21"]
+    assert fit_accuracy.summed([payload], [], {}, "")["fitted_days_missing"] == ["2026-10-21"]
 
 
-def test_a_record_fitted_to_a_signal_the_registry_now_gives_another_satellite_is_left_out():
-    # COSMOS 2456 and 2475 swapped R01 and R26 on 23 Nov 2026; the registry learned it a week later (#315)
+def test_a_record_fitted_to_a_signal_the_registry_later_gives_another_satellite_is_left_out_when_pooled():
+    # COSMOS 2456 and 2475 swapped R01 and R26 on 23 Nov 2026; the registry learned it a week later (#315), after
+    # the day's file was measured: the check is made when pooling, so a swap learned later still takes the day out
     fits = {D + timedelta(days=k): _fit_file(D + timedelta(days=k), signal_id="C59") for k in range(3)}
-    signals = {when: {56564: "C60"} for when in fits}
-    entries = _measure(fits, signals=signals)
-    assert all("errors_km" not in entry for entry in entries)
-    assert "fitted to C59; the registry now gives this satellite C60" in entries[0]["excluded"]
+    day = {"day": "2026-10-22", "comparisons": _measure(fits)}
+    assert day["comparisons"][0]["signal_id"] == "C59" and "errors_km" in day["comparisons"][0]
+    as_then = fit_accuracy.summed([day], [], {"2026-10-21": {56564: "C59"}, "2026-10-20": {56564: "C59"}}, "")
+    assert as_then["excluded"] == [] and as_then["constellations"][0]["ages"]["1"]["samples"] == 96
+    learned = fit_accuracy.summed([day], [], {"2026-10-21": {56564: "C60"}, "2026-10-20": {56564: "C59"}}, "")
+    assert [item["age_days"] for item in learned["excluded"]] == [1]
+    assert learned["excluded"][0]["reason"] == ("fitted to C59; the registry now gives this satellite C60 on 2026-10-21 "
+                                                "(a swap it learned later)")
 
 
 def _day(check, comparisons):
@@ -96,14 +100,20 @@ def _day(check, comparisons):
 
 
 def _entry(fitted_day, age, errors, satellite="NAVSTAR 70", constellation="GPS", kind="MEO"):
-    return {"satellite": satellite, "constellation": constellation, "orbit_class": kind, "fitted_day": fitted_day,
-            "age_days": age, "errors_km": errors}
+    return {"satellite": satellite, "norad": satellite, "signal_id": "G06", "constellation": constellation,
+            "orbit_class": kind, "fitted_day": fitted_day, "age_days": age, "errors_km": errors}
+
+
+def _registry(days):
+    """The registry agreeing with every entry: each satellite still holds the signal it was fitted to."""
+    return {entry["fitted_day"]: {entry["norad"]: entry["signal_id"] for entry in day["comparisons"]}
+            for day in days for entry in day["comparisons"]}
 
 
 def test_pooled_numbers_are_over_every_sample_and_name_their_days():
     days = [_day("2026-12-02", [_entry("2026-12-01", 1, [0.1, 0.2, 0.3])]),
             _day("2026-12-03", [_entry("2026-12-02", 1, [0.4, 0.5])])]
-    payload = fit_accuracy.summed(days, [], "now")
+    payload = fit_accuracy.summed(days, [], _registry(days), "now")
     (gps,) = payload["constellations"]            # one orbit class: no separate MEO row
     stats = gps["ages"]["1"]
     assert stats["median_km"] == 0.3 and stats["max_km"] == 0.5 and stats["samples"] == 5
@@ -119,7 +129,7 @@ def test_a_burn_found_later_takes_out_every_span_it_touches_and_nothing_else():
     days = [_day("2026-12-04", [_entry("2026-12-03", 1, [38.0])]),     # across the burn
             _day("2026-12-05", [_entry("2026-12-04", 1, [11.0])]),     # fitted on the day of the burn
             _day("2026-12-06", [_entry("2026-12-05", 1, [0.2])])]      # after it
-    payload = fit_accuracy.summed(days, [burn], "now")
+    payload = fit_accuracy.summed(days, [burn], _registry(days), "now")
     assert [item["check_day"] for item in payload["excluded"]] == ["2026-12-04", "2026-12-05"]
     assert payload["excluded"][0]["reason"] == "a burn in the daily fitted records between 03 Dec 23:45 and 04 Dec 23:45 UTC"
     assert payload["constellations"][0]["ages"]["1"]["max_km"] == 0.2
@@ -128,7 +138,7 @@ def test_a_burn_found_later_takes_out_every_span_it_touches_and_nothing_else():
 def test_beidou_gets_a_row_per_orbit_class_beside_its_whole():
     days = [_day("2026-12-02", [_entry("2026-12-01", 1, [1.6], "BeiDou-3 G4", "BeiDou", "GEO"),
                                 _entry("2026-12-01", 1, [0.2], "BeiDou-3 M1", "BeiDou", "MEO")])]
-    rows = {(row["constellation"], row["orbit_class"]) for row in fit_accuracy.summed(days, [], "now")["constellations"]}
+    rows = {(row["constellation"], row["orbit_class"]) for row in fit_accuracy.summed(days, [], _registry(days), "now")["constellations"]}
     assert rows == {("BeiDou", "all"), ("BeiDou", "GEO"), ("BeiDou", "MEO")}
 
 

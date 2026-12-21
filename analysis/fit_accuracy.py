@@ -76,14 +76,12 @@ def _burn_between(fits, norad, fitted_day, day):
     return None
 
 
-def measure(day, fits, positions, signals, ages, checked):
+def measure(day, fits, positions, ages, checked):
     """One check day's comparisons: every record fitted `age` days before `day`, against `day`'s broadcast positions.
 
     fits: {date: fitted-orbit payload (scripts/orbit_record_gap.py), or None when that day has none}, `day` included.
     positions: {norad: [(utc, Earth-fixed xyz km)]} from `day`'s broadcast file, for the satellites it carries.
-    signals: {date: {norad: signal ID}} as the registry gives them now. A record fitted to a signal the registry now
-    gives another satellite that day was fitted to that other satellite (a swap the registry learned later), so it is
-    left out rather than measured against the satellite it was named for.
+    Each comparison keeps the signal ID the record was fitted to, for `summed` to check against the registry.
     """
     out = []
     for age in ages:
@@ -94,18 +92,13 @@ def measure(day, fits, positions, signals, ages, checked):
                 continue
             norad = int(satellite["norad"])
             name = constellation(satellite.get("signal_id"))
-            entry = {"satellite": satellite.get("satellite"), "norad": norad,
+            entry = {"satellite": satellite.get("satellite"), "norad": norad, "signal_id": satellite.get("signal_id"),
                      "constellation": name, "orbit_class": orbit_class(row, name),
                      "fitted_day": fitted_day.isoformat(), "age_days": age, "record_epoch": row.get("EPOCH"),
                      "fit_km": satellite.get("fit_km")}
             if fits[fitted_day].get("refitted"):
                 entry["refitted"] = True   # the job missed that day; fitted again for the backfill by the same code
-            now_named = signals.get(fitted_day, {}).get(norad)
-            reason = None
-            if now_named != satellite.get("signal_id"):
-                reason = (f"fitted to {satellite.get('signal_id')}; the registry now gives this satellite "
-                          f"{now_named or 'no signal ID'} on {fitted_day.isoformat()} (a swap it learned later)")
-            reason = reason or _burn_between(fits, norad, fitted_day, day)
+            reason = _burn_between(fits, norad, fitted_day, day)
             if reason is None and not positions.get(norad):
                 reason = f"no broadcast positions on {day.isoformat()}"
             errors = None if reason else errors_km(row, positions[norad])
@@ -140,17 +133,28 @@ def _burn_found(burns, entry, day):
     return None
 
 
-def summed(days, burns, made):
+def _swapped(signals, entry):
+    """Why a record was another satellite's, or None: it was fitted to a signal ID the registry now gives this satellite
+    no longer on its fitted day (a swap the registry learned later, as GLONASS R01/R26 on 23 Nov 2026)."""
+    now_named = signals.get(entry["fitted_day"], {}).get(entry.get("norad"))
+    if now_named == entry.get("signal_id"):
+        return None
+    return (f"fitted to {entry.get('signal_id')}; the registry now gives this satellite {now_named or 'no signal ID'} "
+            f"on {entry['fitted_day']} (a swap it learned later)")
+
+
+def summed(days, burns, signals, made):
     """Pool per-day payloads (from `measure`) into error against age per constellation, orbit class and satellite.
 
     burns: [(satellite name, window start, window end, where it was found)] with aware UTC datetimes, from the burn
-    detector; applied here, not when measured, so a burn found after its day still takes that day out.
+    detector. signals: {fitted day (ISO): {norad: signal ID}} as the registry gives them now. Both are applied here,
+    not when measured, so a burn found or a swap learned after its day still takes that day out.
     """
     groups, satellites, excluded = {}, {}, []
     for payload in sorted(days, key=lambda item: item["day"]):
         day = datetime.fromisoformat(payload["day"]).date()
         for entry in payload.get("comparisons", []):
-            reason = entry.get("excluded") or _burn_found(burns, entry, day)
+            reason = entry.get("excluded") or _swapped(signals, entry) or _burn_found(burns, entry, day)
             if reason:
                 excluded.append({"satellite": entry["satellite"], "fitted_day": entry["fitted_day"],
                                  "check_day": payload["day"], "age_days": entry["age_days"], "reason": reason})
