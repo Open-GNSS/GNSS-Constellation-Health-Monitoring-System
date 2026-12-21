@@ -22,6 +22,7 @@ COVERAGE_MAP_WORKFLOW = "coverage-map.yml"
 TESTS_WORKFLOW = "tests.yml"
 CONTACT_SCAN_WORKFLOW = "contact-scan.yml"
 UERE_MAP_WORKFLOW = "uere-map.yml"
+CORS_CHECK_WORKFLOW = "cors-check.yml"
 
 ARCHIVE_ALL_LOG = "archive all"
 ARCHIVE_LOG_ALIASES = {ARCHIVE_ALL_LOG: ARCHIVE_WORKFLOW}
@@ -92,6 +93,9 @@ JOBS: list[Job] = [
     Job(UERE_MAP_WORKFLOW, "", "Position error map",
         "Works out each satellite's range error and the position error at every place for the UTC day, for Geometry",
         None, "uere_map", (("uere-map", "Position error map"),), None, False),
+    Job(CORS_CHECK_WORKFLOW, "", "CORS station check",
+        "Measures yesterday's position error per constellation at open IGS stations, against their IGc20 coordinates",
+        None, "cors_check", (("cors-check", "CORS station check"),), None, False),
     Job(CONTACT_SCAN_WORKFLOW, "", "Contact attachment scan",
         "Scans the contact inbox's attachments for viruses with ClamAV", None, "contact_scan", (), None, False),
     Job(TESTS_WORKFLOW, "", "Tests", "Runs every test on each change", None, "tests", (), None, False),

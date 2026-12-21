@@ -1,0 +1,141 @@
+%=SNX 2.01 IGN 26:309:14599 IGN 00:000:00000 00:000:00000 P     0 1 X V
++SOLUTION/DISCONTINUITY
+ CHPI  A    1 P 00:000:00000 10:058:23651 P - EQ M8.8 - 2010 Maule, Chile Earthquake
+ CHPI  A    2 P 10:058:23651 13:211:73740 P - antenna change
+ CHPI  A    3 P 13:211:73740 14:133:00000 P - unknown
+ CHPI  A    4 P 14:133:00000 00:000:00000 P - 
+ CHPI  A    1 P 00:000:00000 00:000:00000 V - 
+ DARW  A    1 P 00:000:00000 96:183:00000 P - antenna change
+ DARW  A    2 P 96:183:00000 01:292:00000 P - antenna change
+ DARW  A    3 P 01:292:00000 01:348:00000 P - antenna change
+ DARW  A    4 P 01:348:00000 03:094:03600 P - antenna change
+ DARW  A    5 P 03:094:03600 17:186:00000 P - antenna change
+ DARW  A    6 P 17:186:00000 00:000:00000 P - 
+ DARW  A    1 P 00:000:00000 00:000:00000 V - 
+ GODN  A    1 P 00:000:00000 00:000:00000 P - 
+ GODN  A    1 P 00:000:00000 00:000:00000 V - 
+ GUAM  A    1 P 00:000:00000 02:116:57967 P - EQ M7.1 - 20 km SSW of Merizo Village, Guam
+ GUAM  A    2 P 02:116:57967 06:142:00000 P - antenna change
+ GUAM  A    3 P 06:142:00000 19:066:03480 P - antenna change
+ GUAM  A    4 P 19:066:03480 20:162:00000 P - unknown
+ GUAM  A    5 P 20:162:00000 00:000:00000 P - 
+ GUAM  A    1 P 00:000:00000 06:142:00000 V - antenna change
+ GUAM  A    2 P 06:142:00000 00:000:00000 V - 
+ HOB2  A    1 P 00:000:00000 95:279:00000 P - unknown
+ HOB2  A    2 P 95:279:00000 97:142:00000 P - receiver change
+ HOB2  A    3 P 97:142:00000 99:334:00000 P - receiver change
+ HOB2  A    4 P 99:334:00000 04:358:53944 P - EQ M8.1 - north of Macquarie Island
+ HOB2  A    5 P 04:358:53944 16:326:00000 P - receiver change
+ HOB2  A    6 P 16:326:00000 21:351:00000 P - antenna change
+ HOB2  A    7 P 21:351:00000 00:000:00000 P - 
+ HOB2  A    1 P 00:000:00000 04:358:53944 V - EQ M8.1 - north of Macquarie Island
+ HOB2  A    2 P 04:358:53944 16:326:00000 V - receiver change
+ HOB2  A    3 P 16:326:00000 00:000:00000 V - 
+ HRAO  A    1 P 00:000:00000 98:014:00000 P - antenna change
+ HRAO  A    2 P 98:014:00000 00:117:45000 P - receiver change
+ HRAO  A    3 P 00:117:45000 04:324:37800 P - antenna change
+ HRAO  A    4 P 04:324:37800 06:054:00000 P - antenna change
+ HRAO  A    5 P 06:054:00000 07:116:00000 P - antenna change
+ HRAO  A    6 P 07:116:00000 08:045:32400 P - antenna change
+ HRAO  A    7 P 08:045:32400 09:015:00000 P - receiver change
+ HRAO  A    8 P 09:015:00000 21:208:00000 P - antenna change
+ HRAO  A    9 P 21:208:00000 00:000:00000 P - 
+ HRAO  A    1 P 00:000:00000 04:324:37800 V - antenna change
+ HRAO  A    2 P 04:324:37800 00:000:00000 V - 
+ IISC  B    1 P 00:000:00000 04:361:03530 P - EQ M9.1 - 2004 Sumatra - Andaman Islands Earthquake
+ IISC  B    2 P 04:361:03530 08:192:00000 P - antenna change
+ IISC  B    3 P 08:192:00000 12:102:31117 P - EQ M8.6 - off the west coast of northern Sumatra
+ IISC  B    4 P 12:102:31117 00:000:00000 P - 
+ IISC  B    1 P 00:000:00000 04:361:03530 V - EQ M9.1 - 2004 Sumatra - Andaman Islands Earthquake
+ IISC  B    2 P 04:361:03530 00:000:00000 V - 
+ LCK4  A    1 P 00:000:00000 23:349:20700 P - antenna change
+ LCK4  A    2 P 23:349:20700 24:014:00000 P - unknown
+ LCK4  A    3 P 24:014:00000 00:000:00000 P - 
+ LCK4  A    1 P 00:000:00000 00:000:00000 V - 
+ MAW1  A    1 P 00:000:00000 97:120:00000 P - unknown
+ MAW1  A    2 P 97:120:00000 97:291:00000 P - unknown
+ MAW1  A    3 P 97:291:00000 00:000:00000 P - 
+ MAW1  A    1 P 00:000:00000 00:000:00000 V - 
+ MIZU  A    1 P 00:000:00000 02:307:13062 P - EQ M6.4 - 30 km SE of ?funato, Japan
+ MIZU  A    2 P 02:307:13062 03:146:33873 P - EQ M7.0 - 27 km SSW of ?funato, Japan
+ MIZU  A    3 P 03:146:33873 03:311:00000 P - antenna change
+ MIZU  A    4 P 03:311:00000 05:194:00000 P - antenna change
+ MIZU  A    5 P 05:194:00000 05:228:09988 P - EQ M7.2 - 66 km ESE of Ishinomaki, Japan
+ MIZU  A    6 P 05:228:09988 06:255:07200 P - antenna change
+ MIZU  A    7 P 06:255:07200 08:165:85425 P - EQ M6.9 - 24 km WSW of Mizusawa, Japan
+ MIZU  A    8 P 08:165:85425 11:070:20783 P - EQ M9.1 - 2011 Great Tohoku Earthquake, Japan
+ MIZU  A    9 P 11:070:20783 14:324:34200 P - antenna change
+ MIZU  A   10 P 14:324:34200 15:132:76379 P - EQ M6.8 - 32 km SE of ?funato, Japan
+ MIZU  A   11 P 15:132:76379 19:261:46800 P - antenna change
+ MIZU  A   12 P 19:261:46800 20:110:74346 P - EQ M6.3 - 31 km SE of ?funato, Japan
+ MIZU  A   13 P 20:110:74346 21:079:32983 P - EQ M7.0 - 30 km E of Ishinomaki, Japan
+ MIZU  A   14 P 21:079:32983 21:121:05247 P - EQ M6.9 - 36 km SE of Ishinomaki, Japan
+ MIZU  A   15 P 21:121:05247 22:075:52590 P - EQ M7.3 - 57 km ENE of Namie, Japan
+ MIZU  A   16 P 22:075:52590 25:313:29019 P - EQ M6.8 - 122 km E of Yamada, Japan
+ MIZU  A   17 P 25:313:29019 26:110:28378 P - EQ M7.4 - 102 km ENE of Miyako, Japan
+ MIZU  A   18 P 26:110:28378 26:135:40921 P - EQ M6.7 - 41 km ESE of Ōfunato, Japan
+ MIZU  A   19 P 26:135:40921 00:000:00000 P - 
+ MIZU  A    1 P 00:000:00000 08:165:85425 V - EQ M6.9 - 24 km WSW of Mizusawa, Japan
+ MIZU  A    2 P 08:165:85425 11:070:20783 V - EQ M9.1 - 2011 Great Tohoku Earthquake, Japan
+ MIZU  A    3 P 11:070:20783 15:132:76379 V - EQ M6.8 - 32 km SE of Ofunato, Japan
+ MIZU  A    4 P 15:132:76379 26:110:28378 V - EQ M7.4 - 102 km ENE of Miyako, Japan
+ MIZU  A    5 P 26:110:28378 00:000:00000 V - 
+ MKEA  A    1 P 00:000:00000 06:288:61669 P - EQ M6.7 - 14 km SW of Puako, Hawaii
+ MKEA  A    2 P 06:288:61669 15:023:00000 P - antenna change
+ MKEA  A    3 P 15:023:00000 18:124:81174 P - EQ M6.9 - 18 km SSW of Leilani Estates, Hawaii
+ MKEA  A    4 P 18:124:81174 21:017:00000 P - unknown
+ MKEA  A    5 P 21:017:00000 22:073:00000 P - non-linearity
+ MKEA  A    6 P 22:073:00000 00:000:00000 P - 
+ MKEA  A    1 P 00:000:00000 06:288:61669 V - EQ M6.7 - 14 km SW of Puako, Hawaii
+ MKEA  A    2 P 06:288:61669 15:023:00000 V - antenna change
+ MKEA  A    3 P 15:023:00000 22:073:00000 V - non-linearity
+ MKEA  A    4 P 22:073:00000 00:000:00000 V - 
+ NKLG  A    1 P 00:000:00000 10:125:57600 P - antenna change
+ NKLG  A    2 P 10:125:57600 00:000:00000 P - 
+ NKLG  A    1 P 00:000:00000 00:000:00000 V - 
+ PIMO  A    1 P 00:000:00000 99:345:65016 P - EQ M7.3 - 14 km WNW of Bolitoc, Philippines
+ PIMO  A    2 P 99:345:65016 01:249:00000 P - antenna change
+ PIMO  A    3 P 01:249:00000 02:319:00000 P - non-linearity
+ PIMO  A    4 P 02:319:00000 04:361:03530 P - EQ M9.1 - 2004 Sumatra - Andaman Islands Earthquake
+ PIMO  A    5 P 04:361:03530 05:265:00000 P - antenna change
+ PIMO  A    6 P 05:265:00000 09:050:00000 P - receiver change
+ PIMO  A    7 P 09:050:00000 12:102:31117 P - EQ M8.6 - off the west coast of northern Sumatra
+ PIMO  A    8 P 12:102:31117 12:244:46053 P - EQ M7.6 - 89 km E of Sulangan, Philippines
+ PIMO  A    9 P 12:244:46053 20:015:00000 P - unknown
+ PIMO  A   10 P 20:015:00000 00:000:00000 P - 
+ PIMO  A    1 P 00:000:00000 02:319:00000 V - non-linearity
+ PIMO  A    2 P 02:319:00000 04:361:03530 V - EQ M9.1 - 2004 Sumatra - Andaman Islands Earthquake
+ PIMO  A    3 P 04:361:03530 09:050:00000 V - receiver change
+ PIMO  A    4 P 09:050:00000 12:244:46053 V - EQ M7.6 - 89 km E of Sulangan, Philippines
+ PIMO  A    5 P 12:244:46053 20:015:00000 V - unknown
+ PIMO  A    6 P 20:015:00000 00:000:00000 V - 
+ SGOC  A    1 P 00:000:00000 16:035:00000 P - unknown
+ SGOC  A    2 P 16:035:00000 18:203:00000 P - antenna change
+ SGOC  A    3 P 18:203:00000 00:000:00000 P - 
+ SGOC  A    1 P 00:000:00000 00:000:00000 V - 
+ TSKB  A    1 P 00:000:00000 94:277:48178 P - EQ M8.3 - 48 km E of Shikotan, Russia
+ TSKB  A    2 P 94:277:48178 95:307:00000 P - unknown
+ TSKB  A    3 P 95:307:00000 00:235:33600 P - antenna change
+ TSKB  A    4 P 00:235:33600 02:276:00000 P - unknown
+ TSKB  A    5 P 02:276:00000 04:249:36428 P - EQ M7.2 - 94 km SE of Shing?, Japan
+ TSKB  A    6 P 04:249:36428 05:292:42283 P - EQ M6.3 - 25 km ENE of ?arai, Japan
+ TSKB  A    7 P 05:292:42283 08:128:60320 P - EQ M6.9 - 78 km NE of Hasaki, Japan
+ TSKB  A    8 P 08:128:60320 11:070:20783 P - EQ M9.1 - 2011 Great Tohoku Earthquake, Japan
+ TSKB  A    9 P 11:070:20783 11:182:02940 P - antenna change
+ TSKB  A   10 P 11:182:02940 11:242:05220 P - antenna change
+ TSKB  A   11 P 11:242:05220 18:167:00000 P - unknown
+ TSKB  A   12 P 18:167:00000 24:001:25809 P - EQ M7.5 - Noto Peninsula, Japan
+ TSKB  A   13 P 24:001:25809 00:000:00000 P - 
+ TSKB  A    1 P 00:000:00000 11:070:20783 V - EQ M9.1 - 2011 Great Tohoku Earthquake, Japan
+ TSKB  A    2 P 11:070:20783 24:001:25809 V - EQ M7.5 - Noto Peninsula, Japan
+ TSKB  A    3 P 24:001:25809 00:000:00000 V - 
+ WTZR  A    1 P 00:000:00000 09:019:35280 P - antenna change
+ WTZR  A    2 P 09:019:35280 10:181:28800 P - antenna change
+ WTZR  A    3 P 10:181:28800 00:000:00000 P - 
+ WTZR  A    1 P 00:000:00000 00:000:00000 V - 
+ YELL  A    1 P 00:000:00000 94:075:72000 P - antenna change
+ YELL  A    2 P 94:075:72000 96:235:00000 P - antenna change
+ YELL  A    3 P 96:235:00000 13:198:72000 P - antenna change
+ YELL  A    4 P 13:198:72000 00:000:00000 P - 
+ YELL  A    1 P 00:000:00000 00:000:00000 V - 
+-SOLUTION/DISCONTINUITY
