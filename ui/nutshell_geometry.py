@@ -294,11 +294,11 @@ def _label(x, y, text, taken, size=12):
 def _cut_lines(west, east, south, north, k, step, centres, tile_gap):
     """What the picture draws over the tiles: the sea's parts faded a little toward the page (ns.GEO_SEA_FADE says how
     far), then the gap between neighbouring tiles (`tile_gap` wide, none at 0) and, where the coast crosses a tile, the
-    gap between its parts. With no gap between the tiles the coast too fine to cut a tile is a gap too, so it runs on
-    unbroken. The coast itself is a line only where the map has no tile."""
+    gap between its parts. The coast too fine to cut a tile is a gap too, so it runs on unbroken. The coast itself is a
+    line only where the map has no tile."""
     land = coast_tiles.coast(west, east, south, north, k, step, centres)
     by_width = {tile_gap: land["edges"]} if tile_gap else {}   # one path per width: where the two meet, one stroke
-    by_width[ns.GEO_COAST_GAP] = by_width.get(ns.GEO_COAST_GAP, []) + land["cuts"] + ([] if tile_gap else land["uncut"])
+    by_width[ns.GEO_COAST_GAP] = by_width.get(ns.GEO_COAST_GAP, []) + land["cuts"] + land["uncut"]
     drawn = [nutshell.el("path", {"d": coast_tiles.path((ring for part in land["sea"] for ring in part), closed=True),
                                   "fill": palette.WELL, "fill_rule": "evenodd", "fill_opacity": ns.GEO_SEA_FADE})]
     drawn += [nutshell.el("path", {"d": coast_tiles.path(lines), "fill": "none", "stroke": palette.TILE_GAP,
@@ -394,7 +394,7 @@ def map_html(name, doc, alone, label, colour_by, *, now_min="", carry=True):
              "short": ns.GEO_HOVER_WORDS,
              "bands": [[high if high != float("inf") else 1e9, word, status] for word, _, high, status in bands()],
              "chart": chart_edges()}
-    return (f'<div class="cov-map{"" if tile_gap else " joined"}" data-start="{escape(doc["start"], quote=True)}" data-win="{int(doc["window_minutes"])}" '
+    return (f'<div class="cov-map" data-start="{escape(doc["start"], quote=True)}" data-win="{int(doc["window_minutes"])}" '
             f'data-now="{escape(now_min, quote=True)}" data-words="{escape(json.dumps(words), quote=True)}">'
             f'{svg_html[:head]}{"".join(tiles)}{svg_html[head:]}</div>')
 

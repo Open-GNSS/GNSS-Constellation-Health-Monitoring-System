@@ -52,7 +52,7 @@ def test_a_tile_with_no_coast_is_one_square_and_an_island_inside_a_tile_is_a_par
 
 def test_with_the_coast_too_fine_to_cut_the_world_s_coast_runs_on_unbroken():
     """Where a tile is too small for a cut its coast is kept apart ("uncut"); the cuts and it together leave no loose end
-    inside the map, so a map whose tiles touch (no gap line to stand in for the coast) draws a coast with no breaks."""
+    inside the map, so the maps draw a coast with no breaks."""
     from collections import Counter
     _, land = _cut(WORLD)
     assert all(line[0] != line[-1] for line in land["uncut"])   # only coast from edge to edge, no islands

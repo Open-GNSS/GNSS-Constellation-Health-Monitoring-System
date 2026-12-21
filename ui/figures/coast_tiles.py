@@ -178,8 +178,8 @@ def _runs(numbers):
 def coast(west, east, south, north, k, step, centres):
     """The coast on one grid of tiles, `centres` their (lat, lon): {"tiles": [its parts, ...] in the order given, "sea":
     every part that is water, "edges": the lines between neighbouring tiles, "cuts": the cuts between a tile's parts,
-    "uncut": the coast from edge to edge of a tile, too fine to cut it (a map with no gap between its tiles draws it, so
-    its coast runs on unbroken), "outside": the coast where the map has no tile}."""
+    "uncut": the coast from edge to edge of a tile, too fine to cut it (drawn as a gap too, so the coast runs on
+    unbroken), "outside": the coast where the map has no tile}."""
     size = step * k
     rings = [_simple_ring([((lon - west) * k, (north - lat) * k) for lon, lat in ring], ns.GEO_COAST_DETAIL * size)
              for ring in _rings()]

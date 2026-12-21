@@ -139,11 +139,10 @@ GEO_SEA_FADE = 0.15
 # The coverage maps' gaps, in the map's units (440 across). Along the coast, where it cuts a tile in parts
 # (ui/figures/coast_tiles.py):
 GEO_COAST_GAP = 1.2
-# Between two neighbouring tiles, per kind of map (GEO_GRID_DEG). A regional map's tiles keep the coast's gap between
-# them. The world's tiles touch (the founder's pick of 21 Dec), so its coast is the only line on it and runs on unbroken:
-# with no gap between the tiles, the coast too fine to cut a tile is drawn as well, and each tile reaches a pixel under
-# its right and lower neighbours, so no seam shows between them.
-GEO_TILE_GAP = {"regional": 1.2, "global": 0}
+# Between two neighbouring tiles, per kind of map (GEO_GRID_DEG). Both keep the coast's gap between their tiles: the
+# world's tiles touching (no gap, tried 21 Dec) looked pixelated to the founder. At 0 two tiles may show a seam of the
+# page where they meet between pixels (at 1.5x pixel density), so that needs an overlap first.
+GEO_TILE_GAP = {"regional": 1.2, "global": 1.2}
 # How closely a cut follows the coast: it stays within this share of a tile's side, so fjords do not become slivers.
 GEO_COAST_DETAIL = 0.04
 # The thinnest part a cut may leave, as its mean width (twice its area over the length of its edges) in the map's units.
