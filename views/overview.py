@@ -304,7 +304,7 @@ def constellation(name, window_days, params):
         nutshell_health.funnel(measured, result)))
     from almanac import snapshot as almanac_snapshot
     from ui import almanac_risk
-    surfaces.show(almanac_risk.card_html(name, almanac_snapshot.read_for_page()))
+    surfaces.show(almanac_risk.card_html(name, almanac_snapshot.read_for_page(), measured["readings"]))
     _gaps(name, result, today.date())
     if rows:
         _slot_picture(rows, result, name, measured["readings"])

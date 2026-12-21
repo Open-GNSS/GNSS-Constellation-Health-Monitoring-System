@@ -81,6 +81,12 @@ def test_the_reason_is_one_plain_line():
         "20% through its 10-year design life, but losing it takes 25% of the service"
 
 
+def test_a_reading_carries_the_loss_half_of_its_reason_for_the_risk_card():
+    assert _read()["lost"] == "no other satellite can cover for it"
+    assert _read(100.0, _loss(0.0))["lost"] == "losing it changes nothing: others cover"
+    assert _read(loss=None)["lost"] == ""
+
+
 def test_every_risk_word_with_an_age_has_a_chance():
     assert set(RISK_CHANCE) == {"Low risk", "Moderate risk", "High risk"}
 

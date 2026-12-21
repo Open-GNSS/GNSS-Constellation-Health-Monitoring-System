@@ -55,15 +55,19 @@ def published_loss(name):
         return None
 
 
+def _lost(loss):
+    """What stops with it, in words: "no other satellite can cover for it"."""
+    if loss < 0.0005:   # 0.0 % at the one decimal the score shows
+        return LOSS_NONE
+    return LOSS_ALL if loss >= 0.9995 else LOSS_SOME.format(share=nutshell_geometry.pct(loss))
+
+
 def _why(card, loss):
     """"Past its 10-year design life, and no other satellite can cover for it": its age, then what stops with it."""
     used, years = card["inputs"].get("used_fraction"), (card["inputs"].get("design_life") or {}).get("years")
     aged = RISK_CHANCE[card["word"]] > 0
     age = (AGE_PAST if used >= 1 else AGE_THROUGH).format(years=years, used=math.floor(100 * used))
-    if loss < 0.0005:   # 0.0 % at the one decimal the score shows
-        lost = LOSS_NONE
-    else:
-        lost = LOSS_ALL if loss >= 0.9995 else LOSS_SOME.format(share=nutshell_geometry.pct(loss))
+    lost = _lost(loss)
     return f"{age}, {'and' if aged == (lost != LOSS_NONE) else 'but'} {lost}"
 
 
@@ -84,7 +88,8 @@ def _dependability(card, status, share, loss):
 
 def readings(view_name, orbit_scores, reading, loss):
     """{satellite: {"score", "by" ("orbit", "dependability" or "out of service"), "orbit", "dependability" (None: no
-    data), "why", "missing" (what has no data), "sources": [(words, link or None)]}} for every satellite in
+    data), "why", "lost" (what stops with it, the why's second half; "" with no data), "missing" (what has no data),
+    "sources": [(words, link or None)]}} for every satellite in
     orbit_scores ({name: its orbit score, None when not scored, and it then stays without a score}).
     loss: published_loss()."""
     snapshot = (reading or {}).get("snapshot")
@@ -92,8 +97,8 @@ def readings(view_name, orbit_scores, reading, loss):
     out = {}
     for name, orbit in orbit_scores.items():
         orbit = None if orbit is None else round(orbit, 1)   # as every page prints it: 79.96 is 80.0, and counts as it
-        read = {"score": orbit, "by": "orbit", "orbit": orbit, "dependability": None, "why": "", "missing": MISSING_NOT_READ,
-                "sources": []}
+        read = {"score": orbit, "by": "orbit", "orbit": orbit, "dependability": None, "why": "", "lost": "",
+                "missing": MISSING_NOT_READ, "sources": []}
         out[name] = read
         if snapshot is None:
             continue
@@ -113,7 +118,7 @@ def readings(view_name, orbit_scores, reading, loss):
         read["sources"] = [RISK_ENGINE_SOURCE]
         if depends is None:
             continue
-        read["dependability"] = depends
+        read["dependability"], read["lost"] = depends, _lost(share)
         read["sources"].append((LOSS_SOURCE_WORDS.format(day=loss["day"]), ns.COVERAGE_URL.format(file=loss.get("file", ""))))
         if orbit is not None and depends < orbit:   # two that read the same are the orbit's
             read.update(score=depends, by="dependability")

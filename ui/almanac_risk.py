@@ -5,8 +5,8 @@ from html import escape
 
 from almanac import risk, settings
 from evidence.registry_tables import _membership, constellation_names, registry_name
-from ui import calm, systems
-from ui.overview_settings import RAISED_SHOWN, RISK_HOW_SHOWN, SATELLITE_WORDS, WITHIN_SAYS
+from ui import almanac_status, calm, systems
+from ui.overview_settings import RISK_SCORE_CLAUSE, WITHIN_SAYS
 
 
 def _letter(view_name):
@@ -47,19 +47,25 @@ def _tone(word):
 
 
 def _card(snapshot, entity):
-    """risk.card in the words the page shows: a satellite's word as where it stands in its design life, and the
-    findings and rules that name satellites in the same words (ui/overview_settings.py SATELLITE_WORDS)."""
+    """risk.card with a satellite's no-rule-raised finding saying how much of its design life it has used (WITHIN_SAYS)."""
     card = risk.card(snapshot, entity)
-    stored, shown = RAISED_SHOWN
     used = card.get("inputs") or {}
     years = (used.get("design_life") or {}).get("years")
-    within = WITHIN_SAYS.format(name=card.get("name"), used=math.floor(100 * used["used_fraction"]), years=years) \
-        if used.get("used_fraction") is not None and years else None
-    findings = [{**finding, "says": within if finding.get("rule") == "S0" and within else finding["says"].replace(stored, shown),
-                 "how": RISK_HOW_SHOWN.get(finding.get("rule"), finding.get("how", "")).replace(stored, shown)}
-                for finding in card.get("findings") or []]
-    satellite = "used_fraction" in (card.get("inputs") or {})   # only a satellite's evidence carries its age
-    return {**card, "findings": findings, "word": SATELLITE_WORDS.get(card["word"], card["word"]) if satellite else card["word"]}
+    if used.get("used_fraction") is None or not years:
+        return card
+    within = WITHIN_SAYS.format(name=card.get("name"), used=math.floor(100 * used["used_fraction"]), years=years)
+    return {**card, "findings": [{**finding, "says": within} if finding.get("rule") == "S0" else finding
+                                 for finding in card.get("findings") or []]}
+
+
+def _score_clause(word, read):
+    """"No other satellite can cover for it, so its score is 70.0." for a high or moderate satellite whose dependability
+    is known: what its risk does to the tile's score, so the two never read as a contradiction."""
+    if word not in ("High risk", "Moderate risk") or not read or read.get("dependability") is None or not read.get("lost"):
+        return ""
+    lost = read["lost"]
+    return RISK_SCORE_CLAUSE.format(lost=lost[:1].upper() + lost[1:], score=read["score"],
+                                    verb="is" if read["by"] == "dependability" else "stays")
 
 
 def _first_says(card):
@@ -88,7 +94,7 @@ def _high_line(plane_cards):
     if raised:
         sat_part = (
             f"{raised} of {n} satellite{'s' if n != 1 else ''} "
-            f"{'is' if raised == 1 else 'are'} {RAISED_SHOWN[1]}"
+            f"{'is' if raised == 1 else 'are'} high risk or out of service"
         )
         return f"{plane_part} · {sat_part}."
     return f"{plane_part}."
@@ -146,7 +152,7 @@ def _where_rows(snapshot, card):
     return [calm.row("", row) for row in rows]
 
 
-def _detail(title, card, snapshot, *, up_the_chain):
+def _detail(title, card, snapshot, *, up_the_chain, scored=None):
     findings = card.get("findings") or []
     why = [calm.row("", '<ol class="risk-why">' + "".join(f"<li>{escape(finding['says'])}</li>" for finding in findings)
                     + "</ol>", value_html=True)] if findings else []
@@ -166,7 +172,9 @@ def _detail(title, card, snapshot, *, up_the_chain):
         for svn in own:
             sat = _card(snapshot, svn)
             label = prn.get(svn) or svn
-            lines.append(calm.row(label, f"{sat.get('word') or 'No data'}. {_first_says(sat)}".strip()))
+            word = sat.get("word") or "No data"
+            lines.append(calm.row(label, " ".join(filter(None, [f"{word}.", _first_says(sat),
+                                                                 _score_clause(word, (scored or {}).get(svn))]))))
         sections.append(calm.section("Its satellites", lines))
     sections += [
         calm.section("How we decide", how or [calm.row("", "No rule explanation is recorded.")]),
@@ -211,9 +219,12 @@ def _page_card(constellation, plane_cards, system_name):
     return {**constellation, "word": word, "findings": findings, "inputs": {}}
 
 
-def card_html(view_name, reading):
-    """One calm risk card for an Overview page."""
+def card_html(view_name, reading, readings=None):
+    """One calm risk card for an Overview page. readings: satellite_score.readings, for what a raised satellite's risk
+    does to its tile's score."""
     snapshot = reading.get("snapshot") if reading else None
+    readings = readings or {}
+    scored = {svn: readings[name] for name, svn in almanac_status.svns(view_name, snapshot).items() if name in readings}
     letter = _letter(view_name)
     system_name = systems.system_of(view_name)
     constellation = _card(snapshot, letter)
@@ -258,7 +269,7 @@ def card_html(view_name, reading):
             chain = (f"{system_name} takes its worst plane, so it is {const_word} too." if whole is None else
                      f"This page takes its worst plane, so it is {const_word}; {system_name} as a whole is {whole}.")
             plane_bits.append(_focus_card(card.get("name") or plane_id, face,
-                                          _detail(card.get("name") or plane_id, card, snapshot, up_the_chain=chain),
+                                          _detail(card.get("name") or plane_id, card, snapshot, up_the_chain=chain, scored=scored),
                                           "risk-plane-row"))
         body = f'<div class="risk-head">{head}</div>{summary}'
         if sub:

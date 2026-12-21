@@ -273,7 +273,7 @@ def page(name, result, measured, verdict, funnel_html="", notices=None, notice_p
     surfaces.show(verdict(measured, three_measures.header(measured, measured["healthy"], measured["total"], "healthy and in step",
                                                           official_html=official_status.line(name), with_sum=False),
                           funnel_html))
-    surfaces.show(almanac_risk.card_html(name, almanac_snapshot.read_for_page()))
+    surfaces.show(almanac_risk.card_html(name, almanac_snapshot.read_for_page(), measured["readings"]))
     surfaces.show(surfaces.notice(result["history_note"], "idle"))
     _gaps(name, result, today)
     in_order = [row for members in planes.values() for row in members]
