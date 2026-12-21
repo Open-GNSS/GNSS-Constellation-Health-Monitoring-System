@@ -408,6 +408,13 @@ test("a late branch engine past its hour gets the daily silence line, never anot
   assert.equal(seen.filter((request) => request.url.includes("/runs?") || request.method === "POST").length, 0);
 }));
 
+test("a 403 on a branch names the permission the token lacks", quiet(async () => {
+  const { fetcher } = github({ branches: (name) => (name === "coverage-data" ? 403 : FRESH) });
+  const result = await tick(at("2026-12-17T03:45:00Z"), { ALMANAC: fresh(), GITHUB_TOKEN: "t" }, fetcher);
+  assert.deepEqual(result, { lines: ["FAILED to watch coverage: GitHub answered 403 when asked for branch coverage-data "
+    + "(the token needs Contents: read, docs/infrastructure.md)"], failed: true });
+}));
+
 test("a branch row's branch must be a name", quiet(async () => {
   const table = { ...TABLE, watch: [{ engine: "coverage", branch: 7, workflow: "coverage-map.yml", cadence_hours: 24, grace_hours: 3 }] };
   const { fetcher, seen } = github({ table });

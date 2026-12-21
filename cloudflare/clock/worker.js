@@ -68,7 +68,10 @@ async function ranSince(job, since, token, fetcher) {
 // When a branch last changed: its newest commit's committer time (the branch API carries no file list).
 async function lastCommit(branch, token, fetcher) {
   const response = await fetcher(`https://api.github.com/repos/${REPOSITORY}/branches/${encodeURIComponent(branch)}`, reading(token));
-  if (!response.ok) throw new Error(`GitHub answered ${response.status} when asked for branch ${branch}`);
+  if (!response.ok) {
+    const hint = response.status === 403 ? " (the token needs Contents: read, docs/infrastructure.md)" : "";
+    throw new Error(`GitHub answered ${response.status} when asked for branch ${branch}${hint}`);
+  }
   const date = (await response.json().catch(() => null))?.commit?.commit?.committer?.date;
   if (typeof date !== "string") throw new Error(`branch ${branch} shows no commit time`);
   return date;
