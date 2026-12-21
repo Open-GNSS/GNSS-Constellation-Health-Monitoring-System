@@ -46,5 +46,7 @@ SOURCES = (
                           ("IGS daily navigation file via BKG", "https://igs.bkg.bund.de/"))),
     ("Loss", (("daily coverage file", REPO + "tree/coverage-data"),)),
 )
-DATA = ("Today's risk decisions as data", ALMANAC_URL + "/v1/snapshot/latest")
+# The newest published file's address (its "key"), not the file: the page holds no copy of the address, and fetching
+# it on every Library page is not worth a click saved.
+DATA = ("Data: where the newest published file is (JSON)", ALMANAC_URL + "/v1/snapshot/latest")
 CODE = ("the rules as code", REPO + "blob/main/almanac/risk.py")
