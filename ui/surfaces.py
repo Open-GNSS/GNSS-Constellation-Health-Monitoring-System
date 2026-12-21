@@ -379,7 +379,7 @@ def _sentence_case(text):
 def _notice_link(number, address):
     safe = address if (address or "").startswith(("http://", "https://")) else ""
     if safe:
-        return (f'<a href="{escape(safe)}" target="_blank" rel="noopener">{escape(number)}</a>')
+        return (f'<a class="notice-src" href="{escape(safe)}" target="_blank" rel="noopener">{escape(number)}</a>')
     return escape(number)
 
 
@@ -393,7 +393,8 @@ def _operator_notice_rows(notice, calm, labels):
         head = f"{head} · {escape(published)}"
     subject = _sentence_case(notice.get("subject", ""))
     signals = _notice_signals(notice.get("signals", ""))
-    detail = escape(f"{subject} · {signals}") if subject else escape(signals)
+    # a NANU comes with its own words (type · what it says); a NAGU with its subject and signals
+    detail = escape(notice.get("detail") or " · ".join(part for part in (subject, signals) if part))
     rows = [calm.row(labels["operator_notice"],
                      head + f'<div class="calm-src">{detail}</div>', value_html=True)]
     start = _notice_when(notice.get("start"), "time")

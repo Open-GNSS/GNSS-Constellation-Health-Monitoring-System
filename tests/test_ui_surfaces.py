@@ -533,6 +533,41 @@ def test_contract_satellite_with_a_nagu_shows_notice_not_reason():
     assert "Unavailable from 2026-11-17 until further notice · all signals" in section
 
 
+NANU_EVIDENCE = (
+    "navcen.uscg.gov GPS operational advisory OA 337 of 2026-12-03 "
+    "(https://www.navcen.uscg.gov/sites/default/files/gps/opsadvisory/current_opsadvisory.oa1): svn=G067; prn=06; "
+    "nanu=2026105; nanu_type=FCSTDV; nanu_subject=SVN67 (PRN06) FORECAST OUTAGE JDAY 337/1600 - JDAY 338/0400; "
+    "nanu_start=2026-12-03T16:00:00Z; nanu_stop=2026-12-04T04:00:00Z; "
+    "nanu_page=https://www.navcen.uscg.gov/sites/default/files/gps/nanu/2026/2026105.nnu; read_at=2026-12-03T18:00:00Z"
+)
+
+
+def test_contract_gps_card_quotes_the_nanu_as_a_dotted_link():
+    from almanac import nanu
+    from ui.overview_settings import OPERATOR_NOTICES
+
+    html = surfaces.calm_tile(
+        "NAVSTAR 70", score=100.0, slot="in step", slot_status="ok", style="bezel", checks=[],
+        operating={"value": "not usable", "why": "the operator's own notices", "source": "s"},
+        notice=nanu.card_notice(NANU_EVIDENCE), notice_place=OPERATOR_NOTICES["GPS"],
+    )
+    section = _operating_section(html)
+
+    assert "Its operator marks it not usable: NANU 2026105, from 3 Dec." in html
+    assert ('<a class="notice-src" href="https://www.navcen.uscg.gov/sites/default/files/gps/nanu/2026/2026105.nnu"'
+            in section)
+    assert "FCSTDV · Forecast outage" in section and " · <" not in section
+    assert "3 Dec 16:00 UTC" in section and "4 Dec 04:00 UTC" in section
+    assert ">Reason<" not in section
+
+
+def test_gps_notices_are_published_by_navcen():
+    from ui.overview_settings import OPERATOR_NOTICES
+
+    assert OPERATOR_NOTICES["GPS"]["url"].startswith("https://www.navcen.uscg.gov/")
+    assert "CelesTrak" not in OPERATOR_NOTICES["GPS"]["words"]
+
+
 def test_contract_not_usable_without_a_notice_shows_reason_and_the_nagu_page():
     from ui.overview_settings import OPERATOR_NOTICES
 

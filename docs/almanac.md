@@ -26,17 +26,18 @@ delete that branch. `almanac-status.yml` reports to the Healthchecks.io check `a
 
 **Sources** (`almanac/settings.py` › `SOURCES`): `registry-left-out` (a person's reviewed exclusion, origin
 `person`), `gsc-status` (the European GNSS Service Centre Galileo constellation status page and its NAGU notices,
-origin `operator`), `broadcast-health` (the operator's broadcast health flag in the IGS daily navigation file, via BKG,
+origin `operator`), `gps-nanu` (the US Coast Guard Navigation Center's GPS operational advisory and its NANUs, origin
+`operator`), `broadcast-health` (the operator's broadcast health flag in the IGS daily navigation file, via BKG,
 origin `operator`), `commissioning` (our orbit check: new and still moving to its slot, or parked under 30 days, origin
 `opengnss`), `catalogue` (no signal ID today and operations ended, from the IGS metadata and GCAT, origin `gcat`).
 
-**Rules, in written order** (`STATUS_RULES`, `LIFECYCLE_RULES`; version 2, which moved the operating-status rules down one
-for the GSC rule; the first rule whose source said something decides):
+**Rules, in written order** (`STATUS_RULES`, `LIFECYCLE_RULES`; version 2 moved the operating-status rules down one for the
+GSC rule; version 3 reads rule 2 for GPS from NAVCEN too; the first rule whose source said something decides):
 
 | | operating_status | lifecycle_phase |
 |---|---|---|
 | 1 | a person's exclusion | a person's exclusion |
-| 2 | the operator's Galileo status page at GSC (USABLE: in service; NOT USABLE or NOT AVAILABLE: not usable) | our commissioning check (on its way: drifting to slot; parked under 30 days: commissioning) |
+| 2 | the operator's own status: Galileo from its status page at GSC (USABLE: in service; NOT USABLE or NOT AVAILABLE: not usable); GPS from the NANUs in force at NAVCEN (below) | our commissioning check (on its way: drifting to slot; parked under 30 days: commissioning) |
 | 3 | the operator's broadcast flag (healthy: in service; unhealthy: not usable) | the operator's broadcast flag (operational) |
 | 4 | our commissioning check (testing) | no signal and operations ended (retired) |
 | 5 | no signal and operations ended (retired) | nothing decides: unknown |
@@ -53,6 +54,22 @@ another, or no start time) still gives the table's status, dated from the time t
 evidence. Each GSC assertion's evidence names the page, the satellite, its SV ID, the status word, the NAGU number,
 type, subject and page, the NAGU start and the time read; `/v1/trace/<svn>/operating_status` shows it won and the
 broadcast flag it beat.
+
+**GPS NANUs** (`almanac/nanu.py`, contract in `settings.NANU_TYPES`): NAVCEN's operational advisory
+(`opsadvisory/current_opsadvisory.oa1`, issued daily) lists the NANUs in force (2A forecasts, 2B advisories, kept until 7
+days after the event); the newest NANU (`nanu/current_nanu.nnu`) is added when issued on or after the advisory's day, since
+the advisory lags new NANUs by up to a day. Each NANU text file (`nanu/YYYY/YYYYNNN.nnu`) gives its type, SVN, PRN and
+window. A NANU another one in force references is superseded; FCSTCANC drops its reference. Per satellite the
+highest-numbered NANU that says something about the time read decides: UNUSUFN and FCSTUUFN, not usable from their
+start; a forecast outage (FCSTDV, FCSTMX, FCSTRESCD, FCSTEXTD), not usable inside its window and nothing before or after
+(a forecast ahead is not data about today); a report (UNUSABLE, UNUNOREF, FCSTSUMM), not usable inside its window and in
+service from its stop; USABINIT, in service from its start; DECOM, not usable, then retired; LAUNCH, GENERAL and LEAPSEC,
+nothing. **No NANU in force is no assertion**: the broadcast flag decides. The satellite is the NANU's own SVN, never a PRN
+looked up in our registry (PRNs are reused). An advisory dated more than 2 days before the read states nothing (stderr says
+so). An advisory that cannot be read, an unknown NANU type, or a NANU file that is not that NANU (or whose PRN or type
+differs from the advisory's line) stops the status build like GSC. Evidence names the advisory, SVN, PRN, NANU number,
+type, subject, start, stop and file; evidence_sha256 hashes the NANU file. The satellite card quotes the NANU from that
+evidence: "Its operator marks it not usable: NANU 2026105, from 3 Dec.", the number a dotted link to the file.
 
 **The Geometry page's In service filter** reads the same snapshot (`ui/almanac_status.in_service_names`): only
 satellites whose operating status decision is in service are counted; with no snapshot it leaves out only the

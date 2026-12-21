@@ -522,6 +522,8 @@ button:focus-visible, [role="tab"]:focus-visible, summary:focus-visible, .tt-tri
 .sat-head, .sat-sub { display: flex; align-items: center; gap: 10px; justify-content: space-between; }
 .sat-name { font-weight: 600; overflow-wrap: anywhere; }
 .calm-src { margin-top: 2px; color: var(--muted); font-size: var(--fs-small); line-height: 1.35; }
+/* an operator's notice number (NAGU, NANU) on a card: a source link, dotted under like every source link */
+a.notice-src { color: inherit; text-decoration: underline dotted; text-decoration-thickness: 1px; text-underline-offset: 3px; }
 /* the score in the page's own face, thin: the monospace number face (.num) reads heavy at this size */
 .sat-score-wrap { display: grid; justify-items: end; gap: 2px; }
 .sat-score { font-size: 40px; font-weight: 250; line-height: 1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }

@@ -38,6 +38,7 @@ READ_EVERY_SECONDS = 300   # the dashboard asks the Almanac at most this often p
 # Writers: source IDs, words and precedence are written once here.
 LEFT_OUT_SOURCE = "registry-left-out"
 GSC_SOURCE = "gsc-status"
+NANU_SOURCE = "gps-nanu"
 BROADCAST_SOURCE = "broadcast-health"
 COMMISSIONING_SOURCE = "commissioning"
 CATALOGUE_SOURCE = "catalogue"
@@ -48,6 +49,24 @@ GSC_NAGU_TEXT_URL = (
     "https://www.gsc-europa.eu/sites/default/files/NOTICE_ADVISORY_TO_GALILEO_USERS_NAGU_{number}.txt"
 )
 GSC_STATUS_WORDS = {"USABLE": "in service", "NOT USABLE": "not usable", "NOT AVAILABLE": "not usable"}
+# NAVCEN's documented download points (Programmatically_Accessing_Archives.pdf); the www host answers with a 301.
+NAVCEN_GPS_FILES = "https://www.navcen.uscg.gov/sites/default/files/gps/"
+NANU_ADVISORY_URL = NAVCEN_GPS_FILES + "opsadvisory/current_opsadvisory.oa1"
+NANU_CURRENT_URL = NAVCEN_GPS_FILES + "nanu/current_nanu.nnu"
+NANU_TEXT_URL = NAVCEN_GPS_FILES + "nanu/{year}/{number}.nnu"
+NANU_TIMEOUT_SECONDS = (10, 60)
+NANU_STALE_DAYS = 2   # an advisory older than this (calendar days) stops deciding; it is issued daily
+# What each NANU type states about now (almanac/nanu.py): open = not usable from its start until further notice;
+# forecast = not usable inside its window, nothing before or after; closed = a report: not usable inside its window,
+# in service from its stop; usable = in service from its start; decom = not usable, then retired; cancel = drops the
+# forecast it references; None = nothing about a satellite's status.
+NANU_TYPES = {
+    "UNUSUFN": "open", "FCSTUUFN": "open",
+    "FCSTDV": "forecast", "FCSTMX": "forecast", "FCSTRESCD": "forecast", "FCSTEXTD": "forecast",
+    "UNUSABLE": "closed", "UNUNOREF": "closed", "FCSTSUMM": "closed",
+    "USABINIT": "usable", "DECOM": "decom", "FCSTCANC": "cancel",
+    "LAUNCH": None, "GENERAL": None, "LEAPSEC": None,
+}
 GSC_COLUMNS = (
     "Satellite Name", "SV ID", "Clock", "Status", "Active NAGU", "NAGU Type", "NAGU Subject",
 )
@@ -55,12 +74,14 @@ SOURCES = (
     {"id": LEFT_OUT_SOURCE, "name": "Registry left_out.csv: a person's reviewed exclusion", "origin": "person"},
     {"id": GSC_SOURCE, "name": "European GNSS Service Centre: Galileo constellation status page and its NAGU notices",
      "origin": "operator"},
+    {"id": NANU_SOURCE, "name": "US Coast Guard Navigation Center: GPS operational advisory and its NANUs",
+     "origin": "operator"},
     {"id": BROADCAST_SOURCE, "name": "Broadcast health flag, IGS daily navigation file via BKG", "origin": "operator"},
     {"id": COMMISSIONING_SOURCE, "name": "OpenGNSS commissioning check, analysis/commissioning.py", "origin": "opengnss"},
     {"id": CATALOGUE_SOURCE, "name": "IGS satellite metadata and GCAT catalogue, registry", "origin": "gcat"},
     {"id": RISK_SOURCE, "name": "OpenGNSS risk rules v1, almanac/risk.py", "origin": "opengnss"},
 )
-RULE_VERSION = "2"
+RULE_VERSION = "3"
 STATUS_KIND = "operating_status"
 LIFECYCLE_KIND = "lifecycle_phase"
 # Each kind's rules in written order: (rule id, the source it reads, why, as the page shows it under a satellite).
@@ -69,6 +90,9 @@ STATUS_RULES = (
     ("rule_1_left_out", LEFT_OUT_SOURCE, "a person's reviewed exclusion in the registry"),
     ("rule_2_operator_status", GSC_SOURCE,
      "the operator's own status page, the European GNSS Service Centre"),
+    # the same rule for GPS: the two operators never speak about the same satellite (version 3)
+    ("rule_2_operator_status", NANU_SOURCE,
+     "the operator's own notices, the US Coast Guard Navigation Center's NANUs"),
     ("rule_3_broadcast_health", BROADCAST_SOURCE, "the operator's own broadcast health flag"),
     ("rule_4_commissioning", COMMISSIONING_SOURCE, "still moving to its slot or settling, by our orbit check"),
     ("rule_5_no_signal_and_ops_ended", CATALOGUE_SOURCE, "no signal ID today, and the catalogue says operations ended"),

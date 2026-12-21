@@ -98,8 +98,8 @@ REASON_PLACE_PREFIX = "The operator's notices: "
 OPERATOR_NOTICES = {
     "Galileo": {"words": "European GNSS Service Centre, notices to Galileo users (NAGU)",
                 "url": "https://www.gsc-europa.eu/system-service-status/nagu-information"},
-    "GPS": {"words": "US Coast Guard Navigation Center notices (NANU), CelesTrak's copy",
-            "url": "https://celestrak.org/GPS/NANU/"},
+    "GPS": {"words": "US Coast Guard Navigation Center notices (NANU)",
+            "url": "https://www.navcen.uscg.gov/gps-nanus-almanacs-opsadvisories-sof"},
     "QZSS": {"words": "QZSS notices to users (NAQU)", "url": "https://sys.qzss.go.jp/dod/en/naqu/index.html"},
     "BeiDou": {"words": "BeiDou's test and assessment centre (CSNO-TARC)"},
     "GLONASS": {"words": "the GLONASS Information and Analysis Center (IAC)"},
