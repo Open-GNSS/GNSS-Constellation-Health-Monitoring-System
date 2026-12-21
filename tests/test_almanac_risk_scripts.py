@@ -69,6 +69,46 @@ def test_satcat_group_and_outside_rows_are_checked_without_inventing_missing_dat
     assert len(calls) == 2 and "CATNR=99999" in calls[1] and len(sources) == 2
 
 
+def test_satcat_timeout_is_tried_again_before_the_build_stops(monkeypatch):
+    # Run 50634762703 (20 Dec 14:03 UTC): one CelesTrak read timed out and the whole risk build failed.
+    job = script()
+    calls, waits = [], []
+    def get(url, **kwargs):
+        calls.append(url)
+        if len(calls) == 1:
+            raise requests.exceptions.ReadTimeout("Read timed out. (read timeout=12)")
+        return reply("NORAD_CAT_ID,LAUNCH_DATE\n41550,2016-05-24\n")
+    monkeypatch.setattr(requests, "get", get)
+    monkeypatch.setattr(job.time, "sleep", waits.append)
+    rows, _ = job._satcat({"41550"})
+    assert rows == [{"NORAD_CAT_ID": "41550", "LAUNCH_DATE": "2016-05-24"}] and len(calls) == 2 and waits
+
+
+def test_satcat_still_unreachable_after_every_try_stops_the_build(monkeypatch):
+    job = script()
+    calls = []
+    def get(url, **kwargs):
+        calls.append(url)
+        raise requests.exceptions.ConnectTimeout("Connection to celestrak.org timed out. (connect timeout=12)")
+    monkeypatch.setattr(requests, "get", get)
+    monkeypatch.setattr(job.time, "sleep", lambda seconds: None)
+    with pytest.raises(status_script.SourceReadError):
+        job._satcat({"41550"})
+    assert len(calls) == job.SATCAT_TRIES
+
+
+def test_unreadable_satcat_body_is_not_tried_again(monkeypatch):
+    job = script()
+    calls = []
+    def get(url, **kwargs):
+        calls.append(url)
+        return reply("<html>failure</html>")
+    monkeypatch.setattr(requests, "get", get)
+    with pytest.raises(status_script.SourceReadError):
+        job._satcat({"41550"})
+    assert len(calls) == 1
+
+
 @pytest.mark.parametrize("body", ["<html>failure</html>", "NORAD_CAT_ID,OTHER\n", "NORAD_CAT_ID,LAUNCH_DATE\n41550,not-date\n"])
 def test_unreadable_satcat_is_not_silence(monkeypatch, body):
     job = script()

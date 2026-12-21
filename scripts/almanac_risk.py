@@ -9,6 +9,7 @@ import math
 from pathlib import Path
 import subprocess
 import sys
+import time
 
 import requests
 
@@ -44,12 +45,31 @@ def _orbits(path):
         raise SourceReadError("orbit-data/latest_gnss.json", str(error)) from error
 
 
+SATCAT_TRIES = 3          # CelesTrak timed out from GitHub's runners on 19 and 20 Dec (runs 50545336661, 50634762703)
+SATCAT_WAIT_SECONDS = 30  # between tries: about a minute in all before the build stops
+
+
+def _get(url):
+    """One answer from CelesTrak, trying again only when it could not be reached or answered 5xx/429."""
+    for attempt in range(1, SATCAT_TRIES + 1):
+        try:
+            reply = requests.get(url, timeout=12)
+            if reply.status_code != 429 and reply.status_code < 500:
+                return reply
+            if attempt == SATCAT_TRIES:
+                return reply
+        except (requests.ConnectionError, requests.Timeout):
+            if attempt == SATCAT_TRIES:
+                raise
+        time.sleep(SATCAT_WAIT_SECONDS * attempt)
+
+
 def _satcat(wanted):
     """GNSS group, then each absent catalogue number; an unreadable source stops the whole build."""
     sources = []
     def read(url, *, single=False):
         try:
-            reply = requests.get(url, timeout=12)
+            reply = _get(url)
             reply.raise_for_status()
             raw = reply.content
             text = raw.decode("utf-8-sig")
