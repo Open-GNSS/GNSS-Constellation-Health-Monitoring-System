@@ -148,7 +148,11 @@ MEANINGS = {
 # What a plane card's figures mean (ui/meo_overview.py, analysis/meo_geometry.plane_drift), in the same shape.
 PLANE_MEANINGS = {
     "In step": ("In step", [("What", "the satellites whose gaps to their neighbours along the plane are within the "
-                                     "limit of the gaps between their slots")]),
+                                     "limit of the gaps between their slots"),
+                            ("Counted", "in service only: one its operator marks not usable, or with no operating "
+                                        "status, is not in step"),
+                            ("Out of", "the plane's satellites in service, not usable or with no operating status, as "
+                                       "the health count; testing, spare and retired are left out")]),
     "Outside a limit": ("Outside a limit", [("What", "the satellites with any measure outside its limit, then which "
                                                        "measures: the ones the table below marks outside")]),
     "Node": ("Node", [("What", "how far this plane's ascending node (where it crosses the equator going north) sits "

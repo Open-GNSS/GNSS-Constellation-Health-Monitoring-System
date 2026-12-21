@@ -62,3 +62,16 @@ def test_funnel_is_a_column_per_satellite_with_why_in_each_square():
     assert html.count('class="sg-row"') == 4 and html.count("sg-sq ") == 4 * 5 + 4   # 4 rows of 5, then the key
     assert "<b>D</b><br>set aside: not scored" in html and "<b>E</b><br>new since 2026-11-01" in html
     assert "<b>C</b><br>outside its longitude deadband" in html and "<b>B</b><br>score 67: below 80" in html
+
+
+def test_the_funnel_does_not_count_a_satellite_its_operator_marks_not_usable_as_in_step():
+    sats = [{"name": "E01", "group": "A", "score": 95, "station": True, "operating_status": "not usable"},
+            {"name": "E02", "group": "A", "score": 95, "station": True, "operating_status": "in service", "ok": True},
+            {"name": "E03", "group": "A", "score": 95, "station": True, "operating_status": "unknown"}]
+    measured = _measured(name="Galileo", sats=sats, total=3, healthy=1)
+    result = {"health": pd.DataFrame({"Satellite": ["E01", "E02", "E03"]}), "set_aside": [], "moving": {}}
+    html = nh.funnel(measured, result)
+    row = html.split("In step in its plane", 1)[1]
+    assert row.split("</b>", 1)[0].endswith("<b>1")   # E02 only, of the header's 3
+    assert "<b>E01</b><br>in step in its plane, but its operating status is not usable" in html
+    assert "<b>E03</b><br>in step in its plane, but its operating status is no data" in html

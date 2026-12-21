@@ -386,7 +386,7 @@ def test_the_tile_chart_draws_the_geometry_graph_s_edges_from_the_map_s_data(mon
 def test_the_method_explains_the_measure_the_maps_show(monkeypatch):
     assert "<b>PDOP</b>" in "".join(ng._method_table(None, "NavIC"))
     monkeypatch.setattr(ns, "GEO_MEASURES", {**ns.GEO_MEASURES, "metres": ns.GEO_MEASURES["pdop"]})
-    monkeypatch.setattr(ns, "GEO_MEASURE_METHOD", {**ns.GEO_MEASURE_METHOD, "metres": ("Position error{q}: {uere:g} m.", "pdop")})
+    monkeypatch.setattr(ns, "GEO_MEASURE_METHOD", {**ns.GEO_MEASURE_METHOD, "metres": ("Position error{q}.", "pdop")})
     monkeypatch.setattr(ns, "GEO_MEASURE", "metres")
     method = "".join(ng._method_table(None, "NavIC"))
     assert "Position error" in method and "<b>PDOP</b>" not in method
@@ -563,3 +563,16 @@ def test_the_card_draws_the_detail_squares_and_says_so_when_the_fine_file_is_mis
     assert "background:" in coarse and "image/png" not in _svg_text(coarse)
     _, drawn = ng._panel("GPS", doc, doc["sets"][0], date(2026, 12, 18), fine=fine)
     assert "not ready" not in drawn and "image/png" in _svg_text(drawn)
+
+
+def test_the_card_needs_no_assumed_range_error_and_never_says_pdop_times_5_m(monkeypatch):
+    # 21 Dec: the metres come from each satellite's own range error (Geometry), never PDOP × an assumed 5 m
+    doc = _doc(_utc_today().isoformat(), _alone([[150, 160], [170, 180]]))
+    del doc["uere_m"]
+    monkeypatch.setattr(ng, "read", lambda f: doc)
+    card = ng.card("NavIC", {}, {}, 1)
+    assert ns.GEO_UNREADABLE not in card
+    for method in (card, "".join(ng._method_table(None, "NavIC"))):
+        assert not re.search(r"× \d|(?<![\d.])5 m\b", unescape(method))   # "every 15 min" is fine
+    lead, items, note, _ = ns.TIPS["pdop"]
+    assert not any(word.split()[-1] == "m" for _, word in items) and not re.search(r"× \d", note)

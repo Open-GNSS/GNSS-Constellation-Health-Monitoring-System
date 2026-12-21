@@ -324,8 +324,8 @@ def test_the_range_presets_and_custom_dates_are_bounded_by_the_records_held():
 def test_the_range_offers_every_preset_for_navics_year_and_a_custom_start_inside_it():
     at = run()
 
-    assert wheel(at, "window_days")["labels"] == ["30 days", "90 days", "6 months", "1 year"]
-    assert not any(wheel(at, "window_days")["disabled"]) and wheel(at, "window_days")["index"] == 1   # 90 days
+    assert wheel(at, "window_shown")["labels"] == ["30 days", "90 days", "6 months", "1 year"]
+    assert not any(wheel(at, "window_shown")["disabled"]) and wheel(at, "window_shown")["index"] == 1   # 90 days
     start = at.date_input(key="_window_from")
     assert (start.min, start.max) == (date(2025, 10, 4), date(2026, 9, 22))   # oldest record held; 14 days before today
     assert start.value == date(2026, 7, 8)                                     # the 90 days chosen
@@ -334,7 +334,7 @@ def test_the_range_offers_every_preset_for_navics_year_and_a_custom_start_inside
 def test_a_constellation_with_no_records_held_offers_no_preset_and_says_why():
     at = run(lambda at: at.session_state.__setitem__("scope", "GPS"))
 
-    assert wheel(at, "window_days") is None
+    assert wheel(at, "window_shown") is None
     assert not at.get("date_input")
     assert any("No orbit records are held yet." in body for body in htmls(at))
 
@@ -353,7 +353,7 @@ def test_a_custom_start_sets_the_range_to_now_on_every_page():
 def test_a_preset_picked_on_the_wheel_sets_the_range():
     at = run(lambda at: at.session_state.__setitem__("window_days", 182))   # as the wheel's pick does (tests/test_reel.py)
 
-    assert wheel(at, "window_days")["index"] == 2
+    assert wheel(at, "window_shown")["index"] == 2
     assert any("6 months" in body and "182 d · " in body for body in htmls(at))
 
 
@@ -653,3 +653,24 @@ def test_every_link_to_another_site_opens_in_a_new_tab():
                 for tag in re.findall(r"<a\s[^>]*href=\\?[\"']?(?:https?:|\{)[^>]*>", path.read_text())
                 if "_blank" not in tag]
     assert same_tab == []
+
+
+def test_a_constellation_with_less_history_never_shrinks_the_range_the_reader_chose(monkeypatch):
+    # 21 Dec: after GPS (65 days held) NavIC showed "Last 65 days" though it holds a year; the reader never chose 65
+    real = time_range.firsts
+    gps_first = FROZEN.date() - timedelta(days=65)
+    monkeypatch.setattr(time_range, "firsts", lambda names, days, params: {
+        name: gps_first if name == "GPS" else first for name, first in real(names, days, params).items()})
+
+    at = run(lambda at: at.session_state.__setitem__("scope", "GPS"))
+    assert at.session_state["window_days"] == 90 and at.session_state["window_shown"] == 65
+    assert any("GPS history covers 65 days, so this shows 65 of the 90 days you chose." in body for body in htmls(at))
+    assert wheel(at, "window_shown")["labels"][wheel(at, "window_shown")["index"]] == "65 days"
+
+    at.session_state["scope"] = "NavIC"
+    with time_machine.travel(FROZEN, tick=False):
+        at.run()
+    assert not at.exception
+    assert at.session_state["window_days"] == 90 and at.session_state["window_shown"] == 90
+    assert wheel(at, "window_shown")["labels"][wheel(at, "window_shown")["index"]] == "90 days"
+    assert any("90 d · " in body for body in htmls(at)) and not any("history covers" in body for body in htmls(at))
