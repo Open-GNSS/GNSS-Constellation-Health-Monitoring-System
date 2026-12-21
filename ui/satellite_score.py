@@ -29,20 +29,16 @@ ZERO_STATUS = ("not usable", "retired")
 def _loss(file, today):
     """published_loss's figures for a coverage file. Raises LookupError when there are none, so a failed read is asked
     again at the next page (st.cache_data keeps no exception)."""
-    # ponytail: the undated file first, as the job names it today; once #371 is in, this is nutshell_geometry.newest()
-    for each in (file, f"{file}-{today}", f"{file}-{today - timedelta(days=1)}"):
-        doc = nutshell_geometry.read(each)
-        try:
-            day = date.fromisoformat(doc["day"])
-        except (KeyError, TypeError, ValueError):
-            continue
-        if (today - day).days > ns.COVERAGE_OLDEST_DAYS:   # as old as the coverage map refuses: other satellites then
-            continue
-        loss = doc.get("loss")
-        shares = loss.get("by_satellite") if isinstance(loss, dict) else None
-        if isinstance(shares, dict) and all(isinstance(v, (int, float)) and 0 <= v <= 1 for v in shares.values()):
-            return {**loss, "made": str(doc.get("made", "")), "day": f"{day:%-d %b}", "file": each}
-        break   # the newest file holds none: an older one's would be other satellites'
+    doc = nutshell_geometry.newest(file, today)   # today's, else yesterday's: an older one's would be other satellites'
+    try:
+        day = date.fromisoformat(doc["day"])
+    except (KeyError, TypeError, ValueError):
+        raise LookupError(file) from None
+    loss = doc.get("loss")
+    shares = loss.get("by_satellite") if isinstance(loss, dict) else None
+    if (today - day).days <= ns.COVERAGE_OLDEST_DAYS and isinstance(shares, dict) and \
+            all(isinstance(v, (int, float)) and 0 <= v <= 1 for v in shares.values()):
+        return {**loss, "made": str(doc.get("made", "")), "day": f"{day:%-d %b}", "file": nutshell_geometry.day_file(file, day)}
     raise LookupError(file)
 
 

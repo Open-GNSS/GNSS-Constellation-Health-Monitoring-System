@@ -205,7 +205,8 @@ def _published(monkeypatch, doc, name="NavIC"):
     from ui import nutshell_geometry
     satellite_score._loss.clear()
     asked = []
-    monkeypatch.setattr(nutshell_geometry, "read", lambda file: asked.append(file) or (doc if "-" not in file else None))
+    monkeypatch.setattr(nutshell_geometry, "read",
+                        lambda file: asked.append(file) or (doc if doc and file.endswith(str(doc.get("day"))) else None))
     return READ_PUBLISHED(name), asked
 
 
@@ -223,8 +224,10 @@ def test_a_coverage_file_without_usable_figures_gives_none(monkeypatch, doc):
 
 def test_the_figures_are_read_once_for_both_beidou_parts(monkeypatch):
     read, asked = _published(monkeypatch, _file(days_ago=1), "BeiDou-3 MEO")
-    assert read["by_satellite"] == {"a": 1.0} and asked == ["BeiDou"]
-    assert READ_PUBLISHED("BeiDou-3") == read and asked == ["BeiDou"]   # kept, not asked again
+    today = datetime.now(timezone.utc).date()
+    assert read["by_satellite"] == {"a": 1.0} and asked == [f"BeiDou-{today}", f"BeiDou-{today - timedelta(days=1)}"]
+    assert read["file"] == f"BeiDou-{today - timedelta(days=1)}"   # the source links the file it read
+    assert READ_PUBLISHED("BeiDou-3") == read and len(asked) == 2   # kept, not asked again
     _, asked = _published(monkeypatch, None)
     READ_PUBLISHED("NavIC")
-    assert len(asked) == 6   # a failed read is not kept: the next page asks again
+    assert len(asked) == 6   # a failed read is not kept: the next page asks again (3 files each)
