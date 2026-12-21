@@ -51,6 +51,20 @@ SIGNALS_NO_DATA_WORD = "no data"
 # onto the orbit score: an old satellite that others cover for costs the user nothing (the founder, 20 Dec). No data
 # has no chance here on purpose: the score then is the orbit score and the card says what is missing.
 RISK_CHANCE = {"Low risk": 0.0, "Moderate risk": 0.1, "High risk": 0.3}
+# How the Risk card says a satellite's risk word: where it stands in its design life (founder, 21 Dec: "High risk"
+# beside a satellite scoring 100 read as a contradiction). Planes and the constellation keep their risk words. Only
+# the words shown change: the engine's stored values, rule ids and rule texts stay as they are (almanac/settings.py).
+SATELLITE_WORDS = {"Low risk": "Within design life", "Moderate risk": "Near end of design life",
+                   "High risk": "Past design life"}
+RAISED_SHOWN = ("high risk or out of service", "past design life or out of service")   # (as stored, as shown)
+# A satellite with no rule raised: how much of its design life it has used, from the same evidence, in place of the
+# engine's "No risk rule is raised for …", which reads oddly beside "Within design life".
+WITHIN_SAYS = "{name} has used {used}% of its {years:g}-year design life."
+RISK_HOW_SHOWN = {   # the satellite rules' "How we decide" lines in the same words
+    "S0": "A satellite with no raised finding is within design life.",
+    "S4": "A satellite that has used at least 100% of its design life is past design life.",
+    "S5": "A satellite that has used at least 80% but less than 100% of its design life is near end of design life.",
+}
 RISK_ENGINE_SOURCE = ("OpenGNSS risk rules v1", "https://almanac.opengnss.org/v1/snapshot/latest")
 LOSS_READ_EVERY_SECONDS = 3600   # the figures change once a day; Home reads every constellation's, so not each 10 minutes
 LOSS_SOURCE_WORDS = "Coverage file, {day}"

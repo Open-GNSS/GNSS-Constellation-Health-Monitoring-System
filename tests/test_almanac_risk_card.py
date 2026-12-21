@@ -135,7 +135,8 @@ def test_a_no_data_constellation_still_lists_its_planes():
 def test_a_planes_panel_lists_each_satellite_with_its_word():
     """The contract: v1 shows satellites inside the plane panel (review round 1, Grok)."""
     detail = _plane_detail(almanac_risk.card_html("BeiDou-3 MEO", _reading(build_snapshot())), "Plane B")
-    assert "Its satellites" in detail and "C232" in detail   # its PRN when the snapshot has one and re.search(r"(Low|Moderate|High) risk", detail)
+    assert "Its satellites" in detail and "C232" in detail   # its PRN when the snapshot has one
+    assert re.search(r"(Within|Near end of|Past) design life\.", detail)
 
 
 def test_a_part_page_takes_its_word_from_its_own_planes():
@@ -194,7 +195,7 @@ def _headline(html):
 def test_the_headline_names_high_risk_satellites_when_no_plane_is_high():
     """Live GPS card, 18 Dec: "No plane is high risk" above six planes that each hold high-risk satellites."""
     html = almanac_risk.card_html("GPS", _reading(build_snapshot(live_inputs()[0])))
-    assert _headline(html) == "No plane is high risk · 18 of 32 satellites are high risk or out of service."
+    assert _headline(html) == "No plane is high risk · 18 of 32 satellites are past design life or out of service."
 
 
 def test_every_page_headline_counts_the_satellites_its_planes_count():
@@ -217,4 +218,25 @@ def test_every_page_headline_counts_the_satellites_its_planes_count():
 
 def test_one_plane_and_one_satellite_read_in_the_singular():
     line = almanac_risk._high_line([{"word": "High risk", "inputs": {"satellites": {"E201": {"word": "high"}}}}])
-    assert line == "1 of 1 plane is high risk · 1 of 1 satellite is high risk or out of service."
+    assert line == "1 of 1 plane is high risk · 1 of 1 satellite is past design life or out of service."
+
+
+def test_a_satellite_s_risk_reads_as_its_age_and_a_plane_s_keeps_its_word():
+    """Founder, 21 Dec: a satellite says where it stands in its design life ("High risk" beside a 100 read as a
+    contradiction); planes and the constellation keep their risk words. Only the words shown change: the stored
+    values, rule ids and rule texts the engine publishes stay as they are."""
+    assert almanac_risk.SATELLITE_WORDS == {"Low risk": "Within design life", "Moderate risk": "Near end of design life",
+                                            "High risk": "Past design life"}
+    stored = json.dumps(settings.RISK_FINDING_RULES)
+    snap = build_snapshot(live_inputs()[0])
+    html = almanac_risk.card_html("Galileo", _reading(snap))
+    rows = re.findall(r'calm-list-label">E\d+</span><span[^>]*>([^<.]*)\.', html)
+    assert rows and set(rows) <= {"Within design life", "Near end of design life", "Past design life", "Out of service",
+                                  "No data"}
+    assert "Past design life" in rows and not re.search(r'risk-plane-says">[^<]*high risk or', html)
+    assert "satellites assigned to this plane" not in html or "past design life or out of service" in html
+    assert "is past design life or out of service, whatever its operating status" in html   # How we decide
+    assert "No risk rule is raised" not in html and re.search(r"Within design life\. \w+ has used \d+% of its", html)
+    assert re.search(r'risk-plane-face"><b>Plane [ABC]</b>.*?(High|Moderate|Low) risk', html)   # planes keep their words
+    assert json.dumps(settings.RISK_FINDING_RULES) == stored and settings.RISK_WORDS["high"] == "High risk"
+    assert almanac_risk.risk.card(snap, "E201")["word"] in settings.RISK_WORDS.values()   # the engine's card as it was

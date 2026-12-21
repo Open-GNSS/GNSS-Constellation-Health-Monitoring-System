@@ -1,10 +1,12 @@
 """Risk card on a constellation Overview: reads the page snapshot and risk.card data."""
+import math
 from datetime import datetime, timezone
 from html import escape
 
 from almanac import risk, settings
 from evidence.registry_tables import _membership, constellation_names, registry_name
 from ui import calm, systems
+from ui.overview_settings import RAISED_SHOWN, RISK_HOW_SHOWN, SATELLITE_WORDS, WITHIN_SAYS
 
 
 def _letter(view_name):
@@ -44,6 +46,22 @@ def _tone(word):
     return "idle", False, True
 
 
+def _card(snapshot, entity):
+    """risk.card in the words the page shows: a satellite's word as where it stands in its design life, and the
+    findings and rules that name satellites in the same words (ui/overview_settings.py SATELLITE_WORDS)."""
+    card = risk.card(snapshot, entity)
+    stored, shown = RAISED_SHOWN
+    used = card.get("inputs") or {}
+    years = (used.get("design_life") or {}).get("years")
+    within = WITHIN_SAYS.format(name=card.get("name"), used=math.floor(100 * used["used_fraction"]), years=years) \
+        if used.get("used_fraction") is not None and years else None
+    findings = [{**finding, "says": within if finding.get("rule") == "S0" and within else finding["says"].replace(stored, shown),
+                 "how": RISK_HOW_SHOWN.get(finding.get("rule"), finding.get("how", "")).replace(stored, shown)}
+                for finding in card.get("findings") or []]
+    satellite = "used_fraction" in (card.get("inputs") or {})   # only a satellite's evidence carries its age
+    return {**card, "findings": findings, "word": SATELLITE_WORDS.get(card["word"], card["word"]) if satellite else card["word"]}
+
+
 def _first_says(card):
     findings = card.get("findings") or []
     return findings[0]["says"] if findings else ""
@@ -70,7 +88,7 @@ def _high_line(plane_cards):
     if raised:
         sat_part = (
             f"{raised} of {n} satellite{'s' if n != 1 else ''} "
-            f"{'is' if raised == 1 else 'are'} high risk or out of service"
+            f"{'is' if raised == 1 else 'are'} {RAISED_SHOWN[1]}"
         )
         return f"{plane_part} · {sat_part}."
     return f"{plane_part}."
@@ -114,7 +132,7 @@ def _where_rows(snapshot, card):
     """Where the numbers come from, in words: a satellite's own sources, a plane's from its satellites."""
     used = card.get("inputs") or {}
     satellites = [used] if used.get("launch") or used.get("design_life") else \
-        [risk.card(snapshot, svn).get("inputs") or {} for svn in used.get("members") or used.get("assigned") or []]
+        [_card(snapshot, svn).get("inputs") or {} for svn in used.get("members") or used.get("assigned") or []]
     rows = []
     launch = _launch_line([(s.get("launch") or {}).get("check") or "" for s in satellites if s.get("launch")])
     if launch:
@@ -146,7 +164,7 @@ def _detail(title, card, snapshot, *, up_the_chain):
         prn = {row.get("svn"): row.get("prn") for row in (snapshot or {}).get("satellites") or []}
         lines = []
         for svn in own:
-            sat = risk.card(snapshot, svn)
+            sat = _card(snapshot, svn)
             label = prn.get(svn) or svn
             lines.append(calm.row(label, f"{sat.get('word') or 'No data'}. {_first_says(sat)}".strip()))
         sections.append(calm.section("Its satellites", lines))
@@ -198,9 +216,9 @@ def card_html(view_name, reading):
     snapshot = reading.get("snapshot") if reading else None
     letter = _letter(view_name)
     system_name = systems.system_of(view_name)
-    constellation = risk.card(snapshot, letter)
+    constellation = _card(snapshot, letter)
     assessed = {row["entity"] for row in (snapshot or {}).get("decisions") or [] if row.get("kind") == settings.RISK_KIND}
-    plane_cards = [(plane_id, risk.card(snapshot, plane_id)) for plane_id in _plane_ids(view_name, snapshot)
+    plane_cards = [(plane_id, _card(snapshot, plane_id)) for plane_id in _plane_ids(view_name, snapshot)
                    if plane_id in assessed]   # a plane with no tracked satellite is not assessed, so not shown
     on_every_page = set((constellation.get("inputs") or {}).get("planes") or {})
     if plane_cards and on_every_page and {plane_id for plane_id, _ in plane_cards} != on_every_page:
