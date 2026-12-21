@@ -1,6 +1,22 @@
 {
- "generated_at": "2026-12-21T18:52:27Z",
+ "generated_at": "2026-12-21T21:52:38Z",
  "items": [
+  {
+   "address": "https://news.google.com/rss/articles/CBMijgFBVV95cUxNX2d3RThxYkl4RjBZeHl5aEIyVG9qdko0SV9RSkNhTWs1MlRiVVc2QnhJOUxoOWt6dDVLRG1sMlY5N2RKQVNrbE9BOWh3NHFxVGoyT2pMOGxzcUhJWkZlbloxVXA1UXN5a0RQRDVIRnFhNjQ1YjhQNVROdTJCdWtBS1h0anR1dUdvZHVYRmJn?oc=5",
+   "category": "signal and service",
+   "constellations": [
+    "Galileo"
+   ],
+   "fetched_at": "2026-12-21T21:52:38Z",
+   "grade": "",
+   "grade_standing": "not graded",
+   "outlet": "Phys.org",
+   "published_at": "2026-12-21T20:30:01Z",
+   "source_id": "phys.org",
+   "summary": "",
+   "title": "Reprogrammable signal generators will let Galileo satellites create new navigation signals in orbit",
+   "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
+  },
   {
    "address": "https://news.google.com/rss/articles/CBMivgFBVV95cUxQSUNPOWZHY3dVTlZNS0pjY1BRQ0ljMjV6RUNCRFZtZGgtUWMtTV9Xckk2TkNxTG50czI4Wk92RWg0cEFYSnhVNzFMYTZZVGZVSm50V3Z1TkZpY2FDaEJvU1REX0Z4Q2ZwOE1UaTBvVG53dTlQcHRfdW53bFVMVjVJczNHNGxYWWwyblFlR3lmV2xKazRMU0JhSGNkVmJBSkd0WDRZUE5STFMzNnFlQ1lrSVdMVVNxdFNJZFozMV9n?oc=5",
    "category": "signal and service",
@@ -8553,22 +8569,6 @@
    "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
-   "address": "https://news.google.com/rss/articles/CBMizAFBVV95cUxPSDYtVTUyYjJ5d1ZlT0NxdHpMcnZuc0pFSUdiLVEyV0Z4bVh1RERzOFd3QW8tZy1JdTFjaDUxb2NMaXVPQS1FWExSeTJkQlZvX0JuZVZnWVQ2Y0VWMEwwa3J0Z1QzbnpxNFhVMGdMRFQzNWpwb3dvdWhWVVptYnJ1WUtsN0VvRHZPanVhSmN6ck84TEkwUFpBVk82a1VWb1hhUjA4bW9UY0trNXY1dGY2RmV6LUtVTklGWWVyY0NlazJQN1lIT1RtMGVTMlI?oc=5",
-   "category": "launch",
-   "constellations": [
-    "Galileo"
-   ],
-   "fetched_at": "2026-10-21T17:42:37Z",
-   "grade": "D",
-   "grade_standing": "provisional",
-   "outlet": "autoevolution",
-   "published_at": "2026-03-02T08:00:00Z",
-   "source_id": "autoevolution.com",
-   "summary": "",
-   "title": "Europe Working To Upgrade the Galileo GNSS, World's Only Reusable Small Rocket Involved",
-   "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
    "address": "https://news.google.com/rss/articles/CBMiTEFVX3lxTE9obE42MWJfQ05SRklXeTVxd0JKWEgtYUlNT3djQkFoa3dwQ09yMFoxZ21jMG40NHJISzZ5UFVrR2ZhSWhvSHptTXRBNlI?oc=5",
    "category": "other",
    "constellations": [
@@ -8935,15 +8935,6 @@
    "graded_by": "",
    "kind": "outlet found through a discovery feed",
    "name": "The Assam Tribune",
-   "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
-   "reason": "General news outlet"
-  },
-  "autoevolution.com": {
-   "grade": "D",
-   "grade_standing": "provisional",
-   "graded_by": "",
-   "kind": "outlet found through a discovery feed",
-   "name": "autoevolution",
    "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
    "reason": "General news outlet"
   },
@@ -10388,6 +10379,15 @@
    "name": "Payload",
    "note": "",
    "reason": "Specialist space-industry press"
+  },
+  "phys.org": {
+   "grade": "",
+   "grade_standing": "not graded",
+   "graded_by": "",
+   "kind": "",
+   "name": "phys.org",
+   "note": "",
+   "reason": ""
   },
   "pib.gov.in": {
    "grade": "B",
