@@ -112,6 +112,10 @@
 .cov-map .nut-svg img { position: relative; z-index: 1; pointer-events: none; }   /* the picture over the tiles; clicks go through */
 .cov-tile { position: absolute; cursor: pointer; }
 .cov-tile.city { border-radius: 50%; z-index: 2; }
+/* drawn finer, the outline is the drawn square under the pointer (.cov-sub), not the tile that holds it */
+.cov-map.fine .cov-tile:not(.city):hover::after, .cov-map.fine .cov-tile:not(.city).hl::after { content: none; }
+.cov-sub { position: absolute; z-index: 2; pointer-events: none; outline: 2px solid var(--ink); outline-offset: -1px; }
+.cov-sub[hidden] { display: none; }
 /* the outline goes over the picture while the tile stays under it, so a tile the coast cuts keeps its gap when hovered */
 .cov-tile:hover::after, .cov-tile.hl::after { content: ""; position: absolute; inset: 0; z-index: 2; border-radius: inherit;
   outline: 2px solid var(--ink); outline-offset: -1px; }

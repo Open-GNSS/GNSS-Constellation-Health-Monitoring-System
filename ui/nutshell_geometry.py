@@ -66,15 +66,6 @@ def fine_of(name, doc):
         return None
 
 
-def square_words(lat, lon, step):
-    """'10° square 20–30° N, 140–150° W': the extent of the square centred at (lat, lon), whose edges never straddle
-    the equator or the prime meridian (the grid's edges are whole multiples of its step)."""
-    def span(centre, positive, negative):
-        low, high = centre - step / 2, centre + step / 2
-        return f"{abs(high):g}–{abs(low):g}° {negative}" if high <= 0 else f"{low:g}–{high:g}° {positive}"
-    return f"{step:g}° square {span(lat, 'N', 'S')}, {span(lon, 'E', 'W')}"
-
-
 def file_name(name):
     """The coverage file's constellation name: both BeiDou parts read BeiDou."""
     return ns.GEO_BEIDOU_NAME if name in ns.GEO_BEIDOU else name
@@ -456,8 +447,7 @@ def map_html(name, doc, alone, label, colour_by, *, now_min="", carry=True, fine
         la, lo = points["lat"][i], points["lon"][i]
         best, worst, mean = alone["best"][i], alone["worst"][i], alone["mean"][i]
         city = bool(points["city"][i])
-        # drawn finer, a tile's numbers are its detail square's: its heading names that square, which a hover outlines
-        name_i = square_words(la, lo, step) if fine and not city else point_name(points["city"][i], la, lo)
+        name_i = point_name(points["city"][i], la, lo)
         left, top, wide, tall = ((x(lo) - 6, y(la) - 6, 12, 12) if city else
                                  (x(lo - step / 2), y(la + step / 2), step * k, step * k))
         # no tabindex: a tap that focused the span could scroll the page and close the detail it opened
@@ -468,6 +458,8 @@ def map_html(name, doc, alone, label, colour_by, *, now_min="", carry=True, fine
                            + ("" if fine and not city else f";background:{band_css(best if colour_by == 'best' else worst)}")),
                  "aria-label": (f"{name_i}: best {measure()['name']} {_value_words(best)}, average {measure()['name']} "
                                 f"{'no position all day' if mean is None else _value_words(mean)}, worst {_value_words(worst)}")}
+        if fine and not city:   # its centre: the page script finds the drawn square under the pointer inside it
+            attrs["data-ll"] = f"{la:g},{lo:g}"
         if carry:
             attrs.update({"data-name": name_i, "data-near": "" if city else nearest_place(name, la, lo), "data-p": encode_day(alone["values"][i], alone["per_unit"]),
                           "data-s": encode_seen(alone["seen"][i]),
@@ -486,8 +478,12 @@ def map_html(name, doc, alone, label, colour_by, *, now_min="", carry=True, fine
                           "mean": ns.GEO_MEAN_CAPTION.format(**said())},
              "short": ns.GEO_HOVER_WORDS,
              "bands": [[high if high != float("inf") else 1e9, word, status] for word, _, high, status in bands()],
-             "chart": chart_edges()}
-    return (f'<div class="cov-map" data-start="{escape(doc["start"], quote=True)}" data-win="{int(doc["window_minutes"])}" '
+             "chart": chart_edges(),
+             **({"foot": ns.GEO_FINE_FOOT.format(deg=f"{step:g}")} if fine else {})}
+    if fine:   # the drawn square under the pointer, outlined on both maps (_COV_SCRIPT)
+        tiles.append('<span class="cov-sub" hidden></span>')
+    finer = f' data-k="{round(step / fine["draw_deg"])}" data-draw="{fine["draw_deg"]:g}"' if fine else ""
+    return (f'<div class="cov-map{" fine" if fine else ""}"{finer} data-start="{escape(doc["start"], quote=True)}" data-win="{int(doc["window_minutes"])}" '
             f'data-now="{escape(now_min, quote=True)}" data-words="{escape(json.dumps(words), quote=True)}">'
             f'{svg_html[:head]}{"".join(tiles)}{svg_html[head:]}</div>')
 
@@ -671,8 +667,8 @@ def _method_table(doc, name):
 
 _COV_SCRIPT = r"""<script>
 const page = window.parent.document;
-if (!page.getElementById("cov-detail-7")) {
-  const script = page.createElement("script"); script.id = "cov-detail-7";
+if (!page.getElementById("cov-detail-8")) {
+  const script = page.createElement("script"); script.id = "cov-detail-8";
   script.textContent = `(function () {
   // The coverage card (ui/nutshell_geometry.py): hovering a tile outlines it on both maps; a click turns the card's face
   // to that tile's day, drawn in the space the maps take (so the card keeps its size), and Back turns it back.
@@ -697,7 +693,28 @@ if (!page.getElementById("cov-detail-7")) {
     const panel = tile.closest(".cov-panel"); if (!panel) return;
     for (const t of panel.querySelectorAll('.cov-tile[data-i="' + tile.dataset.i + '"]')) t.classList.toggle("hl", on);
   }
-  function float(tile) {   // a small label over the hovered tile: its best, average and worst, as the job stored them
+  // A map drawn finer (data-k drawn squares along a tile's side, each data-draw degrees): the drawn square at the
+  // pointer's share (x, y) across and down a tile centred at (lat, lon), as its column, row and centre.
+  function smallSquare(lat, lon, k, draw, x, y) {
+    const c = Math.min(k - 1, Math.max(0, Math.floor(x * k))), r = Math.min(k - 1, Math.max(0, Math.floor(y * k)));
+    return {c, r, lat: lat + k * draw / 2 - (r + 0.5) * draw, lon: lon - k * draw / 2 + (c + 0.5) * draw};
+  }
+  const deg = (v, pos, neg) => Math.abs(Math.round(v * 100) / 100) + "\u00b0 " + (v < 0 ? neg : pos);
+  const finer = (tile) => tile.dataset.ll !== undefined && tile.closest(".cov-map.fine");
+  function aim(tile, e) {   // outline the drawn square under the pointer on both maps; its tile's day is what it reads
+    const map = tile.closest(".cov-map"), panel = tile.closest(".cov-panel"), r = tile.getBoundingClientRect();
+    const [lat, lon] = tile.dataset.ll.split(",").map(Number), k = +map.dataset.k;
+    const s = smallSquare(lat, lon, k, +map.dataset.draw, (e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height);
+    for (const twin of panel.querySelectorAll('.cov-map.fine .cov-tile[data-i="' + tile.dataset.i + '"]')) {
+      const box = twin.closest(".cov-map").querySelector(".cov-sub"), at = (key) => parseFloat(twin.style[key]);
+      Object.assign(box.style, {left: at("left") + at("width") * s.c / k + "%", top: at("top") + at("height") * s.r / k + "%",
+                                width: at("width") / k + "%", height: at("height") / k + "%"});
+      box.hidden = false;
+    }
+    tile.dataset.small = deg(s.lat, "N", "S") + ", " + deg(s.lon, "E", "W");
+    float(tile, tile.dataset.small);
+  }
+  function float(tile, name) {   // a small label over the hovered tile: its best, average and worst, as the job stored them
     const map = tile.closest(".cov-map"), src = source(tile); if (!map || !src) return;
     const W = wordsOf(map), d = src.dataset, n = +d.n, total = d.s.length;
     let label = map.querySelector(".cov-hover");
@@ -705,8 +722,9 @@ if (!page.getElementById("cov-detail-7")) {
     const row = (k, v) => '<div><span>' + esc(W.short[k]) + '</span><b class="' + (v === "" ? "nodata" : tone(band(W, +v)[2])) + '">' +
       (v === "" ? NO_DATA : sw(band(W, +v)[2]) + (+v).toFixed(W.places) + esc(W.unit) +
         (sw(band(W, +v)[2]) ? " <small>" + esc(band(W, +v)[1]) + "</small>" : "")) + "</b></div>";   // a step names its range
-    label.innerHTML = "<strong>" + esc(d.name) + "</strong>" + row("best", d.b) + row("mean", d.m) + row("worst", d.w) +
-      (d.x ? "<small>" + esc(d.x) + "</small>" : "") + (n ? "<small>no position at " + n + " of " + total + " moments</small>" : "");
+    label.innerHTML = "<strong>" + esc(name || d.name) + "</strong>" + row("best", d.b) + row("mean", d.m) + row("worst", d.w) +
+      (d.x ? "<small>" + esc(d.x) + "</small>" : "") + (n ? "<small>no position at " + n + " of " + total + " moments</small>" : "") +
+      (name && W.foot ? "<small>" + esc(W.foot) + "</small>" : "");
     label.hidden = false;
     // placed by the map's box, over the tile (under it near the top), inside the map's edges: nothing on the page moves
     const m = map.getBoundingClientRect(), t = tile.getBoundingClientRect(), w = label.offsetWidth, h = label.offsetHeight;
@@ -777,18 +795,18 @@ if (!page.getElementById("cov-detail-7")) {
     const reason = fewest < 4 ? "no position: " + fewest + " in view, 4 needed" : "no position: satellites too bunched to solve";
     return reason + " · " + gaps.length + " of " + n + " moments (" + span(gaps.length * win) + "), first at " + hhmm(start, gaps[0] * win) + " UTC";
   }
-  function open(tile) {
+  function open(tile, name) {
     const src = source(tile); if (!src) return;
     const panel = tile.closest(".cov-panel"), maps = panel.querySelector(".cov-maps"), box = panel.querySelector(".cov-detail");
     const map = src.closest(".cov-map"), d = src.dataset, win = +map.dataset.win, start = new Date(map.dataset.start), W = wordsOf(map);
     const missing = why(d, win, start), n = +d.n, total = d.s.length;
     const over = n ? "over " + (total - n) + " of " + total + " moments; " + n + " without a position" : "over all " + total + " moments";
     sink(panel);
-    box.innerHTML = '<div class="cov-dh"><div><b>' + esc(d.name) + "</b><small>" + esc(d.near || "") + "</small></div>" +
+    box.innerHTML = '<div class="cov-dh"><div><b>' + esc(name || d.name) + "</b><small>" + esc(d.near || "") + "</small></div>" +
       '<button type="button" class="cov-back">&larr; ' + BACK + "</button></div>" +
       '<div class="cov-nums">' + number(W, W.captions.best, d.b, d.b ? hhmm(start, +d.bi * win) : "", missing || "no position all day") +
       mean(W, d.m, over) + number(W, W.captions.worst, d.w, d.w ? hhmm(start, +d.wi * win) : "", missing) + "</div>" +
-      (d.x ? '<p class="nut-line">' + esc(d.x) + "</p>" : "");
+      (d.x ? '<p class="nut-line">' + esc(d.x) + "</p>" : "") + (name && W.foot ? '<p class="nut-line">' + esc(W.foot) + "</p>" : "");
     box.hidden = false; panel.classList.add("open");
     const wide = Math.max(280, box.clientWidth), tall = Math.max(200, maps.offsetHeight - box.offsetHeight - 12);
     box.insertAdjacentHTML("beforeend", chart(d, map, wide, tall) +
@@ -799,12 +817,15 @@ if (!page.getElementById("cov-detail-7")) {
     if (!panel || !panel.classList.contains("open")) return;
     panel.classList.remove("open"); sink(panel); const box = panel.querySelector(".cov-detail"); box.hidden = true; box.innerHTML = "";
   }
-  doc.addEventListener("pointerover", (e) => { const t = e.target.closest && e.target.closest(".cov-tile"); if (t) { outline(t, true); float(t); } });
+  doc.addEventListener("pointerover", (e) => { const t = e.target.closest && e.target.closest(".cov-tile");
+    if (t && finer(t)) aim(t, e); else if (t) { outline(t, true); float(t); } });
+  doc.addEventListener("pointermove", (e) => { const t = e.target.closest && e.target.closest(".cov-tile"); if (t && finer(t)) aim(t, e); });
   doc.addEventListener("pointerout", (e) => { const t = e.target.closest && e.target.closest(".cov-tile");
-    if (t) { outline(t, false); const map = t.closest(".cov-map"); if (map) sink(map); } });
+    if (t) { outline(t, false); const map = t.closest(".cov-map"); if (map) sink(map);
+      for (const box of (t.closest(".cov-panel") || doc).querySelectorAll(".cov-sub")) box.hidden = true; } });
   doc.addEventListener("click", (e) => {
     const back = e.target.closest && e.target.closest(".cov-back"); if (back) { shut(back.closest(".cov-panel")); return; }
-    const t = e.target.closest && e.target.closest(".cov-tile"); if (t) open(t);
+    const t = e.target.closest && e.target.closest(".cov-tile"); if (t) open(t, finer(t) ? t.dataset.small : "");
   });
   doc.addEventListener("keydown", (e) => { if (e.key === "Escape") for (const p of doc.querySelectorAll(".cov-panel.open")) shut(p); });
 })();`;

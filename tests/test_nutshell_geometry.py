@@ -1,4 +1,5 @@
 """Coverage map card: reads the daily file only, colours tiles by PDOP bands, and never computes sky geometry on the page."""
+import json
 import re
 from html import escape, unescape
 from pathlib import Path
@@ -305,7 +306,7 @@ def test_a_click_opens_the_tile_s_day_in_the_card_and_hover_only_outlines():
     hover = body[body.index('addEventListener("pointerover"'):body.index('addEventListener("pointerout"')]
     assert "outline(" in hover and "open(" not in hover
     click = body[body.index('addEventListener("click"'):]
-    assert "open(t)" in click and "shut(" in click and "Escape" in body
+    assert "open(t, " in click and "shut(" in click and "Escape" in body
     assert "no position: \" + fewest + \" in view, 4 needed" in body or "in view, 4 needed" in body
     assert "wordsOf(map)" in ng._COV_SCRIPT and "cov-detail-float" not in ng._COV_SCRIPT
 
@@ -485,11 +486,36 @@ def _fine_for(doc, alone, step=10.0):
     return {"draw_deg": ns.GEO_DRAW_DEG, "best": [1.5] * len(lats), "worst": [30.0] * len(lats)}, lats, lons
 
 
-def test_square_words_name_the_detail_square():
-    assert ng.square_words(25.0, -145.0, 10) == "10° square 20–30° N, 140–150° W"
-    assert ng.square_words(-5.0, 175.0, 10) == "10° square 0–10° S, 170–180° E"   # the equator and the date line
-    assert ng.square_words(85.0, -175.0, 10) == "10° square 80–90° N, 170–180° W"   # the pole
-    assert ng.square_words(22.5, 72.5, 5) == "5° square 20–25° N, 70–75° E"
+def test_the_page_script_finds_the_drawn_square_under_the_pointer_in_its_tile():
+    """_COV_SCRIPT's smallSquare, run in node: at any point of a tile, the drawn square under it is the one
+    coverage_data.drawn_centres puts there, at the date line, the poles and a regional tile too; at the tile's very
+    edges it stays inside the tile."""
+    import json
+    import shutil
+    import subprocess
+    from ui.coverage_data import drawn_centres
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("node is not installed")
+    script = ng._COV_SCRIPT.split("script.textContent = `", 1)[1]
+    function = re.search(r"function smallSquare[\s\S]*?\n  }", script).group(0)
+    cases = []
+    for lat, lon, step in ((85.0, -175.0, 10), (-85.0, 175.0, 10), (5.0, 5.0, 10), (22.5, 72.5, 5)):
+        k = round(step / ns.GEO_DRAW_DEG)
+        lats, lons = drawn_centres([lat], [lon], step, ns.GEO_DRAW_DEG)
+        for la, lo in zip(lats, lons):   # the pointer at each drawn square's centre and near its corners
+            for dx, dy in ((0, 0), (-0.49, -0.49), (0.49, 0.49)):
+                x = (lo + dx * ns.GEO_DRAW_DEG - (lon - step / 2)) / step
+                y = ((lat + step / 2) - (la + dy * ns.GEO_DRAW_DEG)) / step
+                cases.append([lat, lon, k, ns.GEO_DRAW_DEG, x, y, la, lo])
+        cases += [[lat, lon, k, ns.GEO_DRAW_DEG, 0, 0, lat + step / 2 - ns.GEO_DRAW_DEG / 2, lon - step / 2 + ns.GEO_DRAW_DEG / 2],
+                  [lat, lon, k, ns.GEO_DRAW_DEG, 1, 1, lat - step / 2 + ns.GEO_DRAW_DEG / 2, lon + step / 2 - ns.GEO_DRAW_DEG / 2]]
+    run = (function + "; const cases = " + json.dumps(cases) + ";"
+           "console.log(JSON.stringify(cases.map(([la, lo, k, d, x, y]) => smallSquare(la, lo, k, d, x, y))));")
+    found = json.loads(subprocess.run([node, "-e", run], capture_output=True, text=True, check=True).stdout)
+    for (*_, want_lat, want_lon), got in zip(cases, found):
+        assert (round(got["lat"], 6), round(got["lon"], 6)) == (round(want_lat, 6), round(want_lon, 6))
+        assert -180 < got["lon"] < 180 and -90 < got["lat"] < 90
 
 
 def test_drawn_finer_a_hover_or_click_on_any_small_square_reads_its_detail_square():
@@ -508,7 +534,12 @@ def test_drawn_finer_a_hover_or_click_on_any_small_square_reads_its_detail_squar
         box = {key: float(v) for key, v in style[f // k2].items()}
         assert box["left"] < x < box["left"] + box["width"] and box["top"] < y < box["top"] + box["height"]
     first = unescape(spans[0])
-    assert 'data-name="10° square 20–30° N, 140–150° W"' in first and 'data-w="7.5"' in first and 'data-p="' in first
+    # the tile carries its detail square's day and centre; the page script names and outlines the drawn square in it
+    assert 'data-ll="25,-145"' in first and 'data-w="7.5"' in first and 'data-p="' in first
+    assert '<div class="cov-map fine" data-k="4" data-draw="2.5" ' in html and '<span class="cov-sub" hidden></span>' in html
+    words = json.loads(unescape(re.search(r'data-words="([^"]+)"', html).group(1)))
+    assert words["foot"] == ns.GEO_FINE_FOOT.format(deg="10") == "Figures for the 10° square around it"
+    assert "foot" not in json.loads(unescape(re.search(r'data-words="([^"]+)"', ng.map_html("GPS", doc, alone, "x", "worst")).group(1)))
     drawn = _svg_text(html)
     assert "image/png" in drawn and 'image-rendering:pixelated' in drawn
 

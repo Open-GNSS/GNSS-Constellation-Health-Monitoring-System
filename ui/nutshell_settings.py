@@ -185,6 +185,9 @@ GEO_UNIT_NONE = "anywhere in {area} at any moment {when}"
 GEO_STALE_LINE = "Today's map has not been worked out yet; this is {date}'s."
 # When the drawing grid's file (GEO_DRAW_DEG) is missing or not the detail file's day, the detail squares are drawn.
 GEO_DRAWN_COARSE = "Drawn in {grid}° squares: the {draw}° colours for this day are not ready."
+# Drawn finer, a hover or click names the drawn square but reads the detail square that holds it (the founder, 21 Dec):
+# this one muted line at the foot of the label and the card says so.
+GEO_FINE_FOOT = "Figures for the {deg}° square around it"
 GEO_NO_MAP_TITLE = "{name}: no coverage map for today"
 GEO_NEWEST_FILE = "The newest coverage file is for {date}"
 GEO_UNREADABLE = "The coverage file could not be read"
