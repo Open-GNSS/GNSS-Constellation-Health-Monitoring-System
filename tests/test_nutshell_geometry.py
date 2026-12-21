@@ -297,7 +297,7 @@ def test_the_method_names_the_satellites_counted(monkeypatch):
 
 def test_a_tile_names_its_nearest_named_place():
     assert ng.nearest_place("NavIC", 28.6, 77.2) == "nearest named place: Delhi, 0 km away"
-    assert ng.nearest_place("GPS", 0.0, -160.0).startswith("nearest named place: Honolulu, ")
+    assert ng.nearest_place("GPS", 0.0, -160.0).startswith("nearest named place: Ka Lae, ")   # a GPS place of interest
 
 
 def test_a_click_opens_the_tile_s_day_in_the_card_and_hover_only_outlines():

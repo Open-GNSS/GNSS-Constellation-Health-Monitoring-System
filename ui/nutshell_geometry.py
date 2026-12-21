@@ -27,7 +27,7 @@ from ui.figures.geometry import latlon_words, metre_steps
 
 WIDTH = 440
 _STATUS_COLOUR = {"ok": palette.OK, "warn": palette.WARN, "bad": palette.BAD}
-_COMPASS = re.compile(r"^((North|South|East|West)ernmost|Capital) ")
+_COMPASS = re.compile(r"^((North|South|East|West)ernmost|Capital|.*[Cc]ontrol ([Cc]entre|[Ss]tation)) ")   # a role, then the place
 _MASK_TIP = 0
 
 
@@ -91,7 +91,8 @@ def pct(share):
 
 
 def short_name(place):
-    """"Northernmost (Siachen Glacier)" -> "Siachen Glacier"; "Tokyo, Japan" -> "Tokyo"."""
+    """"Northernmost (Siachen Glacier)" -> "Siachen Glacier"; "Galileo Control Centre (Fucino, Italy)" -> "Fucino";
+    "Tokyo, Japan" -> "Tokyo"."""
     inner = place[place.find("(") + 1:place.rfind(")")] if _COMPASS.match(place) else place.split(" (")[0]
     return inner.split(" - ")[-1].split(", ")[0]
 
@@ -304,19 +305,27 @@ def _frame(lats, lons, others, step):
             snap(min(la) - step / 2, False), snap(max(la) + step / 2, True))
 
 
-def _label(x, y, text, taken, size=12):
-    wide = 0.58 * size * len(text)
-    spots = [(x + 7, y + 4, "start", x + 7), (x - 7, y + 4, "end", x - 7 - wide),
-             (x, y - 9, "middle", x - wide / 2), (x, y + 17, "middle", x - wide / 2)]
-    boxes = [(x0, x0 + wide, ty - size + 2, ty + 2) for _, ty, _, x0 in spots]
+def _label(x, y, text, taken, sizes=(12, 10)):
+    """A place's name beside its dot, at the first of eight spots around it that runs into no other name or dot, a
+    smaller size tried when none is clear at the first, and nothing when none is at either (its dot still marks it),
+    so names never run over each other."""
     clear = lambda b: 0 <= b[0] and b[1] <= WIDTH and not any(b[0] < t[1] and t[0] < b[1] and b[2] < t[3] and t[2] < b[3]
                                                               for t in taken)
-    pick = next((i for i, b in enumerate(boxes) if clear(b)), 0)
-    taken.append(boxes[pick])
-    tx, ty, anchor, _ = spots[pick]
-    return nutshell.el("text", {"x": f"{tx:.1f}", "y": f"{ty:.1f}", "font_size": size, "fill": palette.INK,
-                                "stroke": palette.WELL, "stroke_width": 3, "paint_order": "stroke",
-                                "stroke_linejoin": "round", "text_anchor": anchor}, text)
+    for size in sizes:
+        wide = 0.58 * size * len(text)
+        spots = [(x + 7, y + 4, "start", x + 7), (x - 7, y + 4, "end", x - 7 - wide),
+                 (x, y - 9, "middle", x - wide / 2), (x, y + 17, "middle", x - wide / 2),
+                 (x + 5, y - 6, "start", x + 5), (x - 5, y - 6, "end", x - 5 - wide),
+                 (x + 5, y + 15, "start", x + 5), (x - 5, y + 15, "end", x - 5 - wide)]
+        boxes = [(x0, x0 + wide, ty - size + 2, ty + 2) for _, ty, _, x0 in spots]
+        pick = next((i for i, b in enumerate(boxes) if clear(b)), None)
+        if pick is not None:
+            taken.append(boxes[pick])
+            tx, ty, anchor, _ = spots[pick]
+            return nutshell.el("text", {"x": f"{tx:.1f}", "y": f"{ty:.1f}", "font_size": size, "fill": palette.INK,
+                                        "stroke": palette.WELL, "stroke_width": 3, "paint_order": "stroke",
+                                        "stroke_linejoin": "round", "text_anchor": anchor}, text)
+    return ""
 
 
 def _merged(parts):
@@ -428,11 +437,13 @@ def map_html(name, doc, alone, label, colour_by, *, now_min="", carry=True, fine
     else:
         body = list(_cut_lines(west, east, south, north, k, step, tuple(zip(lats, lons)), _gap(step, k)))
     places = {}
-    for place, point in (gs.PLACES[name] if name in ns.GEO_AREAS else gs.GLOBAL_PLACES).items():
+    for place, point in gs.PLACES[name].items():
         places.setdefault(point, place)   # one label where two places share a point
     dots = [*places, *((la, lo) for _, la, lo, _ in outside)]
-    taken = [(x(lo) - 5, x(lo) + 5, y(la) - 5, y(la) + 5) for la, lo in dots]
-    for (la, lo), place in places.items():
+    taken = [(x(lo) - 4, x(lo) + 4, y(la) - 4, y(la) + 4) for la, lo in dots]   # a dot, its edge included
+    # named in order of weight where room is short: the capital, the control centre, the extremes, then other cities
+    weight = lambda item: next((i for i, mark in enumerate(("Capital", "ontrol", "ernmost")) if mark in item[1]), 3)
+    for (la, lo), place in sorted(places.items(), key=weight):
         body += [nutshell.el("circle", {"cx": f"{x(lo):.1f}", "cy": f"{y(la):.1f}", "r": 3, "fill": palette.INK,
                                         "stroke": palette.WELL, "stroke_width": 1.5}),
                  _label(x(lo), y(la), short_name(place), taken)]

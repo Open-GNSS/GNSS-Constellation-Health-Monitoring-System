@@ -1015,13 +1015,13 @@ def test_a_typed_place_moves_the_sky_there_and_a_bad_one_says_why():
 def test_coming_back_to_the_section_the_inputs_show_the_place_still_chosen():
     def setup(at):   # as after another section: the place is kept, the inputs' own state is gone
         _sky_and_ground(at)
-        at.session_state["geo_where_BeiDou-3"] = ("Westernmost (Wuqia, Xinjiang)", 39.7, 75.3)
+        at.session_state["geo_where_BeiDou-3"] = ("Westernmost (Pamirs, Xinjiang)", 39.38, 73.5)
 
     at = run(setup)
 
     args = wheel(at, "geo_pick_BeiDou-3")
-    assert args["labels"][args["index"]] == "Westernmost (Wuqia, Xinjiang)"
-    assert at.text_input(key="geo_coords_BeiDou-3").value == "39.7, 75.3"
+    assert args["labels"][args["index"]] == "Westernmost (Pamirs, Xinjiang)"
+    assert at.text_input(key="geo_coords_BeiDou-3").value == "39.38, 73.5"
 
 
 def test_a_click_on_a_satellite_marker_uses_its_position_not_its_words():
