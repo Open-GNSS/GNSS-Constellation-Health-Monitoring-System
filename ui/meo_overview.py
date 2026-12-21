@@ -89,7 +89,7 @@ def tiles(result, tags=None, calm=False, signals=None, checks=None, operating=No
         html = surfaces.calm_tile(*args[:3], *args[4:], age_html=tags.get(row["name"], ""), unscored="no score", style="bezel",
                                   signals=signals.get(row["name"]), checks=checks.get(row["name"]),
                                   operating=operating.get(row["name"]), as_of=as_of,
-                                  notice=notices.get(row["name"]) or (operating.get(row["name"]) or {}).get("notice"),
+                                  notice=(operating.get(row["name"]) or {}).get("notice") or notices.get(row["name"]),
                                   notice_place=notice_place, scored=scored.get(row["name"])) if calm else \
             surfaces.tile(*args, age_html=tags.get(row["name"], ""))
         out[row["name"]] = (html, healthy(row), health[row["name"]])

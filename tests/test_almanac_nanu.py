@@ -317,3 +317,13 @@ def test_a_newer_nanu_with_the_same_word_renews_the_decision_so_the_card_quotes_
     newer = run("oa-327.oa1", ["2026103", "2026104"], "2026104", "2026-11-22T12:30:00Z", first)
     assert newer["G081"]["value"] == "not usable" and "nanu=2026104" in newer["G081"]["evidence"]
     assert newer["G081"]["supersedes"] == 1
+
+
+def test_an_outage_line_without_a_prn_is_refused_and_a_general_one_skipped():
+    """DeepSeek review: a 2A/2B line that names no satellite must not drop an outage silently."""
+    text = _raw("oa-337.oa1").decode()
+    with pytest.raises(ValueError):
+        nanu.parse_advisory(text.replace("251657Z NOV 2026    06   FCSTDV", "251657Z NOV 2026         FCSTDV").encode())
+    general = text.replace("B. ADVISORIES:", "B. ADVISORIES:\r\n2026079       291526Z SEP 2026         GENERAL      /-/")
+    assert general != text
+    assert [line["number"] for line in nanu.parse_advisory(general.encode())["nanus"]] == ["2026105"]

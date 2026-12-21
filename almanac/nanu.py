@@ -56,8 +56,11 @@ def parse_advisory(raw):
         number, _, prn, kind = got.groups()
         if kind not in settings.NANU_TYPES:
             raise ValueError(f"unknown NANU type {kind!r}")
-        if prn:   # a line naming no satellite states nothing about one
-            nanus.append({"number": number, "prn": f"{int(prn):02d}", "type": kind})
+        if not prn:
+            if settings.NANU_TYPES[kind]:   # an outage that names no satellite must not be dropped silently
+                raise ValueError(f"advisory line for NANU {number} ({kind}) names no PRN")
+            continue   # a general notice states nothing about a satellite
+        nanus.append({"number": number, "prn": f"{int(prn):02d}", "type": kind})
     return {"number": head.group(1), "date": _iso(datetime.strptime(date.group(1).title(), "%d %b %Y"))[:10],
             "nanus": nanus}
 

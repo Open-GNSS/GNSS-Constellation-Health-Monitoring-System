@@ -336,3 +336,15 @@ def test_a_decision_resting_on_a_nanu_carries_its_notice_to_the_card(reading, ga
     assert measured["operating"]["GSAT0205"]["notice"] is None   # the broadcast flag's evidence names no notice
     html = meo_overview.tiles(galileo, calm=True, operating=measured["operating"])["GSAT0201"][0]
     assert 'class="notice-src"' in html and "NANU 2026105" in html
+
+
+def test_the_decisions_own_notice_comes_before_the_news_engines(reading, galileo):
+    """DeepSeek review: the card quotes the notice the decision rests on, not a news-engine copy."""
+    from test_ui_surfaces import NANU_EVIDENCE, NOTICE_2026048
+
+    reading["snapshot"]["decisions"][0]["evidence"] = NANU_EVIDENCE
+    measured = system_summary.summary("Galileo", galileo)
+    html = meo_overview.tiles(galileo, calm=True, operating=measured["operating"],
+                              notices={"GSAT0201": NOTICE_2026048, "GSAT0205": NOTICE_2026048})
+    assert "NANU 2026105" in html["GSAT0201"][0] and "NAGU 2026048" not in html["GSAT0201"][0]
+    assert "NAGU 2026048" in html["GSAT0205"][0]   # no notice behind its decision: the news engine's still shows
