@@ -674,3 +674,11 @@ def test_a_constellation_with_less_history_never_shrinks_the_range_the_reader_ch
     assert at.session_state["window_days"] == 90 and at.session_state["window_shown"] == 90
     assert wheel(at, "window_shown")["labels"][wheel(at, "window_shown")["index"]] == "90 days"
     assert any("90 d · " in body for body in htmls(at)) and not any("history covers" in body for body in htmls(at))
+
+    # under Compare the range fits the shortest history, and the line names only the constellation that holds it
+    at.session_state["compare"], at.session_state["compare_constellations"] = True, ["NavIC", "GPS"]
+    with time_machine.travel(FROZEN, tick=False):
+        at.run()
+    assert not at.exception and at.session_state["window_days"] == 90
+    lines = [body for body in htmls(at) if "history covers" in body]
+    assert lines and all("GPS history covers 65 days" in body and "NavIC" not in body for body in lines)

@@ -253,3 +253,15 @@ def test_a_satellite_its_operator_marks_not_usable_is_not_counted_in_step():
     # operating status not read: every satellite placed in step counts, as before
     assert "2 of 2" in meo_overview._plane_card("A", members, drift, operating={"GSAT0210": {"value": None},
                                                                       "GSAT0211": {"value": None}})
+
+
+def test_a_plane_short_only_because_its_operator_marks_one_not_usable_is_amber_and_its_tooltip_says_the_unread_case():
+    # review 21 Dec: "8 of 9" was drawn grey, the colour of "not judged"; the tooltip said nothing of an unread status
+    from ui import meo_overview
+
+    members = [_in_step("GSAT0210", "E01"), _in_step("GSAT0211", "E02")]
+    drift = {"offset": 0.2, "offset_limit": 2.0, "rate": 0.0, "gap": 1.0, "gap_limit": 8.0}
+    card = meo_overview._plane_card("A", members, drift, operating={"GSAT0210": {"value": "not usable"},
+                                                          "GSAT0211": {"value": "in service"}})
+    assert 'class="chip warn">1 of 2' in card
+    assert "could not be read, every satellite in step is counted" in card

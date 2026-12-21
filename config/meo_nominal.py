@@ -149,8 +149,9 @@ MEANINGS = {
 PLANE_MEANINGS = {
     "In step": ("In step", [("What", "the satellites whose gaps to their neighbours along the plane are within the "
                                      "limit of the gaps between their slots"),
-                            ("Counted", "in service only: one its operator marks not usable, or with no operating "
-                                        "status, is not in step"),
+                            ("Counted", "in service only: one its operator marks not usable, or with no data in "
+                                        "its operating status, is not in step; when operating status could not be "
+                                        "read, every satellite in step is counted"),
                             ("Out of", "the plane's satellites in service, not usable or with no operating status, as "
                                        "the health count; testing, spare and retired are left out")]),
     "Outside a limit": ("Outside a limit", [("What", "the satellites with any measure outside its limit, then which "

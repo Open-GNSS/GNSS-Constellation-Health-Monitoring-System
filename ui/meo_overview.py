@@ -235,7 +235,11 @@ def _plane_card(plane, members, drift, scored=None, operating=None):
                      '<span>No plane or slot given yet: nothing to score it against</span>')
         return surfaces.raised(f'<div class="facts">{"".join(facts)}</div>',
                                title=f"{NOT_PLANES[plane]} · {len(members)}")
-    out_of_step = any(state_of(row)[0] == palette.SLOT_OFF for row in members)
+    status = {row["name"]: ((operating or {}).get(row["name"]) or {}).get("value") for row in members}
+    # short of the count for a known reason: out of step, or in step but its operator's status keeps it out (not grey)
+    out_of_step = any(state_of(row)[0] == palette.SLOT_OFF or (
+        state_of(row)[0] == palette.SLOT_IN and almanac_status.inside(status[row["name"]])
+        and not almanac_status.placed(status[row["name"]], True)) for row in members)
     rate, offset = drift["rate"], drift["offset"]
     moving = "steady" if abs(rate) < 0.005 else f"{abs(rate):.2f}° a year" + (   # away from or back to the pattern;
         "" if abs(offset) < 0.05 else ", away" if rate * offset > 0 else ", back")   # neither from a node shown at 0.0°

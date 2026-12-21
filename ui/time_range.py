@@ -93,7 +93,8 @@ def shown(chosen, held):
 
 
 def fit_line(names, chosen, held):
-    """The plain line when the days shown are fewer than the reader chose, else ""."""
+    """The plain line when the days shown are fewer than the reader chose, else "". `names`: the constellations
+    holding only `held` days (under Compare, the one with the least history)."""
     if shown(chosen, held) == chosen:
         return ""
     return f"{', '.join(names)} history covers {words(held)}, so this shows {held} of the {words(chosen)} you chose."
@@ -116,7 +117,7 @@ def control(names, params):
     first = max((f for f in first_of.values() if f), default=None)   # the span they all share
     held = held_days(first, today)
     window_days = st.session_state["window_shown"] = shown(chosen, held)   # for display only: never written back
-    fit = fit_line(names, chosen, held)
+    fit = fit_line([name for name, f in first_of.items() if f == first], chosen, held)   # who holds the least
     with st.container(key="range"):
         label = f"Last {words(window_days)}" if held >= MIN_DAYS else ("Only " + words(held) if held else "No records yet")
         with st.popover(label, icon=":material/date_range:", help=fit or None):
