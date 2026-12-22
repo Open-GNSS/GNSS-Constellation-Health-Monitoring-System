@@ -1,6 +1,38 @@
 {
- "generated_at": "2026-12-22T09:52:42Z",
+ "generated_at": "2026-12-22T12:53:04Z",
  "items": [
+  {
+   "address": "https://news.google.com/rss/articles/CBMisgFBVV95cUxNaWFhX243VHlBYVAzQ2xfdmI1UGkzU0ZveUdHT3Z0cWJzOTFXTnFPalY3aklmZHFLTXZydGFyaWRXNjVoX3FGeUw1cFJzY20tcUJKZGk0bF9wZjdPdl9uSkM4eHlRaEQ4SXBhRHhzc2UxX29vZmNyT1pIUnQ3QXp1UDRSdVAxV21xMlZ4QlltRC1LNXZfNVZzaWs3TzZ2ckhvOTZLQUVNSjljWXBORGJ3YTVn?oc=5",
+   "category": "other",
+   "constellations": [
+    "Galileo"
+   ],
+   "fetched_at": "2026-12-22T12:52:44Z",
+   "grade": "C",
+   "grade_standing": "provisional",
+   "outlet": "GIM International",
+   "published_at": "2026-12-22T12:05:20Z",
+   "source_id": "gim-international.com",
+   "summary": "",
+   "title": "New 'brains' for Galileo's second-generation satellites reach key milestones",
+   "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMiugFBVV95cUxQMjN1cGhrZmFSTjdyVHJFVHRXTF9qMWZ2STBOLWtaa3NWRko4dXZ3c2JUT3UtLUo1WkZyX1RfRHZwcHFncmRtM0JaUDBXZWRVZ0ptVXpBb0Z6V0phZFNlQVZ2SVZtSXctUlRYVDQ4b1BiMkU2V2RmVGVzQlBfaDBUMk9jZm53VTBQQ2FYNnJmVlNlWVJtUGFpcVRfbDdWa3NiRlgwUGUxYndxQk5LdkR4U0lUaDVTWDdCZFE?oc=5",
+   "category": "signal and service",
+   "constellations": [
+    "Galileo"
+   ],
+   "fetched_at": "2026-12-22T12:52:44Z",
+   "grade": "",
+   "grade_standing": "not graded",
+   "outlet": "aviationtoday.in",
+   "published_at": "2026-12-22T10:58:31Z",
+   "source_id": "aviationtoday.in",
+   "summary": "",
+   "title": "ESA Advances Development Of New Galileo Second-Generation Navigation Signal Generators",
+   "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
+  },
   {
    "address": "https://news.google.com/rss/articles/CBMikAFBVV95cUxPRDZ0cEFQWHNWNmJJaWlacjg5bkx3UzVhb2lybE9XVV83RVVPWklrWDBoRXpnMGtZWTZOY1d1MTZCcS01aWIyLVBWZjFMY1AyaldDVTBHRDdrdV9JR0tXNGJqVE1jczFJbDQ3cmVoV0o2dmM5RzdIZ1VxWEtSdzczZ2RFajlHQl9mekpzeTlpZDE?oc=5",
    "category": "signal and service",
@@ -8313,22 +8345,6 @@
    "via": "https://news.google.com/rss/search?q=BeiDou+satellite&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
-   "address": "https://news.google.com/rss/articles/CBMisAFBVV95cUxOVmR0NkFRbmlDY2RhNFF4b09rMWR1RG5EU2l1ZnEzQUFSZVdteFNmZGNqQWRaRjJPMDNLTF9VS1FlSzRzM1hUUi02YUs2emstaEtkZ21QNmpfbXdneTZyYTBVVFhZT2ltbzdrejZjZWVJZERiZkVuVkMyYy15eW1Qem00cXU4WXZXOTRKYU5jMnFxU05SczNRVDlHcUZ4T3RVbDRNLTc1MUw4Sk9UNjlJbQ?oc=5",
-   "category": "launch",
-   "constellations": [
-    "Galileo"
-   ],
-   "fetched_at": "2026-10-19T22:40:40Z",
-   "grade": "C",
-   "grade_standing": "provisional",
-   "outlet": "www.yacht.de",
-   "published_at": "2026-03-25T07:00:00Z",
-   "source_id": "yacht.de",
-   "summary": "",
-   "title": "GPS alternative Celeste strengthens Galileo: ESA launches on 25 March 2026",
-   "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
    "address": "https://news.google.com/rss/articles/CBMiuAFBVV95cUxOX3RGME05MDF5TEE2UXltU2F6d0Z5YmpKeXZSdmZzNW45ZW1DNlNoVGxET3JMeF9ER2ZOSC1OZTVkLTBEY2pJdnZRY2pqeUgtcHFwZE5nMFB0NUdQUlhybkZsT1RwMXV0WW1sM2FsU1p6ZVFISTJRVUFqdUxQSTNVcGxMd3ctaFROTk1odEdaTmRzZ21aTFQySjBnWWtiX3Q2Nm1GajBQSjhGa3dlLV9qYWNoN1NHVy05?oc=5",
    "category": "other",
    "constellations": [
@@ -8391,22 +8407,6 @@
    "summary": "",
    "title": "China's BeiDou Navigation Satellite System to undergo in-orbit upgrade",
    "via": "https://news.google.com/rss/search?q=BeiDou+satellite&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
-   "address": "https://news.google.com/rss/articles/CBMinwFBVV95cUxOSFR1YUkyTVlSbHNidFJIdlVtMHFBRGFvUVhjUjRULTE4RGItdkprMGx4UmlOamg2cVByOGQwSm80UHVnWUpPUy13UXM3bmlTVVZIaTJzbENxcXllQ2xsMmlTcjJ5eGJsOTVOdU5WQnlIZmNaUFJJREduVG1ZTXVRRTV1VWREc2lQTEJzalJQN1AzdVoyNGJyUlpKeklkbnc?oc=5",
-   "category": "other",
-   "constellations": [
-    "Galileo"
-   ],
-   "fetched_at": "2026-11-17T16:33:02Z",
-   "grade": "B",
-   "grade_standing": "confirmed",
-   "outlet": "ESA",
-   "published_at": "2026-03-13T15:57:30Z",
-   "source_id": "esa.int",
-   "summary": "",
-   "title": "Galileo satellites",
-   "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
    "address": "https://news.google.com/rss/articles/CBMiYkFVX3lxTE84Tkx1UTZSNUc4eEtUSjV2ZDhMMUVFTWlKZUdPT3ZuOGtoemloWFBtVWtEMkh0N1NiOTlMSzU2Z1hERER3NEN2MDctMkxKZ2IwQ3lwV1JxWWVhVkJrcHY1UUFn?oc=5",
@@ -8913,6 +8913,15 @@
    "name": "Aviation Business Middle East",
    "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
    "reason": "Specialist or trade press in its field"
+  },
+  "aviationtoday.in": {
+   "grade": "",
+   "grade_standing": "not graded",
+   "graded_by": "",
+   "kind": "",
+   "name": "aviationtoday.in",
+   "note": "",
+   "reason": ""
   },
   "awazthevoice.in": {
    "grade": "",
@@ -11076,15 +11085,6 @@
    "name": "XenoSpectrum",
    "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
    "reason": "General news outlet"
-  },
-  "yacht.de": {
-   "grade": "C",
-   "grade_standing": "provisional",
-   "graded_by": "",
-   "kind": "outlet found through a discovery feed",
-   "name": "www.yacht.de",
-   "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
-   "reason": "Specialist or trade press in its field"
   }
  }
 }
