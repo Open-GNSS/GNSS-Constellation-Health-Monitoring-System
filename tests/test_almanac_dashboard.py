@@ -1,6 +1,7 @@
 """Dashboard counts and cards read the same Almanac snapshot. No network."""
 from copy import deepcopy
 from html import unescape
+import json
 import re
 from unittest.mock import Mock
 
@@ -267,3 +268,61 @@ def test_one_status_time_is_said_once_on_home_whether_read_live_or_from_the_cach
     cached = status._age_line({"snapshot": snapshot, "live": False, "error": status.almanac_snapshot.NOT_READ_YET})
     assert live == cached == "Operating status as of 13:43 UTC"
     assert status.combine([{"almanac_line": live}, {"almanac_line": cached}])["almanac_line"] == live
+
+
+def _old(reading):
+    reading["snapshot"]["decisions"].append({"entity": "E205", "kind": "risk", "value": "high", "evidence": json.dumps(
+        {"findings": [{"word": "high", "says": "GSAT0205 has used 126% of its design life.", "rule": "S4"}],
+         "inputs": {"used_fraction": 1.26, "design_life": {"years": 12}}})})
+
+
+@pytest.mark.parametrize("share, score, healthy", [(1.0, 70.0, 0), (0.0, 100.0, 1)])
+def test_healthy_count_and_step_chart_follow_the_tile_s_score(reading, galileo, monkeypatch, share, score, healthy):
+    """GSAT0205 scores 100 on orbit and is past its design life: it counts healthy where others cover for it, and not
+    where none can. The step chart under the header says the same number."""
+    from ui import nutshell_health, satellite_score
+    _old(reading)
+    monkeypatch.setattr(satellite_score, "published_loss", lambda name: {
+        "day": "2026-12-17", "base": 1.0, "by_satellite": {"GSAT0205": share}})
+    measured = system_summary.summary("Galileo", galileo)
+    sat = {sat["name"]: sat for sat in measured["sats"]}["GSAT0205"]
+    assert (measured["healthy"], sat["score"], sat["orbit_score"], sat["ok"]) == (healthy, score, 100, bool(healthy))
+    chart = nutshell_health.funnel(measured, {"set_aside": {}, "moving": {}})
+    assert ("score 70.0: below 80" in chart) is not bool(healthy)
+
+
+def test_the_odd_one_out_is_judged_on_the_orbit_not_on_being_out_of_service():
+    from ui import findings
+    sats = [{"name": f"S{i}", "score": 0.0 if i == 0 else 100.0, "orbit_score": 100.0} for i in range(8)]
+    assert findings.odd({"name": "Galileo", "sats": sats}) == []
+
+
+def test_the_plane_strip_marks_each_satellite_as_its_tile(reading, galileo):
+    """Filled in the tile's colour, hollow red for out of service, and the key says each mark."""
+    from ui import palette
+    from ui.figures.plane_strip import plane_strip
+    for row in galileo["rows"]:
+        row.update(slot=row["signal_id"], slot_at=row["u"])
+    scored = system_summary.summary("Galileo", galileo)["readings"]
+    assert (scored["GSAT0201"]["score"], scored["GSAT0201"]["by"]) == (0.0, "out of service")
+    drift = {"rate": 0.0, "offset": 0.0, "offset_limit": 2, "gap": None, "gap_limit": 2}
+    card = unescape(meo_overview._plane_card("A", galileo["rows"], drift, scored))
+    assert card.count('class="sbelt-spot"') == 3   # every dot can be hovered
+    assert "0.0, out of service" in card and "100.0, orbit" in card
+    sats = [{"name": label, "label": label, "u": u, "slot_at": None, "tone": tone, "filled": filled, "dashed": dashed,
+             "score": "", "orbit": "", "title": label}
+            for label, u, tone, filled, dashed in (("E01", 0, "bad", False, False), ("E02", 90, "idle", False, True),
+                                                   ("E03", 180, "warn", True, False))]
+    svg = re.search(r"<svg.*</svg>", plane_strip(sats)).group(0)
+    assert f'fill="none" stroke="{palette.BAD}" stroke-width="2"><' in svg   # out of service: the red ring
+    assert f'stroke="{palette.IDLE}" stroke-width="2" stroke-dasharray' in svg and f'fill="{palette.WARN}"' in svg
+    legend = meo_overview._legend()
+    assert all(word in legend for word in ("80 or more", "60 to 79", "Under 60", "Out of service", "No score"))
+    e01 = unescape(meo_overview.tiles(galileo, calm=True, scored=scored)["GSAT0201"][0])
+    assert '<span class="sat-bezel-score bad">' in e01 and ">0.0<" in e01 and "var(--ok)" not in e01   # no green round a 0
+    assert '>BKG</a>' in e01 and "www.gsc-europa.eu" not in e01   # a broadcast flag's source, not the operator's page
+    decision = next(row for row in reading["snapshot"]["decisions"] if row["entity"] == "E201")
+    decision.update(source="European GNSS Service Centre", rule="rule_2_operator_status")
+    assert system_summary.summary("Galileo", galileo)["readings"]["GSAT0201"]["sources"] == [
+        ("European GNSS Service Centre", "https://www.gsc-europa.eu/system-service-status/constellation-information")]
+

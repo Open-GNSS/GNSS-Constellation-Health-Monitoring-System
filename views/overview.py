@@ -17,8 +17,8 @@ from config.config import TRACKED_NOT_IN_REGISTRY
 from evidence.registry_tables import judged_by_plane, left_out_notice, new_on_dashboard
 from ui import (almanac_status, calm, data, limits, measures, meo_overview, nutshell, nutshell_geometry,
                 nutshell_health, nutshell_news, nutshell_station, official_status, orbit_age, orbit_section, marks,
-                next_step, next_step_data, palette, reveal, scores, shell, signals_view, surfaces, systems, three_measures, time_range,
-                tooltip)
+                next_step, next_step_data, palette, reveal, satellite_score, scores, shell, signals_view, surfaces, systems,
+                three_measures, time_range, tooltip)
 from ui.data import SATELLITES
 from ui.figures.constellation_3d import slot_legend
 from ui.figures.slot_rows import as_number, slot_words
@@ -31,7 +31,7 @@ from ui.system_summary import _stage, in_slot_and_healthy, whole
 
 def _tile(health, slot, age_html="", name_html="", confirm=False, typed=True, calm=False, next_step=None,
           signals=None, checks=None, forecast=None, operating=None, as_of="", notice=None,
-          notice_place=None, weakest_words=None):
+          notice_place=None, weakest_words=None, reading=None):
     """(tile html, whether it counts as healthy and in its slot) for one health row and its slot row. typed: say the
     orbit type on the tile (not where the tiles are already grouped by it)."""
     score = as_number(health.get("Overall Score"))
@@ -47,7 +47,7 @@ def _tile(health, slot, age_html="", name_html="", confirm=False, typed=True, ca
     weak = args[6]
     html = surfaces.calm_tile(   # the calm card works out its own orbit word: no band word (args[3])
         *args[:3], *args[4:], age_html=age_html, name_html=name_html, style="deadband", next_step=next_step, signals=signals,
-        checks=checks, forecast=forecast, operating=operating, as_of=as_of, notice=notice,
+        checks=checks, forecast=forecast, operating=operating, as_of=as_of, notice=notice, scored=reading,
         notice_place=notice_place, weakest_words=(weakest_words(weak[0], health) or "") if weakest_words and weak else "") \
         if calm else \
         surfaces.tile(*args, age_html=age_html, name_html=name_html)
@@ -56,7 +56,7 @@ def _tile(health, slot, age_html="", name_html="", confirm=False, typed=True, ca
 
 def _tiles(result, tags=None, name_marks=None, confirm=(), typed=True, calm=False, next_steps=None, signals=None,
            checks=None, forecasts=None, operating=None, as_of="", notices=None,
-           notice_place=None, weakest_words=None):
+           notice_place=None, weakest_words=None, scored=None):
     """Everything the page draws from one constellation's result.
 
     Returns {name: (tile html, counts as healthy, health row or None)} in the order shown, and the slot rows
@@ -72,19 +72,20 @@ def _tiles(result, tags=None, name_marks=None, confirm=(), typed=True, calm=Fals
     next_steps, signals, checks, forecasts = next_steps or {}, signals or {}, checks or {}, forecasts or {}
     operating = operating or {}
     notices = notices or {}
+    scored = scored or {}
     tiles = {}
     for health in result["health"].to_dict("records"):
         name = str(health["Satellite"])
         tiles[name] = (*_tile(health, slots.get(name), tags.get(name, ""), name_marks.get(name, ""), name in confirm,
                               typed, calm, next_steps.get(name), signals.get(name), checks.get(name),
                               forecasts.get(name), operating.get(name), as_of, notices.get(name),
-                              notice_place, weakest_words), health)
+                              notice_place, weakest_words, scored.get(name)), health)
     for name in result["set_aside"]:
         html = surfaces.calm_tile(name, slot=palette.SLOT_LEFT, slot_status=CHIP_STATUS[palette.SLOT_LEFT],
                                   age_html=tags.get(name, ""), name_html=name_marks.get(name, ""), style="deadband",
                                   signals=signals.get(name), checks=checks.get(name),
                                   operating=operating.get(name), as_of=as_of, notice=notices.get(name),
-                                  notice_place=notice_place) if calm else surfaces.tile(
+                                  notice_place=notice_place, scored=scored.get(name)) if calm else surfaces.tile(
             name, slot=palette.SLOT_LEFT, slot_status=CHIP_STATUS[palette.SLOT_LEFT], age_html=tags.get(name, ""),
             name_html=name_marks.get(name, ""))
         tiles[name] = (html, False, None)
@@ -93,7 +94,7 @@ def _tiles(result, tags=None, name_marks=None, confirm=(), typed=True, calm=Fals
                                   age_html=tags.get(name, ""), name_html=name_marks.get(name, ""), style="deadband",
                                   signals=signals.get(name), checks=checks.get(name),
                                   operating=operating.get(name), as_of=as_of, notice=notices.get(name),
-                                  notice_place=notice_place) if calm else surfaces.tile(
+                                  notice_place=notice_place, scored=scored.get(name)) if calm else surfaces.tile(
             name, slot=_stage(result, name), slot_status="accent", unscored="new, not scored yet",
             age_html=tags.get(name, ""), name_html=name_marks.get(name, ""))
         tiles[name] = (html, False, None)
@@ -190,7 +191,7 @@ def _measures(key, rows, title="Each satellite against its limits"):
     reveal.section(key, title, summary, surfaces.table([("Satellite", "")] + measures.COLUMNS, rows, head_tips=True), open=True)
 
 
-def _slot_picture(rows, result, name):
+def _slot_picture(rows, result, name, readings):
     """The slots against their satellites, flat or in 3D."""
     switch, legend = st.columns([1, 1], vertical_alignment="center")
     with switch:
@@ -198,7 +199,8 @@ def _slot_picture(rows, result, name):
     if view == "Flat":   # the 3D view carries its own key under the picture
         confirm = [(palette.IDLE, f"{SLOT_CONFIRM}: kept steadily off the slot in our table; drawn with a ?")]
         legend.html(f'<div class="right">{tooltip.legend(slot_legend() + confirm, "Slot legend")}</div>')
-    orbit_section.render_belt(rows, view, result["history"], result["health"], name)
+    orbit_section.render_belt(rows, view, result["history"],
+                              satellite_score.in_table(result["health"], readings), name)
 
 
 def _system_line(name, window_days, params):
@@ -288,7 +290,8 @@ def constellation(name, window_days, params):
                          forecasts=forecasts, operating=measured.get("operating"),
                          as_of=measured.get("almanac_line", ""), notices=operator_notices,
                          notice_place=notice_place,
-                         weakest_words=lambda label, health: measures.part_words(label, health, name, params))
+                         weakest_words=lambda label, health: measures.part_words(label, health, name, params),
+                         scored=measured["readings"])
     groups = measures.grouped(_types(tiles, result, classes))
     for kind, names in groups.items():   # each satellite first
         count = f"{len(names)} satellite{'s' if len(names) > 1 else ''}"
@@ -301,10 +304,10 @@ def constellation(name, window_days, params):
         nutshell_health.funnel(measured, result)))
     from almanac import snapshot as almanac_snapshot
     from ui import almanac_risk
-    surfaces.show(almanac_risk.card_html(name, almanac_snapshot.read_for_page()))
+    surfaces.show(almanac_risk.card_html(name, almanac_snapshot.read_for_page(), measured["readings"]))
     _gaps(name, result, today.date())
     if rows:
-        _slot_picture(rows, result, name)
+        _slot_picture(rows, result, name, measured["readings"])
     _sections(name, result, params)
     signals_view.section(name)
     for kind, names in groups.items():

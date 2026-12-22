@@ -11,7 +11,7 @@ import requests
 
 from almanac import snapshot as almanac_snapshot
 from data import celestrak, spacetrack
-from ui import data, home_data, scores, shell, uere_data
+from ui import data, home_data, satellite_score, scores, shell, uere_data
 
 
 @pytest.fixture(autouse=True)
@@ -26,6 +26,7 @@ def private_celestrak_copy(monkeypatch, tmp_path):
     monkeypatch.setattr(uere_data, "published", lambda name, day: {})   # no daily position-error file, unless a test gives one
     uere_data.window.clear()   # nor one kept from another test
     monkeypatch.setattr(home_data, "_snapshot", lambda: {})
+    monkeypatch.setattr(satellite_score, "published_loss", lambda name: None)   # no coverage file, unless a test gives one
     # No test asks the live Almanac: by default it has published nothing; a test that needs a snapshot sets its own.
     monkeypatch.setattr(almanac_snapshot, "_MEMO", {"at": None, "read": None})   # no test sees another's copy
     monkeypatch.setattr(almanac_snapshot, "cache_dir", lambda: tmp_path / "almanac-cache")   # nor this machine's

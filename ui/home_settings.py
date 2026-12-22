@@ -105,8 +105,9 @@ HOW = [
                                   "every position fix"),
                      ("Global", "8 to 12 satellites in view: a receiver can leave out one bad clock")], "weights"),
         "The states round the score",
-        ("In service, healthy and in place", [("Means", "its operator has it in service, its orbit scores 80 or more "
-                                                       "of 100, and it is where it should be: in its slot, or in step "
+        ("In service, healthy and in place", [("Means", "its operator has it in service, it scores 80 or more of "
+                                                       "100, the lower of its orbit and its dependability (whether "
+                                                       "others cover for it if it stops), and it is where it should be: in its slot, or in step "
                                                        "with its plane"),
                                               ("Colours", "our line: green from 80, amber from 60")], "mark:ok"),
         ("In service, not counted healthy", [("Means", "its operator has it in service, but it is not healthy and in "
@@ -118,7 +119,7 @@ HOW = [
                                  ("Off its plane, out of step", "its RAAN offset, or its gap to its neighbours along "
                                                                 "the plane, is outside the limit (one in a medium orbit)"),
                                  ("Not in its listed plane", "the IGS satellite file lists it in another plane"),
-                                 ("Score under 80", "its score is under 80 of 100"),
+                                 ("Score under 80", "its orbit or its dependability scores under 80 of 100"),
                                  ("Not in the broadcast file, position not known, no score",
                                   "nothing to show it healthy, which is not a fault found")],
          "mark:warn"),

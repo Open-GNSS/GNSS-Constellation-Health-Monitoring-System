@@ -456,6 +456,43 @@ button:focus-visible, [role="tab"]:focus-visible, summary:focus-visible, .tt-tri
 .risk-word { display: flex; align-items: center; gap: 10px; font-size: var(--fs-num); font-weight: 250; line-height: 1.02; font-variant-numeric: tabular-nums; }
 .risk-word.ok { color: var(--ok-ink); } .risk-word.warn { color: var(--warn-ink); } .risk-word.bad { color: var(--bad-ink); } .risk-word.idle { color: var(--idle-ink); font-size: var(--fs-section); font-weight: 400; }
 .risk-summary { padding: 0; box-shadow: none; border: 0; }
+/* a card that opens shows it in form, not words: a chevron in its corner, a raised shadow and pointer on hover, a
+   focus ring (19 Dec, founder: "just adding the text does not mean it looks clickable") */
+.calm-card[tabindex] { cursor: pointer; padding-right: 40px; }
+.calm-card[tabindex]::after { content: ""; position: absolute; right: 10px; top: 50%; width: 22px; height: 22px;
+  margin-top: -11px; background-color: var(--accent); opacity: .55; pointer-events: none;
+  -webkit-mask: var(--ic-chevron-right) center / contain no-repeat; mask: var(--ic-chevron-right) center / contain no-repeat;
+  transition: opacity 180ms ease, transform 180ms ease; }
+.calm-card[tabindex]:hover:not(:focus-within)::after { opacity: 1; transform: translateX(2px); }   /* closed: a nudge */
+/* open (its detail shown, :focus-within): the chevron turns from right to down, and back on close */
+.calm-card[tabindex]:focus-within::after { opacity: 1; transform: rotate(90deg); }
+@media (prefers-reduced-motion: reduce) { .calm-card[tabindex]::after { transition: none; } }
+.calm-card[tabindex]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* [tabindex] lifts these past .risk-card .calm-card.risk-plane-row's padding and flat shadow */
+.risk-card .calm-card[tabindex] { border-radius: 12px; padding-right: 40px; transition: box-shadow 160ms ease, background-color 160ms ease; }
+.risk-card .calm-card[tabindex]:is(:hover, :focus-visible) { box-shadow: var(--raised-sm); background-color: color-mix(in srgb, var(--accent) 5%, transparent); }
+/* a plane row pads 12px above its words and none below: the chevron sits at the words' middle, 6px down */
+.risk-card .calm-card.risk-plane-row[tabindex]::after { margin-top: -5px; }
+.plane-legend { font-size: var(--fs-small); margin: 0 0 10px; }
+.calm-detail a.tt-src { color: inherit; text-decoration: underline dotted; text-decoration-thickness: 1px; text-underline-offset: 3px; }   /* a source, as in a tooltip */
+/* The risk rules on the Library (ui/risk_rules.py): the chain, then each level's rules as hairline rows */
+.risk-rules a.tt-src { color: inherit; text-decoration: underline dotted; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.risk-rules-chain { list-style: none; margin: 0 0 18px; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; }
+.risk-rules-chain li { position: relative; display: grid; gap: 4px; padding: 12px 14px; border-radius: 12px; background: var(--well); box-shadow: var(--pressed); }
+.risk-rules-chain li b { font-weight: 600; color: var(--ink); }
+.risk-rules-chain li span { color: var(--muted); font-size: var(--fs-small); }
+.risk-rules-chain li + li::before { content: "→"; position: absolute; left: -21px; top: 50%; transform: translateY(-50%); color: var(--muted); }
+@media (max-width: 640px) {
+  .risk-rules-chain { grid-template-columns: minmax(0, 1fr); gap: 22px; }
+  .risk-rules-chain li + li::before { content: "↓"; left: 50%; top: -19px; transform: none; }
+}
+.risk-rules .calm-list-row { grid-template-columns: 150px minmax(0, 1fr); }   /* one column of labels, the longest included */
+@media (max-width: 640px) { .risk-rules .calm-list-row { grid-template-columns: minmax(0, 1fr); gap: 2px; } }   /* the label over its words */
+.risk-rules-words { display: flex; flex-wrap: wrap; gap: 8px 18px; }
+.risk-rules-rule { scroll-margin-top: 96px; transition: background 300ms ease, box-shadow 300ms ease; border-radius: 6px; }
+.risk-rules-rule.lit { background: var(--well); box-shadow: 0 0 0 6px var(--well); }   /* the rule a link has just brought the reader to */
+.risk-rules-foot { margin: 14px 0 0; color: var(--muted); }
+@media (prefers-reduced-motion: reduce) { .risk-rules-rule { transition: none; } }
 .risk-sub, .risk-plane-face { font-size: var(--fs-small); color: var(--muted); }
 .risk-plane-face { display: grid; grid-template-columns: minmax(0, auto) minmax(0, 1fr) auto; gap: 8px 12px; align-items: baseline; }
 .risk-plane-face b { color: var(--ink); font-weight: 600; }
@@ -513,7 +550,7 @@ button:focus-visible, [role="tab"]:focus-visible, summary:focus-visible, .tt-tri
 .sat-sentence .tt-trigger { text-decoration: none; }
 .sat-checks-line { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; min-height: 6px; }
 .sat-check-seg { height: 3px; border-radius: 999px; display: block; transform-origin: left center; animation: sat-seg-in .55s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i) * 80ms); }
-.sat-check-seg.ok { background: var(--ok); } .sat-check-seg.warn { background: var(--warn); } .sat-check-seg.idle { background: var(--idle); }
+.sat-check-seg.ok { background: var(--ok); } .sat-check-seg.warn { background: var(--warn); } .sat-check-seg.bad { background: var(--bad); } .sat-check-seg.idle { background: var(--idle); }
 .sat-check-seg.hollow { background: none; box-shadow: inset 0 0 0 1px var(--track); }
 .sat-detail .tt, .sat-detail .tt-trigger { display: block; text-decoration: none; }
 .sat-deadband { margin: 2px 0 12px; }   /* room for the W and E under the lane */
@@ -544,7 +581,7 @@ button:focus-visible, [role="tab"]:focus-visible, summary:focus-visible, .tt-tri
 .sat-bezel-ring::after { background: conic-gradient(from -90deg, transparent 0deg var(--sweep), var(--surface) var(--sweep) 360deg); }
 .sat-bezel-score { position: absolute; inset: 0; display: grid; place-content: center; gap: 2px; font-size: 23px; font-weight: 250;   /* "100.0" clears the ring's inside */
   letter-spacing: -.02em; line-height: 1; font-variant-numeric: tabular-nums; text-align: center; }
-.sat-bezel-score .sat-score-of { font-size: 11px; }
+.sat-bezel-score .sat-score-of { font-size: 11px; letter-spacing: 0; }   /* "out of service" clears the ring */
 .sat-meta { min-width: 0; display: grid; gap: 6px; }
 .sat-meta .sat-sub { justify-content: flex-start; min-height: 0; }
 .sat-meta .sat-pips { margin-left: 0; justify-content: flex-start; }

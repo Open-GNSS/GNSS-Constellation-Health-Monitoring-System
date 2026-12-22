@@ -2,6 +2,7 @@
 
 Each part is named on the page by its technical term (ui/measures.py COLUMNS defines each in the shared tooltip).
 """
+from ui.risk_rules_settings import ALL as RULES_ALL, LINK as RULES_LINK
 
 # A score part's label (analysis/score_rules.py SCORE_PARTS, ui/meo_overview.py LABELS) to its technical term.
 PART_TERMS = {
@@ -19,7 +20,7 @@ WEAKEST_MEASURED = "{term} {now}, {where} its limit of {should}"
 WEAKEST_SCORED = "{term} scores {score:.0f} of 100, its lowest part"
 DEADBAND_TRAIL_DAYS = 30
 
-# The orbit answer's word for each band (analysis/score_rules.py STATUS_FROM), of the score or its weakest part.
+# The orbit answer's word for each band (analysis/score_rules.py STATUS_FROM), of the orbit score.
 ORBIT_WORDS = {"Healthy": "normal", "Fair": "marginal", "Degraded": "degraded", "Critical": "critical"}
 
 ANSWER_LABELS = {"orbit": "Orbit", "operating": "Operating status", "signals": "Signals"}
@@ -45,6 +46,45 @@ SIGNALS_TRACKED_WORDS = "{heard} of {open} open signals tracked"
 SIGNALS_NOT_TRACKED_WORDS = "{missing} of {open} open signals not tracked"
 SIGNALS_NO_DATA_WORD = "no data"
 
+# A satellite's score is the lower of Orbit and Dependability (ui/satellite_score.py). Dependability is
+# 100 × (1 − chance × loss). These are the chances that a satellite stops, by the risk engine's word for its age:
+# under 80% of its design life, 80% to 100%, past it. A first setting, for the team to set. They are not multiplied
+# onto the orbit score: an old satellite that others cover for costs the user nothing (the founder, 20 Dec). No data
+# has no chance here on purpose: the score then is the orbit score and the card says what is missing.
+RISK_CHANCE = {"Low risk": 0.0, "Moderate risk": 0.1, "High risk": 0.3}
+# The Risk card uses the engine's risk words at every level (founder, 21 Dec: one set of words, or it confuses). A
+# satellite row's sentence says how much of its design life it has used: with no rule raised, this in place of the
+# engine's "No risk rule is raised for …". Only the words shown change: the engine's stored values, rule ids and rule
+# texts stay as they are (almanac/settings.py).
+WITHIN_SAYS = "{name} has used {used}% of its {years:g}-year design life."
+# A high or moderate satellite's row then says what its risk does to its score, in the tile's own words (LOSS_*), so
+# "High risk" beside a tile scoring 100 does not read as a contradiction. "is" when the risk sets the score, else "stays".
+RISK_SCORE_CLAUSE = "{lost}, so its score {verb} {score:.1f}."
+RISK_ENGINE_SOURCE = ("OpenGNSS risk rules v1", RULES_LINK.format(rule=RULES_ALL))   # the rules on the Library
+LOSS_READ_EVERY_SECONDS = 3600   # the figures change once a day; Home reads every constellation's, so not each 10 minutes
+LOSS_SOURCE_WORDS = "Coverage file, {day}"
+OPERATOR_SOURCE_WORDS = "its operator's status page"   # when the snapshot names no source for an operator's word
+# The one line that says why, in two halves: its age, then what stops with it.
+AGE_PAST = "Past its {years:g}-year design life"
+AGE_THROUGH = "{used}% through its {years:g}-year design life"
+LOSS_ALL = "no other satellite can cover for it"
+LOSS_NONE = "losing it changes nothing: others cover"
+LOSS_SOME = "losing it takes {share} of the service"
+OUT_OF_SERVICE_WHY = "Marked {status}, so it scores 0"
+MISSING_NOT_READ = "The operating status was not read."
+MISSING_STATUS = "Its operating status is unknown."
+MISSING_RISK = "Its risk has not been worked out since its status changed."
+MISSING_LOSS = "What its loss would cost has not been published yet."
+MISSING_NOT_COUNTED = "It is not among the satellites counted for coverage."
+ORBIT_WHY_WEAK = "Its orbit is the lower: {weakest}"
+ORBIT_WHY = "Its orbit is the lower of the two"
+# What Dependability means, opened from its name in the card (ui/tooltip.py glance: lead, lines, note).
+DEPENDABILITY_MEANS = ("How far the service can count on this satellite", [
+    ("", "Score", "100 × (1 − chance × loss)"),
+    ("", "Chance", f"that it stops, our setting: {RISK_CHANCE['Low risk']:g} under 80% of its design life, "
+                   f"{RISK_CHANCE['Moderate risk']:g} from 80%, {RISK_CHANCE['High risk']:g} past it"),
+    ("", "Loss", "the share of place and time with a position that goes if it alone stops, worked out daily")], "")
+SCORE_LEAD = "{score:.1f}, the lower of two scores"
 NOT_USABLE_SENTENCE = "Its operator marks it not usable."
 NOT_USABLE_NOTICE_FACE = "Its operator marks it not usable: {notice}."
 NOTICE_FROM = "{number}, from {day}"
@@ -66,8 +106,12 @@ OPERATOR_NOTICES = {
     "NavIC": {"say": "We read no notices from ISRO."},
 }
 
-SCORE_OF_WORD = "orbit"
-BEZEL_ARIA_WORDS = "Orbit score {score:.1f} of 100; {checks}"
+SCORE_OF_WORD = "orbit"   # under a score with no reading of which of the two set it
+# The plane strip's key: the tiles' score bands (analysis/score_rules.py STATUS_FROM), as calm marks
+# (tone, filled, dashed), and the two states that have no band.
+PLANE_LEGEND = (("Score 80 or more", "ok", True, False), ("60 to 79", "warn", True, False), ("Under 60", "bad", True, False),
+                ("Out of service", "bad", False, False), ("No score", "idle", False, True))
+BEZEL_ARIA_WORDS = "Score {score:.1f} of 100; {checks}"
 
 OPERATING_NOT_READ_WORDS = "Operating status not read"
 OPERATING_NOT_REFRESHED_WORDS = "Operating status not refreshed; as of {words}"

@@ -31,6 +31,13 @@ def _age_line(reading):
             else OPERATING_NOT_REFRESHED_WORDS.format(words=words))
 
 
+def svns(constellation, snapshot):
+    """{satellite name: SVN}: the snapshot's names, then the dashboard registry's (which win)."""
+    identities = {row["name"]: row["svn"] for row in (snapshot or {}).get("satellites", []) if row.get("name")}
+    identities.update({name: row["svn"] for name, row in dashboard_registry_rows(constellation).items()})
+    return identities
+
+
 def apply(name, sats, reading, moving=()):
     """Set status on the measured satellites and return their counts and per-satellite operating data.
 
@@ -39,8 +46,7 @@ def apply(name, sats, reading, moving=()):
     """
     snapshot = reading["snapshot"]
     available = snapshot is not None
-    identities = {row["name"]: row["svn"] for row in (snapshot or {}).get("satellites", []) if row.get("name")}
-    identities.update({name: row["svn"] for name, row in dashboard_registry_rows(name).items()})
+    identities = svns(name, snapshot)
     operating = almanac_snapshot.current(snapshot, "operating_status")
     lifecycle = almanac_snapshot.current(snapshot, "lifecycle_phase")
     statuses = {}
@@ -79,8 +85,7 @@ def in_service_names(constellation, reading):
     snapshot = reading["snapshot"]
     if snapshot is None:
         return None
-    identities = {row["name"]: row["svn"] for row in snapshot.get("satellites", []) if row.get("name")}
-    identities.update({name: row["svn"] for name, row in dashboard_registry_rows(constellation).items()})
+    identities = svns(constellation, snapshot)
     operating = almanac_snapshot.current(snapshot, "operating_status")
     return {name for name, svn in identities.items() if operating.get(svn, {}).get("value") == "in service"}
 

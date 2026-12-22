@@ -1,0 +1,52 @@
+"""Words and links for the risk rules on the Library (ui/risk_rules.py). The rules themselves are the engine's
+(almanac/settings.py RISK_FINDING_RULES, RISK_SEVERITY, RISK_WORDS); the score's are in ui/overview_settings.py."""
+from almanac.settings import ALMANAC_URL
+from evidence.sources import IGS_SATELLITE_METADATA_URL
+
+VERSION = 1
+TITLE = "Risk rules"
+# Every link to the rules: the Library opens their section at the rule (views/library.py reads ?rule=).
+LINK = "/library?rule={rule}"
+ALL = "all"   # ?rule=all: the section, at its top
+ANCHOR = "risk-rule-{rule}"   # lower case, so a page never prints a rule id where the reader reads words
+CARD_LINK = "Every risk rule, on the Library"   # the Risk card's link, under How we decide
+SUMMARY = "version {version}, {when} · {count} rules"
+NOT_PUBLISHED = "not published yet"
+
+# The chain, each level decided from the one before it.
+CHAIN = (("Satellite", "its status, launch date and design life"),
+         ("Plane", "its satellites"),
+         ("Constellation", "its worst plane"))
+LEVELS = (("S", "Satellite"), ("P", "Plane"), ("C", "Constellation"))
+WORDS_TITLE = "Words, least to most severe"
+
+SCORE_TITLE = "A satellite's score"
+SCORE_ROWS = (
+    ("Orbit", "the orbit score as measured"),
+    ("Dependability", "100 × (1 − chance × loss)"),
+    ("Chance", None),   # from RISK_CHANCE
+    ("Loss", "the share of place and time with a position that goes if it alone stops, from the daily coverage file"),
+    ("Score", "the lower of Orbit and Dependability; 0 when its operator marks it not usable or retired"),
+)
+CHANCE = "{low:g} when Low risk, {moderate:g} when Moderate risk, {high:g} when High risk"
+EXAMPLE = ("NavIC", "IRNSS-1B")   # (constellation, satellite) worked from today's figures
+EXAMPLE_LABEL = "Example"
+EXAMPLE_SAYS = ("{name} ({constellation}) is {word}, so its chance is {chance:g}; {lost}, so its loss is {loss:g}. "
+                "Dependability = 100 × (1 − {chance:g} × {loss:g}) = {dependability:.1f}.")
+EXAMPLE_MISSING = "Today's figures for {name} are not published yet."
+
+SOURCES_TITLE = "Where the inputs come from"
+REPO = "https://github.com/Open-GNSS/GNSS-Constellation-Health-Monitoring-System/"
+SOURCES = (
+    ("Launch date", (("IGS satellite metadata file", IGS_SATELLITE_METADATA_URL),
+                     ("checked against SATCAT", "https://celestrak.org/satcat/search.php"))),
+    ("Design life", (("design-life table, each block with its source", REPO + "blob/main/registry/design_life.csv"),)),
+    ("Operating status", (("status rules: an operator's own page, then its broadcast health flag",
+                           REPO + "blob/main/almanac/settings.py"),
+                          ("IGS daily navigation file via BKG", "https://igs.bkg.bund.de/"))),
+    ("Loss", (("daily coverage file", REPO + "tree/coverage-data"),)),
+)
+# The newest published file's address (its "key"), not the file: the page holds no copy of the address, and fetching
+# it on every Library page is not worth a click saved.
+DATA = ("Data: where the newest published file is (JSON)", ALMANAC_URL + "/v1/snapshot/latest")
+CODE = ("the rules as code", REPO + "blob/main/almanac/risk.py")
