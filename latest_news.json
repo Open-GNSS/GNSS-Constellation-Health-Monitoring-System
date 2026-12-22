@@ -1,6 +1,22 @@
 {
- "generated_at": "2026-12-22T00:52:12Z",
+ "generated_at": "2026-12-22T03:52:40Z",
  "items": [
+  {
+   "address": "https://news.google.com/rss/articles/CBMisAFBVV95cUxNOUlRcUVpMzhUcWRhajZsQlE0dUdrejI2QjZKODk2enZJaWtKVEhrYm9zbTNDX0t6WElnOUxXSnFXUkdPNlI0S2lBY192OG1YMWdrcHZBV1d6RnN3LVRBbFlJaWcwTWRvaHZOUFkyQlNHbmZWcGxFMGxIcElGWVRwNDJoci1HVENfZDNBM1RVXzYwSmhqZG80WGtSbl9NWlpieXlhejY1VXVGak5GVnFJMg?oc=5",
+   "category": "other",
+   "constellations": [
+    "Galileo"
+   ],
+   "fetched_at": "2026-12-22T03:52:40Z",
+   "grade": "B",
+   "grade_standing": "confirmed",
+   "outlet": "ESA",
+   "published_at": "2026-12-22T03:42:36Z",
+   "source_id": "esa.int",
+   "summary": "",
+   "title": "New brain for Galileo",
+   "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
+  },
   {
    "address": "https://news.google.com/rss/articles/CBMijgFBVV95cUxNX2d3RThxYkl4RjBZeHl5aEIyVG9qdko0SV9RSkNhTWs1MlRiVVc2QnhJOUxoOWt6dDVLRG1sMlY5N2RKQVNrbE9BOWh3NHFxVGoyT2pMOGxzcUhJWkZlbloxVXA1UXN5a0RQRDVIRnFhNjQ1YjhQNVROdTJCdWtBS1h0anR1dUdvZHVYRmJn?oc=5",
    "category": "signal and service",
@@ -5455,22 +5471,6 @@
    "summary": "",
    "title": "BeiDou Navigation Satellite System drives economic growth and social development",
    "via": "https://news.google.com/rss/search?q=BeiDou+satellite&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
-   "address": "https://news.google.com/rss/articles/CBMiiwFBVV95cUxOS3k3S2xDTjdfUm81MFNqSE9NNnp3QU5rSlVMYmtrZmVaR0VaNmwwNGpIcjZocXM3Z0RzNHlDWjdOaVVCV2l2VWVmWEp6VDB6N3BIc2RmMFhUbUdRSG4ydXBaUWU5Z2Y2cHRhUWlXS2JUT3BEczhYcERQVThaNTdtUktIUTJBeEpHZTJj?oc=5",
-   "category": "other",
-   "constellations": [
-    "Galileo"
-   ],
-   "fetched_at": "2026-10-20T12:17:14Z",
-   "grade": "B",
-   "grade_standing": "confirmed",
-   "outlet": "European Space Agency",
-   "published_at": "2026-10-20T09:39:14Z",
-   "source_id": "esa.int",
-   "summary": "",
-   "title": "New brain for Galileo",
-   "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
    "address": "https://news.google.com/rss/articles/CBMibEFVX3lxTE5ZTzJpRkhuVnJSSGRzb2FFclcwU1hTeF9WanBNREtfYkllWFBLaGpBRWNwSldpUVZDaEdEdzNvN1RzUnNBYUswRVpGREtndXNuVHo3NmNqbFdKdTNoZFJDWlM4dmdVdnJCX2tXUQ?oc=5",
