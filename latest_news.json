@@ -1,6 +1,22 @@
 {
- "generated_at": "2026-12-22T03:52:40Z",
+ "generated_at": "2026-12-22T06:52:41Z",
  "items": [
+  {
+   "address": "https://news.google.com/rss/articles/CBMikAFBVV95cUxPRDZ0cEFQWHNWNmJJaWlacjg5bkx3UzVhb2lybE9XVV83RVVPWklrWDBoRXpnMGtZWTZOY1d1MTZCcS01aWIyLVBWZjFMY1AyaldDVTBHRDdrdV9JR0tXNGJqVE1jczFJbDQ3cmVoV0o2dmM5RzdIZ1VxWEtSdzczZ2RFajlHQl9mekpzeTlpZDE?oc=5",
+   "category": "signal and service",
+   "constellations": [
+    "Galileo"
+   ],
+   "fetched_at": "2026-12-22T06:52:41Z",
+   "grade": "",
+   "grade_standing": "not graded",
+   "outlet": "The European Times",
+   "published_at": "2026-12-22T05:58:06Z",
+   "source_id": "europeantimes.news",
+   "summary": "",
+   "title": "Galileo’s Next Satellites Get Reprogrammable Signal Brain",
+   "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
+  },
   {
    "address": "https://news.google.com/rss/articles/CBMisAFBVV95cUxNOUlRcUVpMzhUcWRhajZsQlE0dUdrejI2QjZKODk2enZJaWtKVEhrYm9zbTNDX0t6WElnOUxXSnFXUkdPNlI0S2lBY192OG1YMWdrcHZBV1d6RnN3LVRBbFlJaWcwTWRvaHZOUFkyQlNHbmZWcGxFMGxIcElGWVRwNDJoci1HVENfZDNBM1RVXzYwSmhqZG80WGtSbl9NWlpieXlhejY1VXVGak5GVnFJMg?oc=5",
    "category": "other",
@@ -8553,22 +8569,6 @@
    "via": "https://news.google.com/rss/search?q=BeiDou+satellite&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
-   "address": "https://news.google.com/rss/articles/CBMirgFBVV95cUxPT2NWWmM0UTlEdmFhdHV1cS1meURhWmRQbGxZZkdrTFVyeUhZX1ZGY3ZQVzNsajA4ZFJ6dkoyUlAwTE1Kd0tpOEQ1WnA1NGlxT0lVX3huT3pJeTRHWkVUaVV1c1FRVUdlMmp3UUttcHNPZE1ON2JPU2xyR0JjMkpVMF9ENDd3N3lobldPSU14VXFlMEpXRk5GSGhQbG9oMVZfRHNVdWh5dDZ4eXBILVE?oc=5",
-   "category": "signal and service",
-   "constellations": [
-    "Galileo"
-   ],
-   "fetched_at": "2026-10-19T22:40:40Z",
-   "grade": "C",
-   "grade_standing": "confirmed",
-   "outlet": "Breaking Defense",
-   "published_at": "2026-03-02T08:00:00Z",
-   "source_id": "breakingdefense.com",
-   "summary": "",
-   "title": "Austria military’s first satellite will hunt for GPS, Galileo interference",
-   "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
    "address": "https://news.google.com/rss/articles/CBMiTEFVX3lxTE9obE42MWJfQ05SRklXeTVxd0JKWEgtYUlNT3djQkFoa3dwQ09yMFoxZ21jMG40NHJISzZ5UFVrR2ZhSWhvSHptTXRBNlI?oc=5",
    "category": "other",
    "constellations": [
@@ -9002,15 +9002,6 @@
    "name": "Bloomberg.com",
    "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
    "reason": "General news outlet"
-  },
-  "breakingdefense.com": {
-   "grade": "C",
-   "grade_standing": "confirmed",
-   "graded_by": "the team, decided in the administration console",
-   "kind": "press feed",
-   "name": "Breaking Defense: space",
-   "note": "",
-   "reason": "Specialist defence press; covers military GPS"
   },
   "brusselstimes.com": {
    "grade": "D",
@@ -9481,6 +9472,15 @@
    "name": "EurekAlert!",
    "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
    "reason": "Specialist or trade press in its field"
+  },
+  "europeantimes.news": {
+   "grade": "",
+   "grade_standing": "not graded",
+   "graded_by": "",
+   "kind": "",
+   "name": "europeantimes.news",
+   "note": "",
+   "reason": ""
   },
   "euspa.europa.eu": {
    "grade": "A",
