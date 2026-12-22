@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-22T06:52:41Z",
+ "generated_at": "2026-12-22T09:52:42Z",
  "items": [
   {
    "address": "https://news.google.com/rss/articles/CBMikAFBVV95cUxPRDZ0cEFQWHNWNmJJaWlacjg5bkx3UzVhb2lybE9XVV83RVVPWklrWDBoRXpnMGtZWTZOY1d1MTZCcS01aWIyLVBWZjFMY1AyaldDVTBHRDdrdV9JR0tXNGJqVE1jczFJbDQ3cmVoV0o2dmM5RzdIZ1VxWEtSdzczZ2RFajlHQl9mekpzeTlpZDE?oc=5",
@@ -8680,39 +8680,6 @@
    "summary": "",
    "title": "Japan launches next-generation H3 rocket carrying QZS-5 Michibiki No.5 satellite",
    "via": "https://news.google.com/rss/search?q=QZSS+OR+Michibiki+satellite&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
-   "address": "https://news.google.com/rss/articles/CBMiigFBVV95cUxQeWlxSE1xZXhvb1RuVlZEYmY4VHhBUmp3U1A3SmphM3V1ckNzVE5NUlNYX3hnVVhQdU00Wi0zWi1YbklPYzVrUHBNN2NSRVRDVjFTYkZqX3A0ZTQ5WkpWTm1oZ0RxdFEycUNOWDRyR3lBOW5tbUd5ZXFIRjZsRzFmZXNJVVhSTnBQcVE?oc=5",
-   "category": "launch",
-   "constellations": [
-    "QZSS"
-   ],
-   "fetched_at": "2026-10-19T22:40:08Z",
-   "grade": "C",
-   "grade_standing": "confirmed",
-   "outlet": "SpaceNews",
-   "published_at": "2025-12-22T08:00:00Z",
-   "source_id": "spacenews.com",
-   "summary": "",
-   "title": "Japan’s H3 suffers second-stage anomaly, QZS-5 satellite lost",
-   "via": "https://news.google.com/rss/search?q=QZSS+OR+Michibiki+satellite&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
-   "address": "https://news.google.com/rss/articles/CBMikwFBVV95cUxPQ3Y1ckZHdzB5U25VQVRwZmNFVV9NMlpBQmMzOXV5eF9oY1doQnpJNFdldjcwRS1IZVBPMFdlV0d1RVYxeTBTUVdPUGc2SzdIcGpkaFNHQ3BEZmZnV0xrS2RRZ0JGWnBMUzFtMngxNGdTSGdXUjVDeGUwekl2UGpaSkZidDIzUFhIQlhwWnpwaWVfRm8?oc=5",
-   "category": "launch",
-   "constellations": [
-    "QZSS"
-   ],
-   "fetched_at": "2026-10-19T22:40:08Z",
-   "grade": "F",
-   "grade_from": "record",
-   "grade_standing": "provisional",
-   "outlet": "The Japan Times",
-   "published_at": "2025-12-22T08:00:00Z",
-   "source_id": "japantimes.co.jp",
-   "summary": "",
-   "title": "JAXA fails in third attempt to put Michibiki No. 5 satellite into orbit",
-   "via": "https://news.google.com/rss/search?q=QZSS+OR+Michibiki+satellite&hl=en-IN&gl=IN&ceid=IN:en"
   }
  ],
  "notices": {
@@ -10572,15 +10539,6 @@
    "name": "spaceconnectonline.com.au",
    "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
    "reason": "Specialist or trade press in its field"
-  },
-  "spacenews.com": {
-   "grade": "C",
-   "grade_standing": "confirmed",
-   "graded_by": "the team, decided in the administration console",
-   "kind": "press feed",
-   "name": "SpaceNews",
-   "note": "",
-   "reason": "Specialist space press"
   },
   "spaceq.ca": {
    "grade": "C",
