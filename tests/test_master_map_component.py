@@ -66,6 +66,14 @@ def records(real):
     return master_map_records(real)
 
 
+@pytest.fixture(scope="module")
+def reviewed_records(real):
+    """The records as the registry stood on 18 Dec 2026, for the tests below that name a satellite."""
+    tables = {"satellites": REGISTRY_SATELLITES_FILE, "catalogue": REGISTRY_CATALOGUE_FILE,
+              "tracked": REGISTRY_DASHBOARD_SATELLITES_FILE, "signal_ids": REGISTRY_SIGNAL_IDS_FILE}
+    return master_map_records({**real, **{key: read_reviewed(name) for key, name in tables.items()}})
+
+
 def test_one_record_per_spacecraft(records, real):
     listed = real["satellites"] + real["sightings"]
     assert [r["svn"] for r in records] == [row["svn"] for row in listed]
@@ -91,18 +99,16 @@ def test_a_sighting_reaches_the_map_marked_as_one(real):
     assert all(r["sighting"] == "" for r in payload["records"][:-1])
 
 
-def test_c217_carries_the_out_of_date_orbit_feed_name(records, real):
-    c217 = next(r for r in records if r["svn"] == "C217")
+def test_c217_carries_the_out_of_date_orbit_feed_name(reviewed_records, real):
+    c217 = next(r for r in reviewed_records if r["svn"] == "C217")
     feed = [i for i in c217["identifiers"] if i["scheme"] == SCHEME_ORBIT_FEED]
     assert len(feed) == 1 and feed[0]["status"] == MAP_WARN
     assert (feed[0]["issuer"], feed[0]["checked"]) == ("CelesTrak", real["feed_taken"][:10])
     assert len(c217["periods"]) >= 2
 
 
-def test_a_record_carries_what_the_far_hover_card_says(real):
-    reviewed = {"satellites": REGISTRY_SATELLITES_FILE, "catalogue": REGISTRY_CATALOGUE_FILE,
-                "tracked": REGISTRY_DASHBOARD_SATELLITES_FILE, "signal_ids": REGISTRY_SIGNAL_IDS_FILE}
-    found = {r["svn"]: r for r in master_map_records({**real, **{key: read_reviewed(name) for key, name in reviewed.items()}})}
+def test_a_record_carries_what_the_far_hover_card_says(reviewed_records):
+    found = {r["svn"]: r for r in reviewed_records}
     assert (found["C217"]["signal_id"], found["C217"]["identity"]) == ("C04", IDENTITY_WORDS["two sources agree"])
     assert found["J008"]["identity"] == IDENTITY_WORDS["one source only"]
 
@@ -116,11 +122,13 @@ def test_countries_are_named_in_full(records, real):
     assert {r["country"] for r in records} >= {"India", "China", "United States", "Russia"}
 
 
-def test_a_card_says_why_the_two_sources_disagree_and_is_silent_otherwise(records, real):
-    said = {r["svn"]: r["disagreement"] for r in records}
+def test_a_card_says_why_the_two_sources_disagree_and_is_silent_otherwise(records, reviewed_records, real):
+    said = {r["svn"]: r["disagreement"] for r in reviewed_records}
     assert said["I004"] and said["I011"]        # the catalogue and the IGS file differ on whether they are in service
     assert said["J008"] == "" and said["C217"] == ""   # one source only is not a disagreement
-    # The cards and the catalogue check agree on which satellites disagree (one card per satellite, however many lines).
+    # The cards and the catalogue check agree on which satellites disagree (one card per satellite, however many lines):
+    # checked on the live tables.
+    said = {r["svn"]: r["disagreement"] for r in records}
     found = disagreements(real["satellites"], real["catalogue"])
     named = {line.split()[0] for heading, lines in found.items() if heading != "In the registry, not in the catalogue yet"
              for line in lines}
