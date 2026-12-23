@@ -302,7 +302,7 @@ def page(name, result, measured, verdict, funnel_html="", notices=None, notice_p
     _gaps(name, result, today)
     in_order = [row for members in planes.values() for row in members]
     rows = [{"name": row["name"], "slot_lon": None, "actual_lon": None, "note": "", "state": state,
-             "deviation_deg": off} for row in in_order for state, _, off in [state_of(row)]]
+             "deviation_deg": off, "unjudged": unjudged(row)} for row in in_order for state, _, off in [state_of(row)]]
     orbit_section.render_belt(rows, "3D", result["history"],
                               satellite_score.in_table(result["health"], measured["readings"]), name)
 

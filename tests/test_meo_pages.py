@@ -80,6 +80,9 @@ def test_gps_opens_on_its_planes_without_tiles_and_the_switch_shows_the_tiles(mo
 
 
 def test_a_satellite_with_no_plane_in_the_registry_is_shown_with_no_score(monkeypatch, reviewed_registry):
+    from ui import orbit_section
+    drawn = []
+    monkeypatch.setattr(orbit_section, "render_belt", lambda rows, *args, **kwargs: drawn.extend(rows))
     row = celestrak.as_history_row(COSMOS_2620)
     monkeypatch.setattr(celestrak, "state", {"rows": {100744: [row]}, "listed": {100744}, "tried": FROZEN,
                                              "fetched": FROZEN, "ok": True, "failing_since": None, "copy_at": FROZEN})
@@ -89,6 +92,7 @@ def test_a_satellite_with_no_plane_in_the_registry_is_shown_with_no_score(monkey
     assert not at.exception
     assert any('<div class="part-title">No plane in the IGS satellite file · 1</div>' in body for body in htmls(at))
     assert any("0 of 1</span>" in body for body in htmls(at))
+    assert drawn[-1]["unjudged"][1] == "no slot to check against: no plane in the IGS satellite file"   # the 3D view's words
 
     at.button_group(key="meo_view").set_value("Satellites").run()
     tile = next(tile for tile in tiles(at) if "COSMOS 2620" in tile)
