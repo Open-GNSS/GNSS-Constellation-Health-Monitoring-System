@@ -5,7 +5,7 @@ import hashlib
 import json
 
 from analysis import commissioning
-from almanac import settings
+from almanac import nanu, settings
 from ui import orbit_age
 
 
@@ -120,4 +120,12 @@ def assertions(inputs):
                  f"nagu_type={entry['nagu_type']}; nagu_subject={entry['nagu_subject']}; nagu_start={stated}; "
                  f"read_at={read_at}"),
                 valid_from=start, sha=digest)
+    gps = inputs.get("nanu")
+    if gps:
+        # Only what a NANU in force says about now; no NANU is no assertion (the broadcast flag then decides).
+        for row in gps["rows"]:
+            if row["svn"] in tracked:
+                add(row["svn"], settings.NANU_SOURCE, "reported", row["value"], None, gps["read_at"],
+                    nanu.evidence(row, gps["advisory"], gps["read_at"]), valid_from=row["valid_from"],
+                    sha=row["sha256"])
     return sorted(out, key=lambda row: row["ref"])

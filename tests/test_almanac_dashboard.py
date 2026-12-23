@@ -65,10 +65,10 @@ def test_decisions_control_health_denominator_and_card_words(reading, galileo):
     assert (measured["healthy"], measured["total"], measured["unknown"]) == (1, 3, 1)   # one denominator, no data in it
     assert sats["GSAT0201"]["placed"] and not sats["GSAT0201"]["ok"]
     assert sats["GSAT0201"]["operating_status"] == "not usable"
-    assert sats["GSAT0201"]["operating"] == {"value": "not usable", "why": WHY, "source": SOURCE}
+    assert sats["GSAT0201"]["operating"] == {"value": "not usable", "why": WHY, "source": SOURCE, "notice": None}
     assert sats["GSAT0201"]["lifecycle_phase"] == "operational"
     assert sats["GSAT0204"]["operating_status"] == sats["GSAT0204"]["lifecycle_phase"] == "unknown"
-    assert sats["GSAT0204"]["operating"] == {"value": "unknown", "why": None, "source": None}
+    assert sats["GSAT0204"]["operating"] == {"value": "unknown", "why": None, "source": None, "notice": None}
     assert not sats["GSAT0204"]["ok"]
     assert sats["GSAT0205"]["ok"]   # snapshot identity works without a dashboard registry row
     body = header(measured)
@@ -105,7 +105,7 @@ def test_no_snapshot_keeps_existing_counts_and_never_invents_status(reading, gal
     assert (measured["healthy"], measured["total"], measured["unknown"]) == (3, 3, 0)
     assert measured["healthy"] == sum(meo_overview.healthy(row) for row in galileo["rows"])
     assert all(sat["operating_status"] is None and sat["lifecycle_phase"] is None for sat in measured["sats"])
-    assert all(sat["operating"] == {"value": None, "why": None, "source": None}
+    assert all(sat["operating"] == {"value": None, "why": None, "source": None, "notice": None}
                for sat in measured["sats"])
     assert "Operating status not read" in header(measured)
     assert "Operating status not read" in system_summary.whole("Galileo", [measured])["almanac_line"]
@@ -249,7 +249,7 @@ def test_a_copy_from_disk_not_yet_checked_is_never_called_not_reached(reading, g
 
 def test_operating_shape_and_header_words_do_not_use_almanac(reading, galileo):
     measured = system_summary.summary("Galileo", galileo)
-    assert set(measured["operating"]["GSAT0201"]) == {"value", "why", "source"}
+    assert set(measured["operating"]["GSAT0201"]) == {"value", "why", "source", "notice"}
     assert "Almanac" not in measured["almanac_line"]
     assert "Almanac" not in header(measured)
 
@@ -326,3 +326,25 @@ def test_the_plane_strip_marks_each_satellite_as_its_tile(reading, galileo):
     assert system_summary.summary("Galileo", galileo)["readings"]["GSAT0201"]["sources"] == [
         ("European GNSS Service Centre", "https://www.gsc-europa.eu/system-service-status/constellation-information")]
 
+
+def test_a_decision_resting_on_a_nanu_carries_its_notice_to_the_card(reading, galileo):
+    from test_ui_surfaces import NANU_EVIDENCE
+
+    reading["snapshot"]["decisions"][0]["evidence"] = NANU_EVIDENCE   # E201's decision, read as GPS's would be
+    measured = system_summary.summary("Galileo", galileo)
+    assert measured["operating"]["GSAT0201"]["notice"]["number"] == "NANU 2026105"
+    assert measured["operating"]["GSAT0205"]["notice"] is None   # the broadcast flag's evidence names no notice
+    html = meo_overview.tiles(galileo, calm=True, operating=measured["operating"])["GSAT0201"][0]
+    assert 'class="notice-src"' in html and "NANU 2026105" in html
+
+
+def test_the_decisions_own_notice_comes_before_the_news_engines(reading, galileo):
+    """DeepSeek review: the card quotes the notice the decision rests on, not a news-engine copy."""
+    from test_ui_surfaces import NANU_EVIDENCE, NOTICE_2026048
+
+    reading["snapshot"]["decisions"][0]["evidence"] = NANU_EVIDENCE
+    measured = system_summary.summary("Galileo", galileo)
+    html = meo_overview.tiles(galileo, calm=True, operating=measured["operating"],
+                              notices={"GSAT0201": NOTICE_2026048, "GSAT0205": NOTICE_2026048})
+    assert "NANU 2026105" in html["GSAT0201"][0] and "NAGU 2026048" not in html["GSAT0201"][0]
+    assert "NAGU 2026048" in html["GSAT0205"][0]   # no notice behind its decision: the news engine's still shows
