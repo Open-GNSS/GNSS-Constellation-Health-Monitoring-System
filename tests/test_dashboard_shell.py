@@ -10,6 +10,7 @@ from pathlib import Path
 import pandas as pd
 import pytest
 import requests
+import streamlit as st
 import time_machine
 from streamlit.testing.v1 import AppTest
 from streamlit.testing.v1.element_tree import ButtonGroup
@@ -18,7 +19,8 @@ from config.config import NAVIK_SATS
 from data import celestrak, spacetrack
 from test_celestrak import IRNSS_1B
 from test_golden_scores import GOLDEN
-from ui import time_range
+from test_meo_data import GSAT0101
+from ui import data, time_range
 import ui.shell as shell
 from ui.shell import age_words, copy_words, failing_words, next_words
 
@@ -584,6 +586,71 @@ def test_under_compare_the_range_fits_the_constellation_with_least_history(monke
     from ui import time_range
     monkeypatch.setattr(time_range, "firsts", lambda names, w, p: {"NavIC": date(2025, 10, 4), "GPS": date(2026, 9, 22)})
     assert time_range.oldest(["NavIC", "GPS"], 90, {}) == date(2026, 9, 22)
+
+
+# --- the bar on a repeat visit: 23 Dec, 50 page views used up the server's processor allowance ---
+
+def galileo_row(epoch):
+    return celestrak.as_history_row({**GSAT0101, "EPOCH": epoch})
+
+
+def bar(name="Galileo", params=None, own=None):
+    """What the bar shows of the orbit data: the chip, and the date its records are held from. `own`: this visitor's rows."""
+    st.session_state[data.OWN_ROWS] = own or {}
+    try:
+        live = {"fetched": None, "ok": True, "copy_at": None}
+        return (shell._data_chip([name], 90, params or {}, live, FROZEN),
+                time_range.firsts([name], 90, params or {})[name])
+    finally:
+        st.session_state.pop(data.OWN_ROWS)
+
+
+def test_a_repeat_visits_bar_takes_no_tables_and_does_not_read_the_rows_one_by_one(monkeypatch):
+    from streamlit.runtime.caching.hashing import _CacheFuncHasher
+
+    # 200 live rows of one satellite: the server gains a row a satellite with every new copy
+    celestrak.state["rows"][37846] = [galileo_row(f"2026-10-{1 + n // 48:02d}T{n % 48 // 2:02d}:{n % 2 * 30:02d}:00.000000")
+                                      for n in range(200)]
+    with time_machine.travel(FROZEN, tick=False):
+        first, reads, real = bar(), [], _CacheFuncHasher.to_bytes
+        monkeypatch.setattr(_CacheFuncHasher, "to_bytes", lambda self, value: reads.append(1) or real(self, value))
+        data.load("Galileo", 90)   # the page's own
+        monkeypatch.setattr(data, "_assess", lambda *asked: pytest.fail("the bar loaded the full tables again"))
+        assert bar() == first
+    assert len(reads) < 200   # value by value it was over 10,000
+
+
+def test_the_bar_is_as_fresh_as_the_tables_and_one_visitors_rows_stay_theirs(monkeypatch):
+    def as_the_tables(shown):
+        tables = data.load("Galileo", 90)
+        assert data.dates("Galileo", 90) == (tables["data_time"], tables["history"]["EPOCH"].min().date())
+        return shown
+
+    with time_machine.travel(FROZEN, tick=False):
+        celestrak.state["rows"][37846] = [galileo_row("2026-10-03T08:00:00.000000")]
+        before = as_the_tables(bar())
+        assert "Orbit data 3 Oct" in before[0] and before[1] == date(2026, 10, 3)
+
+        own = bar(own={37846: [galileo_row("2026-10-01T08:00:00.000000"), galileo_row("2026-10-05T08:00:00.000000")]})
+        assert "Orbit data 5 Oct" in own[0] and own[1] == date(2026, 10, 1)
+        assert bar() == before   # the next visitor, without that login
+
+        fitted = {"satellites": [{"norad": 37846, "row": galileo_row("2026-10-06T08:00:00.000000"), "fit_km": 0.5}]}
+        with monkeypatch.context() as published:
+            published.setattr(data, "fitted_orbits", lambda: fitted)
+            assert "Orbit data 6 Oct 08:00" in as_the_tables(bar())[0]
+
+        celestrak.state["rows"][37846].append(galileo_row("2026-10-04T08:00:00.000000"))   # a new orbit copy
+        assert "Orbit data 4 Oct" in as_the_tables(bar())[0]
+        spacetrack.state["rows"][37846] = [galileo_row("2026-10-02T08:00:00.000000")]
+        assert as_the_tables(bar())[1] == date(2026, 10, 2)
+
+        worked_out, real = [], data._assess   # a changed setting is worked out for itself, and so are other elements
+        monkeypatch.setattr(data, "_assess", lambda *asked: worked_out.append(asked[2]) or real(*asked))
+        bar(), bar(params={"persist_window": 3})
+        assert worked_out == [{"persist_window": 3}]
+        celestrak.state["rows"][37846][0] = {**celestrak.state["rows"][37846][0], "INCLINATION": "55.0"}
+        assert 55.0 in data.load("Galileo", 90)["history"]["INCLINATION"].astype(float).tolist()
 
 
 # --- the gear's settings: what to know before moving one ---
