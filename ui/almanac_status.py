@@ -1,12 +1,25 @@
 """The snapshot's satellite status, counts and words, shared by Home and Overview."""
 from datetime import datetime, timezone
 
+from almanac import nanu
 from almanac import snapshot as almanac_snapshot
 from evidence.registry_tables import dashboard_registry_rows
 from ui.overview_settings import (OPERATING_AS_OF_WORDS, OPERATING_NO_TIME_WORDS, OPERATING_NOT_READ_WORDS,
                                   OPERATING_NOT_REFRESHED_WORDS)
 
 COUNTED = ("in service", "not usable", "unknown")   # the operating statuses inside "x of y"
+
+
+def inside(status):
+    """Whether a satellite is inside "x of y": operating status not read (None), or one of COUNTED."""
+    return status in (None, *COUNTED)
+
+
+def placed(status, where):
+    """In step (or in position), as every count of it says: placed there by the orbit check and, once operating status
+    was read, in service. One the operator marks not usable, or with no status, is not, as it is not healthy (21 Dec:
+    Galileo's plane counted E01, not usable, as in step)."""
+    return bool(where) and status in (None, "in service")
 
 
 def _age_line(reading):
@@ -60,6 +73,8 @@ def apply(name, sats, reading, moving=()):
                 "value": value,
                 "why": decision.get("why") if available else None,
                 "source": decision.get("source") if available else None,
+                # the operator's notice the decision rests on (GPS NANUs), from the same decision's evidence
+                "notice": nanu.card_notice(decision.get("evidence")) if available else None,
             },
             "lifecycle_phase": lifecycle.get(svn, {}).get("value", "unknown") if available else None,
         }

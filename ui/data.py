@@ -29,6 +29,8 @@ ORBIT_GAP_URL = ("https://raw.githubusercontent.com/Open-GNSS/"
                  "GNSS-Constellation-Health-Monitoring-System/orbit-checks/orbit_gap.json")
 FITTED_URL = ("https://raw.githubusercontent.com/Open-GNSS/"
               "GNSS-Constellation-Health-Monitoring-System/orbit-checks/fitted_orbits.json")
+FIT_ACCURACY_URL = ("https://raw.githubusercontent.com/Open-GNSS/"
+                    "GNSS-Constellation-Health-Monitoring-System/orbit-checks/fit_accuracy.json")
 SIGNALS_URL = ("https://raw.githubusercontent.com/Open-GNSS/"
                "GNSS-Constellation-Health-Monitoring-System/orbit-checks/signals_heard.json")
 # Every registry satellite of the generation each constellation shows, tracked or not (the 3D view's "All").
@@ -105,6 +107,27 @@ def fitted_orbits():
     except (requests.RequestException, ValueError):
         return {}
     return payload if isinstance(payload, dict) else {}
+
+
+@st.cache_data(ttl=3600, show_spinner=False)
+def fit_accuracy():
+    """The published fitted-record accuracy JSON (scripts/fit_accuracy.py), or {} when it cannot be read."""
+    try:
+        payload = requests.get(FIT_ACCURACY_URL, timeout=8).json()
+    except (requests.RequestException, ValueError):
+        return {}
+    return payload if isinstance(payload, dict) else {}
+
+
+def measured_drift(satellite):
+    """{days on: median km} this satellite's fitted records were measured off its broadcast orbit, or {}."""
+    for entry in fit_accuracy().get("satellites") or []:
+        # a published file is outside data: skip what is not in the expected shape rather than break the page
+        if isinstance(entry, dict) and entry.get("satellite") == satellite and isinstance(entry.get("ages"), dict):
+            return {int(age): stats["median_km"] for age, stats in entry["ages"].items()
+                    if str(age).isdigit() and isinstance(stats, dict)
+                    and isinstance(stats.get("median_km"), (int, float)) and not isinstance(stats["median_km"], bool)}
+    return {}
 
 
 @st.cache_data(ttl=3600, show_spinner=False)

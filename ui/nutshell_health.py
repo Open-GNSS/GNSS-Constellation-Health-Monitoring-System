@@ -11,6 +11,7 @@ from evidence.registry_tables import judged_by_plane
 from ui import almanac_status, icons, limits, nutshell, sat_grid, surfaces, systems, three_measures
 from ui import nutshell_settings as ns
 from ui.home_settings import WEIGHT_TONES
+from ui.overview_settings import OPERATING_WORDS
 from ui import system_summary
 
 
@@ -82,6 +83,9 @@ def funnel(measured, result):
     gone = [("out", says["earlier"])] * (len(columns) - len(sats))
 
     def placed(s):
+        status = s.get("operating_status")
+        if s.get("station") and not almanac_status.placed(status, True):
+            return "drop", says["not_in_service"].format(placed=says["in"][kind], status=OPERATING_WORDS.get(status, status))
         return {True: ("ok", says["in"][kind]), False: ("drop", says["off"][kind])}.get(s.get("station"),
                                                                                        ("idle", says["unjudged"]))
 
@@ -102,7 +106,7 @@ def funnel(measured, result):
     # the header's satellites (ui/almanac_status.py COUNTED, or all measured when no status was read): every row is
     # out of these, so the last row's count is the header's (D1, 18 Dec: "3 of 4" in the header, "3 of 6" at the
     # funnel's foot). A new satellite, or one testing, spare or retired, is drawn with its reason but outside the count.
-    inside = {s["name"] for s in measured["sats"] if s.get("operating_status") in (None, *almanac_status.COUNTED)}
+    inside = {s["name"] for s in measured["sats"] if almanac_status.inside(s.get("operating_status"))}
     counted = [name in inside for name in columns]
 
     def label(words, cells, tip=""):

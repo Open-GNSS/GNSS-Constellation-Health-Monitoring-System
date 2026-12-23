@@ -18,6 +18,12 @@ ORBIT_ALERT_DAYS = 2  # an orbit record this many days old raises an alert (the 
 ORBIT_STALE_DAYS = 3  # this old, the dashboard shows it as stale (the team's limit)
 ORBIT_FIT_MIN_SAMPLES = 12  # fewer broadcast positions than this is not enough to fit an orbit record
 ORBIT_FIT_MAX_KM = 5  # a fit this far off its broadcast positions is a burn, so the satellite is left out
+FIT_ACCURACY_AGES = (1, 2, 3)  # days after its fit a fitted record is measured against that day's broadcast orbit
+FIT_ACCURACY_WINDOW_DAYS = 90  # fit_accuracy.json pools the check days this far back from the newest
+# The burn detector's thresholds on the series of daily fitted records (the orbit history keeps DEFAULT_PARAMS' 1.5 km
+# and 0.1°). Day-to-day, a fit's semi-major axis moves about 0.005 km for GPS and 0.1 km for a GEO; NAVSTAR 78 gained
+# 1.47 km on 30 Oct 2026 and drifted 28 km a day after, which 1.5 km missed (backfill of 21 Dec 2026).
+FIT_BURN_THRESHOLDS = {"sma_threshold": 0.5, "inc_threshold": 0.05}
 
 # Each site's minimum gap between two of our requests to it. Every fetcher reads it here: the archive job and
 # the dashboard. A site is a host name and every host under it ("reddit.com" covers www.reddit.com).
@@ -137,7 +143,10 @@ GCAT_CITATION = "data from GCAT (J. McDowell, planet4589.org/space/gcat)"
 # every tooltip that names it links to it.
 SOURCE_LINKS = {"GCAT": "https://planet4589.org/space/gcat/", "CelesTrak": "https://celestrak.org/",
                 "Space-Track": "https://www.space-track.org/", "IGS": "https://igs.org/",
-                "BKG": "https://igs.bkg.bund.de/", "Natural Earth": "https://www.naturalearthdata.com/"}
+                "BKG": "https://igs.bkg.bund.de/", "Natural Earth": "https://www.naturalearthdata.com/",
+                # this project's own measurement (scripts/fit_accuracy.py), as the RINEX job publishes it
+                "fit_accuracy.json": "https://raw.githubusercontent.com/Open-GNSS/"
+                                     "GNSS-Constellation-Health-Monitoring-System/orbit-checks/fit_accuracy.json"}
 
 # --- Confidence: the grades, the bar and the labels ---
 

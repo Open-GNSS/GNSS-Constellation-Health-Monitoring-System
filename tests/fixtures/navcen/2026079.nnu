@@ -1,0 +1,10 @@
+NOTICE ADVISORY TO NAVSTAR USERS (NANU) 2026079 NANU TYPE: GENERAL
+*** GENERAL MESSAGE TO ALL GPS USERS ***
+Testing will be starting no earlier than JDAY 273 (30SEP26) using PRN 39 with the third Navigation Technology Satellite (NTS-3) in near-geosynchronous orbit and is planned to continue through June 2027. GPS users should not attempt to track or use the signals transmitted by NTS-3 since they will not be IS/ICD compliant. To avoid backward issues, the NTS-3 PRN39 L1 C/A-code transmissions will include modified Legacy Navigation (LNAV) data comprising alternating 1âs and 0âs in the message content portion of words 3-10 of subframes 1-5 with proper (32,26) Hamming Code parity bits throughout. The most significant bit (MSB) of the six-bit space vehicle (SV) health indication in subframe 1 will be set to 1, indicating âsome or all LNAV data are badâ. Reference (NANU) 2025077.
+*** GENERAL MESSAGE TO ALL GPS USERS ***
+
+   POC: CIVILIAN - NAVCEN AT 866-944-5748, HTTPS://WWW.NAVCEN.USCG.GOV
+   MILITARY - GLOBAL WARFIGHTER COLLABORATION CELL at HTTPS://GWCC-WS.CCE.AF.MIL/, DSN 560-2541,
+   COMM 719-567-2541, gpsoperationscenter@us.af.mil, HTTPS://GWCC-WS.CCE.AF.MIL 
+   MILITARY ALTERNATE - JOINT SPACE OPERATIONS CENTER, DSN    276-3526, 
+   COMM 805-605-3526, JSPOCCOMBATOPS@SPACEFORCE.MIL

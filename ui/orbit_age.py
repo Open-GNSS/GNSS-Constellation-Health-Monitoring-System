@@ -252,6 +252,14 @@ def _fit_cell(fit_km):
     return measures.cell(f"{fit_km:.1f} km", note="fit")
 
 
+def _drift_words(drift):
+    """"typically 0.2 km off a day on, 0.6 km three days on, fit_accuracy.json" from {days on: median km}."""
+    days = {1: "a day", 2: "two days", 3: "three days"}
+    parts = [f"{drift[age]:.1f} km{' off' if i == 0 else ''} {days.get(age, f'{age} days')} on"
+             for i, age in enumerate(sorted(drift))]
+    return "typically " + ", ".join(parts) + ", fit_accuracy.json"
+
+
 def _tag_card(row, gap=None, status=None):
     """The tooltip card for one satellite, read at a glance: its orbit record's age, epoch and source, how far the
     record is from its broadcast ephemeris where that is published, the age limits, and what it broadcasts."""
@@ -265,6 +273,9 @@ def _tag_card(row, gap=None, status=None):
         if isinstance(fit_km, (int, float)) and not isinstance(fit_km, bool):
             source += f" (within {fit_km:.1f} km)"
     items = [("", "Epoch", _when(row["epoch"])), ("", "Record source", source)]
+    drift = dashboard_data.measured_drift(row["satellite"]) if fitted else {}
+    if drift:
+        items.append(("", "Measured once aged", _drift_words(drift)))
     if gap is not None and not fitted:
         items.append(("", "From its broadcast ephemeris", f"{gap[0]:,.1f} km apart" + (f" on {gap[1]}" if gap[1] else "")))
     items.append(("", "Limits", f"alert at {ORBIT_ALERT_DAYS:g} days, stale at {ORBIT_STALE_DAYS:g}"))

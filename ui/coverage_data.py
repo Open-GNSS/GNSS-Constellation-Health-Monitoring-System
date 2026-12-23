@@ -305,7 +305,6 @@ def build(name, result, day, reading=None, other=None, now=None, uere=None):
         "window_minutes": window_minutes,
         "windows": 1440 // window_minutes,
         "mask_deg": mask_deg,
-        "uere_m": float(gs.UERE_M),
         "grid_deg": ns.GEO_DETAIL_DEG[grid_key],
         "regional": regional,
         "area": area,

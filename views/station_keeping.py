@@ -168,12 +168,12 @@ if not chosen:
     st.stop()
 params = st.session_state["params"]
 try:
-    results = {name: data.load(name, st.session_state["window_days"], params) for name in chosen}
+    results = {name: data.load(name, st.session_state["window_shown"], params) for name in chosen}
 except ValueError as error:
     surfaces.show(surfaces.notice(str(error), "warn", inline=True))
     st.stop()
 
-window_days = st.session_state["window_days"]
+window_days = st.session_state["window_shown"]
 today = pd.Timestamp(datetime.now(timezone.utc).date())
 thresholds = measures.thresholds(None, params)
 medium = {name: result for name, result in results.items() if judged_by_plane(name)}
