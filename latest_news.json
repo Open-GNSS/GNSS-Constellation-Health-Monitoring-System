@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-23T00:53:36Z",
+ "generated_at": "2026-12-23T03:52:34Z",
  "items": [
   {
    "address": "https://news.google.com/rss/articles/CBMie0FVX3lxTE9ZeDVkcjVjX251OTh6bzFyN3dlTjl2SXhkbW9vbE1GeU0xNGpLRXQ0WEtUSlYxaXBsVWEtMEN6YnlRNGdNR21hUmpMWmNKemJxSGNybUZCQmQ1X2M3cDY2Z3R3WnJDcVowY0dvMUdxZWpMRXVCd2dfcGdpZw?oc=5",
@@ -675,6 +675,22 @@
    "summary": "Raúl Esparza stars as Galileo in a Broadway musical about the astronomer's discoveries, the cost of truth and a universe revealed through a telescope.",
    "title": "'Galileo' the Musical: Neil deGrasse Tyson says 'I wept' during emotional telescope scene",
    "via": "https://www.space.com/feeds/all"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMikgFBVV95cUxQSmhldFlFTlE3bU5pM3RsdGRzR3ZzX1dDNWE1RDIyRjAwZkVXRjZreW1mVTViRC1vMDRlRy10OEx4SXFnUGt0ZWZDbU9wN29EcWs5MlQwc2RkSm5Vb0xpWktDSGVLMnNMSE1haUhNWHd5dEJ0bjNVOS1rc19ibVQ3SFpNbWxiYmFLVnVOX1B0Z0g4dw?oc=5",
+   "category": "launch",
+   "constellations": [
+    "Galileo"
+   ],
+   "fetched_at": "2026-12-23T03:52:34Z",
+   "grade": "B",
+   "grade_standing": "confirmed",
+   "outlet": "ESA",
+   "published_at": "2026-12-10T18:55:19Z",
+   "source_id": "esa.int",
+   "summary": "",
+   "title": "Next Galileo satellite reaches French Guiana launch site",
+   "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
    "address": "https://www.gsc-europa.eu/notice-advisory-to-galileo-users-nagu-2026056",
@@ -8083,22 +8099,6 @@
    "summary": "",
    "title": "Video - GPS III-8 Mission Launches from Cape Canaveral Space Force Station",
    "via": "https://news.google.com/rss/search?q=%22GPS+III%22+OR+%22GPS+satellite%22+launch&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
-   "address": "https://news.google.com/rss/articles/CBMiX0FVX3lxTFBRMU5HN3BQLXJvN3FxUmdGWFFBTms5czBkMHE2ZHlsV25UY1BOanVCMzJ5WHpmSnVZRUcxR3hoN1duUFUycDFMemVLN1h5RE1KV0tCMUwzZmRmLTQ1Tk9n?oc=5",
-   "category": "signal and service",
-   "constellations": [
-    "Galileo"
-   ],
-   "fetched_at": "2026-10-19T22:40:40Z",
-   "grade": "B",
-   "grade_standing": "provisional",
-   "outlet": "Nature",
-   "published_at": "2026-04-28T07:00:00Z",
-   "source_id": "nature.com",
-   "summary": "",
-   "title": "High-accuracy Galileo tracking algorithm with improved convergence for the SDR GNSS",
-   "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
    "address": "https://news.google.com/rss/articles/CBMisgFBVV95cUxPVjM1QUpodkdJQ2JoT1NmaURkeHI0THNrNk41ZVV5T01aRHNNbWxkYlNkeEEzXy1kLXFkbkRIaVlqYjA0S2RSaU5XNU1NeXZ0SlZQMnZsSTE0NmR1M3BXc09pNWpUSGVMUXlrMFp4S1NHb3dSN1ZkbUpuQkFHdUdWcG1Lb0F5SVozRHNJbzlRRFhMVlB3MUlPdFNjZjl0VnZfakttcWZzUkxEYXdlUVJlRHNB?oc=5",
