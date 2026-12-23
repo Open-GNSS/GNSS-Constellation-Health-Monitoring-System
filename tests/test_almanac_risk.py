@@ -2,13 +2,20 @@
 from copy import deepcopy
 import hashlib
 import json
+from pathlib import Path
+from unittest import mock
 
 import pytest
 
 from almanac import decider, settings
+from evidence import registry_tables
+from evidence.registry_settings import REGISTRY_DIR
 from evidence.registry_tables import read_table
 
 AT = "2026-12-17T06:00:00Z"
+# The registry the golden words were reviewed on, copied from registry/ on 18 Dec 2026. The live tables move with every
+# approved proposal, so a test that expects fixed words reads this copy.
+REVIEWED_REGISTRY = Path(__file__).parent / "fixtures/registry_2026-12-18"
 
 
 def inputs(launch="2020-12-17", years="10", operating="in service"):
@@ -177,17 +184,17 @@ def test_risk_decides_all_entity_types_and_renews_evidence_only():
     assert unknown[0]["value"] == "unknown" and unknown[0]["rule"] == "risk_2_unknown"
 
 
-def golden_inputs():
+def golden_inputs(registry=REVIEWED_REGISTRY):
     """Real reviewed registry, local orbit-data copy, stub statuses; SATCAT is explicitly not checked."""
-    from pathlib import Path
     from almanac import identity
     data = inputs()
-    satellites = read_table("satellites.csv") + read_table("sightings.csv")
-    dashboard = read_table("dashboard_satellites.csv")
+    with mock.patch.object(registry_tables, "REGISTRY_DIR", registry):
+        satellites = read_table("satellites.csv") + read_table("sightings.csv")
+        dashboard = read_table("dashboard_satellites.csv")
+        section = identity.build("stub-registry", AT, {})
+        data.update(dashboard_rows=dashboard, satellites_rows=satellites,
+                    design_life_rows=read_table("design_life.csv"), budget_rows=read_table("bus_budgets.csv"))
     by_svn = {row["svn"]: row for row in satellites}
-    section = identity.build("stub-registry", AT, {})
-    data.update(dashboard_rows=dashboard, satellites_rows=satellites,
-                design_life_rows=read_table("design_life.csv"), budget_rows=read_table("bus_budgets.csv"))
     snap = data["snapshot"]
     snap.update({key: section[key] for key in ("satellites", "slots", "planes", "constellations")})
     for sat in snap["satellites"]:
@@ -201,6 +208,21 @@ def golden_inputs():
                 orbit_source={"name": "orbit-data/latest_gnss.json (local fixture)", "sha256": hashlib.sha256(raw).hexdigest()})
     data["snapshot_sha256"] = hashlib.sha256(json.dumps(snap, sort_keys=True).encode()).hexdigest()
     return data
+
+
+def test_the_golden_words_do_not_follow_the_live_registry(monkeypatch, tmp_path):
+    """13 and 20 Dec 2026: R811 joined and R809 got its slot, and the weekly registry job failed on its own new data."""
+    monkeypatch.setattr(registry_tables, "REGISTRY_DIR", tmp_path)   # no live table can be read
+    data, words = live_inputs()
+    assert {entity: row["value"] for entity, row in rows(data).items()} == words
+
+
+def test_the_live_registry_gives_every_tracked_satellite_a_word_and_no_unknown_design_life_reads_low():
+    data = golden_inputs(REGISTRY_DIR)
+    built = rows(data)
+    assert {row["svn"] for row in data["dashboard_rows"]} <= built.keys()
+    assert all(row["value"] != "low" for row in built.values()
+               if any(f["rule"] == "S3" for f in evidence(row)["findings"]))
 
 
 def test_reviewed_registry_golden_words_and_members():
@@ -377,7 +399,6 @@ def test_out_of_service_says_independent_source_not_origin():
 
 def live_inputs():
     """The reviewed registry with every satellite's operating status as live risk snapshot 9 (18 Dec) held it."""
-    from pathlib import Path
     live = json.loads((Path(__file__).parent / "fixtures/risk_live_2026-12-18.json").read_text())
     data = golden_inputs()
     data["snapshot"]["published_at"] = live["published_at"]

@@ -3,7 +3,7 @@ import pytest
 
 from data import celestrak
 from test_dashboard_shell import FROZEN, htmls, run, segmented_controls_rerun, tiles  # noqa: F401 (a fixture)
-from test_meo_data import COSMOS_2620, GSAT0101, GSAT0102
+from test_meo_data import COSMOS_2620, GSAT0101, GSAT0102, registry_gives_no_plane
 
 
 @pytest.fixture(autouse=True)
@@ -80,6 +80,7 @@ def test_gps_opens_on_its_planes_without_tiles_and_the_switch_shows_the_tiles(mo
 
 
 def test_a_satellite_with_no_plane_in_the_registry_is_shown_with_no_score(monkeypatch):
+    registry_gives_no_plane(monkeypatch, "R809")
     row = celestrak.as_history_row(COSMOS_2620)
     monkeypatch.setattr(celestrak, "state", {"rows": {100744: [row]}, "listed": {100744}, "tried": FROZEN,
                                              "fetched": FROZEN, "ok": True, "failing_since": None, "copy_at": FROZEN})

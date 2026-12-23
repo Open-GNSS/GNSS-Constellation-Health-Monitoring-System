@@ -13,7 +13,7 @@ from evidence.news_settings import (CHECK_GIVE_UP_DAYS, CORROBORATING_GRADES, CO
                                     GRADE_E_MIN_CLAIMS, LAUNCH_DAYS_AFTER, LAUNCH_DAYS_BEFORE, RECORD_GRADED_BY,
                                     RECORD_WINDOW_DAYS, REJECTED_WAIT_CLAIMS, SHORTLIST_FOR_A)
 from evidence.registry_tables import read_table
-from evidence.settings import SOURCE_RECORD_FILE
+from evidence.settings import CANDIDATE_GRADED, SOURCE_RECORD_FILE
 from evidence.registry_settings import REGISTRY_SATELLITES_FILE
 
 RECORD_COLUMNS = ["source_id", "address", "published_at", "claim", "constellation", "satellite", "checked_on", "result",
@@ -296,6 +296,12 @@ def apply_changes(grade_rows, changes):
             rows.append(row)
     new_rows = [changed[source_id] for source_id in sorted(changed) if source_id not in replaced]
     return rows + new_rows
+
+
+def graded_standings(candidate_rows, grade_rows):
+    """source_candidates rows, every source that source_grades grades now standing as graded."""
+    graded = {row.get("source_id", "") for row in grade_rows}
+    return [{**row, "standing": CANDIDATE_GRADED} if row.get("source_id", "") in graded else row for row in candidate_rows]
 
 
 def still_rejected(found, rejected_rows, record):

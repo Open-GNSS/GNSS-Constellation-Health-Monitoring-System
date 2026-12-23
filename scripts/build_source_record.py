@@ -17,6 +17,8 @@ from evidence import decisions, news, source_record
 from evidence.decision_settings import REJECT
 from evidence.registry_tables import read_table
 from evidence.settings import (
+    SOURCE_CANDIDATE_COLUMNS,
+    SOURCE_CANDIDATES_FILE,
     SOURCE_GRADE_COLUMNS,
     SOURCE_GRADES_FILE,
     SOURCE_RECORD_FILE,
@@ -145,6 +147,9 @@ def main():
     new_rows, found, new_grades = source_record.propose(claim_rows, record, grade_rows, rejected_rows, launches, today, names)
     source_record.append_rows(new_rows, SOURCE_RECORD_FILE)
     write_rows(SOURCE_GRADES_FILE, SOURCE_GRADE_COLUMNS, new_grades)
+    # The rows as the file holds them: candidate_rows() fills in {year}, which must stay a pattern on disk.
+    candidates = source_record.graded_standings(read_rows(SOURCE_CANDIDATES_FILE), new_grades)
+    write_rows(SOURCE_CANDIDATES_FILE, SOURCE_CANDIDATE_COLUMNS, candidates)
     write_rows(SOURCE_RECORD_REJECTED_FILE, SOURCE_RECORD_REJECTED_COLUMNS, rejected_rows)
     Path(args.report).write_text(source_record.report(new_rows, found), encoding="utf-8")
     print(f"{len(new_rows)} claims checked; {len(found)} findings proposed.")

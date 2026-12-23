@@ -9,6 +9,7 @@ from analysis.meo_geometry import NO_PLANE
 from analysis.meo_run import assess_meo
 from config.config import BEIDOU3_SATS, MEO_SATS
 from data import celestrak
+from evidence import registry_tables
 from evidence.registry_tables import constellation_names, read_table
 from evidence.registry_settings import (
     REGISTRY_DASHBOARD_SATELLITES_FILE,
@@ -120,13 +121,21 @@ def test_elements_much_older_than_the_rest_are_named():
         "Orbit data over 7 days older than the rest: GSAT0102"]
 
 
-# COSMOS 2620 (R809, launched Sep 2026): the registry gives it no plane or slot yet, so no part can be scored.
+# COSMOS 2620 (R809, launched Sep 2026): the registry gave it no plane or slot at first, so no part could be scored.
 # Its round(None) once stopped every page that loads GLONASS, the World map among them.
 COSMOS_2620 = {**GSAT0101, "OBJECT_NAME": "COSMOS 2620", "NORAD_CAT_ID": 100744, "MEAN_MOTION": 2.13102,
                "INCLINATION": 64.8}
 
 
-def test_a_satellite_the_registry_gives_no_plane_is_kept_with_no_score():
+def registry_gives_no_plane(monkeypatch, svn):
+    """The registry with one satellite's plane and slot blank, whatever the live table says today."""
+    monkeypatch.setattr(registry_tables, "read_table", lambda name: [
+        {**row, "plane": "", "slot": ""} if name == REGISTRY_SATELLITES_FILE and row["svn"] == svn else row
+        for row in read_table(name)])
+
+
+def test_a_satellite_the_registry_gives_no_plane_is_kept_with_no_score(monkeypatch):
+    registry_gives_no_plane(monkeypatch, "R809")
     result = assess_meo("GLONASS", NOW, fresh=fresh(COSMOS_2620))
     row = result["rows"][0]
 
@@ -138,8 +147,6 @@ def test_a_satellite_the_registry_gives_no_plane_is_kept_with_no_score():
 
 def test_a_new_beidou_satellite_is_announced_on_its_own_page_only(monkeypatch):
     from datetime import date
-
-    from evidence import registry_tables
 
     real = registry_tables.read_table
     added = {"C215": "2026-11-07", "C217": "2026-11-07"}   # BeiDou-3 M16 (MEO) and BeiDou-3 G1 (GEO)
