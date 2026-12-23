@@ -19,8 +19,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from evidence.archive import (FetchFailed, SKIPPED_WORDS, asked_lately, log_run, note_answer, pacer, read_limits, record, site, thin, waiting_until,
-                              write_limits)
+from evidence.archive import (FetchFailed, ONE_MISS_WORDS, SKIPPED_WORDS, asked_lately, log_run, note_answer, one_miss_allowed, pacer,
+                              read_limits, record, site, thin, waiting_until, write_limits)
 from evidence import recent_launches, x_reader
 from evidence.settings import ARCHIVE_THIN_GROUPS, RUN_GATED_SITES
 from evidence.sources import ARCHIVED_SOURCES, PROVISIONAL_GROUPS, archived_addresses
@@ -39,6 +39,7 @@ def main():
     args = parser.parse_args()
 
     started, changed, thinned, failures, graded_failures, waiting, gated = utc_now(), [], [], 0, 0, 0, 0
+    allowed = None   # the orbital run's one CelesTrak miss allowed (ORBITAL_ONE_MISS_WITHIN): when its last good copy was asked
     asked_gated = set()   # the rate-limited sites this run really asked (read back by the gate and orbit-ages)
     addresses = archived_addresses(args.group)
     result = "stopped early"  # replaced below unless something unexpected ends the run
@@ -78,6 +79,8 @@ def main():
                 failures += 1
                 graded_failures += graded
                 print(f"FAILED     {error}")
+                if args.group == "orbital" and len(addresses) == 1:   # read before this run's own line is logged
+                    allowed = one_miss_allowed(args.archive, address, jobs, now)
                 continue
             note_answer(limits, address, reply[0], now)
             try:
@@ -103,13 +106,17 @@ def main():
         result += f"; {gated} {SKIPPED_WORDS}" if gated else ""
         if waiting or gated:   # only then is it unclear which rate-limited sites it asked (the gate and orbit-ages read this)
             result += f"; asked: {', '.join(sorted(asked_gated)) or 'none'}"
+        if allowed:   # still "failed" in the run log; the run itself ends well, and archive.yml pings a log event
+            result += f"; {ONE_MISS_WORDS} {allowed:%H:%M} UTC"
+            print(f"::warning::CelesTrak missed once. {ONE_MISS_WORDS} {allowed:%Y-%m-%d %H:%M} UTC; "
+                  "a second miss in a row fails the run")
     finally:
         write_limits(args.archive, limits)
         log_run(args.archive, RUN_LOG, f"archive {args.group or 'all'}", started, utc_now(), result,
                 " ".join(changed + ([f"thinned {len(thinned)} old {'copy' if len(thinned) == 1 else 'copies'}"]
                                     if thinned else [])) or "nothing")
     attempted = len(addresses) - waiting - gated
-    if failures and (graded_failures or (attempted and failures == attempted)):
+    if failures and (graded_failures or (attempted and failures == attempted)) and not allowed:
         sys.exit(f"{failures} of {len(addresses)} sources could not be fetched.")
 
 

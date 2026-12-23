@@ -55,6 +55,10 @@ DEFAULT_MIN_GAP = timedelta(seconds=5)  # any other site: no stated limit, so a 
 RUN_WAIT_BUDGET = timedelta(minutes=15)
 
 DOWNLOAD_TRIES = 3                # a failed download is tried this many times in one run...
+# CelesTrak is asked once a run (its 2-hour rule), so one timeout is one missed copy. An orbital run that misses it
+# does not fail when the run that last asked CelesTrak got its copy no more than this long ago (runs skip CelesTrak
+# when started just inside its 2 hours, so good copies are 2 to 4 hours apart); a second miss in a row fails.
+ORBITAL_ONE_MISS_WITHIN = timedelta(hours=6)
 WAIT_BETWEEN_TRIES_SECONDS = 60   # ...with this wait between, unless that is shorter than the source's gap: then once
 RETRY_STATUSES = (429, 500, 502, 503, 504)  # replies worth another try; any other reply is the source's answer
 
