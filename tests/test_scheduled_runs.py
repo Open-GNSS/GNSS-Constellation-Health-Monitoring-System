@@ -11,7 +11,7 @@ import time_machine
 
 from evidence import archive, jobs
 from evidence.archive import FetchFailed, fetch, latest_version, object_path, read_runs, record
-from evidence.settings import DOWNLOAD_TRIES, WAIT_BETWEEN_TRIES_SECONDS
+from evidence.settings import DOWNLOAD_TRIES, ORBITAL_ONE_MISS_WITHIN, WAIT_BETWEEN_TRIES_SECONDS
 from evidence.sources import CELESTRAK_GNSS_URL, IGS_SATELLITE_METADATA_URL
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
@@ -250,3 +250,50 @@ def test_a_run_counts_as_a_celestrak_check_only_when_it_asked_celestrak():
     assert not asked_site("ok; 1 waiting out a refusal; asked: none", "celestrak.org")         # an all run that asked others only
     assert not asked_site("ok; 1 skipped: asked less than the site's minimum gap ago; asked: none", "celestrak.org")
     assert not asked_site("ok; 1 waiting out a refusal", "celestrak.org")                     # an older line: cannot tell
+
+
+# ---- One CelesTrak miss right after a good download is allowed: CelesTrak is asked once a run (its 2-hour rule), so
+# one timeout used to fail the run and email (16, 18, 20, 22 Dec). A second miss in a row, or a miss when the last
+# good download is over ORBITAL_ONE_MISS_WITHIN old, fails as before.
+def _orbital_at(monkeypatch, folder, at):
+    monkeypatch.setattr(sys, "argv", ["archive_sources.py", "--archive", str(folder), "--group", "orbital"])
+    with time_machine.travel(at, tick=False):
+        archive_sources.main()
+
+
+def test_one_celestrak_miss_after_a_good_download_is_logged_and_does_not_fail_the_run(monkeypatch, tmp_path, capsys):
+    answers(monkeypatch, Reply(200, b"good"), requests.Timeout("Read timed out. (read timeout=60)"))
+    _orbital_at(monkeypatch, tmp_path, RUN_TIME)
+    _orbital_at(monkeypatch, tmp_path, RUN_TIME + timedelta(hours=2))   # no SystemExit
+    missed = read_runs(tmp_path, "archive")[-1]["result"]
+    assert missed.startswith("failed: 1 of 1 sources; ") and f"{archive.ONE_MISS_WORDS} 05:18 UTC" in missed
+    assert archive.asked_site(missed, "celestrak.org")   # it did ask: the next run still waits CelesTrak's 2 hours
+    assert "::warning::" in capsys.readouterr().out
+
+
+def test_a_second_celestrak_miss_in_a_row_fails_the_run(monkeypatch, tmp_path):
+    answers(monkeypatch, Reply(200, b"good"), requests.Timeout("slow"), requests.Timeout("slow"))
+    _orbital_at(monkeypatch, tmp_path, RUN_TIME)
+    _orbital_at(monkeypatch, tmp_path, RUN_TIME + timedelta(hours=2))
+    _orbital_at(monkeypatch, tmp_path, RUN_TIME + timedelta(hours=3))   # skipped: inside the 2 hours, asks nobody
+    with pytest.raises(SystemExit):
+        _orbital_at(monkeypatch, tmp_path, RUN_TIME + timedelta(hours=4))
+    assert archive.ONE_MISS_WORDS not in read_runs(tmp_path, "archive")[-1]["result"]
+
+
+def test_a_miss_when_the_last_good_download_is_too_old_fails_the_run(monkeypatch, tmp_path):
+    answers(monkeypatch, Reply(200, b"good"), requests.Timeout("slow"))
+    _orbital_at(monkeypatch, tmp_path, RUN_TIME)
+    with pytest.raises(SystemExit):
+        _orbital_at(monkeypatch, tmp_path, RUN_TIME + ORBITAL_ONE_MISS_WITHIN + timedelta(minutes=5))
+
+
+def test_a_miss_with_no_good_download_before_it_fails_the_run(monkeypatch, tmp_path):
+    answers(monkeypatch, requests.Timeout("slow"))
+    with pytest.raises(SystemExit):
+        _orbital_at(monkeypatch, tmp_path, RUN_TIME)
+
+
+def test_an_allowed_miss_is_a_healthchecks_log_event_not_a_failure_or_a_success():
+    ping = ARCHIVE_WORKFLOW.split("- name: Tell Healthchecks.io how the run went", 1)[1].split("\n  publish-news:", 1)[0]
+    assert f'*"{archive.ONE_MISS_WORDS}"*' in ping and "OUTCOME=log" in ping

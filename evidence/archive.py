@@ -28,7 +28,7 @@ from urllib.parse import urljoin, urlsplit
 
 import requests
 
-from evidence.settings import (RUN_GATE_SLACK, RUN_GATED_SITES, ARCHIVE_LIMIT_COLUMNS, ARCHIVE_LIMITS_FILE, ARCHIVE_OBJECTS_DIR, ARCHIVE_RUN_COLUMNS,
+from evidence.settings import (ORBITAL_ONE_MISS_WITHIN, RUN_GATE_SLACK, RUN_GATED_SITES, ARCHIVE_LIMIT_COLUMNS, ARCHIVE_LIMITS_FILE, ARCHIVE_OBJECTS_DIR, ARCHIVE_RUN_COLUMNS,
                                ARCHIVE_RUNS_DIR, ARCHIVE_VERSION_COLUMNS, ARCHIVE_VERSIONS_FILE, BACKOFF_FIRST,
                                ARCHIVE_THIN_AFTER_DAYS, ARCHIVE_THIN_FROM_BYTES, BACKOFF_LONGEST, DEFAULT_MIN_GAP, DOWNLOAD_TRIES, GONE_STATUSES, MAX_COPY_BYTES,
                                MIN_GAP_BETWEEN_DOWNLOADS, NEVER_FETCH, REFUSAL_STATUSES, REQUEST_TIMEOUT_SECONDS,
@@ -252,6 +252,7 @@ def read_runs(archive, log):
 
 SKIPPED_WORDS = "skipped: asked less than the site's minimum gap ago"   # in a run's result; such a run asked nobody
 REFUSAL_WORDS = "waiting out a refusal"   # in a run's result: it may not have reached the site, so it is not a check
+ONE_MISS_WORDS = "one miss allowed, not alerted: the last good copy was asked at"   # archive.yml pings it as a log event
 _ASKED = re.compile(r"; asked: ([^;]*)")
 
 
@@ -264,6 +265,18 @@ def asked_site(result, name):
     if found:
         return name in [part.strip() for part in found.group(1).split(",")]
     return SKIPPED_WORDS not in result and REFUSAL_WORDS not in result
+
+
+def one_miss_allowed(archive, address, jobs, now):
+    """When the run that last asked this address's site got its answer, if that run's result was ok and it is no more
+    than ORBITAL_ONE_MISS_WITHIN before `now`: then this run's miss is the first in a row. Otherwise None (a second miss
+    in a row, a good copy too old, or none at all), and the miss fails the run as before."""
+    asked = [row for row in read_runs(archive, "archive") if row["job"] in jobs and asked_site(row["result"], site(address))]
+    if not asked:
+        return None
+    last = max(asked, key=lambda row: row["started"])
+    at = datetime.fromisoformat(last["started"].replace("Z", "+00:00"))
+    return at if last["result"].startswith("ok") and now - at <= ORBITAL_ONE_MISS_WITHIN else None
 
 
 def asked_lately(archive, address, jobs, now):
