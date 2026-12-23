@@ -4,11 +4,12 @@ Its numbers are the ones today's Overview header already shows (ui/system_summar
 them. The finding at its foot names the check that costs the most points; the what-ifs are the two costliest checks, one more
 satellite passing each; the funnel names the satellites that drop out at each step.
 """
+from collections import Counter
 from html import escape
 
 from analysis.commissioning import SETTLING_DAYS
 from evidence.registry_tables import judged_by_plane
-from ui import almanac_status, icons, limits, nutshell, palette, sat_grid, surfaces, systems, three_measures
+from ui import almanac_status, icons, limits, meo_overview, nutshell, palette, sat_grid, surfaces, systems, three_measures
 from ui import nutshell_settings as ns
 from ui.home_settings import WEIGHT_TONES
 from ui.overview_settings import OPERATING_WORDS
@@ -33,6 +34,11 @@ def losses(measured):
     return sorted(lost, key=lambda kv: -kv[1])
 
 
+def _off_plane(sat):
+    """(its place among the rules, the reason) for a satellite away from its place in its plane, as Home says it."""
+    return next((at, why) for at, (why, applies) in enumerate(meo_overview.off_place(sat.get("parts") or {})) if applies)
+
+
 def title(measured):
     """The finding: the score, what passes, and the check that costs the most points."""
     kind = "plane" if judged_by_plane(measured["name"]) else "slot"
@@ -46,6 +52,10 @@ def title(measured):
     if worst[0] == "usable":
         n, of = measured["usable"]
         failing = ns.FAIL[kind]["usable"].format(name=measured["name"], n=of - n, of=of)
+    elif (kind, worst[0]) == ("plane", "station"):   # every one the funnel shows out, not only those its spacing judges
+        inside = [sat for sat in measured["sats"] if almanac_status.inside(sat.get("operating_status"))]
+        why = Counter(_off_plane(sat) for sat in inside if sat["state"] == palette.SLOT_OFF)
+        failing = ns.FAIL[kind]["station"].format(n=why.total(), of=len(inside), why=surfaces.tally(why))
     else:
         n, of = measured[worst[0]]
         failing = ns.FAIL[kind][worst[0]].format(n=of - n, of=of)
@@ -78,16 +88,20 @@ def funnel(measured, result):
     columns = [s["name"] for s in sats] + set_aside + [n for n in moving if n not in set_aside]
     says = ns.FUNNEL_SAYS
     tracked = [("ok", says["tracked"])] * len(columns)
-    scored = ([("ok", says["scored"])] * len(sats) + [("drop", says["set_aside"])] * len(set_aside)
+    scored = ([("ok", says["scored"]) if s.get("score") is not None else
+               ("drop", ", ".join([says["no_score"], *(s.get("unjudged") or ())[1:]])) for s in sats]   # and why, when known
+              + [("drop", says["set_aside"])] * len(set_aside)
               + [("drop", says["new"].format(date=moving[n])) for n in columns[len(sats) + len(set_aside):]])
     gone = [("out", says["earlier"])] * (len(columns) - len(sats))
 
     def placed(s):   # where it is, as "healthy" reads it; "station" also asks that it is not drifting there
+        if s.get("score") is None:
+            return "out", says["earlier"]
         state, status = s.get("state"), s.get("operating_status")
         if state == palette.SLOT_IN and not almanac_status.placed(status, True):
             return "drop", says["not_in_service"].format(placed=says["in"][kind], status=OPERATING_WORDS.get(status, status))
         return {palette.SLOT_IN: ("ok", says["in"][kind]),
-                palette.SLOT_OFF: ("drop", says["off"][kind])}.get(
+                palette.SLOT_OFF: ("drop", _off_plane(s)[1] if kind == "plane" else says["off"])}.get(
                     state, ("idle", s["unjudged"][1] if s.get("unjudged") else says["unjudged"]))
 
     def healthy(s, reached):   # the summary's own word ("ok"), so the row's count is the headline's
@@ -146,9 +160,12 @@ def verdict(measured, header_html, funnel_html=""):
                         _headline(scenario, f"+{scenario['score'] - measured['score']} if one more satellite passes {word}")
                         + three_measures.score_sum(scenario, total=False)))
     lost = losses(measured)[0]
-    term = {"station": nutshell.q("deadband"), "orbit": nutshell.q("inclination")}.get(lost[0], "")
+    by_plane = judged_by_plane(measured["name"])
+    term = "" if by_plane else {"station": nutshell.q("deadband"), "orbit": nutshell.q("inclination")}.get(lost[0], "")
+    n, of = measured["station"]
+    judges = f' {ns.STATION_JUDGES.format(n=of - n, of=of)}' if by_plane and lost[0] == "station" else ""
     why = (f'<span class="nut-line">The {ns.MEASURE_NAMES[lost[0]].lower()} check{term} costs the most today: '
-           f'<mark class="warn">{lost[1]:.1f} points</mark> of 100.</span>') if lost[1] > 0 else ""
+           f'<mark class="warn">{lost[1]:.1f} points</mark> of 100.{judges}</span>') if lost[1] > 0 else ""
     what_ifs = nutshell.what_if(f"nut_health_{measured['name']}", options)
     finding = (f'<div class="nut-finding">{icons.mask("info-circle")}<div><b>{escape(title(measured))}</b>{why}</div></div>')
     return (f'<section class="nut-verdict raised" aria-label="Health">{header_html}{funnel_html}'

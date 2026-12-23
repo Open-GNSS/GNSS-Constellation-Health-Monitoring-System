@@ -76,6 +76,7 @@
 }
 /* the city map is as wide as its card and half as tall, the shape its degrees are drawn in (MAP_ASPECT), so land fills it */
 .st-key-geo_qmap [data-testid="stPlotlyChart"], .st-key-geo_qmap .js-plotly-plot, .st-key-geo_qmap .plot-container { aspect-ratio: 2 / 1; height: auto !important; width: 100%; }
+.st-key-geo_qmap [data-testid="stPlotlyChart"] { box-sizing: content-box; }   /* the shape is the map's; the card's padding is outside it, or it cuts the longitudes */
 .geo-legend { list-style: none; margin: 4px 0 6px; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: var(--fs-small); color: var(--fc-small); }
 .geo-legend li { display: inline-flex; align-items: center; gap: 7px; }
 .geo-legend li.lead { color: var(--ink); font-weight: 600; }

@@ -442,7 +442,7 @@ with st.container(key="geo_ask"):   # no room on the page (ui/geometry.css): the
 chosen = chosen_constellations()
 if not chosen:
     surfaces.show('<p class="small">Pick satellites on the Overview to compare.</p>')
-    st.stop()
+    raise shell.PageEnd
 
 section = shell.segment("geo_section", gs.SECTIONS, label="Section")
 now = datetime.now(timezone.utc).replace(second=0, microsecond=0)

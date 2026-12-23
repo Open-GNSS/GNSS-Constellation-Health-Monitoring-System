@@ -25,7 +25,9 @@ loading.html(surfaces.skeleton(4))   # under what is drawn so far: the outline o
 try:
     with body:
         page.run()
-finally:   # also when the page stops early (st.stop): the outline goes, and the foot and the inbox are still drawn
+except shell.PageEnd:   # the page had nothing more to draw
+    pass
+finally:   # also when the page fails: the outline goes, and the foot and the inbox are still drawn
     loading.empty()
     shell.footer(page)
     notices.inbox()

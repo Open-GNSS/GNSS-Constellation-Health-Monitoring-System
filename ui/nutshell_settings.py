@@ -32,10 +32,12 @@ FAIL = {"slot": {"clock": "{n} of {of} clocks are outside limits",
                  "care": "{n} of {of} satellites made irregular burns",
                  "usable": "its operator marks {n} of {of} not usable"},
         "plane": {"clock": "{n} of {of} clocks are outside limits",
-                  "station": "{n} of {of} satellites are out of step in their planes",
+                  "station": "{n} of {of} satellites are out of position: {why}",
                   "orbit": "{n} of {of} satellites are off their designed orbit",
                   "care": "{n} of {of} satellites made irregular burns",
                   "usable": "its operator marks {n} of {of} not usable"}}
+# Under the finding, by plane: the station check judges fewer satellites than are out of position, so it says which.
+STATION_JUDGES = "It judges only the {of} whose spacing is measured: {n} do not pass."
 MEASURE_NAMES = {"clock": "Clock", "station": "Station", "orbit": "Orbit", "care": "Burns",
                  "usable": "In service, by its operator"}
 # What each check asks of a satellite, said exactly ("slot" and "plane" as above). ui/limits.py holds the numbers.
@@ -70,10 +72,10 @@ HEALTHY_FROM = 80          # a satellite's own score from which it counts as hea
 # The funnel (ui/nutshell_health.py funnel): a row per step, a square per satellite; the words open on each square.
 FUNNEL_STEPS = {"tracked": "Tracked", "scored": "Scored", "slot": "In position", "plane": "In step in its plane",
                 "healthy": f"Score ≥ {HEALTHY_FROM}, in position"}
-FUNNEL_SAYS = {"tracked": "tracked", "scored": "scored", "set_aside": "set aside: not scored",
+FUNNEL_SAYS = {"tracked": "tracked", "scored": "scored", "no_score": "no score", "set_aside": "set aside: not scored",
                "new": "new since {date}: scored once settled in its slot",
                "in": {"slot": "inside its longitude deadband", "plane": "in step in its plane"},
-               "off": {"slot": "outside its longitude deadband", "plane": "off its listed plane, or out of step in it"},
+               "off": "outside its longitude deadband",   # by plane: ui/meo_overview.py off_place
                "not_in_service": "{placed}, but its operating status is {status}",
                "unjudged": "position not judged", "healthy": "score {score}: healthy",
                "low": "score {score}: below {low}",

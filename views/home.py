@@ -13,7 +13,7 @@ from html import escape
 import streamlit as st
 import streamlit.components.v1 as components
 
-from ui import (almanac_status, burn_record, orbit_age, calm, home_data, scores, icons, library, library_shelves, marks, next_step, palette, reveal, sat_grid, shelf, shell,
+from ui import (almanac_status, burn_record, orbit_age, calm, home_data, scores, icons, library, library_shelves, marks, meo_overview, next_step, palette, reveal, sat_grid, shelf, shell,
                 surfaces, three_measures, time_range, tooltip)
 from ui.home_settings import (CAVEATS, CONTACT_ADDRESS, HEADLINE_BAR, HEADLINE_BAR_NO_READ,
                               HEADLINE_IN_PLACE, HEADLINE_IN_PLACE_NO_READ, HEAT_IN_SERVICE, HEAT_KEY, HEAT_MATCH, HEAT_MEASURE, HEAT_NOT_SCORED,
@@ -49,9 +49,7 @@ def _reason(sat):
     rules = [("flagged unhealthy", sat.get("broadcast") == "bad"),
              ("set aside", sat.get("group") == "set aside"),   # retired to a graveyard orbit: in the total, never judged
              ("off its slot", off and not by_plane),
-             ("off its plane", off and by_plane and _under(parts.get("plane"), 100)),
-             ("out of step", off and by_plane and _under(parts.get("spacing"), 100)),
-             ("not in its listed plane", off and by_plane),   # the IGS satellite file names another plane
+             *((why, off and by_plane and applies) for why, applies in meo_overview.off_place(parts)),
              (f"score under {HEALTHY_FROM:g}", _under(score, HEALTHY_FROM)),
              ("not in the broadcast file", sat.get("broadcast") == "silent"),
              (_unjudged(sat)[0], state == palette.SLOT_UNKNOWN),
@@ -67,8 +65,7 @@ def _counted(system, split):
         words = meaning
         if kind == "warn":
             reasons = Counter(_reason(sat) for sat in _bar_buckets({system["name"]: system})[0]["warn"])
-            words += ": " + ", ".join(f"{n} {reason}" for (_, reason), n in
-                                      sorted(reasons.items(), key=lambda item: (-item[1], item[0][0])))
+            words += f": {surfaces.tally(reasons)}"
         out.append(f'<span><i class="{kind}"></i>{count} {escape(words)}</span>')
     return "".join(out)
 

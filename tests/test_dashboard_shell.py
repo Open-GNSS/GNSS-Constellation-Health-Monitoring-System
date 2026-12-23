@@ -570,6 +570,30 @@ def test_every_burn_is_grouped_under_its_satellite_in_the_timelines_order():
         assert group.count('<div class="bl-row">') == said
 
 
+@pytest.mark.parametrize("page, scope, comparing", [("Station-keeping", "NavIC", True), ("Geometry", "NavIC", True),
+                                                    ("Overview", "NavIC", True), ("Station-keeping", "GPS", False)])
+def test_a_page_with_nothing_more_to_draw_ends_with_its_foot_and_no_loading_blocks(page, scope, comparing):
+    """24 Dec: Compare on and nothing picked left the grey loading blocks under "Pick satellites on the Overview to
+    compare.", without the foot or the bell; so did Station-keeping for every constellation judged by plane."""
+    def setup(at):
+        at.session_state["scope"] = scope
+        if comparing:
+            at.button(key="compare_toggle").click().run()
+        at.session_state["page"] = page
+    bodies = htmls(run(setup))
+
+    assert not [body for body in bodies if 'class="skel"' in body]
+    assert len([body for body in bodies if 'class="footer' in body]) == 1
+    assert len([body for body in bodies if 'class="nt-head"' in body]) == 1   # the bell's list
+    if comparing and page != "Overview":
+        assert any("Pick satellites on the Overview to compare." in body for body in bodies)
+
+
+def test_no_page_ends_with_st_stop():
+    """It ends the whole run, foot and all: a page raises shell.PageEnd."""
+    assert not [page.name for page in (ROOT / "views").glob("*.py") if "st.stop(" in page.read_text(encoding="utf-8")]
+
+
 def test_the_master_map_draws_its_canvas_and_shows_nothing_that_filters_one_systems_page():
     with time_machine.travel(FROZEN, tick=False):
         at = AppTest.from_file(str(ROOT / "dashboard.py"), default_timeout=600).run()

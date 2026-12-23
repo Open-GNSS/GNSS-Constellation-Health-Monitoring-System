@@ -375,5 +375,7 @@ def test_the_opened_cards_heat_map_takes_the_whole_row():
     assert re.search(r'<div class="calm-list-row calm-list-wide"><span class="calm-list-label">Key health attributes', html)
     css = Path("ui/theme.css").read_text()
     assert re.search(r"\.calm-list-row\.calm-list-wide \{[^}]*grid-template-columns: minmax\(0, 1fr\)", css)
-    # on a phone the weight column gives way to the squares (the weights stay in "how this is scored")
-    assert re.search(r"@media \(max-width: 640px\) \{\s*\.sg\.counted\.after \{[^}]*\}\s*\.sg\.counted\.after \.sg-w \{ display: none; \}", css)
+    # on a phone the squares wrap at a size to tap (24 Dec: 32 in one line were dots), and the weights give way to them
+    # (they stay in "how this is scored")
+    phone = re.search(r"@media \(max-width: 640px\) \{\s*(\.sg\.counted > \.sg-row \{.*?\n)\}", css, re.S).group(1)
+    assert "repeat(auto-fill, 22px)" in phone and re.search(r"\.sg\.counted\.after \.sg-w \{ display: none; \}", phone)

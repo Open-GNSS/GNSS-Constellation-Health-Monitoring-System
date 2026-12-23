@@ -70,6 +70,11 @@ def footer(page=None):
         st.html(FOOTER_HTML)
 
 
+class PageEnd(Exception):
+    """Raised by a page that has nothing more to draw; dashboard.py catches it. Not st.stop(): that ends the whole
+    run, so the loading outline stays and the foot and the inbox are never drawn."""
+
+
 def pages():
     """PAGES as st.Page objects."""
     return [st.Page(path, title=title, default=title == DEFAULT_PAGE) for title, path in PAGES]

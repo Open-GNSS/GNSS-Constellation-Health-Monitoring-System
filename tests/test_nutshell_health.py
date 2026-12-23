@@ -144,7 +144,8 @@ def test_a_satellite_whose_place_in_its_plane_is_not_judged_is_not_counted_in_st
     held = _plane_row("HELD", parts={"plane": 100, "spacing": 100, "inclination": 100, "height": 100, "eccentricity": 100},
                       checks=[("plane", 0.0, 0.0, 0.0, 100), ("spacing", 60.0, 60.0, 0.0, 100)])
     unlisted, sharing = _plane_row("UNLISTED", "A2F"), _plane_row("SHARING", "A1", shares_slot=True)
-    off_plane = _plane_row("OFF", checks=[("plane", 0.0, 9.0, 9.0, 40)])   # off its plane, so never spaced
+    off_plane = _plane_row("OFF", parts={"plane": 40, "inclination": 100, "height": 100, "eccentricity": 100},
+                           checks=[("plane", 0.0, 9.0, 9.0, 40)])   # off its plane, so never spaced
     rows = [held, unlisted, sharing, off_plane]
     result = {"rows": rows, "health": pd.DataFrame({"Satellite": [row["name"] for row in rows]}), "set_aside": [], "moving": {}}
     measured = system_summary.summary("GPS", result)
@@ -155,7 +156,7 @@ def test_a_satellite_whose_place_in_its_plane_is_not_judged_is_not_counted_in_st
     # we know where they are: what is missing is a slot of their own to check them against
     assert "<b>UNLISTED</b><br>no slot to check against: slot A2F not listed" in html
     assert "<b>SHARING</b><br>no slot to check against: shares slot A1; the satellite nearer it is measured" in html
-    assert "<b>OFF</b><br>off its listed plane, or out of step in it" in html
+    assert "<b>OFF</b><br>off its plane<" in html   # in Home's words
 
 
 def test_in_position_reads_where_the_satellite_is_not_how_fast_it_drifts(monkeypatch):
@@ -174,3 +175,45 @@ def test_the_last_step_blames_the_broadcast_flag_only_when_it_is_the_reason(broa
     sats = [{"name": "G01", "group": "A", "score": score, "state": palette.SLOT_IN, "ok": False, "broadcast": broadcast}]
     html = nh.funnel(_measured(name="GPS", sats=sats, total=1, healthy=0), {"set_aside": [], "moving": {}})
     assert f"<b>G01</b><br>{words}" in html
+
+
+# --- 24 Dec: the count, its squares and the finding under them say one thing ---
+
+def test_only_a_satellite_with_a_score_is_counted_as_scored(monkeypatch):
+    """GLONASS, 23 Dec: "Scored 30 of 30" while COSMOS 2434, 2436 and 2456 have no score."""
+    sats = [{"name": "HELD", "group": "1", "score": 95.0, "state": palette.SLOT_IN, "ok": True},
+            {"name": "NONE", "group": "1", "score": None, "state": palette.SLOT_UNKNOWN,
+             "unjudged": ("no slot to check against", "no slot to check against: no plane in the IGS satellite file")}]
+    measured, result = _measured(name="GLONASS", sats=sats, total=2, healthy=1), {"set_aside": [], "moving": {}}
+
+    assert _narrows(measured, result, monkeypatch) == [{"HELD", "NONE"}, {"HELD"}, {"HELD"}, {"HELD"}]
+    monkeypatch.undo()
+    html = nh.funnel(measured, result)
+    assert "<b>NONE</b><br>no score, no slot to check against: no plane in the " in html
+    assert html.count("<b>NONE</b><br>out at an earlier step") == 2
+
+
+def test_the_finding_counts_every_satellite_the_squares_show_out_of_position_in_home_s_words(monkeypatch):
+    """GPS, 23 Dec: 7 amber squares over "5 of 24 satellites are out of step in their planes". Two of the 7 are off
+    their plane, so their spacing is not measured and the station check does not judge them."""
+    from views import home
+    every = {"plane": 100, "spacing": 100, "inclination": 100, "height": 100, "eccentricity": 100}
+
+    def row(name, plane, spacing=None):
+        parts = {**every, "plane": plane, "spacing": spacing}
+        if spacing is None:
+            del parts["spacing"]
+        return _plane_row(name, parts=parts, checks=[(key, 0.0, 9.0, 9.0, parts[key]) for key in ("plane", "spacing") if key in parts])
+
+    rows = [row("HELD", 100, 100), row("UNSPACED", 90), row("OFF", 90, 100), row("LATE", 100, 90)]
+    result = {"rows": rows, "health": pd.DataFrame({"Satellite": [r["name"] for r in rows]}), "set_aside": [], "moving": {}}
+    measured = system_summary.summary("GPS", result)
+    assert measured["station"] == (1, 3)   # the score's own count: UNSPACED is not judged by it
+    why = "2 off its plane, 1 out of step"
+
+    assert nh.title(measured).endswith(f"3 of 4 satellites are out of position: {why}")
+    assert "It judges only the 3 whose spacing is measured: 2 do not pass." in nh.verdict(measured, "")
+    html = nh.funnel(measured, result)
+    assert html.count("off its plane<") == 2 and html.count("out of step<") == 1   # the squares, one by one
+    system = {**system_summary.whole("GPS", [measured]), "name": "GPS"}
+    assert f"not counted healthy: {why}" in home._counted(system, home._split(system))

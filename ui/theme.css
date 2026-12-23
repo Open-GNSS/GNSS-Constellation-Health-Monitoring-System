@@ -594,6 +594,7 @@ a.notice-src { color: inherit; text-decoration: underline dotted; text-decoratio
 .tile:not(.calm-card).ok { border-top-color: var(--ok); } .tile:not(.calm-card).warn { border-top-color: var(--warn); } .tile:not(.calm-card).bad { border-top-color: var(--bad); }
 .tile:not(.calm-card) .n { font-weight: 600; overflow-wrap: anywhere; }
 .tile:not(.calm-card) { display: flex; flex-direction: column; gap: 6px; }
+.tile:not(.calm-card) > .chip { align-self: flex-start; }   /* as wide as its word, not the tile */
 .tile:not(.calm-card) b { font-size: var(--fs-section); font-weight: var(--fw-num); line-height: 1.1; }
 .tile:not(.calm-card) b small { font-size: var(--fs-small); color: var(--muted); font-weight: 400; }
 .tile:not(.calm-card) b.idle { color: var(--idle-ink); font-size: var(--fs-body); font-weight: 400; }
@@ -1155,9 +1156,9 @@ details.sys.card .sys-teaser { color: var(--muted); font-size: var(--fs-small); 
 /* the score opened into its parts (ui/three_measures.py score_sum), in pictures only: one bar of 100 cut into each
    attribute's share, each filled as far as its pass rate, its name over it and its points under it (outside the fill,
    so they read whatever the colour), and the score in a box at the end */
-.ssum { display: flex; align-items: center; gap: 12px; }
-.ssum-bar { display: flex; gap: 4px; flex: 1 1 auto; min-width: 0; }
-.ssum-usable { display: flex; align-items: baseline; gap: 8px; color: var(--muted); white-space: nowrap; }
+.ssum { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.ssum-bar { display: flex; gap: 4px; flex: 1 1 420px; min-width: 0; }   /* alone on its line where 420px do not fit beside the rest */
+.ssum-usable { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; color: var(--muted); }
 .ssum-usable b { color: var(--ink); }
 .ss-seg { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .ss-head { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
@@ -1171,10 +1172,8 @@ details.sys.card .sys-teaser { color: var(--muted); font-size: var(--fs-small); 
 .ssum-key b.k-width { color: var(--accent-ink); font-size: 15px; line-height: 1; }
 .ssum-key b { color: var(--ink); }
 .ss-eq { flex: none; font-size: 22px; font-weight: 700; color: var(--muted); }
-/* phone: the bar takes the full width, the total goes under it, and each part's name sits over its weight */
+/* phone: each part's name sits over its weight */
 @media (max-width: 640px) {
-  .ssum { flex-wrap: wrap; }
-  .ssum-bar { flex: 1 1 100%; }
   .ss-eq { margin-left: auto; }
   .ss-head { flex-direction: column; align-items: flex-start; gap: 2px; }
   .ss-name { overflow: visible; }
@@ -1505,16 +1504,24 @@ img.pic-dark { display: var(--pic-dark, block); } img.pic-light { display: var(-
 .sg.counted { grid-template-columns: max-content max-content minmax(0, 1fr); }
 /* a column right of the squares (Home: each check's weight in the score), set off by a groove */
 .sg.counted.after { grid-template-columns: max-content max-content minmax(0, 1fr) max-content; }
-/* on a phone the squares keep the room: the weights stay in the card face's "how this is scored" */
-@media (max-width: 640px) {
-  .sg.counted.after { grid-template-columns: max-content max-content minmax(0, 1fr); }
-  .sg.counted.after .sg-w { display: none; }
-}
 .sg-w { align-self: stretch; display: flex; align-items: center; justify-content: flex-end; gap: 4px; padding-left: 14px; white-space: nowrap;
   box-shadow: inset 1px 0 0 var(--sink), inset 2px 0 0 var(--lift); font-family: var(--font-numbers, ui-monospace, monospace); font-weight: 600; }
 .sg-w.none, .sg-w .muted { color: var(--muted); font-weight: 400; font-family: inherit; }
 .sg-n { text-align: right; white-space: nowrap; font-weight: 600; font-family: var(--font-numbers, ui-monospace, monospace); }
 .sg-row { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 24px)); gap: 3px; }
+/* tablet and phone: the squares take a line of their own under the step's name, its count and its weight (dense: the
+   weight, written after the squares, fills its place on the line above); on a phone they wrap, every row alike */
+@media (max-width: 900px) {
+  .sg.counted { grid-template-columns: minmax(0, 1fr) max-content; grid-auto-flow: dense; }
+  .sg.counted.after { grid-template-columns: minmax(0, 1fr) max-content max-content; }
+  .sg.counted > .sg-row { grid-column: 1 / -1; margin-bottom: 8px; }
+  .sg.counted > .muted:not(.sg-l, .sg-n, .sg-w) { display: none; }   /* the squares' own heading: they are not beside it */
+}
+@media (max-width: 640px) {
+  .sg.counted > .sg-row { grid-template-columns: repeat(auto-fill, 22px); }
+  .sg.counted.after { grid-template-columns: minmax(0, 1fr) max-content; }   /* the weights stay in the card face's "how this is scored" */
+  .sg.counted.after .sg-w { display: none; }
+}
 .sg-row .tt, .sg-row .tt-trigger { display: block; text-decoration: none; border-radius: 4px; }
 .sg-sq { display: block; aspect-ratio: 1; border-radius: 4px; background: var(--surface); box-shadow: var(--pressed); }
 .sg-sq.ok { background: var(--ok); box-shadow: none; opacity: .85; }
