@@ -37,7 +37,7 @@ def dots(items, system, now):
     shown = news.filter_items(items, system, set(news.NEWS_IMPACTS), set(news.GRADE_STANDINGS),
                               f"{ns.NEWS_DAYS} days", False, None, now)
     found = []
-    for story in news_stories.stories(shown):
+    for story in news.told(shown):
         row, words = placed(story)
         reports = story["items"]   # best grade first (evidence/news_stories.py)
         found.append({"row": row, "headline": story["headline"], "date": min(item["_published"] for item in reports),

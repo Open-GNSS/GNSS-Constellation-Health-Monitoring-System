@@ -10,7 +10,7 @@ import pytest
 import requests
 
 from almanac import snapshot as almanac_snapshot
-from data import celestrak, spacetrack
+from data import broadcast_live, celestrak, spacetrack
 from evidence import registry_tables
 from reviewed_registry import REVIEWED_REGISTRY, read_reviewed
 from ui import data, home_data, satellite_score, scores, shell, uere_data
@@ -22,6 +22,9 @@ def private_celestrak_copy(monkeypatch, tmp_path):
     monkeypatch.setattr(spacetrack, "SAVED", tmp_path / "spacetrack.json")
     monkeypatch.setattr(spacetrack, "state", {"rows": {}, "tried": None, "fetched": None, "refused_until": None,
                                               "note": "ok"})
+    monkeypatch.setattr(broadcast_live, "SAVED", tmp_path / "broadcast_live.json")
+    monkeypatch.setattr(broadcast_live, "_held", None)   # no test sees another's copy, nor this machine's
+    monkeypatch.setattr(broadcast_live, "_tried", None)
     monkeypatch.setattr(data, "orbit_gap", lambda: {})
     monkeypatch.setattr(data, "fitted_orbits", lambda: {})
     monkeypatch.setattr(data, "fit_accuracy", lambda: {})
