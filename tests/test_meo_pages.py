@@ -3,7 +3,7 @@ import pytest
 
 from data import celestrak
 from test_dashboard_shell import FROZEN, htmls, run, segmented_controls_rerun, tiles  # noqa: F401 (a fixture)
-from test_meo_data import COSMOS_2620, GSAT0101, GSAT0102, registry_gives_no_plane
+from test_meo_data import COSMOS_2620, GSAT0101, GSAT0102
 
 
 @pytest.fixture(autouse=True)
@@ -21,7 +21,7 @@ def scope(name, page="Overview"):
     return setup
 
 
-def test_galileo_shows_its_planes_and_says_what_is_missing():
+def test_galileo_shows_its_planes_and_says_what_is_missing(reviewed_registry):
     at = run(scope("Galileo"))
     bodies = htmls(at)
 
@@ -56,7 +56,7 @@ def gps_row(norad, name, mean_anomaly):
             "INCLINATION": 55.0, "RA_OF_ASC_NODE": 100.0, "ARG_OF_PERICENTER": 0.0, "MEAN_ANOMALY": mean_anomaly}
 
 
-def test_gps_opens_on_its_planes_without_tiles_and_the_switch_shows_the_tiles(monkeypatch):
+def test_gps_opens_on_its_planes_without_tiles_and_the_switch_shows_the_tiles(monkeypatch, reviewed_registry):
     rows = {row["NORAD_CAT_ID"]: celestrak.as_history_row(row)
             for row in (gps_row(62339, "NAVSTAR 83", 258.0), gps_row(39741, "NAVSTAR 70", 167.4))}   # D2A, D4
     monkeypatch.setattr(celestrak, "state", {"rows": {norad: [row] for norad, row in rows.items()},
@@ -79,8 +79,7 @@ def test_gps_opens_on_its_planes_without_tiles_and_the_switch_shows_the_tiles(mo
     assert not any("part-title\">Plane D" in body for body in htmls(at))
 
 
-def test_a_satellite_with_no_plane_in_the_registry_is_shown_with_no_score(monkeypatch):
-    registry_gives_no_plane(monkeypatch, "R809")
+def test_a_satellite_with_no_plane_in_the_registry_is_shown_with_no_score(monkeypatch, reviewed_registry):
     row = celestrak.as_history_row(COSMOS_2620)
     monkeypatch.setattr(celestrak, "state", {"rows": {100744: [row]}, "listed": {100744}, "tried": FROZEN,
                                              "fetched": FROZEN, "ok": True, "failing_since": None, "copy_at": FROZEN})

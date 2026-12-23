@@ -8,7 +8,8 @@ import pandas as pd
 import pytest
 
 from analysis.history_run import load_orbit_history_as_dataframes
-from config.config import BEIDOU3_SATS
+from config.config import BEIDOU3_SATS, GENERATIONS
+from evidence.registry_tables import generation_satellites
 from ui import palette
 from data.celestrak import as_history_row
 from test_celestrak import IRNSS_1B
@@ -92,10 +93,10 @@ def meo_row(norad):
                            "RA_OF_ASC_NODE": 298.0})
 
 
-def test_the_payload_holds_both_sets_with_plane_and_slot_words(history):
+def test_the_payload_holds_both_sets_with_plane_and_slot_words(history, reviewed_registry):
     rows = slot_rows([{"Satellite": "BeiDou-3 G4", "Designated Lon (°)": 140.0},
                       {"Satellite": "BeiDou-3 I1", "Designated Lon (°)": 111.0}])
-    fleet = fleet_rows(GENERATION["BeiDou-3"], load_master_map_data())
+    fleet = fleet_rows(generation_satellites(*GENERATIONS["BeiDou-3"]), load_master_map_data())
     # CelesTrak lists G4 and M7 (43107); it leaves out the tracked I1 (44204) and M3-S (41315)
     live = {"rows": {43107: [meo_row(43107)], 41315: [meo_row(41315)]}, "listed": {56564, 43107}}
     payload = orbit_view_payload(rows, history, None, fleet, live)

@@ -9,6 +9,7 @@ from data.catalogue_number import tle_catalogue_number
 from evidence.master_map import (agreement, display_name, holders_of, identifiers, orbit_feed_checked, orbit_feed_names,
                                  signal_id_changes, signal_ids_of, summary)
 from evidence.registry_tables import read_table
+from reviewed_registry import read_reviewed
 from evidence.settings import (
     MAP_ACCENT,
     MAP_IDLE,
@@ -423,6 +424,13 @@ def real():
     return tables
 
 
+@pytest.fixture(scope="module")
+def reviewed(real):
+    """Real rows that stay as they were on 18 Dec 2026, for the tests below that name a satellite's IDs and history."""
+    return {**real, "satellites": read_reviewed(REGISTRY_SATELLITES_FILE), "signal_ids": read_reviewed(REGISTRY_SIGNAL_IDS_FILE),
+            "catalogue": read_reviewed(REGISTRY_CATALOGUE_FILE), "tracked": read_reviewed(REGISTRY_DASHBOARD_SATELLITES_FILE)}
+
+
 def test_real_orbit_feed_days_are_the_copy_fetch_day(real):
     assert set(real["checked"]) == set(real["feeds"])
     assert set(real["checked"].values()) == {real["feed_taken"][:10]}
@@ -448,40 +456,40 @@ def test_real_summary(real):
     assert summary(real["satellites"], real["catalogue"], real["signal_ids"]) == expected
 
 
-def test_real_signal_ids_of_c217(real):
-    assert [(p["label"], p["start"], p["end"], p["current"]) for p in signal_ids_of("C217", real["signal_ids"])] == [
+def test_real_signal_ids_of_c217(reviewed):
+    assert [(p["label"], p["start"], p["end"], p["current"]) for p in signal_ids_of("C217", reviewed["signal_ids"])] == [
         ("C59", "2018-11-01", "2026-03-31", False), ("C62", "2026-03-31", "2026-04-21", False),
         ("C04", "2026-04-21", "", True)]
 
 
-def test_real_holders_of_c01(real):
-    held = holders_of("C01", real["signal_ids"], real["satellites"], real["catalogue"], real["tracked"])
+def test_real_holders_of_c01(reviewed):
+    held = holders_of("C01", reviewed["signal_ids"], reviewed["satellites"], reviewed["catalogue"], reviewed["tracked"])
     assert [(h["svn"], h["start"], h["end"], h["current"]) for h in held] == [
         ("C003", "2010-01-16", "2020-03-31", False), ("C020", "2020-03-31", "2026-04-20", False),
         ("C231", "2026-04-20", "", True)]
 
 
-def test_real_c19_went_back_to_its_first_holder(real):
-    held = holders_of("C19", real["signal_ids"], real["satellites"], real["catalogue"], real["tracked"])
+def test_real_c19_went_back_to_its_first_holder(reviewed):
+    held = holders_of("C19", reviewed["signal_ids"], reviewed["satellites"], reviewed["catalogue"], reviewed["tracked"])
     assert [h["svn"] for h in held] == ["C201", "C102", "C201"]
 
 
-def test_real_c217_orbit_feed_name_is_two_signal_ids_out_of_date(real):
-    lines = identifiers("C217", real["satellites"], real["catalogue"], real["tracked"], real["signal_ids"], real["feeds"])
+def test_real_c217_orbit_feed_name_is_two_signal_ids_out_of_date(reviewed):
+    lines = identifiers("C217", reviewed["satellites"], reviewed["catalogue"], reviewed["tracked"], reviewed["signal_ids"], reviewed["feeds"])
     feed = next(line for line in lines if line["scheme"] == "Orbit feed name (CelesTrak)")
     assert (feed["value"], feed["status"], feed["remark"]) == ("BEIDOU-3 G1 (C59)", MAP_WARN,
                                                                "two signal IDs behind the IGS satellite metadata file")
 
 
-def test_real_c217_signal_id_is_confirmed_by_the_igs_file_and_contradicted_by_the_orbit_feed(real):
-    lines = identifiers("C217", real["satellites"], real["catalogue"], real["tracked"], real["signal_ids"], real["feeds"])
+def test_real_c217_signal_id_is_confirmed_by_the_igs_file_and_contradicted_by_the_orbit_feed(reviewed):
+    lines = identifiers("C217", reviewed["satellites"], reviewed["catalogue"], reviewed["tracked"], reviewed["signal_ids"], reviewed["feeds"])
     signal = next(line for line in lines if line["scheme"] == "Signal ID today (PRN)")
     assert (signal["value"], sources(signal)) == ("C04", [("IGS satellite file", MAP_OK, ""),
                                                           ("CelesTrak orbit feed", MAP_WARN, "says C59")])
 
 
-def test_real_agreement_for_the_three_spacecraft_the_brief_names(real):
-    found = {line["svn"]: line for line in agreement(real["satellites"], real["catalogue"])}
+def test_real_agreement_for_the_three_spacecraft_the_brief_names(reviewed):
+    found = {line["svn"]: line for line in agreement(reviewed["satellites"], reviewed["catalogue"])}
     assert found["I004"]["service"] == "disagree"
     assert found["I011"]["service"] == "disagree"
     assert (found["J008"]["identity"], found["J008"]["service"]) == ("one source only", "not in the catalogue yet")

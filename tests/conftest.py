@@ -11,6 +11,8 @@ import requests
 
 from almanac import snapshot as almanac_snapshot
 from data import celestrak, spacetrack
+from evidence import registry_tables
+from reviewed_registry import REVIEWED_REGISTRY, read_reviewed
 from ui import data, home_data, satellite_score, scores, shell, uere_data
 
 
@@ -38,6 +40,15 @@ def private_celestrak_copy(monkeypatch, tmp_path):
     # sets the default back.
     monkeypatch.setattr(shell, "DEFAULT_PAGE", "Overview")
     scores._summary.clear()   # the one source of scores keeps its counts; a test must not read another test's
+
+
+@pytest.fixture
+def reviewed_registry(monkeypatch):
+    """The rules read the registry as it stood on 18 Dec 2026 (tests/reviewed_registry.py); a table not in that copy is
+    the live one. The pages' cached tables are read elsewhere (ui/pages_data.py), so none is left holding the copy."""
+    live = registry_tables.read_table
+    monkeypatch.setattr(registry_tables, "read_table",
+                        lambda name: read_reviewed(name) if (REVIEWED_REGISTRY / name).exists() else live(name))
 
 
 def _no_copy(*norads):

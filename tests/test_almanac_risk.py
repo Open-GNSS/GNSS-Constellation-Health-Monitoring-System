@@ -11,11 +11,9 @@ from almanac import decider, settings
 from evidence import registry_tables
 from evidence.registry_settings import REGISTRY_DIR
 from evidence.registry_tables import read_table
+from reviewed_registry import REVIEWED_REGISTRY
 
 AT = "2026-12-17T06:00:00Z"
-# The registry the golden words were reviewed on, copied from registry/ on 18 Dec 2026. The live tables move with every
-# approved proposal, so a test that expects fixed words reads this copy.
-REVIEWED_REGISTRY = Path(__file__).parent / "fixtures/registry_2026-12-18"
 
 
 def inputs(launch="2020-12-17", years="10", operating="in service"):

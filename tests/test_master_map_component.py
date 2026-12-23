@@ -8,6 +8,7 @@ import pytest
 from data.catalogue_number import tle_catalogue_number
 from evidence.catalogue_check import disagreements
 from evidence.registry_tables import read_table
+from reviewed_registry import read_reviewed
 from evidence.settings import (
     MAP_WARN,
     SCHEME_ORBIT_FEED
@@ -98,8 +99,10 @@ def test_c217_carries_the_out_of_date_orbit_feed_name(records, real):
     assert len(c217["periods"]) >= 2
 
 
-def test_a_record_carries_what_the_far_hover_card_says(records):
-    found = {r["svn"]: r for r in records}
+def test_a_record_carries_what_the_far_hover_card_says(real):
+    reviewed = {"satellites": REGISTRY_SATELLITES_FILE, "catalogue": REGISTRY_CATALOGUE_FILE,
+                "tracked": REGISTRY_DASHBOARD_SATELLITES_FILE, "signal_ids": REGISTRY_SIGNAL_IDS_FILE}
+    found = {r["svn"]: r for r in master_map_records({**real, **{key: read_reviewed(name) for key, name in reviewed.items()}})}
     assert (found["C217"]["signal_id"], found["C217"]["identity"]) == ("C04", IDENTITY_WORDS["two sources agree"])
     assert found["J008"]["identity"] == IDENTITY_WORDS["one source only"]
 

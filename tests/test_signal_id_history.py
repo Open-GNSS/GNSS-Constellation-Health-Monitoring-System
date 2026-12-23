@@ -1,12 +1,12 @@
 """Signal IDs that changed spacecraft: notices set the reason they give, and the cases brought forward."""
 from evidence.master_map import signal_id_changes
 from evidence.registry_settings import REGISTRY_SIGNAL_IDS_FILE
-from evidence.registry_tables import read_table
+from reviewed_registry import read_reviewed
 from ui import signal_id_history as sih
 
 
 def _items():
-    return sih.with_notices(signal_id_changes(read_table(REGISTRY_SIGNAL_IDS_FILE)))
+    return sih.with_notices(signal_id_changes(read_reviewed(REGISTRY_SIGNAL_IDS_FILE)))
 
 
 def test_the_beidou_notice_makes_the_april_2026_c01_change_a_reassignment_and_leaves_2020_alone():

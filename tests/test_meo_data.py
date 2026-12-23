@@ -9,7 +9,6 @@ from analysis.meo_geometry import NO_PLANE
 from analysis.meo_run import assess_meo
 from config.config import BEIDOU3_SATS, MEO_SATS
 from data import celestrak
-from evidence import registry_tables
 from evidence.registry_tables import constellation_names, read_table
 from evidence.registry_settings import (
     REGISTRY_DASHBOARD_SATELLITES_FILE,
@@ -69,7 +68,7 @@ def test_celestrak_rows_alone_make_a_history_when_there_is_no_history_file():
     assert frames[0]["SEMIMAJOR_AXIS"].iloc[0] == pytest.approx(29600.108, abs=0.001)
 
 
-def test_two_neighbours_are_scored_on_their_gap_and_the_rest_are_named_as_missing():
+def test_two_neighbours_are_scored_on_their_gap_and_the_rest_are_named_as_missing(reviewed_registry):
     result = assess_meo("Galileo", NOW, fresh=fresh(GSAT0101, GSAT0102))
     rows = {row["name"]: row for row in result["rows"]}
 
@@ -114,7 +113,7 @@ def test_a_satellite_with_no_part_worked_out_has_no_score_and_the_page_still_dra
     assert meo_overview.tiles(result)["GSAT0101"][1] is False   # not counted as healthy
 
 
-def test_elements_much_older_than_the_rest_are_named():
+def test_elements_much_older_than_the_rest_are_named(reviewed_registry):
     old = {**GSAT0102, "EPOCH": (datetime(2026, 10, 16) - timedelta(days=9)).isoformat(timespec="microseconds")}
 
     assert assess_meo("Galileo", NOW, fresh=fresh(GSAT0101, old))["warnings"] == [
@@ -127,15 +126,7 @@ COSMOS_2620 = {**GSAT0101, "OBJECT_NAME": "COSMOS 2620", "NORAD_CAT_ID": 100744,
                "INCLINATION": 64.8}
 
 
-def registry_gives_no_plane(monkeypatch, svn):
-    """The registry with one satellite's plane and slot blank, whatever the live table says today."""
-    monkeypatch.setattr(registry_tables, "read_table", lambda name: [
-        {**row, "plane": "", "slot": ""} if name == REGISTRY_SATELLITES_FILE and row["svn"] == svn else row
-        for row in read_table(name)])
-
-
-def test_a_satellite_the_registry_gives_no_plane_is_kept_with_no_score(monkeypatch):
-    registry_gives_no_plane(monkeypatch, "R809")
+def test_a_satellite_the_registry_gives_no_plane_is_kept_with_no_score(reviewed_registry):
     result = assess_meo("GLONASS", NOW, fresh=fresh(COSMOS_2620))
     row = result["rows"][0]
 
@@ -147,6 +138,8 @@ def test_a_satellite_the_registry_gives_no_plane_is_kept_with_no_score(monkeypat
 
 def test_a_new_beidou_satellite_is_announced_on_its_own_page_only(monkeypatch):
     from datetime import date
+
+    from evidence import registry_tables
 
     real = registry_tables.read_table
     added = {"C215": "2026-11-07", "C217": "2026-11-07"}   # BeiDou-3 M16 (MEO) and BeiDou-3 G1 (GEO)
