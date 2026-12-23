@@ -21,10 +21,12 @@ from evidence import source_record
 from evidence.news_settings import (NEWS_CATEGORIES, NEWS_ITEMS_PER_SYSTEM, NEWS_MAX_AGE_DAYS, NEWS_SAME_TITLE_PREFIX,
                                     NEWS_SAME_TITLE_SHARE, NEWS_TEXT_MATCH_KINDS, SUMMARY_CHARACTERS)
 from evidence.settings import (
+    CANDIDATE_BLUESKY_KIND,
     CANDIDATE_FEED_TYPE,
     CANDIDATE_SOCIAL_KIND
 )
 from evidence.news_settings import (
+    BLUESKY_EMBED_NOTE,
     FEED_REPORT_COLUMNS,
     LABELLING_SHEET_SIZE,
     NAGU_FIELD_ORDER,
@@ -35,6 +37,7 @@ from evidence.news_settings import (
 )
 from evidence.sources import ARCHIVED_SOURCES, PROVISIONAL_GROUPS, candidate_rows, working_candidates
 from evidence.registry_tables import page_name
+from evidence.x_reader import post_title
 
 ATOM = "{http://www.w3.org/2005/Atom}"
 LINK = re.compile(r"""href=["'](https?://[^"']+)["']""")
@@ -133,8 +136,11 @@ def items_from(candidate, body, fetched_at):
     social post's to the page it links to: the post counts only if it holds such a link (decision 5).
     """
     records = []
-    social = candidate["kind"] == CANDIDATE_SOCIAL_KIND
+    social = candidate["kind"] == CANDIDATE_SOCIAL_KIND   # its items are filed under the page they link to
     for item in parse_feed(body):
+        if candidate["kind"] == CANDIDATE_BLUESKY_KIND:   # its feed gives a post's text and no title
+            text = item["summary"].replace(BLUESKY_EMBED_NOTE, "").strip()
+            item = {**item, "title": post_title(text), "summary": text}
         address, source_id, outlet = item["link"], candidate["source_id"], ""
         if social:
             address = outside_link(item["summary"])
@@ -150,7 +156,8 @@ def items_from(candidate, body, fetched_at):
             records.append({"source_id": source_id, "address": address, "title": " ".join(item["title"].split()),
                             "summary": "" if social else item["summary"], "outlet": outlet,
                             "published_at": item["published_at"], "fetched_at": fetched_at,
-                            "via": candidate["address"], "social": social, "kind": candidate["kind"]})
+                            "via": candidate["address"], "kind": candidate["kind"],
+                            "social": social or candidate["kind"] == CANDIDATE_BLUESKY_KIND})
     return records
 
 
@@ -161,7 +168,8 @@ def collected_items(archive):
     could not be read as one, so a feed that has turned into a page is noticed, not skipped quietly.
     """
     # ponytail: re-reads every archived copy each call; keep a running item list when that gets slow.
-    feeds = {row["address"]: row for row in working_candidates() if row["check_type"].startswith(CANDIDATE_FEED_TYPE)}
+    # Every feed on the list, also one that has closed since (its check_status says so): its archived items stay.
+    feeds = {row["address"]: row for row in candidate_rows() if row["check_type"].startswith(CANDIDATE_FEED_TYPE)}
     seen, items, unreadable = set(), [], []
     for version in read_versions(archive):
         candidate = feeds.get(version["address"])
@@ -385,8 +393,8 @@ def latest_news(items):
     fetched = [_moment(item.get("fetched_at", "")) for item in items]
     newest_fetched = max((moment for moment in fetched if moment), default=None)
     today = newest_fetched.date() if newest_fetched else datetime(1970, 1, 1, tzinfo=timezone.utc).date()
-    # Old items go before the duplicate check, so an old copy never takes a recent one's place.
-    recent = [item for item in items if not _too_old(item, newest_fetched)]
+    # Items that would not be shown go before the duplicate check, so they never take the place of one that would.
+    recent = [item for item in items if not _too_old(item, newest_fetched) and _item_systems(item)]
     newest_first = sorted(recent, key=lambda item: item["published_at"] or item["fetched_at"], reverse=True)
     deduped, keys = [], []
     for item in newest_first:

@@ -17,7 +17,7 @@ NEWS_MAX_AGE_DAYS = 365
 # The summary is cut at this many characters.
 SUMMARY_CHARACTERS = 300
 # These feed kinds may match systems from feed text when the headline names none.
-NEWS_TEXT_MATCH_KINDS = ("Substack feed", "newsletter feed", "X account")
+NEWS_TEXT_MATCH_KINDS = ("Substack feed", "newsletter feed", "X account", "Bluesky account")
 
 # News collection runs on this cadence.
 NEWS_CYCLE_HOURS = 3
@@ -160,8 +160,10 @@ X_API_URL = "https://api.twitterapi.io/twitter/tweet/advanced_search"
 X_POST_WORDS = "(GPS OR BeiDou OR Galileo OR GLONASS OR NavIC OR IRNSS OR NVS OR QZSS OR Michibiki)"
 # Each read covers this many days back, so a missed run loses nothing.
 X_READ_DAYS = 2
-# A post has no headline: its first words, cut here, stand in for one.
-X_TITLE_CHARACTERS = 120
+# A post (X or Bluesky) has no headline: its first words, cut here, stand in for one.
+POST_TITLE_CHARACTERS = 120
+# What Bluesky's own feed writes in place of a quoted post, a picture or a link card. It is not the outlet's words.
+BLUESKY_EMBED_NOTE = "[contains quote post or other embedded content]"
 
 # A social post's own platform. A link to one of these is not a link to the post's source.
 SOCIAL_PLATFORM_HOSTS = ("reddit.com", "redd.it", "redditmedia.com", "redditstatic.com")

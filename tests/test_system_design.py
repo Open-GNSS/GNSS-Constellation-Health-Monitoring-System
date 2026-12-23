@@ -43,3 +43,7 @@ def test_news_card_says_x_closed_and_when_it_was_last_read():
     assert "twitterapi.io until it shut down for good on 19 Dec 2026" in said
     assert "last read 19 Dec 06:56 UTC" in said
     assert "every 6 hours" not in said
+
+
+def test_news_card_says_bluesky_accounts_count_as_their_outlet():
+    assert "5 Bluesky accounts" in " ".join(sd.PARTS["news"][3])

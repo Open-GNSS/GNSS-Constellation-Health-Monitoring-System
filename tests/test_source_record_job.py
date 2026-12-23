@@ -26,7 +26,7 @@ def test_build_source_record_script_writes_record_grades_rejected_and_report(tmp
     body = b"""<rss><channel><item><title>GPS launch notice</title><link>https://press.example/story</link>
                <pubDate>Fri, 10 Oct 2026 00:00:00 +0000</pubDate></item></channel></rss>"""
     record(archive, feed, "2026-10-20T00:10:00Z", 200, body)
-    monkeypatch.setattr(build_source_record.news, "working_candidates",
+    monkeypatch.setattr(build_source_record.news, "candidate_rows",
                         lambda: [{"source_id": "press.example", "kind": "press feed", "address": feed,
                                   "check_type": "feed; application/rss+xml"}])
     monkeypatch.setattr(build_source_record.source_record, "launches_from", lambda satellites=None: [("GPS", "2026-10-10")])

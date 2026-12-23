@@ -60,8 +60,12 @@ def credits_tile(use_reading, readings):
     if costs_settings.CREDIT_SERVICE_CLOSED:   # its balance is gone with it: say when it was last read, never a figure
         closed = costs.day_words(costs_settings.CREDIT_SERVICE_CLOSED)
         last = f"balance last read {console.when(max(readings)[0])} UTC" if readings else "balance never read"
+        back = costs.refund_for(rows, costs_settings.CREDIT_SERVICE)
+        refund = (f"{costs.money(-costs.amount(back))} refunded on {costs.charged_words(back.get('charged_on'))}" if back else
+                  "a refund of the unused credit is being calculated, as its refund page said on "
+                  f"{costs.day_words(costs_settings.CREDIT_REFUND_SEEN)}")
         return console.tile("info", "X posts (twitterapi.io)", "", f"closed {closed}",
-                            f"twitterapi.io shut down for good; X is no longer read; {last}")
+                            f"twitterapi.io shut down for good; X is no longer read; {last}; {refund}")
     if not use_reading:
         return console.tile("info", "X posts (twitterapi.io)", "", "not read yet",
                             "the archive's next X run reads twitterapi.io's balance")

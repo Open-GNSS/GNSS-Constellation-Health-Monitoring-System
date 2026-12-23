@@ -32,7 +32,7 @@ rows = source_rows()
 counts = {group: sum(r["group"] == group for r in rows) for group in GROUPS}
 confirmed_sites = {r["source"] for r in rows if r["confirmed"]}   # a grade belongs to a site, whatever its last check
 confirmed_grade = {r["source"]: r["grade"] for r in rows if r["confirmed"]}
-names = {r["source"]: r["name"] for r in rows}
+names = {r["source"]: r["name"] for r in reversed(rows)}   # a site's first row names it, not its feeds or accounts below
 grade_waits = [i for i in decisions.pending(seen["prs"], common.now()) if i["kind"] == "source grade"]
 archive_ok = seen.get("archive_versions") is not None
 read_times = archive_read_times(seen.get("archive_versions") or [], seen.get("log", [])) if archive_ok else {}

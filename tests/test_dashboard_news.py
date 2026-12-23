@@ -175,6 +175,19 @@ def test_one_story_lists_each_source_with_what_it_said_and_what_was_taken():
     assert "What the dashboard took from it" in html and "launch claim for QZSS" in html
 
 
+def test_an_outlet_s_site_and_its_own_account_count_as_one_source():
+    rows = [_item(source_id="esa.int", outlet="ESA: latest news", title="Galileo L18 lifts off", _new=False),
+            _item(source_id="esa.int", outlet="ESA (@esa.int on Bluesky)", title="Galileo L18 lifts off on Ariane 6",
+                  address="https://b.com/x", _new=False)]
+    html = news_ui.impact_body_html(rows, {"esa.int": {"name": "ESA"}})
+
+    assert html.count('class="news-item') == 3               # both reports stay listed
+    assert "1 source · ESA" in html and "2 sources" not in html
+    between = _item(source_id="b.com", outlet="B Times", title="Galileo L18 lifts off tonight", address="https://b.com/y", _new=False)
+    story = {"headline": "Galileo L18 lifts off", "summary": "", "items": [rows[0], between, rows[1]], "words": set()}
+    assert "2 sources · ESA: latest news, B Times · latest" in news_ui.story_html(story, {})   # in the story's own order
+
+
 def test_an_old_article_found_late_is_not_new_but_a_fresh_one_is():
     """Google News re-listed the 31 Oct NVS-03 launch stories on 9 Nov: fetched after the visit, published long before."""
     now = datetime(2026, 11, 10, 9, 0, tzinfo=timezone.utc)
