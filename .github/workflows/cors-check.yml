@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       day:
-        description: A past UTC day to measure again, as YYYY-MM-DD. Empty = yesterday.
+        description: One of the last 7 UTC days to measure again, as YYYY-MM-DD (older days are not kept). Empty = yesterday.
         required: false
         default: ''
 
@@ -84,6 +84,7 @@ jobs:
             stem=${file%.json}
             if [[ "${stem#cors-}" < "$KEEP_FROM" ]]; then git rm -q -f --ignore-unmatch -- "$file"; rm -f -- "$file"; fi
           done
+          [ -e "cors-$DAY.json" ] || { echo "::error::$DAY is older than the $KEEP_DAYS days kept: not published"; exit 1; }
           for file in cors-*.json; do [ -e "$file" ] && git add -- "$file"; done
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

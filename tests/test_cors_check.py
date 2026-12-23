@@ -286,7 +286,7 @@ def test_a_run_where_every_solve_failed_publishes_nothing(tmp_path, monkeypatch)
     out = job.measure(DAY, _stations()[:1], tmp_path / "nav.rnx", LEAP, _fake_solver(fails=set(cs.CONSTELLATIONS)),
                       _fake_fetch, tmp_path, periods=None)
     assert out["stations"][0]["results"] and job.measured(out) == []
-    monkeypatch.setattr(job, "navigation_text", lambda day: "     18    18  2185     7                    LEAP SECONDS\n")
+    monkeypatch.setattr(job, "navigation_text", lambda day: "    18    18  2185     7                    LEAP SECONDS\n")
     monkeypatch.setattr(job, "broadcast_source", lambda day: "BKG")
     monkeypatch.setattr(job, "_periods", lambda: None)
     monkeypatch.setattr(job, "fetch_observations", _fake_fetch)
@@ -362,7 +362,7 @@ def test_an_error_page_in_place_of_the_discontinuity_list_stops_the_run(monkeypa
         def raise_for_status(self):
             return None
     monkeypatch.setattr(job.requests, "get", lambda *a, **k: Page())
-    monkeypatch.setattr(job, "navigation_text", lambda day: "     18    18  2185     7                    LEAP SECONDS\n")
+    monkeypatch.setattr(job, "navigation_text", lambda day: "    18    18  2185     7                    LEAP SECONDS\n")
     monkeypatch.setattr(job, "broadcast_source", lambda day: "BKG")
     monkeypatch.setattr(job.sys, "argv", ["cors_check.py", "--rnx2rtkp", "x", "--out-dir", str(tmp_path / "out"),
                                           "--day", "2026-12-20"])
@@ -381,14 +381,17 @@ def test_a_full_run_writes_the_day_with_leap_seconds_and_the_discontinuity_list_
         writer.writeheader()
         writer.writerow({k: _stations()[0][k] for k in build.COLUMNS})
     monkeypatch.setattr(cs, "STATIONS_CSV", stations)
-    monkeypatch.setattr(job, "navigation_text", lambda day: "     18    18  2185     7                    LEAP SECONDS\n")
+    monkeypatch.setattr(job, "navigation_text", lambda day: "    18    18  2185     7                    LEAP SECONDS\n")
     monkeypatch.setattr(job, "broadcast_source", lambda day: "BKG")
     monkeypatch.setattr(job, "_periods", lambda: periods)
     monkeypatch.setattr(job, "fetch_observations", _fake_fetch)
     monkeypatch.setattr(job, "rnx2rtkp", lambda binary: _fake_solver())
+    leaps, measure = [], job.measure
+    monkeypatch.setattr(job, "measure", lambda *a, **k: leaps.append(a[3]) or measure(*a, **k))
     monkeypatch.setattr(job.sys, "argv", ["cors_check.py", "--rnx2rtkp", "x", "--out-dir", str(tmp_path / "out"),
                                           "--day", "2026-12-20"])
     job.main()
+    assert leaps == [18]
     payload = json.loads((tmp_path / "out" / "cors-2026-12-20.json").read_text())
     g = payload["stations"][0]["results"]["G"]
     assert (g["epochs_recorded"], g["epochs_solved"]) == (31, 29)        # 18 s: GPS 00:00:00 is 19 Dec in UTC
@@ -409,3 +412,49 @@ def test_the_solver_runs_single_point_one_constellation_at_a_time(monkeypatch):
     Done.returncode, Done.stderr = 1, "no obs data"
     with pytest.raises(RuntimeError, match="exit 1: no obs data"):
         job.rnx2rtkp("/bin/rnx2rtkp")("obs.rnx", "nav.rnx", "G")
+
+
+def test_a_constellation_the_receiver_does_not_record_is_no_data_not_zero_availability(tmp_path):
+    """YELL's receiver records no BeiDou (20 Dec 2026): that says nothing about BeiDou, so it is never 0 %."""
+    raw = hatanaka.decompress((FIX / "IISC00IND_R_20263540000_01D_30S_MO.crx.gz").read_bytes()).decode("ascii")
+    head, body = raw.split("END OF HEADER", 1)
+    body = "".join(line for line in body.splitlines(True) if not line.startswith("C"))
+
+    def fetch(code, day, folder):
+        target = folder / f"{code}.crx.gz"
+        target.write_bytes(gzip.compress((head + "END OF HEADER" + body).encode()))
+        return target, "BKG"
+    solver = _fake_solver()
+    out = job.measure(DAY, _stations()[:1], tmp_path / "nav.rnx", LEAP, solver, fetch, tmp_path, periods=None)
+    results = out["stations"][0]["results"]
+    assert results["C"] == {"no_data": "the station's receiver recorded no BeiDou satellite that day"}
+    assert results["G"]["epochs_solved"] == 29 and "C" not in [letter for _, letter in solver.seen]
+
+
+def test_one_bkg_timeout_does_not_skip_bkg_for_the_next_station(tmp_path, monkeypatch):
+    """GA holds only the Asia-Pacific stations: were BKG dropped for the run, the others would read "no file"."""
+    from scripts import orbit_record_gap as gap
+    asked = []
+
+    def get(address, timeout=60):
+        asked.append(address)
+        if len(asked) == 1:
+            raise job.requests.Timeout("timed out")
+        return b"file" if "bkg.bund.de" in address else None
+    monkeypatch.setattr(gap, "_get", get)
+    monkeypatch.setattr(gap, "_UNREACHABLE", {"BKG"})   # it did not answer for the navigation file either
+    with pytest.raises(RuntimeError):
+        job.fetch_observations("WTZR00DEU", DAY, tmp_path)
+    assert job.fetch_observations("HRAO00ZAF", DAY, tmp_path)[1] == "BKG"
+
+
+def test_a_cut_off_solver_line_is_one_constellations_problem(tmp_path):
+    cut = "\n".join((FIX / "IISC_20261220_G.pos").read_text().splitlines()[:16])[:-90]
+    out = job.measure(DAY, _stations()[:1], tmp_path / "nav.rnx", LEAP, lambda obs, nav, letter: cut, _fake_fetch,
+                      tmp_path, periods=None)
+    assert out["stations"][0]["results"]["G"]["no_data"].startswith("the solver failed")
+
+
+def test_a_day_past_the_kept_ones_fails_instead_of_reporting_success():
+    text = (ROOT / ".github" / "workflows" / "cors-check.yml").read_text()
+    assert text.index('rm -f -- "$file"') < text.index('[ -e "cors-$DAY.json" ] ||') < text.index("git push --quiet --force")

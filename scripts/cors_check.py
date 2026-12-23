@@ -22,17 +22,19 @@ import requests
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from analysis import cors_check as cc  # noqa: E402
+from scripts import orbit_record_gap  # noqa: E402
 from scripts.orbit_record_gap import broadcast_source, fetch_first, leap_seconds, navigation_text  # noqa: E402
 from ui import cors_settings as cs  # noqa: E402
 
 FETCH_ERRORS = (requests.RequestException, OSError, RuntimeError)
-SOLVE_ERRORS = (RuntimeError, ValueError, OSError, subprocess.TimeoutExpired)
+SOLVE_ERRORS = (RuntimeError, ValueError, IndexError, OSError, subprocess.TimeoutExpired)
 
 
 def fetch_observations(code, day, folder):
     """(path of the station's .crx.gz for `day`, saved in `folder`; the source that served it)."""
     doy = day.timetuple().tm_yday
-    source, content = fetch_first(cs.OBS_SOURCES, timeout=120, year=day.year, doy=doy, code=code)
+    orbit_record_gap._UNREACHABLE.clear()   # each station asks BKG afresh: GA holds only the Asia-Pacific ones
+    source, content = fetch_first(cs.OBS_SOURCES, timeout=60, year=day.year, doy=doy, code=code)
     path = folder / f"{code}_R_{day.year}{doy:03d}0000_01D_30S_MO.crx.gz"
     path.write_bytes(content)
     return path, source
@@ -94,11 +96,16 @@ def measure_station(row, day, nav, leap, solve, fetch, folder, periods):
         recorded = cc.recorded_epochs(text, leap)
     except ValueError as error:
         return entry | {"problem": f"the observation file's epochs could not be read: {str(error)[:200]}"}
+    heard = cc.recorded_constellations(text)
     obs = folder / f"{row['code']}.rnx"
     obs.write_bytes(raw)   # as decompressed: the solver reads the receiver's own bytes
     del text, raw
     try:
         for letter in cs.CONSTELLATIONS:
+            if letter not in heard:
+                entry["results"][letter] = {
+                    "no_data": f"the station's receiver recorded no {cs.LETTER_NAMES[letter]} satellite that day"}
+                continue
             try:
                 positions = cc.read_positions(solve(obs, nav, letter), leap)
                 entry["results"][letter] = cc.summarise(positions, recorded, reference, day, cs.WINDOW_MINUTES)

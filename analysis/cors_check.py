@@ -91,6 +91,11 @@ def recorded_epochs(rinex_text, leap_seconds):
     return out
 
 
+def recorded_constellations(rinex_text):
+    """The constellation letters the receiver recorded at least one satellite of (RINEX 3 satellite lines)."""
+    return {line[0] for line in rinex_text.partition("END OF HEADER")[2].splitlines() if line[:1].isalpha()}
+
+
 def sigma_3d(h50, v50):
     """The 1σ 3D error that normal errors with these medians have: σ per horizontal axis = H50 / 1.1774 (the median of a
     2-axis Rayleigh), σ up = V50 / 0.6745 (the median of |normal|), σ_3D = sqrt(2 σ_h² + σ_v²). The figure the model's
