@@ -58,7 +58,7 @@ else:
                                  only_new, seen_at, now)
     new_count = sum(1 for item in filtered if item["_new"])
     new_words = tooltip.tip_html(f'<span class="num">{new_count}</span> new', escape(news.seen_note(seen_at)))
-    told = news.news_stories.stories(filtered)   # grouped once, so each impact's count adds up to the total
+    told = news.told(filtered)   # grouped once, so each impact's count adds up to the total
     told_all = len(told)
     surfaces.show(f'<p class="news-topline"><span class="num">{len(filtered)}</span> news items in '
                   f'<span class="num">{told_all}</span> {"story" if told_all == 1 else "stories"} for {escape(scope)} · '
@@ -77,7 +77,7 @@ else:
                        f" · {new_rows} new",
                        news.impact_body_html(rows, data.get("sources", {}), zone, stories), open=not opened)
         opened = True
-    ledger = news.news_stories.agency_ledger(data["items"])
+    ledger = news.ledger(data["items"])
     quoted = [row for row in ledger if row["stories"]]
     reveal.section("news_agencies", "State news agencies",
                    f"{len(quoted)} of {len(ledger)} quoted in the news file · every constellation",

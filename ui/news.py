@@ -197,6 +197,23 @@ def filter_items(items, constellation, impacts, standings, date_window, only_new
     return kept
 
 
+# Grouping compares every pair of headlines and the ledger searches every report for every agency: 0.25 s a click for
+# the whole file on 23 Dec. Kept by the items' own words, as JSON (ui/data.py _BY_CONTENT says why).
+_BY_WORDS = {list: lambda items: json.dumps(items, default=repr)}
+
+
+@st.cache_data(show_spinner=False, max_entries=16, hash_funcs=_BY_WORDS)   # a few filters of a few constellations
+def told(items):
+    """news_stories.stories(items), worked out once per list of items."""
+    return news_stories.stories(items)
+
+
+@st.cache_data(show_spinner=False, max_entries=2, hash_funcs=_BY_WORDS)   # the whole news file, the same for every page
+def ledger(items):
+    """news_stories.agency_ledger(items), worked out once per news file."""
+    return news_stories.agency_ledger(items)
+
+
 def date_label(item, zone=timezone.utc):
     """A short published date, or fetched date when published is missing."""
     moment = _time(item.get("published_at")) or _time(item.get("fetched_at"))

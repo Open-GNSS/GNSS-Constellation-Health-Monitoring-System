@@ -1,18 +1,18 @@
 """The dashboard's data: one call per constellation, kept until the hour changes, a setting does, or fresh rows arrive."""
-import gzip
 import json
 import os
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
+from functools import lru_cache
 
 import pandas as pd
 import requests
 import streamlit as st
 
-from analysis.broadcast_orbit import read_status, system_time
+from analysis.broadcast_orbit import system_time
 from analysis.history_run import assess_constellation
 from analysis.meo_run import assess_meo
 from config.config import BEIDOU3_SATS, GENERATIONS, MEO_SATS, NAVIK_SATS, QZSS_SATS
-from data import celestrak, spacetrack
+from data import broadcast_live, celestrak, spacetrack
 from data.orbit_history import load_orbit_history
 from evidence.settings import BROADCAST_REALTIME_SKIP, BROADCAST_REALTIME_SOURCE, ORBIT_ALERT_DAYS, ORBIT_STALE_DAYS
 from evidence.registry_tables import dashboard_registry_rows, generation_satellites, judged_by_plane
@@ -43,20 +43,27 @@ GENERATION |= {name: list(dashboard_registry_rows(name).values()) for name in ME
 
 
 @st.cache_data(ttl=1200, show_spinner=False)
-def orbit_gap():
-    """The published orbit-gap payload, or {} when it cannot be read, with each satellite's broadcast health taken
-    from BKG's real-time copy for every constellation that copy carries, except BROADCAST_REALTIME_SKIP (the daily
-    file's otherwise).
-
-    Added: per row "health_from" ("real-time" or "daily"); per constellation letter "broadcast_newest" (the newest
-    record time, "" when there is no broadcast data for it) and "broadcast_source"."""
+def _published_gap():
+    """The published orbit-gap payload, or {} when it cannot be read."""
     try:
         payload = requests.get(ORBIT_GAP_URL, timeout=8).json()
     except (requests.RequestException, ValueError):
         return {}
-    if not isinstance(payload, dict):
+    return payload if isinstance(payload, dict) else {}
+
+
+def orbit_gap():
+    """The published orbit-gap payload, or {} when it cannot be read, with each satellite's broadcast health taken
+    from BKG's real-time copy for every constellation that copy carries, except BROADCAST_REALTIME_SKIP (the daily
+    file's otherwise). Put together on every call, so a copy refreshed behind the page (data/broadcast_live.py) shows
+    at the next click.
+
+    Added: per row "health_from" ("real-time" or "daily"); per constellation letter "broadcast_newest" (the newest
+    record time, "" when there is no broadcast data for it) and "broadcast_source"."""
+    payload = _published_gap()
+    if not payload:
         return {}
-    live = _realtime_copy()
+    live = broadcast_live.statuses()
     carried = {signal_id[0] for signal_id in live} - set(BROADCAST_REALTIME_SKIP)
     rows, newest, source = [], {}, {}
     for row in payload.get("satellites", []):
@@ -78,27 +85,6 @@ def orbit_gap():
             newest[letter] = max(newest.get(letter, ""), str(row.get("broadcast_newest") or payload.get("day") or ""))
         rows.append(row)
     return {**payload, "satellites": rows, "broadcast_newest": newest, "broadcast_source": source}
-
-
-@st.cache_data(ttl=1200, show_spinner=False)
-def _realtime_copy():
-    """{signal ID: read_status row} from BKG's real-time copies for today and yesterday (UTC), the newest record of
-    each satellite across both, so a satellite is missing only when it sent nothing for a day or more. Just after
-    midnight today's copy holds only minutes of messages, hence yesterday's too. {} when neither can be read."""
-    today = datetime.now(timezone.utc).date()
-    merged = {}
-    for day in (today - timedelta(days=1), today):
-        try:
-            reply = requests.get(BROADCAST_REALTIME_SOURCE[1].format(year=day.year, doy=day.timetuple().tm_yday),
-                                 timeout=8)
-            reply.raise_for_status()
-            statuses = read_status(gzip.decompress(reply.content).decode("ascii", "replace"))
-        except (requests.RequestException, OSError, ValueError, IndexError, StopIteration):   # unreadable: no data
-            continue
-        for signal_id, status in statuses.items():
-            if signal_id not in merged or status["newest"] >= merged[signal_id]["newest"]:
-                merged[signal_id] = status
-    return merged
 
 
 @st.cache_data(ttl=3600, show_spinner=False)
@@ -253,20 +239,22 @@ def _own_rows():
     return st.session_state.get(OWN_ROWS, {})
 
 
+@lru_cache(maxsize=512)   # a few versions of each tracked satellite
+def _newest_time(epochs):
+    """The newest of some record times, or None. Kept in memory every visitor shares: never given a viewer's own."""
+    return max(filter(None, map(_epoch, epochs)), default=None)
+
+
 def _stale_or_missing_tracked(now, celestrak_rows, own_rows=None):
     stale = []
     history = _history_newest()
     own_rows = {} if own_rows is None else own_rows
     for norad in sorted({norad for norads in TRACKED.values() for norad in norads}):
-        held = [{"EPOCH": history[norad]}] if norad in history else []
-        newest_row, newest_at = _newest(_merge_rows(held, celestrak_rows.get(norad, []),
-                                                    spacetrack.state["rows"].get(norad, []),
-                                                    own_rows.get(norad, [])))
-        if newest_row is None or newest_at is None:
-            stale.append(norad)
-            continue
-        age_days = (now - newest_at).total_seconds() / 86400
-        if age_days >= ORBIT_ALERT_DAYS:
+        shared = (*celestrak_rows.get(norad, []), *spacetrack.state["rows"].get(norad, []))
+        times = [_newest_time((history.get(norad), *(row.get("EPOCH") for row in shared))),
+                 _newest(own_rows.get(norad, []))[1]]
+        newest_at = max(filter(None, times), default=None)
+        if newest_at is None or (now - newest_at).total_seconds() / 86400 >= ORBIT_ALERT_DAYS:
             stale.append(norad)
     return stale
 

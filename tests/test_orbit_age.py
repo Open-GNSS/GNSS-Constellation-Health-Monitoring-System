@@ -155,7 +155,7 @@ def test_section_markup_says_counts_space_track_note_and_stale_since_when():
 
 
 def test_orbit_gap_reads_the_published_json_and_falls_back_to_empty(monkeypatch):
-    ORBIT_GAP.clear()
+    dashboard_data._published_gap.clear()
 
     class Reply:
         status_code = 200
@@ -176,7 +176,7 @@ def test_orbit_gap_reads_the_published_json_and_falls_back_to_empty(monkeypatch)
     assert all(row["health_from"] == "daily" for row in payload["satellites"])
     assert "broadcast_newest" in payload
 
-    ORBIT_GAP.clear()
+    dashboard_data._published_gap.clear()
     monkeypatch.setattr(dashboard_data.requests, "get",
                         lambda url, timeout: (_ for _ in ()).throw(requests.Timeout("down")))
     assert ORBIT_GAP() == {}

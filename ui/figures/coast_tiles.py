@@ -192,11 +192,15 @@ def coast(west, east, south, north, k, step, centres):
     cells = [(round((lon - west) / step - 0.5), round((north - lat) / step - 0.5)) for lat, lon in centres]
     for c, r in cells:
         square = [(c * size, r * size), ((c + 1) * size, r * size), ((c + 1) * size, (r + 1) * size), (c * size, (r + 1) * size)]
-        parts, cut, left = _cut_tile(square, arcs.get((c, r), []))
+        crossed = arcs.get((c, r), [])
+        parts, cut, left = _cut_tile(square, crossed)
         tiles.append(parts)
         cuts += cut
         uncut += left
-        sea += [part for part in parts if not _is_land(part, coast_edges)]
+        if crossed:
+            sea += [part for part in parts if not _is_land(part, coast_edges)]
+        elif not inside((c + 0.5) * size, (r + 0.5) * size, coast_edges)[0]:   # no coast in it: one point tells for all of it
+            sea += parts
     at = set(cells)
     edges = [[(c * size, a * size), (c * size, b * size)] for c in range(1, round((east - west) / step))
              for a, b in _runs(r for q, r in at if q == c and (c - 1, r) in at)]
