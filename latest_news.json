@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-23T10:03:13Z",
+ "generated_at": "2026-12-23T12:52:56Z",
  "items": [
   {
    "address": "https://news.google.com/rss/articles/CBMie0FVX3lxTE9ZeDVkcjVjX251OTh6bzFyN3dlTjl2SXhkbW9vbE1GeU0xNGpLRXQ0WEtUSlYxaXBsVWEtMEN6YnlRNGdNR21hUmpMWmNKemJxSGNybUZCQmQ1X2M3cDY2Z3R3WnJDcVowY0dvMUdxZWpMRXVCd2dfcGdpZw?oc=5",
@@ -185,8 +185,9 @@
     "NavIC"
    ],
    "fetched_at": "2026-12-19T06:51:58Z",
-   "grade": "",
-   "grade_standing": "not graded",
+   "grade": "F",
+   "grade_from": "record",
+   "grade_standing": "provisional",
    "outlet": "The Financial Express",
    "published_at": "2026-12-19T06:21:12Z",
    "source_id": "financialexpress.com",
@@ -202,7 +203,7 @@
    ],
    "fetched_at": "2026-12-19T03:51:59Z",
    "grade": "D",
-   "grade_standing": "provisional",
+   "grade_standing": "confirmed",
    "outlet": "Business Standard",
    "published_at": "2026-12-19T03:30:00Z",
    "source_id": "business-standard.com",
@@ -299,7 +300,7 @@
    ],
    "fetched_at": "2026-12-18T09:52:03Z",
    "grade": "D",
-   "grade_standing": "provisional",
+   "grade_standing": "confirmed",
    "outlet": "India Today",
    "published_at": "2026-12-18T07:26:54Z",
    "source_id": "indiatoday.in",
@@ -988,7 +989,7 @@
    ],
    "fetched_at": "2026-12-05T08:30:50Z",
    "grade": "D",
-   "grade_standing": "provisional",
+   "grade_standing": "confirmed",
    "outlet": "The New Indian Express",
    "published_at": "2026-12-05T02:27:41Z",
    "source_id": "newindianexpress.com",
@@ -1003,8 +1004,9 @@
     "NavIC"
    ],
    "fetched_at": "2026-12-06T18:19:15Z",
-   "grade": "",
-   "grade_standing": "not graded",
+   "grade": "F",
+   "grade_from": "record",
+   "grade_standing": "provisional",
    "outlet": "DT Next",
    "published_at": "2026-12-05T01:54:32Z",
    "source_id": "dtnext.in",
@@ -1035,7 +1037,7 @@
     "NavIC"
    ],
    "fetched_at": "2026-12-04T22:46:19Z",
-   "grade": "D",
+   "grade": "B",
    "grade_standing": "confirmed",
    "outlet": "The Hindu",
    "published_at": "2026-12-04T19:20:10Z",
@@ -1116,7 +1118,7 @@
    ],
    "fetched_at": "2026-12-04T15:24:45Z",
    "grade": "D",
-   "grade_standing": "provisional",
+   "grade_standing": "confirmed",
    "outlet": "The Economic Times",
    "published_at": "2026-12-04T11:05:56Z",
    "source_id": "m.economictimes.com",
@@ -1132,7 +1134,7 @@
    ],
    "fetched_at": "2026-12-04T15:24:45Z",
    "grade": "D",
-   "grade_standing": "provisional",
+   "grade_standing": "confirmed",
    "outlet": "The Times of India",
    "published_at": "2026-12-04T11:03:00Z",
    "source_id": "timesofindia.indiatimes.com",
@@ -1196,7 +1198,7 @@
    ],
    "fetched_at": "2026-12-04T15:24:45Z",
    "grade": "D",
-   "grade_standing": "provisional",
+   "grade_standing": "confirmed",
    "outlet": "The Economic Times",
    "published_at": "2026-12-04T09:55:02Z",
    "source_id": "m.economictimes.com",
@@ -1228,7 +1230,7 @@
    ],
    "fetched_at": "2026-12-04T15:24:45Z",
    "grade": "D",
-   "grade_standing": "provisional",
+   "grade_standing": "confirmed",
    "outlet": "The News Mill",
    "published_at": "2026-12-04T09:43:00Z",
    "source_id": "thenewsmill.com",
@@ -1244,7 +1246,7 @@
    ],
    "fetched_at": "2026-12-04T22:46:19Z",
    "grade": "D",
-   "grade_standing": "provisional",
+   "grade_standing": "confirmed",
    "outlet": "ANI News",
    "published_at": "2026-12-04T09:38:00Z",
    "source_id": "aninews.in",
@@ -1359,7 +1361,7 @@
    ],
    "fetched_at": "2026-12-04T15:24:45Z",
    "grade": "D",
-   "grade_standing": "provisional",
+   "grade_standing": "confirmed",
    "outlet": "Business Standard",
    "published_at": "2026-12-04T05:45:43Z",
    "source_id": "business-standard.com",
@@ -1376,7 +1378,7 @@
    ],
    "fetched_at": "2026-12-04T15:24:45Z",
    "grade": "D",
-   "grade_standing": "provisional",
+   "grade_standing": "confirmed",
    "outlet": "India Today",
    "published_at": "2026-12-04T05:40:57Z",
    "source_id": "indiatoday.in",
@@ -1408,7 +1410,7 @@
    ],
    "fetched_at": "2026-12-04T15:24:45Z",
    "grade": "D",
-   "grade_standing": "provisional",
+   "grade_standing": "confirmed",
    "outlet": "The Times of India",
    "published_at": "2026-12-04T04:46:00Z",
    "source_id": "timesofindia.indiatimes.com",
@@ -2695,7 +2697,7 @@
     "NavIC"
    ],
    "fetched_at": "2026-11-05T20:19:00Z",
-   "grade": "D",
+   "grade": "B",
    "grade_standing": "confirmed",
    "outlet": "The Hindu: science",
    "published_at": "2026-11-05T17:14:46Z",
@@ -2760,7 +2762,7 @@
    ],
    "fetched_at": "2026-11-05T11:36:18Z",
    "grade": "D",
-   "grade_standing": "provisional",
+   "grade_standing": "confirmed",
    "outlet": "The New Indian Express",
    "published_at": "2026-11-05T02:38:52Z",
    "source_id": "newindianexpress.com",
@@ -2807,7 +2809,7 @@
     "NavIC"
    ],
    "fetched_at": "2026-11-04T20:05:15Z",
-   "grade": "D",
+   "grade": "B",
    "grade_standing": "confirmed",
    "outlet": "The Hindu: science",
    "published_at": "2026-11-04T18:03:27Z",
@@ -3003,7 +3005,7 @@
    ],
    "fetched_at": "2026-11-04T16:34:29Z",
    "grade": "D",
-   "grade_standing": "provisional",
+   "grade_standing": "confirmed",
    "outlet": "India Today",
    "published_at": "2026-11-04T09:45:02Z",
    "source_id": "indiatoday.in",
@@ -3019,7 +3021,7 @@
     "NavIC"
    ],
    "fetched_at": "2026-11-28T03:34:53Z",
-   "grade": "D",
+   "grade": "B",
    "grade_standing": "confirmed",
    "outlet": "The Hindu",
    "published_at": "2026-11-04T08:00:00Z",
@@ -3212,7 +3214,7 @@
    ],
    "fetched_at": "2026-11-03T03:07:13Z",
    "grade": "D",
-   "grade_standing": "provisional",
+   "grade_standing": "confirmed",
    "outlet": "www.nationpathindia.com",
    "published_at": "2026-11-02T21:17:04Z",
    "source_id": "nationpathindia.com",
@@ -3389,7 +3391,7 @@
    ],
    "fetched_at": "2026-11-01T16:27:16Z",
    "grade": "D",
-   "grade_standing": "provisional",
+   "grade_standing": "confirmed",
    "outlet": "www.nationpathindia.com",
    "published_at": "2026-11-01T16:14:13Z",
    "source_id": "nationpathindia.com",
@@ -3422,7 +3424,7 @@
    ],
    "fetched_at": "2026-11-01T16:27:16Z",
    "grade": "D",
-   "grade_standing": "provisional",
+   "grade_standing": "confirmed",
    "outlet": "Business Standard",
    "published_at": "2026-11-01T10:27:35Z",
    "source_id": "business-standard.com",
@@ -3646,7 +3648,7 @@
    ],
    "fetched_at": "2026-11-01T06:53:59Z",
    "grade": "D",
-   "grade_standing": "provisional",
+   "grade_standing": "confirmed",
    "outlet": "The Times of India",
    "published_at": "2026-10-31T19:29:00Z",
    "source_id": "timesofindia.indiatimes.com",
@@ -3742,7 +3744,7 @@
    ],
    "fetched_at": "2026-10-31T17:24:13Z",
    "grade": "D",
-   "grade_standing": "provisional",
+   "grade_standing": "confirmed",
    "outlet": "www.nationpathindia.com",
    "published_at": "2026-10-31T17:18:25Z",
    "source_id": "nationpathindia.com",
@@ -3759,7 +3761,7 @@
    ],
    "fetched_at": "2026-10-31T17:24:13Z",
    "grade": "D",
-   "grade_standing": "provisional",
+   "grade_standing": "confirmed",
    "outlet": "Livemint",
    "published_at": "2026-10-31T16:28:11Z",
    "source_id": "livemint.com",
@@ -3934,7 +3936,7 @@
     "NavIC"
    ],
    "fetched_at": "2026-10-31T17:23:46Z",
-   "grade": "D",
+   "grade": "B",
    "grade_standing": "confirmed",
    "outlet": "The Hindu: science",
    "published_at": "2026-10-31T10:29:18Z",
@@ -3951,7 +3953,7 @@
    ],
    "fetched_at": "2026-10-31T17:24:13Z",
    "grade": "D",
-   "grade_standing": "provisional",
+   "grade_standing": "confirmed",
    "outlet": "The Times of India",
    "published_at": "2026-10-31T10:25:10Z",
    "source_id": "timesofindia.indiatimes.com",
@@ -3983,7 +3985,7 @@
    ],
    "fetched_at": "2026-10-31T17:24:13Z",
    "grade": "D",
-   "grade_standing": "provisional",
+   "grade_standing": "confirmed",
    "outlet": "www.nationpathindia.com",
    "published_at": "2026-10-31T10:03:29Z",
    "source_id": "nationpathindia.com",
@@ -4063,7 +4065,7 @@
    ],
    "fetched_at": "2026-10-31T17:24:13Z",
    "grade": "D",
-   "grade_standing": "provisional",
+   "grade_standing": "confirmed",
    "outlet": "The Times of India",
    "published_at": "2026-10-31T08:46:16Z",
    "source_id": "timesofindia.indiatimes.com",
@@ -4096,7 +4098,7 @@
    ],
    "fetched_at": "2026-11-07T01:16:19Z",
    "grade": "D",
-   "grade_standing": "provisional",
+   "grade_standing": "confirmed",
    "outlet": "ANI News",
    "published_at": "2026-10-31T08:27:00Z",
    "source_id": "aninews.in",
@@ -4112,7 +4114,7 @@
    ],
    "fetched_at": "2026-10-31T17:24:13Z",
    "grade": "D",
-   "grade_standing": "provisional",
+   "grade_standing": "confirmed",
    "outlet": "The News Mill",
    "published_at": "2026-10-31T08:22:54Z",
    "source_id": "thenewsmill.com",
@@ -4128,7 +4130,7 @@
    ],
    "fetched_at": "2026-10-31T09:59:34Z",
    "grade": "D",
-   "grade_standing": "provisional",
+   "grade_standing": "confirmed",
    "outlet": "ANI News",
    "published_at": "2026-10-31T08:16:00Z",
    "source_id": "aninews.in",
@@ -4208,7 +4210,7 @@
    ],
    "fetched_at": "2026-11-04T11:37:55Z",
    "grade": "D",
-   "grade_standing": "provisional",
+   "grade_standing": "confirmed",
    "outlet": "ThePrint",
    "published_at": "2026-10-31T07:23:44Z",
    "source_id": "theprint.in",
@@ -4223,7 +4225,7 @@
     "NavIC"
    ],
    "fetched_at": "2026-10-31T09:59:03Z",
-   "grade": "D",
+   "grade": "B",
    "grade_standing": "confirmed",
    "outlet": "The Hindu: science",
    "published_at": "2026-10-31T07:22:55Z",
@@ -4272,7 +4274,7 @@
    ],
    "fetched_at": "2026-11-09T01:15:29Z",
    "grade": "D",
-   "grade_standing": "provisional",
+   "grade_standing": "confirmed",
    "outlet": "The Economic Times",
    "published_at": "2026-10-31T07:00:00Z",
    "source_id": "m.economictimes.com",
@@ -4288,7 +4290,7 @@
    ],
    "fetched_at": "2026-11-09T22:44:31Z",
    "grade": "D",
-   "grade_standing": "provisional",
+   "grade_standing": "confirmed",
    "outlet": "The Economic Times",
    "published_at": "2026-10-31T07:00:00Z",
    "source_id": "m.economictimes.com",
@@ -4320,7 +4322,7 @@
    ],
    "fetched_at": "2026-11-18T12:18:30Z",
    "grade": "D",
-   "grade_standing": "provisional",
+   "grade_standing": "confirmed",
    "outlet": "WION",
    "published_at": "2026-10-31T07:00:00Z",
    "source_id": "wionews.com",
@@ -4336,7 +4338,7 @@
    ],
    "fetched_at": "2026-11-20T20:51:31Z",
    "grade": "D",
-   "grade_standing": "provisional",
+   "grade_standing": "confirmed",
    "outlet": "The New Indian Express",
    "published_at": "2026-10-31T07:00:00Z",
    "source_id": "newindianexpress.com",
@@ -4530,7 +4532,7 @@
     "NavIC"
    ],
    "fetched_at": "2026-10-31T09:59:03Z",
-   "grade": "D",
+   "grade": "B",
    "grade_standing": "confirmed",
    "outlet": "The Hindu: science",
    "published_at": "2026-10-31T06:26:57Z",
@@ -4659,7 +4661,7 @@
    ],
    "fetched_at": "2026-10-31T01:06:36Z",
    "grade": "D",
-   "grade_standing": "provisional",
+   "grade_standing": "confirmed",
    "outlet": "India Today",
    "published_at": "2026-10-30T18:21:39Z",
    "source_id": "indiatoday.in",
@@ -4739,7 +4741,7 @@
    ],
    "fetched_at": "2026-10-30T13:39:30Z",
    "grade": "D",
-   "grade_standing": "provisional",
+   "grade_standing": "confirmed",
    "outlet": "India Today",
    "published_at": "2026-10-30T11:20:56Z",
    "source_id": "indiatoday.in",
@@ -4771,7 +4773,7 @@
    ],
    "fetched_at": "2026-11-18T01:20:55Z",
    "grade": "D",
-   "grade_standing": "provisional",
+   "grade_standing": "confirmed",
    "outlet": "India TV News",
    "published_at": "2026-10-30T10:29:38Z",
    "source_id": "indiatvnews.com",
@@ -4819,7 +4821,7 @@
    ],
    "fetched_at": "2026-10-30T13:39:30Z",
    "grade": "D",
-   "grade_standing": "provisional",
+   "grade_standing": "confirmed",
    "outlet": "The Economic Times",
    "published_at": "2026-10-30T06:34:07Z",
    "source_id": "m.economictimes.com",
@@ -4867,7 +4869,7 @@
    ],
    "fetched_at": "2026-10-30T06:31:36Z",
    "grade": "D",
-   "grade_standing": "provisional",
+   "grade_standing": "confirmed",
    "outlet": "Hindustan Times",
    "published_at": "2026-10-30T03:29:38Z",
    "source_id": "hindustantimes.com",
@@ -5333,7 +5335,7 @@
    ],
    "fetched_at": "2026-10-27T15:35:00Z",
    "grade": "D",
-   "grade_standing": "provisional",
+   "grade_standing": "confirmed",
    "outlet": "India Today",
    "published_at": "2026-10-27T09:42:15Z",
    "source_id": "indiatoday.in",
@@ -5365,7 +5367,7 @@
    ],
    "fetched_at": "2026-10-27T09:22:51Z",
    "grade": "D",
-   "grade_standing": "provisional",
+   "grade_standing": "confirmed",
    "outlet": "Moneycontrol.com",
    "published_at": "2026-10-27T05:42:59Z",
    "source_id": "moneycontrol.com",
@@ -6593,7 +6595,7 @@
    ],
    "fetched_at": "2026-10-19T22:39:58Z",
    "grade": "D",
-   "grade_standing": "provisional",
+   "grade_standing": "confirmed",
    "outlet": "The Times of India",
    "published_at": "2026-09-01T07:00:00Z",
    "source_id": "timesofindia.indiatimes.com",
@@ -7249,7 +7251,7 @@
    ],
    "fetched_at": "2026-10-19T22:39:58Z",
    "grade": "D",
-   "grade_standing": "provisional",
+   "grade_standing": "confirmed",
    "outlet": "India Today",
    "published_at": "2026-07-30T07:00:00Z",
    "source_id": "indiatoday.in",
@@ -7265,7 +7267,7 @@
    ],
    "fetched_at": "2026-10-19T22:39:58Z",
    "grade": "D",
-   "grade_standing": "provisional",
+   "grade_standing": "confirmed",
    "outlet": "WION",
    "published_at": "2026-07-30T07:00:00Z",
    "source_id": "wionews.com",
@@ -8481,7 +8483,7 @@
    ],
    "fetched_at": "2026-10-19T22:40:19Z",
    "grade": "D",
-   "grade_standing": "provisional",
+   "grade_standing": "confirmed",
    "outlet": "The Times of India",
    "published_at": "2026-03-12T07:00:00Z",
    "source_id": "timesofindia.indiatimes.com",
@@ -8513,7 +8515,7 @@
    ],
    "fetched_at": "2026-11-21T02:52:32Z",
    "grade": "D",
-   "grade_standing": "provisional",
+   "grade_standing": "confirmed",
    "outlet": "Moneycontrol.com",
    "published_at": "2026-03-12T07:00:00Z",
    "source_id": "moneycontrol.com",
@@ -8864,12 +8866,12 @@
   },
   "aninews.in": {
    "grade": "D",
-   "grade_standing": "provisional",
-   "graded_by": "",
+   "grade_standing": "confirmed",
+   "graded_by": "the source record (weekly job), approved on the Approvals page",
    "kind": "outlet found through a discovery feed",
    "name": "ANI News",
    "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
-   "reason": "General news outlet"
+   "reason": "Raise aninews.in from F to D: 4 of 4 checked claims held (score 0.83)."
   },
   "ascelibrary.org": {
    "grade": "",
@@ -8974,12 +8976,12 @@
   },
   "business-standard.com": {
    "grade": "D",
-   "grade_standing": "provisional",
-   "graded_by": "",
+   "grade_standing": "confirmed",
+   "graded_by": "the source record (weekly job), approved on the Approvals page",
    "kind": "outlet found through a discovery feed",
    "name": "Business Standard",
    "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
-   "reason": "General news outlet"
+   "reason": "Raise business-standard.com from F to D: 3 of 3 checked claims held (score 0.80)."
   },
   "businesstoday.in": {
    "grade": "D",
@@ -9189,13 +9191,15 @@
    "reason": "Specialist or trade press in its field"
   },
   "dtnext.in": {
-   "grade": "",
-   "grade_standing": "not graded",
+   "grade": "F",
+   "grade_from": "record",
+   "grade_standing": "provisional",
    "graded_by": "",
    "kind": "",
    "name": "dtnext.in",
    "note": "",
-   "reason": ""
+   "reason": "From the checked-claims record, waiting for approval.",
+   "record_line": "F · cannot be judged yet: 1 of 3 claims checked"
   },
   "dvidshub.net": {
    "grade": "F",
@@ -9206,7 +9210,7 @@
    "name": "dvidshub.net",
    "note": "",
    "reason": "From the checked-claims record, waiting for approval.",
-   "record_line": "F · cannot be judged yet: 1 of 3 claims checked"
+   "record_line": "F · cannot be judged yet: 2 of 3 claims checked"
   },
   "dw.com": {
    "grade": "",
@@ -9483,13 +9487,15 @@
    "record_line": "F · cannot be judged yet: 1 of 3 claims checked"
   },
   "financialexpress.com": {
-   "grade": "",
-   "grade_standing": "not graded",
+   "grade": "F",
+   "grade_from": "record",
+   "grade_standing": "provisional",
    "graded_by": "",
    "kind": "",
    "name": "financialexpress.com",
    "note": "",
-   "reason": ""
+   "reason": "From the checked-claims record, waiting for approval.",
+   "record_line": "F · cannot be judged yet: 1 of 3 claims checked"
   },
   "firstpost.com": {
    "grade": "D",
@@ -9682,12 +9688,12 @@
   },
   "hindustantimes.com": {
    "grade": "D",
-   "grade_standing": "provisional",
-   "graded_by": "",
+   "grade_standing": "confirmed",
+   "graded_by": "the source record (weekly job), approved on the Approvals page",
    "kind": "outlet found through a discovery feed",
    "name": "Hindustan Times",
    "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
-   "reason": "General news outlet"
+   "reason": "Raise hindustantimes.com from F to D: 4 of 4 checked claims held (score 0.83)."
   },
   "impriindia.com": {
    "grade": "",
@@ -9754,12 +9760,12 @@
   },
   "indiatoday.in": {
    "grade": "D",
-   "grade_standing": "provisional",
-   "graded_by": "",
+   "grade_standing": "confirmed",
+   "graded_by": "the source record (weekly job), approved on the Approvals page",
    "kind": "outlet found through a discovery feed",
    "name": "India Today",
    "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
-   "reason": "General news outlet"
+   "reason": "Raise indiatoday.in from F to D: 11 of 11 checked claims held (score 0.92)."
   },
   "indiatodayne.in": {
    "grade": "D",
@@ -9772,12 +9778,12 @@
   },
   "indiatvnews.com": {
    "grade": "D",
-   "grade_standing": "provisional",
-   "graded_by": "",
+   "grade_standing": "confirmed",
+   "graded_by": "the source record (weekly job), approved on the Approvals page",
    "kind": "outlet found through a discovery feed",
    "name": "India TV News",
    "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
-   "reason": "General news outlet"
+   "reason": "Raise indiatvnews.com from F to D: 4 of 4 checked claims held (score 0.83)."
   },
   "indragroup.com": {
    "grade": "",
@@ -9925,7 +9931,7 @@
    "name": "keeptrack.space",
    "note": "",
    "reason": "From the checked-claims record, waiting for approval.",
-   "record_line": "F · cannot be judged yet: 1 of 3 claims checked"
+   "record_line": "F · cannot be judged yet: 2 of 3 claims checked"
   },
   "keralakaumudi.com": {
    "grade": "D",
@@ -9947,12 +9953,12 @@
   },
   "livemint.com": {
    "grade": "D",
-   "grade_standing": "provisional",
-   "graded_by": "",
+   "grade_standing": "confirmed",
+   "graded_by": "the source record (weekly job), approved on the Approvals page",
    "kind": "outlet found through a discovery feed",
    "name": "Livemint",
    "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
-   "reason": "General news outlet"
+   "reason": "Raise livemint.com from F to D: 5 of 5 checked claims held (score 0.86)."
   },
   "londondaily.news": {
    "grade": "D",
@@ -9974,12 +9980,12 @@
   },
   "m.economictimes.com": {
    "grade": "D",
-   "grade_standing": "provisional",
-   "graded_by": "",
+   "grade_standing": "confirmed",
+   "graded_by": "the source record (weekly job), approved on the Approvals page",
    "kind": "outlet found through a discovery feed",
    "name": "The Economic Times",
    "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
-   "reason": "General news outlet"
+   "reason": "Raise m.economictimes.com from F to D: 15 of 15 checked claims held (score 0.94)."
   },
   "mediaindia.eu": {
    "grade": "D",
@@ -10057,12 +10063,12 @@
   },
   "moneycontrol.com": {
    "grade": "D",
-   "grade_standing": "provisional",
-   "graded_by": "",
+   "grade_standing": "confirmed",
+   "graded_by": "the source record (weekly job), approved on the Approvals page",
    "kind": "outlet found through a discovery feed",
    "name": "Moneycontrol.com",
    "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
-   "reason": "General news outlet"
+   "reason": "Raise moneycontrol.com from F to D: 8 of 8 checked claims held (score 0.90)."
   },
   "morungexpress.com": {
    "grade": "D",
@@ -10104,12 +10110,12 @@
   },
   "nationpathindia.com": {
    "grade": "D",
-   "grade_standing": "provisional",
-   "graded_by": "",
+   "grade_standing": "confirmed",
+   "graded_by": "the source record (weekly job), approved on the Approvals page",
    "kind": "outlet found through a discovery feed",
    "name": "www.nationpathindia.com",
    "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
-   "reason": "General news outlet"
+   "reason": "Raise nationpathindia.com from F to D: 5 of 5 checked claims held (score 0.86)."
   },
   "nationthailand.com": {
    "grade": "F",
@@ -10169,12 +10175,12 @@
   },
   "newindianexpress.com": {
    "grade": "D",
-   "grade_standing": "provisional",
-   "graded_by": "",
+   "grade_standing": "confirmed",
+   "graded_by": "the source record (weekly job), approved on the Approvals page",
    "kind": "outlet found through a discovery feed",
    "name": "The New Indian Express",
    "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
-   "reason": "General news outlet"
+   "reason": "Raise newindianexpress.com from F to D: 3 of 3 checked claims held (score 0.80)."
   },
   "news.az": {
    "grade": "D",
@@ -10732,13 +10738,13 @@
    "reason": "General news outlet"
   },
   "thehindu.com": {
-   "grade": "D",
+   "grade": "B",
    "grade_standing": "confirmed",
-   "graded_by": "the team, decided in the administration console",
+   "graded_by": "the source record (weekly job), approved on the Approvals page",
    "kind": "general news feed",
    "name": "The Hindu: science",
    "note": "",
-   "reason": "General news; covers ISRO and NavIC often"
+   "reason": "The record disagrees with the grade set by a person: thehindu.com is D, while the record points to B (16 of 16 held, score 0.94)."
   },
   "themachinemaker.com": {
    "grade": "C",
@@ -10751,12 +10757,12 @@
   },
   "thenewsmill.com": {
    "grade": "D",
-   "grade_standing": "provisional",
-   "graded_by": "",
+   "grade_standing": "confirmed",
+   "graded_by": "the source record (weekly job), approved on the Approvals page",
    "kind": "outlet found through a discovery feed",
    "name": "The News Mill",
    "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
-   "reason": "General news outlet"
+   "reason": "Raise thenewsmill.com from F to D: 4 of 4 checked claims held (score 0.83)."
   },
   "theopenpress.in": {
    "grade": "D",
@@ -10780,12 +10786,12 @@
   },
   "theprint.in": {
    "grade": "D",
-   "grade_standing": "provisional",
-   "graded_by": "",
+   "grade_standing": "confirmed",
+   "graded_by": "the source record (weekly job), approved on the Approvals page",
    "kind": "outlet found through a discovery feed",
    "name": "ThePrint",
    "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
-   "reason": "General news outlet"
+   "reason": "Raise theprint.in from F to D: 3 of 3 checked claims held (score 0.80)."
   },
   "theshillongtimes.com": {
    "grade": "D",
@@ -10816,12 +10822,12 @@
   },
   "timesofindia.indiatimes.com": {
    "grade": "D",
-   "grade_standing": "provisional",
-   "graded_by": "",
+   "grade_standing": "confirmed",
+   "graded_by": "the source record (weekly job), approved on the Approvals page",
    "kind": "outlet found through a discovery feed",
    "name": "The Times of India",
    "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
-   "reason": "General news outlet"
+   "reason": "Raise timesofindia.indiatimes.com from F to D: 7 of 7 checked claims held (score 0.89)."
   },
   "twaslnews1.twaslnews.com": {
    "grade": "D",
@@ -10946,12 +10952,12 @@
   },
   "wionews.com": {
    "grade": "D",
-   "grade_standing": "provisional",
-   "graded_by": "",
+   "grade_standing": "confirmed",
+   "graded_by": "the source record (weekly job), approved on the Approvals page",
    "kind": "outlet found through a discovery feed",
    "name": "WION",
    "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
-   "reason": "General news outlet"
+   "reason": "Raise wionews.com from F to D: 5 of 5 checked claims held (score 0.86)."
   },
   "www1.ru": {
    "grade": "D",
