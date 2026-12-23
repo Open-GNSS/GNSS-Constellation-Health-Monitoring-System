@@ -274,3 +274,16 @@ def test_a_raised_satellite_row_says_what_its_risk_does_to_its_score():
         if "its score" in row:
             assert ("its score stays" in row) == (read["by"] != "dependability"), row
     assert "its score" not in almanac_risk.card_html("Galileo", _reading(snap))   # no readings, no clause
+
+
+def test_a_high_risk_satellite_with_no_score_gets_no_score_clause():
+    """23 Dec: COSMOS 2434 lost its plane in the registry, so it had no orbit score and so no score, while its
+    dependability was known; formatting the missing score took the whole GLONASS page down."""
+    snap = build_snapshot(live_inputs()[0])
+    names = {svn: name for name, svn in almanac_status.svns("Galileo", snap).items()}
+    prn = {row["svn"]: row.get("prn") or row["svn"] for row in snap["satellites"]}
+    high = next(svn for svn in names if almanac_risk.risk.card(snap, svn)["word"] == "High risk")
+    readings = {names[high]: {"score": None, "by": "orbit", "orbit": None, "dependability": 99.9,
+                              "lost": LOSS_SOME.format(share="0.5%")}}
+    row = _rows(almanac_risk.card_html("Galileo", _reading(snap), readings))[prn[high]]
+    assert row.startswith("High risk.") and "its score" not in row
