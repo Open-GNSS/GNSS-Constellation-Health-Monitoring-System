@@ -76,7 +76,9 @@ def _first_says(card):
     return findings[0]["says"] if findings else ""
 
 
-def _high_line(plane_cards):
+def _high_line(plane_cards, tracked=None):
+    """How many planes and satellites are high risk, then how many of the page's `tracked` satellites ({SVN: its slot or
+    None}) no plane counts. A medium-orbit one without a slot can still be placed by its orbit (almanac/risk.py)."""
     high = sum(1 for row in plane_cards if row.get("word") == "High risk")
     total = len(plane_cards)
     if not total:
@@ -99,7 +101,12 @@ def _high_line(plane_cards):
             f"{raised} of {n} satellite{'s' if n != 1 else ''} "
             f"{'is' if raised == 1 else 'are'} high risk or out of service"
         )
-        return f"{plane_part} · {sat_part}."
+        plane_part += f" · {sat_part}"
+    left = [slot for svn, slot in (tracked or {}).items() if svn not in satellites]
+    if left:
+        who = "more" if raised else "satellite" if len(left) == 1 else "satellites"
+        lacks = "" if any(left) else "has no slot listed and " if len(left) == 1 else "have no slot listed and "
+        plane_part += f". {len(left)} {who} {lacks}{'is' if len(left) == 1 else 'are'} in no plane here"
     return f"{plane_part}."
 
 
@@ -254,7 +261,10 @@ def card_html(view_name, reading, readings=None):
 
     const_word = constellation.get("word")
     if snapshot is not None and const_word:
-        sub = escape(_high_line([card for _, card in plane_cards]))
+        slots = {row["svn"]: row.get("slot") for row in snapshot.get("satellites") or []}
+        sub = escape(_high_line([card for _, card in plane_cards],
+                                {row["svn"]: slots.get(row["svn"])
+                                 for row in almanac_status.dashboard_registry_rows(view_name).values()}))
         const_detail = _detail(system_name, constellation, snapshot, up_the_chain="Each plane is decided from its own satellites.")
         summary = _focus_card(system_name, const_face, const_detail, "risk-summary")
         plane_bits = []

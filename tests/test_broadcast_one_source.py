@@ -18,9 +18,9 @@ def test_the_world_map_names_each_source_and_its_newest_time(monkeypatch):
     from ui.components.world_view import PAGE_FILE, payload
     gap = _payload(monkeypatch)
     page = payload([], gap)
-    assert page["health_from"] == ("broadcast health from BKG's real-time copy, newest 15 Dec 11:59 UTC to "
+    assert page["health_from"] == ("broadcast health from BKG's real-time copy, newest clock reference time 15 Dec 11:59 UTC to "
                                    "15 Dec 13:59 UTC by constellation; "
-                                   "GLONASS from the IGS daily file (via ESA GSSC), newest 14 Dec 18:15 UTC")
+                                   "GLONASS from the IGS daily file (via ESA GSSC), newest clock reference time 14 Dec 18:15 UTC")
     script = PAGE_FILE.read_text(encoding="utf-8")
     assert "DATA.health_from" in script and "from the IGS file of ${DATA.day}" not in script
 
@@ -33,8 +33,8 @@ def test_the_orbit_table_and_home_give_a_constellation_the_same_broadcast_time(m
              "epoch": datetime(2026, 12, 15, tzinfo=timezone.utc)}
             for row in gap["satellites"] if (row.get("signal_id") or "").startswith("J")]
     summary = orbit_age.section_markup(rows, gap=gap)[0]
-    assert "broadcast health from BKG's real-time copy, newest 15 Dec 12:59 UTC" in summary
-    assert "broadcast 15 Dec 12:59 UTC" in home._broadcast_line(_summary(monkeypatch, "QZSS", gap))
+    assert "broadcast health from BKG's real-time copy, newest clock reference time 15 Dec 12:59 UTC" in summary
+    assert "broadcast clock reference time 15 Dec 12:59 UTC" in home._broadcast_line(_summary(monkeypatch, "QZSS", gap))
     assert "broadcast ephemeris of 14 Dec" in summary   # the orbit check itself still names its daily file
 
 
@@ -89,3 +89,19 @@ def test_the_assistant_eval_asks_for_every_run_time():
 def test_the_rinex_workflow_header_says_how_often_it_runs():
     head = (ROOT / ".github/workflows/rinex-check.yml").read_text(encoding="utf-8").splitlines()[0]
     assert "three times a day" in head and "once a day" not in head, head
+
+
+def test_a_file_that_gives_only_its_day_is_not_given_a_clock_reference_time():
+    """ui/data.py falls back to the file's day when no message time was kept: that is a day, not a time of 00:00."""
+    from ui import orbit_age
+    gap = {"broadcast_newest": {"G": "2026-12-15"}, "broadcast_source": {}}
+    assert orbit_age.broadcast_from_words(gap).endswith(", newest 15 Dec")
+    assert orbit_age.broadcast_time("2026-12-15") == "15 Dec"
+    assert orbit_age.broadcast_time("2026-12-15T12:59:00") == "clock reference time 15 Dec 12:59 UTC"
+
+
+def test_homes_findings_name_the_time_as_the_card_does():
+    from ui import findings
+    said = findings._broadcast_source({"broadcast_source": "BKG", "broadcast_newest": "2026-12-15T12:59:00"})
+    assert said == "BKG (clock reference time 15 Dec 12:59 UTC)"
+    assert findings._broadcast_source({"broadcast_newest": None, "broadcast_day": "2026-12-14"}) == "the IGS broadcast file for 14 Dec"

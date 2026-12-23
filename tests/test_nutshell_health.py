@@ -33,7 +33,7 @@ def test_losses_are_points_of_100_costliest_first():
 
 def test_title_names_what_passes_and_the_costliest_check():
     assert nh.title(_measured()) == ("NavIC scores 75: its clocks are within limits, "
-                                     "but 2 of 3 satellites are off their designed inclination")
+                                     "but 2 of 3 satellites score below 80 of 100 for inclination")
 
 
 def test_one_more_passing_raises_that_part_only():
@@ -217,3 +217,11 @@ def test_the_finding_counts_every_satellite_the_squares_show_out_of_position_in_
     assert html.count("off its plane<") == 2 and html.count("out of step<") == 1   # the squares, one by one
     system = {**system_summary.whole("GPS", [measured]), "name": "GPS"}
     assert f"not counted healthy: {why}" in home._counted(system, home._split(system))
+
+
+def test_a_slot_finding_says_both_ways_to_fail_the_station_check():
+    """24 Dec: the check asks for the deadband and for a drift score of 80, so "drifted from their positions" was not it."""
+    measured = _measured(score_parts=[("clock", 100.0, 0.45), ("station", 0.0, 0.27), ("orbit", 100.0, 0.18),
+                                      ("care", 100.0, 0.10)], station=(0, 3), orbit=(3, 3))
+    assert nh.title(measured).endswith("but 3 of 3 satellites are outside their longitude deadband or score below 80 "
+                                       "of 100 for longitude drift")

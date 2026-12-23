@@ -139,7 +139,7 @@ def funnel(measured, result):
 def _asks(measured):
     kind = "plane" if judged_by_plane(measured["name"]) else "slot"
     values = {"clock_ns": limits.CLOCK_STEADY_NS, "clock_m": limits.CLOCK_STEADY_NS * ns.RANGE_M_PER_NS,
-              "geo": limits.SLOT_ALLOWED["GEO"], "tilted": limits.SLOT_ALLOWED_TILTED, "inc": 1.0,
+              "geo": limits.SLOT_ALLOWED["GEO"], "tilted": limits.SLOT_ALLOWED_TILTED,
               "care_days": limits.CARE_RECENT_DAYS, "care_share": limits.CARE_MAX_SHARE}
     keys = [key for key, _, _ in measured["score_parts"]]
     return "".join(f"<dt>{ns.MEASURE_NAMES[k]}</dt><dd>{escape(ns.ASKS[kind][k].format(**values))}</dd>" for k in keys)

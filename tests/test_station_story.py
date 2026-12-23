@@ -244,7 +244,7 @@ def test_the_fuel_finding_names_the_satellite_with_the_least_left_and_says_it_is
 
     assert story.fuel_claim(fuel) == "B has the least station-keeping propellant left by this estimate: 0 to 9 years"
     assert story.fuel_claim({"A": {"rate": 0.5, "years": (900.0, 1900.0)}}) == (
-        "Every satellite has more than 30 years of station-keeping propellant left by this estimate")
+        "Every satellite with an estimate has more than 30 years of station-keeping propellant left by this estimate")
     assert story.fuel_claim({"C": None}) == W.FUEL_RATE
 
 

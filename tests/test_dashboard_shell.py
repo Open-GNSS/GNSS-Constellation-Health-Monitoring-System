@@ -430,6 +430,9 @@ def test_age_words():
     assert age_words(taken, now.replace(day=5)) == ("Orbit data 4 Oct, 1 day old", "ok")
     assert age_words(taken, now.replace(day=4)) == ("Orbit data 4 Oct 04:19 UTC", "ok")
     assert age_words("Unknown", now)[1] == "idle"
+    # 24 Dec: data under an hour old read "1 day old" just after midnight; the age is the time passed
+    assert age_words("2026-12-23T23:28:00+00:00", datetime.fromisoformat("2026-12-24T00:12:00+00:00")) == (
+        "Orbit data 23 Dec 23:28 UTC", "ok")
     # 18 Dec: "Orbit data 18 Dec 07:45" sat beside a "05:26 UTC" clock with no zone of its own; each time says its zone
     from zoneinfo import ZoneInfo
     assert age_words("2026-12-18T02:15:00+00:00", datetime.fromisoformat("2026-12-18T05:26:00+00:00"),

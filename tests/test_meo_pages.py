@@ -231,7 +231,7 @@ def test_outside_a_limit_counts_the_satellites_the_table_marks_outside_and_names
 def test_a_slot_overviews_table_counts_the_satellites_outside_a_limit_and_names_their_columns():
     from ui import measures
 
-    cell = lambda status: {"now": "", "should": "", "status": status, "note": ""}   # noqa: E731
+    cell = lambda status: measures.cell("", measures._outside("", status in ("ok", "idle")), status)   # noqa: E731
     within = [cell("ok")] * 6
     rows = [("A", [cell("warn"), *within[1:]]), ("B", [*within[:2], cell("bad"), *within[3:]]),
             ("C", within), ("D", [*within[:2], cell("idle"), *within[3:]])]   # "to confirm" is idle

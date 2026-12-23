@@ -5,10 +5,9 @@ A finding: {rule, system, line, numbers, pair, size, about, explained}. `pair` i
 ((label, value), (label, value)), for the picture. `about` names the satellites or plane, for the explained list.
 `explained` is why it is expected (home_settings.EXPLAINED), or "" when it is not.
 """
-from datetime import datetime
 from statistics import median
 
-from ui import reveal
+from ui import orbit_age, reveal
 from ui.home_settings import EXPLAINED, ODD_NEEDS, ODD_SPREAD_FLOOR, ODD_SPREADS, RULES, SLOT_LISTED_APART_DEG
 from ui.limits import CLOCK_STEADY_NS
 
@@ -26,16 +25,9 @@ def _broadcast_source(summary):
     """The source and time words for one summary's broadcast health rows."""
     source = summary.get("broadcast_source")
     newest = summary.get("broadcast_newest")
-    if isinstance(newest, str):
-        try:
-            at = datetime.fromisoformat(newest.replace("Z", "+00:00"))
-            when = f"{at.day} {at:%b %H:%M} UTC"
-        except ValueError:
-            when = None
-    else:
-        when = None
+    when = orbit_age.broadcast_time(newest) if newest else None
     if source and when:
-        return f"{source} at {when}"
+        return f"{source} ({when})"
     if source:
         return source
     if when:

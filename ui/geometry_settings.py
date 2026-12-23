@@ -70,6 +70,7 @@ ZONE_CITY = "your time zone's city"   # written after a time zone's city that is
 PLACE_SOURCES = {"browser": "from your browser's location", "zone": "from your time zone: {zone}", "default": "default",
                  "picked": "chosen by you"}
 COMPARE_SOURCES = {"best": "lowest position error from {constellation} alone now",
+                   "no_error": "default: no listed place has a position error from {constellation} alone now",
                    "none": "default: no listed place has a position from {constellation} alone now",
                    "picked": "chosen by you"}
 
@@ -133,7 +134,7 @@ DOP_MEASURES = [
 METRE_SCALE = [(1, "#00e400"), (2, "#9acd32"), (3, "#ffff00"), (5, "#ff7e00"), (10, "#ff0000"), (25, "#8f3f97"),
                (float("inf"), "#7e0023")]
 METRE_NONE = "#6b7280"
-# The four position-error cases under each place card (label templates; {constellation} is the page's constellation).
+# The four position-error cases under each place card (label templates; {constellation} is the page's constellation, a part by its own name).
 # (kind, the satellites used, the frequency): the row's heading in two parts, the first the stronger.
 CASE_ROW_LABELS = (
     ("own_single", "{constellation} alone", "single frequency"),

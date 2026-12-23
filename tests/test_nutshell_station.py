@@ -1,4 +1,7 @@
 """The Station-keeping card's numbers (ui/nutshell_station.py): rows in order, dates in order, titles from the data."""
+import re
+from base64 import b64decode
+
 import pandas as pd
 
 from ui import nutshell_station as st_card
@@ -78,3 +81,22 @@ def test_the_title_turns_due_when_the_card_does_on_the_last_date_not_only_the_ed
     title = st_card.slot_title("NavIC", drawn)
     day = drawn[0]["last"]
     assert title.startswith("X leaves its longitude deadband about") and title.endswith(f"unless it manoeuvres by {day.day} {day:%B}")
+
+
+def test_a_plane_moving_back_towards_its_pattern_is_not_steady():
+    """24 Dec: GLONASS plane 1, 0.19° off and returning at 0.24° a year, read "steady"."""
+    from ui import outlook
+    drift = {"1": {"offset": -0.192, "offset_limit": 2.0, "rate": 0.242},
+             "2": {"offset": 0.949, "offset_limit": 2.0, "rate": 0.002}}
+    drawn = b64decode(re.search(r'base64,([^"]+)', st_card.plane_picture(drift, NOW)).group(1)).decode()
+    for html in (drawn, outlook.planes("GLONASS", drift)):
+        assert "moving back" in html and "steady" in html
+        assert html.index("moving back") < html.index("steady")   # plane 1, then plane 2
+
+
+def test_the_planes_as_of_date_is_the_element_sets_not_the_history_files():
+    from ui import next_step_data
+    result = {"rows": [], "data_time": "2026-12-20T00:02:42+00:00", "history": pd.DataFrame(
+        {"EPOCH": [pd.Timestamp("2026-12-23 10:15")], "satellite": ["COSMOS 2456"]}),
+        "burns": [], "health": pd.DataFrame({"Satellite": ["COSMOS 2456"]})}
+    assert next_step_data.look_ahead("GLONASS", result)["as_of"] == "2026-12-23"

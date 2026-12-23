@@ -137,3 +137,25 @@ def test_weakest_words_give_the_measured_value_and_its_limit_from_the_limits_tab
     # weak on longitude means off its slot: the card's slot sentence says it ("off its slot, 0.60°"), not this
     assert measures.part_words("Longitude", {**health, "Designated Lon (°)": 83.0, "Current Mean Lon (°)": 83.6}, "NavIC",
                                params) is None
+
+
+def test_the_limits_tables_count_leaves_out_a_last_manoeuvre_that_is_not_overdue():
+    """24 Dec: BeiDou-3 read "9 outside a limit" over 5 marked rows: a Last manoeuvre cell is coloured by its score."""
+    from ui import measures
+
+    health = lambda since: {"Expected Interval (days)": 100, "Days Since Last": since, "_maintenance_score": 60}   # noqa: E731
+    within = [measures.cell("", status="ok")] * 5
+    early, late = measures.upkeep(health(120)), measures.upkeep(health(160))   # overdue after 150
+
+    assert early["status"] == late["status"] != "ok"
+    assert measures.outside([("A", [*within, early]), ("B", [*within, late])]) == (1, ["last manoeuvre"])
+    none_found = measures.upkeep({"Expected Interval (days)": "N/A", "Days Since Last": "N/A", "_maintenance_score": 0})
+    assert none_found["status"] == "bad" and measures.outside([("C", [*within, none_found])]) == (0, [])   # no interval, no limit
+
+
+def test_the_last_manoeuvre_column_says_whose_reading_it_is():
+    from ui import measures
+
+    tip = str(dict(measures.COLUMNS)["Last manoeuvre"])
+    assert "the score's own detector" in tip and "365 days" in tip and "Station-keeping" in tip
+    assert "window" not in measures.upkeep({"EW Maneuvers": 3, "NS Maneuvers": 1})["note"]
