@@ -13,7 +13,7 @@ import re
 from evidence import jobs, source_overview, sources
 from evidence.console_settings import ARCHIVE_WORKFLOW, REGISTRY_UPDATE_WORKFLOW
 from evidence.news_settings import X_LAST_READ, X_SERVICE_CLOSED
-from evidence.settings import (BACKOFF_FIRST, BACKOFF_LONGEST, DOWNLOAD_TRIES, MAX_COPY_BYTES, MIN_GAP_BETWEEN_DOWNLOADS,
+from evidence.settings import (CANDIDATE_BLUESKY_KIND, BACKOFF_FIRST, BACKOFF_LONGEST, DOWNLOAD_TRIES, MAX_COPY_BYTES, MIN_GAP_BETWEEN_DOWNLOADS,
                                WAIT_BETWEEN_TRIES_SECONDS)
 from ui.components.frame import embed, fill
 
@@ -70,6 +70,7 @@ _CANDIDATE_COUNT = _OVERVIEW["candidates"]
 _PROPOSED_COUNT = sum(n for grade, n in _OVERVIEW["proposed"].items() if grade)
 _NEWS_SOURCE_COUNT = len(sources.ARCHIVED_SOURCES["news"])
 _X_ACCOUNT_COUNT = len(sources.ARCHIVED_SOURCES["x"])
+_BLUESKY_COUNT = sum(row["kind"] == CANDIDATE_BLUESKY_KIND for row in sources.working_candidates())
 _ORBITAL_TIMES = _daily_times(_ORBITAL_SCHEDULE)
 _ORBITAL_FIRST_TIME = _ORBITAL_TIMES[0] if _ORBITAL_TIMES else _ORBITAL_SCHEDULE
 _X_ACCOUNT_WORD = "account" if _X_ACCOUNT_COUNT == 1 else "accounts"
@@ -107,6 +108,7 @@ PARTS = {
               f"{_NEWS_SOURCE_COUNT} read {_hourly_words(_NEWS_SCHEDULE)}; a copy is kept only when the page changed",
               f"{_X_ACCOUNT_COUNT} X {_X_ACCOUNT_WORD} were read through twitterapi.io until it shut down for good on "
               f"{_X_CLOSED}; last read {_X_LAST_READ} UTC. Their archived posts stay",
+              f"{_BLUESKY_COUNT} Bluesky accounts are among them: each is an outlet's own, and counts as that outlet, never as a second source",
               "Substack newsletters arrive by email and are read as feeds from feeds.opengnss.org (Substack refuses GitHub's servers)",
               "Read for evidence only: nothing they say changes anything yet"],
              ["Some fail in every run; the Jobs page shows which",

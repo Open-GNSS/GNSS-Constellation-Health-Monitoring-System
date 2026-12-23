@@ -13,7 +13,7 @@ from urllib import error, parse, request
 from xml.sax.saxutils import escape
 
 from evidence.archive import FetchFailed
-from evidence.news_settings import X_API_URL, X_POST_WORDS, X_READ_DAYS, X_TITLE_CHARACTERS
+from evidence.news_settings import POST_TITLE_CHARACTERS, X_API_URL, X_POST_WORDS, X_READ_DAYS
 
 KEY_VARIABLE = "TWITTERAPI_IO_KEY"
 RSS_TYPE = "application/rss+xml"
@@ -38,9 +38,10 @@ def _rfc822(created_at):
         return ""
 
 
-def _title(text):
+def post_title(text):
+    """A post's first words, standing in for the headline it does not have."""
     first = " ".join((text or "").split())
-    return first if len(first) <= X_TITLE_CHARACTERS else first[:X_TITLE_CHARACTERS].rsplit(" ", 1)[0] + "…"
+    return first if len(first) <= POST_TITLE_CHARACTERS else first[:POST_TITLE_CHARACTERS].rsplit(" ", 1)[0] + "…"
 
 
 def rss_from(address, tweets):
@@ -50,7 +51,7 @@ def rss_from(address, tweets):
         link = tweet.get("url") or ""
         if not link.startswith("https://"):
             continue
-        items.append(f"<item><title>{escape(_title(tweet.get('text', '')))}</title><link>{escape(link)}</link>"
+        items.append(f"<item><title>{escape(post_title(tweet.get('text', '')))}</title><link>{escape(link)}</link>"
                      f"<pubDate>{escape(_rfc822(tweet.get('createdAt', '')))}</pubDate>"
                      f"<description>{escape(tweet.get('text', ''))}</description></item>")
     return (f'<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>@{escape(handle(address))}'

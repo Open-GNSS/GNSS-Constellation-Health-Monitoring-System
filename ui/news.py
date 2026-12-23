@@ -270,10 +270,14 @@ def story_html(story, sources, zone=timezone.utc):
     """One story: its headline and summary; opened, every source that reported it, best grade first."""
     items = story["items"]
     fresh = sum(1 for item in items if item.get("_new"))
-    outlets = list(dict.fromkeys(item.get("outlet") or item.get("source_id", "") for item in items))
+    # One outlet is one source, however many of its reports are here (its site and its own account share a source_id).
+    by_source = {}
+    for item in items:
+        by_source.setdefault(item.get("source_id", ""), item.get("outlet") or item.get("source_id", ""))
+    outlets = list(by_source.values())
     named = ", ".join(outlets[:3]) + (f" and {len(outlets) - 3} more" if len(outlets) > 3 else "")
     newest = max(items, key=news_stories._when)
-    meta = f"{reveal.count(len(items), 'source')} · {named} · latest {date_label(newest, zone)}"
+    meta = f"{reveal.count(len(outlets), 'source')} · {named} · latest {date_label(newest, zone)}"
     about = list(dict.fromkeys(name for item in items for name in item.get("constellations", [])))   # which it names
     about_html = "".join(marks.named(name) for name in about)
     if story["summary"]:

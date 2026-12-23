@@ -59,3 +59,14 @@ def test_kind_and_grade_filters_narrow_the_list(monkeypatch):
     assert "official page" in text(at)
     streamlit.cache_data.clear()
 
+
+
+def test_a_site_with_accounts_of_its_own_is_named_by_its_first_row(monkeypatch):
+    """The grade form names a site, never the Bluesky account filed under it further down the list."""
+    signed_in(monkeypatch, "member@example.com")
+    at = run(monkeypatch, page="console/sources.py")
+    options = at.selectbox(key="sources_grade_pick").options
+
+    assert len([o for o in options if o.endswith(("(esa.int)", "(euspa.europa.eu)", "(planet4589.org)"))]) == 3
+    assert not [o for o in options if "on Bluesky" in o]
+    streamlit.cache_data.clear()

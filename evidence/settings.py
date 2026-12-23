@@ -162,6 +162,7 @@ CANDIDATE_STANDINGS = ("provisional", CANDIDATE_GRADED, "no grade: discovery or 
 CANDIDATE_WORKED = "200"         # check_status of a row whose feed or page answered
 CANDIDATE_FEED_TYPE = "feed"     # check_type starts with this when the answer was a feed a program can read
 CANDIDATE_X_KIND = "X account"  # an X account read through twitterapi.io (evidence/x_reader.py): its posts are its own
+CANDIDATE_BLUESKY_KIND = "Bluesky account"  # a listed outlet's own account, read as a feed: filed under that outlet's source_id
 CANDIDATE_SOCIAL_KIND = "social feed"  # kind of a social media feed: its posts count only for the link they hold
 # Source reliability, from the Admiralty code. The grade belongs to the source.
 RELIABILITY_GRADES = {

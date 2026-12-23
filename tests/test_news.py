@@ -161,7 +161,7 @@ def test_dates_are_written_in_utc(text, expected):
 # ------------------------------------------------------------------ Items from the archive
 
 def test_each_item_is_listed_once_as_first_fetched_and_a_feed_turned_page_is_reported(tmp_path, monkeypatch):
-    monkeypatch.setattr(news, "working_candidates", lambda: [DIRECT, SEARCH, PAGE])
+    monkeypatch.setattr(news, "candidate_rows", lambda: [DIRECT, SEARCH, PAGE])
     record(tmp_path, DIRECT["address"], "2026-10-19T00:50:00Z", 200, sample("direct.rss"))
     record(tmp_path, PAGE["address"], "2026-10-19T00:50:05Z", 200, b"<html><body>a page</body></html>")
     record(tmp_path, DIRECT["address"], "2026-10-19T03:50:00Z", 200, sample("direct.rss") + b"\n")  # changed copy
@@ -380,6 +380,7 @@ def test_a_refusing_site_fails_one_run_then_waits_without_failing_and_is_asked_a
 
 def test_the_report_gives_each_feeds_changes_per_run_and_share_of_items_naming_a_system(tmp_path, monkeypatch):
     monkeypatch.setattr(news, "working_candidates", lambda: [DIRECT, SOCIAL])
+    monkeypatch.setattr(news, "candidate_rows", lambda: [DIRECT, SOCIAL])
     monkeypatch.setattr(news, "ARCHIVED_SOURCES", {"news": [DIRECT["address"]], "social": [SOCIAL["address"]]})
     for started in ("2026-10-19T00:50:00Z", "2026-10-19T03:50:00Z"):
         archive.log_run(tmp_path, "archive", "archive news", started, started, "ok", "")
