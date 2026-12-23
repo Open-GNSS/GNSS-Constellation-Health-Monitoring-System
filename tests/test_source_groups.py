@@ -40,6 +40,9 @@ def test_galmon_is_not_fetched_on_a_schedule():
     assert GALMON_SATELLITES_URL not in archived_addresses()
 
 
+CLOSED = {"x"}   # groups no longer scheduled: their service closed (evidence/news_settings.py X_SERVICE_CLOSED)
+
+
 def test_every_schedule_line_is_assigned_to_a_group():
     archive_groups = [row["group"] for row in ARCHIVE_ROWS]
     by_workflow_cron = {(row["workflow"], row["cron"]) for row in SCHEDULES}
@@ -48,7 +51,7 @@ def test_every_schedule_line_is_assigned_to_a_group():
     assert len(by_workflow_cron) == len(SCHEDULES)   # no two rows share one (workflow, cron)
     for group in archive_groups:
         assert ARCHIVED_SOURCES[group], f"'{group}' has a schedule but no sources: its runs would do nothing"
-    assert set(archive_groups) == set(ARCHIVED_SOURCES)
+    assert set(archive_groups) == set(ARCHIVED_SOURCES) - CLOSED   # X's sources stay; twitterapi.io closed 19 Dec 2026
 
 
 def test_orbits_are_kept_every_two_hours():
@@ -87,7 +90,7 @@ def test_only_the_archive_orbital_group_downloads_gnss_orbits_from_celestrak():
 
 def test_the_job_can_be_started_by_hand_for_any_group():
     options = re.search(r"options: \[([^\]]+)\]", JOB).group(1).replace(" ", "").split(",")
-    assert options == ["all", *[row["group"] for row in ARCHIVE_ROWS]]
+    assert sorted(options) == sorted(["all", *[row["group"] for row in ARCHIVE_ROWS], *CLOSED])   # X by hand only
 
 
 def test_news_social_and_x_are_the_candidates_whose_check_worked():

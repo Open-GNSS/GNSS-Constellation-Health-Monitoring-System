@@ -4,6 +4,7 @@ import csv
 from collections import Counter
 from datetime import datetime, timezone
 
+from evidence.news_settings import X_LAST_READ
 from evidence.sources import ARCHIVED_SOURCES, dated
 from evidence.settings import CANDIDATE_WORKED, SOURCE_CANDIDATES_FILE, SOURCE_GRADES_FILE
 
@@ -100,6 +101,7 @@ def _group_last_read(log_rows):
         when = _moment(line.get("ended") or line.get("started"))
         if when:
             latest[group] = max(latest.get(group, when), when)
+    latest["x"] = _moment(X_LAST_READ)   # twitterapi.io closed: later runs only waited out refusals, and read nothing
     return latest
 
 

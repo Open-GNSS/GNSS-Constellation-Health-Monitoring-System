@@ -11,8 +11,6 @@
      "why": "every 3 hours from 00:50 UTC = 06:20 India time; first, to measure how often feeds change (issue 13)"},
     {"workflow": "archive.yml", "group": "social", "cron": "40 1 * * *",
      "why": "once a day, 01:40 UTC = 07:10 India time; Reddit refuses requests in quick succession"},
-    {"workflow": "archive.yml", "group": "x", "cron": "55 */6 * * *",
-     "why": "every 6 hours from 00:55 UTC; each read is paid (twitterapi.io), one page per account"},
     {"workflow": "archive.yml", "group": "launches", "cron": "20 2 * * *",
      "why": "once a day, 02:20 UTC = 07:50 India time; Space-Track allows one login an hour, orbit-ages (03:30) is the next"},
     {"workflow": "registry-update.yml", "group": "", "cron": "0 1 * * 0",

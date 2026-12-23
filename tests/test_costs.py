@@ -30,7 +30,8 @@ bad line
     ]
 
 
-def test_credit_use_from_the_real_ledger_and_readings():
+def test_credit_use_from_the_real_ledger_and_readings(monkeypatch):
+    monkeypatch.setattr(costs.costs_settings, "CREDIT_SERVICE_CLOSED", "")   # as it read while the service ran
     rows = costs.read_rows()
     readings = costs.parse_credit_readings("checked_at,credits_left\n2026-12-18T00:00:00Z,1600000\n")
     use = costs.credit_use(rows, readings)
@@ -80,7 +81,8 @@ def test_acceptance_monthly_now_for_2027_11_01():
     assert by_service == {"Cloudflare": ("$0.93", True), "Google Cloud": ("$0.12", True)}
 
 
-def test_monthly_now_and_status_words_include_measured_x_credits_use():
+def test_monthly_now_and_status_words_include_measured_x_credits_use(monkeypatch):
+    monkeypatch.setattr(costs.costs_settings, "CREDIT_SERVICE_CLOSED", "")   # as it read while the service ran
     rows = costs.read_rows()
     today = date(2026, 12, 18)
     use = costs.credit_use(rows, [(datetime(2026, 12, 18, 0, 0, tzinfo=timezone.utc), 1_600_000)])
@@ -169,6 +171,7 @@ def test_admin_costs_page_shows_paid_total_and_monthly_now(monkeypatch):
 
 
 def test_admin_costs_page_shows_measured_x_credits_when_readings_exist(monkeypatch):
+    monkeypatch.setattr(costs.costs_settings, "CREDIT_SERVICE_CLOSED", "")   # as it read while the service ran
     signed_in(monkeypatch, "member@example.com")
     monkeypatch.setattr(common, "now", lambda: FIXED_NOW)
     github = GitHub(credit_readings=[(datetime(2026, 12, 18, 0, 0, tzinfo=timezone.utc), 1_600_000)])
@@ -182,6 +185,7 @@ def test_admin_costs_page_shows_measured_x_credits_when_readings_exist(monkeypat
 
 
 def test_admin_costs_page_says_not_read_yet_without_credit_readings(monkeypatch):
+    monkeypatch.setattr(costs.costs_settings, "CREDIT_SERVICE_CLOSED", "")   # as it read while the service ran
     signed_in(monkeypatch, "member@example.com")
     monkeypatch.setattr(common, "now", lambda: FIXED_NOW)
 
@@ -198,3 +202,23 @@ def test_summary_page_shows_operating_costs_tile(monkeypatch):
 
     assert "Operating costs" in page
     assert "paid since October 2026; about $0.90 a month now" in page
+
+
+def test_a_closed_credit_service_is_no_longer_a_monthly_cost(monkeypatch):
+    rows = costs.read_rows()
+    readings = [(datetime(2026, 12, 19, 6, 56, 41, tzinfo=timezone.utc), 1_990_445)]
+    assert costs.credit_use(rows, readings) is None   # twitterapi.io closed 19 Dec 2026
+    monkeypatch.setattr(costs.costs_settings, "CREDIT_SERVICE_CLOSED", "")
+    assert costs.credit_use(rows, readings) is not None   # the measure itself still works
+
+
+def test_admin_costs_page_says_twitterapi_closed_with_its_last_reading_time_and_no_balance(monkeypatch):
+    signed_in(monkeypatch, "member@example.com")
+    monkeypatch.setattr(common, "now", lambda: datetime(2026, 12, 23, 6, 0, tzinfo=timezone.utc))
+    github = GitHub(credit_readings=[(datetime(2026, 12, 19, 6, 56, 41, tzinfo=timezone.utc), 1_990_445)])
+
+    page = text(run(monkeypatch, github=github, page="console/costs.py"))
+
+    assert "closed 19 Dec 2026" in page
+    assert "balance last read 19 Dec 06:56 UTC" in page
+    assert "1,990,445" not in page and "credits a month" not in page and "and the X credit used" not in page

@@ -22,6 +22,8 @@ def fetch_credits(opener=request.urlopen):
         with opener(request.Request(costs_settings.CREDITS_URL, headers={"X-API-Key": key}), timeout=30) as reply:
             payload = json.loads(reply.read().decode("utf-8"))
     except error.HTTPError as failure:
+        if failure.code == 410:
+            return None, "twitterapi.io has closed for good (HTTP 410); no reading written"
         return None, f"twitterapi.io credits could not be read (HTTP {failure.code})"
     except (error.URLError, TimeoutError, ValueError, OSError):
         return None, "twitterapi.io credits could not be read"

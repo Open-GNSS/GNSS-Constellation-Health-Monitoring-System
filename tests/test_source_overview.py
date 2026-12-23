@@ -118,3 +118,16 @@ def test_a_dated_address_follows_the_year():
     assert dated("https://celestrak.org/GPS/NANU/{year}/", datetime(2027, 1, 1, tzinfo=timezone.utc)) == \
         "https://celestrak.org/GPS/NANU/2027/"
     assert dated("https://example.org/feed") == "https://example.org/feed"
+
+
+def test_x_last_read_is_its_last_good_read_not_the_runs_that_only_waited_after_twitterapi_closed():
+    from evidence.sources import ARCHIVED_SOURCES
+
+    x_addr = ARCHIVED_SOURCES["x"][0]
+    log = [{"job": "archive x", "started": "2026-12-19T06:56:21Z", "ended": "2026-12-19T06:56:41Z", "result": "ok"},
+           {"job": "archive x", "started": "2026-12-23T00:55:53Z", "ended": "2026-12-23T00:55:53Z",
+            "result": "failed: 1 of 18 sources; 17 waiting out a refusal; asked: none"},
+           {"job": "archive all", "started": "2026-12-23T09:00:00Z", "ended": "2026-12-23T09:30:00Z", "result": "ok"}]
+    times = archive_read_times([], log)
+
+    assert times[x_addr]["last_read"].isoformat() == "2026-12-19T06:56:41+00:00"
