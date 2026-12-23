@@ -19,7 +19,6 @@ A preset longer than what is held is struck through on the wheel, and the panel 
 from datetime import datetime, timedelta, timezone
 from html import escape
 
-import pandas as pd
 import streamlit as st
 
 from ui import data
@@ -50,7 +49,7 @@ def firsts(names, window_days, params):
     found = {}
     for name in names:
         try:
-            found[name] = pd.to_datetime(data.load(name, window_days, params)["history"]["EPOCH"]).min().date()
+            found[name] = data.dates(name, window_days, params)[1]
         except ValueError:   # no orbit data for it yet
             found[name] = None
     return found
