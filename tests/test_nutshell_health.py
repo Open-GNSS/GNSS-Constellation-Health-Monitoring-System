@@ -153,7 +153,7 @@ def test_a_satellite_whose_place_in_its_plane_is_not_judged_is_not_counted_in_st
     monkeypatch.undo()
     html = nh.funnel(measured, result)
     assert html.count("<b>UNLISTED</b><br>position not judged") == html.count("<b>SHARING</b><br>position not judged") == 1
-    assert "<b>OFF</b><br>off its plane, or out of step in it" in html
+    assert "<b>OFF</b><br>off its listed plane, or out of step in it" in html
 
 
 def test_in_position_reads_where_the_satellite_is_not_how_fast_it_drifts(monkeypatch):
