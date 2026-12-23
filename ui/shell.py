@@ -216,7 +216,7 @@ def _data_chip(names, window_days, params, live, now):
     has been failing, if it is. Every saved copy stays in use meanwhile (issue 39: parts out of step say so); while
     the archive job's copy is in use, the second chip says so, and the age chip keeps its colour."""
     try:
-        taken = min(data.load(c, window_days, params)["data_time"] for c in names)
+        taken = min(data.dates(c, window_days, params)[0] for c in names)
     except ValueError:
         return surfaces.chip("No orbit data", "bad")
     if live["fetched"]:

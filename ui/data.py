@@ -1,8 +1,10 @@
 """The dashboard's data: one call per constellation, kept until the hour changes, a setting does, or fresh rows arrive."""
 import gzip
+import json
 import os
 from datetime import datetime, timedelta, timezone
 
+import pandas as pd
 import requests
 import streamlit as st
 
@@ -154,10 +156,21 @@ def fitted_by_norad():
 
 # Keyed by the hour, so a new entry (2 to 4 MB) every hour per constellation: without a bound they pile up past the
 # server's 1 GB, shared with the console, within a few days. 24 holds every constellation at a few time ranges.
-@st.cache_data(show_spinner=False, max_entries=24)
+# `fresh` holds every live row, whole, so a new row or a visitor's own rows give another entry. As JSON because Streamlit
+# reads a dict value by value: 60 ms a call for GPS on 23 Dec against 2 ms, several calls a page, more with every copy.
+_BY_CONTENT = {dict: lambda held: json.dumps(held, default=repr)}
+
+
+@st.cache_data(show_spinner=False, max_entries=24, hash_funcs=_BY_CONTENT)
 def _assess(constellation, window_days, params, now, fresh):
     assess_any = assess_meo if judged_by_plane(constellation) else assess_constellation
     return assess_any(constellation, now, window_days, params, fresh)
+
+
+@st.cache_data(show_spinner=False, max_entries=240, hash_funcs=_BY_CONTENT)   # two dates each
+def _dates(*asked):
+    result = _assess(*asked)
+    return result["data_time"], pd.to_datetime(result["history"]["EPOCH"]).min().date()
 
 
 @st.cache_data(show_spinner=False)
@@ -310,6 +323,17 @@ def load(constellation, window_days, params=None):
 
     params holds only the thresholds moved off their defaults. Raises ValueError as assess_constellation does.
     """
+    return _assess(*_asked(constellation, window_days, params))
+
+
+def dates(constellation, window_days, params=None):
+    """(load()'s data_time, the date of its oldest orbit record), as fresh as load() and without its tables, which
+    Streamlit copies on every call: for the bar, drawn on every click. Raises as load() does."""
+    return _dates(*_asked(constellation, window_days, params))
+
+
+def _asked(constellation, window_days, params):
+    """_assess's arguments: what a result is remembered by."""
     now = datetime.now(timezone.utc).replace(minute=0, second=0, microsecond=0)
     held_celestrak, held_spacetrack, held_own = celestrak.state["rows"], spacetrack.state["rows"], _own_rows()
     history = _history_newest()
@@ -332,7 +356,7 @@ def load(constellation, window_days, params=None):
                 rows = _merge_rows(rows, [fitted_row])
         if rows:
             fresh[norad] = rows
-    return _assess(constellation, window_days, params or {}, now, fresh)
+    return constellation, window_days, params or {}, now, fresh
 
 
 def orbit_age_rows(tracked, history_rows_by_satellite, celestrak_rows, spacetrack_rows, now, own_rows=None,
