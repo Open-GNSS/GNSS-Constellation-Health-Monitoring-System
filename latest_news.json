@@ -1,6 +1,22 @@
 {
- "generated_at": "2026-12-22T21:52:59Z",
+ "generated_at": "2026-12-23T00:53:36Z",
  "items": [
+  {
+   "address": "https://news.google.com/rss/articles/CBMie0FVX3lxTE9ZeDVkcjVjX251OTh6bzFyN3dlTjl2SXhkbW9vbE1GeU0xNGpLRXQ0WEtUSlYxaXBsVWEtMEN6YnlRNGdNR21hUmpMWmNKemJxSGNybUZCQmQ1X2M3cDY2Z3R3WnJDcVowY0dvMUdxZWpMRXVCd2dfcGdpZw?oc=5",
+   "category": "launch",
+   "constellations": [
+    "BeiDou-3"
+   ],
+   "fetched_at": "2026-12-23T00:53:15Z",
+   "grade": "",
+   "grade_standing": "not graded",
+   "outlet": "International Business Times",
+   "published_at": "2026-12-22T21:54:14Z",
+   "source_id": "mx.ibtimes.com",
+   "summary": "",
+   "title": "China Launches Two Satellites to Improve BeiDou Positioning Accuracy",
+   "via": "https://news.google.com/rss/search?q=BeiDou+satellite&hl=en-IN&gl=IN&ceid=IN:en"
+  },
   {
    "address": "https://news.google.com/rss/articles/CBMisgFBVV95cUxNaWFhX243VHlBYVAzQ2xfdmI1UGkzU0ZveUdHT3Z0cWJzOTFXTnFPalY3aklmZHFLTXZydGFyaWRXNjVoX3FGeUw1cFJzY20tcUJKZGk0bF9wZjdPdl9uSkM4eHlRaEQ4SXBhRHhzc2UxX29vZmNyT1pIUnQ3QXp1UDRSdVAxV21xMlZ4QlltRC1LNXZfNVZzaWs3TzZ2ckhvOTZLQUVNSjljWXBORGJ3YTVn?oc=5",
    "category": "other",
@@ -6392,6 +6408,24 @@
    "via": "https://news.google.com/rss/search?q=GLONASS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
+   "address": "https://news.google.com/rss/articles/CBMiY0FVX3lxTFBUUE5iQm4yUjIyUkpFOHpLSm90UVhlQjV4SWtBYWk2dG4yR3BJQUpCYXpRa1ZmdTM5cEtKZ1BIWkRDU2xmZ3N0Qm5KNzJudk56RUd2aWFobnMyU0ZTUU1XUkhRQQ?oc=5",
+   "category": "signal and service",
+   "constellations": [
+    "GPS",
+    "GLONASS",
+    "Galileo"
+   ],
+   "fetched_at": "2026-12-23T00:53:36Z",
+   "grade": "",
+   "grade_standing": "not graded",
+   "outlet": "ASCE Library",
+   "published_at": "2026-09-06T18:00:28Z",
+   "source_id": "ascelibrary.org",
+   "summary": "",
+   "title": "Accuracy of GNSS Positioning Using GIPSY-X PPP with the Combinations of GPS, GLONASS, and GALILEO",
+   "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
    "address": "https://news.google.com/rss/articles/CBMimwFBVV95cUxPX0NZeC1BMlZMZW53bS1CWVdwSXl3eEZrVHBLLU5nUDNGa3VockdPMGFjUzBaVTZNSDlGLUhUNXlBSW0xWEthMHRmQnJBdDdXUFNOeTNLYk8zWnhkWUhrODY0bUdLbmMzc05XQmpDX0p2ZU4zeWQzaTNyYnNLdTlleE9XTllsemdQYmNMbkdKVmtyWTAtTkZKdlliYw?oc=5",
    "category": "other",
    "constellations": [
@@ -8280,39 +8314,6 @@
    "via": "https://news.google.com/rss/search?q=%22GPS+III%22+OR+%22GPS+satellite%22+launch&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
-   "address": "https://news.google.com/rss/articles/CBMiZ0FVX3lxTE1SNzgtU1lUWHRGS3p0WGtVYjdfVzlncUttSGpMdjRyMGM0SXJBSFQ3b1JGS09jQ2xtQjZSM3pLTG5oQ1ZWZkxfTE9iVXE4ZEducXlVWGczQURNelJHRnhNZFVGV3dOQ1E?oc=5",
-   "category": "launch",
-   "constellations": [
-    "GPS"
-   ],
-   "fetched_at": "2026-10-19T22:40:29Z",
-   "grade": "F",
-   "grade_from": "record",
-   "grade_standing": "provisional",
-   "outlet": "KeepTrack",
-   "published_at": "2026-04-21T07:00:00Z",
-   "source_id": "keeptrack.space",
-   "summary": "",
-   "title": "GPS III SV10 Launches on Falcon 9",
-   "via": "https://news.google.com/rss/search?q=%22GPS+III%22+OR+%22GPS+satellite%22+launch&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
-   "address": "https://news.google.com/rss/articles/CBMiX0FVX3lxTE1nS05USjlKNVRxMzY1OUdmQU5ya2gwS21DVHBpZkZFN2hYdDFHR2JicC01cnBhR2dfYXZfbWdweDBKY0otM3dpaWVOUkJDRTlRNGNlaGJWdWoxOXRfWEdn?oc=5",
-   "category": "other",
-   "constellations": [
-    "Galileo"
-   ],
-   "fetched_at": "2026-11-22T12:05:17Z",
-   "grade": "C",
-   "grade_standing": "confirmed",
-   "outlet": "GPS World",
-   "published_at": "2026-04-07T07:00:00Z",
-   "source_id": "gpsworld.com",
-   "summary": "",
-   "title": "Galileo’s LuGRE proven for Moon navigation",
-   "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
    "address": "https://news.google.com/rss/articles/CBMiswFBVV95cUxQY216cDRwZVd6UkNSTnpuMTVwdG1mNXoyNXZBQkpUdmI4UkJpX0RxbWx0aTQzbWZjMTZIa3dNaTc2b1hJdy1rcGRHXzRqNHBPODNOa3RzVWFubEJybVM3OWxhNHBJMGRSam9WR1B4TmltMWhKY09VZmFzUDF4bGY4WjhNb0prZi04Uk1BNC14aGZnUkFFVW53SVMtSm9FQzBBN0lkZzV0djIxd0laSjlrM043UdIBswFBVV95cUxPM2VrZUZoSzJYdnJfLVRDTGZFX0dOcjhzb3FiQ0dsbkFpTEhuVXFLVjJjeGJ3akoyQzZZa0h4blRLQ0g4c0ZIeXA4eDhKWFpSczFCbE4tMWp3cFNzdFFKN2NrXzE5MDFJYU9BaUt2b3d5OUhFUHpCMF84WjRrUUZFaTFaUlpqa3dkck9iLWxrd2VPcXJjZ2NHMGJCT1FzaWMta3FzTEd5TjdiMl9vTV8tMFpBZw?oc=5",
    "category": "other",
    "constellations": [
@@ -8886,6 +8887,15 @@
    "name": "ANI News",
    "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
    "reason": "General news outlet"
+  },
+  "ascelibrary.org": {
+   "grade": "",
+   "grade_standing": "not graded",
+   "graded_by": "",
+   "kind": "",
+   "name": "ascelibrary.org",
+   "note": "",
+   "reason": ""
   },
   "asdnews.com": {
    "grade": "C",
@@ -10115,6 +10125,15 @@
    "name": "ក្រសួងប្រៃសណីយ៍និងទូរគមនាគមន៍",
    "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
    "reason": "A national ministry (Cambodia): official on its own decisions, not a GNSS operator"
+  },
+  "mx.ibtimes.com": {
+   "grade": "",
+   "grade_standing": "not graded",
+   "graded_by": "",
+   "kind": "",
+   "name": "mx.ibtimes.com",
+   "note": "",
+   "reason": ""
   },
   "myanmaritv.com": {
    "grade": "F",
