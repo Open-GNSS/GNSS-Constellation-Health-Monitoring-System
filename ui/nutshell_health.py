@@ -95,9 +95,9 @@ def funnel(measured, result):
             return "ok", says["healthy"].format(score=score)
         if reached != "ok":
             return "out", says["earlier"]
-        if score is None or score < ns.HEALTHY_FROM:
-            return "drop", says["low"].format(score="none" if score is None else score, low=ns.HEALTHY_FROM)
-        return "drop", says["unflagged"]
+        if score is not None and score >= ns.HEALTHY_FROM and s.get("broadcast") in ("bad", "silent"):
+            return "drop", says["unflagged"]
+        return "drop", says["low"].format(score="none" if score is None else score, low=ns.HEALTHY_FROM)
 
     in_pos = [placed(s) for s in sats] + gone
     well = [healthy(s, reached) for s, (reached, _) in zip(sats, in_pos)] + gone
