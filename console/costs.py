@@ -56,7 +56,12 @@ def from_html(row):
     return escape(row.get("basis", "")) + source
 
 
-def credits_tile(use_reading):
+def credits_tile(use_reading, readings):
+    if costs_settings.CREDIT_SERVICE_CLOSED:   # its balance is gone with it: say when it was last read, never a figure
+        closed = costs.day_words(costs_settings.CREDIT_SERVICE_CLOSED)
+        last = f"balance last read {console.when(max(readings)[0])} UTC" if readings else "balance never read"
+        return console.tile("info", "X posts (twitterapi.io)", "", f"closed {closed}",
+                            f"twitterapi.io shut down for good; X is no longer read; {last}")
     if not use_reading:
         return console.tile("info", "X posts (twitterapi.io)", "", "not read yet",
                             "the archive's next X run reads twitterapi.io's balance")
@@ -95,7 +100,7 @@ with body:
                      + "".join(f"; {p['service']} {p['item']} adds {costs.money(p['amount'])} from when it is turned on"
                                for p in planned_items),
                      console.donut(costs.donut_parts(monthly_parts), "Each month now, by service")),
-        credits_tile(use),
+        credits_tile(use, seen.get("credit_readings", [])),
     ], columns=2), right=f"for {today.day} {today:%b %Y}"))
 
     # paid lines first, newest first; then the price list, planned lines last

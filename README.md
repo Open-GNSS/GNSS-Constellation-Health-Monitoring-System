@@ -105,7 +105,7 @@ jobs ran 9 to 20 hours late). The clock Worker (`cloudflare/clock/`) starts each
 
 | Job | When (UTC) | What it writes |
 |---|---|---|
-| `archive.yml` | Per group: documents daily 00:30, catalogues daily 00:45, orbit records every 2 hours from 00:15, news every 3 hours from 00:50, social daily 01:40, X every 6 hours from 00:55, Space-Track launches daily 02:20 | Raw copies to the private archive repository; the `news-data` and `orbit-data` branches |
+| `archive.yml` | Per group: documents daily 00:30, catalogues daily 00:45, orbit records every 2 hours from 00:15, news every 3 hours from 00:50, social daily 01:40, Space-Track launches daily 02:20 (X is no longer read: twitterapi.io shut down for good on 19 Dec 2026; last read 19 Dec 06:56 UTC) | Raw copies to the private archive repository; the `news-data` and `orbit-data` branches |
 | `rinex-check.yml` | Daily, 06:00, 14:00 and 22:00 | The `orbit-checks` branch, and the private archive |
 | `orbit-history.yml` | Sundays 00:00, and whenever `registry/dashboard_satellites.csv` changes on `main` | `orbits/space-track-history/*.json` in the private archive repository |
 | `registry-update.yml` | Sundays 01:00 | A pull request when the IGS file or GCAT changed the registry tables |
@@ -132,7 +132,7 @@ https://raw.githubusercontent.com/Open-GNSS/GNSS-Constellation-Health-Monitoring
 |---|---|---|---|---|
 | `orbit-data` | `latest_gnss.json` | `archive.yml`, job `publish-orbits` ([scripts/latest_orbits.py](scripts/latest_orbits.py)) | After each orbit-records run (every 2 hours) that found a change | CelesTrak's |
 | `orbit-data` | `home_snapshot.json` | `archive.yml`, job `publish-home` ([scripts/home_snapshot.py](scripts/home_snapshot.py)) | After the orbit copy changes, and otherwise every 8 hours | Ours: Home's counts, made with the dashboard's own code |
-| `news-data` | `latest_news.json` | `archive.yml`, job `publish-news` ([scripts/news_items.py](scripts/news_items.py)) | After each news run (every 3 hours) and each X run (every 6 hours) | Headlines and excerpts: their publishers'. Categories and grades: ours |
+| `news-data` | `latest_news.json` | `archive.yml`, job `publish-news` ([scripts/news_items.py](scripts/news_items.py)) | After each news run (every 3 hours) | Headlines and excerpts: their publishers'. Categories and grades: ours |
 | `orbit-checks` | `orbit_gap.json` | `rinex-check.yml` ([scripts/orbit_record_gap.py](scripts/orbit_record_gap.py)) | Daily, normally for the day before | Ours, measured against IGS broadcast orbits |
 | `orbit-checks` | `fitted_orbits.json` | `rinex-check.yml` | Daily, normally for the day before | Ours: our own fit to IGS broadcast positions, not CelesTrak or Space-Track data |
 | `orbit-checks` | `signals_heard.json` | `rinex-check.yml` ([scripts/signals_heard.py](scripts/signals_heard.py)) | Daily, normally for the day before | Ours, measured from six IGS stations' observation files |

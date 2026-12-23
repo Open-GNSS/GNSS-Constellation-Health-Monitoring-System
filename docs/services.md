@@ -19,7 +19,7 @@ provider's own page on 16 Dec 2026 unless marked; re-read them before quoting th
 | Space-Track | Orbit history (GP history) | Free account | 1 weekly job, new days only | Under 30 queries a minute and 300 an hour; GP data at most once an hour; **one account per person, no sharing** | None: free. Breaking the rules suspends the account |
 | CelesTrak | Newest orbits for the dashboard (copied to `orbit-data`) | Free | Every 2 hours, from GitHub | Each group once per 2-hour cycle; **more than 50 errors in 2 hours blocks the IP** (lifted only by hand) | None: free |
 | BKG / IGS | Broadcast messages (RINEX) for the daily health and clock check | Free, HTTPS | Daily | No published limit | None |
-| twitterapi.io | X posts for the News page | Pay as you go | Key in a repository secret | Credit runs out | $0.15 per 1,000 posts |
+| twitterapi.io | X posts for the News page, until it shut down for good on 19 Dec 2026 (every address answers 410); X has not been read since 19 Dec 06:56 UTC | Pay as you go (closed) | Key in a repository secret | Closed | $0.15 per 1,000 posts |
 | DeepSeek API | The console's Ask page | Pay as you go | A few questions a day | Credit runs out | deepseek-flash: $0.30 per million input tokens ($0.006 when cached), $1.20 per million output; half price off-peak |
 | Tailscale | Funnel, when the console's Ask page uses the local model on a Mac | Personal (free) | Occasional | Funnel is in beta; bandwidth limits not published | Standard, $8 per user a month |
 | Google sign-in | Who may open the console | Free | A few people | None | None |

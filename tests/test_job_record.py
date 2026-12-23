@@ -78,3 +78,9 @@ def test_run_logs_match_workflow_run_log_files():
     assert run_logs <= all_runs_csv
     assert run_logs <= set(RUN_LOGS)
     assert set(RUN_LOGS) <= run_logs
+
+
+def test_x_is_no_longer_scheduled_or_listed_after_twitterapi_closed():
+    # twitterapi.io shut down for good on 19 Dec 2026; its archived posts and reader code stay.
+    assert not any(row["workflow"] == ARCHIVE_WORKFLOW and row["group"] == "x" for row in jobs.schedule_table())
+    assert not any(job.group == "x" for job in JOBS)

@@ -1,6 +1,8 @@
 """Settings for operating costs in the admin console."""
 from pathlib import Path
 
+from evidence.news_settings import X_SERVICE_CLOSED
+
 LEDGER_FILE = Path(__file__).resolve().parent / "costs_ledger.csv"
 COLUMNS = (
     "recorded_on",
@@ -25,6 +27,7 @@ SERVICE_TOKENS = {"Cloudflare": "s-1", "Google Cloud": "s-2", "twitterapi.io": "
 OTHER_TOKEN = "s-4"
 LEDGER_URL = "https://github.com/Open-GNSS/GNSS-Constellation-Health-Monitoring-System/blob/main/evidence/costs_ledger.csv"
 CREDIT_SERVICE = "twitterapi.io"
+CREDIT_SERVICE_CLOSED = X_SERVICE_CLOSED   # closed for good: its credits are no longer a monthly cost
 CREDITS_PER_DOLLAR = 100_000
 CREDITS_URL = "https://api.twitterapi.io/oapi/my/info"
 CREDITS_LOG = "runs/x_credits.csv"

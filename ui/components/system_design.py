@@ -6,11 +6,13 @@ docs/system-design.md, the settings files and the workflows, as of 20 Oct 2026: 
 system works changes this file too, as it changes that page. Text reaches the page as JSON escaped by embed() and is
 put in with textContent, so it is never read as markup.
 """
+from datetime import date, datetime
 from pathlib import Path
 import re
 
 from evidence import jobs, source_overview, sources
 from evidence.console_settings import ARCHIVE_WORKFLOW, REGISTRY_UPDATE_WORKFLOW
+from evidence.news_settings import X_LAST_READ, X_SERVICE_CLOSED
 from evidence.settings import (BACKOFF_FIRST, BACKOFF_LONGEST, DOWNLOAD_TRIES, MAX_COPY_BYTES, MIN_GAP_BETWEEN_DOWNLOADS,
                                WAIT_BETWEEN_TRIES_SECONDS)
 from ui.components.frame import embed, fill
@@ -53,7 +55,7 @@ def _duration_words(delta):
 
 
 def _schedule_label(group):
-    return {"orbital": "orbits", "x": "X"}.get(group, group)
+    return {"orbital": "orbits"}.get(group, group)
 
 
 _SCHEDULES = jobs.schedules(ARCHIVE_WORKFLOW)
@@ -62,7 +64,6 @@ _CATALOGUES_SCHEDULE = _schedule_word(ARCHIVE_WORKFLOW, "catalogues")
 _ORBITAL_SCHEDULE = _schedule_word(ARCHIVE_WORKFLOW, "orbital")
 _NEWS_SCHEDULE = _schedule_word(ARCHIVE_WORKFLOW, "news")
 _SOCIAL_SCHEDULE = _schedule_word(ARCHIVE_WORKFLOW, "social")
-_X_SCHEDULE = _schedule_word(ARCHIVE_WORKFLOW, "x")
 _REGISTRY_SCHEDULE = _schedule_word(REGISTRY_UPDATE_WORKFLOW, "")
 _OVERVIEW = source_overview.overview()
 _CANDIDATE_COUNT = _OVERVIEW["candidates"]
@@ -72,6 +73,8 @@ _X_ACCOUNT_COUNT = len(sources.ARCHIVED_SOURCES["x"])
 _ORBITAL_TIMES = _daily_times(_ORBITAL_SCHEDULE)
 _ORBITAL_FIRST_TIME = _ORBITAL_TIMES[0] if _ORBITAL_TIMES else _ORBITAL_SCHEDULE
 _X_ACCOUNT_WORD = "account" if _X_ACCOUNT_COUNT == 1 else "accounts"
+_X_CLOSED = (lambda d: f"{d.day} {d:%b %Y}")(date.fromisoformat(X_SERVICE_CLOSED))   # 19 Dec 2026
+_X_LAST_READ = (lambda t: f"{t.day} {t:%b %H:%M}")(datetime.fromisoformat(X_LAST_READ.replace("Z", "+00:00")))   # 19 Dec 06:56
 _CELESTRAK_GAP_WORDS = _duration_words(MIN_GAP_BETWEEN_DOWNLOADS["celestrak.org"])
 _REGISTRY_WEEKDAY_EACH = _REGISTRY_SCHEDULE.split()[0].removesuffix("s")   # "Sundays 01:00" gives "Sunday"
 
@@ -102,7 +105,8 @@ PARTS = {
              "Operator pages, advisories, specialist press and newsletters: what people say about the satellites.",
              [f"{_CANDIDATE_COUNT} candidate sources, {_PROPOSED_COUNT} with a proposed grade waiting for approval",
               f"{_NEWS_SOURCE_COUNT} read {_hourly_words(_NEWS_SCHEDULE)}; a copy is kept only when the page changed",
-              f"{_X_ACCOUNT_COUNT} X {_X_ACCOUNT_WORD} are read through twitterapi.io {_hourly_words(_X_SCHEDULE)}",
+              f"{_X_ACCOUNT_COUNT} X {_X_ACCOUNT_WORD} were read through twitterapi.io until it shut down for good on "
+              f"{_X_CLOSED}; last read {_X_LAST_READ} UTC. Their archived posts stay",
               "Substack newsletters arrive by email and are read as feeds from feeds.opengnss.org (Substack refuses GitHub's servers)",
               "Read for evidence only: nothing they say changes anything yet"],
              ["Some fail in every run; the Jobs page shows which",
