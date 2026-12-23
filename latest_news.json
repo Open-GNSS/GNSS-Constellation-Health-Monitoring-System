@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-23T09:53:10Z",
+ "generated_at": "2026-12-23T10:03:13Z",
  "items": [
   {
    "address": "https://news.google.com/rss/articles/CBMie0FVX3lxTE9ZeDVkcjVjX251OTh6bzFyN3dlTjl2SXhkbW9vbE1GeU0xNGpLRXQ0WEtUSlYxaXBsVWEtMEN6YnlRNGdNR21hUmpMWmNKemJxSGNybUZCQmQ1X2M3cDY2Z3R3WnJDcVowY0dvMUdxZWpMRXVCd2dfcGdpZw?oc=5",
@@ -209,6 +209,22 @@
    "summary": "",
    "title": "Isro's 2026 milestones: NavIC restored, Gaganyaan moves closer to launch",
    "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://bsky.app/profile/euspa.bsky.social/post/3n4wtnaczlk2e",
+   "category": "signal and service",
+   "constellations": [
+    "Galileo"
+   ],
+   "fetched_at": "2026-12-23T10:03:07Z",
+   "grade": "A",
+   "grade_standing": "confirmed",
+   "outlet": "EU Agency for the Space Programme (EUSPA) (@euspa.bsky.social on Bluesky)",
+   "published_at": "2026-12-18T10:59:00Z",
+   "source_id": "euspa.europa.eu",
+   "summary": "EUSPA Procurement - PKI L2/L3 maintenance services Provision of Level 2 and Level 3 preventive, corrective and perfective maintenance services for the EUSPA Public Key Infrastructure (PKI), supporting Galileo. Submission deadline: 11/01/2027 All details…",
+   "title": "EUSPA Procurement - PKI L2/L3 maintenance services Provision of Level 2 and Level 3 preventive, corrective and…",
+   "via": "https://bsky.app/profile/euspa.bsky.social/rss"
   },
   {
    "address": "https://www.euspa.europa.eu/pressroom/in-the-news/galileo-emergency-warning-satellite-service-moves-closer-operational-launch",
@@ -723,6 +739,22 @@
    "summary": "NOTICE ADVISORY TO GALILEO USERS (NAGU) 2026055 garcigu 10 December 2026 Thu, 12/10/2026 - 14:25 DATE GENERATED (UTC): 2026-12-10 14:50 NAGU TYPE: OSNMA USABLE NAGU NUMBER: 2026055 NAGU SUBJECT: OSNMA SiS USABLE FROM 2026-12-10 NAGU REFERENCED TO: 2026053 START DATE EVENT (UTC): 2026-12-10 09:43 END…",
    "title": "NOTICE ADVISORY TO GALILEO USERS (NAGU) 2026055",
    "via": "https://www.gsc-europa.eu/rss.xml"
+  },
+  {
+   "address": "https://bsky.app/profile/euspa.bsky.social/post/3n4cpt6idps2x",
+   "category": "signal and service",
+   "constellations": [
+    "Galileo"
+   ],
+   "fetched_at": "2026-12-23T10:03:07Z",
+   "grade": "A",
+   "grade_standing": "confirmed",
+   "outlet": "EU Agency for the Space Programme (EUSPA) (@euspa.bsky.social on Bluesky)",
+   "published_at": "2026-12-10T10:57:00Z",
+   "source_id": "euspa.europa.eu",
+   "summary": "EUSPA successfully completed the testing phase of the Galileo Emergency Warning Satellite Service. Designed to support public authorities in protecting citizens during emergencies, Galileo EWSS will provide a secure and reliable satellite-based channel for the dissemination of warning messages.",
+   "title": "EUSPA successfully completed the testing phase of the Galileo Emergency Warning Satellite Service. Designed to support…",
+   "via": "https://bsky.app/profile/euspa.bsky.social/rss"
   },
   {
    "address": "https://rntfnd.org/2026/12/10/congress-ignores-expert-advice-on-gps-pnt-improvements-for-now-ndaa-2027/",
@@ -1563,6 +1595,22 @@
    "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
+   "address": "https://bsky.app/profile/euspa.bsky.social/post/3n3mfttjk2222",
+   "category": "other",
+   "constellations": [
+    "Galileo"
+   ],
+   "fetched_at": "2026-12-23T10:03:07Z",
+   "grade": "A",
+   "grade_standing": "confirmed",
+   "outlet": "EU Agency for the Space Programme (EUSPA) (@euspa.bsky.social on Bluesky)",
+   "published_at": "2026-12-01T14:00:00Z",
+   "source_id": "euspa.europa.eu",
+   "summary": "Galileo HAS achieved sub-metre positioning in orbit through a dedicated receiver, enabling autonomous LEO missions, formation flying and advanced space operations. Romanian InSpace Engineering developed OrbFIX, a compact, radiation-tolerant GNSS receiver designed for small satellite missions.",
+   "title": "Galileo HAS achieved sub-metre positioning in orbit through a dedicated receiver, enabling autonomous LEO missions,…",
+   "via": "https://bsky.app/profile/euspa.bsky.social/rss"
+  },
+  {
    "address": "https://rntfnd.org/2026/12/01/re-launched-gps-caucus-holds-capitol-hill-briefing-inside-gnss/",
    "category": "launch",
    "constellations": [
@@ -1609,6 +1657,22 @@
    "summary": "",
    "title": "300 Billion Positioning Requests a Day, 30% Ahead of GPS: How China's Satellites Quietly Became the World's New Infrastructure",
    "via": "https://news.google.com/rss/search?q=BeiDou+satellite&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://bsky.app/profile/euspa.bsky.social/post/3n3c2qbdxq22x",
+   "category": "other",
+   "constellations": [
+    "Galileo"
+   ],
+   "fetched_at": "2026-12-23T10:03:07Z",
+   "grade": "A",
+   "grade_standing": "confirmed",
+   "outlet": "EU Agency for the Space Programme (EUSPA) (@euspa.bsky.social on Bluesky)",
+   "published_at": "2026-11-27T11:15:00Z",
+   "source_id": "euspa.europa.eu",
+   "summary": "This Friday, in Watch This Space, learn about: 🛰️ Galileo HAS reaching new heights 🔒 The future of secure connections 💼 Joining the EUSPA team Receive weekly updates from EU Space: https://www.euspa.europa.eu/subscribe-our-newsletter",
+   "title": "This Friday, in Watch This Space, learn about: 🛰️ Galileo HAS reaching new heights 🔒 The future of secure connections 💼…",
+   "via": "https://bsky.app/profile/euspa.bsky.social/rss"
   },
   {
    "address": "https://x.com/Stellarixorine/status/2125994971073585309",
@@ -7794,54 +7858,6 @@
    "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
-   "address": "https://news.google.com/rss/articles/CBMiuwFBVV95cUxPcjFyeUJvNGprN2ZRZ3AxcTM1LUZTWE1tcjZrekVib2hSZWtSbHpOR2ROcjk1dFVOeUVXeHNSelVoYWRmcXM2X0pxQnJ4U2V0dFFRMUFsSE9XUERqN055bUpYQ1dIbGNsdVpXUGZITDMxdl9hM3VVaV9DYmI4LWE2S2RONzR0U3RsSHJiSTVrQU5XdGEtZnVLcjZEczRNaE1EWXpZSDcwNjBocE1YRE1kemJvNlMyNS1QUmF3?oc=5",
-   "category": "other",
-   "constellations": [
-    "Galileo"
-   ],
-   "fetched_at": "2026-10-19T22:40:40Z",
-   "grade": "D",
-   "grade_standing": "provisional",
-   "outlet": "The Brussels Times",
-   "published_at": "2026-05-29T07:00:00Z",
-   "source_id": "brusselstimes.com",
-   "summary": "",
-   "title": "EU takes over key Galileo tracking facility from European Space Agency",
-   "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
-   "address": "https://news.google.com/rss/articles/CBMirAFBVV95cUxNVUU0WTlBVkVMRUtlYzNGMEZkRWtPNnpqZW51WGQxY1YyczhnZHc2dVZ1dlBCQmVLaktQbGdsOUVLcjFDZXRlcWNvUjIxX1hCVUE0T3BMNE5yb2diXzdvOHVBNGVQQVBMMGZCRXJ5b25hSUgzM2JwbHRUdnpsd2lrNHdudHZzdlcxVDVjSUkxaXpWNTFuWDJEaWlMV3pZQ01XcEZ6a1lqTjNQZUVO?oc=5",
-   "category": "other",
-   "constellations": [
-    "Galileo"
-   ],
-   "fetched_at": "2026-10-19T22:40:40Z",
-   "grade": "C",
-   "grade_standing": "confirmed",
-   "outlet": "Inside GNSS",
-   "published_at": "2026-05-27T07:00:00Z",
-   "source_id": "insidegnss.com",
-   "summary": "",
-   "title": "Inside Galileo: Europe Decides to Build Up its Own Global Satellite Navigation System",
-   "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
-   "address": "https://news.google.com/rss/articles/CBMiqwFBVV95cUxNbHRuVlBBNXhFdkVfZVlKUkRrOWFOMHlLQTNSQVhFOE90NXVYOUpCLTBpekxXQVI0VG1YTjZBLWtma05rU1F2M2lfdWdlLWJ5eklpQUM5b25IXzZ5X0RfM1VXRXRqTDV1bno5TVREYWRQcHJDSnB4WWNYQ2tZY2dDZk5YZkxiZ2syMHpld1JJaV9fWVZpTTVBY0RmMUw4am5QdTdXWnZXbEhmY1U?oc=5",
-   "category": "other",
-   "constellations": [
-    "Galileo"
-   ],
-   "fetched_at": "2026-10-24T16:17:30Z",
-   "grade": "D",
-   "grade_standing": "provisional",
-   "outlet": "Cyprus Mail",
-   "published_at": "2026-05-25T07:00:00Z",
-   "source_id": "cyprus-mail.com",
-   "summary": "",
-   "title": "Cyprus showcases Galileo’s life-saving role during EU Space Days exercise",
-   "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
    "address": "https://news.google.com/rss/articles/CBMifEFVX3lxTE55SVlpc0RvamVEZUZ3OG9fdFlmMGpVbFJGelRhcUt1R2NOWjBNREN0V3Y5eHpFX2JvOEdTcm9kbWV4cnN6UUJTSlVVT0xNODN2YkFkVkpDelZfb1dOTVZrRUFQRmhza3hCeUxvd085RHduZVUzUXhkeFViYVo?oc=5",
    "category": "other",
    "constellations": [
@@ -7873,22 +7889,6 @@
    "summary": "",
    "title": "GPS III SV10 | The Last of Its Kind, and the First of What Comes Next",
    "via": "https://news.google.com/rss/search?q=%22GPS+III%22+OR+%22GPS+satellite%22+launch&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
-   "address": "https://news.google.com/rss/articles/CBMibEFVX3lxTFBGNDJFdFZyRnl5UDc3X3ZNZVNnSzVxWUlBZGhSdUtZbDVuTm5wNG5td2JaWmkzaHQ0Rmw5TUJ0TWdkOEJ6TXF4dGNLRUN6TGdFZmF4UUlOQkpGcE1DNC0zNlZnRzR2VGdYN0txbg?oc=5",
-   "category": "other",
-   "constellations": [
-    "Galileo"
-   ],
-   "fetched_at": "2026-12-02T03:43:52Z",
-   "grade": "B",
-   "grade_standing": "provisional",
-   "outlet": "Springer Nature Link",
-   "published_at": "2026-05-22T07:00:00Z",
-   "source_id": "link.springer.com",
-   "summary": "",
-   "title": "Low cost GNSS instruments for monitoring applications using Galileo",
-   "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
    "address": "https://news.google.com/rss/articles/CBMiywFBVV95cUxNSG5zUXhQWThrU3ZDVUFENXBQb3R4X05LYUFnbkZCdnI5QnpJZnRiX1Q4c0FrVXB2VUNTaHFLZGFocUpNcXpFOWJTMG1rU05pNG9lN0pzakFGYlR1SG9mTUxtS3FGam5yLVJuVjZLdVhhZHRBcmRiQTdNNUtqWkhEcS03ZGdyMlhhdVI2SE9QYjIyNnNTMXZma1U4VWtUQ2ZKaFNKcG90azdIekdyUFJVUVZJZmtWb1o1YURNWktLRkhBQTlBcjNjd00xUdIBywFBVV95cUxOcUVRUXdwbEIyZHI1S3MwUFpHaW1ncTBnVGZvLXNrODNrbDYybFJsMGlKRkxYWWllRXlkOXJ0M0JBNHlvNWF1TU13eDBWRGQ2RTJxalphQTlpeDZ0MWhaTlVBdEJwNUNZRnRlSkpYZzFMYjdfbE4tbzNzck5CWmhHZ0ZqWFFXMEpadFRRbGh1bjI5UlhzTk5sc0ktWW53WmRxaTJnZEJjcHRxdFNCXzFvLUt0ZUJ4bVBtYjhZTE1HOUZfWkhBYjJIaGM4Zw?oc=5",
@@ -8972,15 +8972,6 @@
    "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
    "reason": "General news outlet"
   },
-  "brusselstimes.com": {
-   "grade": "D",
-   "grade_standing": "provisional",
-   "graded_by": "",
-   "kind": "outlet found through a discovery feed",
-   "name": "The Brussels Times",
-   "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
-   "reason": "General news outlet"
-  },
   "business-standard.com": {
    "grade": "D",
    "grade_standing": "provisional",
@@ -9088,15 +9079,6 @@
    "name": "currentaffairs.decodecivils.com",
    "note": "",
    "reason": ""
-  },
-  "cyprus-mail.com": {
-   "grade": "D",
-   "grade_standing": "provisional",
-   "graded_by": "",
-   "kind": "outlet found through a discovery feed",
-   "name": "Cyprus Mail",
-   "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
-   "reason": "General news outlet"
   },
   "daily-sun.com": {
    "grade": "D",
@@ -9962,15 +9944,6 @@
    "name": "Khmer Times",
    "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
    "reason": "General news outlet"
-  },
-  "link.springer.com": {
-   "grade": "B",
-   "grade_standing": "provisional",
-   "graded_by": "",
-   "kind": "outlet found through a discovery feed",
-   "name": "Springer Nature Link",
-   "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
-   "reason": "A peer-reviewed scientific publisher"
   },
   "livemint.com": {
    "grade": "D",
