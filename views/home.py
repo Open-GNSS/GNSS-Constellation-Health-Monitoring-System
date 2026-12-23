@@ -188,7 +188,9 @@ def _heat(system, index):
     says, said = HEAT_SAYS
     rows.append(row(says, [aside if sat["group"] == "set aside" else said[sat.get("broadcast")] for sat in sats], "broadcast"))
     match, matched = HEAT_MATCH
-    agree = [None if sat.get("broadcast") not in ("ok", "bad") else (sat["broadcast"] == "ok") == sat["ok"] for sat in sats]
+    # a satellite whose position is not judged has no check of ours for its flag to match
+    agree = [None if sat.get("broadcast") not in ("ok", "bad") or sat["state"] == palette.SLOT_UNKNOWN
+             else (sat["broadcast"] == "ok") == sat["ok"] for sat in sats]
     rows.append(row(match, [aside if sat["group"] == "set aside" else (state[a], matched[a]) for sat, a in zip(sats, agree)]))
     head = (f'<div class="sg-l small muted">Check</div><div class="sg-n small muted">Pass</div>'
             f'<div class="small muted">Satellites</div><div class="sg-w small muted">{HEAT_WEIGHT_HEAD}</div>')

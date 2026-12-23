@@ -1,16 +1,24 @@
 """Overview's Health card (ui/nutshell_health.py): its title names the costliest check, a what-if adds what one more
 passing satellite is worth, and the funnel's counts are the summary's."""
-import pandas as pd
+import json
+from datetime import datetime, timezone
+from pathlib import Path
 
+import pandas as pd
+import pytest
+
+from analysis.meo_run import assess_meo
+from config.config import MEO_SATS
+from data import celestrak
+from ui import data, palette, sat_grid, system_summary
 from ui import nutshell_health as nh
-from ui import system_summary
 
 
 def _measured(**over):
-    sats = [{"name": "A", "group": "IGSO", "score": 96, "station": True, "orbit": True, "clock_steady": True, "care": True, "ok": True},
-            {"name": "B", "group": "GEO", "score": 67, "station": True, "orbit": False, "clock_steady": None, "care": True},
-            {"name": "C", "group": "GEO", "score": 58, "station": False, "orbit": False, "clock_steady": True, "care": True},
-            {"name": "D", "group": "set aside", "score": None, "station": None, "orbit": None}]
+    sats = [{"name": "A", "group": "IGSO", "score": 96, "state": palette.SLOT_IN, "station": True, "orbit": True, "clock_steady": True, "care": True, "ok": True},
+            {"name": "B", "group": "GEO", "score": 67, "state": palette.SLOT_IN, "station": True, "orbit": False, "clock_steady": None, "care": True},
+            {"name": "C", "group": "GEO", "score": 58, "state": palette.SLOT_OFF, "station": False, "orbit": False, "clock_steady": True, "care": True},
+            {"name": "D", "group": "set aside", "score": None, "state": palette.SLOT_LEFT, "station": None, "orbit": None}]
     base = {"name": "NavIC", "score": 75, "healthy": 1, "total": 4, "sats": sats,
             "clock": (2, 2), "station": (2, 3), "orbit": (1, 3), "care": (3, 3),
             "score_parts": [("clock", 100.0, 0.45), ("station", 200 / 3, 0.27), ("orbit", 100 / 3, 0.18), ("care", 100.0, 0.10)]}
@@ -65,9 +73,9 @@ def test_funnel_is_a_column_per_satellite_with_why_in_each_square():
 
 
 def test_the_funnel_does_not_count_a_satellite_its_operator_marks_not_usable_as_in_step():
-    sats = [{"name": "E01", "group": "A", "score": 95, "station": True, "operating_status": "not usable"},
-            {"name": "E02", "group": "A", "score": 95, "station": True, "operating_status": "in service", "ok": True},
-            {"name": "E03", "group": "A", "score": 95, "station": True, "operating_status": "unknown"}]
+    sats = [{"name": "E01", "group": "A", "score": 95, "state": palette.SLOT_IN, "operating_status": "not usable"},
+            {"name": "E02", "group": "A", "score": 95, "state": palette.SLOT_IN, "operating_status": "in service", "ok": True},
+            {"name": "E03", "group": "A", "score": 95, "state": palette.SLOT_IN, "operating_status": "unknown"}]
     measured = _measured(name="Galileo", sats=sats, total=3, healthy=1)
     result = {"health": pd.DataFrame({"Satellite": ["E01", "E02", "E03"]}), "set_aside": [], "moving": {}}
     html = nh.funnel(measured, result)
@@ -75,3 +83,83 @@ def test_the_funnel_does_not_count_a_satellite_its_operator_marks_not_usable_as_
     assert row.split("</b>", 1)[0].endswith("<b>1")   # E02 only, of the header's 3
     assert "<b>E01</b><br>in step in its plane, but its operating status is not usable" in html
     assert "<b>E03</b><br>in step in its plane, but its operating status is no data" in html
+
+
+# --- the funnel narrows: a step never counts a satellite that the step before it did not pass (23 Dec: GPS 19 in step,
+# then 25 with score >= 80 and in position) ---
+
+def _passed(measured, result, monkeypatch):
+    """The satellites each step counts, in the steps' order: the header's own, passing."""
+    drawn = {}
+    monkeypatch.setattr(sat_grid, "grid", lambda columns, rows, *rest: drawn.update(columns=columns, rows=rows) or "")
+    nh.funnel(measured, result)
+    inside = {sat["name"] for sat in measured["sats"] if nh.almanac_status.inside(sat.get("operating_status"))}
+    steps = [{name for name, (state, _) in zip(drawn["columns"], cells) if state == "ok" and name in inside}
+             for _, cells in drawn["rows"]]
+    assert [f"<b>{len(step)}</b> of {len(inside)}" for step in steps] == [count for (_, count), _ in drawn["rows"]]
+    return steps
+
+
+def _narrows(measured, result, monkeypatch):
+    steps = _passed(measured, result, monkeypatch)
+    for before, after in zip(steps, steps[1:]):
+        assert after <= before, f"{measured['name']}: counted later, not passed before: {sorted(after - before)}"
+    assert len(steps[-1]) == measured["healthy"]   # the last step's count is the header's
+    return steps
+
+
+def _real_planes(name):
+    """The constellation as its orbits of 16 Dec 2026 have it (tests/fixtures/risk_orbits.json)."""
+    rows = json.loads((Path(__file__).parent / "fixtures/risk_orbits.json").read_text())["rows"]
+    omm = {"OBJECT_NAME": name, "OBJECT_ID": "2000-001A", "EPHEMERIS_TYPE": 0, "CLASSIFICATION_TYPE": "U",
+           "ELEMENT_SET_NO": 999, "REV_AT_EPOCH": 1, "BSTAR": 0, "MEAN_MOTION_DOT": 0, "MEAN_MOTION_DDOT": 0}
+    fresh = {row["NORAD_CAT_ID"]: [celestrak.as_history_row({**omm, **row})] for row in rows
+             if row["NORAD_CAT_ID"] in MEO_SATS[name].values()}
+    return assess_meo(name, datetime(2026, 12, 17, 6, tzinfo=timezone.utc), fresh=fresh)
+
+
+@pytest.mark.parametrize("name", ["NavIC", "QZSS", "BeiDou-3"])
+def test_no_step_counts_a_satellite_an_earlier_step_did_not_pass_by_slot(name, monkeypatch):
+    result = data.load(name, 90)
+    _narrows(system_summary.summary(name, result), result, monkeypatch)
+
+
+@pytest.mark.parametrize("name", list(MEO_SATS))
+def test_no_step_counts_a_satellite_an_earlier_step_did_not_pass_by_plane(name, monkeypatch, reviewed_registry):
+    result = _real_planes(name)
+    measured = system_summary.summary(name, result)
+    assert any(sat["state"] == palette.SLOT_UNKNOWN for sat in measured["sats"])   # each has one not judged
+    assert len(_narrows(measured, result, monkeypatch)[-1]) > 10   # and most are
+
+
+def _plane_row(name, slot="A1", **over):
+    """A satellite in plane A, every measured part 100; without a "spacing" check its place in the plane is not judged."""
+    return {"name": name, "signal_id": name, "plane": "A", "registry_plane": "A", "plane_agrees": True, "slot": slot,
+            "slot_at": None, "shares_slot": False, "u": 0.0, "node_rate": 0.0, "score": 100.0, "status": "Healthy",
+            "parts": {"plane": 100, "inclination": 100, "height": 100, "eccentricity": 100},
+            "checks": [("plane", 0.0, 0.0, 0.0, 100)], **over}
+
+
+def test_a_satellite_whose_place_in_its_plane_is_not_judged_is_not_counted_in_step_nor_healthy(monkeypatch):
+    held = _plane_row("HELD", parts={"plane": 100, "spacing": 100, "inclination": 100, "height": 100, "eccentricity": 100},
+                      checks=[("plane", 0.0, 0.0, 0.0, 100), ("spacing", 60.0, 60.0, 0.0, 100)])
+    unlisted, sharing = _plane_row("UNLISTED", "A2F"), _plane_row("SHARING", "A1", shares_slot=True)
+    off_plane = _plane_row("OFF", checks=[("plane", 0.0, 9.0, 9.0, 40)])   # off its plane, so never spaced
+    rows = [held, unlisted, sharing, off_plane]
+    result = {"rows": rows, "health": pd.DataFrame({"Satellite": [row["name"] for row in rows]}), "set_aside": [], "moving": {}}
+    measured = system_summary.summary("GPS", result)
+
+    assert _narrows(measured, result, monkeypatch)[2:] == [{"HELD"}, {"HELD"}] and measured["healthy"] == 1
+    monkeypatch.undo()
+    html = nh.funnel(measured, result)
+    assert html.count("<b>UNLISTED</b><br>position not judged") == html.count("<b>SHARING</b><br>position not judged") == 1
+    assert "<b>OFF</b><br>off its plane, or out of step in it" in html
+
+
+def test_in_position_reads_where_the_satellite_is_not_how_fast_it_drifts(monkeypatch):
+    """BeiDou-3 G1, 23 Dec: inside its deadband and counted healthy, but its drift scored under 80, so the step above
+    said it was outside its deadband."""
+    drifting = {"name": "G1", "group": "GEO", "score": 84.5, "state": palette.SLOT_IN, "station": False, "ok": True}
+    measured = _measured(name="BeiDou-3", sats=[drifting], total=1, healthy=1)
+    result = {"set_aside": [], "moving": {}}
+    assert _narrows(measured, result, monkeypatch)[2:] == [{"G1"}, {"G1"}]

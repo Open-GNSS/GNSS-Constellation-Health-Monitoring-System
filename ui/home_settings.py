@@ -48,7 +48,7 @@ HEAT_IN_SERVICE = ("in service", {"in service": ("ok", "in service"), "not usabl
 HEAT_SAYS = ("says healthy", {"ok": ("ok", "flags itself healthy"), "bad": ("drop", "flags itself unhealthy"),
                               "silent": ("drop", "not in the broadcast file"), None: ("idle", "no broadcast check read")})
 HEAT_MATCH = ("flag matches our check", {True: "its flag matches our count", False: "its flag and our count disagree",
-                                         None: "no flag to compare"})
+                                         None: "no flag, or its position not judged"})
 HEAT_SET_ASIDE = "set aside: not scored"
 HEAT_KEY = [("ok", "passes"), ("drop", "fails"), ("idle", "not judged"), ("out", "set aside")]
 
