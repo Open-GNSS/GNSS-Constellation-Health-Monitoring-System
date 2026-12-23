@@ -101,7 +101,10 @@ def fit_line(names, chosen, held):
 
 
 def _from_date(today):
-    st.session_state["window_days"] = (today - st.session_state["_window_from"]).days
+    """A date the reader picked is their own range. The box also sends back the date control() put in it when its
+    earliest date moves (23 Dec: on Galileo it sent 7 Oct, and 77 days became the reader's range): that is no pick."""
+    if st.session_state["_window_from"] != st.session_state.get("_window_from_shown"):
+        st.session_state["window_days"] = (today - st.session_state["_window_from"]).days
 
 
 def _picked():
@@ -130,7 +133,8 @@ def control(names, params):
             bounds = from_bounds(first, today)
             if bounds:
                 earliest, latest = bounds
-                st.session_state["_window_from"] = min(max(today - timedelta(days=window_days), earliest), latest)
+                st.session_state["_window_from"] = st.session_state["_window_from_shown"] = min(
+                    max(today - timedelta(days=window_days), earliest), latest)
                 with st.container(key="range_custom"):
                     st.date_input("Custom: from", min_value=earliest, max_value=latest, key="_window_from",
                                   format="YYYY-MM-DD", on_change=_from_date, args=(today,))

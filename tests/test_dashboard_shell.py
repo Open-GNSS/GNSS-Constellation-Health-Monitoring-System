@@ -682,3 +682,17 @@ def test_a_constellation_with_less_history_never_shrinks_the_range_the_reader_ch
     assert not at.exception and at.session_state["window_days"] == 90
     lines = [body for body in htmls(at) if "history covers" in body]
     assert lines and all("GPS history covers 65 days" in body and "NavIC" not in body for body in lines)
+
+
+def test_the_date_box_reporting_the_date_the_range_put_in_it_is_not_the_reader_s_pick(monkeypatch):
+    # 23 Dec, live preview: on Galileo (77 days held) the date box sent back 7 Oct, the date the range had put in it
+    # when its earliest date moved, and the reader's 90 days became 77 on every constellation after
+    from types import SimpleNamespace
+    today, shown = date(2026, 12, 23), date(2026, 10, 7)
+    state = {"window_days": 90, "_window_from": shown, "_window_from_shown": shown}
+    monkeypatch.setattr(time_range, "st", SimpleNamespace(session_state=state))
+    time_range._from_date(today)
+    assert state["window_days"] == 90
+    state["_window_from"] = date(2026, 11, 1)   # a date the reader picked
+    time_range._from_date(today)
+    assert state["window_days"] == 52
