@@ -13,7 +13,8 @@ Or set environment variables:
 Or keep them in the git-ignored .env (see .env.example) and load it first:
     set -a; . ./.env; set +a
 
-The script updates only from the newest day already in history, never by pulling a whole year.
+Each satellite is one query: from the newest day already in history or, for one with no history yet, from its
+launch day (never further back than the window).
 If ORBIT_HISTORY_DIR has no seeded history files, it stops and asks for a one-time bootstrap copy.
 
 Or the script will automatically read from .streamlit/secrets.toml if available.
@@ -41,6 +42,8 @@ from data.orbit_history import (
     save_orbit_history,
     HISTORY_DIR,
 )
+from evidence.registry_settings import REGISTRY_SATELLITES_FILE, REGISTRY_SIGHTINGS_FILE
+from evidence.registry_tables import launch_date, read_table
 
 SPACETRACK_LOGIN_URL = spacetrack.LOGIN
 SPACETRACK_LOGOUT_URL = spacetrack.LOGOUT
@@ -169,6 +172,13 @@ def is_busy_error(error: Exception) -> bool:
     return False
 
 
+def launch_days() -> dict:
+    """{catalogue number: launch day, or None when its note holds none} for every satellite in the registry."""
+    return {int(row["catalogue_no"]): launch_date(row["note"])
+            for name in (REGISTRY_SIGHTINGS_FILE, REGISTRY_SATELLITES_FILE)
+            for row in read_table(name) if row["catalogue_no"]}
+
+
 def update_constellation_gp_history(
     constellation_name: str,
     sat_dict: dict,
@@ -213,16 +223,16 @@ def update_constellation_gp_history(
     total_satellites = len(sat_items)
     processed_satellites = 0
     busy_stop = False
+    no_records = []   # asked about, and no orbit record came back
+    launched = launch_days()
 
     for index, (sat_name, norad_id) in enumerate(sat_items):
         existing_rows = list(existing_data.get(sat_name, []))
         newest = newest_epoch_date(existing_rows)
         if not newest:
-            # A new satellite must be bootstrapped in the archive once; this updater only adds new days.
-            if verbose:
-                print(f"     ⚠️  No seeded history for {sat_name}; skipped to avoid a full backfill")
-            satellite_data[sat_name] = existing_rows
-            continue
+            # Newly added: its whole history, once. ensure_seeded_history() keeps an empty folder from doing this for all.
+            launch_day = launched.get(int(norad_id))
+            newest = launch_day.isoformat() if launch_day else cutoff_str
         start_str = max(newest, cutoff_str)
 
         if query_state["queries_made"] > 0:
@@ -235,6 +245,8 @@ def update_constellation_gp_history(
             )
             satellite_data[sat_name] = merge_rows_by_epoch(existing_rows, records, cutoff_date)
             processed_satellites += 1
+            if newest_epoch_date(records) is None:
+                no_records.append(sat_name)
         except Exception as e:
             satellite_data[sat_name] = existing_rows
             if verbose:
@@ -244,6 +256,7 @@ def update_constellation_gp_history(
                 for remaining_name, _ in sat_items[index + 1 :]:
                     satellite_data[remaining_name] = list(existing_data.get(remaining_name, []))
                 break
+            no_records.append(sat_name)
 
     for sat_name, _ in sat_items:
         satellite_data.setdefault(sat_name, list(existing_data.get(sat_name, [])))
@@ -261,6 +274,7 @@ def update_constellation_gp_history(
         "busy_stop": busy_stop,
         "processed_satellites": processed_satellites,
         "total_satellites": total_satellites,
+        "no_records": no_records,
     }
 
 
@@ -370,6 +384,7 @@ def main():
         1 for sat_dict in targets.values() for norad_id in sat_dict.values() if norad_id is not None
     )
     processed_satellites = 0
+    no_records = []
     busy_stop = False
     login_refused = False
     save_failed = False
@@ -399,6 +414,7 @@ def main():
                     query_state=query_state,
                 )
                 processed_satellites += result["processed_satellites"]
+                no_records += result["no_records"]
                 if not result["saved"]:
                     save_failed = True
                 if result["busy_stop"]:
@@ -420,6 +436,10 @@ def main():
         print(message)
         print_actions_annotation("error", message)
         exit_code = 2
+    if no_records:
+        message = f"Space-Track: no orbit records received for {', '.join(no_records)}"
+        print(message)
+        print_actions_annotation("warning", message)
     if busy_stop:
         message = (
             f"Space-Track: busy; stopped after {processed_satellites} of {total_satellites} satellites"

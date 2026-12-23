@@ -208,17 +208,59 @@ def test_query_starts_from_newest_history_epoch_date(monkeypatch):
     assert asked == [(1001, "2026-10-24", "2026-10-26")]
 
 
-def test_unseeded_satellite_is_skipped_to_avoid_a_full_backfill(monkeypatch):
+@pytest.mark.parametrize("launched, start", [
+    (datetime(2026, 9, 17).date(), "2026-09-17"),    # launched inside the window: from its launch day
+    (datetime(2010, 9, 2).date(), "2025-10-26"),     # launched before it: the window, never more
+    (None, "2025-10-26"),                            # no launch date in the registry: the window
+])
+def test_a_satellite_with_no_rows_gets_its_first_history_in_one_query(monkeypatch, launched, start):
     monkeypatch.setattr(updater, "datetime", FrozenDateTime)
-    monkeypatch.setattr(updater, "load_orbit_history", lambda constellation: {"satellites": {"SAT-A": []}})
-    asked = []
-    monkeypatch.setattr(updater, "fetch_gp_history_for_satellite", lambda *args: asked.append(args) or [])
-    monkeypatch.setattr(updater, "save_orbit_history", lambda *args, **kwargs: True)
+    monkeypatch.setattr(updater, "load_orbit_history",
+                        lambda constellation: {"satellites": {"OLD": [{"EPOCH": "2026-10-24T00:00:00"}], "NEW": []}})
+    monkeypatch.setattr(updater, "launch_days", lambda: {1002: launched})
+    asked, sleeps, saved = [], [], {}
+    monkeypatch.setattr(updater, "fetch_gp_history_for_satellite",
+                        lambda session, *query: asked.append(query) or [{"EPOCH": "2026-10-25T00:00:00"}])
+    monkeypatch.setattr(updater.time, "sleep", sleeps.append)
+    monkeypatch.setattr(updater, "save_orbit_history",
+                        lambda constellation, satellite_data, *window: saved.update(satellite_data) or True)
 
-    result = updater.update_constellation_gp_history("navic", {"SAT-A": 1001}, object(), verbose=False)
+    result = updater.update_constellation_gp_history("glonass", {"OLD": 1001, "NEW": 1002}, object(), verbose=False)
 
-    assert asked == []
-    assert result["processed_satellites"] == 0
+    assert asked == [(1001, "2026-10-24", "2026-10-26"), (1002, start, "2026-10-26")]
+    assert sleeps == [3]
+    assert saved["NEW"] == [{"EPOCH": "2026-10-25T00:00:00"}]
+    assert result["processed_satellites"] == 2 and result["no_records"] == []
+
+
+def test_launch_days_come_from_the_registry_by_catalogue_number():
+    days = updater.launch_days()
+    assert days[101318].isoformat() == "2026-11-07"   # R811, COSMOS 2621
+
+
+def test_a_satellite_space_track_gives_nothing_for_is_named_on_the_run_s_summary(monkeypatch, capsys):
+    """An empty reply, a reply with no orbit record in it and a refused query: all three are named, none passes silently."""
+    monkeypatch.setattr(updater, "NAVIK_SATS", {"EMPTY": 1001, "NO RECORD": 1002, "REFUSED": 1003, "FINE": 1004})
+    monkeypatch.setattr(updater, "ensure_seeded_history", lambda targets: None)
+    monkeypatch.setattr(updater, "load_orbit_history", lambda constellation: {})
+    monkeypatch.setattr(updater, "save_orbit_history", lambda *args: True)
+    monkeypatch.setattr(updater.time, "sleep", lambda seconds: None)
+    monkeypatch.setenv("GITHUB_ACTIONS", "1")
+    replies = {"1001": Reply(), "1002": Reply(rows=[{"error": "no"}]), "1003": Reply(status_code=404),
+               "1004": Reply(rows=[{"EPOCH": datetime.now(timezone.utc).strftime("%Y-%m-%dT00:00:00")}])}
+
+    class Session:
+        def post(self, *args, **kwargs):
+            return Reply(text="ok")
+
+        def get(self, url, timeout):
+            return next((reply for norad, reply in replies.items() if f"NORAD_CAT_ID/{norad}/" in url), Reply())
+
+    monkeypatch.setattr(requests, "Session", Session)
+    set_args(monkeypatch, "--constellation", "navic", "--username", "user", "--password", "pass")
+
+    assert updater.main() == 0
+    assert "::warning::Space-Track: no orbit records received for EMPTY, NO RECORD, REFUSED" in capsys.readouterr().out
 
 
 def test_merge_deduplicates_and_keeps_existing_rows_when_query_fails(monkeypatch):
