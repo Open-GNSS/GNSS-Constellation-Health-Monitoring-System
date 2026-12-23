@@ -345,8 +345,8 @@ def compare(window_days, params):
 
 try:
     if st.session_state["compare"]:
-        compare(st.session_state["window_days"], st.session_state["params"])
+        compare(st.session_state["window_shown"], st.session_state["params"])
     else:
-        constellation(st.session_state["scope"], st.session_state["window_days"], st.session_state["params"])
+        constellation(st.session_state["scope"], st.session_state["window_shown"], st.session_state["params"])
 except ValueError as error:
     surfaces.show(surfaces.notice(str(error), "warn", inline=True))

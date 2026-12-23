@@ -75,7 +75,7 @@ def test_gps_opens_on_its_planes_without_tiles_and_the_switch_shows_the_tiles(mo
     at.button_group(key="meo_view").set_value("Satellites").run()
     assert len(tiles(at)) == 2
     assert all("orbit " in tile and "days old" in tile for tile in tiles(at))
-    assert any("Plane D</span><span class=\"muted\">2 satellites · 2 in step" in body for body in htmls(at))
+    assert any("Plane D</span><span class=\"muted\">2 satellites · 2 of 2 in step" in body for body in htmls(at))
     assert not any("part-title\">Plane D" in body for body in htmls(at))
 
 
@@ -229,3 +229,39 @@ def test_a_slot_overviews_table_counts_the_satellites_outside_a_limit_and_names_
             ("C", within), ("D", [*within[:2], cell("idle"), *within[3:]])]   # "to confirm" is idle
     assert measures.outside(rows) == (2, ["longitude drift rate", "mean longitude"])
     assert measures.outside(rows[2:]) == (0, [])
+
+
+def _in_step(name, signal_id):
+    """One satellite of plane A, in step with its neighbours."""
+    return {"plane": "A", "plane_agrees": True, "signal_id": signal_id, "name": name, "u": 10.0, "slot": "A1",
+            "score": 100, "parts": {"plane": 100, "spacing": 100}, "slot_at": 10.0, "checks": [("plane", 0.0, 0.2, 0.2, 100), ("spacing", 60.0, 61.0, 1.0, 100)]}
+
+
+def test_a_satellite_its_operator_marks_not_usable_is_not_counted_in_step():
+    # 21 Dec: Galileo's plane counted E01 (GSAT0210, not usable per the GSC page) as in step
+    from ui import meo_overview
+
+    members = [_in_step("GSAT0210", "E01"), _in_step("GSAT0211", "E02")]
+    drift = {"offset": 0.2, "offset_limit": 2.0, "rate": 0.0, "gap": 1.0, "gap_limit": 8.0}
+    operating = {"GSAT0210": {"value": "not usable"}, "GSAT0211": {"value": "in service"}}
+
+    card = meo_overview._plane_card("A", members, drift, operating=operating)
+    assert "1 of 2" in card and "2 of 2" not in card
+    assert "in service" in card   # the tooltip says who is counted and out of how many
+    # testing, spare and retired are outside the count, as in the health header (ui/almanac_status.py COUNTED)
+    assert "1 of 1" in meo_overview._plane_card("A", members, drift, operating={**operating, "GSAT0210": {"value": "testing"}})
+    # operating status not read: every satellite placed in step counts, as before
+    assert "2 of 2" in meo_overview._plane_card("A", members, drift, operating={"GSAT0210": {"value": None},
+                                                                      "GSAT0211": {"value": None}})
+
+
+def test_a_plane_short_only_because_its_operator_marks_one_not_usable_is_amber_and_its_tooltip_says_the_unread_case():
+    # review 21 Dec: "8 of 9" was drawn grey, the colour of "not judged"; the tooltip said nothing of an unread status
+    from ui import meo_overview
+
+    members = [_in_step("GSAT0210", "E01"), _in_step("GSAT0211", "E02")]
+    drift = {"offset": 0.2, "offset_limit": 2.0, "rate": 0.0, "gap": 1.0, "gap_limit": 8.0}
+    card = meo_overview._plane_card("A", members, drift, operating={"GSAT0210": {"value": "not usable"},
+                                                          "GSAT0211": {"value": "in service"}})
+    assert 'class="chip warn">1 of 2' in card
+    assert "could not be read, every satellite in step is counted" in card
