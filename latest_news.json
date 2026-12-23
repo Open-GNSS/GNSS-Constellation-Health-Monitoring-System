@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-23T06:53:00Z",
+ "generated_at": "2026-12-23T09:53:10Z",
  "items": [
   {
    "address": "https://news.google.com/rss/articles/CBMie0FVX3lxTE9ZeDVkcjVjX251OTh6bzFyN3dlTjl2SXhkbW9vbE1GeU0xNGpLRXQ0WEtUSlYxaXBsVWEtMEN6YnlRNGdNR21hUmpMWmNKemJxSGNybUZCQmQ1X2M3cDY2Z3R3WnJDcVowY0dvMUdxZWpMRXVCd2dfcGdpZw?oc=5",
@@ -8664,23 +8664,6 @@
    "summary": "",
    "title": "BeiDou",
    "via": "https://news.google.com/rss/search?q=site%3Agpsworld.com&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
-   "address": "https://news.google.com/rss/articles/CBMisAFBVV95cUxNN1A0cWV4cEpxQThZTnhNbWNyLXlMVFVveFdDODYtdkJHV1ViVW9nNDM2Z25NNi13VHdRNDZOd3ZiUXpkU182dno3N3UwaE1SQjF0R2hwSDlfX0JvNDZHLW9qaGs0bUU3cVVQRnVQYVNZcWVnMzNsNjM1N3c2TDN2U0pUdG80OFpLNng1LXBhMUZLZkNjWWZNUWVzOFJWVXJ1RlhXTHhVR1RkWlVvNkVEMg?oc=5",
-   "category": "launch",
-   "constellations": [
-    "QZSS"
-   ],
-   "fetched_at": "2026-10-19T22:40:08Z",
-   "grade": "F",
-   "grade_from": "record",
-   "grade_standing": "provisional",
-   "outlet": "Myanmar International TV",
-   "published_at": "2025-12-23T08:00:00Z",
-   "source_id": "myanmaritv.com",
-   "summary": "",
-   "title": "Japan launches next-generation H3 rocket carrying QZS-5 Michibiki No.5 satellite",
-   "via": "https://news.google.com/rss/search?q=QZSS+OR+Michibiki+satellite&hl=en-IN&gl=IN&ceid=IN:en"
   }
  ],
  "notices": {
