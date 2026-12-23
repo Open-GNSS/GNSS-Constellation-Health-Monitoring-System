@@ -60,7 +60,7 @@ def test_acceptance_figures_for_2026_12_17():
         "twitterapi.io": "$20.00",
         "Google Cloud": "$0.01",
     }
-    assert costs.paid_start(rows, today) == "October 2026"
+    assert costs.paid_start(rows, today) == "27 Oct 2026"
     assert costs.money(costs.paid_this_month(rows, today)) == "$0.01"
     assert costs.money(costs.monthly_now(rows, today)) == "$0.90"
     by_service = {part["service"]: (costs.money(part["amount"]), part["expected"]) for part in costs.monthly_now_parts(rows, today)}
@@ -88,7 +88,7 @@ def test_monthly_now_and_status_words_include_measured_x_credits_use(monkeypatch
     use = costs.credit_use(rows, [(datetime(2026, 12, 18, 0, 0, tzinfo=timezone.utc), 1_600_000)])
 
     assert costs.money(costs.monthly_now(rows, today, use)) == "$3.24"
-    assert costs.status_words(rows, today, use) == "$29.38 paid since October 2026 · about $3.24 a month"
+    assert costs.status_words(rows, today, use) == "$29.38 paid since 27 Oct 2026 · about $3.24 a month"
 
 
 def test_problems_catches_bad_rows():
@@ -167,7 +167,7 @@ def test_admin_costs_page_shows_paid_total_and_monthly_now(monkeypatch):
 
     assert "$29.38" in page
     assert "about $0.90" in page
-    assert "$29.38 paid since October 2026 · about $0.90 a month" in page   # the status bar, on every page
+    assert "$29.38 paid since 27 Oct 2026 · about $0.90 a month" in page   # the status bar, on every page
 
 
 def test_admin_costs_page_shows_measured_x_credits_when_readings_exist(monkeypatch):
@@ -201,7 +201,7 @@ def test_summary_page_shows_operating_costs_tile(monkeypatch):
     page = text(run(monkeypatch))
 
     assert "Operating costs" in page
-    assert "paid since October 2026; about $0.90 a month now" in page
+    assert "paid since 27 Oct 2026; about $0.90 a month now" in page
 
 
 def test_a_closed_credit_service_is_no_longer_a_monthly_cost(monkeypatch):
@@ -222,3 +222,46 @@ def test_admin_costs_page_says_twitterapi_closed_with_its_last_reading_time_and_
     assert "closed 19 Dec 2026" in page
     assert "balance last read 19 Dec 06:56 UTC" in page
     assert "1,990,445" not in page and "credits a month" not in page and "and the X credit used" not in page
+    assert "a refund of the unused credit is being calculated, as its refund page said on 23 Dec 2026" in page
+
+
+REFUND = {"recorded_on": "2027-01-05", "service": "twitterapi.io", "item": "X posts credit", "kind": "refund",
+          "amount": "19.50", "currency": "USD", "charged_on": "2027-01-04", "covers_from": "", "covers_to": "",
+          "every": "", "basis": "receipt", "source": "refund e-mail", "note": ""}   # a made-up amount
+
+
+def test_the_x_credit_payment_has_its_day():
+    paid = [row for row in costs.read_rows() if row["service"] == "twitterapi.io" and row["kind"] == "one-off"]
+    assert [(row["amount"], row["charged_on"]) for row in paid] == [("20.00", "2026-10-27")]
+
+
+def test_a_refund_is_taken_off_what_was_paid_and_is_not_a_payment():
+    rows, today = costs.read_rows() + [REFUND], date(2027, 1, 5)
+    before = costs.read_rows()
+
+    assert costs.problems(rows) == []
+    assert costs.paid_total(rows, today) == costs.paid_total(before, today) - costs.amount({"amount": "19.50"})
+    assert costs.money(costs.paid_by_service(rows, today)["twitterapi.io"]) == "$0.50"
+    assert costs.paid_count(rows, today) == costs.paid_count(before, today)
+    assert costs.money(costs.paid_this_month(rows, today)) == "-$19.50"
+    assert costs.monthly_now(rows, today) == costs.monthly_now(before, today)
+    assert "twitterapi.io refund $19.50 (4 Jan 2027)" in costs.today_line(rows, today)
+    assert costs.paid_total(rows, date(2027, 1, 3)) == costs.paid_total(before, date(2027, 1, 3))   # not before its day
+
+
+def test_a_picture_of_what_was_paid_has_no_part_for_money_that_came_back():
+    parts = [{"service": "Cloudflare", "amount": costs.amount({"amount": "5.00"}), "expected": False},
+             {"service": "twitterapi.io", "amount": costs.amount(REFUND), "expected": False}]
+    assert [words for _, _, words, _ in costs.donut_parts(parts)] == ["Cloudflare $5.00"]
+
+
+def test_admin_costs_page_shows_a_refund_once_it_is_in_the_ledger(monkeypatch):
+    signed_in(monkeypatch, "member@example.com")
+    monkeypatch.setattr(common, "now", lambda: datetime(2027, 1, 5, 6, 0, tzinfo=timezone.utc))
+    rows = costs.read_rows() + [REFUND]
+    monkeypatch.setattr(costs, "read_rows", lambda path=None: rows)
+
+    page = text(run(monkeypatch, page="console/costs.py"))
+
+    assert "$19.50 refunded on 4 Jan 2027" in page and "being calculated" not in page
+    assert "-$19.50" in page   # its ledger line

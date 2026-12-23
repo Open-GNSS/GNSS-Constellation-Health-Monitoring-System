@@ -19,7 +19,7 @@ COLUMNS = (
     "source",
     "note",
 )
-KINDS = ("recurring", "one-off", "usage")
+KINDS = ("recurring", "one-off", "usage", "refund")   # a refund's amount is written as a plain number and taken off
 BASES = ("invoice", "receipt", "founder", "provider api", "price list")
 PAID_BASES = ("invoice", "receipt", "founder", "provider api")
 CURRENCY = "USD"
@@ -28,6 +28,7 @@ OTHER_TOKEN = "s-4"
 LEDGER_URL = "https://github.com/Open-GNSS/GNSS-Constellation-Health-Monitoring-System/blob/main/evidence/costs_ledger.csv"
 CREDIT_SERVICE = "twitterapi.io"
 CREDIT_SERVICE_CLOSED = X_SERVICE_CLOSED   # closed for good: its credits are no longer a monthly cost
+CREDIT_REFUND_SEEN = "2026-12-23"   # its refund page then said "Calculating": no amount and no date yet
 CREDITS_PER_DOLLAR = 100_000
 CREDITS_URL = "https://api.twitterapi.io/oapi/my/info"
 CREDITS_LOG = "runs/x_credits.csv"
@@ -36,4 +37,5 @@ CREDITS_KEY_VARIABLE = "TWITTERAPI_IO_KEY"
 NOT_COUNTED = ("DeepSeek: the Ask page is paid from Sumanth's own DeepSeek account, which also pays for pull-request "
                "reviews, so it is not counted here (decided 17 Dec 2026).")
 HOW_TO_ADD = ("Add a line by pull request: one row per bill or receipt. Never change or remove a row; a newer "
-              "price-list row for the same service and item replaces the older one.")
+              "price-list row for the same service and item replaces the older one. Money returned is a row of kind "
+              "refund, its amount a plain number: it is taken off what was paid.")

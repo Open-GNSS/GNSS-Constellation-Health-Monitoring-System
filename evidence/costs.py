@@ -117,7 +117,7 @@ def paid_by_service(rows, today):
 
 
 def paid_count(rows, today):
-    return len(_paid_until(rows, today))
+    return sum(row.get("kind") != "refund" for row in _paid_until(rows, today))
 
 
 def paid_start(rows, today):
@@ -231,7 +231,7 @@ def monthly_words(rows, today, use=None):
 
 
 def status_words(rows, today, use=None):
-    """The console's status bar: '$29.38 paid since October 2026 · about $0.90 a month'."""
+    """The console's status bar: '$29.38 paid since 27 Oct 2026 · about $0.90 a month'."""
     return f"{money(paid_total(rows, today))} paid since {paid_start(rows, today)} · {monthly_words(rows, today, use)}"
 
 
@@ -246,15 +246,16 @@ def today_line(rows, today):
     planned = planned_rows(rows, today)
     planned_words = _join([_planned_words(item) for item in sorted(planned, key=lambda item: item["service"])]) if planned else "none"
 
-    not_monthly = [row for row in _paid_until(rows, today) if row.get("kind") == "one-off"]
+    not_monthly = [row for row in _paid_until(rows, today) if row.get("kind") in ("one-off", "refund")]
     not_monthly_words = _join([_not_monthly_words(row) for row in not_monthly]) if not_monthly else "none"
     return (f"**Today we pay: {total_words}**: {now_words}. Planned: {planned_words}. Not monthly: {not_monthly_words}. "
             "Every figure is in [the costs ledger](../evidence/costs_ledger.csv).")
 
 
 def money(amount):
-    """Formats Decimal money as $9.37."""
-    return f"${_quantize(amount):.2f}"
+    """Formats Decimal money as $9.37, or -$9.37 for money that came back."""
+    said = _quantize(amount)
+    return f"{'-' if said < 0 else ''}${abs(said):.2f}"
 
 
 def _quantize(amount):
@@ -262,9 +263,15 @@ def _quantize(amount):
 
 
 def amount(row):
-    """A row's amount as a Decimal; 0 when it is not a number (problems() says so)."""
+    """A row's amount as a Decimal, below zero for a refund; 0 when it is not a number (problems() says so)."""
     said = row.get("amount") or ""
-    return Decimal(said) if _PLAIN_AMOUNT.fullmatch(said) else Decimal("0")
+    found = Decimal(said) if _PLAIN_AMOUNT.fullmatch(said) else Decimal("0")
+    return -found if row.get("kind") == "refund" else found
+
+
+def refund_for(rows, service):
+    """The newest refund line of a service, or None."""
+    return max((row for row in rows if row.get("kind") == "refund" and row.get("service") == service), key=sort_day, default=None)
 
 
 def _day(words):
@@ -315,13 +322,14 @@ def sort_day(row):
 
 
 def donut_parts(parts):
-    """(amount, colour token, words, expected) per service and paid-or-expected, largest first, for console.donut."""
+    """(amount, colour token, words, expected) per service and paid-or-expected, largest first, for console.donut.
+    A service that gave back as much as it took, or more, has no part: a ring cannot draw it."""
     grouped = defaultdict(lambda: Decimal("0"))
     for part in parts:
         grouped[(part["service"], part["expected"])] += part["amount"]
     return sorted(((amount, costs_settings.SERVICE_TOKENS.get(service, costs_settings.OTHER_TOKEN),
                     f"{service} {money(amount)}" + (" (price list)" if expected else ""), expected)
-                   for (service, expected), amount in grouped.items()), key=lambda part: part[0], reverse=True)
+                   for (service, expected), amount in grouped.items() if amount > 0), key=lambda part: part[0], reverse=True)
 
 
 def _is_paid(row):
@@ -408,8 +416,10 @@ def _planned_words(part):
 
 
 def _not_monthly_words(row):
+    if row.get("kind") == "refund":
+        return f'{row.get("service", "")} refund {money(-amount(row))} ({charged_words(row.get("charged_on"))})'
     line = f'{row.get("service", "")} {money(amount(row))}, one-off ({charged_words(row.get("charged_on"))})'
-    if row.get("service") == costs_settings.CREDIT_SERVICE:
+    if row.get("service") == costs_settings.CREDIT_SERVICE and not costs_settings.CREDIT_SERVICE_CLOSED:
         line += f", whose monthly use the console measures from {costs_settings.CREDIT_SERVICE}'s balance"
     return line
 
