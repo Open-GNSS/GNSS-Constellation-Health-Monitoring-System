@@ -1,7 +1,10 @@
 """The time range every constellation page shows: quick presets, or a date of the reader's own to now.
 
-The range is kept as st.session_state["window_days"]: that many days up to today (UTC), as every page and
-data.load read it. A range ending in the past is not offered: the scores, the slot picture, the sky and the
+The reader's range is kept as st.session_state["window_days"]: that many days up to today (UTC). Nothing but the
+reader's own pick changes it. A constellation holding fewer days shows what it holds: control() puts the days shown
+in st.session_state["window_shown"], which the constellation pages read, and says so in one plain line (21 Dec: after
+GPS's 65 days, NavIC showed 65 though it holds a year). Pages without the range (Home, the map) read the reader's
+window_days. A range ending in the past is not offered: the scores, the slot picture, the sky and the
 satellites set aside are all judged as of now, so a range closing before today would mix two moments.
 
 Bounds, worked out from the data held each time the bar is drawn:
@@ -83,37 +86,62 @@ def _day(value):
     return f"{value.day} {value:%b %Y}"
 
 
+def shown(chosen, held):
+    """The days a constellation shows of the reader's `chosen` range: all of it, or what it holds when that is less
+    (and at least MIN_DAYS)."""
+    return held if MIN_DAYS <= held < chosen else chosen
+
+
+def fit_line(names, chosen, held):
+    """The plain line when the days shown are fewer than the reader chose, else "". `names`: the constellations
+    holding only `held` days (under Compare, the one with the least history)."""
+    if shown(chosen, held) == chosen:
+        return ""
+    return f"{', '.join(names)} history covers {words(held)}, so this shows {held} of the {words(chosen)} you chose."
+
+
 def _from_date(today):
-    st.session_state["window_days"] = (today - st.session_state["_window_from"]).days
+    """A date the reader picked is their own range. The box also sends back the date control() put in it when its
+    earliest date moves (23 Dec: on Galileo it sent 7 Oct, and 77 days became the reader's range): that is no pick."""
+    if st.session_state["_window_from"] != st.session_state.get("_window_from_shown"):
+        st.session_state["window_days"] = (today - st.session_state["_window_from"]).days
+
+
+def _picked():
+    """A pick on the wheel is the reader's own range."""
+    st.session_state["window_days"] = st.session_state["window_shown"]
 
 
 def control(names, params):
-    """The range button and its panel, for the constellations `names` in view."""
+    """The range button and its panel, for the constellations `names` in view. Sets window_shown for the pages."""
     today = datetime.now(timezone.utc).date()
-    window_days = st.session_state.setdefault("window_days", DEFAULT_DAYS)
-    first_of = firsts(names, window_days, params)
+    chosen = st.session_state.setdefault("window_days", DEFAULT_DAYS)
+    first_of = firsts(names, chosen, params)
     first = max((f for f in first_of.values() if f), default=None)   # the span they all share
     held = held_days(first, today)
-    if held >= MIN_DAYS and window_days > held:   # less is held here than was chosen: the range shrinks to fit
-        window_days = st.session_state["window_days"] = held
+    window_days = st.session_state["window_shown"] = shown(chosen, held)   # for display only: never written back
+    fit = fit_line([name for name, f in first_of.items() if f == first], chosen, held)   # who holds the least
     with st.container(key="range"):
         label = f"Last {words(window_days)}" if held >= MIN_DAYS else ("Only " + words(held) if held else "No records yet")
-        with st.popover(label, icon=":material/date_range:"):
+        with st.popover(label, icon=":material/date_range:", help=fit or None):
             # The panel focuses its title on opening (data-autofocus), not the date box, whose calendar would open
             st.html('<p class="range-title" tabindex="-1" data-autofocus>Time range, ending now</p>')
             if held >= MIN_DAYS:   # a preset longer than what is held is struck through; the note below says how much is held
                 unheld = [days for days in PRESETS if too_long(days, held, names)]
-                reel("Last", sorted({*PRESETS, window_days}), key="window_days", format_func=words, disabled=unheld)
+                reel("Last", sorted({*PRESETS, window_days}), key="window_shown", format_func=words, disabled=unheld,
+                     on_change=_picked)
             bounds = from_bounds(first, today)
             if bounds:
                 earliest, latest = bounds
-                st.session_state["_window_from"] = min(max(today - timedelta(days=window_days), earliest), latest)
+                st.session_state["_window_from"] = st.session_state["_window_from_shown"] = min(
+                    max(today - timedelta(days=window_days), earliest), latest)
                 with st.container(key="range_custom"):
                     st.date_input("Custom: from", min_value=earliest, max_value=latest, key="_window_from",
                                   format="YYYY-MM-DD", on_change=_from_date, args=(today,))
                     st.html('<span class="range-to">to now</span>')
             held_words = (f"Orbit records held from {_day(first)}, {words(held)}." if first
                           else "No orbit records are held yet.")
-            st.html(f'<p class="range-note">{escape(held_words)} Shortest range {MIN_DAYS} days, '
+            st.html((f'<p class="range-note">{escape(fit)}</p>' if fit else "") +
+                    f'<p class="range-note">{escape(held_words)} Shortest range {MIN_DAYS} days, '
                     f'so a burn has enough element sets around it to be found.</p>'
                     f'<p class="range-note">{escape(SCORES_WORDS)}</p>')

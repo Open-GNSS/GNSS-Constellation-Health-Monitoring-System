@@ -550,7 +550,8 @@ def four_svg():
     return nutshell.svg("0 0 330 92", body, "Four satellites in view give a position; three do not")
 
 
-_NEEDED = ("day", "start", "window_minutes", "windows", "mask_deg", "uere_m", "grid_deg", "area", "points", "sets")
+# Files before 21 Dec also hold "uere_m", an assumed 5 m range error: it is never read (data or no data).
+_NEEDED = ("day", "start", "window_minutes", "windows", "mask_deg", "grid_deg", "area", "points", "sets")
 
 
 def day_of(doc):
@@ -652,14 +653,13 @@ def _method_table(doc, name):
     grid = doc["grid_deg"] if doc else ns.GEO_DETAIL_DEG["regional" if name in ns.GEO_AREAS else "global"]
     area = doc["area"] if doc else ""
     window = doc["window_minutes"] if doc else ns.COVERAGE_WINDOW_MINUTES
-    uere = doc["uere_m"] if doc else gs.UERE_M
     grid, area, window, made = (escape(str(v)) for v in (grid, area, window, made))
     counted = escape(doc["sets"][0]["label"]) if doc and doc.get("sets") else ns.GEO_NO_DATA
     words = {**said(), "grid": grid, "draw": f"{ns.GEO_DRAW_DEG:g}", "area": area, "window": window, "need": ns.GEO_MIN_SATS, "mask": mask, "q": mq,
-             "made": made or ns.GEO_NO_DATA, "uere": uere, "counted": counted}
+             "made": made or ns.GEO_NO_DATA, "counted": counted}
     explain, tip = ns.GEO_MEASURE_METHOD[ns.GEO_MEASURE]
     steps = [f"<div>{ns.GEO_FOUR}</div>{four_svg()}",
-             f"<div>{explain.format(q=nutshell.q(tip), uere=uere, **_made_from(doc))}</div>",
+             f"<div>{explain.format(q=nutshell.q(tip), **_made_from(doc))}</div>",
              '<dl class="nut-kv cov-how">' + "".join(f"<dt>{k}</dt><dd>{v.format(**words)}</dd>" for k, v in ns.GEO_HOW.items())
              + "</dl>"]
     return steps
