@@ -148,9 +148,9 @@ def test_build_shape_and_json(monkeypatch):
     monkeypatch.setattr(cd, "cells", lambda name: (np.array([20.0]), np.array([80.0])))
     now = datetime(2026, 12, 18, 0, 41, 7, tzinfo=timezone.utc)
     payload = cd.build("GPS", result, DAY, reading=reading, now=now)
-    keys = {"version", "constellation", "made", "day", "start", "window_minutes", "windows", "mask_deg", "uere_m",
+    keys = {"version", "constellation", "made", "day", "start", "window_minutes", "windows", "mask_deg",
             "grid_deg", "regional", "area", "elements", "points", "sets"}
-    assert keys <= set(payload)
+    assert keys <= set(payload) and "uere_m" not in payload
     assert payload["windows"] == 1440 // ns.COVERAGE_WINDOW_MINUTES
     assert payload["version"] == 2
     case = payload["sets"][0]["cases"][ns.COVERAGE_CASE]
@@ -341,3 +341,8 @@ def test_the_drawing_file_keeps_each_square_s_best_worst_and_mean_only(monkeypat
     assert fine["best"] == cd.summary(pdop)["best"]   # each square its own day, worked out at its own centre
     assert cd.fine_file("BeiDou-3", DAY) == f"{ns.GEO_BEIDOU_NAME}-fine-2026-12-03"
     json.dumps(fine)
+
+
+def test_the_daily_file_carries_no_assumed_range_error():
+    # 21 Dec: a constant 5 m standing in for each satellite's own range error is gone (data or no data)
+    assert not hasattr(gs, "UERE_M")

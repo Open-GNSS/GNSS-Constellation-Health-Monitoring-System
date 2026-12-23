@@ -74,6 +74,7 @@ FUNNEL_SAYS = {"tracked": "tracked", "scored": "scored", "set_aside": "set aside
                "new": "new since {date}: scored once settled in its slot",
                "in": {"slot": "inside its longitude deadband", "plane": "in step in its plane"},
                "off": {"slot": "outside its longitude deadband", "plane": "out of step in its plane"},
+               "not_in_service": "{placed}, but its operating status is {status}",
                "unjudged": "position not judged", "healthy": "score {score}: healthy",
                "low": "score {score}: below {low}", "earlier": "out at an earlier step"}
 FUNNEL_KEY = [("ok", "passes"), ("drop", "drops out here"), ("idle", "not judged"), ("out", "out at an earlier step")]
@@ -131,7 +132,7 @@ GEO_KEY_NONE = "no position"
 COVERAGE_CASE = "alone/single"
 GEO_MEASURE = "metres"
 # metres: position error, 3D, one standard deviation, from uere-model's day_cases (ui/uere_data.py); its bands are the
-# Geometry page's metres_status (#368), PDOP's band edges × gs.UERE_M (ui/nutshell_geometry.py bands).
+# position-error steps Geometry's numbers use, gs.METRE_SCALE (ui/nutshell_geometry.py bands).
 GEO_MEASURES = {"pdop": {"name": "PDOP", "unit": "", "places": 2, "step": 0.1, "bottom": 1, "top": 25,
                          "chart_floor": 6, "chart_edges": 3},
                 "metres": {"name": "position error", "unit": " m", "places": 1, "step": 0.4, "bottom": 0.5, "top": 100,
@@ -197,7 +198,8 @@ GEO_FOUR = ("A phone's blue dot comes from its GNSS receiver timing radio signal
             "distance: <mark>3</mark> pin down the place, a <mark>4th</mark> corrects the receiver's own cheap clock.")
 GEO_FOUR_LABELS = ("4 in view: a position", "3 in view: none")
 GEO_PDOP = ("Where the satellites sit matters too: bunched in one patch of sky they blur the fix. That blur is "
-            "<b>PDOP</b>{q}, and the error is about <span class=\"nut-mono\">PDOP × {uere:g} m</span>.")
+            "<b>PDOP</b>{q}, and the error is about <span class=\"nut-mono\">PDOP × each satellite's range error"
+            "</span>, which the Geometry page works out per satellite every day.")
 GEO_METRES = ("Each tile's number is its <b>position error</b>{q}: the 3D error, one standard deviation, of a fix that "
               "weights every satellite in view by its own range error (UERE). Each satellite's UERE is the root-sum-"
               "square of four terms: <b>signal in space</b> ({sis}); <b>ionosphere</b>, measured, the {iono} map of "
@@ -289,10 +291,10 @@ TIPS = {
                     "Further off, the figure of eight grows and the ground track moves.", "inclination"),
     "pdop": ("PDOP, position dilution of precision",
              [("What", "how much the satellites' spread across the sky multiplies each range error into position error"),
-              ("Spread out", "PDOP about 1.5: position error near 8 m"),
-              ("Bunched", "PDOP 6: near 30 m"),
+              ("Spread out", "PDOP about 1.5"),
+              ("Bunched", "PDOP 6"),
               ("Limit", "6: above it the GPS standard stops counting a place as served")],
-             "Position error ≈ PDOP × 5 m assumed range error.", "pdop"),
+             "Position error ≈ PDOP × each satellite's range error (the Geometry page).", "pdop"),
     "metres": ("Position error, 3D, one standard deviation",
                [("What", "how far a fix from this constellation alone lands from the true place, at this moment"),
                 ("Signal in space", "measured, published, per constellation"),

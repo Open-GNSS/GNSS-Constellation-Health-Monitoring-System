@@ -118,10 +118,6 @@ DOP_MEASURES = [
     ("VDOP", "Vertical", "where you are up and down"),
     ("TDOP", "Time", "the receiver's own clock"),
 ]
-# Overview's Geometry card only (ui/nutshell_geometry.py), until it reads the daily position-error files as Geometry
-# does (ui/uere_data.py): ASSUMPTION, about 5 m (one standard deviation) of user equivalent range error, single
-# frequency (Kaplan and Hegarty, Understanding GPS/GNSS, 3rd ed., 2017; GPS.gov). Geometry no longer uses it.
-UERE_M = 5.0
 # Position error's colour scale: one table for Geometry's numbers and Overview's coverage maps (ui/figures/geometry.py
 # metre_step). The good-to-bad order readers know from air-quality maps: the US EPA Air Quality Index colours, green,
 # yellow, orange, red, purple, maroon (EPA, Technical Assistance Document for the Reporting of Daily Air Quality - the

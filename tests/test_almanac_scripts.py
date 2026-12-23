@@ -54,6 +54,7 @@ class FakeAPI:
 
 
 GSC_SAVED = Path(__file__).parent / "fixtures" / "gsc"   # the GSC page and notices, saved (tests/test_almanac_gsc.py)
+NANU_SAVED = Path(__file__).parent / "fixtures" / "navcen"
 
 
 @pytest.fixture(autouse=True)
@@ -62,6 +63,10 @@ def saved_gsc_pages(monkeypatch):
     out on 3.12). read_gsc binds requests.get when it is defined, so patching requests.get never reached it."""
     real = script.read_gsc
     monkeypatch.setattr(script, "read_gsc", lambda *, get=None, directory=None: real(directory=directory or GSC_SAVED))
+    # the same for NAVCEN: the saved advisory and NANUs (tests/test_almanac_nanu.py), never navcen.uscg.gov
+    real_nanu = script.read_nanu
+    monkeypatch.setattr(script, "read_nanu", lambda *, get=None, directory=None, now=None:
+                        real_nanu(directory=directory or NANU_SAVED))
 
 
 @pytest.fixture
