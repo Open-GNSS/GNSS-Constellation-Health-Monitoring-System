@@ -105,7 +105,8 @@ def test_the_store_is_built_from_the_archive_and_the_registry(tmp_path):
     assert store.execute("SELECT name, reliability FROM source WHERE id = 'operator.example'").fetchall() == [("operator.example", None)]
     assert store.execute("SELECT name, reliability FROM source WHERE id = 'files.igs.org'").fetchall() == [("International GNSS Service (IGS)", "B")]
     assert store.execute("SELECT COUNT(*) FROM satellite").fetchone() == (len(read_table(REGISTRY_SATELLITES_FILE)),)
-    assert store.execute("SELECT signal_id_now, slot FROM satellite WHERE svn = 'C217'").fetchone() == ("C04", "140E")
+    c217 = next(row for row in read_table(REGISTRY_SATELLITES_FILE) if row["svn"] == "C217")
+    assert store.execute("SELECT signal_id_now, slot FROM satellite WHERE svn = 'C217'").fetchone() == (c217["signal_id_now"], c217["slot"])
     assert store.execute("PRAGMA foreign_key_check").fetchall() == []
 
 

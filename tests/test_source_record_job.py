@@ -6,6 +6,7 @@ from pathlib import Path
 from evidence import jobs
 from evidence.archive import record
 from evidence.news_settings import RECORD_GRADED_BY
+from evidence.settings import SOURCE_CANDIDATE_COLUMNS
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 import build_source_record  # noqa: E402
@@ -33,6 +34,7 @@ def test_build_source_record_script_writes_record_grades_rejected_and_report(tmp
     record_file = tmp_path / "source_record.csv"
     grade_file = tmp_path / "source_grades.csv"
     rejected_file = tmp_path / "source_record_rejected.csv"
+    candidate_file = tmp_path / "source_candidates.csv"
     report_file = tmp_path / "report.md"
     _write_rows(record_file, build_source_record.source_record.RECORD_COLUMNS, [
         {"source_id": "press.example", "address": "https://press.example/a", "published_at": "2026-10-09",
@@ -47,10 +49,15 @@ def test_build_source_record_script_writes_record_grades_rejected_and_report(tmp
          "graded_on": "2026-10-01", "reason": "old"},
     ])
     _write_rows(rejected_file, build_source_record.SOURCE_RECORD_REJECTED_COLUMNS, [])
+    blank = dict.fromkeys(SOURCE_CANDIDATE_COLUMNS, "")
+    _write_rows(candidate_file, SOURCE_CANDIDATE_COLUMNS, [
+        {**blank, "source_id": "press.example", "address": "https://press.example/{year}/feed/", "standing": "provisional"},
+        {**blank, "source_id": "other.example", "address": "https://other.example/feed/", "standing": "provisional"}])
 
     monkeypatch.setattr(build_source_record, "SOURCE_RECORD_FILE", record_file)
     monkeypatch.setattr(build_source_record, "SOURCE_GRADES_FILE", grade_file)
     monkeypatch.setattr(build_source_record, "SOURCE_RECORD_REJECTED_FILE", rejected_file)
+    monkeypatch.setattr(build_source_record, "SOURCE_CANDIDATES_FILE", candidate_file)
     monkeypatch.setattr(build_source_record, "REGISTRY_SATELLITES_FILE", "unused.csv")
     monkeypatch.setattr(build_source_record, "read_table", lambda _path: [])
     monkeypatch.setattr(sys, "argv", ["build_source_record.py", "--archive", str(archive), "--report", str(report_file),
@@ -64,8 +71,12 @@ def test_build_source_record_script_writes_record_grades_rejected_and_report(tmp
         grade_rows = list(csv.DictReader(handle))
     with open(rejected_file, newline="", encoding="utf-8") as handle:
         rejected_rows = list(csv.DictReader(handle))
+    with open(candidate_file, newline="", encoding="utf-8") as handle:
+        candidates = [(row["address"], row["standing"]) for row in csv.DictReader(handle)]
     report = report_file.read_text(encoding="utf-8")
 
+    # A graded source's candidate row says so; an ungraded one stays, and {year} stays a pattern (6, 13 and 20 Dec 2026).
+    assert candidates == [("https://press.example/{year}/feed/", "graded"), ("https://other.example/feed/", "provisional")]
     assert len(record_rows) == 3
     assert next(row for row in grade_rows if row["source_id"] == "press.example")["reliability"] == "D"
     assert rejected_rows == []
@@ -79,8 +90,10 @@ def test_source_record_workflow_schedule_branch_label_and_added_files():
     assert jobs.schedules("source-record.yml") == {"": ["0 2 * * 0"]}
     assert "git switch -C source-record" in workflow
     assert '--label "decision: source grade"' in workflow
-    assert "git add evidence/source_record.csv evidence/source_grades.csv evidence/source_record_rejected.csv" in workflow
-    assert "git diff --quiet -- evidence/source_record.csv evidence/source_grades.csv evidence/source_record_rejected.csv" in workflow
+    tables = ("evidence/source_record.csv evidence/source_grades.csv evidence/source_record_rejected.csv "
+              "evidence/source_candidates.csv")
+    assert f"git add {tables}\n" in workflow
+    assert f"git diff --quiet -- {tables};" in workflow
 
 
 def test_a_rejection_is_traced_to_its_source_through_the_open_proposals_own_findings():

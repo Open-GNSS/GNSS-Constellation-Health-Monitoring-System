@@ -3,6 +3,8 @@ import json
 import re
 from pathlib import Path
 
+import pytest
+
 from almanac import decider, settings
 from ui import almanac_risk, almanac_status
 from ui.overview_settings import LOSS_ALL, LOSS_NONE, LOSS_SOME
@@ -11,6 +13,7 @@ from evidence.registry_tables import dashboard_systems
 from tests.test_almanac_risk import AT, golden_inputs, evidence, live_inputs, rows
 
 FIXTURE = Path(__file__).parent / "fixtures" / "almanac_risk_snapshot.json"
+pytestmark = pytest.mark.usefixtures("reviewed_registry")   # the snapshots here are built from that copy
 FORBIDDEN = re.compile(
     r"\b(S[0-6]|P[0-3]|C1|risk_[0-9]|operating_status|design_life|evidence_sha256|used_fraction)\b")
 

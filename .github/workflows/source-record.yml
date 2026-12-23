@@ -74,7 +74,7 @@ jobs:
       - name: Did anything change?
         id: tables
         run: |
-          if git diff --quiet -- evidence/source_record.csv evidence/source_grades.csv evidence/source_record_rejected.csv; then
+          if git diff --quiet -- evidence/source_record.csv evidence/source_grades.csv evidence/source_record_rejected.csv evidence/source_candidates.csv; then
             echo "Nothing changed in the checked-claims record. No proposal needed."
             echo "changed=false" >> "$GITHUB_OUTPUT"
           else
@@ -95,7 +95,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git switch -C source-record
-          git add evidence/source_record.csv evidence/source_grades.csv evidence/source_record_rejected.csv
+          git add evidence/source_record.csv evidence/source_grades.csv evidence/source_record_rejected.csv evidence/source_candidates.csv
           git commit -m "Source grades from the record of checked claims"
           git push --force origin source-record
           if [ -n "$(gh pr list --head source-record --state open --json number --jq '.[].number')" ]; then

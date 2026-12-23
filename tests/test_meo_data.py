@@ -68,7 +68,7 @@ def test_celestrak_rows_alone_make_a_history_when_there_is_no_history_file():
     assert frames[0]["SEMIMAJOR_AXIS"].iloc[0] == pytest.approx(29600.108, abs=0.001)
 
 
-def test_two_neighbours_are_scored_on_their_gap_and_the_rest_are_named_as_missing():
+def test_two_neighbours_are_scored_on_their_gap_and_the_rest_are_named_as_missing(reviewed_registry):
     result = assess_meo("Galileo", NOW, fresh=fresh(GSAT0101, GSAT0102))
     rows = {row["name"]: row for row in result["rows"]}
 
@@ -113,20 +113,20 @@ def test_a_satellite_with_no_part_worked_out_has_no_score_and_the_page_still_dra
     assert meo_overview.tiles(result)["GSAT0101"][1] is False   # not counted as healthy
 
 
-def test_elements_much_older_than_the_rest_are_named():
+def test_elements_much_older_than_the_rest_are_named(reviewed_registry):
     old = {**GSAT0102, "EPOCH": (datetime(2026, 10, 16) - timedelta(days=9)).isoformat(timespec="microseconds")}
 
     assert assess_meo("Galileo", NOW, fresh=fresh(GSAT0101, old))["warnings"] == [
         "Orbit data over 7 days older than the rest: GSAT0102"]
 
 
-# COSMOS 2620 (R809, launched Sep 2026): the registry gives it no plane or slot yet, so no part can be scored.
+# COSMOS 2620 (R809, launched Sep 2026): the registry gave it no plane or slot at first, so no part could be scored.
 # Its round(None) once stopped every page that loads GLONASS, the World map among them.
 COSMOS_2620 = {**GSAT0101, "OBJECT_NAME": "COSMOS 2620", "NORAD_CAT_ID": 100744, "MEAN_MOTION": 2.13102,
                "INCLINATION": 64.8}
 
 
-def test_a_satellite_the_registry_gives_no_plane_is_kept_with_no_score():
+def test_a_satellite_the_registry_gives_no_plane_is_kept_with_no_score(reviewed_registry):
     result = assess_meo("GLONASS", NOW, fresh=fresh(COSMOS_2620))
     row = result["rows"][0]
 
