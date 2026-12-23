@@ -5,7 +5,10 @@
 # dashboard reads; it never touches main. One more step reads six IGS stations' observation files for the same
 # day and publishes signals_heard.json there too: which signals each satellite was heard sending. That step may
 # fail without stopping the orbit files (the dashboard then says the result is not available). The fitted
-# records are this project's own fit to the IGS broadcast file, not CelesTrak or Space-Track data. Healthchecks.io comes last, so it covers the publish.
+# records are this project's own fit to the IGS broadcast file, not CelesTrak or Space-Track data. Two more steps,
+# allowed to fail the same way, measure the records fitted one to three days earlier against today's broadcast orbit
+# (archive/orbits/fit-accuracy/<day>.json) and pool every archived day into fit_accuracy.json (scripts/fit_accuracy.py).
+# Healthchecks.io comes last, so it covers the publish.
 
 name: RINEX check
 
@@ -58,6 +61,13 @@ jobs:
           python scripts/orbit_record_gap.py ${DAY_INPUT:+--day "$DAY_INPUT"} --json "$RUNNER_TEMP/gap.json" --fitted "$RUNNER_TEMP/fitted.json" --previous-fitted-dir archive/orbits/fitted --summary-out "$RUNNER_TEMP/gap-summary.txt" > "$RUNNER_TEMP/gap.md"
           echo "day=$(jq -r '.day' "$RUNNER_TEMP/gap.json")" >> "$GITHUB_OUTPUT"
 
+      - name: Measure the records fitted one to three days ago against today's broadcast orbit
+        id: accuracy
+        continue-on-error: true
+        env:
+          DAY: ${{ steps.gap.outputs.day }}
+        run: python scripts/fit_accuracy.py measure --day "$DAY" --fitted-dir archive/orbits/fitted --today-fitted "$RUNNER_TEMP/fitted.json" --out "$RUNNER_TEMP/fit-accuracy-day.json"
+
       - name: Measure which signals each satellite was heard sending
         id: signals
         continue-on-error: true
@@ -81,6 +91,10 @@ jobs:
             if [ -f "$RUNNER_TEMP/fitted.json" ]; then
               mkdir -p orbits/fitted
               cp "$RUNNER_TEMP/fitted.json" "orbits/fitted/$DAY.json"
+            fi
+            if [ -f "$RUNNER_TEMP/fit-accuracy-day.json" ]; then
+              mkdir -p orbits/fit-accuracy
+              cp "$RUNNER_TEMP/fit-accuracy-day.json" "orbits/fit-accuracy/$DAY.json"
             fi
             CHANGED=$(tr -d '\n' < "$RUNNER_TEMP/gap-summary.txt")
           else
@@ -107,6 +121,9 @@ jobs:
           if [ -f "orbits/fitted/$DAY.json" ]; then
             git add "orbits/fitted/$DAY.json"
           fi
+          if [ -f "orbits/fit-accuracy/$DAY.json" ]; then
+            git add "orbits/fit-accuracy/$DAY.json"
+          fi
           if git diff --cached --quiet; then
             echo "No archive changes to commit."
             exit 0
@@ -114,6 +131,14 @@ jobs:
           git commit --quiet -m "RINEX check run: $RESULT"
           # The archive job may have saved meanwhile; it never touches these files.
           git push --quiet || { git pull --rebase --quiet && git push --quiet; }
+
+      - name: Pool every archived day of fitted-record accuracy
+        # After the archive copy, so today's measurement and fit are in the folders it reads.
+        if: success() && !inputs.day
+        continue-on-error: true
+        env:
+          ORBIT_HISTORY_DIR: archive/orbits/space-track-history
+        run: python scripts/fit_accuracy.py sum --dir archive/orbits/fit-accuracy --fitted-dir archive/orbits/fitted --out "$RUNNER_TEMP/fit_accuracy.json"
 
       - name: Publish today's derived gap and signals JSON to orbit-checks
         # A re-run of a past day goes to the archive only, so it never replaces the newer files the dashboard reads.
@@ -144,6 +169,12 @@ jobs:
             git add signals_heard.json
           else
             echo "::warning::No signals_heard.json today: the signals step failed. The branch keeps yesterday's."
+          fi
+          if [ -f "$RUNNER_TEMP/fit_accuracy.json" ]; then
+            cp "$RUNNER_TEMP/fit_accuracy.json" fit_accuracy.json
+            git add fit_accuracy.json
+          else
+            echo "::warning::No fit_accuracy.json today: the fitted-record accuracy steps failed. The branch keeps yesterday's."
           fi
           if git diff --cached --quiet; then
             echo "No orbit-checks changes to commit."

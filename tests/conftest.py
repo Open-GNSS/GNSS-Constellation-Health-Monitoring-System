@@ -24,6 +24,7 @@ def private_celestrak_copy(monkeypatch, tmp_path):
                                               "note": "ok"})
     monkeypatch.setattr(data, "orbit_gap", lambda: {})
     monkeypatch.setattr(data, "fitted_orbits", lambda: {})
+    monkeypatch.setattr(data, "fit_accuracy", lambda: {})
     monkeypatch.setattr(data, "signals_heard", lambda: {})
     monkeypatch.setattr(uere_data, "published", lambda name, day: {})   # no daily position-error file, unless a test gives one
     uere_data.window.clear()   # nor one kept from another test
