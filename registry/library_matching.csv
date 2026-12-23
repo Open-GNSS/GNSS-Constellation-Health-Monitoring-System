@@ -1,6 +1,6 @@
 system,registry_satellites,registry_found_in_gcat,registry_not_in_gcat,also_found_by_programme,found_by_programme_only,registry_and_programme_disagree
 GPS,80,80,0,80,0,0
-GLONASS,102,100,2,100,47,0
+GLONASS,103,100,3,100,47,0
 Galileo,36,36,0,36,0,0
 BeiDou,60,60,0,60,4,0
 NavIC,11,10,1,10,1,0
