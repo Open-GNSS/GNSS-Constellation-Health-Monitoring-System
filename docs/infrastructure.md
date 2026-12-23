@@ -152,7 +152,7 @@ Its secrets, set with `npx wrangler secret put <NAME>` from `cloudflare/clock/`,
 
 | Secret | What | Unset |
 |---|---|---|
-| `GITHUB_TOKEN` | A fine-grained GitHub token that can only start this repository's workflows (steps below) | Every due job fails to start, and the log says so |
+| `GITHUB_TOKEN` | A fine-grained GitHub token that can only start this repository's workflows and read its branches (steps below) | Every due job fails to start, every branch the watchdog reads fails, and the log says so |
 | `HEALTHCHECKS_PING_KEY` | The project's Healthchecks.io ping key, the same value as the repository secret | No pings; failures are only in the log |
 
 To make or renew the token (it expires; when it does, every start fails with GitHub's 401 and the `clock` check emails):
@@ -163,8 +163,10 @@ To make or renew the token (it expires; when it does, every start fails with Git
 3. Resource owner: **Open-GNSS**.
 4. Expiration: Custom, one year from today (the longest GitHub allows). Write the date in the table below.
 5. Repository access: Only select repositories › `GNSS-Constellation-Health-Monitoring-System`. Nothing else.
-6. Permissions › Repository permissions › **Actions: Read and write**. Leave every other permission at No access
-   (GitHub adds Metadata: Read-only by itself).
+6. Permissions › Repository permissions › **Actions: Read and write** (start and list runs) and **Contents: Read-only**
+   (the watchdog reads each data branch's newest commit). Leave every other permission at No access (GitHub adds
+   Metadata: Read-only by itself). A token without Contents shows as `FAILED to watch coverage: GitHub answered 403 …`
+   on every tick, and the `clock` check emails.
 7. Generate token and copy it. If the organisation asks for approval, approve it under the organisation's Settings ›
    Personal access tokens › Pending requests.
 8. In a terminal, from `cloudflare/clock/` in a checkout of this repository: `npx wrangler secret put GITHUB_TOKEN`,
@@ -241,6 +243,6 @@ copies live in the private archive repository (`-archive`).
 | GitHub | `Open-GNSS/GNSS-Constellation-Health-Monitoring-System` (the organisation's repository, public since 5 Dec 2026) and the private `Open-GNSS/GNSS-Constellation-Health-Monitoring-System-archive` (moved 5 Dec 2026) | repository secrets |
 | twitterapi.io (X posts; shut down for good 19 Dec 2026, X no longer scheduled) | key named `TWITTERAPI_IO_KEY` | repository secret, given only to the archive job's `x` and `all` runs (by hand) |
 | Healthchecks.io | ping key `HEALTHCHECKS_PING_KEY` | repository secret, and the clock Worker's secret of the same name |
-| GitHub token for the clock | fine-grained token `opengnss-clock` (Open-GNSS, this repository only, Actions: read and write); expires: *to be written when made* | the clock Worker's secret `GITHUB_TOKEN` |
+| GitHub token for the clock | fine-grained token `opengnss-clock` (Open-GNSS, this repository only, Actions: read and write, Contents: read); expires: *to be written when made* | the clock Worker's secret `GITHUB_TOKEN` |
 | Google Cloud (Compute Engine, always-free tier) | the server `opengnss` (e2-micro, `us-central1-a`): the dashboard and the console; the $1 budget alert; the uptime check | on the server: `/etc/opengnss/dashboard.env` (contact form, Space-Track), `/etc/opengnss/archive-read-key` (read-only archive key), and `/etc/opengnss/console-secrets.toml` (sign-in, GitHub token, Space-Track, Healthchecks.io; see `.streamlit/secrets.example.toml`) |
 | Cloudflare (OpenGNSS account) | the tunnel `opengnss`; the Workers `opengnss-newsletters` and `opengnss-clock` | its credentials, `/etc/cloudflared/<tunnel-id>.json` on the server |

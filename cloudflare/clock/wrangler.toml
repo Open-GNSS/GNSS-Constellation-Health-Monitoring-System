@@ -21,6 +21,6 @@ service = "opengnss-almanac"
 enabled = true
 
 # Secrets, never written here (npx wrangler secret put <NAME>):
-# GITHUB_TOKEN: a fine-grained token for this repository only, Actions: read and write (docs/infrastructure.md).
-#   Unset, every due job fails to start and the tick says so.
+# GITHUB_TOKEN: a fine-grained token for this repository only, Actions: read and write, Contents: read (the watchdog
+#   reads the data branches; docs/infrastructure.md). Unset, every due job fails to start and the tick says so.
 # HEALTHCHECKS_PING_KEY: the project's Healthchecks.io ping key (the same as the repository secret). Unset, no pings.

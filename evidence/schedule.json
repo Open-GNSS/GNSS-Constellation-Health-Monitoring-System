@@ -34,8 +34,17 @@
     {"workflow": "coverage-map.yml", "group": "", "cron": "20 7 * * *",
      "why": "07:20 UTC = 12:50 India time, five minutes after uere-map: today's file again with yesterday's ionosphere map, so Overview and Geometry read the same map all day"}
   ],
+  "about_watch": "The clock's watchdog. An engine's last write is its time in the Almanac's pointer (as_of), or, with a branch, that branch's newest commit. Past cadence_hours plus grace_hours of silence it starts the workflow (with its group) once in the next hour, then writes one line a day at 00:00 UTC in the clock's report. Each engine's own Healthchecks check emails when its runs fail or stop.",
   "watch": [
     {"engine": "status", "workflow": "almanac-status.yml", "cadence_hours": 24, "grace_hours": 6,
-     "why": "status writes daily; after six extra hours of silence, restart it once. Healthchecks almanac-write alerts if it stays silent"}
+     "why": "status writes daily; after six extra hours of silence, restart it once. Healthchecks almanac-write alerts if it stays silent"},
+    {"engine": "coverage", "branch": "coverage-data", "workflow": "coverage-map.yml", "cadence_hours": 16.25, "grace_hours": 2,
+     "why": "the coverage map runs at 23:35 and 07:20 UTC (about a minute each), so its longest wait is 16 h 15 min (07:20 to 23:35); two hours more without a new file and it is restarted: a missed 23:35 run is retried at about 01:35. Healthchecks coverage-map alerts"},
+    {"engine": "uere", "branch": "uere-data", "workflow": "uere-map.yml", "cadence_hours": 16.25, "grace_hours": 2,
+     "why": "the position-error map runs at 23:30 and 07:15 UTC (about 4 minutes each), so its longest wait is 16 h 15 min (07:15 to 23:30); two hours more without a new file and it is restarted. Healthchecks uere-map alerts"},
+    {"engine": "news", "branch": "news-data", "workflow": "archive.yml", "group": "news", "cadence_hours": 3, "grace_hours": 4,
+     "why": "news is collected every 3 hours and news-data changes when latest_news.json does; at 7 hours the News page says news is late (NEWS_LATE_HOURS), so restart the news group then. Healthchecks archive-news alerts"},
+    {"engine": "orbit checks", "branch": "orbit-checks", "workflow": "rinex-check.yml", "cadence_hours": 8, "grace_hours": 4,
+     "why": "every RINEX check run (06:00, 14:00, 22:00 UTC, up to 40 minutes) commits to orbit-checks, its check time included, even when BKG's file is late; 12 hours without one means a run failed, so restart it. A late IGS file shows as the day on the page, not here. Healthchecks rinex-check alerts"}
   ]
 }

@@ -15,6 +15,9 @@
 # with that group, at those times; GitHub's own schedule is not used, because it dropped or delayed many runs.
 
 name: Archive sources
+# Each run's title names its group: the clock's watchdog tells a news run from the others by the ": <group>" ending
+# (cloudflare/clock/worker.js ranSince). Keep that ending if this line changes.
+run-name: "Archive sources: ${{ inputs.group || 'all' }}"
 
 on:
   # Started by the clock (cloudflare/clock/) at the times in evidence/schedule.json; GitHub's own schedule drops runs.
