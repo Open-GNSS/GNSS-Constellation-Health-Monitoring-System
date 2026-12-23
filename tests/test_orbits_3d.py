@@ -81,6 +81,17 @@ def test_the_payload_has_one_entry_per_row_with_its_loop_position_slot_and_card(
     assert scene["land"] and all(abs(math.hypot(*p) - 1) < 0.01 for p in scene["land"])
 
 
+def test_a_satellite_judged_by_plane_with_no_slot_of_its_own_says_so_in_the_key_and_on_its_card(history):
+    """23 Dec: we know where it is, so "position not known" was untrue; a longitude slot's own words stay."""
+    row = {"name": "BeiDou-3 G4", "slot_lon": None, "actual_lon": None, "note": "", "state": palette.SLOT_UNKNOWN, "deviation_deg": None}
+    by_plane = {**row, "unjudged": ("no slot to check against", "no slot to check against: slot A2A not listed")}
+    drawn = orbit_view_payload([by_plane], history, None)["satellites"][0]
+    assert drawn["state"] == drawn["slot"] == "no slot to check against"   # the key and the card's chip
+    assert drawn["note"] == "slot A2A not listed" and drawn["status"] == "idle"
+    by_longitude = orbit_view_payload([row], history, None)["satellites"][0]
+    assert by_longitude["state"] == by_longitude["slot"] == palette.SLOT_UNKNOWN and by_longitude["note"] == ""
+
+
 def test_the_page_gets_earths_turn_so_it_can_say_which_longitude_faces_the_viewer(history):
     rows = slot_rows([{"Satellite": "BeiDou-3 G4", "Designated Lon (°)": 140.0}])
     scene = orbit_view_payload(rows, history, None)

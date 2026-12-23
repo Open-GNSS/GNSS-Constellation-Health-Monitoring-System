@@ -120,7 +120,11 @@ HOW = [
                                                                 "the plane, is outside the limit (one in a medium orbit)"),
                                  ("Not in its listed plane", "the IGS satellite file lists it in another plane"),
                                  ("Score under 80", "its orbit or its dependability scores under 80 of 100"),
-                                 ("Not in the broadcast file, position not known, no score",
+                                 ("Not in the broadcast file", "nothing to show it healthy, which is not a fault found"),
+                                 ("No slot to check against", "one in a medium orbit whose slot is not in our slot "
+                                                              "table, is shared with a satellite nearer it, or is not "
+                                                              "given; not a fault found"),
+                                 ("Position not known, no score",
                                   "nothing to show it healthy, which is not a fault found")],
          "mark:warn"),
         ("Not usable, by its operator", [("Means", "the operating status we hold for it says not usable"),

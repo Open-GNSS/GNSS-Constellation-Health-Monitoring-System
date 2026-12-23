@@ -73,10 +73,11 @@ FUNNEL_STEPS = {"tracked": "Tracked", "scored": "Scored", "slot": "In position",
 FUNNEL_SAYS = {"tracked": "tracked", "scored": "scored", "set_aside": "set aside: not scored",
                "new": "new since {date}: scored once settled in its slot",
                "in": {"slot": "inside its longitude deadband", "plane": "in step in its plane"},
-               "off": {"slot": "outside its longitude deadband", "plane": "out of step in its plane"},
+               "off": {"slot": "outside its longitude deadband", "plane": "off its listed plane, or out of step in it"},
                "not_in_service": "{placed}, but its operating status is {status}",
                "unjudged": "position not judged", "healthy": "score {score}: healthy",
-               "low": "score {score}: below {low}", "earlier": "out at an earlier step"}
+               "low": "score {score}: below {low}",
+               "unflagged": "not flagged healthy in its broadcast", "earlier": "out at an earlier step"}
 FUNNEL_KEY = [("ok", "passes"), ("drop", "drops out here"), ("idle", "not judged"), ("out", "out at an earlier step")]
 
 # ---- Geometry (ui/nutshell_geometry.py) ----

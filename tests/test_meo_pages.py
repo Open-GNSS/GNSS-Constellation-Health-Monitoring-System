@@ -80,6 +80,9 @@ def test_gps_opens_on_its_planes_without_tiles_and_the_switch_shows_the_tiles(mo
 
 
 def test_a_satellite_with_no_plane_in_the_registry_is_shown_with_no_score(monkeypatch, reviewed_registry):
+    from ui import orbit_section
+    drawn = []
+    monkeypatch.setattr(orbit_section, "render_belt", lambda rows, *args, **kwargs: drawn.extend(rows))
     row = celestrak.as_history_row(COSMOS_2620)
     monkeypatch.setattr(celestrak, "state", {"rows": {100744: [row]}, "listed": {100744}, "tried": FROZEN,
                                              "fetched": FROZEN, "ok": True, "failing_since": None, "copy_at": FROZEN})
@@ -89,6 +92,7 @@ def test_a_satellite_with_no_plane_in_the_registry_is_shown_with_no_score(monkey
     assert not at.exception
     assert any('<div class="part-title">No plane in the IGS satellite file · 1</div>' in body for body in htmls(at))
     assert any("0 of 1</span>" in body for body in htmls(at))
+    assert drawn[-1]["unjudged"][1] == "no slot to check against: no plane in the IGS satellite file"   # the 3D view's words
 
     at.button_group(key="meo_view").set_value("Satellites").run()
     tile = next(tile for tile in tiles(at) if "COSMOS 2620" in tile)
@@ -173,6 +177,10 @@ def test_a_listed_slot_without_a_spacing_check_says_why_not_that_the_slot_is_unl
     assert meo_overview.state_of(row(40, 12.0)) == (palette.SLOT_UNKNOWN, "away from its working height", None)
     assert meo_overview.state_of(row(100, 12.0)) == (palette.SLOT_UNKNOWN, "no neighbour to space against", None)
     assert meo_overview.state_of(row(100, None)) == (palette.SLOT_UNKNOWN, "slot B2 not listed", None)
+    # "no slot to check against" only where that is what is missing: these two have a slot of their own
+    assert meo_overview.unjudged(row(40, 12.0)) == ("away from its working height",) * 2
+    assert meo_overview.unjudged(row(100, 12.0)) == ("no neighbour to space against",) * 2
+    assert meo_overview.unjudged(row(100, None)) == ("no slot to check against", "no slot to check against: slot B2 not listed")
 
 
 @pytest.mark.parametrize("section", ["Position quality", "Sky and ground", "Orbit trends"])

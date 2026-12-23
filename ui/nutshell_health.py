@@ -8,7 +8,7 @@ from html import escape
 
 from analysis.commissioning import SETTLING_DAYS
 from evidence.registry_tables import judged_by_plane
-from ui import almanac_status, icons, limits, nutshell, sat_grid, surfaces, systems, three_measures
+from ui import almanac_status, icons, limits, nutshell, palette, sat_grid, surfaces, systems, three_measures
 from ui import nutshell_settings as ns
 from ui.home_settings import WEIGHT_TONES
 from ui.overview_settings import OPERATING_WORDS
@@ -82,25 +82,26 @@ def funnel(measured, result):
               + [("drop", says["new"].format(date=moving[n])) for n in columns[len(sats) + len(set_aside):]])
     gone = [("out", says["earlier"])] * (len(columns) - len(sats))
 
-    def placed(s):
-        status = s.get("operating_status")
-        if s.get("station") and not almanac_status.placed(status, True):
+    def placed(s):   # where it is, as "healthy" reads it; "station" also asks that it is not drifting there
+        state, status = s.get("state"), s.get("operating_status")
+        if state == palette.SLOT_IN and not almanac_status.placed(status, True):
             return "drop", says["not_in_service"].format(placed=says["in"][kind], status=OPERATING_WORDS.get(status, status))
-        return {True: ("ok", says["in"][kind]), False: ("drop", says["off"][kind])}.get(s.get("station"),
-                                                                                       ("idle", says["unjudged"]))
+        return {palette.SLOT_IN: ("ok", says["in"][kind]),
+                palette.SLOT_OFF: ("drop", says["off"][kind])}.get(
+                    state, ("idle", s["unjudged"][1] if s.get("unjudged") else says["unjudged"]))
 
-    def healthy(s):   # the summary's own word ("ok"), so the row's count is the headline's
+    def healthy(s, reached):   # the summary's own word ("ok"), so the row's count is the headline's
         score = s.get("score")
         if s.get("ok"):
             return "ok", says["healthy"].format(score=score)
-        if s.get("station") is False:
+        if reached != "ok":
             return "out", says["earlier"]
-        if score is None or score < ns.HEALTHY_FROM:
-            return "drop", says["low"].format(score="none" if score is None else score, low=ns.HEALTHY_FROM)
-        return "drop", says["unjudged"]
+        if score is not None and score >= ns.HEALTHY_FROM and s.get("broadcast") in ("bad", "silent"):
+            return "drop", says["unflagged"]
+        return "drop", says["low"].format(score="none" if score is None else score, low=ns.HEALTHY_FROM)
 
     in_pos = [placed(s) for s in sats] + gone
-    well = [healthy(s) for s in sats] + gone
+    well = [healthy(s, reached) for s, (reached, _) in zip(sats, in_pos)] + gone
     q = "" if kind == "plane" else nutshell.q("deadband")
 
     # the header's satellites (ui/almanac_status.py COUNTED, or all measured when no status was read): every row is

@@ -34,6 +34,8 @@ LABELS = {"plane": "Plane", "spacing": "Spacing", "inclination": "Inclination", 
 # For Compare: the parts the other systems do not have, (label, column of the health table).
 PARTS = [("Plane", "_plane_score"), ("Spacing", "_spacing_score"), ("Height", "_height_score"),
          ("Eccentricity", "_ecc_score")]
+AWAY, ALONE = "away from its working height", "no neighbour to space against"   # not judged, though it has a slot
+NO_SLOT = "no slot to check against"   # we know where it is, but it has no slot of its own in the slot table
 # The groups that are not a plane of slots, by their title; any other group is "Plane <name>".
 NOT_PLANES = {EXTENDED: "Eccentric orbit", NO_PLANE: "No plane in the IGS satellite file"}
 
@@ -58,15 +60,26 @@ def state_of(row):
         return palette.SLOT_UNKNOWN, f"shares slot {row['slot']}; the satellite nearer it is measured", None
     # left out of the gaps (analysis/meo_geometry.py): passing through at another height, or alone in its plane
     if "height" in checks and checks["height"][4] < 100:
-        return palette.SLOT_UNKNOWN, "away from its working height", None
+        return palette.SLOT_UNKNOWN, AWAY, None
     if row["slot_at"] is not None:
-        return palette.SLOT_UNKNOWN, "no neighbour to space against", None
+        return palette.SLOT_UNKNOWN, ALONE, None
     return palette.SLOT_UNKNOWN, f"slot {row['slot']} not listed" if row["slot"] else "no slot given", None
 
 
+def unjudged(row):
+    """(short words, the same with the reason) for a satellite whose place in its plane is not judged; None for one
+    that is."""
+    state, words, _ = state_of(row)
+    if state != palette.SLOT_UNKNOWN:
+        return None
+    return (words, words) if words in (AWAY, ALONE) else (NO_SLOT, f"{NO_SLOT}: {words}")
+
+
 def healthy(row):
-    """A satellite judged by plane counts when its score is in the top band and it is not off its plane or out of step."""
-    return row["score"] is not None and row["score"] >= HEALTHY_FROM and state_of(row)[0] != palette.SLOT_OFF
+    """A satellite judged by plane counts when its score is in the top band and it is in step in its plane. One whose
+    place could not be judged is not said to be in step, as one judged by longitude slot is not said to be in its slot
+    (ui/system_summary.py in_slot_and_healthy)."""
+    return row["score"] is not None and row["score"] >= HEALTHY_FROM and state_of(row)[0] == palette.SLOT_IN
 
 
 def tiles(result, tags=None, calm=False, signals=None, checks=None, operating=None, as_of="",
@@ -289,7 +302,7 @@ def page(name, result, measured, verdict, funnel_html="", notices=None, notice_p
     _gaps(name, result, today)
     in_order = [row for members in planes.values() for row in members]
     rows = [{"name": row["name"], "slot_lon": None, "actual_lon": None, "note": "", "state": state,
-             "deviation_deg": off} for row in in_order for state, _, off in [state_of(row)]]
+             "deviation_deg": off, "unjudged": unjudged(row)} for row in in_order for state, _, off in [state_of(row)]]
     orbit_section.render_belt(rows, "3D", result["history"],
                               satellite_score.in_table(result["health"], measured["readings"]), name)
 
