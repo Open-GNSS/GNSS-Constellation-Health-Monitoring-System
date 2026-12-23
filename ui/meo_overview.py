@@ -21,8 +21,8 @@ from analysis.score_rules import STATUS_FROM
 from config.config import TRACKED_NOT_IN_REGISTRY
 from evidence.registry_tables import left_out_notice, new_on_dashboard
 from config.meo_nominal import MEANINGS, NOMINAL, PLANE_MEANINGS
-from ui import (almanac_risk, calm as calm_marks, official_status, orbit_age, orbit_section, palette, reveal,
-                satellite_score, shell, signals_view, surfaces, tooltip)
+from ui import (almanac_risk, almanac_status, calm as calm_marks, official_status, orbit_age, orbit_section, palette,
+                reveal, satellite_score, shell, signals_view, surfaces, tooltip)
 from ui.data import SATELLITES
 from ui.figures.plane_strip import plane_strip
 from ui.overview_settings import PART_TERMS, PLANE_LEGEND
@@ -195,9 +195,14 @@ def _outside(rows):
     return sum(bool(checks) for checks in over), [PART_TERMS[LABELS[m]] for m in LABELS if any(m in c for c in over)]
 
 
-def _counts(members):
-    """(in step, (outside a limit, which checks)) among one plane's satellites."""
-    return sum(state_of(row)[0] == palette.SLOT_IN for row in members), _outside(members)
+def _counts(members, operating=None):
+    """(in step, of how many, (outside a limit, which checks)) among one plane's satellites. In step and its
+    denominator follow ui/almanac_status.py, as the health header's count does: in step only when in service, out of
+    those in service, not usable or with no status. `operating`: the summary's {satellite: {"value": status}}; with
+    none read, every satellite counts."""
+    status = {row["name"]: ((operating or {}).get(row["name"]) or {}).get("value") for row in members}
+    in_step = sum(almanac_status.placed(status[row["name"]], state_of(row)[0] == palette.SLOT_IN) for row in members)
+    return in_step, sum(almanac_status.inside(status[row["name"]]) for row in members), _outside(members)
 
 
 def _fact(name, words, status, plane=""):
@@ -219,9 +224,10 @@ def _against(value, limit):
     return f"{abs(value):.1f}° · over {limit:g}°", "bad" if surfaces.band(part_score(value, limit)) == "bad" else "warn"
 
 
-def _plane_card(plane, members, drift, scored=None):
-    """One plane, plane-level only: its strip (scored: as _strip), how many in step and outside a limit (and which), and its drift."""
-    in_step, (outside, which) = _counts(members)
+def _plane_card(plane, members, drift, scored=None, operating=None):
+    """One plane, plane-level only: its strip (scored: as _strip), how many in step (of the satellites counted:
+    _counts) and outside a limit (and which), and its drift."""
+    in_step, counted, (outside, which) = _counts(members, operating)
     facts = [_fact("Outside a limit", f"{outside} · {', '.join(which)}" if outside else "none",
                    "warn" if outside else "ok", plane)]
     if plane in NOT_PLANES:   # not a plane of slots: no strip, nothing to be in step with or drift from
@@ -229,12 +235,16 @@ def _plane_card(plane, members, drift, scored=None):
                      '<span>No plane or slot given yet: nothing to score it against</span>')
         return surfaces.raised(f'<div class="facts">{"".join(facts)}</div>',
                                title=f"{NOT_PLANES[plane]} · {len(members)}")
-    out_of_step = any(state_of(row)[0] == palette.SLOT_OFF for row in members)
+    status = {row["name"]: ((operating or {}).get(row["name"]) or {}).get("value") for row in members}
+    # short of the count for a known reason: out of step, or in step but its operator's status keeps it out (not grey)
+    out_of_step = any(state_of(row)[0] == palette.SLOT_OFF or (
+        state_of(row)[0] == palette.SLOT_IN and almanac_status.inside(status[row["name"]])
+        and not almanac_status.placed(status[row["name"]], True)) for row in members)
     rate, offset = drift["rate"], drift["offset"]
     moving = "steady" if abs(rate) < 0.005 else f"{abs(rate):.2f}° a year" + (   # away from or back to the pattern;
         "" if abs(offset) < 0.05 else ", away" if rate * offset > 0 else ", back")   # neither from a node shown at 0.0°
-    in_step_status = "ok" if in_step == len(members) else "warn" if out_of_step else "idle"   # unknown is not ok
-    facts = [_fact("In step", f"{in_step} of {len(members)}", in_step_status, plane), *facts,
+    in_step_status = "ok" if in_step == counted else "warn" if out_of_step else "idle"   # unknown is not ok
+    facts = [_fact("In step", f"{in_step} of {counted}", in_step_status, plane), *facts,
              _fact("Node", *_against(offset, drift["offset_limit"]), plane),
              _fact("Drift", moving, "idle", plane),
              _fact("Gaps", *(_against(drift["gap"], drift["gap_limit"]) if drift["gap"] is not None
@@ -262,11 +272,11 @@ def page(name, result, measured, verdict, funnel_html="", notices=None, notice_p
         surfaces.show(_legend())
         drift = plane_drift(name, result["rows"])
         for plane, members in planes.items():
-            surfaces.show(_plane_card(plane, members, drift.get(plane), scored))
+            surfaces.show(_plane_card(plane, members, drift.get(plane), scored, measured.get("operating")))
     else:
         for plane, members in planes.items():
             line = reveal.count(len(members), "satellite") + ("" if plane in NOT_PLANES
-                                                             else f" · {_counts(members)[0]} in step")
+                                                             else " · {} of {} in step".format(*_counts(members, measured.get("operating"))[:2]))
             surfaces.show(surfaces.group_head(NOT_PLANES.get(plane, f"Plane {plane}"), line)
                           + f'<div class="calm-grid sat-grid" style="--calm-min:250px">'
                             f'{"".join(shown[row["name"]][0] for row in members)}</div>')
