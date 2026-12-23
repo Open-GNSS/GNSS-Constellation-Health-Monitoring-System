@@ -1,6 +1,7 @@
 """The dashboard news helpers: loading, safe markup, and pure filtering."""
 from datetime import datetime, timezone
 import json
+from pathlib import Path
 import re
 
 from ui import news as news_ui
@@ -198,3 +199,10 @@ def test_with_no_news_file_the_cards_claim_nothing_about_notices(monkeypatch):
     monkeypatch.setattr(news, "load_news", lambda: ({"items": [], "notices": held}, ""))
     notices, place = news.operator_notices("BeiDou-3 MEO")
     assert notices == held and "CSNO-TARC" in place["words"]
+
+
+def test_the_news_page_says_x_has_not_been_read_since_twitterapi_closed():
+    line = news_ui.x_closed_words()
+    assert "X posts not read since 19 Dec 2026 06:56 UTC" in line and "twitterapi.io shut down for good" in line
+    view = (Path(__file__).resolve().parent.parent / "views" / "news.py").read_text(encoding="utf-8")
+    assert 'surfaces.notice(news.x_closed_words(), "idle")' in view

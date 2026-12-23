@@ -18,6 +18,7 @@ else:
     zone = shell.viewer_zone()
     as_of = news.as_of_line(data.get("generated_at", ""), now, zone)
     surfaces.show(as_of)
+    surfaces.notice(news.x_closed_words(), "idle")   # to the notices inbox, as the other news notices
     if data.get("invalid_items", 0):
         surfaces.show(surfaces.notice(
             f'{data["invalid_items"]} news items in the news file (latest_news.json) were not in the expected shape and are not shown', "idle"))
