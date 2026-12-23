@@ -1,0 +1,29 @@
+name: Open Home after a restart
+
+# The server restarts the dashboard within a few minutes of a merge (server/update.sh). This opens Home once it has, so
+# the first visitor does not wait for it to be worked out (scripts/open_home.py). It changes nothing and never fails.
+on:
+  push:
+    branches: [main]
+    # server/update.sh restarts the dashboard for anything else
+    paths-ignore: ['docs/**', 'tests/**', 'console/**', 'admin.py', 'cloudflare/**', 'server/**', '**.md']
+
+permissions:
+  contents: read
+
+# One watcher: a newer merge's sees every restart the older one was waiting for
+concurrency:
+  group: open-home
+  cancel-in-progress: true
+
+jobs:
+  open:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install -q "$(grep '^streamlit==' requirements.txt)"
+      - run: python scripts/open_home.py https://dashboard.opengnss.org --minutes 25

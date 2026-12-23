@@ -37,9 +37,7 @@ def _fresh_data_module():
     from ui import data as dashboard_data
 
     dashboard_data = importlib.reload(dashboard_data)
-    dashboard_data.orbit_gap.clear()
-    if hasattr(dashboard_data, "_realtime_copy"):
-        dashboard_data._realtime_copy.clear()
+    dashboard_data._published_gap.clear()
     return dashboard_data
 
 
