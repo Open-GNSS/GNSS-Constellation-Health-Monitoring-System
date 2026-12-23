@@ -152,7 +152,9 @@ def test_a_satellite_whose_place_in_its_plane_is_not_judged_is_not_counted_in_st
     assert _narrows(measured, result, monkeypatch)[2:] == [{"HELD"}, {"HELD"}] and measured["healthy"] == 1
     monkeypatch.undo()
     html = nh.funnel(measured, result)
-    assert html.count("<b>UNLISTED</b><br>position not judged") == html.count("<b>SHARING</b><br>position not judged") == 1
+    # we know where they are: what is missing is a slot of their own to check them against
+    assert "<b>UNLISTED</b><br>no slot to check against: slot A2F not listed" in html
+    assert "<b>SHARING</b><br>no slot to check against: shares slot A1; the satellite nearer it is measured" in html
     assert "<b>OFF</b><br>off its listed plane, or out of step in it" in html
 
 

@@ -48,7 +48,7 @@ HEAT_IN_SERVICE = ("in service", {"in service": ("ok", "in service"), "not usabl
 HEAT_SAYS = ("says healthy", {"ok": ("ok", "flags itself healthy"), "bad": ("drop", "flags itself unhealthy"),
                               "silent": ("drop", "not in the broadcast file"), None: ("idle", "no broadcast check read")})
 HEAT_MATCH = ("flag matches our check", {True: "its flag matches our count", False: "its flag and our count disagree",
-                                         None: "no flag, or its position not judged"})
+                                         None: "no flag to compare"})
 HEAT_SET_ASIDE = "set aside: not scored"
 HEAT_KEY = [("ok", "passes"), ("drop", "fails"), ("idle", "not judged"), ("out", "set aside")]
 
@@ -120,7 +120,11 @@ HOW = [
                                                                 "the plane, is outside the limit (one in a medium orbit)"),
                                  ("Not in its listed plane", "the IGS satellite file lists it in another plane"),
                                  ("Score under 80", "its orbit or its dependability scores under 80 of 100"),
-                                 ("Not in the broadcast file, position not known, no score",
+                                 ("Not in the broadcast file", "nothing to show it healthy, which is not a fault found"),
+                                 ("No slot to check against", "one in a medium orbit whose slot is not in our slot "
+                                                              "table, is shared with a satellite nearer it, or is not "
+                                                              "given; not a fault found"),
+                                 ("Position not known, no score",
                                   "nothing to show it healthy, which is not a fault found")],
          "mark:warn"),
         ("Not usable, by its operator", [("Means", "the operating status we hold for it says not usable"),

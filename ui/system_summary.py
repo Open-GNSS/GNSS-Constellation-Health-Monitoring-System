@@ -84,7 +84,8 @@ def _plane_satellites(result):
             state = meo_overview.state_of(row)[0]
             orbit, station = _measured(row["parts"], "plane", state != palette.SLOT_OFF)
             sats.append({"name": row["name"], "group": str(row["plane"]), "score": row["score"], "state": state,
-                         "ok": meo_overview.healthy(row), "parts": dict(row["parts"]), "orbit": orbit, "station": station})
+                         "ok": meo_overview.healthy(row), "unjudged": meo_overview.unjudged(row),
+                         "parts": dict(row["parts"]), "orbit": orbit, "station": station})
     return sats
 
 

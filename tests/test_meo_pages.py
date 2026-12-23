@@ -173,6 +173,10 @@ def test_a_listed_slot_without_a_spacing_check_says_why_not_that_the_slot_is_unl
     assert meo_overview.state_of(row(40, 12.0)) == (palette.SLOT_UNKNOWN, "away from its working height", None)
     assert meo_overview.state_of(row(100, 12.0)) == (palette.SLOT_UNKNOWN, "no neighbour to space against", None)
     assert meo_overview.state_of(row(100, None)) == (palette.SLOT_UNKNOWN, "slot B2 not listed", None)
+    # "no slot to check against" only where that is what is missing: these two have a slot of their own
+    assert meo_overview.unjudged(row(40, 12.0)) == ("away from its working height",) * 2
+    assert meo_overview.unjudged(row(100, 12.0)) == ("no neighbour to space against",) * 2
+    assert meo_overview.unjudged(row(100, None)) == ("no slot to check against", "no slot to check against: slot B2 not listed")
 
 
 @pytest.mark.parametrize("section", ["Position quality", "Sky and ground", "Orbit trends"])

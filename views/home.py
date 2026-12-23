@@ -33,6 +33,12 @@ def _under(score, line):
     return score is not None and score < line
 
 
+def _unjudged(sat):
+    """(short words, the same with the reason) for a satellite whose position is not judged: by orbital plane, what is
+    missing is most often its slot (ui/meo_overview.py unjudged); by longitude slot, its current longitude."""
+    return sat.get("unjudged") or (palette.SLOT_UNKNOWN, palette.SLOT_UNKNOWN)
+
+
 def _reason(sat):
     """Why a satellite in service is not counted healthy: (its rule's place, words) for the first rule that applies,
     those measured or reported before those that are no data. The rules are ui/system_summary.py's; ui/home_settings.py
@@ -48,7 +54,7 @@ def _reason(sat):
              ("not in its listed plane", off and by_plane),   # the IGS satellite file names another plane
              (f"score under {HEALTHY_FROM:g}", _under(score, HEALTHY_FROM)),
              ("not in the broadcast file", sat.get("broadcast") == "silent"),
-             ("position not known", state == palette.SLOT_UNKNOWN),
+             (_unjudged(sat)[0], state == palette.SLOT_UNKNOWN),
              ("no score", score is None)]
     return next(((at, words) for at, (words, applies) in enumerate(rules) if applies), (len(rules), "not counted healthy"))
 
@@ -189,9 +195,15 @@ def _heat(system, index):
     rows.append(row(says, [aside if sat["group"] == "set aside" else said[sat.get("broadcast")] for sat in sats], "broadcast"))
     match, matched = HEAT_MATCH
     # a satellite whose position is not judged has no check of ours for its flag to match
-    agree = [None if sat.get("broadcast") not in ("ok", "bad") or sat["state"] == palette.SLOT_UNKNOWN
-             else (sat["broadcast"] == "ok") == sat["ok"] for sat in sats]
-    rows.append(row(match, [aside if sat["group"] == "set aside" else (state[a], matched[a]) for sat, a in zip(sats, agree)]))
+    def flag_match(sat):
+        if sat["group"] == "set aside":
+            return aside
+        flagged = sat.get("broadcast") in ("ok", "bad")
+        if flagged and sat["state"] == palette.SLOT_UNKNOWN:
+            return state[None], _unjudged(sat)[1]
+        agree = (sat["broadcast"] == "ok") == sat["ok"] if flagged else None
+        return state[agree], matched[agree]
+    rows.append(row(match, [flag_match(sat) for sat in sats]))
     head = (f'<div class="sg-l small muted">Check</div><div class="sg-n small muted">Pass</div>'
             f'<div class="small muted">Satellites</div><div class="sg-w small muted">{HEAT_WEIGHT_HEAD}</div>')
     return sat_grid.grid([sat["name"] for sat in sats], rows, f"home_heat_{index}", HEAT_KEY).replace(

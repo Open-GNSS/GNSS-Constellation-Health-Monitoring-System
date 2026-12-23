@@ -87,7 +87,8 @@ def funnel(measured, result):
         if state == palette.SLOT_IN and not almanac_status.placed(status, True):
             return "drop", says["not_in_service"].format(placed=says["in"][kind], status=OPERATING_WORDS.get(status, status))
         return {palette.SLOT_IN: ("ok", says["in"][kind]),
-                palette.SLOT_OFF: ("drop", says["off"][kind])}.get(state, ("idle", says["unjudged"]))
+                palette.SLOT_OFF: ("drop", says["off"][kind])}.get(
+                    state, ("idle", s["unjudged"][1] if s.get("unjudged") else says["unjudged"]))
 
     def healthy(s, reached):   # the summary's own word ("ok"), so the row's count is the headline's
         score = s.get("score")

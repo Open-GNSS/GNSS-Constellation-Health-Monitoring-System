@@ -34,6 +34,8 @@ LABELS = {"plane": "Plane", "spacing": "Spacing", "inclination": "Inclination", 
 # For Compare: the parts the other systems do not have, (label, column of the health table).
 PARTS = [("Plane", "_plane_score"), ("Spacing", "_spacing_score"), ("Height", "_height_score"),
          ("Eccentricity", "_ecc_score")]
+AWAY, ALONE = "away from its working height", "no neighbour to space against"   # not judged, though it has a slot
+NO_SLOT = "no slot to check against"   # we know where it is, but it has no slot of its own in the slot table
 # The groups that are not a plane of slots, by their title; any other group is "Plane <name>".
 NOT_PLANES = {EXTENDED: "Eccentric orbit", NO_PLANE: "No plane in the IGS satellite file"}
 
@@ -58,10 +60,19 @@ def state_of(row):
         return palette.SLOT_UNKNOWN, f"shares slot {row['slot']}; the satellite nearer it is measured", None
     # left out of the gaps (analysis/meo_geometry.py): passing through at another height, or alone in its plane
     if "height" in checks and checks["height"][4] < 100:
-        return palette.SLOT_UNKNOWN, "away from its working height", None
+        return palette.SLOT_UNKNOWN, AWAY, None
     if row["slot_at"] is not None:
-        return palette.SLOT_UNKNOWN, "no neighbour to space against", None
+        return palette.SLOT_UNKNOWN, ALONE, None
     return palette.SLOT_UNKNOWN, f"slot {row['slot']} not listed" if row["slot"] else "no slot given", None
+
+
+def unjudged(row):
+    """(short words, the same with the reason) for a satellite whose place in its plane is not judged; None for one
+    that is."""
+    state, words, _ = state_of(row)
+    if state != palette.SLOT_UNKNOWN:
+        return None
+    return (words, words) if words in (AWAY, ALONE) else (NO_SLOT, f"{NO_SLOT}: {words}")
 
 
 def healthy(row):

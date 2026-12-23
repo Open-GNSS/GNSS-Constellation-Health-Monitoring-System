@@ -366,7 +366,11 @@ def test_a_flag_is_not_set_against_a_satellite_whose_position_is_not_judged():
     off = {**sat("X1", ok=False), **base, "state": palette.SLOT_OFF}
     body = home._heat({"name": "GPS", "sats": [{**sat("H1"), **base}, unjudged, off], "burn_record": None}, 0)
     assert re.findall(r'<div class="sg-n">([^<]+)</div>', body)[-1] == "1 of 2"   # H1 of H1 and X1
-    assert "<b>U1</b><br>no flag, or its position not judged" in body
+    assert "<b>U1</b><br>position not known" in body   # judged by longitude slot, and no current longitude
+    by_plane = {**unjudged, "unjudged": ("no slot to check against", "no slot to check against: slot A2A not listed")}
+    body = home._heat({"name": "GPS", "sats": [by_plane, {**sat("N1"), **base, "broadcast": None}], "burn_record": None}, 0)
+    assert "<b>U1</b><br>no slot to check against: slot A2A not listed" in body and "position not known" not in body
+    assert "<b>N1</b><br>no flag to compare" in body
 
 
 def test_an_open_card_is_a_heat_map_of_its_satellites_a_column_each_in_name_order():
@@ -723,6 +727,8 @@ def test_a_satellite_not_counted_healthy_is_counted_under_the_first_reason_that_
     assert home._reason(sat(score=79.9, broadcast="silent"))[1] == "score under 80"
     assert home._reason(sat(broadcast="silent"))[1] == "not in the broadcast file"
     assert home._reason(sat(state=palette.SLOT_UNKNOWN, score=None))[1] == "position not known"
+    assert home._reason({**sat(state=palette.SLOT_UNKNOWN, parts={"plane": 100.0}),
+                         "unjudged": ("no slot to check against", "")})[1] == "no slot to check against"
     assert home._reason(sat(score=None, broadcast=None, status=None))[1] == "no score"
 
     # the face: one amber mark, its reasons after it in words, largest first (18 Dec: one mark, one meaning)
