@@ -56,6 +56,28 @@ def test_an_article_keeps_its_place_over_a_later_post_with_the_same_headline(tmp
     assert [i["address"] for i in latest_news(collected_items(tmp_path)[0])["items"]] == ["https://www.esa.int/brain"]
 
 
+def test_an_article_naming_no_system_does_not_push_out_a_post_that_does(tmp_path, monkeypatch):
+    site = {**ACCOUNT, "name": "ESA", "kind": "official feed", "address": "https://www.esa.int/feed"}
+    monkeypatch.setattr(news, "candidate_rows", lambda: [site, ACCOUNT])
+    headline = "Two more satellites are ready for their ride to orbit from Europe's Spaceport in French Guiana, where teams"
+    record(tmp_path, site["address"], FETCHED, 200, f"<rss><channel><item><title>{headline}</title><link>https://www.esa.int/x"
+           "</link><pubDate>Mon, 21 Dec 2026 10:00:00 +0000</pubDate></item></channel></rss>".encode())
+    record(tmp_path, ACCOUNT["address"], FETCHED, 200, feed(LONG))
+
+    assert [i["constellations"] for i in latest_news(collected_items(tmp_path)[0])["items"]] == [["Galileo"]]
+
+
+def test_a_site_is_described_by_a_feed_that_still_answers():
+    """The News page shows the note of a site's first row, so a closed feed never comes first while another one answers."""
+    first, answering = {}, set()
+    for row in candidate_rows():
+        first.setdefault(row["source_id"], row)
+        if row["check_status"] == "200":
+            answering.add(row["source_id"])
+
+    assert [s for s in sorted(answering) if first[s]["check_status"] == "404"] == []
+
+
 def test_every_bluesky_account_is_filed_under_an_outlet_already_graded_and_read_with_the_news():
     accounts = {row["address"]: row for row in candidate_rows() if row["kind"] == CANDIDATE_BLUESKY_KIND}
     grades = {row["source_id"]: row["reliability"] for row in read_source_grades()}

@@ -393,8 +393,8 @@ def latest_news(items):
     fetched = [_moment(item.get("fetched_at", "")) for item in items]
     newest_fetched = max((moment for moment in fetched if moment), default=None)
     today = newest_fetched.date() if newest_fetched else datetime(1970, 1, 1, tzinfo=timezone.utc).date()
-    # Old items go before the duplicate check, so an old copy never takes a recent one's place.
-    recent = [item for item in items if not _too_old(item, newest_fetched)]
+    # Items that would not be shown go before the duplicate check, so they never take the place of one that would.
+    recent = [item for item in items if not _too_old(item, newest_fetched) and _item_systems(item)]
     newest_first = sorted(recent, key=lambda item: item["published_at"] or item["fetched_at"], reverse=True)
     deduped, keys = [], []
     for item in newest_first:
