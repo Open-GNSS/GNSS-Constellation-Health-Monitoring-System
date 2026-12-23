@@ -151,6 +151,10 @@ STORY_STOP_WORDS = frozenset(
     "will has have how why what who more than up out about via amid".split())
 
 # X accounts (kind "X account" in source_candidates.csv), read through twitterapi.io (key: TWITTERAPI_IO_KEY).
+# twitterapi.io shut down for good on 19 Dec 2026 (every address answers 410 service_discontinued), so X is no longer
+# scheduled. The reader and every archived post stay; a replacement is the founder's decision.
+X_SERVICE_CLOSED = "2026-12-19"
+X_LAST_READ = "2026-12-19T06:56:41Z"   # the archive's last good X run (runs/archive.csv, 'archive x', result ok)
 X_API_URL = "https://api.twitterapi.io/twitter/tweet/advanced_search"
 # Only posts that name a navigation system (or an NVS satellite: "NVS-03") are read.
 X_POST_WORDS = "(GPS OR BeiDou OR Galileo OR GLONASS OR NavIC OR IRNSS OR NVS OR QZSS OR Michibiki)"

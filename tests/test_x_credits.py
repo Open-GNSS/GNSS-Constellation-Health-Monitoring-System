@@ -58,3 +58,16 @@ def test_http_401_and_non_integer_answers_write_nothing_and_hide_the_key(tmp_pat
 
     assert x_credits.run(tmp_path, opener=negative) == 0
     assert not (tmp_path / "runs" / "x_credits.csv").exists()
+
+
+def test_a_closed_service_says_so_and_writes_no_reading(tmp_path, monkeypatch, capsys):
+    # twitterapi.io shut down for good on 19 Dec 2026: every address answers 410 service_discontinued.
+    monkeypatch.setenv(x_credits.costs_settings.CREDITS_KEY_VARIABLE, "super-secret")
+
+    def gone(req, timeout):
+        raise error.HTTPError(req.full_url, 410, "Gone", hdrs=None, fp=None)
+
+    assert x_credits.run(tmp_path, opener=gone) == 0
+    said = capsys.readouterr().out
+    assert "closed for good" in said and "no reading written" in said and "super-secret" not in said
+    assert not (tmp_path / "runs" / "x_credits.csv").exists()

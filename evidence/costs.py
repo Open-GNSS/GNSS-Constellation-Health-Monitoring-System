@@ -44,7 +44,7 @@ def parse_credit_readings(text):
 
 def credit_use(rows, readings):
     """Measured monthly X credit use from the newest provider reading, or None when it cannot be said."""
-    if not readings:
+    if not readings or costs_settings.CREDIT_SERVICE_CLOSED:   # a closed service is no longer a monthly cost
         return None
     read_at, credits_left = max(readings, key=lambda row: row[0])
     since = _day(costs_settings.CREDITS_SINCE)
