@@ -216,7 +216,7 @@ def test_every_page_headline_counts_the_satellites_its_planes_count():
         if raised:
             assert f"{raised} of {len(satellites)} satellite" in line, (page, line)
         else:
-            assert "satellite" not in line, (page, line)
+            assert "high risk or out of service" not in line, (page, line)
         assert "1 of 1 planes" not in line and "1 planes" not in line, (page, line)
 
 
@@ -287,3 +287,18 @@ def test_a_high_risk_satellite_with_no_score_gets_no_score_clause():
                               "lost": LOSS_SOME.format(share="0.5%")}}
     row = _rows(almanac_risk.card_html("Galileo", _reading(snap), readings))[prn[high]]
     assert row.startswith("High risk.") and "its score" not in row
+
+
+def test_the_headline_says_how_many_satellites_no_plane_counts_and_what_they_lack():
+    """24 Dec: BeiDou-3's IGSO & GEO card read "4 of 7 satellites" on a page that tracks 10: three have no slot listed."""
+    html = almanac_risk.card_html("BeiDou-3", _reading(build_snapshot(live_inputs()[0])))
+    counted = int(re.search(r"of (\d+) satellites", _headline(html)).group(1))
+    left = len(almanac_status.dashboard_registry_rows("BeiDou-3")) - counted
+    assert left > 1 and _headline(html).endswith(f"{left} more have no slot listed and are in no plane here.")
+
+    def line(tracked, word="high"):
+        return almanac_risk._high_line([{"word": "Low risk", "inputs": {"satellites": {"E201": {"word": word}}}}], tracked)
+    assert line({"E201": None}).endswith("high risk or out of service.")   # no slot, but its orbit places it (medium orbit)
+    assert line({"E201": "A1", "E202": None}).endswith("1 more has no slot listed and is in no plane here.")
+    assert line({"E201": "A1", "E202": "A9"}).endswith("1 more is in no plane here.")   # it has a slot: no other reason is given
+    assert line({"E202": None}, "low") == "No plane is high risk. 1 satellite has no slot listed and is in no plane here."

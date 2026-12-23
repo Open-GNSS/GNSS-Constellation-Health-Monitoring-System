@@ -25,7 +25,7 @@ from analysis import burn_class_settings
 from analysis.burn_classes import ARTEFACT
 from evidence.registry_tables import judged_by_plane
 from ui import (burn_ledger, burn_record, data, forecast_explainer, measures, next_step, next_step_data,
-                nutshell_station, outlook, reveal, surfaces, time_range, tooltip)
+                nutshell_station, outlook, reveal, shell, surfaces, time_range, tooltip)
 from ui import station_settings as W
 from ui import station_story as story
 from ui.figures import burns as burn_figures, forecast_marks
@@ -165,13 +165,13 @@ def _medium(name, result, mine, window_days, today, params):
 chosen = chosen_constellations()
 if not chosen:
     surfaces.show('<p class="small">Pick satellites on the Overview to compare.</p>')
-    st.stop()
+    raise shell.PageEnd
 params = st.session_state["params"]
 try:
     results = {name: data.load(name, st.session_state["window_shown"], params) for name in chosen}
 except ValueError as error:
     surfaces.show(surfaces.notice(str(error), "warn", inline=True))
-    st.stop()
+    raise shell.PageEnd
 
 window_days = st.session_state["window_shown"]
 today = pd.Timestamp(datetime.now(timezone.utc).date())
@@ -183,7 +183,7 @@ for name, result in medium.items():
 if not results:
     reveal.footer("forecast_how", "how a manoeuvre is found, and what applies to a medium orbit",
                   forecast_explainer.body(slot=False, medium=True, thresholds=thresholds, words=W.MEDIUM_WORDS))
-    st.stop()
+    raise shell.PageEnd
 
 # ---- what the chapters are drawn from --------------------------------------------------------------------------------
 tables = {name: burn_record.classified(name, result) for name, result in results.items()}

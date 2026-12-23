@@ -76,7 +76,8 @@ def satellite_forecast(name, history, classes, now, tolerance=1.0, constellation
         out["last_burn"] = pd.Timestamp(east_west["window_end"].max())
         use &= epoch >= out["last_burn"].value            # after its last burn: before it, the drift was another one
     if use.sum() < N.FIT_MIN_RECORDS or (t[use].max() - t[use].min()) < N.FIT_MIN_SPAN_DAYS:
-        return {**out, "status": "settling"}
+        recent = "last_burn" in out and (as_of - out["last_burn"]).days < N.FIT_DAYS   # else no burn is the reason
+        return {**out, "status": "settling" if recent else "no_data"}
 
     relocated = (pd.Timestamp(east_west.loc[east_west["burn_class"] == burn_classes.RELOCATION, "window_end"].max())
                  if len(east_west) and (east_west["burn_class"] == burn_classes.RELOCATION).any() else None)
@@ -385,6 +386,12 @@ def constellation_line(forecasts, now):
 def reveal_count(n, word):
     """'1 satellite', '8 satellites'."""
     return f"{n} {word}{'' if n == 1 else 's'}"
+
+
+def plane_word(d):
+    """What a plane (plane_drift's dict) with no date for its limit is doing: moving back to its pattern, or steady."""
+    back = abs(d["rate"]) >= N.STEADY_DEG_PER_YEAR and d["offset"] * d["rate"] < 0 and abs(d["offset"]) >= 0.05
+    return "moving back" if back else "steady"
 
 
 def meo_line(system, drift, as_of, years_cap=N.MEO_YEARS_CAP):

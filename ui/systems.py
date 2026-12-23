@@ -31,3 +31,8 @@ def system_of(part):
 def part_name(part):
     """'MEO' for a part of a system with several; '' for a system that is one part."""
     return PARTS.get(system_of(part), {}).get(part, "")
+
+
+def full_name(part):
+    """The constellation's name with the part's beside it: 'BeiDou-3 IGSO & GEO'; 'GPS' for one that is one part."""
+    return f"{system_of(part)} {part_name(part)}".strip()

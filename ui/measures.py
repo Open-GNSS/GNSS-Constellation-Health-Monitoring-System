@@ -34,8 +34,10 @@ COLUMNS = [   # (heading, its tooltip read at a glance: (lead, [(icon, term, wor
         ("", "Geostationary", f"{limits.NOMINAL_HEIGHT_KM:,.0f} km"),
         ("", "Graveyard orbit", f"from {limits.SET_ASIDE_HEIGHT_KM:,.0f} km")], "")),
     ("Last manoeuvre", ("Last manoeuvre", [
-        ("", "What", "days since its last station-keeping manoeuvre, against its usual interval"),
-        ("", "Overdue", f"after {limits.OVERDUE_AFTER:g} times the usual interval")], "")),
+        ("", "What", "days since the last manoeuvre the score's own detector finds in up to 365 days of element sets, against "
+                     "the usual interval"),
+        ("", "Overdue", f"after {limits.OVERDUE_AFTER:g} times the usual interval"),
+        ("", "Station-keeping", "that page dates manoeuvres with another detector, so its dates can differ")], "")),
 ]
 # The Station-keeping table's columns: burns in the window, then the year the score reads.
 BURN_COLUMNS = [
@@ -187,7 +189,7 @@ def upkeep(health):
     score = as_number(health.get("_maintenance_score"))
     status = "idle" if score is None else surfaces.band(score)
     counts = (f"{health.get('EW Maneuvers', 0)} east-west and {health.get('NS Maneuvers', 0)} north-south manoeuvres in "
-              "the window")
+              "up to 365 days")
     gauge = (None if every is None or since is None
              else {"value": since, "low": 0.0, "high": every * limits.OVERDUE_AFTER, "floor": True, "tick": every})
     return cell("none" if since is None else f"{since:.0f} d ago", _every(every, since), status, counts, gauge)
@@ -223,9 +225,17 @@ def part_words(label, health, constellation, params):
 
 
 def outside(rows):
-    """(how many of the table's rows have a cell outside its limit, those columns' headings in lower case): a cell
-    marked warn or bad; "to confirm" and no data are idle, so neither counts."""
-    over = [{at for at, cell in enumerate(cells) if cell["status"] in ("warn", "bad")} for _, cells in rows]
+    """(how many of the table's rows have a cell outside its limit, those columns' headings in lower case): the cells
+    the table itself marks "outside", by its gauge or, without one, in its words; "to confirm" and no data are idle, so
+    neither counts. A Last manoeuvre is coloured by its score, so its colour alone is no limit."""
+    def past(cell):
+        if cell["status"] == "idle":
+            return False
+        if cell.get("gauge"):
+            return surfaces.gauge(status=cell["status"], **cell["gauge"])[1]
+        return cell["should"].endswith("outside")
+
+    over = [{at for at, cell in enumerate(cells) if past(cell)} for _, cells in rows]
     return sum(bool(columns) for columns in over), [heading.lower() for at, (heading, _) in enumerate(COLUMNS)
                                                      if any(at in columns for columns in over)]
 

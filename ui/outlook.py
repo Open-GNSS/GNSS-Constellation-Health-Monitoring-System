@@ -120,7 +120,7 @@ def planes(system, drift, as_of="", years_cap=N.MEO_YEARS_CAP, compact=False):
         if years is not None and years < years_cap:
             firsts.append((years, plane))
         tone = "warn" if years is not None and years < 1 else "accent" if years is not None and years < 5 else "ok"
-        value = ("past limit" if years == 0.0 else "steady" if years is None or years >= years_cap
+        value = ("past limit" if years == 0.0 else next_step.plane_word(d) if years is None or years >= years_cap
                  else f"≈ {years * 12:.0f} mo" if years < 1 else f"≈ {years:.0f} yr")
         arrow = "" if not moving_out else ("→" if offset >= 0 else "←")
         card = tooltip.glance(f"Plane {plane}", [("", "RAAN offset", f"{offset:+.2f}° of ±{limit:g}°"),

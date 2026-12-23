@@ -219,3 +219,13 @@ def test_the_news_page_says_x_has_not_been_read_since_twitterapi_closed():
     assert "X posts not read since 19 Dec 2026 06:56 UTC" in line and "twitterapi.io shut down for good" in line
     view = (Path(__file__).resolve().parent.parent / "views" / "news.py").read_text(encoding="utf-8")
     assert 'surfaces.notice(news.x_closed_words(), "idle")' in view
+
+
+def test_the_news_page_of_beidous_medium_orbit_part_reads_the_constellations_news():
+    """News is filed by constellation: filtered by the part's own name, BeiDou-3 MEO's page was empty (24 Dec)."""
+    from ui import systems
+    page = (Path(news_ui.__file__).parents[1] / "views" / "news.py").read_text(encoding="utf-8")
+    item = _item(constellations=["BeiDou-3"], published_at="2026-10-20T10:00:00Z")
+
+    assert systems.system_of("BeiDou-3 MEO") in item["constellations"]
+    assert 'filter_items(data["items"], shell.systems.system_of(scope),' in page

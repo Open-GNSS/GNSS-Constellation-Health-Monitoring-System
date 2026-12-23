@@ -617,6 +617,13 @@ def skeleton(rows=3):
             f'<i class="sk-block"></i>{lines}<i class="sk-line"></i><i class="sk-line short"></i></div>')
 
 
+def tally(reasons):
+    """"6 off its plane, 1 out of step" from {(the reason's place among the rules, its words): how many}: the largest
+    first, and the rules' own order between equals."""
+    return ", ".join(f"{n} {words}" for (_, words), n in
+                     sorted(reasons.items(), key=lambda item: (-item[1], item[0][0])))
+
+
 def group_head(title, line, extra_html=""):
     """The heading of one group of satellites: a short name, one plain line after it, and optionally a tip."""
     return (f'<div class="group"><span class="gt">{escape(title)}</span><span class="muted">{escape(line)}</span>'

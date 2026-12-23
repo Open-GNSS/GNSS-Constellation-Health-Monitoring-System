@@ -102,7 +102,7 @@ def picture(found, name, now):
 
 
 def title(found, name):
-    """The finding: how many stories say the constellation's service changed."""
+    """The finding: how many stories are sorted under signals or service."""
     n = sum(1 for dot in found if dot["row"] == ROWS[0])
     words = ns.NEWS_NUMBER_WORDS[n] if n < len(ns.NEWS_NUMBER_WORDS) else str(n)
     return ns.NEWS_TITLE[1 if n == 1 else "other"].format(n=words, days=ns.NEWS_DAYS, name=name)

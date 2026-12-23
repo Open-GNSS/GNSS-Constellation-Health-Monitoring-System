@@ -27,22 +27,26 @@ PASS = {"clock": "its clocks are within limits", "station": "every satellite is 
         "orbit": "every orbit is as designed", "care": "no irregular burns",
         "usable": "its operator has every counted satellite in service"}
 FAIL = {"slot": {"clock": "{n} of {of} clocks are outside limits",
-                 "station": "{n} of {of} satellites have drifted from their assigned positions",
-                 "orbit": "{n} of {of} satellites are off their designed inclination",
+                 "station": "{n} of {of} satellites are outside their longitude deadband or score "
+                            "below 80 of 100 for longitude drift",
+                 "orbit": "{n} of {of} satellites score below 80 of 100 for inclination",
                  "care": "{n} of {of} satellites made irregular burns",
                  "usable": "its operator marks {n} of {of} not usable"},
         "plane": {"clock": "{n} of {of} clocks are outside limits",
-                  "station": "{n} of {of} satellites are out of step in their planes",
+                  "station": "{n} of {of} satellites are out of position: {why}",
                   "orbit": "{n} of {of} satellites are off their designed orbit",
                   "care": "{n} of {of} satellites made irregular burns",
                   "usable": "its operator marks {n} of {of} not usable"}}
+# Under the finding, by plane: the station check judges fewer satellites than are out of position, so it says which.
+STATION_JUDGES = "It judges only the {of} whose spacing is measured: {n} do not pass."
 MEASURE_NAMES = {"clock": "Clock", "station": "Station", "orbit": "Orbit", "care": "Burns",
                  "usable": "In service, by its operator"}
 # What each check asks of a satellite, said exactly ("slot" and "plane" as above). ui/limits.py holds the numbers.
 ASKS = {"slot": {"clock": "each clock message lands within {clock_ns:.0f} ns, {clock_m:.0f} m of range, of what the one before predicted",
                  "station": "it is at its assigned longitude: within ±{geo:g}° for a geostationary satellite, ±{tilted:g}° for the "
-                            "centre of an inclined one's figure of eight, and not drifting away",
-                 "orbit": "its tilt to the equator, the inclination, is within {inc:g}° of what its slot is designed for",
+                            "centre of an inclined one's figure of eight; and it scores 80 or more of 100 for longitude drift",
+                 "orbit": "its tilt to the equator, the inclination, scores 80 or more of 100 against its design value: "
+                          "stricter than the limit in the table, so a satellite inside that limit can fail here",
                  "care": "no irregular thruster burn in the last {care_days} days, and no more than {care_share:.0%} of the "
                          "year's burns irregular"},
         "plane": {"clock": "each clock message lands within {clock_ns:.0f} ns, {clock_m:.0f} m of range, of what the one before predicted",
@@ -70,10 +74,10 @@ HEALTHY_FROM = 80          # a satellite's own score from which it counts as hea
 # The funnel (ui/nutshell_health.py funnel): a row per step, a square per satellite; the words open on each square.
 FUNNEL_STEPS = {"tracked": "Tracked", "scored": "Scored", "slot": "In position", "plane": "In step in its plane",
                 "healthy": f"Score ≥ {HEALTHY_FROM}, in position"}
-FUNNEL_SAYS = {"tracked": "tracked", "scored": "scored", "set_aside": "set aside: not scored",
+FUNNEL_SAYS = {"tracked": "tracked", "scored": "scored", "no_score": "no score", "set_aside": "set aside: not scored",
                "new": "new since {date}: scored once settled in its slot",
                "in": {"slot": "inside its longitude deadband", "plane": "in step in its plane"},
-               "off": {"slot": "outside its longitude deadband", "plane": "off its listed plane, or out of step in it"},
+               "off": "outside its longitude deadband",   # by plane: ui/meo_overview.py off_place
                "not_in_service": "{placed}, but its operating status is {status}",
                "unjudged": "position not judged", "healthy": "score {score}: healthy",
                "low": "score {score}: below {low}",
@@ -254,8 +258,8 @@ NEWS_ROWS = [("affects service now", "affects service",
               "what is <b>decided for later</b>: orders, contracts, the next generation, spectrum", "accent"),
              ("background", "background", "about {name}, but none of the three", "idle")]
 NEWS_NUMBER_WORDS = ("No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine")
-NEWS_TITLE = {1: "{n} story in {days} days says {name}'s service changed",
-              "other": "{n} stories in {days} days say {name}'s service changed"}
+NEWS_TITLE = {1: "{n} story in {days} days is about {name}'s signals or service",
+              "other": "{n} stories in {days} days are about {name}'s signals or service"}
 NEWS_COUNT_UNIT = "about the signal users receive: outages, advisories, restorations"
 NEWS_NEWEST = "Newest affecting service:"
 NEWS_KEY_LEAD = ("Each dot is <mark>one story</mark>; a bigger dot, more outlets. Hover or tap a dot for the story and "
@@ -288,7 +292,7 @@ TIPS = {
                     [("What", "the tilt of the orbit to the equator"),
                      ("Geostationary", "designed near 0°"),
                      ("Inclined geosynchronous", "NavIC's are designed near 29°"),
-                     ("Counted right", "within 1° of the design value")],
+                     ("Passes", "scoring 80 or more of 100: for NavIC, within about 0.2° of the design value")],
                     "Further off, the figure of eight grows and the ground track moves.", "inclination"),
     "pdop": ("PDOP, position dilution of precision",
              [("What", "how much the satellites' spread across the sky multiplies each range error into position error"),

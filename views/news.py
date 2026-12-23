@@ -54,7 +54,7 @@ else:
         surfaces.show(surfaces.notice("Choose at least one impact", "idle", inline=True))
     if not grade_filter:
         surfaces.show(surfaces.notice("Choose at least one grade", "idle", inline=True))
-    filtered = news.filter_items(data["items"], scope, impact_filter, grade_filter, window or "90 days",
+    filtered = news.filter_items(data["items"], shell.systems.system_of(scope), impact_filter, grade_filter, window or "90 days",
                                  only_new, seen_at, now)
     new_count = sum(1 for item in filtered if item["_new"])
     new_words = tooltip.tip_html(f'<span class="num">{new_count}</span> new', escape(news.seen_note(seen_at)))

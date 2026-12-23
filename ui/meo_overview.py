@@ -66,6 +66,14 @@ def state_of(row):
     return palette.SLOT_UNKNOWN, f"slot {row['slot']} not listed" if row["slot"] else "no slot given", None
 
 
+def off_place(parts):
+    """[(why, whether it applies)] for a satellite away from its place in its plane (palette.SLOT_OFF), from its
+    score's parts; the first that applies is the reason, on Home and on its constellation's page alike."""
+    return [("off its plane", parts.get("plane") is not None and parts["plane"] < 100),
+            ("out of step", parts.get("spacing") is not None and parts["spacing"] < 100),
+            ("not in its listed plane", True)]   # the IGS satellite file names another plane
+
+
 def unjudged(row):
     """(short words, the same with the reason) for a satellite whose place in its plane is not judged; None for one
     that is."""

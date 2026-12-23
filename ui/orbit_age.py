@@ -34,12 +34,22 @@ _REALTIME_SOURCE = BROADCAST_REALTIME_SOURCE[0]   # ui/data.py orbit_gap names t
 
 
 def broadcast_when(iso):
-    """"15 Dec 12:59 UTC" for a broadcast record time, in English whatever the locale (Home uses it too), or None."""
+    """"15 Dec 12:59 UTC" for a broadcast record time, "15 Dec" for a file's day alone, in English whatever the locale,
+    or None."""
     try:
         at = datetime.fromisoformat(str(iso).replace("Z", "+00:00"))
     except ValueError:
         return None
-    return f"{at.day} {_MONTHS[at.month - 1]} {at.strftime('%H:%M')} UTC"
+    return f"{at.day} {_MONTHS[at.month - 1]}" + (f" {at:%H:%M} UTC" if len(str(iso)) > 10 else "")
+
+
+def broadcast_time(iso, until=None):
+    """broadcast_when, named for what it is: the message's clock reference time (toc), or only the file's day. With
+    `until`, the range over several constellations."""
+    when = broadcast_when(iso) if until in (None, iso) else \
+        f"{broadcast_when(iso)} to {broadcast_when(until)} by constellation"   # each Home card's time is in it
+    timed = when and all(len(str(at)) > 10 for at in (iso, until or iso))
+    return f"clock reference time {when}" if timed else when
 
 
 def broadcast_from_words(gap, letters=None):
@@ -66,8 +76,7 @@ def broadcast_from_words(gap, letters=None):
     for index, source in enumerate(order):
         group = by_source[source]
         first, last = min(newest[letter] for letter in group), max(newest[letter] for letter in group)
-        when = broadcast_when(last) if first == last else \
-            f"{broadcast_when(first)} to {broadcast_when(last)} by constellation"   # each Home card's time is in it
+        when = broadcast_time(first, last)
         if source == _REALTIME_SOURCE:
             source_words = "BKG's real-time copy"
         else:

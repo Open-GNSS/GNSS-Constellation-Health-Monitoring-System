@@ -747,3 +747,16 @@ def test_the_not_counted_healthy_card_says_each_rule_as_the_code_applies_it():
     card = dict(next(item[1] for item in measured if isinstance(item, tuple) and item[0] == "In service, not counted healthy"))
     assert "Not usable" not in card   # its own part now, with its own mark (18 Dec)
     assert "where it should be" not in card["Score under 80"] and "graveyard" in card["Set aside"]
+
+
+def test_a_satellite_inside_its_deadband_that_fails_on_drift_is_not_said_to_have_left_its_station():
+    """24 Dec: BeiDou-3 G1 and QZS-3, inside their deadbands, read "has left its station"."""
+    from ui import home_settings, palette
+    inside = {"name": "BeiDou-3 G1", "group": "GEO", "score": 81, "state": palette.SLOT_IN, "ok": False, "station": False,
+              "orbit": True, "clock_steady": None, "care": None, "broadcast": None, "parts": {}}
+    outside = {**inside, "name": "BeiDou-3 G2", "state": palette.SLOT_OFF}
+    from views import home
+    body = home._heat({"name": "BeiDou-3", "sats": [inside, outside], "burn_record": None}, 0)
+
+    assert body.count(home_settings.HEAT_DRIFTING) == 1
+    assert body.count(home_settings.HEAT_ROWS["station"][1][False]) == 1

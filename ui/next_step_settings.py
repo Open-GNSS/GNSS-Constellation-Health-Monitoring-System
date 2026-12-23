@@ -48,7 +48,7 @@ FUEL_OWN_NOTE = " {n} here use their operator's own budget instead, said on thei
 GHOST_HORIZON_DAYS = 45
 
 # Satellite tile lines (ui/next_step.py tile_line)
-TILE_EXPECTED = "Expected E-W manoeuvre {when}, on its usual cycle"
+TILE_EXPECTED = "Expected E-W manoeuvre {when}, at its present drift"
 TILE_LEAVES = "Leaves its deadband in {edge} d unless it manoeuvres by {day}"
 
 # The two dates the look ahead gives a satellite, as every picture and tooltip names them (ui/outlook.py,

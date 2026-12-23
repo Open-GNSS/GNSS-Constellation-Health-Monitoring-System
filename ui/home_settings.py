@@ -28,7 +28,7 @@ CAVEATS = {}
 # An opened card's heat map (views/home.py _heat): a row per check, a square per satellite in name order, and the
 # words its tooltip says for each answer. {satellite key: (row words, {True: passes, False: fails, None: not judged})}.
 HEAT_ROWS = {
-    "orbit": ("orbit kept", {True: "orbit as designed", False: "orbit off its design", None: "orbit not judged"}),
+    "orbit": ("orbit kept", {True: "orbit as designed", False: "scores below 80 of 100 for its orbit", None: "orbit not judged"}),
     "station": ("station held", {True: "holds its station: in its longitude deadband, or in step in its plane",
                                  False: "has left its station: outside its longitude deadband, or out of step in its plane",
                                  None: "station not judged"}),
@@ -36,6 +36,8 @@ HEAT_ROWS = {
                                       False: "clock stepped past 30 ns in the day", None: "no clock figures today"}),
     "care": ("burn record", {True: "no irregular burn", False: "made irregular burns", None: "too few burns judged"}),
 }
+# The station row's words for one that is in its deadband: the check also asks its longitude drift for a score of 80.
+HEAT_DRIFTING = "in its longitude deadband, but scores below 80 of 100 for longitude drift"
 # The broadcast rows: what the satellite says of itself in its broadcast (BKG's real-time copy, else the IGS daily file), and whether that matches our count.
 # The heat map's weight column: its head, and what the two rows outside the score say there.
 HEAT_WEIGHT_HEAD = "Weight in score"
@@ -137,8 +139,8 @@ HOW = [
                                         "longitude; its plane, inclination, semi-major axis and eccentricity for one in a medium orbit"),
                         ("Why it matters", "a receiver's sums assume that orbit")], "planet"),
         ("Station held", [("Means", "the satellite stays at its own place among the others"),
-                          ("Passes when", "it is in its slot and not drifting along the belt, or keeps its spacing in "
-                                          "its plane"),
+                          ("Passes when", "it is in its slot and scores 80 or more of 100 for longitude drift, or "
+                                          "keeps its spacing in its plane"),
                           ("Why it matters", "coverage depends on where each satellite is; how often it burns to stay "
                                              "there is on its own page")], "satellite"),
         ("Clock steady", [("Means", "the satellite's atomic clock keeps even time"),

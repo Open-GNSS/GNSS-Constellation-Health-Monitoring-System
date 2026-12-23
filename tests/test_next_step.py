@@ -60,12 +60,12 @@ def test_nothing_due():
     assert N.constellation_line([f], NOW)[0].startswith("Nothing due in 30 days across 1 satellite")
 
 
-def test_tile_line_on_an_expected_date_names_the_usual_cycle_not_just_next():
+def test_tile_line_on_an_expected_date_says_it_comes_from_the_drift():
     f = {"status": "ok", "confirm": True, "pos": 0.0, "box": 0.5,
          "rows": {"ideal": {"date": NOW + pd.Timedelta(days=3), "delta_lambda_dot_deg_per_day": -0.01},
                   "last_chance": {"date": NOW + pd.Timedelta(days=20), "delta_lambda_dot_deg_per_day": -0.01}}}
     text, tone = N.tile_line(f, NOW)
-    assert text.startswith("Expected E-W manoeuvre") and "usual cycle" in text
+    assert text.startswith("Expected E-W manoeuvre") and text.endswith(", at its present drift")
     assert tone == "accent"
 
 
@@ -349,3 +349,16 @@ def test_outlook_keeps_the_manoeuvre_window_inside_its_track():
             seen += 1
             assert float(left) + float(width) <= 100.05, (horizon, left, width)
     assert seen
+
+
+@pytest.mark.parametrize("days_ago, status", [(1, "settling"), (47, "no_data"), (None, "no_data")])
+def test_only_a_recent_burn_is_settling(days_ago, status):
+    """24 Dec: IRNSS-1B read "settling after a burn" 47 days after its last one; its newest days held too few element sets."""
+    frame, _ = history(NAME, days=20)
+    newest = frame["EPOCH"].max()
+    thin = frame[(frame["EPOCH"] < newest - pd.Timedelta(days=8)) | (frame["EPOCH"] == newest)]
+    found = NO_BURNS if days_ago is None else burns(NAME, [-2.0]).assign(window_end=newest - pd.Timedelta(days=days_ago))
+    f = N.satellite_forecast(NAME, thin, found, NOW, constellation="NavIC")
+
+    assert f["status"] == status
+    assert ("too little recent orbit data" in N.satellite_line(f, NOW)[0]) == (status == "no_data")

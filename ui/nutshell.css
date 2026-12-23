@@ -24,7 +24,8 @@
 
 /* a picture is an image (ui/surfaces.py picture); what can be hovered or tapped sits over it, placed by percentage */
 .nut-svg { position: relative; min-width: 0; }
-.nut-mark { position: absolute; transform: translate(-50%, -50%); line-height: 0; }
+/* a mark centred on its point; no transform: it would hold the mark's tooltip inside the page and widen it */
+.nut-mark { position: absolute; width: 0; height: 0; display: grid; place-content: center; line-height: 0; }
 
 /* the ? beside a term: the shared tooltip opens on hover, focus or tap */
 .nut-q { display: inline-grid; place-items: center; width: 17px; height: 17px; margin-left: 3px; border-radius: 50%;
@@ -95,7 +96,12 @@
   [class*="st-key-nut_open_"] button :is(p, span) { writing-mode: horizontal-tb; transform: none; }
 }
 
-@media (max-width: 760px) { .nut-face, .nut-split { grid-template-columns: minmax(0, 1fr); } }
+/* tablet and phone: one column; the method is then far taller than the picture, so the card is as tall as the side shown */
+@media (max-width: 900px) {
+  .nut-face, .nut-split { grid-template-columns: minmax(0, 1fr); }
+  .nut-back, .nut-flip:checked ~ .nut-face { display: none; }
+  .nut-flip:checked ~ .nut-back { display: block; }
+}
 @media (prefers-reduced-motion: reduce) { .nut-arrow, .nut-turn, .nut-face, .nut-back, .nut-face * { transition: none !important; } }
 
 /* news card */
@@ -104,6 +110,7 @@
 .nut-news-say { font-size: var(--fs-small); color: var(--ink); }
 .nut-news-key { display: grid; gap: 6px; }
 .nut-news-key > div { display: grid; grid-template-columns: minmax(96px, 150px) minmax(0, 1fr); gap: 8px; font-size: var(--fs-small); }
+@media (max-width: 640px) { .nut-news-key > div { grid-template-columns: minmax(0, 1fr); gap: 0; } }
 .nut-news-key .bad { color: var(--bad-ink); } .nut-news-key .warn { color: var(--warn-ink); }
 .nut-news-key .accent { color: var(--accent-ink); } .nut-news-key .idle { color: var(--idle-ink); }
 

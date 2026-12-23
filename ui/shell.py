@@ -70,6 +70,11 @@ def footer(page=None):
         st.html(FOOTER_HTML)
 
 
+class PageEnd(Exception):
+    """Raised by a page that has nothing more to draw; dashboard.py catches it. Not st.stop(): that ends the whole
+    run, so the loading outline stays and the foot and the inbox are never drawn."""
+
+
 def pages():
     """PAGES as st.Page objects."""
     return [st.Page(path, title=title, default=title == DEFAULT_PAGE) for title, path in PAGES]
@@ -96,16 +101,16 @@ def segment(key, options, labels=None, label="Choose"):
 def age_words(data_time, now, tz=timezone.utc):
     """('Orbit data 15 Oct 10:42', 'ok') for data from today, ('Orbit data 4 Oct, 10 days old', 'warn') for older.
 
-    Days and times are counted in `tz`, the viewer's time zone.
+    The age is the time passed; the date and time are in `tz`, the viewer's time zone.
     """
     try:
         taken = datetime.fromisoformat(data_time)
     except (TypeError, ValueError):
         return "Orbit data date not known", "idle"
     taken = (taken if taken.tzinfo else taken.replace(tzinfo=timezone.utc)).astimezone(tz)
-    days = (now.astimezone(tz).date() - taken.date()).days
+    elapsed = (now - taken).total_seconds() / 86400   # the time passed, not the calendar's days: also the orbit-age strip's rule
+    days = int(elapsed)
     age = f" {taken:%H:%M %Z}" if days <= 0 else ", 1 day old" if days == 1 else f", {days} days old"
-    elapsed = (now - taken).total_seconds() / 86400   # coloured by time passed, as the orbit-age strip is
     status = orbit_age_status(elapsed)
     return f"Orbit data {taken.day} {taken:%b}{age}", status
 

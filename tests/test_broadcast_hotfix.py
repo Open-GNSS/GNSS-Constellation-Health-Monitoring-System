@@ -93,7 +93,7 @@ def test_realtime_copy_replaces_broadcast_health_and_marks_source(monkeypatch):
     assert payload["broadcast_newest"]["J"] == "2026-12-15T12:59:42"   # 13:00:00 QZSS time = GPS time, 18 s ahead of UTC
 
     qzss = _summary(monkeypatch, "QZSS", payload)
-    assert "broadcast 15 Dec 12:59 UTC" in home._broadcast_line(qzss)
+    assert "broadcast clock reference time 15 Dec 12:59 UTC" in home._broadcast_line(qzss)
 
 
 def test_partial_daily_without_realtime_has_no_broadcast_verdict_for_missing_constellations(monkeypatch):
@@ -117,7 +117,7 @@ def test_complete_daily_without_realtime_keeps_galileo_count(monkeypatch):
     galileo = _summary(monkeypatch, "Galileo", payload)
 
     assert (galileo["healthy"], galileo["total"]) == (27, 32)
-    assert "broadcast 12 Dec" in home._broadcast_line(galileo)
+    assert "broadcast clock reference time 12 Dec" in home._broadcast_line(galileo)
 
 
 def test_just_after_midnight_yesterdays_copy_keeps_satellites_from_reading_silent(monkeypatch):

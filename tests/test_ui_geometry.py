@@ -2,7 +2,8 @@
 import json
 import re
 from datetime import datetime, timedelta, timezone
-from html import escape
+from html import escape, unescape
+from pathlib import Path
 from types import SimpleNamespace
 from zoneinfo import ZoneInfo
 
@@ -18,7 +19,7 @@ from test_dashboard_shell import (_compare, _on, celestrak_answers_with_nothing_
                                   run, segmented_controls_rerun, wheel)
 from ui import geometry_data as gd
 from ui import geometry_settings as gs
-from ui import palette, shell
+from ui import palette, shell, systems
 from ui.figures import geometry as gf
 from ui.signal_settings import CIVIL_BANDS, SIGNALS
 
@@ -957,7 +958,7 @@ def test_the_place_with_the_lowest_position_error_is_the_first_of_the_lowest_and
 def test_compare_with_starts_at_the_listed_place_with_the_lowest_position_error_now(scope, todays_file):
     at, stands, why = _two_places(scope)
 
-    assert why[1] == f"lowest position error from {scope} alone now" and stands[1] in gs.CITIES and stands[1] != stands[0]
+    assert unescape(why[1]) == f"lowest position error from {systems.full_name(scope)} alone now" and stands[1] in gs.CITIES and stands[1] != stands[0]
     cards = next(body for body in htmls(at) if body.startswith('<div class="geo-places">'))
     metres = [float(m.replace(",", "")) for m in re.findall(r'class="geo-metres[^"]*">&asymp; ([\d.,]+) m<', cards)]
     assert len(metres) == 2 and metres[1] <= metres[0]   # no worse than your place, which is a listed place too
@@ -1406,3 +1407,27 @@ def test_counted_names_come_from_the_multi_constellation_case_when_its_own_has_n
         uere_data.window.clear()
         monkeypatch.setattr(uere_data, "published", lambda name, day, bad=bad: {**base, **bad})
         assert uere_data.window("GPS", "2026-12-20", at) == {}, bad
+
+
+def test_a_place_with_a_dop_but_no_metres_has_no_position_error_not_no_position():
+    """24 Dec, GLONASS: "no listed place has a position" stood over a PDOP of 1.7; only the metres were missing."""
+    import ast
+    source = (Path(gd.__file__).parents[1] / "views" / "geometry.py").read_text(encoding="utf-8")
+    wanted = next(n for n in ast.parse(source).body if isinstance(n, ast.FunctionDef) and n.name == "_compare_place")
+    space = {"st": SimpleNamespace(session_state={}), "gs": gs, "gd": gd, "systems": systems}
+    exec(compile(ast.Module([wanted], []), "views/geometry.py", "exec"), space)
+    cities = list(gs.CITIES)
+
+    fixed = {name: _row(name, 9, None) | {"PDOP": 1.7} for name in cities}
+    assert space["_compare_place"]("GLONASS", cities[0], fixed)[1] == (
+        "default: no listed place has a position error from GLONASS alone now")
+    none = {name: _row(name, 2, None) | {"PDOP": None} for name in cities}
+    assert space["_compare_place"]("GLONASS", cities[0], none)[1] == (
+        "default: no listed place has a position from GLONASS alone now")
+
+
+def test_geometry_names_the_part_of_beidou_it_counts():
+    at, _, why = _two_places("BeiDou-3")
+    text = " ".join(htmls(at))
+    assert "BeiDou-3 IGSO &amp; GEO alone" in text and "BeiDou-3 alone" not in text
+    assert not why[1].endswith("from BeiDou-3 alone now")

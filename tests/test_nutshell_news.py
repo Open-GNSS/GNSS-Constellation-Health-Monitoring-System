@@ -39,8 +39,8 @@ def test_each_story_once_in_one_row_inside_the_window():
 
 def test_title_counts_service_stories():
     found = nn.dots(ITEMS, "NavIC", NOW)
-    assert nn.title(found, "NavIC") == "One story in 90 days says NavIC's service changed"
-    assert nn.title([], "QZSS") == "No stories in 90 days say QZSS's service changed"
+    assert nn.title(found, "NavIC") == "One story in 90 days is about NavIC's signals or service"
+    assert nn.title([], "QZSS") == "No stories in 90 days are about QZSS's signals or service"
 
 
 def test_no_card_without_stories(monkeypatch):

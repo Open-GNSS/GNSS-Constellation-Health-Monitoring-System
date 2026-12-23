@@ -23,7 +23,7 @@ from skyfield.api import EarthSatellite
 
 from analysis.raan_analysis import analyze_raan_spacing
 from evidence.registry_tables import judged_by_plane
-from ui import limits, data, next_step, next_step_data, reveal, shell, surfaces, tooltip, viewer_place
+from ui import limits, data, next_step, next_step_data, reveal, shell, surfaces, systems, tooltip, viewer_place
 from ui import uere_data
 from ui import uere_settings as us
 from ui.orbit_age import _day_words
@@ -101,15 +101,17 @@ def _your_place(constellation, cities):
 def _compare_place(constellation, you, by_name):
     """(the place to compare with, why it is that one). The place the reader picked for this constellation; else the
     listed city, other than your place, where this constellation alone gives the lowest position error now; else,
-    when none of them has a position, the constellation's default. by_name: {place: its gd.dop_rows row}."""
+    when none of them has one, the constellation's default, saying whether the position is missing or only its error.
+    by_name: {place: its gd.dop_rows row}."""
     picked = st.session_state.get(f"geo_vs_picked_{constellation}")
     if picked in by_name:
         return picked, gs.COMPARE_SOURCES["picked"]
     best = gd.best_place([by_name[name] for name in gs.CITIES if name != you])
     if best:
-        return best, gs.COMPARE_SOURCES["best"].format(constellation=constellation)
+        return best, gs.COMPARE_SOURCES["best"].format(constellation=systems.full_name(constellation))
     default = next(name for name in reversed(gs.default_places(constellation)) if name != you)
-    return default, gs.COMPARE_SOURCES["none"].format(constellation=constellation)
+    source = "no_error" if any(by_name[name]["PDOP"] is not None for name in gs.CITIES if name != you) else "none"
+    return default, gs.COMPARE_SOURCES[source].format(constellation=systems.full_name(constellation))
 
 
 def _places(constellation, satellites, now, mask, choice):
@@ -196,13 +198,13 @@ def _cases(constellation, places, now, mask, choice, live, names):
             out[place].append({"kind": kind, **read["cases"].get(kind, {}), "read": read, "day": signals_day,
                                "counted": read["cases"].get("multi_single" if multi else "own_single", {}).get(
                                    "used", counted),
-                               "constellations": everyone if multi else constellation,
+                               "constellations": everyone if multi else systems.full_name(constellation),
                                "missing": ", ".join(read.get("missing") or []) if multi else ""})
     return out
 
 
 def _position_quality(constellation, satellites, now, mask, choice, more):
-    surfaces.show(gf.too_few_line(constellation, list(satellites), choice, more))
+    surfaces.show(gf.too_few_line(systems.full_name(constellation), list(satellites), choice, more))
     you, vs, why_you, why_vs, by_name = _places(constellation, satellites, now, mask, choice)
     _place_pickers(constellation, you, vs, why_you, why_vs)
     here, there = ((by_name[place]["lat"], by_name[place]["lon"]) for place in (you, vs))
@@ -211,7 +213,7 @@ def _position_quality(constellation, satellites, now, mask, choice, more):
             or (x_range[0] <= row["lon"] <= x_range[1] and y_range[0] <= row["lat"] <= y_range[1])]
     cases = _cases(constellation, {you: here, vs: there}, now, mask, choice, {place: by_name[place] for place in (you, vs)},
                    list(satellites))
-    surfaces.show(gf.place_cards(by_name[you], by_name[vs], cases, constellation))
+    surfaces.show(gf.place_cards(by_name[you], by_name[vs], cases, systems.full_name(constellation)))
     surfaces.show(gf.quality_legend_html())
     with st.container(key="geo_qmap"):
         st.plotly_chart(gf.quality_map(rows, by_name[you], by_name[vs], (x_range, y_range)), **CHART)
@@ -346,7 +348,7 @@ def _sky_and_ground(constellation, satellites, own, types, now, mask, window, re
         st.plotly_chart(gf.view_timeline(rows, types, now, zone, hours=gs.SHARE_HOURS, before_hours=gs.SHARE_HOURS), **CHART)
 
     if gf.nothing_rises_or_sets(rows):   # the fact in one line, and no picture of full bars
-        surfaces.show(surfaces.notice(*gf.steady_view_line(constellation, rows, mask, name, choice), inline=True))
+        surfaces.show(surfaces.notice(*gf.steady_view_line(systems.full_name(constellation), rows, mask, name, choice), inline=True))
     else:
         reveal.section(f"geo_view_{constellation}", f"When each satellite is in view above {name}",
                        gf.next_summary(rows, now, zone), in_view, open=True)
@@ -442,7 +444,7 @@ with st.container(key="geo_ask"):   # no room on the page (ui/geometry.css): the
 chosen = chosen_constellations()
 if not chosen:
     surfaces.show('<p class="small">Pick satellites on the Overview to compare.</p>')
-    st.stop()
+    raise shell.PageEnd
 
 section = shell.segment("geo_section", gs.SECTIONS, label="Section")
 now = datetime.now(timezone.utc).replace(second=0, microsecond=0)
@@ -468,7 +470,7 @@ if st.session_state["compare"] and section in WHOLE_CONSTELLATION and any(name i
 try:
     for name, picks in chosen.items():
         if st.session_state["compare"]:
-            _heading(name)
+            _heading(escape(systems.full_name(name)))
         constellation(name, picks, section, choice, mask, window, now, in_service_by.get(name))
 except ValueError as error:
     surfaces.show(surfaces.notice(str(error), "warn", inline=True))

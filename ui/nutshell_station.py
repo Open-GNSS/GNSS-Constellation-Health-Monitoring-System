@@ -198,7 +198,7 @@ def plane_picture(drift, now):
         y, years = TOP + ROW * i + ROW / 2 - 6, years_to_limit(d)
         tone = palette.BAD if years == 0.0 else palette.WARN if years is not None and years < 1 else palette.OK
         lo, hi = sorted((gx, x(d["offset"])))
-        value = ("past limit" if years == 0.0 else "steady" if years is None or years >= N.MEO_YEARS_CAP
+        value = ("past limit" if years == 0.0 else next_step.plane_word(d) if years is None or years >= N.MEO_YEARS_CAP
                  else f"≈ {years * 12:.0f} mo to limit" if years < 1 else f"≈ {years:.0f} yr to limit")
         body += [nutshell.el("text", {"x": 0, "y": y + 4, "font-size": 12, "fill": palette.INK}, f"Plane {plane}"),
                  nutshell.el("rect", {"x": gx - half, "y": y - 7, "width": 2 * half, "height": 14, "rx": 7,
@@ -260,7 +260,8 @@ def _plane_method(constellation, limit):
         _kv([("Rate", "how fast the offset changes, degrees a year: the plane's node drift from Earth's flattening (J₂), "
                       "worked out from its satellites' tilt and height, less the whole pattern's"),
              ("To limit", f"{_m('(limit − |offset|) / |rate|')} when the plane moves away from the pattern faster than "
-                          f"{N.STEADY_DEG_PER_YEAR:g}° a year; otherwise, or beyond {N.MEO_YEARS_CAP} years, steady")])])
+                          f"{N.STEADY_DEG_PER_YEAR:g}° a year; a plane moving towards the pattern that fast "
+                          f"is moving back; otherwise, or beyond {N.MEO_YEARS_CAP} years, steady")])])
 
 
 # ---- the card ----------------------------------------------------------------------------------------------------

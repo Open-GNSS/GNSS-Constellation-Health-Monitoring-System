@@ -28,7 +28,7 @@ def _tolerance(constellation, params):
 def _look_ahead(constellation, data_time, newest, shape, tolerance, hour, _result):
     """{"drift", "as_of"} for a medium-orbit constellation, else {"forecasts": {satellite: ...}, "fuel": {...}, "now"}."""
     if judged_by_plane(constellation):
-        return {"drift": plane_drift(constellation, _result["rows"]), "as_of": str(data_time)[:10], "now": hour}
+        return {"drift": plane_drift(constellation, _result["rows"]), "as_of": newest[:10], "now": hour}
     history = _result["history"]
     classes = burn_classes_of(_result, constellation)
     names = [str(n) for n in _result["health"]["Satellite"]]

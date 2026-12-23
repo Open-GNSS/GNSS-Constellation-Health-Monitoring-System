@@ -185,7 +185,7 @@ PATTERN_LINE = ("An east-west manoeuvre turns the satellite's drift back across 
 CARE_WORDS = {True: ("passes", "ok"), False: ("does not pass", "warn"), None: ("too few to rate", "idle")}
 NO_POSITION = {"no_slot": "no slot listed for it", "no_data": "too few element sets to fit its longitude",
                "stale": f"its newest element set is over {N.STALE_ORBIT_DAYS} days old",
-               "settling": f"it manoeuvred less than {N.FIT_MIN_SPAN_DAYS:g} days ago: its drift is not yet readable"}
+               "settling": "it manoeuvred too recently: its drift is not yet readable"}
 RECORD = "{routine} of {decided} classified manoeuvres in the last 365 days were routine"   # one fact, one base
 # The line under the heading: whose burns were irregular, then the found burns left unclassified (the bar draws them).
 RECORD_NOT = "Irregular burns: {who}."
@@ -202,7 +202,7 @@ AHEAD_LINE = ("Each satellite's next east-west manoeuvre is dated twice from its
               "expects it, and the latest date that still keeps it inside its longitude deadband.")
 AHEAD_NONE = "{names}: no next manoeuvre can be dated from these orbit records yet"
 FUEL_LEAST = "{name} has the least station-keeping propellant left by this estimate: {years}"
-FUEL_PLENTY = "Every satellite has more than {years} years of station-keeping propellant left by this estimate"
+FUEL_PLENTY = "Every satellite with an estimate has more than {years} years of station-keeping propellant left by this estimate"
 FUEL_RATE = "Δv spent on station-keeping in the last 365 days, per satellite"
 # what each column of that table is worked out from is written under its head (ui/next_step_settings.py FUEL_NOTES)
 
