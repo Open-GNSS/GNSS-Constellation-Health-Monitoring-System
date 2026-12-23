@@ -61,8 +61,10 @@ def _card(snapshot, entity):
 
 def _score_clause(word, read):
     """"No other satellite can cover for it, so its score is 70.0." for a high or moderate satellite whose dependability
-    is known: what its risk does to the tile's score, so the two never read as a contradiction."""
-    if word not in ("High risk", "Moderate risk") or not read or read.get("dependability") is None or not read.get("lost"):
+    is known: what its risk does to the tile's score, so the two never read as a contradiction. A satellite with no score
+    (no orbit score, as with no plane in the registry) has nothing to say it about."""
+    if word not in ("High risk", "Moderate risk") or not read or read.get("score") is None \
+            or read.get("dependability") is None or not read.get("lost"):
         return ""
     lost = read["lost"]
     return RISK_SCORE_CLAUSE.format(lost=lost[:1].upper() + lost[1:], score=read["score"],
