@@ -45,10 +45,13 @@ def private_celestrak_copy(monkeypatch, tmp_path):
 @pytest.fixture
 def reviewed_registry(monkeypatch):
     """The rules read the registry as it stood on 18 Dec 2026 (tests/reviewed_registry.py); a table not in that copy is
-    the live one. The pages' cached tables are read elsewhere (ui/pages_data.py), so none is left holding the copy."""
+    the live one."""
     live = registry_tables.read_table
     monkeypatch.setattr(registry_tables, "read_table",
                         lambda name: read_reviewed(name) if (REVIEWED_REGISTRY / name).exists() else live(name))
+    data._assess.clear()   # kept by constellation, not by registry: no result crosses into this test or out of it
+    yield
+    data._assess.clear()
 
 
 def _no_copy(*norads):
