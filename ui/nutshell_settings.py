@@ -84,8 +84,8 @@ FUNNEL_KEY = [("ok", "passes"), ("drop", "drops out here"), ("idle", "not judged
 # line (the "pdop" tooltip). The mask is the Geometry page's (ui/geometry_settings.py ELEVATION_MASK_DEG).
 GEO_MIN_SATS = 4
 GEO_MAX_PDOP = 6.0
-# The coverage map is worked out once a day on GitHub (scripts/coverage_map.py, .github/workflows/coverage-map.yml,
-# started by the clock at the time in evidence/schedule.json) and written to branch coverage-data; the page only reads it.
+# The coverage map is worked out on GitHub (scripts/coverage_map.py, .github/workflows/coverage-map.yml, started by
+# the clock at the times in evidence/schedule.json) and written to branch coverage-data; the page only reads it.
 # Each tile gets one PDOP every COVERAGE_WINDOW_MINUTES over the UTC day, from 00:00: 15, as the team suggested at the
 # last call, and the Geometry page's own trend step (ui/geometry_settings.py TREND_STEP_MINUTES), so a tile's day line
 # and Geometry's 24-hour graph share their moments. Change it here (10 also divides the hour); the next run uses it.

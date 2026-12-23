@@ -379,23 +379,23 @@ test("a restart is not sent when this tick has just started the same job on its 
 }));
 
 test("branch engines are watched even when the Almanac has published nothing or cannot be read", quiet(async () => {
-  const late = (name) => (name === "coverage-data" ? "2026-12-16T00:41:00Z" : FRESH);   // 24 + 3 h: deadline 17 Dec 03:41
+  const late = (name) => (name === "coverage-data" ? "2026-12-16T07:21:00Z" : FRESH);   // the 07:20 run; 16.25 + 2 h: deadline 17 Dec 01:36 (the 23:35 run missed)
   const nothing = github({ branches: late });
-  assert.deepEqual((await tick(at("2026-12-17T03:45:00Z"), { ALMANAC: almanac(), GITHUB_TOKEN: "t" }, nothing.fetcher)).lines,
-    ["re-started coverage-map.yml: coverage last wrote 2026-12-16T00:41:00Z"]);
+  assert.deepEqual((await tick(at("2026-12-17T01:45:00Z"), { ALMANAC: almanac(), GITHUB_TOKEN: "t" }, nothing.fetcher)).lines,
+    ["re-started coverage-map.yml: coverage last wrote 2026-12-16T07:21:00Z"]);
   const down = github({ branches: late });
-  const result = await tick(at("2026-12-17T03:45:00Z"), { ALMANAC: almanac({ error: new Error("binding down") }), GITHUB_TOKEN: "t" }, down.fetcher);
+  const result = await tick(at("2026-12-17T01:45:00Z"), { ALMANAC: almanac({ error: new Error("binding down") }), GITHUB_TOKEN: "t" }, down.fetcher);
   assert.deepEqual(result.lines, ["FAILED to read the Almanac pointer: binding down",
-                                  "re-started coverage-map.yml: coverage last wrote 2026-12-16T00:41:00Z"]);
+                                  "re-started coverage-map.yml: coverage last wrote 2026-12-16T07:21:00Z"]);
 }));
 
 test("a branch GitHub cannot show, or a commit with no date, is a failure; the other rows are still watched", quiet(async () => {
   const { fetcher } = github({ branches: (name) => (name === "uere-data" ? 404 : name === "orbit-checks" ? null
-    : name === "coverage-data" ? "2026-12-16T00:41:00Z" : FRESH) });
-  const result = await tick(at("2026-12-17T03:45:00Z"), { ALMANAC: fresh(), GITHUB_TOKEN: "t" }, fetcher);
+    : name === "coverage-data" ? "2026-12-16T07:21:00Z" : FRESH) });
+  const result = await tick(at("2026-12-17T01:45:00Z"), { ALMANAC: fresh(), GITHUB_TOKEN: "t" }, fetcher);
   assert.equal(result.failed, true);
   assert.deepEqual(result.lines, [
-    "re-started coverage-map.yml: coverage last wrote 2026-12-16T00:41:00Z",
+    "re-started coverage-map.yml: coverage last wrote 2026-12-16T07:21:00Z",
     "FAILED to watch uere: GitHub answered 404 when asked for branch uere-data",
     "FAILED to watch orbit checks: branch orbit-checks shows no commit time",
   ]);
@@ -433,3 +433,19 @@ test("a RINEX check run that failed (no orbit-checks commit for 12 h) is restart
     ["re-started rinex-check.yml: orbit checks last wrote 2026-12-17T06:02:00Z"]);
   assert.deepEqual(JSON.parse(seen.find((request) => request.url.endsWith("/rinex-check.yml/dispatches")).body), { ref: "main" });
 }));
+
+test("each branch row's cadence is its workflow's longest gap between scheduled runs, from the table's own cron lines", () => {
+  // A changed schedule must not leave a watch row behind (coverage moved to 23:35 and 07:20 UTC in #371 while its row
+  // still said once a day at 00:41). The gap is measured over a week of 5-minute ticks, wrapping round the week.
+  for (const row of TABLE.watch.filter((watched) => watched.branch)) {
+    const lines = TABLE.jobs.filter((job) => job.workflow === row.workflow && (job.group ?? "") === (row.group ?? ""));
+    assert.ok(lines.length, `${row.engine}: no schedule line for ${row.workflow} ${row.group ?? ""}`);
+    const fires = [];
+    for (let minute = 0; minute < 7 * 24 * 60; minute += 5) {
+      const tickAt = new Date(Date.UTC(2026, 11, 20) + minute * 60_000);
+      if (lines.some((job) => matches(job.cron, tickAt))) fires.push(minute);
+    }
+    const gaps = fires.map((minute, i) => (fires[(i + 1) % fires.length] - minute + 7 * 24 * 60) % (7 * 24 * 60) || 7 * 24 * 60);
+    assert.equal(row.cadence_hours, Math.max(...gaps) / 60, `${row.engine}: cadence_hours is not its longest scheduled gap`);
+  }
+});
