@@ -10,7 +10,7 @@ import streamlit as st
 
 from evidence import news_stories
 from evidence.news import host_id
-from evidence.news_settings import (CORROBORATING_GRADES, CORROBORATION_DAYS, GRADE_BARS, GRADE_E_MIN_CLAIMS,
+from evidence.news_settings import (X_LAST_READ, CORROBORATING_GRADES, CORROBORATION_DAYS, GRADE_BARS, GRADE_E_MIN_CLAIMS,
                                     IMPACT_CHECK_ORDER, IMPACT_OF_AN_ID, NEWS_CATEGORIES, NEWS_CYCLE_HOURS, NEWS_IMPACTS,
                                     NEWS_LATE_HOURS, NEWS_NEW_GRACE_HOURS, NEWS_URL, RECORD_WINDOW_DAYS, STORY_DAYS, STORY_SHARE,
                                     STORY_SHARED_WORDS)
@@ -387,6 +387,12 @@ def seen_note(seen_at):
                 f"allowing {NEWS_NEW_GRACE_HOURS} hours for slow feeds.")
     return (f"New means fetched after your last visit on {_time_words(seen_at, timezone.utc)} and published then, "
             f"allowing {NEWS_NEW_GRACE_HOURS} hours for slow feeds.")
+
+
+def x_closed_words():
+    """X posts stopped when twitterapi.io shut down for good: say since when, so the old X posts are not read as current."""
+    return (f"X posts not read since {_time_words(_time(X_LAST_READ), timezone.utc)}: twitterapi.io shut down for good. "
+            "Earlier X posts stay on this page.")
 
 
 def as_of_line(generated_at, now, zone=timezone.utc):

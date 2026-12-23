@@ -226,7 +226,7 @@ copies live in the private archive repository (`-archive`).
 | Any job | Console › Jobs; Console › Alerts | Its last run ended well, and its Healthchecks.io check is up |
 | Archive job, each group | Archive `runs/archive.csv` (one line per run: job, start, end, result, what changed); check `archive-<group>` | A line for each run; Console › Sources shows each source's last read time, from the archive's `versions.csv` |
 | Orbit records for the dashboard | Branch `orbit-data`, `latest_gnss.json` | A new commit after each orbital run (every 2 hours, at :15 past each even UTC hour) that finds CelesTrak's copy changed, which it does 2 to 3 times a day; the dashboard's chip says which copy it read and when the next is due |
-| News for the dashboard | Branch `news-data`, `latest_news.json` | A new commit after each news or X run |
+| News for the dashboard | Branch `news-data`, `latest_news.json` | A new commit after each news run that changed it |
 | Orbit history in the private archive | Archive `orbits/space-track-history/*.json`; check `update-tle-data` | A new archive commit on Sundays (and on tracked-satellite list changes), from `orbit-history.yml` |
 | Orbit ages | Archive `runs/orbit-ages.csv`; checks `orbit-ages` (the run) and `orbit-fresh` (every satellite's record under 2 days) | Both up after 03:30 UTC each day |
 | RINEX check and fitted records | Archive `runs/rinex-check.csv`; branch `orbit-checks`, `orbit_gap.json` and `fitted_orbits.json`; check `rinex-check` | A new commit after each of its 06:00, 14:00 and 22:00 UTC starts |
