@@ -1,6 +1,22 @@
 {
- "generated_at": "2026-12-24T09:54:13Z",
+ "generated_at": "2026-12-24T12:53:07Z",
  "items": [
+  {
+   "address": "https://news.google.com/rss/articles/CBMimgFBVV95cUxQeGxCdWpmcktRXzNOa1dKa3dsdnRqNUo3NFpUVGtqeU4tMlh1WGJQVzA4b3ZMTUgycnVaVmRoWkoxcHg2NV9mRTRtQ1RQTjB4YW9KTzhic3RVblMyeU54RHpLeWx4Z3lkQWh1VklaTE5qcUYtWktzVjJuWUVrRTdiaEhZVnFpZ0FuN1UtV2U2a1NpNWx4cnRTVld3?oc=5",
+   "category": "launch",
+   "constellations": [
+    "NavIC"
+   ],
+   "fetched_at": "2026-12-24T12:53:07Z",
+   "grade": "B",
+   "grade_standing": "confirmed",
+   "outlet": "Press Information Bureau",
+   "published_at": "2026-12-22T23:57:28Z",
+   "source_id": "pib.gov.in",
+   "summary": "",
+   "title": "GSLV-F18/NVS-03 Mission",
+   "via": "https://news.google.com/rss/search?q=site%3Apib.gov.in+ISRO+OR+NavIC+OR+satellite&hl=en-IN&gl=IN&ceid=IN:en"
+  },
   {
    "address": "https://news.google.com/rss/articles/CBMie0FVX3lxTE9ZeDVkcjVjX251OTh6bzFyN3dlTjl2SXhkbW9vbE1GeU0xNGpLRXQ0WEtUSlYxaXBsVWEtMEN6YnlRNGdNR21hUmpMWmNKemJxSGNybUZCQmQ1X2M3cDY2Z3R3WnJDcVowY0dvMUdxZWpMRXVCd2dfcGdpZw?oc=5",
    "category": "launch",
@@ -128,22 +144,6 @@
    "summary": "",
    "title": "ISRO's GSLV rocket successfully places NVS-03 satellite into 'designated' orbit, NavIC constellation restored",
    "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
-   "address": "https://news.google.com/rss/articles/CBMib0FVX3lxTFBjemRSdmlnd1F3YnFaVncwRWNHbWZSTnJSN1BRaEx5cllWNEM3OFFXTDI5V2Q3WHR3c3JkTnVhZnBjajQ0RWlIekV6WGxnRldILVZYVUppanpzQWs2bkV1Ny13aU84WG1TblpINDJ2NA?oc=5",
-   "category": "launch",
-   "constellations": [
-    "NavIC"
-   ],
-   "fetched_at": "2026-12-21T00:53:06Z",
-   "grade": "B",
-   "grade_standing": "confirmed",
-   "outlet": "Press Information Bureau",
-   "published_at": "2026-12-20T03:35:02Z",
-   "source_id": "pib.gov.in",
-   "summary": "",
-   "title": "GSLV-F18/NVS-03 Mission",
-   "via": "https://news.google.com/rss/search?q=site%3Apib.gov.in+ISRO+OR+NavIC+OR+satellite&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
    "address": "https://news.google.com/rss/articles/CBMickFVX3lxTFBROUdwckVCcWVXdG96TkJKZXFENTBFaXF1ckx2RURzY1hXclZEUnNtVUc3dUhYVDVubXQ0N3lkYzZXZXR0TWtwX1JFMlJmLS15ZE9ZajJxdjc1SExzQmxjNnRta0FMNVQwVXBYQTlFUjNvQQ?oc=5",
