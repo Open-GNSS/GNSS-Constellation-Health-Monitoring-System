@@ -313,27 +313,21 @@ def _row(system, unread=None, index=0, steps="", sentence="", waited=False):
             + calm.list_html(sections) + "</div></details>")
 
 
-def _steps(names, counted):
+def _steps(names, ahead):
     """The card's "what should happen next", drawn: the look ahead's figures for each part of the system that was
-    counted (a part of a system with several is named), or its line where only a line was published."""
+    counted (a part of a system with several is named), or its line where nothing could be drawn. `ahead`:
+    {part: home_data.next_step}."""
     out = []
-    for name in names:
-        if name not in counted:
-            continue
+    for name, (figures, line) in ahead.items():
         label = f'<b class="ol-title">{escape(part_name(name))}</b>' if len(names) > 1 and part_name(name) else ""
-        if figures := home_data.next_figures(name):
-            out.append(label + figures)
-        elif line := home_data.next_line(name):
-            out.append(label + next_step.line_html(line, short=True))
+        if figures or line:
+            out.append(label + (figures or next_step.line_html(line, short=True)))
     return "".join(out)
 
 
-def _sentence(names, counted):
+def _sentence(ahead):
     """The first counted part's next-step line in words ("1 of 8 satellites needs an east-west manoeuvre ..."), or ''."""
-    for name in names:
-        if name in counted and (line := home_data.next_line(name)) and line[1] != "idle":
-            return line[0]
-    return ""
+    return next((line[0] for _, line in ahead.values() if line and line[1] != "idle"), "")
 
 
 def _failed(name, error):
@@ -609,7 +603,8 @@ def page():
                 wholes[system] = whole(system, [parts[name] for name in names if name in parts])
             with (slots[index] if slots else st).container(key=f"home_card_{index}"):
                 unread = {part_name(name) or name: failed[name] for name in names if name in failed}
-                st.html(_row(wholes[system], unread, index, _steps(names, parts), _sentence(names, parts), waited())
+                ahead = {name: home_data.next_step(name, params) for name in names if name in parts}
+                st.html(_row(wholes[system], unread, index, _steps(names, ahead), _sentence(ahead), waited())
                         if system in wholes else _failed(system, failed[names[0]]))
                 # shown only while the card is open (ui/theme.css), as the way on to the constellation's own pages
                 st.button(f"Explore {system} further", key=f"home_explore_{index}", type="primary",

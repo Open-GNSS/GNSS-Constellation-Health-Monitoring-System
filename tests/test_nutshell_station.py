@@ -4,6 +4,7 @@ from base64 import b64decode
 
 import pandas as pd
 
+from ui import next_step, outlook
 from ui import nutshell_station as st_card
 
 NOW = pd.Timestamp("2026-12-04 06:00")
@@ -28,34 +29,59 @@ def test_rows_order_and_dates():
     assert soon["date"] == NOW + pd.Timedelta(days=10) and soon["date"] < late["date"]
     assert (soon["spread"], late["spread"]) == (1, 4)                                 # ±5 %, at least 1 day
     assert drawn[0]["outside"] and drawn[0]["edge"] == 0 and drawn[3]["date"] is None
-    assert st_card.soonest(drawn)["name"] == "soon"
+
+
+def _last(days):
+    """A forecast's latest date to manoeuvre, `days` from NOW."""
+    return {"date": NOW + pd.Timedelta(days=days), "delta_lambda_dot_deg_per_day": -0.02}
 
 
 def test_slot_titles():
-    due = st_card.rows([_f("IRNSS-1G", 14), _f("IRNSS-1C", 70)], NOW)
-    assert st_card.slot_title("NavIC", due) == "IRNSS-1G reaches its longitude deadband edge about 17 December"
-    later = st_card.rows([_f("IRNSS-1C", 71)], NOW)
-    assert "within 30 days; IRNSS-1C is first, in about 70 days" in st_card.slot_title("NavIC", later)
-    assert st_card.slot_title("NavIC", st_card.rows([_f("A", None)], NOW)).startswith("Every NavIC satellite")
-    out = st_card.rows([_f("QZS-2", 0, pos=5.1, box=5.0), _f("QZS-7", 0, pos=-0.6), _f("QZS-3", 15)], NOW)
-    assert st_card.slot_title("QZSS", out) == "QZS-2 and QZS-7 are outside their longitude deadbands"
+    due = [_f("IRNSS-1G", 14), _f("IRNSS-1C", 70)]
+    assert st_card.slot_title("NavIC", due, NOW) == "IRNSS-1G reaches its longitude deadband edge about 17 December"
+    assert "within 30 days to stay inside its longitude deadband; IRNSS-1C is first, by 12 February" in (
+        st_card.slot_title("NavIC", [_f("IRNSS-1C", 71)], NOW))
+    assert st_card.slot_title("NavIC", [_f("A", None)], NOW).startswith("Every NavIC satellite")
+    out = [_f("QZS-2", 0, pos=5.1, box=5.0), _f("QZS-7", 0, pos=-0.6), _f("QZS-3", 15)]
+    assert st_card.slot_title("QZSS", out, NOW) == "QZS-2 and QZS-7 are outside their longitude deadbands"
 
 
 def test_slot_title_names_deadband_edge_and_last_chance_on_the_same_calendar():
-    jan2, jan4 = pd.Timestamp("2027-01-02"), pd.Timestamp("2027-01-04")
-    with_last = [{"name": "IRNSS-1F", "edge": 17, "date": jan4, "last": jan2, "outside": False, "confirm": False}]
-    assert st_card.slot_title("NavIC", with_last) == (
+    assert st_card.slot_title("NavIC", [_f("IRNSS-1F", 32, last_chance=_last(29))], NOW) == (
         "IRNSS-1F leaves its longitude deadband about 4 January unless it manoeuvres by 2 January")
-    without_last = [{"name": "IRNSS-1F", "edge": 17, "date": jan4, "last": None, "outside": False, "confirm": False}]
-    assert st_card.slot_title("NavIC", without_last) == "IRNSS-1F reaches its longitude deadband edge about 4 January"
 
 
-def test_rows_carry_last_chance_when_a_manoeuvre_is_due():
-    last = {"date": NOW + pd.Timedelta(days=8), "delta_lambda_dot_deg_per_day": -0.02}
-    drawn = st_card.rows([_f("A", 14, last_chance=last)], NOW)
-    assert drawn[0]["last"] == pd.Timestamp(last["date"]).tz_localize(None)
-    assert st_card.rows([_f("A", 14, last_chance={"date": last["date"], "delta_lambda_dot_deg_per_day": None})],
-                        NOW)[0]["last"] is None
+def test_the_next_satellite_is_the_one_that_must_manoeuvre_first_not_the_one_at_its_edge_first():
+    """25 Dec: the pages chose by different dates, so on the same orbits they could name different satellites."""
+    forecasts = [_f("edge first", 21, last_chance=_last(18)), _f("acts first", 25, last_chance=_last(12)),
+                 _f("no latest date", 40, status="weak"), _f("kept", 5, confirm=True), _f("out", 0, pos=0.6),
+                 _f("never", None), {"name": "new", "status": "settling"}]
+    assert [(d.name, d.days) for d in next_step.due_dates(forecasts, NOW)] == [
+        ("acts first", 12), ("edge first", 18), ("no latest date", 39)]
+    figures = outlook.figures([_f("no latest date", 11, status="weak")], NOW)
+    assert "deadband edge reached · no latest date" in figures and "latest date to manoeuvre" not in figures
+
+
+def test_a_latest_date_already_passed_says_so_wherever_it_is_shown():
+    """Its newest orbit record is of 3 Dec and the latest date fell on that day; today is 4 Dec and it is still inside."""
+    late = {**_f("X", 3, last_chance={**_last(-1), "delta_v_m_s": 0.1, "delta_a_km": 1.0}), "v0": 0.1, "own_known": True, "own_half": 0.4}
+    late["rows"]["ideal"] = {**_last(2), "delta_v_m_s": 0.1, "delta_a_km": 1.0}
+    said = [st_card.slot_title("NavIC", [late], NOW), next_step.constellation_line([late], NOW)[0], outlook.figures([late], NOW),
+            next_step.tile_line(late, NOW)[0], next_step.satellite_line(late, NOW)[0], next_step.geometry_line(late, NOW),
+            next_step.satellite_card(late, NOW)]
+    for text in said:
+        assert "passed" in text and "3 Dec" in text and "by 3 Dec" not in text, text
+    assert said[0] == "X's latest date to manoeuvre passed on 3 December; it leaves its longitude deadband about 6 December"
+    assert [e["kind"] for e in next_step.expected_burns({"X": late}, NOW)] == ["expected"]   # no mark drawn at today for it
+    assert 'class="ol-last"' not in outlook.outlook([late], NOW)
+
+
+def test_a_satellite_left_out_while_it_settles_is_named_with_the_reason():
+    """25 Dec: IRNSS-1F burned on the 24th and dropped out of Home and Station-keeping without a word."""
+    forecasts = [_f("IRNSS-1C", 71), {"name": "IRNSS-1F", "status": "settling"}, {"name": "IRNSS-1B", "status": "no_data"}]
+    why = "IRNSS-1F (manoeuvred recently), IRNSS-1B (too little recent orbit data)."
+    assert next_step.constellation_line(forecasts, NOW)[0].endswith("Not dated yet: " + why)
+    assert "IRNSS-1F" not in [d.name for d in next_step.due_dates(forecasts, NOW)]
 
 
 def test_planes():
@@ -73,19 +99,14 @@ def test_planes():
 
 
 def test_the_title_turns_due_when_the_card_does_on_the_last_date_not_only_the_edge():
-    # DeepSeek's case: edge in 31 days, latest date to manoeuvre in 29. The card already says "Manoeuvre by ..., or it
-    # leaves its deadband in 31 d"; the title must give the same "by" date, not "none within 30 days".
-    last = {"date": NOW + pd.Timedelta(days=29), "delta_lambda_dot_deg_per_day": -0.02}
-    drawn = st_card.rows([_f("X", 33, last_chance=last)], NOW)   # 32 days from NOW
-    assert drawn[0]["edge"] > 30
-    title = st_card.slot_title("NavIC", drawn)
-    day = drawn[0]["last"]
-    assert title.startswith("X leaves its longitude deadband about") and title.endswith(f"unless it manoeuvres by {day.day} {day:%B}")
+    # DeepSeek's case: edge in 32 days, latest date to manoeuvre in 29. The card already says "Manoeuvre by ..., or it
+    # leaves its deadband in 32 d"; the title must give the same "by" date, not "none within 30 days".
+    title = st_card.slot_title("NavIC", [_f("X", 33, last_chance=_last(29))], NOW)
+    assert title == "X leaves its longitude deadband about 5 January unless it manoeuvres by 2 January"
 
 
 def test_a_plane_moving_back_towards_its_pattern_is_not_steady():
     """24 Dec: GLONASS plane 1, 0.19° off and returning at 0.24° a year, read "steady"."""
-    from ui import outlook
     drift = {"1": {"offset": -0.192, "offset_limit": 2.0, "rate": 0.242},
              "2": {"offset": 0.949, "offset_limit": 2.0, "rate": 0.002}}
     drawn = b64decode(re.search(r'base64,([^"]+)', st_card.plane_picture(drift, NOW)).group(1)).decode()

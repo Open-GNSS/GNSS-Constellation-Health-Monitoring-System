@@ -258,8 +258,9 @@ reveal.section("burns_per_satellite", W.SCORE_TABLE,
 # ---- 3. projections, estimates and analysis --------------------------------------------------------------------------
 titles = []
 for name in results:
-    drawn = nutshell_station.rows(list(ahead.get(name, {}).get("forecasts", {}).values()), now) if now is not None else []
-    titles.append(nutshell_station.slot_title(name, drawn) if drawn else W.AHEAD_NONE.format(names=name))
+    looked = list(ahead.get(name, {}).get("forecasts", {}).values()) if now is not None else []
+    titles.append(nutshell_station.slot_title(name, looked, now) if nutshell_station.rows(looked, now)
+                  else W.AHEAD_NONE.format(names=name))
 surfaces.show(story.chapter(W.AHEAD, "; ".join(titles)))
 for name, result in results.items():   # what should happen next, drawn once for each constellation shown
     if "forecasts" in ahead.get(name, {}):

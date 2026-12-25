@@ -24,7 +24,7 @@ logging.disable(logging.WARNING)
 
 from almanac import snapshot as almanac_snapshot  # noqa: E402
 from data import last_good  # noqa: E402
-from ui import data, next_step_data, scores, systems  # noqa: E402
+from ui import data, scores, systems  # noqa: E402
 
 
 def _plain(value):
@@ -52,26 +52,17 @@ def read_inputs():
 
 
 def snapshot(now):
-    """{"made", "window_days", "parts": {part: summary}, "next_steps": {part: [text, tone, as_of]},
-    "next_figures": {part: html}} for every part of every constellation that could be counted."""
+    """{"made", "window_days", "parts": {part: summary}} for every part of every constellation that could be counted."""
     read_inputs()
-    parts, steps, figures = {}, {}, {}
+    parts = {}
     for names in systems.SYSTEMS.values():
         for name in names:
             try:
-                result = data.load(name)
                 parts[name] = scores.summary(name)
             except Exception as error:   # one that fails is counted live by Home, as before; the others are kept
                 print(f"{name} not counted: {type(error).__name__}: {error}", file=sys.stderr)
-                continue
-            try:   # "what should happen next": left out when it fails, and Home works it out itself
-                steps[name] = list(next_step_data.constellation_line(name, result))
-                figures[name] = next_step_data.outlook_html(name, result, compact=True)
-            except Exception as error:
-                print(f"{name} next step not worked out: {type(error).__name__}: {error}", file=sys.stderr)
     # window_days: not read here any more; a server still on the code before 25 Dec 2026 refuses a file without it
-    return {"made": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "window_days": 90, "parts": parts,
-            "next_steps": steps, "next_figures": figures}
+    return {"made": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "window_days": 90, "parts": parts}
 
 
 def main():

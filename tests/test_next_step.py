@@ -1,6 +1,5 @@
 """ui/next_step.py: the look ahead from a satellite's own element sets, and the words it is said in."""
 import re
-from datetime import datetime, timezone
 
 import numpy as np
 import pandas as pd
@@ -58,7 +57,8 @@ def test_nothing_due():
     assert text.startswith(f"Nothing due for {NAME} in 30 days")
     assert tone == "ok" and as_of == "18 Nov"
     assert "assumed" in text                      # no burns to read its own box from
-    assert N.constellation_line([f], NOW)[0].startswith("Nothing due in 30 days across 1 satellite")
+    assert N.constellation_line([f], NOW)[0].startswith(
+        f"No satellite needs an east-west manoeuvre within 30 days to stay inside the ±0.5° deadband; {NAME} is first, by ")
 
 
 def test_tile_line_on_an_expected_date_is_short_enough_to_show_the_date():
@@ -309,15 +309,6 @@ def test_a_real_constellation_gets_a_line_per_satellite_and_for_the_constellatio
     lines = next_step_data.satellite_lines("NavIC", result)
     assert set(lines) == set(result["health"]["Satellite"]) and all(text for text, _, _ in lines.values())
     assert next_step_data.look_ahead("NavIC", result) == next_step_data.look_ahead("NavIC", result)   # kept, not redone
-
-
-def test_home_reads_the_published_line_while_the_copy_is_fresh(monkeypatch):
-    from ui import home_data
-    made = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    monkeypatch.setattr(home_data, "_snapshot", lambda: {"made": made, "parts": {},
-                                                         "next_steps": {"NavIC": ["Nothing due.", "ok", "17 Nov"]}})
-    assert home_data.next_line("NavIC") == ("Nothing due.", "ok", "17 Nov")
-
 
 
 def outlook_html(forecasts):

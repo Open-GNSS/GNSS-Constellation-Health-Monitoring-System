@@ -10,10 +10,9 @@ from html import escape
 import streamlit as st
 
 from analysis import score_rules
-from analysis.history_run import burn_classes_of
 from analysis.meo_geometry import plane_drift
 from evidence.registry_tables import judged_by_plane
-from ui import next_step, outlook
+from ui import burn_record, next_step, outlook
 
 
 def _hour():
@@ -30,7 +29,8 @@ def _look_ahead(constellation, data_time, newest, shape, tolerance, hour, _resul
     if judged_by_plane(constellation):
         return {"drift": plane_drift(constellation, _result["rows"]), "as_of": newest[:10], "now": hour}
     history = _result["history"]
-    classes = burn_classes_of(_result, constellation)
+    classes = burn_record.classified(constellation, _result)   # kept from the score's own burn record
+    classes = [] if classes is None else classes
     names = [str(n) for n in _result["health"]["Satellite"]]
     return {"forecasts": {n: next_step.satellite_forecast(n, history, classes, hour, tolerance, constellation)
                           for n in names},

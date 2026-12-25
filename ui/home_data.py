@@ -1,12 +1,9 @@
-"""Home's look-ahead lines, read from the copy the scheduled job publishes while it is fresh, else made here. The
-scores themselves are never read from that copy: Home and each constellation's page take them from ui/scores.py, the
-one source, so the two can never disagree.
+"""What Home reads beside the scores (ui/scores.py, the one source of those): each part's look ahead, worked out from the
+same result, with the same limits, as on the constellation's own pages, so the two always name the same next manoeuvre.
 
-Counting one part means assessing every satellite in it, which takes seconds on the dashboard's small server, and the
-server forgets everything it kept each time it restarts (each deploy). So the archive job counts every part when the orbit copy changes (and at least every 8 hours) and
-publishes the result on branch orbit-data (scripts/home_snapshot.py); Home reads that one file while it is fresh.
-When it is missing or too old, a part is counted here and kept until something
-it reads changes: a new UTC hour (the assessment's own clock), a new orbit fetch, or a new broadcast check.
+The archive job still counts every part when the orbit copy changes and publishes it on branch orbit-data
+(scripts/home_snapshot.py). No page reads that file any more: a count hours old disagreed with the pages that count live.
+published() is what reads it, for its tests.
 """
 from datetime import datetime, timezone
 
@@ -54,30 +51,15 @@ def _fresh(now=None):
     return made, payload
 
 
-def next_figures(name):
-    """The look ahead's figures for one part's card (ui/outlook.py figures): from the published file while it is fresh,
-    else worked out here from the part's assessment. '' when it cannot be."""
-    figures = _fresh()[1].get("next_figures")
-    html = figures.get(name) if isinstance(figures, dict) else None
-    if isinstance(html, str):
-        return html
+def next_step(name, params=None):
+    """What should happen next in one part, as its own pages say it, from the same result: (the look ahead's figures for
+    its card, (text, tone, as_of) in words). ("", None) when it cannot be worked out: the card stands without it."""
     try:
-        return next_step_data.outlook_html(name, data.load(name), compact=True)
-    except Exception:   # the card stands without it
-        return ""
-
-
-def next_line(name):
-    """(text, tone, as_of) of one part's "what should happen next": from the published file while it is fresh, else
-    worked out here from the part's assessment (ui/next_step_data.py), which is kept between runs. None when it cannot be."""
-    steps = _fresh()[1].get("next_steps")
-    line = steps.get(name) if isinstance(steps, dict) else None
-    if isinstance(line, list) and len(line) == 3 and all(isinstance(part, str) for part in line):
-        return tuple(line)
-    try:
-        return next_step_data.constellation_line(name, data.load(name))
-    except Exception:   # the card stands without it
-        return None
+        result = data.load(name, params)
+        return (next_step_data.outlook_html(name, result, params, compact=True),
+                next_step_data.constellation_line(name, result, params))
+    except Exception:
+        return "", None
 
 
 def published(now=None):

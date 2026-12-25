@@ -35,33 +35,24 @@ def _figure(value, label, tone="idle"):
     return f'<div class="ol-fig {tone}"><b class="num">{escape(str(value))}</b><span>{escape(label)}</span></div>'
 
 
-def _summary(forecasts, now):
-    """(due, soonest, confirm): satellites whose latest date to manoeuvre falls within NEAR_DAYS, the soonest deadband
-    edge as (days, name), the satellites whose slot is to confirm."""
-    worked = [f for f in forecasts if f["status"] in ("ok", "weak") and not f["confirm"]]
-    def is_due(f):
-        if f["status"] == "weak":   # no manoeuvre worked out: due when its edge is near (or it is already past it)
-            edge = next_step._edge_days(f, now)
-            return abs(f["pos"]) > f["box"] or (edge is not None and edge <= N.NEAR_DAYS)
-        last = next_step._row_days(f, "last_chance", now)
-        return abs(f["pos"]) > f["box"] or (last is not None and last <= N.NEAR_DAYS)
-    due = [f for f in worked if is_due(f)]
-    edges = sorted((e, f["name"]) for f in worked if (e := next_step._edge_days(f, now)) is not None)
-    return due, (edges[0] if edges else None), [f["name"] for f in forecasts if f.get("confirm")]
-
-
 def figures(forecasts, now):
-    """The three figures, for a card: manoeuvres due, the soonest deadband edge, slots to confirm ('' with nothing worked out)."""
+    """The three figures, for a card: manoeuvres due, the next satellite and its latest date to manoeuvre (or how many are
+    outside already), slots to confirm ('' with nothing worked out)."""
     forecasts = [f for f in forecasts if f["status"] in ("ok", "weak")]
     if not forecasts:
         return ""
-    due, soonest, confirm = _summary(forecasts, now)
-    out = [_figure(len(due), f"E-W manoeuvres due ≤ {N.NEAR_DAYS} d", "warn" if due else "ok")]
-    if soonest:
-        out.append(_figure(f"{soonest[0]} d", f"to deadband edge · {soonest[1]}",
-                           "warn" if soonest[0] <= N.SOON_DAYS else "accent" if soonest[0] <= N.NEAR_DAYS else "ok"))
+    dates, confirm = next_step.due_dates(forecasts, now), sum(bool(f["confirm"]) for f in forecasts)
+    outside = sum(next_step.is_outside(f) for f in forecasts)
+    due = outside + sum(d.days <= N.NEAR_DAYS for d in dates)
+    out = [_figure(due, f"E-W manoeuvres due ≤ {N.NEAR_DAYS} d", "warn" if due else "ok")]
+    if outside:
+        out.append(_figure(outside, "outside the longitude deadband now", "warn"))
+    elif dates:
+        by, name, days, term, passed = dates[0]
+        out.append(_figure(next_step._day(by), f"{term.lower()}{', passed' if passed else ''} · {name}",
+                           "warn" if days <= N.SOON_DAYS else "accent" if days <= N.NEAR_DAYS else "ok"))
     if confirm:
-        out.append(_figure(len(confirm), "slot to confirm", "idle"))
+        out.append(_figure(confirm, "slot to confirm" if confirm == 1 else "slots to confirm", "idle"))
     return '<div class="ol-figs">' + "".join(out) + "</div>"
 
 
@@ -83,7 +74,8 @@ def _row(f, now, horizon):
                 marks.append(f'<em class="ol-ideal" style="left:{_at(start, horizon)};'
                              f'width:{_at(end - start, horizon)}"></em>')
         last = next_step._row_days(f, "last_chance", now)
-        if last is not None and not f["confirm"] and last <= horizon:
+        if (last is not None and not f["confirm"] and last <= horizon
+                and not next_step.has_passed(f["rows"]["last_chance"]["date"], now)):
             marks.append(f'<s class="ol-last" style="left:{_at(last, horizon)}"></s>')
     tone = ("idle" if f["confirm"] else "warn" if edge is not None and edge <= N.SOON_DAYS
             else "accent" if edge is not None and edge <= N.NEAR_DAYS else "ok")
@@ -105,8 +97,10 @@ def outlook(forecasts, now, as_of="", horizon=None):
     ticks = "".join(f'<span style="left:{_at(d, horizon)}">{"now" if d == 0 else f"{d} d"}</span>'
                     for d in range(0, horizon + 1, horizon // 4))
     key = tooltip.legend(N.OUTLOOK_KEY, label="Key")
+    left = next_step.not_dated(forecasts)
     return (f'<div class="ol"><b class="ol-title">East-west station-keeping · the {horizon} days from now</b>{figures(shown, now)}<div class="ol-head"><span class="ol-axis">{ticks}</span>{key}</div>'
-            + "".join(_row(f, now, horizon) for f in order) + _as_of(as_of) + "</div>")
+            + "".join(_row(f, now, horizon) for f in order)
+            + (f'<span class="ol-asof">Not drawn: {escape(left)}.</span>' if left else "") + _as_of(as_of) + "</div>")
 
 
 def planes(system, drift, as_of="", years_cap=N.MEO_YEARS_CAP, compact=False):
