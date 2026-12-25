@@ -157,7 +157,7 @@ def calm_tile(name, orbit="", score=None, slot="", slot_status="idle", weakest=N
     status first when it has one, then its score; the score's hover and the opened card's Score section give health,
     dependability, the multiplication, the reason and its sources. score stays the orbit score, as the orbit rows show it.
     """
-    from ui import calm, tooltip
+    from ui import calm, glossary, tooltip
     from ui.overview_settings import (ANSWER_LABELS, BEZEL_ARIA_WORDS, DEADBAND_TRAIL_DAYS, DEPENDABILITY_MEANS, DETAIL_LABELS,
                                       NOT_USABLE_NOTICE_FACE, NOT_USABLE_SENTENCE, OPERATING_NO_DATA_SOURCE,
                                       OPERATING_NO_DATA_WORD, OPERATING_NOT_READ_SOURCE, OPERATING_SOURCE_PREFIX,
@@ -279,10 +279,10 @@ def calm_tile(name, orbit="", score=None, slot="", slot_status="idle", weakest=N
         if score is not None:
             items = [("", "Health", health_said), ("", "Dependability", depends_said)] + [("", "Why", why or scored["missing"])]
             score_html = tooltip.tip_html(score_html, tooltip.glance(_score_sum(scored), items, SCORE_WHY)
-                                          + (f'<span class="tt-note">{sources}</span>' if sources else ""), key=f"score_{name}")
+                                          + (f'<span class="tt-note">{sources}</span>' if sources else "") + glossary.foot("score"), key=f"score_{name}")
         missing = f'<div class="calm-src">{escape(scored["missing"])}</div>' if scored["missing"] else ""
         score_rows = [calm.row("Health", health_said), calm.row(
-            tooltip.tip_html("Dependability", tooltip.glance(*DEPENDABILITY_MEANS), key=f"means_{name}"), depends_said + missing,
+            tooltip.tip_html("Dependability", tooltip.glance(*DEPENDABILITY_MEANS, foot_html=glossary.foot("dependability")), key=f"means_{name}"), depends_said + missing,
             label_html=True, value_html=True)]
         if why:
             score_rows.append(calm.row("Why", why))

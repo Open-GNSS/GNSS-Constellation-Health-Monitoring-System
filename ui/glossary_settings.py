@@ -135,7 +135,7 @@ TERMS = {
         sources=[_ITU_KEEPING], pages=["Overview", "Station-keeping"]),
     "not-usable": _entry(
         "Not usable", "The status of a satellite whose operator says it is not to be used.",
-        "It is said beside the score. Its dependability is 0, so its score is 0 too.", sources=[_RULES], pages=["Home", "Overview"]),
+        "It is said beside the score. Its dependability is 0, so its score is 0; with no data for its health it has no score.", sources=[_RULES], pages=["Home", "Overview"]),
     "orbital-plane": _entry(
         "Orbital plane", "The flat surface an orbit lies in.", "A constellation in medium Earth orbit spreads its satellites "
         "over several: GPS over six.", sources=[("GPS.gov, Space Segment", "https://www.gps.gov/space-segment")],
@@ -173,7 +173,7 @@ TERMS = {
                      "navigation signal on it.", "S", "MHz", [_NAVIC_ICD], ["Overview", "Geometry"]),
     "score": _entry(
         "Score", "How much working service you can count on: health × dependability.",
-        "Every satellite has one, and so has every constellation.", unit="of 100", sources=[_RULES], pages=["Home", "Overview"]),
+        "Every satellite and every constellation has one. With no data for dependability, it is health alone.", unit="of 100", sources=[_RULES], pages=["Home", "Overview"]),
     "semi-major-axis": _entry(
         "Semi-major axis", "Half the longest diameter of an orbit's ellipse: the orbit's size, from the Earth's centre.",
         "It sets how long one turn takes.", "a", "km", [_NASA], ["Overview", "Station-keeping"]),
