@@ -8,21 +8,22 @@ source even if one fails, then exits with an error so the failure is noticed.
 Every run, whatever happens, adds one line to the archive's run log, runs/archive.csv.
 Waits between two requests to the same site, as long as MIN_GAP_BETWEEN_DOWNLOADS
 in evidence/settings.py says, and does not ask a gated site (RUN_GATED_SITES: CelesTrak) that an earlier run asked
-less than that gap ago. A site that refused us, or did not answer, is left
+less than that gap ago; when the gap ends within RUN_EARLY_WAIT it waits, then asks. A site that refused us, or did not answer, is left
 alone until its back-off has passed (limits.csv in the archive): that is shown,
 but is not a new failure.
 """
 import argparse
 import datetime
 import sys
+import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from evidence.archive import (FetchFailed, ONE_MISS_WORDS, SKIPPED_WORDS, asked_lately, log_run, note_answer, one_miss_allowed, pacer,
+from evidence.archive import (FetchFailed, ONE_MISS_WORDS, SKIPPED_WORDS, asked_lately, log_run, min_gap, note_answer, one_miss_allowed, pacer,
                               read_limits, record, site, thin, waiting_until, write_limits)
 from evidence import recent_launches, x_reader
-from evidence.settings import ARCHIVE_THIN_GROUPS, RUN_GATED_SITES
+from evidence.settings import ARCHIVE_THIN_GROUPS, RUN_EARLY_WAIT, RUN_GATED_SITES
 from evidence.sources import ARCHIVED_SOURCES, PROVISIONAL_GROUPS, archived_addresses
 
 RUN_LOG = "archive"  # runs/archive.csv in the archive folder
@@ -65,6 +66,13 @@ def main():
                 continue
             jobs = {"archive all", *(f"archive {name}" for name, group in ARCHIVED_SOURCES.items() if address in group)}
             last = asked_lately(args.archive, address, jobs, now)
+            early = last + min_gap(address) - now if last else None
+            if last and early <= RUN_EARLY_WAIT:
+                print(f"waiting    {address} ({early.total_seconds():.0f} s before its minimum gap has passed)")
+                time.sleep(early.total_seconds() + 1)   # + 1: the run log keeps whole seconds
+                now = datetime.datetime.now(datetime.timezone.utc)
+                started = utc_now()   # the next run measures its gap from here, when this one asks
+                last = asked_lately(args.archive, address, jobs, now)
             if last:  # a run asked this site lately (CelesTrak: one download per 2 hours): not a failure, not asked now
                 gated += 1
                 print(f"skipped    {address} (asked at {last:%Y-%m-%d %H:%M} UTC, less than its minimum gap ago)")

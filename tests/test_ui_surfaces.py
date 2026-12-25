@@ -91,6 +91,15 @@ def test_the_framework_theme_file_matches_the_palette():
                      "secondaryBackgroundColor": palette.WELL, "textColor": palette.INK}
 
 
+def test_pages_are_sent_compressed():
+    import tomllib
+    from pathlib import Path
+
+    # GPS Overview is 1,870 kB on the wire without it, 439 kB with it.
+    server = tomllib.loads((Path(__file__).resolve().parent.parent / ".streamlit" / "config.toml").read_text())["server"]
+    assert server["enableWebsocketCompression"] is True
+
+
 @pytest.mark.parametrize("score, band", [(100, "ok"), (80, "ok"), (79.9, "warn"), (60, "warn"), (59.9, "bad"), (0, "bad")])
 def test_score_bands(score, band):
     assert surfaces.band(score) == band

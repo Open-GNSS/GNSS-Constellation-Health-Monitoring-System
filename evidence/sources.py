@@ -88,8 +88,8 @@ ARCHIVED_SOURCES = {
     # News feeds and pages: every candidate whose check worked (evidence/source_candidates.csv), except
     # social media. Feeds change several times a day; the cadence is being measured (issue 13).
     "news": [row["address"] for row in working_candidates() if row["kind"] not in (CANDIDATE_SOCIAL_KIND, CANDIDATE_X_KIND)],
-    # Social media feeds, read rarely: Reddit refuses a second request in quick succession. A post counts
-    # only for the link it holds (decision 5).
+    # Social media feeds: none since Reddit's six began to answer 404 (18 Nov 2026), so the group is not scheduled. A
+    # post counts only for the link it holds (decision 5).
     "social": [row["address"] for row in working_candidates() if row["kind"] == CANDIDATE_SOCIAL_KIND],
     # X accounts, read through a paid API (evidence/x_reader.py), not fetched from x.com. Each post is the account's own.
     "x": [row["address"] for row in working_candidates() if row["kind"] == CANDIDATE_X_KIND],

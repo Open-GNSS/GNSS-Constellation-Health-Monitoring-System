@@ -28,7 +28,7 @@ from urllib.parse import urljoin, urlsplit
 
 import requests
 
-from evidence.settings import (ORBITAL_ONE_MISS_WITHIN, RUN_GATE_SLACK, RUN_GATED_SITES, ARCHIVE_LIMIT_COLUMNS, ARCHIVE_LIMITS_FILE, ARCHIVE_OBJECTS_DIR, ARCHIVE_RUN_COLUMNS,
+from evidence.settings import (ORBITAL_ONE_MISS_WITHIN, RUN_GATED_SITES, ARCHIVE_LIMIT_COLUMNS, ARCHIVE_LIMITS_FILE, ARCHIVE_OBJECTS_DIR, ARCHIVE_RUN_COLUMNS,
                                ARCHIVE_RUNS_DIR, ARCHIVE_VERSION_COLUMNS, ARCHIVE_VERSIONS_FILE, BACKOFF_FIRST,
                                ARCHIVE_THIN_AFTER_DAYS, ARCHIVE_THIN_FROM_BYTES, BACKOFF_LONGEST, DEFAULT_MIN_GAP, DOWNLOAD_TRIES, GONE_STATUSES, MAX_COPY_BYTES,
                                MIN_GAP_BETWEEN_DOWNLOADS, NEVER_FETCH, REFUSAL_STATUSES, REQUEST_TIMEOUT_SECONDS,
@@ -281,11 +281,11 @@ def one_miss_allowed(archive, address, jobs, now):
 
 def asked_lately(archive, address, jobs, now):
     """When a run of one of `jobs` (run-log job names) last asked this address's site, if that is within the site's
-    minimum gap less RUN_GATE_SLACK of `now` and the site is in RUN_GATED_SITES; otherwise None. A run that skipped the
+    minimum gap of `now` and the site is in RUN_GATED_SITES; otherwise None. A run that skipped the
     download (SKIPPED_WORDS in its result) asked nobody and does not count; a failed run did ask."""
     if site(address) not in RUN_GATED_SITES:
         return None
     asked = [datetime.fromisoformat(row["started"].replace("Z", "+00:00")) for row in read_runs(archive, "archive")
              if row["job"] in jobs and asked_site(row["result"], site(address))]
     last = max(asked, default=None)
-    return last if last and now - last < min_gap(address) - RUN_GATE_SLACK else None
+    return last if last and now - last < min_gap(address) else None

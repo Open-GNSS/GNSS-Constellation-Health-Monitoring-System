@@ -170,9 +170,19 @@ def test_the_registry_run_log_names_the_step_when_a_failure_happens():
     assert "id: tests" in REGISTRY_WORKFLOW
     assert "id: propose" in REGISTRY_WORKFLOW
     assert "failed at: rebuilding the tables" in REGISTRY_WORKFLOW
-    assert "failed at: the tests on the new tables" in REGISTRY_WORKFLOW
+    assert "proposal opened or updated; its tests failed" in REGISTRY_WORKFLOW
     assert "failed at: opening the proposal" in REGISTRY_WORKFLOW
     assert "failed at: checking out or installing" in REGISTRY_WORKFLOW
+
+
+@pytest.mark.parametrize("name", ["registry-update.yml", "source-record.yml"])
+def test_a_weekly_proposal_is_opened_before_its_tests_which_still_fail_the_run(name):
+    """On 29 and 30 Nov, 6, 13 and 20 Dec a failed test hid the proposal it was about. The merge stays blocked: main
+    requires the `pytest` check, which the Tests run started on the proposal's branch gives."""
+    workflow = (Path(__file__).resolve().parent.parent / ".github" / "workflows" / name).read_text()
+    assert workflow.index("id: propose") < workflow.index("gh workflow run tests.yml") < workflow.index("id: tests")
+    step = workflow.split("id: tests", 1)[1].split("- name:", 1)[0]
+    assert "python -m pytest -q" in step and "continue-on-error" not in step
 
 
 def test_update_tle_data_reports_to_healthchecks_without_breaking_the_job():
@@ -226,6 +236,37 @@ def test_a_run_started_within_celestraks_two_hours_of_the_last_skips_the_downloa
         monkeypatch.setattr(sys, "argv", ["archive_sources.py", "--archive", str(tmp_path), "--group", "orbital"])
         archive_sources.main()
     assert len(asked) == 2   # the skipped runs did not move the clock: counted from the run that asked
+
+
+def test_an_orbit_run_that_starts_seconds_early_waits_for_the_two_hours_then_asks(monkeypatch, tmp_path):
+    """Since 16 Dec a third of the orbit runs started up to 27 s inside CelesTrak's 2 hours and skipped the download."""
+    asked, _ = answers(monkeypatch, Reply(200, b"first"), Reply(200, b"second"), Reply(200, b"third"))
+    run_job(monkeypatch, tmp_path, "orbital")
+    asked_at = []
+    real_get = archive.requests.get
+    monkeypatch.setattr(archive.requests, "get", lambda *a, **k: (asked_at.append(datetime.now(timezone.utc)), real_get(*a, **k))[1])
+
+    for early in (27, 60):   # each measured from the run before it
+        last = datetime.fromisoformat(read_runs(tmp_path, "archive")[-1]["started"].replace("Z", "+00:00"))
+        with time_machine.travel(last + timedelta(hours=2, seconds=-early), tick=False) as clock:
+            monkeypatch.setattr(archive.time, "sleep", lambda seconds: clock.shift(seconds))
+            archive_sources.main()
+        assert asked_at[-1] - last >= timedelta(hours=2)
+        run = read_runs(tmp_path, "archive")[-1]
+        assert run["result"] == "ok"
+        # the next run measures from the moment this one asked, not from when it began to wait
+        assert datetime.fromisoformat(run["started"].replace("Z", "+00:00")) == asked_at[-1]
+    assert len(asked) == 3
+
+
+def test_an_orbit_run_over_a_minute_early_or_woken_early_still_skips(monkeypatch, tmp_path):
+    asked, waits = answers(monkeypatch, Reply(200, b"first"))
+    run_job(monkeypatch, tmp_path, "orbital")
+    _orbital_at(monkeypatch, tmp_path, RUN_TIME + timedelta(hours=2, seconds=-61))
+    assert waits == []
+    _orbital_at(monkeypatch, tmp_path, RUN_TIME + timedelta(hours=2, seconds=-30))   # its sleep returns at once
+    assert len(waits) == 1 and len(asked) == 1
+    assert "; 1 skipped" in read_runs(tmp_path, "archive")[-1]["result"]
 
 
 def test_only_celestrak_is_gated_other_sites_are_asked_every_run(monkeypatch, tmp_path):

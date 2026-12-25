@@ -73,7 +73,7 @@ python -m pytest -q
 
 The same command runs on every pull request, except one that changes only `README.md`, `registry/README.md`, `CLAUDE.md`, `.lavish/` or `.claude/` ([.github/workflows/tests.yml](.github/workflows/tests.yml)).
 One test is marked `coverage_gate` (every broadcasting satellite is tracked or explained): the weekly registry job
-skips it so its proposal can show a new satellite, and merging that proposal still needs it ([pytest.ini](pytest.ini)).
+skips it, since a new satellite is what its proposal is for, and merging that proposal still needs it ([pytest.ini](pytest.ini)).
 The world-map script test is skipped when Node.js is not installed.
 
 ### Where the main parts live
@@ -105,7 +105,7 @@ jobs ran 9 to 20 hours late). The clock Worker (`cloudflare/clock/`) starts each
 
 | Job | When (UTC) | What it writes |
 |---|---|---|
-| `archive.yml` | Per group: documents daily 00:30, catalogues daily 00:45, orbit records every 2 hours from 00:15, news every 3 hours from 00:50, social daily 01:40, Space-Track launches daily 02:20 (X is no longer read: twitterapi.io shut down for good on 19 Dec 2026; last read 19 Dec 06:56 UTC) | Raw copies to the private archive repository; the `news-data` and `orbit-data` branches |
+| `archive.yml` | Per group: documents daily 00:30, catalogues daily 00:45, orbit records every 2 hours from 00:15, news every 3 hours from 00:50, Space-Track launches daily 02:20 (X is no longer read: twitterapi.io shut down for good on 19 Dec 2026; last read 19 Dec 06:56 UTC. Nor is Reddit: its feeds answer 404 since 18 Nov 2026) | Raw copies to the private archive repository; the `news-data` and `orbit-data` branches |
 | `rinex-check.yml` | Daily, 06:00, 14:00 and 22:00 | The `orbit-checks` branch, and the private archive |
 | `orbit-history.yml` | Sundays 00:00, and whenever `registry/dashboard_satellites.csv` changes on `main` | `orbits/space-track-history/*.json` in the private archive repository |
 | `registry-update.yml` | Sundays 01:00 | A pull request when the IGS file or GCAT changed the registry tables |
