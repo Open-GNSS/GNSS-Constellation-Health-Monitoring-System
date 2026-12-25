@@ -8,7 +8,7 @@ from evidence.registry_tables import (dashboard_satellites, dashboard_satellites
 
 # Constants
 MU = 398600.4418  # km^3/s^2
-R_EARTH = 6371.0  # km
+R_EARTH = 6378.137  # km, at the equator (WGS 84): every altitude here is a height above the equator
 GEOSYNC_MEAN_MOTION = 1.00273790935  # revolutions/day for perfect geostationary orbit (= 86400 / 86164.09053)
 
 # Orbital altitude thresholds (km)

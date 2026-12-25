@@ -109,6 +109,9 @@ def test_ns_station_keeping_numbers():
     assert NS_DV_PER_DEG == pytest.approx(53.7, rel=1e-6)
     ns = ns_forecast(0.1, 0.0, 0.5, 0.85, date(2026, 1, 1))
     assert ns["delay_cost_m_s_per_day"] == pytest.approx(0.12, rel=0.10)
+    # "to bring it back" is for the error it has now: 25 Dec, QZS-6 at 0.04° off read 215 m/s, the cost at its 4° limit
+    assert ns_forecast(0.04, 0.0, 4.0, 0.85, date(2026, 12, 25))["correction_delta_v_m_s"] == pytest.approx(2.1, abs=0.1)
+    assert ns_forecast(2.77, 0.0, 4.0, 0.85, date(2026, 12, 25))["correction_delta_v_m_s"] == pytest.approx(148.7, abs=0.1)
 
 
 def test_meo_phase_example_from_spec():

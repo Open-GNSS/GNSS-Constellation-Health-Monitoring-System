@@ -103,6 +103,18 @@ def _registry():
                                                       ("catalogue", "catalogue.csv"), ("tracked", "dashboard_satellites.csv"))}
 
 
+def test_a_corrected_launch_date_names_the_correction_as_its_source():
+    """Blind review, 25 Dec: IRNSS-1D's corrected date was credited to the IGS file, which has another."""
+    launch = {svn: registry_events(next(r for r in read_table("satellites.csv") if r["svn"] == svn), [], None)[0] for svn in ("I004", "I005")}
+    assert launch["I004"]["at"] == "2015-03-28T00:00:00Z"
+    assert launch["I004"]["source"]["link"] == "https://www.isro.gov.in/mission_PSLV_C27.html"
+    assert "2015-03-08" in launch["I004"]["detail"] and launch["I004"]["evidence"] in EVIDENCE_WORDS
+    assert launch["I005"]["source"]["name"].startswith("International GNSS Service")
+    # a note marked as corrected whose row has gone still gives the page its launch
+    left = registry_events({"svn": "X999", "note": "Launched 2015-03-28 (IGS file: 2015-03-08); TEST"}, [], None)[0]
+    assert left["at"] == "2015-03-28T00:00:00Z" and "2015-03-08" in left["detail"]
+
+
 def test_the_registry_gives_launch_signal_ids_and_the_end_of_operations():
     satellite = {"svn": "G999", "note": "Launched 2010-05-28; TEST"}
     periods = [{"signal_id": "G25", "valid_from": "2010-05-28T00:00:00Z", "valid_to": "2015-01-01T06:00:00Z"},
