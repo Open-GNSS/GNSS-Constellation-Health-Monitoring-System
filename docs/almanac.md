@@ -78,13 +78,19 @@ satellites set aside and says "Operating status not read". The hand-typed list i
 
 **The dashboard** reads only the snapshot (`ui/almanac_status.py`): a satellite counts as healthy only when its
 operating status is in service; "x of y" has one denominator everywhere (Home's cards and bar, Overview's header and
-funnel): every satellite in service, not usable or with no data, how many have no data said beside it (testing, spare
-and retired are outside it); the count
+funnel): every satellite in service, not usable or with no data, how many are silent and how many have no data said
+beside it (testing, spare and retired are outside it); the count
 says how old the status is ("Operating status as of 06:41 UTC", or "Operating status not refreshed; as of …"); each
-satellite's card shows its status, why, and the source. Each constellation's score is scaled by its share in service:
-in service over in service and not usable (no data is in neither), said as "4 of 4 with a status". Home says the count
-once, in one line and a bar of four parts (in service and healthy, in service and not, not usable, no data); each
-constellation's card has the same four parts with the same marks, the amber one's reasons named after it. With no
+satellite's card shows its status, why, and the source. Each constellation's score is scaled by its share in service with
+a navigation message, out of those in service, not usable and silent (`ui/almanac_status.py` `counts_in_service`), said as
+"4 of 7 satellites". Outside that share: no data, set aside in a graveyard orbit, still moving to its slot, and flown as a
+test (`evidence/registry_settings.py` `REGISTRY_TEST_BLOCKS`). **Silent** (`ui/data.py` `orbit_gap`) is a tracked satellite
+with no navigation message in the newest IGS daily broadcast file, which held its constellation, nor in BKG's real-time
+copy; with no real-time copy of its constellation to read, the daily file says so alone while it is at most 3 days old. A
+file that is late, unreadable or a few hours long makes no satellite silent. A silent satellite scores 0 itself. The daily
+check says since when, from the archived daily checks (`last_heard`, `watched_from`). Home says the count
+once, in one line and a bar of five parts (in service and healthy, in service and not, silent, not usable, no data); each
+constellation's card has the same five parts with the same marks, the amber one's reasons named after it. With no
 snapshot at all it says
 "Operating status not read" and applies no status.
 

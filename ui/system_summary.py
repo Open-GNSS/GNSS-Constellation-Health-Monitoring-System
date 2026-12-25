@@ -9,10 +9,11 @@ from datetime import datetime, timezone
 from statistics import median
 
 from almanac import snapshot as almanac_snapshot
-from evidence.registry_tables import dashboard_registry_rows, judged_by_plane, listed_longitude
+from evidence.registry_tables import dashboard_registry_rows, judged_by_plane, listed_longitude, test_satellites
 from ui import almanac_status, burn_record, limits, meo_overview, orbit_age, orbit_section, palette, satellite_score, systems
 from ui.figures.slot_rows import as_number
 
+TEST_SAYS = ". A test satellite: outside the constellation's score"
 HEALTHY_FROM = meo_overview.HEALTHY_FROM   # one top band for both kinds of system
 SIGNAL_PREFIX = {"GPS": "G", "Galileo": "E", "GLONASS": "R", "QZSS": "J", "NavIC": "I",
                  "BeiDou-3": "C", "BeiDou-3 MEO": "C"}
@@ -106,9 +107,9 @@ def score_of(counts, system):
 def score_from(parts, usable=None):
     """(score, kept, usable_part) from score parts and optional usable counts.
 
-    kept is the weighted score from the measured checks alone. usable is (in service, in service + not usable) from
-    the snapshot's operating_status on each satellite; unknown and unset are left out. When judged is zero or usable
-    is None the measured score is not scaled.
+    kept is the weighted score from the measured checks alone. usable is (in service, in service + not usable + silent),
+    by almanac_status.counts_in_service on each satellite. When judged is zero or usable is None the measured score is
+    not scaled.
     """
     if not parts:
         return None, None, None
@@ -124,7 +125,7 @@ def _measures(sats, system):
     """{"orbit", "station", "clock", "care": (how many pass, how many were judged), "clock_typical_ns", "score",
     "kept_score", "score_parts", "usable", "usable_part"} over `sats`: the four measures counted ("care" is the burn
     record), the middle of the satellites' typical clock steps (None when no clock was heard), and the score from
-    measured checks scaled by the in-service share of operating status (score_from())."""
+    measured checks scaled by the share in service, a silent satellite counting as not (score_from())."""
     def count(key):
         judged = [sat[key] for sat in sats if sat.get(key) is not None]
         return sum(judged), len(judged)
@@ -134,13 +135,10 @@ def _measures(sats, system):
     counts = {"orbit": count("orbit"), "station": count("station"), "clock": count("clock_steady"),
               "care": count("care"), "clock_typical_ns": median(typical) if typical else None}
     _, counts["score_parts"] = score_of(counts, system)
-    statuses = [sat.get("operating_status") for sat in sats]
-    # The whole constellation shares one snapshot read: every status unset means the score is not scaled.
-    if statuses and any(status is not None for status in statuses):
-        judged = [status for status in statuses if status in ("in service", "not usable")]
-        counts["usable"] = (judged.count("in service"), len(judged)) if judged else None
-    else:
-        counts["usable"] = None
+    judged = [in_service for sat in sats if (in_service := almanac_status.counts_in_service(sat)) is not None]
+    # A day whose file held none of this constellation gives no satellite a status: that is no data, not 0 in service.
+    known = any(sat.get("operating_status") in ("in service", "not usable") for sat in sats)
+    counts["usable"] = (sum(judged), len(judged)) if judged and known else None
     counts["score"], counts["kept_score"], counts["usable_part"] = score_from(counts["score_parts"], counts["usable"])
     return counts
 
@@ -179,7 +177,8 @@ def summary(name, result, gap=None):
     Also the four measures counted (_measures) and burn_record (the burns by kind over 365 days, or None). sats:
     {name, group, score, state, ok, parts, orbit, station, broadcast, clock, clock_steady, care} per satellite counted,
     where orbit, station, clock_steady and care are True, False or None (not judged: ui/limits.py MEASURES), clock is the day's clock figures, and broadcast is "ok" (flagged
-    healthy), "bad" (flagged unhealthy), "silent" (not in the day's file) or None (no broadcast check to read).
+    healthy), "bad" (flagged unhealthy), "silent" (no navigation message: ui.data.orbit_gap) or None (no data). A silent
+    satellite says since when in "silent_says", scores 0, and counts as not in service; "test" is one flown as a test.
     settling: {satellite: which stage it is at} for the new satellites not scored yet, which are not counted. planes: plane_drift's rows for a
     system judged by plane, else {}. `gap` is ui.data.orbit_gap()'s payload.
     One operating-status snapshot supplies operating_status, operating and lifecycle_phase per satellite. When read,
@@ -192,17 +191,20 @@ def summary(name, result, gap=None):
     # No broadcast data for the whole constellation is "we don't have it", never "every satellite silent". A payload
     # without per-constellation times (ui.data.orbit_gap adds them) falls back to the day it was checked.
     newest = gap["broadcast_newest"].get(letter) if "broadcast_newest" in gap else gap.get("day")
-    statuses = orbit_age._status_by_satellite(gap)
+    statuses, tests = orbit_age._status_by_satellite(gap), test_satellites(name)
     for sat in sats:
         status = statuses.get(sat["name"])
+        sat["test"], sat["silent_says"] = sat["name"] in tests, ""
         if not newest or status is None:
             sat["broadcast"] = None
-        elif status.get("health") is None:
-            sat["broadcast"] = "silent"
+        elif status.get("health") is None:   # a payload that did not come through orbit_gap holds the day's file alone
+            sat["broadcast"] = "silent" if status.get("silent", True) else None
         else:
             sat["broadcast"] = "ok" if orbit_age.health_words(status)[1] == "ok" else "bad"
-        # Healthy needs the operator's word too: a satellite it flags unhealthy, or one missing from the day's file
-        # (not broadcasting, so not usable), is not counted healthy however well kept. "placed" keeps the orbit check's
+        if sat["broadcast"] == "silent" and sat["group"] != "set aside":
+            sat["silent_says"] = orbit_age.silent_words(status, gap.get("day")) + (TEST_SAYS if sat["test"] else "")
+        # Healthy needs the operator's word too: a satellite it flags unhealthy, or a silent one (nothing a receiver
+        # can use), is not counted healthy however well kept. "placed" keeps the orbit check's
         # own answer, which the findings set against the flag.
         sat["placed"] = sat["ok"]
         sat["ok"] = sat["ok"] and sat["broadcast"] not in ("bad", "silent")
@@ -217,7 +219,9 @@ def summary(name, result, gap=None):
     # dependability (ui/satellite_score.py). The orbit's own stays beside it, for what judges the orbit alone.
     moving = dict.fromkeys(result.get("moving") or {})
     readings = satellite_score.readings(name, {**moving, **{sat["name"]: sat["score"] for sat in sats}}, reading,
-                                        satellite_score.published_loss(name))
+                                        satellite_score.published_loss(name),
+                                        {sat["name"]: (sat["silent_says"], orbit_age.silent_sources(gap, letter))
+                                         for sat in sats if sat["silent_says"]})
     for sat in sats:
         sat["orbit_score"], sat["score"] = sat["score"], readings[sat["name"]]["score"]
         sat["ok"] = sat["ok"] and sat["score"] >= HEALTHY_FROM

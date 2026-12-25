@@ -47,6 +47,7 @@ from evidence.settings import BROADCAST_SOURCES, ORBIT_FIT_MAX_KM, ORBIT_FIT_MIN
 ROOT = Path(__file__).resolve().parent.parent
 SAVED = Path.home() / ".cache" / "gnss-health-monitor" / "broadcast"   # one copy per day, outside the repository
 STEP = timedelta(minutes=15)
+NOT_IN_FILE = "not in the day's broadcast file"   # a row's note; ui/orbit_age.py health_words matches it
 HISTORIES = ("navic", "qzss", "beidou3")
 _UNREACHABLE = set()   # names of the sources that did not answer in this run
 _ts = load.timescale()
@@ -329,7 +330,7 @@ def rows_for_day(day, file=None, now=None, previous_fitted_dir=None):
             row["broadcast_newest"] = status["newest"].strftime("%Y-%m-%dT%H:%M:%S")
             row["clock"] = clocks.get(signal_id)   # how steadily its clock ran that day (analysis/broadcast_clock.py)
         if signal_id not in statuses:
-            row["note"] = "not in the day's broadcast file"
+            row["note"] = NOT_IN_FILE
             rows.append(row)
             continue
         positions = (glonass_samples(glonass, signal_id, day) if signal_id[0] == "R"
@@ -357,6 +358,30 @@ def rows_for_day(day, file=None, now=None, previous_fitted_dir=None):
     return rows, leap, checked, corrections
 
 
+def add_last_heard(rows, archive_dir, day):
+    """Since when each satellite missing from `day`'s file has been missing, from the archived daily checks before it:
+    "last_heard", the last day whose file held it (None: none did), and "watched_from", the first day we looked. A day
+    whose file held none of its constellation says nothing about it."""
+    absent = {row["satellite"]: row for row in rows if row["note"] == NOT_IN_FILE}
+    for row in absent.values():
+        row["last_heard"] = row["watched_from"] = None
+    for path in sorted(Path(archive_dir).glob("????-??-??.json")):
+        if path.stem >= day.isoformat():
+            break
+        try:
+            held = json.loads(path.read_text(encoding="utf-8"))["satellites"]
+        except (OSError, ValueError, KeyError, TypeError):
+            continue
+        letters = {(old["signal_id"] or " ")[0] for old in held if old["note"] != NOT_IN_FILE}
+        for old in held:
+            row = absent.get(old["satellite"])
+            if row is None or (old["signal_id"] or " ")[0] not in letters:
+                continue
+            row["watched_from"] = row["watched_from"] or path.stem
+            if old["note"] != NOT_IN_FILE:
+                row["last_heard"] = path.stem
+
+
 def markdown_report(day, leap, rows):
     """Markdown report for one day from precomputed satellite rows."""
     lines = [f"# How far off each orbit record is, {day.isoformat()}", "",
@@ -368,7 +393,7 @@ def markdown_report(day, leap, rows):
     for row in rows:
         satellite, signal = row["satellite"], row["signal_id"] or "none"
         fitted = f"{row['fitted_km']:.1f} km" if isinstance(row.get("fitted_km"), (int, float)) and not isinstance(row.get("fitted_km"), bool) else ""
-        if row["note"] == "not in the day's broadcast file":
+        if row["note"] == NOT_IN_FILE:
             lines.append(f"| {satellite} | {signal} | | | | | not in the day's broadcast file | | {fitted} |")
             continue
         if row["note"] == "no orbit record":
@@ -394,7 +419,7 @@ def summary(rows):
                 f"({worst['satellite']})")
     else:
         said = f"{total} satellites: no orbit records to compare"
-    not_in_broadcast = sum(1 for row in rows if row["note"] == "not in the day's broadcast file")
+    not_in_broadcast = sum(1 for row in rows if row["note"] == NOT_IN_FILE)
     if not_in_broadcast:
         said += f"; {not_in_broadcast} not in the broadcast file"
     no_record = sum(1 for row in rows if row["note"] == "no orbit record")
@@ -410,7 +435,7 @@ def summary(rows):
 def _row_payload(row):
     keys = ("satellite", "signal_id", "record_epoch", "typical_km", "largest_km", "mostly", "note", "fitted_km")
     payload = {key: row.get(key) for key in keys}
-    for key in ("health", "accuracy_m", "broadcast_newest", "clock"):
+    for key in ("health", "accuracy_m", "broadcast_newest", "clock", "last_heard", "watched_from"):
         if key in row:
             payload[key] = row[key]
     return payload
@@ -446,7 +471,7 @@ def fitted_satellites(day, text, checked):
     for svn, name, norad, signal_id in tracked(day):
         payload = {"satellite": name, "signal_id": signal_id, "norad": norad}
         if signal_id not in statuses:
-            payload["note"] = "not in the day's broadcast file"
+            payload["note"] = NOT_IN_FILE
             satellites.append(payload)
             continue
         if signal_id[0] == "R":
@@ -497,12 +522,15 @@ if __name__ == "__main__":
     parser.add_argument("--json", help="where to write a JSON payload for this day")
     parser.add_argument("--summary-out", help="where to write one line that summarises the rows")
     parser.add_argument("--fitted", help="where to write the fitted orbit records for this day")
+    parser.add_argument("--checked-dir", help="folder of the archived daily JSON, to say when a missing satellite was last heard")
     parser.add_argument("--previous-fitted-dir", help="folder of previous days' fitted JSON, for the one-day-later proof")
     arguments = parser.parse_args()
     day = arguments.day or (arguments.file and (datetime.now(timezone.utc) - timedelta(days=1)).date()) \
         or newest_day(datetime.now(timezone.utc).date())
     rows, leap, checked_at, corrections = rows_for_day(day, arguments.file,
                                                        previous_fitted_dir=arguments.previous_fitted_dir)
+    if arguments.checked_dir:
+        add_last_heard(rows, arguments.checked_dir, day)
     source = broadcast_source(day, arguments.file)
     print(markdown_report(day, leap, rows))
     if arguments.json:

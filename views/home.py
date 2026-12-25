@@ -17,7 +17,7 @@ from ui import (almanac_status, burn_record, orbit_age, calm, home_data, scores,
                 surfaces, three_measures, time_range, tooltip)
 from ui.home_settings import (CAVEATS, CONTACT_ADDRESS, HEADLINE_BAR, HEADLINE_BAR_NO_READ,
                               HEADLINE_IN_PLACE, HEADLINE_IN_PLACE_NO_READ, HEAT_DRIFTING, HEAT_IN_SERVICE, HEAT_KEY, HEAT_MATCH, HEAT_MEASURE, HEAT_NOT_SCORED,
-                              HEAT_ROWS, HEAT_SCALES, HEAT_SAYS, HEAT_SET_ASIDE, HEAT_WEIGHT_HEAD, HOW, HOW_LINKS,
+                              HEAT_SILENT, HEAT_TEST, HEAT_ROWS, HEAT_SCALES, HEAT_SAYS, HEAT_SET_ASIDE, HEAT_WEIGHT_HEAD, HOW, HOW_LINKS,
                               SYSTEMS, WEIGHT_TONES)
 from ui.overview_settings import OPERATING_AS_OF_WORDS
 from ui.limits import CARE_MAX_SHARE, CARE_RECENT_DAYS, MEASURE_WEIGHTS, MISSION
@@ -43,7 +43,7 @@ def _reason(sat):
     """Why a satellite in service is not counted healthy: (its rule's place, words) for the first rule that applies,
     those measured or reported before those that are no data. The rules are ui/system_summary.py's; ui/home_settings.py
     HOW's "In service, not counted healthy" card says each in full. Its operating status is not among them: not
-    usable and no data are parts of their own (_bar_buckets)."""
+    usable, silent and no data are parts of their own (_bar_buckets)."""
     parts, state, score = sat.get("parts") or {}, sat["state"], sat["score"]
     by_plane, off = "plane" in parts or "spacing" in parts, state == palette.SLOT_OFF
     rules = [("flagged unhealthy", sat.get("broadcast") == "bad"),
@@ -51,7 +51,6 @@ def _reason(sat):
              ("off its slot", off and not by_plane),
              *((why, off and by_plane and applies) for why, applies in meo_overview.off_place(parts)),
              (f"score under {HEALTHY_FROM:g}", _under(score, HEALTHY_FROM)),
-             ("not in the broadcast file", sat.get("broadcast") == "silent"),
              (_unjudged(sat)[0], state == palette.SLOT_UNKNOWN),
              ("no score", score is None)]
     return next(((at, words) for at, (words, applies) in enumerate(rules) if applies), (len(rules), "not counted healthy"))
@@ -71,7 +70,7 @@ def _counted(system, split):
 
 
 ARC, GAP = 270, 3   # the gauge's ring: degrees it spans (open at the bottom, like a speedometer), and between parts
-RING_COLOURS = {"no": "bad", "none": "idle"}   # a part's colour in the ring where its class is not a colour's name
+RING_COLOURS = {"no": "bad", "silent": "bad", "none": "idle"}   # a part's colour in the ring where its class is not a colour's name
 
 
 def _split(system):
@@ -122,7 +121,7 @@ def _how_scored(system, index):
     used, mission = len(system["score_parts"]), MISSION.get(system["name"], "global")
     weights = sorted(_weights(system).items(), key=lambda item: -item[1])
     usable = system.get("usable")
-    usable_note = (f" Then multiplied by the share its operator has in service: "
+    usable_note = (f" Then multiplied by the share in service with a navigation message: "
                    f"{three_measures.USABLE_COUNT.format(ok=usable[0], judged=usable[1])}."
                    if used and usable and usable[1] else "")
     return tooltip.tip_html('how this is scored', tooltip.glance(
@@ -170,7 +169,7 @@ def _heat(system, index):
         then count for its share); the two rows outside the score say that instead."""
         judged = [state for state, _ in cells if state in ("ok", "drop")]
         count = f"{judged.count('ok')} of {len(judged)}" if judged else "not read"
-        if key == "usable" and system.get("usable") and system["usable"][1]:   # the score's share: silent ones not judged
+        if key == "usable" and system.get("usable") and system["usable"][1]:
             count = "{} of {}".format(*system["usable"])   # like every row: of the squares judged, no data grey
         measure = HEAT_MEASURE.get(key, key)   # the row's key is the satellite's field; the score's may differ
         usable = system.get("usable_part")
@@ -191,9 +190,15 @@ def _heat(system, index):
                                     for sat in sats], key) for key in keys]
     in_service, service_said = HEAT_IN_SERVICE
 
-    # every satellite's status, set-aside ones too: they are in the row's count (the score's share), as in "x of y"
-    rows.append(row(in_service, [service_said.get(sat.get("operating_status"), ("idle", sat.get("operating_status")))
-                                 for sat in sats], "usable"))
+    def service(sat):   # the squares judged are the score's share (ui/almanac_status.py counts_in_service)
+        if sat["group"] == "set aside":
+            return aside
+        if sat.get("test"):
+            return "idle", HEAT_TEST
+        if almanac_status.is_silent(sat):
+            return "drop" if almanac_status.counts_in_service(sat) is False else "idle", HEAT_SILENT
+        return service_said.get(sat.get("operating_status"), ("idle", sat.get("operating_status")))
+    rows.append(row(in_service, [service(sat) for sat in sats], "usable"))
     says, said = HEAT_SAYS
     rows.append(row(says, [aside if sat["group"] == "set aside" else said[sat.get("broadcast")] for sat in sats], "broadcast"))
     match, matched = HEAT_MATCH
@@ -337,10 +342,11 @@ def _waiting(name):
 
 def _bar_buckets(wholes):
     """Each Home bar part's satellites, by the same rules as the count (ui/almanac_status.py apply): in service and
-    healthy, in service and not, not usable, no data. With no status read, healthy and not."""
+    healthy, in service and not, silent, not usable, no data. With no status read, healthy, not, and silent."""
     combined = almanac_status.combine(list(wholes.values()))
     sats = [sat for whole in wholes.values() for sat in whole["sats"]]
     buckets = {kind: [] for kind, _ in HEADLINE_BAR}
+    buckets["silent"], sats = [s for s in sats if almanac_status.is_silent(s)], [s for s in sats if not almanac_status.is_silent(s)]
     if not combined["almanac_read"]:
         for sat in sats:
             buckets["ok" if sat.get("ok") else "warn"].append(sat)
@@ -364,14 +370,16 @@ def _by_name(sat):
 
 def _bar_legend(kind, label, sats, index, healthy=None):
     """One bar legend entry: its mark, count and words. Focus or hover shows who is in it: for the healthy part, how
-    many in each constellation (`healthy`, {constellation: count}); for the others each satellite by name, and for
-    those not counted healthy the reason the cards give (_reason)."""
+    many in each constellation (`healthy`, {constellation: count}); for the others each satellite by name, for those
+    not counted healthy with the reason the cards give (_reason), and for the silent since when."""
     if kind == "ok" and healthy:
         body = escape(" · ".join(f"{name} {count}" for name, count in healthy.items() if count))
-    elif kind == "warn":
+    elif kind in ("warn", "silent"):
+        def said(sat):
+            return _reason(sat)[1] if kind == "warn" else sat.get("silent_says", "").split(", ", 1)[-1]
         body = '<span class="tt-items">' + "".join(
             f'<span class="tt-item"><span></span><span>{escape(sat["name"])}: '
-            f'{escape(_reason(sat)[1])}</span></span>'
+            f'{escape(said(sat))}</span></span>'
             for sat in sorted(sats, key=_by_name)) + "</span>"
     else:
         body = escape(", ".join(sat["name"] for sat in sorted(sats, key=_by_name)))
@@ -380,7 +388,7 @@ def _bar_legend(kind, label, sats, index, healthy=None):
 
 
 def _headline_bar(buckets, parts, counting=False, healthy=None):
-    """The four-part bar and legend under the headline count; empty while counting."""
+    """The five-part bar and legend under the headline count; empty while counting."""
     if counting:
         # in the same box as a loaded entry (tooltip.tip_html's trigger), so the legend keeps its height
         legend = "".join(f'<span class="tt"><span class="tt-trigger"><span class="home-bar-key"><i class="{kind}"></i>'
@@ -397,7 +405,7 @@ def _headline_bar(buckets, parts, counting=False, healthy=None):
 
 
 def _headline(wholes=None):
-    """The count across every constellation, once with its operating-status time, and the four-part bar beneath."""
+    """The count across every constellation, once with its operating-status time, and the five-part bar beneath."""
     if wholes is None:
         # the loaded line's words with its figures still to come, so nothing below moves when they arrive
         count = "… of …"

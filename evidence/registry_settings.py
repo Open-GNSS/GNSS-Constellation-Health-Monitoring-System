@@ -50,6 +50,10 @@ REGISTRY_SIGNALS_DECLARED_FILE = "signals_declared.csv"
 REGISTRY_SIGNALS_DECLARED_COLUMNS = ["constellation", "block", "kind", "name", "band_mhz", "access", "declared_by",
                                      "source_link", "note"]
 REGISTRY_LEFT_OUT_FILE = "left_out.csv"
+# The blocks (satellites.csv) of satellites flown to test a design, never part of the service: tracked, but not counted in
+# the constellation's score, silent or not. BDS-3S: "the experimental / validation constellation for BeiDou-3", five
+# satellites launched 2015 and 2016 (Wikipedia, List of BeiDou satellites, read 25 Dec 2026).
+REGISTRY_TEST_BLOCKS = ("BDS-3S",)
 REGISTRY_LEFT_OUT_COLUMNS = ["svn", "name", "reason", "source"]
 # Kept by hand: satellites that lost atomic clocks in orbit, each with what failed, when and a named source. The
 # constellation's page shows the count beside its clock score, which judges only today's satellites.

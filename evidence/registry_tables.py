@@ -18,7 +18,8 @@ from evidence.registry_settings import (
     REGISTRY_SATELLITES_FILE,
     REGISTRY_SIGHTINGS_FILE,
     NEW_ON_DASHBOARD_DAYS,
-    REGISTRY_LEFT_OUT_FILE
+    REGISTRY_LEFT_OUT_FILE,
+    REGISTRY_TEST_BLOCKS
 )
 
 LAUNCHED_WORDS_FORMAT = "Launched {day}"
@@ -179,6 +180,12 @@ def dashboard_satellites(constellation):
 def dashboard_registry_rows(constellation):
     """{dashboard name: registry row} for the tracked satellites of one constellation the registry lists."""
     return {name: found for name, found in _tracked(constellation) if found}
+
+
+def test_satellites(constellation):
+    """Names of the tracked satellites of one constellation that were flown to test a design (REGISTRY_TEST_BLOCKS)."""
+    return {name for name, row in dashboard_registry_rows(constellation).items()
+            if row["block"].startswith(REGISTRY_TEST_BLOCKS)}
 
 
 def listed_longitude(slot):

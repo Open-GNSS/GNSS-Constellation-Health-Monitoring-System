@@ -1,0 +1,193 @@
+"""A silent satellite (no navigation message in the broadcast files) is shown as silent and lowers its constellation's
+score. A file that is late, unreadable or only a few hours long is no data, never silence.
+
+The founder, 25 Dec 2026: "if any satellite is silent then we should show that clearly". That morning the IGS daily
+files of 23 and 24 Dec were missing, and BKG's real-time copy, read without yesterday's file, held two NavIC satellites:
+IRNSS-1B, NVS-01 and NVS-03, all working, read as silent.
+"""
+import json
+from datetime import date, datetime, timezone
+from pathlib import Path
+
+import pytest
+
+from ui import almanac_status, data, nutshell_health, orbit_age, satellite_score, surfaces, system_summary, three_measures
+
+ORBIT_GAP = data.orbit_gap   # the real one: conftest gives every test an empty payload
+FIXTURES = Path(__file__).resolve().parent / "fixtures"
+SILENT_ON_12_DEC = {"I03", "I04", "I05", "I06", "I07", "C56", "C57", "C58", "R28", "R25", "R29", "E01", "E22"}
+
+
+def _gap(monkeypatch, live, today=date(2026, 12, 14), daily="orbit_gap_12dec_bkg.json", change=None):
+    """orbit_gap() on the real daily check of 12 Dec, with these signal IDs in BKG's real-time copy (all healthy)."""
+    payload = json.loads((FIXTURES / daily).read_text(encoding="utf-8"))
+    if change:
+        change(payload)
+    at = datetime(2026, 12, 14, 6, tzinfo=timezone.utc)
+    monkeypatch.setattr(data, "_published_gap", lambda: payload)
+    monkeypatch.setattr(data, "_today", lambda: today)
+    monkeypatch.setattr(data.broadcast_live, "statuses",
+                        lambda: {signal: {"health": 0, "accuracy_m": 2.0, "newest": at} for signal in live})
+    return {row["signal_id"]: row for row in ORBIT_GAP()["satellites"]}
+
+
+def _silent(rows):
+    return {signal for signal, row in rows.items() if row["silent"]}
+
+
+def test_a_satellite_in_neither_file_is_silent(monkeypatch):
+    everyone = {row["signal_id"] for row in json.loads((FIXTURES / "orbit_gap_12dec_bkg.json").read_text())["satellites"]}
+    assert _silent(_gap(monkeypatch, everyone - SILENT_ON_12_DEC)) == SILENT_ON_12_DEC
+
+
+def test_a_real_time_copy_of_a_few_hours_makes_nobody_silent_that_the_daily_file_heard(monkeypatch):
+    """25 Dec 06:26 UTC: yesterday's real-time file could not be read, and today's held I09 and I11 alone."""
+    rows = _gap(monkeypatch, {"I09", "I11"})
+    assert _silent(rows) >= {"I03", "I05", "I06"} and not _silent(rows) & {"I02", "I09", "I10", "I12"}
+    assert rows["I02"]["health"] == 0 and rows["I02"]["health_from"] == "daily" and rows["I02"]["note"] == ""
+
+
+def test_the_daily_files_being_late_makes_nobody_silent(monkeypatch):
+    """The IGS daily files of days 357 and 358 were missing on 25 Dec. Past three days the last daily file no longer
+    says a satellite is heard: one the real-time copy has not got is then no data, not silent and not healthy."""
+    rows = _gap(monkeypatch, {"I09"}, today=date(2026, 12, 16))
+    assert not rows["I02"]["silent"] and rows["I02"]["health"] is None and rows["I02"]["note"] == ""
+    assert rows["I03"]["silent"]   # in neither file, and the real-time copy is of today
+
+
+def test_no_file_to_read_makes_nobody_silent(monkeypatch):
+    assert "I03" in _silent(_gap(monkeypatch, set()))   # the daily file alone, two days old
+    assert not _silent(_gap(monkeypatch, set(), today=date(2026, 12, 16)))   # four days old, no real-time copy: no data
+
+
+def test_a_constellation_with_no_records_in_the_daily_file_has_no_silent_satellite(monkeypatch):
+    def without_navic(payload):
+        for row in payload["satellites"]:
+            if row["signal_id"][0] == "I":
+                row["health"] = None
+    for live in (set(), {"I09"}):
+        assert not {signal for signal in _silent(_gap(monkeypatch, live, change=without_navic)) if signal[0] == "I"}
+
+
+def test_glonass_heard_in_the_real_time_copy_is_not_silent(monkeypatch):
+    """GLONASS health is read from the daily file alone, but being heard at all is read from both."""
+    rows = _gap(monkeypatch, {"R01", "R25"})
+    assert rows["R28"]["silent"] and not rows["R25"]["silent"] and rows["R25"]["health"] is None
+
+
+def _sat(status="in service", broadcast="ok", **more):
+    return {"orbit": True, "station": True, "clock_steady": True, "care": None, "group": "IGSO", "broadcast": broadcast,
+            "operating_status": status, **more}
+
+
+@pytest.mark.parametrize("sat, counts", [
+    (_sat(), True), (_sat("not usable", "bad"), False),
+    (_sat("unknown", "silent"), False), (_sat("in service", "silent"), False),
+    (_sat("not usable", "silent"), False),                       # once, not twice: Galileo's E01 and E22
+    (_sat("unknown", "bad"), False),                             # heard only to say it is unhealthy: IRNSS-1F, 10 Dec
+    (_sat("unknown", None), None), (_sat("unknown", "ok"), None),   # no data is in neither
+    (_sat("unknown", "silent", group="set aside"), None),        # a graveyard orbit: IRNSS-1D, IRNSS-1G
+    (_sat("unknown", "silent", test=True), None), (_sat("not usable", "bad", test=True), None),   # BeiDou-3S
+    (_sat("testing", "silent"), None), (_sat("spare", "silent"), None), (_sat("retired", "silent"), None),
+    (_sat(None, "silent"), None),                                # operating status not read: the score is not scaled
+])
+def test_who_counts_as_in_service_in_the_score(sat, counts):
+    assert almanac_status.counts_in_service(sat) is counts
+
+
+def test_navic_by_hand():
+    """25 Dec: clock 4 of 4, station 6 of 7, orbit 2 of 7, burn record 6 of 6 make 83; 4 of 7 in service with a
+    navigation message make it 48. Counting the graveyard pair too would make it 37."""
+    parts = [("clock", 100.0, .45), ("station", 600 / 7, .27), ("orbit", 200 / 7, .18), ("care", 100.0, .1)]
+    assert [system_summary.score_from(parts, usable)[0] for usable in ((4, 4), (4, 7), (4, 9))] == [83, 48, 37]
+    sats = [_sat()] * 4 + [_sat("unknown", "silent")] * 3 + [_sat("unknown", "silent", group="set aside")] * 2
+    assert system_summary._measures(sats, "NavIC")["usable"] == (4, 7)
+
+
+def test_no_status_for_a_whole_constellation_is_no_data_not_0():
+    """The early copy of 14 Dec held no NavIC: every status is then unknown, and the score is not multiplied by 0."""
+    sats = [_sat("unknown", "ok")] * 4 + [_sat("unknown", "silent")] * 3
+    measured = system_summary._measures(sats, "NavIC")
+    assert measured["usable"] is None and measured["score"] == measured["kept_score"]
+
+
+def test_a_flagged_day_and_a_silent_day_score_the_same():
+    """IRNSS-1F was heard on 10 Dec flagged unhealthy, then fell silent: the score used to rise from 67 to 83."""
+    flagged = [_sat()] * 4 + [_sat("not usable", "bad")]
+    silent = [_sat()] * 4 + [_sat("unknown", "silent")]
+    assert system_summary._measures(flagged, "NavIC")["score"] == system_summary._measures(silent, "NavIC")["score"] == 80
+
+
+def test_beidou_test_satellites_are_known_by_their_block():
+    assert {name for page in ("BeiDou-3", "BeiDou-3 MEO") for name in system_summary.test_satellites(page)} == {
+        "BeiDou-3S IGSO-2S", "BeiDou-3S M1S", "BeiDou-3S M2S"}
+    assert not system_summary.test_satellites("GLONASS")
+
+
+def test_a_silent_satellites_own_score_is_0_and_says_why():
+    """BeiDou-3S M1S read 100 while no broadcast file held it."""
+    why = {"BeiDou-3S M1S": ("Silent: no navigation message", [("IGS daily file of 22 Dec", None)])}
+    read = satellite_score.readings("BeiDou-3 MEO", {"BeiDou-3S M1S": 100.0, "BeiDou-3 M1": 100.0}, {"snapshot": None},
+                                    None, why)
+    assert (read["BeiDou-3S M1S"]["score"], read["BeiDou-3S M1S"]["by"]) == (0.0, "silent")
+    assert read["BeiDou-3S M1S"]["orbit"] == 100.0 and read["BeiDou-3S M1S"]["why"] == "Silent: no navigation message"
+    assert read["BeiDou-3 M1"]["score"] == 100.0
+    card = surfaces.calm_tile("BeiDou-3S M1S", "", 100.0, "in step", "ok", scored=read["BeiDou-3S M1S"], style="bezel")
+    assert "Silent: no navigation message." in card and "0.0" in card
+
+
+@pytest.mark.parametrize("row, words", [
+    ({}, "not in the IGS daily file of 22 Dec"),
+    ({"last_heard": "2026-12-10"}, "in no IGS daily file since 10 Dec"),
+    ({"last_heard": None, "watched_from": "2026-10-24"}, "in no IGS daily file since 24 Oct or earlier"),
+])
+def test_since_when_says_only_what_the_files_support(row, words):
+    assert orbit_age.silent_words({"silent": True, **row}, "2026-12-22") == f"Silent, {words}"
+
+
+def test_the_finding_names_the_silent_and_the_not_usable_apart():
+    def title(sats, name):
+        return nutshell_health.title({"name": name, "sats": sats, **system_summary._measures(sats, name)})
+    assert title([_sat()] * 4 + [_sat("unknown", "silent")] * 3, "NavIC").endswith(
+        "but 3 of 7 satellites are silent: no navigation message")
+    assert title([_sat()] * 21 + [_sat("not usable", "bad")] * 6 + [_sat("unknown", "silent")] * 3, "GLONASS").endswith(
+        "but its operator marks 6 of 30 not usable and 3 are silent: no navigation message")
+
+
+def test_the_score_sum_says_the_share_it_multiplies_by():
+    sats = [_sat()] * 4 + [_sat("unknown", "silent")] * 3
+    html = three_measures.score_sum({"name": "NavIC", "burn_record": None, **system_summary._measures(sats, "NavIC")})
+    assert "4 of 7 satellites" in html and "× 0.57" in html
+
+
+def test_home_counts_the_silent_apart_from_no_data():
+    from views import home
+    sats = [{**_sat(), "name": f"A{n}", "ok": True, "score": 90.0, "state": "", "parts": {}} for n in range(2)]
+    sats += [{**sats[0], "name": "S", "ok": False, "operating_status": "unknown", "broadcast": "silent"},
+             {**sats[0], "name": "W", "ok": False, "broadcast": "silent"},
+             {**sats[0], "name": "N", "ok": False, "operating_status": "not usable", "broadcast": "silent"},
+             {**sats[0], "name": "G", "ok": False, "operating_status": "unknown", "broadcast": "silent", "group": "set aside"}]
+    buckets, _ = home._bar_buckets({"NavIC": {"sats": sats, "almanac_read": True, "almanac_line": "", "unknown": 1}})
+    assert {kind: [sat["name"] for sat in held] for kind, held in buckets.items()} == {
+        "ok": ["A0", "A1"], "warn": [], "silent": ["S", "W"], "no": ["N"], "none": ["G"]}
+
+
+def test_the_daily_job_says_when_a_satellite_was_last_heard(tmp_path):
+    """From the archived daily checks: the last day that held it, or the first day we looked. A day whose file held none
+    of its constellation says nothing about it."""
+    from scripts import orbit_record_gap as job
+    absent, heard = {"health": None, "note": job.NOT_IN_FILE}, {"health": 1, "note": ""}
+    days = {"2026-10-24": {"IRNSS-1F": absent, "IRNSS-1C": absent}, "2026-10-26": {"IRNSS-1B": heard, "IRNSS-1F": heard, "IRNSS-1C": absent},
+            "2026-12-10": {"IRNSS-1B": heard, "IRNSS-1F": heard, "IRNSS-1C": absent},
+            "2026-12-21": {"IRNSS-1B": heard, "IRNSS-1F": absent, "IRNSS-1C": absent}, "2026-12-23": {"IRNSS-1F": heard}}
+    for day, sats in days.items():
+        (tmp_path / f"{day}.json").write_text(json.dumps({"day": day, "satellites": [
+            {"satellite": name, "signal_id": "I00", **row} for name, row in sats.items()]}))
+    (tmp_path / "2026-12-20.json").write_text("not json")
+    rows = [{"satellite": name, "signal_id": "I00", "note": job.NOT_IN_FILE} for name in ("IRNSS-1F", "IRNSS-1C")]
+    rows.append({"satellite": "IRNSS-1B", "signal_id": "I02", "note": ""})
+    job.add_last_heard(rows, tmp_path, date(2026, 12, 22))
+    assert (rows[0]["last_heard"], rows[0]["watched_from"]) == ("2026-12-10", "2026-10-26")
+    assert (rows[1]["last_heard"], rows[1]["watched_from"]) == (None, "2026-10-26")
+    assert "last_heard" not in rows[2]
+    assert job._row_payload(rows[0])["last_heard"] == "2026-12-10"

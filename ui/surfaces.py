@@ -218,7 +218,7 @@ def calm_tile(name, orbit="", score=None, slot="", slot_status="idle", weakest=N
     pips = "".join(_signal_pip(signal, SIGNAL_STATES) for signal in signals)
     kind = f' <span class="muted">{escape(orbit)}</span>' if orbit else ""
     # the face gives the reason for its number; the sentence it stands in for stays in the card's summary
-    said = escape(_sentence_words(scored["why"])) if scored and scored["by"] == "dependability" else one_sentence
+    said = escape(_sentence_words(scored["why"])) if scored and scored["by"] in ("dependability", "silent") else one_sentence
     sentence = f'<div class="sat-sentence calm-clamp-2">{said}</div>' if said else ""
     sections = []
     if one_sentence:
@@ -248,7 +248,7 @@ def calm_tile(name, orbit="", score=None, slot="", slot_status="idle", weakest=N
         if sources:
             score_rows.append(calm.row(DETAIL_LABELS["source"], sources, value_html=True))
         sections.insert(0, calm.section(DETAIL_LABELS["score"], score_rows))
-    out = "bad" if scored and scored["by"] == "out of service" else None   # every check in it: no green beside a 0
+    out = "bad" if scored and scored["by"] in ("out of service", "silent") else None   # every check in it: no green beside a 0
     detail = (f'<i class="calm-scrim" aria-hidden="true"></i>'
               f'<div class="sat-detail calm-detail">{calm.detail_head(name)}{calm.list_html(sections)}</div>')
     if score is None:

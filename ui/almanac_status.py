@@ -15,6 +15,25 @@ def inside(status):
     return status in (None, *COUNTED)
 
 
+def is_silent(sat):
+    """Whether a satellite is shown as silent: no navigation message in the broadcast files (ui/data.py orbit_gap), and
+    neither set aside, nor marked not usable by its operator, nor testing, spare or retired, which each say more."""
+    return (sat.get("broadcast") == "silent" and sat.get("group") != "set aside"
+            and sat.get("operating_status") in (None, "in service", "unknown"))
+
+
+def counts_in_service(sat):
+    """A satellite in the share the score is multiplied by: True (in service), False (not usable, silent, or, with no
+    status, flagged unhealthy in its own message), or None: outside the share. Outside are one set aside, testing, spare,
+    retired or flown as a test, one we have no data on, and all of them when operating status was not read."""
+    status, broadcast = sat.get("operating_status"), sat.get("broadcast")
+    if sat.get("group") == "set aside" or sat.get("test"):
+        return None
+    if status == "in service":
+        return broadcast != "silent"
+    return False if status == "not usable" or (status == "unknown" and broadcast in ("silent", "bad")) else None
+
+
 def placed(status, where):
     """In step (or in position), as every count of it says: placed there by the orbit check and, once operating status
     was read, in service. One the operator marks not usable, or with no status, is not, as it is not healthy (21 Dec:
@@ -87,7 +106,8 @@ def apply(name, sats, reading, moving=()):
         # one denominator for every count of these satellites (Home's card and bar, Overview's header and funnel):
         # in service, not usable and no data; testing, spare and retired are outside it
         "total": sum(sat["operating_status"] in COUNTED for sat in sats) if available else len(sats),
-        "unknown": sum(sat["operating_status"] == "unknown" for sat in sats),
+        "silent": sum(map(is_silent, sats)),
+        "unknown": sum(sat["operating_status"] == "unknown" and not is_silent(sat) for sat in sats),
         "almanac_read": available,
         "almanac_line": _age_line(reading),
         "operating": {satellite: status["operating"] for satellite, status in statuses.items()},
@@ -106,15 +126,19 @@ def in_service_names(constellation, reading):
 
 
 def combine(parts):
-    """Add unknown counts and retain each distinct age or read failure across a system or Home's headline."""
+    """Add silent and unknown counts and retain each distinct age or read failure across a system or Home's headline."""
     lines = dict.fromkeys(part.get("almanac_line", OPERATING_NOT_READ_WORDS) for part in parts)
-    return {"unknown": sum(part.get("unknown", 0) for part in parts),
+    return {"silent": sum(part.get("silent", 0) for part in parts),
+            "unknown": sum(part.get("unknown", 0) for part in parts),
             "almanac_read": bool(parts) and all(part.get("almanac_read", False) for part in parts),
             "almanac_line": " · ".join(lines) or OPERATING_NOT_READ_WORDS}
 
 
 def count_words(summary, words):
-    """The count's muted words, how many of its satellites have no data, and the operating-status age once."""
+    """The count's muted words, how many of its satellites are silent and how many have no data, and the
+    operating-status age once."""
+    if summary.get("silent"):
+        words += f" · {summary['silent']} silent"
     if summary.get("unknown"):
         words += f" · {summary['unknown']} no data"
     return words + " · " + summary.get("almanac_line", OPERATING_NOT_READ_WORDS)

@@ -198,7 +198,7 @@ def _strip(members, scored=None):
         tone = surfaces.band(score) if score is not None else "idle"
         said = "no score" if score is None else f"{score:.1f}, {read['by']}"
         sats.append({"name": row["name"], "label": row["signal_id"], "u": row["u"], "slot_at": row["slot_at"],
-                     "tone": tone, "filled": read["by"] != "out of service" and score is not None, "dashed": score is None,
+                     "tone": tone, "filled": read["by"] not in ("out of service", "silent") and score is not None, "dashed": score is None,
                      "score": said, "orbit": f"slot {row['slot'] or 'none'}: {words}",
                      "title": f"{row['name']} ({row['signal_id']}), slot {row['slot'] or 'none'}: {words}; score {said}"})
     return surfaces.picture(plane_strip(sats))
