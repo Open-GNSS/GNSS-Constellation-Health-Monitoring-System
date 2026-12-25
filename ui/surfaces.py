@@ -94,6 +94,8 @@ def _score_sum(scored):
     from ui.overview_settings import SCORE_HEALTH_ALONE, SCORE_NO_HEALTH, SCORE_SUM
     if scored["health"] is None:
         return SCORE_NO_HEALTH
+    if scored["score"] is None:   # no data: its status says why
+        return scored["says"]
     return (SCORE_SUM if scored["dependability"] is not None else SCORE_HEALTH_ALONE).format(**scored)
 
 
@@ -198,7 +200,8 @@ def calm_tile(name, orbit="", score=None, slot="", slot_status="idle", weakest=N
         operating, OPERATING_WORDS, OPERATING_NO_DATA_WORD, OPERATING_NO_DATA_SOURCE, OPERATING_NOT_READ_SOURCE,
         OPERATING_SOURCE_PREFIX
     )
-    operating_tone = OPERATING_TONE.get(operating.get("value"), "idle")
+    # a silent one can still be held in service: said, and never in green
+    operating_tone = "idle" if status == "silent" else OPERATING_TONE.get(operating.get("value"), "idle")
     operating_filled = operating.get("value") not in ("unknown", None)   # a decision we hold is drawn filled
     operating_answer = calm.row(
         ANSWER_LABELS["operating"],
@@ -300,7 +303,7 @@ def calm_tile(name, orbit="", score=None, slot="", slot_status="idle", weakest=N
                 f'</div>{sentence}{detail}</div>')
 
     if style == "deadband":
-        picture, reason = _deadband_picture(forecast, DEADBAND_TRAIL_DAYS)
+        picture, reason = _deadband_picture(forecast, DEADBAND_TRAIL_DAYS, works=not out)
         subline = age_html + (f'<span class="sat-sub-note">{escape(reason)}</span>' if reason else "")
         checks_line = "".join(tooltip.tip_html(
             f'<span class="sat-check-seg {out or _check_tone(check)}{" hollow" if check["status"] == "idle" else ""}" style="--i:{at}"></span>',
@@ -562,7 +565,7 @@ def _signal_pip(signal, states):
             f'aria-label="{escape(label)}" title="{escape(label)}"><i aria-hidden="true"></i></a>')
 
 
-def _deadband_picture(forecast, trail_days):
+def _deadband_picture(forecast, trail_days, works=True):
     reasons = {"no_data": "too few orbit records", "settling": "settling after a burn", "stale": "no recent orbit",
                "no_slot": "no slot in our table"}
     if not forecast or forecast.get("status") not in ("ok", "weak"):
@@ -581,7 +584,7 @@ def _deadband_picture(forecast, trail_days):
     trail_deg = min(box, abs(float(forecast.get("v0") or 0.0)) * max(0.0, horizon))
     trail = 50.0 * trail_deg / extent
     trail_side = "west" if float(forecast.get("v0") or 0.0) > 0 else "east"
-    trail_tone = "warn" if edge_days is not None and edge_days < trail_days else "ok"
+    trail_tone = "warn" if edge_days is not None and edge_days < trail_days else "ok" if works else "idle"
     # a satellite whose slot is to confirm is judged about its own station (pos is measured from there, not from the
     # table's slot), so its lane is centred on that station and says so
     own = bool(forecast.get("confirm"))

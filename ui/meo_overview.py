@@ -86,8 +86,8 @@ def unjudged(row):
 def healthy(row):
     """A satellite judged by plane counts when its score is in the top band and it is in step in its plane. One whose
     place could not be judged is not said to be in step, as one judged by longitude slot is not said to be in its slot
-    (ui/system_summary.py in_slot_and_healthy)."""
-    return row["score"] is not None and row["score"] >= HEALTHY_FROM and state_of(row)[0] == palette.SLOT_IN
+    (ui/system_summary.py in_slot_and_healthy). The score as printed: 79.96 is 80.0."""
+    return row["score"] is not None and round(row["score"], 1) >= HEALTHY_FROM and state_of(row)[0] == palette.SLOT_IN
 
 
 def tiles(result, tags=None, calm=False, signals=None, checks=None, operating=None, as_of="",

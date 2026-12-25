@@ -623,6 +623,8 @@ def test_a_constellation_of_two_parts_has_one_score_shown_alike_everywhere_with_
     shown = three_measures.part_scores(whole, "MEO")
     assert 'class="ps-box here ok"><small>MEO</small><b class="num">100</b>' in shown
     assert "BeiDou-3&#x27;s score counts every satellite of its parts once" in shown
+    # every dependability multiplies, so the whole can be under both parts: 81 and 81 gave 66 (review, 25 Dec)
+    assert "between their own scores" not in shown and "can be lower than both" in shown
     assert three_measures.part_scores(system_summary.whole("NavIC", [part("NavIC", 3, 1)])) == ""
 
 

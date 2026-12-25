@@ -108,7 +108,7 @@ def score_sum(summary, total=True):
             + (f'<div class="ssum-usable small">{escape(said)}</div>' if said else "") + "</div>")
 
 
-PARTS_WORDS = "{system}'s score counts every satellite of its parts once, so it sits between their own scores"
+PARTS_WORDS = "{system}'s score counts every satellite of its parts once. Their dependabilities all multiply, so it can be lower than both"
 
 
 def part_scores(system, current=""):
