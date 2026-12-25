@@ -242,49 +242,6 @@ STAGES = {
             ],
         },
     },
-    "archive_social": {
-        "plain_name": "Collect social posts",
-        "what_happens": [
-            "Once a day, a program reads social feeds and saves changed copies.",
-            "It logs the run result even when nothing changed.",
-            "These posts are kept mainly so their links can be checked later.",
-        ],
-        "why_it_matters": "This helps catch new links early while treating social posts as pointers, not final proof.",
-        "technical": {
-            "workflow_file": _workflow_file("archive_social"),
-            "workflow_job": "archive",
-            "schedule_group": _schedule_group("archive_social"),
-            "commands": [f"python scripts/archive_sources.py --archive archive --group {_schedule_group('archive_social')}"],
-            "inputs": [
-                "Group 'social' in evidence/sources.py",
-                "Source limits and back-off rules from evidence/settings.py",
-            ],
-            "outputs": [
-                "Archive objects and versions in the private archive repository",
-                "Run log line in archive/runs/archive.csv",
-            ],
-            "repositories": PROJECT_AND_ARCHIVE_REPOSITORIES,
-            "settings": [
-                "REQUEST_TIMEOUT_SECONDS",
-                "MIN_GAP_BETWEEN_DOWNLOADS",
-                "REFUSAL_STATUSES",
-                "BACKOFF_FIRST",
-                "BACKOFF_LONGEST",
-                "NEVER_FETCH",
-            ],
-            "settings_files": ["evidence/settings.py"],
-            "paths": [
-                ".github/workflows/archive.yml",
-                "scripts/archive_sources.py",
-                "evidence/settings.py",
-                "evidence/sources.py",
-            ],
-            "limits": [
-                "Social feeds can rate-limit quickly, so this stage runs once daily.",
-                "Social posts cannot corroborate evidence in current confidence rules.",
-            ],
-        },
-    },
     "archive_launches": {
         "plain_name": "Collect recently launched payloads",
         "what_happens": [
@@ -371,8 +328,7 @@ STAGES = {
             "Once a week, a program rebuilds satellite tables from the latest archived IGS file.",
             "If the tables changed, it opens or updates one GitHub proposal page (pull request).",
             "It also rebuilds the catalogue and library tables from the archived GCAT files, in the same proposal.",
-            "It runs the test suite before opening or updating that proposal; the check that every broadcasting "
-            "satellite is tracked or explained runs on the proposal itself, so it blocks the merge, not the proposal.",
+            "The proposal is opened first and then tested; a failing test blocks its merge and fails the run.",
         ],
         "why_it_matters": "This updates satellite identity data through review instead of direct edits to main.",
         "technical": {
@@ -384,9 +340,9 @@ STAGES = {
                 "python scripts/build_catalogue_table.py --archive archive --report \"$RUNNER_TEMP/catalogue-changes.md\"",
                 "python scripts/build_library_table.py --archive archive",
                 "python scripts/describe_table_changes.py --report \"$RUNNER_TEMP/registry-changes.md\"",
-                "python -m pytest -q -m \"not coverage_gate\" (the coverage gate runs in the proposal's own Tests job)",
                 "gh pr edit registry-update --add-label \"decision: registry update\" --body-file \"$RUNNER_TEMP/registry-changes.md\" (when an open PR already exists)",
                 "gh pr create --base main --head registry-update --title \"Registry update from the IGS satellite metadata file\" --label \"decision: registry update\" --body-file \"$RUNNER_TEMP/registry-changes.md\" (when no open PR exists)",
+                "python -m pytest -q -m \"not coverage_gate\" (the coverage gate runs in the proposal's own Tests job)",
             ],
             "inputs": [
                 "Latest archived IGS metadata copy in the archive repository",

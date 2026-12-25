@@ -171,7 +171,7 @@ def test_a_part_pages_plane_names_the_whole_constellations_word():
 def test_launch_and_life_lines_say_which_source_is_missing_or_overridden():
     """Review round 4 (DeepSeek): mixed "not checked" reasons read "SATCAT has none of them"; an operator override hid
     the design-life table's own figure."""
-    line = almanac_risk._launch_line(["not checked: no registry launch date", "not checked: SATCAT has no launch date"])
+    line = almanac_risk._launch_line(["not checked: no registry launch date", "not checked: no launch date from SATCAT"])
     assert "SATCAT has none" not in line and "1 with no registry launch date" in line
     life = {"years": 20.0, "source": "Operator", "file": "registry/bus_budgets.csv",
             "block": {"block": "BDS-3M-CAST", "years": "10", "source": "Space-PNT", "other_years": "12", "other_source": "CAST"}}

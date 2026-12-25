@@ -96,6 +96,34 @@ def _satcat(wanted):
     return [row for row in rows if row["NORAD_CAT_ID"] in wanted], sources
 
 
+def _launch_checks(snap, wanted):
+    """SATCAT rows for the wanted catalogue numbers: those the last risk decisions hold, then CelesTrak for the rest.
+
+    A satellite CelesTrak does not answer for has no row (its launch date is "not checked") and is asked for again at
+    the next build. With no row held at all, an unreadable SATCAT still stops the build."""
+    held, sources = {}, []
+    for decision in snap["decisions"]:
+        evidence = json.loads(decision.get("evidence") or "{}") if decision["kind"] == settings.RISK_KIND else {}
+        launch = evidence.get("inputs", {}).get("launch") or {}
+        row = launch.get("satcat") or {}
+        if row.get("NORAD_CAT_ID") in wanted and row.get("LAUNCH_DATE"):   # a blank date is asked for again
+            held[row["NORAD_CAT_ID"]] = row
+            sources += [source for source in launch["satcat_sources"] if source not in sources]
+    # ponytail: a row with a launch date is never read again; the date does not change. Ask again if SATCAT ever corrects one.
+    missing = wanted - held.keys()
+    if missing:
+        try:
+            rows, new = _satcat(missing)
+        except SourceReadError as error:
+            if not held:
+                raise
+            print(f"::warning::SATCAT not read, launch dates not checked for {', '.join(sorted(missing))}: {error}")
+        else:
+            held.update((row["NORAD_CAT_ID"], row) for row in rows)
+            sources += [source for source in new if source not in sources]
+    return list(held.values()), sources
+
+
 def read_inputs(outbox, orbit_file):
     receipts = [receipt for batch, receipt in client.sent(status_job._decider_outbox(outbox))
                 if batch["idempotency_key"].startswith("decider:status-run-")]
@@ -119,7 +147,7 @@ def read_inputs(outbox, orbit_file):
     orbit_rows, orbit_source = _orbits(orbit_file)
     tracked = {row["svn"] for row in dashboard}
     wanted = {row["catalogue_no"] for row in satellites if row["svn"] in tracked and row["catalogue_no"]}
-    satcat_rows, satcat_sources = _satcat(wanted)
+    satcat_rows, satcat_sources = _launch_checks(snap, wanted)
     return {"snapshot": snap, "snapshot_sha256": pointer["sha256"], "dashboard_rows": dashboard,
             "satellites_rows": satellites, "design_life_rows": lives, "budget_rows": budgets,
             "satcat_rows": satcat_rows, "satcat_sources": satcat_sources,

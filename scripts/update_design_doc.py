@@ -55,7 +55,6 @@ def constants_table():
         ("Catalogues are fetched", schedule("archive.yml", "catalogues"), where),
         ("Orbit records are fetched", schedule("archive.yml", "orbital"), where),
         ("News feeds and pages are fetched", schedule("archive.yml", "news"), where),
-        ("Social media feeds are fetched", schedule("archive.yml", "social"), where),
         ("The registry is rebuilt", schedule("registry-update.yml"), where),
         ("Sources archived, by group", ", ".join(f"{group}: {len(found)}" for group, found in ARCHIVED_SOURCES.items()),
          "`evidence/sources.py`"),
