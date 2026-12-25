@@ -1,0 +1,11 @@
+[Unit]
+Description=Open the dashboard's Home, so what a new hour or new orbits change is worked out before a visitor asks
+# Only while the server runs the dashboard in two copies (server/copies.sh)
+ConditionPathExists=/opt/opengnss/live.sock
+
+[Service]
+Type=oneshot
+User=opengnss-deploy
+MemoryMax=150M
+Nice=10
+ExecStart=/opt/opengnss/current/.venv/bin/python /opt/opengnss/current/scripts/open_pages.py /opt/opengnss/live.sock --home-only
