@@ -77,6 +77,7 @@ two() {
     fi
     as_deploy ln -sfn "$(readlink -f "$APP_ROOT/current")" "$APP_ROOT/copy-a"
     if systemctl start opengnss-dashboard@a && open_pages "$(socket_of a)" --beside "$ONE_URL" \
+        && systemctl reload opengnss-dashboard@a \
         && as_deploy ln -sfn "$(socket_of a)" "$LIVE_LINK" && systemctl reload opengnss-dashboard@a && pass_on \
         && move_tunnel; then
         systemctl disable -q --now opengnss-dashboard

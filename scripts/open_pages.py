@@ -5,8 +5,10 @@
     python scripts/open_pages.py http://127.0.0.1:8501 --home-only
     python scripts/open_pages.py <new copy> --beside <the copy visitors are on>
 
-With --beside it ends with 3, "not ready", when no page fails but Home has no score for a constellation that the other
-copy scores: a file it needs could not be read just then, and visitors would lose what they can see.
+It ends with 1 when a page fails, and with 3, "not ready", when none fails but
+- one is not drawn in time: the server is busy, which says nothing against the version; the pages after it are left; or,
+- with --beside, Home has no score for a constellation that the other copy scores: a file it needs could not be read just
+  then, and visitors would lose what they can see.
 The server's updater (server/update.sh) runs it on a new copy before any visitor is sent there. What the pages share is
 then already worked out in that copy, so the first visitor does not wait for it. The pages are those the dashboard
 itself lists when it opens; the Overview, where choosing a constellation leads, is opened for each of them.
@@ -77,34 +79,44 @@ async def open_page(link, name):
 
 
 async def visit(address, name, page_timeout):
-    """open_page on a connection of its own, as a new visitor would."""
+    """open_page on a connection of its own, as a new visitor would. TimeoutError if it is not drawn in time."""
     url, resolver = connection(address)
     try:
         async with asyncio.timeout(page_timeout):
-            link = await websocket_connect(HTTPRequest(url + "/_stcore/stream"), resolver=resolver,
-                                           max_message_size=100 * 2**20)
+            link = await websocket_connect(   # its own limits are 20 s; the page's is the only one here
+                HTTPRequest(url + "/_stcore/stream", connect_timeout=2 * page_timeout, request_timeout=2 * page_timeout),
+                resolver=resolver, max_message_size=100 * 2**20)
             try:
                 return await open_page(link, name)
             finally:
                 link.close()
     except TimeoutError:
-        return [f"not drawn within {page_timeout} s"], [], set()
+        raise
     except Exception as error:   # nothing answers, or what answers is not the dashboard
         return [f"no answer: {error}"], [], set()
 
 
 async def lost_scores(address, beside, page_timeout):
     """The constellations Home scores at `beside` and not at `address`: none if nothing answers at `beside`."""
-    now, new = [(await visit(where, "", page_timeout))[2] for where in (beside, address)]
-    return sorted(now - new)
+    async def scored(where):
+        try:
+            return (await visit(where, "", page_timeout))[2]
+        except TimeoutError:
+            return set()
+
+    return sorted(await scored(beside) - await scored(address))
 
 
 async def open_all(address, page_timeout, home_only=False):
-    """How many pages failed."""
+    """How many pages failed; None if none did, but one was not drawn in time."""
     names, failed = [""], 0
     for name in names:   # Home's reply adds the others
         started = time.monotonic()
-        errors, pages, _ = await visit(address, name, page_timeout)
+        try:
+            errors, pages, _ = await visit(address, name, page_timeout)
+        except TimeoutError:
+            print(f"TOO SLOW: {name or 'home'} was not drawn within {page_timeout} s", flush=True)
+            return failed or None
         if not name and not pages and not errors:
             errors.append("the dashboard listed no other pages")
         if not name and not home_only:
@@ -120,11 +132,15 @@ async def open_all(address, page_timeout, home_only=False):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("address")
-    parser.add_argument("--page-timeout", type=int, default=120, help="seconds allowed for one page (default: 120)")
+    parser.add_argument("--page-timeout", type=int, default=1800,
+                        help="seconds allowed for one page (default: 1800; nobody waits for a page opened here)")
     parser.add_argument("--home-only", action="store_true")
     parser.add_argument("--beside", metavar="ADDRESS", help="the copy visitors are on: fail with 3 if Home lost a score it has")
     asked = parser.parse_args()
-    if asyncio.run(open_all(asked.address, asked.page_timeout, asked.home_only)):
+    failed = asyncio.run(open_all(asked.address, asked.page_timeout, asked.home_only))
+    if failed is None:
+        sys.exit(NOT_READY)
+    if failed:
         sys.exit(1)
     if asked.beside and (lost := asyncio.run(lost_scores(asked.address, asked.beside, asked.page_timeout))):
         print(f"NOT READY: Home has no score for {', '.join(lost)}; the copy visitors are on has one")

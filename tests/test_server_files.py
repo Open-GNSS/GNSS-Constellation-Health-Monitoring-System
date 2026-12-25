@@ -28,6 +28,7 @@ def test_update_script_stays_out_of_root_write_paths_and_uses_only_allowed_comma
         'sudo -n /usr/bin/systemctl stop "opengnss-dashboard@$live"',
         'sudo -n /usr/bin/systemctl stop "opengnss-dashboard@$1"',
         'sudo -n /usr/bin/systemctl reload "opengnss-dashboard@$1"',
+        'sudo -n /usr/bin/systemctl reload "opengnss-dashboard@$copy"',
         "sudo -n /usr/bin/systemctl restart opengnss-console",
     }
 
@@ -86,6 +87,26 @@ def test_update_script_counts_failures_and_skips_only_after_three_attempts():
     assert '[ "$failures" -ge "$FAIL_LIMIT" ] && echo "$new_commit" > "$SKIP_FILE"' in text
 
 
+def test_a_new_copy_may_take_its_time_and_leaves_visitors_the_processor():
+    """25 Dec: on the server Home of a new copy took over 120 s, the limit then, and the move to two copies was given up."""
+    unit = (ROOT / "server/opengnss-dashboard@.service").read_text()
+    started, reloaded = (re.search(rf"^{line}=\+/bin/sh -c '(.*)'$", unit, re.M)[1] for line in ("ExecStartPost", "ExecReload"))
+    visitors = 'if [ "$$(readlink /opt/opengnss/live.sock)" = %t/opengnss-dashboard-%i/app.sock ]; then '
+
+    assert started.startswith(visitors + "systemctl set-property --runtime %n CPUQuota=; else ")   # never on visitors' copy
+    assert started.endswith("CPUQuota=10%%; fi || true")   # a limit that cannot be set never stops a copy from starting
+    assert reloaded.endswith("; exec systemctl set-property --runtime %n CPUQuota=")   # any reload takes it away, or fails
+    update, move = ((ROOT / "server" / script).read_text() for script in ("update.sh", "copies.sh"))   # and before the switch
+    lifted = update.index('systemctl reload "opengnss-dashboard@$copy" || return "$NOT_READY"')
+    assert update.index("scripts/open_pages.py", update.index("start_copy() {")) < lifted < update.index("\nstop_copy() {")
+    assert re.search(r'--beside "\$ONE_URL" \\\n +&& systemctl reload opengnss-dashboard@a \\\n +&& as_deploy ln', move)
+    for script in ("update.sh", "copies.sh"):   # open_pages.py knows how long; only the undo, which cannot wait, is shorter
+        assert re.findall(r"--page-timeout \S+", (ROOT / "server" / script).read_text()) == ["--page-timeout 30"] * (script == "copies.sh")
+    assert "default=1800" in (ROOT / "scripts/open_pages.py").read_text()
+    timer = (ROOT / "server/opengnss-update.timer").read_text()
+    assert "OnUnitInactiveSec=5min" in timer and "OnUnitActiveSec" not in timer
+
+
 def test_no_room_or_not_ready_never_counts_against_a_version():
     """Too little memory, or a score the new copy could not work out: visitors stay and the next run tries again."""
     text = (ROOT / "server/update.sh").read_text()
@@ -101,7 +122,8 @@ def test_a_copy_no_visitor_is_on_goes_first_when_memory_runs_out():
     unit = (ROOT / "server/opengnss-dashboard@.service").read_text()
 
     assert "OOMScoreAdjust=-500" in unit and "Type=exec" in unit   # exec: the process is its own user's before its score is written
-    assert "|| echo 0 >/proc/${MAINPID}/oom_score_adj" in unit and "|| score=-500; echo $$score >" in unit
+    started, reloaded = (re.search(rf"^{line}=\+/bin/sh -c '(.*)'$", unit, re.M)[1] for line in ("ExecStartPost", "ExecReload"))
+    assert "else echo 0 >/proc/${MAINPID}/oom_score_adj" in started and "|| score=-500; echo $$score >" in reloaded
     text = (ROOT / "server/update.sh").read_text()
     assert text.index('swap_link "$(socket_of "$spare")" "$LIVE_LINK"') < text.index('\n    settle "$spare"\n    settle "$live"\n')
     assert text.index('\nsettle "$live"') < text.index("git fetch")   # a missed one is put right by the next run

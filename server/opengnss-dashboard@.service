@@ -19,13 +19,15 @@ EnvironmentFile=-/etc/opengnss/dashboard.env
 Environment=ORBIT_HISTORY_DIR=/var/lib/opengnss-history/current/orbits/space-track-history
 ExecStart=/opt/opengnss/copy-%i/.venv/bin/streamlit run dashboard.py --server.address unix://%t/opengnss-dashboard-%i/app.sock --server.headless true
 # Only the copy that live.sock names keeps the protection (OOMScoreAdjust below). It is settled at the start and at each
-# reload; the updater reloads both after sending visitors to the other one. A process may take back what systemd gave
-# it, so neither needs root.
-ExecStartPost=/bin/sh -c '[ "$$(readlink /opt/opengnss/live.sock)" = %t/opengnss-dashboard-%i/app.sock ] || echo 0 >/proc/${MAINPID}/oom_score_adj'
-ExecReload=/bin/sh -c 'score=0; [ "$$(readlink /opt/opengnss/live.sock)" != %t/opengnss-dashboard-%i/app.sock ] || score=-500; echo $$score >/proc/${MAINPID}/oom_score_adj'
+# reload; the updater reloads both after sending visitors to the other one.
+# Until visitors get it, a copy may use a tenth of a processor. The e2-micro has a quarter for good and more only in
+# short bursts, so a new copy at full speed would leave the visitors' one waiting. Any reload takes the limit away, and
+# the updater reloads the copy before it sends visitors there. Setting it needs root ("+"); nothing here is passed in.
+ExecStartPost=+/bin/sh -c 'if [ "$$(readlink /opt/opengnss/live.sock)" = %t/opengnss-dashboard-%i/app.sock ]; then systemctl set-property --runtime %n CPUQuota=; else echo 0 >/proc/${MAINPID}/oom_score_adj; systemctl set-property --runtime %n CPUQuota=10%%; fi || true'
+ExecReload=+/bin/sh -c 'score=0; [ "$$(readlink /opt/opengnss/live.sock)" != %t/opengnss-dashboard-%i/app.sock ] || score=-500; echo $$score >/proc/${MAINPID}/oom_score_adj; exec systemctl set-property --runtime %n CPUQuota='
 # Started means it answers. Streamlit makes the socket for its own user alone; the updater opens the pages through it.
 ExecStartPost=/bin/sh -c 'until curl -fs -o /dev/null --unix-socket %t/opengnss-dashboard-%i/app.sock http://dashboard/_stcore/health; do kill -0 ${MAINPID} || exit 1; sleep 0.5; done; exec chmod 666 %t/opengnss-dashboard-%i/app.sock'
-TimeoutStartSec=150
+TimeoutStartSec=600
 Restart=always
 RestartSec=5
 OOMScoreAdjust=-500

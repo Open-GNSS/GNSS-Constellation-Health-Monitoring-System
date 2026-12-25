@@ -42,6 +42,7 @@ live() { readlink "$APP/live.sock" | sed 's|.*dashboard-\(.\)/.*|\1|'; }
 running() { systemctl list-units --state=active --plain --no-legend 'opengnss-dashboard*' | awk '{print $1}' | sort | xargs; }
 visitor() { systemd-run -q --collect --unit=visitor "$(readlink -f "$APP/current/.venv/bin/python" || echo python3)" /src/tests/dry_run_visitor.py watch; }
 kill_score() { cat "/proc/$(systemctl show -P MainPID "opengnss-dashboard@$1")/oom_score_adj"; }   # higher goes first
+limit() { systemctl show -P CPUQuotaPerSecUSec "opengnss-dashboard@$1"; }   # processor time a copy may use in a second
 no_failure_counted() { ! ls /var/lib/opengnss-update/failures/* 2>/dev/null | grep -v no-room; }
 main_pid() { systemctl show -P MainPID "$1"; }
 refused_for() { awk '/refused/ {split($1, t, ":"); s = t[1] * 3600 + t[2] * 60 + t[3]; if (!first) first = s; last = s} END {print first ? last - first + 1 : 0}' /tmp/visitor.log; }   # seconds
@@ -60,7 +61,7 @@ if [ "$2" = before ]; then
     git -C /src push -q /srv/origin.git "$COMMIT:refs/heads/main"   # works from a detached pull request checkout too
     git -C /srv/origin.git symbolic-ref HEAD refs/heads/main
     # What is under test is this folder as it stands, committed or not
-    COMMIT=$(push_commit "under test" "tar -C /src --exclude=.git --exclude=__pycache__ -c . | tar -x")
+    COMMIT=$(push_commit "under test" "tar -C /src --exclude=.git --exclude=__pycache__ -c . | tar -x; sed -i 's/CPUQuota=10%%/CPUQuota=100%%/' 'server/opengnss-dashboard@.service'")   # a new copy's limit, wider here: every update would take minutes
 
     step "the server as it is today: one dashboard on port 8501, the tunnel on it"
     useradd --system --create-home --home-dir /var/lib/opengnss --shell /usr/sbin/nologin opengnss
@@ -85,7 +86,7 @@ if [ "$2" = before ]; then
     systemctl stop opengnss-update.timer   # updates run when this test says so
     release=$APP/releases/$COMMIT
     check "one copy runs, the single dashboard is stopped" test "$(running)" = "opengnss-dashboard@a.service"
-    check "it is protected if memory runs out" test "$(kill_score a)" = -500
+    check "it is protected if memory runs out, and may use the whole processor" test "$(kill_score a) $(limit a)" = "-500 infinity"
     check "the tunnel opens the address that passes on to the link" grep -q "service: http://127.0.0.1:8500" /etc/cloudflared/config.yml
     check "what passes visitors on goes last if memory runs out" test "$(cat "/proc/$(systemctl show -P MainPID opengnss-live)/oom_score_adj")" = -900
     check "the settings before are kept" grep -q "service: http://127.0.0.1:8501" /etc/cloudflared/config.yml.before
@@ -118,11 +119,15 @@ if [ "$2" = before ]; then
 
     step "an update; a page left open stays on the copy it was opened on"
     systemd-run -q --collect --unit=reader "$APP/current/.venv/bin/python" /src/tests/dry_run_visitor.py read; sleep 3
-    one=$(version 1); update || fail "update exited non-zero"
+    one=$(version 1)
+    while sleep 0.05; do if [ "$(live)" = b ] && [ "$(limit b)" != infinity ]; then echo limited; fi; done > /tmp/limited & watcher=$!
+    update || fail "update exited non-zero"; kill "$watcher"
+    check "visitors never got a copy with a processor limit" test ! -s /tmp/limited
     check "new visitors get version 1" test "$(served) $(live)" = "version 1 b"
     check "every page was opened first" bash -c 'for page in home overview station_keeping geometry news master_map world_map library; do grep -q "OK: $page " /tmp/update.log || exit 1; done'
     check "the open page is still connected" systemctl is-active -q reader
     check "current moved" test "$(readlink -f $APP/current)" = "$APP/releases/$one"
+    check "both may use the whole processor, the one they left too" test "$(limit a) $(limit b)" = "infinity infinity"
     check "if memory runs out, the copy they left goes before the one they get" test "$(kill_score a) $(kill_score b)" = "0 -500"
     runuser -u opengnss -- sh -c "echo 0 >/proc/$(systemctl show -P MainPID opengnss-dashboard@b)/oom_score_adj"   # as an update cut short leaves it
     update || fail "an update with nothing new exited non-zero"
@@ -177,7 +182,7 @@ if [ "$2" = before ]; then
     now=$(main_pid opengnss-dashboard@b); sleep 1
     check "the third time that copy starts anew, on the version it ran" test "$(served) $(live) $(running) $([ "$now" != "$was" ] && echo new)" = "version 3 b opengnss-dashboard@b.service new"
     echo "     visitors were refused for $(refused_for) s"; rm -f /tmp/visitor.log
-    check "it is protected again if memory runs out" test "$(kill_score b)" = -500
+    check "it is protected again if memory runs out, and may use the whole processor" test "$(kill_score b) $(limit b)" = "-500 infinity"
     if update; then fail "still no room afterwards: no alert"; fi
     grep -q "was restarted once for it already" /tmp/update.log || fail "the alert does not say so"
     check "still no room afterwards: an alert, no second restart" test "$(served) $(main_pid opengnss-dashboard@b)" = "version 3 $now"
@@ -232,6 +237,7 @@ if [ "$2" = before ]; then
     until [ "$(running)" = "opengnss-dashboard@a.service opengnss-dashboard@b.service" ]; do sleep 0.2; done
     check "the new copy is up, visitors are not on it yet" test "$(live)" = b
     sleep 1; check "if memory ran out now, the new copy would go first" test "$(kill_score a) $(kill_score b)" = "0 -500"
+    check "the new copy has a processor limit, visitors' copy has none" test "$(limit a) $(limit b)" = "1s infinity"
     exit   # the power goes here, the update cut off
 fi
 
@@ -264,7 +270,7 @@ check "updates are off" bash -c '! systemctl is-enabled -q opengnss-update.timer
 step "and back to two copies"
 setup "$(git -C /srv/origin.git rev-parse main)" || { tail -40 /tmp/setup.log; fail "setup after the undo"; }
 systemctl stop opengnss-update.timer
-check "two copies again" test "$(running) $(live)" = "opengnss-dashboard@a.service a"
+check "two copies again" test "$(running) $(live) $(limit a)" = "opengnss-dashboard@a.service a infinity"
 check "nobody was refused since the reboot" nobody_refused
 
 step "a new server, with nothing on it"

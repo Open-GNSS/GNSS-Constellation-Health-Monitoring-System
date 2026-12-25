@@ -15,9 +15,8 @@ SKIP_FILE=/var/lib/opengnss-update/skip-commit
 FAIL_DIR=/var/lib/opengnss-update/failures
 FAIL_LIMIT=3
 CONSOLE_RELEASE_FILE=/var/lib/opengnss-update/console-release
-PAGE_TIMEOUT=120
 COPY_NEEDS_MB=300   # free memory before a second copy starts: what one takes at its peak, this script, and a margin
-NOT_READY=3         # scripts/open_pages.py: nothing failed, but the new copy could not read what a score needs
+NOT_READY=3         # scripts/open_pages.py: nothing failed, but a page took too long or a score visitors see is missing
 KEEP_RELEASES=3
 HC_BASE_URL=https://hc-ping.com
 
@@ -79,7 +78,8 @@ start_copy() {   # copy, release dir: it runs that release, every page opens and
     local release_dir=$2
     stop_copy "$copy" && swap_link "$release_dir" "$APP_ROOT/copy-$copy" || return 1   # one that runs would not start anew
     sudo -n /usr/bin/systemctl start "opengnss-dashboard@$copy" || return 1
-    "$release_dir/.venv/bin/python" "$release_dir/scripts/open_pages.py" "$(socket_of "$copy")" --beside "$(socket_of "$live")" --page-timeout "$PAGE_TIMEOUT"
+    "$release_dir/.venv/bin/python" "$release_dir/scripts/open_pages.py" "$(socket_of "$copy")" --beside "$(socket_of "$live")" || return
+    sudo -n /usr/bin/systemctl reload "opengnss-dashboard@$copy" || return "$NOT_READY"   # its processor limit goes before visitors come
 }
 
 stop_copy() {   # copy. Its link goes last: while the link is there, the next run stops the copy again
