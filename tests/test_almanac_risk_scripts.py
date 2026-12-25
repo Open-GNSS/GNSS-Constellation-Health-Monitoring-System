@@ -163,6 +163,18 @@ def test_a_risk_decision_without_evidence_does_not_stop_the_build(empty):
     assert script()._launch_checks(snap, {"41550"}) == ([HELD_ROW], [HELD_SOURCE])
 
 
+def test_the_risk_job_reads_its_inputs_with_the_rows_the_snapshot_holds(monkeypatch, tmp_path):
+    job, _ = ready_inputs(monkeypatch)
+    fetched = snapshot.fetch_exact
+    monkeypatch.setattr(snapshot, "fetch_exact", lambda *at: (
+        lambda snap: {**snap, "decisions": snap["decisions"] + snapshot_holding(HELD_ROW)["decisions"]})(fetched(*at)))
+    asked = []
+    monkeypatch.setattr(job, "_satcat", lambda missing: (asked.append(missing), ([], []))[1])
+    read = job.read_inputs(tmp_path / "risk", Path(__file__).parent / "fixtures/risk_orbits.json")
+    assert HELD_ROW in read["satcat_rows"] and HELD_SOURCE in read["satcat_sources"]
+    assert len(asked) == 1 and "41550" not in asked[0]
+
+
 def test_a_new_satellite_celestrak_does_not_answer_for_is_not_checked_and_the_rest_stand(monkeypatch, capsys):
     job = script()
     def unavailable(missing):

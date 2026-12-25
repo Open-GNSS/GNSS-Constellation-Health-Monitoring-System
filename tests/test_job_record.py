@@ -7,6 +7,8 @@ from evidence import jobs
 from evidence.alert_settings import CHECKS, CLOCK_CHECK
 from evidence.console_settings import (ARCHIVE_WORKFLOW, CONTACT_SCAN_WORKFLOW, JOBS, RUN_LOGS, TESTS_WORKFLOW,
                                        WORKFLOWS_DIR)
+from evidence.settings import CANDIDATE_FEED_TYPE
+from evidence.sources import candidate_rows
 
 _PING_PATH = re.compile(r"hc-ping\.com/\$KEY/([^\"'\s]+)")
 _RUNS_CSV = re.compile(r"runs/[a-z0-9-]+\.csv")
@@ -87,3 +89,9 @@ def test_a_group_with_nothing_left_to_read_is_not_scheduled_or_listed(group):
     # twitterapi.io shut down for good on 19 Dec 2026; Reddit's feeds answer 404 since 18 Nov. Archived posts stay.
     assert not any(row["workflow"] == ARCHIVE_WORKFLOW and row["group"] == group for row in jobs.schedule_table())
     assert not any(job.group == group for job in JOBS)
+
+
+def test_archived_reddit_posts_can_still_be_read():
+    # collected_items reads the archived copies of every feed on this list, closed ones too.
+    feeds = [row["address"] for row in candidate_rows() if row["check_type"].startswith(CANDIDATE_FEED_TYPE)]
+    assert sum("reddit.com" in address for address in feeds) == 6
