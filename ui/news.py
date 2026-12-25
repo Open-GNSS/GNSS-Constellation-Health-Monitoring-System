@@ -13,10 +13,11 @@ import streamlit as st
 from evidence import news_stories, source_record
 from evidence.news import host_id
 from evidence.news_settings import (X_LAST_READ, CORROBORATING_GRADES, CORROBORATION_DAYS, GRADE_BARS, GRADE_E_MIN_CLAIMS,
-                                    GRADE_MEANS, IMPACT_CHECK_ORDER, IMPACT_LABELS, IMPACT_OF_AN_ID, NEWS_CATEGORIES,
+                                    IMPACT_CHECK_ORDER, IMPACT_LABELS, IMPACT_OF_AN_ID, NEWS_CATEGORIES,
                                     NEWS_CYCLE_HOURS, NEWS_IMPACTS, NEWS_ITEMS_PER_SYSTEM,
                                     NEWS_LATE_HOURS, NEWS_NEW_GRACE_HOURS, NEWS_URL, RECORD_WINDOW_DAYS, STORY_DAYS, STORY_SHARE,
                                     STORY_SHARED_WORDS)
+from evidence.settings import RELIABILITY_GRADES
 from ui import glossary, marks, reveal, surfaces, tooltip
 
 DATE_FILTERS = {"7 days": 7, "30 days": 30, "90 days": 90, "1 year": 365}   # the file holds nothing older (NEWS_MAX_AGE_DAYS)
@@ -330,7 +331,7 @@ def item_html(item, source, is_new=False, zone=timezone.utc, words=frozenset()):
     dashboard took from it, its grade and the source's details. Escaped."""
     published = date_label(item, zone)
     chip = tooltip.tip_html(surfaces.chip(grade_words(item), GRADE_TONES.get(item.get("grade_standing"), "idle")),
-                            escape(_capital(GRADE_MEANS.get(item.get("grade", ""), "no grade yet: none of its claims has been checked")))
+                            escape(_capital(RELIABILITY_GRADES.get(item.get("grade", ""), "no grade yet: none of its claims has been checked")))
                             + glossary.foot("source-grade"),
                             key=item.get("address", ""))
     name = source.get("name") or item.get("source_id", "")
@@ -391,7 +392,7 @@ def grade_words(row, meaning=False):
     grade = row.get("grade", "")
     if not grade:
         return "Not graded yet"
-    said = f", {GRADE_MEANS[grade]}" if meaning and grade in GRADE_MEANS else ""
+    said = f", {RELIABILITY_GRADES[grade]}" if meaning and grade in RELIABILITY_GRADES else ""
     from_record = " · from the record" if row.get("grade_from") == "record" else ""
     return f"Grade {grade}{said} · {row.get('grade_standing', '')}{from_record}"
 
@@ -407,7 +408,7 @@ def grade_legend_html():
         "F": f"1 to {GRADE_E_MIN_CLAIMS - 1} checked claims; with none checked, not graded",
     }
     rows = "".join(
-        f"<tr><th>{grade}</th><td>{escape(_capital(GRADE_MEANS[grade]))}</td><td>{escape(reached[grade])}</td></tr>"
+        f"<tr><th>{grade}</th><td>{escape(_capital(RELIABILITY_GRADES[grade]))}</td><td>{escape(reached[grade])}</td></tr>"
         for grade in ("A", "B", "C", "D", "E", "F")
     )
     return (

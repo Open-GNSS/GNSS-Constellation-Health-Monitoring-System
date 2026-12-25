@@ -37,16 +37,6 @@ NEWS_LATE_HOURS = 7
 GRADE_BARS = OrderedDict([("B", (10, 0.90)), ("C", (5, 0.75)), ("D", (3, 0.50))])
 # With this many checked claims, a source at least reaches E.
 GRADE_E_MIN_CLAIMS = 3
-# What each grade says of a source, in a reader's words: how far to rely on it, never what kind of outlet it is, since the
-# checked claims move a grade (a newspaper reached B on 23 Dec 2026). A and B are what evidence/settings.py lets clear.
-GRADE_MEANS = OrderedDict([
-    ("A", "its word is enough on its own"),
-    ("B", "reliable once a second source agrees"),
-    ("C", "fairly reliable"),
-    ("D", "a limited record so far"),
-    ("E", "a pointer only: look for the claim elsewhere"),
-    ("F", "cannot be judged yet"),
-])
 # A grade drops only once score falls this far below that grade's score bar.
 GRADE_DROP_MARGIN = 0.05
 # A grade drops only after at least this many of the source's claims were checked and found wrong. Too few checked

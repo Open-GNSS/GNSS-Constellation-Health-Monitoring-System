@@ -6,12 +6,13 @@ from datetime import timedelta
 
 import pytest
 
-from evidence.news_settings import GRADE_MEANS, NEWS_ITEMS_PER_SYSTEM
+from evidence.news_settings import NEWS_ITEMS_PER_SYSTEM
+from evidence.settings import RELIABILITY_GRADES
 from evidence.source_record import Score
 from real_day import NOW, saved
 from test_dashboard_shell import ROOT, segmented_controls_rerun  # noqa: F401 (fixture)
 from test_real_day import opened, words
-from ui import news
+from ui import glossary_settings, news, nutshell_settings, shelf_settings
 from ui.systems import SYSTEMS
 
 FILE = json.loads(saved("latest_news.json"))
@@ -74,10 +75,29 @@ def test_no_reason_in_the_source_tables_brings_how_we_work_to_the_page():
 
 
 def test_a_grades_words_say_how_reliable_not_what_kind_of_outlet():
-    assert list(GRADE_MEANS) == list("ABCDEF")
-    for meaning in GRADE_MEANS.values():
+    assert list(RELIABILITY_GRADES) == list("ABCDEF")
+    for meaning in RELIABILITY_GRADES.values():
         assert not KINDS.search(meaning), meaning
-    assert "intergovernmental" not in source_of("thehindu.com") and GRADE_MEANS["B"] in source_of("thehindu.com")
+    assert "intergovernmental" not in source_of("thehindu.com") and RELIABILITY_GRADES["B"] in source_of("thehindu.com")
+
+
+def test_overview_the_glossary_and_the_library_say_the_same_of_a_grade():
+    """The Hindu is a B: on 26 Dec Overview still called a B "an intergovernmental or scientific body"."""
+    tip = dict(nutshell_settings.TIPS["grade"][1])
+    assert tip == {grade: RELIABILITY_GRADES[grade] for grade in tip} and "B" in tip
+    card = shelf_settings.OURS["sources"]
+    reliability = dict(card["fields"])["reliability"]
+    for grade, meaning in RELIABILITY_GRADES.items():
+        assert f"{grade} {meaning}" in reliability
+    told = json.dumps([card["what"], reliability, card["example"], glossary_settings.TERMS["source-grade"]["means"]])
+    assert not re.search(r"operator|unattributed|scientific|named author|press|social media", told), told
+
+
+def test_overviews_news_card_claims_no_effect_on_service(real_day):
+    with real_day.at():
+        page = " | ".join(words(opened("Overview", scope="NavIC")))
+    assert "stories about signals or service" in page and "Newest about signals or service:" in page
+    assert not (found := re.search(r"affect\w* service|signal users get now", page, re.I)), found
 
 
 def topline(at):

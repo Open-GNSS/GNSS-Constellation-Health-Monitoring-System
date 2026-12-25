@@ -191,8 +191,8 @@ TERMS = {
         sources=[("47 CFR § 25.210(j), assigned orbital longitude", "https://www.law.cornell.edu/cfr/text/47/25.210"),
                  _sps("section 3.2")], pages=["Home", "Overview", "Station-keeping"]),
     "source-grade": _entry(
-        "Source grade", "How reliable a news source has been, from A, an operator's own notices, to F, posts with no named "
-        "author.", "It grades the source, not the story.", sources=[("our grades, with who set each", rules.REPO + "blob/main/evidence/source_grades.csv")],
+        "Source grade", "How far a news source can be relied on, from A, whose word is enough on its own, to F, which "
+        "cannot be judged yet.", "It grades the source, not the story.", sources=[("our grades, with who set each", rules.REPO + "blob/main/evidence/source_grades.csv")],
         pages=["Overview", "News"]),
     "station-keeping": _entry(
         "Station-keeping", "The manoeuvres that hold a satellite at its slot.", sources=[_ITU_KEEPING],

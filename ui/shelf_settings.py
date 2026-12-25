@@ -6,6 +6,8 @@ Licences follow NOTICE and LICENSE-DATA. Only the project's own data is offered 
 credited to its owner and linked.
 """
 
+from evidence.settings import RELIABILITY_GRADES
+
 # The shelves, in the page's order: (title, icon, the section a jump to it opens). views/library.py draws them.
 SHELVES = {
     "stories": ("Stories", "broadcast", "library_stories"),
@@ -89,13 +91,12 @@ OURS = {
         "date": ("column", "graded_on"), "job": ("source-record.yml", ""), "address": RAW + "main/evidence/source_grades.csv",
         "purpose": 'Every news source the dashboard reads, with a reliability grade from A to F.',
         "source": 'The team, checked weekly against the claim record', "fresh_days": None,
-        "what": "Every news source the dashboard reads, with a reliability grade from A (the operator) to F (unattributed).",
+        "what": "Every news source the dashboard reads, with a grade for how far to rely on it, from A to F.",
         "made": "Graded by the team and checked each week against the record of claims that held or failed.",
         "fields": [("source_id, name", "the source's address and name"),
-                   ("reliability", "A operator, B scientific body, C specialist press, D general news, E social media, "
-                                   "F unattributed"),
+                   ("reliability", "; ".join(f"{grade} {meaning}" for grade, meaning in RELIABILITY_GRADES.items())),
                    ("graded_by, graded_on, reason", "who graded it, when, and why")],
-        "example": "Keep the rows with reliability A for the operators' own advisories.",
+        "example": "Keep the rows with reliability A: the sources whose word is enough on its own.",
         "not_for": "Judging one article: a grade says how often a source held before."},
     "tracked": {
         "name": "Satellites this dashboard follows", "icon": "radar", "file": ("repo", "registry/dashboard_satellites.csv"),

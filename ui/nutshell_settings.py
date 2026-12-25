@@ -3,7 +3,7 @@
 Tooltips follow one rule: a reader opens one to make the term easier, so it gives the term's real numbers and, where
 one helps, a picture; a definition alone is not enough. Example values in a tooltip are said to be examples.
 """
-from evidence.settings import ORBIT_DATA_URL
+from evidence.settings import ORBIT_DATA_URL, RELIABILITY_GRADES
 from ui import palette
 from ui.glossary_settings import said
 from ui.overview_settings import SCORE_WHY
@@ -264,8 +264,8 @@ SK_RAAN_TIP = ("<b>RAAN</b>, right ascension of the ascending node: where an orb
 NEWS_DAYS = 90   # the picture's span, up to today; the News page's "90 days" filter
 # The rows, top to bottom: (impact in evidence/news_settings.py NEWS_IMPACTS, label, what it holds, tone: a ui/palette
 # colour by its lower-case name). {name} is the constellation.
-NEWS_ROWS = [("affects service now", "affects service",
-              "the signal users get <b>now</b>: an outage, an operator notice, a restoration", "bad"),
+NEWS_ROWS = [("affects service now", "signals and service",
+              "about the <b>signals or the service</b>: an outage, an operator notice, a restoration, or their accuracy and use", "bad"),
              ("changes the constellation", "changes the constellation",
               "a satellite <b>arrives, moves or leaves</b>: launch, reaching its slot, entering or leaving service", "warn"),
              ("plans and policy", "plans and policy",
@@ -274,8 +274,8 @@ NEWS_ROWS = [("affects service now", "affects service",
 NEWS_NUMBER_WORDS = ("No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine")
 NEWS_TITLE = {1: "{n} story in {days} days is about {name}'s signals or service",
               "other": "{n} stories in {days} days are about {name}'s signals or service"}
-NEWS_COUNT_UNIT = "about the signal users receive: outages, advisories, restorations"
-NEWS_NEWEST = "Newest affecting service:"
+NEWS_COUNT_UNIT = "about signals or service"
+NEWS_NEWEST = "Newest about signals or service:"
 NEWS_KEY_LEAD = ("Each dot is <mark>one story</mark>; a bigger dot, more outlets. Hover or tap a dot for the story and "
                  "<mark>the words that placed it</mark>.")
 NEWS_PLACED = "Placed by the words: {words}"
@@ -333,9 +333,7 @@ TIPS = {
             ("So", "the more Δv spent a year, the sooner the tank is empty")],
            "", "dv", "delta-v"),
     "grade": ("Source grade (Admiralty code)",
-              [("A", "the operator itself"),
-               ("B", "an intergovernmental or scientific body"),
-               ("C", "specialist press")],
+              [(grade, RELIABILITY_GRADES[grade]) for grade in "ABC"],
               "Grades the outlet's record, not the story. An outlet drops a grade only after 3 of its checked claims "
               "are found wrong.", "", "source-grade"),
 }
