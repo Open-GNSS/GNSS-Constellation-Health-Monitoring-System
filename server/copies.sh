@@ -10,6 +10,7 @@ LIVE_LINK="$APP_ROOT/live.sock"
 CONFIG=/etc/cloudflared/config.yml
 SPARE_TUNNEL=127.0.0.1:20299   # where the second tunnel process says whether it is connected
 ONE_URL=http://127.0.0.1:8501
+LIVE_URL=http://127.0.0.1:8500   # passes on to live.sock (server/opengnss-live.service)
 
 socket_of() { echo "/run/opengnss-dashboard-$1/app.sock"; }
 as_deploy() { runuser -u opengnss-deploy -- "$@"; }
@@ -20,6 +21,10 @@ open_pages() {   # address, options
 
 goes_last() {   # service. If memory runs out during the move, the one visitors are on goes after the one starting
     { echo -900 >"/proc/$(systemctl show -P MainPID "$1")/oom_score_adj"; } 2>/dev/null || true
+}
+
+pass_on() {   # Home is opened through the address the tunnel gets, over a WebSocket as a browser does, before it moves there
+    systemctl enable -q --now opengnss-live.socket && open_pages "$LIVE_URL" --home-only
 }
 
 stop_spare_tunnel() { systemctl stop opengnss-spare-tunnel 2>/dev/null || true; }
@@ -52,6 +57,8 @@ move_tunnel() {   # to the settings in $CONFIG.new. A second tunnel process carr
     rm -f "$CONFIG.new"
 }
 
+stop_two() { systemctl disable -q --now opengnss-live.socket opengnss-live.service opengnss-dashboard@a opengnss-dashboard@b; }
+
 two() {
     goes_last opengnss-dashboard   # stopped once the tunnel has moved
     systemctl enable -q opengnss-dashboard@a opengnss-dashboard@b
@@ -63,17 +70,19 @@ two() {
             echo "$live does not run; nothing else was changed (sudo opengnss-copies one, then setup again)" >&2
             return 1
         fi
+        pass_on
         move_tunnel
         systemctl disable -q --now opengnss-dashboard
         return
     fi
     as_deploy ln -sfn "$(readlink -f "$APP_ROOT/current")" "$APP_ROOT/copy-a"
     if systemctl start opengnss-dashboard@a && open_pages "$(socket_of a)" --beside "$ONE_URL" \
-        && as_deploy ln -sfn "$(socket_of a)" "$LIVE_LINK" && systemctl reload opengnss-dashboard@a && move_tunnel; then
+        && as_deploy ln -sfn "$(socket_of a)" "$LIVE_LINK" && systemctl reload opengnss-dashboard@a && pass_on \
+        && move_tunnel; then
         systemctl disable -q --now opengnss-dashboard
         return
     fi
-    systemctl disable -q --now opengnss-dashboard@a opengnss-dashboard@b
+    stop_two
     rm -f "$LIVE_LINK" "$APP_ROOT/copy-a"
     echo "visitors stay on the single dashboard: the new copy or the tunnel failed (see above)" >&2
     return 1
@@ -106,9 +115,9 @@ one() {
     if as_deploy curl -fs --max-time 5 -o /dev/null --unix-socket "$LIVE_LINK" http://dashboard/_stcore/health; then
         open_pages "$ONE_URL" --home-only --page-timeout 30 || true
     fi
-    sed "s|unix:$LIVE_LINK|$ONE_URL|" "$CONFIG" >"$CONFIG.new"
+    sed "s|$LIVE_URL|$ONE_URL|" "$CONFIG" >"$CONFIG.new"
     move_tunnel || { stay; return 1; }
-    systemctl disable -q --now opengnss-dashboard@a opengnss-dashboard@b
+    stop_two
     rm -f "$LIVE_LINK" "$APP_ROOT/copy-a" "$APP_ROOT/copy-b"
     echo "One dashboard on $ONE_URL. Updates are off; run server/setup.sh to turn them and the two copies on again."
 }

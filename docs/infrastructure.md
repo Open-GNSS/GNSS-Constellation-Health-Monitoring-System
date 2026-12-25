@@ -44,7 +44,8 @@ within the free tier; a $1 budget alert emails if anything is ever billed. Every
 
 | Part | What it does |
 |---|---|
-| Cloudflare Tunnel `opengnss` | `cloudflared` on the server dials out to Cloudflare, so no port is open. `dashboard.opengnss.org` goes to `/opt/opengnss/live.sock`, a link to the socket of the copy visitors get; `console.opengnss.org` to 127.0.0.1:8502 ([server/cloudflared.yml](../server/cloudflared.yml)). Both DNS records are proxied (orange cloud) CNAMEs to the tunnel, made by `cloudflared tunnel route dns`; Cloudflare issues the HTTPS certificates |
+| Cloudflare Tunnel `opengnss` | `cloudflared` on the server dials out to Cloudflare, so no port is open. `dashboard.opengnss.org` goes to 127.0.0.1:8500; `console.opengnss.org` to 127.0.0.1:8502 ([server/cloudflared.yml](../server/cloudflared.yml)). Both DNS records are proxied (orange cloud) CNAMEs to the tunnel, made by `cloudflared tunnel route dns`; Cloudflare issues the HTTPS certificates |
+| `opengnss-live` (systemd) | Listens on 127.0.0.1:8500 and passes each new connection to `/opt/opengnss/live.sock`, a link to the socket of the copy visitors get. It is systemd's own `systemd-socket-proxyd`. The tunnel does not open the link itself, because cloudflared refuses WebSockets to a `unix:` service while it runs over HTTP/2 |
 | `opengnss-dashboard@a` and `@b` (systemd) | Two places for a copy of the dashboard. One runs; both only from an update until the next run of the updater. A copy restarts itself if it stops. If memory runs out, the kernel stops the console first, then a copy no visitor is on yet, and the one they are on last. `opengnss-dashboard` without a letter is the single service used before 26 Dec 2026, kept for the undo below |
 | `opengnss-console` (systemd) | The console. Optional: started only if its secrets file exists. Capped at 450 MB and stopped first if memory runs short, so it can never take the dashboard down |
 | `opengnss-update.timer` | Every 5 minutes runs [server/update.sh](../server/update.sh) as `opengnss-deploy`: it fetches `origin/main` into `/opt/opengnss/repo`, prepares an immutable release under `/opt/opengnss/releases/<sha>`, and reuses or builds a venv under `/opt/opengnss/venvs/<sha256(requirements.txt)>`. If the commit changes the dashboard, it starts that release as the second copy, opens every page there ([scripts/open_pages.py](../scripts/open_pages.py)), and only then moves `/opt/opengnss/live.sock` to it: no visitor waits or is refused. Pages already open stay on the old copy, which the next run stops. A copy that does not start, or shows an error on a page, is stopped and visitors stay where they are; each failure alerts, and after 3 failed runs the commit is marked in `/var/lib/opengnss-update/skip-commit` until `main` moves on. Two things alert and are tried again every 5 minutes without counting as a failure: less than 300 MB of free memory, when no second copy is started at all, and a new copy whose Home has no score for a constellation that visitors see scored. Then it repoints `/opt/opengnss/current`, which the console runs from. The console restarts on every deploy except commits that only touch `tests/` and/or `cloudflare/`. As root this updater can only start, stop and reload `opengnss-dashboard@a` and `@b` (a reload settles which copy goes last if memory runs out: the one visitors are sent to) and restart `opengnss-console`; changes under `server/` are still applied by a person with setup |
@@ -111,6 +112,13 @@ sudo systemctl restart opengnss-console   # if enabled
 Day to day, on the server: `sudo journalctl -u 'opengnss-dashboard@*' -n 50` (the dashboard's log),
 `sudo journalctl -u opengnss-update -n 20` (the last deploys), `sudo journalctl -u opengnss-history -n 20` (the last
 history pulls), `systemctl status 'opengnss-dashboard@*' cloudflared`.
+If the alert "less than 300 MB of free memory" keeps coming, the dashboard has grown and no update can go in. Restart it
+(visitors are refused for a few seconds, and open pages reconnect); the next run of the updater then has room:
+
+```
+sudo systemctl restart 'opengnss-dashboard@*'
+```
+
 After changing `dashboard.env`: `sudo systemctl restart 'opengnss-dashboard@*'`. After changing `console-secrets.toml`:
 `sudo install -o opengnss -m 600 /etc/opengnss/console-secrets.toml /var/lib/opengnss-console/.streamlit/secrets.toml`,
 then `sudo systemctl restart opengnss-console`.

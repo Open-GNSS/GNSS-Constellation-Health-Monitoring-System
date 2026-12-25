@@ -179,10 +179,17 @@ def test_units_run_from_their_release_links_and_read_the_published_history():
     assert "OOMScoreAdjust=500" in console
 
 
-def test_the_tunnel_opens_the_link_the_updater_moves():
-    """One name for visitors' socket everywhere, and no unit left listening on the port the tunnel no longer uses."""
-    link = "/opt/opengnss/live.sock"
-    assert f"service: unix:{link}" in (ROOT / "server/cloudflared.yml").read_text()
+def test_the_tunnel_reaches_the_link_the_updater_moves():
+    """One name for visitors' socket everywhere, reached through a normal address: over HTTP/2, cloudflared 2026.11.2
+    refuses every WebSocket to a unix: service (25 Dec), and a page without its WebSocket stays empty."""
+    tunnel = (ROOT / "server/cloudflared.yml").read_text()
+    assert "service: unix" not in tunnel and "service: http://127.0.0.1:8500\n" in tunnel
+    assert "ListenStream=127.0.0.1:8500\n" in (ROOT / "server/opengnss-live.socket").read_text()
+    assert "LIVE_URL=http://127.0.0.1:8500 " in (ROOT / "server/copies.sh").read_text()
+    passes_on = (ROOT / "server/opengnss-live.service").read_text()
+    assert "systemd-socket-proxyd" in passes_on and " /opt/opengnss/live.sock\n" in passes_on
+    assert "OOMScoreAdjust=-900" in passes_on   # every visitor goes through it
+    assert '"$SOURCE_DIR"/*.socket' in (ROOT / "server/setup.sh").read_text()
     for name in ("update.sh", "copies.sh"):
         text = (ROOT / "server" / name).read_text()
         assert "APP_ROOT=/opt/opengnss\n" in text and 'LIVE_LINK="$APP_ROOT/live.sock"' in text

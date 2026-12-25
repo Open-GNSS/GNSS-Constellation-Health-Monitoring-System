@@ -44,10 +44,7 @@ async def pipe(reader, writer):
 
 async def carry(reader, writer):
     try:
-        if service.startswith("unix:"):
-            there = await asyncio.open_unix_connection(service.removeprefix("unix:"))
-        else:
-            there = await asyncio.open_connection("127.0.0.1", int(service.rsplit(":", 1)[1]))
+        there = await asyncio.open_connection("127.0.0.1", int(service.rsplit(":", 1)[1]))
     except OSError:
         writer.write(b"HTTP/1.1 502 Bad Gateway\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
         writer.close()

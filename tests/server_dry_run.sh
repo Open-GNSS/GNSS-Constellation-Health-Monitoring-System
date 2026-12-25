@@ -68,7 +68,7 @@ if [ "$2" = before ]; then
     ln -s "$venv" "$APP/releases/$COMMIT/.venv"; ln -s "$APP/releases/$COMMIT" $APP/current
     chown -Rh opengnss-deploy:opengnss-deploy $APP
     cp /src/server/opengnss-dashboard.service /etc/systemd/system/
-    sed 's/TUNNEL_ID/dry-tunnel/; s|unix:/opt/opengnss/live.sock|http://127.0.0.1:8501|' /src/server/cloudflared.yml > /etc/cloudflared/config.yml
+    sed 's/TUNNEL_ID/dry-tunnel/; s|127.0.0.1:8500|127.0.0.1:8501|' /src/server/cloudflared.yml > /etc/cloudflared/config.yml
     systemctl daemon-reload; systemctl enable -q --now opengnss-dashboard; cloudflared service install 2>/dev/null
     until curl -fs -o /dev/null http://127.0.0.1:9000/_stcore/health; do sleep 1; done
     visitor; sleep 1; systemctl restart opengnss-dashboard; sleep 6
@@ -82,7 +82,8 @@ if [ "$2" = before ]; then
     release=$APP/releases/$COMMIT
     check "one copy runs, the single dashboard is stopped" test "$(running)" = "opengnss-dashboard@a.service"
     check "it is protected if memory runs out" test "$(kill_score a)" = -500
-    check "the tunnel opens the link" grep -q "service: unix:$APP/live.sock" /etc/cloudflared/config.yml
+    check "the tunnel opens the address that passes on to the link" grep -q "service: http://127.0.0.1:8500" /etc/cloudflared/config.yml
+    check "what passes visitors on goes last if memory runs out" test "$(cat "/proc/$(systemctl show -P MainPID opengnss-live)/oom_score_adj")" = -900
     check "the settings before are kept" grep -q "service: http://127.0.0.1:8501" /etc/cloudflared/config.yml.before
     check "a visitor gets it" test "$(served)" = "GNSS Health Monitor"
     check "nobody was refused" nobody_refused
@@ -210,6 +211,7 @@ check "it took less than a minute ($(($(date +%s) - before)) s)" test $(($(date 
 check "one dashboard, as before" test "$(running)" = "opengnss-dashboard.service"
 check "the tunnel is back on port 8501" grep -q "service: http://127.0.0.1:8501" /etc/cloudflared/config.yml
 check "a visitor gets it" test "$(served)" = "version 4"
+check "and nothing is left on port 8500" bash -c '! curl -fs -o /dev/null http://127.0.0.1:8500/_stcore/health'
 check "updates are off" bash -c '! systemctl is-enabled -q opengnss-update.timer'
 
 step "and back to two copies"
@@ -219,7 +221,7 @@ check "two copies again" test "$(running) $(live)" = "opengnss-dashboard@a.servi
 check "nobody was refused since the reboot" nobody_refused
 
 step "a new server, with nothing on it"
-systemctl disable -q --now opengnss-dashboard@a opengnss-dashboard@b cloudflared visitor opengnss-history.timer 2>/dev/null || true
+systemctl disable -q --now opengnss-live.socket opengnss-live opengnss-dashboard@a opengnss-dashboard@b cloudflared visitor opengnss-history.timer 2>/dev/null || true
 rm -rf $APP /etc/cloudflared/config.yml* /etc/systemd/system/cloudflared.service /etc/systemd/system/opengnss-*; systemctl daemon-reload
 setup "$(git -C /srv/origin.git rev-parse main)" || { tail -40 /tmp/setup.log; fail "setup on a new server"; }
 check "it serves" test "$(served) $(running)" = "version 4 opengnss-dashboard@a.service"
