@@ -127,7 +127,8 @@ def tile(name, orbit="", score=None, status="", slot="", slot_status="idle", wea
     kind = f' <span class="muted">{escape(orbit)}</span>' if orbit else ""
     big = (f'<div class="s idle">{escape(unscored)}</div>' if score is None
            else f'<div class="s num {tone}">{score:.1f}</div>')
-    chips = (chip(_first_upper(out), "bad") if out else "" if score is None else chip(status, edge)) + chip(slot, slot_status)
+    chips = (chip(_first_upper(out), "bad") if out else "" if score is None else chip(status, edge)) + \
+        chip(slot, "idle" if out and slot_status == "ok" else slot_status)   # no green on one that does not work
     low = _weakest(name, *weakest) if weakest and weakest[1] < 100 else ""
     return (f'<div class="tile {edge}"><div class="n">{escape(name)}{kind}{name_html}</div>{big}'
             f'<div class="r">{chips}{age_html}</div>{lines_html}{low}</div>')
