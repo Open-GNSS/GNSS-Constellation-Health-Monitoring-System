@@ -88,10 +88,11 @@ On the server, the app layout is:
 - `/opt/opengnss/live.sock` - atomic symlink to the socket of the copy visitors get
 - `/opt/opengnss/current` - atomic symlink to the release the console runs
 
-Run setup only from a commit you have reviewed, for example:
+Run setup only from a commit you have reviewed, for example (without the fetch, a commit the server does not have yet
+gives an empty script that seems to succeed):
 
 ```
-sudo -u opengnss-deploy git -C /opt/opengnss/repo show <sha>:server/setup.sh | sudo bash -s <tunnel-id> <sha>
+sudo -u opengnss-deploy git -C /opt/opengnss/repo fetch -q origin main && sudo -u opengnss-deploy git -C /opt/opengnss/repo show <sha>:server/setup.sh | sudo bash -s <tunnel-id> <sha>
 ```
 
 Undo the two copies: one command goes back to the single `opengnss-dashboard` on port 8501, without refusing a visitor.
