@@ -23,7 +23,7 @@ from pathlib import Path
 
 import requests
 
-from analysis.broadcast_orbit import FIT, newest_health, read_messages
+from analysis.broadcast_orbit import FIT, HEARD_WITHIN, newest_health, read_messages
 from evidence.settings import BROADCAST_HOURLY_SOURCE, BROADCAST_REALTIME_SOURCE
 
 LOG = logging.getLogger(__name__)
@@ -111,13 +111,20 @@ def read(now, before):
             copies[name] = _files[address]
             if source is BROADCAST_HOURLY_SOURCE:
                 whole.append(name)
+    seen = {}   # {constellation letter: its newest message in the last reading}
+    for signal_id, row in before[0]["statuses"].items():
+        seen[signal_id[0]] = max(seen.get(signal_id[0], row["newest"]), row["newest"])
     found, judged = newest_health({name: messages for name, (_, _, messages) in copies.items()},
-                                  now.astimezone(timezone.utc).replace(tzinfo=None), whole)
+                                  now.astimezone(timezone.utc).replace(tzinfo=None), whole, seen)
     for row in found.values():
         row["sha256"] = copies[row["file"]][1] if row["file"] else None
     if len(copies) < len(addresses):
+        ends = dict(seen)
+        for signal_id, row in found.items():
+            ends[signal_id[0]] = max(ends.get(signal_id[0], row["newest"]), row["newest"])
         for signal_id, row in before[0]["statuses"].items():
-            if row["newest"].date() >= yesterday and (signal_id not in found or row["newest"] > found[signal_id]["newest"]):
+            if (row["newest"].date() >= yesterday and row["newest"] > ends[signal_id[0]] - HEARD_WITHIN
+                    and (signal_id not in found or row["newest"] > found[signal_id]["newest"])):
                 found[signal_id] = row
         # The file not read may be the one that heard a satellite, so none is newly called silent.
         heard = {signal_id[0] for signal_id in found}

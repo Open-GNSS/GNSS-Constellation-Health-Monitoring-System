@@ -302,6 +302,41 @@ def test_a_silent_satellite_is_not_brought_back_by_yesterdays_file_alone(engine)
     assert "I011" not in engine.status(last)
 
 
+@pytest.mark.parametrize("refused", [[(HOURLY, TODAY)], [(REALTIME, TODAY)], [(HOURLY, YESTERDAY)], [(REALTIME, YESTERDAY)],
+                                     [(HOURLY, TODAY), (REALTIME, TODAY)]])
+@pytest.mark.parametrize("held", ["the last good reading", "a reading that still held it", "none"])
+def test_a_refused_file_does_not_bring_a_silent_satellite_back(engine, refused, held):
+    """25 Dec: IRNSS-1F's one message of 24 Dec 01:05 was 32 hours old. With today's hourly file refused, its age was
+    taken from the end of yesterday's: it counted as heard, and NavIC's score went from 48 to 56."""
+    if held == "none" and len(refused) == 2:
+        pytest.skip("no file of today and no reading before it: yesterday's files are then the newest there is")
+    others = lambda day, hours: hourly("I09", at(day, 0), hours)
+    engine.files = {(HOURLY, YESTERDAY): navigation(*others(23, 24), record("I06", at(23, 1, 5), 0)),
+                    (REALTIME, YESTERDAY): navigation(*others(23, 24)),
+                    (HOURLY, TODAY): navigation(*others(24, 9)), (REALTIME, TODAY): navigation(*others(24, 9))}
+    now = datetime(2026, 12, 24, 9, 6, tzinfo=timezone.utc)
+    payload = {"day": "2026-12-22", "leap_seconds": 18, "satellites": [
+        {"satellite": "IRNSS-1F", "signal_id": "I06", "health": None, "note": data.NOT_IN_FILE},
+        {"satellite": "IRNSS-1I", "signal_id": "I09", "health": 0, "broadcast_newest": "2026-12-22T23:30:00"}]}
+    silent = lambda answer: {row["satellite"]: row["silent"] for row in data.with_broadcast(payload, answer)["satellites"]}
+    before = live.read(now, (live.NOTHING, now)) if held != "none" else (live.NOTHING, now)
+    if held == "a reading that still held it":
+        old = {"health": None, "word": None, "accuracy_m": None, "iod": None, "file": None, "sha256": None}
+        before = {**before[0], "statuses": {**before[0]["statuses"], "I06": {**old, "newest": at(23, 1, 5)}}}, before[1]
+    for file in refused:
+        del engine.files[file]
+    live._files.clear()
+    assert silent(live.read(now, before)[0]) == {"IRNSS-1F": True, "IRNSS-1I": False}
+
+
+def test_a_satellite_heard_again_is_not_silent_though_a_file_is_refused(engine):
+    others = lambda day, hours: hourly("I09", at(day, 0), hours)
+    engine.files = {(HOURLY, YESTERDAY): navigation(*others(23, 24)),
+                    (REALTIME, TODAY): navigation(*others(24, 9), record("I06", at(24, 8), 0))}
+    now = datetime(2026, 12, 24, 9, 6, tzinfo=timezone.utc)
+    assert "I06" in live.read(now, (live.NOTHING, now))[0]["statuses"]
+
+
 def test_a_satellite_heard_only_in_unclear_words_keeps_its_last_reading(engine):
     """R30 on 11 and 19 Dec: heard up to the hour, each time as a 1 that the file does not explain."""
     engine.mirror = True
