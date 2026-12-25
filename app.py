@@ -565,7 +565,7 @@ def load_orbit_history_as_dataframes(constellation_key: str, sat_dict: dict) -> 
     """
     import numpy as np
     from config.config import R_EARTH
-    from analysis.drift_analysis import calculate_longitudinal_drift
+    from analysis.drift_analysis import longitudinal_drifts
     
     history = load_orbit_history(constellation_key)
     if not history or not history.get('satellites'):
@@ -608,8 +608,7 @@ def load_orbit_history_as_dataframes(constellation_key: str, sat_dict: dict) -> 
         # Calculate longitudinal drift
         if 'MEAN_MOTION' in df.columns:
             df['MEAN_MOTION'] = df['MEAN_MOTION'].astype(float)
-        if {'TLE_LINE1', 'TLE_LINE2'} <= set(df.columns):
-            df['LonDrift_deg_per_day'] = [calculate_longitudinal_drift(a, b) for a, b in zip(df['TLE_LINE1'], df['TLE_LINE2'])]
+        df['LonDrift_deg_per_day'] = longitudinal_drifts(df)
         
         # Classify satellite type
         df['type'] = df['INCLINATION'].apply(
@@ -1565,7 +1564,7 @@ if st.session_state.get('analysis_complete', False):
             for sat_name in sorted(df_all['satellite'].unique()):
                 sat_df = df_all[df_all['satellite'] == sat_name].copy()
                 
-                if 'LonDrift_deg_per_day' in sat_df.columns:
+                if pd.notna(sat_df['LonDrift_deg_per_day'].iloc[-1]):
                     current_drift = sat_df['LonDrift_deg_per_day'].iloc[-1]  # Use instantaneous drift
                     std_drift = sat_df['LonDrift_deg_per_day'].std()
                     

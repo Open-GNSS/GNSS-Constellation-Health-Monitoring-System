@@ -305,6 +305,16 @@ def test_malformed_history_names_the_file(monkeypatch, tmp_path, raw):
         script._commissioning([], [])
 
 
+def test_one_record_without_an_element_set_does_not_stop_the_batch(monkeypatch, tmp_path):
+    bare = {k: v for k, v in orbit_record("2026-12-15T00:00:00", 1.0027).items() if not k.startswith("TLE_LINE")}
+    path = tmp_path / "history.json"
+    path.write_text(json.dumps({"satellites": {"NVS-03": [bare, orbit_record("2026-12-16T00:00:00", 1.0027)]}}))
+    monkeypatch.setattr(settings, "HISTORY_SYSTEMS", {"NavIC": "NavIC"})
+    monkeypatch.setattr(script, "get_data_file_path", lambda *args: path)
+    script._commissioning([{"svn": "I012", "dashboard_name": "NVS-03"}],
+                          [{"svn": "I012", "sat_id": "2023-076A", "system": "NavIC"}])
+
+
 def test_commissioning_reads_raw_history_derives_drift_and_uses_newest_epoch(monkeypatch, tmp_path):
     path = tmp_path / "history.json"
     records = [orbit_record("2026-12-15T01:02:03.123", 2.0, ecc=0.7),

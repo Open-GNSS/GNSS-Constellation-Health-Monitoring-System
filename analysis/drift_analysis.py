@@ -40,6 +40,12 @@ def calculate_longitudinal_drift(line1, line2):
     return float(in_an_hour * 24 - GEOSYNC_MEAN_MOTION * 360)   # less the Earth's own rotation in a day
 
 
+def longitudinal_drifts(records):
+    """calculate_longitudinal_drift of every row of a table of orbit records; NaN where a row has no element set."""
+    lines = records.reindex(columns=["TLE_LINE1", "TLE_LINE2"])
+    return [calculate_longitudinal_drift(a, b) for a, b in zip(lines["TLE_LINE1"], lines["TLE_LINE2"])]
+
+
 def assess_drift_health(drift_deg_per_day, sat_type,
                         drift_tolerance_gso=score_rules.DRIFT_TOLERANCE_GEO,
                         drift_tolerance_igso=score_rules.DRIFT_TOLERANCE_TILTED):

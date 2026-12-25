@@ -4,6 +4,7 @@ The expected drift never comes from the function under test: it is read from the
 of its 24-hour mean longitude over one month (27.3 days, so the Moon's pull averages out) centred on the record.
 """
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -154,3 +155,27 @@ def test_a_drift_we_do_not_have_is_left_out_of_the_score_not_scored_as_critical(
         "IRNSS-1C", frame, found[found["MANEUVER"]], P["inclination_tolerance"], P["min_maneuvers_per_month"],
         P["max_maneuvers_per_month"], P["maneuver_uniformity_threshold"], P["drift_tolerance_gso"])
     assert health["_drift_score"] is None and health["Current Drift (°/day)"] == "N/A"
+
+
+def test_a_history_without_element_sets_is_still_scored_without_a_drift(monkeypatch):
+    """Old-format records: no satellite gets a drift, and the other parts are scored as before."""
+    from analysis import history_run
+
+    whole = history_run.load_orbit_history
+
+    def without(constellation):
+        history = whole(constellation)
+        return {**history, "satellites": {name: [{k: v for k, v in row.items() if not k.startswith("TLE_LINE")} for row in rows]
+                                          for name, rows in history["satellites"].items()}}
+
+    now = datetime(2026, 10, 1, 12, tzinfo=timezone.utc)
+    monkeypatch.setattr(history_run, "load_orbit_history", without)
+    health = history_run.assess_constellation("NavIC", now)["health"]
+    assert len(health) and health["_drift_score"].isna().all() and health["Overall Score"].notna().all()
+
+
+def test_the_earlier_apps_drift_table_leaves_out_a_satellite_without_a_drift():
+    """No comparison with NaN is true, so assess_drift_health would call it critical."""
+    source = (Path(__file__).resolve().parent.parent / "app.py").read_text()
+    table = source.split("### Longitudinal Drift Analysis")[1].split("assess_drift_health(")[0]
+    assert "pd.notna(sat_df['LonDrift_deg_per_day'].iloc[-1])" in table
