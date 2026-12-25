@@ -11,6 +11,7 @@ the page as a CSS variable, --ic-<name>, and tag() is the span that shows one in
 import base64
 
 TABLER = {
+    "book": ['M3 19a9 9 0 0 1 9 0a9 9 0 0 1 9 0', 'M3 6a9 9 0 0 1 9 0a9 9 0 0 1 9 0', 'M3 6l0 13', 'M12 6l0 13', 'M21 6l0 13'],
     "tool": ['M7 10h3v-3l-3.5 -3.5a6 6 0 0 1 8 8l6 6a2 2 0 0 1 -3 3l-6 -6a6 6 0 0 1 -8 -8l3.5 3.5'],
     "rocket": ['M4 13a8 8 0 0 1 7 7a6 6 0 0 0 3 -5a9 9 0 0 0 6 -8a3 3 0 0 0 -3 -3a9 9 0 0 0 -8 6a6 6 0 0 0 -5 3', 'M7 14a6 6 0 0 0 -3 6a6 6 0 0 0 6 -3', 'M15 9m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0'],
     "arrows-split-2": ['M21 17h-5.397a5 5 0 0 1 -4.096 -2.133l-.514 -.734a5 5 0 0 0 -4.096 -2.133h-3.897', 'M21 7h-5.395a5 5 0 0 0 -4.098 2.135l-.51 .73a5 5 0 0 1 -4.097 2.135h-3.9', 'M18 10l3 -3l-3 -3', 'M18 20l3 -3l-3 -3'],
@@ -70,7 +71,7 @@ MASKED = ("bell", "check", "chevron-right", *dict.fromkeys(STATUS_ICONS.values()
           # the Library's column help (evidence/library_settings.py LIBRARY_COLUMN_HELP)
           "rocket", "power", "broadcast", "calculator", "hourglass", "coin", "database",
           # the Library's shelves (ui/shelf_settings.py)
-          "satellite", "search", "download", "quote", "tool", "mail",
+          "satellite", "search", "download", "quote", "book", "tool", "mail",
           # the Overview: the clock record's mark, the operator's status link
           "clock-x", "external-link",
           # Overview's cards: "Show the method"

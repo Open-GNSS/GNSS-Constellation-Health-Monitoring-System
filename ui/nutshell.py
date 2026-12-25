@@ -57,6 +57,13 @@ PICTURES = {
 }
 
 
+def term_picture(key):
+    """A term's small picture in its frame, as its tooltip and the glossary (ui/glossary.py) draw it."""
+    cls, parts, caption = PICTURES[key]
+    return (f'<span class="tt-pic" aria-hidden="true"><span class="tp {cls}">{parts}</span><span class="tt-cap">'
+            + "".join(f"<span>{escape(words)}</span>" for words in caption) + "</span></span>")
+
+
 def q(key):
     """A ? beside a term: the shared tooltip with the term explained in short lines with its numbers and, where one
     helps, a picture. Each ? gets its own tooltip id, so the same term may have a ? in more than one card."""
@@ -65,12 +72,8 @@ def q(key):
     lead, items, note, picture = ns.TIPS[key]
     values = {"geo": limits.SLOT_ALLOWED["GEO"], "tilted": limits.SLOT_ALLOWED_TILTED,
               "geo_km": round(limits.SLOT_ALLOWED["GEO"] * ns.BELT_KM_PER_DEGREE, -1)}
-    drawn = ""
-    if picture:
-        cls, parts, caption = PICTURES[picture]
-        drawn = (f'<span class="tt-pic" aria-hidden="true"><span class="tp {cls}">{parts}</span><span class="tt-cap">'
-                 + "".join(f"<span>{escape(words)}</span>" for words in caption) + "</span></span>")
-    body = tooltip.glance(lead, [("", term, words.format(**values)) for term, words in items], note, picture_html=drawn)
+    body = tooltip.glance(lead, [("", term, words.format(**values)) for term, words in items], note,
+                          picture_html=term_picture(picture) if picture else "")
     return tooltip.tip_html('<span class="nut-q" aria-label="What does this mean?">?</span>', body,
                             key=f"nut_q_{key}_{next(_TIP_IDS)}")
 

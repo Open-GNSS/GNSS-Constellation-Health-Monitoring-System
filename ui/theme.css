@@ -531,6 +531,23 @@ button:focus-visible, [role="tab"]:focus-visible, summary:focus-visible, .tt-tri
 .risk-rules-rule.lit { background: var(--well); box-shadow: 0 0 0 6px var(--well); }   /* the rule a link has just brought the reader to */
 .risk-rules-foot { margin: 14px 0 0; color: var(--muted); }
 @media (prefers-reduced-motion: reduce) { .risk-rules-rule { transition: none; } }
+/* The glossary on the Library (ui/glossary.py): a hairline row per term, its name, its definition, its small picture */
+.gl { margin: 0; }
+.gl-row { display: grid; grid-template-columns: 210px minmax(0, 1fr) 210px; gap: 4px 28px; align-items: start; padding: 14px 0; border-top: 1px solid var(--edge);
+  scroll-margin-top: 96px; border-radius: var(--r-mark); transition: background 300ms ease, box-shadow 300ms ease; }
+.gl-row:first-child { border-top: 0; }
+.gl-row.lit { background: var(--well); box-shadow: 0 0 0 6px var(--well); }   /* the term a link has just brought the reader to */
+.gl-row dt b { display: block; color: var(--ink); font-weight: 600; }
+.gl-row dt .num { color: var(--muted); font-size: var(--fs-small); }
+.gl-row dd { margin: 0; display: flex; flex-wrap: wrap; gap: 4px 20px; max-width: 72ch; }
+.gl-means { flex: 1 0 100%; }
+.gl-from { color: var(--muted); font-size: var(--fs-small); }
+.gl-from a.tt-src { color: inherit; text-decoration: underline dotted; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.gl-from a.tt-src:is(:hover, :focus-visible) { color: var(--accent-ink); text-decoration-style: solid; }
+.gl-row .tt-pic { margin: 0; font-size: var(--fs-small); }
+@media (max-width: 900px) { .gl-row { grid-template-columns: 170px minmax(0, 1fr); } .gl-row .tt-pic { grid-column: 2; margin-top: 8px; } }
+@media (max-width: 640px) { .gl-row { grid-template-columns: minmax(0, 1fr); } .gl-row .tt-pic { grid-column: 1; } }
+@media (prefers-reduced-motion: reduce) { .gl-row { transition: none; } }
 .risk-sub, .risk-plane-face { font-size: var(--fs-small); color: var(--muted); }
 .risk-plane-face { display: grid; grid-template-columns: minmax(0, auto) minmax(0, 1fr) auto; gap: 8px 12px; align-items: baseline; }
 .risk-plane-face b { color: var(--ink); font-weight: 600; }

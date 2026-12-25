@@ -167,3 +167,15 @@ def test_citation_text_cannot_end_the_frames_script():
 
     page = copy_buttons_html({"Copy short citation": 'A </script><script>alert(1)</script> "B"'})
     assert "</script><script>alert" not in page and "\\u003c/script\\u003e" in page
+
+
+def test_an_address_opens_the_glossary_at_its_term(library_page):
+    from ui import glossary, reveal
+
+    open_page, _ = library_page
+    at = open_page(FILES)
+    assert not at.session_state[reveal.MEMORY].get(glossary.gs.KEY)   # closed until asked for
+    at.query_params["term"] = "delta-v"
+    at.run()
+    assert at.session_state[reveal.MEMORY][glossary.gs.KEY] is True and "term" not in at.query_params
+    assert 'id="term-delta-v"' in page_html(at)
