@@ -4,7 +4,7 @@
     python scripts/almanac_scores.py --outbox DIR --dry-run   # count, then say how the stored ones differ
 
 A satellite is stored when anything its pages show of it changed; a constellation also when something it was made from
-did, so its newest row says how new its inputs are. No page reads these rows. The outbox lasts
+did, so its newest row says how new its inputs are. Pages read them through ui/stored_scores.py. The outbox lasts
 one run: a score can always be worked out again, so one that was not sent is counted afresh by the next run.
 """
 import argparse
@@ -34,7 +34,7 @@ def count(system, snapshot, at, code):
     """{entity: (value, evidence)} of one constellation and its satellites. Raises when a part cannot be scored: a
     constellation is stored whole or not at all. The rows hold all that summary() returns (ui/stored_scores.py reads them back), unless a satellite
     is so new that the Almanac has no number for it: its constellation's row then names one with no row of its own."""
-    parts = [scores.summary(part) for part in systems.SYSTEMS[system]]
+    parts = [scores.counted(part) for part in systems.SYSTEMS[system]]
     whole = system_summary.whole(system, parts)
     inputs = {part["name"]: stored_scores.made_from(part["name"], snapshot, data.orbit_gap()) for part in parts}
     held = {row["svn"] for row in snapshot["satellites"]}
@@ -62,7 +62,7 @@ def count(system, snapshot, at, code):
         **{key: whole[key] for key in WHOLE},
         "parts": {part["name"]: {**{key: value for key, value in part.items() if key not in stored_scores.IN_SATELLITES},
                                  "sats": [sat["name"] for sat in part["sats"]], "readings": list(part["readings"]),
-                                 "next_step": home_data.next_step(part["name"])} for part in parts},   # as Home's card says it
+                                 "next_step": home_data.counted_step(part["name"])} for part in parts},   # as Home's card says it
         INPUTS: inputs, MADE: made})
     return {entity: (value, _plain(evidence)) for entity, (value, evidence) in out.items()}
 

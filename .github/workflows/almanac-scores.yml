@@ -1,5 +1,6 @@
 # Every satellite's and constellation's score, worked out by the pages' own code and stored in the Almanac when it changed
-# (scripts/almanac_scores.py). No page reads the stored ones: a failed run only leaves the last ones standing.
+# (scripts/almanac_scores.py). Pages show the stored ones while nothing contradicts them
+# (ui/stored_scores.py), so a failed run only means that pages count for themselves.
 name: Almanac scores
 
 on:
@@ -10,7 +11,8 @@ on:
     types: [completed]
   push:   # the code that makes a score, or the words stored with it
     branches: [main]
-    paths: ["ui/**", "analysis/**", "scripts/almanac_scores.py"]
+    # The folders ui/stored_scores.py CODE names: until the job has run, pages count for themselves.
+    paths: ["almanac/**.py", "analysis/**", "config/**.py", "data/**.py", "evidence/**.py", "ui/**", "scripts/almanac_scores.py"]
   workflow_dispatch:
     inputs:
       dry_run:

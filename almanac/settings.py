@@ -159,7 +159,7 @@ RISK_RULES = (
     ("risk_1_engine", RISK_SOURCE, "the risk engine checks every rule and keeps the most severe finding"),
     ("risk_2_unknown", None, "the risk engine has not reported on this entity"),
 )
-# The score a page shows, stored when it changes (scripts/almanac_scores.py). No page reads it.
+# The score a page shows, stored when it changes (scripts/almanac_scores.py). Pages read it through ui/stored_scores.py.
 SCORE_KIND = "score"
 SCORES_JOB = "almanac-scores"
 SCORE_METHOD = "ui/scores.py summary()"

@@ -14,7 +14,7 @@ import streamlit as st
 
 from almanac import snapshot as almanac_snapshot
 from data import celestrak
-from ui import data, home_data, satellite_score, system_summary
+from ui import data, home_data, satellite_score, stored_scores, system_summary
 
 # Everything downloaded that a score is made from: {what the page calls it: reads the copy held, however old, and gives
 # nothing when this process has never read one}. An input added to a score is added here. Orbit history is not
@@ -59,8 +59,23 @@ def summary(name, params=None):
     been read."""
     if inputs := missing(name):
         raise MissingInput(inputs)
+    if not params and (shown := stored_scores.held(name)):
+        stored_scores.count_behind(name, _key(name), shown, lambda: (counted(name), home_data.counted_step(name)))
+        return shown[0]
+    return _summary(name, frozen(params), *_key(name))
+
+
+def _key(name):
+    """What a count depends on besides the limits."""
     gap = data.orbit_gap()
     snapshot = almanac_snapshot.read_for_page()["snapshot"]
     loss = satellite_score.published_loss(name) or {}
-    return _summary(name, frozen(params), *home_data.keys(gap), almanac_snapshot.besides_scores(snapshot),
-                    data.fitted_orbits().get("checked"), loss.get("made"))
+    return (*home_data.keys(gap), almanac_snapshot.besides_scores(snapshot), data.fitted_orbits().get("checked"),
+            loss.get("made"))
+
+
+def counted(name, params=None):
+    """summary() worked out here, never the stored one: for the job that stores it, and for a reader's own limits."""
+    if inputs := missing(name):
+        raise MissingInput(inputs)
+    return _summary(name, frozen(params), *_key(name))

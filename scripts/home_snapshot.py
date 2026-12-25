@@ -58,7 +58,7 @@ def snapshot(now):
     for names in systems.SYSTEMS.values():
         for name in names:
             try:
-                parts[name] = scores.summary(name)
+                parts[name] = scores.counted(name)
             except Exception as error:   # one that fails is counted live by Home, as before; the others are kept
                 print(f"{name} not counted: {type(error).__name__}: {error}", file=sys.stderr)
     # window_days: not read here any more; a server still on the code before 25 Dec 2026 refuses a file without it

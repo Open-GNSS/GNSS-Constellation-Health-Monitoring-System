@@ -194,10 +194,12 @@ def test_a_page_keeps_its_count_when_a_score_is_stored(day, monkeypatch):
     assert counted == ["NavIC"]
 
 
-def test_no_page_reads_a_stored_score():
+def test_only_the_one_door_reads_a_stored_score():
     readers = [path.name for folder in ("ui", "views", "console") for path in (ROOT / folder).rglob("*.py")
-               if re.search(r"SCORE_KIND|almanac_scores|stored_scores\.|current\([^)]*[\"']score[\"']", path.read_text())]
-    assert readers == ["stored_scores.py"]   # its own first lines name the job
+               if re.search(r"SCORE_KIND|almanac_scores|current\([^)]*[\"']score[\"']", path.read_text())]
+    askers = [path.name for folder in ("ui", "views", "console") for path in (ROOT / folder).rglob("*.py")
+              if re.search(r"stored_scores\.", path.read_text())]
+    assert readers == ["stored_scores.py"] and sorted(askers) == ["home_data.py", "scores.py"]
 
 
 def test_the_time_of_a_history_file_is_read_without_the_file(tmp_path, monkeypatch):

@@ -11,7 +11,7 @@ import requests
 import streamlit as st
 
 from data import celestrak
-from ui import data, next_step_data, systems
+from ui import data, next_step_data, stored_scores, systems
 from ui.home_settings import SNAPSHOT_MAX_AGE, SNAPSHOT_URL
 
 # What Home reads from each part's summary; a published part missing any of them is counted here instead.
@@ -53,7 +53,15 @@ def _fresh(now=None):
 
 def next_step(name, params=None):
     """What should happen next in one part, as its own pages say it, from the same result: (the look ahead's figures for
-    its card, (text, tone, as_of) in words). ("", None) when it cannot be worked out: the card stands without it."""
+    its card, (text, tone, as_of) in words). ("", None) when it cannot be worked out: the card stands without it.
+    The one stored with the score while that is what the page shows (ui/stored_scores.py), so the two are of one time."""
+    if not params and (shown := stored_scores.held(name)):
+        return shown[1]
+    return counted_step(name, params)
+
+
+def counted_step(name, params=None):
+    """next_step() worked out here, never the stored one."""
     try:
         result = data.load(name, params)
         return (next_step_data.outlook_html(name, result, params, compact=True),
