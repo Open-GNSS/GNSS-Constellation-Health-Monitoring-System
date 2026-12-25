@@ -41,40 +41,30 @@ def rows(forecasts, now):
         if f["status"] not in ("ok", "weak"):
             continue
         edge = next_step._edge_days(f, now)
-        outside = not f["confirm"] and abs(f["pos"]) > f["box"]
-        last_row = (f.get("rows") or {}).get("last_chance")
-        last = (None if f["status"] != "ok" or f["confirm"] or outside or not last_row
-                or last_row.get("date") is None or last_row.get("delta_lambda_dot_deg_per_day") is None
-                else pd.Timestamp(last_row["date"]).tz_localize(None))
+        outside = next_step.is_outside(f)
         out.append({"name": f["name"], "pos": f["pos"] / f["box"], "box": f["box"], "edge": 0 if outside else edge,
                     "spread": 0 if outside or edge is None else spread(edge),
                     "date": None if edge is None else now + pd.Timedelta(days=0 if outside else edge),
-                    "outside": outside, "confirm": bool(f["confirm"]), "last": last,
-                    "last_days": None if last is None else next_step._row_days(f, "last_chance", now)})
+                    "outside": outside, "confirm": bool(f["confirm"])})
     return sorted(out, key=lambda r: (r["confirm"], not r["outside"], r["edge"] is None, r["edge"] or 0))
 
 
-def soonest(drawn):
-    """The row whose edge comes first, of those judged against our deadband and still inside it, or None."""
-    return next((r for r in drawn if not r["confirm"] and not r["outside"] and r["edge"] is not None), None)
-
-
-def slot_title(constellation, drawn):
-    out = [r["name"] for r in drawn if r["outside"]]
+def slot_title(constellation, forecasts, now):
+    """The satellites outside now, else the one that needs the next manoeuvre (ui/next_step.py due_dates, Home's too)."""
+    drawn = {r["name"]: r for r in rows(forecasts, now)}
+    out = [name for name, r in drawn.items() if r["outside"]]
     if out:
         names = " and ".join([", ".join(out[:-1]), out[-1]]) if len(out) > 1 else out[0]
         return ns.SK_OUT[min(len(out), 2)].format(names=names)
-    first = soonest(drawn)
-    if first is None:
+    dates = next_step.due_dates(forecasts, now)
+    if not dates:
         return ns.SK_NONE.format(constellation=constellation)
-    # due on the card's own test as well (ui/next_step.py tile_line): the latest date falls inside the window
-    if first["edge"] <= N.NEAR_DAYS or (first.get("last_days") is not None and first["last_days"] <= N.NEAR_DAYS):
-        date = f"{first['date'].day} {first['date']:%B}"
-        if first.get("last") is not None:
-            last = f"{first['last'].day} {first['last']:%B}"
-            return ns.SK_DUE.format(name=first["name"], date=date, last=last)
-        return ns.SK_EDGE.format(name=first["name"], date=date)
-    return ns.SK_LATER.format(constellation=constellation, window=N.NEAR_DAYS, name=first["name"], days=first["edge"])
+    by, name, days = dates[0]
+    last = f"{by.day} {by:%B}"
+    if days > N.NEAR_DAYS:
+        return ns.SK_LATER.format(constellation=constellation, window=N.NEAR_DAYS, name=name, last=last)
+    date = f"{drawn[name]['date'].day} {drawn[name]['date']:%B}"
+    return (ns.SK_EDGE if last == date else ns.SK_DUE).format(name=name, date=date, last=last)
 
 
 def years_to_limit(d):
@@ -300,14 +290,15 @@ def _slot_card(name, ahead, rank):
     drawn = rows(forecasts, now)
     if not drawn:
         return None
-    first = soonest(drawn)
+    dates = next_step.due_dates(forecasts, now)
     head = ""
     out = [r for r in drawn if r["outside"]]
     if out:
         head += _headline(str(len(out)), "outside the longitude deadband now", "bad")
-    if first:
-        head += _headline(_day(first["date"]), f"{first['edge']} days from today, give or take {first['spread']} · "
-                          f"{escape(first['name'])}", "warn" if first["edge"] <= N.NEAR_DAYS else "ok")
+    if dates:
+        by, first, days = dates[0]
+        head += _headline(_day(by), f"latest date to manoeuvre, {days} days from today · {escape(first)}",
+                          "warn" if days <= N.NEAR_DAYS else "ok")
     rates = [fl["rate"] for fl in ahead["fuel"].values() if fl]
     if rates:
         head += _headline(f"{median(rates):.1f} m/s", f"Δv{nutshell.q('dv')} a satellite spends in a year, median")
@@ -321,7 +312,7 @@ def _slot_card(name, ahead, rank):
     why = head + ("<div>The Sun, the Moon and Earth's uneven gravity push each satellite toward the edge of its "
            f"<mark>longitude deadband</mark>{nutshell.q('deadband')}. At the edge it needs a burn, and fuel cannot be "
            "refilled. Each bar runs from <mark>today</mark> to the day it reaches its edge.</div>")
-    return nutshell.card(rank, slot_title(name, drawn), CHIP, pic, why, _slot_method())
+    return nutshell.card(rank, slot_title(name, forecasts, now), CHIP, pic, why, _slot_method())
 
 
 def card(name, result, params, rank):

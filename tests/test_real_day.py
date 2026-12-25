@@ -4,6 +4,7 @@ import re
 import subprocess
 import sys
 import threading
+from datetime import timedelta
 
 import pytest
 import streamlit as st
@@ -11,13 +12,14 @@ from streamlit.testing.v1 import AppTest
 
 from real_day import OWN_REGISTRY
 from test_dashboard_shell import ROOT, segmented_controls_rerun  # noqa: F401 (fixture)
-from ui import data, scores, shell, system_summary
+from ui import data, home_data, next_step, scores, shell, system_summary
 from ui.systems import SYSTEMS
 
 # {constellation: (score, healthy, of, silent, no data)}. A change here changes what the public reads: say why in the
 # pull request. The scores rest on made-up slot positions (tests/real_day.py), so they are not the ones the site showed.
 SCORES = {"NavIC": (45, 1, 9, 3, 2), "QZSS": (63, 2, 6, 0, 0), "BeiDou-3": (88, 24, 40, 0, 3), "GPS": (94, 19, 32, 0, 0),
           "GLONASS": (82, 20, 29, 0, 2), "Galileo": (84, 27, 32, 0, 0)}
+SLOTTED = ("NavIC", "QZSS", "BeiDou-3")   # each satellite holds a longitude slot, so each has a next east-west manoeuvre
 
 
 def counted():
@@ -101,3 +103,39 @@ def test_home_counts_with_the_limits_moved_on_a_constellations_page(real_day, mo
         page = shell.HOME
         opened(page, scope="NavIC", params=left["params"])
     assert asked[shell.HOME]["NavIC"] == asked["Overview"]["NavIC"] == {"drift_tolerance_gso": 0.2}
+
+
+def test_home_and_overview_name_the_same_next_manoeuvre(real_day, monkeypatch):
+    """25 Dec, NavIC: Home still said "IRNSS-1F by 4 Jan" from a file counted at 12:17, while Overview, on newer orbits,
+    had it manoeuvred and named IRNSS-1C. And on the same orbits Home picked by the latest date to manoeuvre, Overview by
+    the deadband edge: here the first satellite reaches its edge first, and the second must manoeuvre first."""
+    first, second = {}, {}
+    for part in SLOTTED:
+        first[part], second[part] = list(data.SATELLITES[part])[:2]
+
+    def forecast(name, history, classes, now, tolerance=1.0, constellation=""):
+        if name not in (first[constellation], second[constellation]):
+            return {"name": name, "status": "settling"}
+        edge, last = (20, 18) if name == first[constellation] else (24, 12)
+        row = lambda days: {"date": now + timedelta(days=days), "delta_lambda_dot_deg_per_day": -0.01, "delta_a_km": 1.0,  # noqa: E731
+                            "delta_v_m_s": 0.1}
+        return {"name": name, "status": "ok", "as_of": now, "confirm": False, "station": 0.0, "pos": 0.1, "box": 0.5,
+                "own_known": True, "own_half": 0.4, "v0": 0.01, "edge_days": edge, "orbit_type": "GEO",
+                "rows": {"ideal": row(9), "last_chance": row(last)}}
+
+    monkeypatch.setattr(next_step, "satellite_forecast", forecast)
+    monkeypatch.setattr(home_data, "_snapshot", lambda: {
+        "made": "2026-12-25T09:00:00Z", "parts": {}, "next_figures": {part: "" for part in SLOTTED}, "next_steps": {
+            part: [f"1 of 6 satellites needs an east-west manoeuvre within 30 days: {first[part]} by 4 Jan.", "accent", "24 Dec"]
+            for part in SLOTTED}})
+    said = lambda at: [re.sub(r"(\d) (?:st|nd|rd|th) ", r"\1 ", text) for text in words(at)]   # "6 th Jan": 6 Jan  # noqa: E731
+    with real_day.at():
+        home = said(opened(shell.HOME))
+        for part in SLOTTED:   # 12 days from the saved 25 Dec
+            card = next(text for text in home if text.startswith(f"{part} ") and " in service, healthy" in text)
+            assert f"deadband: {second[part]} by 6 Jan, {first[part]} by 12 Jan." in card, card
+            assert f"6 Jan latest date to manoeuvre · {second[part]}" in card, card
+            overview = " ".join(said(opened("Overview", scope=part)))
+            assert f"{second[part]} leaves its longitude deadband about 18 January unless it manoeuvres by 6 January" in overview
+            station = " ".join(said(opened("Station-keeping", scope=part)))
+            assert f"{second[part]} leaves its longitude deadband about 18 January unless it manoeuvres by 6 January" in station

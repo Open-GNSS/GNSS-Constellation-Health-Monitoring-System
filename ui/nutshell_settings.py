@@ -229,7 +229,8 @@ GEO_HOW = {"Where": "a {grid}° tile over {area}, its centre's {measure} every {
 # Slot-keeping: the finding names the satellite that reaches its longitude deadband edge first ({date}: "15 December").
 SK_DUE = "{name} leaves its longitude deadband about {date} unless it manoeuvres by {last}"
 SK_EDGE = "{name} reaches its longitude deadband edge about {date}"
-SK_LATER = "No {constellation} satellite reaches its longitude deadband edge within {window} days; {name} is first, in about {days} days"
+SK_LATER = ("No {constellation} satellite needs an east-west manoeuvre within {window} days to stay inside its longitude deadband; "
+            "{name} is first, by {last}")
 SK_NONE = "Every {constellation} satellite stays inside its longitude deadband on its present drift"
 SK_OUT = {1: "{names} is outside its longitude deadband", 2: "{names} are outside their longitude deadbands"}
 # Medium orbit: the plane whose RAAN offset is the largest share of its limit.
