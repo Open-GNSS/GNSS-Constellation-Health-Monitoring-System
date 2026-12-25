@@ -12,7 +12,8 @@ import streamlit as st
 from analysis import score_rules
 from analysis.meo_geometry import plane_drift
 from evidence.registry_tables import judged_by_plane
-from ui import burn_record, next_step, outlook
+from ui import burn_record, next_step, outlook, palette
+from ui.figures.slot_rows import slot_rows
 
 
 def _hour():
@@ -32,7 +33,8 @@ def _look_ahead(constellation, data_time, newest, shape, tolerance, hour, _resul
     classes = burn_record.classified(constellation, _result)   # kept from the score's own burn record
     classes = [] if classes is None else classes
     names = [str(n) for n in _result["health"]["Satellite"]]
-    return {"forecasts": {n: next_step.satellite_forecast(n, history, classes, hour, tolerance, constellation)
+    off = {row["name"] for row in slot_rows(_result["health"].to_dict("records")) if row["state"] == palette.SLOT_OFF}
+    return {"forecasts": {n: next_step.satellite_forecast(n, history, classes, hour, tolerance, constellation, n in off)
                           for n in names},
             "fuel": {n: next_step.fuel_forecast(n, history, classes, hour) for n in names}, "now": hour}
 

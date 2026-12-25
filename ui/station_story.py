@@ -226,7 +226,7 @@ def rhythm_claim(names, rows, forecasts):
     else:
         said = W.RHYTHM_NONE.format(names=listed(names), days=S.WINDOW_DAYS)
     known = [f for f in forecasts if f["status"] in ("ok", "weak") and not f["confirm"]]
-    inside = sum(abs(f["pos"]) <= f["box"] for f in known)
+    inside = sum(not next_step.is_outside(f) for f in known)
     return said + (W.INSIDE.format(inside=inside, known=len(known)) if known else "")
 
 
@@ -319,7 +319,7 @@ def _deadband(name, f, now):
         why = W.NO_POSITION.get(f["status"] if f else "", "its longitude is not worked out")
         dash = _value("–", tooltip.glance(f"{name} · longitude not read", [("", "Why", why)]), f"db-{name}")
         return f'<span class="fu-cell" data-l="{label}"><span></span>{dash}</span>'
-    outside = not f["confirm"] and abs(f["pos"]) > f["box"]
+    outside = next_step.is_outside(f)
     tone = "idle" if f["confirm"] else "warn" if outside else "ok"
     gauge = surfaces.gauge(f["pos"], -f["box"], f["box"], tone, tick=0.0)[0]
     edge = next_step._edge_days(f, now)

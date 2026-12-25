@@ -12,7 +12,7 @@ AS_OF = pd.Timestamp("2026-12-03 06:00")   # a day before NOW: edge_days counts 
 
 
 def _f(name, edge_days, pos=0.1, box=0.5, status="ok", confirm=False, last_chance=None):
-    out = {"name": name, "status": status, "pos": pos, "box": box, "confirm": confirm, "edge_days": edge_days,
+    out = {"name": name, "status": status, "pos": pos, "box": box, "confirm": confirm, "edge_days": edge_days, "off": confirm or abs(pos) > box,
            "as_of": AS_OF}
     if last_chance is not None:
         out["rows"] = {"last_chance": last_chance}
@@ -78,10 +78,20 @@ def test_a_latest_date_already_passed_says_so_wherever_it_is_shown():
 
 def test_a_satellite_left_out_while_it_settles_is_named_with_the_reason():
     """25 Dec: IRNSS-1F burned on the 24th and dropped out of Home and Station-keeping without a word."""
-    forecasts = [_f("IRNSS-1C", 71), {"name": "IRNSS-1F", "status": "settling"}, {"name": "IRNSS-1B", "status": "no_data"}]
+    forecasts = [_f("IRNSS-1C", 71), _f("IRNSS-1F", None, status="settling"), _f("IRNSS-1B", None, status="no_data")]
     why = "IRNSS-1F (manoeuvred recently), IRNSS-1B (too little recent orbit data)."
     assert next_step.constellation_line(forecasts, NOW)[0].endswith("Not dated yet: " + why)
     assert "IRNSS-1F" not in [d.name for d in next_step.due_dates(forecasts, NOW)]
+
+
+def test_one_outside_its_deadband_is_named_while_it_settles_too():
+    """25 Dec: a satellite that had just burned was counted outside by the score and by no other page."""
+    forecasts = [_f("QZS-3", 71), _f("QZS-7", None, pos=0.7, status="settling"), _f("QZS-1R", None, status="settling", confirm=True)]
+    assert st_card.slot_title("QZSS", forecasts, NOW) == "QZS-7 is outside its longitude deadband"
+    line = next_step.constellation_line(forecasts, NOW)[0]
+    assert line.startswith("QZS-7 is outside the ±0.5° deadband.") and "QZS-1R: slot to confirm" in line
+    figures = outlook.figures(forecasts, NOW)
+    assert '1</b><span>outside the longitude deadband now' in figures and '1</b><span>slot to confirm' in figures
 
 
 def test_planes():

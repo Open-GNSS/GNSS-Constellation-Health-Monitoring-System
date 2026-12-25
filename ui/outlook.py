@@ -38,8 +38,7 @@ def _figure(value, label, tone="idle"):
 def figures(forecasts, now):
     """The three figures, for a card: manoeuvres due, the next satellite and its latest date to manoeuvre (or how many are
     outside already), slots to confirm ('' with nothing worked out)."""
-    forecasts = [f for f in forecasts if f["status"] in ("ok", "weak")]
-    if not forecasts:
+    if not any(f["status"] in ("ok", "weak") for f in forecasts):
         return ""
     dates, confirm = next_step.due_dates(forecasts, now), sum(bool(f["confirm"]) for f in forecasts)
     outside = sum(next_step.is_outside(f) for f in forecasts)

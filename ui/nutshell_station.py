@@ -52,7 +52,7 @@ def rows(forecasts, now):
 def slot_title(constellation, forecasts, now):
     """The satellites outside now, else the one that needs the next manoeuvre (ui/next_step.py due_dates, Home's too)."""
     drawn = {r["name"]: r for r in rows(forecasts, now)}
-    out = [name for name, r in drawn.items() if r["outside"]]
+    out = [f["name"] for f in forecasts if next_step.is_outside(f)]
     if out:
         names = " and ".join([", ".join(out[:-1]), out[-1]]) if len(out) > 1 else out[0]
         return ns.SK_OUT[min(len(out), 2)].format(names=names)
@@ -292,9 +292,9 @@ def _slot_card(name, ahead, rank):
         return None
     dates = next_step.due_dates(forecasts, now)
     head = ""
-    out = [r for r in drawn if r["outside"]]
+    out = sum(map(next_step.is_outside, forecasts))
     if out:
-        head += _headline(str(len(out)), "outside the longitude deadband now", "bad")
+        head += _headline(str(out), "outside the longitude deadband now", "bad")
     if dates:
         by, first, days, term, passed = dates[0]
         head += _headline(_day(by), f"{term.lower()}, {'passed' if passed else f'{days} days from today'} · {escape(first)}",

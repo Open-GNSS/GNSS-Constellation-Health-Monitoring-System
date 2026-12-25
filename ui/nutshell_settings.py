@@ -34,6 +34,11 @@ FAIL = {"slot": {"clock": "{n} of {of} clocks are outside limits",
                   "station": "{n} of {of} satellites are out of position: {why}",
                   "orbit": "{n} of {of} satellites are off their designed orbit",
                   "care": "{n} of {of} satellites made irregular burns"}}
+# A satellite kept steadily off the slot in our table (ui/next_step.py "confirm") does not pass the station check, but is
+# not said to be outside its deadband: beside those that are, on its own, and under the finding.
+CONFIRM_AND = "{failing}, and {n} more {has} a slot to confirm"
+CONFIRM_ONLY = "{n} of {of} satellites {has} a slot to confirm"
+CONFIRM_JUDGES = "It does not pass {names}, whose slot in our table is to confirm."
 # Who is not in service, on every kind of page: marked not usable, silent, or some of each.
 FAIL_MARKED = "its operator marks {marked} of {of} not usable"
 FAIL_SILENT = "{silent} of {of} satellites are silent: no navigation message"
@@ -78,7 +83,8 @@ FUNNEL_STEPS = {"tracked": "Tracked", "scored": "Scored", "slot": "In position",
 FUNNEL_SAYS = {"tracked": "tracked", "scored": "scored", "no_score": "no score", "set_aside": "set aside: not scored",
                "new": "new since {date}: scored once settled in its slot",
                "in": {"slot": "inside its longitude deadband", "plane": "in step in its plane"},
-               "off": "outside its longitude deadband",   # by plane: ui/meo_overview.py off_place
+               "confirm": "kept steadily off the slot in our table: slot to confirm",
+             "off": "outside its longitude deadband",   # by plane: ui/meo_overview.py off_place
                "not_in_service": "{placed}, but its operating status is {status}",
                "silent": "{placed}, but silent: no navigation message", "unjudged": "position not judged", "healthy": "score {score}: healthy",
                "low": "score {score}: below {low}",
