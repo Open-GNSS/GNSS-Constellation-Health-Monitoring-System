@@ -192,9 +192,11 @@ def test_an_igso_slot_is_its_daily_figure_eight_centred_on_the_slot():
     assert scene["satellites"][0]["slot_path"] is not None and scene["satellites"][1]["slot_path"] is None
 
 
-def test_when_every_satellite_tracked_is_in_service_the_switch_is_not_shown_and_the_note_says_so():
+def test_when_celestrak_lists_every_satellite_the_switch_is_not_shown_and_the_note_says_so():
+    """25 Dec: "All 32 are in service" stood on Galileo's page beside "its operator marks 5 of 32 not usable": the view
+    knows only that CelesTrak lists them."""
     page = orbit_view_html([], None, None)
 
-    assert "All ${SATS.filter(s => s.tracked).length} satellites tracked are in service" in page   # not those drawn untracked
-    assert "launched are in service" not in page
+    assert "All ${SATS.filter(s => s.tracked).length} satellites tracked are listed by CelesTrak" in page   # not those drawn untracked
+    assert "are in service" not in page
     assert '$("mode").hidden = true' in page and ".seg[hidden] { display: none; }" in page   # a choice that changes nothing

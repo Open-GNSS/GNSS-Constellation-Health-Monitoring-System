@@ -564,10 +564,11 @@ function choose(next) {
 }
 $("mode").addEventListener("click", e => { const b = e.target.closest("button"); if (b && b.dataset.mode !== mode) choose(b.dataset.mode); });
 choose("all");   // the whole generation first: every satellite is followed, the ones not operational shown as such
-// When every satellite tracked is in service the two choices show the same thing: the note says so, with no switch.
+// When CelesTrak lists every satellite the two choices show the same thing: the note says so, with no switch. (Listed does
+// not mean usable: the operator's own status is in the page's header.)
 if (SATS.length && DATA.notes.service === "" && SATS.every(s => s.service)) {   // "": the listing of who is in service was read
   $("mode").hidden = true;
-  const same = `All ${SATS.filter(s => s.tracked).length} satellites tracked are in service`;
+  const same = `All ${SATS.filter(s => s.tracked).length} satellites tracked are listed by CelesTrak`;
   DATA.notes.service = same; DATA.notes.all = [same, DATA.notes.all].filter(Boolean).join(" · ");
   $("note").textContent = DATA.notes[mode];
 }
