@@ -219,9 +219,8 @@ def test_the_finding_counts_every_satellite_the_squares_show_out_of_position_in_
     assert f"not counted healthy: {why}" in home._counted(system, home._split(system))
 
 
-def test_a_slot_finding_says_both_ways_to_fail_the_station_check():
-    """24 Dec: the check asks for the deadband and for a drift score of 80, so "drifted from their positions" was not it."""
+def test_a_slot_finding_says_what_fails_the_station_check():
+    """25 Dec: the deadband alone; drift is a dated warning, not a way to fail."""
     measured = _measured(score_parts=[("clock", 100.0, 0.45), ("station", 0.0, 0.27), ("orbit", 100.0, 0.18),
                                       ("care", 100.0, 0.10)], station=(0, 3), orbit=(3, 3))
-    assert nh.title(measured).endswith("but 3 of 3 satellites are outside their longitude deadband or score below 80 "
-                                       "of 100 for longitude drift")
+    assert nh.title(measured).endswith("but 3 of 3 satellites are outside their longitude deadband")

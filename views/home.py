@@ -16,7 +16,7 @@ import streamlit.components.v1 as components
 from ui import (almanac_status, burn_record, orbit_age, calm, home_data, scores, icons, library, library_shelves, marks, meo_overview, next_step, palette, reveal, sat_grid, shelf, shell,
                 surfaces, three_measures, time_range, tooltip)
 from ui.home_settings import (CAVEATS, CONTACT_ADDRESS, HEADLINE_BAR, HEADLINE_BAR_NO_READ,
-                              HEADLINE_IN_PLACE, HEADLINE_IN_PLACE_NO_READ, HEAT_DRIFTING, HEAT_IN_SERVICE, HEAT_KEY, HEAT_MATCH, HEAT_MEASURE, HEAT_NOT_SCORED,
+                              HEADLINE_IN_PLACE, HEADLINE_IN_PLACE_NO_READ, HEAT_IN_SERVICE, HEAT_KEY, HEAT_MATCH, HEAT_MEASURE, HEAT_NOT_SCORED,
                               HEAT_SILENT, HEAT_TEST, HEAT_ROWS, HEAT_SCALES, HEAT_SAYS, HEAT_SET_ASIDE, HEAT_WEIGHT_HEAD, HOW, HOW_LINKS,
                               SYSTEMS, WEIGHT_TONES)
 from ui.overview_settings import OPERATING_AS_OF_WORDS
@@ -184,8 +184,6 @@ def _heat(system, index):
     keys = [key for key in HEAT_ROWS if key != "care" or system["burn_record"]]   # no burn record where no burns were found
 
     def answer(sat, key):
-        if key == "station" and sat.get(key) is False and sat["state"] == palette.SLOT_IN:
-            return HEAT_DRIFTING
         return HEAT_ROWS[key][1][sat.get(key)]
 
     rows = [row(HEAT_ROWS[key][0], [aside if sat["group"] == "set aside" else (state[sat.get(key)], answer(sat, key))

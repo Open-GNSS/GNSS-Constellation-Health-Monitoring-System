@@ -27,8 +27,7 @@ PASS = {"clock": "its clocks are within limits", "station": "every satellite is 
         "orbit": "every orbit is as designed", "care": "no irregular burns",
         "usable": "every counted satellite is in service and not silent"}
 FAIL = {"slot": {"clock": "{n} of {of} clocks are outside limits",
-                 "station": "{n} of {of} satellites are outside their longitude deadband or score "
-                            "below 80 of 100 for longitude drift",
+                 "station": "{n} of {of} satellites are outside their longitude deadband",
                  "orbit": "{n} of {of} satellites score below 80 of 100 for inclination",
                  "care": "{n} of {of} satellites made irregular burns"},
         "plane": {"clock": "{n} of {of} clocks are outside limits",
@@ -46,7 +45,7 @@ MEASURE_NAMES = {"clock": "Clock", "station": "Station", "orbit": "Orbit", "care
 # What each check asks of a satellite, said exactly ("slot" and "plane" as above). ui/limits.py holds the numbers.
 ASKS = {"slot": {"clock": "each clock message lands within {clock_ns:.0f} ns, {clock_m:.0f} m of range, of what the one before predicted",
                  "station": "it is at its assigned longitude: within ±{geo:g}° for a geostationary satellite, ±{tilted:g}° for the "
-                            "centre of an inclined one's figure of eight; and it scores 80 or more of 100 for longitude drift",
+                            "centre of an inclined one's figure of eight",
                  "orbit": "its tilt to the equator, the inclination, scores 80 or more of 100 against its design value: "
                           "stricter than the limit in the table, so a satellite inside that limit can fail here",
                  "care": "no irregular thruster burn in the last {care_days} days, and no more than {care_share:.0%} of the "
