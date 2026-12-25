@@ -138,3 +138,7 @@ def test_the_grade_tooltip_explains_every_grade_a_story_can_have():
 
 def test_a_story_at_the_start_of_the_axis_is_drawn_whole():
     assert nn.X0 - nn._radius(99) >= 0   # the largest dot; the picture's left edge is 0
+
+
+def test_a_story_its_source_dates_ahead_stands_at_today():
+    assert nn._x(NOW + timedelta(days=2), NOW, NOW - timedelta(days=55)) == nn.X1

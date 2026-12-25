@@ -52,9 +52,9 @@ def _day(moment):
 
 
 def _x(moment, now, since=None):
-    """Where a moment stands on the axis, from `since` (NEWS_DAYS ago when None) to now."""
+    """Where a moment stands on the axis, from `since` (NEWS_DAYS ago when None) to now, where one dated ahead stands."""
     span = now - since if since else timedelta(days=ns.NEWS_DAYS)
-    return X1 - (X1 - X0) * (now - moment) / max(span, timedelta(hours=1))   # an hour at least: never a division by 0
+    return X1 - (X1 - X0) * (now - min(moment, now)) / max(span, timedelta(hours=1))   # an hour at least: never a division by 0
 
 
 def _radius(outlets):
