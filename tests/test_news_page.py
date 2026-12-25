@@ -83,8 +83,7 @@ def test_a_grades_words_say_how_reliable_not_what_kind_of_outlet():
 
 def test_overview_the_glossary_and_the_library_say_the_same_of_a_grade():
     """The Hindu is a B: on 26 Dec Overview still called a B "an intergovernmental or scientific body"."""
-    tip = dict(nutshell_settings.TIPS["grade"][1])
-    assert tip == {grade: RELIABILITY_GRADES[grade] for grade in tip} and "B" in tip
+    assert dict(nutshell_settings.TIPS["grade"][1]) == RELIABILITY_GRADES
     card = shelf_settings.OURS["sources"]
     reliability = dict(card["fields"])["reliability"]
     for grade, meaning in RELIABILITY_GRADES.items():
@@ -100,8 +99,27 @@ def test_overviews_news_card_claims_no_effect_on_service(real_day):
     assert not (found := re.search(r"affect\w* service|signal users get now", page, re.I)), found
 
 
+def test_nothing_on_overview_names_our_code_or_our_plans(real_day):
+    """Whatever a visitor can open on the page: every tooltip and method is in it already. A style sheet's comments and a
+    link's address are not read by anyone."""
+    with real_day.at():
+        for system in SYSTEMS:
+            for part in opened("Overview", scope=system).get("html"):
+                said = re.sub(r"<(style|script)\b.*?</\1>|<[^>]+>", " ", part.proto.body, flags=re.S)
+                assert not (found := re.search(r".{0,60}(?:\w\.(?:py|yml)\b|pull request|\b[A-Z]+_[A-Z_]+\b).{0,40}", said)), found
+
+
+def test_overviews_news_card_and_the_news_page_give_the_same_period(real_day):
+    with real_day.at():
+        for system in SYSTEMS:
+            card = " | ".join(words(opened("Overview", scope=system)))
+            cut = "back to" in topline(opened("News", scope=system))
+            assert ("from the newest 150 news items" in card and "back to 31" in card) == cut, system
+            assert bool(re.search(r"(?:story|stories) in 90 days", card)) != cut, system
+
+
 def topline(at):
-    return next(text for text in words(at) if " news items in " in text)
+    return next(text for text in words(at) if re.search(r" news items? in ", text))
 
 
 def ranges(at):

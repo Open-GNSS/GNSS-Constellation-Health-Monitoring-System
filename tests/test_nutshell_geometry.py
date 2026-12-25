@@ -565,6 +565,12 @@ def test_the_card_draws_the_detail_squares_and_says_so_when_the_fine_file_is_mis
     assert "not ready" not in drawn and "image/png" in _svg_text(drawn)
 
 
+def test_the_card_says_how_often_the_map_is_worked_out():
+    jobs = json.loads((Path(__file__).parent.parent / "evidence/schedule.json").read_text(encoding="utf-8"))["jobs"]
+    runs = sum(job["workflow"] == "coverage-map.yml" and job["cron"].endswith(" * * *") for job in jobs)
+    assert ns.GEO_HOW["Worked out"].startswith({1: "once", 2: "twice"}[runs] + " a day; this file {made} UTC")
+
+
 def test_the_card_needs_no_assumed_range_error_and_never_says_pdop_times_5_m(monkeypatch):
     # 21 Dec: the metres come from each satellite's own range error (Geometry), never PDOP × an assumed 5 m
     doc = _doc(_utc_today().isoformat(), _alone([[150, 160], [170, 180]]))
