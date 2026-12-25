@@ -187,3 +187,53 @@ def test_the_brand_is_one_button_holding_the_name_and_the_mark_and_it_opens_home
     css = theme.theme_css()
     assert '.st-key-brand [data-testid="stButton"] button::before' in css   # the mark is drawn on the same button
     assert "mask: var(--logo)" in css and "--logo: url(data:image/svg+xml;base64," in css
+
+
+def by_address(page, asked):
+    """A new visit to `page`, its address asking for a constellation."""
+    def setup(at):
+        del at.session_state["scope"]
+        at.query_params["c"] = asked
+        at.switch_page(PATHS[page])
+    return setup
+
+
+def writes(at):
+    """What the page writes into its address: one entry for each script that does."""
+    return [re.search(r"\n  (\".*?\") \?", f.proto.srcdoc)[1].strip('"') for f in at.get("iframe") if "replaceState" in f.proto.srcdoc]
+
+
+@pytest.mark.parametrize("page", shell.SYSTEM_PAGES)
+def test_a_link_opens_each_page_with_each_constellation(page, monkeypatch):
+    monkeypatch.setattr(news_ui, "load_news", lambda: ({"items": [], "sources": {}, "rules": {}}, ""))
+    links = {"GPS": "GPS", "galileo": "Galileo", "GLONASS": "GLONASS", "navic": "NavIC", "QZSS": "QZSS", "BeiDou-3": "BeiDou-3",
+             "BeiDou-3-MEO": "BeiDou-3 MEO", "beidou-3 meo": "BeiDou-3 MEO"}
+    assert set(links.values()) == set(shell.CONSTELLATIONS)
+
+    for asked, name in links.items():
+        at = run(by_address(page, asked))
+        assert not at.exception
+        assert (at.session_state["scope"], at.session_state["page"]) == (name, page)
+        assert writes(at) == [name.replace(" ", "-")]
+
+
+def test_the_address_follows_the_constellation_the_reader_picks():
+    at = run(by_address("Geometry", "GLONASS"))
+
+    group(at, "nav_system").set_value("BeiDou-3").run()   # the reader's choice wins over the address they came by
+
+    assert at.session_state["scope"] == "BeiDou-3" and writes(at) == ["BeiDou-3"]
+
+
+@pytest.mark.parametrize("asked", ["", "no such one", "<script>"])
+def test_an_unknown_constellation_in_the_address_opens_the_first(asked):
+    at = run(by_address("Overview", asked))
+
+    assert not at.exception and at.session_state["scope"] == shell.CONSTELLATIONS[0]
+    assert writes(at) == [shell.CONSTELLATIONS[0]]
+
+
+def test_home_and_the_pages_across_every_constellation_have_none_in_the_address():
+    assert writes(run()) == []
+    at = run(by_address("Library", "GPS"))   # one put there by hand is taken out, and picks nothing
+    assert writes(at) == [""] and at.session_state["scope"] == shell.CONSTELLATIONS[0]
