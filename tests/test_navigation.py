@@ -1,12 +1,13 @@
 """The navigation under the top bar: the pages across every system and the systems first, then one system's pages."""
 import re
+from datetime import timedelta
 
 import pytest
 import time_machine
 
 from test_dashboard_shell import (FROZEN, celestrak_answers_with_nothing_new, run,  # noqa: F401 (fixtures)
                                   segmented_controls_rerun)
-from ui import shell, systems
+from ui import shell, systems, time_range
 
 
 @pytest.fixture(autouse=True)
@@ -94,6 +95,17 @@ def test_overview_reads_the_same_whatever_range_was_chosen_on_another_page():
         return [re.sub(r"<[^>]+>", "\n", part.proto.body) for part in at.get("html") if "@keyframes" not in part.proto.body]
 
     assert overview(30) == overview(90)
+
+
+def test_overview_counts_the_history_held_over_its_own_90_days_not_the_range_chosen_elsewhere(monkeypatch):
+    """65 days held, none of them in the last 30: Overview said 90 d to a reader who had chosen 30 days."""
+    first = FROZEN.date() - timedelta(days=65)
+    monkeypatch.setattr(time_range, "firsts", lambda names, days, params: {name: first if days > 30 else None for name in names})
+
+    def setup(at):
+        at.session_state["window_days"] = 30
+        on("GPS", "Overview")(at)
+    assert run(setup).session_state["window_shown"] == 65
 
 
 def time_range_drawn(at):
