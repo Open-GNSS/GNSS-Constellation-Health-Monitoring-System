@@ -113,6 +113,10 @@ NEWS_IMPACTS = OrderedDict([
 IMPACT_CHECK_ORDER = ("changes the constellation", "affects service now", "plans and policy")
 IMPACT_OF_AN_ID = "changes the constellation"
 
+# What the pages call each impact. A word such as "signal" puts a story in the first, so its name claims no effect on service.
+IMPACT_LABELS = {"affects service now": "Signals and service", "changes the constellation": "Changes the constellation",
+                 "plans and policy": "Plans and policy", "background": "Background"}
+
 # State news agencies, graded only by how the stories already in the news file quote them (evidence/news_stories.py
 # agency_ledger()). Their sites are never opened or added as sources: a story quotes one when a report in it comes from
 # one of its hosts (as Google News or another feed already pointed to it) or names it in its headline, feed text or outlet.

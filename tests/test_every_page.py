@@ -30,6 +30,6 @@ def test_every_page_is_drawn(real_day, part, refused):
             if not refused:
                 assert not [text for text in words(at) if "file could not be read" in text], "a file that was read reads as unread"
             if page == "News" and not refused:
-                assert any(text.split(" ", 1)[0].isdigit() and int(text.split(" ", 1)[0]) and " news items " in text
+                assert any(text.split(" ", 1)[0].isdigit() and int(text.split(" ", 1)[0]) and " news item" in text
                            for text in words(at)), "News lists nothing"
     assert not real_day.unknown, "a page asks for a file that is not saved: see tests/real_day.py"

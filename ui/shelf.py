@@ -14,6 +14,7 @@ import streamlit as st
 
 from evidence import jobs
 from evidence.console_settings import JOBS
+from evidence.news_settings import IMPACT_LABELS
 from ui import icons, marks, tooltip
 from ui.shelf_settings import CITATION_FORMATS, FITTED, JOB_NAMES, ORBIT_GAP, OUR_LICENCE, OURS, SHELVES
 
@@ -268,7 +269,7 @@ def story_html(story):
     told = f'{len(items)} source{"" if len(items) == 1 else "s"}'
     return (f'<div class="obj story-obj"><span class="plinth">{icons.mask("broadcast")}</span>'
             f'<span class="lbl"><b>{head}</b><p class="small story-about">{"".join(marks.named(name) for name in constellations)}</p></span>'
-            f'<span class="facts"><span><i>Impact</i><span>{escape(story["impact"])}</span></span>'
+            f'<span class="facts"><span><i>Impact</i><span>{escape(IMPACT_LABELS[story["impact"]])}</span></span>'
             f'<span><i>Told by</i><span>{told}</span></span>'
             f'<span><i>Latest</i><span>{escape(_day_words(newest) or "date not given")}</span></span></span></div>')
 

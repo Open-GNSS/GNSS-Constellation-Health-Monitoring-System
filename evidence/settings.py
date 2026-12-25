@@ -187,14 +187,16 @@ CANDIDATE_FEED_TYPE = "feed"     # check_type starts with this when the answer w
 CANDIDATE_X_KIND = "X account"  # an X account read through twitterapi.io (evidence/x_reader.py): its posts are its own
 CANDIDATE_BLUESKY_KIND = "Bluesky account"  # a listed outlet's own account, read as a feed: filed under that outlet's source_id
 CANDIDATE_SOCIAL_KIND = "social feed"  # kind of a social media feed: its posts count only for the link they hold
-# Source reliability, from the Admiralty code. The grade belongs to the source.
+# Source reliability, from the Admiralty code. The grade belongs to the source. Every page says a grade in these words: how
+# far to rely on the source, never what kind of outlet it is, since checked claims move a grade (The Hindu reached B on
+# 23 Dec 2026). A and B are what the bar below lets clear.
 RELIABILITY_GRADES = {
-    "A": "operator advisories and official documents",
-    "B": "intergovernmental and scientific bodies",
-    "C": "specialist press",
-    "D": "general news",
-    "E": "social media",
-    "F": "unattributed posts",
+    "A": "its word is enough on its own",
+    "B": "reliable once a second source agrees",
+    "C": "fairly reliable",
+    "D": "a limited record so far",
+    "E": "a pointer only: look for the claim elsewhere",
+    "F": "cannot be judged yet",
 }
 
 # THE BAR an item must clear to reach the dashboard. A starting proposal, set by

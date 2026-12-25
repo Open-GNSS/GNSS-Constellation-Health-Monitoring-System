@@ -9,7 +9,7 @@ from collections import Counter
 from datetime import datetime, timedelta, timezone
 from functools import cache
 
-from evidence.news_settings import (CORROBORATING_GRADES, CORROBORATION_DAYS, IMPACT_CHECK_ORDER, IMPACT_OF_AN_ID,
+from evidence.news_settings import (CORROBORATING_GRADES, CORROBORATION_DAYS, IMPACT_CHECK_ORDER, IMPACT_LABELS, IMPACT_OF_AN_ID,
                                     NEWS_CATEGORIES, NEWS_IMPACTS, STATE_AGENCIES, STORY_COMMON_SHARE, STORY_DAYS,
                                     STORY_HEADLINE_CHARACTERS, STORY_NEAR_SAME, STORY_SHARE, STORY_SHARED_WORDS,
                                     STORY_STOP_WORDS, STORY_TOLD_SHARE)
@@ -230,17 +230,18 @@ def taken_from(item, source_name):
     """Plain lines saying what the dashboard took from this item."""
     category, systems = item.get("category", "other"), item.get("constellations", [])
     impact_of, word = impact(item)
-    lines = [f'Under {impact_of}: it says "{word}".' if word else f"Under {impact_of}: no impact word matched."]
+    under = f"Under “{IMPACT_LABELS[impact_of]}”"
+    lines = [f'{under}: it says "{word}".' if word else f"{under}: no impact word matched."]
     if systems:
         lines.append(f"Listed under {', '.join(systems)}: the headline names {'it' if len(systems) == 1 else 'them'}.")
     claim = CLAIM_CATEGORIES.get(category)
     named = ", ".join(systems) or "its constellation"
     if claim == "launch":
-        lines.append(f"Taken as a launch claim for {named}. The weekly source record checks it against the "
-                     f"registry's launch dates, and the result counts toward {source_name}'s grade.")
+        lines.append(f"Taken as a launch claim for {named}. It is checked against the launch dates of the "
+                     f"satellites we list, and the result counts toward {source_name}'s grade.")
     elif claim == "status":
         lines.append(f"Taken as a status claim for {named}. It holds when a different source graded A or B reports "
                      f"it within {CORROBORATION_DAYS} days, and the result counts toward {source_name}'s grade.")
     else:
-        lines.append("No claim is taken from it: only launch and status items are checked for the source record.")
+        lines.append("No claim is taken from it: only launch and status items count toward a source's grade.")
     return lines
