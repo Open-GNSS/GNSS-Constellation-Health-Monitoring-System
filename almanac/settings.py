@@ -45,6 +45,7 @@ COMMISSIONING_SOURCE = "commissioning"
 CATALOGUE_SOURCE = "catalogue"
 RISK_SOURCE = "risk-engine"
 ISRO_SOURCE = "isro-satellite-list"
+SCORE_SOURCE = "score-engine"
 GSC_STATUS_URL = "https://www.gsc-europa.eu/system-service-status/constellation-information"
 GSC_NAGU_PAGE_URL = "https://www.gsc-europa.eu/notice-advisory-to-galileo-users-nagu-{number}"
 GSC_NAGU_TEXT_URL = (
@@ -85,6 +86,7 @@ SOURCES = (
     {"id": CATALOGUE_SOURCE, "name": "IGS satellite metadata and GCAT catalogue, registry", "origin": "gcat"},
     {"id": RISK_SOURCE, "name": "OpenGNSS risk rules v1, almanac/risk.py", "origin": "opengnss"},
     {"id": ISRO_SOURCE, "name": "ISRO, Satellites launched so far", "origin": "operator"},
+    {"id": SCORE_SOURCE, "name": "OpenGNSS score, ui/scores.py", "origin": "opengnss"},
 )
 OPERATOR_LIST_RULE = "rule_3_operator_list"   # its date is the list's, not the day the satellite stopped
 RULE_VERSION = "5"
@@ -156,6 +158,15 @@ RISK_WORDS = {"low": "Low risk", "moderate": "Moderate risk", "high": "High risk
 RISK_RULES = (
     ("risk_1_engine", RISK_SOURCE, "the risk engine checks every rule and keeps the most severe finding"),
     ("risk_2_unknown", None, "the risk engine has not reported on this entity"),
+)
+# The score a page shows, stored when it changes (scripts/almanac_scores.py). No page reads it.
+SCORE_KIND = "score"
+SCORES_JOB = "almanac-scores"
+SCORE_METHOD = "ui/scores.py summary()"
+SCORE_NO_DATA = "no data"
+SCORE_RULES = (
+    ("score_1_engine", SCORE_SOURCE, "worked out by the dashboard's own code from every input a score needs"),
+    ("score_2_unknown", None, "no score has been worked out"),
 )
 # Each finding points here for its one-sentence "How we decide".
 RISK_FINDING_RULES = {

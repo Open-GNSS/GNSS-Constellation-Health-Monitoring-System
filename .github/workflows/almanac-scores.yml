@@ -1,0 +1,67 @@
+# Every satellite's and constellation's score, worked out by the pages' own code and stored in the Almanac when it changed
+# (scripts/almanac_scores.py). No page reads the stored ones: a failed run only leaves the last ones standing.
+name: Almanac scores
+
+on:
+  # After every job that writes something a score is made from: the orbits, the operating status (itself after the daily
+  # broadcast check, with the orbits fitted there), the coverage file.
+  workflow_run:
+    workflows: ["Archive sources", "Almanac status", "Coverage map"]
+    types: [completed]
+  push:   # the code that makes a score, or the words stored with it
+    branches: [main]
+    paths: ["ui/**", "analysis/**", "scripts/almanac_scores.py"]
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Store nothing: say how the stored scores differ from the ones counted now"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  write:
+    # The archive job runs for each group of sources; only the orbits move a score. By the run's
+    # title, "Archive sources: <group>": where a workflow sets run-name, GitHub gives that as the run's name as well.
+    # After a failed run too: each of these jobs can write its input and fail at a later step.
+    if: >-
+      github.repository == 'Open-GNSS/GNSS-Constellation-Health-Monitoring-System'
+      && (github.event_name != 'workflow_run'
+          || (contains(fromJSON('["success", "failure", "timed_out"]'), github.event.workflow_run.conclusion)
+              && (!startsWith(github.event.workflow_run.display_title, 'Archive sources:')
+                  || endsWith(github.event.workflow_run.display_title, ': orbital')
+                  || endsWith(github.event.workflow_run.display_title, ': all'))))
+    # Its own group: only one run waits in a group, so sharing almanac-status's could cancel a waiting status run. On the
+    # job, not the workflow: a run skipped above (the news archive, say) then never takes the place of one that waits.
+    concurrency:
+      group: almanac-scores
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Check out the archive history folder
+        uses: actions/checkout@v4
+        with:
+          repository: Open-GNSS/GNSS-Constellation-Health-Monitoring-System-archive
+          ssh-key: ${{ secrets.ARCHIVE_DEPLOY_KEY }}
+          path: archive
+          sparse-checkout: orbits/space-track-history
+          sparse-checkout-cone-mode: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'  # matches runtime.txt
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - run: pip install -r requirements.txt
+      # Without a Space-Track login: it allows one an hour, and the archive job and the dashboard use theirs.
+      - name: Count the scores and store those that changed
+        run: python scripts/almanac_scores.py --outbox "$RUNNER_TEMP/scores" ${{ inputs.dry_run && '--dry-run' || '' }}
+        env:
+          ALMANAC_TOKEN_REGISTRY: ${{ secrets.ALMANAC_TOKEN_REGISTRY }}
+          ALMANAC_TOKEN_DECIDER: ${{ secrets.ALMANAC_TOKEN_DECIDER }}
+          ORBIT_HISTORY_DIR: ${{ github.workspace }}/archive/orbits/space-track-history

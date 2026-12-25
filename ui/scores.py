@@ -60,7 +60,7 @@ def summary(name, params=None):
     if inputs := missing(name):
         raise MissingInput(inputs)
     gap = data.orbit_gap()
-    snapshot = almanac_snapshot.read_for_page()["snapshot"] or {}
+    snapshot = almanac_snapshot.read_for_page()["snapshot"]
     loss = satellite_score.published_loss(name) or {}
-    return _summary(name, frozen(params), *home_data.keys(gap), snapshot.get("version"),
+    return _summary(name, frozen(params), *home_data.keys(gap), almanac_snapshot.besides_scores(snapshot),
                     data.fitted_orbits().get("checked"), loss.get("made"))
