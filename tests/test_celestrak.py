@@ -369,3 +369,19 @@ def test_a_clicks_failed_extra_read_keeps_the_good_copy_every_visitor_shares(mon
 
     assert after["ok"] and after["copy_at"] == taken and after["failing_since"] is None
     assert after["tried"] == NOW   # the next automatic read stays two hours after the last good one
+
+
+def test_with_nothing_held_a_failed_copy_read_is_tried_again_in_a_minute_not_twenty(monkeypatch):
+    """A dashboard that has just started has no orbits, so no scores: one refused download must not last 20 minutes."""
+    calls = []
+
+    def down(norads):
+        calls.append(norads)
+        raise requests.ConnectionError("no route")
+    monkeypatch.setattr(celestrak, "fetch_copy", down)
+    for seconds in (0, 30, 61):
+        celestrak.refresh([39635], NOW + timedelta(seconds=seconds), direct=False)
+    assert len(calls) == 2
+    monkeypatch.setattr(celestrak, "fetch_copy", lambda norads: ({39635: celestrak.as_history_row(IRNSS_1B)}, {39635}, NOW))
+    assert celestrak.refresh([39635], NOW + timedelta(seconds=122), direct=False)["ok"]
+    assert not celestrak.due(NOW + timedelta(minutes=10))   # held: back to a look every 20 minutes

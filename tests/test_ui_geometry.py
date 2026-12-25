@@ -17,6 +17,7 @@ from analysis import history_run, score_rules
 from config.config import (BEIDOU3_SATS, BEIDOU3_SERVICE_REQUIREMENTS, CHINA_KEY_POINTS, GEO_NOMINAL_ALTITUDE,
                            NAVIK_SERVICE_REQUIREMENTS, QZSS_SERVICE_REQUIREMENTS, R_EARTH)
 from data.orbit_history import load_orbit_history
+from conftest import ALL_IN_SERVICE
 from test_dashboard_shell import (_compare, _on, celestrak_answers_with_nothing_new, htmls,  # noqa: F401 (fixtures)
                                   run, segmented_controls_rerun, wheel)
 from ui import geometry_data as gd
@@ -31,12 +32,12 @@ INDIA = ZoneInfo("Asia/Kolkata")
 
 
 @pytest.fixture(autouse=True)
-def geometry_without_operating_status(monkeypatch):
-    """Default Geometry runs behave as when operating status is not read (count every satellite)."""
+def geometry_with_every_satellite_in_service(monkeypatch):
+    """Default Geometry runs count every satellite the page does not set aside."""
     from almanac import snapshot as almanac_snapshot
 
     monkeypatch.setattr(almanac_snapshot, "read_for_page",
-                        lambda now=None: {"snapshot": None, "live": False, "error": None})
+                        lambda now=None: {"snapshot": ALL_IN_SERVICE, "live": True, "error": None})
 
 
 def _navic_operating_snapshot(monkeypatch):
@@ -252,7 +253,7 @@ def test_in_service_names_from_snapshot():
     from ui import almanac_status
 
     reading = {"snapshot": None, "live": False, "error": None}
-    assert almanac_status.in_service_names("NavIC", reading) is None
+    assert almanac_status.in_service_names("NavIC", reading) == set()   # not read: none is known to be in service
     reading = {"snapshot": {"satellites": [], "decisions": [
         {"entity": "I002", "kind": "operating_status", "value": "in service"},
         {"entity": "I003", "kind": "operating_status", "value": "not usable"},
@@ -268,8 +269,7 @@ def test_in_service_leaves_out_satellites_set_aside_or_marked_not_in_service():
 
     assert gd.chosen_satellites(names, ["IRNSS-1D"], "In service", in_service) == ["IRNSS-1B", "NVS-01"]
     assert gd.chosen_satellites(names, ["IRNSS-1D"], "All") == names
-    # status not read: only the set-aside one is left out, never the whole list counted as in service by default
-    assert gd.chosen_satellites(names, ["IRNSS-1D"], "In service", None) == ["IRNSS-1B", "IRNSS-1C", "NVS-01"]
+    assert gd.chosen_satellites(names, ["IRNSS-1D"], "In service") == []   # none known to be: none counted
 
 
 def _history(rows):
@@ -1257,9 +1257,12 @@ def test_broadcast_signal_in_space_names_urasisa_and_the_assumed_share():
     assert "22 broadcast no accuracy and take the published figure, assumed" in cards
 
 
-def test_without_the_operating_status_the_cards_say_the_file_counts_in_service_satellites():
-    words = gf.file_words({"status": "status"})
-    assert words == ("no data", "worked out for in-service satellites; the operating status could not be read")
+def test_without_the_operating_status_the_page_counts_no_satellite_and_says_why(monkeypatch):
+    """25 Dec: it counted every satellite, so a position looked better than it is."""
+    from almanac import snapshot as almanac_snapshot
+    monkeypatch.setattr(almanac_snapshot, "read_for_page", lambda now=None: {"snapshot": None, "live": False, "error": "x"})
+    bodies = [unescape(body) for body in htmls(run(_on("Geometry")))]
+    assert any(gs.NO_STATUS in body for body in bodies) and not any('class="geo-' in body for body in bodies)
 
 
 def test_a_single_frequency_case_with_nothing_left_is_not_called_a_dual_frequency_gap():

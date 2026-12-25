@@ -253,14 +253,14 @@ def next_words(left):
 
 def _left(tried, now):
     """Seconds to the next automatic check for a newer copy; 0 before the first try."""
-    return max(0.0, (tried + celestrak.LOOK_EVERY - now).total_seconds()) if tried else 0.0
+    return max(0.0, (tried + celestrak.wait() - now).total_seconds()) if tried else 0.0
 
 
 def _ring(live, now):
     """A style rule: the ring round the refresh button holds the share of the wait left before the next automatic
     refresh, and empties over that time. A keyframe name per run restarts it from the right place."""
     left = _left(live["tried"], now)
-    share = f"{100 * left / celestrak.LOOK_EVERY.total_seconds():.2f}%"
+    share = f"{100 * left / celestrak.wait().total_seconds():.2f}%"
     name = f"ring{now:%H%M%S%f}"
     return (f"<style>@keyframes {name} {{ from {{ --left: {share}; }} to {{ --left: 0%; }} }}"
             f".st-key-refresh_button button::before {{ --left: {share}; animation: {name} {left:.0f}s linear forwards; }}"

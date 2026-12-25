@@ -56,11 +56,9 @@ HEAT_KEY = [("ok", "passes"), ("drop", "fails"), ("idle", "not judged"), ("out",
 
 # Home headline (views/home.py _headline): the muted words after the big count and the five-part bar's legend labels.
 HEADLINE_IN_PLACE = "in service and in place, across {constellations}"
-HEADLINE_IN_PLACE_NO_READ = "healthy and in place, across {constellations}"   # no operating status read: no "in service"
 HEADLINE_BAR = [("ok", "in service, healthy and in place"), ("warn", "in service, not counted healthy"),
                 ("silent", "silent: no navigation message"),   # an empty square; cross and dash: no card mark means otherwise
                 ("no", "not usable, by its operator"), ("none", "no data")]
-HEADLINE_BAR_NO_READ = [("ok", "healthy and in place"), ("warn", "not counted healthy"), ("silent", "silent: no navigation message")]
 
 # "Worth a look": the rules, in the order their findings are listed. {rule: (name, what it compares)}.
 RULES = {
@@ -239,8 +237,6 @@ HOW_LINKS = {
     "silent: no navigation message": "What is measured",
     "not usable, by its operator": "What is measured",
     "no data": "What is measured",
-    "healthy and in place": "What is measured",
-    "not counted healthy": "What is measured",
     "new, not scored yet": "What we are working towards",
     "orbit kept": "What is measured",
     "station held": "What is measured",

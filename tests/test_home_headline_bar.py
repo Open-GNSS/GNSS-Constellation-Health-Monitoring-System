@@ -19,13 +19,13 @@ def test_measures_usable_from_operating_status_not_broadcast_flags():
     assert measured["usable"] == (3, 6)   # in service stands; with no status, its own unhealthy flag says not usable
 
 
-def test_no_snapshot_leaves_usable_none_and_score_unscaled():
+def test_no_snapshot_is_no_score():
     sats = [_sat(None)] * 4
     for sat in sats:
         sat["broadcast"] = "bad"
     measured = system_summary._measures(sats, "Galileo")
     assert measured["usable"] is None
-    assert measured["score"] == measured["kept_score"] == 100
+    assert measured["score"] is None and measured["kept_score"] == 100
 
 
 def test_count_words_writes_no_data_not_unknown():
@@ -35,7 +35,7 @@ def test_count_words_writes_no_data_not_unknown():
 
 def _fixture_wholes():
     return {
-        "A": {"name": "A", "healthy": 2, "total": 4, "unknown": 1, "almanac_read": True,   # total: no data in it
+        "A": {"name": "A", "healthy": 2, "total": 4, "unknown": 1,   # total: no data in it
               "almanac_line": "Operating status as of 17 Dec 13:43 UTC",
               "sats": [
                   {"name": "SAT1", "group": "GEO", "ok": True, "operating_status": "in service", "score": 90,
@@ -47,7 +47,7 @@ def _fixture_wholes():
                   {"name": "SAT4", "group": "GEO", "ok": False, "operating_status": "unknown", "score": 90,
                    "state": "in", "broadcast": "ok", "parts": {}},
               ]},
-        "B": {"name": "B", "healthy": 1, "total": 2, "unknown": 0, "almanac_read": True,
+        "B": {"name": "B", "healthy": 1, "total": 2, "unknown": 0,
               "almanac_line": "Operating status as of 17 Dec 13:43 UTC",
               "sats": [
                   {"name": "SAT5", "group": "GEO", "ok": True, "operating_status": "in service", "score": 95,
@@ -116,22 +116,6 @@ def test_a_part_lists_its_satellites_with_numbers_in_number_order():
     from views import home
     sats = [{"name": f"BeiDou-3 M{n}"} for n in (10, 9, 2)]
     assert [sat["name"] for sat in sorted(sats, key=home._by_name)] == ["BeiDou-3 M2", "BeiDou-3 M9", "BeiDou-3 M10"]
-
-
-def _unread(wholes):
-    for whole in wholes.values():
-        whole.update(almanac_read=False, almanac_line="Operating status not read", unknown=0)
-        for sat in whole["sats"]:
-            sat["operating_status"] = None
-    return wholes
-
-
-def test_with_no_status_read_the_line_does_not_say_in_service():
-    """DeepSeek review, 18 Dec: with no operating status read, "in service" would be a claim we have no data for."""
-    from views import home
-    html = home._headline(_unread(_fixture_wholes()))
-    assert "in service" not in html and "healthy and in place, across 2 constellations" in html
-    assert "Operating status not read" in html and "home-bar-seg no" not in html and "home-bar-seg none" not in html
 
 
 def test_a_status_other_than_in_service_not_usable_or_unknown_stays_outside_the_bar_as_it_stays_outside_the_count():
@@ -205,13 +189,11 @@ def test_one_mark_means_one_thing_across_the_bar_and_the_cards():
     import re
     from pathlib import Path
     from views import home
-    from ui.home_settings import HEADLINE_BAR, HEADLINE_BAR_NO_READ, HOW
+    from ui.home_settings import HEADLINE_BAR, HOW
     meaning = dict(HEADLINE_BAR) | {"accent": home.NEW_WORDS}
     assert len(set(meaning.values())) == len(meaning)
-    for kind, label in HEADLINE_BAR_NO_READ:   # with no status read, the same marks say less, never otherwise
-        assert label in meaning[kind]
     # a card's face and key: the bar's parts, in the bar's words
-    system = {"name": "NavIC", "sats": _card_sats(), "settling": {"NVS-03": "settling"}, "almanac_read": True, "total": 6}
+    system = {"name": "NavIC", "sats": _card_sats(), "settling": {"NVS-03": "settling"}, "total": 6}
     split = home._split(system)
     assert [(kind, words) for kind, words, _ in split] == list(meaning.items())
     face = home._counted(system, split)
@@ -273,7 +255,7 @@ def test_a_card_has_the_bar_parts_and_no_mark_of_its_own():
     operator". A card's states are the bar's parts, each satellite in the part its operating status puts it."""
     from views import home
     from ui.home_settings import HEADLINE_BAR
-    system = {"name": "NavIC", "sats": _card_sats(), "settling": {}, "almanac_read": True}
+    system = {"name": "NavIC", "sats": _card_sats(), "settling": {}}
     split = home._split(system)
     assert [(kind, count) for kind, _, count in split] == [("ok", 1), ("warn", 3), ("silent", 1), ("no", 1), ("none", 1)]
     assert [meaning for _, meaning, _ in split] == [label for _, label in HEADLINE_BAR]
@@ -284,7 +266,7 @@ def test_the_amber_mark_is_one_part_whose_reasons_are_named_after_it():
     """One amber diamond meant four things (score under 80, off its slot, off its plane, not in the broadcast file).
     It now means the bar's one part, "in service, not counted healthy", and the reasons follow it in words."""
     from views import home
-    system = {"name": "NavIC", "sats": _card_sats(), "settling": {}, "almanac_read": True, "total": 6}
+    system = {"name": "NavIC", "sats": _card_sats(), "settling": {}, "total": 6}
     counted = home._counted(system, home._split(system))
     assert counted.count('<i class="warn"></i>') == 1
     assert '<i class="warn"></i>3 in service, not counted healthy: 2 score under 80, 1 set aside' in counted
@@ -299,7 +281,7 @@ def test_a_card_foot_sentence_is_shown_whole(monkeypatch):
     from ui import three_measures
     monkeypatch.setattr(home, "_heat", lambda system, index: "")
     monkeypatch.setattr(three_measures, "record_line", lambda name: "")
-    system = {"name": "NavIC", "sats": _card_sats(), "settling": {}, "almanac_read": True, "parts": [], "score": 70,
+    system = {"name": "NavIC", "sats": _card_sats(), "settling": {}, "parts": [], "score": 70,
               "healthy": 1, "total": 6, "unknown": 1, "burn_record": None, "score_parts": [], "usable": (4, 5)}
     long = "1 of 8 satellites needs an east-west manoeuvre within 30 days to stay inside the longitude deadband"
     html = home._row(system, sentence=long)
@@ -376,7 +358,7 @@ def test_the_opened_cards_heat_map_takes_the_whole_row():
     from pathlib import Path
     from views import home
     from ui import three_measures
-    system = {"name": "NavIC", "sats": _card_sats(), "settling": {}, "almanac_read": True, "parts": [], "score": 70,
+    system = {"name": "NavIC", "sats": _card_sats(), "settling": {}, "parts": [], "score": 70,
               "healthy": 1, "total": 6, "unknown": 1, "burn_record": None, "score_parts": [], "usable": (4, 5)}
     html = home._row(system)
     assert re.search(r'<div class="calm-list-row calm-list-wide"><span class="calm-list-label">Key health attributes', html)

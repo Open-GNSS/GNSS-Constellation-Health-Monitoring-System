@@ -115,10 +115,11 @@ def test_navic_by_hand():
 
 
 def test_no_status_for_a_whole_constellation_is_no_data_not_0():
-    """The early copy of 14 Dec held no NavIC: every status is then unknown, and the score is not multiplied by 0."""
+    """The early copy of 14 Dec held no NavIC: every status is then unknown. The score was then not multiplied; since
+    25 Dec there is none, as the share in service is not known."""
     sats = [_sat("unknown", "ok")] * 4 + [_sat("unknown", "silent")] * 3
     measured = system_summary._measures(sats, "NavIC")
-    assert measured["usable"] is None and measured["score"] == measured["kept_score"]
+    assert measured["usable"] is None and measured["score"] is None and measured["kept_score"] == 100
 
 
 def test_a_flagged_day_and_a_silent_day_score_the_same():
@@ -176,7 +177,7 @@ def test_home_counts_the_silent_apart_from_no_data():
              {**sats[0], "name": "W", "ok": False, "broadcast": "silent"},
              {**sats[0], "name": "N", "ok": False, "operating_status": "not usable", "broadcast": "silent"},
              {**sats[0], "name": "G", "ok": False, "operating_status": "unknown", "broadcast": "silent", "group": "set aside"}]
-    buckets, _ = home._bar_buckets({"NavIC": {"sats": sats, "almanac_read": True, "almanac_line": "", "unknown": 1}})
+    buckets, _ = home._bar_buckets({"NavIC": {"sats": sats, "almanac_line": "", "unknown": 1}})
     assert {kind: [sat["name"] for sat in held] for kind, held in buckets.items()} == {
         "ok": ["A0", "A1"], "warn": [], "silent": ["S", "W"], "no": ["N"], "none": ["G"]}
 

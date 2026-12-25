@@ -99,6 +99,7 @@ GEO_MAX_PDOP = 6.0
 COVERAGE_WINDOW_MINUTES = 15
 COVERAGE_URL = ORBIT_DATA_URL.replace("/orbit-data/", "/coverage-data/") + "{file}.json"   # {file}: the card's constellation, BeiDou's two parts as one
 COVERAGE_READ_EVERY_SECONDS = 600   # the page asks GitHub for the file at most this often
+COVERAGE_KEPT_DAYS = 2     # how far back coverage-data keeps its files (.github/workflows/coverage-map.yml KEEP_FROM)
 COVERAGE_OLDEST_DAYS = 1   # a file for yesterday is still drawn, dated; an older one is not, and the card says so
 # The coverage maps' two grids, in degrees, each square's figures worked out at its centre (never filled in between).
 # Detail: the squares a hover or a click reads, each with every moment of its day for the day chart; the Geometry page's

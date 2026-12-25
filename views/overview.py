@@ -50,7 +50,7 @@ def _tile(health, slot, age_html="", name_html="", confirm=False, typed=True, ca
         checks=checks, forecast=forecast, operating=operating, as_of=as_of, notice=notice, scored=reading,
         notice_place=notice_place, weakest_words=(weakest_words(weak[0], health) or "") if weakest_words and weak else "") \
         if calm else \
-        surfaces.tile(*args, age_html=age_html, name_html=name_html)
+        surfaces.tile(*args, age_html=age_html, name_html=name_html, scored=reading)
     return html, in_slot_and_healthy(score, state)
 
 
@@ -87,7 +87,7 @@ def _tiles(result, tags=None, name_marks=None, confirm=(), typed=True, calm=Fals
                                   operating=operating.get(name), as_of=as_of, notice=notices.get(name),
                                   notice_place=notice_place, scored=scored.get(name)) if calm else surfaces.tile(
             name, slot=palette.SLOT_LEFT, slot_status=CHIP_STATUS[palette.SLOT_LEFT], age_html=tags.get(name, ""),
-            name_html=name_marks.get(name, ""))
+            name_html=name_marks.get(name, ""), scored=scored.get(name))
         tiles[name] = (html, False, None)
     for name in result.get("moving", {}):
         html = surfaces.calm_tile(name, slot=_stage(result, name), slot_status="accent", unscored="new, not scored yet",
@@ -96,7 +96,7 @@ def _tiles(result, tags=None, name_marks=None, confirm=(), typed=True, calm=Fals
                                   operating=operating.get(name), as_of=as_of, notice=notices.get(name),
                                   notice_place=notice_place, scored=scored.get(name)) if calm else surfaces.tile(
             name, slot=_stage(result, name), slot_status="accent", unscored="new, not scored yet",
-            age_html=tags.get(name, ""), name_html=name_marks.get(name, ""))
+            age_html=tags.get(name, ""), name_html=name_marks.get(name, ""), scored=scored.get(name))
         tiles[name] = (html, False, None)
     return tiles, rows
 
@@ -213,7 +213,7 @@ def _system_line(name, params):
     for part in systems.SYSTEMS[system]:
         try:
             read.append(scores.summary(part, params))   # the same limits for every part, as on Home
-        except scores.NoDailyCheck:   # no part has a score: the page says so, never "0 of 0"
+        except scores.MissingInput:   # no part has a score: the page says so, never "0 of 0"
             raise
         except Exception:   # that part's own page says why it cannot be read
             pass
@@ -327,8 +327,16 @@ def compare(window_days, params):
     picks = picker()
     for name, picked in picks.items():
         result = data.load(name, params)
+        try:
+            readings = scores.summary(name, params)["readings"]   # the scores its page shows
+        except scores.MissingInput as error:   # one constellation's own file: the others keep theirs
+            if error.every:
+                raise
+            surfaces.show(surfaces.notice(f"{name}: {error}", "warn", inline=True))
+            continue
         tags = orbit_age.tags(name, result)
-        tiles = meo_overview.tiles(result, tags, calm=False) if judged_by_plane(name) else _tiles(result, tags, calm=False)[0]
+        tiles = meo_overview.tiles(result, tags, scored=readings) if judged_by_plane(name) else \
+            _tiles(result, tags, scored=readings)[0]
         chosen += [(s, *tiles[s]) for s in picked if s in tiles]
         if not judged_by_plane(name):   # the limits table is for slot-keeping satellites
             measured += [(name, result, tiles[s][2]) for s in picked if s in tiles and tiles[s][2] is not None]
@@ -336,8 +344,8 @@ def compare(window_days, params):
         surfaces.show('<p class="small">Add satellites to compare.</p>')
         return
     parts = PARTS + (meo_overview.PARTS if any(judged_by_plane(name) for name in picks) else [])
-    scores = [[as_number(health.get(column)) if health else None for _, column in parts] for *_, health in chosen]
-    rows = [(label, [column[i] for column in scores]) for i, (label, _) in enumerate(parts)]
+    columns = [[as_number(health.get(column)) if health else None for _, column in parts] for *_, health in chosen]
+    rows = [(label, [column[i] for column in columns]) for i, (label, _) in enumerate(parts)]
     surfaces.show(surfaces.compare_grid([html for _, html, _, _ in chosen], surfaces.parts_matrix(rows)))
     if measured:
         today = pd.Timestamp(datetime.now(timezone.utc).date())

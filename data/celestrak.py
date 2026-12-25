@@ -18,7 +18,7 @@ downloading again: restarts in a row once got this machine blocked (17 Oct 2026,
 import json
 import math
 import os
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from threading import Lock
 
@@ -36,6 +36,7 @@ COPY_URL = ORBIT_DATA_URL + "latest_gnss.json"
 TIMEOUT = 8          # seconds per request
 EVERY = min_gap(URL)   # between two downloads from CelesTrak itself
 LOOK_EVERY = COPY_LOOK_GAP   # between two looks at the archive job's copy on GitHub
+LOOK_AGAIN = timedelta(minutes=1)   # the same after a look that failed with no orbits held: nothing can be scored
 # One saved copy per user, shared by every checkout and worktree on the machine, outside the repository.
 SAVED = Path.home() / ".cache" / "gnss-health-monitor" / "celestrak.json"
 MU = 398600.4418     # km^3/s^2: Space-Track's SEMIMAJOR_AXIS comes from the mean motion with this
@@ -162,8 +163,8 @@ def refresh(norad_ids, now, clicked=False, direct=True):
         if state["tried"] is None:
             _load()
         tried = state["tried"]
-        due = tried is None or now - tried >= (EVERY if direct else LOOK_EVERY)
-        if due or (clicked and (not direct or not state["ok"])):
+        is_due = due(now, direct)
+        if is_due or (clicked and (not direct or not state["ok"])):
             state["tried"] = now
             if direct:
                 try:
@@ -187,7 +188,7 @@ def refresh(norad_ids, now, clicked=False, direct=True):
                 try:
                     found, listed, taken = fetch_copy(norad_ids)
                 except (requests.RequestException, ValueError, KeyError, TypeError, AttributeError):
-                    if not due and state["ok"]:
+                    if not is_due and state["ok"]:
                         # A click's extra read failed, but the copy held is still good, and shared by every
                         # visitor: keep it, and keep the next automatic read on time.
                         state["tried"] = tried
@@ -213,6 +214,13 @@ def _merge(found):
             held.append(row)
 
 
+def wait(direct=False):
+    """How long after the last try the next automatic one is due."""
+    if direct:
+        return EVERY
+    return LOOK_EVERY if state["ok"] or state["rows"] else LOOK_AGAIN
+
+
 def due(now, direct=False):
     """Whether the next automatic try is due: a look at the copy (the dashboard) or, with `direct`, a download."""
-    return state["tried"] is None or now - state["tried"] >= (EVERY if direct else LOOK_EVERY)
+    return state["tried"] is None or now - state["tried"] >= wait(direct)

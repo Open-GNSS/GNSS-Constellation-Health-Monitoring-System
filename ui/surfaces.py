@@ -73,7 +73,7 @@ def share_tone(fraction):
 
 
 def tile(name, orbit="", score=None, status="", slot="", slot_status="idle", weakest=None, age_html="",
-         unscored="set aside", name_html="", lines_html=""):
+         unscored="set aside", name_html="", lines_html="", scored=None):
     """One satellite: its name and orbit type, overall score, status word, slot state, weakest part.
 
     A score of None is a satellite set aside, or one with nothing to score it against: the tile reads `unscored`
@@ -84,8 +84,15 @@ def tile(name, orbit="", score=None, status="", slot="", slot_status="idle", wea
     the state words. name_html, when given, is drawn after the name (a mark such as the clock record's). lines_html
     is the tile's own rows under its tags (the next step, the signals, the checks), each a block whose class sets its
     row, so in a grid of tiles (.tiles.sat, ui/theme.css) the same kind of line sits at the same height in every tile.
+    scored, when given, is the satellite's reading (ui/satellite_score.py): its score, as its own page shows it, takes
+    the place of the orbit score, with why when the orbit did not set it.
     """
     _check_status(slot_status)
+    if scored:
+        score, status = scored["score"], status if scored["score"] is None else status_word(scored["score"])
+        if scored["by"] != "orbit":
+            unscored = "no data" if scored["by"] == "no data" else unscored
+            lines_html += f'<p class="small">{escape(_sentence_words(scored["why"] or scored["missing"]))}</p>'
     edge = slot_status if score is None else band(score)
     kind = f' <span class="muted">{escape(orbit)}</span>' if orbit else ""
     big = (f'<div class="s idle">{escape(unscored)}</div>' if score is None

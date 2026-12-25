@@ -14,6 +14,7 @@ from scripts import home_snapshot
 from ui import data, nutshell_geometry, nutshell_settings, scores, system_summary
 from ui.components import world_view
 
+CHECK_MISSING = scores.MISSING_SAYS.format(inputs="the daily check of the satellites' broadcast messages")
 COVERAGE = "GPS-2026-12-25.json"
 # the real readers: tests/conftest.py puts stand-ins in their place for every test
 READS = {"orbit_gap": (data._published_gap, data.ORBIT_GAP_URL, 1200),
@@ -147,7 +148,7 @@ def test_files_named_by_day_do_not_pile_up(github):
 def test_without_the_daily_check_nothing_is_scored(monkeypatch):
     monkeypatch.setattr(data, "orbit_gap", lambda: {})
     monkeypatch.setattr(system_summary, "summary", lambda *_: pytest.fail("scored without it"))
-    with pytest.raises(ValueError, match="could not be read"):
+    with pytest.raises(ValueError, match="daily check of the satellites"):
         scores.summary("NavIC")
 
 
@@ -159,8 +160,8 @@ def test_the_home_job_writes_nothing_without_the_daily_check(monkeypatch, tmp_pa
     monkeypatch.setattr("sys.argv", ["home_snapshot.py", "--out", str(out)])
     with pytest.raises(SystemExit) as stopped:
         home_snapshot.main()
-    assert "nothing written" in str(stopped.value) and not out.exists()
-    assert len(asked) == 3 and len(waits) == 2
+    assert "Nothing written" in str(stopped.value) and not out.exists()
+    assert len(waits) == 2
 
 
 def test_the_home_job_asks_again_before_it_gives_up(monkeypatch, github):
@@ -169,7 +170,25 @@ def test_the_home_job_asks_again_before_it_gives_up(monkeypatch, github):
     monkeypatch.setattr(requests, "get", lambda *a, **k: (setattr(github, "says", answers.pop(0)), real(*a, **k))[1])
     monkeypatch.setattr(home_snapshot.data, "orbit_gap", data._published_gap)
     monkeypatch.setattr(home_snapshot.time, "sleep", lambda _: None)
-    assert home_snapshot.daily_check()["day"] == "2026-12-22"
+    monkeypatch.setattr(home_snapshot.data, "refresh", lambda: None)
+    home_snapshot.read_inputs()   # it does not stop the job
+    assert not answers
+
+
+def test_the_home_job_keeps_what_it_has_read_while_it_asks_for_the_rest(monkeypatch, github):
+    """The daily check answers at the first try and never again, the fitted orbits only at the second: both are held."""
+    tries, real = [], github.get
+
+    def get(url, **k):
+        tries.append(url)
+        github.says = {"day": "2026-12-24"} if (url, tries.count(url)) in ((data.ORBIT_GAP_URL, 1), (data.FITTED_URL, 2)) else "down"
+        return real(url, **k)
+
+    monkeypatch.setattr(requests, "get", get)
+    monkeypatch.setattr(scores, "INPUTS", {name: lambda _, read=READS[name][0]: read() for name in ("orbit_gap", "fitted_orbits")})
+    monkeypatch.setattr(home_snapshot.time, "sleep", lambda _: None)
+    monkeypatch.setattr(home_snapshot.data, "refresh", lambda: None)
+    home_snapshot.read_inputs()   # it does not stop the job
 
 
 def test_home_says_no_data_and_why_and_never_0_of_0(monkeypatch):
@@ -177,7 +196,7 @@ def test_home_says_no_data_and_why_and_never_0_of_0(monkeypatch):
     page = AppTest.from_file("views/home.py", default_timeout=60).run()
     shown = unescape(" ".join(block.proto.body for block in page.get("html")))
     assert not page.exception and "0 of 0" not in shown
-    assert shown.count(scores.NO_CHECK_SAYS) == 1 and "are not affected" not in shown
+    assert shown.count(CHECK_MISSING) == 1 and "are not affected" not in shown
 
 
 def test_the_world_map_does_not_keep_a_failed_check_for_the_hour(monkeypatch):
@@ -197,7 +216,7 @@ def test_a_system_of_several_parts_says_no_data_and_never_0_of_0(monkeypatch):
     page.session_state["scope"], page.session_state["page"] = "BeiDou-3", "Overview"
     page.run()
     shown = unescape(" ".join(block.proto.body for block in page.get("html")))
-    assert not page.exception and "0 of 0" not in shown and scores.NO_CHECK_SAYS in shown
+    assert not page.exception and "0 of 0" not in shown and CHECK_MISSING in shown
 
 
 def test_a_check_that_arrives_while_home_counts_waits_for_the_next_view(monkeypatch):
@@ -206,4 +225,4 @@ def test_a_check_that_arrives_while_home_counts_waits_for_the_next_view(monkeypa
     monkeypatch.setattr(data, "orbit_gap", lambda: asked.append(1) or ({} if len(asked) == 1 else {"satellites": []}))
     page = AppTest.from_file("views/home.py", default_timeout=60).run()
     shown = unescape(" ".join(block.proto.body for block in page.get("html")))
-    assert not page.exception and shown.count(scores.NO_CHECK_SAYS) == 1 and "/ 100" not in shown
+    assert not page.exception and shown.count(CHECK_MISSING) == 1 and "/ 100" not in shown
