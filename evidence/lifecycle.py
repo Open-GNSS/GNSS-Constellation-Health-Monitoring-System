@@ -12,7 +12,8 @@ from urllib.parse import quote
 from evidence.library_settings import (COMMONS_LARGE, COMMONS_PAGE, COMMONS_PICTURE, DAYS_PER_YEAR, DESIGN_LIFE_YEARS,
                                        END_STEP, FAILED, LIFECYCLE_SERIES, LIFECYCLE_STEPS, NOTE_STEP, REGISTRY_STEPS,
                                        SERIES_SYSTEM, SERVICE_STEP, SYSTEM_ORDER)
-from evidence.registry_tables import launch_date
+from evidence.registry_settings import REGISTRY_LAUNCH_CORRECTIONS_FILE
+from evidence.registry_tables import launch_corrected_from, launch_date, read_table
 from evidence.settings import GCAT_CITATION
 from evidence.sources import IGS_SATELLITE_METADATA_URL
 
@@ -94,8 +95,13 @@ def registry_events(satellite, periods, catalogue_row):
     """A satellite's events from the registry tables: launch, signal IDs, and the end of regular operations."""
     events = []
     if launched := launch_date(satellite.get("note", "")):
-        events.append(_made("launch", "Launch", f"{launched.isoformat()}T00:00:00Z", "on", "IGS file",
-                            "The launch date the IGS satellite metadata file gives.", IGS))
+        kept, says, source = "IGS file", "The launch date the IGS satellite metadata file gives.", IGS
+        if igs_date := launch_corrected_from(satellite["note"]):
+            for fix in read_table(REGISTRY_LAUNCH_CORRECTIONS_FILE):
+                if fix["svn"] == satellite["svn"]:
+                    kept, source = fix["evidence"], {"name": fix["source"], "link": fix["source_link"]}
+            says = f"Corrected by hand: the IGS satellite metadata file gives {igs_date}."
+        events.append(_made("launch", "Launch", f"{launched.isoformat()}T00:00:00Z", "on", kept, says, source))
     periods = sorted(periods, key=lambda row: row["valid_from"])
     for i, period in enumerate(periods):
         signal_id, start = period["signal_id"], period["valid_from"]

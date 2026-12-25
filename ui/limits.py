@@ -7,7 +7,7 @@ import math
 
 from analysis.score_rules import (DRIFT_TOLERANCE_TILTED, OVERDUE_AFTER, QZSS_INCLINATION_TOLERANCE,
                                   SCORE_WEIGHTS, SLOT_ALLOWED, SLOT_ALLOWED_TILTED, STATUS_FROM,
-                                  STATUS_WORDS, TILT_GEO_BELOW, default_inclination_tolerance,
+                                  STATUS_WORDS, TILT_GEO_BELOW, allowed_inclination, default_inclination_tolerance,
                                   longitude_remark, longitude_score, orbit_type, status_emoji, status_word)
 from config.config import GEO_NOMINAL_ALTITUDE, GRAVEYARD_ORBIT_MIN
 

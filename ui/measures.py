@@ -34,8 +34,8 @@ COLUMNS = [   # (heading, its tooltip read at a glance: (lead, [(icon, term, wor
         ("", "Geostationary", f"{limits.NOMINAL_HEIGHT_KM:,.0f} km"),
         ("", "Graveyard orbit", f"from {limits.SET_ASIDE_HEIGHT_KM:,.0f} km")], "")),
     ("Last manoeuvre", ("Last manoeuvre", [
-        ("", "What", "days since the last manoeuvre the score's own detector finds in up to 365 days of element sets, against "
-                     "the usual interval"),
+        ("", "What", "the date of the last manoeuvre the score's own detector finds in up to 365 days of element sets, and "
+                     "the usual interval between them"),
         ("", "Overdue", f"after {limits.OVERDUE_AFTER:g} times the usual interval"),
         ("", "Station-keeping", "that page dates manoeuvres with another detector, so its dates can differ")], "")),
 ]
@@ -123,20 +123,19 @@ def drift(health, p, spread=None):
 
 def inclination(health, need, p):
     """Against the band when the requirements give one, else the target plus or minus the tolerance (as the score)."""
-    now, off = as_number(health.get("Incl. (°)")), as_number(health.get("Incl. Dev. (°)"))
-    tol = p["inclination_tolerance"]
-    if "inclination" not in need and "inclination_target_deg_range" in need:
-        low, high = need["inclination_target_deg_range"]
-        should, within = (f"under {high:g}°" if low <= 0 else f"{low:g} to {high:g}°"), off == 0
+    now, tol = as_number(health.get("Incl. (°)")), p["inclination_tolerance"]
+    allowed = limits.allowed_inclination(need, tol)
+    if allowed is None:
+        return cell("not known" if now is None else f"{now:.2f}°", "no target set")
+    low, high = allowed
+    if "inclination_target_deg_range" in need:
+        should = f"under {high:g}°" if low <= 0 else f"{low:g} to {high:g}°"
         band = {"low": max(low, 0.0), "high": high, "floor": low <= 0}
     else:
-        target = as_number(health.get("Target Incl. (°)"))
-        if target is None:
-            return cell("not known" if now is None else f"{now:.2f}°", "no target set")
-        should, within = f"{target:g}° ±{tol:g}°", off is not None and off <= tol
-        band = {"low": target - tol, "high": target + tol}
+        should, band = f"{(low + high) / 2:g}° ±{tol:g}°", {"low": low, "high": high}
     if now is None:
         return cell("not known", should)
+    within = low <= now <= high
     return cell(f"{now:.2f}°", _outside(should, within), "ok" if within else "warn", gauge={"value": now, **band})
 
 
@@ -184,15 +183,20 @@ def height(health):
 
 
 def upkeep(health):
-    """The rhythm the upkeep part reads: a burn expected every N days, the last one M days ago."""
+    """The rhythm the upkeep part reads: a burn expected every N days, and the date of the last one. The count the score
+    uses runs to this satellite's own newest element set, so it is said in the note: a date reads the same on any page."""
     every, since = as_number(health.get("Expected Interval (days)")), as_number(health.get("Days Since Last"))
+    last = health.get("_last_maneuver")
     score = as_number(health.get("_maintenance_score"))
     status = "idle" if score is None else surfaces.band(score)
     counts = (f"{health.get('EW Maneuvers', 0)} east-west and {health.get('NS Maneuvers', 0)} north-south manoeuvres in "
               "up to 365 days")
     gauge = (None if every is None or since is None
              else {"value": since, "low": 0.0, "high": every * limits.OVERDUE_AFTER, "floor": True, "tick": every})
-    return cell("none" if since is None else f"{since:.0f} d ago", _every(every, since), status, counts, gauge)
+    if since is None:
+        return cell("none", _every(every, since), status, counts, gauge)
+    return cell(f"{last:%-d %b %Y}", _every(every, since), status,
+                f"{since:.0f} day{'' if since == 1 else 's'} before its newest element set, the count the score uses · {counts}", gauge)
 
 
 def _every(every, since):

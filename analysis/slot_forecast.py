@@ -251,7 +251,7 @@ def ns_forecast(inclination_now, target, tolerance, growth_deg_per_year, today):
 
     delay_cost_mid = (NS_DV_PER_DEG * growth_mid) / 365.25
     delay_cost_band = ((NS_DV_PER_DEG * growth_low) / 365.25, (NS_DV_PER_DEG * growth_high) / 365.25)
-    correction_delta_v = NS_DV_PER_DEG * max(tolerance, error_now)
+    correction_delta_v = NS_DV_PER_DEG * error_now   # for the error it has today, not for the limit it may reach
 
     return {
         "reach_date": _offset_date(today, reach_days),

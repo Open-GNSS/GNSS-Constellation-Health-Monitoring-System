@@ -7,7 +7,7 @@ import math
 from almanac import settings
 from analysis import meo_geometry
 from config.meo_nominal import NOMINAL
-from evidence.registry_tables import launch_date
+from evidence.registry_tables import launch_corrected_from, launch_date
 
 
 def _json(value):
@@ -134,6 +134,8 @@ def assertions(inputs):
                  else "not checked: no registry launch date" if checked else "not checked: SATCAT has no launch date")
         launch = {"date": launched.isoformat() if launched else None, "source": "IGS satellite metadata file via registry/satellites.csv",
                   "satcat": check_row, "check": check, "satcat_sources": inputs["satcat_sources"]}
+        if igs_date := launch_corrected_from(row.get("note")):
+            launch["source"] = f"registry/launch_corrections.csv via registry/satellites.csv (the IGS file has {igs_date})"
         valid_launch = launched is not None and launched <= today and not disagrees
         end = _years(launched, years) if valid_launch and years else None
         used = None
