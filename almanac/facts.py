@@ -1,6 +1,7 @@
 """Facts a person approves in registry/: the rows the Almanac is told, and the one way pages and jobs read them back."""
 import json
 import logging
+import re
 from datetime import datetime
 from typing import NamedTuple
 
@@ -42,3 +43,17 @@ def held(kind, snapshot):
         except (KeyError, TypeError, ValueError) as error:
             LOG.warning("almanac fact %s: evidence not readable, the registry's rows stand in: %s", kind, error)
     return {row["entity"]: json.loads(row["evidence"]) for row in assertions({}) if row["kind"] == kind}
+
+
+def card_notice(evidence):
+    """The card's operator notice when ISRO's list decided a satellite's status, else None: ISRO's own words, with the
+    list's date and address. "face" is the whole sentence for the card."""
+    try:
+        row = json.loads(evidence or "")
+        if row["file"] != f"registry/{REGISTRY_DECLARED_USE_FILE}":
+            return None
+        said = re.sub(r"\bdecommission$", "decommissioned", row["what"].replace(" / ", ", ").lower())   # as ISRO wrote it: "to be decommission"
+        return {"number": row["source_name"], "detail": said[:1].upper() + said[1:], "address": row["source_link"],
+                "face": f"ISRO, {row['when']}: {said}"}
+    except (KeyError, TypeError, ValueError):
+        return None

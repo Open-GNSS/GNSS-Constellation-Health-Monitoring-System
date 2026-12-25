@@ -142,3 +142,64 @@ def test_hash_is_of_original_file_bytes_and_not_reserialized_json():
 def test_qzss_keeps_the_drafts_signal_health_interpretation(health, value):
     rows = status.assertions(inputs("J001", "QZS-1", health=health))
     assert [row["value"] for row in rows if row["kind"] == settings.STATUS_KIND] == ([] if value is None else [value])
+
+
+def isro(svn="I004", in_use="no", when="2026-04-10T00:00:00Z"):
+    return [{"entity": svn, "source": settings.ISRO_SOURCE, "valid_from": when, "observed_at": AT, "evidence": json.dumps({
+        "file": "registry/declared_use.csv", "svn": svn, "what": "Not operational / Planned to be decommission", "in_use": in_use,
+        "when": "10 Apr 2026", "source_name": "ISRO, Satellites launched so far (list of 10 Apr 2026)",
+        "source_link": "https://www.isro.gov.in/list.pdf"})}]
+
+
+def test_the_operators_own_list_says_a_quiet_satellite_is_not_usable():
+    """The founder, 25 Dec 2026, on IRNSS-1D: ISRO says it is not operational, so that is what we show."""
+    _, decisions = evaluate({**inputs("I004", "IRNSS-1D"), "declared": isro()})
+    status_ = decisions[settings.STATUS_KIND]
+    assert (status_["value"], status_["rule"], status_["valid_from"]) == ("not usable", "rule_3_operator_list", "2026-04-10T00:00:00Z")
+    assert decisions[settings.LIFECYCLE_KIND]["value"] == "unknown"   # planned to be decommissioned is not decommissioned
+
+
+def test_a_changed_row_of_the_list_renews_the_decision_and_the_same_row_does_not():
+    """The card quotes the row: ISRO's next list, saying the same, must bring its own date and link."""
+    context = {**settings.RULE_TABLES, "sources": settings.SOURCES, "tracked": ["I004"], "observed_at": AT}
+    first, _ = evaluate({**inputs("I004", "IRNSS-1D"), "declared": isro()})
+    status_ = next(row for row in first if row["kind"] == settings.STATUS_KIND)
+    held = {"id": 7, "value": "not usable", "rule": "rule_3_operator_list", "rule_version": settings.RULE_VERSION,
+            "valid_from": status_["valid_from"], "since": status_["valid_from"], "evidence": status_["evidence"]}
+
+    def again(evidence):
+        rows = [{**status_, "id": 9, "evidence": evidence}]
+        return [row for row in decider.decide(rows, {settings.STATUS_KIND: {"I004": held}}, context) if row["kind"] == settings.STATUS_KIND]
+
+    assert not again(status_["evidence"])
+    assert again(status_["evidence"].replace("10 Apr 2026", "9 Oct 2026"))[0]["supersedes"] == 7
+
+
+@pytest.mark.parametrize("held, start", [
+    (("in service", "2026-12-16T00:00:00Z"), AT),                       # it worked until now: not usable from now, not April
+    (("not usable", "2026-12-20T00:00:00Z"), "2026-12-20T00:00:00Z"),   # flagged unhealthy since the 20th, then quiet
+    (("unknown", "2026-12-16T00:00:00Z"), "2026-04-10T00:00:00Z")])     # nothing else is known: the list's own date
+def test_the_lists_date_never_reaches_back_over_a_status_held_since(held, start):
+    context = {**settings.RULE_TABLES, "sources": settings.SOURCES, "tracked": ["I004"], "observed_at": AT}
+    rows, _ = evaluate({**inputs("I004", "IRNSS-1D"), "declared": isro()})
+    value, since = held
+    now = {"id": 7, "value": value, "rule": "rule_3_broadcast_health", "rule_version": settings.RULE_VERSION,
+           "valid_from": since, "since": since, "evidence": "health=1"}
+    decided = decider.decide([{**row, "id": i} for i, row in enumerate(rows, 1)], {settings.STATUS_KIND: {"I004": now}}, context)
+    row = next(row for row in decided if row["kind"] == settings.STATUS_KIND)
+    assert (row["value"], row["rule"], row["valid_from"]) == ("not usable", "rule_3_operator_list", start)
+
+
+def test_a_message_the_satellite_sends_after_the_list_says_more_than_the_list():
+    _, decisions = evaluate({**inputs("I004", "IRNSS-1D", health=0), "declared": isro()})
+    status_ = decisions[settings.STATUS_KIND]
+    assert (status_["value"], status_["rule"]) == ("in service", "rule_3_broadcast_health")
+    assert [row["role"] for row in status_["inputs"]] == ["won", "beat"]   # the list stays in the record
+
+
+def test_a_satellite_the_list_says_works_gets_no_status_from_it():
+    """ISRO calls messaging satellites operational; that says nothing of their navigation signal."""
+    _, decisions = evaluate({**inputs("I004", "IRNSS-1D"), "declared": isro(in_use="yes")})
+    assert decisions[settings.STATUS_KIND]["value"] == "unknown"
+    rows, _ = evaluate({**inputs("I005", "IRNSS-1E"), "declared": isro()})
+    assert not rows   # one we do not follow

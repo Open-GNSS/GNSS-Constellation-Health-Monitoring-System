@@ -16,7 +16,7 @@ import requests
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from almanac import client, content_check, decider, gsc, nanu, settings, snapshot, status  # noqa: E402
+from almanac import client, content_check, decider, facts, gsc, nanu, settings, snapshot, status  # noqa: E402
 from analysis import commissioning  # noqa: E402
 from analysis.drift_analysis import calculate_longitudinal_drift  # noqa: E402
 from data.orbit_history import get_data_file_path  # noqa: E402
@@ -261,6 +261,8 @@ def read_inputs(orbit_gap_url, *, gsc_dir=None, gsc_get=requests.get, nanu_dir=N
     observed = max([registry_time, day, gsc_input["read_at"], nanu_input["read_at"], *epochs])
     return {"dashboard_rows": dashboard, "left_out_rows": left_out, "satellites_rows": satellites,
             "catalogue_rows": catalogue, "commissioning": stages, "registry_commit_time": registry_time,
+            "declared": [row for row in facts.assertions({settings.DECLARED_USE_KIND: registry_time})
+                         if row["kind"] == settings.DECLARED_USE_KIND],
             "orbit_gap_bytes": raw, "gap": gap, "gsc": gsc_input, "nanu": nanu_input, "observed_at": observed}
 
 

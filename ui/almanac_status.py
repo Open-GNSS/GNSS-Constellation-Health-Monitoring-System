@@ -91,8 +91,8 @@ def apply(name, sats, reading, moving=()):
                 "value": value,
                 "why": decision.get("why"),
                 "source": decision.get("source"),
-                # the operator's notice the decision rests on (GPS NANUs), from the same decision's evidence
-                "notice": nanu.card_notice(decision.get("evidence")),
+                # the operator's notice the decision rests on (GPS NANUs, ISRO's list), from the same decision's evidence
+                "notice": nanu.card_notice(decision.get("evidence")) or facts.card_notice(decision.get("evidence")),
             },
             "lifecycle_phase": lifecycle.get(svn, {}).get("value", "unknown"),
         }

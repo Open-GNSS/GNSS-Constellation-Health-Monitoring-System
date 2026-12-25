@@ -86,7 +86,8 @@ SOURCES = (
     {"id": RISK_SOURCE, "name": "OpenGNSS risk rules v1, almanac/risk.py", "origin": "opengnss"},
     {"id": ISRO_SOURCE, "name": "ISRO, Satellites launched so far", "origin": "operator"},
 )
-RULE_VERSION = "4"
+OPERATOR_LIST_RULE = "rule_3_operator_list"   # its date is the list's, not the day the satellite stopped
+RULE_VERSION = "5"
 # How long after it was observed a source's reading may still decide. An older one is kept as an input that lost, and
 # the next rule decides. The daily file's newest message was 56 hours old on 25 Dec 2026, so less than three days
 # would leave a satellite without a status whenever BKG's live files cannot be read. A source not named here has no
@@ -107,6 +108,8 @@ STATUS_RULES = (
     # give (version 4). Each satellite has one reading a run, never both (almanac/status.py).
     ("rule_3_broadcast_health", BROADCAST_LIVE_SOURCE, "the operator's own broadcast health flag"),
     ("rule_3_broadcast_health", BROADCAST_SOURCE, "the operator's own broadcast health flag"),
+    # a list as old as its date: a message the satellite itself has sent since says more, so its flag comes first (version 5)
+    (OPERATOR_LIST_RULE, ISRO_SOURCE, "the operator's own list of its satellites"),
     ("rule_4_commissioning", COMMISSIONING_SOURCE, "still moving to its slot or settling, by our orbit check"),
     ("rule_5_no_signal_and_ops_ended", CATALOGUE_SOURCE, "no signal ID today, and the catalogue says operations ended"),
     ("rule_6_unknown", None, "no source reports on it"),

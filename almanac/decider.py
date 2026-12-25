@@ -11,7 +11,10 @@ _NOTICE = re.compile(r"\b(?:nanu|nagu)=(\d{7})\b")
 
 
 def _notice(evidence):
-    """The operator's notice number an assertion rests on (GPS NANU, Galileo NAGU), or None."""
+    """What the operator published that an assertion rests on: its notice's number (GPS NANU, Galileo NAGU), or the whole
+    row of its own list a person approved in registry/; None for any other evidence."""
+    if '"file": "registry/' in (evidence or ""):
+        return evidence
     found = _NOTICE.search(evidence or "")
     return found.group(1) if found else None
 
@@ -78,8 +81,11 @@ def decide(assertions_with_ids, current, rule_tables):
             previous = current.get(kind, {}).get(svn)
             version = rule_tables.get("rule_version", settings.RULE_VERSION)
             since = previous.get("since") if previous and previous["value"] == value else None
+            listed = rule == settings.OPERATOR_LIST_RULE
             if since:   # the same word, unbroken: a new rule, notice or message never moves its start later
-                valid_from = min(valid_from, since)
+                valid_from = since if listed else min(valid_from, since)
+            elif listed and previous and previous["value"] != "unknown":   # it had another status after the list was written
+                valid_from = newest
             if previous and (previous["value"], previous["rule"], previous.get("rule_version")) == (value, rule, version):
                 # a source that now dates the same value earlier (a notice read later) renews it; a later date never does
                 earlier = bool(ordered or since) and bool(previous.get("valid_from")) and valid_from < previous["valid_from"]

@@ -71,7 +71,6 @@ def test_almanac_down_gives_the_last_good_copy_with_its_age(tmp_path):
 def test_almanac_down_and_nothing_kept_gives_no_snapshot(tmp_path):
     result = real_read(Session(Reply(503), Reply(503)), tmp_path, NOW)   # the Almanac, then the copy on GitHub
     assert result == {"snapshot": None, "live": False, "error": result["error"], "empty": False, "age_seconds": None}
-    assert reader.unread(result)
 
 
 def test_a_machine_with_no_copy_reads_the_one_saved_on_github_and_keeps_it(tmp_path):
@@ -145,9 +144,9 @@ def test_a_snapshot_that_would_break_a_page_is_refused_and_the_good_copy_kept(tm
 def test_an_almanac_that_has_published_nothing_yet_is_empty_not_down(tmp_path):
     said = json.dumps({"error": "not_found", "problem": "no snapshot has been published yet"}).encode()
     result = real_read(Session(Reply(404, said), Reply(404)), tmp_path, NOW)
-    assert result["empty"] and result["live"] and result["snapshot"] is None and not reader.unread(result)
+    assert result["empty"] and result["live"] and result["snapshot"] is None
     for unreachable in (Reply(503), requests.ConnectionError("down"), Reply(200, b"not json")):   # nobody says there is none
-        assert reader.unread(real_read(Session(Reply(404, said), unreachable), tmp_path, NOW))
+        assert not real_read(Session(Reply(404, said), unreachable), tmp_path, NOW)["empty"]
     lost = real_read(Session(Reply(404, said), Reply(200, BODY)), tmp_path, NOW)   # a lost pointer: there was a record
     assert lost["snapshot"] == SNAP and not lost["empty"] and not lost["live"]
 

@@ -122,6 +122,12 @@ def assertions(inputs):
                 f"registry/satellites.csv: svn={svn}; registry/catalogue.csv: operations_ended={ended}",
                 valid_from=_ended_day(ended, registry_at))
 
+    for fact in inputs.get("declared", []):   # what the operator's own list says is no longer working (almanac/facts.py)
+        row = json.loads(fact["evidence"])
+        if fact["entity"] in tracked and row["in_use"] == "no":
+            add(fact["entity"], fact["source"], "reported", "not usable", None, fact["observed_at"], fact["evidence"],
+                valid_from=fact["valid_from"])
+
     gsc = inputs.get("gsc")
     if gsc:
         by_name = {row["name"]: row for row in gsc["rows"]}

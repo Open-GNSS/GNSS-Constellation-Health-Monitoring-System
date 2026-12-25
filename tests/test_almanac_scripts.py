@@ -664,6 +664,8 @@ def test_registry_facts_never_stop_status_or_risk_and_always_report():
     assert "facts" not in risk.split("run:")[0]
     # the decider's outbox is shared: a facts decision that could not be sent would stop risk's, so facts go last
     assert text.index("name: Send risk decisions") < text.index("name: Write registry facts") < text.index("name: Check the record")
+    # status and risk are written by then: a facts step that fails must not skip the check of them, nor their saved copy
+    assert "facts" not in text.split("      - name: Check the record holds together")[1].split("run: |")[0]
 
 
 def test_only_a_record_that_holds_together_is_saved_as_the_copy_pages_fall_back_on(api, monkeypatch, tmp_path):
@@ -675,3 +677,14 @@ def test_only_a_record_that_holds_together_is_saved_as_the_copy_pages_fall_back_
     monkeypatch.setattr(script.content_check, "problems", lambda *_: [])
     assert script.check(outbox) == []
     assert json.loads((tmp_path / settings.SNAPSHOT_COPY).read_bytes()) == api.snap
+
+
+def test_the_stop_counts_changes_of_value_and_never_of_start():
+    """The first run of these rules moves 126 starts back to their true day and changes one value: it must go through."""
+    current = {settings.STATUS_KIND: {f"G{i:03}": {"value": "in service", "valid_from": "2026-12-25T00:00:00Z"} for i in range(149)}}
+    same = [{"entity": f"G{i:03}", "kind": settings.STATUS_KIND, "value": "in service", "valid_from": "2026-12-16T00:00:00Z"}
+            for i in range(149)]
+    changed = [{**row, "value": "unknown"} for row in same]
+    assert script.too_many(changed[:1] + same[1:127], current) == []
+    assert script.too_many(changed[:settings.MAX_STATUS_CHANGES] + same[settings.MAX_STATUS_CHANGES:], current) == []
+    assert len(script.too_many(changed[:settings.MAX_STATUS_CHANGES + 1], current)) == settings.MAX_STATUS_CHANGES + 1

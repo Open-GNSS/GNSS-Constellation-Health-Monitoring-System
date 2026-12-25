@@ -71,7 +71,7 @@ def _tiles(result, tags=None, name_marks=None, confirm=(), typed=True, calm=Fals
     tags, name_marks = tags or {}, name_marks or {}
     next_steps, signals, checks, forecasts = next_steps or {}, signals or {}, checks or {}, forecasts or {}
     operating = operating or {}
-    notices = notices or {}
+    notices = {**(notices or {}), **{name: said["notice"] for name, said in operating.items() if said.get("notice")}}   # what decided wins
     scored = scored or {}
     tiles = {}
     for health in result["health"].to_dict("records"):

@@ -14,6 +14,8 @@ from test_home import NAME, rows
 from ui import data, scores, systems
 
 PARTS = [part for parts in systems.SYSTEMS.values() for part in parts]
+COPIES = ("operating status", "operating status, copy on GitHub")
+NO_STATUS = "both copies of the operating status"
 LIVE = "live broadcast files"   # not in SOURCES: that day's copy is kept on disk, as on the server
 
 
@@ -37,7 +39,7 @@ def scored():
 RIGHT = {}   # what each part reads when every source answers, kept for the tests after the first
 
 
-@pytest.mark.parametrize("source", [None, *SOURCES, LIVE])
+@pytest.mark.parametrize("source", [None, *SOURCES, LIVE, NO_STATUS])
 def test_a_source_never_read_gives_the_right_scores_or_no_data(real_day, source):
     """Each source in turn does not answer, in a process that has read nothing. A new address a score comes to read is
     refused here once tests/real_day.py saves it, and fails the last line until then."""
@@ -47,7 +49,7 @@ def test_a_source_never_read_gives_the_right_scores_or_no_data(real_day, source)
             real_day.restart()
         if source == LIVE:
             broadcast_live.SAVED.unlink()
-        real_day.refused = {source} - {None, LIVE}
+        real_day.refused = {*COPIES} if source == NO_STATUS else {source} - {None, LIVE}
         read = scored()
     assert all(isinstance(part, dict) and part["score"] is not None for part in RIGHT.values())
     wrong = {part for part in PARTS if isinstance(read[part], dict) and read[part] != RIGHT[part]}
@@ -103,7 +105,7 @@ def test_compare_shows_the_score_each_satellites_own_page_shows(real_day):
         assert tiles == {name: f"{shown[part][name]['score']:.1f}" for part, names in picks.items() for name in names}
         assert (tiles["IRNSS-1C"], tiles["GSAT0210"]) == ("0.0", "0.0") and "Marked not usable, so it scores 0." in grid
         real_day.restart()
-        real_day.refused = {"operating status"}
+        real_day.refused = {*COPIES}
         refused = compare(picks)
     assert not any("tiles cmp" in body for body in refused)
     assert any("Not read yet: the satellites' operating status" in body for body in refused)

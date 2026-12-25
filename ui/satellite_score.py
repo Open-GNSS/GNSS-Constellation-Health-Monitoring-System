@@ -15,7 +15,7 @@ from datetime import date, datetime, timedelta, timezone
 
 import streamlit as st
 
-from almanac import risk
+from almanac import facts, risk
 from almanac import snapshot as almanac_snapshot
 from ui import almanac_status, nutshell_geometry, nutshell_settings as ns, systems
 from ui.official_status_settings import OFFICIAL_STATUS_URLS
@@ -122,7 +122,8 @@ def readings(view_name, orbit_scores, reading, loss, unheard=None):
         if status in ZERO_STATUS:
             # the operator's page only when the word came from it: a broadcast flag's source is named, not linked to it
             page = (OFFICIAL_STATUS_URLS.get(systems.system_of(view_name))
-                    if decision.get("rule") == "rule_2_operator_status" else None)
+                    if decision.get("rule") == "rule_2_operator_status"
+                    else (facts.card_notice(decision.get("evidence")) or {}).get("address"))
             read.update(by="out of service", score=None if orbit is None else 0.0, dependability=0.0, missing="",
                         why=OUT_OF_SERVICE_WHY.format(status=status),
                         sources=[(str(decision.get("source") or OPERATOR_SOURCE_WORDS), page)])

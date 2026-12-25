@@ -1,14 +1,16 @@
 """Facts a person approves in registry/: what the Almanac is told, and the one way pages read them back."""
 import json
 import re
+from html import unescape
 from pathlib import Path
 
 import pytest
 
 from almanac import client, decider, facts, settings, snapshot
+from test_real_day import opened
 from evidence.registry_tables import dashboard_registry_rows
 from scripts import almanac_facts as script
-from ui import almanac_status
+from ui import almanac_status, satellite_score, surfaces
 
 ROOT = Path(__file__).resolve().parent.parent
 AT = "2026-12-25T08:00:00Z"
@@ -142,3 +144,34 @@ def test_every_declared_satellite_is_followed_under_the_same_name():
     followed = {row["svn"]: name for name, row in dashboard_registry_rows("NavIC").items()}
     for row in facts.assertions({KIND: AT}):
         assert followed[row["entity"]] == json.loads(row["evidence"])["name"]
+
+
+def test_the_card_says_what_isro_said_with_its_date_and_link():
+    row = {row["entity"]: row for row in facts.assertions({})}["I004"]
+    snapshot_ = {"version": 1, "satellites": [{"svn": "I004", "name": "IRNSS-1D"}], "decisions": [
+        {"id": 1, "entity": "I004", "kind": settings.STATUS_KIND, "value": "not usable", "rule": "rule_3_operator_list",
+         "source": "ISRO, Satellites launched so far", "evidence": row["evidence"]}]}
+    notice = almanac_status.apply("NavIC", [], reading(snapshot_), ["IRNSS-1D"])["operating"]["IRNSS-1D"]["notice"]
+    assert notice["face"] == "ISRO, 10 Apr 2026: not operational, planned to be decommissioned"
+    card = unescape(surfaces.calm_tile("IRNSS-1D", slot="left its slot", slot_status="bad",
+                                       operating={"value": "not usable", "source": "x"}, notice=notice))
+    assert notice["face"] + "." in card and f'href="{json.loads(row["evidence"])["source_link"]}"' in card
+    read = satellite_score.readings("NavIC", {"IRNSS-1D": 95.0}, reading(snapshot_), None)["IRNSS-1D"]
+    assert read["score"] == 0.0 and read["sources"] == [("ISRO, Satellites launched so far", json.loads(row["evidence"])["source_link"])]
+    assert facts.card_notice("orbit_gap.json: day=2026-12-25") is None and facts.card_notice(None) is None
+
+
+def test_the_overview_card_says_what_isro_said(real_day, monkeypatch):
+    """The card on the page, not one drawn by a test: the first build held ISRO's words and NavIC's Overview left them out."""
+    evidence = {row["entity"]: row for row in facts.assertions({})}["I004"]["evidence"]
+    with real_day.at():
+        snapshot_ = snapshot.read()["snapshot"]
+        row = next(row for row in snapshot_["decisions"] if (row["entity"], row["kind"]) == ("I004", settings.STATUS_KIND))
+        row.update(value="not usable", rule="rule_3_operator_list", source="ISRO, Satellites launched so far", evidence=evidence)
+        monkeypatch.setattr(snapshot, "read_for_page", lambda now=None: reading(snapshot_))
+        card = next(card for body in opened("Overview", scope="NavIC").get("html")
+                    for card in body.proto.body.split('<div class="tile ')[1:] if 'class="sat-name">IRNSS-1D' in card)
+    card = unescape(re.sub(r"<sup>\w+</sup>", "", card))   # the page writes a date as 10<sup>th</sup> Apr
+    assert "ISRO, 10 Apr 2026: not operational, planned to be decommissioned." in card
+    assert "Its operator marks it not usable" not in card and "We read no notices from ISRO" not in card
+    assert json.loads(evidence)["source_link"] in card

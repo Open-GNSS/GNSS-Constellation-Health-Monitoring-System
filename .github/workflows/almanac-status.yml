@@ -295,7 +295,7 @@ jobs:
       # One status per satellite, no number held twice, a source behind every value, counts as in the registry.
       - name: Check the record holds together
         id: content
-        if: steps.status_decisions.outcome == 'success' && steps.facts.outcome == 'success'
+        if: steps.status_decisions.outcome == 'success'
         run: |
           python scripts/almanac_status.py check --outbox "$ALMANAC_BRANCH_DIR/outbox/status"
           cd "$ALMANAC_BRANCH_DIR"
