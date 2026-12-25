@@ -169,7 +169,7 @@ def test_in_position_reads_where_the_satellite_is_not_how_fast_it_drifts(monkeyp
 
 
 @pytest.mark.parametrize("broadcast, score, words", [
-    ("bad", 95.0, "not flagged healthy in its broadcast"), ("silent", 95.0, "not flagged healthy in its broadcast"),
+    ("bad", 95.0, "not flagged healthy in its broadcast"), ("silent", 95.0, "in step in its plane, but silent: no navigation message"),
     ("ok", 80.0, "score 80.0: below 80")])   # 79.96, printed 80.0 (Grok, 23 Dec): the flag is not what drops it
 def test_the_last_step_blames_the_broadcast_flag_only_when_it_is_the_reason(broadcast, score, words):
     sats = [{"name": "G01", "group": "A", "score": score, "state": palette.SLOT_IN, "ok": False, "broadcast": broadcast}]

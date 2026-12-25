@@ -250,7 +250,8 @@ BROADCAST_GAP = {
         {"satellite": "IRNSS-1C", "signal_id": "I03", "record_epoch": None, "typical_km": None, "largest_km": None,
          "mostly": "", "note": "", "health": 130, "accuracy_m": 3.12},
         {"satellite": "IRNSS-1D", "signal_id": "I04", "record_epoch": None, "typical_km": None, "largest_km": None,
-         "mostly": "", "note": "not in the day's broadcast file", "health": None, "accuracy_m": None},
+         "mostly": "", "note": "not in the day's broadcast file", "health": None, "accuracy_m": None,
+         "silent": True},
     ],
     "leap_seconds": 18,
     "time_corrections": {"GPUT": -1.86, "GAGP": -0.32, "IRUT": 5.0},
@@ -269,13 +270,13 @@ def test_broadcast_health_accuracy_and_system_times_show_and_unhealthy_satellite
     irnss_1c = next(row for row in BROADCAST_GAP["satellites"] if row["satellite"] == "IRNSS-1C")
 
     assert "Broadcast health" in body and "Broadcast accuracy" in body
-    assert "healthy</b>" in body and "unhealthy (code 130)" in body and "not in the IGS broadcast file" in body
+    assert "healthy</b>" in body and "unhealthy (code 130)" in body and "no navigation message" in body
     assert "2.0 m" in body and "3.1 m" in body
     assert "System times from the IGS daily broadcast file: GPS−UTC -1.86 ns · Galileo−GPS -0.32 ns · 18 leap seconds" in body
     assert (
         "Broadcasting unhealthy: IRNSS-1C (I03). From the IGS broadcast file of 25 Oct; "
         "work in progress, not yet part of the score.", "warn") in posted
-    assert ("Not in the broadcast file: IRNSS-1D (I04).", "idle") in posted
+    assert ("No navigation message: IRNSS-1D (I04).", "warn") in posted
     assert "Broadcast health unhealthy (code 130)Broadcast accuracy 3.1 m" in _words(orbit_age.tag(
         BROADCAST_ROWS[1], status=irnss_1c))
 

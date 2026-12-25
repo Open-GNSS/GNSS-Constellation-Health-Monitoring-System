@@ -13,12 +13,14 @@ from evidence.registry_settings import (
     REGISTRY_DASHBOARD_SATELLITES_FILE,
     REGISTRY_DASHBOARD_SYSTEMS_FILE,
     REGISTRY_CLOCK_RECORD_FILE,
+    REGISTRY_IN_USE_FILE,
     REGISTRY_DIR,
     REGISTRY_DASHBOARD_TRACKED_SYSTEMS,
     REGISTRY_SATELLITES_FILE,
     REGISTRY_SIGHTINGS_FILE,
     NEW_ON_DASHBOARD_DAYS,
-    REGISTRY_LEFT_OUT_FILE
+    REGISTRY_LEFT_OUT_FILE,
+    REGISTRY_TEST_BLOCKS
 )
 
 LAUNCHED_WORDS_FORMAT = "Launched {day}"
@@ -171,6 +173,12 @@ def clock_record(constellation):
     return (lost, launched) if lost else None
 
 
+def in_use(constellation):
+    """{satellite name: its row of in_use.csv}: those a named source says are still in use."""
+    member, _ = _membership(constellation)
+    return {row["name"]: row for row in read_table(REGISTRY_IN_USE_FILE) if member(row["svn"])}
+
+
 def dashboard_satellites(constellation):
     """{'IRNSS-1B': 39635, ...}: the dashboard's name for each satellite it tracks in one
     constellation, to its catalogue number, in display order.
@@ -187,6 +195,12 @@ def dashboard_satellites(constellation):
 def dashboard_registry_rows(constellation):
     """{dashboard name: registry row} for the tracked satellites of one constellation the registry lists."""
     return {name: found for name, found in _tracked(constellation) if found}
+
+
+def test_satellites(constellation):
+    """Names of the tracked satellites of one constellation that were flown to test a design (REGISTRY_TEST_BLOCKS)."""
+    return {name for name, row in dashboard_registry_rows(constellation).items()
+            if row["block"].startswith(REGISTRY_TEST_BLOCKS)}
 
 
 def listed_longitude(slot):

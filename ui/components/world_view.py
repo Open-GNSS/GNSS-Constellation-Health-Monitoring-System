@@ -35,7 +35,7 @@ def _row_for(sat):
         return sat["status"]
     if "health" in sat or "note" in sat or "accuracy_m" in sat:
         return {"health": sat.get("health"), "signal_id": sat.get("signal_id"),
-                "accuracy_m": sat.get("accuracy_m"), "note": sat.get("note")}
+                "accuracy_m": sat.get("accuracy_m"), "note": sat.get("note"), "silent": sat.get("silent")}
     return {}
 
 
@@ -157,7 +157,7 @@ def payload(systems, gap=None, now=None):
             {"words": "healthy", "status": "ok", "colour": world_settings.HEALTH_COLOURS["ok"]},
             {"words": "unhealthy", "status": "bad", "colour": world_settings.HEALTH_COLOURS["bad"]},
             {"words": "some signals off", "status": "warn", "colour": world_settings.HEALTH_COLOURS["warn"]},
-            {"words": "not in the broadcast file, or no data", "status": "idle", "colour": world_settings.HEALTH_COLOURS["idle"]},
+            {"words": "silent, or no data", "status": "idle", "colour": world_settings.HEALTH_COLOURS["idle"]},
         ],
         "system_key": [{"name": system, "colour": palette.css(world_settings.SYSTEM_COLOURS.get(system, palette.FILL))}
                        for system in world_settings.SYSTEM_COLOURS],

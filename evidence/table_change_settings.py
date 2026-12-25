@@ -9,6 +9,7 @@ from evidence.registry_settings import (
     REGISTRY_DASHBOARD_SATELLITE_COLUMNS,
     REGISTRY_COLUMN_PLAIN_NAMES,
     REGISTRY_CLOCK_RECORD_COLUMNS,
+    REGISTRY_IN_USE_COLUMNS,
     REGISTRY_LEFT_OUT_COLUMNS,
     REGISTRY_SATELLITE_COLUMNS,
     REGISTRY_SIGNAL_ID_COLUMNS,
@@ -69,6 +70,9 @@ TABLES = {
     "registry/clock_record.csv": {
         "name": "Satellites that lost atomic clocks in orbit", "columns": REGISTRY_CLOCK_RECORD_COLUMNS, "key": ("svn",),
         "label": ("svn", "name"), "source": BY_HAND, "shows": {"Overview": "the clock record beside the clock score"}},
+    "registry/in_use.csv": {
+        "name": "Satellites a source says are still in use", "columns": REGISTRY_IN_USE_COLUMNS, "key": ("svn",),
+        "label": ("svn", "name"), "source": BY_HAND, "shows": {"Overview": "which satellites are silent, and which are no data"}},
 }
 
 # What a routine change is, in words, for the tables that have routine columns.

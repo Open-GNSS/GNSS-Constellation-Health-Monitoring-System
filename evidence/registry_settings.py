@@ -53,11 +53,20 @@ REGISTRY_SIGNALS_DECLARED_FILE = "signals_declared.csv"
 REGISTRY_SIGNALS_DECLARED_COLUMNS = ["constellation", "block", "kind", "name", "band_mhz", "access", "declared_by",
                                      "source_link", "note"]
 REGISTRY_LEFT_OUT_FILE = "left_out.csv"
+# The blocks (satellites.csv) of satellites flown to test a design, never part of the service: tracked, but not counted in
+# the constellation's score, silent or not. BDS-3S: "the experimental / validation constellation for BeiDou-3", five
+# satellites launched 2015 and 2016 (Wikipedia, List of BeiDou satellites, read 25 Dec 2026).
+REGISTRY_TEST_BLOCKS = ("BDS-3S",)
 REGISTRY_LEFT_OUT_COLUMNS = ["svn", "name", "reason", "source"]
 # Kept by hand: satellites that lost atomic clocks in orbit, each with what failed, when and a named source. The
 # constellation's page shows the count beside its clock score, which judges only today's satellites.
 REGISTRY_CLOCK_RECORD_FILE = "clock_record.csv"
 REGISTRY_CLOCK_RECORD_COLUMNS = ["svn", "name", "what", "when", "source_name", "source_link"]
+# Kept by hand: satellites a named source says are in use, for when our operating status does not know. Only
+# these, and those our operating status holds in service or not usable, are called silent when no broadcast file holds a
+# message from them; any other is no data (ui/system_summary.py).
+REGISTRY_IN_USE_FILE = "in_use.csv"
+REGISTRY_IN_USE_COLUMNS = REGISTRY_CLOCK_RECORD_COLUMNS
 NEW_ON_DASHBOARD_DAYS = 30  # a tracked satellite is shown as "new" on the dashboard for this many days
 
 # Built from the General Catalog of Artificial Space Objects (GCAT): owner and status per satellite.

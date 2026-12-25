@@ -43,23 +43,26 @@ HEAT_DRIFTING = "in its longitude deadband, but scores below 80 of 100 for longi
 HEAT_WEIGHT_HEAD = "Weight in score"
 HEAT_MEASURE = {"clock_steady": "clock"}   # a row's key where the score names that measure differently
 HEAT_NOT_SCORED = "shown, not scored"
-HEAT_SCALES = "multiplies the score: × {share:.2f}"   # the in-service row: the share in service over in service + not usable
+HEAT_SCALES = "multiplies the score: × {share:.2f}"   # the in-service row: the share in service (ui/almanac_status.py counts_in_service)
 HEAT_IN_SERVICE = ("in service", {"in service": ("ok", "in service"), "not usable": ("drop", "not usable, by its operator"),
                                    "unknown": ("idle", "no data"), None: ("idle", "status not read")})
+HEAT_SILENT = "silent: no navigation message"
+HEAT_TEST = "flown as a test: outside the score"
 # a status other than these (testing, spare, retired) is said in its own word, not as no data
 HEAT_SAYS = ("says healthy", {"ok": ("ok", "flags itself healthy"), "bad": ("drop", "flags itself unhealthy"),
-                              "silent": ("drop", "not in the broadcast file"), None: ("idle", "no broadcast check read")})
+                              "silent": ("drop", "silent: no navigation message"), None: ("idle", "no broadcast check read")})
 HEAT_MATCH = ("flag matches our check", {True: "its flag matches our count", False: "its flag and our count disagree",
                                          None: "no flag to compare"})
 HEAT_SET_ASIDE = "set aside: not scored"
 HEAT_KEY = [("ok", "passes"), ("drop", "fails"), ("idle", "not judged"), ("out", "set aside")]
 
-# Home headline (views/home.py _headline): the muted words after the big count and the four-part bar's legend labels.
+# Home headline (views/home.py _headline): the muted words after the big count and the five-part bar's legend labels.
 HEADLINE_IN_PLACE = "in service and in place, across {constellations}"
 HEADLINE_IN_PLACE_NO_READ = "healthy and in place, across {constellations}"   # no operating status read: no "in service"
 HEADLINE_BAR = [("ok", "in service, healthy and in place"), ("warn", "in service, not counted healthy"),
-                ("no", "not usable, by its operator"), ("none", "no data")]   # cross and dash: no card mark means otherwise
-HEADLINE_BAR_NO_READ = [("ok", "healthy and in place"), ("warn", "not counted healthy")]
+                ("silent", "silent: no navigation message"),   # an empty square; cross and dash: no card mark means otherwise
+                ("no", "not usable, by its operator"), ("none", "no data")]
+HEADLINE_BAR_NO_READ = [("ok", "healthy and in place"), ("warn", "not counted healthy"), ("silent", "silent: no navigation message")]
 
 # "Worth a look": the rules, in the order their findings are listed. {rule: (name, what it compares)}.
 RULES = {
@@ -89,7 +92,7 @@ EXPLAINED = {
 # "Need help reading this page?": the same order the whole dashboard follows. (icon in ui/icons.py MASKED, heading,
 # [(term, words, picture)]). A plain string among the points starts a group under that small heading. words is one
 # short line or a list of short bullets. picture, drawn before the term, is an icon name (ui/icons.py MASKED), a
-# state's mark ("mark:ok", "mark:warn", "mark:no", "mark:none": the bar's parts, ui/theme.css), "gauge" (a small score ring) or "weights" (the
+# state's mark ("mark:ok", "mark:warn", "mark:silent", "mark:no", "mark:none": the bar's parts, ui/theme.css), "gauge" (a small score ring) or "weights" (the
 # mission weights as bars, from ui/limits.py), or "" for none.
 HOW = [
     ("radar", "What is measured", [
@@ -122,16 +125,24 @@ HOW = [
                                                                 "the plane, is outside the limit (one in a medium orbit)"),
                                  ("Not in its listed plane", "the IGS satellite file lists it in another plane"),
                                  ("Score under 80", "its orbit or its dependability scores under 80 of 100"),
-                                 ("Not in the broadcast file", "nothing to show it healthy, which is not a fault found"),
                                  ("No slot to check against", "one in a medium orbit whose slot is not in our slot "
                                                               "table, is shared with a satellite nearer it, or is not "
                                                               "given; not a fault found"),
                                  ("Position not known, no score",
                                   "nothing to show it healthy, which is not a fault found")],
          "mark:warn"),
+        ("Silent: no navigation message", [("Means", "a source says it is in use, but neither the newest IGS daily broadcast file nor BKG's "
+                                                     "live copies hold a navigation message from it, so a receiver "
+                                                     "cannot use it; stations may still track its signal"),
+                                          ("Counted?", "in the total, never healthy; it scores 0 and counts as not in "
+                                                       "service in the constellation's score, which leaves a test satellite out"),
+                                          ("A late file", "is no data, not silence: a satellite the other file holds, or "
+                                                          "a constellation with no messages at all, is never called silent")],
+         "mark:silent"),
         ("Not usable, by its operator", [("Means", "the operating status we hold for it says not usable"),
                                          ("Counted?", "in the total, never healthy")], "mark:no"),
-        ("No data", [("Means", "we hold no operating status for it"),
+        ("No data", [("Means", "we hold no operating status for it, or it is set aside. One with no "
+                                 "navigation message stays here, with no score, when no source says it is in use"),
                      ("Counted?", "in the total, never healthy; not a fault found")], "mark:none"),
         "Key health attributes",
         ("Orbit kept", [("Means", "the satellite is on the orbit it was placed in"),
@@ -152,8 +163,9 @@ HOW = [
         ("In service", [("Means", "the operator has the satellite in service, by the operating status we hold for it"),
                         ("From", "the health flag the operator broadcasts, our check of a new satellite's first months, the "
                                  "satellite catalogue's retired list, and reasons written in our satellite registry"),
-                        ("In the score", "it scales the measured score by the share in service: in service over in "
-                                         "service and not usable; a satellite with no data is in neither")], "power"),
+                        ("In the score", "it scales the measured score by the share in service and not silent, "
+                                         "out of those in service, not usable and silent; one with no data, set "
+                                         "aside, still moving to its slot or flown as a test is in neither")], "power"),
         ("Says healthy", [("Means", "the broadcast health flag each satellite sends about itself"),
                           ("From", "BKG's hourly and real-time copies of the broadcast messages, read every 20 minutes (the IGS daily file where they have none)"),
                           ("In the score", "shown on an opened card, not multiplied into the score")], "broadcast"),
@@ -225,6 +237,7 @@ HOW_LINKS = {
     "flag matches our check": "What is measured",
     "in service, healthy and in place": "What is measured",
     "in service, not counted healthy": "What is measured",
+    "silent: no navigation message": "What is measured",
     "not usable, by its operator": "What is measured",
     "no data": "What is measured",
     "healthy and in place": "What is measured",
