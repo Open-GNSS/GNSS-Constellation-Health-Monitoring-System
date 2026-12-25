@@ -112,16 +112,17 @@ def _picked():
 
 
 def control(names, params, button=True):
-    """The range button and its panel, for the constellations `names` in view. Sets window_shown for the pages; with
-    button=False it does only that."""
+    """The range button and its panel, for the constellations `names` in view. Sets window_shown for the pages.
+    button=False: a page that offers no range reads the default one, whatever was chosen on another page."""
     today = datetime.now(timezone.utc).date()
     chosen = st.session_state.setdefault("window_days", DEFAULT_DAYS)
     first_of = firsts(names, chosen, params)
     first = max((f for f in first_of.values() if f), default=None)   # the span they all share
     held = held_days(first, today)
-    window_days = st.session_state["window_shown"] = shown(chosen, held)   # for display only: never written back
     if not button:
+        st.session_state["window_shown"] = shown(DEFAULT_DAYS, held)
         return
+    window_days = st.session_state["window_shown"] = shown(chosen, held)   # for display only: never written back
     fit = fit_line([name for name, f in first_of.items() if f == first], chosen, held)   # who holds the least
     with st.container(key="range"):
         label = f"Last {words(window_days)}" if held >= MIN_DAYS else ("Only " + words(held) if held else "No records yet")

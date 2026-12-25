@@ -475,7 +475,7 @@ def _nav(current, names, on_system, filtered, comparing):
                 st.segmented_control("Constellations", CONSTELLATIONS, selection_mode="multi",
                                      key="_compare_constellations", label_visibility="collapsed", on_change=_keep,
                                      args=("compare_constellations", "_compare_constellations"))
-            # after the gear: its bounds read this run's thresholds. No answer on Overview follows the range, so no button there
+            # after the gear: its bounds read this run's thresholds. Overview's answers are for today, over the default range
             time_range.control(names, st.session_state["params"], button=current.title != "Overview")
     if st.session_state["page"] != current.title:
         st.switch_page(next(p for p in pages() if p.title == st.session_state["page"]))

@@ -567,7 +567,7 @@ choose("all");   // the whole generation first: every satellite is followed, the
 // When every satellite tracked is in service the two choices show the same thing: the note says so, with no switch.
 if (SATS.length && DATA.notes.service === "" && SATS.every(s => s.service)) {   // "": the listing of who is in service was read
   $("mode").hidden = true;
-  const same = `All ${SATS.length} satellites tracked are in service`;
+  const same = `All ${SATS.filter(s => s.tracked).length} satellites tracked are in service`;
   DATA.notes.service = same; DATA.notes.all = [same, DATA.notes.all].filter(Boolean).join(" · ");
   $("note").textContent = DATA.notes[mode];
 }

@@ -1,4 +1,6 @@
 """The navigation under the top bar: the pages across every system and the systems first, then one system's pages."""
+import re
+
 import pytest
 import time_machine
 
@@ -77,8 +79,21 @@ def test_a_page_offers_only_the_controls_that_change_it():
 
     at = run(on("BeiDou-3 MEO", "Overview"))
     assert "nav_part" in keys(at) and "compare_toggle" in keys(at)
-    assert at.session_state["window_shown"] and not time_range_drawn(at)   # the pages still read the range chosen elsewhere
+    assert at.session_state["window_shown"] and not time_range_drawn(at)
     assert time_range_drawn(run(on("BeiDou-3", "Station-keeping")))
+
+
+def test_overview_reads_the_same_whatever_range_was_chosen_on_another_page():
+    """25 Dec: with no range button on Overview, 30 days carried over from Station-keeping could not be undone there."""
+    def overview(days):
+        def setup(at):
+            at.session_state["window_days"] = days
+            on("NavIC", "Overview")(at)
+        at = run(setup)
+        assert at.session_state["window_days"] == days   # the reader's range is kept for the pages that offer it
+        return [re.sub(r"<[^>]+>", "\n", part.proto.body) for part in at.get("html") if "@keyframes" not in part.proto.body]
+
+    assert overview(30) == overview(90)
 
 
 def time_range_drawn(at):

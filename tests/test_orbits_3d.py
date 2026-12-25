@@ -195,5 +195,6 @@ def test_an_igso_slot_is_its_daily_figure_eight_centred_on_the_slot():
 def test_when_every_satellite_tracked_is_in_service_the_switch_is_not_shown_and_the_note_says_so():
     page = orbit_view_html([], None, None)
 
-    assert "satellites tracked are in service" in page and "launched are in service" not in page
+    assert "All ${SATS.filter(s => s.tracked).length} satellites tracked are in service" in page   # not those drawn untracked
+    assert "launched are in service" not in page
     assert '$("mode").hidden = true' in page and ".seg[hidden] { display: none; }" in page   # a choice that changes nothing

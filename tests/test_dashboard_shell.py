@@ -341,20 +341,18 @@ def test_a_constellation_with_no_records_held_offers_no_preset_and_says_why():
     assert any("No orbit records are held yet." in body for body in htmls(at))
 
 
-def test_a_custom_start_sets_the_range_to_now_on_every_page():
+def test_a_custom_start_sets_the_range_to_now_on_every_page_that_offers_one():
     def pick(at):
-        _on("Station-keeping")(at)
-        at.run()
+        at.switch_page("views/station_keeping.py").run()
         at.date_input(key="_window_from").set_value(date(2026, 8, 20))
 
     at = run(pick)
-
-    assert at.session_state["window_days"] == 47 and any("47 days" in body for body in htmls(at))
-    at.session_state["page"] = "Overview"
-    with time_machine.travel(FROZEN, tick=False):   # the same frozen now as run(): the range ends at now
-        at.run()
-    assert not at.exception
-    assert any("47 days" in body and "20<sup>th</sup> Aug 2026 to 6<sup>th</sup> Oct 2026" in body for body in htmls(at))
+    assert at.session_state["window_days"] == at.session_state["window_shown"] == 47
+    for page, days in (("overview", time_range.DEFAULT_DAYS), ("geometry", 47)):   # Overview offers no range: the default one
+        with time_machine.travel(FROZEN, tick=False):   # the same frozen now as run(): the range ends at now
+            at.switch_page(f"views/{page}.py").run()
+        assert not at.exception and at.session_state["window_shown"] == days
+        assert at.session_state["window_days"] == 47   # the reader's own range is kept
 
 
 def test_a_preset_picked_on_the_wheel_sets_the_range():
