@@ -4,7 +4,15 @@ on:
   workflow_run:
     workflows: ["RINEX check"]
     types: [completed]
+  push:   # a fact approved in the registry reaches the pages now, not at the next RINEX check
+    branches: [main]
+    paths: ["registry/**"]
   workflow_dispatch:
+    inputs:
+      accept_many_changes:
+        description: "A person has looked: more satellites than usual really did change"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -163,7 +171,7 @@ jobs:
 
       - name: Decide
         if: steps.identity_build.outcome == 'success' && steps.identity.outcome == 'success' && steps.identity_build.outputs.deferred != 'true'
-        run: python scripts/almanac_status.py decide --outbox "$ALMANAC_BRANCH_DIR/outbox/status"
+        run: python scripts/almanac_status.py decide --outbox "$ALMANAC_BRANCH_DIR/outbox/status" ${{ inputs.accept_many_changes && '--accept-many' || '' }}
 
       - name: Save outbox after deciding
         if: always()
@@ -193,6 +201,26 @@ jobs:
           git diff --cached --quiet || git commit --quiet -m "$MESSAGE"
           git push --quiet --set-upstream origin "$ALMANAC_BRANCH" \
             || { git pull --rebase --quiet origin "$ALMANAC_BRANCH" && git push --quiet origin "$ALMANAC_BRANCH"; }
+
+      # The facts a person approved in registry/, in their own outbox with the registry token: failing here never stops
+      # status or risk, but the job and its report still fail. Every batch is on the branch before it is sent.
+      - name: Write registry facts
+        id: facts
+        if: steps.status_decisions.outcome == 'success'
+        continue-on-error: true
+        run: |
+          save() {
+            git -C "$ALMANAC_BRANCH_DIR" add -- outbox ':!outbox/*/snapshot-cache/**'
+            git -C "$ALMANAC_BRANCH_DIR" diff --cached --quiet \
+              || git -C "$ALMANAC_BRANCH_DIR" commit --quiet -m "Almanac facts outbox after $1"
+            git -C "$ALMANAC_BRANCH_DIR" push --quiet --set-upstream origin "$ALMANAC_BRANCH" \
+              || { git -C "$ALMANAC_BRANCH_DIR" pull --rebase --quiet origin "$ALMANAC_BRANCH" \
+                   && git -C "$ALMANAC_BRANCH_DIR" push --quiet origin "$ALMANAC_BRANCH"; }
+          }
+          for command in build send-facts decide send-decider; do
+            python scripts/almanac_facts.py "$command" --outbox "$ALMANAC_BRANCH_DIR/outbox/facts" || { save "$command"; exit 1; }
+            save "$command"
+          done
 
       # Risk reads the immutable snapshot in the status decider's receipt, then follows the same durable loop.
       - name: Read latest_gnss.json from orbit-data
@@ -263,11 +291,17 @@ jobs:
           git push --quiet --set-upstream origin "$ALMANAC_BRANCH" \
             || { git pull --rebase --quiet origin "$ALMANAC_BRANCH" && git push --quiet origin "$ALMANAC_BRANCH"; }
 
+      # One status per satellite, no number held twice, a source behind every value, counts as in the registry.
+      - name: Check the record holds together
+        id: content
+        if: steps.status_decisions.outcome == 'success' && steps.facts.outcome == 'success'
+        run: python scripts/almanac_status.py check --outbox "$ALMANAC_BRANCH_DIR/outbox/status"
+
       - name: Tell Healthchecks.io how almanac-write went
         if: always()
         env:
           KEY: ${{ secrets.HEALTHCHECKS_PING_KEY }}
-          OUTCOME: ${{ job.status == 'success' && steps.identity.outcome != 'failure' && steps.identity_build.outcome != 'failure' && '0' || '1' }}
+          OUTCOME: ${{ job.status == 'success' && steps.identity.outcome != 'failure' && steps.identity_build.outcome != 'failure' && steps.facts.outcome != 'failure' && '0' || '1' }}
         run: |
           if [ -z "$KEY" ]; then
             echo "Not reported to Healthchecks.io: no key."
@@ -278,8 +312,8 @@ jobs:
             | curl -fsS -m 10 --retry 3 --data-binary @- "https://hc-ping.com/$KEY/almanac-write/$OUTCOME?create=1" \
             || echo "::warning::Healthchecks.io did not take this report."
 
-      - name: Fail if identity failed
-        if: steps.identity.outcome == 'failure' || steps.identity_build.outcome == 'failure'
+      - name: Fail if identity or the registry facts failed
+        if: steps.identity.outcome == 'failure' || steps.identity_build.outcome == 'failure' || steps.facts.outcome == 'failure'
         run: |
-          echo "::error::The identity sync failed (see Build identity / Send identity): today's status went on; identity needs a look."
+          echo "::error::The identity sync or the registry facts failed (see those steps): today's status went on; they need a look."
           exit 1

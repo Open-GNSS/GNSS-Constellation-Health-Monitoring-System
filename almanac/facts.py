@@ -1,0 +1,44 @@
+"""Facts a person approves in registry/: the rows the Almanac is told, and the one way pages and jobs read them back."""
+import json
+import logging
+from datetime import datetime
+from typing import NamedTuple
+
+from almanac import settings, snapshot as almanac_snapshot
+from evidence.registry_settings import REGISTRY_DECLARED_USE_FILE
+from evidence.registry_tables import read_table
+
+LOG = logging.getLogger(__name__)
+
+
+class Fact(NamedTuple):
+    file: str       # the registry table a person approves
+    constant: str   # its name in evidence/registry_settings.py: nothing else may read it (tests/test_almanac_facts.py)
+    source: str
+    value: str      # the column the fact's value is in
+
+
+FACTS = {settings.DECLARED_USE_KIND: Fact(REGISTRY_DECLARED_USE_FILE, "REGISTRY_DECLARED_USE_FILE",
+                                          settings.ISRO_SOURCE, "what")}
+
+
+def assertions(observed_at):
+    """What the registry says now; observed_at is {kind: when its table last changed}."""
+    return [{"ref": f"{row['svn']}/{kind}/{fact.source}", "entity": row["svn"], "kind": kind, "value": row[fact.value],
+             "valid_from": datetime.strptime(row["when"], "%d %b %Y").strftime("%Y-%m-%dT%H:%M:%SZ"), "valid_to": None,
+             "observed_at": observed_at.get(kind), "basis": "reported", "method": None, "source": fact.source,
+             "evidence": json.dumps({"file": f"registry/{fact.file}", **row}, sort_keys=True, ensure_ascii=False),
+             "evidence_sha256": None}
+            for kind, fact in FACTS.items() for row in read_table(fact.file)]
+
+
+def held(kind, snapshot):
+    """{entity: the approved row behind the value the Almanac holds}. With no snapshot, or one from before this kind
+    was first written, the same rows straight from the checkout: a page never loses a fact because the Almanac is down."""
+    decided = almanac_snapshot.current(snapshot, kind)
+    if decided:
+        try:
+            return {entity: json.loads(row["evidence"]) for entity, row in decided.items() if row["value"] != "unknown"}
+        except (KeyError, TypeError, ValueError) as error:
+            LOG.warning("almanac fact %s: evidence not readable, the registry's rows stand in: %s", kind, error)
+    return {row["entity"]: json.loads(row["evidence"]) for row in assertions({}) if row["kind"] == kind}

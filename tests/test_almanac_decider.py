@@ -128,3 +128,35 @@ def test_a_new_rule_version_re_decides_even_when_value_and_rule_are_unchanged():
     newer = {**context(), "rule_version": str(int(settings.RULE_VERSION) + 1)}
     again = decider.decide([assertion(99)], current, newer)
     assert again and all(row["rule_version"] == newer["rule_version"] and row["supersedes"] in (10, 11) for row in again)
+
+
+def test_a_new_notice_or_rule_with_the_same_word_never_moves_the_start():
+    """25 Dec: 122 satellites read "in service from 25 Dec" after a rule change; their unbroken record starts 16 Dec."""
+    held = {"id": 7, "value": "in service", "rule": "rule_3_broadcast_health", "rule_version": "3",
+            "valid_from": "2026-12-25T05:59:00Z", "since": "2026-12-16T00:00:00Z"}
+    row = {**assertion(1, settings.BROADCAST_LIVE_SOURCE, "in service"), "valid_from": "2026-12-25T08:00:00Z"}
+    result = status_decision([row], {settings.STATUS_KIND: {"G001": held}})
+    assert (result["valid_from"], result["supersedes"]) == ("2026-12-16T00:00:00Z", 7)
+
+
+def test_a_start_already_right_is_left_alone_and_a_wrong_one_is_put_right_once():
+    row = {**assertion(1, settings.BROADCAST_LIVE_SOURCE, "in service"), "valid_from": "2026-12-25T08:00:00Z"}
+    held = {"id": 7, "value": "in service", "rule": "rule_3_broadcast_health", "rule_version": settings.RULE_VERSION,
+            "valid_from": "2026-12-25T05:59:00Z", "since": "2026-12-16T00:00:00Z"}
+    decide = lambda now: [d for d in decider.decide([row], {settings.STATUS_KIND: {"G001": now}}, context())   # noqa: E731
+                          if d["kind"] == settings.STATUS_KIND]
+    assert [d["valid_from"] for d in decide(held)] == ["2026-12-16T00:00:00Z"]
+    assert decide({**held, "valid_from": "2026-12-16T00:00:00Z"}) == []
+
+
+def test_a_changed_word_starts_when_its_own_source_says():
+    held = {"id": 7, "value": "not usable", "rule": "rule_3_broadcast_health", "rule_version": settings.RULE_VERSION,
+            "valid_from": "2026-12-20T00:00:00Z", "since": "2026-12-16T00:00:00Z"}
+    row = {**assertion(1, settings.BROADCAST_LIVE_SOURCE, "in service"), "valid_from": "2026-12-25T08:00:00Z"}
+    assert status_decision([row], {settings.STATUS_KIND: {"G001": held}})["valid_from"] == "2026-12-25T08:00:00Z"
+
+
+def test_no_data_keeps_its_start_too():
+    held = {"id": 7, "value": "unknown", "rule": "rule_6_unknown", "rule_version": settings.RULE_VERSION,
+            "valid_from": "2026-12-25T00:00:00Z", "since": "2026-12-16T00:00:00Z"}
+    assert status_decision([], {settings.STATUS_KIND: {"G001": held}})["valid_from"] == "2026-12-16T00:00:00Z"

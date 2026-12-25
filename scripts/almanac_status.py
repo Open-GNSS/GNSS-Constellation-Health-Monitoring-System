@@ -16,7 +16,7 @@ import requests
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from almanac import client, decider, gsc, nanu, settings, snapshot, status  # noqa: E402
+from almanac import client, content_check, decider, gsc, nanu, settings, snapshot, status  # noqa: E402
 from analysis import commissioning  # noqa: E402
 from analysis.drift_analysis import calculate_longitudinal_drift  # noqa: E402
 from data.orbit_history import get_data_file_path  # noqa: E402
@@ -264,6 +264,17 @@ def read_inputs(orbit_gap_url, *, gsc_dir=None, gsc_get=requests.get, nanu_dir=N
             "orbit_gap_bytes": raw, "gap": gap, "gsc": gsc_input, "nanu": nanu_input, "observed_at": observed}
 
 
+def keep_context(outbox, name, context):
+    """Keep what the decider needs beside the batch of this key: its rules, sources and whom they cover."""
+    path, body = Path(outbox) / "contexts" / f"{name}.json", _json_bytes(context)
+    if path.exists() and path.read_bytes() != body:
+        raise RuntimeError("Same assertions have different decision context; the assertions-only key cannot identify both")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    spare = path.with_suffix(".tmp")
+    spare.write_bytes(body)
+    spare.replace(path)
+
+
 def build(outbox, orbit_gap_url=ORBIT_GAP_URL, *, gsc_dir=None, gsc_get=requests.get, nanu_dir=None):
     started = _now()
     inputs = read_inputs(orbit_gap_url, gsc_dir=gsc_dir, gsc_get=gsc_get, nanu_dir=nanu_dir)
@@ -285,14 +296,7 @@ def build(outbox, orbit_gap_url=ORBIT_GAP_URL, *, gsc_dir=None, gsc_get=requests
     # This is local replay context, never an extra field sent to the write API.
     context = {**rules, "tracked": sorted(row["svn"] for row in inputs["dashboard_rows"]),
                "observed_at": observed}
-    context_path = Path(outbox) / "contexts" / f"{digest}.json"
-    body = _json_bytes(context)
-    if context_path.exists() and context_path.read_bytes() != body:
-        raise RuntimeError("Same assertions have different decision context; the assertions-only key cannot identify both")
-    context_path.parent.mkdir(parents=True, exist_ok=True)
-    spare = context_path.with_suffix(".tmp")
-    spare.write_bytes(body)
-    spare.replace(context_path)
+    keep_context(outbox, digest, context)
     already = client.held(outbox, batch["idempotency_key"])   # a rerun over the same inputs: already queued or sent
     return already or client.enqueue(outbox, batch)
 
@@ -311,7 +315,33 @@ def send_decider(outbox):
     return client.replay(_decider_outbox(outbox), client.token("decider"))
 
 
-def decide(outbox, session=None, *, engine="status"):
+def starts(decided):
+    """{(entity, kind): (id, start)} over the decider's own sent batches: when the current operating status or lifecycle
+    phase began, the earliest start in its unbroken run of the same value. A new rule, notice or message that says the
+    same word is a new decision, never a new start."""
+    held = {}
+    for batch, receipt in sorted(decided, key=lambda pair: pair[1]["run_id"]):
+        for row in batch["decisions"]:
+            if row["kind"] not in settings.RULE_TABLES:
+                continue
+            key, start = (row["entity"], row["kind"]), row["valid_from"]
+            before = held.get(key)
+            if before and before["id"] == row["supersedes"] and before["value"] == row["value"]:
+                start = min(start, before["start"])
+            held[key] = {"id": receipt["decisions"][row["ref"]], "value": row["value"], "start": start}
+    return {key: (row["id"], row["start"]) for key, row in held.items()}
+
+
+def too_many(decisions, current):
+    """The satellites whose operating status would change, when they are more than one run ever changes; else []."""
+    held = current.get(settings.STATUS_KIND, {})
+    changed = [f"{row['entity']} {held[row['entity']]['value']} -> {row['value']}" for row in decisions
+               if row["kind"] == settings.STATUS_KIND and row["entity"] in held
+               and held[row["entity"]]["value"] != row["value"]]
+    return changed if len(changed) > settings.MAX_STATUS_CHANGES else []
+
+
+def decide(outbox, session=None, *, engine="status", accept_many=False):
     """Queue (never send) one decision batch for the newest engine run not yet decided.
 
     Only the newest: an older undecided run is covered by it (the engine re-asserts everything every run), so stale
@@ -337,20 +367,38 @@ def decide(outbox, session=None, *, engine="status"):
     started = _now()
     context = json.loads((Path(outbox) / "contexts" / f"{batch['idempotency_key'].split(':', 1)[1]}.json").read_bytes())
     rows = [{**row, "id": receipt["assertions"][row["ref"]]} for row in batch["assertions"]]
-    current = {kind: snapshot.current(snap, kind) for kind in (*settings.RULE_TABLES, settings.RISK_KIND)
+    current = {kind: snapshot.current(snap, kind) for kind in (*settings.RULE_TABLES, *settings.FACT_RULES, settings.RISK_KIND)
                if kind in context}
+    for (entity, kind), (number, start) in starts(decided).items():
+        if current.get(kind, {}).get(entity, {}).get("id") == number:
+            current[kind][entity] = {**current[kind][entity], "since": start}
     decisions = decider.decide(rows, current, context)
+    if not accept_many and (changed := too_many(decisions, current)):
+        raise RuntimeError(f"{len(changed)} operating statuses would change in one run, more than {settings.MAX_STATUS_CHANGES}: "
+                           f"nothing is decided until a person runs this job with accept_many_changes. {'; '.join(changed)}")
     decision_batch = {"idempotency_key": key, "decisions": decisions,
                       "run": {"job": settings.DECIDER_JOB, "code_version": _git("rev-parse", "HEAD"),
                               "started_at": started, "finished_at": _now(), "result": "ok"}}
     return client.enqueue(decider_outbox, decision_batch)
 
 
+def check(outbox, session=None):
+    """[what is wrong] in the newest snapshot this job's receipts name (almanac/content_check.py)."""
+    outboxes = Path(outbox).parent
+    receipts = [receipt for name in ("registry", "status", "decider", "risk", "facts")
+                for _, receipt in client.sent(outboxes / name)]
+    newest = max((receipt["snapshot"] for receipt in receipts), key=lambda snap: snap["version"])
+    snap = snapshot.fetch_exact(newest["version"], newest["sha256"], session=session)
+    return content_check.problems(snap, {row["svn"] for row in read_table(REGISTRY_DASHBOARD_SATELLITES_FILE)},
+                                  {row["svn"] for name in (REGISTRY_SATELLITES_FILE, REGISTRY_SIGHTINGS_FILE)
+                                   for row in read_table(name)})
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
     # The workflow pushes the outbox branch between steps, so every batch is on the branch before it is sent.
-    for command in ("build", "send-status", "decide", "send-decider"):
+    for command in ("build", "send-status", "decide", "send-decider", "check"):
         sub = commands.add_parser(command)
         sub.add_argument("--outbox", type=Path, required=True)
         if command == "build":
@@ -360,13 +408,19 @@ def main(argv=None):
             sub.add_argument("--gsc-dir", type=Path, help="constellation-information.html and nagu-<n>.txt for a trial run")
             sub.add_argument("--nanu-dir", type=Path,
                              help="current_opsadvisory.oa1, current_nanu.nnu and <number>.nnu for a trial run")
+        if command == "decide":
+            sub.add_argument("--accept-many", action="store_true", help="a person has looked: more changes than usual are right")
     args = parser.parse_args(argv)
     try:
         if args.command == "build":
             print(build(args.outbox, args.orbit_gap_file or args.orbit_gap_url, gsc_dir=args.gsc_dir,
                         nanu_dir=args.nanu_dir))
         elif args.command == "decide":
-            print(decide(args.outbox) or "nothing to decide")
+            print(decide(args.outbox, accept_many=args.accept_many) or "nothing to decide")
+        elif args.command == "check":
+            if wrong := check(args.outbox):
+                raise RuntimeError("The record does not hold together: " + "; ".join(wrong))
+            print("the record holds together")
         else:
             for receipt in (send_status if args.command == "send-status" else send_decider)(args.outbox):
                 print(json.dumps(receipt, sort_keys=True))

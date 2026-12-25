@@ -1,9 +1,9 @@
 """The snapshot's satellite status, counts and words, shared by Home and Overview."""
 from datetime import datetime, timezone
 
-from almanac import nanu
+from almanac import facts, nanu, settings
 from almanac import snapshot as almanac_snapshot
-from evidence.registry_tables import dashboard_registry_rows, in_use
+from evidence.registry_tables import dashboard_registry_rows
 from ui.overview_settings import (OPERATING_AS_OF_WORDS, OPERATING_NO_TIME_WORDS, OPERATING_NOT_READ_WORDS,
                                   OPERATING_NOT_REFRESHED_WORDS)
 
@@ -119,14 +119,21 @@ def in_service_names(constellation, reading):
     return {name for name, svn in identities.items() if operating.get(svn, {}).get("value") == "in service"}
 
 
+def declared_in_use(constellation, reading):
+    """{satellite name: what a named source declares of it}, for those it says are in use."""
+    declared = facts.held(settings.DECLARED_USE_KIND, reading["snapshot"])
+    return {name: declared[svn] for name, svn in svns(constellation, reading["snapshot"]).items()
+            if declared.get(svn, {}).get("in_use") == "yes"}
+
+
 def known_in_use(constellation, reading):
-    """Names a source accounts for: operating status in service or not usable, or listed in registry/in_use.csv. Only
+    """Names a source accounts for: operating status in service or not usable, or declared in use by a source. Only
     one of these is called silent when no broadcast file holds a message from it. Any other is no data: that it should
     be sending would be our assumption (the founder, 25 Dec 2026)."""
     operating = almanac_snapshot.current(reading["snapshot"], "operating_status")
     held = {name for name, svn in svns(constellation, reading["snapshot"]).items()
             if operating.get(svn, {}).get("value") in ("in service", "not usable")}
-    return held | set(in_use(constellation))
+    return held | set(declared_in_use(constellation, reading))
 
 
 def combine(parts):

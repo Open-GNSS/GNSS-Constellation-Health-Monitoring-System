@@ -494,7 +494,7 @@ def test_identity_failing_never_stops_todays_status_in_the_workflow():
     assert "continue-on-error: true" in steps["Build identity"] and "continue-on-error: true" in steps["Send identity"]
     assert "\n        if:" not in steps["Read orbit_gap.json from orbit-checks"]
     assert "\n        if:" not in steps["Build status outbox"]
-    assert "identity_build" in steps["Fail if identity failed"]
+    assert "identity_build" in steps["Fail if identity or the registry facts failed"]
     for name in ("Send status outbox", "Send any decision batch left waiting", "Decide", "Send decisions"):
         assert "steps.identity_build.outcome == 'success' && steps.identity.outcome == 'success'" in steps[name], name
     assert not (settings_root() / ".github/workflows/almanac-identity.yml").exists()   # one identity writer, never two
@@ -618,3 +618,47 @@ def test_an_identity_build_put_off_tells_the_workflow_so_status_waits(monkeypatc
     steps = {block.split("\n", 1)[0].strip(): block for block in text.split("      - name: ")[1:]}
     for name in ("Send status outbox", "Send any decision batch left waiting", "Decide", "Send decisions"):
         assert "steps.identity_build.outputs.deferred != 'true'" in steps[name], name
+
+
+def _decided(run_id, *rows):
+    """One sent decision batch and its receipt: rows are (id, entity, value, valid_from, supersedes)."""
+    return ({"decisions": [{"ref": f"{e}/s", "entity": e, "kind": settings.STATUS_KIND, "value": v, "valid_from": at,
+                            "supersedes": before} for _, e, v, at, before in rows]},
+            {"run_id": run_id, "decisions": {f"{e}/s": i for i, e, _, _, _ in rows}})
+
+
+def test_a_start_is_the_earliest_of_the_unbroken_run_of_the_same_value():
+    batches = [_decided(3, (30, "G001", "in service", "2026-12-25T00:00:00Z", 20), (31, "C019", "in service", "2026-12-25T00:00:00Z", 21)),
+               _decided(1, (10, "G001", "in service", "2026-12-16T00:00:00Z", None), (11, "C019", "in service", "2026-12-16T00:00:00Z", None)),
+               _decided(2, (20, "G001", "in service", "2026-12-18T00:00:00Z", 10), (21, "C019", "not usable", "2026-12-22T00:00:00Z", 11))]
+    assert script.starts(batches) == {("G001", settings.STATUS_KIND): (30, "2026-12-16T00:00:00Z"),
+                                      ("C019", settings.STATUS_KIND): (31, "2026-12-25T00:00:00Z")}   # its value changed between
+
+
+def test_a_batch_missing_from_the_branch_breaks_the_run_rather_than_guessing():
+    batches = [_decided(1, (10, "G001", "in service", "2026-12-16T00:00:00Z", None)),
+               _decided(3, (30, "G001", "in service", "2026-12-25T00:00:00Z", 20))]
+    assert script.starts(batches)["G001", settings.STATUS_KIND] == (30, "2026-12-25T00:00:00Z")
+
+
+def test_more_changes_than_a_run_ever_makes_stop_it_until_a_person_accepts(api, monkeypatch, tmp_path):
+    fake_inputs(monkeypatch)
+    outbox = tmp_path / "status"
+    script.build(outbox)
+    script.send_status(outbox)
+    monkeypatch.setattr(settings, "MAX_STATUS_CHANGES", 0)
+    api.snap["decisions"] = [{"id": 5, "entity": "E201", "kind": settings.STATUS_KIND, "value": "spare", "rule": "x",
+                              "rule_version": "4", "valid_from": AT, "evidence": None}]
+    with pytest.raises(RuntimeError, match="E201 spare -> "):
+        script.decide(outbox)
+    assert not list((tmp_path / "decider" / settings.OUTBOX).glob("*.json"))   # nothing queued: yesterday's stands
+    assert script.decide(outbox, accept_many=True)
+
+
+def test_registry_facts_never_stop_status_or_risk_and_always_report():
+    text = (settings_root() / ".github/workflows/almanac-status.yml").read_text()
+    block = text.split("      - name: Write registry facts")[1].split("      - name: ")[0]
+    assert "continue-on-error: true" in block and block.index('save "$command"') < block.index("done")
+    assert "steps.facts.outcome != 'failure'" in text.split("Tell Healthchecks.io how almanac-write went")[1]
+    risk = text.split("      - name: Build risk outbox")[1].split("      - name: ")[0]
+    assert "facts" not in risk.split("run:")[0]

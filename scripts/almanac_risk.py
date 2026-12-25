@@ -167,14 +167,7 @@ def build(outbox, orbit_file):
     batch = {"idempotency_key": f"risk:{digest}", "assertions": rows,
              "run": {"job": settings.RISK_JOB, "code_version": status_job._git("rev-parse", "HEAD"),
                      "started_at": observed, "finished_at": observed, "result": "ok"}}
-    context_path = Path(outbox) / "contexts" / f"{digest}.json"
-    body = _json_bytes(context)
-    if context_path.exists() and context_path.read_bytes() != body:
-        raise RuntimeError("Same risk key has different decision context")
-    context_path.parent.mkdir(parents=True, exist_ok=True)
-    spare = context_path.with_suffix(".tmp")
-    spare.write_bytes(body)
-    spare.replace(context_path)
+    status_job.keep_context(outbox, digest, context)
     return client.held(outbox, batch["idempotency_key"]) or client.enqueue(outbox, batch)
 
 
