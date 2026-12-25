@@ -52,19 +52,23 @@ ORBIT_DATA_URL = "https://raw.githubusercontent.com/Open-GNSS/GNSS-Constellation
 HOME_COUNT_EVERY = timedelta(hours=8)
 # A scheduled or manual run does not download from these sites when the archive's run log shows a run asked them less
 # than the site's FULL minimum gap ago (CelesTrak's rule is strict, and it blocked us on 17 Oct). This also keeps a manual
-# run of the orbital group from asking CelesTrak again right after a scheduled one. Runs start 2 hours apart give or take
-# a few seconds, so one that starts up to RUN_EARLY_WAIT inside the gap waits it out and then asks (16 to 25 Dec: 33 of
-# 102 runs skipped, 31 of them 25 s early or less); one that starts earlier than that is skipped.
+# run of the orbital group from asking CelesTrak again right after a scheduled one. One that starts up to RUN_EARLY_WAIT
+# inside the gap waits it out and then asks; one that starts earlier than that is skipped. The gap is never shortened.
+# 3 minutes covers the run after one that timed out. That one starts up to 156 s inside the gap: 120 s for the timed-out
+# request (REQUEST_TIMEOUT_SECONDS to connect, then again to read), 35 s between the earliest and latest usual start
+# (46 to 81 s after :15, 16 to 25 Dec) and 1 s because the log cuts to the second. The rest is for a timed-out run that
+# had itself waited. At 60 s, one miss on 25 Dec cost two copies: the next run was 76 s inside.
 RUN_GATED_SITES = ("celestrak.org",)
-RUN_EARLY_WAIT = timedelta(seconds=60)
+RUN_EARLY_WAIT = timedelta(minutes=3)
 DEFAULT_MIN_GAP = timedelta(seconds=5)  # any other site: no stated limit, so a polite pause
 # The most one run of a group may spend waiting out gaps, so it ends well inside archive.yml's 30-minute fetch step.
 RUN_WAIT_BUDGET = timedelta(minutes=15)
 
 DOWNLOAD_TRIES = 3                # a failed download is tried this many times in one run...
 # CelesTrak is asked once a run (its 2-hour rule), so one timeout is one missed copy. An orbital run that misses it
-# does not fail when the run that last asked CelesTrak got its copy no more than this long ago (runs skip CelesTrak
-# when started just inside its 2 hours, so good copies are 2 to 4 hours apart); a second miss in a row fails.
+# does not fail when the run that last asked CelesTrak got its copy no more than this long ago (a run
+# started over RUN_EARLY_WAIT inside the 2 hours skips CelesTrak, so good copies are 2 to 4 hours apart); a second miss
+# in a row fails.
 ORBITAL_ONE_MISS_WITHIN = timedelta(hours=6)
 WAIT_BETWEEN_TRIES_SECONDS = 60   # ...with this wait between, unless that is shorter than the source's gap: then once
 RETRY_STATUSES = (429, 500, 502, 503, 504)  # replies worth another try; any other reply is the source's answer
