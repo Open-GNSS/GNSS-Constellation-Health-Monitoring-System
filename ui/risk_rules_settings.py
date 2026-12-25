@@ -25,13 +25,13 @@ SCORE_WHY = ("The score says how much working service you can count on. Health i
              "how much of that we can expect to keep, so the two multiply.")
 SCORE_ROWS = (
     ("Health", "today's orbit score, as measured"),
-    ("Dependability", "100 × (1 − chance × loss)"),
+    ("Dependability", "100 × (1 − chance × loss); 0 for one its operator marks not usable or retired: nobody can count on it"),
     ("Chance", None),   # from RISK_CHANCE
     ("Loss", "the share of place and time with a position that goes if it alone stops, from the daily coverage file"),
     ("Score", "Health × Dependability ÷ 100; with no data for Dependability, Health alone, and the card says why"),
     ("Why multiply", SCORE_WHY + " An average would give a dead satellite that is brand new 50."),
-    ("Status", "silent, not usable or retired is said beside the score and never changes it; such a satellite never "
-               "counts as healthy or in use, whatever its score"),
+    ("Silent", "said beside the score and never changes it; a silent satellite never counts as healthy or in use, whatever "
+               "its score"),
     ("A constellation's", "its health, the checks on its satellites times the share in use, times the Dependability of every "
                           "satellite in use, multiplied together and rounded once"),
 )

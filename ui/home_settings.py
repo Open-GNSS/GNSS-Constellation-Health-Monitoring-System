@@ -143,7 +143,8 @@ HOW = [
                                                           "a constellation with no messages at all, is never called silent")],
          "mark:silent"),
         ("Not usable, by its operator", [("Means", "the operating status we hold for it says not usable"),
-                                         ("Counted?", "in the total, never healthy or in use, whatever its own score")], "mark:no"),
+                                         ("Counted?", "in the total, never healthy or in use"),
+                                         ("Its own score", "0: nobody can count on it, so its dependability is 0")], "mark:no"),
         ("No data", [("Means", "we hold no operating status for it, or it is set aside. One with no "
                                  "navigation message stays here, with no score, when no source says it is in use"),
                      ("Counted?", "in the total, never healthy; not a fault found")], "mark:none"),

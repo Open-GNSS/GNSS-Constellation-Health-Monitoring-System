@@ -133,7 +133,7 @@ def score_from(parts, usable=None, dependability=None):
 
 def _measures(sats, system):
     """{"orbit", "station", "clock", "care": (how many pass, how many were judged), "clock_typical_ns", "score",
-    "kept_score", "score_parts", "usable", "usable_part", "health", "dependability"} over `sats`: the four measures
+    "kept_score", "score_parts", "usable", "usable_part", "health", "dependability", "score_rule"} over `sats`: the four measures
     counted ("care" is the burn record), the middle of the satellites' typical clock steps (None when no clock was
     heard), and the score (score_from()): health, the measured checks scaled by the share in service, a silent satellite
     counting as not, × dependability: (every satellite in use's own multiplied together, in %, or None when none is
@@ -145,7 +145,8 @@ def _measures(sats, system):
     typical = [sat["clock"]["typical_step_ns"] for sat in sats
                if sat.get("clock") and sat["clock"].get("typical_step_ns") is not None]
     counts = {"orbit": count("orbit"), "station": count("station"), "clock": count("clock_steady"),
-              "care": count("care"), "clock_typical_ns": median(typical) if typical else None}
+              "care": count("care"), "clock_typical_ns": median(typical) if typical else None,
+              "score_rule": satellite_score.RULE}
     _, counts["score_parts"] = score_of(counts, system)
     judged = [in_service for sat in sats if (in_service := almanac_status.counts_in_service(sat)) is not None]
     # A day whose file held none of this constellation gives no satellite a status: that is no data, not 0 in service,

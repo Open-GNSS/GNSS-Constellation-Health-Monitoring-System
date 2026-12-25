@@ -123,7 +123,8 @@ source says is in use (operating status in service or not usable, or `declared_u
 navigation message in BKG's live copies, when they cover its constellation for the whole day; when they do not, nor in the
 newest IGS daily broadcast file, which held its constellation. That file says so alone for 3 days, and for as long as the
 live copies hold others of the constellation: a silence already known stands until the satellite is heard. A
-file that is late, unreadable or a few hours long makes no satellite silent. Silent never changes a satellite's own score
+file that is late, unreadable or a few hours long makes no satellite silent. A satellite its operator marks not usable or
+retired has a dependability of 0, so it scores 0. Silent never changes a satellite's own score
 (`ui/satellite_score.py`: health × dependability): it is said beside it, and the satellite counts as neither healthy nor in
 use. One with no
 navigation message that no source says is in use is no data: no score, and outside the share. The daily

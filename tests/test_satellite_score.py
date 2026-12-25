@@ -1,4 +1,4 @@
-"""A satellite's score is its health × its dependability, whatever its status (ui/satellite_score.py), and the share of the
+"""A satellite's score is its health × its dependability (ui/satellite_score.py), and the share of the
 service that goes with each satellite (ui/coverage_loss.py)."""
 import json
 import re
@@ -72,22 +72,33 @@ def test_chance_times_loss():
 
 
 @pytest.mark.parametrize("word, used", [("high", 1.27), ("moderate", 0.86), ("low", 0.2)])
-@pytest.mark.parametrize("status, more", [("not usable", {"value": "not usable"}), ("silent", {"value": "unknown", "unheard": SILENT}),
-                                          ("silent", {"unheard": SILENT})])
-def test_a_status_is_beside_the_number_and_never_changes_it(status, more, word, used):
+@pytest.mark.parametrize("more", [{"value": "unknown", "unheard": SILENT}, {"unheard": SILENT}])
+def test_silent_is_beside_the_number_and_never_changes_it(more, word, used):
     """The founder, 25 Dec: "being silent is something else and should be differentiated as such"."""
     working, read = _read(word=word, used=used), _read(word=word, used=used, **more)
-    assert working["status"] == "" and read["status"] == status and read["says"]
+    assert working["status"] == "" and read["status"] == "silent" and read["says"]
     assert [read[key] for key in ("score", "health", "dependability", "why")] == [
         working[key] for key in ("score", "health", "dependability", "why")]
     assert _read(None, **more)["score"] is None
 
 
-def test_one_not_in_the_coverage_file_has_no_data_for_dependability_not_a_loss_of_0():
-    for more in ({"value": "not usable"}, {"value": "unknown", "unheard": SILENT}):
-        read = _read(67.0, loss={**_loss(1.0), "by_satellite": {}}, **more)
-        assert (read["score"], read["dependability"], read["lost"]) == (67.0, None, "")
-        assert "not among the satellites counted" in read["missing"]
+@pytest.mark.parametrize("value", ["not usable", "retired"])
+@pytest.mark.parametrize("loss", [_loss(1.0), _loss(0.0), None])
+def test_one_its_operator_switched_off_has_a_dependability_and_a_score_of_0(value, loss):
+    """The founder, 25 Dec: "if the operator has switched it off and its not usable then its dependability score is 0 and
+    it gets a zero overall score". Whatever its age, its loss, or a coverage file not read; its health stays its own."""
+    read = _read(100.0, loss, value=value)
+    assert (read["score"], read["health"], read["dependability"], read["missing"]) == (0.0, 100.0, 0.0, "")
+    assert read["why"] == f"Its operator marks it {value}, so its dependability is 0" and read["status"] == value
+    assert read["sources"] == read["status_sources"] and read["sources"][0][0] == "the operator's page"
+    assert _read(None, loss, value=value)["score"] is None   # with no orbit score it has no number, as any other
+    assert _read(100.0, loss, value=value, unheard=SILENT)["status"] == value   # the operator's word, not our listening
+
+
+def test_a_silent_one_not_in_the_coverage_file_has_no_data_for_dependability_not_a_loss_of_0():
+    read = _read(67.0, loss={**_loss(1.0), "by_satellite": {}}, value="unknown", unheard=SILENT)
+    assert (read["score"], read["dependability"], read["lost"]) == (67.0, None, "")
+    assert "not among the satellites counted" in read["missing"]
 
 
 def test_one_no_source_says_is_in_use_has_no_score():
@@ -146,13 +157,16 @@ def test_a_card_shows_one_number_and_opens_to_the_multiplication():
 
 
 @pytest.mark.parametrize("style", ["bezel", "deadband"])
-@pytest.mark.parametrize("status, more", [("Not usable", {"value": "not usable"}), ("Silent", {"value": "unknown", "unheard": SILENT})])
-def test_a_status_is_said_before_the_number_and_the_number_is_never_green(style, status, more):
+@pytest.mark.parametrize("status, more, number, sum_, tone", [
+    ("Not usable", {"value": "not usable"}, "0.0", "Health 100.0 × dependability 0.0% = 0.0", "bad"),
+    ("Silent", {"value": "unknown", "unheard": SILENT}, "100.0", "Health 100.0 × dependability 100.0% = 100.0", "idle")])
+def test_a_status_is_said_before_the_number_and_the_number_is_never_green(style, status, more, number, sum_, tone):
     read = _read(100.0, _loss(0.0), **more)
     html = _card(read, 100.0, style)
-    assert ">100.0<" in html and not re.search(r'(sat-score|sat-bezel-score|sat-bezel|sat-deadband) ok"', html)
-    first = f'aria-label="{status}. Score 100.0 of 100' if style == "bezel" else f"<span>{status}</span>"   # the ring is one image
-    assert html.index(first) < html.index("Health 100.0 × dependability 100.0% = 100.0") and f"<span>{status}</span>" in html
+    assert surfaces.score_tone(read) == tone
+    assert f">{number}<" in html and not re.search(r'(sat-score|sat-bezel-score|sat-bezel|sat-deadband) ok"', html)
+    first = f'aria-label="{status}. Score {number} of 100' if style == "bezel" else f"<span>{status}</span>"   # the ring is one image
+    assert html.index(first) < html.index(sum_) and f"<span>{status}</span>" in html
     tile = surfaces.tile("GSAT0201", "", 100.0, "Healthy", "in step", "ok", scored=read)   # the Compare view
     assert "Healthy" not in tile and status in tile and '"s num ok"' not in tile and 'tile ok"' not in tile
 
@@ -269,6 +283,28 @@ def test_the_loss_is_a_share_of_what_there_was_not_of_everything():
     assert (out["base"], out["by_satellite"]) == (0.5, {"a": 1.0, "b": 0.0})
 
 
+def _grid(satellites, *_):
+    """Two places of equal weight: "a" and "b" give the first a position together, "c" alone the second; "d" adds nothing."""
+    return np.array([[2.0 if {"a", "b"} <= set(satellites) else np.nan], [2.0 if "c" in satellites else np.nan]]), None
+
+
+def test_a_satellite_keeps_its_loss_on_the_day_it_falls_silent():
+    """Taken out of those in use, it is added back to ask the same question, so its number does not jump that day."""
+    args = (np.zeros(2), np.zeros(2), [0], 5.0, _grid)
+    working = coverage_loss.figures(dict.fromkeys("abcd"), *args)
+    for name, share in (("a", 0.5), ("c", 0.5), ("d", 0.0)):
+        silent = coverage_loss.figures(dict.fromkeys(sorted(set("abcd") - {name})), *args, silent={name: None})
+        assert working["by_satellite"][name] == silent["silent"][name] == share
+        assert name not in silent["by_satellite"]
+
+
+def test_silent_satellites_leave_the_figures_of_those_in_use_as_they_were():
+    args = (np.zeros(2), np.zeros(2), [0], 5.0, _grid)
+    alone, beside = coverage_loss.figures(dict.fromkeys("ab"), *args), coverage_loss.figures(dict.fromkeys("ab"), *args, silent={"c": None})
+    assert alone == {"base": 0.5, "by_satellite": {"a": 1.0, "b": 1.0}, "silent": {}}
+    assert beside == {**alone, "silent": {"c": 0.5}}   # served 1 with it, 0.5 without
+
+
 def test_no_position_anywhere_gives_no_figures():
     none = lambda *args: (np.full((1, 1), np.nan), None)
     assert coverage_loss.figures({"a": 1}, np.zeros(1), np.zeros(1), [0], 5.0, none) is None
@@ -293,6 +329,13 @@ def _file(days_ago=0, **more):
 def test_a_coverage_file_without_usable_figures_gives_none(monkeypatch, doc):
     """No file, a file from before the key, a broken one, or one older than coverage-data keeps."""
     assert _published(monkeypatch, doc)[0] is None
+
+
+def test_a_silent_satellites_figure_is_read_and_an_older_file_without_them_still_reads(monkeypatch):
+    loss = {"base": 0.9, "by_satellite": {"a": 1.0}}
+    assert _published(monkeypatch, _file(loss=loss))[0]["by_satellite"] == {"a": 1.0}
+    assert _published(monkeypatch, _file(loss={**loss, "silent": {"b": 0.25}}))[0]["by_satellite"] == {"a": 1.0, "b": 0.25}
+    assert _published(monkeypatch, _file(loss={**loss, "silent": {"b": 2}}))[0] is None   # as a broken figure of one in use
 
 
 def test_the_figures_are_read_once_for_both_beidou_parts(monkeypatch):

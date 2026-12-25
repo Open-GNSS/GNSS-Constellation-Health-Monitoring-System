@@ -296,11 +296,11 @@ def test_the_plane_strip_marks_each_satellite_as_its_tile(reading, galileo):
     for row in galileo["rows"]:
         row.update(slot=row["signal_id"], slot_at=row["u"])
     scored = system_summary.summary("Galileo", galileo)["readings"]
-    assert (scored["GSAT0201"]["score"], scored["GSAT0201"]["status"]) == (100.0, "not usable")
+    assert (scored["GSAT0201"]["score"], scored["GSAT0201"]["status"]) == (0.0, "not usable")
     drift = {"rate": 0.0, "offset": 0.0, "offset_limit": 2, "gap": None, "gap_limit": 2}
     card = unescape(meo_overview._plane_card("A", galileo["rows"], drift, scored))
     assert card.count('class="sbelt-spot"') == 3   # every dot can be hovered
-    assert "<b>Status</b> not usable" in card and card.count("<b>Status</b>") == 1 and card.count("<b>Score</b> 100.0") >= 2
+    assert "<b>Status</b> not usable" in card and card.count("<b>Status</b>") == 1 and card.count("<b>Score</b> 0.0") == 1
     sats = [{"name": label, "label": label, "u": u, "slot_at": None, "tone": tone, "filled": filled, "dashed": dashed,
              "status": "", "score": "", "orbit": "", "title": label}
             for label, u, tone, filled, dashed in (("E01", 0, "bad", False, False), ("E02", 90, "idle", False, True),
@@ -311,7 +311,7 @@ def test_the_plane_strip_marks_each_satellite_as_its_tile(reading, galileo):
     legend = meo_overview._legend()
     assert all(word in legend for word in ("80 or more", "60 to 79", "Under 60", "Silent, or not usable", "No score"))
     e01 = unescape(meo_overview.tiles(galileo, calm=True, scored=scored)["GSAT0201"][0])
-    assert '<span class="sat-bezel-score idle">' in e01 and ">100.0<" in e01 and "var(--ok)" not in e01   # no green round it
+    assert '<span class="sat-bezel-score bad">' in e01 and ">0.0<" in e01 and "var(--ok)" not in e01   # no green round it
     assert '>BKG</a>' in e01 and "www.gsc-europa.eu" not in e01   # a broadcast flag's source, not the operator's page
     decision = next(row for row in reading["snapshot"]["decisions"] if row["entity"] == "E201")
     decision.update(source="European GNSS Service Centre", rule="rule_2_operator_status")

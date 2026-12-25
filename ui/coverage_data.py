@@ -48,13 +48,14 @@ def cells(name):
     return lats[inside], lons[inside]
 
 
-def counted(result, constellation, reading=None):
+def counted(result, constellation, reading=None, named=None):
     """The Geometry page's in-service satellites ("In service"): those the Almanac's operating status names, less the
-    satellites the page sets aside or that are still moving to their slot."""
+    satellites the page sets aside or that are still moving to their slot. named: the names to take in place of those in service."""
     reading = almanac_snapshot.read_for_page() if reading is None else reading
     every = list(dict.fromkeys(result["history"]["satellite"]))
     skipped = [*result["set_aside"], *result.get("moving", {})]
-    return gd.chosen_satellites(every, skipped, "In service", almanac_status.in_service_names(constellation, reading))
+    return gd.chosen_satellites(every, skipped, "In service",
+                                (named or almanac_status.in_service_names)(constellation, reading))
 
 
 def others_in_service(constellation, reading, load):
@@ -80,16 +81,30 @@ def others_in_service(constellation, reading, load):
     return out, missing
 
 
+def _parts(name, result, other):
+    """{part: its load}: BeiDou's two parts are one constellation to a receiver; `other` is the other part's load
+    (loaded here if None)."""
+    if name not in ns.GEO_BEIDOU:
+        return {name: result}
+    other_name = next(p for p in ns.GEO_BEIDOU if p != name)
+    return {name: result, other_name: other if other is not None else data.load(other_name)}
+
+
+def silent_set(name, result, reading=None, other=None):
+    """{satellite: EarthSatellite} for those counted_set leaves out only because their operating status is not known, while
+    a source says they are in use (ui/almanac_status.py silent_names): their loss is worked out too (ui/coverage_loss.py)."""
+    reading, satellites = almanac_snapshot.read_for_page() if reading is None else reading, {}
+    for part, res in _parts(name, result, other).items():
+        satellites.update(gd.satellites_from_history(res["history"], counted(res, part, reading, almanac_status.silent_names)))
+    return satellites
+
+
 def counted_set(name, result, reading=None, other=None):
-    """(label naming the satellites counted, name in words, {satellite: EarthSatellite}). BeiDou's two parts are one
-    constellation to a receiver, so a BeiDou part counts both: `other` is the other part's load (loaded here if None)."""
-    parts = {name: result}
-    if name in ns.GEO_BEIDOU:
-        other_name = next(p for p in ns.GEO_BEIDOU if p != name)
-        parts[other_name] = other if other is not None else data.load(other_name)
+    """(label naming the satellites counted, name in words, {satellite: EarthSatellite}). A BeiDou part counts both
+    (_parts)."""
     reading = almanac_snapshot.read_for_page() if reading is None else reading
     satellites = {}
-    for part, res in parts.items():
+    for part, res in _parts(name, result, other).items():
         satellites.update(gd.satellites_from_history(res["history"], counted(res, part, reading)))
     counted_words = ns.GEO_IN_SERVICE if reading["snapshot"] is not None else ns.GEO_STATUS_NOT_READ
     words = ns.GEO_BEIDOU_NAME if name in ns.GEO_BEIDOU else name
@@ -312,5 +327,6 @@ def build(name, result, day, reading=None, other=None, now=None, uere=None):
         "points": {"lat": all_lats.tolist(), "lon": all_lons.tolist(), "city": city_labels},
         "sets": sets,
         "uere": made_from,
-        "loss": coverage_loss.figures(satellites, lats, lons, times, mask_deg, day_grid),   # the area's own tiles only
+        "loss": coverage_loss.figures(satellites, lats, lons, times, mask_deg, day_grid,   # the area's own tiles only
+                                      silent_set(name, result, reading=reading, other=other)),
     }

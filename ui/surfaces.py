@@ -73,8 +73,8 @@ def share_tone(fraction):
 
 
 def status_out(status):
-    """The status of a reading (ui/satellite_score.py) that keeps a satellite from being drawn or counted as healthy whatever
-    its score: "silent", "not usable" or "retired", else ""."""
+    """The status of a reading (ui/satellite_score.py) that keeps a satellite from being drawn or counted as healthy, its
+    score of 80 or more included: "silent", "not usable" or "retired", else ""."""
     return status if status in ("silent", "not usable", "retired") else ""
 
 
@@ -85,8 +85,8 @@ def statuses_out(health_df):
 
 
 def score_tone(scored):
-    """The colour of a satellite's number: its band, or grey beside a status that says it does not work."""
-    return "idle" if scored["score"] is None or status_out(scored["status"]) else band(scored["score"])
+    """The colour of a satellite's number: its band, or grey for a silent one, whose number does not say that it is."""
+    return "idle" if scored["score"] is None or scored["status"] == "silent" else band(scored["score"])
 
 
 def _score_sum(scored):

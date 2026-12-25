@@ -2,14 +2,15 @@
 
 Health is today's orbit score as measured. Dependability is 100 × (1 − chance × loss): chance is how likely it is to
 stop, from its age against its design life (RISK_CHANCE), and loss is the share of the constellation's service that
-stops with it (ui/coverage_loss.py, worked out once a day). The score says how much working service can be counted on:
+stops with it (ui/coverage_loss.py, worked out once a day). One its operator marks not usable or retired has a
+dependability of 0, as nobody can count on it, so it scores 0. The score says how much working service can be counted on:
 health is how much works now, dependability how much of that we can expect to keep, so it is a share of a share. An
 average would give a dead satellite that is brand new 50.
 
-Its status is a separate fact and never changes the number: silent (a source says it is in use, but it sends no
-navigation message), or marked not usable or retired by its operator. Whatever its number, such a satellite is never
-drawn as healthy and never counts as healthy or in use. One with no navigation message that no source says is in use has
-no data, and no score.
+Its status is said beside the number. Silent (a source says it is in use, but it sends no navigation message) never
+changes it: its two parts are worked out as a working one's. Whatever its number, a silent satellite is never drawn as
+healthy and never counts as healthy or in use. One with no navigation message that no source says is in use has no data,
+and no score.
 A part with no data is left out and named, never filled in: with no dependability the score is health alone. With no
 health (set aside, or not scored yet) there is no score: how long a satellite may last does not say that it works.
 
@@ -26,10 +27,12 @@ from ui import almanac_status, nutshell_geometry, nutshell_settings as ns, syste
 from ui.official_status_settings import OFFICIAL_STATUS_URLS
 from ui.overview_settings import (AGE_PAST, AGE_THROUGH, LOSS_ALL, LOSS_NONE, LOSS_READ_EVERY_SECONDS, LOSS_SOME,
                                   LOSS_SOURCE_WORDS, MISSING_LOSS, MISSING_NOT_COUNTED, MISSING_NOT_READ,
-                                  MISSING_RISK, OPERATOR_SOURCE_WORDS, MARKED_SAYS,
+                                  MISSING_RISK, OPERATOR_SOURCE_WORDS, MARKED_SAYS, MARKED_WHY,
                                   RISK_CHANCE, RISK_ENGINE_SOURCE, RULES_ALL, RULES_LINK)
 
-MARKED = ("not usable", "retired")   # the statuses an operator's mark gives
+RULE = "health-x-dependability-1"   # the rule a score was made by: a new name whenever the rule changes, so a score stored
+                                    # under an older one is never read as this one's (ui/system_summary.py "score_rule")
+MARKED = ("not usable", "retired")   # the statuses an operator's mark gives: a dependability of 0
 
 
 def _day(doc):
@@ -41,11 +44,12 @@ def _day(doc):
 
 
 def _has_loss(doc):
-    """A coverage file with its day and a share, 0 to 1, for the satellites it counted."""
+    """A coverage file with its day and a share, 0 to 1, for the satellites it counted, and for any silent ones it gives."""
     loss = doc.get("loss")
     shares = loss.get("by_satellite") if isinstance(loss, dict) else None
-    return _day(doc) is not None and isinstance(shares, dict) and bool(shares) and \
-        all(isinstance(v, (int, float)) and 0 <= v <= 1 for v in shares.values())
+    silent = loss.get("silent", {}) if shares else None   # a file from before 26 Dec gives none
+    return _day(doc) is not None and isinstance(shares, dict) and bool(shares) and isinstance(silent, dict) and \
+        all(isinstance(v, (int, float)) and 0 <= v <= 1 for v in [*shares.values(), *silent.values()])
 
 
 @st.cache_data(ttl=LOSS_READ_EVERY_SECONDS, show_spinner=False)
@@ -56,12 +60,13 @@ def _loss(file, today):
     day = _day(doc)
     if day is None or (today - day).days > ns.COVERAGE_KEPT_DAYS:
         raise LookupError(file)
-    return {**doc["loss"], "made": str(doc.get("made", "")), "day": f"{day:%-d %b}", "file": nutshell_geometry.day_file(file, day)}
+    loss = doc["loss"]   # one satellite is in one of the two: in use, or silent
+    return {**loss, "by_satellite": {**loss.get("silent", {}), **loss["by_satellite"]}, "made": str(doc.get("made", "")), "day": f"{day:%-d %b}", "file": nutshell_geometry.day_file(file, day)}
 
 
 def published_loss(name):
-    """The constellation's loss figures {"base", "by_satellite", "made", "day", "file"} from its newest coverage
-    file, with that file's day, or None when it holds none."""
+    """The constellation's loss figures {"base", "by_satellite" (its silent satellites' among them), "made", "day",
+    "file"} from its newest coverage file, with that file's day, or None when it holds none."""
     try:
         return _loss(nutshell_geometry.file_name(name), datetime.now(timezone.utc).date())
     except LookupError:
@@ -85,7 +90,7 @@ def _why(word, card, loss):
 
 
 def _age_finding(card):
-    """What the risk engine found of its age: S1 and S2 are about its status, which never changes the number."""
+    """What the risk engine found of its age: S1 and S2 are about its status, which is no part of its chance."""
     return next((f for f in card["findings"] if f["rule"] not in ("S1", "S2")), {})
 
 
@@ -109,7 +114,7 @@ def _dependability(card, share, loss):
 def readings(view_name, health_scores, reading, loss, unheard=None):
     """{satellite: {"score" (None: no data), "health" and "dependability" (its two parts, each None: no data), "why" (its
     dependability's reason), "lost" (what stops with it, the why's second half; "" with no data), "missing" (why
-    dependability has no data), "sources": [(words, link or None)], and apart from the number "status" ("", "silent",
+    dependability has no data), "sources": [(words, link or None)], and beside the number "status" ("", "silent",
     "not usable", "retired" or "no data"), "says" (that status in one line) and "status_sources"}} for every satellite
     in health_scores ({name: its orbit score, None when not scored, and it then stays without a score}).
     loss: published_loss(). unheard: {satellite: ("silent" or "no data", why, sources)} for those with
@@ -130,6 +135,9 @@ def readings(view_name, health_scores, reading, loss, unheard=None):
                     else (facts.card_notice(decision.get("evidence")) or {}).get("address"))
             read.update(status=marked, says=MARKED_SAYS.format(status=marked),
                         status_sources=[(str(decision.get("source") or OPERATOR_SOURCE_WORDS), page)])
+            read.update(score=None if health is None else 0.0, dependability=0.0, why=MARKED_WHY.format(status=marked),
+                        missing="", sources=read["status_sources"])
+            continue
         elif name in (unheard or {}):
             read["status"], read["says"], read["status_sources"] = unheard[name]
         if read["status"] == "no data":

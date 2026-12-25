@@ -1,4 +1,5 @@
 """The public scores on one saved real day (tests/real_day.py), when every file is read and when one is refused."""
+import json
 import os
 import re
 import subprocess
@@ -24,6 +25,13 @@ SCORES = {"NavIC": (28, 0, 9, 3, 2), "QZSS": (63, 2, 6, 0, 0), "BeiDou-3": (88, 
 SLOTTED = ("NavIC", "QZSS", "BeiDou-3")   # each satellite holds a longitude slot, so each has a next east-west manoeuvre
 
 
+def plain(value):
+    """`value` as JSON holds it: a tuple is a list; a key that is not a word, or a value that is no plain one, stays and differs."""
+    if isinstance(value, dict):
+        return {key: plain(each) for key, each in value.items()}
+    return [plain(each) for each in value] if isinstance(value, (list, tuple)) else value
+
+
 def counted():
     data.refresh()
     wholes = {system: system_summary.whole(system, [scores.summary(part) for part in parts])
@@ -44,6 +52,10 @@ def test_the_six_scores_of_the_day():
 def test_on_that_days_registry(real_day):
     with real_day.at():
         assert counted() == SCORES
+        for system, parts in SYSTEMS.items():
+            each = [scores.summary(part) for part in parts]
+            for summary in (*each, system_summary.whole(system, each)):   # plain values: they can be stored and read back
+                assert json.loads(json.dumps(summary, allow_nan=False)) == plain(summary)
     assert not real_day.unknown
 
 
@@ -138,7 +150,7 @@ def test_home_and_overview_name_the_same_next_manoeuvre(real_day, monkeypatch):
     with real_day.at():
         home = said(opened(shell.HOME))
         for part in SLOTTED:   # 12 days from the saved 25 Dec
-            card = next(text for text in home if text.startswith(f"{part} ") and " in service, healthy" in text)
+            card = next(text for text in home if text.startswith(f"{part} ") and " / 100 " in text)
             assert f"deadband: {second[part]} by 6 Jan, {first[part]} by 12 Jan." in card, card
             assert f"6 Jan latest date to manoeuvre · {second[part]}" in card, card
             overview = " ".join(said(opened("Overview", scope=part)))

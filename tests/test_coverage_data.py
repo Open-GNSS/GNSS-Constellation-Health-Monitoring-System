@@ -77,6 +77,12 @@ def test_only_satellites_in_service_and_in_place_are_counted(monkeypatch):
     monkeypatch.setattr(cd.gd, "satellites_from_history", lambda history, names: {n: n for n in names})
     assert cd.counted_set("NavIC", result, reading=reading) == ("In service: IRNSS-1B, IRNSS-1I", "NavIC",
                                                                  {"IRNSS-1B": "IRNSS-1B", "IRNSS-1I": "IRNSS-1I"})
+    # 1F: no operating status, and ISRO lists it as in use, so it is the one a loss is added back for. Not 1C (switched off).
+    reading["snapshot"]["decisions"].append({"entity": "I006", "kind": "operating_status", "value": "unknown"})
+    monkeypatch.setattr(cd.almanac_status, "declared_in_use", lambda name, reading: dict.fromkeys(
+        ["IRNSS-1B", "IRNSS-1C", "IRNSS-1D", "IRNSS-1F", "NVS-03"]))
+    result["history"] = pd.DataFrame({"satellite": [*history["satellite"], "IRNSS-1F"]})
+    assert cd.silent_set("NavIC", result, reading=reading) == {"IRNSS-1F": "IRNSS-1F"}
     unread = {"snapshot": None, "live": False, "error": "x"}
     assert cd.counted_set("NavIC", result, reading=unread)[0].startswith("Operating status not read")
 

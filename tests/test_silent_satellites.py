@@ -232,8 +232,8 @@ def test_the_finding_counts_the_satellites_in_either_file_without_naming_one():
 
 def test_the_score_rule_in_the_library_says_what_silent_does_and_does_not_do():
     from ui import risk_rules_settings
-    said = dict(risk_rules_settings.SCORE_ROWS)["Status"]
-    assert "silent" in said and "never changes it" in said and "never counts as healthy or in use" in said
+    said = dict(risk_rules_settings.SCORE_ROWS)["Silent"]
+    assert "never changes it" in said and "never counts as healthy or in use" in said
 
 
 # The founder, 25 Dec: "if no sources confirm they are still operational or are being used then that should be displayed

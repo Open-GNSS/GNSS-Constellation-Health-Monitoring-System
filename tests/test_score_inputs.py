@@ -103,9 +103,9 @@ def test_compare_shows_the_score_each_satellites_own_page_shows(real_day):
         grid = next(body for body in compare(picks) if "tiles cmp" in body)
         tiles = dict(re.findall(r'<div class="n">(\S+).*?</div><div class="s [^"]*">([^<]+)<', grid))
         assert tiles == {name: f"{shown[part][name]['score']:.1f}" for part, names in picks.items() for name in names}
-        assert all('<div class="s num idle">' in tile and "Healthy" not in tile and word in tile for name, word in
-                   (("IRNSS-1C", "Silent"), ("GSAT0210", "Not usable")) for tile in grid.split('<div class="tile ') if f">{name}" in tile)
-        assert grid.count('<div class="s num idle">') == 2
+        assert all(f'<div class="s num {tone}">' in tile and "Healthy" not in tile and word in tile for name, word, tone in
+                   (("IRNSS-1C", "Silent", "idle"), ("GSAT0210", "Not usable", "bad")) for tile in grid.split('<div class="tile ') if f">{name}" in tile)
+        assert tiles["GSAT0210"] == "0.0" and grid.count('<div class="s num idle">') == 1
         real_day.restart()
         real_day.refused = {*COPIES}
         refused = compare(picks)

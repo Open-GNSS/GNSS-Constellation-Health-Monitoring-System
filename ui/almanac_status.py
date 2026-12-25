@@ -136,6 +136,14 @@ def known_in_use(constellation, reading):
     return held | set(declared_in_use(constellation, reading))
 
 
+def silent_names(constellation, reading):
+    """Names a source says are in use whose operating status is not known: a satellite fallen silent is one of these. The
+    daily coverage job asks what each one's loss takes (ui/coverage_data.py silent_set)."""
+    operating, identities = almanac_snapshot.current(reading["snapshot"], "operating_status"), svns(constellation, reading["snapshot"])
+    return {name for name in declared_in_use(constellation, reading)
+            if operating.get(identities[name], {}).get("value", "unknown") == "unknown"}
+
+
 def combine(parts):
     """Add silent and unknown counts and retain each distinct age or read failure across a system or Home's headline."""
     lines = dict.fromkeys(part.get("almanac_line", OPERATING_NOT_READ_WORDS) for part in parts)

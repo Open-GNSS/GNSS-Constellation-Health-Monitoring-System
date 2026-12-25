@@ -71,6 +71,7 @@ LOSS_ALL = "no other satellite can cover for it"
 LOSS_NONE = "losing it changes nothing: others cover"
 LOSS_SOME = "losing it takes {share} of the service"
 MARKED_SAYS = "Marked {status} by its operator"
+MARKED_WHY = "Its operator marks it {status}, so its dependability is 0"
 MISSING_NOT_READ = "The operating status was not read."
 NOT_CHECKED_SAYS = "No data: added since the last daily check"   # a satellite followed since then
 MISSING_RISK = "Its risk has not been worked out."

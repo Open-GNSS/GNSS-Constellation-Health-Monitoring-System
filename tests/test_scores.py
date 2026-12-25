@@ -93,6 +93,12 @@ def test_navics_score_is_its_health_times_every_dependability_of_those_in_use():
     assert words == "Health 50.0 × dependability 64.8% = 32. Dependability is not known for 1 of the 4 in use."
 
 
+def test_one_switched_off_counts_through_the_share_alone_or_galileo_would_read_0():
+    """Its dependability is 0 (the founder, 25 Dec). In the product, one of them would make the whole constellation 0."""
+    measured = system_summary._measures(_depends(*[100.0] * 27) + [_sat("not usable", dependability=0.0)] * 5, "Galileo")
+    assert (measured["score"], measured["dependability"]) == (84, (100.0, 27, 27))
+
+
 def test_the_constellations_extremes():
     score = lambda *figures: system_summary._measures(_depends(*figures), "Galileo")["score"]
     assert (score(100.0, 100.0), score(0.0, 100.0), score(100.0, 50.0), score(None, None)) == (100, 0, 50, 100)
