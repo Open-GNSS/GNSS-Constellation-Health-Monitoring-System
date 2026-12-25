@@ -9,7 +9,7 @@ from ui import almanac_status, icons, limits, meo_overview, palette, reveal, sur
 from ui import nutshell_settings as ns
 from ui.home_settings import LOST_CLOCKS
 from ui.measures import status_counts
-from ui.overview_settings import NOT_CHECKED_SAYS, PART_TERMS, STATE_CLASS, TILE_CHECKS
+from ui.overview_settings import NOT_CHECKED_SAYS, PART_TERMS, SLOT_CONFIRM, STATE_CLASS, TILE_CHECKS
 
 # (key in ui.system_summary's counts, the words on the page), in the order shown everywhere.
 MEASURES = [("orbit", "Orbit kept"), ("station", "Station held"), ("clock", "Clock steady"), ("care", "Manoeuvre record")]
@@ -17,6 +17,7 @@ MEASURES = [("orbit", "Orbit kept"), ("station", "Station held"), ("clock", "Clo
 STATION_LINE = {"slot": "in its slot", "plane": "in step with its plane"}
 FLAG = {"ok": ("healthy", "ok"), "bad": ("unhealthy", "bad"), "silent": ("silent: no navigation message", "bad"),
         None: ("not read", "idle")}
+NOT_IN_FILE = "not in the broadcast file"   # no message from one that is not called silent
 USABLE_LABEL = "In service and not silent"
 USABLE_COUNT = "{ok} of {judged} satellites"   # the share's own set (ui/almanac_status.py counts_in_service)
 
@@ -185,15 +186,14 @@ def _evidence(row):
 
 
 def _lost_together(rows):
-    """The constellation's list: a row per outcome, the satellites it happened to and who reported it."""
+    """The constellation's list: a row per outcome and source, so each source stands by the satellites it reported."""
     groups = {}
     for row in rows:
-        groups.setdefault(row["what"].split(",")[0], []).append(row)
+        groups.setdefault((row["what"].split(",")[0], row["source_name"].split(",")[0], row["source_link"]), []).append(row)
     names = lambda own: ", ".join(f'<span class="nb">{escape(row["name"])}</span>' for row in own)
-    links = lambda own: ", ".join(_link(name, link) for name, link in dict.fromkeys(
-        (row["source_name"].split(",")[0], row["source_link"]) for row in own))
     return "".join(f'<span class="tt-item"><b>{escape(what[0].upper() + what[1:])}</b> '
-                   f'<span class="tt-v">{names(own)} · {links(own)}</span></span>' for what, own in groups.items())
+                   f'<span class="tt-v">{names(own)} · {_link(source, link)}</span></span>'
+                   for (what, source, link), own in groups.items())
 
 
 def _supplier(name):
@@ -266,11 +266,12 @@ def _judged(sat, key, kind, yes, no, labels):
                  note=_weakest(sat, limits.MEASURES[key][kind], labels))
 
 
-def _station(sat, kind, labels):
+def _station(sat, kind, labels, confirm=()):
     cell = _judged(sat, "station", kind, "held", "not held", labels)
     if sat["station"] is None:
         return cell
-    extra = [sat["state"]] if kind == "slot" or sat["state"] == palette.SLOT_OFF else []
+    state = SLOT_CONFIRM if sat["name"] in confirm and sat["state"] == palette.SLOT_OFF else sat["state"]
+    extra = [state] if kind == "slot" or sat["state"] == palette.SLOT_OFF else []
     if kind == "slot":   # how it is kept there: its burns, shown beside the measure and not counted in it
         extra += [f"{part.lower()} {sat['parts'][part]:.0f}" for part in limits.BURN_PARTS
                   if sat["parts"].get(part) is not None]
@@ -289,19 +290,28 @@ def _care(sat):
 def _clock(sat):
     clock = sat.get("clock")
     if not clock or sat["clock_steady"] is None:
-        return _cell("no navigation message" if sat["broadcast"] == "silent" else "not in the broadcast file"
-                     if sat["broadcast"] is None else "too few messages", "idle")
+        return _cell("no navigation message" if almanac_status.is_silent(sat) else NOT_IN_FILE
+                     if sat["broadcast"] in (None, "silent") else "too few messages", "idle")
     return _cell("steady" if sat["clock_steady"] else "stepped", "ok" if sat["clock_steady"] else "bad",
                  should=f"up to {limits.CLOCK_STEADY_NS:g} ns",
                  note=f"largest step {clock['largest_step_ns']:,.1f} ns · typical {clock['typical_step_ns']:.2f} ns · "
                       f"drift {clock['drift_ns_per_day']:,.0f} ns a day")
 
 
+def _flag(sat):
+    """The health flag's cell. "silent" is said only of a satellite shown as silent (ui/almanac_status.py is_silent)."""
+    unheard = sat["broadcast"] is None and sat.get("no_data_says") not in (None, "", NOT_CHECKED_SAYS)
+    if unheard or (sat["broadcast"] == "silent" and not almanac_status.is_silent(sat)):
+        return _cell(NOT_IN_FILE, "idle")
+    return _cell(*FLAG[sat["broadcast"]])
+
+
 SQUARE = {"ok": "ok", "warn": "drop", "bad": "drop", "idle": "idle"}   # a cell's status as a heat map square (ui/sat_grid.py)
 
 
-def tile_checks(summary):
-    """{satellite: [check data]} for each tile.
+def tile_checks(summary, stale=None, confirm=()):
+    """{satellite: [check data]} for each tile. stale: {satellite: how old its orbit record is, in words}, for those too old
+    to judge it by today (ui/orbit_age.py stale): its orbit checks then say what was last measured, in grey. confirm: the satellites whose slot is to confirm.
 
     Each check keeps the words and tooltip body used on the old tile, so another tile layout can draw the same
     information without reworking the check logic.
@@ -312,8 +322,12 @@ def tile_checks(summary):
     out = {}
     for sat in summary["sats"]:
         checks = ([("orbit", _judged(sat, "orbit", kind, "kept", "not kept", labels)),
-                   ("station", _station(sat, kind, labels)), ("clock", _clock(sat))]
-                  + [("burns", _care(sat))] * burns + [("flag", _cell(*(FLAG[sat["broadcast"]] if sat.get("no_data_says") in (None, "", NOT_CHECKED_SAYS) else ("no navigation message", "idle"))))])
+                   ("station", _station(sat, kind, labels, confirm)), ("clock", _clock(sat))]
+                  + [("burns", _care(sat))] * burns + [("flag", _flag(sat))])
+        if age := (stale or {}).get(sat["name"]):
+            checks = [(key, {**cell, "now": f"{cell['now']} when last measured", "status": "idle",
+                             "note": f"orbit record {age}" + (f" · {cell['note']}" if cell["note"] else "")}
+                       if key in ("orbit", "station") and cell["status"] != "idle" else cell) for key, cell in checks]
         out[sat["name"]] = [{
             "key": key,
             "label": TILE_CHECKS[key][0],

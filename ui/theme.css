@@ -581,6 +581,7 @@ button:focus-visible, [role="tab"]:focus-visible, summary:focus-visible, .tt-tri
 .sat-head, .sat-sub { display: flex; align-items: center; gap: 10px; justify-content: space-between; }
 .sat-name { font-weight: 600; overflow-wrap: anywhere; }
 .sat-status { color: var(--bad-ink); font-size: var(--fs-small); font-weight: 400; }   /* beside the number, never in it */
+.sat-status.idle { color: var(--muted); }   /* no data is not a fault */
 .calm-src { margin-top: 2px; color: var(--muted); font-size: var(--fs-small); line-height: 1.35; }
 /* an operator's notice number (NAGU, NANU) on a card: a source link, dotted under like every source link */
 a.notice-src { color: inherit; text-decoration: underline dotted; text-decoration-thickness: 1px; text-underline-offset: 3px; }

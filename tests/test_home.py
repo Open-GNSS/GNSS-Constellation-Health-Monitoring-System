@@ -585,6 +585,8 @@ def test_home_cards_open_in_place_and_several_may_be_open_to_compare():
     assert 'details.card[open]").forEach' not in script   # opening one does not close the others
     assert "home-sheet" not in home._row.__code__.co_consts.__repr__()
     assert "{   // its own block" in script   # beside the links script in one frame, without a clash
+    # a tab open since an older version holds that version's listener too: the second to run leaves the card as it is
+    assert "!event.defaultPrevented" in script.split("event.preventDefault()")[0]
 
 
 def test_the_shared_calm_close_script_is_guarded_so_it_is_added_once_per_page():

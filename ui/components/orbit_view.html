@@ -113,11 +113,11 @@ const canvas = $("orbits"), ctx = canvas.getContext("2d"), tip = $("tip"), reado
 
 const HOME = { yaw: -45, pitch: 22, zoom: 1, c: [0, 0, 0] };   // degrees, looking in from above the equator; c: the point at the centre
 const REST = .5, CROWD = .3, DIM = .12;  // orbit strength at rest, at rest with many shown, and for the rest while some are picked
-const BACK = .4, OFF = .6;              // strength behind the picture's plane, and for satellites not in service (also dashed)
+const BACK = .4, OFF = .6;              // strength behind the picture's plane, and for this page's satellites not in service (also dashed)
 const DOT_HIT = 16, LINE_HIT = 10;      // CSS px from a dot or a line that still counts as on it
 const BELT = Array.from({ length: 121 }, (_, k) => [DATA.belt * Math.cos(k * Math.PI / 60), DATA.belt * Math.sin(k * Math.PI / 60), 0]);
 const REACH = Math.max(DATA.belt, ...SATS.flatMap(s => (s.loop || []).map(p => Math.hypot(...p))));   // over all: no jump on a switch
-const ORDER = ["ok", "warn", "bad", "idle", "muted"];   // in slot, off it, left it, not known, not scored
+const ORDER = ["ok", "warn", "bad", "idle", "muted"];   // in slot, off it, left it, not known, scored on another page
 const KM = DATA.earth_km, SPAN = REACH * 1.05;           // SPAN: Earth radii from the centre to the short side's edge at ×1
 const MAX_ZOOM = SPAN * KM / 1000, FOCUS_KM = 4000;      // closest: 1,000 km to the edge; a click on Earth flies in to 4,000 km
 // a clicked orbit: its plane turned TILT degrees off face-on (face-on, the inclination angle would be edge-on and unseen),
@@ -183,7 +183,7 @@ function earth(A) {
   ctx.globalAlpha = 1; ctx.strokeStyle = C.track; ctx.lineWidth = 1;
   ctx.beginPath(); ctx.arc(cx, cy, R - .5, 0, 2 * Math.PI); ctx.stroke();
 }
-const faint = i => mode === "all" && !SATS[i].service;
+const faint = i => mode === "all" && SATS[i].tracked && !SATS[i].service;   // those scored on another page say so instead
 function draw() {
   queued = 0; scale = fit * view.zoom;
   $("zin").disabled = view.zoom >= MAX_ZOOM - 1e-6; $("zout").disabled = view.zoom <= 1 + 1e-6;
@@ -204,7 +204,7 @@ function draw() {
     if (focus) line(focus.equator.map(p => project(p, A)), back, C.muted, 1, .7);   // the equator's plane, at the orbit's height
     for (const i of order) {
       const on = !!lit && lit.has(i), s = screen[i];
-      // not scored: orbits in the quiet fill colour at full strength, so a dozen in one MEO plane stay quiet; lit when picked
+      // scored on another page: orbits in the quiet fill colour at full strength, so a dozen in one MEO plane stay quiet; lit when picked
       const colour = SATS[i].tracked || on ? C[SATS[i].status] : C.fill, k = (!lit || on ? 1 : DIM) * (faint(i) ? OFF : 1);
       ctx.setLineDash(faint(i) ? [4, 4] : []);
       if (s.loop) line(s.loop, back, colour, on ? (focus ? 3 : 2.5) : 1.25, lit || !SATS[i].tracked ? k : rest * k);
@@ -544,11 +544,11 @@ function buildChips() {
 function buildKey() {
   const key = $("key"), add = (mark, words) => { const entry = el("span"); entry.append(mark, words); key.append(entry); };
   key.replaceChildren();
-  const states = [...new Map(shown.map(i => [SATS[i].tracked ? SATS[i].state : "not scored", SATS[i].status]))];
+  const states = [...new Map(shown.map(i => [SATS[i].state, SATS[i].status]))];
   for (const [words, status] of states.sort((a, b) => ORDER.indexOf(a[1]) - ORDER.indexOf(b[1]))) {
     const dot = el("span", "dot"); dot.style.background = C[status]; add(dot, words);
   }
-  if (shown.some(faint)) add(el("span", "dash"), "not operational");
+  if (shown.some(faint)) add(el("span", "dash"), "not counted in service");
   if (shown.some(i => SATS[i].slot_at)) add(el("span", "ring"), "slot");
   if (shown.some(i => SATS[i].slot_path)) add(el("span", "dots"), "IGSO slot's daily path");
 }
@@ -563,12 +563,11 @@ function choose(next) {
   pick(null); buildChips(); buildKey(); paint();
 }
 $("mode").addEventListener("click", e => { const b = e.target.closest("button"); if (b && b.dataset.mode !== mode) choose(b.dataset.mode); });
-choose("all");   // the whole generation first: every satellite is followed, the ones not operational shown as such
-// When CelesTrak lists every satellite the two choices show the same thing: the note says so, with no switch. (Listed does
-// not mean usable: the operator's own status is in the page's header.)
-if (SATS.length && DATA.notes.service === "" && SATS.every(s => s.service)) {   // "": the listing of who is in service was read
+choose("all");   // the whole generation first: every satellite is followed, the ones not in service dashed
+// When the page counts every satellite in service the two choices show the same thing: the note says so, with no switch.
+if (SATS.length && SATS.every(s => s.service)) {
   $("mode").hidden = true;
-  const same = `All ${SATS.filter(s => s.tracked).length} satellites tracked are listed by CelesTrak`;
+  const same = `All ${SATS.length} satellites are in service`;
   DATA.notes.service = same; DATA.notes.all = [same, DATA.notes.all].filter(Boolean).join(" · ");
   $("note").textContent = DATA.notes[mode];
 }

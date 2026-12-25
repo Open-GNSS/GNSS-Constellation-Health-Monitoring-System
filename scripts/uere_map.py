@@ -22,6 +22,7 @@ logging.disable(logging.WARNING)
 
 from almanac import snapshot as almanac_snapshot  # noqa: E402
 from analysis import uere_model as um  # noqa: E402
+from data import last_good  # noqa: E402
 from evidence.settings import BROADCAST_DLR_SOURCES, BROADCAST_SOURCES  # noqa: E402
 from scripts import orbit_record_gap as org  # noqa: E402
 from ui import data, geometry_data as gd, geometry_settings as gs  # noqa: E402
@@ -118,10 +119,36 @@ def broadcast_model(day):
     sys.exit(f"No usable broadcast navigation file for {day.isoformat()}; nothing written. {' | '.join(said)}")
 
 
+def published():
+    """(the orbit-gap file, the signals file), each asked for up to three times, as scripts/home_snapshot.py asks. Stops
+    the job, saying why the last try failed, when either cannot be read or names no satellite: without the signals file
+    every dual-frequency figure of the day would be written as unreadable."""
+    said, hear = [], logging.Handler()
+    hear.emit = lambda record: said.append(record.getMessage())
+    last_good.LOG.addHandler(hear)
+    logging.disable(logging.NOTSET)   # last_good logs why a read failed, as a warning
+    try:
+        for wait in (0, 20, 60):
+            if wait:
+                print(f"Not read: {why}. Asking again in {wait} s.", flush=True)
+                time.sleep(wait)
+                said.clear()
+                last_good.ask_again()
+            files = {"orbit-gap file": data.orbit_gap(), "signals file": data.signals_heard()}
+            missing = [name for name, payload in files.items() if not payload.get("satellites")]
+            if not missing:
+                return tuple(files.values())
+            why = f"{' and '.join(missing)} ({' | '.join(said) or 'no satellite in it'})"
+    finally:
+        logging.disable(logging.WARNING)
+        last_good.LOG.removeHandler(hear)
+    sys.exit(f"Not read: {why}. Asked three times; nothing written.")
+
+
 def inputs(today):
     """What day_cases needs besides the satellites, for a file of `today`: {"gim", "coeffs", "map_day", "accuracy",
     "dual", "factors", "sources"}. The coverage map's job (scripts/coverage_map.py) asks the same. Stops the job when
-    the ionosphere map, the broadcast coefficients or the broadcast accuracies cannot be read."""
+    the ionosphere map, the broadcast coefficients, the broadcast accuracies or the signals heard cannot be read."""
     gim = source_name = ionex_file = map_day = None
     for back in range(1, us.IONEX_DAYS_BACK + 1):
         map_day = today - timedelta(days=back)
@@ -133,9 +160,8 @@ def inputs(today):
 
     coeffs, model_file = broadcast_model(map_day)
 
-    gap = data.orbit_gap()
+    gap, signals = published()
     accuracy = _accuracy_dict(gap)
-    signals = data.signals_heard()
     sources = {
         "ionosphere": {"file": ionex_file, "day": map_day.isoformat(), "kind": "measured", "name": source_name},
         "broadcast_model": model_file,

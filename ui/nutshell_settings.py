@@ -28,6 +28,7 @@ LIMITS = ["The weights are our choice, by mission, for the team to confirm.",
 PASS = {"clock": "its clocks are within limits", "station": "every satellite is at its assigned position",
         "orbit": "every orbit is as designed", "care": "no irregular manoeuvres",
         "usable": "every counted satellite is in service and not silent"}
+CLOCKS_HEARD = "the clocks of the {n} we can hear are within limits"   # fewer clocks judged than satellites counted
 FAIL = {"slot": {"clock": "{n} of {of} clocks are outside limits",
                  "station": "{n} of {of} satellites are outside their longitude deadband",
                  "orbit": "{n} of {of} satellites score below 80 of 100 for inclination",

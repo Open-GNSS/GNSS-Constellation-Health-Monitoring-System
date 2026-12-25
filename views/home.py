@@ -17,10 +17,12 @@ import streamlit.components.v1 as components
 from ui import (almanac_status, burn_record, count_up, orbit_age, calm, home_data, scores, icons, library, library_shelves, marks, meo_overview, next_step, palette, reveal, sat_grid, shelf, shell,
                 surfaces, three_measures, tooltip)
 from ui.home_settings import (LOST_CLOCKS, CAVEATS, CONTACT_ADDRESS, HEADLINE_BAR,
-                              HEADLINE_IN_PLACE, HEAT_IN_SERVICE, HEAT_KEY, HEAT_MATCH, HEAT_MEASURE, HEAT_NOT_SCORED,
+                              HEADLINE_IN_PLACE, HEAT_CONFIRM, HEAT_IN_SERVICE, HEAT_KEY, HEAT_MATCH, HEAT_MEASURE, HEAT_NOT_IN_FILE,
+                              HEAT_NOT_SCORED,
                               HEAT_SILENT, HEAT_TEST, HEAT_ROWS, HEAT_SCALES, HEAT_SAYS, HEAT_SET_ASIDE, HEAT_WEIGHT_HEAD, HOW, HOW_LINKS,
                               SYSTEMS, WEIGHT_TONES)
-from ui.overview_settings import OPERATING_AS_OF_WORDS
+from ui.overview_settings import OPERATING_AS_OF_WORDS, SLOT_CONFIRM
+from ui.palette import SLOT_OFF
 from ui.limits import CARE_MAX_SHARE, CARE_RECENT_DAYS, MEASURE_WEIGHTS, MISSION
 from ui.system_summary import HEALTHY_FROM, whole
 from ui.systems import SYSTEMS as SYSTEMS_PARTS, part_name
@@ -49,7 +51,8 @@ def _reason(sat):
     by_plane, off = "plane" in parts or "spacing" in parts, state == palette.SLOT_OFF
     rules = [("flagged unhealthy", sat.get("broadcast") == "bad"),
              ("set aside", sat.get("group") == "set aside"),   # retired to a graveyard orbit: in the total, never judged
-             ("off its slot", off and not by_plane),
+             (SLOT_CONFIRM, off and bool(sat.get("confirm"))),   # as its own page says it, never "off its slot"
+             (SLOT_OFF, off and not by_plane),
              *((why, off and by_plane and applies) for why, applies in meo_overview.off_place(parts)),
              (f"score under {HEALTHY_FROM:g}", _under(score, HEALTHY_FROM)),
              (_unjudged(sat)[0], state == palette.SLOT_UNKNOWN),
@@ -57,17 +60,28 @@ def _reason(sat):
     return next(((at, words) for at, (words, applies) in enumerate(rules) if applies), (len(rules), "not counted healthy"))
 
 
+def _names(sats):
+    """" (QZS-2)" for one or two satellites, so they can be told from those the sentence at the card's foot names. "" for
+    more: they are in the bar's legend and on the constellation's page."""
+    return f" ({', '.join(sat['name'].split(' (')[0] for sat in sorted(sats, key=_by_name))})" if len(sats) <= 2 else ""
+
+
 def _counted(system, split):
     """The card face's counts in words, each beside its part's mark; after the amber one, its reasons, largest first,
     so one mark means one part and the reasons are told apart in words."""
-    out = []
+    out, buckets = [], _bar_buckets({system["name"]: system})[0]
     for kind, meaning, count in split:
         words = meaning
         if kind == "ok":
             count = f"{count} of {system['total']}"
         if kind == "warn":
-            reasons = Counter(_reason(sat) for sat in _bar_buckets({system["name"]: system})[0]["warn"])
-            words += f": {surfaces.tally(reasons)}"
+            named = {}
+            for sat in buckets["warn"]:
+                named.setdefault(_reason(sat), []).append(sat)
+            words += ": " + surfaces.tally({(at, why + (_names(sats) if why in (SLOT_CONFIRM, SLOT_OFF) else "")): len(sats)
+                                            for (at, why), sats in named.items()})
+        if kind == "no":
+            words += _names(buckets["no"])
         out.append(f'<span><i class="{kind}"></i>{count} {escape(words)}</span>')
     return "".join(out)
 
@@ -184,6 +198,8 @@ def _heat(system, index):
     keys = [key for key in HEAT_ROWS if key != "care" or system["burn_record"]]   # no burn record where no burns were found
 
     def answer(sat, key):
+        if key == "station" and sat.get("station") is False and sat.get("confirm"):
+            return HEAT_CONFIRM
         return HEAT_ROWS[key][1][sat.get(key)]
 
     rows = [row(HEAT_ROWS[key][0], [aside if sat["group"] == "set aside" else (state[sat.get(key)], answer(sat, key))
@@ -207,7 +223,8 @@ def _heat(system, index):
     rows.append(row(in_service, [service(sat) for sat in sats], "usable"))
     says, said = HEAT_SAYS
     rows.append(row(says, [aside if sat["group"] == "set aside" else
-                           ("idle", sat["no_data_says"]) if sat.get("no_data_says") else said[sat.get("broadcast")]
+                           ("idle", sat["no_data_says"]) if sat.get("no_data_says") else ("idle", HEAT_NOT_IN_FILE)
+                           if sat.get("broadcast") == "silent" and not almanac_status.is_silent(sat) else said[sat.get("broadcast")]
                            for sat in sats], "broadcast"))
     match, matched = HEAT_MATCH
     # a satellite whose position is not judged has no check of ours for its flag to match
@@ -561,7 +578,8 @@ if (!page.getElementById("home-cards-2")) {
   script.textContent = `document.addEventListener("click", event => {
     const summary = event.target.closest && event.target.closest("details.card > summary");
     const grid = summary && summary.closest(".st-key-home_systems");
-    if (summary && grid && !event.target.closest("a")) {   // a link in a tooltip goes where it says
+    // a link in a tooltip goes where it says; already prevented: a tab open since an older version holds its listener too
+    if (summary && grid && !event.defaultPrevented && !event.target.closest("a")) {
       event.preventDefault();
       // several may stay open at once, so constellations can be compared side by side
       const card = summary.parentElement;
@@ -600,6 +618,10 @@ def page():
                 except Exception as error:
                     failed[name] = error
                     no_input = error if getattr(error, "every", False) else None
+            for name in names:
+                confirm = home_data.slots_to_confirm(name, params) if name in parts else ()
+                for sat in parts[name]["sats"] if confirm else ():
+                    sat["confirm"] = sat["name"] in confirm
             if any(name in parts for name in names):
                 wholes[system] = whole(system, [parts[name] for name in names if name in parts])
             with (slots[index] if slots else st).container(key=f"home_card_{index}"):

@@ -17,10 +17,18 @@ from ui.overview_settings import NOT_CHECKED_SAYS
 
 NO_DATA_NOT_READ_SAYS = "No data: operating status not read. "   # whether a source names it is then not known
 NO_DATA_SAYS = "No data: no source says it is in use. "
-TEST_SAYS = ". A test satellite: outside the constellation's score"
+# what the score does with one flown as a test, by the checks it is judged in: "the orbit check", "... and the station check"
+TEST_SAYS = ". A test satellite: left out of the share in service, but still counted in {checks}"
+TEST_SAYS_UNJUDGED = ". A test satellite: left out of the share in service"
 HEALTHY_FROM = meo_overview.HEALTHY_FROM   # one top band for both kinds of system
 SIGNAL_PREFIX = {"GPS": "G", "Galileo": "E", "GLONASS": "R", "QZSS": "J", "NavIC": "I",
                  "BeiDou-3": "C", "BeiDou-3 MEO": "C"}
+
+
+def _test_says(sat):
+    """What the score does with a satellite flown as a test, "" for any other (_measures counts it, counts_in_service does not)."""
+    checks = " and ".join(f"the {check} check" for check in ("orbit", "station") if sat[check] is not None)
+    return "" if not sat["test"] else TEST_SAYS.format(checks=checks) if checks else TEST_SAYS_UNJUDGED
 
 
 def in_slot_and_healthy(score, state):
@@ -229,13 +237,13 @@ def summary(name, result, gap=None):
         if sat["broadcast"] == "silent":
             since, sources = orbit_age.unheard_words(status, gap.get("day")), orbit_age.unheard_sources(gap, letter)
             if sat["name"] in known:
-                sat["silent_says"] = f"Silent, {since}" + (TEST_SAYS if sat["test"] else "")
+                sat["silent_says"] = f"Silent, {since}" + _test_says(sat)
                 if row := listed.get(sat["name"]):
                     sources.append((row["source_name"], row["source_link"]))
             else:
                 sat["broadcast"] = None
                 why = NO_DATA_NOT_READ_SAYS if reading["snapshot"] is None else NO_DATA_SAYS
-                sat["no_data_says"] = why + since[0].upper() + since[1:] + (TEST_SAYS if sat["test"] else "")
+                sat["no_data_says"] = why + since[0].upper() + since[1:] + _test_says(sat)
             if sat["group"] != "set aside":
                 unheard[sat["name"]] = (("silent", sat["silent_says"]) if sat["silent_says"] else
                                         ("no data", sat["no_data_says"])) + (sources,)

@@ -48,6 +48,7 @@ HEAT_ROWS = {
                                       False: "clock stepped past 30 ns in the day", None: "no clock figures today"}),
     "care": ("manoeuvre record", {True: "no irregular manoeuvre", False: "made irregular manoeuvres", None: "too few manoeuvres judged"}),
 }
+HEAT_CONFIRM = "slot to confirm: kept steadily off the slot in our table"   # a station not held where the table may be out of date
 # The broadcast rows: what the satellite says of itself in its broadcast (BKG's live copies, else the IGS daily file), and whether that matches our count.
 # The heat map's weight column: its head, and what the two rows outside the score say there.
 HEAT_WEIGHT_HEAD = "Weight in health"
@@ -57,7 +58,8 @@ HEAT_SCALES = "multiplies health: × {share:.2f}"   # the in-service row: the sh
 HEAT_IN_SERVICE = ("in service", {"in service": ("ok", "in service"), "not usable": ("drop", "not usable, by its operator"),
                                    "unknown": ("idle", "no data"), None: ("idle", "status not read")})
 HEAT_SILENT = "silent: no navigation message"
-HEAT_TEST = "flown as a test: outside the score"
+HEAT_NOT_IN_FILE = "not in the broadcast file"   # no message from one that is not called silent
+HEAT_TEST = "flown as a test: left out of the share in service"
 # a status other than these (testing, spare, retired) is said in its own word, not as no data
 HEAT_SAYS = ("says healthy", {"ok": ("ok", "flags itself healthy"), "bad": ("drop", "flags itself unhealthy"),
                               "silent": ("drop", "silent: no navigation message"), None: ("idle", "no broadcast check read")})
@@ -148,7 +150,8 @@ HOW = [
                                                      "live copies hold a navigation message from it, so a receiver "
                                                      "cannot use it; stations may still track its signal"),
                                           ("Counted?", "in the total, never healthy or in use, whatever its own score; "
-                                                       "it lowers the constellation's, which leaves a test satellite out"),
+                                                       "it lowers the constellation's share in service. A test satellite is left out of that share, but "
+                                                       "still counts in the orbit and station checks"),
                                           ("A late file", "is no data, not silence: a satellite the other file holds, or "
                                                           "a constellation with no messages at all, is never called silent")],
          "mark:silent"),

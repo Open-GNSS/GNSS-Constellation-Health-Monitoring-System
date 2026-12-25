@@ -15,7 +15,7 @@ import streamlit as st
 from analysis.commissioning import SETTLING_DAYS
 from config.config import TRACKED_NOT_IN_REGISTRY
 from evidence.registry_tables import judged_by_plane, left_out_notice, new_on_dashboard
-from ui import (almanac_status, calm, data, limits, measures, meo_overview, nutshell, nutshell_geometry,
+from ui import (almanac_status, calm, data, home_data, limits, measures, meo_overview, nutshell, nutshell_geometry,
                 nutshell_health, nutshell_news, nutshell_station, official_status, orbit_age, orbit_section, marks,
                 next_step, next_step_data, palette, reveal, satellite_score, scores, shell, signals_view, surfaces, systems,
                 three_measures, time_range, tooltip)
@@ -191,17 +191,19 @@ def _measures(key, rows, title="Each satellite against its limits"):
     reveal.section(key, title, summary, surfaces.table([("Satellite", "")] + measures.COLUMNS, rows, head_tips=True), open=True)
 
 
-def _slot_picture(rows, result, name, readings):
+def _slot_picture(rows, result, name, measured):
     """The slots against their satellites, flat or in 3D."""
     switch, legend = st.columns([1, 1], vertical_alignment="center")
     with switch:
         view = shell.segment("slot_view", ["Flat", "3D"], label="View")
     if view == "Flat":   # the 3D view carries its own key under the picture
         confirm = [(palette.IDLE, f"{SLOT_CONFIRM}: kept steadily off the slot in our table; drawn with a ?"),
-                   (palette.BAD, "silent, or not usable, wherever it stands", "ring")]
+                   (palette.BAD, "silent, or not usable, wherever it stands", "ring"),
+                   (palette.IDLE, "no data, wherever it stands", "ring")]
         legend.html(f'<div class="right">{tooltip.legend(slot_legend() + confirm, "Slot legend")}</div>')
     orbit_section.render_belt(rows, view, result["history"],
-                              satellite_score.in_table(result["health"], readings), name)
+                              satellite_score.in_table(result["health"], measured["readings"]), name,
+                              almanac_status.names_in_service(measured["sats"]))
 
 
 def _system_line(name, params):
@@ -292,7 +294,7 @@ def constellation(name, window_days, params):
     classes = measures.classified(window, name)
     tags = orbit_age.calm_tags(name, result)
     tiles, rows = _tiles(result, tags, three_measures.clock_marks(name), confirm, typed=False, calm=True,
-                         next_steps=ahead, signals=signals_view.tile_pips(name), checks=three_measures.tile_checks(measured),
+                         next_steps=ahead, signals=signals_view.tile_pips(name), checks=three_measures.tile_checks(measured, orbit_age.stale(name, result), confirm),
                          forecasts=forecasts, operating=measured.get("operating"),
                          as_of=measured.get("almanac_line", ""), notices=operator_notices,
                          notice_place=notice_place,
@@ -313,7 +315,7 @@ def constellation(name, window_days, params):
     surfaces.show(almanac_risk.card_html(name, almanac_snapshot.read_for_page(), measured["readings"]))
     _gaps(name, result, today.date())
     if rows:
-        _slot_picture(rows, result, name, measured["readings"])
+        _slot_picture(rows, result, name, measured)
     _sections(name, result, params)
     signals_view.section(name)
     for kind, names in groups.items():
@@ -341,7 +343,7 @@ def compare(window_days, params):
             continue
         tags = orbit_age.tags(name, result)
         tiles = meo_overview.tiles(result, tags, scored=readings) if judged_by_plane(name) else \
-            _tiles(result, tags, scored=readings)[0]
+            _tiles(result, tags, confirm=home_data.slots_to_confirm(name, params), scored=readings)[0]
         chosen += [(s, *tiles[s]) for s in picked if s in tiles]
         if not judged_by_plane(name):   # the limits table is for slot-keeping satellites
             measured += [(name, result, tiles[s][2]) for s in picked if s in tiles and tiles[s][2] is not None]

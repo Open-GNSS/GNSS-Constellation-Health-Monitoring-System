@@ -297,7 +297,7 @@ def page(name, result, measured, verdict, funnel_html="", notices=None, notice_p
 
     tags = orbit_age.calm_tags(name, result)
     scored = measured["readings"]
-    shown = tiles(result, tags, calm=True, signals=signals_view.tile_pips(name), checks=three_measures.tile_checks(measured),
+    shown = tiles(result, tags, calm=True, signals=signals_view.tile_pips(name), checks=three_measures.tile_checks(measured, orbit_age.stale(name, result)),
                   operating=measured.get("operating"), as_of=measured.get("almanac_line", ""),
                   notices=notices, notice_place=notice_place, scored=scored)
     today = datetime.now(timezone.utc).date()
@@ -325,7 +325,8 @@ def page(name, result, measured, verdict, funnel_html="", notices=None, notice_p
     rows = [{"name": row["name"], "slot_lon": None, "actual_lon": None, "note": "", "state": state,
              "deviation_deg": off, "unjudged": unjudged(row)} for row in in_order for state, _, off in [state_of(row)]]
     orbit_section.render_belt(rows, "3D", result["history"],
-                              satellite_score.in_table(result["health"], measured["readings"]), name)
+                              satellite_score.in_table(result["health"], measured["readings"]), name,
+                              almanac_status.names_in_service(measured["sats"]))
 
 
 def evidence(name, result):

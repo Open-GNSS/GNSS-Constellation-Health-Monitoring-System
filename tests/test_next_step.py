@@ -116,7 +116,7 @@ def test_a_tiles_next_step_opens_short_lines_with_every_number_of_the_sentence_n
     assert f"in {days} d, if it does not manoeuvre" in card and f"{when} · Δa" in card and f"Δv {speed} m/s" in card
     assert f"<b>Latest date</b> {by} · Δa" in card and "inside its ±0.5° deadband" in card
     assert "° a day, element sets to 18 Nov" in card
-    assert "0.8 of ours assumed." in card
+    assert "0.8 of ours assumed. It changes if the operator manoeuvres." in card   # an assumption never hides the caveat
     assert longest < 80 and "<div" not in card and "<p" not in card
     # the outlook's row opens the same card, its link to the page's own help, and no caller escapes it a second time
     from ui import outlook

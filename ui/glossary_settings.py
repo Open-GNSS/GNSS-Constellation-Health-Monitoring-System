@@ -145,7 +145,7 @@ TERMS = {
         pages=["Home", "Overview", "Station-keeping", "Geometry"]),
     "pdop": _entry(
         "Position dilution of precision", "How much the satellites' places in the sky multiply the range error into an error "
-        "in position, horizontal and vertical together.", "The GPS standard promises 6 or less.", "PDOP",
+        "in position, horizontal and vertical together.", "The GPS standard promises 6 or less at least 98% of the time as a global average, and at least 88% at the worst site.", "PDOP",
         sources=[_sps("appendix C and section 3.8")], pages=["Overview", "Geometry"], picture="pdop"),
     "position-error": _entry(
         "Position error", "How far a position worked out from the satellites lands from the true place.",
@@ -153,7 +153,9 @@ TERMS = {
         pages=["Overview", "Geometry"]),
     "prn": _entry(
         "Signal ID", "The number of the ranging code a satellite broadcasts, by which receivers tell it apart.",
-        "It can pass from one satellite to another.", "PRN", sources=[_IGS_METADATA], pages=["Library", "Master map"]),
+        "It can pass from one satellite to another. GLONASS's older signals all share one code and differ in frequency instead.",
+        "PRN", sources=[_IGS_METADATA, ("Navipedia, CDMA and FDMA techniques", "https://gssc.esa.int/navipedia/index.php/CDMA_FDMA_Techniques")],
+        pages=["Library", "Master map"]),
     "qzo": _entry(
         "Quasi-zenith orbit", "QZSS's inclined geosynchronous orbit, whose figure of eight is lopsided so that a satellite "
         "spends about 13 hours of each turn north of the equator, high over Japan.", symbol="QZO", sources=[_QZO],

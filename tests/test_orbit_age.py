@@ -275,8 +275,7 @@ def test_broadcast_health_accuracy_and_system_times_show_and_unhealthy_satellite
     assert "2.0 m" in body and "3.1 m" in body
     assert "System times from the IGS daily broadcast file: GPS−UTC -1.86 ns · Galileo−GPS -0.32 ns · 18 leap seconds" in body
     assert (
-        "Broadcasting unhealthy: IRNSS-1C (I03). From the IGS broadcast file of 25 Oct; "
-        "work in progress, not yet part of the score.", "warn") in posted
+        "Broadcasting unhealthy: IRNSS-1C (I03). From the IGS broadcast file of 25 Oct.", "warn") in posted
     assert ("No navigation message: IRNSS-1D (I04).", "warn") in posted
     assert "Broadcast health unhealthy (code 130)Broadcast accuracy 3.1 m" in _words(orbit_age.tag(
         BROADCAST_ROWS[1], status=irnss_1c))
@@ -324,5 +323,4 @@ def test_a_qzss_satellite_with_no_usable_signal_is_in_the_unhealthy_notice(monke
     _, body, _ = orbit_age.section_markup(rows, gap=gap)
     assert "unhealthy (code 55): only L2C usable" in body
     assert (
-        "Broadcasting unhealthy: QZS-3 (J07). From the IGS broadcast file of 25 Oct; "
-        "work in progress, not yet part of the score.", "warn") in notices_for(monkeypatch, rows, gap)
+        "Broadcasting unhealthy: QZS-3 (J07). From the IGS broadcast file of 25 Oct.", "warn") in notices_for(monkeypatch, rows, gap)

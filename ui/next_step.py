@@ -359,7 +359,7 @@ def satellite_card(f, now, foot_html=None):
     items.append(("", "Based on", f"drift {signed(f['v0'], 3)}° a day, element sets to {_day(f['as_of'])}"))
     assumed = _confirm_words(f) or ("" if f["own_known"] else f"Own deadband not yet known: "
                                     f"{N.OWN_BOX_FALLBACK_SHARE:g} of ours assumed.")
-    return tooltip.glance(f"{f['name']} · next east-west manoeuvre", items, assumed or "It changes if the operator manoeuvres.",
+    return tooltip.glance(f"{f['name']} · next east-west manoeuvre", items, f"{assumed} It changes if the operator manoeuvres.".strip(),
                           figure, deadband_picture(f, figure[3] or "ok"),
                           glossary.foot("east-west-manoeuvre") if foot_html is None else foot_html)
 
