@@ -346,3 +346,12 @@ def test_the_drawing_file_keeps_each_square_s_best_worst_and_mean_only(monkeypat
 def test_the_daily_file_carries_no_assumed_range_error():
     # 21 Dec: a constant 5 m standing in for each satellite's own range error is gone (data or no data)
     assert not hasattr(gs, "UERE_M")
+
+
+def test_the_daily_file_names_the_broadcast_file_its_metres_were_made_from(monkeypatch):
+    model = {"file": "BRDM00DLR_S_20263570000_01D_MN.rnx", "day": "2026-12-23", "source": "BKG"}
+    one = np.array([[1.44]])
+    monkeypatch.setattr(cd, "_metres_case", lambda *args: {"sigma": one, "seen": np.array([[9]]), "flagged": [],
+                                                          "iono_without_map": 0})
+    uere = {"sources": {"ionosphere": {"name": "CODE"}, "broadcast_model": model}}
+    assert cd.metres_measure("GPS", {}, None, uere, [22.57], [88.36], [], 5.0)[1]["broadcast_model"] == model

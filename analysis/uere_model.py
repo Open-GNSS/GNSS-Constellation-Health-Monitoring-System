@@ -265,10 +265,7 @@ def noise_sigma_single_m(el_rad):
 
 def klobuchar_model_for_letter(letter, coeffs):
     """Return (alpha, beta, model_key) for a constellation letter."""
-    model = us.IONO_MODEL[letter]
-    if model == "klobuchar-qzss" and "QZSA" in coeffs and "QZSB" in coeffs:
-        return coeffs["QZSA"], coeffs["QZSB"], "klobuchar-qzss"
-    return coeffs["GPSA"], coeffs["GPSB"], "klobuchar-gps"
+    return coeffs["GPSA"], coeffs["GPSB"], us.IONO_MODEL[letter]
 
 
 def look(sat_km, lats, lons):
