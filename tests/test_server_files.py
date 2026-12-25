@@ -24,6 +24,8 @@ def test_update_script_stays_out_of_root_write_paths_and_uses_only_allowed_comma
 
     assert set(re.findall(r"sudo .*?systemctl \S+ \S+", text)) == {
         'sudo -n /usr/bin/systemctl start "opengnss-dashboard@$copy"',
+        'sudo -n /usr/bin/systemctl start "opengnss-dashboard@$live"',
+        'sudo -n /usr/bin/systemctl stop "opengnss-dashboard@$live"',
         'sudo -n /usr/bin/systemctl stop "opengnss-dashboard@$1"',
         'sudo -n /usr/bin/systemctl reload "opengnss-dashboard@$1"',
         "sudo -n /usr/bin/systemctl restart opengnss-console",
@@ -88,7 +90,9 @@ def test_no_room_or_not_ready_never_counts_against_a_version():
     """Too little memory, or a score the new copy could not work out: visitors stay and the next run tries again."""
     text = (ROOT / "server/update.sh").read_text()
 
-    assert text.index("no room for a second copy") < text.index('\n    start_copy "$spare" "$release_dir" ||')
+    refused = text[text.index('if [ "$free_mb" -lt "$COPY_NEEDS_MB" ]'):text.index('\n    start_copy "$spare" "$release_dir" ||')]
+    assert "exit 0" in refused and "SKIP_FILE" not in refused and '"$new_commit.no-room"' in refused   # its own count
+    assert '[ "$refusals" -eq "$FAIL_LIMIT" ]; then make_room' in refused   # one restart for a version, not one each time
     assert text.index("is not ready; visitors stay") < text.index('failures=$(record_failure "$new_commit")')
     assert re.search(r"^NOT_READY=(\d+)", text, re.M)[1] == str(open_pages.NOT_READY)
 
@@ -184,6 +188,7 @@ def test_the_tunnel_reaches_the_link_the_updater_moves():
     refuses every WebSocket to a unix: service (25 Dec), and a page without its WebSocket stays empty."""
     tunnel = (ROOT / "server/cloudflared.yml").read_text()
     assert "service: unix" not in tunnel and "service: http://127.0.0.1:8500\n" in tunnel
+    assert "    originRequest:\n      keepAliveConnections: -1 " in tunnel   # a kept one leads to the copy that was live before
     assert "ListenStream=127.0.0.1:8500\n" in (ROOT / "server/opengnss-live.socket").read_text()
     assert "LIVE_URL=http://127.0.0.1:8500 " in (ROOT / "server/copies.sh").read_text()
     passes_on = (ROOT / "server/opengnss-live.service").read_text()

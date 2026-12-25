@@ -5,8 +5,10 @@
 # of this checkout, so the test can push commits to it. The tunnel is a stand-in (tests/dry_run_tunnel.py) that carries
 # connections as cloudflared does; a visitor asks for the dashboard through it five times a second from start to end.
 # It proves, in order: setup moves a running single dashboard to two copies; an update; open pages stay on the old copy;
-# two updates at once; too little memory; a new copy that lost a score; a page that fails; a version that does not start; a reboot in the middle of a switch; a tunnel
-# that does not connect; the undo, and back again. No visitor is ever refused, except during the reboot itself.
+# what passes visitors on is killed; two updates at once; too little memory, and still too little after the one restart;
+# a new copy that lost a score; a page that fails; a version that does not start; a reboot in the middle of a switch; a
+# tunnel that does not connect; the undo, and back again. Visitors are refused only during the restart for memory, the
+# reboot, and for the moment in which what passes them on was killed.
 set -euo pipefail
 
 if [ "${1:-}" != inside ]; then
@@ -35,12 +37,14 @@ push_commit() {   # message, a command run in a work copy; prints the new commit
 }
 version() { push_commit "version $1" "sed -i 's/page_title=\"[^\"]*\"/page_title=\"version $1\"/' dashboard.py"; }
 served() { "$APP/current/.venv/bin/python" /src/tests/dry_run_visitor.py title; }   # the version a new visitor gets
-update() { systemctl start opengnss-update > /tmp/update.log 2>&1; local ok=$?; journalctl -u opengnss-update -n 30 --no-pager >> /tmp/update.log; return $ok; }
+update() { systemctl reset-failed opengnss-update 2>/dev/null; systemctl start opengnss-update > /tmp/update.log 2>&1; local ok=$?; journalctl -u opengnss-update -n 30 --no-pager >> /tmp/update.log; return $ok; }
 live() { readlink "$APP/live.sock" | sed 's|.*dashboard-\(.\)/.*|\1|'; }
 running() { systemctl list-units --state=active --plain --no-legend 'opengnss-dashboard*' | awk '{print $1}' | sort | xargs; }
 visitor() { systemd-run -q --collect --unit=visitor "$(readlink -f "$APP/current/.venv/bin/python" || echo python3)" /src/tests/dry_run_visitor.py watch; }
 kill_score() { cat "/proc/$(systemctl show -P MainPID "opengnss-dashboard@$1")/oom_score_adj"; }   # higher goes first
-no_failure_counted() { ! ls /var/lib/opengnss-update/failures/* 2>/dev/null | grep .; }
+no_failure_counted() { ! ls /var/lib/opengnss-update/failures/* 2>/dev/null | grep -v no-room; }
+main_pid() { systemctl show -P MainPID "$1"; }
+refused_for() { awk '/refused/ {split($1, t, ":"); s = t[1] * 3600 + t[2] * 60 + t[3]; if (!first) first = s; last = s} END {print first ? last - first + 1 : 0}' /tmp/visitor.log; }   # seconds
 nobody_refused() { systemctl is-active -q visitor && [ -s /tmp/visitor.log ] && ! grep refused /tmp/visitor.log | tail -3 | grep . ; }
 setup() { sed "s|^REPO=.*|REPO=/srv/origin.git|" /src/server/setup.sh > /tmp/setup.sh; bash /tmp/setup.sh dry-tunnel "$1" > /tmp/setup.log 2>&1; }
 
@@ -126,6 +130,19 @@ if [ "$2" = before ]; then
     check "nothing new: visitors stay" test "$(served) $(live)" = "version 1 b"
     check "a protection that was missed is put right" test "$(kill_score b)" = -500
 
+    check "nobody was refused" nobody_refused
+
+    step "what passes visitors on stops"
+    rm -f /tmp/visitor.log
+    for _ in $(seq 8); do   # more often than systemd's own limit, after which it would give up
+        was=$(main_pid opengnss-live); kill -9 "$was"
+        until now=$(main_pid opengnss-live); [ "$now" != 0 ] && [ "$now" != "$was" ]; do sleep 0.05; done
+    done
+    check "killed eight times in a row, it is back at once" test "$(served) $(cat "/proc/$(main_pid opengnss-live)/oom_score_adj")" = "$(served) -900"
+    systemctl stop opengnss-live 2>/dev/null
+    check "stopped by hand, the next visitor starts it" test "$(served)" = "version 1"
+    echo "     visitors refused meanwhile: $(cat /tmp/visitor.log 2>/dev/null | grep -c refused)"; sleep 1; rm -f /tmp/visitor.log
+
     step "two updates in quick succession"
     version 2 >/dev/null; update || fail "the first"
     two=$(version 3); update || fail "the second"
@@ -134,10 +151,25 @@ if [ "$2" = before ]; then
 
     step "no room for a second copy"
     room=$(version 3a); sed -i 's/^COPY_NEEDS_MB=300 /COPY_NEEDS_MB=99999999 /' /usr/local/sbin/opengnss-update
-    if update; then fail "it reported success"; fi
-    grep -q "no room for a second copy" /tmp/update.log || fail "the log does not say why"
-    check "visitors stay, no second copy was started" test "$(served) $(live) $(running)" = "version 3 b opengnss-dashboard@b.service"
+    was=$(main_pid opengnss-dashboard@b)
+    for turn in first second; do
+        update || fail "the $turn refusal sent an alert"
+        grep -q "no room for a second copy" /tmp/update.log || fail "the log does not say why"
+    done
+    check "twice: no alert, no second copy, visitors' copy untouched" test "$(served) $(live) $(running) $(main_pid opengnss-dashboard@b)" = "version 3 b opengnss-dashboard@b.service $was"
+    check "nobody was refused" nobody_refused
+    update || fail "the third refusal sent an alert"
+    now=$(main_pid opengnss-dashboard@b); sleep 1
+    check "the third time that copy starts anew, on the version it ran" test "$(served) $(live) $(running) $([ "$now" != "$was" ] && echo new)" = "version 3 b opengnss-dashboard@b.service new"
+    echo "     visitors were refused for $(refused_for) s"; rm -f /tmp/visitor.log
+    check "it is protected again if memory runs out" test "$(kill_score b)" = -500
+    if update; then fail "still no room afterwards: no alert"; fi
+    grep -q "was restarted once for it already" /tmp/update.log || fail "the alert does not say so"
+    check "still no room afterwards: an alert, no second restart" test "$(served) $(main_pid opengnss-dashboard@b)" = "version 3 $now"
     check "it does not count against the version" no_failure_counted
+    systemctl stop opengnss-dashboard@b; if update; then fail "still no room"; fi
+    check "a restart cut short is finished by the next run" test "$(served) $(running)" = "version 3 opengnss-dashboard@b.service"
+    sleep 1; rm -f /tmp/visitor.log
     sed -i 's/^COPY_NEEDS_MB=99999999 /COPY_NEEDS_MB=300 /' /usr/local/sbin/opengnss-update; update || fail "with room again"
     check "with room again, the next run goes on" test "$(served) $(basename "$(readlink -f $APP/copy-a)")" = "version 3a $room"
 
@@ -177,7 +209,7 @@ if [ "$2" = before ]; then
     before=$(date +%s); if update; then fail "it reported success"; fi
     check "visitors stay on version 3" test "$(served) $(live) $(running)" = "version 3 b opengnss-dashboard@b.service"
     check "it is given up at once, not after the time limit ($(($(date +%s) - before)) s)" test $(($(date +%s) - before)) -lt 60
-    check "nobody was refused, from the first step to here" nobody_refused
+    check "nobody was refused since the restart for memory" nobody_refused
 
     step "a reboot in the middle of a switch"
     push_commit "back to a good one" "git checkout -q HEAD~1 -- dashboard.py" >/dev/null; version 4 >/dev/null

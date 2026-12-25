@@ -112,12 +112,10 @@ sudo systemctl restart opengnss-console   # if enabled
 Day to day, on the server: `sudo journalctl -u 'opengnss-dashboard@*' -n 50` (the dashboard's log),
 `sudo journalctl -u opengnss-update -n 20` (the last deploys), `sudo journalctl -u opengnss-history -n 20` (the last
 history pulls), `systemctl status 'opengnss-dashboard@*' cloudflared`.
-If the alert "less than 300 MB of free memory" keeps coming, the dashboard has grown and no update can go in. Restart it
-(visitors are refused for a few seconds, and open pages reconnect); the next run of the updater then has room:
-
-```
-sudo systemctl restart 'opengnss-dashboard@*'
-```
+A second copy needs 300 MB of free memory. If there is less, the updater waits; at the third refusal of the same version
+it restarts the copy visitors are on, once, to make room (visitors are refused until it answers, and open pages
+reconnect). The alert "no room for a second copy" therefore means that a restart did not help: see what else uses the
+memory with `free -m` and `systemctl status`. The console may be stopped (`sudo systemctl stop opengnss-console`).
 
 After changing `dashboard.env`: `sudo systemctl restart 'opengnss-dashboard@*'`. After changing `console-secrets.toml`:
 `sudo install -o opengnss -m 600 /etc/opengnss/console-secrets.toml /var/lib/opengnss-console/.streamlit/secrets.toml`,

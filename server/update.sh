@@ -209,6 +209,13 @@ settle() {   # if memory runs out, the copy visitors are on goes last (the unit'
     sudo -n /usr/bin/systemctl reload "opengnss-dashboard@$1" || echo "copy $1: who goes first if memory runs out is not settled; the next run tries again" >&2
 }
 
+make_room() {   # what the last run could not start for lack of memory: the copy visitors are on has grown, so it starts anew
+    echo "restarting copy $live on $(basename "$live_release") to make room; visitors are refused until it answers"
+    sudo -n /usr/bin/systemctl stop "opengnss-dashboard@$live" || true
+    sudo -n /usr/bin/systemctl start "opengnss-dashboard@$live" || fail_update "copy $live did not start again; the next run tries again"
+    settle "$live"
+}
+
 case "$(readlink "$LIVE_LINK" || true)" in
     "$(socket_of a)") live=a spare=b ;;
     "$(socket_of b)") live=b spare=a ;;
@@ -219,6 +226,7 @@ esac
 if [ -L "$APP_ROOT/copy-$spare" ]; then
     stop_copy "$spare"
 fi
+sudo -n /usr/bin/systemctl start "opengnss-dashboard@$live" || echo "copy $live, which visitors are on, does not start" >&2   # in case make_room was cut short; nothing happens to one that runs
 settle "$live"   # in case the last run was cut short right after its switch
 
 cd "$REPO_DIR"
@@ -246,9 +254,16 @@ if grep -q '^server/' <<<"$since_current"; then
 fi
 
 if [ "$update_dashboard" -eq 1 ]; then
-    # Neither of these counts against the version: visitors stay where they are and the next run tries again
+    # Neither no room nor not ready counts against the version: visitors stay where they are and the next run tries again
     free_mb=$(awk '/^MemAvailable:/ {print int($2 / 1024)}' /proc/meminfo)
-    [ "$free_mb" -ge "$COPY_NEEDS_MB" ] || fail_update "no room for a second copy: $free_mb MB free, it needs $COPY_NEEDS_MB; visitors stay on $(basename "$live_release")"
+    if [ "$free_mb" -lt "$COPY_NEEDS_MB" ]; then
+        refusals=$(record_failure "$new_commit.no-room")
+        no_room="no room for a second copy: $free_mb MB free, it needs $COPY_NEEDS_MB (refusal $refusals of $new_commit); visitors stay on $(basename "$live_release")"
+        [ "$refusals" -le "$FAIL_LIMIT" ] || fail_update "$no_room. Copy $live was restarted once for it already"
+        echo "$no_room" >&2
+        if [ "$refusals" -eq "$FAIL_LIMIT" ]; then make_room; fi
+        exit 0
+    fi
     result=0
     start_copy "$spare" "$release_dir" || result=$?
     if [ "$result" -ne 0 ]; then
@@ -259,7 +274,7 @@ if [ "$update_dashboard" -eq 1 ]; then
         cleanup_releases "$old_release" "$live_release"
         fail_update "a page of $new_commit failed (attempt $failures of $FAIL_LIMIT, then it is skipped); visitors stay on $(basename "$live_release")"
     fi
-    rm -f "$FAIL_DIR/$new_commit.count"
+    rm -f "$FAIL_DIR/$new_commit.count" "$FAIL_DIR/$new_commit.no-room.count"
     swap_link "$(socket_of "$spare")" "$LIVE_LINK"
     settle "$spare"
     settle "$live"

@@ -7,6 +7,8 @@ grace-period: 5s   # a restart waits this long for open pages, not 30 s; they co
 ingress:
   - hostname: dashboard.opengnss.org
     service: http://127.0.0.1:8500
+    originRequest:
+      keepAliveConnections: -1   # keep none: over a kept one, new visitors still reach the copy that was live before
   - hostname: console.opengnss.org
     service: http://127.0.0.1:8502
   - service: http_status:404
