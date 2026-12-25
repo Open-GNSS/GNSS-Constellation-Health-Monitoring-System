@@ -18,7 +18,7 @@ def build(outbox):
     not with any earlier one: a change made and then undone is two changes. A batch still waiting is sent first."""
     if any((Path(outbox) / settings.OUTBOX).glob("*.json")):
         return None
-    times = {kind: status_job.status.utc(status_job._git("log", "-1", "--format=%cI", "--", f"registry/{fact.file}"))
+    times = {kind: status_job.status.utc(status_job._git("log", "-1", "--format=%cI", "--", *(f"registry/{file}" for file in fact.files)))
              for kind, fact in facts.FACTS.items()}
     rows = facts.assertions(times)
     rules = {**settings.FACT_RULES, "rule_version": settings.FACT_RULE_VERSION}

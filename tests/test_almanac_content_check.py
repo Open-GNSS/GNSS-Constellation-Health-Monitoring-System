@@ -8,7 +8,7 @@ from almanac import content_check, facts, settings
 
 def good():
     said = [{"entity": row["entity"], "kind": row["kind"], "value": row["value"], "source": "ISRO", "evidence": row["evidence"]}
-            for row in facts.assertions({})]
+            for kind in facts.FACTS for row in facts.approved(kind).values()]
     status = [{"entity": svn, "kind": kind, "value": "unknown"} for svn in ("G001", "I003") for kind in settings.RULE_TABLES]
     return {"satellites": [{"svn": "G001", "prn": "G01", "norad": "1", "cospar": "a"},
                            {"svn": "I003", "prn": "I03", "norad": "2", "cospar": "b"}], "decisions": said + status}

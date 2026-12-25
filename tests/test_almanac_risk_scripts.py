@@ -7,9 +7,9 @@ from types import SimpleNamespace
 import pytest
 import requests
 
-from almanac import client, settings, snapshot
+from almanac import client, facts, settings, snapshot
 from scripts import almanac_status as status_script
-from tests.test_almanac_risk import inputs, AT
+from tests.test_almanac_risk import inputs, told, AT
 from tests.test_almanac_scripts import api   # the same offline API and durable-client fixture
 
 
@@ -21,7 +21,7 @@ def script():
 def test_risk_build_send_decide_and_rerun(api, monkeypatch, tmp_path):
     job = script()
     monkeypatch.setenv("ALMANAC_TOKEN_RISK", "test-risk")
-    monkeypatch.setattr(job, "read_inputs", lambda *args: deepcopy(inputs()))
+    monkeypatch.setattr(job, "read_inputs", lambda *args: told(inputs()))
     outbox = tmp_path / "risk"
     first = job.build(outbox, tmp_path / "orbit.json")
     original = first.read_bytes()
@@ -43,7 +43,7 @@ def test_other_engine_decision_receipt_never_marks_status_decided(api, monkeypat
     status_out = tmp_path / "status"
     status_script.build(status_out)
     status_script.send_status(status_out)
-    monkeypatch.setattr(job, "read_inputs", lambda *args: deepcopy(inputs()))
+    monkeypatch.setattr(job, "read_inputs", lambda *args: told(inputs()))
     monkeypatch.setenv("ALMANAC_TOKEN_RISK", "test-risk")
     job.build(tmp_path / "risk", tmp_path / "orbits.json")
     job.send_risk(tmp_path / "risk")
@@ -222,10 +222,19 @@ def test_reads_status_receipt_snapshot_not_pointer_or_later_risk_receipt(monkeyp
     job, seen = ready_inputs(monkeypatch)
     read = job.read_inputs(tmp_path / "risk", Path(__file__).parent / "fixtures/risk_orbits.json")
     assert seen == [(8, "a" * 64)]
-    assert read["design_life_rows"] and read["satellites_rows"] and read["orbit_rows"]
+    assert read["launches"] and read["lives"] and read["satellites_rows"] and read["orbit_rows"]
 
 
-@pytest.mark.parametrize("table", ["dashboard_satellites.csv", "satellites.csv", "sightings.csv", "design_life.csv", "bus_budgets.csv"])
+def test_an_unreadable_design_life_table_stops_the_build_only_until_the_almanac_holds_the_fact(monkeypatch, tmp_path):
+    job, _ = ready_inputs(monkeypatch)
+    orbits = Path(__file__).parent / "fixtures/risk_orbits.json"
+    monkeypatch.setattr(facts, "read_table", lambda name: (_ for _ in ()).throw(OSError(f"{name} unreadable")))
+    with pytest.raises(OSError, match="unreadable"):
+        job.build(tmp_path / "risk", orbits)
+    assert not (tmp_path / "risk").exists()
+
+
+@pytest.mark.parametrize("table", ["dashboard_satellites.csv", "satellites.csv", "sightings.csv"])
 def test_any_unreadable_registry_source_prevents_a_partial_batch(monkeypatch, tmp_path, table):
     job, _ = ready_inputs(monkeypatch)
     real = status_script.read_table

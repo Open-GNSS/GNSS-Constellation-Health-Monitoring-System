@@ -7,7 +7,7 @@ from unittest import mock
 
 import pytest
 
-from almanac import decider, settings
+from almanac import decider, facts, settings
 from evidence import registry_tables
 from evidence.registry_settings import REGISTRY_DIR
 from evidence.registry_tables import read_table
@@ -37,9 +37,23 @@ def inputs(launch="2020-12-17", years="10", operating="in service"):
     }
 
 
+def told(data):
+    """data with its registry tables made into the facts the job reads (almanac/facts.py), by the code that tells them."""
+    fixes = [{"svn": row["svn"]} for row in data["satellites_rows"]]
+    tables = {settings.LAUNCH_KIND: (data["satellites_rows"], [], fixes),
+              settings.DESIGN_LIFE_KIND: (data["satellites_rows"], [], data["design_life_rows"], data["budget_rows"],
+                                          data["dashboard_rows"])}
+    held = {}
+    for kind, given in tables.items():
+        rank = [source for _, source, _ in settings.FACT_RULES[kind]]
+        said = sorted(facts.FACTS[kind].rows(*given), key=lambda row: rank.index(row[1]), reverse=True)
+        held[kind] = {svn: json.loads(json.dumps(evidence)) for svn, _, _, _, evidence in said}
+    return {**data, "launches": held[settings.LAUNCH_KIND], "lives": held[settings.DESIGN_LIFE_KIND]}
+
+
 def rows(data):
     from almanac import risk
-    return {row["entity"]: row for row in risk.assertions(data)}
+    return {row["entity"]: row for row in risk.assertions(told(data))}
 
 
 def evidence(row):

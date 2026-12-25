@@ -181,7 +181,8 @@ def test_risk_s1_not_yet_confirmed_for_gsc_only_not_usable():
         "orbit_source": {"name": "orbit-data/latest_gnss.json", "sha256": "b" * 64},
         "satcat_sources": [],
     }
-    row = {r["entity"]: r for r in risk.assertions(data)}["E210"]
+    from tests.test_almanac_risk import told
+    row = {r["entity"]: r for r in risk.assertions(told(data))}["E210"]
     assert row["value"] == "out of service"
     findings = json.loads(row["evidence"])["findings"]
     assert any(f["rule"] == "S1" and "not yet confirmed" in f["says"] for f in findings)

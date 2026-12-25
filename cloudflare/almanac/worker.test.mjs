@@ -10,7 +10,7 @@ import { resolveRole } from "./worker.js";
 
 const scriptPath = new URL("./worker.js", import.meta.url).pathname;
 const migrationSql = readFileSync(new URL("./migrations/0001_core.sql", import.meta.url), "utf8");
-const allMigrations = ["0001_core", "0002_risk", "0003_declared_use"]
+const allMigrations = ["0001_core", "0002_risk", "0003_declared_use", "0004_launch_and_life"]
   .map((name) => readFileSync(new URL(`./migrations/${name}.sql`, import.meta.url), "utf8")).join("\n");
 const migrationStatements = (() => {
   const cleanedLines = allMigrations.split("\n").map((line) => line.replace(/--.*$/, "").trim());

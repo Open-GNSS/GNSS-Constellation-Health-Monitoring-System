@@ -43,7 +43,7 @@ def reading(snapshot_):
 
 
 def test_every_row_says_isros_own_words_its_date_and_its_link():
-    rows = {row["entity"]: row for row in facts.assertions({KIND: AT})}
+    rows = {row["entity"]: row for row in facts.assertions({KIND: AT}, (KIND,))}
     assert set(rows) == {"I001", "I002", "I003", "I004", "I005", "I006", "I007", "I009", "I010"}
     row = rows["I003"]
     assert row["value"] == "Operational for Messaging service/Disaster Alerts" and row["source"] == settings.ISRO_SOURCE
@@ -55,7 +55,7 @@ def test_every_row_says_isros_own_words_its_date_and_its_link():
     assert all(json.loads(r["evidence"])["source_name"].startswith(source["name"]) for r in rows.values())
 
 
-@pytest.mark.parametrize("snapshot_", [None, snap([]), snap(decided(facts.assertions({KIND: AT})))],
+@pytest.mark.parametrize("snapshot_", [None, snap([]), snap(decided(facts.assertions({KIND: AT}, (KIND,))))],
                          ids=["the Almanac down, no copy", "before the kind is written", "written"])
 def test_the_page_reads_the_same_with_the_almanac_and_without_it(snapshot_):
     listed = almanac_status.declared_in_use("NavIC", reading(snapshot_))
@@ -66,14 +66,21 @@ def test_the_page_reads_the_same_with_the_almanac_and_without_it(snapshot_):
 
 
 def test_the_almanacs_value_is_the_one_read_not_the_files(monkeypatch):
-    rows = [row for row in facts.assertions({KIND: AT}) if row["entity"] == "I003"]
+    rows = [row for row in facts.assertions({KIND: AT}, (KIND,)) if row["entity"] == "I003"]
     held = snap(decided(rows))
-    monkeypatch.setattr(facts, "read_table", lambda name: pytest.fail("the file was read while the Almanac holds the fact"))
-    assert set(facts.held(KIND, held)) == {"I003"}
+    approved = {**facts.approved(KIND)["I003"], "evidence": '{"what": "the file"}'}
+    monkeypatch.setattr(facts, "approved", lambda kind: {"I003": approved, "I099": approved})
+    read = facts.held(KIND, held)
+    assert read["I003"]["what"].startswith("Operational for Messaging")
+    assert read["I099"]["what"] == "the file"   # approved since the last write: never decided, so the file's row until it is
+    monkeypatch.setattr(facts, "approved", lambda kind: (_ for _ in ()).throw(OSError("unreadable")))
+    assert set(facts.held(KIND, held)) == {"I003"}   # an unreadable file costs nothing the Almanac holds
+    with pytest.raises(OSError):
+        facts.held(KIND, None)
 
 
 def test_a_row_taken_out_is_decided_unknown_and_no_longer_read():
-    rows = facts.assertions({KIND: AT})
+    rows = facts.assertions({KIND: AT}, (KIND,))
     first = {row["entity"]: row for row in decided(rows)}
     fewer = [row for row in rows if row["entity"] != "I007"]
     later = decided(fewer, first, LATER)
@@ -82,8 +89,38 @@ def test_a_row_taken_out_is_decided_unknown_and_no_longer_read():
     assert "I007" not in facts.held(KIND, snap([*(row for key, row in first.items() if key != "I007"), *later]))
 
 
+def test_a_corrected_launch_date_wins_and_the_igs_files_is_kept_as_the_one_that_lost():
+    rows = [row for row in facts.assertions({settings.LAUNCH_KIND: AT}, (settings.LAUNCH_KIND,)) if row["entity"] == "I004"]
+    numbered = [{**row, "id": i} for i, row in enumerate(rows, 1)]
+    [made] = decider.decide(numbered, {}, context())
+    roles = {numbered[x["assertion"] - 1]["value"]: x["role"] for x in made["inputs"]}
+    assert (made["value"], made["rule"]) == ("2015-03-28", "launch_date_1_corrected")
+    assert roles == {"2015-03-28": "won", "2015-03-08": "contradicts"}
+    assert facts.held(settings.LAUNCH_KIND, None)["I004"]["date"] == "2015-03-28"   # the checkout chooses as the decider does
+
+
+def test_the_checkout_and_the_decider_choose_the_same_row_for_every_fact():
+    for kind in facts.FACTS:
+        numbered = [{**row, "id": i} for i, row in enumerate(facts.assertions({kind: AT}, (kind,)), 1)]
+        made = {row["entity"]: row["value"] for row in decider.decide(numbered, {}, context())}
+        assert made == {entity: row["value"] for entity, row in facts.approved(kind).items()} and made
+
+
+def test_a_satellites_own_design_life_comes_before_its_generations_and_nonsense_is_refused():
+    satellite = [{"svn": "E210", "block": "GAL-2", "note": "Launched 2016-05-24"}]
+    block = [{"block": "GAL-2", "years": "12", "source": "EUSPA"}]
+    own = [{"satellite": "GSAT0210", "design_life_years": "20", "source_name": "Operator"}]
+    named = [{"svn": "E210", "dashboard_name": "GSAT0210"}]
+    told = list(facts.design_lives(satellite, [], block, own, named))
+    assert [(row[1], row[2]) for row in told] == [("block-design-life", "12"), ("satellite-design-life", "20")]
+    assert not list(facts.design_lives(satellite, [], [{"block": "GAL-2", "years": ""}], [], named))
+    for years in ("0", "-1", "nan", "inf", "twelve"):
+        with pytest.raises(ValueError):
+            list(facts.design_lives(satellite, [], [{**block[0], "years": years}], [], named))
+
+
 def test_an_unchanged_fact_is_not_decided_again_and_a_corrected_link_is():
-    rows = facts.assertions({KIND: AT})
+    rows = facts.assertions({KIND: AT}, (KIND,))
     first = {row["entity"]: row for row in decided(rows)}
     assert decided([{**row, "observed_at": LATER} for row in rows], first, LATER) == []
     fixed = [{**row, "evidence": row["evidence"].replace("10th_April_2025", "new")} if row["entity"] == "I002" else row
@@ -92,8 +129,8 @@ def test_an_unchanged_fact_is_not_decided_again_and_a_corrected_link_is():
 
 
 def test_a_copy_whose_evidence_cannot_be_read_falls_back_to_the_file():
-    broken = [{**row, "evidence": "not json"} for row in decided(facts.assertions({KIND: AT}))]
-    assert set(facts.held(KIND, snap(broken))) == {row["entity"] for row in facts.assertions({KIND: AT})}
+    broken = [{**row, "evidence": "not json"} for row in decided(facts.assertions({KIND: AT}, (KIND,)))]
+    assert set(facts.held(KIND, snap(broken))) == {row["entity"] for row in facts.assertions({KIND: AT}, (KIND,))}
 
 
 def test_only_a_change_is_sent_and_a_change_undone_is_sent_again(monkeypatch, tmp_path):
@@ -131,8 +168,10 @@ def test_every_kind_is_in_a_migration_and_every_source_is_named():
 
 def test_no_page_or_job_reads_the_file_of_a_decided_fact():
     """The registry table is what a person approves; everything else asks almanac/facts.py."""
-    allowed = {"almanac/facts.py", "evidence/registry_settings.py", "evidence/table_change_settings.py"}
-    names = {name for spec in facts.FACTS.values() for name in (spec.file, spec.constant)}
+    allowed = {"almanac/facts.py", "evidence/registry_settings.py", "evidence/table_change_settings.py",
+               # they write or compare the tables a person is asked to approve, before the Almanac is told
+               "evidence/registry_tables.py", "evidence/registry_changes.py", "evidence/source_record.py", "scripts/build_registry.py"}
+    names = {name for spec in facts.FACTS.values() for name in spec.readers}
     found = {str(path.relative_to(ROOT)) for folder in ("almanac", "analysis", "config", "console", "data", "evidence", "scripts",
                                                         "server", "ui", "views", "visualizations")
              for path in (ROOT / folder).rglob("*.py") if any(name in path.read_text(encoding="utf-8") for name in names)}
@@ -142,12 +181,12 @@ def test_no_page_or_job_reads_the_file_of_a_decided_fact():
 
 def test_every_declared_satellite_is_followed_under_the_same_name():
     followed = {row["svn"]: name for name, row in dashboard_registry_rows("NavIC").items()}
-    for row in facts.assertions({KIND: AT}):
+    for row in facts.assertions({KIND: AT}, (KIND,)):
         assert followed[row["entity"]] == json.loads(row["evidence"])["name"]
 
 
 def test_the_card_says_what_isro_said_with_its_date_and_link():
-    row = {row["entity"]: row for row in facts.assertions({})}["I004"]
+    row = {row["entity"]: row for row in facts.assertions({}, (KIND,))}["I004"]
     snapshot_ = {"version": 1, "satellites": [{"svn": "I004", "name": "IRNSS-1D"}], "decisions": [
         {"id": 1, "entity": "I004", "kind": settings.STATUS_KIND, "value": "not usable", "rule": "rule_3_operator_list",
          "source": "ISRO, Satellites launched so far", "evidence": row["evidence"]}]}
@@ -163,7 +202,7 @@ def test_the_card_says_what_isro_said_with_its_date_and_link():
 
 def test_the_overview_card_says_what_isro_said(real_day, monkeypatch):
     """The card on the page, not one drawn by a test: the first build held ISRO's words and NavIC's Overview left them out."""
-    evidence = {row["entity"]: row for row in facts.assertions({})}["I004"]["evidence"]
+    evidence = {row["entity"]: row for row in facts.assertions({}, (KIND,))}["I004"]["evidence"]
     with real_day.at():
         snapshot_ = snapshot.read()["snapshot"]
         row = next(row for row in snapshot_["decisions"] if (row["entity"], row["kind"]) == ("I004", settings.STATUS_KIND))

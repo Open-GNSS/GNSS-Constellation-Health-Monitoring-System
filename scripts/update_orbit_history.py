@@ -24,7 +24,7 @@ import argparse
 import os
 import sys
 import time
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 import requests
@@ -33,6 +33,8 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 
 import tomllib
 
+from almanac import facts, snapshot as almanac_snapshot
+from almanac.settings import LAUNCH_KIND
 from config.config import BEIDOU3_SATS, MEO_SATS, NAVIK_SATS, QZSS_SATS
 from data import celestrak, spacetrack
 from data.orbit_history import (
@@ -43,7 +45,7 @@ from data.orbit_history import (
     HISTORY_DIR,
 )
 from evidence.registry_settings import REGISTRY_SATELLITES_FILE, REGISTRY_SIGHTINGS_FILE
-from evidence.registry_tables import launch_date, read_table
+from evidence.registry_tables import read_table
 
 SPACETRACK_LOGIN_URL = spacetrack.LOGIN
 SPACETRACK_LOGOUT_URL = spacetrack.LOGOUT
@@ -173,8 +175,9 @@ def is_busy_error(error: Exception) -> bool:
 
 
 def launch_days() -> dict:
-    """{catalogue number: launch day, or None when its note holds none} for every satellite in the registry."""
-    return {int(row["catalogue_no"]): launch_date(row["note"])
+    """{catalogue number: launch day, or None when none is held} for every satellite in the registry."""
+    held = facts.held(LAUNCH_KIND, almanac_snapshot.read()["snapshot"])
+    return {int(row["catalogue_no"]): date.fromisoformat(held[row["svn"]]["date"]) if row["svn"] in held else None
             for name in (REGISTRY_SIGHTINGS_FILE, REGISTRY_SATELLITES_FILE)
             for row in read_table(name) if row["catalogue_no"]}
 

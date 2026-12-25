@@ -9,11 +9,9 @@ import re
 from datetime import datetime
 from urllib.parse import quote
 
-from evidence.library_settings import (COMMONS_LARGE, COMMONS_PAGE, COMMONS_PICTURE, DAYS_PER_YEAR, DESIGN_LIFE_YEARS,
-                                       END_STEP, FAILED, LIFECYCLE_SERIES, LIFECYCLE_STEPS, NOTE_STEP, REGISTRY_STEPS,
+from evidence.library_settings import (COMMONS_LARGE, COMMONS_PAGE, COMMONS_PICTURE, DAYS_PER_YEAR, END_STEP, FAILED,
+                                       LIFE_OF_SERIES, LIFECYCLE_SERIES, LIFECYCLE_STEPS, NOTE_STEP, REGISTRY_STEPS,
                                        SERIES_SYSTEM, SERVICE_STEP, SYSTEM_ORDER)
-from evidence.registry_settings import REGISTRY_LAUNCH_CORRECTIONS_FILE
-from evidence.registry_tables import launch_corrected_from, launch_date, read_table
 from evidence.settings import GCAT_CITATION
 from evidence.sources import IGS_SATELLITE_METADATA_URL
 
@@ -63,13 +61,13 @@ def checklist(steps, events):
     return out
 
 
-def life_used(series, events, today):
+def life_used(years, events, today):
     """Share of the design life spent in service so far (capped at 1), or None if service has not started."""
     start = next((_time(e["at"]) for e in events if e["step"] == SERVICE_STEP and e["at"]), None)
-    if not start or series not in DESIGN_LIFE_YEARS:
+    if not start or not years:
         return None
     end = next((_time(e["at"]) for e in events if e["step"] == END_STEP and e["at"]), None) or today
-    return min(1.0, (end - start).days / DAYS_PER_YEAR / DESIGN_LIFE_YEARS[series])
+    return min(1.0, (end - start).days / DAYS_PER_YEAR / years)
 
 
 def _made(step, title, at, when, evidence, detail, source, failed=False):
@@ -91,17 +89,16 @@ def _when(iso):
     return "on" if iso.endswith("T00:00:00Z") else "at"
 
 
-def registry_events(satellite, periods, catalogue_row):
-    """A satellite's events from the registry tables: launch, signal IDs, and the end of regular operations."""
+def registry_events(launch, periods, catalogue_row):
+    """A satellite's events: its launch (almanac/facts.py, or None), signal IDs, and the end of regular operations."""
     events = []
-    if launched := launch_date(satellite.get("note", "")):
+    if launch:
         kept, says, source = "IGS file", "The launch date the IGS satellite metadata file gives.", IGS
-        if igs_date := launch_corrected_from(satellite["note"]):
-            for fix in read_table(REGISTRY_LAUNCH_CORRECTIONS_FILE):
-                if fix["svn"] == satellite["svn"]:
-                    kept, source = fix["evidence"], {"name": fix["source"], "link": fix["source_link"]}
+        if fix := launch.get("correction"):
+            kept, source = fix["evidence"], {"name": fix["source"], "link": fix["source_link"]}
+        if igs_date := launch.get("igs_date"):
             says = f"Corrected by hand: the IGS satellite metadata file gives {igs_date}."
-        events.append(_made("launch", "Launch", f"{launched.isoformat()}T00:00:00Z", "on", kept, says, source))
+        events.append(_made("launch", "Launch", f"{launch['date']}T00:00:00Z", "on", kept, says, source))
     periods = sorted(periods, key=lambda row: row["valid_from"])
     for i, period in enumerate(periods):
         signal_id, start = period["signal_id"], period["valid_from"]
@@ -145,7 +142,7 @@ def _registry_records(registry):
         svn = satellite["svn"]
         noted = satellite["note"].split("; ")[1].strip() if "; " in satellite["note"] else ""
         name = tracked.get(svn) or noted or (catalogue.get(svn) or {}).get("name") or svn
-        events = registry_events(satellite, periods.get(svn, []), catalogue.get(svn))
+        events = registry_events(registry["launches"].get(svn), periods.get(svn, []), catalogue.get(svn))
         if any(e["step"] == "launch" for e in events):
             records[name if name not in records else f"{name} ({svn})"] = (
                 svn, satellite["constellation"], satellite["block"], events)
@@ -154,11 +151,13 @@ def _registry_records(registry):
 
 def timelines(rows, today, registry=None):
     """One record per satellite: its events (dated first, by time) and its checklist. Hand-kept satellites come first,
-    in file order, then the registry's by system (SYSTEM_ORDER) and newest launch first."""
+    in file order, then the registry's by system (SYSTEM_ORDER) and newest launch first. registry also carries what the
+    Almanac holds of each satellite: "launches" and "lives", {svn: almanac/facts.py's evidence}."""
     hand = {}
     for row in rows:
         hand.setdefault(row["satellite"], []).append(_event(row))
     made = _registry_records(registry) if registry else {}
+    lives = {series: (registry or {}).get("lives", {}).get(svn, {}).get("years") for series, svn in LIFE_OF_SERIES.items()}
     records = []
     for name in [*hand, *(name for name in made if name not in hand)]:
         svn, system, series, events = made.get(name, ("", "", "", []))
@@ -175,8 +174,8 @@ def timelines(rows, today, registry=None):
         events.sort(key=lambda e: (not e["at"], e["at"]))
         launch = next(e["at"] for e in events if e["step"] == "launch")
         records.append({"name": name, "svn": svn, "system": system, "series": series, "detailed": name in hand,
-                        "launch": launch, "design_life_years": DESIGN_LIFE_YEARS.get(series),
-                        "life_used": life_used(series, events, today), "service_years": service_years(events, today),
+                        "launch": launch, "design_life_years": lives.get(series),
+                        "life_used": life_used(lives.get(series), events, today), "service_years": service_years(events, today),
                         "checklist": checklist(steps, [e for e in events if e["step"] != NOTE_STEP]),
                         "events": events})
     order = {system: i for i, system in enumerate(SYSTEM_ORDER)}

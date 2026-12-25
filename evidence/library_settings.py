@@ -4,8 +4,6 @@ Everything a person may want to adjust about the counts is here. The counting is
 the addresses of the catalogue files are in evidence/sources.py.
 """
 
-from evidence.registry_settings import REGISTRY_DESIGN_LIFE_FILE
-from evidence.registry_tables import read_table
 
 LIBRARY_COUNTS_FILE = "library_counts.csv"        # in registry/: one row per system and design generation
 LIBRARY_MATCHING_FILE = "library_matching.csv"    # in registry/: one row per system, how satellites were matched
@@ -71,9 +69,7 @@ SERIES_SYSTEM = {"NVS": "NavIC"}   # series -> navigation system, for a satellit
 # Hand-kept rows replace these step by step.
 REGISTRY_STEPS = [("launch", "Launch"), ("service", "Signal ID assigned"), ("end", "Regular operations ended")]
 SYSTEM_ORDER = ("NavIC", "QZSS", "BeiDou", "GPS", "Galileo", "GLONASS")   # the picker's order: regional systems first
-# Design life in years, from the NVS-01 mission brochure ("more than 12 years").
-DESIGN_LIFE_YEARS = {"NVS": float(next(row["years"] for row in read_table(REGISTRY_DESIGN_LIFE_FILE)
-                                      if row["block"] == "IRS-2G"))}
+LIFE_OF_SERIES = {"NVS": "I010"}   # the satellite whose design life stands for the series: NVS-01's mission brochure
 # How exact at_utc is. "on": the day only (placed at midday); "in": the month only (placed mid-month).
 WHEN_WORDS = {"at": "", "by": "by ", "about": "about ", "on": "", "in": ""}
 EVIDENCE_WORDS = {"operator": "operator", "orbit records": "orbit records", "press": "press report",

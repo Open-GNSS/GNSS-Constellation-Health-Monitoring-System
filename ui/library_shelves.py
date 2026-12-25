@@ -5,6 +5,8 @@ from datetime import datetime, timezone
 
 import streamlit as st
 
+from almanac import facts, snapshot as almanac_snapshot
+from almanac.settings import DESIGN_LIFE_KIND, LAUNCH_KIND
 from evidence import news_stories
 from evidence.confidence import read_source_grades
 from evidence.library_settings import (LIBRARY_COUNTS_FILE, LIBRARY_FIGURES_FILE, LIBRARY_MATCHING_FILE,
@@ -65,6 +67,8 @@ def lives(key, tables, lifecycle_constellation=None):
     """Satellites and their lives: four questions each answered by a picture, and every satellite's lifecycle."""
     counts, figures, matched, lifecycle_rows, satellites, signal_ids, catalogue, tracked = tables
     registry = {"satellites": satellites, "signal_ids": signal_ids, "catalogue": catalogue, "tracked": tracked}
+    held = almanac_snapshot.read_for_page()["snapshot"]
+    registry |= {"launches": facts.held(LAUNCH_KIND, held), "lives": facts.held(DESIGN_LIFE_KIND, held)}
     grades = {row["source_id"]: row["reliability"] for row in read_source_grades()}
     surfaces.show(shelf.shelf_sign("satellites"))
     reveal.section(f"{key}_systems", "Who maintains their constellation best?", library.upkeep_answer(counts),

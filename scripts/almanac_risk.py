@@ -16,7 +16,7 @@ import requests
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from almanac import client, risk, settings, snapshot, status  # noqa: E402
+from almanac import client, facts, risk, settings, snapshot, status  # noqa: E402
 from evidence import registry_settings as registry  # noqa: E402
 from evidence.sources import CELESTRAK_SATCAT_URL, CELESTRAK_SATCAT_NUMBER_URL  # noqa: E402
 from scripts import almanac_status as status_job  # noqa: E402
@@ -134,22 +134,13 @@ def read_inputs(outbox, orbit_file):
     dashboard = _registry(registry.REGISTRY_DASHBOARD_SATELLITES_FILE, registry.REGISTRY_DASHBOARD_SATELLITE_COLUMNS)
     satellites = (_registry(registry.REGISTRY_SATELLITES_FILE, registry.REGISTRY_SATELLITE_COLUMNS)
                   + _registry(registry.REGISTRY_SIGHTINGS_FILE, registry.REGISTRY_SATELLITE_COLUMNS))
-    lives = _registry(registry.REGISTRY_DESIGN_LIFE_FILE, registry.REGISTRY_DESIGN_LIFE_COLUMNS)
-    budgets = _registry(registry.REGISTRY_BUS_BUDGETS_FILE, registry.REGISTRY_BUS_BUDGET_COLUMNS)
-    for source, rows, field in ((registry.REGISTRY_DESIGN_LIFE_FILE, lives, "years"),
-                                (registry.REGISTRY_BUS_BUDGETS_FILE, budgets, "design_life_years")):
-        try:
-            for row in rows:
-                if row[field] and (not math.isfinite(float(row[field])) or float(row[field]) <= 0):
-                    raise ValueError(f"invalid {field}")
-        except ValueError as error:
-            raise SourceReadError(f"registry/{source}", str(error)) from error
     orbit_rows, orbit_source = _orbits(orbit_file)
     tracked = {row["svn"] for row in dashboard}
     wanted = {row["catalogue_no"] for row in satellites if row["svn"] in tracked and row["catalogue_no"]}
     satcat_rows, satcat_sources = _launch_checks(snap, wanted)
     return {"snapshot": snap, "snapshot_sha256": pointer["sha256"], "dashboard_rows": dashboard,
-            "satellites_rows": satellites, "design_life_rows": lives, "budget_rows": budgets,
+            "satellites_rows": satellites, "launches": facts.held(settings.LAUNCH_KIND, snap),
+            "lives": facts.held(settings.DESIGN_LIFE_KIND, snap),
             "satcat_rows": satcat_rows, "satcat_sources": satcat_sources,
             "orbit_rows": orbit_rows, "orbit_source": orbit_source}
 

@@ -7,7 +7,6 @@ import math
 from almanac import settings
 from analysis import meo_geometry
 from config.meo_nominal import NOMINAL
-from evidence.registry_tables import launch_corrected_from, launch_date
 
 
 def _json(value):
@@ -95,8 +94,6 @@ def assertions(inputs):
     satellites = {row["svn"]: row for row in snap["satellites"]}
     slots = {row["id"]: row["plane"] for row in snap["slots"]}
     operating = {row["entity"]: row for row in snap["decisions"] if row["kind"] == settings.STATUS_KIND}
-    lives = {row["block"]: row for row in inputs["design_life_rows"]}
-    budgets = {row["satellite"]: row for row in inputs["budget_rows"]}
     satcat = {str(row["NORAD_CAT_ID"]): row for row in inputs["satcat_rows"]}
     names = {row["id"]: row["name"] for row in snap["constellations"]}
     fitted = _fitted(inputs, {svn: registry[svn] for svn in tracked if svn in registry})
@@ -117,25 +114,17 @@ def assertions(inputs):
         row = registry.get(svn, {})
         status = operating.get(svn, {"value": "unknown", "inputs": []})
         value = status["value"]
-        block = lives.get(row.get("block"), {})
-        override = budgets.get(svn) or budgets.get(name) or {}
-        chosen = override if override.get("design_life_years") else block
-        years = float(chosen.get("design_life_years" if chosen is override else "years") or 0)
-        if not math.isfinite(years) or years < 0:
-            raise ValueError(f"{svn}: invalid design life")
-        life = {"years": years or None, "block": block, "override": override,
-                "source": chosen.get("source_name" if chosen is override else "source"),
-                "file": "registry/bus_budgets.csv" if chosen is override else "registry/design_life.csv"}
-        launched = launch_date(row.get("note"))
+        life = inputs["lives"].get(svn) or {"years": None}
+        years = life["years"]
+        held = inputs["launches"].get(svn) or {"date": None, "source": None}
+        launched = date.fromisoformat(held["date"]) if held["date"] else None
         check_row = satcat.get(row.get("catalogue_no"), {})
         checked = date.fromisoformat(check_row["LAUNCH_DATE"]) if check_row.get("LAUNCH_DATE") else None
         disagrees = launched is not None and checked is not None and launched != checked
         check = ("launch date sources disagree" if disagrees else "checked against SATCAT" if checked and launched
                  else "not checked: no registry launch date" if checked else "not checked: no launch date from SATCAT")
-        launch = {"date": launched.isoformat() if launched else None, "source": "IGS satellite metadata file via registry/satellites.csv",
+        launch = {"date": held["date"], "source": held["source"],
                   "satcat": check_row, "check": check, "satcat_sources": inputs["satcat_sources"]}
-        if igs_date := launch_corrected_from(row.get("note")):
-            launch["source"] = f"registry/launch_corrections.csv via registry/satellites.csv (the IGS file has {igs_date})"
         valid_launch = launched is not None and launched <= today and not disagrees
         end = _years(launched, years) if valid_launch and years else None
         used = None

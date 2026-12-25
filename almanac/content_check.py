@@ -20,11 +20,10 @@ def problems(snapshot, tracked, registry_svns):
               if row["value"] != "unknown" and not (row.get("source") and row.get("evidence"))]
     found += [f"{svn} is in the registry and not in the record"
               for svn in sorted(set(registry_svns) - {row["svn"] for row in listed})]
-    said = {(row["entity"], row["kind"]): row["value"] for row in facts.assertions({})}
     for kind in facts.FACTS:
         decided = {entity: row["value"] for entity, row in almanac_snapshot.current(snapshot, kind).items()
                    if row["value"] != "unknown"}
-        approved = {entity: value for (entity, own), value in said.items() if own == kind}
+        approved = {entity: row["value"] for entity, row in facts.approved(kind).items()}
         found += [f"{entity} {kind}: {decided.get(entity)!r} held, {approved.get(entity)!r} approved in the registry"
                   for entity in sorted(decided.keys() | approved.keys()) if decided.get(entity) != approved.get(entity)]
     return found

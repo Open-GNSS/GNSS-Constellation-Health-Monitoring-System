@@ -4,6 +4,8 @@ from datetime import datetime, timezone
 
 from evidence.library_settings import (EVIDENCE_WORDS, FAILED, LIFECYCLE_EVENTS_COLUMNS, LIFECYCLE_EVENTS_FILE,
                                        LIFECYCLE_SERIES, LIFECYCLE_STEPS, NOTE_STEP, WHEN_WORDS)
+from almanac import facts
+from almanac.settings import DESIGN_LIFE_KIND, LAUNCH_KIND
 from evidence.lifecycle import AHEAD, DONE, FAILED_STATE, IMPLIED, MISSED, checklist, life_used, registry_events, timelines
 from evidence.registry_tables import read_table
 from ui import palette
@@ -63,13 +65,13 @@ def test_a_failed_step_stops_the_list():
 
 def test_life_used_counts_from_service_start_against_the_design_life():
     events = [{"step": "service", "at": "2020-11-05T00:00:00Z"}]
-    assert abs(life_used("NVS", events, TODAY) - 6 / 12) < 0.01
-    assert life_used("NVS", [{"step": "launch", "at": "2026-01-01T00:00:00Z"}], TODAY) is None
-    assert life_used("NVS", [{"step": "service", "at": "2000-01-01T00:00:00Z"}], TODAY) == 1.0
+    assert abs(life_used(12, events, TODAY) - 6 / 12) < 0.01
+    assert life_used(12, [{"step": "launch", "at": "2026-01-01T00:00:00Z"}], TODAY) is None
+    assert life_used(12, [{"step": "service", "at": "2000-01-01T00:00:00Z"}], TODAY) == 1.0
 
 
 def test_the_table_reads_as_nvs01_in_service_nvs02_stopped_and_nvs03_on_its_way():
-    records = {r["name"]: r for r in timelines(ROWS, TODAY)}
+    records = {r["name"]: r for r in timelines(ROWS, TODAY, _registry())}
     state = lambda name, step: next(c["state"] for c in records[name]["checklist"] if c["step"] == step)
     assert state("NVS-01", "service") == DONE and 0 < records["NVS-01"]["life_used"] < 1
     assert state("NVS-02", "burn") == FAILED_STATE and state("NVS-02", "service") == MISSED
@@ -99,24 +101,27 @@ def test_today_reaches_the_page_in_whole_seconds_and_the_first_pair_in_order():
 
 
 def _registry():
-    return {name: read_table(file) for name, file in (("satellites", "satellites.csv"), ("signal_ids", "signal_ids.csv"),
+    held = {"launches": facts.held(LAUNCH_KIND, None), "lives": facts.held(DESIGN_LIFE_KIND, None)}
+    return held | {name: read_table(file) for name, file in (("satellites", "satellites.csv"), ("signal_ids", "signal_ids.csv"),
                                                       ("catalogue", "catalogue.csv"), ("tracked", "dashboard_satellites.csv"))}
 
 
 def test_a_corrected_launch_date_names_the_correction_as_its_source():
     """Blind review, 25 Dec: IRNSS-1D's corrected date was credited to the IGS file, which has another."""
-    launch = {svn: registry_events(next(r for r in read_table("satellites.csv") if r["svn"] == svn), [], None)[0] for svn in ("I004", "I005")}
+    launch = {svn: registry_events(facts.held(LAUNCH_KIND, None)[svn], [], None)[0] for svn in ("I004", "I005")}
     assert launch["I004"]["at"] == "2015-03-28T00:00:00Z"
     assert launch["I004"]["source"]["link"] == "https://www.isro.gov.in/mission_PSLV_C27.html"
     assert "2015-03-08" in launch["I004"]["detail"] and launch["I004"]["evidence"] in EVIDENCE_WORDS
     assert launch["I005"]["source"]["name"].startswith("International GNSS Service")
     # a note marked as corrected whose row has gone still gives the page its launch
-    left = registry_events({"svn": "X999", "note": "Launched 2015-03-28 (IGS file: 2015-03-08); TEST"}, [], None)[0]
+    told = list(facts.launches([{"svn": "X999", "note": "Launched 2015-03-28 (IGS file: 2015-03-08); TEST"}], [], []))
+    assert [(source, value) for _, source, value, _, _ in told] == [("igs-metadata", "2015-03-08"), ("launch-corrections", "2015-03-28")]
+    left = registry_events(told[1][4], [], None)[0]
     assert left["at"] == "2015-03-28T00:00:00Z" and "2015-03-08" in left["detail"]
 
 
 def test_the_registry_gives_launch_signal_ids_and_the_end_of_operations():
-    satellite = {"svn": "G999", "note": "Launched 2010-05-28; TEST"}
+    satellite = {"date": "2010-05-28"}
     periods = [{"signal_id": "G25", "valid_from": "2010-05-28T00:00:00Z", "valid_to": "2015-01-01T06:00:00Z"},
                {"signal_id": "G25", "valid_from": "2015-02-01T00:00:00Z", "valid_to": "2020-06-10T00:00:00Z"}]
     events = registry_events(satellite, periods, {"operations_ended": "2020 Jun", "mission_result": "S"})
@@ -169,7 +174,7 @@ def test_a_hand_kept_satellite_with_notes_keeps_the_registry_notes_too():
     registry = {"satellites": [{"svn": "I011", "constellation": "NavIC", "block": "IRS-2I", "note": "Launched 2025-01-29; NVS-02"}],
                 "signal_ids": [{"svn": "I011", "signal_id": "I11", "valid_from": "2025-01-29T00:00:00Z", "valid_to": "2025-06-01T00:00:00Z"},
                                {"svn": "I011", "signal_id": "I12", "valid_from": "2025-07-01T00:00:00Z", "valid_to": ""}],
-                "catalogue": [], "tracked": []}
+                "catalogue": [], "tracked": [], "launches": {"I011": {"date": "2025-01-29"}}, "lives": {}}
     [record] = [r for r in timelines(rows, TODAY, registry) if r["name"] == "NVS-02"]
     titles = [e["title"] for e in record["events"]]
     assert "A note" in titles and "Signal ID I12" in titles and "Signal ID I11 assigned" in titles

@@ -45,6 +45,10 @@ COMMISSIONING_SOURCE = "commissioning"
 CATALOGUE_SOURCE = "catalogue"
 RISK_SOURCE = "risk-engine"
 ISRO_SOURCE = "isro-satellite-list"
+LAUNCH_CORRECTION_SOURCE = "launch-corrections"
+IGS_SOURCE = "igs-metadata"
+SATELLITE_LIFE_SOURCE = "satellite-design-life"
+BLOCK_LIFE_SOURCE = "block-design-life"
 GSC_STATUS_URL = "https://www.gsc-europa.eu/system-service-status/constellation-information"
 GSC_NAGU_PAGE_URL = "https://www.gsc-europa.eu/notice-advisory-to-galileo-users-nagu-{number}"
 GSC_NAGU_TEXT_URL = (
@@ -85,6 +89,13 @@ SOURCES = (
     {"id": CATALOGUE_SOURCE, "name": "IGS satellite metadata and GCAT catalogue, registry", "origin": "gcat"},
     {"id": RISK_SOURCE, "name": "OpenGNSS risk rules v1, almanac/risk.py", "origin": "opengnss"},
     {"id": ISRO_SOURCE, "name": "ISRO, Satellites launched so far", "origin": "operator"},
+    {"id": LAUNCH_CORRECTION_SOURCE, "name": "Registry launch_corrections.csv: a person's reviewed correction, with its source",
+     "origin": "person"},
+    {"id": IGS_SOURCE, "name": "International GNSS Service (IGS) satellite metadata file", "origin": "igs"},
+    {"id": SATELLITE_LIFE_SOURCE, "name": "Registry bus_budgets.csv: a satellite's own published design life, with its source",
+     "origin": "person"},
+    {"id": BLOCK_LIFE_SOURCE, "name": "Registry design_life.csv: the design life published for its generation, with its source",
+     "origin": "person"},
 )
 OPERATOR_LIST_RULE = "rule_3_operator_list"   # its date is the list's, not the day the satellite stopped
 RULE_VERSION = "5"
@@ -125,12 +136,26 @@ LIFECYCLE_RULES = (
     ("lifecycle_5_unknown", None, "no source reports on it"),
 )
 RULE_TABLES = {STATUS_KIND: STATUS_RULES, LIFECYCLE_KIND: LIFECYCLE_RULES}
-# Facts a person approves in registry/ (almanac/facts.py): one source each today, so one rule decides.
+# Facts a person approves in registry/ (almanac/facts.py). As above: the first rule whose source said something decides.
 DECLARED_USE_KIND = "declared_use"
-FACT_RULES = {DECLARED_USE_KIND: (
-    ("declared_use_1_isro", ISRO_SOURCE, "ISRO's own list of its satellites"),
-    ("declared_use_2_unknown", None, "no source says what it is used for"),
-)}
+LAUNCH_KIND = "launch_date"
+DESIGN_LIFE_KIND = "design_life"
+FACT_RULES = {
+    DECLARED_USE_KIND: (
+        ("declared_use_1_isro", ISRO_SOURCE, "ISRO's own list of its satellites"),
+        ("declared_use_2_unknown", None, "no source says what it is used for"),
+    ),
+    LAUNCH_KIND: (
+        ("launch_date_1_corrected", LAUNCH_CORRECTION_SOURCE, "a person's reviewed correction of the IGS file, with its source"),
+        ("launch_date_2_igs", IGS_SOURCE, "the IGS satellite metadata file"),
+        ("launch_date_3_unknown", None, "no source gives its launch date"),
+    ),
+    DESIGN_LIFE_KIND: (
+        ("design_life_1_satellite", SATELLITE_LIFE_SOURCE, "a figure published for this satellite"),
+        ("design_life_2_block", BLOCK_LIFE_SOURCE, "a figure published for its design generation"),
+        ("design_life_3_unknown", None, "no source gives a design life"),
+    ),
+}
 FACT_RULE_VERSION = "1"   # apart from RULE_VERSION: a new status rule never decides these again
 # More operating statuses than this changing in one run stops it for a person: the most in any run of the first eight days was 4.
 MAX_STATUS_CHANGES = 15
