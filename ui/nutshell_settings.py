@@ -261,7 +261,7 @@ SK_RAAN_TIP = ("<b>RAAN</b>, right ascension of the ascending node: where an orb
                "the dashboard's own tolerance (no document sets one).")
 
 # ---- News (ui/nutshell_news.py) ----
-NEWS_DAYS = 90   # the picture's span, up to today; the News page's "90 days" filter
+NEWS_DAYS = 90   # the picture's span, up to today, when the file reaches that far; the News page's "90 days" filter
 # The rows, top to bottom: (impact in evidence/news_settings.py NEWS_IMPACTS, label, what it holds, tone: a ui/palette
 # colour by its lower-case name). {name} is the constellation.
 NEWS_ROWS = [("affects service now", "signals and service",
@@ -272,9 +272,15 @@ NEWS_ROWS = [("affects service now", "signals and service",
               "what is <b>decided for later</b>: orders, contracts, the next generation, spectrum", "accent"),
              ("background", "background", "about {name}, but none of the three", "idle")]
 NEWS_NUMBER_WORDS = ("No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine")
-NEWS_TITLE = {1: "{n} story in {days} days is about {name}'s signals or service",
-              "other": "{n} stories in {days} days are about {name}'s signals or service"}
+NEWS_TITLE = {1: "{n} story{period} is about {name}'s signals or service",
+              "other": "{n} stories{period} are about {name}'s signals or service"}
+# The period, in the title and in the picture's description: the whole span, or as far back as the file reaches when it
+# keeps too few of a constellation's items for that (ui/news.py cut_at), in the News page's words.
+NEWS_PERIOD, NEWS_SPAN = " in {days} days", "over the last {days} days"
+NEWS_PERIOD_CUT, NEWS_SPAN_CUT = ", back to {date},", "back to {date}"
 NEWS_COUNT_UNIT = "about signals or service"
+NEWS_COUNT_CUT = ", from the newest {n} news items"
+NEWS_FROM = "Back to {date}"   # at the start of the time axis, when the file starts there
 NEWS_NEWEST = "Newest about signals or service:"
 NEWS_KEY_LEAD = ("Each dot is <mark>one story</mark>; a bigger dot, more outlets. Hover or tap a dot for the story and "
                  "<mark>the words that placed it</mark>.")
@@ -283,7 +289,7 @@ NEWS_UNPLACED = "No word of the three rows above matched."
 NEWS_UNGRADED = "no source graded yet"
 NEWS_AXIS = "fits two rows: the higher wins"
 NEWS_TODAY = "Today · {date}"
-NEWS_PICTURE = "Stories about {name} over the last {days} days, by what they change, up to today"
+NEWS_PICTURE = "Stories about {name} {span}, by what they change, up to today"
 NEWS_METHOD = ("The rows are placed by word rules today (evidence/news_settings.py NEWS_IMPACTS). A model replaces them in "
                "a planned pull request: Cloudflare Workers AI, called only when the news job fetches new stories. The "
                "full method is written then.")
@@ -333,7 +339,7 @@ TIPS = {
             ("So", "the more Δv spent a year, the sooner the tank is empty")],
            "", "dv", "delta-v"),
     "grade": ("Source grade (Admiralty code)",
-              [(grade, RELIABILITY_GRADES[grade]) for grade in "ABC"],
+              list(RELIABILITY_GRADES.items()),
               "Grades the outlet's record, not the story. An outlet drops a grade only after 3 of its checked claims "
               "are found wrong.", "", "source-grade"),
 }

@@ -109,6 +109,11 @@ def _time_words(moment, zone):
     return f"{local.day} {local:%b %Y %H:%M} {'UTC' if zone == timezone.utc else f'{local:%Z}'}"
 
 
+def day_words(moment, zone):
+    local = moment.astimezone(zone)
+    return f"{local.day} {local:%b %Y}"
+
+
 def _safe_link(address):
     return address if (address or "").startswith(("http://", "https://")) else ""
 
@@ -227,15 +232,19 @@ def nearest_range(wanted, offered):
     return next((name for name in reversed(offered) if DATE_FILTERS[name] <= DATE_FILTERS[wanted]), offered[0])
 
 
-def cut_words(held, window, now, zone=timezone.utc):
-    """What a count covers when the file, which keeps the newest NEWS_ITEMS_PER_SYSTEM items of a constellation, does not
-    reach back to the start of `window`; "" when it does."""
+def cut_at(held, window, now):
+    """When the oldest of a constellation's items was published, if the file, which keeps its newest NEWS_ITEMS_PER_SYSTEM,
+    does not reach back to the start of `window`; None when it does. With fewer items nothing was left out."""
     if len(held) < NEWS_ITEMS_PER_SYSTEM:
-        return ""
-    oldest = min((item for item in held if _dated(item)), key=_dated, default=None)
-    if oldest is None or _dated(oldest) <= now - timedelta(days=DATE_FILTERS[window]):
-        return ""
-    return f"from the newest {NEWS_ITEMS_PER_SYSTEM}, back to {date_label(oldest, zone)}"
+        return None
+    oldest = min((when for item in held if (when := _dated(item))), default=None)
+    return oldest if oldest and oldest > now - timedelta(days=DATE_FILTERS[window]) else None
+
+
+def cut_words(held, window, now, zone=timezone.utc):
+    """What a count covers when the file does not reach back to the start of `window` (cut_at); "" when it does."""
+    oldest = cut_at(held, window, now)
+    return f"from the newest {NEWS_ITEMS_PER_SYSTEM}, back to {day_words(oldest, zone)}" if oldest else ""
 
 
 # Grouping compares every pair of headlines and the ledger searches every report for every agency: 0.25 s a click for
@@ -258,7 +267,7 @@ def ledger(items):
 def date_label(item, zone=timezone.utc):
     """A short published date, or fetched date when published is missing."""
     moment = _dated(item)
-    return f"{moment.astimezone(zone).day} {moment.astimezone(zone):%b %Y}" if moment else "date not given"
+    return day_words(moment, zone) if moment else "date not given"
 
 
 def impact_tiles_html(stories):
