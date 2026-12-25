@@ -193,14 +193,15 @@ def _strip(members, scored=None):
     sats = []
     for row in members:
         state, words, _ = state_of(row)
-        read = (scored or {}).get(row["name"]) or {"score": row["score"], "by": "orbit"}
+        read = (scored or {}).get(row["name"]) or {"score": row["score"], "status": ""}
         score = None if read["score"] is None else round(read["score"], 1)   # as printed, so the colour agrees with it
-        tone = surfaces.band(score) if score is not None else "idle"
-        said = "no score" if score is None else f"{score:.1f}, {read['by']}"
+        out = surfaces.status_out(read["status"])   # said first, and hollow whatever its score
+        tone = "bad" if out else surfaces.band(score) if score is not None else "idle"
+        said = "no score" if score is None else f"{score:.1f}"
         sats.append({"name": row["name"], "label": row["signal_id"], "u": row["u"], "slot_at": row["slot_at"],
-                     "tone": tone, "filled": read["by"] not in ("out of service", "silent") and score is not None, "dashed": score is None,
-                     "score": said, "orbit": f"slot {row['slot'] or 'none'}: {words}",
-                     "title": f"{row['name']} ({row['signal_id']}), slot {row['slot'] or 'none'}: {words}; score {said}"})
+                     "tone": tone, "filled": not out and score is not None, "dashed": score is None and not out,
+                     "status": out, "score": said, "orbit": f"slot {row['slot'] or 'none'}: {words}",
+                     "title": f"{row['name']} ({row['signal_id']}){', ' * bool(out)}{out}, slot {row['slot'] or 'none'}: {words}; score {said}"})
     return surfaces.picture(plane_strip(sats))
 
 

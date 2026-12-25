@@ -17,8 +17,10 @@ from ui.systems import SYSTEMS
 
 # {constellation: (score, healthy, of, silent, no data)}. A change here changes what the public reads: say why in the
 # pull request. The scores rest on made-up slot positions (tests/real_day.py), so they are not the ones the site showed.
-SCORES = {"NavIC": (45, 1, 9, 3, 2), "QZSS": (63, 2, 6, 0, 0), "BeiDou-3": (88, 24, 40, 0, 3), "GPS": (94, 19, 32, 0, 0),
-          "GLONASS": (82, 20, 29, 0, 2), "Galileo": (84, 27, 32, 0, 0)}
+# 25 Dec, health × dependability: NavIC 45 to 28 (45.0 × 63%), with IRNSS-1I no longer healthy (80.0 × 90% = 72.0), and
+# GLONASS 82 to 81 (82.4 × 98.7%).
+SCORES = {"NavIC": (28, 0, 9, 3, 2), "QZSS": (63, 2, 6, 0, 0), "BeiDou-3": (88, 24, 40, 0, 3), "GPS": (94, 19, 32, 0, 0),
+          "GLONASS": (81, 20, 29, 0, 2), "Galileo": (84, 27, 32, 0, 0)}
 SLOTTED = ("NavIC", "QZSS", "BeiDou-3")   # each satellite holds a longitude slot, so each has a next east-west manoeuvre
 
 
@@ -82,8 +84,8 @@ def test_home_and_overview_show_the_scores_that_were_counted(real_day):
     with real_day.at():
         home, scored = words(opened(shell.HOME)), counted()
         for system, (score, healthy, total, *_) in scored.items():
-            card = next(text for text in home if text.startswith(f"{system} ") and " in service, healthy" in text)
-            assert f" {score} / 100 {healthy} of {total} " in card, card[:200]
+            card = next(text for text in home if text.startswith(f"{system} ") and " / 100 " in text)
+            assert f" {score} / 100 " in card and f" {healthy} of {total} " in card, card[:200]
             overview = " | ".join(words(opened("Overview", scope=SYSTEMS[system][0])))
             assert re.search(rf"\b{score} ?/100 score {healthy} of {total} |score {score} of 100 {healthy} of {total} ",
                              overview), system

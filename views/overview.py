@@ -197,7 +197,8 @@ def _slot_picture(rows, result, name, readings):
     with switch:
         view = shell.segment("slot_view", ["Flat", "3D"], label="View")
     if view == "Flat":   # the 3D view carries its own key under the picture
-        confirm = [(palette.IDLE, f"{SLOT_CONFIRM}: kept steadily off the slot in our table; drawn with a ?")]
+        confirm = [(palette.IDLE, f"{SLOT_CONFIRM}: kept steadily off the slot in our table; drawn with a ?"),
+                   (palette.BAD, "silent, or not usable, wherever it stands", "ring")]
         legend.html(f'<div class="right">{tooltip.legend(slot_legend() + confirm, "Slot legend")}</div>')
     orbit_section.render_belt(rows, view, result["history"],
                               satellite_score.in_table(result["health"], readings), name)

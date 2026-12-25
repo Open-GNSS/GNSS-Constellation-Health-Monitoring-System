@@ -1,5 +1,5 @@
-"""A satellite's score is the lower of Orbit and Dependability (ui/satellite_score.py), and the share of the service
-that goes with each satellite (ui/coverage_loss.py)."""
+"""A satellite's score is its health × its dependability, whatever its status (ui/satellite_score.py), and the share of the
+service that goes with each satellite (ui/coverage_loss.py)."""
 import json
 import re
 from datetime import date, datetime, timedelta, timezone
@@ -8,17 +8,20 @@ from html import unescape
 import numpy as np
 import pytest
 
-from ui import coverage_loss, meo_overview, nutshell_geometry, satellite_score, surfaces
+from ui import coverage_loss, meo_overview, nutshell_geometry, orbit_section, palette, satellite_score, surfaces
 from ui.overview_settings import RISK_CHANCE
 
 READ_PUBLISHED = satellite_score.published_loss   # the real one: conftest replaces it in every test
 
 
 def _snapshot(value="in service", word="high", used=1.27, years=10, finding="past"):
+    age = {"word": word, "says": finding, "rule": {"no data": "S3", "low": "S0", "moderate": "S5", "high": "S4"}[word]}
+    status = {"not usable": [{"word": "out of service", "says": "is not usable", "rule": "S1"}],
+              "unknown": [{"word": "no data", "says": "status unknown", "rule": "S2"}]}.get(value, [])
     return {"snapshot": {"version": 1, "satellites": [{"svn": "E201", "name": "GSAT0201"}], "decisions": [
         {"entity": "E201", "kind": "operating_status", "value": value, "source": "the operator's page"},
-        {"entity": "E201", "kind": "risk", "value": word, "evidence": json.dumps({
-            "findings": [{"word": word, "says": finding, "rule": "S3" if word == "no data" else "S4"}],
+        {"entity": "E201", "kind": "risk", "value": (status or [age])[0]["word"], "evidence": json.dumps({
+            "findings": status + [age] * (word != "low" or not status),   # S0 is written only when no other rule is raised
             "inputs": {"used_fraction": used, "design_life": {"years": years}}})}]}}
 
 
@@ -26,15 +29,34 @@ def _loss(share):
     return {"made": "2026-12-20T07:20:00Z", "day": "20 Dec", "base": 0.95, "by_satellite": {"GSAT0201": share}}
 
 
-def _read(orbit=95.0, loss=_loss(1.0), **snapshot):
-    return satellite_score.readings("Galileo", {"GSAT0201": orbit}, _snapshot(**snapshot), loss)["GSAT0201"]
+def _read(health=95.0, loss=_loss(1.0), unheard=None, **snapshot):
+    return satellite_score.readings("Galileo", {"GSAT0201": health}, _snapshot(**snapshot), loss,
+                                    {"GSAT0201": unheard} if unheard else None)["GSAT0201"]
 
 
-def test_the_lower_of_the_two_sets_the_score_and_is_named():
-    assert (_read(95.0)["score"], _read(95.0)["by"]) == (70.0, "dependability")
-    assert (_read(46.0)["score"], _read(46.0)["by"]) == (46.0, "orbit")
-    tie = _read(100.0, _loss(0.0))
-    assert (tie["score"], tie["by"], tie["dependability"]) == (100.0, "orbit", 100.0)
+SILENT = ("silent", "Silent, in no IGS daily file since 1 Dec", [("IGS daily file of 22 Dec", None)])
+
+
+def test_the_score_is_health_times_dependability():
+    """IRNSS-1B, 25 Dec: 89.8 and 70 make 62.9. The lower of the two said 70, and hid that its orbit was off as well."""
+    read = _read(89.8)
+    assert (read["score"], read["health"], read["dependability"]) == (62.9, 89.8, 70.0)
+    assert _read(93.1, word="moderate", used=0.86)["score"] == 83.8
+
+
+@pytest.mark.parametrize("health, dependability, score", [(0, 100, 0), (100, 0, 0), (100, 100, 100), (0, 0, 0), (50, 50, 25)])
+def test_the_extremes(monkeypatch, health, dependability, score):
+    monkeypatch.setitem(RISK_CHANCE, "High risk", 1 - dependability / 100)
+    assert _read(float(health))["score"] == score
+
+
+def test_a_part_with_no_data_is_left_out_and_never_filled_in():
+    alone = _read(95.0, loss=None)
+    assert (alone["score"], alone["dependability"]) == (95.0, None) and "not been published" in alone["missing"]
+    # with no health there is no telling whether it works now: dependability alone is not a score
+    assert (_read(None)["score"], _read(None)["dependability"]) == (None, 70.0)
+    neither = _read(None, loss=None)
+    assert (neither["score"], neither["health"], neither["dependability"]) == (None, None, None)
 
 
 @pytest.mark.parametrize("word", ["low", "moderate", "high"])
@@ -49,29 +71,46 @@ def test_chance_times_loss():
     assert _read(word="high", loss=_loss(0.25))["dependability"] == pytest.approx(92.5)
 
 
-@pytest.mark.parametrize("value", ["not usable", "retired"])
-def test_not_usable_or_retired_is_zero(value):
-    read = _read(100.0, _loss(0.0), value=value, word="out of service")
-    assert (read["score"], read["by"]) == (0.0, "out of service")
-    assert _read(None, value=value)["score"] is None   # set aside: it has no score to lower
+@pytest.mark.parametrize("word, used", [("high", 1.27), ("moderate", 0.86), ("low", 0.2)])
+@pytest.mark.parametrize("status, more", [("not usable", {"value": "not usable"}), ("silent", {"value": "unknown", "unheard": SILENT}),
+                                          ("silent", {"unheard": SILENT})])
+def test_a_status_is_beside_the_number_and_never_changes_it(status, more, word, used):
+    """The founder, 25 Dec: "being silent is something else and should be differentiated as such"."""
+    working, read = _read(word=word, used=used), _read(word=word, used=used, **more)
+    assert working["status"] == "" and read["status"] == status and read["says"]
+    assert [read[key] for key in ("score", "health", "dependability", "why")] == [
+        working[key] for key in ("score", "health", "dependability", "why")]
+    assert _read(None, **more)["score"] is None
+
+
+def test_one_not_in_the_coverage_file_has_no_data_for_dependability_not_a_loss_of_0():
+    for more in ({"value": "not usable"}, {"value": "unknown", "unheard": SILENT}):
+        read = _read(67.0, loss={**_loss(1.0), "by_satellite": {}}, **more)
+        assert (read["score"], read["dependability"], read["lost"]) == (67.0, None, "")
+        assert "not among the satellites counted" in read["missing"]
+
+
+def test_one_no_source_says_is_in_use_has_no_score():
+    read = _read(95.0, value="unknown", unheard=("no data", "No data: no source says it is in use", []))
+    assert (read["score"], read["dependability"], read["status"]) == (None, None, "no data")
 
 
 @pytest.mark.parametrize("says, kwargs", [
-    ("operating status is unknown", {"value": "unknown"}),
     ("No design life is held", {"word": "no data", "used": None, "years": None, "finding": "No design life is held for it."}),
     ("not been published", {"loss": None}),
     ("not among the satellites counted", {"loss": {**_loss(1.0), "by_satellite": {}}}),
-    ("risk has not been worked out", {"word": "out of service"}),   # in service again, the risk not yet read again
+    ("No design life is held", {"word": "no data", "used": None, "years": None, "finding": "No design life is held for it.",
+                                "value": "unknown"}),   # what its age lacks, not what its status does
 ])
-def test_each_missing_input_leaves_the_orbit_score_and_says_so(says, kwargs):
+def test_each_missing_input_leaves_health_alone_and_says_so(says, kwargs):
     read = _read(95.0, **kwargs)
-    assert (read["score"], read["by"], read["dependability"]) == (95.0, "orbit", None)
+    assert (read["score"], read["dependability"]) == (95.0, None)
     assert says in read["missing"]
 
 
-def test_without_the_almanac_the_score_is_the_orbit_score():
+def test_without_the_almanac_the_score_is_health_alone():
     read = satellite_score.readings("Galileo", {"GSAT0201": 88.0}, {"snapshot": None}, _loss(1.0))["GSAT0201"]
-    assert (read["score"], read["by"], read["dependability"]) == (88.0, "orbit", None) and "not read" in read["missing"]
+    assert (read["score"], read["dependability"]) == (88.0, None) and "not read" in read["missing"]
 
 
 def test_the_reason_is_one_plain_line():
@@ -91,31 +130,41 @@ def test_every_risk_word_with_an_age_has_a_chance():
     assert set(RISK_CHANCE) == {"Low risk", "Moderate risk", "High risk"}
 
 
-def test_a_tile_shows_one_number_its_name_and_both_scores_in_the_detail():
-    html = unescape(surfaces.calm_tile("GSAT0201", score=95.0, slot="in step", style="bezel", checks=[], scored=_read(95.0)))
-    assert '<span class="sat-bezel-score warn">' in html and ">70.0<" in html
-    assert 'class="sat-score-of">dependability<' in html
-    assert "95.0" in html and "Past its 10-year design life, and no other satellite can cover for it" in html
-    assert "High risk" not in html and "orbit × risk" not in html
-    tip = re.search(r'role="tooltip".*?</span></span></span>', html).group(0)
-    assert "title=" not in tip
-    assert "Coverage file, 20 Dec" in html
-    missing = unescape(surfaces.calm_tile("GSAT0201", score=95.0, slot="in step", style="bezel", checks=[],
-                                          scored=_read(95.0, loss=None)))
-    assert ">95.0<" in missing and "no data" in missing and "not been published" in missing
+def _card(read, score=95.0, style="bezel", **more):
+    return unescape(surfaces.calm_tile("GSAT0201", score=score, slot="in step", slot_status="ok", style=style, checks=[],
+                                       scored=read, **more))
 
 
-def test_the_face_gives_the_reason_when_dependability_sets_the_score():
+def test_a_card_shows_one_number_and_opens_to_the_multiplication():
+    html = _card(_read(95.0))
+    assert '<span class="sat-bezel-score warn">' in html and ">66.5<" in html
+    assert html.count("Health 95.0 × dependability 70.0% = 66.5") >= 2   # the number's tooltip, and the opened card
+    assert "Past its 10-year design life, and no other satellite can cover for it" in html and "Coverage file, 20 Dec" in html
+    assert not re.search(r"lower of|set by|scores 0|orbit × risk", html)
+    alone = _card(_read(95.0, loss=None))
+    assert ">95.0<" in alone and "Health alone, 95.0: dependability has no data" in alone and "not been published" in alone
+
+
+@pytest.mark.parametrize("style", ["bezel", "deadband"])
+@pytest.mark.parametrize("status, more", [("Not usable", {"value": "not usable"}), ("Silent", {"value": "unknown", "unheard": SILENT})])
+def test_a_status_is_said_before_the_number_and_the_number_is_never_green(style, status, more):
+    read = _read(100.0, _loss(0.0), **more)
+    html = _card(read, 100.0, style)
+    assert ">100.0<" in html and not re.search(r'(sat-score|sat-bezel-score|sat-bezel|sat-deadband) ok"', html)
+    first = f'aria-label="{status}. Score 100.0 of 100' if style == "bezel" else f"<span>{status}</span>"   # the ring is one image
+    assert html.index(first) < html.index("Health 100.0 × dependability 100.0% = 100.0") and f"<span>{status}</span>" in html
+    tile = surfaces.tile("GSAT0201", "", 100.0, "Healthy", "in step", "ok", scored=read)   # the Compare view
+    assert "Healthy" not in tile and status in tile and '"s num ok"' not in tile and 'tile ok"' not in tile
+
+
+def test_the_face_gives_the_reason_when_dependability_is_the_lower_part():
     """IRNSS-1I, 20 Dec: 90 from dependability, while its next manoeuvre was the sentence. The reason is on the face; the
     manoeuvre stays in the card."""
     step = {"text": "Next east-west manoeuvre 20-21 Dec", "tone": "ok"}
-    html = surfaces.calm_tile("GSAT0201", score=95.0, slot="in slot", slot_status="ok", checks=[], next_step=step,
-                              scored=_read(word="moderate", used=0.86))
-    face, card = html.split('<div class="sat-detail')
+    face, card = _card(_read(word="moderate", used=0.86), style="deadband", next_step=step).split('<div class="sat-detail')
     assert ">86% through its 10-year design life, and no other satellite can cover for it.</div>" in face
     assert "Next east-west" not in face and "Next east-west" in card
-    by_orbit = surfaces.calm_tile("GSAT0201", score=60.0, slot="in slot", slot_status="ok", checks=[], next_step=step, scored=_read(60.0))
-    assert "Next east-west" in by_orbit.split('<div class="sat-detail')[0]
+    assert "Next east-west" in _card(_read(60.0), 60.0, "deadband", next_step=step).split('<div class="sat-detail')[0]
 
 
 def _row(name, score, part=100):
@@ -124,8 +173,9 @@ def _row(name, score, part=100):
             "checks": [("plane", "", "", 0, part), ("spacing", "", "", 0, 100)]}
 
 
-def _reading(score, by="orbit"):
-    return {"score": score, "by": by, "orbit": 100.0, "dependability": None, "missing": "", "why": "", "sources": []}
+def _reading(score, status=""):
+    return {"score": score, "status": status, "says": status, "health": 100.0, "dependability": None, "missing": "", "why": "",
+            "status_sources": [], "sources": []}
 
 
 @pytest.mark.parametrize("part", [100, 75, 10])
@@ -158,27 +208,42 @@ def test_the_ring_takes_the_number_s_colour_and_a_failed_check_keeps_its_own():
     ring = lambda read: _colours(re.search(r'sat-bezel-ring" style="([^"]*)"', tile(read)).group(1))
     assert ring(_reading(95.0)) == ["ok", "warn", "ok"]
     assert ring(_reading(50.0)) == ["bad", "warn", "bad"]
-    assert ring(_reading(70.0, "dependability")) == ["warn", "warn", "warn"]
-    assert ring(_reading(0.0, "out of service")) == ["bad", "bad", "bad"]
+    assert ring(_reading(70.0)) == ["warn", "warn", "warn"]
+    assert ring(_reading(95.0, "not usable")) == ring(_reading(95.0, "silent")) == ["bad", "bad", "bad"]
 
 
 def test_a_slot_satellite_s_check_line_keeps_each_check_s_own_colour():
-    """Its line is under the picture, not round the number. Out of service alone takes it over: no green under a 0."""
+    """Its line is under the picture, not round the number. A status alone takes it over: no green on one that does not work."""
     checks = [{"key": key, "label": key, "status": "ok", "square": square, "now": "", "tip": ""}
               for key, square in (("orbit", "ok"), ("station", "drop"))]
     line = lambda read: re.findall(r'sat-check-seg (\w+)"', surfaces.calm_tile(
         "S", score=100.0, slot="in slot", slot_status="ok", checks=checks, scored=read))
-    assert line(_reading(70.0, "dependability")) == ["ok", "warn"]
-    assert line(_reading(0.0, "out of service")) == ["bad", "bad"]
+    assert line(_reading(70.0)) == ["ok", "warn"]
+    assert line(_reading(95.0, "silent")) == ["bad", "bad"]
 
 
-def test_the_3d_view_s_card_gives_the_tile_s_score():
+@pytest.mark.parametrize("status", ["silent", "not usable"])
+def test_no_picture_shows_one_that_does_not_work_as_healthy(monkeypatch, status):
+    """The 3D view colours an orbit by its place, and a plane's dot by its score: both say the status instead."""
     import pandas as pd
-    from ui.components.orbit_view import hover_cards
+    from ui.components.orbit_view import orbit_view_payload
     health = pd.DataFrame([{"Satellite": "GSAT0210", "Type": "MEO", "Overall Score": 100.0}])
-    row = {"name": "GSAT0210", "note": "", "state": "in slot", "deviation_deg": 0.0}
-    card = hover_cards([row], satellite_score.in_table(health, {"GSAT0210": _reading(0.0, "out of service")}))[0]
-    assert (card["score"], card["band"]) == (0.0, "bad")
+    row = {"name": "GSAT0210", "note": "", "state": "in slot", "deviation_deg": 0.0, "slot_lon": None, "unjudged": ("not judged", "why: x")}
+    read = {"GSAT0210": _reading(95.0, status)}
+    sat, = orbit_view_payload([row], None, satellite_score.in_table(health, read))["satellites"]
+    assert (sat["score"], sat["band"], sat["state"], sat["status"]) == (95.0, "idle", status, "bad") and sat["slot"].startswith(status)
+    belts = []
+    monkeypatch.setattr(surfaces, "show", belts.append)
+    monkeypatch.setattr(surfaces, "picture", str)   # the drawing itself, not packed into an image
+    orbit_section.render_belt([{**row, "slot_lon": 55.0, "actual_lon": 55.0}], health_df=satellite_score.in_table(health, read))
+    dot = re.search(r'<circle class="sbelt-sat".*?</circle>', belts[0]).group(0)
+    assert f'stroke="{palette.BAD}"' in dot and palette.OK not in dot and f"GSAT0210: {status}; in slot" in dot
+    assert f"<b>Status</b> {status}" in belts[0]
+    drawn = []
+    monkeypatch.setattr(meo_overview, "plane_strip", lambda sats: drawn.extend(sats) or "")
+    meo_overview._strip([_row("GSAT0210", 100.0)], read)
+    assert (drawn[0]["tone"], drawn[0]["filled"], drawn[0]["status"], drawn[0]["score"]) == ("bad", False, status, "95.0")
+    assert drawn[0]["title"].startswith(f"GSAT0210 (210), {status}, slot")
 
 
 def test_the_loss_is_the_share_of_the_position_giving_place_and_time(monkeypatch):

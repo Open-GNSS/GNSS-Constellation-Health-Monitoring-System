@@ -65,7 +65,7 @@ def _example(reading, loss):
     if read["dependability"] is None or not read["lost"]:
         return rs.EXAMPLE_MISSING.format(name=name)
     snapshot = reading["snapshot"]
-    word = risk.card(snapshot, almanac_status.svns(constellation, snapshot)[name])["word"]
+    word = satellite_score.age_word(risk.card(snapshot, almanac_status.svns(constellation, snapshot)[name]))
     return rs.EXAMPLE_SAYS.format(name=name, constellation=constellation, word=word, chance=RISK_CHANCE[word], lost=read["lost"],
                                   loss=round(loss["by_satellite"][name], 2), dependability=read["dependability"])
 

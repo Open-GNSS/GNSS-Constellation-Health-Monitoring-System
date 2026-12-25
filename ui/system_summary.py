@@ -6,6 +6,7 @@ from analysis import commissioning
 from analysis.mean_longitude import mean_longitude_of
 from analysis.meo_geometry import plane_drift
 from datetime import datetime, timezone
+from math import prod
 from statistics import median
 
 from almanac import snapshot as almanac_snapshot
@@ -110,28 +111,33 @@ def score_of(counts, system):
     return score_from(parts)[1], parts
 
 
-def score_from(parts, usable=None):
-    """(score, kept, usable_part) from score parts and optional usable counts.
+def score_from(parts, usable=None, dependability=None):
+    """(score, kept, usable_part, health) from score parts, optional usable counts and _measures' dependability.
 
+    The score is health × dependability, multiplied first and rounded once; health is the weighted score from the
+    measured checks × the share in service, not rounded. With no dependability known the score is health alone.
     kept is the weighted score from the measured checks alone. usable is (in service, in service + not usable + silent),
     by almanac_status.counts_in_service on each satellite. With no usable counts there is no score: a share that is not
     known is no data, never all of them.
     """
     if not parts:
-        return None, None, None
+        return None, None, None, None
     measured = sum(rate * weight for _, rate, weight in parts)
     if not usable or usable[1] <= 0:
-        return None, round(measured), None
+        return None, round(measured), None, None
     ok, judged = usable
     share = ok / judged
-    return round(measured * share), round(measured), (ok, judged, share)
+    health, depends = measured * share, (dependability or (None,))[0]
+    return round(health if depends is None else health * depends / 100), round(measured), (ok, judged, share), health
 
 
 def _measures(sats, system):
     """{"orbit", "station", "clock", "care": (how many pass, how many were judged), "clock_typical_ns", "score",
-    "kept_score", "score_parts", "usable", "usable_part"} over `sats`: the four measures counted ("care" is the burn
-    record), the middle of the satellites' typical clock steps (None when no clock was heard), and the score from
-    measured checks scaled by the share in service, a silent satellite counting as not (score_from())."""
+    "kept_score", "score_parts", "usable", "usable_part", "health", "dependability"} over `sats`: the four measures
+    counted ("care" is the burn record), the middle of the satellites' typical clock steps (None when no clock was
+    heard), and the score (score_from()): health, the measured checks scaled by the share in service, a silent satellite
+    counting as not, × dependability: (every satellite in use's own multiplied together, in %, or None when none is
+    known; how many are known; how many are in use). One not in use counts only through the share, never twice."""
     def count(key):
         judged = [sat[key] for sat in sats if sat.get(key) is not None]
         return sum(judged), len(judged)
@@ -146,7 +152,11 @@ def _measures(sats, system):
     # and there is then no score (score_from()).
     known = any(sat.get("operating_status") in ("in service", "not usable") for sat in sats)
     counts["usable"] = (sum(judged), len(judged)) if judged and known else None
-    counts["score"], counts["kept_score"], counts["usable_part"] = score_from(counts["score_parts"], counts["usable"])
+    in_use = [sat.get("dependability") for sat in sats if almanac_status.counts_in_service(sat)]
+    held = [each for each in in_use if each is not None]
+    counts["dependability"] = (100 * prod(each / 100 for each in held) if held else None, len(held), len(in_use))
+    counts["score"], counts["kept_score"], counts["usable_part"], counts["health"] = score_from(
+        counts["score_parts"], counts["usable"], counts["dependability"])
     return counts
 
 
@@ -186,7 +196,7 @@ def summary(name, result, gap=None):
     where orbit, station, clock_steady and care are True, False or None (not judged: ui/limits.py MEASURES), clock is the day's clock figures, and broadcast is "ok" (flagged
     healthy), "bad" (flagged unhealthy), "silent" (a source says it is in use, but no broadcast file holds a navigation
     message from it: ui.data.orbit_gap) or None (no data, as is one with no message that no source says is in use). A
-    silent satellite says since when in "silent_says", scores 0, and counts as not in service; one with no data for
+    silent satellite says since when in "silent_says" and counts as not in service, whatever its score; one with no data for
     want of a source says so in "no_data_says" and has no score; "test" is one flown as a test.
     settling: {satellite: which stage it is at} for the new satellites not scored yet, which are not counted. planes: plane_drift's rows for a
     system judged by plane, else {}. `gap` is ui.data.orbit_gap()'s payload.
@@ -239,13 +249,14 @@ def summary(name, result, gap=None):
     checked = [sat for sat in sats if sat["broadcast"] is not None]
     flagged = [sat for sat in checked if sat["broadcast"] in ("ok", "bad")]
     record = _burn_record(name, result, sats)   # sets sat["care"]: must run before _measures() counts it
-    # A satellite's score, and whether it counts healthy, is the one its tile shows: the lower of orbit and
-    # dependability (ui/satellite_score.py). The orbit's own stays beside it, for what judges the orbit alone.
+    # A satellite's score, and whether it counts healthy, is the one its tile shows: health × dependability
+    # (ui/satellite_score.py). The orbit's own stays beside it, for what judges the orbit alone.
     moving = dict.fromkeys(result.get("moving") or {})
     readings = satellite_score.readings(name, {**moving, **{sat["name"]: sat["score"] for sat in sats}}, reading,
                                         satellite_score.published_loss(name), unheard)
     for sat in sats:
-        sat["orbit_score"], sat["score"] = sat["score"], readings[sat["name"]]["score"]
+        read = readings[sat["name"]]
+        sat["orbit_score"], sat["score"], sat["dependability"] = sat["score"], read["score"], read["dependability"]
         sat["ok"] = sat["ok"] and sat["score"] is not None and sat["score"] >= HEALTHY_FROM
     status = almanac_status.apply(name, sats, reading, result.get("moving") or {})
     return {"name": name, "sats": sats, "readings": readings, **status,

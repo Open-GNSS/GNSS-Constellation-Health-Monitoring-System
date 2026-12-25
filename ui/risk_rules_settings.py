@@ -21,12 +21,19 @@ LEVELS = (("S", "Satellite"), ("P", "Plane"), ("C", "Constellation"))
 WORDS_TITLE = "Words, least to most severe"
 
 SCORE_TITLE = "A satellite's score"
+SCORE_WHY = ("The score says how much working service you can count on. Health is how much works now and dependability "
+             "how much of that we can expect to keep, so the two multiply.")
 SCORE_ROWS = (
-    ("Orbit", "the orbit score as measured"),
+    ("Health", "today's orbit score, as measured"),
     ("Dependability", "100 × (1 − chance × loss)"),
     ("Chance", None),   # from RISK_CHANCE
     ("Loss", "the share of place and time with a position that goes if it alone stops, from the daily coverage file"),
-    ("Score", "the lower of Orbit and Dependability; 0 when its operator marks it not usable or retired, or it is silent"),
+    ("Score", "Health × Dependability ÷ 100; with no data for Dependability, Health alone, and the card says why"),
+    ("Why multiply", SCORE_WHY + " An average would give a dead satellite that is brand new 50."),
+    ("Status", "silent, not usable or retired is said beside the score and never changes it; such a satellite never "
+               "counts as healthy or in use, whatever its score"),
+    ("A constellation's", "its health, the checks on its satellites times the share in use, times the Dependability of every "
+                          "satellite in use, multiplied together and rounded once"),
 )
 CHANCE = "{low:g} when Low risk, {moderate:g} when Moderate risk, {high:g} when High risk"
 EXAMPLE = ("NavIC", "IRNSS-1B")   # (constellation, satellite) worked from today's figures
