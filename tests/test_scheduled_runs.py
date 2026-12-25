@@ -13,7 +13,7 @@ import time_machine
 
 from evidence import archive, jobs
 from evidence.archive import FetchFailed, fetch, latest_version, object_path, read_runs, record
-from evidence.settings import DOWNLOAD_TRIES, ORBITAL_ONE_MISS_WITHIN, WAIT_BETWEEN_TRIES_SECONDS
+from evidence.settings import DOWNLOAD_TRIES, ORBITAL_ONE_MISS_WITHIN, RUN_EARLY_WAIT, WAIT_BETWEEN_TRIES_SECONDS
 from evidence.sources import CELESTRAK_GNSS_URL, IGS_SATELLITE_METADATA_URL
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
@@ -267,10 +267,45 @@ def test_the_two_hours_count_from_the_end_of_the_last_run_not_its_start(monkeypa
     assert waits == [25.0] and asked == []   # this sleep returns at once, so it skips
 
 
-def test_an_orbit_run_over_a_minute_early_or_woken_early_still_skips(monkeypatch, tmp_path):
+def _after_the_miss_of_25_dec(monkeypatch, folder, next_start):
+    """CelesTrak did not answer the run of 18:16:12, which ended at 18:17:12. Then a run starts at `next_start`.
+    Returns when CelesTrak was asked, in order."""
+    archive.log_run(folder, "archive", "archive orbital", "2026-12-25T16:15:56Z", "2026-12-25T16:16:10Z", "ok", "nothing")
+    asked_at = []
+    with time_machine.travel(datetime(2026, 12, 25, 18, 16, 12, tzinfo=timezone.utc), tick=False) as clock:
+        def get(*args, **kwargs):
+            asked_at.append(datetime.now(timezone.utc))
+            if len(asked_at) == 1:
+                clock.shift(60)
+                raise requests.Timeout("Read timed out. (read timeout=60)")
+            return Reply(200, b"new orbits")
+        monkeypatch.setattr(archive.requests, "get", get)
+        monkeypatch.setattr(archive.time, "sleep", lambda seconds: clock.shift(seconds))
+        monkeypatch.setattr(sys, "argv", ["archive_sources.py", "--archive", str(folder), "--group", "orbital"])
+        archive_sources.main()
+        assert read_runs(folder, "archive")[-1]["ended"] == "2026-12-25T18:17:12Z"
+        clock.move_to(next_start)
+        archive_sources.main()
+    return asked_at
+
+
+def test_the_run_after_a_timed_out_one_waits_for_the_two_hours_then_asks(monkeypatch, tmp_path):
+    """25 Dec: the 20:15:56 run was 76 s inside the 2 hours, over the 60 s wait of then, so one miss cost two copies."""
+    asked_at = _after_the_miss_of_25_dec(monkeypatch, tmp_path, datetime(2026, 12, 25, 20, 15, 56, tzinfo=timezone.utc))
+    assert [f"{at:%H:%M:%S}" for at in asked_at] == ["18:16:12", "20:17:13"]   # 2 hours after 18:17:12, and never sooner
+    assert read_runs(tmp_path, "archive")[-1]["result"] == "ok"
+
+
+def test_a_run_started_much_earlier_after_a_timed_out_one_is_still_skipped(monkeypatch, tmp_path):
+    asked_at = _after_the_miss_of_25_dec(monkeypatch, tmp_path, datetime(2026, 12, 25, 20, 10, 0, tzinfo=timezone.utc))
+    assert len(asked_at) == 1
+    assert "; 1 skipped" in read_runs(tmp_path, "archive")[-1]["result"]
+
+
+def test_an_orbit_run_earlier_than_the_wait_or_woken_early_still_skips(monkeypatch, tmp_path):
     asked, waits = answers(monkeypatch, Reply(200, b"first"))
     run_job(monkeypatch, tmp_path, "orbital")
-    _orbital_at(monkeypatch, tmp_path, RUN_TIME + timedelta(hours=2, seconds=-61))
+    _orbital_at(monkeypatch, tmp_path, RUN_TIME + timedelta(hours=2) - RUN_EARLY_WAIT)   # and the log's 1 s
     assert waits == []
     _orbital_at(monkeypatch, tmp_path, RUN_TIME + timedelta(hours=2, seconds=-30))   # its sleep returns at once
     assert len(waits) == 1 and len(asked) == 1

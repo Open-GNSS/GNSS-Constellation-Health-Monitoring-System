@@ -7,7 +7,7 @@ from pathlib import Path
 
 from evidence.archive import min_gap, site
 from evidence.console_settings import SCHEDULE_FILE
-from evidence.settings import NEVER_FETCH, RUN_WAIT_BUDGET
+from evidence.settings import NEVER_FETCH, RUN_EARLY_WAIT, RUN_GATED_SITES, RUN_WAIT_BUDGET
 from evidence.sources import (ARCHIVED_SOURCES, CELESTRAK_GNSS_URL, GALMON_SATELLITES_URL, GCAT_FAILED_LAUNCHES_URL, GCAT_OBJECTS_URL,
                               GCAT_PAYLOADS_URL, IGS_SATELLITE_METADATA_URL, archived_addresses, working_candidates)
 
@@ -133,4 +133,5 @@ def test_no_run_spends_longer_than_its_budget_waiting_out_gaps():
     for group, addresses in ARCHIVED_SOURCES.items():
         sites = Counter(site(address) for address in addresses)
         waits = sum((min_gap(f"https://{name}/") * (count - 1) for name, count in sites.items()), timedelta(0))
+        waits += RUN_EARLY_WAIT * sum(sites[name] for name in RUN_GATED_SITES)   # each may first wait out the last run's gap
         assert waits <= RUN_WAIT_BUDGET, f"'{group}' would wait {waits} between requests in one run"
