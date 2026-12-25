@@ -11,15 +11,15 @@ def problems(snapshot, tracked, registry_svns):
     found += [f"{entity} has {n} current values of {kind}" for (entity, kind), n in times_decided.items() if n > 1]
     for kind in settings.RULE_TABLES:
         found += [f"{svn} has no {kind}" for svn in sorted(tracked) if not times_decided[svn, kind]]
+    # A satellite the registry no longer lists stays written (a stand-in, once the IGS file gives its number): not a fault.
+    listed = [row for row in snapshot["satellites"] if row["svn"] in registry_svns]
     for scheme in ("prn", "norad", "cospar"):
-        held = Counter(row[scheme] for row in snapshot["satellites"] if row.get(scheme))
+        held = Counter(row[scheme] for row in listed if row.get(scheme))
         found += [f"{scheme.upper()} {value} is held by {n} satellites" for value, n in held.items() if n > 1]
     found += [f"{row['entity']} {row['kind']} {row['value']} has no source or no evidence" for row in snapshot["decisions"]
               if row["value"] != "unknown" and not (row.get("source") and row.get("evidence"))]
-    written = Counter(row["svn"][0] for row in snapshot["satellites"])
-    listed = Counter(svn[0] for svn in registry_svns)
-    found += [f"{letter}: {written[letter]} satellites written, {listed[letter]} in the registry"
-              for letter in sorted(written | listed) if written[letter] != listed[letter]]
+    found += [f"{svn} is in the registry and not in the record"
+              for svn in sorted(set(registry_svns) - {row["svn"] for row in listed})]
     said = {(row["entity"], row["kind"]): row["value"] for row in facts.assertions({})}
     for kind in facts.FACTS:
         decided = {entity: row["value"] for entity, row in almanac_snapshot.current(snapshot, kind).items()

@@ -128,10 +128,13 @@ def fetch(session=None, base_url=None, timeout=None):
 
 
 def _copy_on_github(session, timeout, folder):
-    """The snapshot the job last checked and saved on GitHub, or None; kept on disk like any other. Asked for only when
+    """The snapshot the job last checked and saved on GitHub, None when it cannot be read, or False when GitHub answers
+    that there is none; kept on disk like any other. Asked for only when
     the Almanac is down and this machine holds no copy: without one, scores would move for no satellite's reason."""
     try:
         reply = (session or requests).get(settings.SNAPSHOT_COPY_URL, timeout=timeout or settings.READ_TIMEOUT_SECONDS)
+        if reply.status_code == 404:
+            return False
         reply.raise_for_status()
         body = reply.content
         pointer = {"schema": settings.SNAPSHOT_SCHEMA, "version": json.loads(body)["version"],
@@ -227,11 +230,11 @@ def read(session=None, folder=None, now=None, force=False, timeout=None):
         result = {"snapshot": snapshot, "live": True, "error": None, "empty": False}
     except NothingPublished as error:   # a copy kept earlier means the pointer was lost, not that nothing exists
         kept = _last_good(folder) or _copy_on_github(session, timeout, folder)
-        result = ({"snapshot": None, "live": True, "error": str(error), "empty": True} if kept is None
+        result = ({"snapshot": None, "live": True, "error": str(error), "empty": True} if kept is False
                   else {"snapshot": kept, "live": False, "error": str(error), "empty": False})
     except SnapshotError as error:
         LOG.warning("almanac snapshot: %s", error)
-        result = {"snapshot": _last_good(folder) or _copy_on_github(session, timeout, folder), "live": False,
+        result = {"snapshot": _last_good(folder) or _copy_on_github(session, timeout, folder) or None, "live": False,
                   "error": str(error), "empty": False}
     if default:
         with _MEMO_LOCK:

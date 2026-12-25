@@ -146,6 +146,8 @@ def test_an_almanac_that_has_published_nothing_yet_is_empty_not_down(tmp_path):
     said = json.dumps({"error": "not_found", "problem": "no snapshot has been published yet"}).encode()
     result = real_read(Session(Reply(404, said), Reply(404)), tmp_path, NOW)
     assert result["empty"] and result["live"] and result["snapshot"] is None and not reader.unread(result)
+    for unreachable in (Reply(503), requests.ConnectionError("down"), Reply(200, b"not json")):   # nobody says there is none
+        assert reader.unread(real_read(Session(Reply(404, said), unreachable), tmp_path, NOW))
     lost = real_read(Session(Reply(404, said), Reply(200, BODY)), tmp_path, NOW)   # a lost pointer: there was a record
     assert lost["snapshot"] == SNAP and not lost["empty"] and not lost["live"]
 

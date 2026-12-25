@@ -64,7 +64,7 @@ first written, `held` gives the checkout's own rows. A row taken out of the tabl
 
 **The content check** (`almanac/content_check.py`, last in the job) reads the snapshot just written: one current value per
 satellite and kind, a status for every satellite followed, no PRN, NORAD or COSPAR number held twice, a source and
-evidence behind every value, as many satellites per constellation as the registry, and every approved fact held as the
+evidence behind every value, every satellite in the registry, and every approved fact held as the
 registry has it. Any fault fails the job and its Healthchecks.io report, and the saved copy stays the last good one. More
 than 15 operating statuses changing in one run (`MAX_STATUS_CHANGES`; the most so far is 4) stops the decider: nothing
 changes until a person starts the job with `accept_many_changes`.
