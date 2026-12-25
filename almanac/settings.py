@@ -39,6 +39,7 @@ READ_EVERY_SECONDS = 300   # the dashboard asks the Almanac at most this often p
 LEFT_OUT_SOURCE = "registry-left-out"
 GSC_SOURCE = "gsc-status"
 NANU_SOURCE = "gps-nanu"
+BROADCAST_LIVE_SOURCE = "broadcast-messages"
 BROADCAST_SOURCE = "broadcast-health"
 COMMISSIONING_SOURCE = "commissioning"
 CATALOGUE_SOURCE = "catalogue"
@@ -76,12 +77,19 @@ SOURCES = (
      "origin": "operator"},
     {"id": NANU_SOURCE, "name": "US Coast Guard Navigation Center: GPS operational advisory and its NANUs",
      "origin": "operator"},
+    {"id": BROADCAST_LIVE_SOURCE, "name": "Broadcast health flag, the satellite's newest messages in BKG's hourly and "
+                                          "real-time navigation files", "origin": "operator"},
     {"id": BROADCAST_SOURCE, "name": "Broadcast health flag, IGS daily navigation file via BKG", "origin": "operator"},
     {"id": COMMISSIONING_SOURCE, "name": "OpenGNSS commissioning check, analysis/commissioning.py", "origin": "opengnss"},
     {"id": CATALOGUE_SOURCE, "name": "IGS satellite metadata and GCAT catalogue, registry", "origin": "gcat"},
     {"id": RISK_SOURCE, "name": "OpenGNSS risk rules v1, almanac/risk.py", "origin": "opengnss"},
 )
-RULE_VERSION = "3"
+RULE_VERSION = "4"
+# How long after it was observed a source's reading may still decide. An older one is kept as an input that lost, and
+# the next rule decides. The daily file is itself up to two days late (56 hours on 25 Dec 2026), so less than three days
+# would leave a satellite without a status whenever BKG's live files cannot be read. A source not named here has no
+# limit: a person's exclusion stands until they change it. NANUs have their own (NANU_STALE_DAYS).
+MAX_AGE_HOURS = {BROADCAST_LIVE_SOURCE: 72, BROADCAST_SOURCE: 72}
 STATUS_KIND = "operating_status"
 LIFECYCLE_KIND = "lifecycle_phase"
 # Each kind's rules in written order: (rule id, the source it reads, why, as the page shows it under a satellite).
@@ -93,6 +101,9 @@ STATUS_RULES = (
     # the same rule for GPS: the two operators never speak about the same satellite (version 3)
     ("rule_2_operator_status", NANU_SOURCE,
      "the operator's own notices, the US Coast Guard Navigation Center's NANUs"),
+    # one rule, two carriers of the same messages: BKG's live files, or the IGS daily file for a satellite they do not
+    # give (version 4). Each satellite has one reading a run, never both (almanac/status.py).
+    ("rule_3_broadcast_health", BROADCAST_LIVE_SOURCE, "the operator's own broadcast health flag"),
     ("rule_3_broadcast_health", BROADCAST_SOURCE, "the operator's own broadcast health flag"),
     ("rule_4_commissioning", COMMISSIONING_SOURCE, "still moving to its slot or settling, by our orbit check"),
     ("rule_5_no_signal_and_ops_ended", CATALOGUE_SOURCE, "no signal ID today, and the catalogue says operations ended"),
@@ -103,6 +114,7 @@ STATUS_RULES = (
 LIFECYCLE_RULES = (
     ("lifecycle_1_left_out", LEFT_OUT_SOURCE, "a person's reviewed exclusion in the registry"),
     ("lifecycle_2_commissioning", COMMISSIONING_SOURCE, "still moving to its slot or settling, by our orbit check"),
+    ("lifecycle_3_broadcast_health", BROADCAST_LIVE_SOURCE, "it broadcasts, by the operator's own health flag"),
     ("lifecycle_3_broadcast_health", BROADCAST_SOURCE, "it broadcasts, by the operator's own health flag"),
     ("lifecycle_4_no_signal_and_ops_ended", CATALOGUE_SOURCE, "no signal ID today, and the catalogue says operations ended"),
     ("lifecycle_5_unknown", None, "no source reports on it"),

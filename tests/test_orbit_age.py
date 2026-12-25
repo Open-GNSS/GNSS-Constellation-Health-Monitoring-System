@@ -158,6 +158,8 @@ def test_orbit_gap_reads_the_published_json_and_falls_back_to_empty(monkeypatch)
     dashboard_data._published_gap.clear()
 
     class Reply:
+        headers, status_code = {}, 200
+
         status_code = 200
 
         def json(self):
@@ -170,7 +172,7 @@ def test_orbit_gap_reads_the_published_json_and_falls_back_to_empty(monkeypatch)
         def raise_for_status(self):
             pass
 
-    monkeypatch.setattr(dashboard_data.requests, "get", lambda url, timeout: Reply())
+    monkeypatch.setattr(dashboard_data.requests, "get", lambda url, timeout, headers=None: Reply())
     payload = ORBIT_GAP()
     assert payload["day"] == GAP["day"] and payload["checked"] == GAP["checked"]
     assert all(row["health_from"] == "daily" for row in payload["satellites"])
@@ -178,7 +180,7 @@ def test_orbit_gap_reads_the_published_json_and_falls_back_to_empty(monkeypatch)
 
     dashboard_data._published_gap.clear()
     monkeypatch.setattr(dashboard_data.requests, "get",
-                        lambda url, timeout: (_ for _ in ()).throw(requests.Timeout("down")))
+                        lambda url, timeout, headers=None: (_ for _ in ()).throw(requests.Timeout("down")))
     assert ORBIT_GAP() == {}
 
 

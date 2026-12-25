@@ -1,5 +1,5 @@
 """One fact, one source: the World map, each orbit table and Home date broadcast health from the same merged payload
-(ui/data.py orbit_gap: BKG's real-time copy, the IGS daily file for GLONASS). Live, 18 Dec: the World map said "from
+(ui/data.py orbit_gap: BKG's two live copies, else the IGS daily file). Live, 18 Dec: the World map said "from
 the IGS file of 16 Dec" while Home said "broadcast 18 Dec 03:59 UTC" for the same colours."""
 import json
 from datetime import datetime, timezone
@@ -18,9 +18,8 @@ def test_the_world_map_names_each_source_and_its_newest_time(monkeypatch):
     from ui.components.world_view import PAGE_FILE, payload
     gap = _payload(monkeypatch)
     page = payload([], gap)
-    assert page["health_from"] == ("broadcast health from BKG's real-time copy, newest clock reference time 15 Dec 11:59 UTC to "
-                                   "15 Dec 13:59 UTC by constellation; "
-                                   "GLONASS from the IGS daily file (via ESA GSSC), newest clock reference time 14 Dec 18:15 UTC")
+    assert page["health_from"] == ("broadcast health from BKG's live copies, newest clock reference time 15 Dec 11:59 UTC to "
+                                   "15 Dec 13:59 UTC by constellation")
     script = PAGE_FILE.read_text(encoding="utf-8")
     assert "DATA.health_from" in script and "from the IGS file of ${DATA.day}" not in script
 
@@ -33,7 +32,7 @@ def test_the_orbit_table_and_home_give_a_constellation_the_same_broadcast_time(m
              "epoch": datetime(2026, 12, 15, tzinfo=timezone.utc)}
             for row in gap["satellites"] if (row.get("signal_id") or "").startswith("J")]
     summary = orbit_age.section_markup(rows, gap=gap)[0]
-    assert "broadcast health from BKG's real-time copy, newest clock reference time 15 Dec 12:59 UTC" in summary
+    assert "broadcast health from BKG's live copies, newest clock reference time 15 Dec 12:59 UTC" in summary
     assert "broadcast clock reference time 15 Dec 12:59 UTC" in home._broadcast_line(_summary(monkeypatch, "QZSS", gap))
     assert "broadcast ephemeris of 14 Dec" in summary   # the orbit check itself still names its daily file
 

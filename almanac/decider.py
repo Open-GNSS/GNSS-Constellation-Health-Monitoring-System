@@ -1,8 +1,11 @@
 """Deterministic decisions over one engine batch, retaining every input's role."""
 
 import re
+from datetime import datetime, timedelta
 
 from almanac import settings
+
+_TIME = "%Y-%m-%dT%H:%M:%SZ"
 
 _NOTICE = re.compile(r"\b(?:nanu|nagu)=(\d{7})\b")
 
@@ -17,7 +20,8 @@ def decide(assertions_with_ids, current, rule_tables):
     """Return decisions. current is {kind: snapshot.current(snapshot, kind)}.
 
     rule_tables contains each kind's ordered (id, words) table, plus tracked (SVNs),
-    observed_at (newest input observation, including empty sources), and sources.
+    observed_at (newest input observation, including empty sources), sources and max_age_hours
+    ({source: hours}: a reading older than that at observed_at no longer decides).
     Keeping this context with the outbox preserves source-free satellites on replay.
     """
     origins = {row["id"]: row["origin"] for row in rule_tables["sources"]}
@@ -25,6 +29,8 @@ def decide(assertions_with_ids, current, rule_tables):
     for row in assertions_with_ids:
         grouped.setdefault((row["entity"], row["kind"]), []).append(row)
     newest = max([rule_tables["observed_at"], *(row["observed_at"] for row in assertions_with_ids)])
+    oldest = {source: (datetime.strptime(newest, _TIME) - timedelta(hours=hours)).strftime(_TIME)
+              for source, hours in rule_tables.get("max_age_hours", {}).items()}
     out = []
     for kind in (*settings.RULE_TABLES, settings.RISK_KIND):
         if kind not in rule_tables:
@@ -40,6 +46,8 @@ def decide(assertions_with_ids, current, rule_tables):
             ordered = sorted(own, key=lambda row: row["id"])
             ordered.sort(key=lambda row: row["observed_at"], reverse=True)
             ordered.sort(key=lambda row: ranked[row["source"]][0])
+            too_old = [row for row in ordered if row["observed_at"] < oldest.get(row["source"], "")]
+            ordered = [row for row in ordered if row not in too_old]
             inputs = []
             if ordered:
                 winner = ordered[0]
@@ -61,6 +69,9 @@ def decide(assertions_with_ids, current, rule_tables):
                     inputs.append({"assertion": row["id"], "role": role, "why": why})
             else:
                 value, valid_from, rule = "unknown", newest, rules[-1][0]   # the table's own "nothing decides"
+            inputs += [{"assertion": row["id"], "role": "beat", "why": f"Observed {row['observed_at']}, more than "
+                        f"{rule_tables['max_age_hours'][row['source']]} hours before this run: too old to decide."}
+                       for row in too_old]
             previous = current.get(kind, {}).get(svn)
             version = rule_tables.get("rule_version", settings.RULE_VERSION)
             if previous and (previous["value"], previous["rule"], previous.get("rule_version")) == (value, rule, version):

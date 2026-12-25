@@ -225,7 +225,7 @@ def test_the_nanu_outranks_the_broadcast_flag_and_the_trace_keeps_what_it_beat()
     decisions, indexed = _decide(_status_inputs(_nanu_input(), health=0))   # broadcast says healthy
     decision = decisions[("G067", settings.STATUS_KIND)]
     assert (decision["value"], decision["rule"], decision["rule_version"]) == (
-        "not usable", "rule_2_operator_status", "3")
+        "not usable", "rule_2_operator_status", settings.RULE_VERSION)
     by_id = {row["id"]: row for row in indexed}
     roles = {by_id[inp["assertion"]]["source"]: inp for inp in decision["inputs"]}
     assert roles[settings.NANU_SOURCE]["role"] == "won"

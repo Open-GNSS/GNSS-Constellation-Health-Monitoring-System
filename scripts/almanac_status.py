@@ -27,7 +27,8 @@ from evidence.registry_settings import (  # noqa: E402
     REGISTRY_SATELLITES_FILE, REGISTRY_SATELLITE_COLUMNS, REGISTRY_SIGHTINGS_FILE,
 )
 from evidence.registry_tables import read_table  # noqa: E402
-from ui.data import ORBIT_GAP_URL  # noqa: E402
+from data import broadcast_live  # noqa: E402
+from ui.data import ORBIT_GAP_URL, with_broadcast  # noqa: E402
 
 
 class SourceReadError(RuntimeError):
@@ -219,9 +220,31 @@ def _commissioning(dashboard, satellites):
     return stages, epochs
 
 
+def read_broadcast(raw):
+    """orbit_gap.json with each satellite's newest broadcast health from BKG's live files. A satellite they do not give
+    keeps the daily file's; stderr says when they give none, and each assertion names the file it came from."""
+    now = datetime.now(timezone.utc)
+    live, _ = broadcast_live.read(now, (broadcast_live.NOTHING, now))
+    if not live["statuses"]:
+        print("BKG's live navigation files could not be read: the IGS daily file stands in", file=sys.stderr)
+    return with_broadcast(json.loads(raw), live)
+
+
+def last_broadcast(outbox):
+    """{svn: its broadcast assertions} in the newest batch the Almanac has accepted, or {}."""
+    batches = client.sent(outbox)
+    newest = max(batches, key=lambda pair: pair[1]["run_id"])[0]["assertions"] if batches else []
+    held = {}
+    for row in newest:
+        if row["source"] in (settings.BROADCAST_LIVE_SOURCE, settings.BROADCAST_SOURCE):
+            held.setdefault(row["entity"], []).append(row)
+    return held
+
+
 def read_inputs(orbit_gap_url, *, gsc_dir=None, gsc_get=requests.get, nanu_dir=None):
     # Read the broadcast first: an unreadable daily file must not start building assertions.
     raw, day = _orbit_gap(orbit_gap_url)
+    gap = read_broadcast(raw)
     gsc_input = read_gsc(get=gsc_get, directory=gsc_dir)
     nanu_input = read_nanu(directory=nanu_dir)
     dashboard = _registry(REGISTRY_DASHBOARD_SATELLITES_FILE, REGISTRY_DASHBOARD_SATELLITE_COLUMNS)
@@ -235,19 +258,20 @@ def read_inputs(orbit_gap_url, *, gsc_dir=None, gsc_get=requests.get, nanu_dir=N
     observed = max([registry_time, day, gsc_input["read_at"], nanu_input["read_at"], *epochs])
     return {"dashboard_rows": dashboard, "left_out_rows": left_out, "satellites_rows": satellites,
             "catalogue_rows": catalogue, "commissioning": stages, "registry_commit_time": registry_time,
-            "orbit_gap_bytes": raw, "gsc": gsc_input, "nanu": nanu_input, "observed_at": observed}
+            "orbit_gap_bytes": raw, "gap": gap, "gsc": gsc_input, "nanu": nanu_input, "observed_at": observed}
 
 
 def build(outbox, orbit_gap_url=ORBIT_GAP_URL, *, gsc_dir=None, gsc_get=requests.get, nanu_dir=None):
     started = _now()
     inputs = read_inputs(orbit_gap_url, gsc_dir=gsc_dir, gsc_get=gsc_get, nanu_dir=nanu_dir)
-    rows = status.assertions(inputs)
+    rows = status.assertions({**inputs, "last_broadcast": last_broadcast(outbox)})
     tracked = sorted(row["svn"] for row in inputs["dashboard_rows"])
     observed = inputs["observed_at"]   # the newest input, not the newest assertion: it dates "unknown" decisions
     # The key covers the decision context too (who is tracked, how new the inputs are): a new satellite with no
     # source yet changes the batch, so it gets its "unknown" decision instead of stopping the build.
     # ... and the rules (their order, words and version): a rule change is a new batch, decided by the new rules.
-    rules = {**settings.RULE_TABLES, "sources": settings.SOURCES, "rule_version": settings.RULE_VERSION}
+    rules = {**settings.RULE_TABLES, "sources": settings.SOURCES, "rule_version": settings.RULE_VERSION,
+             "max_age_hours": settings.MAX_AGE_HOURS}
     # ... and the registry commit: a change reverted the same day is a new batch, never an earlier one already sent.
     registry = _git("log", "-1", "--format=%H", "--", "registry")
     digest = hashlib.sha256(_json_bytes({"assertions": rows, "tracked": tracked, "observed_at": observed,
@@ -256,8 +280,7 @@ def build(outbox, orbit_gap_url=ORBIT_GAP_URL, *, gsc_dir=None, gsc_get=requests
              "run": {"job": settings.STATUS_JOB, "code_version": _git("rev-parse", "HEAD"),
                      "started_at": started, "finished_at": _now(), "result": "ok"}}
     # This is local replay context, never an extra field sent to the write API.
-    context = {**settings.RULE_TABLES, "sources": settings.SOURCES, "rule_version": settings.RULE_VERSION,
-               "tracked": sorted(row["svn"] for row in inputs["dashboard_rows"]),
+    context = {**rules, "tracked": sorted(row["svn"] for row in inputs["dashboard_rows"]),
                "observed_at": observed}
     context_path = Path(outbox) / "contexts" / f"{digest}.json"
     body = _json_bytes(context)

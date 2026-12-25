@@ -44,14 +44,15 @@ def reason_status(reason):
 
 def assertions(inputs):
     """Build from dashboard/left_out/satellites/catalogue rows, registry_commit_time,
-    orbit_gap_bytes, and commissioning {dashboard_name: {stage, observed_at}}.
+    orbit_gap_bytes, commissioning {dashboard_name: {stage, observed_at}}, and last_broadcast
+    {svn: the broadcast assertions of the last batch sent}.
     No source dates or bytes are replaced with the wall clock or reserialized JSON.
     """
     dashboard = inputs["dashboard_rows"]
     tracked = {row["svn"] for row in dashboard}
     registry_at = utc(inputs["registry_commit_time"])
     raw = inputs["orbit_gap_bytes"]
-    gap = json.loads(raw)
+    gap = inputs.get("gap") or json.loads(raw)   # "gap": the same file with BKG's live messages (ui/data.py with_broadcast)
     broadcasts = orbit_age._status_by_satellite(gap)
     digest = hashlib.sha256(raw).hexdigest()
     satellites = {row["svn"]: row for row in inputs["satellites_rows"]}
@@ -76,12 +77,23 @@ def assertions(inputs):
 
     for row in dashboard:
         svn, name = row["svn"], row["dashboard_name"]
-        words, tone = orbit_age.health_words(broadcasts.get(name))
-        if tone in ("ok", "bad"):
-            day = utc(gap["day"], day=True)
-            add(svn, settings.BROADCAST_SOURCE, "reported", "in service" if tone == "ok" else "not usable",
-                "operational", day,
-                f"orbit_gap.json: day={gap['day']}; satellite={name}; svn={svn}; health={words}", sha=digest)
+        flag = broadcasts.get(name) or {}
+        words, tone = orbit_age.health_words(flag)
+        said, live = tone in ("ok", "bad"), flag.get("health_from") == "real-time"
+        # Dated by the satellite's own message, never by the file it came in.
+        at = utc(flag.get("broadcast_heard") or gap["day"]) if said else None
+        held = inputs.get("last_broadcast", {}).get(svn, [])
+        if held and (held[0]["observed_at"] > at if said else not live):
+            # Today's files could not be read and what stands in is older than what we last sent: that stays our
+            # newest reading, with its own time and evidence, until it is too old to decide (settings.MAX_AGE_HOURS).
+            out += held
+        elif said:
+            found = (f"{flag['broadcast_file']}: signal_id={flag['signal_id']}; "
+                     f"clock_reference_time={flag['broadcast_newest']}Z; health_word={flag['health_word']}"
+                     if live else f"orbit_gap.json: day={gap['day']}")
+            add(svn, settings.BROADCAST_LIVE_SOURCE if live else settings.BROADCAST_SOURCE, "reported",
+                "in service" if tone == "ok" else "not usable", "operational", at,
+                f"{found}; satellite={name}; svn={svn}; health={words}", sha=flag["broadcast_sha256"] if live else digest)
 
         measured = inputs["commissioning"].get(name)
         phases = {commissioning.ON_ITS_WAY: "drifting to slot", commissioning.NEWLY_PARKED: "commissioning"}

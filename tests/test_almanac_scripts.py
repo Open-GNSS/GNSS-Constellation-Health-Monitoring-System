@@ -67,6 +67,8 @@ def saved_gsc_pages(monkeypatch):
     real_nanu = script.read_nanu
     monkeypatch.setattr(script, "read_nanu", lambda *, get=None, directory=None, now=None:
                         real_nanu(directory=directory or NANU_SAVED))
+    # nor BKG: its live files say nothing, so orbit_gap.json's own flags stand, unless a test gives them
+    monkeypatch.setattr(script.broadcast_live, "read", lambda now, before: before)
 
 
 @pytest.fixture
@@ -144,7 +146,8 @@ def test_same_inputs_twice_have_same_key_and_do_not_send_again(api, monkeypatch,
     rows = script.status.assertions(data)
     keyed = {"assertions": rows, "tracked": sorted(row["svn"] for row in data["dashboard_rows"]),
              "observed_at": data["observed_at"],
-             "rules": {**settings.RULE_TABLES, "sources": settings.SOURCES, "rule_version": settings.RULE_VERSION},
+             "rules": {**settings.RULE_TABLES, "sources": settings.SOURCES, "rule_version": settings.RULE_VERSION,
+                       "max_age_hours": settings.MAX_AGE_HOURS},
              "registry": AT}   # the fixture's _git answers AT for any log
     assert key == "status:" + hashlib.sha256(script._json_bytes(keyed)).hexdigest()
     send_all(outbox)

@@ -78,7 +78,7 @@ def broadcast_from_words(gap, letters=None):
         first, last = min(newest[letter] for letter in group), max(newest[letter] for letter in group)
         when = broadcast_time(first, last)
         if source == _REALTIME_SOURCE:
-            source_words = "BKG's real-time copy"
+            source_words = "BKG's live copies"
         else:
             source_words = f"the IGS daily file (via {source})"
         if index == 0:
@@ -215,7 +215,7 @@ def _unhealthy_notice(gap, rows):
     day = _day_words(gap.get("day"))
     live = any(statuses[row["satellite"]].get("health_from") == "real-time"
                for row in rows if health_words(statuses.get(row["satellite"]))[1] == "bad")
-    source = "BKG's real-time copy of the broadcast messages" if live else f"the IGS broadcast file{f' of {day}' if day else ''}"
+    source = "BKG's live copies of the broadcast messages" if live else f"the IGS broadcast file{f' of {day}' if day else ''}"
     return (f"Broadcasting unhealthy: {', '.join(names)}. "
             f"From {source}; work in progress, not yet part of the score.")
 

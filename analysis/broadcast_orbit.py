@@ -24,6 +24,11 @@ BEIDOU_GEO = {f"C{n:02d}" for n in [*range(1, 6), *range(59, 64)]}   # signal ID
 BEIDOU_BEHIND_GPS = 14       # seconds: BeiDou time started 14 s after GPS time and has no leap seconds
 GEO_TILT = math.radians(-5)  # the BeiDou geostationary rotation
 FIT = 4 * 3600               # seconds either side of a record's reference time it is used for
+# A satellite unheard for this long, while its constellation is heard, is silent. Over 9 to 24 Dec 2026 the longest a
+# working satellite went unheard in BKG's two files together was 14.5 hours (R30; NavIC's I10 14.0).
+HEARD_WITHIN = timedelta(hours=24)
+# How long before its clock reference time a message is first sent; the others are sent at it or minutes after.
+SENT_BEFORE = {"G": timedelta(hours=2), "J": timedelta(hours=1), "R": timedelta(minutes=15)}
 
 
 def _number(field):
@@ -111,7 +116,8 @@ def _records_from_lines(lines):
         if first[0] == "R":
             health = known(body[start + 1][61:80])
             records.setdefault(signal_id, []).append(
-                {"toc": at, "health": None if health is None else int(health), "accuracy": None, "iode": None})
+                {"toc": at, "health": None if health is None else int(health), "accuracy": None, "iode": None,
+                 "extra": body[start + 4] if end - start > 4 else ""})
             continue
         fields = [first[c:c + 19] for c in (23, 42, 61)]
         for line in body[start + 1:end]:
@@ -144,6 +150,83 @@ def read_status(text):
     return out
 
 
+def _glonass_word(value, extra):
+    """(health, clear) of one GLONASS record: health 1 when the satellite says "do not use me", else 0.
+
+    Of the 3-bit word Bn only the top bit says so (GLONASS ICD, section 4.4). Receivers write that word into RINEX
+    three ways: whole (0 to 7), its top bit alone, or 1 for any bit set. So 4 or more is the top bit; 0, 2 and 3 are
+    not; and a 1 is the top bit only where the satellite's second health bit agrees: l(3), bit 2 of the health flags
+    on the record's fifth line (RINEX 3.05, table A10). A 1 without that is not clear."""
+    if value != 1:
+        return int(value >= 4), True
+    flags = known(extra[61:80]) if extra else None
+    return 1, bool(flags and int(flags) & 4)
+
+
+def read_messages(text):
+    """{signal ID: {toc: {"health", "word", "accuracy_m", "iod", "clear"}}}: every navigation message in a RINEX 3
+    file, one per clock reference time (toc, in the satellite's own time). Where several stations' records share one, a
+    clear health word beats one that is not (_glonass_word), then the largest wins, as in read_status. "word" is the
+    health as the file writes it."""
+    lines = text.splitlines()
+    out = {}
+    for signal_id, records in _records_from_lines(lines).items():
+        for record in records:
+            if record["health"] is None:
+                continue
+            health, clear = _glonass_word(record["health"], record["extra"]) if signal_id[0] == "R" \
+                else (record["health"], True)
+            messages = out.setdefault(signal_id, {})
+            held = messages.get(record["toc"])
+            if held is None or (clear, health) > (held["clear"], held["health"]):
+                messages[record["toc"]] = {"health": health, "word": record["health"],
+                                           "accuracy_m": record["accuracy"], "iod": record["iode"], "clear": clear}
+    return out
+
+
+def newest_health(files, now, whole=()):
+    """({signal ID: {"health", "word", "accuracy_m", "iod", "newest", "file"}}, judged) from several files of the same
+    broadcast messages: {file name: read_messages()}.
+
+    A satellite's own newest message decides, whichever file carries it. Its file's date never does, so an old record
+    in a new file stays old. Two rules keep one odd message from changing a satellite's health:
+    - the message before it must say the same (usable or not), so a change shows from its second message on;
+    - it must be from the 24 hours before its constellation's newest message (HEARD_WITHIN).
+    A satellite that was heard, but with no two clear messages in a row that agree, has health None: another source
+    must say. One heard a single time in those 24 hours is left out, as not heard.
+    A message dated after `now` (naive UTC) is a wrong date, and is left out: it would make every other look old.
+    judged holds the constellation letters in which a satellite missing from the answer really was not heard, that is
+    those the `whole` files carry: files of every station's messages that together cover those 24 hours. In the
+    others a missing satellite only means that a file is thin or late."""
+    found, ends, whole_ends = {}, {}, {}   # ends: {constellation letter: its newest clock reference time}
+    for name, satellites in files.items():
+        for signal_id, messages in satellites.items():
+            letter, held = signal_id[0], found.setdefault(signal_id, {})
+            for at, message in messages.items():
+                if broadcast_at(at, signal_id, 0) > now + timedelta(minutes=1):   # the leap seconds are under a minute
+                    continue
+                ends[letter] = max(ends.get(letter, at), at)
+                if name in whole:
+                    whole_ends[letter] = max(whole_ends.get(letter, at), at)
+                if at not in held or (message["clear"], message["health"]) > (held[at]["clear"], held[at]["health"]):
+                    held[at] = {**message, "file": name}
+    out = {}
+    for signal_id, messages in found.items():
+        # Late or silent is told by the constellation, never by the clock, and by a whole file's own newest message
+        # where there is one: the real-time copy may be hours ahead of it.
+        end = whole_ends.get(signal_id[0]) or ends.get(signal_id[0])
+        recent = sorted((at for at in messages if at > end - HEARD_WITHIN), reverse=True)
+        clear = [at for at in recent if messages[at]["clear"]]
+        if len(recent) > 1:   # heard, whatever its messages say
+            out[signal_id] = {**dict.fromkeys(("health", "word", "accuracy_m", "iod", "file")), "newest": recent[0]}
+        for at, before in zip(clear, clear[1:]):
+            if bool(messages[at]["health"]) == bool(messages[before]["health"]):
+                out[signal_id] = {key: messages[at][key] for key in ("health", "word", "accuracy_m", "iod", "file")}
+                out[signal_id]["newest"] = at
+                break
+    return out, sorted(whole_ends)
+
+
 def time_corrections(text):
     """{code: a0 in seconds} from the header's TIME SYSTEM CORR lines."""
     out = {}
@@ -157,6 +240,13 @@ def system_time(utc, signal_id, leap_seconds):
     """The satellite system's own clock reading at `utc` (naive datetimes)."""
     ahead = leap_seconds - (BEIDOU_BEHIND_GPS if signal_id[0] == "C" else 0)
     return utc + timedelta(seconds=ahead)
+
+
+def broadcast_at(toc, signal_id, leap_seconds):
+    """The earliest UTC time (naive) a message with this clock reference time was sent: what we can date it by without
+    calling it newer than it is."""
+    utc = toc if signal_id[0] == "R" else toc - (system_time(toc, signal_id, leap_seconds) - toc)
+    return utc - SENT_BEFORE.get(signal_id[0], timedelta(0))
 
 
 def seconds_from_toe(record, when):

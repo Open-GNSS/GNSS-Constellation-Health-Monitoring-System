@@ -1,4 +1,4 @@
-"""BKG's real-time copy is held between visits (data/broadcast_live.py): a visitor gets the copy held at once and the
+"""BKG's live copies are held between visits (data/broadcast_live.py): a visitor gets the copy held at once and the
 download runs behind the page. On 24 Dec 2026 one of its two files took 40 s to arrive, with a visitor waiting."""
 import gzip
 import threading
@@ -18,20 +18,21 @@ TODAY, YESTERDAY = "20263490000", "20263480000"
 
 class _Reply:
     def __init__(self, text, status=200):
-        self.content, self.status = gzip.compress(text.encode("ascii")), status
+        self.content, self.status_code, self.headers = gzip.compress(text.encode("ascii")), status, {}
 
     def raise_for_status(self):
-        if self.status != 200:
-            raise requests.HTTPError(str(self.status))
+        if self.status_code >= 400:
+            raise requests.HTTPError(str(self.status_code))
 
 
 @pytest.fixture
 def bkg(monkeypatch):
-    """A stand-in for BKG: `texts` answers per day (None: not found), `asked` the days asked, `gate` holds answers back."""
+    """A stand-in for BKG: `texts` answers per day, for both its files (None: not found), `asked` the addresses asked,
+    `gate` holds answers back."""
     class Bkg:
         texts, asked, gate = {TODAY: FULL, YESTERDAY: FULL}, [], threading.Event()
 
-        def get(self, url, timeout):
+        def get(self, url, timeout, headers=None):
             self.asked.append(url)
             assert self.gate.wait(10)
             text = next((text for day, text in self.texts.items() if day in url), None)
@@ -68,9 +69,9 @@ def _only(signal_id):
 
 def test_a_copy_past_its_20_minutes_is_served_at_once_and_refreshed_behind(bkg):
     first = live.statuses()
-    assert len(bkg.asked) == 2 and first["G01"]["newest"]
+    assert len(bkg.asked) == 4 and first["statuses"]["G01"]["newest"]
     bkg.clock.shift(timedelta(minutes=19))
-    assert live.statuses() == first and len(bkg.asked) == 2   # still fresh: nothing asked
+    assert live.statuses() == first and len(bkg.asked) == 4   # still fresh: nothing asked
 
     bkg.clock.shift(timedelta(minutes=2))
     bkg.texts[TODAY] = bkg.texts[YESTERDAY] = _only("G01")
@@ -78,7 +79,7 @@ def test_a_copy_past_its_20_minutes_is_served_at_once_and_refreshed_behind(bkg):
     assert live.statuses() == first   # the visitor is not waiting for it
     bkg.gate.set()
     _settled()
-    assert set(live.statuses()) == {"G01"} and len(bkg.asked) == 4
+    assert set(live.statuses()["statuses"]) == {"G01"} and len(bkg.asked) == 8
 
 
 def test_only_one_refresh_runs_however_many_visitors_come(bkg):
@@ -92,7 +93,7 @@ def test_only_one_refresh_runs_however_many_visitors_come(bkg):
     for _ in range(5):
         live.statuses()
     _settled()
-    assert len(bkg.asked) == 4   # the first read's two files and one refresh's two
+    assert len(bkg.asked) == 8   # the first read's four files and one refresh's four
 
 
 def test_first_visitors_together_share_one_download(bkg):
@@ -104,17 +105,17 @@ def test_first_visitors_together_share_one_download(bkg):
     bkg.gate.set()
     for visitor in visitors:
         visitor.join(10)
-    assert len(got) == 4 and all(found == got[0] and found for found in got) and len(bkg.asked) == 2
+    assert len(got) == 4 and all(found == got[0] and found for found in got) and len(bkg.asked) == 4
 
 
 def test_a_copy_older_than_a_navigation_message_lasts_is_not_served(bkg):
     live.statuses()
     bkg.clock.shift(live.OLDEST + timedelta(minutes=1))
     bkg.texts[TODAY] = bkg.texts[YESTERDAY] = _only("G01")
-    assert set(live.statuses()) == {"G01"}   # read while the visitor waits, as before a copy was held
+    assert set(live.statuses()["statuses"]) == {"G01"}   # read while the visitor waits, as before a copy was held
     bkg.clock.shift(live.OLDEST + timedelta(minutes=1))
     bkg.texts.clear()
-    assert live.statuses() == {}   # nor is the old copy used when BKG does not answer
+    assert live.statuses() == live.NOTHING   # nor is the old copy used when BKG does not answer
 
 
 def test_a_failed_refresh_keeps_the_copy_and_its_age_and_is_tried_again_later(bkg):
@@ -125,9 +126,9 @@ def test_a_failed_refresh_keeps_the_copy_and_its_age_and_is_tried_again_later(bk
         for _ in range(3):   # clicks between two tries ask nothing
             assert live.statuses() == first
             _settled()
-        assert len(bkg.asked) == 2 + 2 * tries
+        assert len(bkg.asked) == 4 + 4 * tries
     bkg.clock.shift(live.OLDEST - timedelta(minutes=41))   # its age counts from the read that worked, not the last try
-    assert live.statuses() == {}
+    assert live.statuses() == live.NOTHING
 
 
 def test_with_one_file_unread_the_other_is_added_to_the_copy_held(bkg):
@@ -136,18 +137,19 @@ def test_with_one_file_unread_the_other_is_added_to_the_copy_held(bkg):
     bkg.texts = {TODAY: _only("G01")}   # yesterday's fails: its satellites must not read as silent
     live.statuses()
     _settled()
-    assert live.statuses() == first
+    said = lambda answer: {signal_id: (row["health"], row["newest"]) for signal_id, row in answer["statuses"].items()}
+    assert said(live.statuses()) == said(first) and live.statuses()["judged"] == first["judged"]
     bkg.clock.shift(timedelta(days=2) - timedelta(minutes=21))   # those records are now from before yesterday
     live._held = (live._held[0], datetime.now(timezone.utc) - timedelta(minutes=30))
     live.statuses()
     _settled()
-    assert live.statuses() == {}
+    assert live.statuses() == live.NOTHING
 
 
 def test_an_error_nobody_foresaw_frees_the_next_refresh(bkg, monkeypatch):
     first = live.statuses()
     bkg.clock.shift(timedelta(minutes=21))
-    monkeypatch.setattr(live, "_day", lambda day: 1 / 0)
+    monkeypatch.setattr(live, "_file", lambda address: 1 / 0)
     assert live.statuses() == first
     _settled()
     assert live.statuses() == first
@@ -162,24 +164,25 @@ def test_a_restarted_dashboard_starts_from_the_saved_copy(bkg, monkeypatch):
     assert live.statuses() == first   # at once, with BKG still to answer
     bkg.gate.set()
     _settled()
-    assert len(bkg.asked) == 4
+    assert len(bkg.asked) == 8
     monkeypatch.setattr(live, "_held", None)
     bkg.clock.shift(live.OLDEST + timedelta(minutes=1))
     live.statuses()
-    assert len(bkg.asked) == 6   # a saved copy that old is read again first
+    assert len(bkg.asked) == 12   # a saved copy that old is read again first
 
 
 @pytest.mark.parametrize("saved", ["", "[]", "{}", '{"read": "2026-12-15T13:59:00+00:00", "statuses": {"G01": 5}}',
+                                   '{"read": "2026-12-15T13:59:00+00:00", "statuses": {"G01": {"newest": "2026-12-15T12:00:00"}}}',
                                    '{"read": "2026-12-15T13:59:00", "statuses": {}}'])
 def test_an_unreadable_saved_copy_is_as_good_as_none(bkg, saved):
     live.SAVED.write_text(saved)
-    assert len(live.statuses()) > 30 and len(bkg.asked) == 2
+    assert len(live.statuses()["statuses"]) > 30 and len(bkg.asked) == 4
 
 
 def test_a_clock_set_back_keeps_the_copy_but_a_time_far_ahead_is_not_believed(bkg):
     first = live.statuses()
     bkg.clock.shift(timedelta(seconds=-1))
     bkg.texts.clear()
-    assert live.statuses() == first and len(bkg.asked) == 2
+    assert live.statuses() == first and len(bkg.asked) == 4
     bkg.clock.shift(timedelta(hours=-5))   # the copy then says it was read 5 hours from now
-    assert live.statuses() == {} and len(bkg.asked) == 4
+    assert live.statuses() == live.NOTHING and len(bkg.asked) == 8

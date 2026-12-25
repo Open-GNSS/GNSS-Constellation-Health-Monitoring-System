@@ -1,41 +1,50 @@
-"""Every satellite's newest broadcast record in BKG's real-time copies for today and yesterday (UTC), held so that a
-visitor does not wait for the download: BKG took between 3 and 40 s a file on 24 Dec 2026.
+"""Every satellite's newest broadcast health in BKG's two live copies (real-time and hourly) for today and yesterday
+(UTC), held so that a visitor does not wait for the download: BKG took between 3 and 40 s a file on 24 Dec 2026.
+The dashboard asks through statuses(); the status engine (scripts/almanac_status.py) reads once, through read(). Both
+get their answer from the same rule, analysis/broadcast_orbit.py newest_health.
 
 A copy held is served at once. Once it is EVERY old, the next visit starts one download behind the page; the page
 keeps saying the time of the newest record it shows, so an older copy never passes for a newer one. A copy past OLDEST
-is not served: that visitor waits for the download, as every visitor did before.
+is not served: that visitor waits for the download, as every visitor did before. A file that has not changed since it
+was last read is not downloaded again.
 The last copy is also saved to a file outside the repository, as data/celestrak.py's is, so a restarted dashboard
 starts from it.
 """
 import gzip
+import hashlib
 import json
 import logging
 import os
 import threading
 import zlib
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import requests
 
-from analysis.broadcast_orbit import FIT, read_status
-from evidence.settings import BROADCAST_REALTIME_SOURCE
+from analysis.broadcast_orbit import FIT, newest_health, read_messages
+from evidence.settings import BROADCAST_HOURLY_SOURCE, BROADCAST_REALTIME_SOURCE
 
 LOG = logging.getLogger(__name__)
 EVERY = timedelta(minutes=20)   # between two tries, failed or not
 OLDEST = timedelta(seconds=FIT)   # a navigation message is used for 4 hours: a receiver would go by nothing older either
 SAVED = Path.home() / ".cache" / "gnss-health-monitor" / "broadcast_live.json"
 
-_held = None   # ({signal ID: read_status row}, when it was read), replaced whole, never changed; None before the first visit
+NOTHING = {"statuses": {}, "judged": [], "files": {}}   # what no file read says
+
+_held = None   # (an answer of read(), when it was read), replaced whole, never changed; None before the first visit
 _tried = None   # when the last download was started
 _loading = threading.Lock()
 _reading = threading.Lock()   # held while downloading: one at a time
+_files = {}   # {address: (its ETag, its SHA-256, read_messages() of it)}: what BKG need not send again
 
 
 def statuses():
-    """{signal ID: read_status row}, a satellite's newest record across both days, so one is missing only when it sent
-    nothing for a day or more. Just after midnight today's copy holds only minutes of messages, hence yesterday's too.
-    {} when neither can be read. Shared by every visitor: not to be changed."""
+    """{"statuses": {signal ID: newest_health row}, "judged": the constellation letters in which a satellite missing
+    from them was not heard for a day, "files": {file name: its SHA-256}}. Just after midnight today's files hold only
+    minutes of messages, hence yesterday's too. NOTHING when none can be read. Shared by every visitor: not to be
+    changed."""
     global _held
     with _loading:
         if _held is None:
@@ -51,7 +60,7 @@ def statuses():
     with _reading:   # visitors who come together wait for one download
         now = datetime.now(timezone.utc)
         if not _servable(_held, now):
-            _read(now, ({}, now))
+            _refresh(now, (NOTHING, now))
         return _held[0]
 
 
@@ -67,43 +76,71 @@ def _behind(now):
     """A refresh behind the page. The caller took _reading for it."""
     try:
         if _due(_held, now):   # not when another refresh ended between the caller's look and its taking the lock
-            _read(now, _held)
+            _refresh(now, _held)
     except Exception as error:   # it must never take the page down; the next one retries
         LOG.warning("BKG real-time copy not refreshed: %s", error)
     finally:
         _reading.release()
 
 
-def _read(now, before):
-    """Download both days and hold what they say. What a file that cannot be read would have said stays as it was in
-    `before`, for records of those two days."""
+def _refresh(now, before):
+    """Read both days and hold the answer."""
     global _held, _tried
     _tried = now
-    today, yesterday = now.date(), now.date() - timedelta(days=1)
-    earlier, latest = _day(yesterday), _day(today)
-    copies, read = [earlier or {}, latest or {}], now
-    if earlier is None or latest is None:
-        copies.insert(0, {signal_id: row for signal_id, row in before[0].items() if row["newest"].date() >= yesterday})
-    if latest is None:
-        read = before[1]   # nothing newer was read: the copy keeps its age
-    found = {}
-    for copy in copies:
-        for signal_id, row in copy.items():
-            if signal_id not in found or row["newest"] >= found[signal_id]["newest"]:
-                found[signal_id] = row
-    _held = (found, read)
-    if found:
+    _held = read(now, before)
+    if _held[0]["statuses"]:
         _save(_held)
 
 
-def _day(day):
-    """read_status of one day's file, or None when it cannot be read."""
+def read(now, before):
+    """(the answer statuses() describes, when it was read) from the four files. What a file that cannot be read would
+    have said stays as it was in `before`, for records of those two days."""
+    today, yesterday = now.date(), now.date() - timedelta(days=1)
+    addresses = [(day, source, source[1].format(year=day.year, doy=day.timetuple().tm_yday))
+                 for day in (yesterday, today) for source in (BROADCAST_HOURLY_SOURCE, BROADCAST_REALTIME_SOURCE)]
+    for old in set(_files) - {address for _, _, address in addresses}:
+        del _files[old]
+    with ThreadPoolExecutor(len(addresses)) as pool:   # side by side: a first visitor may be waiting
+        answered = list(pool.map(_file, [address for _, _, address in addresses]))
+    copies, whole, new = {}, [], False
+    for (day, source, address), read_it in zip(addresses, answered):
+        if read_it:
+            name = address.rsplit("/", 1)[1]
+            copies[name] = _files[address]
+            new = new or day == today
+            if source is BROADCAST_HOURLY_SOURCE and (day == yesterday or whole):
+                whole.append(name)   # today's covers the last 24 hours only together with yesterday's
+    found, judged = newest_health({name: messages for name, (_, _, messages) in copies.items()},
+                                  now.astimezone(timezone.utc).replace(tzinfo=None), whole)
+    files = {name: digest for name, (_, digest, _) in copies.items()}
+    if len(copies) < len(addresses):
+        for signal_id, row in before[0]["statuses"].items():
+            if row["newest"].date() >= yesterday and (signal_id not in found or row["newest"] > found[signal_id]["newest"]):
+                found[signal_id] = row
+        judged = judged or before[0]["judged"]
+        names = {address.rsplit("/", 1)[1] for _, _, address in addresses}
+        files = {**{name: digest for name, digest in before[0]["files"].items() if name in names}, **files}
+    if not new:   # no file of today was read: that says nothing about who is silent now, and the copy keeps its age
+        heard = {signal_id[0] for signal_id in found}
+        judged = [letter for letter in before[0]["judged"] if letter in heard]
+        return {"statuses": found, "judged": judged, "files": files}, before[1]
+    return {"statuses": found, "judged": judged, "files": files}, now
+
+
+def _file(address):
+    """Whether this file could be read: its messages are then in _files, downloaded only when BKG has a new one."""
+    held = _files.get(address)
     try:
-        reply = requests.get(BROADCAST_REALTIME_SOURCE[1].format(year=day.year, doy=day.timetuple().tm_yday), timeout=8)
+        reply = requests.get(address, timeout=8, headers={"If-None-Match": held[0]} if held and held[0] else {})
+        if held and reply.status_code == 304:
+            return True
         reply.raise_for_status()
-        return read_status(gzip.decompress(reply.content).decode("ascii", "replace"))
+        messages = read_messages(gzip.decompress(reply.content).decode("ascii", "replace"))
+        if messages:   # a file with none says nothing, least of all that nobody was heard
+            _files[address] = (reply.headers.get("ETag"), hashlib.sha256(reply.content).hexdigest(), messages)
+        return bool(messages)
     except (requests.RequestException, OSError, EOFError, zlib.error, ValueError, IndexError, StopIteration):
-        return None
+        return False
 
 
 def _save(held):
@@ -111,8 +148,9 @@ def _save(held):
     try:
         SAVED.parent.mkdir(parents=True, exist_ok=True)
         spare = SAVED.with_suffix(".tmp")
-        spare.write_text(json.dumps({"read": held[1].isoformat(), "statuses": {
-            signal_id: {**row, "newest": row["newest"].isoformat()} for signal_id, row in held[0].items()}}))
+        spare.write_text(json.dumps({**held[0], "read": held[1].isoformat(), "statuses": {
+            signal_id: {**row, "newest": row["newest"].isoformat()}
+            for signal_id, row in held[0]["statuses"].items()}}))
         os.replace(spare, SAVED)
     except OSError as error:
         LOG.warning("BKG real-time copy not saved: %s", error)
@@ -125,7 +163,8 @@ def _load():
         read = datetime.fromisoformat(saved["read"])
         if read.tzinfo is None or not saved["statuses"]:
             raise ValueError("not a copy this module saved")
-        return {signal_id: {**row, "newest": datetime.fromisoformat(row["newest"])}
-                for signal_id, row in saved["statuses"].items()}, read
+        rows = {signal_id: {**row, "newest": datetime.fromisoformat(row["newest"])}
+                for signal_id, row in saved["statuses"].items()}
+        return {"statuses": rows, "judged": saved["judged"], "files": saved["files"]}, read
     except (OSError, ValueError, KeyError, TypeError, AttributeError):
-        return {}, datetime.min.replace(tzinfo=timezone.utc)
+        return NOTHING, datetime.min.replace(tzinfo=timezone.utc)
