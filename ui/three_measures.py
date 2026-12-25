@@ -7,7 +7,7 @@ from html import escape
 from evidence.registry_tables import clock_record, judged_by_plane
 from ui import almanac_status, icons, limits, meo_overview, palette, surfaces, systems, tooltip
 from ui.measures import status_counts
-from ui.overview_settings import PART_TERMS, STATE_CLASS, TILE_CHECKS
+from ui.overview_settings import NOT_CHECKED_SAYS, PART_TERMS, STATE_CLASS, TILE_CHECKS
 
 # (key in ui.system_summary's counts, the words on the page), in the order shown everywhere.
 MEASURES = [("orbit", "Orbit kept"), ("station", "Station held"), ("clock", "Clock steady"), ("care", "Burn record")]
@@ -269,7 +269,7 @@ def tile_checks(summary):
     for sat in summary["sats"]:
         checks = ([("orbit", _judged(sat, "orbit", kind, "kept", "not kept", labels)),
                    ("station", _station(sat, kind, labels)), ("clock", _clock(sat))]
-                  + [("burns", _care(sat))] * burns + [("flag", _cell(*(FLAG[sat["broadcast"]] if not sat.get("no_data_says") else ("no navigation message", "idle"))))])
+                  + [("burns", _care(sat))] * burns + [("flag", _cell(*(FLAG[sat["broadcast"]] if sat.get("no_data_says") in (None, "", NOT_CHECKED_SAYS) else ("no navigation message", "idle"))))])
         out[sat["name"]] = [{
             "key": key,
             "label": TILE_CHECKS[key][0],

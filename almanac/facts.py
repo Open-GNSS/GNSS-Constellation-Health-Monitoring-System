@@ -34,15 +34,23 @@ def assertions(observed_at):
 
 
 def held(kind, snapshot):
-    """{entity: the approved row behind the value the Almanac holds}. With no snapshot, or one from before this kind
-    was first written, the same rows straight from the checkout: a page never loses a fact because the Almanac is down."""
+    """{entity: the approved row behind the value the Almanac holds}. An entity it has never decided (no snapshot, a kind
+    not yet written, a satellite approved since the last write) reads from the checkout: a page never loses a fact because
+    the Almanac is down or a few minutes behind. A fact it decided unknown stays unknown."""
     decided = almanac_snapshot.current(snapshot, kind)
-    if decided:
-        try:
-            return {entity: json.loads(row["evidence"]) for entity, row in decided.items() if row["value"] != "unknown"}
-        except (KeyError, TypeError, ValueError) as error:
-            LOG.warning("almanac fact %s: evidence not readable, the registry's rows stand in: %s", kind, error)
-    return {row["entity"]: json.loads(row["evidence"]) for row in assertions({}) if row["kind"] == kind}
+    try:
+        read = {entity: json.loads(row["evidence"]) for entity, row in decided.items() if row["value"] != "unknown"}
+    except (KeyError, TypeError, ValueError) as error:
+        LOG.warning("almanac fact %s: evidence not readable, the registry's rows stand in: %s", kind, error)
+        decided, read = {}, {}
+    try:
+        approved = [row for row in assertions({}) if row["kind"] == kind]
+    except (OSError, KeyError, ValueError) as error:   # a table that cannot be read costs only what the Almanac does not hold
+        if not decided:
+            raise
+        LOG.warning("almanac fact %s: the registry's rows not readable: %s", kind, error)
+        approved = []
+    return {**{row["entity"]: json.loads(row["evidence"]) for row in approved if row["entity"] not in decided}, **read}
 
 
 def card_notice(evidence):

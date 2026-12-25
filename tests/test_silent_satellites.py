@@ -241,7 +241,7 @@ def test_the_score_rule_in_the_library_says_a_silent_satellite_scores_0():
 def _summary(monkeypatch, name, sats, statuses, read=True):
     """system_summary.summary() of satellites the daily file holds no message from, with these operating statuses."""
     rows = [{"satellite": sat, "signal_id": signal, "health": 0 if heard else None, "silent": not heard,
-             "last_heard": None if heard else "2026-11-21"} for sat, signal, heard in sats]
+             "last_heard": None if heard else "2026-11-21"} for sat, signal, heard in sats if heard is not None]   # None: no row
     monkeypatch.setattr(system_summary, "judged_by_plane", lambda _: False)
     monkeypatch.setattr(system_summary, "_slot_satellites", lambda result: [
         {"name": sat, "group": "GEO", "score": 95.0, "state": "", "ok": True, "parts": {}, "orbit": True, "station": True}
@@ -268,6 +268,17 @@ def test_one_no_source_says_is_in_use_is_no_data_and_costs_nothing(monkeypatch):
     assert unheard["no_data_says"] == "No data: no source says it is in use. In no IGS daily file since 21 Nov"
     read = whole["readings"]["COSMOS 2433"]
     assert read["by"] == "no data" and read["score"] is None and read["orbit"] == 95.0 and heard["score"] == 95.0
+
+
+def test_one_followed_since_the_last_daily_check_has_no_score_until_it_is_checked(monkeypatch):
+    """IRNSS-1A would have shown its orbit's 35 for some hours, then the 0 of a silent satellite."""
+    whole = _summary(monkeypatch, "NavIC", [("IRNSS-1B", "I02", True), ("IRNSS-1A", "I01", None)], {"IRNSS-1B": "in service"})
+    read = whole["readings"]["IRNSS-1A"]
+    assert read["score"] is None and read["by"] == "no data" and read["why"] == "No data: added since the last daily check"
+    assert (whole["silent"], whole["unknown"], whole["usable"]) == (0, 1, (1, 1))
+    assert whole["sats"][1]["no_data_says"] == read["why"]   # Home's heat map and the funnel say it from here
+    flag = next(check for check in three_measures.tile_checks(whole)["IRNSS-1A"] if check["key"] == "flag")
+    assert flag["now"] == "not read"   # nobody has looked: not "no navigation message"
 
 
 def test_one_a_source_says_is_in_use_is_silent_and_lowers_the_score(monkeypatch):

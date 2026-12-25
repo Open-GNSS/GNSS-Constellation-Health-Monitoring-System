@@ -4,7 +4,9 @@ The numbers marked "our choice" are not from a standard: they are named on the p
 """
 from datetime import timedelta
 
+from evidence.registry_tables import dashboard_registry_rows
 from evidence.settings import ORBIT_DATA_URL
+from ui.limits import MISSION
 
 # Home's counts, made by the archive job when the orbit copy changes, and at least every 8 hours (HOME_COUNT_EVERY) (scripts/home_snapshot.py, .github/workflows/archive.yml).
 SNAPSHOT_URL = ORBIT_DATA_URL + "home_snapshot.json"
@@ -90,6 +92,7 @@ EXPLAINED = {
 # short line or a list of short bullets. picture, drawn before the term, is an icon name (ui/icons.py MASKED), a
 # state's mark ("mark:ok", "mark:warn", "mark:silent", "mark:no", "mark:none": the bar's parts, ui/theme.css), "gauge" (a small score ring) or "weights" (the
 # mission weights as bars, from ui/limits.py), or "" for none.
+_REGIONAL_COUNT = " or ".join(str(n) for n in sorted({len(dashboard_registry_rows(name)) for name in MISSION}))   # counted: we follow this many
 HOW = [
     ("radar", "What is measured", [
         "The score",
@@ -102,7 +105,7 @@ HOW = [
                      ("Burn record", "10% for every constellation, taken evenly from the other three, so clock, station "
                                      "and orbit each give up a tenth of their weight (our choice, for the team to "
                                      "confirm)"),
-                     ("Regional", "7 or 8 satellites, all in every user's sky, none spare: one bad clock spoils "
+                     ("Regional", _REGIONAL_COUNT + " satellites, all in every user's sky, none spare: one bad clock spoils "
                                   "every position fix"),
                      ("Global", "8 to 12 satellites in view: a receiver can leave out one bad clock")], "weights"),
         "The states round the score",

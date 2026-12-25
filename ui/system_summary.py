@@ -12,6 +12,7 @@ from almanac import snapshot as almanac_snapshot
 from evidence.registry_tables import dashboard_registry_rows, judged_by_plane, listed_longitude, test_satellites
 from ui import almanac_status, burn_record, limits, meo_overview, orbit_age, orbit_section, palette, satellite_score, systems
 from ui.figures.slot_rows import as_number
+from ui.overview_settings import NOT_CHECKED_SAYS
 
 NO_DATA_NOT_READ_SAYS = "No data: operating status not read. "   # whether a source names it is then not known
 NO_DATA_SAYS = "No data: no source says it is in use. "
@@ -207,6 +208,9 @@ def summary(name, result, gap=None):
         sat["test"], sat["silent_says"], sat["no_data_says"] = sat["name"] in tests, "", ""
         if not newest or status is None:
             sat["broadcast"] = None
+            if newest and sat["group"] != "set aside":   # followed since the last daily check: not judged on its orbit alone
+                sat["no_data_says"] = NOT_CHECKED_SAYS
+                unheard[sat["name"]] = ("no data", NOT_CHECKED_SAYS, [])
         elif status.get("health") is None:   # a payload that did not come through orbit_gap holds the day's file alone
             sat["broadcast"] = "silent" if status.get("silent", True) else None
         else:

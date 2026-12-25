@@ -44,7 +44,7 @@ def reading(snapshot_):
 
 def test_every_row_says_isros_own_words_its_date_and_its_link():
     rows = {row["entity"]: row for row in facts.assertions({KIND: AT})}
-    assert set(rows) == {"I002", "I003", "I004", "I005", "I006", "I007", "I009", "I010"}
+    assert set(rows) == {"I001", "I002", "I003", "I004", "I005", "I006", "I007", "I009", "I010"}
     row = rows["I003"]
     assert row["value"] == "Operational for Messaging service/Disaster Alerts" and row["source"] == settings.ISRO_SOURCE
     assert row["valid_from"] == "2026-04-10T00:00:00Z" and row["observed_at"] == AT and row["basis"] == "reported"
@@ -59,7 +59,7 @@ def test_every_row_says_isros_own_words_its_date_and_its_link():
                          ids=["the Almanac down, no copy", "before the kind is written", "written"])
 def test_the_page_reads_the_same_with_the_almanac_and_without_it(snapshot_):
     listed = almanac_status.declared_in_use("NavIC", reading(snapshot_))
-    assert set(listed) == {"IRNSS-1B", "IRNSS-1C", "IRNSS-1E", "IRNSS-1F", "IRNSS-1G", "IRNSS-1I", "NVS-01"}   # not 1D
+    assert set(listed) == {"IRNSS-1A", "IRNSS-1B", "IRNSS-1C", "IRNSS-1E", "IRNSS-1F", "IRNSS-1G", "IRNSS-1I", "NVS-01"}   # not 1D
     assert listed["IRNSS-1C"]["source_name"] == "ISRO, Satellites launched so far (list of 10 Apr 2026)"
     assert not almanac_status.declared_in_use("GLONASS", reading(snapshot_))
     assert not almanac_status.declared_in_use("BeiDou-3", reading(snapshot_))
@@ -68,8 +68,24 @@ def test_the_page_reads_the_same_with_the_almanac_and_without_it(snapshot_):
 def test_the_almanacs_value_is_the_one_read_not_the_files(monkeypatch):
     rows = [row for row in facts.assertions({KIND: AT}) if row["entity"] == "I003"]
     held = snap(decided(rows))
-    monkeypatch.setattr(facts, "read_table", lambda name: pytest.fail("the file was read while the Almanac holds the fact"))
-    assert set(facts.held(KIND, held)) == {"I003"}
+    real = facts.read_table
+    monkeypatch.setattr(facts, "read_table", lambda name: [{**row, "what": "the file"} for row in real(name)])
+    read = facts.held(KIND, held)
+    assert read["I003"]["what"].startswith("Operational for Messaging") and read["I004"]["what"] == "the file"
+
+    def unreadable(name):
+        raise OSError(name)
+    monkeypatch.setattr(facts, "read_table", unreadable)
+    assert set(facts.held(KIND, held)) == {"I003"}   # an unreadable file costs nothing the Almanac holds
+    with pytest.raises(OSError):
+        facts.held(KIND, None)
+
+
+def test_a_satellite_approved_since_the_last_write_reads_from_the_file_until_it_is_decided():
+    """IRNSS-1A for the minutes between the merge and the job: ISRO's other rows held, and "no source says it is in use"."""
+    held = snap(decided([row for row in facts.assertions({KIND: AT}) if row["entity"] != "I001"]))
+    assert facts.held(KIND, held)["I001"]["in_use"] == "yes"
+    assert "IRNSS-1A" in almanac_status.declared_in_use("NavIC", reading(held))
 
 
 def test_a_row_taken_out_is_decided_unknown_and_no_longer_read():

@@ -46,8 +46,7 @@ def test_every_tracked_and_left_out_satellite_belongs_to_exactly_one_page():
 
 
 def test_the_pages_say_who_is_left_out_and_why():
-    assert "IRNSS-1A: all three of its atomic clocks failed" in left_out_notice("NavIC")
-    assert "NVS-02" in left_out_notice("NavIC")
+    assert "NVS-02" in left_out_notice("NavIC") and "IRNSS-1A" not in left_out_notice("NavIC")   # followed since 25 Dec
     assert "QZS-1 (Michibiki-1)" in left_out_notice("QZSS")
     assert left_out_notice("BeiDou-3") == "" and left_out_notice("GPS") == ""
 
