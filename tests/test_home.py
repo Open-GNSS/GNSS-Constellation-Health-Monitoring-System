@@ -366,6 +366,9 @@ def test_a_flag_is_not_set_against_a_satellite_whose_position_is_not_judged():
     off = {**sat("X1", ok=False), **base, "state": palette.SLOT_OFF}
     body = home._heat({"name": "GPS", "sats": [{**sat("H1"), **base}, unjudged, off], "burn_record": None}, 0)
     assert re.findall(r'<div class="sg-n">([^<]+)</div>', body)[-1] == "1 of 2"   # H1 of H1 and X1
+    # IRNSS-1I, 25 Dec: its orbit passes and its age brings its score under 80; its flag is about today, and agrees with the check
+    aged = home._heat({"name": "NavIC", "sats": [{**sat("A1", ok=False), **base, "placed": True}], "burn_record": None}, 0)
+    assert "its flag matches our check" in aged
     assert "<b>U1</b><br>position not known" in body   # judged by longitude slot, and no current longitude
     by_plane = {**unjudged, "unjudged": ("no slot to check against", "no slot to check against: slot A2A not listed")}
     body = home._heat({"name": "GPS", "sats": [by_plane, {**sat("N1"), **base, "broadcast": None}], "burn_record": None}, 0)

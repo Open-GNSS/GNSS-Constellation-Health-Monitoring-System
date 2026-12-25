@@ -217,7 +217,7 @@ def _heat(system, index):
         flagged = sat.get("broadcast") in ("ok", "bad")
         if flagged and sat["state"] == palette.SLOT_UNKNOWN:
             return state[None], _unjudged(sat)[1]
-        agree = (sat["broadcast"] == "ok") == sat["ok"] if flagged else None
+        agree = (sat["broadcast"] == "ok") == sat["placed"] if flagged else None
         return state[agree], matched[agree]
     rows.append(row(match, [flag_match(sat) for sat in sats]))
     head = (f'<div class="sg-l small muted">Check</div><div class="sg-n small muted">Pass</div>'

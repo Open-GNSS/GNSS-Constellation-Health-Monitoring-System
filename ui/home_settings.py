@@ -52,7 +52,7 @@ HEAT_TEST = "flown as a test: outside the score"
 # a status other than these (testing, spare, retired) is said in its own word, not as no data
 HEAT_SAYS = ("says healthy", {"ok": ("ok", "flags itself healthy"), "bad": ("drop", "flags itself unhealthy"),
                               "silent": ("drop", "silent: no navigation message"), None: ("idle", "no broadcast check read")})
-HEAT_MATCH = ("flag matches our check", {True: "its flag matches our count", False: "its flag and our count disagree",
+HEAT_MATCH = ("flag matches our check", {True: "its flag matches our check", False: "its flag and our check disagree",
                                          None: "no flag to compare"})
 HEAT_SET_ASIDE = "set aside: not scored"
 HEAT_KEY = [("ok", "passes"), ("drop", "fails"), ("idle", "not judged"), ("out", "set aside")]

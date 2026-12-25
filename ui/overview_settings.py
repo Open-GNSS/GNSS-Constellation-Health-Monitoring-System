@@ -84,7 +84,7 @@ SCORE_NO_HEALTH = "No score: health has no data"
 SCORE_OF = "of 100"   # under the number
 # What Dependability means, opened from its name in the card (ui/tooltip.py glance: lead, lines, note).
 DEPENDABILITY_MEANS = ("How far the service can count on this satellite", [
-    ("", "Score", "100 × (1 − chance × loss)"),
+    ("", "Dependability", "100 × (1 − chance × loss); 0 for one its operator marks not usable or retired"),
     ("", "Chance", f"that it stops, our setting: {RISK_CHANCE['Low risk']:g} under 80% of its design life, "
                    f"{RISK_CHANCE['Moderate risk']:g} from 80%, {RISK_CHANCE['High risk']:g} past it"),
     ("", "Loss", "the share of place and time with a position that goes if it alone stops, worked out daily")], "")
