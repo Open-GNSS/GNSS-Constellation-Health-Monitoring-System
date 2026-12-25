@@ -9,7 +9,7 @@ With --beside it ends with 3, "not ready", when no page fails but Home has no sc
 copy scores: a file it needs could not be read just then, and visitors would lose what they can see.
 The server's updater (server/update.sh) runs it on a new copy before any visitor is sent there. What the pages share is
 then already worked out in that copy, so the first visitor does not wait for it. The pages are those the dashboard
-itself lists when it opens.
+itself lists when it opens; the Overview, where choosing a constellation leads, is opened for each of them.
 """
 import argparse
 import asyncio
@@ -17,12 +17,17 @@ import re
 import socket
 import sys
 import time
+from pathlib import Path
+from urllib.parse import urlencode
 
 from streamlit.proto.BackMsg_pb2 import BackMsg
 from streamlit.proto.ForwardMsg_pb2 import ForwardMsg
 from tornado.httpclient import HTTPRequest
 from tornado.netutil import Resolver
 from tornado.websocket import websocket_connect
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from evidence.registry_tables import dashboard_systems  # noqa: E402
 
 
 NOT_READY = 3   # the exit code; 1 is a page that failed, 2 is argparse's own
@@ -49,7 +54,7 @@ async def open_page(link, name):
     """Ask for one page ("" is Home) and read until it is drawn: (the errors it shows, the names of all the pages, the
     constellations with a score on a card of theirs)."""
     ask = BackMsg()
-    ask.rerun_script.page_name = name
+    ask.rerun_script.page_name, _, ask.rerun_script.query_string = name.partition("?")
     await link.write_message(ask.SerializeToString(), binary=True)
     errors, pages, scored = [], [], set()
     while (message := await link.read_message()) is not None:
@@ -104,6 +109,8 @@ async def open_all(address, page_timeout, home_only=False):
             errors.append("the dashboard listed no other pages")
         if not name and not home_only:
             names += pages
+            if "overview" in pages:
+                names += ["overview?" + urlencode({"c": row["page_name"]}) for row in dashboard_systems()]
         failed += bool(errors)
         print(f"{'ERROR' if errors else 'OK'}: {name or 'home'} {time.monotonic() - started:.1f} s"
               + "".join(f"\n  - {error}" for error in errors), flush=True)

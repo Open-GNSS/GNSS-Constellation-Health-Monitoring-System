@@ -10,7 +10,7 @@ from tornado.web import Application
 from tornado.websocket import WebSocketHandler
 
 from scripts import open_pages
-from ui import marks
+from ui import marks, shell
 
 
 def _message(**parts):
@@ -33,8 +33,9 @@ def _open(replies, **options):
 
     class Dashboard(WebSocketHandler):
         def on_message(self, message):
-            page = BackMsg.FromString(message).rerun_script.page_name
-            asked.append(page)
+            request = BackMsg.FromString(message).rerun_script
+            page = request.page_name
+            asked.append("?".join(filter(None, [page, request.query_string])))
             for reply in replies(page):
                 self.write_message(reply, binary=True) if reply else self.close()
 
@@ -53,14 +54,18 @@ DONE = _message(finished=ForwardMsg.FINISHED_SUCCESSFULLY)
 PAGES = _message(pages=("", "overview", "news"))
 
 
-def test_every_page_the_dashboard_lists_is_opened():
-    assert _open(lambda page: (PAGES, DONE)) == (0, ["", "overview", "news"])
+EVERY = ["", "overview", "news"] + [
+    f"overview?{shell.IN_ADDRESS}={name}" for name in ("NavIC", "QZSS", "BeiDou-3", "BeiDou-3+MEO", "GPS", "GLONASS", "Galileo")]
+
+
+def test_every_page_the_dashboard_lists_is_opened_and_every_constellation():
+    assert _open(lambda page: (PAGES, DONE)) == (0, EVERY)
     assert _open(lambda page: (PAGES, DONE), home_only=True) == (0, [""])
 
 
 def test_a_page_that_shows_an_error_fails_and_the_others_are_still_opened(capsys):
     replies = lambda page: (PAGES, _message(error="broken"), DONE) if page == "overview" else (PAGES, DONE)
-    assert _open(replies) == (1, ["", "overview", "news"])
+    assert _open(replies) == (8, EVERY)   # the page, and it again for each of the seven constellations
     assert "ERROR: overview" in (said := capsys.readouterr().out) and "RuntimeError: broken" in said
 
 
