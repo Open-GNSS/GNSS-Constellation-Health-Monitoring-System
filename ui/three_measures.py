@@ -5,7 +5,9 @@ behind it in the square's tooltip. What counts for each measure is in ui/limits.
 from html import escape
 
 from evidence.registry_tables import clock_record, judged_by_plane
-from ui import almanac_status, icons, limits, meo_overview, palette, surfaces, systems, tooltip
+from ui import almanac_status, icons, limits, meo_overview, palette, reveal, surfaces, systems, tooltip
+from ui import nutshell_settings as ns
+from ui.home_settings import LOST_CLOCKS
 from ui.measures import status_counts
 from ui.overview_settings import NOT_CHECKED_SAYS, PART_TERMS, STATE_CLASS, TILE_CHECKS
 
@@ -140,7 +142,7 @@ def header(summary, healthy, total, words, meta_html="", official_html="", with_
             f'<small>/100</small><span>{escape(label)}</span></div>'
             f'<div class="ovh-main"><div class="ovh-count"><span class="big num">{healthy} of {total}</span>'
             f'<span class="muted">{escape(words)}</span></div>'
-            f'<div class="ovh-meta">{flag}{record_line(summary["name"])}{meta_html}{official_html}</div></div></div>'
+            f'<div class="ovh-meta">{flag}{record_line(summary["name"], _help(summary))}{meta_html}{official_html}</div></div></div>'
             + (score_sum(summary, total=False) if score is not None and with_sum else ""))
 
 
@@ -202,11 +204,17 @@ def _supplier(name):
     return f" {escape(words)} ({links})"
 
 
-def record_line(name):
+def _help(summary):
+    """The lost clocks' link to this page's help, which is there when the constellation has a score, or ""."""
+    said = summary["name"] in LOST_CLOCKS and summary.get("score") is not None
+    return reveal.help_foot(ns.METHOD_KEY, ns.LOST_CLOCKS_ID) if said else ""
+
+
+def record_line(name, foot_html=""):
     """The constellation's clock track record as one figure, "6 of 11 lost clocks", with a clock mark: how many of the
     satellites it launched lost atomic clocks in orbit, by what happened, with who reported it, in the shared tooltip.
     "" when the registry holds no entry for it. Each affected satellite's tile carries the same mark, with its date, its
-    source in full and who supplied the clocks (clock_marks)."""
+    source in full and who supplied the clocks (clock_marks). foot_html: its link to the help of the page it is on."""
     found = clock_record(name)
     if not found:
         return ""
@@ -218,7 +226,7 @@ def record_line(name):
                               [(share / 2, f"{len(lost)} lost clocks"), (50 + share / 2, f"{launched - len(lost)} not reported")])
     body = (f'<span class="tt-lead">{escape(words.format(lost=len(lost), launched=launched, name=name))}</span>{picture}'
             f'<span class="tt-items">{_lost_together(lost)}</span>'
-            f'<span class="tt-note">{escape(note)}</span>')
+            f'<span class="tt-note">{escape(note)}</span>{foot_html}')
     figure = (f'<span class="chip bad clk">{icons.mask("clock-x")}<b class="num">{len(lost)} of {launched}</b>'
               f' lost clocks</span>')
     return tooltip.tip_html(figure, body, key=f"clock_{name}")

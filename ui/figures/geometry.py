@@ -18,7 +18,7 @@ from analysis.signed import signed
 from analysis.dop_calculations import assess_dop_quality
 from ui import geometry_data as gd
 from ui import geometry_settings as gs
-from ui import palette, surfaces, type_scale
+from ui import glossary, palette, reveal, surfaces, type_scale
 from ui.figures.orbits_3d import LAND_FILE
 from ui.orbit_age import _day_words as _day
 from ui import uere_settings as us
@@ -113,7 +113,8 @@ def error_tip(words, key=""):
     checked = "".join(f'<span>{said}</span><i class="{cls}" style="width:{100 * metres / longest:.0f}%"></i><b class="num">{metres:g} m</b>'
                       for said, metres, cls in gs.POSITION_ERROR_CHECK)
     return tip_html(escape(words), glance(gs.POSITION_ERROR_LEAD, [("", label, text) for label, text in gs.POSITION_ERROR_TIP],
-                                         picture_html=f'<span class="tt-pic"><span class="pr">{checked}</span></span>'),
+                                         picture_html=f'<span class="tt-pic"><span class="pr">{checked}</span></span>',
+                                         foot_html=reveal.help_foot(gs.HELP_KEY, gs.POSITION_HELP_ID)),
                     key=key)
 
 
@@ -123,7 +124,8 @@ def dop_tip(key, tag=""):
     name, meaning = next((name, meaning) for k, name, meaning in gs.DOP_MEASURES if k == key)
     should = should_be(key)
     return tip_html(key, glance(f"{key}: {name.lower()} dilution of precision",
-                                [("", "Measures", meaning)] + ([("", "Should be", should)] if should else [])), key=tag)
+                                [("", "Measures", meaning)] + ([("", "Should be", should)] if should else []),
+                                foot_html=glossary.foot("pdop" if key == "PDOP" else "dop")), key=tag)
 
 
 def _cell(key, value, seen):
@@ -246,9 +248,8 @@ def _kind(term, dual, read, letter, guessed):
     return kind, source_link(href, kind, f"{kind}: {name}", f"geo-tip-kind k-{kind}")
 
 
-# The foot of a card: a link that opens the page's help at what the errors and tags mean (ui/reveal.py links).
-_TIP_FOOT = (f'<span class="geo-tip-foot"><a href="#{gs.CASE_HELP_ID}" data-open="{gs.HELP_KEY}">'
-             f'{escape(gs.CASE_FOOT)}</a></span>')
+# The foot of a card: a link that opens the page's help at what the errors and tags mean.
+_TIP_FOOT = reveal.help_foot(gs.HELP_KEY, gs.CASE_HELP_ID)
 
 
 def _tip_metres(metres):

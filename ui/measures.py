@@ -11,25 +11,26 @@ import pandas as pd
 from config.config import (BEIDOU3_SERVICE_REQUIREMENTS, DEFAULT_PARAMS, NAVIK_SERVICE_REQUIREMENTS,
                            QZSS_SERVICE_REQUIREMENTS)
 from analysis.signed import signed
-from ui import limits, surfaces
+from ui import glossary, limits, surfaces
+from ui.glossary_settings import said
 from ui.figures.burns import EAST_WEST, NORTH_SOUTH
 from ui.figures.slot_rows import as_number
 
 # (technical term, its definition for the shared tooltip) for each column of the Overview table, after the name.
-COLUMNS = [   # (heading, its tooltip read at a glance: (lead, [(icon, term, words)], note))
+COLUMNS = [   # (heading, its tooltip read at a glance: ui/tooltip.py glance's lead, items, note, figure, picture, foot)
     ("Longitude drift rate", ("Longitude drift rate", [
-        ("", "What", "how fast its mean longitude moves, in degrees a day: east +, west −"),
-        ("", "Held near 0 by", "east-west station-keeping manoeuvres")], "")),
+        ("", "What", f"{said('drift')}, in degrees a day: east +, west −"),
+        ("", "Held near 0 by", "east-west station-keeping manoeuvres")], "", None, "", glossary.foot("drift"))),
     ("Inclination", ("Inclination", [
-        ("", "What", "the angle between its orbit plane and the equator; 0° is an equatorial orbit"),
-        ("", "Held by", "north-south station-keeping manoeuvres")], "")),
+        ("", "What", f"{said('inclination')}; 0° is an equatorial orbit"),
+        ("", "Held by", "north-south station-keeping manoeuvres")], "", None, "", glossary.foot("inclination"))),
     ("Mean longitude", ("Mean longitude", [
         ("", "What", "its longitude averaged over the last day"),
         ("", "Against", "its own slot and that slot's longitude deadband")], "")),
     ("Eccentricity", ("Eccentricity", [
-        ("", "What", "how far the orbit is from a circle; 0 is a circle"),
+        ("", "What", f"{said('eccentricity')}; 0 is a circle"),
         ("", "Effect", "a geosynchronous satellite swings east and west of its mean longitude by about "
-                       f"2 × e × {limits.GEO_RADIUS_KM:,.0f} km a day")], "")),
+                       f"2 × e × {limits.GEO_RADIUS_KM:,.0f} km a day")], "", None, "", glossary.foot("eccentricity"))),
     ("Altitude", ("Altitude", [
         ("", "What", "height above the equator"),
         ("", "Geostationary", f"{limits.NOMINAL_HEIGHT_KM:,.0f} km"),

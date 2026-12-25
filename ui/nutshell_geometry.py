@@ -19,7 +19,7 @@ import streamlit.components.v1 as components
 
 from data import last_good
 from ui import geometry_settings as gs
-from ui import nutshell, palette, tooltip
+from ui import glossary, nutshell, palette, tooltip
 from ui import nutshell_settings as ns
 from ui.coverage_data import day_file, drawn_centres, fine_file, km_between
 from ui.figures import coast_tiles
@@ -88,8 +88,9 @@ def mask_q(mask_deg):
     """A ? beside the elevation mask, with this file's degrees."""
     global _MASK_TIP
     _MASK_TIP += 1
-    lead, items, note, _ = ns.TIPS["mask"]
-    body = tooltip.glance(lead, [("", term, words.format(mask=mask_deg)) for term, words in items], note)
+    lead, items, note, _, term = ns.TIPS["mask"]
+    body = tooltip.glance(lead, [("", about, words.format(mask=mask_deg)) for about, words in items], note,
+                          foot_html=glossary.foot(term))
     return tooltip.tip_html('<span class="nut-q" aria-label="What does this mean?">?</span>', body,
                             key=f"nut_q_mask_{_MASK_TIP}")
 

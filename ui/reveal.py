@@ -22,9 +22,10 @@ from contextlib import nullcontext
 
 import streamlit as st
 
-from ui import dates, surfaces
+from ui import dates, surfaces, tooltip
 from ui.theme import ORDINALS_KEY
 
+HELP_TITLE = "Need help reading this page?"
 MEMORY = "reveal_open"   # session_state: {section key: open}
 _REDRAW = "reveal_redraw"   # session_state: set when a lazy section is opened, so the page draws its body
 # Characters Streamlit's markdown would read as formatting, a colour, an icon or a formula.
@@ -140,7 +141,12 @@ def links():
     components.html(_LINKS_SCRIPT, height=0)
 
 
-def footer(key, summary, body_html, title="Need help reading this page?"):
+def help_foot(key, entry):
+    """A tooltip's foot (ui/tooltip.py foot): a link that opens this page's help, `key`, at the entry whose id is `entry`."""
+    return tooltip.foot(HELP_TITLE, entry, anchor(key))
+
+
+def footer(key, summary, body_html, title=HELP_TITLE):
     """A page's help, at its foot and set apart from the details above it (a groove across, then a pressed panel with
     a ? before its title; ui/theme.css): one look on every page that has one."""
     with st.container(key="help_" + re.sub(r"\W", "_", key)):

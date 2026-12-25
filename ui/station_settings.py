@@ -13,6 +13,7 @@ from ui import limits
 from ui import next_step_settings as N
 from ui.burn_groups import OFF, OPEN, PLANNED, RESPONSE, ROUTINE
 from ui.figures import burns_settings as B
+from ui.glossary_settings import said
 
 # ---- the three chapters: (number, name) -------------------------------------------------------------------------------
 HISTORY, PATTERNS, AHEAD = (1, "Burn detection and history"), (2, "Burn patterns and safety limits"), \
@@ -139,6 +140,14 @@ TERMS = {
         ("Held by", f"north-south manoeuvres, about {NS_DV_PER_DEG:.0f} m/s per degree")], ""),
 }
 
+# Where each tooltip's one link goes. A common term: its entry in the glossary (ui/glossary_settings.py). The rest: the
+# entry of the page's help (its section, HELP_KEY) with their rule, whose id is HELP_ID; for the Δv table's three heads
+# and the outlook, that is a line or a card of ui/forecast_explainer.py, by its name.
+IN_GLOSSARY = {"east-west": "east-west-manoeuvre", "north-south": "north-south-manoeuvre", "deadband": "deadband"}
+HELP_KEY, HELP_ID = "forecast_how", "sk-how-{key}"
+DATED = "How the next manoeuvre is dated"
+HELP_LINES = {"Δv spent a year": "spent", "Years left": "left", "Inclination gauge": "tilt", DATED: "dated"}
+
 # The same terms' rules in full, for the page's help (ui/forecast_explainer.py): {key: (lead, [(term, line)], note)}
 RULES = {
     ROUTINE: ("Routine: like its own earlier manoeuvres", [
@@ -186,7 +195,7 @@ RULES = {
         ("Counted", "not station-keeping: not classed, and not scored")],
         "Its station-keeping record starts on the day it parked."),
     "deadband": ("Longitude deadband: the safety limit", [
-        ("Is", "how far east or west of its slot a satellite may sit before it must manoeuvre back"),
+        ("Is", said("deadband")),
         ("Geostationary", f"±{DASHBOARD_BOX_GEO_DEG:g}°, about 370 km either way"),
         ("Inclined", f"±{DASHBOARD_BOX_TILTED_DEG:g}°, at the centre of its figure of eight"),
         ("Gauge", "the shaded half is the deadband, the dot the satellite's longitude today")], ""),

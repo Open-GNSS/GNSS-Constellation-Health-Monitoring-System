@@ -4,7 +4,7 @@ it, as /library?rule=s4 does for the risk rules."""
 from html import escape
 from pathlib import Path
 
-from ui import nutshell
+from ui import tooltip
 from ui import glossary_settings as gs
 
 
@@ -17,6 +17,11 @@ def link(term):
     if term not in gs.TERMS:
         raise KeyError(f"no glossary term {term!r}")
     return gs.LINK.format(term=term)
+
+
+def foot(term):
+    """A tooltip's foot (ui/tooltip.py foot): a link to this term."""
+    return tooltip.foot(gs.IN_GLOSSARY.format(term=gs.TERMS[term]["term"]), link(term))
 
 
 def jump(asked):
@@ -40,16 +45,20 @@ def _links(named):
                       f'{escape(words)}</a>' for words, href in named)
 
 
+def _picture(key):
+    from ui import nutshell   # which takes its tooltips' feet from here
+    return nutshell.term_picture(key) if key else ""
+
+
 def _row(term, entry, addresses):
     """One entry: its name over its symbol and unit; its definition over where it is used and its source; its picture."""
     marks = " · ".join(filter(None, [entry["symbol"], entry["unit"]]))
     used = [(title, addresses[title]) for title in addresses if title in entry["pages"]]
-    drawn = nutshell.term_picture(entry["picture"]) if entry["picture"] else ""
     return (f'<div class="gl-row" id="{anchor(term)}"><dt><b>{escape(entry["term"])}</b>'
             + (f'<span class="num">{escape(marks)}</span>' if marks else "")
             + f'</dt><dd><span class="gl-means">{escape(" ".join(filter(None, [entry["means"], entry["more"]])))}</span>'
               f'<span class="gl-from">{gs.USED_ON} {_links(used)}</span>'
-              f'<span class="gl-from">{gs.SOURCE} {_links(entry["sources"])}</span></dd>{drawn}</div>')
+              f'<span class="gl-from">{gs.SOURCE} {_links(entry["sources"])}</span></dd>{_picture(entry["picture"])}</div>')
 
 
 def html():

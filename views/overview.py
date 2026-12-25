@@ -255,12 +255,15 @@ def _sections(name, result, params):
                   for key, page in nutshell.ns.ORDER])
 
 
-def _method(measured):
-    """The page's help at its foot: what this constellation's score weighs and takes for granted (Home's help says
-    the rest)."""
-    if measured.get("score") is not None:
-        summary, body = nutshell_health.method(measured)
-        reveal.footer("overview_method", summary, body)
+def _method(*shown):
+    """The page's help at its foot: what the score of each constellation shown weighs and takes for granted (Home's help
+    says the rest)."""
+    if scored := [measured for measured in shown if measured.get("score") is not None]:
+        said = [(measured["name"], *nutshell_health.method(measured)) for measured in scored]
+        summary = said[0][1] if len(said) == 1 else "what each constellation's score weighs"
+        body = said[0][2] if len(said) == 1 else "".join(f"<h4>{escape(name)}</h4>{html}" for name, _, html in said)
+        reveal.footer(nutshell.ns.METHOD_KEY, summary, body)
+        reveal.links()   # the tooltips' links to it
 
 
 def constellation(name, window_days, params):
@@ -324,12 +327,13 @@ def constellation(name, window_days, params):
 
 def compare(window_days, params):
     """Satellites picked across constellations: their tiles side by side, then their score parts in step."""
-    chosen, measured = [], []
+    chosen, measured, summaries = [], [], []
     picks = picker()
     for name, picked in picks.items():
         result = data.load(name, params)
         try:
-            readings = scores.summary(name, params)["readings"]   # the scores its page shows
+            summaries.append(scores.summary(name, params))
+            readings = summaries[-1]["readings"]   # the scores its page shows
         except scores.MissingInput as error:   # one constellation's own file: the others keep theirs
             if error.every:
                 raise
@@ -352,6 +356,8 @@ def compare(window_days, params):
         today = pd.Timestamp(datetime.now(timezone.utc).date())
         window = pd.concat([measures.in_window(r["history"], window_days, today) for _, r, _ in measured])
         _measures("compare_measures", _table_rows(measured, params, window))
+    nutshell.styles()   # the help's look
+    _method(*summaries)
 
 
 try:

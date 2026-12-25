@@ -574,5 +574,5 @@ def test_the_card_needs_no_assumed_range_error_and_never_says_pdop_times_5_m(mon
     assert ns.GEO_UNREADABLE not in card
     for method in (card, "".join(ng._method_table(None, "NavIC"))):
         assert not re.search(r"× \d|(?<![\d.])5 m\b", unescape(method))   # "every 15 min" is fine
-    lead, items, note, _ = ns.TIPS["pdop"]
+    lead, items, note, _, _ = ns.TIPS["pdop"]
     assert not any(word.split()[-1] == "m" for _, word in items) and not re.search(r"× \d", note)

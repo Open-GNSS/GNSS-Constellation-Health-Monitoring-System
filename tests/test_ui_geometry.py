@@ -679,7 +679,7 @@ def test_each_place_card_compares_four_cases():
     assert ">measured</a>" in cards and ">modelled</a>" in cards and ">assumed</a>" in cards
     assert ('Ionosphere map: <a class="tt-src" href="https://zhw-b.s3.cloud.switch.ch/aiub/CODE/'
             'COD0OPSRAP_20263510000_01D_01H_GIM.INX.gz" target="_blank"') in cards
-    assert "about 25 % under the error measured there" in cards and gs.CASE_FOOT in cards
+    assert "about 25 % under the error measured there" in cards and "Need help reading this page?" in cards
     assert "Kaplan and Hegarty" not in cards and "PDOP × UERE" not in cards and "position dilution" not in cards
     assert "0 of 30 counted were tracked on two civil bands" in cards or "tracked on two civil bands on 16 Dec" in cards
     assert gs.CASE_MISSING.format(parts="GLONASS") in cards

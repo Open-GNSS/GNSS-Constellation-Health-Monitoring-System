@@ -7,6 +7,7 @@ from config.config import (CHINA_KEY_POINTS, DEFAULT_PARAMS, DOP_QUALITY_THRESHO
                            INDIA_EXTREME_POINTS, JAPAN_KEY_POINTS, RUSSIA_KEY_POINTS, US_KEY_POINTS)
 from analysis.score_rules import DRIFT_TOLERANCE_TILTED
 from ui import palette
+from ui.glossary_settings import said
 from ui.uere_settings import SIS_SOURCE, SIS_SOURCE_WORDS
 
 # The page's sections, in the order offered.
@@ -201,7 +202,6 @@ CASE_FACT_FLAGGED = "Left out, each broadcasting an accuracy over 6,144 m: {name
 CASE_FACT_BANDS = "{qualified} of {counted} counted were tracked on two civil bands on {day}"
 CASE_FACT_NO_MAP = "{n} had no ionosphere map value: half the broadcast correction, assumed"
 CASE_FACT_SIS_ASSUMED = "{n} broadcast no accuracy and take the published figure, assumed"
-CASE_FOOT = "What the errors and tags mean: Need help reading this page?"   # a link to that entry (CASE_HELP_ID)
 CASE_MISSING = "No orbit data, so not counted: {parts}"
 CASE_NEAREST = "at the nearest point worked out, {km:,.0f} km away"
 # Where a case has no number: (the word in the number's place, the reason on the small line under it).
@@ -300,7 +300,7 @@ DOP_BANDS = DOP_QUALITY_THRESHOLDS
 SEEN_WORDS = "above the elevation mask; a position needs at least 4"
 SEEN_POINTS = [("Counted", "above the elevation mask"), ("Needed", f"at least {MIN_FOR_FIX} for a position")]   # the same, in a tooltip
 DOP_SOURCE = "Isik and others (2020), Robotics 9(3) 66"
-ELEVATION_MASK_WORDS = "a satellite lower in the sky than this angle above the horizon is not counted"
+ELEVATION_MASK_WORDS = said("elevation-mask")
 ELEVATION_MASK_HELP = (f"**Elevation mask, {ELEVATION_MASK_DEG:g}° by default**\n\n{ELEVATION_MASK_WORDS.capitalize()}\n\n"
                        f"Can be set from {ELEVATION_MASK_RANGE[0]}° to {ELEVATION_MASK_RANGE[1]}°")
 # A quality band's status colour. The band's own word is always shown with it.
@@ -338,10 +338,11 @@ PLANE_ORDER = ("A", "B", "C", "D", "E", "F", "1", "2", "3")
 # sources. picture: an icon name, "spread" (the two sketches) or "bands" (the quality bands in metres), drawn with the
 # point; "" for none; after it, the id a link leads to (such a point takes the full width, its bullets side by side).
 # "Each DOP" is filled from DOP_MEASURES.
+POSITION_HELP_ID = "geo-how-position"   # the entry the position error's tooltip leads to
 HELP = [
     ("radar", "Position quality", [
         ("Position error", [(label, words) for label, words in POSITION_ERROR if label not in _SAID_THERE], "satellite",
-         "geo-how-position"),
+         POSITION_HELP_ID),
         (CASE_HELP_TITLE, CASE_ERRORS, "broadcast", CASE_HELP_ID),
         ("The tags on them", CASE_TAGS, "info-circle", "geo-how-tags"),
         ("The map", [("Dots", "each city, by its position error now; colour and shape always agree"),
@@ -385,7 +386,7 @@ SPACING_STATUS = {"Ideal": "ok", "Good": "ok", "Moderate": "warn", "Poor": "bad"
 
 # Orbit trends: one row per satellite, one column per measure. (column in the history, name, unit, what it means).
 TRENDS = [
-    ("INCLINATION", "Inclination", "degrees", "the angle between the orbit plane and the equator"),
+    ("INCLINATION", "Inclination", "degrees", said("inclination")),
     ("altitude_km", "Altitude", "km", "mean altitude above the Earth's surface"),
     ("LonDrift_deg_per_day", "Drift", "degrees a day", "longitude drift rate, east or west"),
     ("central_lon", "Centre", "degrees east", "central longitude: the middle of its ground track over a day"),

@@ -108,6 +108,7 @@ def test_a_tiles_next_step_opens_short_lines_with_every_number_of_the_sentence_n
     row = '<span class="tt-item">'
     assert card.index('class="tt-num') < card.index("inside its") < card.index(row)   # its longitude now, large, over the rows
     longest = max(len(line) for line in re.findall(r'class="tt-v">([^<]+)</span>', card))
+    assert card.count('class="tt-foot"') == 1 and "/library?term=east-west-manoeuvre" in card   # one link, where the page has no help on it
     card = re.sub(r"</?span[^>]*>", "", card)                                # the words, as read
     days = re.search(r"deadband edge in (\d+) days", text).group(1)          # every number the sentence gives
     speed = re.search(r"\(about ([\d.]+) m/s\)", text).group(1)
@@ -117,9 +118,10 @@ def test_a_tiles_next_step_opens_short_lines_with_every_number_of_the_sentence_n
     assert "° a day, element sets to 18 Nov" in card
     assert "0.8 of ours assumed." in card
     assert longest < 80 and "<div" not in card and "<p" not in card
-    # the tile's tag opens that card, and no caller escapes it a second time
+    # the outlook's row opens the same card, its link to the page's own help, and no caller escapes it a second time
     from ui import outlook
-    assert N.satellite_card(f, NOW) in outlook.outlook([f], NOW) and "&lt;span" not in outlook.outlook([f], NOW)
+    from ui.station_story import help_foot
+    assert N.satellite_card(f, NOW, help_foot("dated")) in outlook.outlook([f], NOW) and "&lt;span" not in outlook.outlook([f], NOW)
 
 
 def test_the_card_of_a_satellite_outside_its_deadband_gives_the_correction_and_one_to_confirm_says_so():

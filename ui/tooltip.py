@@ -39,9 +39,10 @@ CARD_CSS = """
   opacity: 1; visibility: visible; transition: opacity 150ms ease 200ms, visibility 0s linear 200ms; }
 /* An open card takes the pointer, however it was opened (hover, a click on its heading, the keyboard), so a link in it
    can be clicked; a card the pointer is on stays open even if the heading has lost its focus (Safari does not focus a
-   link it is clicking). Its edge reaches 10px over the gap to the trigger, so crossing the gap does not close it. The
+   link it is clicking). Its edge reaches 10px over the gap to the trigger, so crossing the gap does not close it, and it waits
+   a quarter of a second before it closes, so a pointer that cuts the corner on its way to the link still gets there. The
    canvases' cards follow the pointer and stay out of its way. */
-.tt:hover > .tt-card, .tt-trigger:focus + .tt-card, .tt > .tt-card:is(:focus-within, :hover) { pointer-events: auto; }
+.tt > .tt-card { pointer-events: auto; transition: opacity 100ms ease 250ms, visibility 0s linear 350ms; }
 .tt > .tt-card::before { content: ""; position: absolute; inset: -10px 0; z-index: -1; }
 /* A card keeps its own layout wherever it opens: a rule aimed at the spans around it (".key span { display: flex }")
    must not reach inside and set its lines side by side. */
@@ -51,6 +52,11 @@ CARD_CSS = """
 .tt-card span:not([class]) { display: inline; }
 .tt-card a.tt-src { color: inherit; cursor: pointer; text-decoration: underline dotted; text-decoration-thickness: 1px; text-underline-offset: 3px; }
 .tt-card a.tt-src:is(:hover, :focus-visible) { color: var(--accent-ink); text-decoration-style: solid; }
+/* The one link a card may end with (foot): to the page's help or the glossary, for what the card no longer explains. Its
+   padding gives a finger 24px or more to hit. */
+.tt-card .tt-foot { display: block; margin-top: 8px; padding-top: 4px; border-top: 1px solid var(--edge); }
+.tt-card .tt-foot a.tt-src { display: inline-block; padding: 4px 0; color: var(--muted); }
+.tt-card .tt-foot a.tt-src:is(:hover, :focus-visible) { color: var(--accent-ink); }
 /* A card keeps its own text size wherever it opens: the size a page gives the bold text around the trigger (a tile's
    figure, a card's name) stops at the card, so a term in it is never drawn as a heading. */
 .tt > .tt-card[role] b { font-size: inherit; line-height: inherit; }
@@ -98,10 +104,20 @@ def tip(trigger, text, pill=False, key=""):
 LONG_CARD_CHARS = 450
 
 
-def glance(lead, items, note="", figure=None, picture_html=""):
+def foot(words, to, section=""):
+    """The one small link that may end a card, to where what it says is explained in full: `to` is an address, opened in a
+    new tab (a term in the glossary: ui/glossary.py foot), or, with `section`, the id of an entry in that section of this
+    page (its help: ui/reveal.py help_foot)."""
+    to = escape(to, quote=True)
+    link = (f'<a class="tt-src" href="#{to}" data-open="{escape(section, quote=True)}">' if section else
+            f'<a class="tt-src" href="{to}" target="_blank" rel="noopener noreferrer">')
+    return f'<span class="tt-foot">{link}{escape(words)}</a></span>'
+
+
+def glance(lead, items, note="", figure=None, picture_html="", foot_html=""):
     """A card body read at a glance, for tip_html, in the one order every card has: what it is about in bold; the
     figure, large, with its label over it and its few words under it; a small picture; then a row per fact, a hairline
-    apart, its name muted on the left and what it says on the right; then a muted note.
+    apart, its name muted on the left and what it says on the right; then a muted note; then its one link (foot).
     items: (icon name (ui/icons.py) or "", name, words). figure: (label, number, words, tone: "ok", "warn", "idle" or
     ""). All text is escaped; picture_html is markup already. Spans only, so it can sit inside a <p>."""
     big = ""
@@ -114,7 +130,7 @@ def glance(lead, items, note="", figure=None, picture_html=""):
     long = " long" if sum(len(words) for _, _, words in items) > LONG_CARD_CHARS else ""
     return (f'<span class="tt-lead">{escape(lead)}</span>{big}{picture_html}'
             + (f'<span class="tt-items{long}">{rows}</span>' if rows else "")
-            + (f'<span class="tt-note">{escape(note)}</span>' if note else ""))
+            + (f'<span class="tt-note">{escape(note)}</span>' if note else "") + foot_html)
 
 
 def axis(labels):
@@ -130,7 +146,7 @@ def picture(body_html, labels):
 LEGEND_SHAPES = ("round", "diamond", "square", "ring")   # drawn by .swatch in ui/theme.css
 
 
-def legend(entries, label="Legend"):
+def legend(entries, label="Legend", foot_html=""):
     """A pill that opens a list of colours and what each means. entries: (colour, meaning) pairs, or
     (colour, meaning, shape) where the mark on the page is not round: "diamond", "square" or "ring" (LEGEND_SHAPES),
     so the legend shows the mark as the page draws it."""
@@ -143,7 +159,7 @@ def legend(entries, label="Legend"):
         cls = f"swatch {shape[0]}" if shape else "swatch"
         colour = palette.css(colour)   # one that follows the theme, as its variable
         rows += f'<li><span class="{cls}" style="--c:{colour};background:{colour}"></span>{escape(text)}</li>'
-    return tip_html(escape(label), f'<ul class="tt-list">{rows}</ul>', pill=True)
+    return tip_html(escape(label), f'<ul class="tt-list">{rows}</ul>{foot_html}', pill=True)
 
 
 # Plotly draws its own hover labels as SVG, so the card's look reaches them in three parts: PLOTLY_HOVER (every

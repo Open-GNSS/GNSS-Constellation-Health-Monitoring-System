@@ -1274,7 +1274,7 @@ details.sys.card.waiting .skel { padding-top: 22px; }
   border: 1px solid var(--edge); box-shadow: var(--raised-sm); text-align: center; line-height: 1; }
 .ss-total b { font-size: var(--fs-num); } .ss-total small { font-size: var(--fs-small); color: var(--muted); }
 .ss-total.ok b { color: var(--ok-ink); } .ss-total.warn b { color: var(--warn-ink); } .ss-total.bad b { color: var(--bad-ink); }
-.how-p.lit, .how-p:target { background: var(--well); box-shadow: 0 0 0 6px var(--well); }   /* the point a link has just brought the reader to */
+.how-p.lit, .how-p:target, .how-g.lit, .how-g:target, .nut-step [id].lit { background: var(--well); box-shadow: 0 0 0 6px var(--well); }   /* the point a link has just brought the reader to */
 [class*="st-key-home_row_"] { position: relative; gap: 0; }
 .st-key-home_systems, .st-key-home_findings { gap: 12px; margin-bottom: 14px; }
 [class*="st-key-home_row_"] :is([data-testid="stElementContainer"], [data-testid="stButton"]) { position: static; }

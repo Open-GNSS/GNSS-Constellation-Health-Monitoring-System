@@ -5,6 +5,7 @@ one helps, a picture; a definition alone is not enough. Example values in a tool
 """
 from evidence.settings import ORBIT_DATA_URL
 from ui import palette
+from ui.glossary_settings import said
 from ui.overview_settings import SCORE_WHY
 
 METHOD_BUTTON = "Show the method"
@@ -289,50 +290,52 @@ NEWS_METHOD = ("The rows are placed by word rules today (evidence/news_settings.
 # One degree of longitude along the geostationary belt, in km (radius 42,164 km × π / 180).
 BELT_KM_PER_DEGREE = 735.9
 
+METHOD_KEY, LOST_CLOCKS_ID = "overview_method", "ovh-lost-clocks"   # Overview's help (views/overview.py), and its lost-clocks entry
+
 # ---- Tooltips, by key (ui/nutshell.py q) ----
 # Each: (the term, [(what the line is about, the words)], a muted note or "", the picture's key in ui/nutshell.py
-# PICTURES or ""). Read at a glance: one short line each, the numbers in them. {geo}, {tilted}: the longitude deadband
+# PICTURES or "", its term in the glossary). Read at a glance: one short line each, the numbers in them. {geo}, {tilted}: the longitude deadband
 # half-widths in degrees (ui/limits.py); {geo_km}: the geostationary one in km along the belt.
 TIPS = {
     "deadband": ("Longitude deadband",
-                 [("What", "the east-west range around its assigned longitude (its slot) a satellite must stay inside"),
+                 [("What", said("deadband")),
                   ("Geostationary", "±{geo:g}°, about {geo_km:.0f} km either way"),
                   ("Inclined geosynchronous", "±{tilted:g}°, measured at the centre of its figure of eight"),
                   ("At the edge", "an east-west manoeuvre must bring it back, or its coverage slides off the region")],
-                 "", "deadband"),
+                 "", "deadband", "deadband"),
     "inclination": ("Inclination",
-                    [("What", "the tilt of the orbit to the equator"),
+                    [("What", said("inclination")),
                      ("Geostationary", "designed near 0°"),
                      ("Inclined geosynchronous", "NavIC's are designed near 29°"),
                      ("Passes", "scoring 80 or more of 100: for NavIC, within about 0.2° of the design value")],
-                    "Further off, the figure of eight grows and the ground track moves.", "inclination"),
+                    "Further off, the figure of eight grows and the ground track moves.", "inclination", "inclination"),
     "pdop": ("PDOP, position dilution of precision",
-             [("What", "how much the satellites' spread across the sky multiplies each range error into position error"),
+             [("What", said("pdop")),
               ("Spread out", "PDOP about 1.5"),
               ("Bunched", "PDOP 6"),
               ("Limit", "6: above it the GPS standard stops counting a place as served")],
-             "Position error ≈ PDOP × each satellite's range error (the Geometry page).", "pdop"),
+             "Position error ≈ PDOP × each satellite's range error (the Geometry page).", "pdop", "pdop"),
     "metres": ("Position error, 3D, one standard deviation",
                [("What", "how far a fix from this constellation alone lands from the true place, at this moment"),
                 ("Signal in space", "measured, published, per constellation"),
                 ("Ionosphere", "measured map less the broadcast model, single frequency"),
                 ("Troposphere", "modelled, RTCA DO-229"),
                 ("Receiver", "noise and multipath, assumed, EU-US ARAIM report")],
-               "Each satellite is weighted by its own range error; the same geometry as PDOP.", "pdop"),
+               "Each satellite is weighted by its own range error; the same geometry as PDOP.", "pdop", "position-error"),
     "mask": ("Elevation mask",
-             [("What", "a satellite lower in the sky than this angle above the horizon is not counted"),
+             [("What", said("elevation-mask")),
               ("This map", "{mask:g}°")],
-             "", ""),
+             "", "", "elevation-mask"),
     "dv": ("Δv, delta-v",
-           [("What", "the change in speed the thrusters give the satellite, in m/s"),
+           [("What", f"{said('delta-v')}, in m/s"),
             ("Stands for", "propellant spent: the tank is filled once, before launch"),
             ("So", "the more Δv spent a year, the sooner the tank is empty")],
-           "", "dv"),
+           "", "dv", "delta-v"),
     "grade": ("Source grade (Admiralty code)",
               [("A", "the operator itself"),
                ("B", "an intergovernmental or scientific body"),
                ("C", "specialist press")],
               "Grades the outlet's record, not the story. An outlet drops a grade only after 3 of its checked claims "
-              "are found wrong.", ""),
+              "are found wrong.", "", "source-grade"),
 }
 TIP_COLOURS = {"ok": palette.OK, "warn": palette.WARN, "bad": palette.BAD}

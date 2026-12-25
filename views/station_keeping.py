@@ -25,7 +25,7 @@ from analysis.signed import signed
 from analysis import burn_class_settings
 from analysis.burn_classes import ARTEFACT
 from evidence.registry_tables import judged_by_plane
-from ui import (burn_ledger, burn_record, data, forecast_explainer, measures, next_step, next_step_data,
+from ui import (burn_ledger, burn_record, data, forecast_explainer, glossary, measures, next_step, next_step_data,
                 nutshell_station, outlook, reveal, shell, surfaces, time_range, tooltip)
 from ui import station_settings as W
 from ui import station_story as story
@@ -148,8 +148,8 @@ def _medium(name, result, mine, window_days, today, params):
                else W.MEDIUM_TOO_SHORT.format(name=name) if _too_short(result["history"])
                else W.MEDIUM_NONE_EVER.format(name=name) if burns.empty else W.MEDIUM_NONE.format(name=name, window=window))
     surfaces.show(story.chapter(W.HISTORY, finding, first=True))
-    along = tooltip.tip("along-track manoeuvres", dict(forecast_explainer.MEDIUM)["Along-track manoeuvre"],
-                        key=f"along-{name}")
+    along = tooltip.tip_html("along-track manoeuvres", escape(dict(forecast_explainer.MEDIUM)["Along-track manoeuvre"])
+                             + glossary.foot("along-track-manoeuvre"), key=f"along-{name}")
     surfaces.show(f'<div class="notice idle" role="status">{W.MEDIUM_LINE.format(name=escape(name), along=along)}</div>')
     if found.empty:   # how much was looked in
         tail = "Burns show here once weeks of it have built up." if _too_short(result["history"]) else ""
@@ -189,8 +189,9 @@ results = {name: result for name, result in results.items() if name not in mediu
 for name, result in medium.items():
     _medium(name, result, chosen[name] or list(dict.fromkeys(result["history"]["satellite"])), window_days, today, params)
 if not results:
-    reveal.footer("forecast_how", "how a manoeuvre is found, and what applies to a medium orbit",
+    reveal.footer(W.HELP_KEY, "how a manoeuvre is found, and what applies to a medium orbit",
                   forecast_explainer.body(slot=False, medium=True, thresholds=thresholds, words=W.MEDIUM_WORDS))
+    reveal.links()   # the tooltips' links to the help
     raise shell.PageEnd
 
 # ---- what the chapters are drawn from --------------------------------------------------------------------------------
@@ -278,6 +279,7 @@ surfaces.show(story.line(escape(W.AHEAD_LINE)))
 if fuel_html := outlook.fuel(forecasts, fuel, now):
     shown = {name: fuel.get(name) for name in forecasts}
     surfaces.show(surfaces.raised(story.claim(story.fuel_claim(shown)) + fuel_html))
-reveal.footer("forecast_how", "how a manoeuvre is found, what Δv and years left mean, and how the next manoeuvre is dated",
+reveal.footer(W.HELP_KEY, "how a manoeuvre is found, what Δv and years left mean, and how the next manoeuvre is dated",
               forecast_explainer.body(slot=True, medium=bool(medium), thresholds=thresholds,
                                       operator=sum(bool(own and own["from_budget"]) for own in fuel.values())))
+reveal.links()   # the tooltips' links to the help

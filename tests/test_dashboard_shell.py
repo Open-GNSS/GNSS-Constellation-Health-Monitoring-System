@@ -506,7 +506,7 @@ def test_station_keeping_reads_as_three_chapters_each_opening_with_a_finding_fro
     assert len(lines) == 8 and {(s["x0"], s["x1"], s["line"]["width"]) for s in lines} == {(0, 1, 1)}   # a full line per satellite
     assert "since last<br>east-west" in [a["text"] for a in spec["annotations"]]
     # the words the owner asked not to see again, and the help's three methods
-    lower = re.sub(r'(class|id|aria-describedby|data-l)="[^"]*"', "", page.lower())
+    lower = re.sub(r'(class|id|aria-describedby|data-l|href)="[^"]*"', "", page.lower())
     assert "not judged" not in lower and "last chance" not in lower and "response" not in lower
     assert any("How a manoeuvre is found" in body and "how-p" in body for body in bodies)
     assert not any("Pick satellites" in body for body in bodies)
@@ -794,3 +794,33 @@ def test_the_date_box_reporting_the_date_the_range_put_in_it_is_not_the_reader_s
     state["_window_from"] = date(2026, 11, 1)   # a date the reader picked
     time_range._from_date(today)
     assert state["window_days"] == 52
+
+
+def _tooltip_links(at):
+    """[(the link's address, the section it opens or "")] of every link that ends a tooltip on the page."""
+    page = " ".join(htmls(at))
+    return page, [(href, section) for href, section in
+                  re.findall(r'<span class="tt-foot"><a class="tt-src" href="([^"]*)"(?: data-open="([^"]*)")?', page)]
+
+
+@pytest.mark.parametrize("page, scope", [("home", "NavIC"), ("overview", "NavIC"), ("overview", "QZSS"), ("overview", "GPS"),
+                                         ("station_keeping", "NavIC"), ("station_keeping", "GPS"), ("geometry", "NavIC"),
+                                         ("geometry", "GPS"), ("news", "NavIC"), ("master_map", "NavIC"), ("library", "NavIC")])
+def test_every_link_that_ends_a_tooltip_leads_to_an_entry_or_a_term_that_exists(page, scope):
+    from ui import glossary
+
+    at = run(lambda at: (at.session_state.__setitem__("scope", scope), at.switch_page(f"views/{page}.py")))
+    html, links = _tooltip_links(at)
+    if page in ("overview", "station_keeping", "geometry") and scope != "GPS":   # GPS has no orbit records in the tests' data
+        assert links
+    for href, section in links:
+        if not section:
+            assert glossary.jump(href.removeprefix("/library?term=")), href
+            continue
+        entry = href.removeprefix("#")
+        assert html.count(f'id="{entry}"') == 1, href                      # the entry is on this page, once
+        body = next(body for body in htmls(at) if f'id="{entry}"' in body)
+        assert body.startswith('<div class="rv-body">'), href               # inside a section that opens
+        assert any(box.key == f"rvx_{section}" for box in at.checkbox), section
+    cards = re.findall(r'role="tooltip" id="[^"]+">(.*?)(?=<span class="tt-card"|$)', html, re.S)
+    assert all(card.count('class="tt-foot"') <= 1 for card in cards)        # one link per tooltip

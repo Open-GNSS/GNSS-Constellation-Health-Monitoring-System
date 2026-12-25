@@ -14,17 +14,16 @@ from ui import next_step_settings as N
 from ui import station_settings as W
 from ui.burn_groups import OFF, OPEN, PLANNED, RESPONSE, ROUTINE
 from ui.figures.slot_belt import text
+from ui.glossary_settings import said
 
 _YEARLY = FUEL_PRIOR_M_S_PER_YEAR * FUEL_PRIOR_RESERVE   # the yearly budget assumed for the class, m/s
 # (term, words): what the Δv, years left and inclination columns measure. {operator}: how many satellites shown have
 # their operator's own budget.
 FUEL = [
-    ("Δv (delta-v)", "the change in speed a manoeuvre gives, in metres per second (m/s); the fuel burned grows with it"),
+    ("Δv (delta-v)", f"{said('delta-v')}, in metres per second (m/s); the propellant burned grows with it"),
     ("Station-keeping budget", "the Δv a satellite carries to hold its slot over its life"),
-    ("East-west manoeuvre", "changes the semi-major axis, and with it how fast the satellite drifts in longitude, to hold "
-                            "the longitude inside its deadband: a few m/s or less each"),
-    ("North-south manoeuvre", "changes the inclination, the orbit's tilt to the equator, to hold it near its target: "
-                              f"about {NS_DV_PER_DEG:.0f} m/s per degree, the costliest kind"),
+    ("East-west manoeuvre", f"{said('east-west-manoeuvre')}: a few m/s or less each"),
+    ("North-south manoeuvre", f"{said('north-south-manoeuvre')}: about {NS_DV_PER_DEG:.0f} m/s per degree, the costliest kind"),
     ("Δv spent a year", "its station-keeping manoeuvres found in the last 365 days, east-west and north-south; not "
                         "relocations, end of life or record errors"),
     ("Its full bar", f"{_YEARLY:g} m/s a year, the yearly station-keeping budget assumed for this class of satellite "
@@ -44,7 +43,7 @@ FUEL = [
 MEDIUM = [
     ("No slot to hold", "a medium-orbit satellite circles the Earth about twice a day, so it keeps no longitude: "
                         "no east-west or north-south station-keeping"),
-    ("Along-track manoeuvre", "a rare, small burn that changes the semi-major axis to keep its place along its plane; "
+    ("Along-track manoeuvre", f"{said('along-track-manoeuvre')}; rare, and "
                               "found as a step in the element sets from CelesTrak and Space-Track"),
     ("Plane drift", "each plane's node (RAAN) drifts under the Earth's flattening, the Moon and the Sun; drawn "
                     "against its limit with the years to reach it"),
@@ -112,23 +111,29 @@ SOURCES = ("Soop, Handbook of Geostationary Orbits (longitude acceleration, mano
            "Analysis and Design (north-south station-keeping). " + CONSTANTS)
 
 
+def _id(key):
+    """The id a tooltip's link goes to (ui/station_story.py help_foot), for an entry one leads to."""
+    return f' id="{W.HELP_ID.format(key=key)}"' if key else ""
+
+
 def _points(points):
-    return "".join(f'<div class="how-p bare"><div><b>{escape(term)}</b>'
+    return "".join(f'<div class="how-p bare"{_id(W.HELP_LINES.get(term))}><div><b>{escape(term)}</b>'
                    f'<span>{escape(words)}</span></div></div>' for term, words in points)
 
 
 def _card(icon, title, points, picture=""):
     """One help card as Home draws its own: an icon and a heading, a picture across it if any, then a term and its words
     per point."""
-    return (f'<div class="how well"><div class="how-h">{icons.mask(icon)}<span>{escape(title)}</span></div>{picture}'
+    return (f'<div class="how well"{_id(W.HELP_LINES.get(title))}><div class="how-h">{icons.mask(icon)}<span>{escape(title)}</span></div>{picture}'
             f'<div class="how-groups"><div class="how-g">{_points(points)}</div></div></div>')
 
 
 def _rules(icon, title, keys):
     """A card as wide as the page: the rule behind each term, in full (W.RULES), a group per term, side by side."""
     groups = ""
-    for lead, items, note in (W.RULES[key] for key in keys):
-        groups += (f'<div class="how-g"><h4>{escape(lead)}</h4>{_points(items)}'
+    for key in keys:
+        lead, items, note = W.RULES[key]
+        groups += (f'<div class="how-g"{_id(key)}><h4>{escape(lead)}</h4>{_points(items)}'
                    + (f'<p class="small">{escape(note)}</p>' if note else "") + "</div>")
     return (f'<div class="how well wide"><div class="how-h">{icons.mask(icon)}<span>{escape(title)}</span></div>'
             f'<div class="how-groups">{groups}</div></div>')
@@ -154,7 +159,7 @@ def body(slot=True, medium=False, thresholds=None, words=None, operator=0):
     if slot:
         cards.append(_card("calculator", "Δv, budget and years left",
                            [(term, said.format(operator=f"{operator} here" if operator else "none yet")) for term, said in FUEL]))
-        cards.append(_card("hourglass", "How the next manoeuvre is dated", POINTS + [("Sources", SOURCES)],
+        cards.append(_card("hourglass", W.DATED, POINTS + [("Sources", SOURCES)],
                            f'<div class="fx-pic">{surfaces.picture(diagram())}</div>'))
         cards.append(_rules("hourglass", "The timeline and the table", CHART_RULES))
         cards.append(_rules("radar", "What each manoeuvre was", CLASS_RULES))

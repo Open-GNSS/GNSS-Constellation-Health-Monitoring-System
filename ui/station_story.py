@@ -12,7 +12,7 @@ import pandas as pd
 from analysis.signed import signed
 from analysis import burn_class_settings as S
 from analysis.commissioning import SETTLING_DAYS
-from ui import next_step, palette, surfaces, tooltip
+from ui import glossary, next_step, palette, reveal, surfaces, tooltip
 from ui import next_step_settings as N
 from ui import station_settings as W
 from ui.burn_groups import GROUPS, OFF, OPEN, PLANNED, RESPONSE, ROUTINE, group_of
@@ -52,11 +52,22 @@ def line(words_html):
     return f'<p class="ch-line">{words_html}</p>'
 
 
+def help_foot(key):
+    """A tooltip's link to the entry of this page's help that has its rule in full (ui/forecast_explainer.py)."""
+    return reveal.help_foot(W.HELP_KEY, W.HELP_ID.format(key=key))
+
+
+def foot(key):
+    """The one link of a term's tooltip: its entry in the glossary for a common term, else in the page's help."""
+    return glossary.foot(W.IN_GLOSSARY[key]) if key in W.IN_GLOSSARY else help_foot(key)
+
+
 def term(words, key, uid="", facts=None):
     """`words` as a term that opens what it means (W.TERMS[key]): its name, a small picture, then one or two short lines,
-    with `facts` written in (the Δv table's numbers)."""
+    with `facts` written in (the Δv table's numbers), then its link to the rest."""
     lead, items, note = W.TERMS[key]
-    card = tooltip.glance(lead, [("", name, said.format(**facts) if facts else said) for name, said in items], note, picture_html=PICTURES.get(key, ""))
+    card = tooltip.glance(lead, [("", name, said.format(**facts) if facts else said) for name, said in items], note,
+                          picture_html=PICTURES.get(key, ""), foot_html=foot(key))
     return tooltip.tip_html(escape(words), card, key=f"sk-{key}-{uid}")
 
 
@@ -296,7 +307,8 @@ def _interval(row, parked=None):
         said = W.NEW_ON_WAY if pd.isna(parked) else W.NEW_PARKED
         facts = {"days": SETTLING_DAYS} if pd.isna(parked) else {
             "days": SETTLING_DAYS, "day": _day(parked), "scored": _day(parked + pd.Timedelta(days=SETTLING_DAYS))}
-        card = tooltip.glance(W.NEW_LEAD.format(name=row["satellite"]), [("", what, line_.format(**facts)) for what, line_ in said])
+        card = tooltip.glance(W.NEW_LEAD.format(name=row["satellite"]), [("", what, line_.format(**facts)) for what, line_ in said],
+                              foot_html=help_foot("commissioning"))
         dash = _value("–", card, "iv-" + row["satellite"])
         return f'<span class="ev" data-l="{W.PATTERN_HEADS[0][0]}">{dash}{chip}</span>'
     if row["median_days"] is None:
@@ -375,7 +387,7 @@ def _classes(name, counts, care):
     bar = f'<span class="lb-bar" role="img" aria-label="{escape(name, quote=True)}: {escape(said, quote=True)}">{segments}</span>'
     card = tooltip.glance(W.CLASSES_LEAD.format(name=name, found=count(total, "manoeuvre"), days=S.WINDOW_DAYS),
                           [("", words.capitalize(), count(n, "manoeuvre")) for _, words, n in shown],
-                          W.CLASSES_NOTE.format(verdict=W.CARE_WORDS[care.get(name)][0]))
+                          W.CLASSES_NOTE.format(verdict=W.CARE_WORDS[care.get(name)][0]), foot_html=help_foot("classes"))
     return (f'<span class="fu-cell cl" data-l="{label}"><span class="cl-track">{tooltip.tip_html(bar, card, key=f"cl-{name}")}</span>'
             f'<span class="fu-v"><span class="num">{escape(routine)}</span></span></span>')
 

@@ -11,6 +11,12 @@ from ui.limits import MISSION
 from ui.overview_settings import SCORE_WHY
 
 _MADE_BY = limits.CLOCK_SUPPLIER["NavIC"]   # (who made the lost clocks, as the sources say it; [(source, link)])
+# {constellation: what is known of the atomic clocks it lost}: in Home's help and its Overview's (ui/nutshell_health.py)
+LOST_CLOCKS = {"NavIC": f"NavIC: {_MADE_BY[0][0].lower()}{_MADE_BY[0][1:].rstrip('.')} "
+                        f"({'; '.join(name for name, _ in _MADE_BY[1])}). "
+                        "IRNSS-1F: its atomic clock stopped working, 3 days after it finished its 10-year design life "
+                        "(the sources give 10 or 13 March 2026). When each satellite lost its clocks, and who reported "
+                        "it, is on its tile on Overview"}
 
 # Home's counts, made by the archive job when the orbit copy changes, and at least every 8 hours (HOME_COUNT_EVERY) (scripts/home_snapshot.py, .github/workflows/archive.yml).
 SNAPSHOT_URL = ORBIT_DATA_URL + "home_snapshot.json"
@@ -168,11 +174,7 @@ HOW = [
                           ("Passes when", "all day, each clock message lands within 30 ns of what the one before "
                                           "predicted (30 ns is our line)"),
                           ("Why it matters", "a position is worked out from time: 1 ns off is 30 cm off"),
-                          ("Lost clocks", f"NavIC: {_MADE_BY[0][0].lower()}{_MADE_BY[0][1:].rstrip('.')} "
-                                          f"({'; '.join(name for name, _ in _MADE_BY[1])}). "
-                                          "IRNSS-1F: its atomic clock stopped working, 3 days after it finished its "
-                                          "10-year design life (the sources give 10 or 13 March 2026). When each satellite lost its "
-                                          "clocks, and who reported it, is on its tile on Overview")],
+                          ("Lost clocks", LOST_CLOCKS["NavIC"])],
          "hourglass"),
         "Extra details",
         ("In service", [("Means", "the operator has the satellite in service, by the operating status we hold for it"),

@@ -15,7 +15,7 @@ from analysis.signed import signed
 from analysis.forecast_settings import FUEL_PRIOR_M_S_PER_YEAR, FUEL_PRIOR_RESERVE
 from ui import next_step, tooltip
 from ui import next_step_settings as N
-from ui.station_story import term
+from ui.station_story import help_foot, term
 
 # A full Δv bar: a typical station-keeping budget's share for one year of design life (analysis/fuel_use.remaining_band
 # takes the budget as design life × this)
@@ -82,7 +82,7 @@ def _row(f, now, horizon):
             else "accent" if edge is not None and edge <= N.NEAR_DAYS else "ok")
     value = ("slot to confirm" if f["confirm"] else f"{edge} d" if edge is not None and edge <= horizon
              else f"> {horizon} d")
-    name = tooltip.tip_html(escape(f["name"]), next_step.satellite_card(f, now), key=f"ol-{f['name']}")   # every number behind the track
+    name = tooltip.tip_html(escape(f["name"]), next_step.satellite_card(f, now, help_foot("dated")), key=f"ol-{f['name']}")   # every number behind the track
     val = "ol-val" if f["confirm"] else "ol-val num"
     return (f'<div class="ol-row {tone}"><span class="ol-name">{name}</span>'
             f'<span class="ol-track">{"".join(marks)}</span><span class="{val}">{escape(value)}</span></div>')
@@ -98,7 +98,7 @@ def outlook(forecasts, now, as_of="", horizon=None):
                                          next_step._edge_days(f, now) or 0))
     ticks = "".join(f'<span style="left:{_at(d, horizon)}">{"now" if d == 0 else f"{d} d"}</span>'
                     for d in range(0, horizon + 1, horizon // 4))
-    key = tooltip.legend(N.OUTLOOK_KEY, label="Key")
+    key = tooltip.legend(N.OUTLOOK_KEY, label="Key", foot_html=help_foot("dated"))
     left = next_step.not_dated(forecasts)
     return (f'<div class="ol"><b class="ol-title">East-west station-keeping · the {horizon} days from now</b>{figures(forecasts, now)}<div class="ol-head"><span class="ol-axis">{ticks}</span>{key}</div>'
             + "".join(_row(f, now, horizon) for f in order)

@@ -728,7 +728,7 @@ def table(columns, rows, head_tips=False):
 
     columns: (heading, one plain line or "") pairs, the first over the names. rows: (name, [cell, ...]),
     each cell a ui.measures cell drawn by measure(). head_tips: each heading's line opens from it in the shared
-    tooltip instead of standing under it; it may then be (lead, [(icon, term, words)], note) for a card read at a glance.
+    tooltip instead of standing under it; it may then be ui/tooltip.py glance's own arguments, for a card read at a glance.
     """
     from ui import tooltip
 

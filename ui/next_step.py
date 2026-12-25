@@ -32,7 +32,7 @@ from analysis.forecast_settings import (
 from analysis.fuel_use import annual_rate, remaining_band
 from analysis.slot_forecast import forecast, longitude_acceleration, ns_forecast, own_box_half_width, time_to_edge
 from ui import next_step_settings as N
-from ui import tooltip
+from ui import glossary, tooltip
 
 BUDGETS = Path(__file__).resolve().parent.parent / "registry" / "bus_budgets.csv"
 EAST_WEST = "east-west"
@@ -331,10 +331,11 @@ def deadband_picture(f, tone):
                            [(25, f"−{f['box']:g}°"), (50, "station" if f["confirm"] else "slot"), (75, f"+{f['box']:g}°")])
 
 
-def satellite_card(f, now):
+def satellite_card(f, now, foot_html=None):
     """One worked-out satellite_forecast ("ok" or "weak") as a tooltip's card (ui.tooltip.glance), read at a glance: the
     satellite as the lead, its longitude now as the figure and on its deadband, then a row per fact, with every number
-    satellite_line gives in its sentence, then what is assumed. A tile's next step (ui/next_step_data.py tile_tags) and the outlook's rows (ui/outlook.py) open it."""
+    satellite_line gives in its sentence, then what is assumed. A tile's next step (ui/next_step_data.py tile_tags) and the outlook's rows (ui/outlook.py) open it.
+    foot_html: its link to the rest, on the page whose help has it; elsewhere the glossary's east-west manoeuvre."""
     box, kept = f"±{f['box']:g}°", "its station" if f["confirm"] else "its slot"
     outside = is_outside(f)
     figure = ("Longitude now", f"{abs(f['pos']):.2f}°", f"{from_slot(f['pos'], kept)}: "
@@ -359,7 +360,8 @@ def satellite_card(f, now):
     assumed = _confirm_words(f) or ("" if f["own_known"] else f"Own deadband not yet known: "
                                     f"{N.OWN_BOX_FALLBACK_SHARE:g} of ours assumed.")
     return tooltip.glance(f"{f['name']} · next east-west manoeuvre", items, assumed or "It changes if the operator manoeuvres.",
-                          figure, deadband_picture(f, figure[3] or "ok"))
+                          figure, deadband_picture(f, figure[3] or "ok"),
+                          glossary.foot("east-west-manoeuvre") if foot_html is None else foot_html)
 
 
 def tile_line(f, now):

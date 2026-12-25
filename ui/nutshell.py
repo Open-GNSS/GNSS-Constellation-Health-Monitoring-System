@@ -15,7 +15,7 @@ from pathlib import Path
 import streamlit as st
 
 from ui import nutshell_settings as ns
-from ui import icons, palette, shell, surfaces, tooltip
+from ui import glossary, icons, palette, shell, surfaces, tooltip
 
 CSS = Path(__file__).with_name("nutshell.css")
 _ATTR = re.compile(r"^[a-z][a-z0-9-]*$")
@@ -69,11 +69,11 @@ def q(key):
     helps, a picture. Each ? gets its own tooltip id, so the same term may have a ? in more than one card."""
     from ui import limits   # the deadband's numbers
 
-    lead, items, note, picture = ns.TIPS[key]
+    lead, items, note, picture, term = ns.TIPS[key]
     values = {"geo": limits.SLOT_ALLOWED["GEO"], "tilted": limits.SLOT_ALLOWED_TILTED,
               "geo_km": round(limits.SLOT_ALLOWED["GEO"] * ns.BELT_KM_PER_DEGREE, -1)}
-    body = tooltip.glance(lead, [("", term, words.format(**values)) for term, words in items], note,
-                          picture_html=term_picture(picture) if picture else "")
+    body = tooltip.glance(lead, [("", about, words.format(**values)) for about, words in items], note,
+                          picture_html=term_picture(picture) if picture else "", foot_html=glossary.foot(term))
     return tooltip.tip_html('<span class="nut-q" aria-label="What does this mean?">?</span>', body,
                             key=f"nut_q_{key}_{next(_TIP_IDS)}")
 

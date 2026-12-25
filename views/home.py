@@ -16,7 +16,7 @@ import streamlit.components.v1 as components
 
 from ui import (almanac_status, burn_record, count_up, orbit_age, calm, home_data, scores, icons, library, library_shelves, marks, meo_overview, next_step, palette, reveal, sat_grid, shelf, shell,
                 surfaces, three_measures, tooltip)
-from ui.home_settings import (CAVEATS, CONTACT_ADDRESS, HEADLINE_BAR,
+from ui.home_settings import (LOST_CLOCKS, CAVEATS, CONTACT_ADDRESS, HEADLINE_BAR,
                               HEADLINE_IN_PLACE, HEAT_IN_SERVICE, HEAT_KEY, HEAT_MATCH, HEAT_MEASURE, HEAT_NOT_SCORED,
                               HEAT_SILENT, HEAT_TEST, HEAT_ROWS, HEAT_SCALES, HEAT_SAYS, HEAT_SET_ASIDE, HEAT_WEIGHT_HEAD, HOW, HOW_LINKS,
                               SYSTEMS, WEIGHT_TONES)
@@ -133,8 +133,8 @@ def _how_scored(system, index):
               else "None could be read today, so there is no score. " if not used
               else f"From {used} of {len(weights)} today: {reveal.count(len(weights) - used, 'measure')} could not be read, so the others "
                    "count for its share. ")
-        + usable_note + (f" {said} " if (said := three_measures.score_words(system)) else "")
-        + "Why these weights: Need help reading this page?"), key=f"score_{index}")
+        + usable_note + (said if (said := three_measures.score_words(system)) else ""),
+        foot_html=reveal.help_foot("home_how", _anchor("Weights"))), key=f"score_{index}")
 
 
 def _anchor(heading):
@@ -281,7 +281,7 @@ def _row(system, unread=None, index=0, steps="", sentence="", waited=False):
     teaser = sentence or (notes[0] if notes else "")
     satellites = [calm.row("Score", said)] if (said := three_measures.score_words(system)) else []
     satellites += [calm.row("Key health attributes", _heat(system, index), value_html=True, row_class="calm-list-wide")]
-    if record := three_measures.record_line(name):
+    if record := three_measures.record_line(name, reveal.help_foot("home_how", _anchor("Clock steady")) if name in LOST_CLOCKS else ""):
         satellites.insert(0, calm.row("Record", record, value_html=True))
     if chips:
         satellites.append(calm.row("Parts", "".join(chips), value_html=True))
@@ -556,12 +556,12 @@ if (!page.getElementById("how-links")) {
 _CARDS_SCRIPT = """<script>
 {   // its own block: the links script in the same frame already declares page
 const page = window.parent.document;
-if (!page.getElementById("home-cards")) {
-  const script = page.createElement("script"); script.id = "home-cards";
+if (!page.getElementById("home-cards-2")) {
+  const script = page.createElement("script"); script.id = "home-cards-2";
   script.textContent = `document.addEventListener("click", event => {
     const summary = event.target.closest && event.target.closest("details.card > summary");
     const grid = summary && summary.closest(".st-key-home_systems");
-    if (summary && grid) {
+    if (summary && grid && !event.target.closest("a")) {   // a link in a tooltip goes where it says
       event.preventDefault();
       // several may stay open at once, so constellations can be compared side by side
       const card = summary.parentElement;

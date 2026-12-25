@@ -120,7 +120,6 @@
 .tt-card a.geo-tip-kind:is(:hover, :focus-visible) { text-decoration-style: solid; }
 .geo-tip-facts { display: grid; gap: 4px; padding: 10px 0; }
 .geo-tip-fact { font-size: var(--fs-small); font-weight: 400; color: var(--ink); line-height: 1.45; }
-.geo-tip-foot { padding-top: 8px; border-top: 1px solid var(--edge); font-size: var(--fs-small); color: var(--fc-small); }
 .how-labelled small { font-size: var(--fs-small); color: var(--fc-small); }   /* the sources under a line of the help */
-.geo-tip-foot a, .how-p a.tt-src { color: inherit; text-decoration: underline dotted; text-decoration-thickness: 1px; text-underline-offset: 3px; }
-.geo-tip-foot a:is(:hover, :focus-visible), .how-p a.tt-src:is(:hover, :focus-visible) { color: var(--accent-ink); text-decoration-style: solid; }
+.how-p a.tt-src { color: inherit; text-decoration: underline dotted; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.how-p a.tt-src:is(:hover, :focus-visible) { color: var(--accent-ink); text-decoration-style: solid; }

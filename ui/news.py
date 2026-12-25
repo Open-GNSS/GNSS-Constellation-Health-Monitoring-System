@@ -15,7 +15,7 @@ from evidence.news_settings import (X_LAST_READ, CORROBORATING_GRADES, CORROBORA
                                     NEWS_LATE_HOURS, NEWS_NEW_GRACE_HOURS, NEWS_URL, RECORD_WINDOW_DAYS, STORY_DAYS, STORY_SHARE,
                                     STORY_SHARED_WORDS)
 from evidence.settings import RELIABILITY_GRADES
-from ui import marks, reveal, surfaces, tooltip
+from ui import glossary, marks, reveal, surfaces, tooltip
 
 DATE_FILTERS = ["7 days", "30 days", "90 days", "1 year", "all"]
 SHOW_FILTERS = ["all", "new only"]
@@ -253,7 +253,8 @@ def item_html(item, source, is_new=False, zone=timezone.utc, words=frozenset()):
     dashboard took from it, its grade and the source's details. Escaped."""
     published = date_label(item, zone)
     chip = tooltip.tip_html(surfaces.chip(grade_words(item), GRADE_TONES.get(item.get("grade_standing"), "idle")),
-                            escape(RELIABILITY_GRADES.get(item.get("grade", ""), "No grade yet in the team's source table.")),
+                            escape(RELIABILITY_GRADES.get(item.get("grade", ""), "No grade yet in the team's source table."))
+                            + glossary.foot("source-grade"),
                             key=item.get("address", ""))
     name, source_id = source.get("name") or item.get("source_id", ""), item.get("source_id", "")
     lines = [("Name", name if name == source_id else f"{name} ({source_id})"), ("What it is", source.get("kind", "")),

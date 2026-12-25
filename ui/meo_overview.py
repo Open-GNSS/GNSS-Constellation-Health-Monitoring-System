@@ -22,7 +22,7 @@ from analysis.score_rules import STATUS_FROM
 from config.config import TRACKED_NOT_IN_REGISTRY
 from evidence.registry_tables import left_out_notice, new_on_dashboard
 from config.meo_nominal import MEANINGS, NOMINAL, PLANE_MEANINGS
-from ui import (almanac_risk, almanac_status, calm as calm_marks, official_status, orbit_age, orbit_section, palette,
+from ui import (almanac_risk, almanac_status, calm as calm_marks, glossary, official_status, orbit_age, orbit_section, palette,
                 reveal, satellite_score, shell, signals_view, surfaces, tooltip)
 from ui.data import SATELLITES
 from ui.figures.plane_strip import plane_strip
@@ -241,10 +241,15 @@ def _fact(name, words, status, plane=""):
             f'{surfaces.chip(words, status)}</span>')
 
 
+GLOSSARY_TERMS = {"Plane": "raan", "Node": "raan", "Drift": "raan", "Inclination": "inclination", "Height": "semi-major-axis",
+                  "Eccentricity": "eccentricity"}   # a meaning's name: its term in the glossary
+
+
 def _glance(meaning):
-    """A meaning from config/meo_nominal.py as tooltip.glance's (lead, items, note)."""
+    """A meaning from config/meo_nominal.py as tooltip.glance takes it, ending in a link to its glossary term if it has one."""
     term, lines = meaning
-    return term, [("", about, words) for about, words in lines], ""
+    entry = GLOSSARY_TERMS.get(term)
+    return term, [("", about, words) for about, words in lines], "", None, "", glossary.foot(entry) if entry else ""
 
 
 def _against(value, limit):

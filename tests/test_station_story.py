@@ -130,7 +130,7 @@ def test_the_timelines_key_names_every_mark_in_technical_words_and_each_word_ope
         assert f">{words}</span>" in key, words
     assert key.count('class="tt-trigger"') == sum(len(entries) for _, entries in W.KEY)   # every word opens a card
     lower = key.lower()
-    assert "not judged" not in lower and "last chance" not in lower and "response" not in re.sub(r'class="[^"]*"', "", lower)
+    assert "not judged" not in lower and "last chance" not in lower and "response" not in re.sub(r"<[^>]*>", "", lower)
     # each word's rule, with every limit, is in the page's help, not in its tooltip
     assert "within 7 days" not in key
     told = forecast_explainer.body()
@@ -180,7 +180,7 @@ def test_every_tooltip_on_the_page_is_spans_only_with_a_bold_lead_and_its_own_id
     found = _Cards()
     found.feed(html)
 
-    assert found.cards > 20 and found.inside <= {"span", "b", "i", "em", "u", "s"}   # nothing that would end a paragraph
+    assert found.cards > 20 and found.inside <= {"span", "b", "i", "em", "u", "s", "a"}   # nothing that would end a paragraph
     assert html.count('class="tt-lead"') == found.cards                              # each opens with its bold lead
     ids = re.findall(r'role="tooltip" id="([^"]+)"', html)
     assert len(ids) == len(set(ids))                                                 # each card's id is its own
