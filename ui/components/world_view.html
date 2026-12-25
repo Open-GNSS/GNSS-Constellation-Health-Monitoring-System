@@ -41,9 +41,9 @@ button { font: inherit; color: inherit; }
 .system .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 7px; vertical-align: 1px; }
 
 .stage { position: relative; width: 100%; border-radius: var(--r); background: var(--well); border: 1px solid var(--edge);
-  box-shadow: var(--pressed); overflow: hidden; }
+  box-shadow: var(--pressed); }   /* not clipped: on a phone a satellite's card is taller than the map */
 .stage.flat { aspect-ratio: 2 / 1; }
-#map { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: default;
+#map { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: default; border-radius: inherit;
   user-select: none; -webkit-user-select: none; }
 #map.over { cursor: pointer; }
 
@@ -53,7 +53,7 @@ button { font: inherit; color: inherit; }
 .foot { color: var(--fc-small); font-size: var(--fs-small); line-height: 1.45; }
 
 __TIP__
-.tip { position: absolute; min-width: 190px; max-width: min(340px, calc(100% - 20px)); }
+.tip { position: absolute; z-index: 1; min-width: 190px; max-width: min(340px, calc(100% - 20px)); }
 .tip .n { font-weight: 600; overflow-wrap: anywhere; }
 .tip .k { color: var(--muted); }
 .tip dl { margin: 8px 0 0; display: grid; grid-template-columns: auto 1fr; gap: 3px 12px; }
