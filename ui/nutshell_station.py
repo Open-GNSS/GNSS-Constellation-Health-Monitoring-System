@@ -59,7 +59,7 @@ def slot_title(constellation, forecasts, now):
     dates = next_step.due_dates(forecasts, now)
     if not dates:
         return ns.SK_NONE.format(constellation=constellation)
-    by, name, days = dates[0]
+    by, name, days, _ = dates[0]
     last = f"{by.day} {by:%B}"
     if days > N.NEAR_DAYS:
         return ns.SK_LATER.format(constellation=constellation, window=N.NEAR_DAYS, name=name, last=last)
@@ -296,8 +296,8 @@ def _slot_card(name, ahead, rank):
     if out:
         head += _headline(str(len(out)), "outside the longitude deadband now", "bad")
     if dates:
-        by, first, days = dates[0]
-        head += _headline(_day(by), f"latest date to manoeuvre, {days} days from today · {escape(first)}",
+        by, first, days, term = dates[0]
+        head += _headline(_day(by), f"{term.lower()}, {days} days from today · {escape(first)}",
                           "warn" if days <= N.NEAR_DAYS else "ok")
     rates = [fl["rate"] for fl in ahead["fuel"].values() if fl]
     if rates:

@@ -221,11 +221,11 @@ def is_outside(f):
     return not f["confirm"] and abs(f["pos"]) > f["box"]
 
 
-Due = namedtuple("Due", "by name days")
+Due = namedtuple("Due", "by name days term")
 
 
 def due_dates(forecasts, now):
-    """Which satellite needs the next east-west manoeuvre, soonest first, as Due(by, name, days from now): the one rule
+    """Which satellite needs the next east-west manoeuvre, soonest first, as Due(by, name, days from now, what `by` is): the one rule
     behind Home, Overview and Station-keeping (tests/test_real_day.py checks that they agree). `by` is the latest date a
     manoeuvre still keeps it inside its deadband, or the day it reaches the edge where no such date is worked out: it is
     what an operator must act by, and one satellite can reach its edge first and yet have longer to act. Left out: those
@@ -234,9 +234,9 @@ def due_dates(forecasts, now):
     for f in forecasts:
         if f["status"] not in ("ok", "weak") or f["confirm"] or is_outside(f) or (edge := _edge_days(f, now)) is None:
             continue
-        by = (pd.Timestamp(f["rows"]["last_chance"]["date"]) if _row_days(f, "last_chance", now) is not None
-              else pd.Timestamp(now).tz_localize(None) + pd.Timedelta(days=edge))
-        out.append(Due(by, f["name"], _in_days(by, now)))
+        by, term = ((pd.Timestamp(f["rows"]["last_chance"]["date"]), N.LATEST_TERM) if _row_days(f, "last_chance", now) is not None
+                    else (pd.Timestamp(now).tz_localize(None) + pd.Timedelta(days=edge), N.EDGE_TERM))
+        out.append(Due(by, f["name"], _in_days(by, now), term))
     return sorted(out)
 
 

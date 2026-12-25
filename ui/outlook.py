@@ -48,8 +48,8 @@ def figures(forecasts, now):
     if outside:
         out.append(_figure(outside, "outside the longitude deadband now", "warn"))
     elif dates:
-        by, name, days = dates[0]
-        out.append(_figure(next_step._day(by), f"{N.LATEST_TERM.lower()} · {name}",
+        by, name, days, term = dates[0]
+        out.append(_figure(next_step._day(by), f"{term.lower()} · {name}",
                            "warn" if days <= N.SOON_DAYS else "accent" if days <= N.NEAR_DAYS else "ok"))
     if confirm:
         out.append(_figure(confirm, "slot to confirm" if confirm == 1 else "slots to confirm", "idle"))

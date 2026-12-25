@@ -4,7 +4,7 @@ from base64 import b64decode
 
 import pandas as pd
 
-from ui import next_step
+from ui import next_step, outlook
 from ui import nutshell_station as st_card
 
 NOW = pd.Timestamp("2026-12-04 06:00")
@@ -58,6 +58,8 @@ def test_the_next_satellite_is_the_one_that_must_manoeuvre_first_not_the_one_at_
                  _f("never", None), {"name": "new", "status": "settling"}]
     assert [(d.name, d.days) for d in next_step.due_dates(forecasts, NOW)] == [
         ("acts first", 12), ("edge first", 18), ("no latest date", 39)]
+    figures = outlook.figures([_f("no latest date", 11, status="weak")], NOW)
+    assert "deadband edge reached · no latest date" in figures and "latest date to manoeuvre" not in figures
 
 
 def test_planes():
@@ -83,7 +85,6 @@ def test_the_title_turns_due_when_the_card_does_on_the_last_date_not_only_the_ed
 
 def test_a_plane_moving_back_towards_its_pattern_is_not_steady():
     """24 Dec: GLONASS plane 1, 0.19° off and returning at 0.24° a year, read "steady"."""
-    from ui import outlook
     drift = {"1": {"offset": -0.192, "offset_limit": 2.0, "rate": 0.242},
              "2": {"offset": 0.949, "offset_limit": 2.0, "rate": 0.002}}
     drawn = b64decode(re.search(r'base64,([^"]+)', st_card.plane_picture(drift, NOW)).group(1)).decode()
