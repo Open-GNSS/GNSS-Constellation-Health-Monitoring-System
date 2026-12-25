@@ -385,7 +385,7 @@ def test_while_the_archive_jobs_copy_stands_in_the_chip_says_so_not_failing(monk
     monkeypatch.setattr(celestrak, "fetch_copy", lambda norads: ({}, set(), FROZEN - timedelta(hours=1)))
     chips = " ".join(htmls(run(lambda at: at.button(key="refresh_button").click())))
 
-    assert "<b>Source</b> Orbits from " in chips   # in the data chip's tip, so the bar keeps one chip
+    assert '<b>Source</b> <span class="tt-v">Orbits from ' in chips   # in the data chip's tip, so the bar keeps one chip
     assert "CelesTrak failing" not in chips
     assert 'class="chip ok">Orbit data 6<sup>th</sup> Oct 11:00 UTC' in chips   # the copy's own age, not the orbit history's
 
@@ -394,7 +394,7 @@ def test_the_copy_chip_says_which_copy_and_when_the_next_orbital_run_is_due(monk
     monkeypatch.setattr(celestrak, "fetch_copy", lambda norads: ({}, set(), FROZEN - timedelta(hours=1)))
     chips = " ".join(htmls(run(lambda at: at.button(key="refresh_button").click())))
 
-    assert "<b>Source</b> Orbits from " in chips and ", newest copy from 11:00 UTC · next fetch about 12:15 UTC" in chips   # the chip's tip
+    assert '<b>Source</b> <span class="tt-v">Orbits from ' in chips and ", newest copy from 11:00 UTC · next fetch about 12:15 UTC" in chips   # the chip's tip
 
 
 def test_when_the_copy_read_fails_the_chip_says_the_archive_copy_is_failing(monkeypatch):
@@ -410,7 +410,7 @@ def test_a_state_saved_by_the_old_code_with_a_copy_in_use_is_not_shown_as_failin
                            copy_at=FROZEN - timedelta(hours=1), fetched=FROZEN - timedelta(hours=1))
     chips = " ".join(htmls(run()))
 
-    assert "<b>Source</b> Orbits from " in chips
+    assert '<b>Source</b> <span class="tt-v">Orbits from ' in chips
     assert "failing since" not in chips
 
 
@@ -553,7 +553,7 @@ def test_a_new_satellites_manoeuvres_before_it_parked_are_drawn_and_it_never_say
     assert len(new["x"]) == 5 and new["marker"]["symbol"] == "triangle-up-open"
     row = spec["layout"]["yaxis"]["tickvals"][spec["layout"]["yaxis"]["ticktext"].index("IRNSS-1D")]
     assert set(new["y"]) == {row}
-    assert "found, not station-keeping, not scored" in new["hovertext"][0] and "+12,120.0 km" in new["hovertext"][0]
+    assert "found, not station-keeping, not scored" in new["hovertext"][0].replace("<br>", " ") and "+12,120.0 km" in new["hovertext"][0]
     quiet = [a["y"] for a in spec["layout"]["annotations"] if a.get("name") == "no burn"]
     assert row not in quiet                                                         # never "no manoeuvre found" on its row
     assert [a["y"] for a in spec["layout"]["annotations"] if a.get("name") == "parked"] == [row]
