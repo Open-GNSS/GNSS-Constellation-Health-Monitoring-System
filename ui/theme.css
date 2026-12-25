@@ -219,13 +219,14 @@ button:focus-visible, [role="tab"]:focus-visible, summary:focus-visible, .tt-tri
 [data-testid="stTooltipContent"], [data-testid="stTooltipContent"] :is(p, [data-testid="stMarkdownContainer"]) { color: var(--ink); font-size: var(--fs-small) !important; line-height: 1.45; background: transparent; }
 .tt-card p { margin: 0 0 6px; max-width: none; } .tt-card p:last-child { margin-bottom: 0; }
 .tt-card .muted, .tt-card small { color: var(--muted); }
-.tt-list { list-style: none; margin: 0; padding: 0; }
+.tt-list { list-style: none; margin: 0; padding: 0; font-size: var(--fs-small); line-height: 1.45; }
 .tt-list li { display: flex; align-items: flex-start; gap: 10px; margin: 5px 0; }
 .tt-list li .swatch { margin-top: 2px; }
 /* ---- tooltip.glance: what it is about, the figure large, a small picture, then a row per fact a hairline apart, its
    name muted on the left and what it says on the right. The accent is kept for links. ---- */
 .tt-card:has(> :is(.tt-fig, .tt-items, .geo-tip)) { width: var(--tt-w); }
 .tt-lead { display: block; font-size: var(--fs-body); font-weight: 600; line-height: 1.35; text-wrap: balance; }
+.tt-lead b { font-weight: inherit; } .tt-card > .tt-items + .tt-lead { margin-top: var(--sp-4); }   /* a second satellite on the same spot */
 .tt-fig { gap: 2px; margin-top: var(--sp-2); }
 .tt > .tt-card[role] .tt-num { text-align: left; }   /* not the column's, when its trigger sits in a table */
 .tt-num { font-size: var(--fs-num); font-weight: var(--fw-num); line-height: 1.1; color: var(--ink); }
@@ -243,6 +244,9 @@ button:focus-visible, [role="tab"]:focus-visible, summary:focus-visible, .tt-tri
 .tt-items.long { padding-top: var(--sp-1); border-top: 1px solid var(--edge); } .tt-card > .tt-items.long > .tt-item { padding: 3px 0; border: 0; }
 .tt > .tt-card[role] > .tt-items.long > .tt-item > b { color: var(--ink); font-weight: 600; }
 .tt-items.long > .tt-item > .tt-v { color: var(--muted); }
+/* a plain list (satellite names, one sentence each) runs on the same way, close together, so thirty still fit a screen */
+.tt-card > .tt-items > .tt-item:has(> span:empty) { display: block; padding: 2px 0; border: 0; }
+.tt-card .tt-item > span:not([class]) > b { color: var(--ink); font-weight: 600; }
 .tt-note { display: block; margin-top: var(--sp-3); color: var(--muted); }
 /* the small picture: pressed into the card, its few words under it, each at its share of the width */
 .tt-pic { display: block; margin-top: var(--sp-3); padding: var(--sp-3) var(--sp-3) var(--sp-1); border-radius: var(--r-in); background: var(--well); box-shadow: var(--pressed); }
@@ -533,6 +537,8 @@ button:focus-visible, [role="tab"]:focus-visible, summary:focus-visible, .tt-tri
   .calm-card:focus-within .calm-detail { opacity: 1; visibility: visible; transform: translateY(0); transition-delay: 0s; pointer-events: auto; }
   .calm-card:focus-within .calm-scrim { opacity: 1; visibility: visible; pointer-events: auto; transition-delay: 0s; }
 }
+/* the keyboard on a tooltip inside a card opens that tooltip, not the card's window over it; a click or tap still opens the window */
+.calm-card:has(.tt-trigger:focus-visible:not(.calm-detail *)) :is(.calm-detail, .calm-scrim) { opacity: 0; visibility: hidden; pointer-events: none; }
 .sat-card { display: grid; gap: 10px; align-content: start; }
 .sat-head, .sat-sub { display: flex; align-items: center; gap: 10px; justify-content: space-between; }
 .sat-name { font-weight: 600; overflow-wrap: anywhere; }

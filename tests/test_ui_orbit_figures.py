@@ -59,6 +59,11 @@ def drawn(rows):
     return svg_of(slot_belt(rows))
 
 
+def said(html):
+    """A card's rows as read: each name, then its value."""
+    return re.sub(r"</?span[^>]*>", "", html)
+
+
 # --- rows -------------------------------------------------------------------
 
 def test_rows_take_their_state_from_the_longitude_score(navic):
@@ -98,7 +103,7 @@ def test_belt_draws_that_slot_as_an_idle_hollow_ring_labelled_unknown_never_empt
     texts = {t.text: t.get("fill") for t in svg.iter("text")}
     idle = palette.SLOT_COLOURS[palette.SLOT_UNKNOWN]
     assert texts["32.5"] == idle   # the label is the longitude; who owns it and where it is open in its tooltip
-    assert "<b>IRNSS-1F</b> position not known" in slot_belt(navic)
+    assert "<b>IRNSS-1F</b> position not known" in said(slot_belt(navic))
 
 
 def test_last_known_position_of_named_end_of_life_case():
@@ -163,7 +168,7 @@ def test_belt_has_one_svg_with_a_spoken_description(navic):
 
 def test_belt_says_in_its_tooltip_that_the_satellite_left_its_empty_slot(navic):
     svg = drawn(navic)
-    assert "<b>IRNSS-1D</b> gone from this slot" in slot_belt(navic)
+    assert "<b>IRNSS-1D</b> gone from this slot" in said(slot_belt(navic))
     assert not find(svg, "circle", **{"data-sat": "IRNSS-1D"})   # -25.1 is outside the drawn range
     assert find(svg, "circle", **{"data-slot-lon": "111.75", "data-owner": "IRNSS-1D"})[0].get("data-empty") == "true"
 
@@ -171,7 +176,7 @@ def test_belt_says_in_its_tooltip_that_the_satellite_left_its_empty_slot(navic):
 def test_belt_says_when_a_position_is_not_known(navic):
     svg = drawn(navic)
     assert not find(svg, "circle", **{"data-sat": "IRNSS-1F"})
-    assert "IRNSS-1F</b> position not known" in slot_belt(navic)
+    assert "IRNSS-1F</b> position not known" in said(slot_belt(navic))
 
 
 def test_belt_merges_labels_of_satellites_at_the_same_spot(navic):
@@ -201,7 +206,7 @@ def test_belt_shows_an_offset_by_an_ideal_ring_and_an_arrow_and_a_slot_to_confir
     ring = find(svg, "circle", **{"data-slot-lon": "131.5"})[0]
     assert ring.get("data-empty") == "false" and ring.get("stroke") == palette.IDLE   # never called empty
     assert not find(svg, "polygon", **{"data-arrow": "NVS-01"})
-    assert "NVS-01: slot to confirm" in svg.get("aria-label") and "<b>State</b> slot to confirm" in belt
+    assert "NVS-01: slot to confirm" in svg.get("aria-label") and "<b>State</b> slot to confirm" in said(belt)
 
 
 def test_belt_range_comes_from_the_slots():
@@ -243,7 +248,9 @@ def test_3d_colours_satellites_by_state(navic):
 def test_3d_hover_says_every_state_in_words(navic):
     figure = constellation_3d(navic)
     hover = " ".join(" ".join(t.hovertext) for t in traces_by_mode(figure) if t.hovertext is not None)
-    assert "<b>NVS-01</b><br>" in hover and "State</span>  off its slot, 2.08 degrees from its own slot" in hover
+    assert "<b>NVS-01</b><br>" in hover
+    hover = hover.replace("<br>", " ")          # its lines are broken to fit a phone
+    assert "State</span>  off its slot, 2.08 degrees from its own slot" in hover
     assert "<b>IRNSS-1B</b>" in hover and "State</span>  in slot" in hover
     assert "State</span>  left its slot, 136.85 degrees from its own slot" in hover
     unknown = constellation_3d(slot_rows(NAVIC_HEALTH[:1]))   # no position, so only its slot is drawn
