@@ -5,7 +5,7 @@
 # of this checkout, so the test can push commits to it. The tunnel is a stand-in (tests/dry_run_tunnel.py) that carries
 # connections as cloudflared does; a visitor asks for the dashboard through it five times a second from start to end.
 # It proves, in order: setup moves a running single dashboard to two copies; an update; open pages stay on the old copy;
-# what passes visitors on is killed; two updates at once; too little memory, and still too little after the one restart;
+# Home opened on the hour; what passes visitors on is killed; two updates at once; too little memory, and still too little after the one restart;
 # a new copy that lost a score; a page that fails; a version that does not start; a reboot in the middle of a switch; a
 # tunnel that does not connect; the undo, and back again. Visitors are refused only during the restart for memory, the
 # reboot, and for the moment in which what passes them on was killed.
@@ -131,6 +131,21 @@ if [ "$2" = before ]; then
     check "a protection that was missed is put right" test "$(kill_score b)" = -500
 
     check "nobody was refused" nobody_refused
+
+    step "Home is opened on the hour, but never while the updater measures the memory"
+    systemctl stop opengnss-ready.timer   # here only when asked
+    systemctl start opengnss-ready || fail "it did not open Home"
+    check "on its own, it opens Home" test "$(systemctl show -P Result opengnss-ready)" = success
+    mkdir -p /run/systemd/system/opengnss-ready.service.d /run/systemd/system/opengnss-update.service.d
+    printf '[Service]\nExecStart=\nExecStart=/bin/sleep 3\n' | tee /run/systemd/system/opengnss-ready.service.d/slow.conf > /run/systemd/system/opengnss-update.service.d/slow.conf
+    systemctl daemon-reload
+    systemctl start --no-block opengnss-update; sleep 1; systemctl start opengnss-ready || true
+    check "while the updater runs, it skips its turn" test "$(systemctl show -P Result opengnss-ready) $(systemctl show -P ActiveState opengnss-update)" = "exec-condition activating"
+    systemctl start opengnss-update   # joins the one that runs
+    systemctl start --no-block opengnss-ready; sleep 1; systemctl start --no-block opengnss-update; sleep 1
+    check "the updater waits while it runs" test "$(systemctl show -P ActiveState opengnss-ready opengnss-update | xargs)" = "activating inactive"
+    sleep 2; check "and goes on when it has ended" test "$(systemctl show -P ActiveState opengnss-ready opengnss-update | xargs)" = "inactive activating"
+    systemctl start opengnss-update; rm -r /run/systemd/system/opengnss-ready.service.d /run/systemd/system/opengnss-update.service.d; systemctl daemon-reload
 
     step "what passes visitors on stops"
     rm -f /tmp/visitor.log

@@ -160,6 +160,9 @@ def test_home_is_opened_on_the_hour_as_the_deploy_user():
     assert "User=opengnss-deploy" in service and "ConditionPathExists=/opt/opengnss/live.sock" in service
     assert "scripts/open_pages.py /opt/opengnss/live.sock --home-only" in service
     assert "opengnss-ready.timer" in (ROOT / "server/setup.sh").read_text()
+    # It never takes the memory the updater measures: it skips its turn, or the updater waits for its end
+    assert "ExecCondition=" in service and "ActiveState opengnss-update.service" in service and "TimeoutStartSec=" in service
+    assert re.search(r"^After=.*opengnss-ready\.service", (ROOT / "server/opengnss-update.service").read_text(), re.M)
 
 
 def test_history_service_runs_as_deploy_user_with_state_directory_and_credential():

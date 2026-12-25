@@ -8,4 +8,8 @@ Type=oneshot
 User=opengnss-deploy
 MemoryMax=150M
 Nice=10
+# It takes about 35 MB, which could make the updater refuse a version for lack of memory. So it skips its turn while the
+# updater runs, and the updater waits for the end of one that runs already (After= in opengnss-update.service)
+ExecCondition=/bin/sh -c '[ "$$(systemctl show -P ActiveState opengnss-update.service)" != activating ]'
+TimeoutStartSec=150
 ExecStart=/opt/opengnss/current/.venv/bin/python /opt/opengnss/current/scripts/open_pages.py /opt/opengnss/live.sock --home-only
