@@ -533,7 +533,7 @@ button:focus-visible, [role="tab"]:focus-visible, summary:focus-visible, .tt-tri
 @media (prefers-reduced-motion: reduce) { .risk-rules-rule { transition: none; } }
 /* The glossary on the Library (ui/glossary.py): a hairline row per term, its name, its definition, its small picture */
 .gl { margin: 0; }
-.gl-row { display: grid; grid-template-columns: 210px minmax(0, 1fr) 210px; gap: 4px 28px; align-items: start; padding: 14px 0; border-top: 1px solid var(--edge);
+.gl-row { display: grid; grid-template-columns: 210px minmax(0, 1fr) 290px; gap: 4px 28px; align-items: start; padding: 14px 0; border-top: 1px solid var(--edge);
   scroll-margin-top: 96px; border-radius: var(--r-mark); transition: background 300ms ease, box-shadow 300ms ease; }
 .gl-row:first-child { border-top: 0; }
 .gl-row.lit { background: var(--well); box-shadow: 0 0 0 6px var(--well); }   /* the term a link has just brought the reader to */
