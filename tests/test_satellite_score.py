@@ -171,6 +171,18 @@ def test_a_status_is_said_before_the_number_and_the_number_is_never_green(style,
     assert "Healthy" not in tile and status in tile and '"s num ok"' not in tile and 'tile ok"' not in tile
 
 
+@pytest.mark.parametrize("more", [{"value": "not usable"}, {"value": "unknown", "unheard": SILENT}])
+def test_the_compare_tile_shows_no_green_tag_on_a_satellite_that_does_not_work(more):
+    """25 Dec: GSAT0210 was "Not usable" in red with a green "in step" beside it. Where it is stays said, in grey."""
+    def tile(read, words="in step", tone="ok"):
+        return surfaces.tile("GSAT0210", "", 100.0, "Healthy", words, tone, scored=read)
+
+    out = _read(100.0, _loss(0.0), **more)
+    assert 'class="chip idle">in step' in tile(out) and 'chip ok"' not in tile(out)
+    assert 'class="chip bad">off its plane' in tile(out, "off its plane", "bad")   # a fault keeps its colour
+    assert 'class="chip ok">in step' in tile(_read(100.0, _loss(0.0)))
+
+
 def test_the_face_gives_the_reason_when_dependability_is_the_lower_part():
     """IRNSS-1I, 20 Dec: 90 from dependability, while its next manoeuvre was the sentence. The reason is on the face; the
     manoeuvre stays in the card."""
