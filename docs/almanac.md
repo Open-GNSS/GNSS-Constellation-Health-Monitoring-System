@@ -4,7 +4,8 @@ One traceable record of what each source said, what we measured, and what we hol
 Cloudflare D1 database `almanac`, behind one Worker, `opengnss-almanac` (`cloudflare/almanac/`), at
 `https://almanac.opengnss.org`. The schema is [`cloudflare/almanac/migrations/0001_core.sql`](../cloudflare/almanac/migrations/0001_core.sql);
 read its comments first. Migration [`0002_risk.sql`](../cloudflare/almanac/migrations/0002_risk.sql) adds risk for satellites, planes and constellations;
-[`0003_declared_use.sql`](../cloudflare/almanac/migrations/0003_declared_use.sql) adds what a source declares a satellite is used for.
+[`0003_declared_use.sql`](../cloudflare/almanac/migrations/0003_declared_use.sql) adds what a source declares a satellite is used for;
+[`0004_launch_and_life.sql`](../cloudflare/almanac/migrations/0004_launch_and_life.sql) adds its launch day and design life.
 
 - **Engines write assertions** (what a source said or we measured). **The decider writes decisions** (what we hold,
   the rule that chose it, and every assertion it used, beat, or was confirmed or contradicted by).
@@ -59,8 +60,8 @@ or a newer message said it again (`scripts/almanac_status.py` › `starts`, over
 reaches 16 Dec 2026, our first record, means "since at least". A source that dates the value earlier (a notice) still wins.
 
 **A fact a person approves** (`almanac/facts.py`) is a row of a `registry/` table. The job writes it here with its
-source, and pages read it back with `facts.held`, never from the table. With no snapshot, or one from before the kind was
-first written, `held` gives the checkout's own rows. A row taken out of the table is decided unknown.
+source, and pages read it back with `facts.held`, never from the table. What the Almanac has never decided (no snapshot, a
+kind not yet written, a satellite approved since the last run) `held` gives from the checkout's own rows. A row taken out of the table is decided unknown.
 
 **The content check** (`almanac/content_check.py`, last in the job) reads the snapshot just written: one current value per
 satellite and kind, a status for every satellite followed, no PRN, NORAD or COSPAR number held twice, a source and
