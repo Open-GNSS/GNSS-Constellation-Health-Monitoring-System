@@ -20,7 +20,7 @@
         "_drift_score": 100.0,
         "Lon Deviation Score": 100.0,
         "Incl. (°)": 28.98,
-        "Current Drift (°/day)": -0.0145,
+        "Current Drift (°/day)": -0.0149,
         "Lon Slot Deviation (°)": -1.52,
         "EW Maneuvers": 12,
         "NS Maneuvers": 2
@@ -28,14 +28,14 @@
       "IRNSS-1C": {
         "Type": "GEO",
         "Health Status": "🟠 Degraded",
-        "Overall Score": 50.0,
+        "Overall Score": 46.0,
         "_inc_score": 100.0,
         "_maintenance_score": 0.0,
         "_uniformity_score": 0.0,
-        "_drift_score": 100.0,
+        "_drift_score": 80.0,
         "Lon Deviation Score": 0.0,
         "Incl. (°)": 5.0,
-        "Current Drift (°/day)": 0.0089,
+        "Current Drift (°/day)": 0.0166,
         "Lon Slot Deviation (°)": 4.67,
         "EW Maneuvers": 0,
         "NS Maneuvers": 0
@@ -50,7 +50,7 @@
         "_drift_score": 100.0,
         "Lon Deviation Score": 100.0,
         "Incl. (°)": 29.0,
-        "Current Drift (°/day)": -0.0077,
+        "Current Drift (°/day)": -0.0035,
         "Lon Slot Deviation (°)": -1.19,
         "EW Maneuvers": 12,
         "NS Maneuvers": 0
@@ -65,7 +65,7 @@
         "_drift_score": 70.0,
         "Lon Deviation Score": 0.0,
         "Incl. (°)": 5.0,
-        "Current Drift (°/day)": 0.0342,
+        "Current Drift (°/day)": 0.0416,
         "Lon Slot Deviation (°)": 9.02,
         "EW Maneuvers": 8,
         "NS Maneuvers": 0
@@ -80,7 +80,7 @@
         "_drift_score": 85.0,
         "Lon Deviation Score": 66.3,
         "Incl. (°)": 5.1,
-        "Current Drift (°/day)": 0.0184,
+        "Current Drift (°/day)": 0.0255,
         "Lon Slot Deviation (°)": -1.12,
         "EW Maneuvers": 13,
         "NS Maneuvers": 0
@@ -95,7 +95,7 @@
         "_drift_score": 100.0,
         "Lon Deviation Score": 100.0,
         "Incl. (°)": 29.0,
-        "Current Drift (°/day)": -0.0145,
+        "Current Drift (°/day)": -0.0079,
         "Lon Slot Deviation (°)": -1.17,
         "EW Maneuvers": 12,
         "NS Maneuvers": 0
@@ -110,7 +110,7 @@
         "_drift_score": 29.5,
         "Lon Deviation Score": 0.0,
         "Incl. (°)": 5.0,
-        "Current Drift (°/day)": -0.22,
+        "Current Drift (°/day)": -0.2121,
         "Lon Slot Deviation (°)": -26.71,
         "EW Maneuvers": 9,
         "NS Maneuvers": 0
@@ -130,7 +130,7 @@
         "_drift_score": 100.0,
         "Lon Deviation Score": 100.0,
         "Incl. (°)": 41.0,
-        "Current Drift (°/day)": 0.0057,
+        "Current Drift (°/day)": 0.0043,
         "Lon Slot Deviation (°)": 1.49,
         "EW Maneuvers": 10,
         "NS Maneuvers": 0
@@ -145,7 +145,7 @@
         "_drift_score": 90.0,
         "Lon Deviation Score": 100.0,
         "Incl. (°)": 41.0,
-        "Current Drift (°/day)": -0.0497,
+        "Current Drift (°/day)": -0.0492,
         "Lon Slot Deviation (°)": -4.03,
         "EW Maneuvers": 14,
         "NS Maneuvers": 0
@@ -160,7 +160,7 @@
         "_drift_score": 80.0,
         "Lon Deviation Score": 30.2,
         "Incl. (°)": 0.2,
-        "Current Drift (°/day)": 0.0167,
+        "Current Drift (°/day)": 0.0242,
         "Lon Slot Deviation (°)": -2.49,
         "EW Maneuvers": 11,
         "NS Maneuvers": 0
@@ -175,7 +175,7 @@
         "_drift_score": 100.0,
         "Lon Deviation Score": 100.0,
         "Incl. (°)": 41.5,
-        "Current Drift (°/day)": -0.0001,
+        "Current Drift (°/day)": 0.0023,
         "Lon Slot Deviation (°)": -1.47,
         "EW Maneuvers": 10,
         "NS Maneuvers": 0
@@ -190,7 +190,7 @@
         "_drift_score": 85.0,
         "Lon Deviation Score": 78.8,
         "Incl. (°)": 0.3,
-        "Current Drift (°/day)": 0.02,
+        "Current Drift (°/day)": 0.0274,
         "Lon Slot Deviation (°)": 0.78,
         "EW Maneuvers": 4,
         "NS Maneuvers": 0
@@ -207,7 +207,7 @@
         "_drift_score": 50.0,
         "Lon Deviation Score": 0.0,
         "Incl. (°)": 0.3,
-        "Current Drift (°/day)": 0.0185,
+        "Current Drift (°/day)": 0.0261,
         "Lon Slot Deviation (°)": 25.61,
         "EW Maneuvers": 2,
         "NS Maneuvers": 1
@@ -222,7 +222,7 @@
         "_drift_score": 80.0,
         "Lon Deviation Score": 100.0,
         "Incl. (°)": 0.35,
-        "Current Drift (°/day)": 0.0321,
+        "Current Drift (°/day)": 0.0396,
         "Lon Slot Deviation (°)": 0.26,
         "EW Maneuvers": 0,
         "NS Maneuvers": 2
@@ -237,7 +237,7 @@
         "_drift_score": 100.0,
         "Lon Deviation Score": 60.1,
         "Incl. (°)": 0.12,
-        "Current Drift (°/day)": -0.0073,
+        "Current Drift (°/day)": 0.0002,
         "Lon Slot Deviation (°)": -1.33,
         "EW Maneuvers": 12,
         "NS Maneuvers": 1
@@ -252,7 +252,7 @@
         "_drift_score": 100.0,
         "Lon Deviation Score": 87.2,
         "Incl. (°)": 0.5,
-        "Current Drift (°/day)": -0.0022,
+        "Current Drift (°/day)": 0.0054,
         "Lon Slot Deviation (°)": 0.57,
         "EW Maneuvers": 12,
         "NS Maneuvers": 0
@@ -260,14 +260,14 @@
       "BeiDou-3 I1": {
         "Type": "IGSO",
         "Health Status": "🟢 Healthy",
-        "Overall Score": 90.7,
+        "Overall Score": 88.7,
         "_inc_score": 100.0,
         "_maintenance_score": 88.0,
         "_uniformity_score": 100.0,
-        "_drift_score": 100.0,
+        "_drift_score": 90.0,
         "Lon Deviation Score": 58.3,
         "Incl. (°)": 55.0,
-        "Current Drift (°/day)": -0.0209,
+        "Current Drift (°/day)": -0.0306,
         "Lon Slot Deviation (°)": -10.28,
         "EW Maneuvers": 9,
         "NS Maneuvers": 0
@@ -282,7 +282,7 @@
         "_drift_score": 100.0,
         "Lon Deviation Score": 56.0,
         "Incl. (°)": 55.2,
-        "Current Drift (°/day)": -0.0209,
+        "Current Drift (°/day)": -0.0215,
         "Lon Slot Deviation (°)": -10.67,
         "EW Maneuvers": 9,
         "NS Maneuvers": 0
@@ -290,14 +290,14 @@
       "BeiDou-3 I3": {
         "Type": "IGSO",
         "Health Status": "🟢 Healthy",
-        "Overall Score": 87.9,
+        "Overall Score": 85.9,
         "_inc_score": 99.5,
         "_maintenance_score": 84.0,
         "_uniformity_score": 100.0,
-        "_drift_score": 100.0,
+        "_drift_score": 90.0,
         "Lon Deviation Score": 46.7,
         "Incl. (°)": 54.8,
-        "Current Drift (°/day)": -0.0209,
+        "Current Drift (°/day)": -0.0241,
         "Lon Slot Deviation (°)": -12.22,
         "EW Maneuvers": 8,
         "NS Maneuvers": 2

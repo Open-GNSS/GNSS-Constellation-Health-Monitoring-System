@@ -98,17 +98,18 @@ BROADCAST_DLR_SOURCES = (
     ("BKG", "https://igs.bkg.bund.de/root_ftp/IGS/BRDC/{year}/{doy:03d}/BRDM00DLR_S_{year}{doy:03d}0000_01D_MN.rnx.gz"),
     ("ESA GSSC", "ftp://gssc.esa.int/gnss/data/daily/{year}/{doy:03d}/BRDM00DLR_S_{year}{doy:03d}0000_01D_MN.rnx.gz"),
 )
-# BKG's real-time copy of the same broadcast messages (minutes old). Home uses this for broadcast health first,
-# falling back to the daily merged file where the copy has no data.
+# BKG's two live copies of the same broadcast messages. The dashboard and the status engine both take each satellite's
+# health from the newest message in either (analysis/broadcast_orbit.py newest_health), and from the daily merged file
+# only for a satellite neither gives. The real-time copy comes from streams, every 15 minutes, and can miss satellites.
+# The hourly copy comes from the stations' own files, and is the one that can say a satellite was not heard at all.
 BROADCAST_REALTIME_SOURCE = (
     "BKG real-time copy",
     "https://igs.bkg.bund.de/root_ftp/IGS/BRDC/{year}/{doy:03d}/BRDC00WRD_S_{year}{doy:03d}0000_01D_MN.rnx.gz",
 )
-# Constellations whose health stays on the daily file. GLONASS: on 14 Dec 2026 the real-time copy and BKG's finished
-# daily file agreed on every health value for GPS, Galileo, BeiDou, QZSS and NavIC, but not for 4 of 27 GLONASS
-# satellites (R22: healthy in 49 of 49 daily records, unhealthy in 29 of 41 real-time ones). Until we know why, the
-# daily file's word stands for GLONASS.
-BROADCAST_REALTIME_SKIP = ("R",)
+BROADCAST_HOURLY_SOURCE = (
+    "BKG hourly copy",
+    "https://igs.bkg.bund.de/root_ftp/IGS/BRDC/{year}/{doy:03d}/BRDC00WRD_R_{year}{doy:03d}0000_01D_MN.rnx.gz",
+)
 
 # --- The raw-copy archive ---
 

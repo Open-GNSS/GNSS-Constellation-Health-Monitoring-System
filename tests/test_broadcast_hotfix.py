@@ -2,6 +2,7 @@
 import gzip
 import importlib
 import json
+from datetime import date, timedelta
 from pathlib import Path
 
 from ui import palette
@@ -19,6 +20,7 @@ def _home():
 
 class _Reply:
     def __init__(self, status_code=200, content=b"", payload=None):
+        self.headers = {}
         self.status_code = status_code
         self.content = content
         self._payload = payload
@@ -44,14 +46,15 @@ def _fresh_data_module():
 def _orbit_gap_from_fixtures(monkeypatch, daily_json, realtime_rinex=None):
     dashboard_data = _fresh_data_module()
     daily_payload = json.loads((FIXTURES / daily_json).read_text(encoding="utf-8"))
+    monkeypatch.setattr(dashboard_data, "_today", lambda: date.fromisoformat(daily_payload["day"]) + timedelta(days=1))
     compressed = None if realtime_rinex is None else gzip.compress(
         (FIXTURES / realtime_rinex).read_text(encoding="utf-8").encode("ascii")
     )
 
-    def get(url, timeout):
+    def get(url, timeout, headers=None):
         if url == dashboard_data.ORBIT_GAP_URL:
             return _Reply(200, payload=daily_payload)
-        if "BRDC00WRD_S_" in url:
+        if "BRDC00WRD_" in url:
             return _Reply(404) if compressed is None else _Reply(200, content=compressed)
         raise AssertionError(url)
 
@@ -86,9 +89,12 @@ def test_realtime_copy_replaces_broadcast_health_and_marks_source(monkeypatch):
     assert len(gps) == 32 and all(row["health"] == 0 and row["health_from"] == "real-time" for row in gps)
     assert by_signal["J08"]["health"] == 55 and by_signal["J08"]["health_from"] == "real-time"
     assert by_signal["E09"]["health"] == 130 and by_signal["E14"]["health"] == 130 and by_signal["E18"]["health"] == 130
-    # GLONASS stays on the daily file (evidence/settings.py BROADCAST_REALTIME_SKIP): its rows are the daily payload's
-    glonass = [row for signal_id, row in by_signal.items() if signal_id.startswith("R")]
-    assert glonass and all(row["health_from"] == "daily" for row in glonass)
+    glonass = {signal_id: row for signal_id, row in by_signal.items() if signal_id.startswith("R")}
+    # R26's 1 is the bit that means "do not use" (analysis/broadcast_orbit.py _glonass_word). R06, R22 and R23 send a 1
+    # that this file alone does not explain: the daily file's word stands for them, and they are never called silent.
+    assert (glonass["R26"]["health"], glonass["R26"]["health_from"]) == (1, "real-time")
+    assert all(glonass[signal_id]["health_from"] == "daily" and not glonass[signal_id].get("note")
+               for signal_id in ("R06", "R22", "R23"))
     assert payload["broadcast_newest"]["G"] and payload["broadcast_source"]["G"] == "BKG real-time copy"
     assert payload["broadcast_newest"]["J"] == "2026-12-15T12:59:42"   # 13:00:00 QZSS time = GPS time, 18 s ahead of UTC
 
@@ -133,7 +139,7 @@ def test_just_after_midnight_yesterdays_copy_keeps_satellites_from_reading_silen
     today = datetime.now(timezone.utc).date()
     today_tag = f"{today.year}{today.timetuple().tm_yday:03d}0000"
 
-    def get(url, timeout):
+    def get(url, timeout, headers=None):
         if url == dashboard_data.ORBIT_GAP_URL:
             return _Reply(200, payload=daily_payload)
         text = one_record if today_tag in url else full

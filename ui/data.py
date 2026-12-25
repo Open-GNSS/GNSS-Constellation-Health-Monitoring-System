@@ -1,20 +1,20 @@
 """The dashboard's data: one call per constellation, kept until the hour changes, a setting does, or fresh rows arrive."""
 import json
 import os
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from functools import lru_cache
 
 import pandas as pd
 import requests
 import streamlit as st
 
-from analysis.broadcast_orbit import system_time
+from analysis.broadcast_orbit import NOT_IN_FILE, broadcast_at, glonass_word, system_time
 from analysis.history_run import assess_constellation
 from analysis.meo_run import assess_meo
 from config.config import BEIDOU3_SATS, GENERATIONS, MEO_SATS, NAVIK_SATS, QZSS_SATS
 from data import broadcast_live, celestrak, spacetrack
 from data.orbit_history import load_orbit_history
-from evidence.settings import BROADCAST_REALTIME_SKIP, BROADCAST_REALTIME_SOURCE, ORBIT_ALERT_DAYS, ORBIT_STALE_DAYS
+from evidence.settings import BROADCAST_REALTIME_SOURCE, ORBIT_ALERT_DAYS, ORBIT_STALE_DAYS
 from evidence.registry_tables import dashboard_registry_rows, generation_satellites, judged_by_plane
 from ui.age_rule import orbit_age_status
 
@@ -53,34 +53,78 @@ def _published_gap():
 
 
 def orbit_gap():
-    """The published orbit-gap payload, or {} when it cannot be read, with each satellite's broadcast health taken
-    from BKG's real-time copy for every constellation that copy carries, except BROADCAST_REALTIME_SKIP (the daily
-    file's otherwise). Put together on every call, so a copy refreshed behind the page (data/broadcast_live.py) shows
-    at the next click.
-
-    Added: per row "health_from" ("real-time" or "daily"); per constellation letter "broadcast_newest" (the newest
-    record time, "" when there is no broadcast data for it) and "broadcast_source"."""
+    """The published orbit-gap payload with each satellite's newest broadcast health (with_broadcast), or {} when it
+    cannot be read. Put together on every call, so a copy refreshed behind the page (data/broadcast_live.py) shows at
+    the next click."""
     payload = _published_gap()
-    if not payload:
-        return {}
-    live = broadcast_live.statuses()
-    carried = {signal_id[0] for signal_id in live} - set(BROADCAST_REALTIME_SKIP)
+    return with_broadcast(payload, broadcast_live.statuses()) if payload else {}
+
+
+# How old the newest IGS daily broadcast file may be and still say alone that a satellite was not heard: as far back as the
+# job looks for one (scripts/orbit_record_gap.py newest_day).
+DAILY_OLDEST_DAYS = 3
+
+
+def _today():
+    return datetime.now(timezone.utc).date()
+
+
+def with_broadcast(payload, live):
+    """The payload with each satellite's broadcast health from the newest message we have. The page and the status
+    engine (scripts/almanac_status.py) both read it here, so they cannot differ. `live` is
+    data/broadcast_live.py's answer from BKG's two live copies. A satellite they do not give, or whose health they do
+    not give clearly, keeps the daily file's word, unless they cover its constellation for the whole day.
+
+    Added: per row "silent": no navigation message, so not in the live copies, and they cover its constellation for the
+    whole day, or the newest daily file, which held its constellation, has not got it either. That file says so for
+    DAILY_OLDEST_DAYS days alone, and for as long as the live copies hold others of the constellation: a silence already
+    known stands until the satellite is heard. A file that is late, thin or unreadable makes no satellite silent.
+    "last_heard" is then the daily file's day where that file has it. Also "health_from" ("real-time" or "daily"),
+    "broadcast_heard" (when the message was sent, UTC) and, from a live copy, "broadcast_file", "broadcast_sha256" and
+    "health_word" (the health as the file writes it); per constellation letter "broadcast_newest" (the newest record
+    time, "" when there is no broadcast data for it) and "broadcast_source"."""
+    leap = payload.get("leap_seconds")
     rows, newest, source = [], {}, {}
-    for row in payload.get("satellites", []):
-        row, letter = dict(row), (row.get("signal_id") or " ")[0]
-        if letter in carried:
-            status = live.get(row["signal_id"], {})
+    satellites = payload.get("satellites", [])
+    heard_live = {signal_id[0] for signal_id in live["statuses"]}
+    in_daily = {(row.get("signal_id") or " ")[0] for row in satellites if row.get("note") != NOT_IN_FILE}
+    try:
+        recent = (_today() - date.fromisoformat(payload["day"])).days <= DAILY_OLDEST_DAYS
+    except (KeyError, TypeError, ValueError):
+        recent = False
+    for row in satellites:
+        row = dict(row)
+        signal_id = row.get("signal_id") or " "
+        letter, status = signal_id[0], live["statuses"].get(signal_id)
+        absent = row.get("note") == NOT_IN_FILE
+        row["silent"] = not status and (letter in live["judged"] or (
+            absent and letter in in_daily and (recent or letter in heard_live)))
+        if row["silent"] and not absent:
+            row["last_heard"] = payload.get("day")
+        if status and absent:   # heard since, so not missing
+            del row["note"]
+        if (status and status["health"] is not None) or letter in live["judged"]:
+            status = status or {}
             at = status.get("newest")
-            if at and row["signal_id"][0] != "R" and payload.get("leap_seconds") is not None:   # own system time to UTC
-                at -= system_time(at, row["signal_id"], payload["leap_seconds"]) - at
+            if at and letter != "R" and leap is not None:   # own system time to UTC
+                at -= system_time(at, signal_id, leap) - at
             row.update(health=status.get("health"), accuracy_m=status.get("accuracy_m"),
-                       broadcast_newest=at.isoformat() if at else None, health_from="real-time")
+                       broadcast_newest=at.isoformat() if at else None, health_from="real-time",
+                       broadcast_file=status.get("file"), broadcast_sha256=status.get("sha256"),
+                       health_word=status.get("word"))
             if not status:
-                row["note"] = "not in the day's broadcast file"   # the words ui/orbit_age.py matches
+                row["note"] = NOT_IN_FILE
+            toc = status.get("newest")
             source[letter] = BROADCAST_REALTIME_SOURCE[0]
         else:
             row["health_from"] = "daily"
+            if letter == "R" and row.get("health") is not None:   # the daily file gives the word without its second bit
+                health, clear = glonass_word(row["health"])
+                row["health"] = health if clear else None
+            toc = datetime.fromisoformat(row["broadcast_newest"]) if row.get("broadcast_newest") else None
             source.setdefault(letter, payload.get("broadcast_from") or "IGS daily file")
+        if toc:   # a payload with no leap seconds costs 18 s, never the date
+            row["broadcast_heard"] = broadcast_at(toc, signal_id, leap or 0).isoformat()
         if row.get("health") is not None:
             newest[letter] = max(newest.get(letter, ""), str(row.get("broadcast_newest") or payload.get("day") or ""))
         rows.append(row)

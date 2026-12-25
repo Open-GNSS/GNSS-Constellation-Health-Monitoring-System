@@ -21,7 +21,7 @@ from skyfield.api import EarthSatellite, load
 from analysis import commissioning
 from analysis.burn_classes import classify
 from analysis import score_rules
-from analysis.drift_analysis import calculate_longitudinal_drift
+from analysis.drift_analysis import longitudinal_drifts
 from analysis.health_assessment import assess_satellite_health_with_drift
 from analysis.maneuver_detection import detect_navik_maneuvers
 from analysis.mean_longitude import mean_longitude
@@ -80,7 +80,7 @@ def load_orbit_history_as_dataframes(constellation: str, sat_dict: dict, fresh=N
 
         if 'MEAN_MOTION' in df.columns:
             df['MEAN_MOTION'] = df['MEAN_MOTION'].astype(float)
-            df['LonDrift_deg_per_day'] = calculate_longitudinal_drift(df['MEAN_MOTION'])
+        df['LonDrift_deg_per_day'] = longitudinal_drifts(df)
 
         df['type'] = df['INCLINATION'].apply(lambda x: score_rules.orbit_type(x, None))   # GEO or IGSO here; QZO is named in the health step
 

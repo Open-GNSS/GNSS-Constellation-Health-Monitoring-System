@@ -16,7 +16,7 @@ def test_measures_usable_from_operating_status_not_broadcast_flags():
     for sat in sats:
         sat["broadcast"] = "bad"
     measured = system_summary._measures(sats, "Galileo")
-    assert measured["usable"] == (3, 4)
+    assert measured["usable"] == (3, 6)   # in service stands; with no status, its own unhealthy flag says not usable
 
 
 def test_no_snapshot_leaves_usable_none_and_score_unscaled():
@@ -171,18 +171,18 @@ def test_a_set_aside_satellite_in_service_is_listed_as_set_aside_not_by_a_missin
     assert "SAT9: set aside" in html and "SAT9: no score" not in html
 
 
-def test_the_in_service_row_shows_a_set_aside_satellites_status_so_its_squares_match_its_count():
-    """Grok review, 18 Dec: the row's count (usable) includes set-aside satellites, so its squares show their status."""
+def test_the_in_service_row_leaves_a_set_aside_satellite_out_of_its_squares_as_out_of_its_count():
+    """Grok review, 18 Dec: the row's squares are its count's. 25 Dec: a set-aside satellite is in neither."""
     from views import home
     whole = dict(_fixture_wholes()["A"])
     whole["sats"] = [dict(sat, group="set aside" if at == 0 else "GEO", operating_status="in service", state=palette_in(),
                           orbit=True, station=True, clock_steady=True, care=None, score=90.0)
                      for at, sat in enumerate(whole["sats"])]
-    whole.update(burn_record=None, score_parts=[("orbit", 100.0, 1.0)], usable=(4, 4), usable_part=(4, 4, 1.0),
+    whole.update(burn_record=None, score_parts=[("orbit", 100.0, 1.0)], usable=(3, 3), usable_part=(3, 3, 1.0),
                  name="Galileo")
     html = home._heat(whole, 0)
     row = html.split(">in service<", 1)[1].split("says healthy", 1)[0]
-    assert row.count("sg-sq ok") == 4 and "4 of 4" in row
+    assert row.count("sg-sq ok") == 3 and "3 of 3" in row
 
 
 def test_the_counting_line_is_the_loaded_line_with_its_figures_still_to_come():
@@ -264,6 +264,7 @@ def _card_sats():
             + [{**base, "name": "W1", "ok": False, "operating_status": "in service", "group": "set aside",
                 "state": palette.SLOT_LEFT}]
             + [{**base, "name": f"W{at}", "ok": False, "operating_status": "in service", "score": 70.0} for at in (2, 3)]
+            + [{**base, "name": "S1", "ok": False, "operating_status": "unknown", "broadcast": "silent"}]
             + [{**base, "name": "X1", "ok": False, "operating_status": "not usable"}])
 
 
@@ -274,7 +275,7 @@ def test_a_card_has_the_bar_parts_and_no_mark_of_its_own():
     from ui.home_settings import HEADLINE_BAR
     system = {"name": "NavIC", "sats": _card_sats(), "settling": {}, "almanac_read": True}
     split = home._split(system)
-    assert [(kind, count) for kind, _, count in split] == [("ok", 1), ("warn", 3), ("no", 1), ("none", 1)]
+    assert [(kind, count) for kind, _, count in split] == [("ok", 1), ("warn", 3), ("silent", 1), ("no", 1), ("none", 1)]
     assert [meaning for _, meaning, _ in split] == [label for _, label in HEADLINE_BAR]
     assert "set aside" not in [meaning for _, meaning, _ in split]
 
@@ -316,11 +317,11 @@ def test_a_card_foot_sentence_is_shown_whole(monkeypatch):
 
 
 def test_the_score_share_names_its_set():
-    """D1: "4 of 9" beside "In service, by its operator 4 of 4": the share's count says which 4."""
+    """D1: "4 of 9" beside "In service 4 of 4": the share's count says what it counts."""
     from ui import three_measures
     html = three_measures.score_sum({"name": "NavIC", "score": 70, "usable_part": (4, 4, 1.0),
                                      "score_parts": [("clock", 70.0, 1.0)]})
-    assert "4 of 4 with a status" in html
+    assert "In service and not silent" in html and "4 of 4 satellites" in html
 
 
 def test_the_funnel_counts_every_row_of_the_same_satellites():
@@ -364,7 +365,7 @@ def test_grok_review_words_say_one_thing_each():
     assert HEAT_IN_SERVICE[1][None][1] != "no data" and HEAT_IN_SERVICE[1]["unknown"][1] == "no data"
     assert " is unknown" not in Path("ui/components/system_design.py").read_text()
     system = {"name": "NavIC", "score_parts": [("clock", 70.0, 1.0)], "usable": (4, 4), "burn_record": None}
-    assert "4 of 4 with a status" in unescape(home._how_scored(system, 0))
+    assert "in service and not silent: 4 of 4 satellites" in unescape(home._how_scored(system, 0))
 
 
 

@@ -179,7 +179,7 @@ AT = "2026-12-03T18:00:00Z"
 def _status_inputs(nanu_input, health=0):
     return {"dashboard_rows": [{"svn": "G067", "dashboard_name": "NAVSTAR 70"},
                                {"svn": "G081", "dashboard_name": "NAVSTAR 84"}],
-            "left_out_rows": [], "satellites_rows": [], "catalogue_rows": [], "registry_commit_time": AT,
+            "left_out_rows": [], "satellites_rows": [], "catalogue_rows": [], "registry_commit_time": AT, "observed_at": AT,
             "commissioning": {},
             "orbit_gap_bytes": json.dumps({"day": "2026-12-02", "satellites": [
                 {"satellite": "NAVSTAR 70", "health": health}, {"satellite": "NAVSTAR 84", "health": 0}]}).encode(),
@@ -225,7 +225,7 @@ def test_the_nanu_outranks_the_broadcast_flag_and_the_trace_keeps_what_it_beat()
     decisions, indexed = _decide(_status_inputs(_nanu_input(), health=0))   # broadcast says healthy
     decision = decisions[("G067", settings.STATUS_KIND)]
     assert (decision["value"], decision["rule"], decision["rule_version"]) == (
-        "not usable", "rule_2_operator_status", "3")
+        "not usable", "rule_2_operator_status", settings.RULE_VERSION)
     by_id = {row["id"]: row for row in indexed}
     roles = {by_id[inp["assertion"]]["source"]: inp for inp in decision["inputs"]}
     assert roles[settings.NANU_SOURCE]["role"] == "won"

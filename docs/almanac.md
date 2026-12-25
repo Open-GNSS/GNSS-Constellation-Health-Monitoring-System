@@ -17,7 +17,7 @@ read its comments first. Migration [`0002_risk.sql`](../cloudflare/almanac/migra
 | Writer | Runs | Writes | Code |
 |---|---|---|---|
 | Identity sync (token `registry`) | `.github/workflows/almanac-status.yml`, first in every run (after each RINEX check, and by hand): the only identity writer | constellations, planes, slots, blocks, launches, satellites, their PRN, NORAD and COSPAR identifiers, slot periods (only when a slot changed), and the sources. A NORAD or COSPAR number first learned is held from launch; a corrected one is a new dated row. A satellite's block and launch are fixed once written: changing them is a migration | `almanac/identity.py`, `scripts/almanac_identity.py` |
-| Status engine (token `status`) | `.github/workflows/almanac-status.yml`: after each successful RINEX check, and when the clock's watchdog starts it | `operating_status` and `lifecycle_phase` assertions for every tracked satellite, from five sources (below) | `almanac/status.py`, `scripts/almanac_status.py` |
+| Status engine (token `status`) | `.github/workflows/almanac-status.yml`: after each successful RINEX check, and when the clock's watchdog starts it | `operating_status` and `lifecycle_phase` assertions for every tracked satellite, from the sources below | `almanac/status.py`, `scripts/almanac_status.py` |
 | Risk engine (token `risk`) | the same job, after the status decider receipt | projected `risk` assertions for tracked satellites, every registry plane and constellation, including the evidence behind each finding | `almanac/risk.py`, `scripts/almanac_risk.py` |
 | Decider (token `decider`) | the same job, after the status engine's receipt | a decision per entity and kind when its value or rule changed; risk also renews when its evidence changes, and an operating status when the operator's notice behind it (NANU, NAGU number) changes, naming every input's part | `almanac/decider.py` |
 
@@ -27,12 +27,14 @@ delete that branch. `almanac-status.yml` reports to the Healthchecks.io check `a
 **Sources** (`almanac/settings.py` › `SOURCES`): `registry-left-out` (a person's reviewed exclusion, origin
 `person`), `gsc-status` (the European GNSS Service Centre Galileo constellation status page and its NAGU notices,
 origin `operator`), `gps-nanu` (the US Coast Guard Navigation Center's GPS operational advisory and its NANUs, origin
-`operator`), `broadcast-health` (the operator's broadcast health flag in the IGS daily navigation file, via BKG,
-origin `operator`), `commissioning` (our orbit check: new and still moving to its slot, or parked under 30 days, origin
+`operator`), `broadcast-messages` (the operator's broadcast health flag in the satellite's newest messages, from BKG's
+hourly and real-time navigation files, origin `operator`), `broadcast-health` (the same flag in the IGS daily
+navigation file, via BKG, for a satellite the live files do not give, origin `operator`), `commissioning` (our orbit check: new and still moving to its slot, or parked under 30 days, origin
 `opengnss`), `catalogue` (no signal ID today and operations ended, from the IGS metadata and GCAT, origin `gcat`).
 
 **Rules, in written order** (`STATUS_RULES`, `LIFECYCLE_RULES`; version 2 moved the operating-status rules down one for the
-GSC rule; version 3 reads rule 2 for GPS from NAVCEN too; the first rule whose source said something decides):
+GSC rule; version 3 reads rule 2 for GPS from NAVCEN too; version 4 reads rule 3 from each satellite's newest message;
+the first rule whose source said something decides):
 
 | | operating_status | lifecycle_phase |
 |---|---|---|
@@ -46,6 +48,18 @@ GSC rule; version 3 reads rule 2 for GPS from NAVCEN too; the first rule whose s
 Every other assertion about the same satellite and kind is kept as an input: `confirms` or `contradicts` when it
 comes from another origin than the winner's, `beat` when from the same origin (for two operator sources, the beaten
 input's `why` names the rule that outranked it).
+
+**The broadcast flag, and how old a reading may be** (version 4; why, the replay behind it and what is left:
+[keeping-facts-current.md](keeping-facts-current.md)). The page and the status engine take each satellite's flag from
+one place, `ui/data.py` › `with_broadcast`, over `data/broadcast_live.py` (what is read) and
+`analysis/broadcast_orbit.py` › `newest_health` (which message decides). Each satellite has one broadcast assertion a
+run. `observed_at` is when its message was sent, never the file's date, and a live reading's evidence names the
+file, the signal ID, the message's clock reference time and the health word as written; a daily one names the day of
+`orbit_gap.json`. In the live files a message changes a status only when the next one agrees. When they cannot be read, the last broadcast assertion sent
+stands, with its own time, until the daily file has something newer; so does one under 24 hours old when they no longer
+hear the satellite. A satellite is silent when all four live files were read, the hourly one heard its constellation at
+least every 4 hours for a day and none heard it; an older word in the daily file does not bring it back. A broadcast reading older than 72 hours (`settings.MAX_AGE_HOURS`) no longer decides: it
+is kept as a `beat` input that says so, and the next rule decides.
 
 **Unreadable inputs**: an unreadable `orbit_gap.json`, GSC constellation page (a changed table, an unknown status
 word) or active NAGU notice stops the status build (no batch from partial inputs): yesterday's decisions stay, the job
@@ -78,13 +92,22 @@ satellites set aside and says "Operating status not read". The hand-typed list i
 
 **The dashboard** reads only the snapshot (`ui/almanac_status.py`): a satellite counts as healthy only when its
 operating status is in service; "x of y" has one denominator everywhere (Home's cards and bar, Overview's header and
-funnel): every satellite in service, not usable or with no data, how many have no data said beside it (testing, spare
-and retired are outside it); the count
+funnel): every satellite in service, not usable or with no data, how many are silent and how many have no data said
+beside it (testing, spare and retired are outside it); the count
 says how old the status is ("Operating status as of 06:41 UTC", or "Operating status not refreshed; as of …"); each
-satellite's card shows its status, why, and the source. Each constellation's score is scaled by its share in service:
-in service over in service and not usable (no data is in neither), said as "4 of 4 with a status". Home says the count
-once, in one line and a bar of four parts (in service and healthy, in service and not, not usable, no data); each
-constellation's card has the same four parts with the same marks, the amber one's reasons named after it. With no
+satellite's card shows its status, why, and the source. Each constellation's score is scaled by its share in service
+and not silent, out of those in service, not usable and silent (`ui/almanac_status.py` `counts_in_service`), said as
+"4 of 7 satellites". Outside that share: no data, set aside in a graveyard orbit, still moving to its slot, and flown as a
+test (`evidence/registry_settings.py` `REGISTRY_TEST_BLOCKS`). **Silent** (`ui/data.py` `with_broadcast`) is a satellite a
+source says is in use (operating status in service or not usable, or a row in `registry/in_use.csv`) with no
+navigation message in BKG's live copies, when they cover its constellation for the whole day; when they do not, nor in the
+newest IGS daily broadcast file, which held its constellation. That file says so alone for 3 days, and for as long as the
+live copies hold others of the constellation: a silence already known stands until the satellite is heard. A
+file that is late, unreadable or a few hours long makes no satellite silent. A silent satellite scores 0 itself. One with no
+navigation message that no source says is in use is no data: no score, and outside the share. The daily
+check says since when, from the archived daily checks (`last_heard`, `watched_from`). Home says the count
+once, in one line and a bar of five parts (in service and healthy, in service and not, silent, not usable, no data); each
+constellation's card has the same five parts with the same marks, the amber one's reasons named after it. With no
 snapshot at all it says
 "Operating status not read" and applies no status.
 

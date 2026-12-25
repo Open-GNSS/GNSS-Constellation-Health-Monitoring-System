@@ -51,7 +51,11 @@ def title(measured):
         return f"{head}: {', '.join(passing)}"
     if worst[0] == "usable":
         n, of = measured["usable"]
-        failing = ns.FAIL[kind]["usable"].format(name=measured["name"], n=of - n, of=of)
+        silent = sum(sat.get("broadcast") == "silent" and sat.get("operating_status") != "not usable"
+                     for sat in measured["sats"] if almanac_status.counts_in_service(sat) is False)
+        marked = of - n - silent
+        failing = (ns.FAIL_BOTH if marked and silent else ns.FAIL_SILENT if silent else ns.FAIL_MARKED).format(
+            marked=marked, silent=silent, of=of)
     elif (kind, worst[0]) == ("plane", "station"):   # every one the funnel shows out, not only those its spacing judges
         inside = [sat for sat in measured["sats"] if almanac_status.inside(sat.get("operating_status"))]
         why = Counter(_off_plane(sat) for sat in inside if sat["state"] == palette.SLOT_OFF)
@@ -89,7 +93,7 @@ def funnel(measured, result):
     says = ns.FUNNEL_SAYS
     tracked = [("ok", says["tracked"])] * len(columns)
     scored = ([("ok", says["scored"]) if s.get("score") is not None else
-               ("drop", ", ".join([says["no_score"], *(s.get("unjudged") or ())[1:]])) for s in sats]   # and why, when known
+               ("drop", s.get("no_data_says") or ", ".join([says["no_score"], *(s.get("unjudged") or ())[1:]])) for s in sats]   # and why, when known
               + [("drop", says["set_aside"])] * len(set_aside)
               + [("drop", says["new"].format(date=moving[n])) for n in columns[len(sats) + len(set_aside):]])
     gone = [("out", says["earlier"])] * (len(columns) - len(sats))
@@ -98,6 +102,8 @@ def funnel(measured, result):
         if s.get("score") is None:
             return "out", says["earlier"]
         state, status = s.get("state"), s.get("operating_status")
+        if state == palette.SLOT_IN and almanac_status.is_silent(s):
+            return "drop", says["silent"].format(placed=says["in"][kind])
         if state == palette.SLOT_IN and not almanac_status.placed(status, True):
             return "drop", says["not_in_service"].format(placed=says["in"][kind], status=OPERATING_WORDS.get(status, status))
         return {palette.SLOT_IN: ("ok", says["in"][kind]),
@@ -110,7 +116,7 @@ def funnel(measured, result):
             return "ok", says["healthy"].format(score=score)
         if reached != "ok":
             return "out", says["earlier"]
-        if score is not None and score >= ns.HEALTHY_FROM and s.get("broadcast") in ("bad", "silent"):
+        if score is not None and score >= ns.HEALTHY_FROM and s.get("broadcast") == "bad":
             return "drop", says["unflagged"]
         return "drop", says["low"].format(score="none" if score is None else score, low=ns.HEALTHY_FROM)
 

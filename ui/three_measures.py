@@ -13,10 +13,10 @@ from ui.overview_settings import PART_TERMS, STATE_CLASS, TILE_CHECKS
 MEASURES = [("orbit", "Orbit kept"), ("station", "Station held"), ("clock", "Clock steady"), ("care", "Burn record")]
 # The table's columns: (heading, one plain line), by how the constellation is judged.
 STATION_LINE = {"slot": "in its slot and not drifting", "plane": "in step with its plane"}
-FLAG = {"ok": ("healthy", "ok"), "bad": ("unhealthy", "bad"), "silent": ("not in the broadcast file", "idle"),
+FLAG = {"ok": ("healthy", "ok"), "bad": ("unhealthy", "bad"), "silent": ("silent: no navigation message", "bad"),
         None: ("not read", "idle")}
-USABLE_LABEL = "In service, by its operator"
-USABLE_COUNT = "{ok} of {judged} with a status"   # the share's own set: a satellite with no data is in neither
+USABLE_LABEL = "In service and not silent"
+USABLE_COUNT = "{ok} of {judged} satellites"   # the share's own set (ui/almanac_status.py counts_in_service)
 
 
 def _chip(words, count, of):
@@ -245,7 +245,8 @@ def _care(sat):
 def _clock(sat):
     clock = sat.get("clock")
     if not clock or sat["clock_steady"] is None:
-        return _cell("not in the broadcast file" if sat["broadcast"] in (None, "silent") else "too few messages", "idle")
+        return _cell("no navigation message" if sat["broadcast"] == "silent" else "not in the broadcast file"
+                     if sat["broadcast"] is None else "too few messages", "idle")
     return _cell("steady" if sat["clock_steady"] else "stepped", "ok" if sat["clock_steady"] else "bad",
                  should=f"up to {limits.CLOCK_STEADY_NS:g} ns",
                  note=f"largest step {clock['largest_step_ns']:,.1f} ns · typical {clock['typical_step_ns']:.2f} ns · "
@@ -268,7 +269,7 @@ def tile_checks(summary):
     for sat in summary["sats"]:
         checks = ([("orbit", _judged(sat, "orbit", kind, "kept", "not kept", labels)),
                    ("station", _station(sat, kind, labels)), ("clock", _clock(sat))]
-                  + [("burns", _care(sat))] * burns + [("flag", _cell(*FLAG[sat["broadcast"]]))])
+                  + [("burns", _care(sat))] * burns + [("flag", _cell(*(FLAG[sat["broadcast"]] if not sat.get("no_data_says") else ("no navigation message", "idle"))))])
         out[sat["name"]] = [{
             "key": key,
             "label": TILE_CHECKS[key][0],

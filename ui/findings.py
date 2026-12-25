@@ -7,6 +7,7 @@ A finding: {rule, system, line, numbers, pair, size, about, explained}. `pair` i
 """
 from statistics import median
 
+from evidence.settings import BROADCAST_REALTIME_SOURCE
 from ui import orbit_age, reveal
 from ui.home_settings import EXPLAINED, ODD_NEEDS, ODD_SPREAD_FLOOR, ODD_SPREADS, RULES, SLOT_LISTED_APART_DEG
 from ui.limits import CLOCK_STEADY_NS
@@ -57,11 +58,13 @@ def silent(summary):
     of the navigation messages its ground stations received that day."""
     counted = [sat for sat in summary["sats"] if sat["broadcast"] is not None and sat["group"] != "set aside"]
     missing = [sat["name"] for sat in counted if sat["broadcast"] == "silent"]
+    files = f"the IGS daily file of {_day(summary.get('broadcast_day'))}"   # both were read (ui/data.py orbit_gap)
+    files += " or BKG's live copies" if summary.get("broadcast_source") == BROADCAST_REALTIME_SOURCE[0] else ""
     return _each("silent", summary["name"], missing, lambda names: _finding(
         "silent", summary["name"],
-        f"{reveal.count(len(names), 'tracked satellite')} not in the broadcast file",
-        f"{_names(names)} · {len(counted) - len(missing)} of {len(counted)} tracked are in {_broadcast_source(summary)}, "
-        "which holds the navigation messages the stations received",
+        f"{reveal.count(len(names), 'tracked satellite')} with no navigation message",
+        f"{_names(names)} · {len(counted) - len(missing)} of {len(counted)} tracked are in {files}, "
+        "which hold the navigation messages the stations received",
         (("tracked here", len(counted)), ("in the broadcast file", len(counted) - len(missing))),
         len(names) / len(counted), names))
 
