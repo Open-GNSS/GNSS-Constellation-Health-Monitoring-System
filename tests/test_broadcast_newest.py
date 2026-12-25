@@ -344,6 +344,31 @@ def test_a_satellite_only_the_hourly_file_heard_keeps_its_health_when_the_real_t
     assert live.read(now, before)[0]["statuses"]["I11"]["health"] == 0
 
 
+def test_the_last_readings_health_holds_when_the_files_left_hear_the_satellite_but_not_its_health(engine):
+    """With today's hourly file refused, only one of the two messages that agreed is still inside the 24 hours."""
+    others = lambda day, hours: hourly("I09", at(day, 0), hours)
+    engine.files = {(HOURLY, YESTERDAY): navigation(*others(23, 24), *hourly("I11", at(23, 22), 2)),
+                    (REALTIME, YESTERDAY): navigation(*others(23, 24)),
+                    (HOURLY, TODAY): navigation(*others(24, 22)), (REALTIME, TODAY): navigation(*others(24, 23))}
+    now = datetime(2026, 12, 24, 22, 4, tzinfo=timezone.utc)
+    before = live.read(now, (live.NOTHING, now))
+    del engine.files[HOURLY, TODAY]
+    live._files.clear()
+    assert (before[0]["statuses"]["I11"]["health"], live.read(now, before)[0]["statuses"]["I11"]["health"]) == (0, 0)
+
+
+@pytest.mark.parametrize("refused", [None, (HOURLY, TODAY)])
+def test_a_gps_message_dated_ahead_of_the_clock_still_ends_the_day_when_the_hourly_file_is_refused(engine, refused):
+    """GPS sends the message of 00:00 from 22:00 on: G02, last heard with one of 23:30 the day before, is silent."""
+    others = lambda day, hours: hourly("G01", at(day, 0), hours)
+    engine.files = {(HOURLY, YESTERDAY): navigation(*others(23, 24), record("G02", at(23, 23), 0), record("G02", at(23, 23, 30), 0)),
+                    (REALTIME, YESTERDAY): navigation(*others(23, 24)),
+                    (HOURLY, TODAY): navigation(*others(24, 25)), (REALTIME, TODAY): navigation(*others(24, 25))}
+    engine.files.pop(refused, None)
+    now = datetime(2026, 12, 24, 22, 4, tzinfo=timezone.utc)
+    assert "G02" not in live.read(now, (live.NOTHING, now))[0]["statuses"]
+
+
 def test_a_satellite_heard_again_is_not_silent_though_a_file_is_refused(engine):
     others = lambda day, hours: hourly("I09", at(day, 0), hours)
     engine.files = {(HOURLY, YESTERDAY): navigation(*others(23, 24)),

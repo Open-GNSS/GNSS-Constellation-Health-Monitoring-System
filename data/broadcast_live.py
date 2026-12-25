@@ -120,8 +120,9 @@ def read(now, before):
     if len(copies) < len(addresses):
         for signal_id, row in before[0]["statuses"].items():
             # What the last reading heard holds, for the hours a reading may be served past the day a message counts.
+            ours = found.get(signal_id)
             if row["newest"] > clock - HEARD_WITHIN - OLDEST and (
-                    signal_id not in found or row["newest"] > found[signal_id]["newest"]):
+                    not ours or row["newest"] > ours["newest"] or (ours["health"] is None and row["health"] is not None)):
                 found[signal_id] = row
         # The file not read may be the one that heard a satellite, so none is newly called silent.
         heard = {signal_id[0] for signal_id in found}

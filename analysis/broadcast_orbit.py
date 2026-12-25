@@ -202,8 +202,8 @@ def newest_health(files, now, whole=(), end=None):
     A satellite's own newest message decides, whichever file carries it. Its file's date never does, so an old record
     in a new file stays old. Two rules keep one odd message from changing a satellite's health:
     - the message before it must say the same (usable or not), so a change shows from its second message on;
-    - it must be from the 24 hours before its constellation's newest message (HEARD_WITHIN), or before `end` where one
-      is given: when today's whole file could not be read, how new its messages are is not known.
+    - it must be from the 24 hours before its constellation's newest message (HEARD_WITHIN), or before `end` where that
+      is later: when today's whole file could not be read, how new its messages are is not known.
     A satellite that was heard, but with no two clear messages in a row that agree, has health None: we heard it, and it
     has not told us its health.
     A message dated after `now` (naive UTC) is a wrong date, and is left out: it would make every other look old.
@@ -228,7 +228,9 @@ def newest_health(files, now, whole=(), end=None):
     for signal_id, messages in found.items():
         # Late or silent is told by the constellation, not by the clock, and by a whole file's own newest message
         # where there is one: the real-time copy may be hours ahead of it.
-        last = end or whole_ends.get(signal_id[0]) or ends.get(signal_id[0])
+        last = whole_ends.get(signal_id[0]) or ends.get(signal_id[0])
+        if end:
+            last = max(end, ends.get(signal_id[0], end))
         recent = sorted((at for at in messages if at > last - HEARD_WITHIN), reverse=True)
         clear = [at for at in recent if messages[at]["clear"]]
         if recent:   # heard, whatever its messages say
