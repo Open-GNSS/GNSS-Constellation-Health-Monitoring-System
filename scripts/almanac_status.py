@@ -194,7 +194,8 @@ def _commissioning(dashboard, satellites):
                         raise ValueError(f"{name}: non-finite orbital elements")
                     epochs.append(epoch)
                     rows.append({"satellite": name, "EPOCH": epoch, "ECCENTRICITY": eccentricity,
-                                 "MEAN_MOTION": motion, "LonDrift_deg_per_day": calculate_longitudinal_drift(motion)})
+                                 "MEAN_MOTION": motion, "LonDrift_deg_per_day": calculate_longitudinal_drift(
+                                     record.get("TLE_LINE1"), record.get("TLE_LINE2"))})
                 rows_by_name[name] = rows
             # The dashboard's own test of "new and on its way" and "parked under SETTLING_DAYS", judged at the newest
             # record in this history (never the clock, so a rerun over the same files builds the same batch).

@@ -4,8 +4,7 @@ Physical constants live in analysis/forecast_settings.py (Soop, Handbook of Geos
 OUR CHOICE: a first proposal, each to be confirmed by the team.
 """
 
-# Where the satellite is and how fast it drifts now: a fit to the newest element sets, never the mean-motion formula
-# (that one carries the Earth's flattening, J2, as a bias).
+# Where the satellite is and how fast it drifts now: a fit to the newest element sets.
 FIT_DAYS = 7                    # use the element sets of the last this many days ...
 FIT_MIN_RECORDS = 3             # ... at least this many, since its last east-west burn ...
 FIT_MIN_SPAN_DAYS = 1.5         # ... spread over at least this long, else the look ahead waits ("settling")

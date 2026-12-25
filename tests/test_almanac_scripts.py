@@ -1,6 +1,7 @@
 """No-network writer integration: durable build, receipts, snapshot guards and recovery."""
 
 from copy import deepcopy
+from datetime import datetime, timezone
 import hashlib
 import json
 from pathlib import Path
@@ -13,6 +14,7 @@ from almanac import client, identity, settings, snapshot
 from analysis import commissioning
 from scripts import almanac_identity as identity_script
 from scripts import almanac_status as script
+from tests.fixtures.make_orbit_history import _tle_lines
 
 AT = "2026-12-16T06:00:00Z"
 RAW = b'{"day":"2026-12-15","satellites":[{"satellite":"GSAT0201","signal_id":"E01","health":0}]}\n'
@@ -23,6 +25,13 @@ def input_data(raw=RAW):
                                 {"svn": "G080", "dashboard_name": "NAVSTAR 83"}],
             "left_out_rows": [], "satellites_rows": [], "catalogue_rows": [], "commissioning": {},
             "registry_commit_time": AT, "orbit_gap_bytes": raw, "observed_at": AT}
+
+
+def orbit_record(epoch, motion, ecc=0.001):
+    """One history record of a satellite making `motion` turns a day, with the element set its drift is read from."""
+    when = datetime.fromisoformat(epoch).replace(tzinfo=timezone.utc)
+    one, two = _tle_lines(56759, when, 5.0, 100.0, 0.0, 50.0, motion, ecc)
+    return {"EPOCH": epoch, "ECCENTRICITY": ecc, "MEAN_MOTION": motion, "TLE_LINE1": one, "TLE_LINE2": two}
 
 
 class FakeAPI:
@@ -299,10 +308,20 @@ def test_malformed_history_names_the_file(monkeypatch, tmp_path, raw):
         script._commissioning([], [])
 
 
+def test_one_record_without_an_element_set_does_not_stop_the_batch(monkeypatch, tmp_path):
+    bare = {k: v for k, v in orbit_record("2026-12-15T00:00:00", 1.0027).items() if not k.startswith("TLE_LINE")}
+    path = tmp_path / "history.json"
+    path.write_text(json.dumps({"satellites": {"NVS-03": [bare, orbit_record("2026-12-16T00:00:00", 1.0027)]}}))
+    monkeypatch.setattr(settings, "HISTORY_SYSTEMS", {"NavIC": "NavIC"})
+    monkeypatch.setattr(script, "get_data_file_path", lambda *args: path)
+    script._commissioning([{"svn": "I012", "dashboard_name": "NVS-03"}],
+                          [{"svn": "I012", "sat_id": "2023-076A", "system": "NavIC"}])
+
+
 def test_commissioning_reads_raw_history_derives_drift_and_uses_newest_epoch(monkeypatch, tmp_path):
     path = tmp_path / "history.json"
-    records = [{"EPOCH": "2026-12-15T01:02:03.123", "ECCENTRICITY": 0.7, "MEAN_MOTION": 2.0},
-               {"EPOCH": "2026-12-16T03:04:05+00:00", "ECCENTRICITY": 0.001, "MEAN_MOTION": 1.0027379}]
+    records = [orbit_record("2026-12-15T01:02:03.123", 2.0, ecc=0.7),
+               orbit_record("2026-12-16T03:04:05+00:00", 1.0027379)]
     path.write_text(json.dumps({"satellites": {"NVS-03": records}}))
     monkeypatch.setattr(script, "get_data_file_path", lambda *args: path)
     stages, epochs = script._commissioning([{"svn": "I012", "dashboard_name": "NVS-03"}],
@@ -375,7 +394,7 @@ def test_a_satellite_parked_for_a_year_is_not_commissioning_and_a_new_one_on_its
     """stage() only sorts satellites moving_to_slot or settling_in already picked; asked about a long-parked one it
     answers "newly parked". With the 17 Dec 2026 files it marked 24 settled BeiDou, NavIC and QZSS satellites testing."""
     def record(day, motion, ecc=0.001):
-        return {"EPOCH": f"2026-{day}T00:00:00", "ECCENTRICITY": ecc, "MEAN_MOTION": motion}
+        return orbit_record(f"2026-{day}T00:00:00", motion, ecc)
     settled = [record(f"{m:02d}-01", 1.0027) for m in range(1, 13)]
     new = [record("11-20", 2.5, ecc=0.7), record("12-10", 1.05), record("12-16", 1.05)]   # transfer, then drifting
     path = tmp_path / "navic.json"
@@ -392,8 +411,7 @@ def test_a_satellite_parked_for_a_year_is_not_commissioning_and_a_new_one_on_its
 def test_a_satellite_only_in_sightings_is_seen_by_the_commissioning_check(monkeypatch, tmp_path):
     """NVS-03 was listed only in sightings.csv (stand-in SVN I-101228) before the IGS file named it."""
     path = tmp_path / "history.json"
-    new = [{"EPOCH": "2026-11-20T00:00:00", "ECCENTRICITY": 0.7, "MEAN_MOTION": 2.5},
-           {"EPOCH": "2026-12-16T00:00:00", "ECCENTRICITY": 0.001, "MEAN_MOTION": 1.05}]
+    new = [orbit_record("2026-11-20T00:00:00", 2.5, ecc=0.7), orbit_record("2026-12-16T00:00:00", 1.05)]
     path.write_text(json.dumps({"satellites": {"NVS-03": new}}))
     monkeypatch.setattr(settings, "HISTORY_SYSTEMS", {"NavIC": "NavIC"})
     monkeypatch.setattr(script, "get_data_file_path", lambda *args: path)
@@ -540,7 +558,7 @@ def test_parked_under_thirty_days_is_commissioning_and_over_is_not(monkeypatch, 
     from datetime import datetime, timedelta
     parked = datetime(2026, 12, 16) - timedelta(days=days)
     def at(when, motion, ecc=0.001):
-        return {"EPOCH": when.strftime("%Y-%m-%dT%H:%M:%S"), "ECCENTRICITY": ecc, "MEAN_MOTION": motion}
+        return orbit_record(when.strftime("%Y-%m-%dT%H:%M:%S"), motion, ecc)
     records = [at(parked - timedelta(days=30), 2.5, ecc=0.7), at(parked - timedelta(days=1), 1.05), at(parked, 1.0027),
                at(datetime(2026, 12, 16), 1.0027)]
     path = tmp_path / "history.json"

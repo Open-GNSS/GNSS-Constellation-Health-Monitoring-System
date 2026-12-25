@@ -149,8 +149,8 @@ def fetch_and_classify_satellite(norad_id: int, start_date: str, end_date: str,
     # Calculate longitudinal drift
     if 'MEAN_MOTION' in df.columns:
         df['MEAN_MOTION'] = df['MEAN_MOTION'].astype(float)
-        from analysis.drift_analysis import calculate_longitudinal_drift
-        df['LonDrift_deg_per_day'] = calculate_longitudinal_drift(df['MEAN_MOTION'])
+    from analysis.drift_analysis import longitudinal_drifts
+    df['LonDrift_deg_per_day'] = longitudinal_drifts(df)
 
     # Classify satellite type
     df['type'] = df['INCLINATION'].apply(
