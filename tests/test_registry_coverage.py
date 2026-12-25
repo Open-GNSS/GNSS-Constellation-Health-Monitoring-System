@@ -88,5 +88,6 @@ def test_a_constellation_with_lost_clocks_says_so_and_others_say_nothing():
         assert "SpectraTime" in marks[row["name"]] and "as widely reported" in marks[row["name"]]
     help_words = str(home_settings.HOW)
     assert "SpectraTime" in help_words and "as widely reported" in help_words and "Swarajya, 11 Apr 2026" in help_words   # Home says it too
+    assert all(f"{row['name']}: {row['what']}" in help_words for row in lost if "," in row["what"])   # as the registry has it
     assert "cheap" not in line.lower()
     assert clock_record("GPS") is None and three_measures.record_line("GPS") == "" and three_measures.clock_marks("GPS") == {}

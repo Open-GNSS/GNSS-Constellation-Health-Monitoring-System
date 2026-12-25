@@ -574,7 +574,7 @@ def test_every_burn_is_grouped_under_its_satellite_in_the_timelines_order():
     assert names and names == [name for name in rows if name in names]
     for group in burn_list.split('<div class="bl-sat">')[1:]:   # each header's count is the burns under it
         said = int(group.split('class="muted">')[1].split(" burn")[0])
-        assert group.count('<div class="bl-row">') == said
+        assert group.count('class="bl-row"') == said
 
 
 @pytest.mark.parametrize("page, scope, comparing", [("Station-keeping", "NavIC", True), ("Geometry", "NavIC", True),
