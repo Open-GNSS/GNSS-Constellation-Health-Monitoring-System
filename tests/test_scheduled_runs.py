@@ -1,6 +1,8 @@
 """Scheduled runs: a failed download is tried again, never faster than the source allows, and every run
 leaves one line in the run log. No network: replies are canned; the clock is frozen."""
+import subprocess
 import sys
+import textwrap
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 import re
@@ -344,3 +346,26 @@ def test_a_miss_with_no_good_download_before_it_fails_the_run(monkeypatch, tmp_p
 def test_an_allowed_miss_is_a_healthchecks_log_event_not_a_failure_or_a_success():
     ping = ARCHIVE_WORKFLOW.split("- name: Tell Healthchecks.io how the run went", 1)[1].split("\n  publish-news:", 1)[0]
     assert f'*"{archive.ONE_MISS_WORDS}"*' in ping and "OUTCOME=log" in ping
+
+
+def _archive_step(name):
+    """(one step of archive.yml as text, the command it runs)"""
+    step = ARCHIVE_WORKFLOW.split(f"- name: {name}\n", 1)[1].split("\n      - ", 1)[0]
+    command = step.split("        run: ", 1)[1]
+    return step, textwrap.dedent(command.removeprefix("|\n"))
+
+
+def test_a_check_that_breaks_publishes_the_orbits_rather_than_holding_them_back(tmp_path):
+    """The step's own command, with a python that fails: both publish jobs then run, as on any ordinary day."""
+    (tmp_path / "python").write_text("#!/bin/sh\nexit 1\n")
+    (tmp_path / "python").chmod(0o755)
+    env = {"PATH": f"{tmp_path}:/usr/bin:/bin", "GITHUB_OUTPUT": str(tmp_path / "out")}
+    _, command = _archive_step("Is a new orbit copy or a new count of Home due?")
+    subprocess.run(["bash", "-e", "-c", command], env=env, check=True)
+    assert (tmp_path / "out").read_text().split() == ["orbits_changed=true", "home_due=true"]
+
+
+def test_a_fetch_run_that_broke_turns_the_job_red():
+    step, command = _archive_step("Fail if the fetch run broke or a graded source could not be fetched")
+    assert "if: steps.fetch.outcome == 'failure'" in step
+    assert subprocess.run(["bash", "-e", "-c", command], capture_output=True).returncode == 1

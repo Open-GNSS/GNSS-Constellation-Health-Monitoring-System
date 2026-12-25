@@ -84,6 +84,15 @@ def test_satcat_timeout_is_tried_again_before_the_build_stops(monkeypatch):
     assert rows == [{"NORAD_CAT_ID": "41550", "LAUNCH_DATE": "2016-05-24"}] and len(calls) == 2 and waits
 
 
+@pytest.mark.parametrize("status", [429, 503])
+def test_a_busy_satcat_is_asked_again(monkeypatch, status):
+    job, waits = script(), []
+    answers = iter([SimpleNamespace(status_code=status), reply("NORAD_CAT_ID,LAUNCH_DATE\n41550,2016-05-24\n")])
+    monkeypatch.setattr(requests, "get", lambda url, **kwargs: next(answers))
+    monkeypatch.setattr(job.time, "sleep", waits.append)
+    assert job._satcat({"41550"})[0] == [{"NORAD_CAT_ID": "41550", "LAUNCH_DATE": "2016-05-24"}] and len(waits) == 1
+
+
 def test_satcat_still_unreachable_after_every_try_stops_the_build(monkeypatch):
     job = script()
     calls = []
@@ -230,6 +239,33 @@ def test_reads_status_receipt_snapshot_not_pointer_or_later_risk_receipt(monkeyp
     read = job.read_inputs(tmp_path / "risk", Path(__file__).parent / "fixtures/risk_orbits.json")
     assert seen == [(8, "a" * 64)]
     assert read["design_life_rows"] and read["satellites_rows"] and read["orbit_rows"]
+
+
+@pytest.mark.parametrize("order", [1, -1])
+def test_risk_reads_the_newest_statuses_decided(monkeypatch, tmp_path, order):
+    """An outage decided at 14:00 must reach the score made at 14:05, not the statuses of the week before."""
+    job, seen = ready_inputs(monkeypatch)
+    sent = [({"idempotency_key": f"decider:status-run-{run}"}, {"run_id": run, "snapshot": {"version": run, "sha256": "a" * 64}})
+            for run in (3, 12)]
+    monkeypatch.setattr(client, "sent", lambda root: sent[::order])
+    job.read_inputs(tmp_path / "risk", Path(__file__).parent / "fixtures/risk_orbits.json")
+    assert [version for version, _ in seen] == [12]
+
+
+@pytest.mark.parametrize("change", ["nothing", "the rule version", "a rule's words", "the registry"])
+def test_a_changed_rule_or_registry_is_sent_again(monkeypatch, tmp_path, change):
+    """The Almanac keeps one batch per key: with the change left out of the key, the old decisions stay."""
+    job = script()
+    monkeypatch.setattr(job, "read_inputs", lambda *args: deepcopy(inputs()))
+    key = lambda: json.loads(job.build(tmp_path / "risk", tmp_path / "orbits.json").read_bytes())["idempotency_key"]
+    before = key()
+    if change == "the rule version":
+        monkeypatch.setattr(settings, "RULE_VERSION", "another")
+    elif change == "a rule's words":
+        monkeypatch.setattr(settings, "RISK_FINDING_RULES", {**settings.RISK_FINDING_RULES, "S0": "another"})
+    elif change == "the registry":
+        monkeypatch.setattr(status_script, "_git", lambda *args: "another commit")
+    assert (key() == before) is (change == "nothing")
 
 
 @pytest.mark.parametrize("table", ["dashboard_satellites.csv", "satellites.csv", "sightings.csv", "design_life.csv", "bus_budgets.csv"])

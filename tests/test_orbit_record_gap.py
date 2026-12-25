@@ -5,6 +5,8 @@ from datetime import date, datetime, timezone
 from pathlib import Path
 
 import numpy as np
+import pytest
+import requests
 from skyfield.api import EarthSatellite
 from skyfield.framelib import itrs
 
@@ -186,6 +188,27 @@ def test_the_file_comes_from_the_next_source_when_the_first_times_out(monkeypatc
     assert orbit_record_gap.json_payload(day, "2026-11-19T06:00:00Z", [], source="Second")["broadcast_from"] == "Second"
     orbit_record_gap.download(date(2026, 11, 17))   # the source that timed out is not asked again in this run
     assert [url.split("/")[2] for url in asked] == ["first.example", "second.example", "second.example"]
+
+
+@pytest.mark.parametrize("fault", [requests.ConnectTimeout("timed out"), requests.ConnectionError("refused"),
+                                   _Reply(503, b"an error page")], ids=["timeout", "refused", "503"])
+def test_any_fault_at_the_first_source_leaves_the_second_to_give_the_file(monkeypatch, fault):
+    """The coverage and position-error jobs read their files through this one."""
+    monkeypatch.setattr(orbit_record_gap, "_UNREACHABLE", set())
+
+    asked = []
+
+    def get(url, timeout):
+        asked.append(url.split("/")[2])
+        if asked[-1] == "second.example":
+            return _Reply(200, b"the file")
+        if isinstance(fault, Exception):
+            raise fault
+        return fault
+
+    monkeypatch.setattr(requests, "get", get)
+    assert orbit_record_gap.fetch_first(TWO_SOURCES, year=2026, doy=351) == ("Second", b"the file")
+    assert asked == ["first.example", "second.example"]
 
 
 def test_no_source_giving_the_file_says_what_each_one_answered(monkeypatch, tmp_path):
