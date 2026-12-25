@@ -300,6 +300,7 @@ def test_the_plane_strip_marks_each_satellite_as_its_tile(reading, galileo):
     drift = {"rate": 0.0, "offset": 0.0, "offset_limit": 2, "gap": None, "gap_limit": 2}
     card = unescape(meo_overview._plane_card("A", galileo["rows"], drift, scored))
     assert card.count('class="sbelt-spot"') == 3   # every dot can be hovered
+    card = re.sub(r'<span class="tt-v">([^<]*)</span>', r"\1", card)   # its rows, as read
     assert "<b>Status</b> not usable" in card and card.count("<b>Status</b>") == 1 and card.count("<b>Score</b> 0.0") == 1
     sats = [{"name": label, "label": label, "u": u, "slot_at": None, "tone": tone, "filled": filled, "dashed": dashed,
              "status": "", "score": "", "orbit": "", "title": label}

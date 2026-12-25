@@ -1236,7 +1236,7 @@ details.sys.card.waiting .skel { padding-top: 22px; }
 /* each part's name over its weight, so even the smallest share (20%) shows both whole */
 .wbar { display: flex; gap: 3px; min-height: 40px; border-radius: var(--r-mark); overflow: hidden; font-size: var(--fs-small); font-weight: 700;
         line-height: 1.15; color: var(--platform); }
-.wbar span { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 0;
+.wbar span { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: min-content;
              padding: 3px 2px; text-align: center; }
 .wbar span small { font-size: var(--fs-small); font-weight: 700; color: inherit; }   /* the bar's own text colour, not the page's muted */
 .wbar .idle { background: var(--idle); } .wbar .accent { background: var(--accent); } .wbar .ok { background: var(--ok); } .wbar .warn { background: var(--warn); }
