@@ -253,7 +253,7 @@ def card_html(view_name, reading, readings=None):
         whole = None
 
     as_of = _as_of_line(constellation.get("as_of")) if snapshot is not None else ""
-    head = escape(f"Risk · {system_name}" + (f" · {as_of}" if as_of else ""))
+    head = escape(f"Risk · {systems.full_name(view_name) if whole else system_name}" + (f" · {as_of}" if as_of else ""))
 
     shown, tone, filled, dashed, dotted = _shown_line(constellation)
     word_html = shown if constellation.get("word") is None else calm.value(shown, tone, filled=filled, dashed=dashed, html=True)

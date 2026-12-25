@@ -1579,7 +1579,15 @@ table.grid td .tt-trigger { display: block; text-decoration: none; }
 .gg i.hi, .gg i.lo { width: 0; height: 0; border-radius: 0; background: none; border-top: 6px solid transparent; border-bottom: 6px solid transparent; margin-top: -6px; }
 .gg i.hi { margin-left: -9px; border-left: 9px solid var(--c); } .gg i.lo { margin-left: 0; border-right: 9px solid var(--c); }
 /* the flat slot belt's spots (ui/figures/slot_belt.py): over each ring and dot, each opens the shared tooltip */
-.sbelt-scroll { overflow-x: auto; } .sbelt { position: relative; min-width: 620px; }
+.sbelt-scroll { overflow-x: auto; }
+/* a picture or table wider than its box: a shade on the side where more of it waits, covered once that end is reached */
+.sbelt-scroll, .tablewrap, .rv-body .tablewrap { background:
+  linear-gradient(to right, var(--surface) 40%, transparent) left / 44px 100% no-repeat local,
+  linear-gradient(to left, var(--surface) 40%, transparent) right / 44px 100% no-repeat local,
+  linear-gradient(to right, color-mix(in srgb, var(--ink) 28%, transparent), transparent) left / 16px 100% no-repeat scroll,
+  linear-gradient(to left, color-mix(in srgb, var(--ink) 28%, transparent), transparent) right / 16px 100% no-repeat scroll,
+  var(--surface); }
+.sbelt { position: relative; min-width: 620px; }
 .sbelt-spot { position: absolute; width: 22px; height: 22px; margin: -11px 0 0 -11px; }   /* no transform: it would hold the fixed card inside it */
 .sbelt-spot .tt-trigger { display: block; width: 100%; height: 100%; border-radius: 50%; text-decoration: none; }
 .sbelt-spot .tt-trigger:hover { box-shadow: 0 0 0 2px var(--accent); }

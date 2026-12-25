@@ -122,7 +122,8 @@ def _owners_in(group, states):
 
 def _slot_label(group):
     """The slot's longitude alone; who it belongs to and its state open from its ring."""
-    return f"{_east(group['lon']):g}"
+    lon = _east(group["lon"])
+    return f"{lon:g}" if lon >= 0 else _lon_text(lon)   # west is said, as on the axis
 
 
 def _satellite_label(group):

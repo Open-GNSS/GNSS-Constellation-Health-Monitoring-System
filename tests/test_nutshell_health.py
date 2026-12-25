@@ -211,7 +211,7 @@ def test_the_finding_counts_every_satellite_the_squares_show_out_of_position_in_
     result = {"rows": rows, "health": pd.DataFrame({"Satellite": [r["name"] for r in rows]}), "set_aside": [], "moving": {}}
     measured = system_summary.summary("GPS", result)
     assert measured["station"] == (1, 3)   # the score's own count: UNSPACED is not judged by it
-    why = "2 off its plane, 1 out of step"
+    why = "2 off their plane, 1 out of step"
 
     assert nh.title(measured).endswith(f"3 of 4 satellites are out of position: {why}")
     assert "It judges only the 3 whose spacing is measured: 2 do not pass." in nh.verdict(measured, "")

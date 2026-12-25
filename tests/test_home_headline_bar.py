@@ -31,6 +31,8 @@ def test_no_snapshot_is_no_score():
 def test_count_words_writes_no_data_not_unknown():
     words = almanac_status.count_words({"unknown": 2, "almanac_line": "Operating status as of 06:41 UTC"}, "count")
     assert "no data" in words and "unknown" not in words
+    both = almanac_status.combine([{"silent": 4, "not_usable": 1, "unknown": 1, "almanac_line": "as of 06:41 UTC"}])
+    assert almanac_status.count_words(both, "healthy") == "healthy · 4 silent · 1 not usable · 1 no data · as of 06:41 UTC"
 
 
 def _fixture_wholes():
@@ -61,7 +63,7 @@ def _fixture_wholes():
 def test_headline_renders_four_parts_tooltips_and_one_status_time():
     from views import home
     html = home._headline(_fixture_wholes())
-    assert "3 of 6" in html and "in service and in place" in html
+    assert "3 of 6" in html and "in service, healthy and in place" in html
     assert html.count("as of") == 1
     assert "no data" in html and "unknown" not in html
     assert 'class="home-bar-seg ok"' in html and 'class="home-bar-seg warn"' in html
@@ -183,7 +185,7 @@ def test_the_counting_line_is_the_loaded_line_with_its_figures_still_to_come():
     """Grok review, 18 Dec: while counting, the same words and time slot, so the cards below do not move."""
     from views import home
     html = home._headline()
-    assert "in service and in place, across 6 constellations" in html and "Operating status as of …" in html
+    assert "in service, healthy and in place, across 6 constellations" in html and "Operating status as of …" in html
 
 
 def test_a_status_with_no_time_never_says_unknown():

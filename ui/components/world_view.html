@@ -172,7 +172,8 @@ function drawNames() {
   ctx.fillStyle = C("ink"); ctx.textAlign = "left"; ctx.textBaseline = "bottom";
   for (const { sat, x, y } of [...placed].sort((a, b) => (b.sat === hovered) - (a.sat === hovered))) {
     if (!allLabels && sat !== hovered) continue;
-    const at = { x0: x + 7, x1: x + 7 + ctx.measureText(sat.label).width, y0: y - 19, y1: y - 7 };
+    const wide = ctx.measureText(sat.label).width, x0 = x + 7 + wide > box.w ? x - 7 - wide : x + 7;   // whole at the right edge
+    const at = { x0, x1: x0 + wide, y0: y - 19, y1: y - 7 };
     if (named.some(n => at.x0 < n.x1 && at.x1 > n.x0 && at.y0 < n.y1 && at.y1 > n.y0)) continue;
     named.push(at); ctx.fillText(sat.label, at.x0, at.y1);
   }

@@ -182,7 +182,7 @@ def test_home_and_overview_show_the_same_counts_and_age(reading, monkeypatch, li
     expected_age = ("Operating status not refreshed; as of 17 Dec 06:41 UTC"
                     if not live else "Operating status as of 17 Dec 06:41 UTC")
     assert dates.html(expected_age) not in card.split("face-head")[1].split("</div>")[0]
-    headline = next(body for body in bodies if '<div class="head head-home">' in body and "in service and in place" in body)
+    headline = next(body for body in bodies if '<div class="head head-home">' in body and "in service, healthy and in place" in body)
     no_data = sum(int(found[1]) for body in bodies if body.startswith('<details class="sys ')
                   for found in re.finditer(r'<i class="none"></i>(\d+) no data', body))
     # the bar's legend says how many have no data, and the line says the status time once; neither repeats it

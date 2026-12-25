@@ -69,7 +69,7 @@ HEAT_SET_ASIDE = "set aside: not scored"
 HEAT_KEY = [("ok", "passes"), ("drop", "fails"), ("idle", "not judged"), ("out", "set aside")]
 
 # Home headline (views/home.py _headline): the muted words after the big count and the five-part bar's legend labels.
-HEADLINE_IN_PLACE = "in service and in place, across {constellations}"
+HEADLINE_IN_PLACE = "in service, healthy and in place, across {constellations}"
 HEADLINE_BAR = [("ok", "in service, healthy and in place"), ("warn", "in service, not counted healthy"),
                 ("silent", "silent: no navigation message"),   # an empty square; cross and dash: no card mark means otherwise
                 ("no", "not usable, by its operator"), ("none", "no data")]
