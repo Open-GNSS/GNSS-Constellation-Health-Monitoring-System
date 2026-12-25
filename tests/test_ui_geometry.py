@@ -1445,7 +1445,7 @@ def test_a_file_that_counted_other_satellites_gives_no_metres_of_its_own_and_nam
     for at_row, row in enumerate(rows):
         value = row.split('<span class="geo-case-value">')[1].split("</div>")[0]
         if at_row % 4 in [i for i, (kind, *_) in enumerate(gs.CASE_ROW_LABELS) if kind.startswith("multi")]:
-            assert "&asymp;" in value and "worked out 20 Dec 07:43 UTC, for the satellites counted then" in value
+            assert "&asymp;" in value and re.search(r"for \d\d:\d\d UTC, worked out 20 Dec 07:43 UTC with the satellites counted then", value)
         else:
             assert "no data" in value and "&asymp;" not in value
     assert "BEIDOU-3 M99" in cards

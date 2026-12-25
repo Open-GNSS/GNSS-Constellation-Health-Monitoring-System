@@ -226,8 +226,7 @@ def _position_quality(constellation, satellites, now, mask, choice, more):
     _heading(f"Over the last 24 hours at {escape(you)}")
     end = now - timedelta(minutes=now.minute % gs.TREND_STEP_MINUTES)   # on the trend's own steps, so it can be kept
     summary, figure = _trend(satellites, *here, end, mask, you)
-    if summary:
-        surfaces.show(summary)
+    surfaces.show(summary + gf.band_key())
     st.plotly_chart(figure, key=f"geo_plot_dop_{constellation}", **CHART)
 
 
@@ -238,8 +237,7 @@ def _trend(satellites, lat, lon, end, mask, place):
     """The trend's summary and chart, made once per step (15 minutes): about 3 seconds on a tenth of a CPU, less on
     the server's e2-micro."""
     series = gd.dop_series(satellites, lat, lon, end, mask)
-    summary = gf.gdop_summary(series)
-    return summary and summary + gf.band_key(), gf.dop_trend(series, place)
+    return gf.gdop_summary(series), gf.dop_trend(series, place)
 
 
 def _choices(constellation):
@@ -446,8 +444,6 @@ def _mask_in_range():
     """A mask past the range is brought to its nearest end, and the page says so: given its limits, the number input
     kept what was typed while the page answered for the mask before it."""
     typed, (low, high) = st.session_state["geo_mask"], gs.ELEVATION_MASK_RANGE
-    if typed is None:   # emptied
-        typed = gs.ELEVATION_MASK_DEG
     used = st.session_state["geo_mask"] = min(max(typed, low), high)
     st.session_state["geo_mask_note"] = "" if used == typed else gs.ELEVATION_MASK_OUTSIDE.format(
         low=low, high=high, typed=f"{typed:,}".replace("-", "−"), used=used)
@@ -481,7 +477,7 @@ if section in ("Position quality", "Sky and ground"):
     with right:
         if "geo_mask" not in st.session_state:   # the first visit, or back from a section that has no mask
             st.session_state.update({"geo_mask": gs.ELEVATION_MASK_DEG, "geo_mask_note": ""})
-        mask = st.number_input("Elevation mask (degrees)", value=None, step=1, key="geo_mask", help=gs.ELEVATION_MASK_HELP,
+        mask = st.number_input("Elevation mask (degrees)", step=1, key="geo_mask", help=gs.ELEVATION_MASK_HELP,
                                on_change=_mask_in_range)
     if note := st.session_state.get("geo_mask_note"):
         surfaces.show(surfaces.notice(note, "warn", inline=True))

@@ -375,8 +375,8 @@ def _case_words(case):
 
 
 def _counted_then(case):
-    """When a multi-constellation error was worked out, where this constellation's satellites have changed since."""
-    return gs.CASE_COUNTED_THEN.format(made=broadcast_when(case["read"].get("made")))
+    """The time a multi-constellation error is for and when it was worked out, where this constellation's satellites have changed since."""
+    return gs.CASE_COUNTED_THEN.format(at=case["read"].get("at"), made=broadcast_when(case["read"].get("made")))
 
 
 def case_rows(cases, constellation, card_label):
@@ -1111,7 +1111,7 @@ def satellite_trends(series, name, bands, start, end, measures=gs.TRENDS):
     # the card's height is the same for every satellite of a constellation (room for the line is always kept), the
     # strips take the rest, and the side margins are slim so a phone gives the lines nearly its whole width
     return _layout(fig, TREND_ROW_PX * count + TREND_PAD_PX, hovermode="x unified", hoversubplots="axis", spikedistance=-1,
-                   margin={"l": 66, "r": 12, "t": 56, "b": 30, "autoexpand": False})
+                   margin={"l": 78, "r": 12, "t": 56, "b": 30, "autoexpand": False})
 
 
 def _clause(column, own, band):

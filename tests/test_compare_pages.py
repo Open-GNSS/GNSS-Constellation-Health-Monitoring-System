@@ -46,3 +46,5 @@ def test_constellations_without_a_position_at_the_same_place_are_each_drawn(real
     with real_day.at():
         at = opened("Geometry", compare=True, compare_picks=PICKS, geo_section=section, geo_you_picked=place)
     check(at)
+    if section == "Position quality":   # its limits are drawn with or without a GDOP, so they are always named
+        assert sum("fair below 20" in text for text in words(at)) == len(PICKS)

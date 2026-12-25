@@ -216,7 +216,7 @@ CASE_NO_DATA_NONE_LEFT = ("no data", "every satellite flags itself unfit")
 # one was left out).
 CASE_WINDOW_NO_POSITION = "at {at}: {why}"
 # A multi-constellation error where this constellation's satellites changed after the day's file was made.
-CASE_COUNTED_THEN = "worked out {made}, for the satellites counted then"
+CASE_COUNTED_THEN = "for {at}, worked out {made} with the satellites counted then"
 NO_STATUS = ("No data: the satellites' operating status is not read yet, so which ones to count is not known. "
              "Reload the page in a minute or two.")
 # Where the daily position-error file (ui/uere_data.py) gives no number for now: (word, reason).

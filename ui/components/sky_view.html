@@ -118,10 +118,10 @@ function paint() {
   for (const p of shown) mark(p, p.s === hovered ? 8 : 6);
   const taken = shown.map(p => ({ x: p.x, y: p.y, half: 6 }));   // a name that would run into another, or a mark, goes under its own
   for (const p of DATA.labels ? [...shown].sort((a, b) => a.y - b.y) : []) {   // many: on hover only. The upper of two chooses first
-    const half = ctx.measureText(p.s.label).width / 2 + 2, free = y => taken.every(n => Math.abs(n.x - p.x) >= n.half + half || Math.abs(n.y - y) >= 13);
-    const y = free(p.y - 15) || !free(p.y + 15) ? p.y - 15 : p.y + 15;
-    taken.push({ x: p.x, y, half });
-    ctx.fillStyle = C("ink"); ctx.textBaseline = "middle"; ctx.fillText(p.s.label, p.x, y);
+    const half = ctx.measureText(p.s.label).width / 2 + 2, spots = [[p.x, p.y - 15], [p.x, p.y + 15], [p.x + half + 9, p.y], [p.x - half - 9, p.y]];
+    const [x, y] = spots.find(([x, y]) => taken.every(n => Math.abs(n.x - x) >= n.half + half || Math.abs(n.y - y) >= 13)) || spots[0];
+    taken.push({ x, y, half });
+    ctx.fillStyle = C("ink"); ctx.textBaseline = "middle"; ctx.fillText(p.s.label, x, y);
   }
   card();   // also takes the card down once the pointer is off every satellite
 }
