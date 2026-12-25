@@ -185,15 +185,14 @@ def _evidence(row):
 
 
 def _lost_together(rows):
-    """The constellation's list: a row per outcome, the satellites it happened to and who reported it."""
+    """The constellation's list: a row per outcome and source, so each source stands by the satellites it reported."""
     groups = {}
     for row in rows:
-        groups.setdefault(row["what"].split(",")[0], []).append(row)
+        groups.setdefault((row["what"].split(",")[0], row["source_name"].split(",")[0], row["source_link"]), []).append(row)
     names = lambda own: ", ".join(f'<span class="nb">{escape(row["name"])}</span>' for row in own)
-    links = lambda own: ", ".join(_link(name, link) for name, link in dict.fromkeys(
-        (row["source_name"].split(",")[0], row["source_link"]) for row in own))
     return "".join(f'<span class="tt-item"><b>{escape(what[0].upper() + what[1:])}</b> '
-                   f'<span class="tt-v">{names(own)} · {links(own)}</span></span>' for what, own in groups.items())
+                   f'<span class="tt-v">{names(own)} · {_link(source, link)}</span></span>'
+                   for (what, source, link), own in groups.items())
 
 
 def _supplier(name):

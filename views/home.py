@@ -561,7 +561,8 @@ if (!page.getElementById("home-cards-2")) {
   script.textContent = `document.addEventListener("click", event => {
     const summary = event.target.closest && event.target.closest("details.card > summary");
     const grid = summary && summary.closest(".st-key-home_systems");
-    if (summary && grid && !event.target.closest("a")) {   // a link in a tooltip goes where it says
+    // a link in a tooltip goes where it says; already prevented: a tab open since an older version holds its listener too
+    if (summary && grid && !event.defaultPrevented && !event.target.closest("a")) {
       event.preventDefault();
       // several may stay open at once, so constellations can be compared side by side
       const card = summary.parentElement;
