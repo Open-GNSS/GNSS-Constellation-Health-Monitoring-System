@@ -16,6 +16,7 @@ One file while you work: `python -m pytest -q tests/test_ui_measures.py`. The th
 | Rules | Does one rule give the right answer, also with nothing to go on? | most of `tests/test_*.py` | a few rows, made in the test |
 | One real day | Do one day's files, read by the app's own download code, give the right six scores, and does every page draw? | `test_real_day.py`, `test_every_page.py` | the files published on 25 Dec 2026, saved in `tests/fixtures/real_day` (the slot history is made up) |
 | Jobs | What does a job do when a source times out, refuses, or is a day late? | the job's own file, `test_scheduled_runs.py` | answers given by the test |
+| Server update | Which app does a merge reach, and what is cleared away? Then a whole server: a page that fails, no memory, a reboot, the undo | `test_server_update.py` (Linux only, so it is skipped on a Mac); `tests/server_dry_run.sh`, on every pull request that changes `server/` | small repositories, the real scripts |
 | Almanac | Does each update say what the sources say, and is a batch lost, doubled or half sent? | `test_almanac_*.py` | saved source pages, rows made in the test, a stand-in for the Worker |
 | Workers | Does each Cloudflare Worker keep its rules? | `cloudflare/*/worker.test.mjs` | a local database or stand-ins, never the live ones |
 

@@ -74,7 +74,7 @@ python -m pytest -q -n 4 --dist loadfile
 The same command, and the tests of the three Cloudflare Workers, run on every pull request ([.github/workflows/tests.yml](.github/workflows/tests.yml)).
 One test is marked `coverage_gate` (every broadcasting satellite is tracked or explained): the weekly registry job
 skips it, since a new satellite is what its proposal is for, and merging that proposal still needs it ([pytest.ini](pytest.ini)).
-The world-map script test is skipped when Node.js is not installed.
+The world-map script test is skipped when Node.js is not installed, and the server update test on a Mac.
 What each kind of test is for, and where a new one goes: [docs/testing.md](docs/testing.md).
 
 ### Where the main parts live
