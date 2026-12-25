@@ -107,7 +107,6 @@ def orbit_view_html(rows, history, health_df, fleet=(), live=None):
         orbit_view_payload(rows, history, health_df, fleet, live),
         __ROOT__=root_block(),
         __FONT__=palette.FONT,
-        __FONT_NUMBERS__=palette.FONT_NUMBERS,
         __TIP__=CARD_CSS,
     )
 

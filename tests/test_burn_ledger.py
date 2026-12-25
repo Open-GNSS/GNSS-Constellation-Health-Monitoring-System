@@ -31,9 +31,8 @@ def test_the_bar_is_one_100_percent_row_with_counts_and_words_and_nothing_for_no
     assert "1 of 3 classified burns irregular" in bar and "too few to rate" in bar   # 3 judged burns: under 8
     assert ('role="img" aria-label="Burn record, last 365 days: 2 routine, 1 relocation or end of life, 1 correction, '
             '1 class uncertain"') in bar
-    # each word of the key opens what was tested, with the limits the classifier uses
-    assert "Correction: the satellite was already off before the burn" in bar and "3 or more east-west manoeuvres within 7 days" in bar
-    assert "Class uncertain: found, but counted neither way" in bar and "fewer than 3 earlier manoeuvres of its own" in bar
+    # each word of the key opens what it means in a line or two; the limits are in the page's help
+    assert "Correction: it was already off before the burn" in bar and "Class uncertain: found, but counted neither way" in bar
     # no bare number in the key: each count says what it counts; the bar's total is said once, at the key's end, and no
     # share of another base is given
     assert '<b class="num">2</b> manoeuvres' in bar and bar.count('<b class="num">1</b> manoeuvre<') == 3
@@ -54,8 +53,10 @@ def test_the_timeline_fills_each_mark_by_what_the_burn_was_and_its_card_says_why
     # no legend in the chart: the page draws the key, where it wraps on a phone (ui/station_story.py timeline_key)
     assert figure.layout.showlegend is False and [trace.name for trace in figure.data] == ["East-west", "North-south"]
     correction, uncertain = (east_west.hovertext[i].replace("<br>", " ") for i in (1, 2))
-    assert "correction (counted: irregular)" in correction and "Test" in correction
+    assert "correction (counted: irregular)" in correction and "Test" not in correction
     assert "drift -0.082° a day before the burn" in correction          # "response to what?": what it answered
+    tested = dict(figures.tests_of(figures.with_classes(burns, table[figures.KIND_COLUMNS]).to_dict("records")[2]))
+    assert {"What", "Why", "Sure"} <= set(tested) and "degrees/day" not in tested["Why"]   # the rest, on its row of the list
     assert "class uncertain (counted neither way)" in uncertain and "no test decides" in uncertain
     assert "not judged" not in str(figure.to_dict())
     # without the classes the marks are drawn as before: ink, a dot and an open diamond

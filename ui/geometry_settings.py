@@ -225,6 +225,14 @@ CASE_NO_FILE = {"missing": ("no data", "the position-error file could not be rea
 # (label, words). Facts: civil GPS is not degraded (Selective Availability ended 2 May 2000); GPS.gov's SPS
 # Performance Standard gives about 9 m horizontal, 95 %, worldwide.
 POSITION_ERROR_LEAD = "Position error: worked out, not measured"
+# What its tooltip says; every word of POSITION_ERROR, the whole of it, is in the page's help.
+POSITION_ERROR_CHECK = [("worked out", 1.7, ""), ("measured", 2.2, "measured")]   # (words, metres, the bar's class): its picture
+POSITION_ERROR_TIP = [
+    ("Worked out", "each satellite's range error × how the satellites are spread"),
+    ("Big number", "this constellation alone, single frequency"),
+    ("Checked", "GPS alone, at IGS station IISC, Bengaluru, on 17 Dec 2026"),
+    ("For scale", "GPS.gov's standard for civil GPS: about 9 m (95 %)"),
+]
 POSITION_ERROR = [
     ("Worked out", "each satellite above the elevation mask has its own range error, one standard deviation: signal "
                    "in space, ionosphere, troposphere and receiver together; the satellites are then counted by those "

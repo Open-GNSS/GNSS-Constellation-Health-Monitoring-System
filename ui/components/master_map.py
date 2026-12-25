@@ -114,7 +114,6 @@ def master_map_html(data, focus=None, records=None, sections=None):
         payload,
         __ROOT__=root_block(),
         __FONT__=palette.FONT,
-        __FONT_NUMBERS__=palette.FONT_NUMBERS,
         __TIP__=CARD_CSS,
     )
 

@@ -33,6 +33,15 @@ WHY = {ROUTINE_EW: "it reverses the drift inside its longitude deadband, at its 
                     "towards its target"}
 
 
+# The same in one short line, for a mark's hover; the full one is in the list of manoeuvres.
+WHY_SHORT = {ROUTINE_EW: "it reverses the drift, at its usual size or interval",
+             ROUTINE_NS: "it moves the inclination towards its target",
+             OFF_CYCLE: "only its interval is outside the usual range",
+             "peers": "too few earlier burns of its own; it looks like {found}",
+             "no norm": "too few earlier burns to compare with",
+             "undecided": "no test decides"}
+
+
 def group_of(burn_class, counted):
     """Which part of the picture one burn belongs to (a counted burn is a decided one at medium confidence or better)."""
     if burn_class == ARTEFACT:
@@ -48,15 +57,17 @@ def group_of(burn_class, counted):
     return OPEN
 
 
-def why(burn_class, counted, note=""):
+def why(burn_class, counted, note="", short=False):
     """Why one burn is in its group, from what the classifier tested (analysis/burn_classes.py): for a correction what
-    it answered, for a burn whose class is uncertain what was missing. Degrees are written as the sign."""
+    it answered, for a burn whose class is uncertain what was missing. Degrees are written as the sign. short: one line,
+    for a hover (WHY_SHORT)."""
+    words = WHY_SHORT if short else WHY
     note = str(note or "").replace(" degrees/day", "° a day").replace(" degrees", "°")
     if burn_class in DECIDED and not counted:   # decided against its peers only: the one way a decided class is low
-        return WHY["peers"].format(found=burn_class)
+        return words["peers"].format(found=burn_class)
     if group_of(burn_class, counted) == OPEN and burn_class != OFF_CYCLE:
-        return WHY["no norm" if "too little history" in note else "undecided"]
-    return WHY.get(burn_class) or note
+        return words["no norm" if "too little history" in note else "undecided"]
+    return words.get(burn_class) or note
 
 
 # The colour of each group in a Plotly figure (palette constants, mapped to the theme); None is drawn outlined and empty.

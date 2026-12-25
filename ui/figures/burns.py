@@ -17,12 +17,14 @@ before and at the detected jump, so the burn is somewhere inside), d_sma_km and
 d_inc_deg. burns_from_detections builds it from the detector's output.
 No Streamlit and no clock: the caller passes the time span.
 """
+import re
 from html import escape
 
 import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
 
+from analysis.signed import signed
 from ui.figures import burns_settings
 from ui import palette
 from ui import station_settings as W
@@ -106,7 +108,7 @@ def _days(value):
     return f"{value:.0f} d"
 
 
-def _with_classes(b, kinds):
+def with_classes(b, kinds):
     """`b` with what each burn was (the columns of KIND_COLUMNS, matched on satellite, kind and window_end) and the
     picture's group for it; a burn the table does not hold has no group and is drawn as before."""
     if kinds is None or not len(kinds):
@@ -119,20 +121,31 @@ def _with_classes(b, kinds):
 
 
 def _mark_hover(row):
-    """One burn: when (the window it fell in), how much it changed the orbit, and the gap since the one before."""
+    """One burn: what it was and why in a line, when (the window it fell in), how much it changed the orbit, and the gap
+    since the one before. How sure, and the tests behind it, are on its row of the list (tests_of)."""
     when = (f"{_when(row.window_start)} – {_when_after(row.window_start, row.window_end)} UTC "
             f"({_width_words(row.window_end - row.window_start)})")
-    change = f"semi-major axis {row.d_sma_km:+.2f} km" if row.kind == EAST_WEST else f"inclination {row.d_inc_deg:+.3f}°"
+    change = f"semi-major axis {signed(row.d_sma_km, 2)} km" if row.kind == EAST_WEST else f"inclination {signed(row.d_inc_deg, 3)}°"
     gap = "first in view" if pd.isna(row.gap_days) else f"{_days(row.gap_days)} after the one before"
     if not pd.isna(row.usual_days):
         gap += f", usually {_days(row.usual_days)}"
     lines = [("When", when), ("Change", change), ("Gap", gap)]
-    if isinstance(getattr(row, "burn_class", None), str):   # what it was and why, how sure, and the tests behind it
+    if isinstance(getattr(row, "burn_class", None), str):
         lines.insert(0, ("What", f"{dict(GROUPS).get(row.group, row.burn_class)} ({VERDICT.get(row.group, '')})"))
-        lines.insert(1, ("Why", why(row.burn_class, bool(row.counted), row.note)))
-        lines.insert(2, ("Sure", CONFIDENCE_WORDS.get(row.confidence, str(row.confidence))))
-        lines += [("Test", test) for test in str(row.tests or "").split("; ") if test]
+        lines.insert(1, ("Why", why(row.burn_class, bool(row.counted), row.note, short=True)))
     return plotly_card(f"{row.satellite} · {row.kind} burn", *lines)
+
+
+def tests_of(burn):
+    """What was tested of one classified burn (a row of with_classes): [(label, words)]: what it was, why, how sure, and
+    each test. [] for a burn the classifier did not see."""
+    if not isinstance(burn.get("burn_class"), str):
+        return []
+    return [("What", f"{dict(GROUPS).get(burn['group'], burn['burn_class'])} ({VERDICT.get(burn['group'], '')})"),
+            ("Why", why(burn["burn_class"], bool(burn["counted"]), burn["note"])),
+            ("Sure", CONFIDENCE_WORDS.get(burn["confidence"], str(burn["confidence"])))] + [
+        ("Test", re.sub(r"^[TN]\d ", "", test).replace(" degrees/day", "° a day"))
+        for test in str(burn["tests"] or "").split("; ") if test]
 
 
 def _commissioning(frame, satellites):
@@ -154,7 +167,7 @@ def _commissioning_hover(row):
             f"({_width_words(row.window_end - row.window_start)})")
     before = "it is still on its way to its slot" if pd.isna(row.parked) else f"it parked on {_when(row.parked)} UTC"
     return plotly_card(f"{row.satellite} · {W.COMMISSIONING}", ("What", W.COMMISSIONING_COUNTED), ("When", when),
-                       ("Change", f"semi-major axis {row.d_sma_km:+,.1f} km · inclination {row.d_inc_deg:+.3f}°"),
+                       ("Change", f"semi-major axis {signed(row.d_sma_km, 1, True)} km · inclination {signed(row.d_inc_deg, 3)}°"),
                        ("Before", before))
 
 
@@ -189,7 +202,7 @@ def burn_timeline(burns, satellites, start, end, kinds=None, records=None, commi
     The figure carries no legend: the page draws the key (ui/station_story.py timeline_key)."""
     start, end = _naive_utc(start), _naive_utc(end)
     satellites = list(satellites)
-    b = _with_classes(_with_gaps(_clean(burns)), kinds)
+    b = with_classes(_with_gaps(_clean(burns)), kinds)
     b["usual_days"] = b.groupby(["satellite", "kind"])["gap_days"].transform("median")
     # earlier burns are not drawn; they still count for the gaps and the current cycle. In view: found (its window's
     # end) from `start` on, as the page counts and lists them; one whose window began before `start` is drawn at the
@@ -245,7 +258,7 @@ def burn_timeline(burns, satellites, start, end, kinds=None, records=None, commi
             fig.add_annotation(name=NO_BURN, yref="y", y=y, yshift=-NAME_UP_PX, text=W.NO_BURN.format(days=days),
                                font={"color": palette.MUTED, "size": CHART_LABEL_PX}, **at_start, **label)
         fig.add_annotation(name=SINCE, yref="y", y=y, text="–" if r["since_days"] is None else _days(r["since_days"]),
-                           font={"color": palette.WARN if late else palette.MUTED, "family": palette.FONT_NUMBERS,
+                           font={"color": palette.WARN if late else palette.MUTED, "family": palette.FONT,
                                  "size": CHART_LABEL_PX}, hovertext=_since_hover(r), **at_end, **label)
     hover = plotly_card(W.SINCE_MEANS)
     fig.add_annotation(name=SINCE_HEAD, yref="paper", y=1, yanchor="bottom", yshift=4, text=W.SINCE_HEAD,

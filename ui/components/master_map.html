@@ -8,7 +8,7 @@
 __ROOT__
 *, *::before, *::after { box-sizing: border-box; }
 html, body { margin: 0; }
-body { --mono: __FONT_NUMBERS__; background: var(--platform); color: var(--ink); font: var(--fs-body)/1.4 __FONT__; padding: 14px;
+body { background: var(--platform); color: var(--ink); font: var(--fs-body)/1.4 __FONT__; font-variant-numeric: tabular-nums; padding: 14px;
   display: flex; flex-direction: column; gap: 16px; overflow: hidden; }
 button { font: inherit; color: inherit; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -34,7 +34,7 @@ button { font: inherit; color: inherit; }
 .panel:focus-visible li.active { outline: 2px solid var(--accent); outline-offset: -2px; }
 .box { flex: none; width: 18px; height: 18px; border-radius: 7px; background: var(--well); box-shadow: var(--pressed); display: grid; place-items: center; }
 .panel li[aria-selected="true"] .box::after { content: ""; width: 8px; height: 8px; border-radius: 3px; background: var(--accent); }
-.panel li .count { margin-left: auto; padding-left: 16px; color: var(--muted); font-family: var(--mono); font-size: var(--fs-small); }
+.panel li .count { margin-left: auto; padding-left: 16px; color: var(--muted); font-size: var(--fs-small); }
 .clear { padding: 6px 14px; border-radius: 999px; border: 1px solid var(--edge); background: var(--surface); box-shadow: var(--raised-sm); color: var(--muted); cursor: pointer; }
 .clear:hover { color: var(--accent-ink); }
 .clear:active { box-shadow: var(--pressed); background: var(--well); }
@@ -48,7 +48,7 @@ button { font: inherit; color: inherit; }
 #map.drag { cursor: grabbing; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .totals { position: absolute; left: 14px; bottom: 14px; margin: 0; padding: 5px 14px; border-radius: 999px; border: 1px solid var(--edge); background: var(--surface); box-shadow: var(--raised-sm); color: var(--fc-small); font-size: var(--fs-small); pointer-events: none; }
-.totals b { color: var(--ink); font-family: var(--mono); font-weight: 600; }
+.totals b { color: var(--ink); font-weight: 600; }
 .hint { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); margin: 0; padding: 6px 16px; border-radius: 999px; border: 1px solid var(--edge); background: var(--surface); box-shadow: var(--raised-sm); color: var(--ink); font-size: var(--fs-small); pointer-events: none; opacity: 0; transition: opacity 150ms ease; white-space: nowrap; max-width: calc(100% - 28px); overflow: hidden; text-overflow: ellipsis; }
 .hint.on { opacity: 1; }
 .mark { display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; background: var(--warn); color: var(--surface); font-size: 11px; font-weight: 700; vertical-align: -3px; }
@@ -58,7 +58,7 @@ button { font: inherit; color: inherit; }
   background: var(--surface); border: 1px solid var(--edge); border-radius: var(--r); box-shadow: var(--raised); scrollbar-width: thin; scrollbar-color: var(--track) transparent; }
 .has-side .side { display: block; animation: rise 200ms ease; }
 @keyframes rise { from { opacity: 0; transform: translateY(-6px); } }
-.side h2 { margin: 0; padding-right: 40px; font-family: var(--mono); font-size: var(--fs-num); font-weight: var(--fw-num); color: var(--fc-num); }
+.side h2 { margin: 0; padding-right: 40px; font-size: var(--fs-num); font-weight: var(--fw-num); color: var(--fc-num); }
 .side .name { margin: 2px 0 0; padding-right: 40px; font-size: var(--fs-side); font-weight: var(--fw-side); color: var(--fc-side); }
 .side .where { margin: 2px 0 0; color: var(--muted); }
 .close { position: absolute; top: 14px; right: 14px; width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--edge); background: var(--surface); box-shadow: var(--raised-sm); color: var(--muted); font-size: 18px; line-height: 1; cursor: pointer; }
@@ -68,7 +68,7 @@ button { font: inherit; color: inherit; }
 .quiet { margin: 0; color: var(--muted); }
 .timeline { display: block; width: 100%; height: auto; }
 .timeline text { font-size: 9.5px; fill: var(--muted); }
-.timeline text.lab { fill: var(--ink); font-family: var(--mono); font-size: 10px; text-anchor: middle; }
+.timeline text.lab { fill: var(--ink); font-size: 10px; text-anchor: middle; }
 .timeline .bar-p { fill: var(--fill); }
 .timeline .bar-p.now { fill: var(--accent); }
 
@@ -77,7 +77,7 @@ button { font: inherit; color: inherit; }
 __TIP__
 .tip { position: absolute; max-width: min(380px, calc(100% - 16px)); }
 .tip h4 { margin: 0 0 8px; font-size: var(--fs-small); font-weight: 600; }
-.tip h4 b { margin-right: 8px; font-family: var(--mono); color: var(--accent-ink); }
+.tip h4 b { margin-right: 8px; color: var(--accent-ink); }
 .tip h4 span { color: var(--muted); font-weight: 400; }
 .tip dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; }
 .tip dt { color: var(--muted); }
@@ -122,8 +122,8 @@ matchMedia("(prefers-color-scheme: light)").addEventListener("change", () => loc
 const C = Object.fromEntries(["platform", "surface", "well", "track", "fill", "ink", "muted", "accent", "ok", "warn", "idle", "edge"]
   .map(n => [n, css.getPropertyValue("--" + n).trim()]));
 const STATUS = { ok: C.ok, warn: C.warn, idle: C.idle, accent: C.accent };
-const SANS = getComputedStyle(document.body).fontFamily, MONO = getComputedStyle(document.body).getPropertyValue("--mono").trim();
-const F = { id: `700 15px ${SANS}`, name: `12px ${SANS}`, label: `600 9.5px ${SANS}`, value: `12px ${MONO}`, note: `9.5px ${SANS}`, small: `9px ${SANS}` };
+const SANS = getComputedStyle(document.body).fontFamily;
+const F = { id: `700 15px ${SANS}`, name: `12px ${SANS}`, label: `600 9.5px ${SANS}`, value: `12px ${SANS}`, note: `9.5px ${SANS}`, small: `9px ${SANS}` };
 const hueOf = r => themed(DATA.colours[r.constellation]) || C.fill;
 
 /* ---------- each card's lines, laid out once in plane units ---------- */
@@ -163,7 +163,7 @@ function layout(r) {
     rows.push({ top, bottom: y + 4, it });
   });
   if (r.disagreement) { y += 12; wrap(r.disagreement, F.note, W - 2 * PAD).forEach(t => add(t, F.note, C.warn, 1, PAD, 12.5)); }
-  ctx.font = `700 56px ${MONO}`;   // the chip's SVN: 56px, smaller for a long stand-in SVN so it stays inside the card
+  ctx.font = `700 56px ${SANS}`;   // the chip's SVN: 56px, smaller for a long stand-in SVN so it stays inside the card
   const chipSize = Math.min(56, 56 * (W - 24) / ctx.measureText(r.svn).width);
   return { lines, dots, rows, badge, chipSize, h: y + 14, name: fit(r.name, F.name, W - 2 * PAD - 22), chipName: fit(r.name, `20px ${SANS}`, W - 24),
            mark: !!r.disagreement || r.identifiers.some(it => it.status === "warn") };
@@ -242,7 +242,7 @@ function drawCard(r, a0, a1, a2) {
   };
   if (a0 > 0) {   // the chip
     ctx.globalAlpha = base * a0; ctx.textAlign = "center";
-    if (c.chipSize * k >= 5) { ctx.fillStyle = C.ink; ctx.font = `700 ${c.chipSize}px ${MONO}`; ctx.fillText(r.svn, x + W / 2, y + h / 2 + 4); }
+    if (c.chipSize * k >= 5) { ctx.fillStyle = C.ink; ctx.font = `700 ${c.chipSize}px ${SANS}`; ctx.fillText(r.svn, x + W / 2, y + h / 2 + 4); }
     if (20 * k >= 5) { ctx.fillStyle = C.muted; ctx.font = `20px ${SANS}`; ctx.fillText(c.chipName, x + W / 2, y + h / 2 + 40); }
     ctx.textAlign = "left";
     if (c.mark) { const rad = clamp(6 / k, 15, 70); mark(x + W - rad - 10, y + rad + 10, rad); }   // stays visible from far away

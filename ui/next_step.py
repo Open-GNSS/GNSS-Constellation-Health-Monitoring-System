@@ -23,6 +23,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from analysis.signed import signed
 from analysis import burn_classes, burn_context, score_rules
 from analysis import burn_class_settings as S
 from analysis.forecast_settings import (
@@ -210,6 +211,11 @@ def _side(degrees):
     return "east" if degrees > 0 else "west"
 
 
+def from_slot(degrees, kept):
+    """Which side of `kept` it is on; one whose distance reads 0.00° is at it."""
+    return f"at {kept}" if abs(degrees) < 0.005 else f"{_side(degrees)} of {kept}"
+
+
 def _row_days(f, kind, now):
     row = (f.get("rows") or {}).get(kind)
     return None if not row or row["delta_lambda_dot_deg_per_day"] is None else _in_days(row["date"], now)
@@ -286,7 +292,7 @@ def satellite_line(f, now):
     assumed = "" if f["own_known"] else " Its own deadband is not yet known from its manoeuvres, so 0.8 of ours is assumed."
     edge = _edge_days(f, now)
     if status == "weak":
-        text = (f"{name} sits where the longitude acceleration (J₂₂) is too weak to model a drift cycle; its drift now is {f['v0']:+.3f}° a day; "
+        text = (f"{name} sits where the longitude acceleration (J₂₂) is too weak to model a drift cycle; its drift now is {signed(f['v0'], 3)}° a day; "
                 + (f"it reaches the {box} deadband edge in {edge} days uncorrected." if edge is not None
                    else f"it stays inside the {box} deadband on this drift."))
         return text, "warn" if edge is not None and edge <= N.SOON_DAYS else "ok", as_of
@@ -317,34 +323,43 @@ def satellite_line(f, now):
     return text + assumed, tone, as_of
 
 
+def deadband_picture(f, tone):
+    """Where it sits in its longitude deadband, drawn for its tooltip: the deadband shaded, its longitude the dot."""
+    from ui import surfaces
+
+    return tooltip.picture(surfaces.gauge(f["pos"], -f["box"], f["box"], tone, tick=0.0)[0],
+                           [(25, f"−{f['box']:g}°"), (50, "station" if f["confirm"] else "slot"), (75, f"+{f['box']:g}°")])
+
+
 def satellite_card(f, now):
     """One worked-out satellite_forecast ("ok" or "weak") as a tooltip's card (ui.tooltip.glance), read at a glance: the
-    satellite as the lead, its longitude now as the figure, then a row per fact, with every number satellite_line gives in its
-    sentence, then what is assumed. A tile's next step (ui/next_step_data.py tile_tags) and the outlook's rows (ui/outlook.py) open it."""
+    satellite as the lead, its longitude now as the figure and on its deadband, then a row per fact, with every number
+    satellite_line gives in its sentence, then what is assumed. A tile's next step (ui/next_step_data.py tile_tags) and the outlook's rows (ui/outlook.py) open it."""
     box, kept = f"±{f['box']:g}°", "its station" if f["confirm"] else "its slot"
     outside = is_outside(f)
-    figure = ("Longitude now", f"{abs(f['pos']):.2f}°", f"{_side(f['pos'])} of {kept}: "
+    figure = ("Longitude now", f"{abs(f['pos']):.2f}°", f"{from_slot(f['pos'], kept)}: "
               f"{'outside' if outside else 'inside'} its {box} deadband", "idle" if f["confirm"] else "warn" if outside else "")
     items = []
     edge = _edge_days(f, now)
     if not outside:
-        items.append(("", N.EDGE_TERM, f"in {edge} d, if it does not manoeuvre" if edge is not None else "not on this drift"))
+        items.append(("", "Edge reached", f"in {edge} d, if it does not manoeuvre" if edge is not None else "not on this drift"))
     if f["status"] == "ok":
-        size = lambda row: f"Δa {row['delta_a_km']:+.1f} km · Δv {row['delta_v_m_s']:.2f} m/s"
+        size = lambda row: f"Δa {signed(row['delta_a_km'], 1)} km · Δv {row['delta_v_m_s']:.2f} m/s"
         due = lambda row: row["delta_lambda_dot_deg_per_day"] is not None
         ideal, last = f["rows"]["ideal"], f["rows"]["last_chance"]
         if outside:
             items.append(("", "Correction", f"{size(last)} turns it back" if due(last) else "no single manoeuvre brings it back"))
         else:
-            items.append(("", N.EXPECTED_TERM, f"{_range(ideal['date'], now)} · {size(ideal)}" if due(ideal)
+            items.append(("", "Expected", f"{_range(ideal['date'], now)} · {size(ideal)}" if due(ideal)
                           else "none due on this drift"))
-            items.append(("", N.LATEST_TERM, "slot to confirm" if f["confirm"] else
+            items.append(("", "Latest date", "slot to confirm" if f["confirm"] else
                           f"passed on {_day(last['date'])}" if due(last) and has_passed(last["date"], now) else
                           f"{_day(last['date'])} · {size(last)}" if due(last) else "none due on this drift"))
-    items.append(("", "Based on", f"its drift, {f['v0']:+.3f}° a day, fitted to its element sets up to {_day(f['as_of'])}"))
-    assumed = _confirm_words(f) or ("" if f["own_known"] else f"Own deadband not yet known from its manoeuvres: "
+    items.append(("", "Based on", f"drift {signed(f['v0'], 3)}° a day, element sets to {_day(f['as_of'])}"))
+    assumed = _confirm_words(f) or ("" if f["own_known"] else f"Own deadband not yet known: "
                                     f"{N.OWN_BOX_FALLBACK_SHARE:g} of ours assumed.")
-    return tooltip.glance(f["name"], items, f"{assumed} It changes if the operator manoeuvres.".strip(), figure)
+    return tooltip.glance(f"{f['name']} · next east-west manoeuvre", items, assumed or "It changes if the operator manoeuvres.",
+                          figure, deadband_picture(f, figure[3] or "ok"))
 
 
 def tile_line(f, now):

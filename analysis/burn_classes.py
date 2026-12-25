@@ -22,6 +22,7 @@ satellites of the same constellation and orbit type); a verdict resting on peers
 import numpy as np
 import pandas as pd
 
+from analysis.signed import signed
 from analysis import burn_class_settings as S
 from analysis import burn_context, score_rules
 from config.config import (
@@ -161,9 +162,9 @@ def _artefacts(t):
     for i, row in t.iterrows():
         dv = abs(row["delta_a_km"]) * S.DV_PER_KM
         if row["kind"] == EW and dv > S.EW_MAX_DV:
-            out[i] = f"east-west step of {row['delta_a_km']:+.1f} km would cost {dv:.0f} m/s, above {S.EW_MAX_DV:.0f}"
+            out[i] = f"east-west step of {signed(row['delta_a_km'], 1)} km would cost {dv:.0f} m/s, above {S.EW_MAX_DV:.0f}"
         elif row["kind"] == NS and abs(row["delta_i_deg"]) > S.NS_MAX_DEG:
-            out[i] = (f"inclination step of {row['delta_i_deg']:+.2f} degrees would cost "
+            out[i] = (f"inclination step of {signed(row['delta_i_deg'], 2)} degrees would cost "
                       f"{abs(row['delta_i_deg']) * S.DV_PER_DEG_INCLINATION:.0f} m/s")
     wild = t[t["delta_i_deg"].abs() > S.NS_MAX_DEG]       # the records round a step like this are wrong for every kind
     for i, row in t.iterrows():
@@ -187,7 +188,7 @@ def _reversals(t, found, out):
                 x, y = t.at[a, column], t.at[b, column]
                 gap = (t.at[b, "when"] - t.at[a, "when"]).total_seconds() / 86400
                 if _sign(x) == -_sign(y) and gap <= S.REVERSAL_DAYS and abs(x + y) <= S.REVERSAL_NET * max(abs(x), abs(y)):
-                    why = f"a step of {x:+.2f} undone {gap:.0f} days later by {y:+.2f}"
+                    why = f"a step of {signed(x, 2)} undone {gap:.0f} days later by {signed(y, 2)}"
                     out[a] = out[b] = why
 
 
@@ -268,11 +269,11 @@ def classify(burns, history, constellation):
         row = t.loc[i]
         if partner is not None:
             verdict[i] = _Verdict("1", RELOCATION, "high", tests="opposite pair, drift between",
-                                  note=f"{row['delta_a_km']:+.1f} km with the pair's other burn at "
-                                       f"{t.at[partner, 'when']:%d %b %Y}; drift between {row['drift_after']:+.2f} degrees/day")
+                                  note=f"{signed(row['delta_a_km'], 1)} km with the pair's other burn at "
+                                       f"{t.at[partner, 'when']:%d %b %Y}; drift between {signed(row['drift_after'], 2)} degrees/day")
         else:
             verdict[i] = _Verdict("1", RELOCATION, "medium", tests="one big burn, longitude moved",
-                                  note=f"{row['delta_a_km']:+.1f} km and its longitude moved {row['pos_later'] - row['pos_before']:+.1f} "
+                                  note=f"{signed(row['delta_a_km'], 1)} km and its longitude moved {signed(row['pos_later'] - row['pos_before'], 1)} "
                                        "degrees; the burn that stopped it was not detected")
     for i, why in ends.items():
         verdict[i] = _Verdict("2", DISPOSAL, "high", note=why)
@@ -361,7 +362,7 @@ def _test_direction(t, i):
     if not np.isfinite(row["pos_from_station"]):
         return None, "T3 direction: no position to place it in its deadband"
     inside = bool(abs(row["pos_from_station"]) <= _box(row["orbit_type"]))
-    words = (f"T3 direction: {'pass' if reverses and inside else 'fail'}, drift before {drift:+.3f} degrees/day, "
+    words = (f"T3 direction: {'pass' if reverses and inside else 'fail'}, drift before {signed(drift, 3)} degrees/day, "
              f"{'reverses it' if reverses else 'does not reverse it'}, "
              f"{'inside' if inside else 'outside'} its deadband")
     return bool(reverses and inside), words
@@ -386,9 +387,9 @@ def _rules_3_to_7(t, constellation, verdict):
                    and abs((t.at[j, "when"] - row["when"]).total_seconds()) / 86400 <= S.QUICK_REVERSAL_DAYS for j in ew):
                 found.append(f"an opposite burn within {S.QUICK_REVERSAL_DAYS} days")
             if np.isfinite(row["pos_from_station"]) and abs(row["pos_from_station"]) > _box(row["orbit_type"]):
-                found.append(f"{row['pos_from_station']:+.2f} degrees from its station before the burn")
+                found.append(f"{signed(row['pos_from_station'], 2)} degrees from its station before the burn")
             if np.isfinite(row["drift_before"]) and abs(row["drift_before"]) > _drift_limit(row["orbit_type"]):
-                found.append(f"drift {row['drift_before']:+.3f} degrees/day before the burn")
+                found.append(f"drift {signed(row['drift_before'], 3)} degrees/day before the burn")
         else:
             toward = inclination_target(row["satellite"], row["orbit_type"]) - row["inc_before"]
             beyond = _inclination_beyond(row["satellite"], row["orbit_type"], row["inc_before"], constellation)

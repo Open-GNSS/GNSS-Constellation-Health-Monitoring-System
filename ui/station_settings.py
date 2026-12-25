@@ -1,8 +1,8 @@
 """The Station-keeping page's words (views/station_keeping.py, ui/station_story.py), in one place.
 
 The page reads as three chapters. Each opens with a declaration: a finding worked out from today's data and written into
-one of the sentences below. Then its picture, one plain line, and what every term means in a tooltip. Every limit quoted
-in a tooltip is read from the settings the analysis itself uses (analysis/burn_class_settings.py,
+one of the sentences below. Then its picture, one plain line, and what every term means in a tooltip (TERMS), its rule in full in the page's
+help (RULES). Every limit quoted is read from the settings the analysis itself uses (analysis/burn_class_settings.py,
 analysis/forecast_settings.py, ui/figures/burns_settings.py, ui/limits.py), never typed again here.
 """
 from analysis import burn_class_settings as S
@@ -79,16 +79,68 @@ KEY = [
 ]
 
 _BAND = f"{S.SIZE_BAND[0]:g} to {S.SIZE_BAND[1]:g} times its own median"
-# What every term means: {key: (bold lead, [(term, short line with the numbers)], muted note)}
+# What every term's tooltip says, read at a glance: {key: (lead, one or two short lines, note)}. Its picture (ui/station_story.py
+# PICTURES) leads. The rule in full, with every limit, is RULES below, in the page's help.
 TERMS = {
     "east-west": ("East-west manoeuvre", [
-        ("Changes", "the semi-major axis, and with it how fast the satellite drifts in longitude"),
-        ("Holds", "the longitude inside its deadband"),
+        ("Holds", "the longitude, inside its deadband"),
         ("Costs", "a few m/s or less each")], ""),
     "north-south": ("North-south manoeuvre", [
-        ("Changes", "the inclination, the orbit's tilt to the equator"),
-        ("Holds", "the inclination near its target"),
-        ("Costs", f"about {NS_DV_PER_DEG:.0f} m/s per degree: the costliest kind")], ""),
+        ("Holds", "the inclination, near its target"),
+        ("Costs", f"about {NS_DV_PER_DEG:.0f} m/s per degree")], ""),
+    ROUTINE: ("Routine: like its own earlier manoeuvres", [
+        ("Compared", "interval, size and direction"),
+        ("Counted", "as routine")], ""),
+    PLANNED: ("Relocation or end of life: a planned move", [
+        ("Relocation", "two large, opposite manoeuvres"),
+        ("End of life", "a raise to graveyard altitude")], ""),
+    RESPONSE: ("Correction: it was already off before the burn", [
+        ("Such as", "outside its deadband, or drifting fast"),
+        ("Counted", "as irregular")], ""),
+    OFF: ("Atypical size or direction", [
+        ("Size", f"outside {_BAND}"),
+        ("Counted", "as irregular")], ""),
+    OPEN: ("Class uncertain: found, but counted neither way", [
+        ("Why", "often too few earlier manoeuvres to compare with")], ""),
+    "commissioning": ("Before it parked: raised, then stopped at its slot", [
+        ("Counted", "not station-keeping: not scored"),
+        ("Record", "starts on the day it parked")], ""),
+    "cycle": ("Current cycle", [
+        ("Runs", "from its last east-west manoeuvre to now"),
+        ("Amber", "longer than usual")], ""),
+    "now": ("Now", [("Left", "manoeuvres found"), ("Right", "manoeuvres expected, from its drift")], ""),
+    "expected": ("Expected east-west manoeuvre", [
+        ("When", "it reaches the edge of the band it usually keeps")],
+        "It changes if the operator manoeuvres first."),
+    "latest": ("Latest date to manoeuvre", [
+        ("Means", "the last day that keeps it inside its deadband")],
+        "It changes if the operator manoeuvres first."),
+    "deadband": ("Longitude deadband: its allowed range", [
+        ("Geostationary", f"±{DASHBOARD_BOX_GEO_DEG:g}°, about 370 km either way"),
+        ("Inclined", f"±{DASHBOARD_BOX_TILTED_DEG:g}°")], ""),
+    "interval": ("East-west interval: days between manoeuvres", [
+        ("Number", "the median"),
+        ("Steady", f"the middle half spans {B.BURN_REGULAR_MAX_IQR_SHARE:.0%} of it or less")], ""),
+    "this-cycle": ("This cycle: days since its last east-west manoeuvre", [
+        ("Shaded", "its usual interval"),
+        ("Amber", "past it")], ""),
+    "classes": (f"Manoeuvre classes, last {S.WINDOW_DAYS} days", [
+        ("Bar", "its manoeuvres by class: point at it for the counts"),
+        ("6 of 6", "routine ones, of those classified")], ""),
+    # the heads of the Δv table (ui/outlook.py), whose numbers it writes in
+    "spent": ("Δv spent on station-keeping in a year", [
+        ("Counted", "its manoeuvres of the last 365 days"),
+        ("Full bar", "{yearly:g} m/s, an assumed budget; amber past it")], ""),
+    "left": ("Years left, an estimate", [
+        ("Assumed", "a budget for {life} years, ±35%"),
+        ("Less", "what this year's rate has used since launch")], ""),
+    "tilt": ("Inclination against its target", [
+        ("Green", "within its tolerance"),
+        ("Held by", f"north-south manoeuvres, about {NS_DV_PER_DEG:.0f} m/s per degree")], ""),
+}
+
+# The same terms' rules in full, for the page's help (ui/forecast_explainer.py): {key: (lead, [(term, line)], note)}
+RULES = {
     ROUTINE: ("Routine: like its own earlier manoeuvres", [
         ("Interval", f"inside the middle half of its earlier intervals, widened by {S.INTERVAL_MARGIN:.0%}"),
         ("Size", _BAND),
@@ -119,12 +171,35 @@ TERMS = {
                           "usual range"),
         ("Undecided", "its drift before the burn was too small to give a direction")],
         "It is a manoeuvre found in the records, so it is drawn; each mark's card names which of these applies."),
+    "classes": (f"Manoeuvre classes: what each satellite's manoeuvres of the last {S.WINDOW_DAYS} days were", [
+        ("Bar", "that satellite's part of the constellation's bar under the table, in the same colours"),
+        ("On hover or tap", "the bar opens to show each class's count, and its card lists them"),
+        ("6 of 6 classified", "routine manoeuvres of its classified ones"),
+        ("Passes", f"no correction or atypical manoeuvre in the last {limits.CARE_RECENT_DAYS} days, and at most "
+                   f"{limits.CARE_MAX_SHARE:.0%} of those counted"),
+        ("Too few", f"fewer than {limits.CARE_MIN_JUDGED} manoeuvres counted"),
+        ("Counted", "routine, correction and atypical; not a relocation, an end-of-life raise or a class uncertain")], ""),
     "commissioning": ("Orbit raising or drift to its slot: a new satellite's manoeuvres before it parked", [
         ("Orbit raising", "large steps up in the semi-major axis, from its transfer orbit"),
         ("Drift to its slot", "the steps that stop its drift along the belt at its longitude"),
         ("Found", "the same way as every other manoeuvre: a step in the orbit records"),
         ("Counted", "not station-keeping: not classed, and not scored")],
         "Its station-keeping record starts on the day it parked."),
+    "deadband": ("Longitude deadband: the safety limit", [
+        ("Is", "how far east or west of its slot a satellite may sit before it must manoeuvre back"),
+        ("Geostationary", f"±{DASHBOARD_BOX_GEO_DEG:g}°, about 370 km either way"),
+        ("Inclined", f"±{DASHBOARD_BOX_TILTED_DEG:g}°, at the centre of its figure of eight"),
+        ("Gauge", "the shaded half is the deadband, the dot the satellite's longitude today")], ""),
+    "interval": ("Interval between east-west manoeuvres", [
+        ("Number", "the median of the days between one east-west manoeuvre and the next"),
+        ("Steady", f"the middle half of its intervals spans at most {B.BURN_REGULAR_MAX_IQR_SHARE:.0%} of the median"),
+        ("Uneven", "the middle half spans more than that"),
+        ("Too few", f"fewer than {B.BURN_MIN_FOR_PATTERN} east-west manoeuvres in the record")], ""),
+    "this-cycle": ("This cycle, on one scale of days for every satellite", [
+        ("Bar", "days since its last east-west manoeuvre, up to now"),
+        ("Shaded", "its usual interval: the middle half of its earlier intervals"),
+        ("Line", "its median interval"),
+        ("Amber", "now is past its usual interval")], ""),
     "cycle": ("Current cycle", [
         ("From", "its last east-west manoeuvre"),
         ("To", "its newest element set"),
@@ -143,39 +218,14 @@ TERMS = {
         ("Date", f"the day its drift reaches the deadband edge, less {PLANNING_LEAD_DAYS} days to plan"),
         ("After it", "the satellite leaves its deadband, and the correction costs more Δv each day")],
         "It changes if the operator manoeuvres first."),
-    "deadband": ("Longitude deadband: the safety limit", [
-        ("Is", "how far east or west of its slot a satellite may sit before it must manoeuvre back"),
-        ("Geostationary", f"±{DASHBOARD_BOX_GEO_DEG:g}°, about 370 km either way"),
-        ("Inclined", f"±{DASHBOARD_BOX_TILTED_DEG:g}°, at the centre of its figure of eight"),
-        ("Gauge", "the shaded half is the deadband, the dot the satellite's longitude today")], ""),
-    "interval": ("Interval between east-west manoeuvres", [
-        ("Number", "the median of the days between one east-west manoeuvre and the next"),
-        ("Steady", f"the middle half of its intervals spans at most {B.BURN_REGULAR_MAX_IQR_SHARE:.0%} of the median"),
-        ("Uneven", "the middle half spans more than that"),
-        ("Too few", f"fewer than {B.BURN_MIN_FOR_PATTERN} east-west manoeuvres in the record")], ""),
-    "this-cycle": ("This cycle, on one scale of days for every satellite", [
-        ("Bar", "days since its last east-west manoeuvre, up to now"),
-        ("Shaded", "its usual interval: the middle half of its earlier intervals"),
-        ("Line", "its median interval"),
-        ("Amber", "now is past its usual interval")], ""),
-    "classes": (f"Manoeuvre classes: what each satellite's manoeuvres of the last {S.WINDOW_DAYS} days were", [
-        ("Bar", "that satellite's part of the constellation's bar under the table, in the same colours"),
-        ("On hover or tap", "the bar opens to show each class's count; its card adds each share"),
-        ("Passes", f"no correction or atypical manoeuvre in the last {limits.CARE_RECENT_DAYS} days, and at most "
-                   f"{limits.CARE_MAX_SHARE:.0%} of those counted"),
-        ("Too few", f"fewer than {limits.CARE_MIN_JUDGED} manoeuvres counted"),
-        ("Counted", "routine, correction and atypical; not a relocation, an end-of-life raise or a class uncertain")], ""),
 }
 
 # ---- chapter 2: the rhythm, the deadband, and what was routine. It reads the year the score reads ({days}: 365),
 # whatever time range is chosen at the top, and its heading says so. ---------------------------------------------------
 RHYTHM = "{names}, over the last {days} days: {steady} of {n} satellites on a steady east-west rhythm, every {span} days"
 RHYTHM_NONE = "{names}, over the last {days} days: no satellite has a steady east-west rhythm"
-# The manoeuvre classes column: what a bar is (under the column's key), and each bar's card
-CLASSES_READ = ("Each bar is that satellite's part of the bar under the table. Hover or tap it for its counts. "
-                "\"6 of 6 classified\": routine burns of its classified ones.")
-CLASSES_LEAD = "{name}: {found} in the last {days} days"
-CLASSES_NOTE = "Burn record: {verdict}. This bar is its part of the constellation's bar under the table."
+CLASSES_LEAD = "{name}: {found} in the last {days} days"   # the manoeuvre classes column: each bar's card
+CLASSES_NOTE = "Burn record: {verdict}"
 INSIDE = "; {inside} of {known} inside the longitude deadband today"
 PATTERN_WORDS = {"regular": ("steady", "ok"), "irregular": ("uneven", "warn"), "too few": ("too few", "idle")}
 PATTERN_HEADS = [("East-west interval", "interval"), ("This cycle", "this-cycle"), ("Longitude deadband", "deadband"),
@@ -191,7 +241,7 @@ RECORD = "{routine} of {decided} classified manoeuvres in the last 365 days were
 RECORD_NOT = "Irregular burns: {who}."
 RECORD_MORE = " and {n} more"   # burns of satellites past the three named, so the names add up to the irregular count
 RECORD_REST = "Not classified: {parts}."
-CLASSES_ROUTINE, CLASSES_NONE = "{routine} of {classified} classified", "none classified"   # routine of; CLASSES_READ says so   # the card's base
+CLASSES_ROUTINE, CLASSES_NONE = "{routine} of {classified} classified", "none classified"   # routine of those classified: the card's base
 RECORD_NONE = "No manoeuvre of the last 365 days could be counted as routine or irregular yet"
 RECORD_LINE = ("Not routine means a correction, or a manoeuvre of atypical size or direction: each word in the key "
                "opens what was tested.")
@@ -204,7 +254,6 @@ AHEAD_NONE = "{names}: no next manoeuvre can be dated from these orbit records y
 FUEL_LEAST = "{name} has the least station-keeping propellant left by this estimate: {years}"
 FUEL_PLENTY = "Every satellite with an estimate has more than {years} years of station-keeping propellant left by this estimate"
 FUEL_RATE = "Δv spent on station-keeping in the last 365 days, per satellite"
-# what each column of that table is worked out from is written under its head (ui/next_step_settings.py FUEL_NOTES)
 
 # ---- a medium-orbit constellation: the first two chapters, as they apply --------------------------------------------
 MEDIUM_WORDS = {"east-west": "along-track", "north-south": "out-of-plane"}

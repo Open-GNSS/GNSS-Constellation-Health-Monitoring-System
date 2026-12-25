@@ -54,7 +54,6 @@ def lifecycle_html(rows, today, registry=None, constellation=None):
         payload,
         __ROOT__=root_block(),
         __FONT__=palette.FONT,
-        __FONT_NUMBERS__=palette.FONT_NUMBERS,
     )
 
 

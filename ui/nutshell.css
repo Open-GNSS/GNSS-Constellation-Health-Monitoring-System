@@ -18,7 +18,7 @@
 .nut-why mark, .nut-step mark { background: none; color: var(--accent-ink); font-weight: 600; }
 .nut-why mark.warn, .nut-step mark.warn { color: var(--warn-ink); } .nut-why mark.bad { color: var(--bad-ink); } .nut-why mark.ok { color: var(--ok-ink); }
 .nut-hl { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
-.nut-num { font: var(--fw-num, 700) var(--fs-num)/1 var(--font-numbers, ui-monospace, monospace); }
+.nut-num { font-size: var(--fs-num); font-weight: var(--fw-num, 700); line-height: 1; font-variant-numeric: tabular-nums; }
 .nut-num.ok { color: var(--ok-ink); } .nut-num.warn { color: var(--warn-ink); } .nut-num.bad { color: var(--bad-ink); }
 .nut-unit, .nut-small { color: var(--muted); font-size: var(--fs-small); }
 
@@ -77,7 +77,7 @@
 .nut-kv { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 12px; font-size: var(--fs-body); margin: 0; }
 .nut-kv dt { font-weight: 600; } .nut-kv dd { margin: 0; }
 /* a formula, highlighted as in a book: a soft tinted band behind it */
-.nut-mono { font-family: var(--font-numbers, ui-monospace, monospace); font-size: .92em; padding: 1px 6px; border-radius: var(--r-mark);
+.nut-mono { padding: 1px 6px; border-radius: var(--r-mark);
   background: color-mix(in srgb, var(--accent) 16%, transparent); box-decoration-break: clone; -webkit-box-decoration-break: clone; }
 
 /* "Explore more": down each card's right side, as tall as the card */
@@ -202,7 +202,7 @@ a.chip.sig-link:hover { box-shadow: var(--raised-sm); background: var(--surface)
 
 /* under "How the score is made": what it takes for granted */
 .nut-limits { margin: 12px 0 0; padding-left: 18px; display: grid; gap: 4px; font-size: var(--fs-body); }
-.nut-score { font: 600 var(--fs-body) var(--font-numbers, ui-monospace, monospace); }
+.nut-score { font-size: var(--fs-body); font-weight: 600; font-variant-numeric: tabular-nums; }
 .nut-score.ok { color: var(--ok-ink); } .nut-score.warn { color: var(--warn-ink); } .nut-score.bad { color: var(--bad-ink); }
 .nut-line .tt, .nut-why .tt { display: inline; }
 

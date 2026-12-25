@@ -117,6 +117,16 @@ def glance(lead, items, note="", figure=None, picture_html=""):
             + (f'<span class="tt-note">{escape(note)}</span>' if note else ""))
 
 
+def axis(labels):
+    """Words under a small picture, each centred at its share of the width: [(percent, words)]. Spans only."""
+    return '<span class="sk-axis">' + "".join(f'<span style="left:{at:g}%">{escape(words)}</span>' for at, words in labels) + "</span>"
+
+
+def picture(body_html, labels):
+    """A card's small picture: spans only, as the card may sit inside a <p>, over the words of `labels` (axis)."""
+    return f'<span class="tt-pic" aria-hidden="true">{body_html}{axis(labels)}</span>'
+
+
 LEGEND_SHAPES = ("round", "diamond", "square", "ring")   # drawn by .swatch in ui/theme.css
 
 

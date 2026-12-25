@@ -171,36 +171,50 @@ def _read(summary):
     return [(key, words) for key, words in MEASURES if key != "care" or summary.get("burn_record")]
 
 
-def _evidence(row, when=True):
-    """One satellite's clock evidence for a card: what failed, when, and the source as a link. In the constellation's
-    list (when=False) the date is left out and the source is its publisher; each tile's mark gives both in full."""
-    said = f' ({escape(row["when"])})' if when else ""
-    return (f'<span class="tt-item"><span></span><span><b>{escape(row["name"])}</b> {escape(row["what"])}{said}; '
-            f'<a class="tt-src" href="{escape(row["source_link"], quote=True)}" target="_blank" '
-            f'rel="noopener noreferrer">{escape(row["source_name"] if when else row["source_name"].split(",")[0])}</a></span></span>')
+def _link(source, link):
+    return (f'<a class="tt-src" href="{escape(link, quote=True)}" target="_blank" rel="noopener noreferrer">'
+            f'{escape(source)}</a>')
+
+
+def _evidence(row):
+    """One satellite's clock evidence for its tile's card: what failed, when, and the source as a link."""
+    return (f'<span class="tt-item"><span></span><span><b>{escape(row["name"])}</b> {escape(row["what"])} '
+            f'({escape(row["when"])}); {_link(row["source_name"], row["source_link"])}</span></span>')
+
+
+def _lost_together(rows):
+    """The constellation's list: a row per outcome, the satellites it happened to and who reported it."""
+    groups = {}
+    for row in rows:
+        groups.setdefault(row["what"].split(",")[0], []).append(row)
+    names = lambda own: ", ".join(f'<span class="nb">{escape(row["name"])}</span>' for row in own)
+    links = lambda own: ", ".join(_link(name, link) for name, link in dict.fromkeys(
+        (row["source_name"].split(",")[0], row["source_link"]) for row in own))
+    return "".join(f'<span class="tt-item"><b>{escape(what[0].upper() + what[1:])}</b> '
+                   f'<span class="tt-v">{names(own)} · {links(own)}</span></span>' for what, own in groups.items())
 
 
 def _supplier(name):
     words, sources = limits.CLOCK_SUPPLIER.get(name, ("", []))
     if not words:
         return ""
-    links = "; ".join(f'<a class="tt-src" href="{escape(link, quote=True)}" target="_blank" rel="noopener noreferrer">'
-                      f'{escape(source)}</a>' for source, link in sources)
+    links = "; ".join(_link(source, link) for source, link in sources)
     return f" {escape(words)} ({links})"
 
 
 def record_line(name):
     """The constellation's clock track record as one figure, "6 of 11 lost clocks", with a clock mark: how many of the
-    satellites it launched lost atomic clocks in orbit, each with its source, in the shared tooltip. "" when the
-    registry holds no entry for it. Each affected satellite's tile carries the same mark (clock_marks)."""
+    satellites it launched lost atomic clocks in orbit, by what happened, with who reported it, in the shared tooltip.
+    "" when the registry holds no entry for it. Each affected satellite's tile carries the same mark, with its date, its
+    source in full and who supplied the clocks (clock_marks)."""
     found = clock_record(name)
     if not found:
         return ""
     lost, launched = found
     words, note = limits.CLOCK_RECORD
     body = (f'<span class="tt-lead">{escape(words.format(lost=len(lost), launched=launched, name=name))}</span>'
-            f'<span class="tt-items">{"".join(_evidence(row, when=False) for row in lost)}</span>'
-            f'<span class="tt-note">{escape(note)}{_supplier(name)}</span>')
+            f'<span class="tt-items">{_lost_together(lost)}</span>'
+            f'<span class="tt-note">{escape(note)}</span>')
     figure = (f'<span class="chip bad clk">{icons.mask("clock-x")}<b class="num">{len(lost)} of {launched}</b>'
               f' lost clocks</span>')
     return tooltip.tip_html(figure, body, key=f"clock_{name}")

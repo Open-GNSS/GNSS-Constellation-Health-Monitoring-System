@@ -1,11 +1,13 @@
 """The Station-keeping page's own parts (ui/station_story.py): each chapter's finding, the picture of how a manoeuvre is
 found, the timeline's key and the pattern table. Pure: no browser, no clock."""
 import re
+from html import escape
 from html.parser import HTMLParser
 
 import pandas as pd
 
 from config.config import DEFAULT_PARAMS
+from ui import forecast_explainer
 from ui import station_settings as W
 from ui import station_story as story
 from ui.figures import burns as figures
@@ -109,7 +111,6 @@ def test_the_detection_picture_draws_a_step_in_each_quantity_with_the_threshold_
 
 
 def test_the_picture_of_how_a_manoeuvre_is_found_is_in_the_pages_help_over_its_rule():
-    from ui import forecast_explainer
 
     help_ = forecast_explainer.body(slot=True, thresholds=DEFAULT_PARAMS)
     card = help_.split('<div class="how well">')[1]                 # the first card
@@ -130,15 +131,28 @@ def test_the_timelines_key_names_every_mark_in_technical_words_and_each_word_ope
     assert key.count('class="tt-trigger"') == sum(len(entries) for _, entries in W.KEY)   # every word opens a card
     lower = key.lower()
     assert "not judged" not in lower and "last chance" not in lower and "response" not in re.sub(r'class="[^"]*"', "", lower)
+    # each word's rule, with every limit, is in the page's help, not in its tooltip
+    assert "within 7 days" not in key
+    told = forecast_explainer.body()
     # "response to what?": the limits the classifier tests, in the correction's card
-    assert "more than ±0.5° (geostationary) or ±5° (inclined) from where it is kept" in key
-    assert "3 or more east-west manoeuvres within 7 days" in key and "an opposite east-west manoeuvre within 3 days" in key
+    assert "more than ±0.5° (geostationary) or ±5° (inclined) from where it is kept" in told
+    assert "3 or more east-west manoeuvres within 7 days" in told and "an opposite east-west manoeuvre within 3 days" in told
     # "expected last chance for what?": the full name and what it is the last day for
-    assert "the last day an east-west manoeuvre still keeps the satellite inside its longitude deadband" in key
-    assert "the day its drift reaches the deadband edge, less 2 days to plan" in key
+    assert "the last day an east-west manoeuvre still keeps the satellite inside its longitude deadband" in told
+    assert "the day its drift reaches the deadband edge, less 2 days to plan" in told
     # "if it's not judged why add it?": it is a manoeuvre found; what was missing is said
-    assert "fewer than 3 earlier manoeuvres of its own in the record" in key and "It is a manoeuvre found in the records, so it is drawn" in key
+    assert "fewer than 3 earlier manoeuvres of its own in the record" in told and "It is a manoeuvre found in the records, so it is drawn" in told
     assert "Right of now: expected, east-west" in key
+
+
+def test_every_terms_tooltip_is_its_name_a_picture_and_two_short_lines_with_its_rule_in_the_help():
+    told = forecast_explainer.body()
+    for key, (lead, items, note) in W.TERMS.items():
+        assert len(items) <= 2 and len(lead) + len(note) + sum(len(a) + len(b) for a, b in items) <= 170, key
+        assert key in story.PICTURES, key
+    for key, (lead, items, note) in W.RULES.items():      # nothing cut from a tooltip is lost
+        for words in (lead, note, *(word for item in items for word in item)):
+            assert escape(words) in told, (key, words)
 
 
 class _Cards(HTMLParser):
@@ -200,12 +214,11 @@ def test_the_pattern_table_has_a_row_per_satellite_on_one_scale_of_days_with_its
     assert 'aria-label="A: 1 routine, 1 correction, 1 class uncertain"' in a
     assert "A: 3 manoeuvres in the last 365 days" in a
     assert "<b>Correction</b> 1 manoeuvre<" in said and "<b>Class uncertain</b> 1 manoeuvre" in said and "33%" not in a
-    assert "This bar is its part of the constellation&#x27;s bar under the table." in a
+    assert "Burn record: does not pass" in a
     # one key for the column, in its head and once over the rows for a narrow screen: only the classes some bar has
     head = html.split('<div class="rh hd">')[1].split('<div class="rh">')[0]
     for part in (head, html.split('<div class="rh-key">')[1].split("</div>")[0]):
         assert [g for g in re.findall(r'class="lb-sw (\w+)"', part)] == ["routine", "response", "open"]
-        assert "Each bar is that satellite&#x27;s part of the bar under the table." in part
     # B: one east-west burn, so no interval yet; outside its deadband; its record error is not a manoeuvre
     assert ">too few</span>" in b and "outside it" in b and "gg warn out" in b and 'class="lb-seg' not in b
     # C: nothing found, and why its longitude is not read

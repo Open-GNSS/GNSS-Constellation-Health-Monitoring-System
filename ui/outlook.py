@@ -11,9 +11,11 @@
 """
 from html import escape
 
-from analysis.forecast_settings import EOL_RAISE_M_S, FUEL_PRIOR_M_S_PER_YEAR, FUEL_PRIOR_RESERVE
+from analysis.signed import signed
+from analysis.forecast_settings import FUEL_PRIOR_M_S_PER_YEAR, FUEL_PRIOR_RESERVE
 from ui import next_step, tooltip
 from ui import next_step_settings as N
+from ui.station_story import term
 
 # A full Δv bar: a typical station-keeping budget's share for one year of design life (analysis/fuel_use.remaining_band
 # takes the budget as design life × this)
@@ -117,8 +119,8 @@ def planes(system, drift, as_of="", years_cap=N.MEO_YEARS_CAP, compact=False):
         value = ("past limit" if years == 0.0 else next_step.plane_word(d) if years is None or years >= years_cap
                  else f"≈ {years * 12:.0f} mo" if years < 1 else f"≈ {years:.0f} yr")
         arrow = "" if not moving_out else ("→" if offset >= 0 else "←")
-        card = tooltip.glance(f"Plane {plane}", [("", "Rate", f"{rate:+.3f}° per year"), ("", "Limit reached", value)],
-                              figure=("RAAN offset", f"{offset:+.2f}°", f"of ±{limit:g}°", ""))
+        card = tooltip.glance(f"Plane {plane}", [("", "Rate", f"{signed(rate, 3)}° per year"), ("", "Limit reached", value)],
+                              figure=("RAAN offset", f"{signed(offset, 2)}°", f"of ±{limit:g}°", ""))
         rows.append(f'<div class="ol-row {tone}"><span class="ol-name">{tooltip.tip_html(escape(f"Plane {plane}"), card, key=f"pl-{system}-{plane}")}</span>'
                     f'<span class="ol-gauge"><i style="left:{50 + 50 * max(-1, min(1, offset / limit)):.1f}%">{arrow}</i></span>'
                     f'<span class="ol-val">{escape(value)}</span></div>')
@@ -142,48 +144,17 @@ def _years(low, high, cap):
     return f"{low:.0f}–{high:.0f} yr" if round(low) != round(high) else f"{low:.0f} yr"
 
 
-def _head(term, card, ends):
-    """A column's head: its term, dotted under, opening what it measures; under it the bar's scale, end to end."""
-    scale = "".join(f"<span>{escape(end)}</span>" for end in ends)
-    return (f'<span class="fu-h">{tooltip.tip_html(escape(term), card, key=f"fu-{term}")}'
-            f'<span class="fu-scale">{scale}</span></span>')
-
-
-def _heads(forecasts, fuel_by_satellite):
-    """The header row, each column's term (its tooltip says what it measures) and its scale's ends; then a row saying
-    what each column is worked out from, so the bars can be read without a tooltip."""
+def _heads(forecasts):
+    """The header row: each column's term, opening what it measures (ui/station_settings.py TERMS; its working in full is
+    in the page's help), and under it the bar's scale, end to end."""
     tolerances = {f["tolerance"] for f in forecasts.values() if f.get("ns")}
     edge = f"{2 * next(iter(tolerances)):g}°" if len(tolerances) == 1 else "2× tolerance"
-    operator = sum(bool(fl and fl["from_budget"]) for fl in fuel_by_satellite.values())
-    spent = tooltip.glance("Δv (delta-v) spent a year, m/s", [
-        ("", "Δv", "the change in speed a manoeuvre gives, in metres per second: the fuel burned grows with it"),
-        ("", "Counted", "its station-keeping manoeuvres found in the last 365 days, east-west and north-south; "
-                        "not relocations, end of life or record errors"),
-        ("", "Full bar", f"{YEARLY_SHARE:g} m/s a year, a typical budget's share for one year of design life; "
-                         "amber past it")])
-    left = tooltip.glance("Years of station-keeping budget left, at this year's rate", [
-        ("", "Station-keeping budget", "the Δv a satellite carries to hold its slot over its life"),
-        ("", "Estimate", f"a typical budget for the class ({N.DESIGN_LIFE_YEARS}-year design life, ±35%), less what "
-                         "this year's rate would have spent since launch"),
-        ("", "Operator's figure", "used instead where registry/bus_budgets.csv has one: "
-                                  + (f"{operator} satellites here" if operator else "none yet"))])
-    tilt = tooltip.glance("Inclination against its target", [
-        ("", "North-south manoeuvres", "hold the inclination (the orbit's tilt) near its target: about 54 m/s per "
-                                       "degree, the costliest kind"),
-        ("", "East-west manoeuvres", "hold the longitude: a few m/s or less each"),
-        ("", "Gauge", "middle: the target; green: its tolerance; ends: twice the tolerance off")])
-    facts = {"yearly": YEARLY_SHARE, "prior": FUEL_PRIOR_M_S_PER_YEAR, "reserve": FUEL_PRIOR_RESERVE - 1,
-             "life": N.DESIGN_LIFE_YEARS, "budget": N.DESIGN_LIFE_YEARS * YEARLY_SHARE,
-             "raise_": "–".join(f"{v:g}" for v in EOL_RAISE_M_S)}
-    notes = {key: words.format(**facts) for key, words in N.FUEL_NOTES.items()}
-    notes["spent"] += N.FUEL_OWN_NOTE.format(n=operator) if operator else ""
-    heads = [("Δv spent a year", spent, ("0", f"{YEARLY_SHARE:g} m/s"), "spent"),
-             ("Years left", left, ("0", f"{N.YEARS_CAP}+ yr"), "left"),
-             ("Inclination", tilt, (f"−{edge}", "target", f"+{edge}"), "tilt")]
-    # under the heads, what each column is worked out from, in words on the page: no tooltip needed to read a bar
-    return ('<div class="fu-row hd"><span>Satellite</span>' + "".join(_head(*head[:3]) for head in heads) + "</div>"
-            + '<div class="fu-row notes"><span></span>'
-            + "".join(f'<span data-l="{escape(term)}">{escape(notes[key])}</span>' for term, _, _, key in heads) + "</div>")
+    facts = {"yearly": YEARLY_SHARE, "life": N.DESIGN_LIFE_YEARS}
+    heads = [("Δv spent a year", "spent", ("0", f"{YEARLY_SHARE:g} m/s")), ("Years left", "left", ("0", f"{N.YEARS_CAP}+ yr")),
+             ("Inclination", "tilt", (f"−{edge}", "target", f"+{edge}"))]
+    return '<div class="fu-row hd"><span>Satellite</span>' + "".join(
+        f'<span class="fu-h">{term(words, key, "fuel", facts)}<span class="fu-scale">'
+        + "".join(f"<span>{escape(end)}</span>" for end in ends) + "</span></span>" for words, key, ends in heads) + "</div>"
 
 
 def fuel(forecasts, fuel_by_satellite, now):
@@ -191,7 +162,7 @@ def fuel(forecasts, fuel_by_satellite, now):
     budget assumed for its class (YEARLY_SHARE fills the bar; its operator's own yearly budget fills it instead where
     the registry has one, and the row says so), the years of station-keeping budget left as a band on 0 to
     N.YEARS_CAP, and its inclination on a gauge centred on the target (the band its tolerance, the ends twice it).
-    Under the heads, what each column is worked out from, in words (N.FUEL_NOTES). '' with no rows."""
+    '' with no rows."""
     names = [n for n, f in forecasts.items() if f.get("status") in ("ok", "weak") or fuel_by_satellite.get(n)]
     if not names:
         return ""
@@ -216,9 +187,9 @@ def fuel(forecasts, fuel_by_satellite, now):
             off = (f["inclination"] - f["target"]) / (2 * f["tolerance"])
             out = abs(f["inclination"] - f["target"]) > f["tolerance"]
             card = tooltip.glance(f"{n} · north-south", [
-                ("", "Target", f"{f['target']:g}° ±{f['tolerance']:g}°"),
                 ("", "Correction", f"Δv ≈ {ns['correction_delta_v_m_s']:.0f} m/s to bring it back"),
-                ("", "Delay cost", f"≈ {ns['delay_cost_m_s_per_day']:.2f} m/s more for each day it waits")])
+                ("", "Delay cost", f"≈ {ns['delay_cost_m_s_per_day']:.2f} m/s more for each day it waits")],
+                figure=("Inclination now", f"{f['inclination']:.2f}°", f"target {f['target']:g}° ±{f['tolerance']:g}°", "warn" if out else ""))
             value = tooltip.tip_html(f"{f['inclination']:.2f}°", card, key=f"ns-{n}")
             incl = (f'<span class="fu-gauge{" out" if out else ""}"><em></em><i style="left:{50 + 50 * max(-1, min(1, off)):.1f}%"></i></span>'
                     f'<span class="num">{value}</span>')
@@ -226,6 +197,6 @@ def fuel(forecasts, fuel_by_satellite, now):
             incl = NONE
         rows.append(f'<div class="fu-row"><b>{escape(n)}</b><span class="fu-cell">{rate}</span>'
                     f'<span class="fu-cell">{years}</span><span class="fu-cell">{incl}</span></div>')
-    return f'<div class="fu">{_heads(forecasts, fuel_by_satellite)}{"".join(rows)}</div>'
+    return f'<div class="fu">{_heads(forecasts)}{"".join(rows)}</div>'
 
 

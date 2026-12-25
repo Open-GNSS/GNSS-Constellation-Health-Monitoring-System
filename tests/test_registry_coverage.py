@@ -4,6 +4,7 @@ The BeiDou MEO satellites were missing for weeks and only a reviewer's question 
 hole into a failing test: a new signal ID in the IGS file must be tracked or explained before the registry
 proposal can merge.
 """
+from html import escape
 import pytest
 
 from config.config import MEO_SYSTEMS
@@ -79,8 +80,11 @@ def test_a_constellation_with_lost_clocks_says_so_and_others_say_nothing():
     line = three_measures.record_line("NavIC")
     assert f"{len(lost)} of {launched} NavIC satellites launched are reported to have lost atomic clocks in orbit" in line
     assert all(link in line for link in {row["source_link"] for row in lost})
-    assert "lost clocks" in line and "SpectraTime" in line and "as widely reported" in line   # one figure, sources in its tooltip
+    assert "lost clocks" in line and line.count('class="tt-item"') == len({row["what"].split(",")[0] for row in lost})   # a row per outcome
     marks = three_measures.clock_marks("NavIC")   # a quiet mark on each affected satellite's tile
     assert set(marks) == {row["name"] for row in lost} and all("lost atomic clocks" in mark for mark in marks.values())
+    for row in lost:   # what the list leaves out is on the satellite's own tile: when, the source in full, the maker
+        assert all(escape(words) in marks[row["name"]] for words in (row["what"], row["when"], row["source_name"]))
+        assert "SpectraTime" in marks[row["name"]] and "as widely reported" in marks[row["name"]]
     assert "cheap" not in line.lower()
     assert clock_record("GPS") is None and three_measures.record_line("GPS") == "" and three_measures.clock_marks("GPS") == {}

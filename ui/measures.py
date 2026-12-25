@@ -10,6 +10,7 @@ import pandas as pd
 
 from config.config import (BEIDOU3_SERVICE_REQUIREMENTS, DEFAULT_PARAMS, NAVIK_SERVICE_REQUIREMENTS,
                            QZSS_SERVICE_REQUIREMENTS)
+from analysis.signed import signed
 from ui import limits, surfaces
 from ui.figures.burns import EAST_WEST, NORTH_SOUTH
 from ui.figures.slot_rows import as_number
@@ -117,7 +118,7 @@ def drift(health, p, spread=None):
         return cell("not known", f"±{allowed:g}°/day", note=note)
     way = "drifting east" if now > 0 else "drifting west" if now < 0 else ""
     within = abs(now) <= allowed
-    return cell(f"{now:+.4f}°/d", _outside(f"±{allowed:g}°/day", within), "ok" if within else "warn",
+    return cell(f"{signed(now, 4)}°/d", _outside(f"±{allowed:g}°/day", within), "ok" if within else "warn",
                 " · ".join(filter(None, [way, note])), {"value": now, "low": -allowed, "high": allowed})
 
 
@@ -151,7 +152,7 @@ def longitude(health):
     within = as_number(health.get("Lon Deviation Score")) == 100
     gauge = None if off is None else {"value": slot + off, "low": slot - allowed, "high": slot + allowed}
     return cell(_lon(now), _outside(should, within), "ok" if within else "warn",
-                "" if off is None else f"{off:+.2f}° from its slot", gauge)
+                "" if off is None else f"{signed(off, 2)}° from its slot", gauge)
 
 
 def eccentricity(now, need, kind=None):
@@ -177,7 +178,7 @@ def height(health):
         return cell("not known", should)
     gone = now >= limits.SET_ASIDE_HEIGHT_KM
     return cell(f"{now:,.1f} km", should, "bad" if gone else "idle",
-                f"{now - limits.NOMINAL_HEIGHT_KM:+,.1f} km from nominal" + (" · graveyard orbit" if gone else ""),
+                f"{signed(now - limits.NOMINAL_HEIGHT_KM, 1, True)} km from nominal" + (" · graveyard orbit" if gone else ""),
                 {"value": now, "low": None, "high": limits.SET_ASIDE_HEIGHT_KM, "tick": limits.NOMINAL_HEIGHT_KM,
                   "strict": True})
 

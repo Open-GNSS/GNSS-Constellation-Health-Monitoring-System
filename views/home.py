@@ -123,8 +123,8 @@ def _how_scored(system, index):
     used, mission = len(system["score_parts"]), MISSION.get(system["name"], "global")
     weights = sorted(_weights(system).items(), key=lambda item: -item[1])
     usable = system.get("usable")
-    usable_note = (f" Then multiplied by the share in service and not silent: "
-                   f"{three_measures.USABLE_COUNT.format(ok=usable[0], judged=usable[1])}."
+    usable_note = (f"Then multiplied by the share in service and not silent: "
+                   f"{three_measures.USABLE_COUNT.format(ok=usable[0], judged=usable[1])}. "
                    if used and usable and usable[1] else "")
     return tooltip.tip_html('how this is scored', tooltip.glance(
         f"{len(weights)} measures, weighed for a {mission} constellation", [

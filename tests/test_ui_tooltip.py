@@ -174,3 +174,9 @@ def test_no_style_rule_puts_has_inside_has():
                 depth += {"(": 1, ")": -1}.get(text[end], 0)
                 end += 1
             assert ":has(" not in text[at:end], f"{sheet}: {text[at - 5:end]}"
+
+
+def test_a_signed_number_that_rounds_to_nothing_has_no_sign():
+    from analysis.signed import signed
+    assert [signed(v, 2) for v in (-0.004, 0.0, 0.004, -0.4, 1.25)] == ["0.00", "0.00", "0.00", "−0.40", "+1.25"]
+    assert signed(-12120.0, 1, True) == "−12,120.0"

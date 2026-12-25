@@ -847,7 +847,7 @@ def test_sky_and_ground_starts_at_your_place_and_says_when_each_satellite_is_in_
     timeline = next(chart.proto.spec for chart in at.get("plotly_chart") if '"categoryarray"' in chart.proto.spec)
     assert len(json.loads(timeline)["layout"]["yaxis"]["categoryarray"]) == len(BEIDOU3_SATS) - len(no_data)   # a lane each
     assert set(no_data) <= {"BeiDou-2 IGSO-6", "BeiDou-2 IGSO-7", "BeiDou-3S IGSO-2S"}
-    assert any("in view now" in body and "position error</span>" in body and "Selective Availability" in body
+    assert any("in view now" in body and "position error</span>" in body and "worked out, not measured" in body
                for body in htmls(at))   # the place, in a line, the metre figure's caveat behind its words
 
 
@@ -1449,3 +1449,15 @@ def test_geometry_names_the_part_of_beidou_it_counts():
     text = " ".join(htmls(at))
     assert "BeiDou-3 IGSO &amp; GEO alone" in text and "BeiDou-3 alone" not in text
     assert not why[1].endswith("from BeiDou-3 alone now")
+
+
+def test_the_position_errors_card_is_four_lines_at_most_and_the_help_says_the_whole_of_it():
+    from ui import geometry_help
+    card = gf.error_tip("expected position error")
+    assert card.count('class="tt-item"') <= 4 and "1.7 m" in card and "2.2 m" in card
+    assert sum(len(label) + len(words) for label, words in gs.POSITION_ERROR_TIP) <= 260
+    body = geometry_help.body()
+    for label, words in gs.POSITION_ERROR:
+        assert label in gs._SAID_THERE or escape(words) in body, label
+    for fact in ("1.7 m", "2.2 m", "Selective Availability", "weighted least squares", "IISC"):
+        assert fact in body

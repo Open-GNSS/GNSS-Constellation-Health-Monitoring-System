@@ -10,6 +10,7 @@ config/meo_nominal.py.
 from html import escape
 from datetime import datetime, timezone
 
+from analysis.signed import signed
 from analysis.meo_geometry import EXTENDED, NO_PLANE, WEIGHTS, part_score, plane_drift
 
 # a medium-orbit satellite's score parts (analysis/meo_geometry.py WEIGHTS), in the state bar's "how a score is made"
@@ -122,7 +123,7 @@ def _value(measure, value):
         return f"{value:,.0f} km"
     if measure == "eccentricity":
         return f"{value:.3f}"
-    return f"{value:+.1f}°" if measure == "plane" else f"{value:.1f}°"
+    return f"{signed(value, 1)}°" if measure == "plane" else f"{value:.1f}°"
 
 
 # Each measure's tolerance in config/meo_nominal.py NOMINAL (the spacing check allows twice its tolerance), for the gauges.

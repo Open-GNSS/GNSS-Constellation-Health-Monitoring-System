@@ -253,10 +253,21 @@ button:focus-visible, [role="tab"]:focus-visible, summary:focus-visible, .tt-tri
 .tt-card:has(> .tt-items.long), .tt-card:has(> .tt-items > .tt-item > span:empty) { max-height: calc(100dvh - 32px); margin-block: 0; overflow-y: auto; overscroll-behavior: contain; }
 .tt > .tt-card:has(> .tt-items.long)::before, .tt > .tt-card:has(> .tt-items > .tt-item > span:empty)::before { content: none; }
 .tt-card .tt-item > span:not([class]) > b { color: var(--ink); font-weight: 600; }
+.nb { white-space: nowrap; }   /* a satellite's name keeps to one line */
 .tt-note { display: block; margin-top: var(--sp-3); color: var(--muted); }
 /* the small picture: pressed into the card, its few words under it, each at its share of the width */
 .tt-pic { display: block; margin-top: var(--sp-3); padding: var(--sp-3) var(--sp-3) var(--sp-1); border-radius: var(--r-in); background: var(--well); box-shadow: var(--pressed); }
-.tt-pic > :is(.ol-track, .cycle, .gg) { display: block; max-width: none; margin: 0 0 6px; }
+.tt-pic > :is(.ol-track, .cycle, .gg, .fu-bar, .fu-gauge) { display: block; max-width: none; margin: 0 0 6px; }
+.tt-pic > .lb-bar { height: 12px; border-radius: 999px; margin: 0 0 6px; }
+/* the timeline's own marks along a line, and sizes side by side with the odd one out (ui/station_story.py PICTURES) */
+.pm { position: relative; display: block; height: 16px; margin: 0 0 6px; }
+.pm::before { content: ""; position: absolute; inset: 7px 0 auto; height: 2px; border-radius: 2px; background: var(--track); }
+.pm > i[class][style] { position: absolute; top: 50%; transform: translate(-50%, -50%); }
+/* two numbers of the same thing, one bar each on one scale (ui/figures/geometry.py error_tip) */
+.pr { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 2px var(--sp-2); padding-bottom: 6px; color: var(--muted); }
+.pr > i { height: 8px; border-radius: 999px; background: var(--accent); } .pr > i.measured { background: var(--ok); } .pr > b { color: var(--ink); }
+.pb { display: flex; align-items: flex-end; justify-content: space-around; height: 26px; margin: 0 0 6px; }
+.pb > i { width: 9px; height: 10px; border-radius: var(--r-mark); background: var(--ok); } .pb > i.off { height: 26px; background: var(--warn); }
 .tt-cap { display: flex; justify-content: space-between; gap: var(--sp-2); color: var(--muted); }
 /* ---- Plotly's hover labels take the card's look (colours and type: tooltip.PLOTLY_HOVER). Plotly draws the box as an
    SVG path with sharp corners and inline colours, so: a thick stroke in the box's own colour, joined round, rounds the
@@ -552,7 +563,7 @@ button:focus-visible, [role="tab"]:focus-visible, summary:focus-visible, .tt-tri
 .calm-src { margin-top: 2px; color: var(--muted); font-size: var(--fs-small); line-height: 1.35; }
 /* an operator's notice number (NAGU, NANU) on a card: a source link, dotted under like every source link */
 a.notice-src { color: inherit; text-decoration: underline dotted; text-decoration-thickness: 1px; text-underline-offset: 3px; }
-/* the score in the page's own face, thin: the monospace number face (.num) reads heavy at this size */
+/* the score, thin */
 .sat-score-wrap { display: grid; justify-items: end; gap: 2px; }
 .sat-score { font-size: var(--fs-score); font-weight: var(--fw-score); line-height: 1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
 .sat-score-of { color: var(--muted); font-size: var(--fs-small); letter-spacing: .04em; text-transform: lowercase; line-height: 1; }
@@ -721,8 +732,7 @@ a.notice-src { color: inherit; text-decoration: underline dotted; text-decoratio
 /* the manoeuvre classes column: one key in its head (over the rows where the heads are not drawn); each satellite's
    bar thin until the pointer, the keyboard or a finger is on it, when it opens to show each class's count, as the
    Library's outcome bars do (ui/library.py .gen-bar) */
-.rh .fu-h :is(.lb-key, .cl-read) { grid-column: 1 / -1; } .rh .lb-key { gap: 2px 12px; }
-.cl-read { color: var(--muted); font-weight: 400; }
+.rh .fu-h .lb-key { grid-column: 1 / -1; } .rh .lb-key { gap: 2px 12px; }
 .rh-key { display: none; }
 .cl-track { display: flex; align-items: center; height: 24px; min-width: 0; }
 .cl-track > .tt, .cl-track .tt-trigger { display: block; width: 100%; text-decoration: none; }
@@ -761,12 +771,21 @@ a.notice-src { color: inherit; text-decoration: underline dotted; text-decoratio
 .bl-hd { align-items: end; padding-bottom: 6px; color: var(--muted); font-size: var(--fs-small); }
 .bl-hd small { display: block; font-weight: 400; color: var(--idle-ink); }
 .bl-sat { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-top: 8px; padding: 12px 0 4px; border-top: 1px solid var(--edge); }
+/* a classified burn opens what was tested of it; its chevron turns down, as a card's does */
+.bl summary { position: relative; list-style: none; cursor: pointer; padding-right: 26px; } .bl summary::-webkit-details-marker { display: none; }
+.bl:has(details) > div.bl-row { padding-right: 26px; }
+.bl summary::after { content: ""; position: absolute; right: 0; top: 50%; width: 18px; height: 18px; margin-top: -9px; background-color: var(--accent); opacity: .55;
+  -webkit-mask: var(--ic-chevron-right) center / contain no-repeat; mask: var(--ic-chevron-right) center / contain no-repeat; transition: transform 180ms ease; }
+.bl summary:hover::after { opacity: 1; } .bl details[open] > summary::after { opacity: 1; transform: rotate(90deg); }
+.bl details > .tt-items, .bl .tt-item { display: grid; } .bl .tt-item > b { font-weight: 400; color: var(--muted); } .bl .tt-item:first-child { border-top: 0; }
+.bl details > .tt-items { margin: 0 26px 12px; padding: var(--sp-2) var(--sp-3) var(--sp-3); border-radius: var(--r-in); background: var(--well); box-shadow: var(--pressed); }
+@media (prefers-reduced-motion: reduce) { .bl summary::after { transition: none; } }
 .bl .kd { display: inline-flex; align-items: center; gap: 10px; }
-.mk { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--ink); }
-.mk.ns { width: 7px; height: 7px; margin: 1px; border-radius: 0; background: none; border: 1.5px solid var(--ink); transform: rotate(45deg); }
+.bl .mk { flex: none; width: 9px; height: 9px; margin: 0; border-radius: 50%; background: var(--ink); -webkit-mask: none; mask: none; }
+.bl .mk.ns { width: 7px; height: 7px; margin: 1px; border-radius: 0; background: none; border: 1.5px solid var(--ink); transform: rotate(45deg); }
 @media (max-width: 639.98px) {   /* phones: the mark alone says the kind (its word kept for screen readers), the time under the date */
-  .bl-row { grid-template-columns: 12px minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr); gap: 10px; align-items: start; }
-  .bl .kd { padding-top: 5px; }
+  .bl-row { grid-template-columns: 12px minmax(0, 1fr) 5.4em 4.6em; gap: 8px; align-items: start; }
+  .bl .kd { padding-top: 5px; } .bl details > .tt-items { margin-inline: 0; }
   .bl .kd > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .bl-hd > :first-child { visibility: hidden; }
   .bl-row .t { display: block; }
@@ -1170,6 +1189,7 @@ details.sys.card.waiting .skel { padding-top: 22px; }
   .how.wide .how-groups { grid-template-columns: minmax(0, 1fr); }
   .how.wide .how-g { padding: 0; } .how.wide .how-g + .how-g { padding-top: 20px; margin-top: 20px; box-shadow: inset 0 1px 0 var(--sink), inset 0 2px 0 var(--lift); }
 }
+.how-g > p.small { grid-column: 1 / -1; margin: 10px 0 0; }
 .how-g h4 { margin: 0 0 10px; font-size: var(--fs-small); font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--accent-ink); }
 .how-p { scroll-margin-top: 96px; border-radius: var(--r-mark); transition: background-color 300ms ease;
   display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 10px; align-items: start; margin: 0 0 14px; color: var(--muted); }
@@ -1332,17 +1352,11 @@ details.sys.card.waiting .skel { padding-top: 22px; }
    and its scale's ends lined up over the bars, each number beside its own bar */
 .fu-row { display: grid; grid-template-columns: minmax(84px, 9em) repeat(3, minmax(0, 1fr)); align-items: center; gap: 20px; padding: 9px 0; border-top: 1px solid var(--edge); font-size: var(--fs-small); }
 .fu-row.hd { border-top: 0; align-items: end; color: var(--muted); }
-/* a groove between the columns, heads and notes included, so each column reads on its own */
+/* a groove between the columns, heads included, so each column reads on its own */
 .fu-row > :not(:first-child) { padding-left: 20px; box-shadow: inset 1px 0 0 var(--sink), inset 2px 0 0 var(--lift); align-self: stretch;
   display: grid; align-items: center; }
 .fu-row.hd > :not(:first-child) { align-items: end; }
-/* under the heads: what each column is worked out from, in words; on a narrow screen each under its column's name */
-.fu-row.notes { border-top: 0; padding-top: 0; align-items: start; color: var(--muted); line-height: 1.45; }
 .fu-own { grid-column: 1 / -1; color: var(--muted); }
-@media (max-width: 860px) {
-  .fu-row.notes { display: block; } .fu-row.notes > span { display: block; margin: 0 0 6px; } .fu-row.notes > span:empty { display: none; }
-  .fu-row.notes > span[data-l]::before { content: attr(data-l) ": "; color: var(--ink); font-weight: 600; }
-}
 .fu-cell, .fu-h { display: grid; grid-template-columns: minmax(0, 1fr) 5.4em; align-items: center; gap: 2px 8px; min-width: 0; }
 .fu-h > .tt { grid-column: 1 / -1; justify-self: start; color: var(--ink); font-weight: 600; }
 .fu-scale { display: flex; justify-content: space-between; gap: 4px; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -1358,8 +1372,8 @@ details.sys.card.waiting .skel { padding-top: 22px; }
 @media (max-width: 640px) {
   .ol-row, .ol-head { grid-template-columns: minmax(64px, 6.5em) minmax(0, 1fr) 6em; gap: 8px; }
   .ol-axis span:nth-child(2), .ol-axis span:nth-child(4) { display: none; }
-  .fu-row { grid-template-columns: minmax(64px, 6em) repeat(3, minmax(0, 1fr)); gap: 6px; }
-  .fu-row > :not(:first-child) { padding-left: 10px; }
+  .fu-row { grid-template-columns: 66px minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.2fr); gap: 5px; }
+  .fu-row > :not(:first-child) { padding-left: 8px; }
   :is(.rh, .fu-row) .num, .ol-val { font-size: var(--fs-small); }   /* a narrow column holds its number at the small size */
   .fu-cell, .fu-h { grid-template-columns: minmax(0, 1fr); } .fu-cell :is(.num, .muted) { text-align: left; }
   .fu-scale span:nth-child(2):not(:last-child) { display: none; }   /* "target": the gauge's middle says it */
@@ -1555,9 +1569,9 @@ img.pic-dark { display: var(--pic-dark, block); } img.pic-light { display: var(-
 /* a column right of the squares (Home: each check's weight in the score), set off by a groove */
 .sg.counted.after { grid-template-columns: max-content max-content minmax(0, 1fr) max-content; }
 .sg-w { align-self: stretch; display: flex; align-items: center; justify-content: flex-end; gap: 4px; padding-left: 14px; white-space: nowrap;
-  box-shadow: inset 1px 0 0 var(--sink), inset 2px 0 0 var(--lift); font-family: var(--font-numbers, ui-monospace, monospace); font-weight: 600; }
+  box-shadow: inset 1px 0 0 var(--sink), inset 2px 0 0 var(--lift); font-variant-numeric: tabular-nums; font-weight: 600; }
 .sg-w.none, .sg-w .muted { color: var(--muted); font-weight: 400; font-family: inherit; }
-.sg-n { text-align: right; white-space: nowrap; font-weight: 600; font-family: var(--font-numbers, ui-monospace, monospace); }
+.sg-n { text-align: right; white-space: nowrap; font-weight: 600; font-variant-numeric: tabular-nums; }
 .sg-row { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 24px)); gap: 3px; }
 /* tablet and phone: the squares take a line of their own under the step's name, its count and its weight (dense: the
    weight, written after the squares, fills its place on the line above); on a phone they wrap, every row alike */

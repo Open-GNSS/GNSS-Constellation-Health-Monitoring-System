@@ -112,7 +112,6 @@ def font_rules():
         'font-weight: 400 900; font-display: swap; }\n'
         f'.stApp, [data-testid="stSidebar"], button, input, textarea {{ font-family: {palette.FONT}; }}\n'
         f'.st-key-brand button p {{ font-family: {palette.FONT_BRAND}; }}\n'
-        f'.num, .big, [data-testid="stMetricValue"] {{ font-family: {palette.FONT_NUMBERS}; }}\n'
     )
 
 

@@ -14,6 +14,7 @@ import numpy as np
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 
+from analysis.signed import signed
 from analysis.dop_calculations import assess_dop_quality
 from ui import geometry_data as gd
 from ui import geometry_settings as gs
@@ -108,7 +109,11 @@ def should_be(key):
 def error_tip(words, key=""):
     """words, dotted, opening what every metre figure on the page is: an approximation from this constellation alone
     (gs.POSITION_ERROR). Said once, behind the words, never as a paragraph on the page."""
-    return tip_html(escape(words), glance(gs.POSITION_ERROR_LEAD, [("", label, text) for label, text in gs.POSITION_ERROR]),
+    longest = max(metres for _, metres, _ in gs.POSITION_ERROR_CHECK)
+    checked = "".join(f'<span>{said}</span><i class="{cls}" style="width:{100 * metres / longest:.0f}%"></i><b class="num">{metres:g} m</b>'
+                      for said, metres, cls in gs.POSITION_ERROR_CHECK)
+    return tip_html(escape(words), glance(gs.POSITION_ERROR_LEAD, [("", label, text) for label, text in gs.POSITION_ERROR_TIP],
+                                         picture_html=f'<span class="tt-pic"><span class="pr">{checked}</span></span>'),
                     key=key)
 
 
@@ -1045,7 +1050,7 @@ def satellite_trends(series, name, bands, start, end, measures=gs.TRENDS):
             now_outside.append(label)
         fig.add_annotation(text=f"now {last[column]:{number}}", xref="paper", x=1, yref="paper", y=top, xanchor="right",
                            yanchor="bottom", showarrow=False,
-                           font={"family": palette.FONT_NUMBERS, "size": small["size"],
+                           font={"family": palette.FONT, "size": small["size"],
                                  "color": palette.BAD if late_out else palette.INK})
     fig.update_xaxes(type="date", range=[start, end], anchor=f"y{count}", showgrid=False, tickfont=small, nticks=4,
                      hoverformat="<b>%d %b %Y %H:%M UTC</b>", showspikes=True, spikemode="across", spikesnap="cursor",
@@ -1175,7 +1180,7 @@ def plane_card(row):
     status = "ok" if worst <= 1 else "warn" if worst <= 3 else "bad"
     gap = ("–" if row["gap"] is None else f'{row["gap"]:.2f}°' + (f' (allowed ±{gap_limit:g}°)' if gap_limit else ""))
     facts = (f'<div class="geo-facts"><span><small>Planes should be</small><b class="num">{row["spacing_deg"]:g}° apart</b></span>'
-             f'<span><small>Node off the pattern</small><b class="num">{row["offset"]:+.2f}°</b></span>'
+             f'<span><small>Node off the pattern</small><b class="num">{signed(row["offset"], 2)}°</b></span>'
              f'<span><small>Allowed</small><b class="num">±{row["offset_limit"]:g}°</b></span>'
              f'<span><small>Worst spacing miss in it</small><b class="num">{gap}</b></span>'
              f'<span><small>Verdict</small>{surfaces.chip("within limit" if status == "ok" else "past limit", status)}</span></div>')
@@ -1191,7 +1196,7 @@ def spacing_table(group):
     rows = "".join(
         f'<div class="sr"><b>{escape(s["name"])}</b><span class="num">{s["raan_deg"]:.2f}°</span>'
         f'<span>{escape(s["next_neighbor"])}</span><span class="num">{s["gap_to_next_deg"]:.2f}°</span>'
-        f'<span class="num">{s["deviation_from_ideal_deg"]:+.2f}°</span></div>' for s in group["satellites"])
+        f'<span class="num">{signed(s["deviation_from_ideal_deg"], 2)}°</span></div>' for s in group["satellites"])
     head = ('<div class="sr hd"><span>Satellite</span><span>Node at</span><span>Next along</span>'
             '<span>Gap to next</span><span>Off even</span></div>')
     return f'<div class="spacing">{head}{rows}</div>'
