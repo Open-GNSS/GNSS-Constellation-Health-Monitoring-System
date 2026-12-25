@@ -59,7 +59,7 @@ def silent(summary):
     counted = [sat for sat in summary["sats"] if sat["broadcast"] is not None and sat["group"] != "set aside"]
     missing = [sat["name"] for sat in counted if sat["broadcast"] == "silent"]
     files = f"the IGS daily file of {_day(summary.get('broadcast_day'))}"   # both were read (ui/data.py orbit_gap)
-    files += " or BKG's real-time copy" if summary.get("broadcast_source") == BROADCAST_REALTIME_SOURCE[0] else ""
+    files += " or BKG's live copies" if summary.get("broadcast_source") == BROADCAST_REALTIME_SOURCE[0] else ""
     return _each("silent", summary["name"], missing, lambda names: _finding(
         "silent", summary["name"],
         f"{reveal.count(len(names), 'tracked satellite')} with no navigation message",

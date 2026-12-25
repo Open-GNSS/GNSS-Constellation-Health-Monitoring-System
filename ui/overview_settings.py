@@ -155,5 +155,5 @@ TILE_CHECKS = {
     "burns": ("burns", "Burn record", "is it looked after on a regular rhythm: no irregular thruster burn in 90 days, and "
                                       "at most a quarter of the year's burns irregular"),
     "flag": ("health flag", "Says healthy", "the health bit the satellite broadcasts about itself in its navigation "
-                                            "message, read from BKG's real-time copy (the IGS daily file where it has none); shown, not scored"),
+                                            "message, read from BKG's hourly and real-time copies (the IGS daily file where they have none); shown, not scored"),
 }

@@ -18,8 +18,9 @@ FIXTURES = Path(__file__).resolve().parent / "fixtures"
 SILENT_ON_12_DEC = {"I03", "I04", "I05", "I06", "I07", "C56", "C57", "C58", "R28", "R25", "R29", "E01", "E22"}
 
 
-def _gap(monkeypatch, live, today=date(2026, 12, 14), daily="orbit_gap_12dec_bkg.json", change=None):
-    """orbit_gap() on the real daily check of 12 Dec, with these signal IDs in BKG's real-time copy (all healthy)."""
+def _gap(monkeypatch, live, today=date(2026, 12, 14), daily="orbit_gap_12dec_bkg.json", change=None, judged=""):
+    """orbit_gap() on the real daily check of 12 Dec, with these signal IDs in BKG's live copies (all healthy), which cover
+    the constellations in `judged` for the whole day."""
     payload = json.loads((FIXTURES / daily).read_text(encoding="utf-8"))
     if change:
         change(payload)
@@ -27,7 +28,8 @@ def _gap(monkeypatch, live, today=date(2026, 12, 14), daily="orbit_gap_12dec_bkg
     monkeypatch.setattr(data, "_published_gap", lambda: payload)
     monkeypatch.setattr(data, "_today", lambda: today)
     monkeypatch.setattr(data.broadcast_live, "statuses",
-                        lambda: {signal: {"health": 0, "accuracy_m": 2.0, "newest": at} for signal in live})
+                        lambda: {
+        "judged": list(judged), "statuses": {signal: {"health": 0, "accuracy_m": 2.0, "newest": at} for signal in live}})
     return {row["signal_id"]: row for row in ORBIT_GAP()["satellites"]}
 
 
@@ -37,7 +39,15 @@ def _silent(rows):
 
 def test_a_satellite_in_neither_file_is_silent(monkeypatch):
     everyone = {row["signal_id"] for row in json.loads((FIXTURES / "orbit_gap_12dec_bkg.json").read_text())["satellites"]}
-    assert _silent(_gap(monkeypatch, everyone - SILENT_ON_12_DEC)) == SILENT_ON_12_DEC
+    for judged in ("", "GRECJI"):   # by the daily file, and by live copies of the whole day
+        assert _silent(_gap(monkeypatch, everyone - SILENT_ON_12_DEC, judged=judged)) == SILENT_ON_12_DEC
+
+
+def test_one_that_stops_after_the_last_daily_file_is_silent_once_the_live_copies_missed_it_for_a_day(monkeypatch):
+    assert not _gap(monkeypatch, {"I09", "I10"})["I02"]["silent"]
+    row = _gap(monkeypatch, {"I09", "I10"}, judged="I")["I02"]
+    assert row["silent"] and row["health"] is None
+    assert orbit_age.unheard_words(row, "2026-12-12") == "in no IGS daily file since 12 Dec"   # that file still has it
 
 
 def test_a_real_time_copy_of_a_few_hours_makes_nobody_silent_that_the_daily_file_heard(monkeypatch):
@@ -48,11 +58,12 @@ def test_a_real_time_copy_of_a_few_hours_makes_nobody_silent_that_the_daily_file
 
 
 def test_the_daily_files_being_late_makes_nobody_silent(monkeypatch):
-    """The IGS daily files of days 357 and 358 were missing on 25 Dec. Past three days the last daily file no longer
-    says a satellite is heard: one the real-time copy has not got is then no data, not silent and not healthy."""
+    """The IGS daily files of days 357 and 358 were missing on 25 Dec, and the live copies do not cover NavIC for a whole
+    day. One the last daily file heard is not silent; one silent in it stays so until it is heard, or NavIC would jump
+    from 48 back to 83 only because a file is late."""
     rows = _gap(monkeypatch, {"I09"}, today=date(2026, 12, 16))
-    assert not rows["I02"]["silent"] and rows["I02"]["health"] is None and rows["I02"]["note"] == ""
-    assert rows["I03"]["silent"]   # in neither file, and the real-time copy is of today
+    assert _silent(rows) == {"I03", "I04", "I05", "I06", "I07"}
+    assert not _gap(monkeypatch, {"I09", "I03"}, today=date(2026, 12, 16))["I03"]["silent"]   # heard again
 
 
 def test_no_file_to_read_makes_nobody_silent(monkeypatch):
@@ -70,9 +81,8 @@ def test_a_constellation_with_no_records_in_the_daily_file_has_no_silent_satelli
 
 
 def test_glonass_heard_in_the_real_time_copy_is_not_silent(monkeypatch):
-    """GLONASS health is read from the daily file alone, but being heard at all is read from both."""
     rows = _gap(monkeypatch, {"R01", "R25"})
-    assert rows["R28"]["silent"] and not rows["R25"]["silent"] and rows["R25"]["health"] is None
+    assert rows["R28"]["silent"] and not rows["R25"]["silent"] and rows["R25"]["health"] == 0
 
 
 def _sat(status="in service", broadcast="ok", **more):
@@ -216,7 +226,7 @@ def test_the_finding_counts_the_satellites_in_either_file_without_naming_one():
     from ui import findings
     sats = [{**_sat(), "name": "A"}, {**_sat("unknown", "silent"), "name": "B"}]
     found, = findings.silent({"name": "NavIC", "sats": sats, "broadcast_source": "BKG real-time copy", "broadcast_day": "2026-12-22"})
-    assert "1 of 2 tracked are in the IGS daily file of 22 Dec or BKG's real-time copy" in found["numbers"]
+    assert "1 of 2 tracked are in the IGS daily file of 22 Dec or BKG's live copies" in found["numbers"]
 
 
 def test_the_score_rule_in_the_library_says_a_silent_satellite_scores_0():
@@ -276,7 +286,7 @@ def test_one_our_own_status_holds_in_service_is_silent_when_it_stops(monkeypatch
 
 def test_every_satellite_listed_as_in_use_is_tracked_and_names_its_source():
     from evidence.registry_tables import in_use
-    assert set(in_use("NavIC")) == {"IRNSS-1C", "IRNSS-1E", "IRNSS-1F", "IRNSS-1G"}   # 1D is not operational
+    assert set(in_use("NavIC")) == {"IRNSS-1B", "IRNSS-1C", "IRNSS-1E", "IRNSS-1F", "IRNSS-1G", "IRNSS-1I", "NVS-01"}   # 1D is not operational
     assert all(row["source_name"] and row["source_link"].startswith("https://www.isro.gov.in/") for row in in_use("NavIC").values())
     assert not in_use("GLONASS") and not in_use("BeiDou-3")
 

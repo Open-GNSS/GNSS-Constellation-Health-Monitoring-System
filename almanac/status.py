@@ -5,6 +5,7 @@ import hashlib
 import json
 
 from analysis import commissioning
+from analysis.broadcast_orbit import HEARD_WITHIN
 from almanac import nanu, settings
 from ui import orbit_age
 
@@ -20,6 +21,11 @@ def utc(value, *, day=False):
     if day:
         at = at.replace(hour=0, minute=0, second=0, microsecond=0)
     return at.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def day_before(when):
+    """The same moment 24 hours earlier: how long a satellite must go unheard to be silent."""
+    return (datetime.strptime(when, "%Y-%m-%dT%H:%M:%SZ") - HEARD_WITHIN).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def _ended_day(ended, registry_at):
@@ -44,14 +50,15 @@ def reason_status(reason):
 
 def assertions(inputs):
     """Build from dashboard/left_out/satellites/catalogue rows, registry_commit_time,
-    orbit_gap_bytes, and commissioning {dashboard_name: {stage, observed_at}}.
+    orbit_gap_bytes, observed_at (the newest input read), commissioning {dashboard_name: {stage, observed_at}}, and last_broadcast
+    ({svn: the broadcast assertions of the last batch sent}, when that batch was built or None).
     No source dates or bytes are replaced with the wall clock or reserialized JSON.
     """
     dashboard = inputs["dashboard_rows"]
     tracked = {row["svn"] for row in dashboard}
     registry_at = utc(inputs["registry_commit_time"])
     raw = inputs["orbit_gap_bytes"]
-    gap = json.loads(raw)
+    gap = inputs.get("gap") or json.loads(raw)   # "gap": the same file with BKG's live messages (ui/data.py with_broadcast)
     broadcasts = orbit_age._status_by_satellite(gap)
     digest = hashlib.sha256(raw).hexdigest()
     satellites = {row["svn"]: row for row in inputs["satellites_rows"]}
@@ -76,12 +83,30 @@ def assertions(inputs):
 
     for row in dashboard:
         svn, name = row["svn"], row["dashboard_name"]
-        words, tone = orbit_age.health_words(broadcasts.get(name))
-        if tone in ("ok", "bad"):
-            day = utc(gap["day"], day=True)
-            add(svn, settings.BROADCAST_SOURCE, "reported", "in service" if tone == "ok" else "not usable",
-                "operational", day,
-                f"orbit_gap.json: day={gap['day']}; satellite={name}; svn={svn}; health={words}", sha=digest)
+        flag = broadcasts.get(name) or {}
+        words, tone = orbit_age.health_words(flag)
+        said, live = tone in ("ok", "bad"), flag.get("health_from") == "real-time"
+        # Dated by the satellite's own message, never by the file it came in.
+        at = utc(flag.get("broadcast_heard") or gap["day"]) if said else ""
+        said = said and at <= inputs["observed_at"]   # a message from the future has a wrong date: it says nothing
+        last, last_at = inputs.get("last_broadcast", ({}, None))
+        held = last.get(svn, [])
+        if said and not held and last_at and at < day_before(last_at):
+            said = False   # that run had listened for a day and not heard the satellite: an older word is no news
+        unclear = flag.get("health") is None and flag.get("broadcast_heard")   # heard, but not told its health
+        if held and (held[0]["observed_at"] > at if said else
+                     not live or unclear or held[0]["observed_at"] > day_before(inputs["observed_at"])):
+            # Today's files could not be read, or give nothing for it, and what stands in is older than what we last
+            # sent: that stays our newest reading, with its own time and evidence, until the live files have not heard
+            # the satellite for a day, or it is too old to decide (settings.MAX_AGE_HOURS).
+            out += held
+        elif said:
+            found = (f"{flag['broadcast_file']}: signal_id={flag['signal_id']}; "
+                     f"clock_reference_time={flag['broadcast_newest']}Z; health_word={flag['health_word']}"
+                     if live else f"orbit_gap.json: day={gap['day']}")
+            add(svn, settings.BROADCAST_LIVE_SOURCE if live else settings.BROADCAST_SOURCE, "reported",
+                "in service" if tone == "ok" else "not usable", "operational", at,
+                f"{found}; satellite={name}; svn={svn}; health={words}", sha=flag["broadcast_sha256"] if live else digest)
 
         measured = inputs["commissioning"].get(name)
         phases = {commissioning.ON_ITS_WAY: "drifting to slot", commissioning.NEWLY_PARKED: "commissioning"}

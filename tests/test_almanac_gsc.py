@@ -107,7 +107,7 @@ def _gap(satellites):
 
 def _inputs(dashboard, gap_satellites, gsc_rows=None):
     data = {"dashboard_rows": dashboard, "left_out_rows": [], "satellites_rows": [], "catalogue_rows": [],
-            "registry_commit_time": AT, "commissioning": {},
+            "registry_commit_time": AT, "observed_at": AT, "commissioning": {},
             "orbit_gap_bytes": _gap(gap_satellites)}
     if gsc_rows is not None:
         data["gsc"] = gsc_rows

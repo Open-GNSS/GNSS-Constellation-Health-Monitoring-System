@@ -38,7 +38,7 @@ HEAT_ROWS = {
 }
 # The station row's words for one that is in its deadband: the check also asks its longitude drift for a score of 80.
 HEAT_DRIFTING = "in its longitude deadband, but scores below 80 of 100 for longitude drift"
-# The broadcast rows: what the satellite says of itself in its broadcast (BKG's real-time copy, else the IGS daily file), and whether that matches our count.
+# The broadcast rows: what the satellite says of itself in its broadcast (BKG's live copies, else the IGS daily file), and whether that matches our count.
 # The heat map's weight column: its head, and what the two rows outside the score say there.
 HEAT_WEIGHT_HEAD = "Weight in score"
 HEAT_MEASURE = {"clock_steady": "clock"}   # a row's key where the score names that measure differently
@@ -132,7 +132,7 @@ HOW = [
                                   "nothing to show it healthy, which is not a fault found")],
          "mark:warn"),
         ("Silent: no navigation message", [("Means", "a source says it is in use, but neither the newest IGS daily broadcast file nor BKG's "
-                                                     "real-time copy holds a navigation message from it, so a receiver "
+                                                     "live copies hold a navigation message from it, so a receiver "
                                                      "cannot use it; stations may still track its signal"),
                                           ("Counted?", "in the total, never healthy; it scores 0 and counts as not in "
                                                        "service in the constellation's score, which leaves a test satellite out"),
@@ -167,7 +167,7 @@ HOW = [
                                          "out of those in service, not usable and silent; one with no data, set "
                                          "aside, still moving to its slot or flown as a test is in neither")], "power"),
         ("Says healthy", [("Means", "the broadcast health flag each satellite sends about itself"),
-                          ("From", "BKG's real-time copy of the broadcast messages, read every 20 minutes (the IGS daily file where it has none)"),
+                          ("From", "BKG's hourly and real-time copies of the broadcast messages, read every 20 minutes (the IGS daily file where they have none)"),
                           ("In the score", "shown on an opened card, not multiplied into the score")], "broadcast"),
         ("Flag matches our check", [("Means", "the operator's flag says healthy exactly where our orbit check does"),
                                     ("Why it matters", "where they differ, one of the two needs a closer look")],
@@ -204,7 +204,7 @@ HOW = [
     ]),
     ("calculator", "How", [
         ("Two sources, never mixed", ["orbit and station: public tracking records from CelesTrak and Space-Track",
-                                      "clock: the IGS daily broadcast file; flag: BKG's real-time copy",
+                                      "clock: the IGS daily broadcast file; flag: BKG's hourly and real-time copies",
                                       "where the two disagree, the flag matches our check row of an opened card shows it"], "database"),
         ("Counted ahead", ["Home's counts are made when the orbit data changes, and at least every 8 hours", "the headline says when they were made"],
          "hourglass"),
