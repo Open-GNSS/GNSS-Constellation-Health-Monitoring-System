@@ -44,7 +44,7 @@ def reading(snapshot_):
 
 def test_every_row_says_isros_own_words_its_date_and_its_link():
     rows = {row["entity"]: row for row in facts.assertions({KIND: AT})}
-    assert set(rows) == {"I002", "I003", "I004", "I005", "I006", "I007", "I009", "I010"}
+    assert set(rows) == {"I001", "I002", "I003", "I004", "I005", "I006", "I007", "I009", "I010"}
     row = rows["I003"]
     assert row["value"] == "Operational for Messaging service/Disaster Alerts" and row["source"] == settings.ISRO_SOURCE
     assert row["valid_from"] == "2026-04-10T00:00:00Z" and row["observed_at"] == AT and row["basis"] == "reported"
@@ -59,7 +59,7 @@ def test_every_row_says_isros_own_words_its_date_and_its_link():
                          ids=["the Almanac down, no copy", "before the kind is written", "written"])
 def test_the_page_reads_the_same_with_the_almanac_and_without_it(snapshot_):
     listed = almanac_status.declared_in_use("NavIC", reading(snapshot_))
-    assert set(listed) == {"IRNSS-1B", "IRNSS-1C", "IRNSS-1E", "IRNSS-1F", "IRNSS-1G", "IRNSS-1I", "NVS-01"}   # not 1D
+    assert set(listed) == {"IRNSS-1A", "IRNSS-1B", "IRNSS-1C", "IRNSS-1E", "IRNSS-1F", "IRNSS-1G", "IRNSS-1I", "NVS-01"}   # not 1D
     assert listed["IRNSS-1C"]["source_name"] == "ISRO, Satellites launched so far (list of 10 Apr 2026)"
     assert not almanac_status.declared_in_use("GLONASS", reading(snapshot_))
     assert not almanac_status.declared_in_use("BeiDou-3", reading(snapshot_))

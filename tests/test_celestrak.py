@@ -134,7 +134,7 @@ def test_the_dashboard_asks_for_every_satellite_of_its_generations_and_no_other(
     )
     monkeypatch.setattr(data.spacetrack, "refresh", lambda norads, now, login: None)
     data.refresh()
-    # IRNSS-1B tracked; BeiDou-3 M7 (plane A, slot A-4), IRNSS-1A and a BeiDou-3S test satellite are not
+    # IRNSS-1B tracked; BeiDou-3 M7 (plane A, slot A-4) and a BeiDou-3S test satellite are not
     assert {39635, 43107, 39199, 40549} <= set(asked)
     assert 31115 not in asked   # a BeiDou-2 satellite: another generation
 
