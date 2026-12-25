@@ -234,7 +234,7 @@ GEO_HOW = {"Where": "a {grid}° tile over {area}, its centre's {measure} every {
            "Position": "{need} or more satellites above the elevation mask{q} of {mask:g}°",
            "Best, average, worst": ("the day's lowest and highest {measure}, and its average over the moments with "
                                     "a position; no position is the worst"),
-           "Worked out": "daily on GitHub (scripts/coverage_map.py); this file {made} UTC",
+           "Worked out": "twice a day; this file {made} UTC",
            "Counted": "{counted}"}
 
 # ---- Station-keeping (ui/nutshell_station.py) ----
@@ -290,9 +290,11 @@ NEWS_UNGRADED = "no source graded yet"
 NEWS_AXIS = "fits two rows: the higher wins"
 NEWS_TODAY = "Today · {date}"
 NEWS_PICTURE = "Stories about {name} {span}, by what they change, up to today"
-NEWS_METHOD = ("The rows are placed by word rules today (evidence/news_settings.py NEWS_IMPACTS). A model replaces them in "
-               "a planned pull request: Cloudflare Workers AI, called only when the news job fetches new stories. The "
-               "full method is written then.")
+# What evidence/news_stories.py impact() does; {first}, {second}, {third}: the rows in the order it checks them.
+NEWS_METHOD = ("Rules look for certain words in a story's headline and, only when the headline has none of them, in its "
+               "summary. When words of more than one row match, “{first}” comes first, then “{second}”, then “{third}”. A "
+               "story with none of these words goes to “{of_an_id}” when its headline names a satellite, and otherwise to "
+               "“{rest}”.")
 
 # One degree of longitude along the geostationary belt, in km (radius 42,164 km × π / 180).
 BELT_KM_PER_DEGREE = 735.9

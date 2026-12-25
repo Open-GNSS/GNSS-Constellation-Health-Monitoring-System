@@ -6,6 +6,7 @@ from html import unescape
 
 import pytest
 
+from evidence import news_stories
 from evidence.news_settings import NEWS_ITEMS_PER_SYSTEM
 from evidence.settings import RELIABILITY_GRADES
 from ui import nutshell_news as nn
@@ -129,6 +130,16 @@ def test_a_cut_title_with_none_and_with_many():
     assert nn.title([], "NavIC", "31 Oct 2026") == "No stories, back to 31 Oct 2026, are about NavIC's signals or service"
     many = [{"row": nn.ROWS[0]}] * 13
     assert nn.title(many, "NavIC", "31 Oct 2026") == "13 stories, back to 31 Oct 2026, are about NavIC's signals or service"
+
+
+def test_the_method_says_what_the_rules_do(monkeypatch):
+    """Its order of rows, its headline before its summary and its rule for a satellite's name, each against impact()."""
+    said, label = drawn(ITEMS[:4], monkeypatch), {row: name for row, name, *_ in nutshell_settings.NEWS_ROWS}
+    placed = lambda title, summary="": label[news_stories.impact({"title": title, "summary": summary})[0]]
+    first, second, third = placed("Launch, signals and contract"), placed("Signals and contract"), placed("Contract")
+    assert f"“{first}” comes first, then “{second}”, then “{third}”" in said
+    assert placed("Contract", "Launch and signals") == third and "only when the headline has none of them, in its summary" in said
+    assert f"goes to “{placed('NVS-03 explained')}” when its headline names a satellite, and otherwise to “{placed('Explained')}”" in said
 
 
 def test_the_grade_tooltip_explains_every_grade_a_story_can_have():

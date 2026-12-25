@@ -99,6 +99,16 @@ def test_overviews_news_card_claims_no_effect_on_service(real_day):
     assert not (found := re.search(r"affect\w* service|signal users get now", page, re.I)), found
 
 
+def test_nothing_on_overview_names_our_code_or_our_plans(real_day):
+    """Whatever a visitor can open on the page: every tooltip and method is in it already. A style sheet's comments and a
+    link's address are not read by anyone."""
+    with real_day.at():
+        for system in SYSTEMS:
+            for part in opened("Overview", scope=system).get("html"):
+                said = re.sub(r"<(style|script)\b.*?</\1>|<[^>]+>", " ", part.proto.body, flags=re.S)
+                assert not (found := re.search(r".{0,60}(?:\w\.(?:py|yml)\b|pull request|\b[A-Z]+_[A-Z_]+\b).{0,40}", said)), found
+
+
 def test_overviews_news_card_and_the_news_page_give_the_same_period(real_day):
     with real_day.at():
         for system in SYSTEMS:

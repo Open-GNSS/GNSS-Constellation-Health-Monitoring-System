@@ -9,7 +9,7 @@ from datetime import datetime, timedelta
 from html import escape
 
 from evidence import news_stories
-from evidence.news_settings import IMPACT_CHECK_ORDER, NEWS_ITEMS_PER_SYSTEM
+from evidence.news_settings import IMPACT_CHECK_ORDER, IMPACT_OF_AN_ID, NEWS_ITEMS_PER_SYSTEM
 from ui import news, nutshell, palette, shell, systems, tooltip
 from ui import nutshell_settings as ns
 
@@ -117,6 +117,13 @@ def title(found, name, back_to=""):
     return ns.NEWS_TITLE[1 if n == 1 else "other"].format(n=words, period=period, name=name)
 
 
+def method_words():
+    """How a story gets its row, with the rows' own labels in the order the rules check them."""
+    label = {row: words for row, words, *_ in ns.NEWS_ROWS}
+    first, second, third = (label[row] for row in IMPACT_CHECK_ORDER)
+    return ns.NEWS_METHOD.format(first=first, second=second, third=third, of_an_id=label[IMPACT_OF_AN_ID], rest=label["background"])
+
+
 def card(name, result, params, rank):
     """The News card's html, or None when the news file cannot be read or the constellation has no story in NEWS_DAYS."""
     data, problem = news.load_news()
@@ -139,4 +146,4 @@ def card(name, result, params, rank):
                   for _, label, what, tone in ns.NEWS_ROWS)
     why = f'{count}{newest}<div>{ns.NEWS_KEY_LEAD}</div><div class="nut-news-key">{key}</div>'
     return nutshell.card(rank, title(found, system, date), "News", picture(found, system, now, since, date), why,
-                         nutshell.method([escape(ns.NEWS_METHOD)]))
+                         nutshell.method([escape(method_words())]))
