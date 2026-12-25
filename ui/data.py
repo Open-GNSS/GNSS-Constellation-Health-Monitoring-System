@@ -1,14 +1,14 @@
 """The dashboard's data: one call per constellation, kept until the hour changes, a setting does, or fresh rows arrive."""
 import json
 import os
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from functools import lru_cache
 
 import pandas as pd
 import requests
 import streamlit as st
 
-from analysis.broadcast_orbit import broadcast_at, glonass_word, system_time
+from analysis.broadcast_orbit import NOT_IN_FILE, broadcast_at, glonass_word, system_time
 from analysis.history_run import assess_constellation
 from analysis.meo_run import assess_meo
 from config.config import BEIDOU3_SATS, GENERATIONS, MEO_SATS, NAVIK_SATS, QZSS_SATS
@@ -60,7 +60,13 @@ def orbit_gap():
     return with_broadcast(payload, broadcast_live.statuses()) if payload else {}
 
 
-NOT_IN_FILE = "not in the day's broadcast file"   # as scripts/orbit_record_gap.py writes it and ui/orbit_age.py matches
+# How old the newest IGS daily broadcast file may be and still say alone that a satellite was not heard: as far back as the
+# job looks for one (scripts/orbit_record_gap.py newest_day).
+DAILY_OLDEST_DAYS = 3
+
+
+def _today():
+    return datetime.now(timezone.utc).date()
 
 
 def with_broadcast(payload, live):
@@ -69,17 +75,33 @@ def with_broadcast(payload, live):
     data/broadcast_live.py's answer from BKG's two live copies. A satellite they do not give, or whose health they do
     not give clearly, keeps the daily file's word, unless they cover its constellation for the whole day.
 
-    Added: per row "health_from" ("real-time" or "daily"), "broadcast_heard" (when the message was sent, UTC) and, from
-    a live copy, "broadcast_file", "broadcast_sha256" and "health_word" (the health as the file writes it); per
-    constellation letter "broadcast_newest" (the newest record time, "" when there is no broadcast data for it) and
-    "broadcast_source"."""
+    Added: per row "silent": no navigation message, so not in the live copies, and they cover its constellation for the
+    whole day, or the newest daily file, which held its constellation, has not got it either. That file says so for
+    DAILY_OLDEST_DAYS days alone, and for as long as the live copies hold others of the constellation: a silence already
+    known stands until the satellite is heard. A file that is late, thin or unreadable makes no satellite silent.
+    "last_heard" is then the daily file's day where that file has it. Also "health_from" ("real-time" or "daily"),
+    "broadcast_heard" (when the message was sent, UTC) and, from a live copy, "broadcast_file", "broadcast_sha256" and
+    "health_word" (the health as the file writes it); per constellation letter "broadcast_newest" (the newest record
+    time, "" when there is no broadcast data for it) and "broadcast_source"."""
     leap = payload.get("leap_seconds")
     rows, newest, source = [], {}, {}
-    for row in payload.get("satellites", []):
+    satellites = payload.get("satellites", [])
+    heard_live = {signal_id[0] for signal_id in live["statuses"]}
+    in_daily = {(row.get("signal_id") or " ")[0] for row in satellites if row.get("note") != NOT_IN_FILE}
+    try:
+        recent = (_today() - date.fromisoformat(payload["day"])).days <= DAILY_OLDEST_DAYS
+    except (KeyError, TypeError, ValueError):
+        recent = False
+    for row in satellites:
         row = dict(row)
         signal_id = row.get("signal_id") or " "
         letter, status = signal_id[0], live["statuses"].get(signal_id)
-        if status and row.get("note") == NOT_IN_FILE:   # heard since, so not missing
+        absent = row.get("note") == NOT_IN_FILE
+        row["silent"] = not status and (letter in live["judged"] or (
+            absent and letter in in_daily and (recent or letter in heard_live)))
+        if row["silent"] and not absent:
+            row["last_heard"] = payload.get("day")
+        if status and absent:   # heard since, so not missing
             del row["note"]
         if (status and status["health"] is not None) or letter in live["judged"]:
             status = status or {}

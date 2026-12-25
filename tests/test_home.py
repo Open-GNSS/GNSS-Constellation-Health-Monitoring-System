@@ -203,7 +203,7 @@ def test_tracked_but_silent_fires_for_a_satellite_missing_from_the_file_and_not_
     quiet = findings.silent(system([sat("A1"), sat("A2", broadcast="silent", group="set aside")]))
 
     assert [f["about"] for f in fired] == [["A2"]] and fired[0]["pair"] == (("tracked here", 2), ("in the broadcast file", 1))
-    assert "13 Nov" in fired[0]["numbers"] and "not in the broadcast file" in fired[0]["line"]
+    assert "13 Nov" in fired[0]["numbers"] and "with no navigation message" in fired[0]["line"]
     assert quiet == []
 
 
@@ -654,8 +654,8 @@ def test_score_sum_shows_operator_flagged_usable_share_only_when_flags_were_read
     no_share = {**with_share, "score": 100, "usable": None, "usable_part": None}
 
     html = three_measures.score_sum(with_share)
-    assert "In service, by its operator" in html and "27 of 30" in html and "× 0.90" in html
-    assert "In service, by its operator" not in three_measures.score_sum(no_share)
+    assert "In service and not silent" in html and "27 of 30" in html and "× 0.90" in html
+    assert "In service and not silent" not in three_measures.score_sum(no_share)
 
 
 def test_a_set_aside_satellite_says_why_it_has_no_burn_record():
@@ -705,7 +705,7 @@ def test_how_scored_names_the_flag_multiplier_only_when_there_is_a_score():
     rates = [("clock", 100.0, .4), ("orbit", 100.0, .35), ("station", 100.0, .25)]
     scored = {"name": "Galileo", "score": 90, "score_parts": rates, "burn_record": None, "usable": (27, 30)}
     unscored = {**scored, "score": None, "score_parts": []}
-    assert "has in service: 27 of 30" in home._how_scored(scored, 0)
+    assert "in service and not silent: 27 of 30" in home._how_scored(scored, 0)
     assert "multiplied" not in home._how_scored(unscored, 1)
 
 
@@ -725,7 +725,6 @@ def test_a_satellite_not_counted_healthy_is_counted_under_the_first_reason_that_
     assert home._reason(sat(state=palette.SLOT_OFF, parts={**plane, "spacing": 90.0}))[1] == "out of step"
     assert home._reason(sat(state=palette.SLOT_OFF, parts=plane))[1] == "not in its listed plane"
     assert home._reason(sat(score=79.9, broadcast="silent"))[1] == "score under 80"
-    assert home._reason(sat(broadcast="silent"))[1] == "not in the broadcast file"
     assert home._reason(sat(state=palette.SLOT_UNKNOWN, score=None))[1] == "position not known"
     assert home._reason({**sat(state=palette.SLOT_UNKNOWN, parts={"plane": 100.0}),
                          "unjudged": ("no slot to check against", "")})[1] == "no slot to check against"

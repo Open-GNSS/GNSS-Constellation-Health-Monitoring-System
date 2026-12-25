@@ -25,22 +25,24 @@ LIMITS = ["The weights are our choice, by mission, for the team to confirm.",
 # held over one longitude; "plane": one in a medium orbit, held in step in its plane.
 PASS = {"clock": "its clocks are within limits", "station": "every satellite is at its assigned position",
         "orbit": "every orbit is as designed", "care": "no irregular burns",
-        "usable": "its operator has every counted satellite in service"}
+        "usable": "every counted satellite is in service and not silent"}
 FAIL = {"slot": {"clock": "{n} of {of} clocks are outside limits",
                  "station": "{n} of {of} satellites are outside their longitude deadband or score "
                             "below 80 of 100 for longitude drift",
                  "orbit": "{n} of {of} satellites score below 80 of 100 for inclination",
-                 "care": "{n} of {of} satellites made irregular burns",
-                 "usable": "its operator marks {n} of {of} not usable"},
+                 "care": "{n} of {of} satellites made irregular burns"},
         "plane": {"clock": "{n} of {of} clocks are outside limits",
                   "station": "{n} of {of} satellites are out of position: {why}",
                   "orbit": "{n} of {of} satellites are off their designed orbit",
-                  "care": "{n} of {of} satellites made irregular burns",
-                  "usable": "its operator marks {n} of {of} not usable"}}
+                  "care": "{n} of {of} satellites made irregular burns"}}
+# Who is not in service, on every kind of page: marked not usable, silent, or some of each.
+FAIL_MARKED = "its operator marks {marked} of {of} not usable"
+FAIL_SILENT = "{silent} of {of} satellites are silent: no navigation message"
+FAIL_BOTH = FAIL_MARKED + " and {silent} are silent: no navigation message"
 # Under the finding, by plane: the station check judges fewer satellites than are out of position, so it says which.
 STATION_JUDGES = "It judges only the {of} whose spacing is measured: {n} do not pass."
 MEASURE_NAMES = {"clock": "Clock", "station": "Station", "orbit": "Orbit", "care": "Burns",
-                 "usable": "In service, by its operator"}
+                 "usable": "In service"}
 # What each check asks of a satellite, said exactly ("slot" and "plane" as above). ui/limits.py holds the numbers.
 ASKS = {"slot": {"clock": "each clock message lands within {clock_ns:.0f} ns, {clock_m:.0f} m of range, of what the one before predicted",
                  "station": "it is at its assigned longitude: within ±{geo:g}° for a geostationary satellite, ±{tilted:g}° for the "
@@ -79,7 +81,7 @@ FUNNEL_SAYS = {"tracked": "tracked", "scored": "scored", "no_score": "no score",
                "in": {"slot": "inside its longitude deadband", "plane": "in step in its plane"},
                "off": "outside its longitude deadband",   # by plane: ui/meo_overview.py off_place
                "not_in_service": "{placed}, but its operating status is {status}",
-               "unjudged": "position not judged", "healthy": "score {score}: healthy",
+               "silent": "{placed}, but silent: no navigation message", "unjudged": "position not judged", "healthy": "score {score}: healthy",
                "low": "score {score}: below {low}",
                "unflagged": "not flagged healthy in its broadcast", "earlier": "out at an earlier step"}
 FUNNEL_KEY = [("ok", "passes"), ("drop", "drops out here"), ("idle", "not judged"), ("out", "out at an earlier step")]

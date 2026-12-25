@@ -2,6 +2,7 @@
 import gzip
 import importlib
 import json
+from datetime import date, timedelta
 from pathlib import Path
 
 from ui import palette
@@ -45,6 +46,7 @@ def _fresh_data_module():
 def _orbit_gap_from_fixtures(monkeypatch, daily_json, realtime_rinex=None):
     dashboard_data = _fresh_data_module()
     daily_payload = json.loads((FIXTURES / daily_json).read_text(encoding="utf-8"))
+    monkeypatch.setattr(dashboard_data, "_today", lambda: date.fromisoformat(daily_payload["day"]) + timedelta(days=1))
     compressed = None if realtime_rinex is None else gzip.compress(
         (FIXTURES / realtime_rinex).read_text(encoding="utf-8").encode("ascii")
     )

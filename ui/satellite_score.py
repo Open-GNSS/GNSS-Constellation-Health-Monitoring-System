@@ -3,7 +3,9 @@
 Orbit is the orbit score as measured. Dependability is 100 × (1 − chance × loss): chance is how likely it is to stop,
 from its age against its design life (the risk engine's word, RISK_CHANCE), and loss is the share of the
 constellation's service that stops with it (ui/coverage_loss.py, worked out once a day). An old satellite others cover
-for keeps its score; an old one nobody covers for does not. One its operator marks not usable, or retired, scores 0.
+for keeps its score; an old one nobody covers for does not. One its operator marks not usable, or retired, scores 0, and
+so does a silent one: a source says it is in use, but it sends no navigation message, so a receiver cannot use it. One
+with no navigation message that no source says is in use has no data, and no score.
 When chance or loss is not known, dependability has no data and the score is the orbit score: nothing is filled in.
 
 The one place the two are put together: ui/system_summary.py reads it for the tiles, the plane strips and the counts.
@@ -82,12 +84,13 @@ def _dependability(card, status, share, loss):
     return round(100 * (1 - RISK_CHANCE[card["word"]] * share), 1), _why(card, share), ""   # as the tile prints it
 
 
-def readings(view_name, orbit_scores, reading, loss):
-    """{satellite: {"score", "by" ("orbit", "dependability" or "out of service"), "orbit", "dependability" (None: no
-    data), "why", "lost" (what stops with it, the why's second half; "" with no data), "missing" (what has no data),
+def readings(view_name, orbit_scores, reading, loss, unheard=None):
+    """{satellite: {"score", "by" ("orbit", "dependability", "out of service", "silent" or "no data"), "orbit", "dependability" (None:
+    no data), "why", "lost" (what stops with it, the why's second half; "" with no data), "missing" (what has no data),
     "sources": [(words, link or None)]}} for every satellite in
     orbit_scores ({name: its orbit score, None when not scored, and it then stays without a score}).
-    loss: published_loss()."""
+    loss: published_loss(). unheard: {satellite: ("silent" or "no data", why, sources)} for those with
+    no navigation message: a silent one scores 0; one no source says is in use has no score."""
     snapshot = (reading or {}).get("snapshot")
     operating, identities = almanac_snapshot.current(snapshot, "operating_status"), almanac_status.svns(view_name, snapshot)
     out = {}
@@ -96,10 +99,16 @@ def readings(view_name, orbit_scores, reading, loss):
         read = {"score": orbit, "by": "orbit", "orbit": orbit, "dependability": None, "why": "", "lost": "",
                 "missing": MISSING_NOT_READ, "sources": []}
         out[name] = read
-        if snapshot is None:
-            continue
         decision = operating.get(identities.get(name), {})
         status = decision.get("value", "unknown")
+        if status not in ZERO_STATUS and name in (unheard or {}):
+            by, why, sources = unheard[name]
+            zero = by == "silent"
+            read.update(by=by, score=0.0 if zero and orbit is not None else None, dependability=0.0 if zero else None,
+                        missing="", why=why, sources=sources)
+            continue
+        if snapshot is None:
+            continue
         if status in ZERO_STATUS:
             # the operator's page only when the word came from it: a broadcast flag's source is named, not linked to it
             page = (OFFICIAL_STATUS_URLS.get(systems.system_of(view_name))
