@@ -824,3 +824,14 @@ def test_every_link_that_ends_a_tooltip_leads_to_an_entry_or_a_term_that_exists(
         assert any(box.key == f"rvx_{section}" for box in at.checkbox), section
     cards = re.findall(r'role="tooltip" id="[^"]+">(.*?)(?=<span class="tt-card"|$)', html, re.S)
     assert all(card.count('class="tt-foot"') <= 1 for card in cards)        # one link per tooltip
+
+
+def test_compare_ends_in_help_that_says_what_each_score_shown_weighs():
+    at = run(_compare(picks={"NavIC": ["IRNSS-1B"], "QZSS": ["QZS-3 (Michibiki-3)"]}, constellations=["NavIC", "QZSS"]))
+
+    assert any("Need help reading this page?" in body for body in htmls(at))
+    help_, = [body for body in htmls(at) if '<h4>NavIC</h4>' in body]
+    assert "<h4>QZSS</h4>" in help_
+    page, links = _tooltip_links(at)
+    ids = [href.removeprefix("#") for href, section in links if section]
+    assert all(page.count(f'id="{entry}"') == 1 for entry in ids)

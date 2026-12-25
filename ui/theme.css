@@ -923,6 +923,7 @@ table.grid .nt { margin-top: 2px; color: var(--idle-ink); font-size: var(--fs-sm
 /* a component frame sets its own height, which a 0fr row cannot shrink: closed, it takes none */
 [class*="st-key-rv_"]:not(:has([class*="st-key-rvx_"] input:checked)) > [data-testid="stElementContainer"] > iframe { height: 0 !important; }
 .rv-body { padding: 8px 20px 16px; }
+.rv-body ul:not([class]) { padding-left: 1.2em; }   /* a plain list's dots stay inside the panel */
 /* Loading: a blank outline of what is coming (a heading line, the picture's block, lines of words), a sheen passing
    over it from left to right; still for a reader who asks for less motion. ui/surfaces.py skeleton draws it in place
    of a section's body until the body is ready. */
