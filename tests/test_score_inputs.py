@@ -7,7 +7,7 @@ import re
 import pytest
 from streamlit.testing.v1 import AppTest
 
-from data import broadcast_live
+from data import broadcast_live, celestrak
 from real_day import SOURCES
 from scripts import home_snapshot
 from test_home import NAME, rows
@@ -69,6 +69,17 @@ def test_a_constellation_without_its_own_file_is_no_data_alone(monkeypatch):
     assert "No data. Not read yet: the coverage worked out each day." in after["NavIC"]
     assert {name: card for name, card in after.items() if name != "NavIC"} == {
         name: card for name, card in before.items() if name != "NavIC"}
+
+
+def test_an_orbit_copy_without_a_constellation_gives_it_no_score_and_leaves_the_others(real_day):
+    """The gate once asked for any orbit at all: NavIC would have been scored from its older history."""
+    with real_day.at():
+        data.refresh()
+        for norad in data.SATELLITES["NavIC"].values():
+            celestrak.state["rows"].pop(norad, None)
+        with pytest.raises(scores.MissingInput, match="the satellites' orbits"):
+            scores.summary("NavIC")
+        assert scores.summary("GPS")["score"] is not None
 
 
 def compare(picks):

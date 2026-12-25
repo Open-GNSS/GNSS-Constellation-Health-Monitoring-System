@@ -22,7 +22,7 @@ from ui import data, home_data, satellite_score, system_summary
 INPUTS = {
     "the daily check of the satellites' broadcast messages": lambda name: data.orbit_gap(),
     "the satellites' operating status": lambda name: almanac_snapshot.read_for_page()["snapshot"],
-    "the satellites' orbits": lambda name: celestrak.state["rows"],
+    "the satellites' orbits": lambda name: any(norad in celestrak.state["rows"] for norad in data.SATELLITES[name].values()),
     "the orbits fitted to broadcast messages": lambda name: data.fitted_orbits(),
     "the coverage worked out each day": satellite_score.published_loss,
 }
