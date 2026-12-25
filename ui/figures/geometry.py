@@ -653,7 +653,7 @@ def dop_trend(series, place):
         edge = gs.DOP_BANDS["GDOP"][band][1]
         fig.add_hline(y=edge, row=1, col=1, line={"color": colour, "width": 1, "dash": "dot"}, opacity=0.7,
                       layer="above", annotation_text=f"{band.lower()} below {edge:g}",
-                      annotation_position="top right", annotation_font={"color": colour, "size": 11},
+                      annotation_position="top right", annotation_font={"color": colour, "size": type_scale.CHART_LABEL_PX},
                       **plotly_label_backing("annotation_"))
     fig.add_trace(go.Bar(x=series["time"], y=series["seen"], name="In view", marker={"color": palette.FILL},
                          hovertemplate=plotly_line("In view", "%{y}") + "<extra></extra>", showlegend=False), row=2, col=1)
@@ -911,7 +911,7 @@ def ground_map(tracks, here, types, places, chosen=None, marked=(), labels=True)
     fig.add_trace(go.Scatter(
         x=[lon for _, _, lon in now], y=[lat for _, lat, _ in now], text=[escape(short(n)) for n, _, _ in now],
         customdata=[[escape(n), latlon_words(lat, lon, 1), gs.group_words(types.get(n, gs.OTHER_ORBIT))] for n, lat, lon in now],
-        mode="markers+text" if labels else "markers", textposition="top center", textfont={"color": palette.INK, "size": 11},
+        mode="markers+text" if labels else "markers", textposition="top center", textfont={"color": palette.INK, "size": type_scale.CHART_LABEL_PX},
         showlegend=False, name="now",
         marker={"size": 10, "color": [colour(types.get(n, gs.OTHER_ORBIT)) for n, _, _ in now],
                 "symbol": [symbol(types.get(n, gs.OTHER_ORBIT)) for n, _, _ in now], "line": {"color": palette.PLATFORM, "width": 1}},
@@ -937,7 +937,7 @@ def ground_map(tracks, here, types, places, chosen=None, marked=(), labels=True)
     if marked:
         fig.add_trace(go.Scatter(x=[lon for _, _, lon in marked], y=[lat for _, lat, _ in marked], mode="markers+text",
                                  name="your places", hoverinfo="skip", text=[escape(label) for label, _, _ in marked],
-                                 textposition="bottom center", textfont={"color": palette.INK, "size": 11},
+                                 textposition="bottom center", textfont={"color": palette.INK, "size": type_scale.CHART_LABEL_PX},
                                  marker={"symbol": "circle-open", "size": 16, "color": palette.INK, "line": {"width": 2}},
                                  selected=keep, unselected=keep, showlegend=False))
     if chosen:
@@ -1211,11 +1211,11 @@ def spacing_wheel(group):
                                   hovertemplate=plotly_template("Even spacing", ("Node at", "%{theta:.1f}°"))))
     fig.add_trace(go.Scatterpolar(r=[1] * len(sats), theta=[s["raan_deg"] for s in sats], mode="markers+text",
                                   text=[escape(short(s["name"])) for s in sats], textposition="top center", name="node",
-                                  textfont={"color": palette.INK, "size": 11}, marker={"size": 10, "color": palette.ACCENT},
+                                  textfont={"color": palette.INK, "size": type_scale.CHART_LABEL_PX}, marker={"size": 10, "color": palette.ACCENT},
                                   hovertemplate=plotly_template("%{text}", ("Node at", "%{theta:.2f}°"))))
     return _layout(fig, 340, margin={"l": 40, "r": 40, "t": 30, "b": 30},
                    legend={"orientation": "h", "x": 0, "y": -0.05, "bgcolor": CLEAR},
                    polar={"bgcolor": palette.WELL, "radialaxis": {"visible": False, "range": [0, 1.15]},
                           "angularaxis": {"direction": "counterclockwise", "rotation": 0, "ticksuffix": "°",
                                           "gridcolor": palette.TRACK, "linecolor": palette.TRACK,
-                                          "tickfont": {"color": palette.MUTED, "size": 10}}})
+                                          "tickfont": {"color": palette.MUTED, "size": type_scale.CHART_LABEL_PX}}})

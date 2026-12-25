@@ -58,7 +58,7 @@ CSS = """
 .news-cat-tile.ok b { color: var(--ok-ink); } .news-cat-tile.warn b { color: var(--warn-ink); } .news-cat-tile.accent b { color: var(--accent-ink); }
 @media (max-width: 375px) { .news-cat-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .news-list { display: grid; gap: 8px; width: 100%; max-width: 100%; }
-.news-item { border-radius: 14px; border: 1px solid var(--edge); background: var(--well); box-shadow: var(--pressed); overflow: hidden; }
+.news-item { border-radius: var(--r-in); border: 1px solid var(--edge); background: var(--well); box-shadow: var(--pressed); overflow: hidden; }
 .news-item summary { list-style: none; cursor: pointer; padding: 10px 12px; display: grid; grid-template-columns: auto 1fr auto;
   gap: 8px; align-items: start; width: 100%; }
 .news-item summary::-webkit-details-marker { display: none; }
@@ -71,7 +71,7 @@ CSS = """
 .news-item .news-new { font-size: var(--fs-small); color: var(--accent-ink); text-transform: lowercase; align-self: center; }
 .news-item .news-body { padding: 0 12px 12px 30px; font-size: var(--fs-body); max-width: 100%; }
 .news-item .news-body p { margin: 0 0 8px; max-width: none; }
-.news-source { border: 1px solid var(--edge); border-radius: 12px; background: var(--surface); box-shadow: var(--raised-sm); }
+.news-source { border: 1px solid var(--edge); border-radius: var(--r-in); background: var(--surface); box-shadow: var(--raised-sm); }
 .news-source > summary { list-style: none; cursor: pointer; padding: 8px 10px; font-weight: 600; color: var(--muted); }
 .news-source > summary::-webkit-details-marker { display: none; }
 .news-source-body { padding: 0 10px 10px; display: grid; gap: 4px; font-size: var(--fs-small); }

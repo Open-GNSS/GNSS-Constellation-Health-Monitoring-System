@@ -247,6 +247,11 @@ button:focus-visible, [role="tab"]:focus-visible, summary:focus-visible, .tt-tri
 .tt-items.long > .tt-item > .tt-v { color: var(--muted); }
 /* a plain list (satellite names, one sentence each) runs on the same way, close together, so thirty still fit a screen */
 .tt-card > .tt-items > .tt-item:has(> span:empty) { display: block; padding: 2px 0; border: 0; }
+.tt-item:has(> .gen-dot) { grid-template-columns: 10px minmax(0, 1fr); column-gap: var(--sp-2); }   /* a colour, then what it counts */
+/* a long card on a short window scrolls, and touches its trigger so the pointer can reach it */
+@media (max-height: 860px) {
+  .tt-card:has(> .tt-items:is(.long, :has(> .tt-item > span:empty))) { max-height: calc(100dvh - 32px); margin-block: 0; overflow-y: auto; overscroll-behavior: contain; }
+}
 .tt-card .tt-item > span:not([class]) > b { color: var(--ink); font-weight: 600; }
 .tt-note { display: block; margin-top: var(--sp-3); color: var(--muted); }
 /* the small picture: pressed into the card, its few words under it, each at its share of the width */
@@ -485,7 +490,7 @@ button:focus-visible, [role="tab"]:focus-visible, summary:focus-visible, .tt-tri
   transition: opacity 180ms ease, transform 180ms ease; }
 .calm-card[tabindex]:hover:not(:focus-within)::after { opacity: 1; transform: translateX(2px); }   /* closed: a nudge */
 /* open (its detail shown, :focus-within): the chevron turns from right to down, and back on close */
-.calm-card[tabindex]:focus-within::after { opacity: 1; transform: rotate(90deg); }
+.calm-card[tabindex]:focus-within:not(:has(.tt-trigger:focus-visible:not(.calm-detail *)))::after { opacity: 1; transform: rotate(90deg); }
 @media (prefers-reduced-motion: reduce) { .calm-card[tabindex]::after { transition: none; } }
 .calm-card[tabindex]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 /* [tabindex] lifts these past .risk-card .calm-card.risk-plane-row's padding and flat shadow */

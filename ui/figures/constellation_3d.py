@@ -15,6 +15,7 @@ import plotly.graph_objects as go
 from ui import palette
 from ui.figures.slot_rows import group_by_position, state_words
 from ui.tooltip import PLOTLY_HOVER, plotly_card, plotly_label_backing
+from ui.type_scale import CHART_LABEL_PX
 
 BELT_RADIUS = 6.62   # the geostationary belt, in Earth radii
 # Satellites that left the belt ride a ring this much further out. The real gap is far
@@ -107,7 +108,7 @@ def _satellite_markers(rows):
     return go.Scatter3d(
         mode="markers+text", x=[p[0] for p in points], y=[p[1] for p in points], z=[0.0] * len(points),
         text=[escape(labels.get(id(r), "")) for r in placed], textposition="top center",
-        textfont={"color": [palette.INK if c == palette.OK else c for c in colours], "size": 11},
+        textfont={"color": [palette.INK if c == palette.OK else c for c in colours], "size": CHART_LABEL_PX},
         hovertext=[_satellite_card(r) for r in placed], hoverinfo="text",
         marker={"size": 5, "color": colours})
 
@@ -130,7 +131,7 @@ def constellation_3d(rows, caption=""):
                "bgcolor": CLEAR, "camera": CAMERA})
     if caption:
         figure.add_annotation(text=escape(caption), xref="paper", yref="paper", x=0, y=0, showarrow=False,
-                              xanchor="left", yanchor="bottom", font={"color": palette.MUTED, "size": 12},
+                              xanchor="left", yanchor="bottom", font={"color": palette.MUTED, "size": CHART_LABEL_PX},
                               **plotly_label_backing())
     return figure
 
