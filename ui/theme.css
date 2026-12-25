@@ -179,6 +179,8 @@ button:focus-visible, [role="tab"]:focus-visible, summary:focus-visible, .tt-tri
 .footer:is(:hover, :focus, :focus-within) { white-space: normal; }
 .footer a { color: var(--muted); text-decoration: underline dotted; text-underline-offset: 3px; }
 .num { font-variant-numeric: tabular-nums; }
+/* bold is one weight everywhere: the browser's own rule makes it heavier still inside words that are already bold */
+:where(b, strong) { font-weight: 700; }
 
 .raised { background: var(--surface); border-radius: var(--r); box-shadow: var(--raised); border: 1px solid var(--edge); padding: 18px 20px; color: var(--ink); }
 .well { background: var(--well); border-radius: var(--r); box-shadow: var(--pressed); border: 1px solid transparent; padding: 17px 19px; color: var(--ink); }
@@ -1218,7 +1220,7 @@ details.sys.card.waiting .skel { padding-top: 22px; }
         line-height: 1.15; color: var(--platform); }
 .wbar span { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 0;
              padding: 3px 2px; text-align: center; }
-.wbar span small { font-size: var(--fs-small); font-weight: 800; color: inherit; }   /* the bar's own text colour, not the page's muted */
+.wbar span small { font-size: var(--fs-small); font-weight: 700; color: inherit; }   /* the bar's own text colour, not the page's muted */
 .wbar .idle { background: var(--idle); } .wbar .accent { background: var(--accent); } .wbar .ok { background: var(--ok); } .wbar .warn { background: var(--warn); }
 /* the score opened into its parts (ui/three_measures.py score_sum), in pictures only: one bar of 100 cut into each
    attribute's share, each filled as far as its pass rate, its name over it and its points under it (outside the fill,

@@ -46,7 +46,8 @@ KIND_COLUMNS = ["satellite", "kind", "window_end", "burn_class", "confidence", "
 
 MARK_PX = 9                   # one burn's mark
 ROW_PX = 46                   # height of one satellite's row: its name, then its line
-NAME_UP_PX = 13               # how far over its line a satellite's name sits (what says it has no burn: as far under)
+NAME_UP_PX = 13               # how far over its line a satellite's name sits
+NOTE_DOWN_PX = 10             # how far under its line a note sits (no burn, parked): nearer it than the next row's name
 HEAD_PX = 40                  # above the rows: the heading of the column at their end, and "now"
 AXIS_PX = 36                  # the date axis under them
 END_PX = 78                   # room after a row for the days since its last east-west burn, under their heading
@@ -240,7 +241,7 @@ def burn_timeline(burns, satellites, start, end, kinds=None, records=None, commi
                 y = row_of[name]
                 fig.add_shape(name=PARKED, type="line", x0=parked, x1=parked, y0=y - 0.2, y1=y + 0.2,
                               line={"color": palette.MUTED, "width": 1.5})
-                fig.add_annotation(name=PARKED, x=parked, xanchor="left", xshift=4, yref="y", y=y, yshift=-NAME_UP_PX,
+                fig.add_annotation(name=PARKED, x=parked, xanchor="left", xshift=4, yref="y", y=y, yshift=-NOTE_DOWN_PX,
                                    text=W.PARKED.format(day=f"{parked.day} {parked:%b}"),
                                    font={"color": palette.MUTED, "size": CHART_LABEL_PX}, **label)
     for r in rhythm(burns, satellites, end):
@@ -255,7 +256,7 @@ def burn_timeline(burns, satellites, start, end, kinds=None, records=None, commi
                            font={"color": palette.INK, "size": CHART_LABEL_PX}, **at_start, **label)
         if r["satellite"] not in with_burns:
             days = (records or {}).get(r["satellite"], (end - start).days)
-            fig.add_annotation(name=NO_BURN, yref="y", y=y, yshift=-NAME_UP_PX, text=W.NO_BURN.format(days=days),
+            fig.add_annotation(name=NO_BURN, yref="y", y=y, yshift=-NOTE_DOWN_PX, text=W.NO_BURN.format(days=days),
                                font={"color": palette.MUTED, "size": CHART_LABEL_PX}, **at_start, **label)
         fig.add_annotation(name=SINCE, yref="y", y=y, text="–" if r["since_days"] is None else _days(r["since_days"]),
                            font={"color": palette.WARN if late else palette.MUTED, "family": palette.FONT,
