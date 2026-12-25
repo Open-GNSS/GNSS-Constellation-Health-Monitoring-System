@@ -1,4 +1,5 @@
 """ui/next_step.py: the look ahead from a satellite's own element sets, and the words it is said in."""
+import re
 from datetime import datetime, timezone
 
 import numpy as np
@@ -60,12 +61,12 @@ def test_nothing_due():
     assert N.constellation_line([f], NOW)[0].startswith("Nothing due in 30 days across 1 satellite")
 
 
-def test_tile_line_on_an_expected_date_says_it_comes_from_the_drift():
+def test_tile_line_on_an_expected_date_is_short_enough_to_show_the_date():
     f = {"status": "ok", "confirm": True, "pos": 0.0, "box": 0.5,
          "rows": {"ideal": {"date": NOW + pd.Timedelta(days=3), "delta_lambda_dot_deg_per_day": -0.01},
                   "last_chance": {"date": NOW + pd.Timedelta(days=20), "delta_lambda_dot_deg_per_day": -0.01}}}
     text, tone = N.tile_line(f, NOW)
-    assert text.startswith("Expected E-W manoeuvre") and text.endswith(", at its present drift")
+    assert text == "E-W manoeuvre expected 20–22 Nov"
     assert tone == "accent"
 
 
@@ -77,7 +78,23 @@ def test_due_soon_says_when_it_reaches_the_edge_and_the_last_chance():
     assert tone in ("warn", "accent")
     assert "1 of 1 satellites needs an east-west manoeuvre within 30 days to stay inside the ±0.5° deadband" in N.constellation_line([f], NOW)[0]
     short = N.tile_line(f, NOW)
-    assert short and short[0].startswith("Leaves its deadband in")
+    assert re.fullmatch(r"Manoeuvre by \d+ \w{3}, or it leaves its deadband in \d+ d", short[0])   # a tile cuts its end off
+
+
+def test_the_constellations_line_gives_the_date_each_satellite_was_picked_by():
+    """25 Dec, Home: "2 of 9 satellites need an east-west manoeuvre within 30 days ... BeiDou-3 G4 in 31 days": picked by
+    the latest date to manoeuvre, printed with the days to the deadband edge."""
+    def ahead(name, edge, last, status="ok"):
+        row = {"date": NOW + pd.Timedelta(days=last), "delta_lambda_dot_deg_per_day": -0.01, "delta_v_m_s": 0.1}
+        return {"name": name, "status": status, "confirm": False, "pos": 0.0, "box": 0.5, "as_of": NOW, "edge_days": edge,
+                "rows": {"ideal": row, "last_chance": row} if status == "ok" else None}
+
+    text, tone, _ = N.constellation_line([ahead("G4", 31, 29), ahead("G3", 30, 28), ahead("I1", 90, 88)], NOW)
+    assert text == ("2 of 3 satellites need an east-west manoeuvre within 30 days to stay inside the ±0.5° deadband: "
+                    "G3 by 16 Dec, G4 by 17 Dec.")
+    assert tone == "accent"
+    # one whose drift cycle cannot be modelled has no latest date: it is picked by its edge, so its edge date is given
+    assert N.constellation_line([ahead("C1", 10, 0, "weak")], NOW)[0].endswith("deadband: C1 by 28 Nov.")
 
 
 def test_a_tiles_next_step_opens_short_lines_with_every_number_of_the_sentence_not_a_paragraph():

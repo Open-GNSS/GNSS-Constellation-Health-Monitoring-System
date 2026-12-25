@@ -1,9 +1,13 @@
 """The navigation under the top bar: the pages across every system and the systems first, then one system's pages."""
-import pytest
+import re
+from datetime import timedelta
 
-from test_dashboard_shell import (celestrak_answers_with_nothing_new, run,  # noqa: F401 (fixtures)
+import pytest
+import time_machine
+
+from test_dashboard_shell import (FROZEN, celestrak_answers_with_nothing_new, run,  # noqa: F401 (fixtures)
                                   segmented_controls_rerun)
-from ui import shell, systems
+from ui import shell, systems, time_range
 
 
 @pytest.fixture(autouse=True)
@@ -62,6 +66,79 @@ def test_a_system_of_two_parts_offers_them_one_step_deeper_and_a_system_of_one_p
     assert at.session_state["scope"] == "BeiDou-3 MEO" and group(at, "nav_system").value == "BeiDou-3"
     assert options(at, "nav_part") == ["IGSO & GEO", "MEO"]
     assert "nav_part" not in keys(run(on("NavIC", "Overview")))
+
+
+def test_a_page_offers_only_the_controls_that_change_it():
+    """25 Dec: the time range changed no answer on Overview, and the orbit switch returned the same 30 news items."""
+    def news(at):
+        on("BeiDou-3 MEO", "News")(at)
+
+    at = run(news)
+    assert "nav_part" not in keys(at) and at.session_state["scope"] == "BeiDou-3 MEO"   # the part is kept for the other pages
+    line = next(part.proto.body for part in at.get("html") if 'class="news-topline"' in part.proto.body)
+    assert " for BeiDou-3 · " in line                         # the items are the whole constellation's, and the line says so
+
+    at = run(on("BeiDou-3 MEO", "Overview"))
+    assert "nav_part" in keys(at) and "compare_toggle" in keys(at)
+    assert at.session_state["window_shown"] and not time_range_drawn(at)
+    assert time_range_drawn(run(on("BeiDou-3", "Station-keeping")))
+
+
+def test_overview_reads_the_same_whatever_range_was_chosen_on_another_page():
+    """25 Dec: with no range button on Overview, 30 days carried over from Station-keeping could not be undone there."""
+    def overview(days):
+        def setup(at):
+            at.session_state["window_days"] = days
+            on("NavIC", "Overview")(at)
+        at = run(setup)
+        assert at.session_state["window_days"] == days   # the reader's range is kept for the pages that offer it
+        return [re.sub(r"<[^>]+>", "\n", part.proto.body) for part in at.get("html") if "@keyframes" not in part.proto.body]
+
+    assert overview(30) == overview(90)
+
+
+def test_overview_counts_the_history_held_over_its_own_90_days_not_the_range_chosen_elsewhere(monkeypatch):
+    """65 days held, none of them in the last 30: Overview said 90 d to a reader who had chosen 30 days."""
+    first = FROZEN.date() - timedelta(days=65)
+    monkeypatch.setattr(time_range, "firsts", lambda names, days, params: {name: first if days > 30 else None for name in names})
+
+    def setup(at):
+        at.session_state["window_days"] = 30
+        on("GPS", "Overview")(at)
+    assert run(setup).session_state["window_shown"] == 65
+
+
+def time_range_drawn(at):
+    return any("Time range, ending now" in part.proto.body for part in at.get("html"))
+
+
+def test_every_pick_in_the_phones_menu_draws_it_afresh_so_it_closes():
+    """25 Dec: the menu stayed open over the page after a pick. The browser keeps a popover open while it stands at the
+    same place among its neighbours, so each pick moves it by one."""
+    def place(at):
+        """Where the popover stands in its container."""
+        return [at_ for at_, child in _menu(at.main).children.items() if child.type == "popover"][0]
+
+    at = run()
+    places = [place(at)]
+    with time_machine.travel(FROZEN, tick=False):
+        for system in ("QZSS", "GPS", "GPS"):   # the constellation already chosen closes it too
+            menu = group(at, "nav_system_menu")
+            menu.set_value(None if menu.value == system else system).run()
+            assert not at.exception and at.session_state["scope"] == system
+            places.append(place(at))
+    assert all(before != after for before, after in zip(places, places[1:]))
+
+
+def _menu(block):
+    """The container that holds only the phone's menu: the one whose popover holds the constellation menu."""
+    for child in getattr(block, "children", {}).values():
+        if any(getattr(inner, "type", "") == "popover" for inner in getattr(child, "children", {}).values()) and any(
+                w.key == "nav_system_menu" for w in child.get("button_group")):
+            return child
+        if found := _menu(child):
+            return found
+    return None
 
 
 def test_coming_back_to_a_system_returns_to_the_page_last_read_for_one():

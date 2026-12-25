@@ -42,13 +42,14 @@ ORBIT_TYPES = {
 # The things that keep a navigation satellite useful, and what shows each (ui/system_summary.py); the burn record, the
 # fourth, is below.
 #   orbit    it is on the orbit it should be on: every part listed scores in the top band (80 or more)
-#   station  it is being held there: it is in its slot or in step in its plane, and the part listed is in the top band
+#   station  it is being held there: it is in its slot, or in step in its plane with the part listed in the top band.
+#            Drift does not decide it: the date it would leave its longitude deadband is a warning (ui/next_step.py)
 #   clock    no clock message that day landed further than CLOCK_STEADY_NS from what the one before predicted
 # "slot" is a satellite held over one longitude (the parts are ui.orbit_section.PARTS' labels); "plane" is one in a
 # medium orbit (the parts are analysis.meo_geometry's). How often and how evenly a satellite burns (Upkeep,
 # Regularity) is how station is kept, not whether it is: it is shown beside the measure, not counted in it.
 MEASURES = {"orbit": {"slot": ("Inclination",), "plane": ("plane", "inclination", "height", "eccentricity")},
-            "station": {"slot": ("Drift",), "plane": ("spacing",)}}
+            "station": {"slot": (), "plane": ("spacing",)}}
 BURN_PARTS = ("Upkeep", "Regularity")   # a slot satellite's burns: on time, and evenly spaced
 # The burn record, the score's fourth measure ("care"): how regularly the satellite is looked after, from the kind of each
 # burn (analysis/burn_classes.py; its thresholds are in analysis/burn_class_settings.py). OUR CHOICE, for the team to confirm.

@@ -73,8 +73,8 @@ def test_planes():
 
 
 def test_the_title_turns_due_when_the_card_does_on_the_last_date_not_only_the_edge():
-    # DeepSeek's case: edge in 31 days, latest date to manoeuvre in 29. The card already says "Leaves its deadband in
-    # 31 d unless it manoeuvres by ..."; the title must give the same "by" date, not "none within 30 days".
+    # DeepSeek's case: edge in 31 days, latest date to manoeuvre in 29. The card already says "Manoeuvre by ..., or it
+    # leaves its deadband in 31 d"; the title must give the same "by" date, not "none within 30 days".
     last = {"date": NOW + pd.Timedelta(days=29), "delta_lambda_dot_deg_per_day": -0.02}
     drawn = st_card.rows([_f("X", 33, last_chance=last)], NOW)   # 32 days from NOW
     assert drawn[0]["edge"] > 30
