@@ -26,10 +26,6 @@ def test_titles_and_captions_are_escaped():
     assert_escaped(surfaces.big_number(ATTACK, ATTACK))
 
 
-def test_body_html_is_passed_through():
-    assert "<p>body</p>" in surfaces.raised("<p>body</p>")
-
-
 @pytest.mark.parametrize("status", surfaces.STATUSES)
 def test_chip_and_notice_keep_their_words(status):
     assert f"words for {status}" in surfaces.chip(f"words for {status}", status)

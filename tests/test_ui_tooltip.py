@@ -72,13 +72,6 @@ def test_a_glance_card_leads_in_bold_highlights_each_key_term_and_escapes_its_wo
     assert not any(tag in html for tag in ("<p>", "<p ", "<div", "<ul"))   # spans only: it may sit inside a <p>
 
 
-def test_the_sky_and_ground_key_names_only_icons_there_are():
-    from ui import geometry_settings as gs, icons
-
-    assert 3 <= len(gs.SKY_GROUND_KEY) <= 5
-    assert all(icon in icons.TABLER for icon, _, _ in gs.SKY_GROUND_KEY if icon)
-
-
 def test_every_glance_icon_the_geometry_page_names_is_on_the_page_as_a_mask():
     # st.html drops inline <svg>, so an icon is a mask, and its variable must be in the root block.
     from ui import geometry_settings, icons

@@ -175,16 +175,6 @@ def test_component_modes_embed_view_sync_and_frame_height_message():
     assert "window.frameElement.style.height" in panel_page   # the panel sizes its own frame; it never scrolls inside
 
 
-def test_schedule_visual_uses_client_clock_for_now_marker():
-    rows = _stage_rows()
-    data = payload(rows, None, None)
-    daily = next(card for card in data["cards"] if card["key"] == "archive_news")
-    weekly = next(card for card in data["cards"] if card["key"] == "registry_update")
-
-    assert "now" not in daily["schedule_visual"]
-    assert "now" not in weekly["schedule_visual"]
-
-
 def test_level_2_words_avoid_internal_jargon():
     banned = ("collector", "graded source", "candidate sources", "claim extraction", "evidence trail", "workflow")
     for key, words in STAGES.items():

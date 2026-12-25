@@ -1,5 +1,6 @@
 """Risk card on Overview: words, planes per view, escaping, and the golden snapshot fixture."""
 import json
+import os
 import re
 from pathlib import Path
 
@@ -45,14 +46,6 @@ def build_snapshot(data=None):
     return snap
 
 
-def test_fixture_snapshot_written():
-    snap = build_snapshot()
-    FIXTURE.write_text(json.dumps(snap, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-    assert FIXTURE.exists()
-    loaded = json.loads(FIXTURE.read_text(encoding="utf-8"))
-    assert any(d["kind"] == settings.RISK_KIND and d.get("why") for d in loaded["decisions"])
-
-
 def test_beidou_meo_high_risk_lists_three_planes():
     html = almanac_risk.card_html("BeiDou-3 MEO", _reading(build_snapshot()))
     assert "High risk" in html
@@ -91,8 +84,13 @@ def test_no_rule_ids_or_field_names_and_text_is_escaped():
 
 
 def test_risk_card_matches_fixture_file():
+    """After a change that is meant to alter the card: WRITE_FIXTURES=1 pytest tests/test_almanac_risk_card.py, and read
+    the diff of the file before committing it."""
     snap = build_snapshot()
+    if os.environ.get("WRITE_FIXTURES") == "1":
+        FIXTURE.write_text(json.dumps(snap, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     assert snap == json.loads(FIXTURE.read_text(encoding="utf-8"))
+
 
 def _plane_detail(html, plane):
     """The detail panel of one plane row."""

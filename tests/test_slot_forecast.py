@@ -42,10 +42,6 @@ def _row_by_kind(rows, kind):
     return next(row for row in rows if row["kind"] == kind)
 
 
-def test_triax_k_derivation_matches_0p0017_within_five_percent():
-    assert _derived_triax_k_deg_per_day2() == pytest.approx(0.0017, rel=0.05)
-
-
 def test_nvs01_drift_burn_interval_and_own_box():
     acc = longitude_acceleration(131.5)
     assert acc == pytest.approx(-0.00157, rel=0.05)

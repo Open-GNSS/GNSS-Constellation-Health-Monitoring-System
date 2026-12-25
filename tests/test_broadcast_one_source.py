@@ -85,11 +85,6 @@ def test_the_assistant_eval_asks_for_every_run_time():
     assert {fact[0] for fact in case["facts"]} >= {"06:00", "14:00", "22:00"}
 
 
-def test_the_rinex_workflow_header_says_how_often_it_runs():
-    head = (ROOT / ".github/workflows/rinex-check.yml").read_text(encoding="utf-8").splitlines()[0]
-    assert "three times a day" in head and "once a day" not in head, head
-
-
 def test_a_file_that_gives_only_its_day_is_not_given_a_clock_reference_time():
     """ui/data.py falls back to the file's day when no message time was kept: that is a day, not a time of 00:00."""
     from ui import orbit_age

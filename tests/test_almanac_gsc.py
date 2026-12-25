@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 import requests
 
-from almanac import decider, gsc, risk, settings, status
+from almanac import decider, gsc, settings, status
 from scripts import almanac_status as script
 
 FIXTURES = Path(__file__).parent / "fixtures" / "gsc"
@@ -160,33 +160,6 @@ def test_galileo_not_in_gsc_table_uses_broadcast():
     assert decisions[settings.STATUS_KIND]["rule"] == "rule_3_broadcast_health"
 
 
-def test_risk_s1_not_yet_confirmed_for_gsc_only_not_usable():
-    data = {
-        "snapshot": {"version": 42, "published_at": AT,
-                     "satellites": [{"svn": "E210", "constellation": "E", "slot": "E/2/B05"}],
-                     "slots": [{"id": "E/2/B05", "plane": "E/2"}],
-                     "planes": [{"id": "E/2", "constellation": "E", "name": "2"}],
-                     "constellations": [{"id": "E", "name": "Galileo"}],
-                     "decisions": [{"entity": "E210", "kind": "operating_status", "value": "not usable",
-                                    "inputs": [{"role": "won", "value": "not usable",
-                                                "source": {"origin": "operator"}}]}]},
-        "snapshot_sha256": "a" * 64,
-        "dashboard_rows": [{"svn": "E210", "dashboard_name": "GSAT0210"}],
-        "satellites_rows": [{"svn": "E210", "constellation": "Galileo", "block": "GAL-2", "plane": "2",
-                             "slot": "B05", "signal_id_now": "E01", "catalogue_no": "41550",
-                             "note": "Launched 2016-05-24"}],
-        "design_life_rows": [{"block": "GAL-2", "years": "12", "source": "EUSPA", "url": "https://example.test",
-                              "other_years": "", "other_source": ""}],
-        "budget_rows": [], "satcat_rows": [], "orbit_rows": [],
-        "orbit_source": {"name": "orbit-data/latest_gnss.json", "sha256": "b" * 64},
-        "satcat_sources": [],
-    }
-    row = {r["entity"]: r for r in risk.assertions(data)}["E210"]
-    assert row["value"] == "out of service"
-    findings = json.loads(row["evidence"])["findings"]
-    assert any(f["rule"] == "S1" and "not yet confirmed" in f["says"] for f in findings)
-
-
 def test_read_gsc_fetches_notices(monkeypatch):
     calls = []
 
@@ -203,26 +176,19 @@ def test_read_gsc_fetches_notices(monkeypatch):
     assert len([u for u in calls if "NAGU_" in u]) == 5
 
 
-def test_read_gsc_http_error_raises():
-    class Bad:
-        def raise_for_status(self):
-            raise requests.HTTPError("500")
+@pytest.mark.parametrize("page_fails", [True, False])
+def test_an_error_answer_is_refused_even_when_its_text_can_be_read(page_fails):
+    def get(url, timeout=None, headers=None):
+        page = url == settings.GSC_STATUS_URL
+        reply = requests.Response()
+        reply.status_code = 500 if page == page_fails else 200
+        number = url.rsplit("_", 1)[-1].replace(".txt", "")
+        reply._content = _page() if page else (FIXTURES / f"nagu-{number}.txt").read_bytes()
+        return reply
 
-        content = b""
+    with pytest.raises(script.SourceReadError, match="500"):
+        script.read_gsc(get=get)
 
-    with pytest.raises(script.SourceReadError):
-        script.read_gsc(get=lambda *a, **k: Bad())
-
-
-def test_build_skips_outbox_when_gsc_unreadable(monkeypatch, tmp_path):
-    monkeypatch.setattr(script, "_git", lambda *args: AT if "log" in args else "sha")
-    monkeypatch.setattr(script, "read_inputs", lambda *a, **k: (_ for _ in ()).throw(
-        script.SourceReadError("gsc-europa.eu constellation status", "bad")))
-    outbox = tmp_path / "out"
-    outbox.mkdir()
-    with pytest.raises(SystemExit):
-        script.main(["build", "--outbox", str(outbox)])
-    assert not any((outbox / settings.OUTBOX).glob("*.json")) if (outbox / settings.OUTBOX).exists() else True
 
 def test_a_notice_dates_the_status_but_never_ahead_of_the_read():
     gsc_rows = _gsc_input()

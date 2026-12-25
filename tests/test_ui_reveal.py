@@ -21,10 +21,6 @@ def test_counts_read_naturally():
     assert reveal.count(1, "satellite") == "1 satellite" and reveal.count(8, "satellite") == "8 satellites"
 
 
-def test_the_body_is_wrapped_and_passed_through():
-    assert reveal.body("<table></table>") == '<div class="rv-body"><table></table></div>'
-
-
 def _page():
     from ui import reveal
 

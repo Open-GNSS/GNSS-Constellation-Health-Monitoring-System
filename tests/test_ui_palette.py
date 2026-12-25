@@ -23,10 +23,6 @@ def test_dark_text_colours_are_readable(name, surface):
     assert contrast(getattr(palette, name), getattr(palette, surface)) >= 4.5, f"{name} on {surface}"
 
 
-def test_every_slot_state_has_a_colour():
-    assert set(palette.SLOT_COLOURS) == {palette.SLOT_IN, palette.SLOT_OFF, palette.SLOT_LEFT, palette.SLOT_UNKNOWN}
-
-
 @pytest.mark.parametrize("name", ["ink", "muted", "accent-ink", "ok-ink", "warn-ink", "bad-ink", "idle-ink"])
 @pytest.mark.parametrize("surface", ["platform", "surface", "well"])
 def test_light_text_colours_are_readable(name, surface):

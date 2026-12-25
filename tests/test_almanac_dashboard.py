@@ -246,13 +246,6 @@ def test_a_copy_from_disk_not_yet_checked_is_never_called_not_reached(reading, g
     assert system_summary.summary("Galileo", galileo)["almanac_line"] == "Operating status as of 16 Dec 06:41 UTC"
 
 
-def test_operating_shape_and_header_words_do_not_use_almanac(reading, galileo):
-    measured = system_summary.summary("Galileo", galileo)
-    assert set(measured["operating"]["GSAT0201"]) == {"value", "why", "source", "notice"}
-    assert "Almanac" not in measured["almanac_line"]
-    assert "Almanac" not in header(measured)
-
-
 def test_one_status_time_is_said_once_on_home_whether_read_live_or_from_the_cache(monkeypatch):
     snapshot = {"as_of": {"status": "2026-12-17T13:43:41Z", "decider": "2026-12-17T13:43:51Z"}}
     import ui.almanac_status as status

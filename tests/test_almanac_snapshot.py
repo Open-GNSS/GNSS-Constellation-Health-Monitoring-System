@@ -93,10 +93,10 @@ def test_a_broken_copy_on_github_is_no_copy(tmp_path, body):
     assert result["snapshot"] is None and not list(tmp_path.glob("*.json"))
 
 
-def test_a_wrong_schema_is_refused():
-    pointer = {**POINTER, "schema": "almanac-snapshot/2"}
+@pytest.mark.parametrize("change", [{"schema": "almanac-snapshot/2"}, {"version": 43}])
+def test_a_file_of_another_schema_or_version_than_its_pointer_is_refused(change):
     with pytest.raises(reader.SnapshotError):
-        reader.check(pointer, BODY)
+        reader.check({**POINTER, **change}, BODY)
 
 
 def _pair(version, published="2026-12-17T06:41:21Z", **change):
@@ -247,7 +247,8 @@ def test_a_fresh_process_shows_the_kept_copy_at_once_and_asks_the_almanac_in_the
     monkeypatch.setattr(reader, "read", lambda **kwargs: pytest.fail("the first render waited on the Almanac"))
     started = []
     monkeypatch.setattr(reader.threading, "Thread", lambda target, daemon: started.append(target) or type("T", (), {"start": lambda self: None})())
-    assert reader.read_for_page(NOW)["snapshot"]["version"] == 42
+    shown = reader.read_for_page(NOW)
+    assert shown["snapshot"]["version"] == 42 and not shown["live"]   # kept, not just read
     assert len(started) == 1
 
 
@@ -257,6 +258,14 @@ def test_a_failed_read_never_erases_a_good_copy_in_memory(monkeypatch, tmp_path)
     monkeypatch.setattr(reader, "fetch", lambda session=None, **kwargs: (_ for _ in ()).throw(reader.SnapshotError("down")))
     result = real_read(now=NOW)
     assert result["snapshot"] == SNAP and reader._MEMO["read"]["snapshot"] == SNAP
+
+
+def test_a_page_never_goes_back_to_an_older_snapshot_than_the_one_in_memory(monkeypatch, tmp_path):
+    newer = {**SNAP, "version": 43}
+    monkeypatch.setattr(reader, "_MEMO", {"at": None, "read": {"snapshot": newer, "live": True, "error": None}})
+    monkeypatch.setattr(reader, "cache_dir", lambda: tmp_path)   # nothing on disk to hold it either
+    monkeypatch.setattr(reader, "fetch", lambda session=None, **kwargs: (POINTER, BODY, SNAP))   # 42, from a slow cache
+    assert real_read(now=NOW)["snapshot"]["version"] == 43
 
 
 def test_a_kept_copy_on_a_read_only_disk_is_still_read(tmp_path):
