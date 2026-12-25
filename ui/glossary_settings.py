@@ -7,7 +7,7 @@ of what the definition was checked against on 25 Dec 2026, or our own rule; "pag
 (ui/shell.py PAGES); "picture", a key into ui/glossary.py pictures(), or none.
 """
 from ui.limits import SLOT_ALLOWED, SLOT_ALLOWED_TILTED
-from ui.risk_rules_settings import ALL as RULES_ALL, LINK as RULES_LINK, REPO
+from ui import risk_rules_settings as rules
 
 TITLE = "Glossary"
 SECTION_TITLE = "Technical terms, A to Z"
@@ -25,7 +25,13 @@ _ITU_ORBITS = ("ITU Radio Regulations, as in 47 CFR § 2.1", "https://www.law.co
 _NAVIC_ICD = ("ISRO, NavIC signal document for L5 and S", "https://www.isro.gov.in/media_isro/pdf/SateliteNavigation/irnss_sps_icd_version1.1-2017.pdf")
 _IGS_METADATA = ("IGS, satellite metadata", "https://igs.org/mgex/metadata/")
 _QZO = ("QZSS, Quasi-Zenith Satellite Orbit", "https://qzss.go.jp/en/technical/technology/orbit.html")
-_RULES = ("OpenGNSS risk rules", RULES_LINK.format(rule=RULES_ALL))
+_RULES = ("OpenGNSS risk rules", rules.LINK.format(rule=rules.ALL))
+
+_RULE = dict(rules.SCORE_ROWS)   # the Library's rule card, row by row: the score's words are the rule's, not a copy
+
+
+def _cap(words):
+    return words[0].upper() + words[1:]
 
 
 def _sps(where):
@@ -55,10 +61,8 @@ TERMS = {
         [("NASA, Basics of Space Flight: navigation", "https://science.nasa.gov/learn/basics-of-space-flight/chapter13-1/")],
         ["Overview", "Station-keeping"], "dv", "Delta-v"),
     "dependability": _entry(
-        "Dependability", "How much of a satellite's health we can expect to keep: 100 × (1 − chance × loss), where chance is "
-        "that it stops and loss is the service that would go with it.",
-        "It is 0 for a satellite its operator marks not usable or retired: nobody can count on it.", unit="%",
-        sources=[_RULES], pages=["Home", "Overview"]),
+        "Dependability", _cap(rules.DEPENDABILITY_SAYS.format(what="a satellite's health")) + f": {_RULE['Dependability']}.",
+        f"Chance is that it stops; loss is {_RULE['Loss']}.", unit="%", sources=[_RULES], pages=["Home", "Overview"]),
     "dop": _entry(
         "Dilution of precision", "How much the satellites' places in the sky multiply the range error into an error in "
         "position or time.", "Lower is better. PDOP is for position, HDOP its horizontal part, VDOP its vertical part, TDOP "
@@ -97,9 +101,8 @@ TERMS = {
                   "https://www.itu.int/dms_pubrec/itu-r/rec/s/R-REC-S.1003-2-201012-I!!PDF-E.pdf")],
         pages=["Home", "Overview", "Station-keeping"]),
     "health": _entry(
-        "Health", "How much works now: for a satellite, its orbit score today; for a constellation, the share of its "
-        "satellites that pass each check, times that check's weight, times the share in use.", unit="of 100",
-        sources=[_RULES], pages=["Home", "Overview"]),
+        "Health", f"{_cap(rules.HEALTH_SAYS)}: for a satellite, {_RULE['Health']}; for a constellation, "
+        f"{rules.CONSTELLATION_HEALTH}.", unit="of 100", sources=[_RULES], pages=["Home", "Overview"]),
     "health-flag": _entry(
         "Health flag", "The part of the navigation message in which the operator says whether the satellite's signals may be "
         "used.", sources=[_sps("section 2.3.2")], pages=["Home", "Overview", "World map"]),
@@ -172,15 +175,14 @@ TERMS = {
     "s-band": _entry("S band", "Here, the carrier frequency 2492.028 MHz.", "Of the constellations shown, NavIC alone has a "
                      "navigation signal on it.", "S", "MHz", [_NAVIC_ICD], ["Overview", "Geometry"]),
     "score": _entry(
-        "Score", "How much working service you can count on: health × dependability.",
-        "With no data for dependability it is health alone; with none for health there is no score.", unit="of 100", sources=[_RULES], pages=["Home", "Overview"]),
+        "Score", f"{_cap(rules.SCORE_SAYS)}: {_RULE['Score']}.", "With no data for health there is no score.",
+        unit="of 100", sources=[_RULES], pages=["Home", "Overview"]),
     "semi-major-axis": _entry(
         "Semi-major axis", "Half the longest diameter of an orbit's ellipse: the orbit's size, from the Earth's centre.",
         "It sets how long one turn takes.", "a", "km", [_NASA], ["Overview", "Station-keeping"]),
     "silent": _entry(
         "Silent", "The status of a satellite that a source says is in use, but that no broadcast file holds a navigation "
-        "message from.", "It is said beside the score and never changes it. A silent satellite is never counted as healthy "
-        "or in use.", sources=[_RULES], pages=["Home", "Overview", "World map"]),
+        "message from.", f"It is {_RULE['Silent']}.", sources=[_RULES], pages=["Home", "Overview", "World map"]),
     "slot": _entry(
         "Slot", "The place a satellite is assigned to hold: a longitude for a geosynchronous one, a position along its "
         "orbital plane for one in medium Earth orbit.",
@@ -188,7 +190,7 @@ TERMS = {
                  _sps("section 3.2")], pages=["Home", "Overview", "Station-keeping"]),
     "source-grade": _entry(
         "Source grade", "How reliable a news source has been, from A, an operator's own notices, to F, posts with no named "
-        "author.", "It grades the source, not the story.", sources=[("our grades, with who set each", REPO + "blob/main/evidence/source_grades.csv")],
+        "author.", "It grades the source, not the story.", sources=[("our grades, with who set each", rules.REPO + "blob/main/evidence/source_grades.csv")],
         pages=["Overview", "News"]),
     "station-keeping": _entry(
         "Station-keeping", "The manoeuvres that hold a satellite at its slot.", sources=[_ITU_KEEPING],
