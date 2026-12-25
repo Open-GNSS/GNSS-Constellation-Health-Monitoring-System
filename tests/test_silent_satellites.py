@@ -288,3 +288,11 @@ def test_home_says_why_a_satellite_is_no_data():
     whole = {"name": "GLONASS", "sats": sats, "burn_record": None, "checked": 1, "in_file": 1, "flagged_healthy": 1,
              **system_summary._measures(sats, "GLONASS")}
     assert home._heat(whole, 0).count("No data: why") >= 2   # in service, and says healthy
+
+
+def test_a_no_data_card_shows_its_reason_whole_and_no_score():
+    why = "No data: no source says it is in use. In no IGS daily file since 27 Oct or earlier"
+    read = satellite_score.readings("GLONASS", {"COSMOS 2460": 100.0}, {"snapshot": None}, None,
+                                    {"COSMOS 2460": ("no data", why, [])})["COSMOS 2460"]
+    card = surfaces.calm_tile("COSMOS 2460", "", None, "in step", "idle", scored=read, style="bezel")
+    assert "or earlier" in card and 'sat-sentence"' in card and "calm-clamp-2" not in card

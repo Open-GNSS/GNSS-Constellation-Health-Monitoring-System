@@ -219,7 +219,9 @@ def calm_tile(name, orbit="", score=None, slot="", slot_status="idle", weakest=N
     kind = f' <span class="muted">{escape(orbit)}</span>' if orbit else ""
     # the face gives the reason for its number; the sentence it stands in for stays in the card's summary
     said = escape(_sentence_words(scored["why"])) if scored and scored["by"] in ("dependability", "silent", "no data") else one_sentence
-    sentence = f'<div class="sat-sentence calm-clamp-2">{said}</div>' if said else ""
+    # with no score there is no ring, so why there is no data fits whole; cut, it would lose "or earlier"
+    clamp = "" if scored and scored["by"] == "no data" else " calm-clamp-2"
+    sentence = f'<div class="sat-sentence{clamp}">{said}</div>' if said else ""
     sections = []
     if one_sentence:
         sections.append(calm.section(DETAIL_LABELS["summary"], [calm.row("", one_sentence, value_html=True)]))
