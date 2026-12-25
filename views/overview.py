@@ -15,7 +15,7 @@ import streamlit as st
 from analysis.commissioning import SETTLING_DAYS
 from config.config import TRACKED_NOT_IN_REGISTRY
 from evidence.registry_tables import judged_by_plane, left_out_notice, new_on_dashboard
-from ui import (almanac_status, calm, data, limits, measures, meo_overview, nutshell, nutshell_geometry,
+from ui import (almanac_status, calm, data, home_data, limits, measures, meo_overview, nutshell, nutshell_geometry,
                 nutshell_health, nutshell_news, nutshell_station, official_status, orbit_age, orbit_section, marks,
                 next_step, next_step_data, palette, reveal, satellite_score, scores, shell, signals_view, surfaces, systems,
                 three_measures, time_range, tooltip)
@@ -294,7 +294,7 @@ def constellation(name, window_days, params):
     classes = measures.classified(window, name)
     tags = orbit_age.calm_tags(name, result)
     tiles, rows = _tiles(result, tags, three_measures.clock_marks(name), confirm, typed=False, calm=True,
-                         next_steps=ahead, signals=signals_view.tile_pips(name), checks=three_measures.tile_checks(measured, orbit_age.stale(name, result)),
+                         next_steps=ahead, signals=signals_view.tile_pips(name), checks=three_measures.tile_checks(measured, orbit_age.stale(name, result), confirm),
                          forecasts=forecasts, operating=measured.get("operating"),
                          as_of=measured.get("almanac_line", ""), notices=operator_notices,
                          notice_place=notice_place,
@@ -343,7 +343,7 @@ def compare(window_days, params):
             continue
         tags = orbit_age.tags(name, result)
         tiles = meo_overview.tiles(result, tags, scored=readings) if judged_by_plane(name) else \
-            _tiles(result, tags, scored=readings)[0]
+            _tiles(result, tags, confirm=home_data.slots_to_confirm(name, params), scored=readings)[0]
         chosen += [(s, *tiles[s]) for s in picked if s in tiles]
         if not judged_by_plane(name):   # the limits table is for slot-keeping satellites
             measured += [(name, result, tiles[s][2]) for s in picked if s in tiles and tiles[s][2] is not None]

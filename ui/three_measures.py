@@ -9,7 +9,7 @@ from ui import almanac_status, icons, limits, meo_overview, palette, reveal, sur
 from ui import nutshell_settings as ns
 from ui.home_settings import LOST_CLOCKS
 from ui.measures import status_counts
-from ui.overview_settings import NOT_CHECKED_SAYS, PART_TERMS, STATE_CLASS, TILE_CHECKS
+from ui.overview_settings import NOT_CHECKED_SAYS, PART_TERMS, SLOT_CONFIRM, STATE_CLASS, TILE_CHECKS
 
 # (key in ui.system_summary's counts, the words on the page), in the order shown everywhere.
 MEASURES = [("orbit", "Orbit kept"), ("station", "Station held"), ("clock", "Clock steady"), ("care", "Manoeuvre record")]
@@ -266,11 +266,12 @@ def _judged(sat, key, kind, yes, no, labels):
                  note=_weakest(sat, limits.MEASURES[key][kind], labels))
 
 
-def _station(sat, kind, labels):
+def _station(sat, kind, labels, confirm=()):
     cell = _judged(sat, "station", kind, "held", "not held", labels)
     if sat["station"] is None:
         return cell
-    extra = [sat["state"]] if kind == "slot" or sat["state"] == palette.SLOT_OFF else []
+    state = SLOT_CONFIRM if sat["name"] in confirm and sat["state"] == palette.SLOT_OFF else sat["state"]
+    extra = [state] if kind == "slot" or sat["state"] == palette.SLOT_OFF else []
     if kind == "slot":   # how it is kept there: its burns, shown beside the measure and not counted in it
         extra += [f"{part.lower()} {sat['parts'][part]:.0f}" for part in limits.BURN_PARTS
                   if sat["parts"].get(part) is not None]
@@ -308,9 +309,9 @@ def _flag(sat):
 SQUARE = {"ok": "ok", "warn": "drop", "bad": "drop", "idle": "idle"}   # a cell's status as a heat map square (ui/sat_grid.py)
 
 
-def tile_checks(summary, stale=None):
+def tile_checks(summary, stale=None, confirm=()):
     """{satellite: [check data]} for each tile. stale: {satellite: how old its orbit record is, in words}, for those too old
-    to judge it by today (ui/orbit_age.py stale): its orbit checks then say what was last measured, in grey.
+    to judge it by today (ui/orbit_age.py stale): its orbit checks then say what was last measured, in grey. confirm: the satellites whose slot is to confirm.
 
     Each check keeps the words and tooltip body used on the old tile, so another tile layout can draw the same
     information without reworking the check logic.
@@ -321,7 +322,7 @@ def tile_checks(summary, stale=None):
     out = {}
     for sat in summary["sats"]:
         checks = ([("orbit", _judged(sat, "orbit", kind, "kept", "not kept", labels)),
-                   ("station", _station(sat, kind, labels)), ("clock", _clock(sat))]
+                   ("station", _station(sat, kind, labels, confirm)), ("clock", _clock(sat))]
                   + [("burns", _care(sat))] * burns + [("flag", _flag(sat))])
         if age := (stale or {}).get(sat["name"]):
             checks = [(key, {**cell, "now": f"{cell['now']} when last measured", "status": "idle",

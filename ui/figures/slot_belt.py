@@ -159,12 +159,16 @@ def _group_colour(group):
     return palette.IDLE if states & {palette.SLOT_UNKNOWN, SLOT_CONFIRM} else palette.MUTED
 
 
+def _words(row):
+    """The satellite and its state in words (ui/figures/slot_rows.py state_words), in the word the picture draws."""
+    return state_words(row).replace(row["state"], SLOT_CONFIRM, 1) if _state(row) == SLOT_CONFIRM else state_words(row)
+
+
 def _aria(rows, low, high):
     parts = [f"Slots along the equator from {_lon_text(low)} to {_lon_text(high)}."]
     for row in rows:
         slot = "no slot" if row["slot_lon"] is None else f"slot {_lon_text(row['slot_lon'])}"
-        words = state_words(row).replace(row["state"], SLOT_CONFIRM, 1) if _state(row) == SLOT_CONFIRM else state_words(row)
-        parts.append(f"{words} ({slot}).")
+        parts.append(f"{_words(row)} ({slot}).")
     return " ".join(parts)
 
 
@@ -298,4 +302,4 @@ def _dot(row, x, actual_y):
             'text-anchor="middle">?</text>') if state == SLOT_CONFIRM else ""
     return (f'<circle class="sbelt-sat" cx="{x:.1f}" cy="{actual_y}" r="{DOT_RADIUS}" '
             f'{paint} data-sat="{escape(row["name"])}" data-state="{escape(state)}">'
-            f'<title>{escape(state_words(row))}</title></circle>{mark}')
+            f'<title>{escape(_words(row))}</title></circle>{mark}')

@@ -106,3 +106,28 @@ def test_an_orbit_measured_from_a_stale_record_says_when_and_is_never_green(day)
 @pytest.mark.parametrize("status, words", [("bad", "94.3 days, so the place shown is projected from it"), ("ok", "94.3 days")])
 def test_the_world_map_says_a_place_from_a_stale_record_is_projected(status, words):
     assert world_view._age_words({"age": {"age_days": 94.3, "status": status}}) == words
+
+
+def test_a_slot_to_confirm_is_never_also_called_off_its_slot(day):
+    """Its tile's checks, Home's squares and the flat picture say the one word (the review of 25 Dec found them and Compare saying both)."""
+    from ui.figures import slot_belt
+    from views import home
+    measured = scores.summary("NavIC")
+    off = {sat["name"] for sat in measured["sats"] if sat["name"] == "NVS-01" and sat["state"] == palette.SLOT_OFF}
+    assert off, "the saved day has NVS-01 off its slot"
+    station = {c["key"]: c for c in three_measures.tile_checks(measured, confirm=off)["NVS-01"]}["station"]
+    assert "slot to confirm" in station["tip"] and "off its slot" not in station["tip"]
+    for sat in measured["sats"]:
+        sat["confirm"] = sat["name"] in off
+    heat = _words(re.sub(r'aria-label="([^"]*)"', r"> \1 <", home._heat(measured, 0)))
+    assert "slot to confirm: kept steadily off the slot in our table" in heat
+    row = {"name": "NVS-01", "state": palette.SLOT_OFF, "deviation_deg": 1.5, "note": "", "confirm": True}
+    dot = slot_belt._dot(row, 0, 0)
+    assert "slot to confirm" in dot and "off its slot" not in dot
+
+
+def test_compare_says_slot_to_confirm_too(day, monkeypatch):
+    from test_score_inputs import compare
+    monkeypatch.setattr(home_data, "slots_to_confirm", lambda name, params=None: {"NVS-01"} if name == "NavIC" else set())
+    grid = next(body for body in compare({"NavIC": ["NVS-01", "IRNSS-1B"]}) if "tiles cmp" in body)
+    assert "slot to confirm" in grid and "off its slot" not in grid

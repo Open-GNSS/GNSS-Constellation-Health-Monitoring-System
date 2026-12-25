@@ -48,6 +48,7 @@ HEAT_ROWS = {
                                       False: "clock stepped past 30 ns in the day", None: "no clock figures today"}),
     "care": ("manoeuvre record", {True: "no irregular manoeuvre", False: "made irregular manoeuvres", None: "too few manoeuvres judged"}),
 }
+HEAT_CONFIRM = "slot to confirm: kept steadily off the slot in our table"   # a station not held where the table may be out of date
 # The broadcast rows: what the satellite says of itself in its broadcast (BKG's live copies, else the IGS daily file), and whether that matches our count.
 # The heat map's weight column: its head, and what the two rows outside the score say there.
 HEAT_WEIGHT_HEAD = "Weight in health"
