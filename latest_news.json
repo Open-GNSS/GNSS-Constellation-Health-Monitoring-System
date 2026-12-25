@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-24T21:53:07Z",
+ "generated_at": "2026-12-25T00:52:39Z",
  "items": [
   {
    "address": "https://news.google.com/rss/articles/CBMimgFBVV95cUxQeGxCdWpmcktRXzNOa1dKa3dsdnRqNUo3NFpUVGtqeU4tMlh1WGJQVzA4b3ZMTUgycnVaVmRoWkoxcHg2NV9mRTRtQ1RQTjB4YW9KTzhic3RVblMyeU54RHpLeWx4Z3lkQWh1VklaTE5qcUYtWktzVjJuWUVrRTdiaEhZVnFpZ0FuN1UtV2U2a1NpNWx4cnRTVld3?oc=5",
@@ -8650,22 +8650,6 @@
    "summary": "",
    "title": "Iran Abandons US GPS for China’s BeiDou, Redrawing the Strategic Map of Middle East Electronic Warfare",
    "via": "https://news.google.com/rss/search?q=BeiDou+satellite&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
-   "address": "https://news.google.com/rss/articles/CBMiZEFVX3lxTE9BUDhYVlFqUDNDVi13UmFVazYxWEExOFhMR1Bja1c4SWJpOXBOang1V2ZwOHNIUTRfRXNLNDQ1Q1hxNzhoSEItS1lkRXM2UnVjb2pMS3ZPYTZyMDBnNUEtM1RCQWI?oc=5",
-   "category": "other",
-   "constellations": [
-    "BeiDou-3"
-   ],
-   "fetched_at": "2026-11-19T21:00:22Z",
-   "grade": "C",
-   "grade_standing": "confirmed",
-   "outlet": "GPS World",
-   "published_at": "2025-12-24T23:53:02Z",
-   "source_id": "gpsworld.com",
-   "summary": "",
-   "title": "BeiDou",
-   "via": "https://news.google.com/rss/search?q=site%3Agpsworld.com&hl=en-IN&gl=IN&ceid=IN:en"
   }
  ],
  "notices": {
