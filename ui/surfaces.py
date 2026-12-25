@@ -297,6 +297,8 @@ def _one_sentence(slot, slot_status, weakest, next_step, score, unscored, terms,
                   not_usable_sentence, not_usable_notice_sentence, notice, weakest_words=""):
     if operating.get("value") == "not usable":
         if notice:
+            if notice.get("face"):
+                return escape(_sentence_words(notice["face"]))
             from ui.overview_settings import NOTICE_FROM
             day = _notice_when(notice.get("start"), "day")
             said = NOTICE_FROM.format(number=notice.get("number", ""), day=day) if day else notice.get("number", "")

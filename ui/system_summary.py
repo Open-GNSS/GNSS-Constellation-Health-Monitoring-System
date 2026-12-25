@@ -9,7 +9,7 @@ from datetime import datetime, timezone
 from statistics import median
 
 from almanac import snapshot as almanac_snapshot
-from evidence.registry_tables import dashboard_registry_rows, in_use, judged_by_plane, listed_longitude, test_satellites
+from evidence.registry_tables import dashboard_registry_rows, judged_by_plane, listed_longitude, test_satellites
 from ui import almanac_status, burn_record, limits, meo_overview, orbit_age, orbit_section, palette, satellite_score, systems
 from ui.figures.slot_rows import as_number
 
@@ -201,7 +201,7 @@ def summary(name, result, gap=None):
     newest = gap["broadcast_newest"].get(letter) if "broadcast_newest" in gap else gap.get("day")
     statuses, tests = orbit_age._status_by_satellite(gap), test_satellites(name)
     reading = almanac_snapshot.read_for_page()
-    known, listed, unheard = almanac_status.known_in_use(name, reading), in_use(name), {}
+    known, listed, unheard = almanac_status.known_in_use(name, reading), almanac_status.declared_in_use(name, reading), {}
     for sat in sats:
         status = statuses.get(sat["name"])
         sat["test"], sat["silent_says"], sat["no_data_says"] = sat["name"] in tests, "", ""

@@ -44,6 +44,7 @@ BROADCAST_SOURCE = "broadcast-health"
 COMMISSIONING_SOURCE = "commissioning"
 CATALOGUE_SOURCE = "catalogue"
 RISK_SOURCE = "risk-engine"
+ISRO_SOURCE = "isro-satellite-list"
 GSC_STATUS_URL = "https://www.gsc-europa.eu/system-service-status/constellation-information"
 GSC_NAGU_PAGE_URL = "https://www.gsc-europa.eu/notice-advisory-to-galileo-users-nagu-{number}"
 GSC_NAGU_TEXT_URL = (
@@ -83,8 +84,10 @@ SOURCES = (
     {"id": COMMISSIONING_SOURCE, "name": "OpenGNSS commissioning check, analysis/commissioning.py", "origin": "opengnss"},
     {"id": CATALOGUE_SOURCE, "name": "IGS satellite metadata and GCAT catalogue, registry", "origin": "gcat"},
     {"id": RISK_SOURCE, "name": "OpenGNSS risk rules v1, almanac/risk.py", "origin": "opengnss"},
+    {"id": ISRO_SOURCE, "name": "ISRO, Satellites launched so far", "origin": "operator"},
 )
-RULE_VERSION = "4"
+OPERATOR_LIST_RULE = "rule_3_operator_list"   # its date is the list's, not the day the satellite stopped
+RULE_VERSION = "5"
 # How long after it was observed a source's reading may still decide. An older one is kept as an input that lost, and
 # the next rule decides. The daily file's newest message was 56 hours old on 25 Dec 2026, so less than three days
 # would leave a satellite without a status whenever BKG's live files cannot be read. A source not named here has no
@@ -105,6 +108,8 @@ STATUS_RULES = (
     # give (version 4). Each satellite has one reading a run, never both (almanac/status.py).
     ("rule_3_broadcast_health", BROADCAST_LIVE_SOURCE, "the operator's own broadcast health flag"),
     ("rule_3_broadcast_health", BROADCAST_SOURCE, "the operator's own broadcast health flag"),
+    # a list as old as its date: a message the satellite itself has sent since says more, so its flag comes first (version 5)
+    (OPERATOR_LIST_RULE, ISRO_SOURCE, "the operator's own list of its satellites"),
     ("rule_4_commissioning", COMMISSIONING_SOURCE, "still moving to its slot or settling, by our orbit check"),
     ("rule_5_no_signal_and_ops_ended", CATALOGUE_SOURCE, "no signal ID today, and the catalogue says operations ended"),
     ("rule_6_unknown", None, "no source reports on it"),
@@ -120,10 +125,25 @@ LIFECYCLE_RULES = (
     ("lifecycle_5_unknown", None, "no source reports on it"),
 )
 RULE_TABLES = {STATUS_KIND: STATUS_RULES, LIFECYCLE_KIND: LIFECYCLE_RULES}
+# Facts a person approves in registry/ (almanac/facts.py): one source each today, so one rule decides.
+DECLARED_USE_KIND = "declared_use"
+FACT_RULES = {DECLARED_USE_KIND: (
+    ("declared_use_1_isro", ISRO_SOURCE, "ISRO's own list of its satellites"),
+    ("declared_use_2_unknown", None, "no source says what it is used for"),
+)}
+FACT_RULE_VERSION = "1"   # apart from RULE_VERSION: a new status rule never decides these again
+# More operating statuses than this changing in one run stops it for a person: the most in any run of the first eight days was 4.
+MAX_STATUS_CHANGES = 15
 BRANCH = "almanac"
+# The last snapshot that passed the content check, on another host than the Almanac: what a process that has no copy of
+# its own reads while the Almanac is down (almanac/snapshot.py). Written by scripts/almanac_status.py check.
+SNAPSHOT_COPY = "snapshot.json"
+SNAPSHOT_COPY_URL = ("https://raw.githubusercontent.com/Open-GNSS/GNSS-Constellation-Health-Monitoring-System/"
+                     f"{BRANCH}/{SNAPSHOT_COPY}")
 IDENTITY_JOB = "almanac-identity"
 STATUS_JOB = "almanac-status"
 DECIDER_JOB = "almanac-decider"
+FACTS_JOB = "almanac-facts"
 HISTORY_SYSTEMS = {"NavIC": "NavIC", "QZSS": "QZSS", "BeiDou": "BeiDou-3"}
 
 # Risk v1: stored words from least to most severe; unknown is displayed as No data.

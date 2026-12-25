@@ -494,7 +494,7 @@ def test_identity_failing_never_stops_todays_status_in_the_workflow():
     assert "continue-on-error: true" in steps["Build identity"] and "continue-on-error: true" in steps["Send identity"]
     assert "\n        if:" not in steps["Read orbit_gap.json from orbit-checks"]
     assert "\n        if:" not in steps["Build status outbox"]
-    assert "identity_build" in steps["Fail if identity failed"]
+    assert "identity_build" in steps["Fail if identity or the registry facts failed"]
     for name in ("Send status outbox", "Send any decision batch left waiting", "Decide", "Send decisions"):
         assert "steps.identity_build.outcome == 'success' && steps.identity.outcome == 'success'" in steps[name], name
     assert not (settings_root() / ".github/workflows/almanac-identity.yml").exists()   # one identity writer, never two
@@ -618,3 +618,73 @@ def test_an_identity_build_put_off_tells_the_workflow_so_status_waits(monkeypatc
     steps = {block.split("\n", 1)[0].strip(): block for block in text.split("      - name: ")[1:]}
     for name in ("Send status outbox", "Send any decision batch left waiting", "Decide", "Send decisions"):
         assert "steps.identity_build.outputs.deferred != 'true'" in steps[name], name
+
+
+def _decided(run_id, *rows):
+    """One sent decision batch and its receipt: rows are (id, entity, value, valid_from, supersedes)."""
+    return ({"decisions": [{"ref": f"{e}/s", "entity": e, "kind": settings.STATUS_KIND, "value": v, "valid_from": at,
+                            "supersedes": before} for _, e, v, at, before in rows]},
+            {"run_id": run_id, "decisions": {f"{e}/s": i for i, e, _, _, _ in rows}})
+
+
+def test_a_start_is_the_earliest_of_the_unbroken_run_of_the_same_value():
+    batches = [_decided(3, (30, "G001", "in service", "2026-12-25T00:00:00Z", 20), (31, "C019", "in service", "2026-12-25T00:00:00Z", 21)),
+               _decided(1, (10, "G001", "in service", "2026-12-16T00:00:00Z", None), (11, "C019", "in service", "2026-12-16T00:00:00Z", None)),
+               _decided(2, (20, "G001", "in service", "2026-12-18T00:00:00Z", 10), (21, "C019", "not usable", "2026-12-22T00:00:00Z", 11))]
+    assert script.starts(batches) == {("G001", settings.STATUS_KIND): (30, "2026-12-16T00:00:00Z"),
+                                      ("C019", settings.STATUS_KIND): (31, "2026-12-25T00:00:00Z")}   # its value changed between
+
+
+def test_a_batch_missing_from_the_branch_breaks_the_run_rather_than_guessing():
+    batches = [_decided(1, (10, "G001", "in service", "2026-12-16T00:00:00Z", None)),
+               _decided(3, (30, "G001", "in service", "2026-12-25T00:00:00Z", 20))]
+    assert script.starts(batches)["G001", settings.STATUS_KIND] == (30, "2026-12-25T00:00:00Z")
+
+
+def test_more_changes_than_a_run_ever_makes_stop_it_until_a_person_accepts(api, monkeypatch, tmp_path):
+    fake_inputs(monkeypatch)
+    outbox = tmp_path / "status"
+    script.build(outbox)
+    script.send_status(outbox)
+    monkeypatch.setattr(settings, "MAX_STATUS_CHANGES", 0)
+    api.snap["decisions"] = [{"id": 5, "entity": "E201", "kind": settings.STATUS_KIND, "value": "spare", "rule": "x",
+                              "rule_version": "4", "valid_from": AT, "evidence": None}]
+    with pytest.raises(RuntimeError, match="E201 spare -> "):
+        script.decide(outbox)
+    assert not list((tmp_path / "decider" / settings.OUTBOX).glob("*.json"))   # nothing queued: yesterday's stands
+    assert script.decide(outbox, accept_many=True)
+
+
+def test_registry_facts_never_stop_status_or_risk_and_always_report():
+    text = (settings_root() / ".github/workflows/almanac-status.yml").read_text()
+    block = text.split("      - name: Write registry facts")[1].split("      - name: ")[0]
+    assert "continue-on-error: true" in block and block.index('save "$command"') < block.index("done")
+    assert "steps.facts.outcome != 'failure'" in text.split("Tell Healthchecks.io how almanac-write went")[1]
+    risk = text.split("      - name: Build risk outbox")[1].split("      - name: ")[0]
+    assert "facts" not in risk.split("run:")[0]
+    # the decider's outbox is shared: a facts decision that could not be sent would stop risk's, so facts go last
+    assert text.index("name: Send risk decisions") < text.index("name: Write registry facts") < text.index("name: Check the record")
+    # status and risk are written by then: a facts step that fails must not skip the check of them, nor their saved copy
+    assert "facts" not in text.split("      - name: Check the record holds together")[1].split("run: |")[0]
+
+
+def test_only_a_record_that_holds_together_is_saved_as_the_copy_pages_fall_back_on(api, monkeypatch, tmp_path):
+    outbox = tmp_path / "outbox" / "status"
+    monkeypatch.setattr(script.client, "sent", lambda root: [({}, {"snapshot": {"version": 1, "sha256": "a" * 64}})])
+    monkeypatch.setattr(script.content_check, "problems", lambda *_: ["G001 has 2 current values"])
+    assert script.check(outbox) == ["G001 has 2 current values"] and not (tmp_path / "snapshot.json").exists()
+    (tmp_path / "outbox").mkdir()
+    monkeypatch.setattr(script.content_check, "problems", lambda *_: [])
+    assert script.check(outbox) == []
+    assert json.loads((tmp_path / settings.SNAPSHOT_COPY).read_bytes()) == api.snap
+
+
+def test_the_stop_counts_changes_of_value_and_never_of_start():
+    """The first run of these rules moves 126 starts back to their true day and changes one value: it must go through."""
+    current = {settings.STATUS_KIND: {f"G{i:03}": {"value": "in service", "valid_from": "2026-12-25T00:00:00Z"} for i in range(149)}}
+    same = [{"entity": f"G{i:03}", "kind": settings.STATUS_KIND, "value": "in service", "valid_from": "2026-12-16T00:00:00Z"}
+            for i in range(149)]
+    changed = [{**row, "value": "unknown"} for row in same]
+    assert script.too_many(changed[:1] + same[1:127], current) == []
+    assert script.too_many(changed[:settings.MAX_STATUS_CHANGES] + same[settings.MAX_STATUS_CHANGES:], current) == []
+    assert len(script.too_many(changed[:settings.MAX_STATUS_CHANGES + 1], current)) == settings.MAX_STATUS_CHANGES + 1

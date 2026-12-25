@@ -285,13 +285,6 @@ def test_one_our_own_status_holds_in_service_is_silent_when_it_stops(monkeypatch
     assert whole["silent"] == 1 and whole["usable"] == (1, 2)
 
 
-def test_every_satellite_listed_as_in_use_is_tracked_and_names_its_source():
-    from evidence.registry_tables import in_use
-    assert set(in_use("NavIC")) == {"IRNSS-1B", "IRNSS-1C", "IRNSS-1E", "IRNSS-1F", "IRNSS-1G", "IRNSS-1I", "NVS-01"}   # 1D is not operational
-    assert all(row["source_name"] and row["source_link"].startswith("https://www.isro.gov.in/") for row in in_use("NavIC").values())
-    assert not in_use("GLONASS") and not in_use("BeiDou-3")
-
-
 def test_home_says_why_a_satellite_is_no_data():
     from views import home
     sats = [{**_sat(), "name": "A", "score": 90.0, "state": "", "ok": True, "parts": {}},

@@ -2,7 +2,8 @@
 
 The pointer names an immutable file and its sha256. A file is kept as the last good copy on disk only after its
 schema and hash check out, so a broken or half-new snapshot never reaches a page. When the Almanac cannot be reached,
-the last good copy is used and its age is shown; with neither, the caller says "Almanac not read" and shows no status.
+the last good copy is used and its age is shown: this machine's, else the one the job saved on GitHub. With none of
+them, the caller says the status was not read, and shows no status and no score.
 """
 from __future__ import annotations
 
@@ -126,6 +127,29 @@ def fetch(session=None, base_url=None, timeout=None):
     return pointer, body, check(pointer, body)
 
 
+def _copy_on_github(session, timeout, folder):
+    """The snapshot the job last checked and saved on GitHub, None when it cannot be read, or False when GitHub answers
+    that there is none; kept on disk like any other. Asked for only when
+    the Almanac is down and this machine holds no copy: without one, scores would move for no satellite's reason."""
+    try:
+        reply = (session or requests).get(settings.SNAPSHOT_COPY_URL, timeout=timeout or settings.READ_TIMEOUT_SECONDS)
+        if reply.status_code == 404:
+            return False
+        reply.raise_for_status()
+        body = reply.content
+        pointer = {"schema": settings.SNAPSHOT_SCHEMA, "version": json.loads(body)["version"],
+                   "sha256": hashlib.sha256(body).hexdigest()}
+        snapshot = check(pointer, body)
+    except (requests.RequestException, ValueError, TypeError, KeyError, SnapshotError) as error:
+        LOG.warning("almanac snapshot: no copy on GitHub either: %s", error)
+        return None
+    try:
+        _keep(folder, pointer, body)
+    except OSError as error:
+        LOG.warning("almanac snapshot not kept on disk: %s", error)
+    return snapshot
+
+
 def _write(path, data):
     """A unique temporary name, flushed to disk, then one rename and a synced folder: two writers never share a file,
     and a crash leaves the old one whole."""
@@ -205,12 +229,13 @@ def read(session=None, folder=None, now=None, force=False, timeout=None):
             snapshot = held
         result = {"snapshot": snapshot, "live": True, "error": None, "empty": False}
     except NothingPublished as error:   # a copy kept earlier means the pointer was lost, not that nothing exists
-        kept = _last_good(folder)
-        result = ({"snapshot": None, "live": True, "error": str(error), "empty": True} if kept is None
+        kept = _last_good(folder) or _copy_on_github(session, timeout, folder)
+        result = ({"snapshot": None, "live": True, "error": str(error), "empty": True} if kept is False
                   else {"snapshot": kept, "live": False, "error": str(error), "empty": False})
     except SnapshotError as error:
         LOG.warning("almanac snapshot: %s", error)
-        result = {"snapshot": _last_good(folder), "live": False, "error": str(error), "empty": False}
+        result = {"snapshot": _last_good(folder) or _copy_on_github(session, timeout, folder) or None, "live": False,
+                  "error": str(error), "empty": False}
     if default:
         with _MEMO_LOCK:
             memo = _MEMO["read"]
