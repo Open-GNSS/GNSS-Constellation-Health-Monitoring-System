@@ -53,12 +53,12 @@ input's `why` names the rule that outranked it).
 [keeping-facts-current.md](keeping-facts-current.md)). The page and the status engine take each satellite's flag from
 one place, `ui/data.py` › `with_broadcast`, over `data/broadcast_live.py` (what is read) and
 `analysis/broadcast_orbit.py` › `newest_health` (which message decides). Each satellite has one broadcast assertion a
-run. `observed_at` is when its message was sent, never the file's date, and the evidence names the file, the signal ID,
-the message's clock reference time and the health word as written. In the live files a
-message changes a status only when the next one agrees. When they cannot be read, the last broadcast assertion sent
+run. `observed_at` is when its message was sent, never the file's date, and a live reading's evidence names the
+file, the signal ID, the message's clock reference time and the health word as written; a daily one names the day of
+`orbit_gap.json`. In the live files a message changes a status only when the next one agrees. When they cannot be read, the last broadcast assertion sent
 stands, with its own time, until the daily file has something newer; so does one under 24 hours old when they no longer
-hear the satellite. A satellite is silent when the hourly file heard its constellation at least every 4 hours for a day
-and no file heard it; an older word in the daily file does not bring it back. A broadcast reading older than 72 hours (`settings.MAX_AGE_HOURS`) no longer decides: it
+hear the satellite. A satellite is silent when all four live files were read, the hourly one heard its constellation at
+least every 4 hours for a day and none heard it; an older word in the daily file does not bring it back. A broadcast reading older than 72 hours (`settings.MAX_AGE_HOURS`) no longer decides: it
 is kept as a `beat` input that says so, and the next rule decides.
 
 **Unreadable inputs**: an unreadable `orbit_gap.json`, GSC constellation page (a changed table, an unknown status

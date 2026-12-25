@@ -119,9 +119,9 @@ def read(now, before):
         for signal_id, row in before[0]["statuses"].items():
             if row["newest"].date() >= yesterday and (signal_id not in found or row["newest"] > found[signal_id]["newest"]):
                 found[signal_id] = row
-    if not new:
+        # The file not read may be the one that heard a satellite, so none is newly called silent.
         heard = {signal_id[0] for signal_id in found}
-        judged = [letter for letter in before[0]["judged"] if letter in heard]
+        judged = [] if new else [letter for letter in before[0]["judged"] if letter in heard]
     return {"statuses": found, "judged": judged}, now if new else before[1]
 
 

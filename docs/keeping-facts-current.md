@@ -25,8 +25,10 @@ usable while they were broadcasting healthy.
 5. **One odd message changes nothing.** The next message must agree. (The daily file gives only its last message, so this
    holds for the live files.)
 
-A satellite is called silent only when BKG's hourly file heard its constellation at least every 4 hours for 24 hours, and
-no file heard the satellite. A status already sent from a message under 24 hours old stands even then. Once a satellite is
+A satellite is called silent only when all four live files (hourly and real-time, today's and yesterday's) were read, the
+hourly one heard its constellation at least every 4 hours for 24 hours, and none heard the satellite. The daily file is
+not asked then: from 10 to 25 Dec it would have brought back only single "unhealthy" messages of BeiDou-3S IGSO-2S and
+M2S and IRNSS-1F. A satellite heard only in unclear words keeps its last reading. A status already sent from a message under 24 hours old stands even then. Once a satellite is
 silent, only a message from after that silence began brings it back.
 
 To trace a change: `/v1/trace/<svn>/operating_status` gives every decision, what won, what it beat and why, and the

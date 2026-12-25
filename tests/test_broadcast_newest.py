@@ -110,6 +110,7 @@ def test_a_glonass_1_that_no_other_word_explains_states_nothing(engine):
 
 def test_a_satellite_heard_in_unclear_words_is_never_called_silent(engine):
     """R23 on 15 Dec: 1, 0, 1 in the real-time file. One clear word is no pair, but the satellite was heard."""
+    engine.mirror = True
     words = lambda day, hours: [record("R02", at(day, hour), 1, 3) for hour in range(hours)]
     others = lambda day, hours: hourly("R01", at(day, 0), hours)
     engine.files = {(HOURLY, YESTERDAY): navigation(*words(23, 24), *others(23, 24)),
@@ -134,12 +135,15 @@ def engine(monkeypatch, tmp_path):
 
     class Engine:
         files, asked, now = {}, [], NOW
+        mirror = False   # True: a real-time file not given here answers with the hourly file's messages
         daily = {name: 0 for name in SATELLITES}
         daily_at = "2026-12-22T23:30:00"
 
         def get(self, url, timeout, headers=None):
             self.asked.append(url)
             text = next((text for (kind, day), text in self.files.items() if kind in url and day in url), None)
+            if text is None and self.mirror and REALTIME in url:
+                text = next((text for (kind, day), text in self.files.items() if kind == HOURLY and day in url), None)
             if text is None:
                 raise live.requests.ConnectionError("no answer")
             if (headers or {}).get("If-None-Match") == str(hash(text)):
@@ -214,6 +218,7 @@ def test_a_partial_file_makes_no_satellite_silent(engine):
 
 
 def test_a_satellite_the_whole_file_did_not_hear_for_a_day_is_silent(engine):
+    engine.mirror = True
     quiet = lambda day, hours: navigation(*(line for signal_id in ("C10", "R02", "G01", "I09")
                                             for line in hourly(signal_id, at(day, 0), hours)))
     engine.files = {(HOURLY, YESTERDAY): quiet(23, 24), (HOURLY, TODAY): quiet(24, 21)}
@@ -226,11 +231,25 @@ def test_an_empty_file_counts_as_one_that_could_not_be_read(engine):
     assert engine.page()["I11"]["health_from"] == "daily"
 
 
-@pytest.mark.parametrize("day, last", [(23, 24), (23, 3)])
-def test_an_hourly_file_that_stopped_calls_nobody_silent(engine, day, last):
-    """It heard NVS-02's constellation, then stopped, while the real-time file goes on without NVS-02."""
-    engine.files = {(HOURLY, YESTERDAY): navigation(*hourly("I09", at(day, 0), last)),
+def test_an_hourly_file_that_stopped_calls_nobody_silent(engine):
+    """All four files are read. The hourly one stopped at 02:00; the real-time one goes on, and may miss satellites."""
+    engine.mirror = True
+    engine.files = {(HOURLY, YESTERDAY): navigation(*hourly("I09", at(23, 0), 24)),
+                    (HOURLY, TODAY): navigation(*hourly("I09", at(24, 0), 3)),
                     (REALTIME, TODAY): navigation(*hourly("I09", at(24, 0), 21))}
+    assert engine.page()["I11"]["health_from"] == "daily"
+
+
+@pytest.mark.parametrize("missing", [HOURLY, REALTIME])
+def test_with_one_file_unread_nobody_is_called_silent(engine, missing):
+    """The unread file may be the one that heard the satellite; today's file alone covers 22 of the 24 hours."""
+    engine.files = {(HOURLY, YESTERDAY): navigation(*hourly("I09", at(23, 0), 24)),
+                    (REALTIME, YESTERDAY): navigation(*hourly("I09", at(23, 0), 24)),
+                    (HOURLY, TODAY): navigation(*hourly("I09", at(24, 0), 21)),
+                    (REALTIME, TODAY): navigation(*hourly("I09", at(24, 0), 21))}
+    assert engine.page()["I11"]["health_from"] == "real-time"   # all four read: it was not heard
+    del engine.files[missing, YESTERDAY]
+    live._files.clear()
     assert engine.page()["I11"]["health_from"] == "daily"
 
 
@@ -257,6 +276,7 @@ def sent(engine, last=None):
 
 
 def test_a_silent_satellite_is_not_brought_back_by_an_older_daily_word(engine):
+    engine.mirror = True
     quiet = lambda day, hours: navigation(*(line for signal_id in ("C10", "R02", "G01", "I09")
                                             for line in hourly(signal_id, at(day, 0), hours)))
     engine.files = {(HOURLY, YESTERDAY): quiet(23, 24), (HOURLY, TODAY): quiet(24, 21)}
@@ -270,6 +290,7 @@ def test_a_silent_satellite_is_not_brought_back_by_an_older_daily_word(engine):
 
 def test_a_silent_satellite_is_not_brought_back_by_yesterdays_file_alone(engine):
     """R17 on 15 Dec: with today's hourly file unread, a message 44 hours old counted as within a day of the newest."""
+    engine.mirror = True
     others = lambda day, hours: hourly("I09", at(day, 0), hours)
     engine.files = {(HOURLY, YESTERDAY): navigation(*others(23, 24), *hourly("I11", at(23, 0), 2)),
                     (HOURLY, TODAY): navigation(*others(24, 21))}
@@ -283,6 +304,7 @@ def test_a_silent_satellite_is_not_brought_back_by_yesterdays_file_alone(engine)
 
 def test_a_satellite_heard_only_in_unclear_words_keeps_its_last_reading(engine):
     """R30 on 11 and 19 Dec: heard up to the hour, each time as a 1 that the file does not explain."""
+    engine.mirror = True
     engine.daily["R747"] = 1
     engine.files = {(HOURLY, YESTERDAY): navigation(*hourly("R02", at(23, 0), 24, health=4)),
                     (HOURLY, TODAY): navigation(record("R02", at(24, 0), 4))}
@@ -307,6 +329,7 @@ def test_a_satellite_heard_since_the_daily_file_loses_only_the_note_that_it_was_
 
 def test_a_reading_of_the_last_day_stands_when_the_hourly_file_misses_the_satellite(engine):
     """BKG's hourly file had no message of NavIC's I10 from 23 Dec 22:00 to 25 Dec 02:00; the real-time file had."""
+    engine.mirror = True
     engine.files = {(HOURLY, YESTERDAY): full_day(23), (HOURLY, TODAY): full_day(24)}
     last = sent(engine)
     quiet = lambda day, hours: navigation(*hourly("I09", at(day, 0), hours))
