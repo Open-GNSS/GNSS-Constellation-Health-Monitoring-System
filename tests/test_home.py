@@ -700,8 +700,8 @@ def test_home_and_the_constellations_overview_show_the_same_score(name):
 
 
 def test_the_range_a_reader_picks_moves_no_score_and_drops_no_satellite():
-    """25 Dec 2026: IRNSS-1F's newest record in the test history is 61 days old. With 30 days picked on Station-keeping
-    Home left it out, NavIC 41 (1 of 7), while NavIC's Overview said 34 (1 of 8)."""
+    """25 Dec 2026: IRNSS-1F's newest record in the test history is of 4 Aug, over 60 days old. With 30 days
+    picked on Station-keeping Home left it out, NavIC 41 (1 of 7), while NavIC's Overview said 34 (1 of 8)."""
     def picked(days, overview=False):
         def setup(at):
             at.session_state["window_days"] = days

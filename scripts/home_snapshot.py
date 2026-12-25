@@ -46,7 +46,7 @@ def daily_check():
 
 
 def snapshot(now):
-    """{"made", "parts": {part: summary}, "next_steps": {part: [text, tone, as_of]},
+    """{"made", "window_days", "parts": {part: summary}, "next_steps": {part: [text, tone, as_of]},
     "next_figures": {part: html}} for every part of every constellation that could be counted."""
     data.refresh()
     gap = daily_check()
@@ -64,7 +64,8 @@ def snapshot(now):
                 figures[name] = next_step_data.outlook_html(name, result, compact=True)
             except Exception as error:
                 print(f"{name} next step not worked out: {type(error).__name__}: {error}", file=sys.stderr)
-    return {"made": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "parts": parts,
+    # window_days: not read here any more; a server still on the code before 25 Dec 2026 refuses a file without it
+    return {"made": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "window_days": 90, "parts": parts,
             "next_steps": steps, "next_figures": figures}
 
 

@@ -39,7 +39,7 @@ def _look_ahead(constellation, data_time, newest, shape, tolerance, hour, _resul
 
 def look_ahead(constellation, result, params=None):
     """The cached look ahead for one constellation's assessed `result` (ui.data.load)."""
-    # the shape (records, burns found, satellites judged) tells apart the same data read with another time range or limits
+    # the shape (records, burns found, satellites judged) tells apart the same data read with other limits
     shape = (len(result["history"]), len(result["burns"]), tuple(map(str, result["health"]["Satellite"])))
     return _look_ahead(constellation, str(result["data_time"]), str(result["history"]["EPOCH"].max()), shape,
                        _tolerance(constellation, params), _hour(), result)

@@ -148,7 +148,7 @@ def _read(constellation, place, lat, lon, now, mask, choice, names, live_fix=Tru
     """The daily position-error file's four cases at one place now (ui/uere_data.py at_place). "settings" in place of
     numbers when the page's elevation mask or satellites are not those the file was worked out for, "status" when the
     operating status was not read (the page then counts every satellite), "satellites" when the page counts other
-    satellites than the file did (names: the page's; a time range can set others aside): it says so rather than show
+    satellites than the file did (names: the page's, which has newer orbit data): it says so rather than show
     another set's metres."""
     step = us.UERE_WINDOW_MINUTES   # the window's start, so every run in those 15 minutes shares one kept copy
     payload = uere_data.window(constellation, now.date().isoformat(),
@@ -161,7 +161,7 @@ def _read(constellation, place, lat, lon, now, mask, choice, names, live_fix=Tru
     elif read["status"] == "ok" and almanac_snapshot.read_for_page()["snapshot"] is None:
         read = {**read, "status": "status", "cases": {}}   # "In service" then counts every satellite, not the file's
     elif read["status"] == "ok" and (held := uere_data.counted(payload, data.SATELLITES[constellation])) is not None and held != set(names):
-        # the time range can set other satellites aside (graveyard orbits) than the file's 90 days did: only then
+        # orbit data newer than the file's can set other satellites aside (graveyard orbits): only then
         differ = sorted(held ^ set(names))
         read = {**read, "status": "satellites", "cases": {},
                 "differ": ", ".join(differ[:3]) + (f" and {len(differ) - 3} more" if len(differ) > 3 else "")}

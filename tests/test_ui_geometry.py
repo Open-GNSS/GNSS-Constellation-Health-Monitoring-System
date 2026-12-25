@@ -1367,9 +1367,9 @@ def test_nothing_inside_a_case_card_opens_a_hover_box_and_its_foot_leads_to_the_
 
 
 @pytest.mark.parametrize("days", [22, 74, 90])
-def test_any_time_range_shows_the_files_metres_while_it_counts_the_same_satellites(todays_file, days):
+def test_any_time_range_shows_the_files_metres(todays_file, days):
     # live, 20 Dec: the range shrinks itself to the days held (74 for Galileo, 22 for BeiDou), and every page then
-    # said "no data"; what matters is whether this range counts the satellites the file counted, not its length
+    # said "no data"; the range never changes which satellites are counted
     at, _, _ = _two_places("BeiDou-3", window_days=days)
     cards = next(body for body in htmls(at) if body.startswith('<div class="geo-places">'))
     assert re.search(r'class="geo-metres[^"]*">&asymp; \d+\.\d m<', cards) and "no data" not in cards
