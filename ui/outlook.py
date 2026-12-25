@@ -82,7 +82,7 @@ def _row(f, now, horizon):
              else f"> {horizon} d")
     name = tooltip.tip_html(escape(f["name"]), next_step.satellite_card(f, now), key=f"ol-{f['name']}")   # every number behind the track
     return (f'<div class="ol-row {tone}"><span class="ol-name">{name}</span>'
-            f'<span class="ol-track">{"".join(marks)}</span><span class="ol-val">{escape(value)}</span></div>')
+            f'<span class="ol-track">{"".join(marks)}</span><span class="ol-val{'' if f["confirm"] else ' num'}">{escape(value)}</span></div>')
 
 
 def outlook(forecasts, now, as_of="", horizon=None):
@@ -116,9 +116,8 @@ def planes(system, drift, as_of="", years_cap=N.MEO_YEARS_CAP, compact=False):
         value = ("past limit" if years == 0.0 else next_step.plane_word(d) if years is None or years >= years_cap
                  else f"≈ {years * 12:.0f} mo" if years < 1 else f"≈ {years:.0f} yr")
         arrow = "" if not moving_out else ("→" if offset >= 0 else "←")
-        card = tooltip.glance(f"Plane {plane}", [("", "RAAN offset", f"{offset:+.2f}° of ±{limit:g}°"),
-                                                  ("", "Rate", f"{rate:+.3f}° per year"),
-                                                  ("", "Limit reached", value)])
+        card = tooltip.glance(f"Plane {plane}", [("", "Rate", f"{rate:+.3f}° per year"), ("", "Limit reached", value)],
+                              figure=("RAAN offset", f"{offset:+.2f}°", f"of ±{limit:g}°", ""))
         rows.append(f'<div class="ol-row {tone}"><span class="ol-name">{tooltip.tip_html(escape(f"Plane {plane}"), card, key=f"pl-{system}-{plane}")}</span>'
                     f'<span class="ol-gauge"><i style="left:{50 + 50 * max(-1, min(1, offset / limit)):.1f}%">{arrow}</i></span>'
                     f'<span class="ol-val">{escape(value)}</span></div>')

@@ -207,10 +207,9 @@ a.chip.sig-link:hover { box-shadow: var(--raised-sm); background: var(--surface)
 .nut-score.ok { color: var(--ok-ink); } .nut-score.warn { color: var(--warn-ink); } .nut-score.bad { color: var(--bad-ink); }
 .nut-line .tt, .nut-why .tt { display: inline; }
 
-/* a term's tooltip picture (ui/nutshell.py PICTURES): spans only, drawn in CSS */
-.tt-pic { display: block; position: relative; height: 30px; margin: 12px 4px 2px; }
-.tt-cap { display: flex; justify-content: space-between; gap: 8px; margin: 0 4px; font-size: 11px; color: var(--muted); }
-.tt-pic::before { content: ""; position: absolute; left: 0; right: 0; top: 14px; height: 2px; border-radius: 2px; background: var(--idle); opacity: .6; }
+/* what a term's tooltip picture shows (ui/nutshell.py PICTURES; its frame is .tt-pic in ui/theme.css): spans only */
+.tp { display: block; position: relative; height: 30px; margin-bottom: 4px; }
+.tp::before { content: ""; position: absolute; left: 0; right: 0; top: 14px; height: 2px; border-radius: 2px; background: var(--idle); opacity: .6; }
 /* deadband: the belt as a line, the allowed range shaded between its edges, the slot a tick, the satellite a dot */
 .tp-db i { position: absolute; left: 22%; width: 56%; top: 5px; height: 20px; border-inline: 2px solid var(--ok);
   background: color-mix(in srgb, var(--ok) 22%, transparent); border-radius: 4px; }
@@ -224,7 +223,7 @@ a.chip.sig-link:hover { box-shadow: var(--raised-sm); background: var(--surface)
   background: linear-gradient(to right, var(--ok) 0 71.4%, var(--bad) 71.4% 100%); }
 .tp-pdop i { position: absolute; left: 7.1%; top: 6px; width: 2px; height: 18px; background: var(--ink); }
 .tp-pdop b { position: absolute; left: 71.4%; top: 6px; width: 2px; height: 18px; background: var(--ink); }
-.tp-pdop + .tt-cap span:nth-child(2) { margin-left: 34%; }
+.tp-pdop + .tt-cap > span:nth-child(2) { margin-left: 34%; }
 /* Δv: the tank as a rail, what is spent filled from the left */
 .tp-dv::before { top: 9px; height: 12px; border-radius: 999px; background: var(--well); box-shadow: var(--pressed); opacity: 1; }
 .tp-dv i { position: absolute; left: 0; top: 9px; width: 62%; height: 12px; border-radius: 999px 0 0 999px; background: var(--accent); }

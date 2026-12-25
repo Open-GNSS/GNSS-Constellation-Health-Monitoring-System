@@ -86,6 +86,25 @@ def test_a_plotly_hover_is_the_card_title_in_bold_then_muted_labels_and_escaped(
     assert tooltip.plotly_template("A").endswith("<extra></extra>")
 
 
+def test_a_plotly_hover_is_broken_into_lines_that_fit_a_phone_and_keeps_a_number_with_its_unit_and_month():
+    card = tooltip.plotly_card("IRNSS-1C", ("Based on", "its drift, -0.003° a day on 25 Dec 2026, reaching the edge of the band it keeps"),
+                               ("When", "%{x|%d %b %Y %H:%M}, a template Plotly fills in, so it is never broken into two lines"))
+    lines = [re.sub(r"<[^>]+>", "", line) for line in card.split("<br>")]
+
+    assert all(len(line) <= 46 for line in lines[:-1]) and "%{x|%d %b %Y %H:%M}" in lines[-1]
+    assert "25<sup>th</sup> Dec 2026" in card and "\0" not in card
+    assert " ".join(lines[1:-1]) == "Based on  its drift, -0.003° a day on 25th Dec 2026, reaching the edge of the band it keeps"
+
+
+def test_a_card_gives_the_figure_then_the_picture_then_the_rows_then_the_note():
+    html = tooltip.glance("A", [("", "Drift", "x")], "note", ("Longitude now", "0.11°", "east", "warn"), '<span class="tt-pic"></span>')
+    order = [html.index(part) for part in ("tt-lead", "Longitude now", '<span class="tt-num num warn">0.11°', "east", "tt-pic", "Drift", "tt-note")]
+
+    assert order == sorted(order)
+    assert "tt-items long" in tooltip.glance("A", [("", "Why", "x" * 500)]) and "long" not in html   # one that explains runs on
+    assert "tt-items" not in tooltip.glance("A", [])
+
+
 def test_every_plotly_figure_builder_uses_the_shared_hover():
     """Each module in ui/figures that draws with Plotly sets the shared hoverlabel and writes its hover text with
     tooltip's helpers, never by hand, so every chart's hover card matches the page's tooltip."""

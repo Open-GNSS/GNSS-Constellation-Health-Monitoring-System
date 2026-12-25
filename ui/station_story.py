@@ -52,9 +52,9 @@ def line(words_html):
 
 
 def term(words, key, uid=""):
-    """`words` as a term that opens what it means (W.TERMS[key]): a bold lead, short lines, a small picture where one helps."""
+    """`words` as a term that opens what it means (W.TERMS[key]): a bold lead, a small picture where one helps, short rows."""
     lead, items, note = W.TERMS[key]
-    card = tooltip.glance(lead, [("", name, said) for name, said in items], note) + _PICTURES.get(key, "")
+    card = tooltip.glance(lead, [("", name, said) for name, said in items], note, picture_html=_PICTURES.get(key, ""))
     return tooltip.tip_html(escape(words), card, key=f"sk-{key}-{uid}")
 
 
@@ -282,9 +282,9 @@ def _interval(row, parked=None):
     spread = row["iqr_days"] / row["median_days"] if row["median_days"] else 0.0
     card = tooltip.glance(f"{row['satellite']} · east-west interval", [
         ("", "Found", f"{count(row['count'], 'east-west manoeuvre')} in the record"),
-        ("", "Median", f"{row['median_days']:.0f} d between one and the next"),
         ("", "Middle half", f"{row['q1_days']:.0f} to {row['q3_days']:.0f} d"),
-        ("", "Spread", f"{spread:.0%} of the median; steady at {B.BURN_REGULAR_MAX_IQR_SHARE:.0%} or less")])
+        ("", "Spread", f"{spread:.0%} of the median; steady at {B.BURN_REGULAR_MAX_IQR_SHARE:.0%} or less")],
+        figure=("Median", f"{row['median_days']:.0f} d", "between one and the next", ""))
     number = _value(f"{row['median_days']:.0f} d", card, f"iv-{row['satellite']}")
     return f'<span class="ev" data-l="{W.PATTERN_HEADS[0][0]}">{number}{chip}</span>'
 
@@ -296,8 +296,9 @@ def _cycle(row, scale):
     if row["since_days"] is None:
         return f'<span class="fu-cell" data-l="{label}">{DASH}</span>'
     at = lambda days: f"{100 * min(days, scale) / scale:.1f}%"
-    items = [("", "Last east-west manoeuvre", f"{row['last'].day} {row['last']:%b %Y}, {row['since_days']:.0f} d before now")]
-    band = ""
+    items, band = [], ""
+    figure = ("Last east-west manoeuvre", f"{row['last'].day} {row['last']:%b %Y}", f"{row['since_days']:.0f} d before now",
+              "warn" if row["late"] else "")
     if row["median_days"] is not None:
         band = (f'<em style="left:{at(row["q1_days"])};width:{at(row["q3_days"] - row["q1_days"])}"></em>'
                 f'<b style="left:{at(row["median_days"])}"></b>')
@@ -306,7 +307,7 @@ def _cycle(row, scale):
                   ("", "Now", f"{where} its usual interval")]
     bar = (f'<span class="cycle{" late" if row["late"] else ""}">{band}<i style="width:{at(row["since_days"])}"></i>'
            f'<u style="left:{at(row["since_days"])}"></u></span>')
-    value = _value(f"{row['since_days']:.0f} d", tooltip.glance(f"{row['satellite']} · this cycle", items),
+    value = _value(f"{row['since_days']:.0f} d", tooltip.glance(f"{row['satellite']} · this cycle", items, figure=figure),
                    f"cy-{row['satellite']}")
     return f'<span class="fu-cell" data-l="{label}">{bar}{value}</span>'
 
@@ -324,11 +325,13 @@ def _deadband(name, f, now):
     gauge = surfaces.gauge(f["pos"], -f["box"], f["box"], tone, tick=0.0)[0]
     edge = next_step._edge_days(f, now)
     card = tooltip.glance(f"{name} · longitude deadband", [
-        ("", "Longitude now", f"{abs(f['pos']):.2f}° {next_step._side(f['pos'])} of its {'station' if f['confirm'] else 'slot'}"),
         ("", "Deadband", f"±{f['box']:g}° ({f['orbit_type']}): {'outside it' if outside else 'inside it'}"),
         ("", "Drift", f"{f['v0']:+.3f}° a day (east is +)"),
         ("", N.EDGE_TERM, f"in {edge} d, if it does not manoeuvre" if edge is not None else "not on this drift")],
-        next_step._confirm_words(f)) + _picture(gauge, [(25, f"−{f['box']:g}°"), (50, "slot"), (75, f"+{f['box']:g}°")])
+        next_step._confirm_words(f),
+        ("Longitude now", f"{abs(f['pos']):.2f}°", f"{next_step._side(f['pos'])} of its {'station' if f['confirm'] else 'slot'}",
+         "" if tone == "ok" else tone),
+        _picture(gauge, [(25, f"−{f['box']:g}°"), (50, "slot"), (75, f"+{f['box']:g}°")]))
     value = _value(f"{f['pos']:+.2f}°", card, f"db-{name}")
     return f'<span class="fu-cell" data-l="{label}">{gauge}{value}</span>'
 

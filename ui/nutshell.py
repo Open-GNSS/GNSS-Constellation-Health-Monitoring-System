@@ -47,7 +47,7 @@ def svg(viewbox, body, label, marks=()):
     return f'<div class="nut-svg" style="--aspect:{width / height:.3f}">{picture}{over}</div>'
 
 
-# A small picture for a term's tooltip, drawn in CSS from spans (ui/nutshell.css .tt-pic): the card may sit inside a
+# A small picture for a term's tooltip, drawn in CSS from spans (ui/nutshell.css .tp): the card may sit inside a
 # line of text, and st.html drops inline svg. {key: (class, the parts, the caption's words left to right)}
 PICTURES = {
     "deadband": ("tp-db", "<i></i><b></b><u></u>", ("west edge", "slot", "east edge")),
@@ -65,11 +65,12 @@ def q(key):
     lead, items, note, picture = ns.TIPS[key]
     values = {"geo": limits.SLOT_ALLOWED["GEO"], "tilted": limits.SLOT_ALLOWED_TILTED,
               "geo_km": round(limits.SLOT_ALLOWED["GEO"] * ns.BELT_KM_PER_DEGREE, -1)}
-    body = tooltip.glance(lead, [("", term, words.format(**values)) for term, words in items], note)
+    drawn = ""
     if picture:
         cls, parts, caption = PICTURES[picture]
-        body += (f'<span class="tt-pic {cls}" aria-hidden="true">{parts}</span><span class="tt-cap" aria-hidden="true">'
-                 + "".join(f"<span>{escape(words)}</span>" for words in caption) + "</span>")
+        drawn = (f'<span class="tt-pic" aria-hidden="true"><span class="tp {cls}">{parts}</span><span class="tt-cap">'
+                 + "".join(f"<span>{escape(words)}</span>" for words in caption) + "</span></span>")
+    body = tooltip.glance(lead, [("", term, words.format(**values)) for term, words in items], note, picture_html=drawn)
     return tooltip.tip_html('<span class="nut-q" aria-label="What does this mean?">?</span>', body,
                             key=f"nut_q_{key}_{next(_TIP_IDS)}")
 

@@ -14,6 +14,7 @@ import plotly.graph_objects as go
 from ui import next_step_settings as N
 from ui import palette
 from ui.tooltip import PLOTLY_HOVER, plotly_card
+from ui.type_scale import CHART_LABEL_PX
 
 SYMBOL = {"expected": "triangle-down", "latest": "x-thin-open"}
 COLOUR = {"expected": palette.ACCENT, "latest": palette.WARN}
@@ -66,6 +67,6 @@ def add_expected(fig, expected, satellites, end, now=None):
         out.add_shape(name=NOW, type="line", xref="x", yref="paper", x0=now, x1=now, y0=0, y1=1, layer="below",
                       line={"color": palette.MUTED, "width": 1.5, "dash": "dot"})
         out.add_annotation(name=NOW, xref="x", x=now, yref="paper", y=1, yanchor="bottom", yshift=2, showarrow=False,
-                           text=NOW, font={"color": palette.MUTED, "size": 12})
+                           text=NOW, font={"color": palette.MUTED, "size": CHART_LABEL_PX})
     out.update_xaxes(range=[out.layout.xaxis.range[0], last + pd.Timedelta(days=2)])
     return out

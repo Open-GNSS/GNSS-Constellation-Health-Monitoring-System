@@ -28,6 +28,7 @@ from ui import palette
 from ui import station_settings as W
 from ui.burn_groups import COLOURS, CONFIDENCE_WORDS, GROUPS, GROUP_SYMBOL, VERDICT, group_of, why
 from ui.tooltip import PLOTLY_HOVER, plotly_card
+from ui.type_scale import CHART_LABEL_PX
 
 EAST_WEST = "east-west"
 NORTH_SOUTH = "north-south"
@@ -228,7 +229,7 @@ def burn_timeline(burns, satellites, start, end, kinds=None, records=None, commi
                               line={"color": palette.MUTED, "width": 1.5})
                 fig.add_annotation(name=PARKED, x=parked, xanchor="left", xshift=4, yref="y", y=y, yshift=-NAME_UP_PX,
                                    text=W.PARKED.format(day=f"{parked.day} {parked:%b}"),
-                                   font={"color": palette.MUTED, "size": 11}, **label)
+                                   font={"color": palette.MUTED, "size": CHART_LABEL_PX}, **label)
     for r in rhythm(burns, satellites, end):
         y, late = row_of[r["satellite"]], bool(r["late"])
         # the row's line: across the whole plot (paper), so every row has the same one whatever the dates shown
@@ -238,24 +239,24 @@ def burn_timeline(burns, satellites, start, end, kinds=None, records=None, commi
                           line={"color": palette.WARN if late else palette.FILL, "width": 3})
         # its name over its line, inside the plot: on a phone a column of names beside the plot would leave no plot
         fig.add_annotation(name=NAME, yref="y", y=y, yshift=NAME_UP_PX, text=escape(r["satellite"]),
-                           font={"color": palette.INK, "size": 12}, **at_start, **label)
+                           font={"color": palette.INK, "size": CHART_LABEL_PX}, **at_start, **label)
         if r["satellite"] not in with_burns:
             days = (records or {}).get(r["satellite"], (end - start).days)
             fig.add_annotation(name=NO_BURN, yref="y", y=y, yshift=-NAME_UP_PX, text=W.NO_BURN.format(days=days),
-                               font={"color": palette.MUTED, "size": 11}, **at_start, **label)
+                               font={"color": palette.MUTED, "size": CHART_LABEL_PX}, **at_start, **label)
         fig.add_annotation(name=SINCE, yref="y", y=y, text="–" if r["since_days"] is None else _days(r["since_days"]),
                            font={"color": palette.WARN if late else palette.MUTED, "family": palette.FONT_NUMBERS,
-                                 "size": 13}, hovertext=_since_hover(r), **at_end, **label)
+                                 "size": CHART_LABEL_PX}, hovertext=_since_hover(r), **at_end, **label)
     hover = plotly_card(W.SINCE_MEANS)
     fig.add_annotation(name=SINCE_HEAD, yref="paper", y=1, yanchor="bottom", yshift=4, text=W.SINCE_HEAD,
-                       font={"color": palette.MUTED, "size": 11}, hovertext=hover, **at_end, **label)
+                       font={"color": palette.MUTED, "size": CHART_LABEL_PX}, hovertext=hover, **at_end, **label)
     axis = {"fixedrange": True, "zeroline": False, "automargin": True}
     fig.update_layout(
         height=ROW_PX * max(len(satellites), 1) + HEAD_PX + AXIS_PX, margin={"l": 8, "r": END_PX, "t": HEAD_PX, "b": 8},
         paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)", font={"color": palette.INK, "family": palette.FONT},
         dragmode=False, hoverlabel=PLOTLY_HOVER, showlegend=False,
         xaxis={"type": "date", "range": [start, end], "showgrid": False, "linecolor": palette.TRACK,
-               "tickcolor": palette.TRACK, "tickfont": {"color": palette.MUTED}, **axis},
+               "tickcolor": palette.TRACK, "tickfont": {"color": palette.MUTED, "size": CHART_LABEL_PX}, **axis},
         yaxis={"range": [-len(satellites) + 0.5, 0.5], "tickvals": list(row_of.values()),
                "ticktext": [escape(s) for s in satellites], "showticklabels": False,   # the names are written in the plot
                "showgrid": False, "showline": False, "ticks": "", **axis})

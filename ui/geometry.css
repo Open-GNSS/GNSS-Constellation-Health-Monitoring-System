@@ -97,8 +97,7 @@
    help, a link to it, small and regular. Kind tags: a soft tint of their colour with the text in the same hue, all one size, each a
    dotted link to its source. Nothing under the small level (12 px on a phone). (the founder, 19 Dec) */
 .geo-tip { display: grid; gap: 0; min-width: 0; }
-.tt-card:has(> .geo-tip) { max-width: min(400px, calc(100vw - 32px)); }   /* each error's name on one line on a desktop */
-.geo-tip > .tt-lead { margin-bottom: 6px; font-size: var(--fs-small); font-weight: 600; color: var(--fc-small); }
+.geo-tip > .tt-lead { margin-bottom: 6px; font-size: var(--fs-body); font-weight: 600; color: var(--ink); }
 .geo-tip-top { display: grid; gap: 2px; padding-bottom: 10px; }
 .geo-tip-num { font-size: var(--fs-num); font-weight: var(--fw-num); line-height: 1.1; color: var(--ink); }
 .geo-tip-say { font-size: var(--fs-body); font-weight: 500; color: var(--ink); line-height: 1.35; }

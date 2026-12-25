@@ -42,7 +42,10 @@ VARIABLES = {
     "raised": "-6px -6px 14px var(--lift), 7px 7px 16px var(--sink)",
     "raised-sm": "-3px -3px 8px var(--lift), 4px 4px 10px var(--sink)",
     "pressed": "inset -3px -3px 7px var(--lift), inset 4px 4px 9px var(--sink)",
-    "r": f"{palette.RADIUS_PX}px",
+    # Corners: a card, a panel pressed into it, a mark on a chart or a bar; a control is fully round (999px).
+    "r": f"{palette.RADIUS_PX}px", "r-in": "14px", "r-mark": "4px",
+    "sp-1": "4px", "sp-2": "8px", "sp-3": "12px", "sp-4": "16px", "sp-5": "24px",   # the space between and inside things
+    "tt-w": "min(380px, calc(100vw - 32px))",   # the one tooltip's width (ui/tooltip.py)
     **type_scale.variables(),
     # Icons for CSS masks (ui/icons.py): --ic-bell and the rest.
     **{f"ic-{name}": icons.mask_url(name) for name in icons.MASKED},

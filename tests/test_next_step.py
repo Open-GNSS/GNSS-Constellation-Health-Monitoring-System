@@ -106,6 +106,10 @@ def test_a_tiles_next_step_opens_short_lines_with_every_number_of_the_sentence_n
     assert card.startswith(f'<span class="tt-lead">{NAME}</span>')          # the satellite, in bold, first
     assert re.findall(r"<b>([^<]+)</b>", card) == ["Longitude now", "Deadband edge reached", "Expected east-west manoeuvre",
                                                     "Latest date to manoeuvre", "Based on"]
+    row = '<span class="tt-item">'
+    assert card.index('class="tt-num') < card.index("inside its") < card.index(row)   # its longitude now, large, over the rows
+    longest = max(len(line) for line in re.findall(r'class="tt-v">([^<]+)</span>', card))
+    card = re.sub(r"</?span[^>]*>", "", card)                                # the words, as read
     days = re.search(r"deadband edge in (\d+) days", text).group(1)          # every number the sentence gives
     speed = re.search(r"\(about ([\d.]+) m/s\)", text).group(1)
     when, by = re.search(r"Ideal manoeuvre ([^(]+) \(", text).group(1), text.split("inside is ")[1].split(".")[0]
@@ -113,19 +117,21 @@ def test_a_tiles_next_step_opens_short_lines_with_every_number_of_the_sentence_n
     assert f"<b>Latest date to manoeuvre</b> {by} · Δa" in card and "inside its ±0.5° deadband" in card
     assert "° a day, fitted to its element sets up to 18 Nov" in card
     assert "0.8 of ours assumed. It changes if the operator manoeuvres." in card
-    assert max(len(line) for line in re.findall(r"</b> ([^<]+)</span>", card)) < 80 and "<div" not in card and "<p" not in card
+    assert longest < 80 and "<div" not in card and "<p" not in card
     # the tile's tag opens that card, and no caller escapes it a second time
     from ui import outlook
-    assert card in outlook.outlook([f], NOW) and "&lt;span" not in outlook.outlook([f], NOW)
+    assert N.satellite_card(f, NOW) in outlook.outlook([f], NOW) and "&lt;span" not in outlook.outlook([f], NOW)
 
 
 def test_the_card_of_a_satellite_outside_its_deadband_gives_the_correction_and_one_to_confirm_says_so():
+    import re
+    words = lambda card: re.sub(r"</?span[^>]*>", "", card)
     frame, _ = history(NAME, x0=-0.8, days=60, kink=7.5)
-    outside = N.satellite_card(N.satellite_forecast(NAME, frame, NO_BURNS, NOW, constellation="NavIC", off=True), NOW)
+    outside = words(N.satellite_card(N.satellite_forecast(NAME, frame, NO_BURNS, NOW, constellation="NavIC", off=True), NOW))
     assert "west of its slot: outside its ±0.5° deadband" in outside and "<b>Correction</b> Δa" in outside
     assert "turns it back" in outside and "Latest date to manoeuvre" not in outside and "Deadband edge reached" not in outside
     frame, _ = history(NAME, station=-1.98, x0=0.0, days=100, kink=0.01)
-    confirm = N.satellite_card(N.satellite_forecast(NAME, frame, NO_BURNS, NOW, constellation="NavIC", off=True), NOW)
+    confirm = words(N.satellite_card(N.satellite_forecast(NAME, frame, NO_BURNS, NOW, constellation="NavIC", off=True), NOW))
     assert "of its station: inside" in confirm and "<b>Latest date to manoeuvre</b> slot to confirm" in confirm
     assert "the table may be out of date (to confirm). It changes if the operator manoeuvres." in confirm
 
@@ -218,12 +224,13 @@ def test_an_expected_mark_says_which_kind_when_how_large_and_what_its_date_rests
                                       N.expected_burns({NAME: f}, NOW), [NAME], NOW, NOW)
     expected, latest = (next(t for t in out.data if t.name == name) for name in
                         ("expected east-west manoeuvre", "latest date for an east-west manoeuvre"))
-    for card in (expected.hovertext[0], latest.hovertext[0]):
+    first, second = (t.hovertext[0].replace("<br>", " ") for t in (expected, latest))   # its lines are broken to fit a phone
+    for card in (first, second):
         assert "east-west: it holds the longitude" in card and "Δa" in card and "Δv" in card and "m/s" in card
         assert "its drift, -0.0" in card and "° a day on 18<sup>th</sup> Nov 2026" in card and "if the operator manoeuvres first" in card
-    assert "0.8 of its deadband, assumed" in expected.hovertext[0]          # no routine burns to read its own from
-    assert "the last day an east-west manoeuvre still keeps it inside its ±0.5° longitude deadband" in latest.hovertext[0]
-    assert "reaching the deadband edge about" in latest.hovertext[0]
+    assert "0.8 of its deadband, assumed" in first          # no routine burns to read its own from
+    assert "the last day an east-west manoeuvre still keeps it inside its ±0.5° longitude deadband" in second
+    assert "reaching the deadband edge about" in second
     assert "last chance" not in str(out.to_dict()).lower()
 
 

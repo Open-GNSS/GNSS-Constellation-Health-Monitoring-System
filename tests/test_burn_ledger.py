@@ -53,7 +53,7 @@ def test_the_timeline_fills_each_mark_by_what_the_burn_was_and_its_card_says_why
     assert list(east_west.marker.symbol) == ["circle", "circle-x-open", "circle-open-dot", "circle-open"]
     # no legend in the chart: the page draws the key, where it wraps on a phone (ui/station_story.py timeline_key)
     assert figure.layout.showlegend is False and [trace.name for trace in figure.data] == ["East-west", "North-south"]
-    correction, uncertain = east_west.hovertext[1], east_west.hovertext[2]
+    correction, uncertain = (east_west.hovertext[i].replace("<br>", " ") for i in (1, 2))
     assert "correction (counted: irregular)" in correction and "Test" in correction
     assert "drift -0.082° a day before the burn" in correction          # "response to what?": what it answered
     assert "class uncertain (counted neither way)" in uncertain and "no test decides" in uncertain

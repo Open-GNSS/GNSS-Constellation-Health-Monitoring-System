@@ -319,12 +319,13 @@ def satellite_line(f, now):
 
 def satellite_card(f, now):
     """One worked-out satellite_forecast ("ok" or "weak") as a tooltip's card (ui.tooltip.glance), read at a glance: the
-    satellite as the lead, then one short line per fact, with every number satellite_line gives in its sentence, then
-    what is assumed. A tile's next step (ui/next_step_data.py tile_tags) and the outlook's rows (ui/outlook.py) open it."""
+    satellite as the lead, its longitude now as the figure, then a row per fact, with every number satellite_line gives in its
+    sentence, then what is assumed. A tile's next step (ui/next_step_data.py tile_tags) and the outlook's rows (ui/outlook.py) open it."""
     box, kept = f"±{f['box']:g}°", "its station" if f["confirm"] else "its slot"
     outside = is_outside(f)
-    items = [("", "Longitude now", f"{abs(f['pos']):.2f}° {_side(f['pos'])} of {kept}: "
-                                   f"{'outside' if outside else 'inside'} its {box} deadband")]
+    figure = ("Longitude now", f"{abs(f['pos']):.2f}°", f"{_side(f['pos'])} of {kept}: "
+              f"{'outside' if outside else 'inside'} its {box} deadband", "idle" if f["confirm"] else "warn" if outside else "")
+    items = []
     edge = _edge_days(f, now)
     if not outside:
         items.append(("", N.EDGE_TERM, f"in {edge} d, if it does not manoeuvre" if edge is not None else "not on this drift"))
@@ -343,7 +344,7 @@ def satellite_card(f, now):
     items.append(("", "Based on", f"its drift, {f['v0']:+.3f}° a day, fitted to its element sets up to {_day(f['as_of'])}"))
     assumed = _confirm_words(f) or ("" if f["own_known"] else f"Own deadband not yet known from its manoeuvres: "
                                     f"{N.OWN_BOX_FALLBACK_SHARE:g} of ours assumed.")
-    return tooltip.glance(f["name"], items, f"{assumed} It changes if the operator manoeuvres.".strip())
+    return tooltip.glance(f["name"], items, f"{assumed} It changes if the operator manoeuvres.".strip(), figure)
 
 
 def tile_line(f, now):

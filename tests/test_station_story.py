@@ -184,10 +184,11 @@ def test_the_pattern_table_has_a_row_per_satellite_on_one_scale_of_days_with_its
 
     assert [name for name in re.findall(r'<div class="rh"><b>([^<]+)</b>', html)] == ["A", "B", "C"]   # the timeline's order
     assert "<span>0</span><span>20 d</span><span>40 d</span>" in html     # one scale for every row: A's 30 d interval fits
+    said = re.sub(r"</?span[^>]*>", "", a)                                # the words, as read
     # A: every 30 days, steady; 10 days into this cycle; inside its deadband; 1 of 2 counted routine, 1 class uncertain
     assert ">30 d</span>" in a and ">steady</span>" in a and 'class="cycle"' in a
     assert '<i style="width:25.5%"></i><u style="left:25.5%"></u>' in a   # 10.2 of 40 days, and now at its end
-    assert "0.12° east of its slot" in a and "±0.5° (GEO): inside it" in a and ">+0.12°</span>" in a
+    assert "0.12° east of its slot" in said and "±0.5° (GEO): inside it" in a and ">+0.12°</span>" in a
     # one base across the page (founder, 18 Dec): the classified burns, as the burn card's "61 of 68 classified";
     # A's class uncertain burn is drawn in its bar but left out of the count
     assert "1 of 2 classified" in a and "1 of 3 routine" not in a and "does not pass" in a
@@ -198,7 +199,7 @@ def test_the_pattern_table_has_a_row_per_satellite_on_one_scale_of_days_with_its
             '<b class="num">1</b></span><span class="lb-seg open" style="flex:1"><b class="num">1</b></span>') in a
     assert 'aria-label="A: 1 routine, 1 correction, 1 class uncertain"' in a
     assert "A: 3 manoeuvres in the last 365 days" in a
-    assert "<b>Correction</b> 1 manoeuvre<" in a and "<b>Class uncertain</b> 1 manoeuvre<" in a and "33%" not in a
+    assert "<b>Correction</b> 1 manoeuvre<" in said and "<b>Class uncertain</b> 1 manoeuvre" in said and "33%" not in a
     assert "This bar is its part of the constellation&#x27;s bar under the table." in a
     # one key for the column, in its head and once over the rows for a narrow screen: only the classes some bar has
     head = html.split('<div class="rh hd">')[1].split('<div class="rh">')[0]

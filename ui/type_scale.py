@@ -21,6 +21,9 @@ LEVELS = {
     "num": (24, 32, 700, "accent"),     # a key number, in the number typeface
 }
 
+# Words written on a Plotly chart. One size on every screen, as the chart is drawn before the screen's width is known.
+CHART_LABEL_PX = LEVELS["small"][0]
+
 
 def fluid(phone_px, desktop_px):
     """A CSS size that is phone_px on a phone, desktop_px on a desktop, and in proportion between.
