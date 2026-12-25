@@ -105,6 +105,12 @@ def test_a_card_gives_the_figure_then_the_picture_then_the_rows_then_the_note():
     assert "tt-items" not in tooltip.glance("A", [])
 
 
+def test_a_cards_figure_keeps_its_size_inside_a_table():
+    """25 Dec: "32 d" opened small in the pattern table, whose own number style (.rh .num) reached into the card."""
+    css = (Path(__file__).parents[1] / "ui" / "theme.css").read_text()
+    assert ".tt > .tt-card[role] .tt-num { font-size: var(--fs-num);" in css and "\n.tt-num" not in css
+
+
 def test_every_plotly_figure_builder_uses_the_shared_hover():
     """Each module in ui/figures that draws with Plotly sets the shared hoverlabel and writes its hover text with
     tooltip's helpers, never by hand, so every chart's hover card matches the page's tooltip."""

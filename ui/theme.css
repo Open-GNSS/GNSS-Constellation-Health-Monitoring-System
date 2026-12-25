@@ -228,9 +228,10 @@ button:focus-visible, [role="tab"]:focus-visible, summary:focus-visible, .tt-tri
 .tt-lead { display: block; font-size: var(--fs-body); font-weight: 600; line-height: 1.35; text-wrap: balance; }
 .tt-lead b { font-weight: inherit; } .tt-card > .tt-items + .tt-lead { margin-top: var(--sp-4); }   /* a second satellite on the same spot */
 .tt-fig { gap: 2px; margin-top: var(--sp-2); }
-.tt > .tt-card[role] .tt-num { text-align: left; }   /* not the column's, when its trigger sits in a table */
-.tt-num { font-size: var(--fs-num); font-weight: var(--fw-num); line-height: 1.1; color: var(--ink); }
-.tt-num.ok { color: var(--ok-ink); } .tt-num.warn { color: var(--warn-ink); } .tt-num.idle { color: var(--idle-ink); }
+/* its selector outweighs the number styles of a table the trigger may sit in */
+.tt > .tt-card[role] .tt-num { font-size: var(--fs-num); font-weight: var(--fw-num); line-height: 1.1; text-align: left; color: var(--ink); }
+.tt > .tt-card[role] .tt-num.ok { color: var(--ok-ink); } .tt > .tt-card[role] .tt-num.warn { color: var(--warn-ink); }
+.tt > .tt-card[role] .tt-num.idle { color: var(--idle-ink); }
 .tt-items { grid-template-columns: fit-content(42%) minmax(0, 1fr); column-gap: var(--sp-4); margin-top: var(--sp-3); }
 .tt-item { grid-column: 1 / -1; grid-template-columns: subgrid; align-items: baseline; padding: 7px 0; border-top: 1px solid var(--edge); }
 .tt-item:last-child { padding-bottom: 0; }
@@ -1350,7 +1351,7 @@ details.sys.card.waiting .skel { padding-top: 22px; }
 .fu-gauge i { position: absolute; top: 50%; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: var(--ok); }
 .fu-gauge.out i { background: var(--warn); }
 @media (max-width: 640px) {
-  .ol-row, .ol-head { grid-template-columns: minmax(64px, 6.5em) minmax(0, 1fr) 4.8em; gap: 8px; }
+  .ol-row, .ol-head { grid-template-columns: minmax(64px, 6.5em) minmax(0, 1fr) 6em; gap: 8px; }
   .ol-axis span:nth-child(2), .ol-axis span:nth-child(4) { display: none; }
   .fu-row { grid-template-columns: minmax(64px, 6em) repeat(3, minmax(0, 1fr)); gap: 6px; }
   .fu-row > :not(:first-child) { padding-left: 10px; }
