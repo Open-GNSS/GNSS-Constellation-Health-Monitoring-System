@@ -102,7 +102,9 @@ def test_a_new_copy_may_take_its_time_and_leaves_visitors_the_processor():
     assert re.search(r'--beside "\$ONE_URL" \\\n +&& systemctl reload opengnss-dashboard@a \\\n +&& as_deploy ln', move)
     for script in ("update.sh", "copies.sh"):   # open_pages.py knows how long; only the undo, which cannot wait, is shorter
         assert re.findall(r"--page-timeout \S+", (ROOT / "server" / script).read_text()) == ["--page-timeout 30"] * (script == "copies.sh")
-    assert "OnUnitInactiveSec=5min" in (ROOT / "server/opengnss-update.timer").read_text()
+    assert "default=1800" in (ROOT / "scripts/open_pages.py").read_text()
+    timer = (ROOT / "server/opengnss-update.timer").read_text()
+    assert "OnUnitInactiveSec=5min" in timer and "OnUnitActiveSec" not in timer
 
 
 def test_no_room_or_not_ready_never_counts_against_a_version():

@@ -1,6 +1,10 @@
 """scripts/open_pages.py against a small server that speaks the dashboard's connection, on a socket file."""
 import asyncio
+import socket
+import subprocess
+import sys
 import tempfile
+from pathlib import Path
 
 from streamlit.proto.BackMsg_pb2 import BackMsg
 from streamlit.proto.ForwardMsg_pb2 import ForwardMsg
@@ -80,6 +84,19 @@ def test_a_page_that_is_too_slow_is_not_a_failed_one(capsys):
     assert "TOO SLOW: news" in capsys.readouterr().out
     broken_then_slow = lambda page: (PAGES, _message(error="broken"), DONE) if not page else ()
     assert _open(broken_then_slow, page_timeout=0.3)[0] == 1   # a failure stays one
+
+
+def test_the_updater_is_told_too_slow_apart_from_failed():
+    """What server/update.sh acts on is the exit code: 0 would send visitors to a copy that is not ready."""
+    def told(path):
+        script = Path(__file__).parent.parent / "scripts/open_pages.py"
+        return subprocess.run([sys.executable, script, path, "--page-timeout", "1"], capture_output=True).returncode
+
+    with tempfile.TemporaryDirectory(dir="/tmp") as folder, socket.socket(socket.AF_UNIX) as silent:
+        silent.bind(f"{folder}/app.sock")
+        silent.listen()   # it takes the connection and never says a word
+        assert told(f"{folder}/app.sock") == open_pages.NOT_READY
+        assert told(f"{folder}/nothing.sock") == 1
 
 
 def test_a_run_begun_again_is_waited_for():

@@ -86,7 +86,7 @@ if [ "$2" = before ]; then
     systemctl stop opengnss-update.timer   # updates run when this test says so
     release=$APP/releases/$COMMIT
     check "one copy runs, the single dashboard is stopped" test "$(running)" = "opengnss-dashboard@a.service"
-    check "it is protected if memory runs out" test "$(kill_score a)" = -500
+    check "it is protected if memory runs out, and may use the whole processor" test "$(kill_score a) $(limit a)" = "-500 infinity"
     check "the tunnel opens the address that passes on to the link" grep -q "service: http://127.0.0.1:8500" /etc/cloudflared/config.yml
     check "what passes visitors on goes last if memory runs out" test "$(cat "/proc/$(systemctl show -P MainPID opengnss-live)/oom_score_adj")" = -900
     check "the settings before are kept" grep -q "service: http://127.0.0.1:8501" /etc/cloudflared/config.yml.before
@@ -182,7 +182,7 @@ if [ "$2" = before ]; then
     now=$(main_pid opengnss-dashboard@b); sleep 1
     check "the third time that copy starts anew, on the version it ran" test "$(served) $(live) $(running) $([ "$now" != "$was" ] && echo new)" = "version 3 b opengnss-dashboard@b.service new"
     echo "     visitors were refused for $(refused_for) s"; rm -f /tmp/visitor.log
-    check "it is protected again if memory runs out" test "$(kill_score b)" = -500
+    check "it is protected again if memory runs out, and may use the whole processor" test "$(kill_score b) $(limit b)" = "-500 infinity"
     if update; then fail "still no room afterwards: no alert"; fi
     grep -q "was restarted once for it already" /tmp/update.log || fail "the alert does not say so"
     check "still no room afterwards: an alert, no second restart" test "$(served) $(main_pid opengnss-dashboard@b)" = "version 3 $now"
@@ -270,7 +270,7 @@ check "updates are off" bash -c '! systemctl is-enabled -q opengnss-update.timer
 step "and back to two copies"
 setup "$(git -C /srv/origin.git rev-parse main)" || { tail -40 /tmp/setup.log; fail "setup after the undo"; }
 systemctl stop opengnss-update.timer
-check "two copies again" test "$(running) $(live)" = "opengnss-dashboard@a.service a"
+check "two copies again" test "$(running) $(live) $(limit a)" = "opengnss-dashboard@a.service a infinity"
 check "nobody was refused since the reboot" nobody_refused
 
 step "a new server, with nothing on it"
