@@ -9,8 +9,9 @@ import streamlit.components.v1 as components
 
 # A figure that took longer than this to work out counts up when it comes; a quicker one is simply there.
 SEEN_WAIT = 0.3   # seconds
-# The count shows every whole number: this long each, and longer when there are few, so that a count to 2 is seen too.
-STEP = 25         # milliseconds
+# The count shows every whole number: this long each, or one frame where the screen is slower (17 ms at 60 Hz), and
+# longer when there are few, so that a count to 2 is seen too.
+STEP = 10         # milliseconds
 AT_LEAST = 800    # milliseconds, the whole count
 
 TO_COME = '<span class="to-come" aria-hidden="true">00</span>'   # the place of a figure still being worked out
@@ -18,7 +19,8 @@ TO_COME = '<span class="to-come" aria-hidden="true">00</span>'   # the place of 
 
 def figure(value, key, waited):
     """A whole number in words. Taking the place of a 00 the reader has seen (`waited`) it counts up from 0, and later on
-    from the value it had to a new one; `key` says which figure of the page it is. Never for a missing value: that is "no data"."""
+    from the value it had to a new one; `key` says which figure of the page it is. Never for a missing value: that is "no
+    data"; nor for the y of "x of y", or half way it would say "8 of 8"."""
     return f'<span class="figure" data-figure="{escape(key)}"{" data-waited" if waited else ""}>{value}</span>'
 
 

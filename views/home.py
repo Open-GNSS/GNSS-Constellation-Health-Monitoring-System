@@ -429,7 +429,7 @@ def _headline(wholes=None, failed=None, waited=False):
         count, words, bar = "No data", _why(next(iter(failed.values()))), ""
     else:
         healthy, total = sum(s["healthy"] for s in wholes.values()), sum(s["total"] for s in wholes.values())
-        count = f"{count_up.figure(healthy, 'healthy', waited)} of {count_up.figure(total, 'total', waited)}"
+        count = f"{count_up.figure(healthy, 'healthy', waited)} of {total}"
         buckets, combined = _bar_buckets(wholes)
         constellations = reveal.count(len(wholes), "constellation")
         # the bar says how many have no data; the line says it once, with the one status time

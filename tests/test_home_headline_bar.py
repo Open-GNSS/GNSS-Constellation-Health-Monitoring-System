@@ -72,6 +72,14 @@ def test_headline_renders_four_parts_tooltips_and_one_status_time():
     assert "not counted healthy" in html
 
 
+def test_only_the_first_number_of_x_of_y_counts_up(monkeypatch):
+    """Both together would read "3 of 3" half way: everything healthy."""
+    monkeypatch.undo()   # tests/conftest.py replaces count_up.figure() by its value
+    from views import home
+    html = home._headline(_fixture_wholes(), waited=True)
+    assert 'data-figure="healthy" data-waited>3</span> of 6<' in html
+
+
 def test_what_is_still_being_counted_has_its_place_and_never_reads_as_a_zero():
     from views import home
     html = home._headline()

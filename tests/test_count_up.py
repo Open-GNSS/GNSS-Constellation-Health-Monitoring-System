@@ -13,7 +13,7 @@ def test_the_page_has_the_value_from_the_start_and_only_a_waited_one_counts_up(m
 def test_the_script_has_its_settings_and_only_steps_by_one():
     assert "__" not in count_up._SCRIPT and f"Math.max({count_up.STEP}, {count_up.AT_LEAST} /" in count_up._SCRIPT
     assert re.findall(r"\bn [+-]= \w+", count_up._SCRIPT) == ["n += by"] and "Math.sign(to - from)" in count_up._SCRIPT
-    assert count_up.STEP * 60 >= 1000   # one frame of an ordinary screen
+    assert count_up._SCRIPT.count("requestAnimationFrame(tick)") == 2 and "while" not in count_up._SCRIPT   # one step a frame at most
 
 
 def test_the_stylesheet_has_no_less_than_sign():
