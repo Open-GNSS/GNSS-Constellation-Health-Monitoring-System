@@ -86,6 +86,21 @@ def test_update_script_counts_failures_and_skips_only_after_three_attempts():
     assert '[ "$failures" -ge "$FAIL_LIMIT" ] && echo "$new_commit" > "$SKIP_FILE"' in text
 
 
+def test_a_new_copy_may_take_its_time_and_leaves_visitors_the_processor():
+    """25 Dec: on the server Home of a new copy took over 120 s, the limit then, and the move to two copies was given up."""
+    unit = (ROOT / "server/opengnss-dashboard@.service").read_text()
+    started, reloaded = (re.search(rf"^{line}=\+/bin/sh -c '(.*)'$", unit, re.M)[1] for line in ("ExecStartPost", "ExecReload"))
+    visitors = 'if [ "$$(readlink /opt/opengnss/live.sock)" = %t/opengnss-dashboard-%i/app.sock ]; then '
+
+    assert started.startswith(visitors + "systemctl set-property --runtime %n CPUQuota=; else ")   # never on visitors' copy
+    assert started.endswith("CPUQuota=10%%; fi || true")   # a limit that cannot be set never stops a copy from starting
+    # The switch only takes it away, and says so if it cannot (the command's own result is the reload's)
+    assert reloaded.startswith(visitors) and "CPUQuota=; else " in reloaded and "%%" not in reloaded and "true" not in reloaded
+    for script in ("update.sh", "copies.sh"):   # open_pages.py knows how long; only the undo, which cannot wait, is shorter
+        assert re.findall(r"--page-timeout \S+", (ROOT / "server" / script).read_text()) == ["--page-timeout 30"] * (script == "copies.sh")
+    assert "OnUnitInactiveSec=5min" in (ROOT / "server/opengnss-update.timer").read_text()
+
+
 def test_no_room_or_not_ready_never_counts_against_a_version():
     """Too little memory, or a score the new copy could not work out: visitors stay and the next run tries again."""
     text = (ROOT / "server/update.sh").read_text()
@@ -101,7 +116,8 @@ def test_a_copy_no_visitor_is_on_goes_first_when_memory_runs_out():
     unit = (ROOT / "server/opengnss-dashboard@.service").read_text()
 
     assert "OOMScoreAdjust=-500" in unit and "Type=exec" in unit   # exec: the process is its own user's before its score is written
-    assert "|| echo 0 >/proc/${MAINPID}/oom_score_adj" in unit and "|| score=-500; echo $$score >" in unit
+    started, reloaded = (re.search(rf"^{line}=\+/bin/sh -c '(.*)'$", unit, re.M)[1] for line in ("ExecStartPost", "ExecReload"))
+    assert "else echo 0 >/proc/${MAINPID}/oom_score_adj" in started and "then echo -500 >/proc/${MAINPID}/oom_score_adj; " in reloaded
     text = (ROOT / "server/update.sh").read_text()
     assert text.index('swap_link "$(socket_of "$spare")" "$LIVE_LINK"') < text.index('\n    settle "$spare"\n    settle "$live"\n')
     assert text.index('\nsettle "$live"') < text.index("git fetch")   # a missed one is put right by the next run

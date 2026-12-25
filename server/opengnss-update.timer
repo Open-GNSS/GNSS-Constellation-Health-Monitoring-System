@@ -4,7 +4,8 @@ Description=Check main for new commits every 5 minutes
 
 [Timer]
 OnBootSec=2min
-OnUnitActiveSec=5min
+# After the end of a run, not its start: pages open on the old copy have this long, however long an update took
+OnUnitInactiveSec=5min
 
 [Install]
 WantedBy=timers.target

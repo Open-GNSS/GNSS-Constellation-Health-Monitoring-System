@@ -70,9 +70,16 @@ def test_a_page_that_shows_an_error_fails_and_the_others_are_still_opened(capsys
 
 
 def test_a_page_that_is_never_drawn_fails():
-    assert _open(lambda page: (PAGES,), page_timeout=0.2, home_only=True)[0] == 1   # nothing more comes
     assert _open(lambda page: (PAGES, None), home_only=True)[0] == 1   # the connection closes
     assert _open(lambda page: (PAGES, _message(finished=ForwardMsg.FINISHED_WITH_COMPILE_ERROR)), home_only=True)[0] == 1
+
+
+def test_a_page_that_is_too_slow_is_not_a_failed_one(capsys):
+    """25 Dec: Home took over 120 s on the server just after a restart, and a good version would have been skipped."""
+    assert _open(lambda page: (PAGES, DONE) if page != "news" else (), page_timeout=0.3) == (None, ["", "overview", "news"])
+    assert "TOO SLOW: news" in capsys.readouterr().out
+    broken_then_slow = lambda page: (PAGES, _message(error="broken"), DONE) if not page else ()
+    assert _open(broken_then_slow, page_timeout=0.3)[0] == 1   # a failure stays one
 
 
 def test_a_run_begun_again_is_waited_for():

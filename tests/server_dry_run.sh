@@ -42,6 +42,7 @@ live() { readlink "$APP/live.sock" | sed 's|.*dashboard-\(.\)/.*|\1|'; }
 running() { systemctl list-units --state=active --plain --no-legend 'opengnss-dashboard*' | awk '{print $1}' | sort | xargs; }
 visitor() { systemd-run -q --collect --unit=visitor "$(readlink -f "$APP/current/.venv/bin/python" || echo python3)" /src/tests/dry_run_visitor.py watch; }
 kill_score() { cat "/proc/$(systemctl show -P MainPID "opengnss-dashboard@$1")/oom_score_adj"; }   # higher goes first
+limit() { systemctl show -P CPUQuotaPerSecUSec "opengnss-dashboard@$1"; }   # processor time a copy may use in a second
 no_failure_counted() { ! ls /var/lib/opengnss-update/failures/* 2>/dev/null | grep -v no-room; }
 main_pid() { systemctl show -P MainPID "$1"; }
 refused_for() { awk '/refused/ {split($1, t, ":"); s = t[1] * 3600 + t[2] * 60 + t[3]; if (!first) first = s; last = s} END {print first ? last - first + 1 : 0}' /tmp/visitor.log; }   # seconds
@@ -60,7 +61,7 @@ if [ "$2" = before ]; then
     git -C /src push -q /srv/origin.git "$COMMIT:refs/heads/main"   # works from a detached pull request checkout too
     git -C /srv/origin.git symbolic-ref HEAD refs/heads/main
     # What is under test is this folder as it stands, committed or not
-    COMMIT=$(push_commit "under test" "tar -C /src --exclude=.git --exclude=__pycache__ -c . | tar -x")
+    COMMIT=$(push_commit "under test" "tar -C /src --exclude=.git --exclude=__pycache__ -c . | tar -x; sed -i 's/CPUQuota=10%%/CPUQuota=100%%/' 'server/opengnss-dashboard@.service'")   # a new copy's limit, wider here: every update would take minutes
 
     step "the server as it is today: one dashboard on port 8501, the tunnel on it"
     useradd --system --create-home --home-dir /var/lib/opengnss --shell /usr/sbin/nologin opengnss
@@ -123,6 +124,7 @@ if [ "$2" = before ]; then
     check "every page was opened first" bash -c 'for page in home overview station_keeping geometry news master_map world_map library; do grep -q "OK: $page " /tmp/update.log || exit 1; done'
     check "the open page is still connected" systemctl is-active -q reader
     check "current moved" test "$(readlink -f $APP/current)" = "$APP/releases/$one"
+    check "both may use the whole processor, the one they left too" test "$(limit a) $(limit b)" = "infinity infinity"
     check "if memory runs out, the copy they left goes before the one they get" test "$(kill_score a) $(kill_score b)" = "0 -500"
     runuser -u opengnss -- sh -c "echo 0 >/proc/$(systemctl show -P MainPID opengnss-dashboard@b)/oom_score_adj"   # as an update cut short leaves it
     update || fail "an update with nothing new exited non-zero"
@@ -232,6 +234,7 @@ if [ "$2" = before ]; then
     until [ "$(running)" = "opengnss-dashboard@a.service opengnss-dashboard@b.service" ]; do sleep 0.2; done
     check "the new copy is up, visitors are not on it yet" test "$(live)" = b
     sleep 1; check "if memory ran out now, the new copy would go first" test "$(kill_score a) $(kill_score b)" = "0 -500"
+    check "the new copy has a processor limit, visitors' copy has none" test "$(limit a) $(limit b)" = "1s infinity"
     exit   # the power goes here, the update cut off
 fi
 
