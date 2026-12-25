@@ -171,11 +171,12 @@ HOW = [
                                "(GLONASS from the second alone: the first leaves out part of its health word)"),
                       ("In the score", "each satellite in service counts for the share of its judged days it was not out: "
                                        "3 days out of 30 count it as 0.9; one not in service today already counts as 0"),
-                      ("Limits", "a day with no file, or whose messages do not say clearly, is not judged; a short outage "
-                                 "counts as a whole day; steps of its clock are not counted")], "alert-circle"),
+                      ("Limits", "a day with no file, or whose messages do not say clearly, is not judged; no satellite is "
+                                 "called silent on a day the files miss its whole constellation for over 4 hours; a short "
+                                 "outage counts as a whole day; steps of its clock are not counted")], "alert-circle"),
         ("Says healthy", [("Means", "the broadcast health flag each satellite sends about itself"),
                           ("From", "BKG's hourly and real-time copies of the broadcast messages, read every 20 minutes (the IGS daily file where they have none)"),
-                          ("In the score", "shown on an opened card, not multiplied into the score")], "broadcast"),
+                          ("In the score", "shown on an opened card; two messages in a row that say do not use make a day out")], "broadcast"),
         ("Flag matches our check", [("Means", "the operator's flag says healthy exactly where our orbit check does"),
                                     ("Why it matters", "where they differ, one of the two needs a closer look")],
          "circle-check"),

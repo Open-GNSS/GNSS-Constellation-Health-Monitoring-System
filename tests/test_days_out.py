@@ -156,6 +156,17 @@ def test_a_broken_file_or_record_leaves_its_day_unjudged_and_the_job_running(day
         assert job.health_of_day(DAY, navigation(*sent("C01", 0, 0), *sent("R08", 0, 0)))["heard"] == ["C01"]
 
 
+def test_an_error_in_judging_the_days_never_stops_the_daily_file(monkeypatch, tmp_path, capsys):
+    """int() of a NaN health word, or a backfill that is no JSON: the rows go out as before, without days out."""
+    def broken(*_):
+        raise ValueError("cannot convert float NaN to integer")
+    monkeypatch.setattr(job, "health_of_day", broken)
+    rows = [{"satellite": "GSAT0101", "signal_id": "E11"}]
+    assert job.add_days_out(rows, DAY, "", tmp_path) is None
+    assert rows == [{"satellite": "GSAT0101", "signal_id": "E11"}]
+    assert "NaN" in capsys.readouterr().err
+
+
 def test_without_the_all_station_file_glonass_is_not_judged(monkeypatch):
     """The IGS daily file gives the GLONASS word without the bit that settles a plain 1, and writes 0 beside a real 4."""
     text = navigation(*sent("C01", 0, 0), *sent("R08", 0, 0))

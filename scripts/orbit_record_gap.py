@@ -488,6 +488,20 @@ def days_out(day, today, archive_dir):
     return out
 
 
+def add_days_out(rows, day, text, archive_dir):
+    """Put each satellite's days_out() on its row, and return the day's own day_health(). On any error the rows stay as
+    they were and None is returned: the score then leaves the days out aside, and the rest of the check goes out."""
+    try:
+        health = health_of_day(day, text)
+        counted = days_out(day, health, archive_dir)
+    except Exception as error:
+        print(f"Days out not judged for {day.isoformat()}: {error!r}", file=sys.stderr)
+        return None
+    for row in rows:
+        row["days_out"] = counted.get(row["satellite"])
+    return health
+
+
 def markdown_report(day, leap, rows):
     """Markdown report for one day from precomputed satellite rows."""
     lines = [f"# How far off each orbit record is, {day.isoformat()}", "",
@@ -641,10 +655,7 @@ if __name__ == "__main__":
     health = None
     if arguments.checked_dir:
         add_last_heard(rows, arguments.checked_dir, day)
-        health = health_of_day(day, navigation_text(day, arguments.file))
-        counted = days_out(day, health, arguments.checked_dir)
-        for row in rows:
-            row["days_out"] = counted.get(row["satellite"])
+        health = add_days_out(rows, day, navigation_text(day, arguments.file), arguments.checked_dir)
     source = broadcast_source(day, arguments.file)
     print(markdown_report(day, leap, rows))
     if arguments.json:
