@@ -1,5 +1,8 @@
 """The navigation under the top bar: the pages across every system and the systems first, then one system's pages."""
+import json
 import re
+import shutil
+import subprocess
 from datetime import timedelta
 
 import pytest
@@ -234,6 +237,27 @@ def test_an_unknown_constellation_in_the_address_opens_the_first(asked):
 
 
 def test_home_and_the_pages_across_every_constellation_have_none_in_the_address():
-    assert writes(run()) == []
+    assert writes(run()) == [""]
     at = run(by_address("Library", "GPS"))   # one put there by hand is taken out, and picks nothing
     assert writes(at) == [""] and at.session_state["scope"] == shell.CONSTELLATIONS[0]
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="needs node to run the page's script")
+def test_each_change_of_page_is_one_step_for_the_back_button():
+    """26 Dec: Back took two presses. Streamlit's page change adds the page being left (its address without what follows
+    the ?) to the history, then the page asked for. The first is a step to where the reader already is."""
+    script = re.search(r"<script>(.*)</script>", next(f.proto.srcdoc for f in run().get("iframe") if "replaceState" in f.proto.srcdoc), re.S)[1]
+    browser = """
+      const steps = [new URL("http://site/overview?c=GPS")];
+      const location = {get href() { return steps.at(-1).href; }, get pathname() { return steps.at(-1).pathname; }};
+      const history = {state: null, pushState: (s, t, url) => { steps.push(new URL(url, location.href)); },
+                       replaceState: (s, t, url) => { steps[steps.length - 1] = new URL(url, location.href); }};
+      Object.assign(globalThis, {location, history, Function, addEventListener() {}, removeEventListener() {}});
+      globalThis.window = {parent: globalThis, addEventListener() {}};"""
+    moves = """
+      for (const left of ["/overview", "/geometry"]) { history.pushState({}, "", left); history.pushState({}, "", "/geometry"); }
+      history.pushState({}, "", "/news");
+      console.log(JSON.stringify(steps.map(at => at.pathname)));"""
+    twice = f"{{{script}}} {{{script}}}"   # every page's own frame runs it: the second changes nothing
+    done = subprocess.run(["node", "-e", browser + twice + moves], capture_output=True, text=True, check=True)
+    assert json.loads(done.stdout) == ["/overview", "/geometry", "/news"]

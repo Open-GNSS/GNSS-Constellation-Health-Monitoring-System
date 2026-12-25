@@ -212,8 +212,11 @@ CASE_NO_POSITION_MULTI = ("no position", "{seen} in view: 3 plus one per constel
 CASE_NO_DATA_NO_DUAL = ("no data", "no satellite tracked on two civil bands on {day}")
 CASE_NO_DATA_UNREADABLE = ("no data", "the IGS tracking file could not be read")
 CASE_NO_DATA_NONE_LEFT = ("no data", "every satellite flags itself unfit")
-# Where the page gives a position now but the file's 15 minutes did not (a satellite rose since, or one was left out).
-CASE_WINDOW_NO_POSITION = "no position in the file's 15 minutes: {why}"
+# Where the page gives a position now but the quarter hour the errors are worked out for did not (a satellite rose since, or
+# one was left out).
+CASE_WINDOW_NO_POSITION = "at {at}: {why}"
+# A multi-constellation error where this constellation's satellites changed after the day's file was made.
+CASE_COUNTED_THEN = "for {at}, worked out {made} with the satellites counted then"
 NO_STATUS = ("No data: the satellites' operating status is not read yet, so which ones to count is not known. "
              "Reload the page in a minute or two.")
 # Where the daily position-error file (ui/uere_data.py) gives no number for now: (word, reason).
@@ -304,6 +307,9 @@ ELEVATION_MASK_WORDS = said("elevation-mask")
 ELEVATION_MASK_HELP = (f"**Elevation mask, {ELEVATION_MASK_DEG:g}° by default**\n\n{ELEVATION_MASK_WORDS.capitalize()}\n\n"
                        f"Can be set from {ELEVATION_MASK_RANGE[0]}° to {ELEVATION_MASK_RANGE[1]}°")
 # A quality band's status colour. The band's own word is always shown with it.
+ELEVATION_MASK_OUTSIDE = "The elevation mask can be set from {low}° to {high}°: {typed}° was entered, {used}° is used."
+# Plane spacing takes every satellite of a plane; the sky and the map above it only those counted.
+PLANES_COUNT_ALL = "The {every} satellites with a place in a plane, in service or not. Counted above: the {counted} in service."
 QUALITY_STATUS = {"Ideal": "ok", "Excellent": "ok", "Good": "ok", "Moderate": "warn", "Fair": "bad", "Poor": "bad"}
 
 # Sky and ground: how its pictures read, in the help. (icon in ui/icons.py, term, words). Plane spacing is from
