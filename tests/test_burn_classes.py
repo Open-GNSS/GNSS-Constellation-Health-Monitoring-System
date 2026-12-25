@@ -344,3 +344,10 @@ def test_a_north_south_burn_made_beyond_the_limit_is_left_out_of_the_norm_whiche
     ns = t[t["kind"] == "north-south"].sort_values("when")
     assert len(ns) == 4
     assert ns["burn_class"].iloc[3] == C.UNEXPLAINED
+
+
+def test_a_burn_with_no_inclination_record_is_not_beyond_its_limit():
+    """Not known is not outside: blind review, 25 Dec."""
+    for name, orbit, system, inside, outside in (("IRNSS-1C", "GEO", "NavIC", 5.5, 7.0), ("BeiDou-3 G1", "GEO", "BeiDou-3", 2.9, 3.1)):
+        assert not C._inclination_beyond(name, orbit, float("nan"), system)
+        assert not C._inclination_beyond(name, orbit, inside, system) and C._inclination_beyond(name, orbit, outside, system)

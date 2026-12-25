@@ -25,6 +25,8 @@ LAUNCHED_WORDS_FORMAT = "Launched {day}"
 LAUNCH_DATE_NOT_READ = "Launch date not read"
 LAUNCH_NOTE_FORMAT = "{launch_words}; {name}"
 _LAUNCH_DATE = re.compile(r"\bLaunched (\d{4}-\d{2}-\d{2})\b")
+CORRECTED_LAUNCH_FORMAT = "Launched {launched} (IGS file: {igs_date})"
+_CORRECTED_FROM = re.compile(r"\(IGS file: (\d{4}-\d{2}-\d{2})\)")
 
 
 def launch_date(note):
@@ -38,6 +40,12 @@ def launch_date(note):
         return datetime.strptime(found.group(1), "%Y-%m-%d").date()
     except ValueError:
         return None
+
+
+def launch_corrected_from(note):
+    """The launch date the IGS file gives where registry/launch_corrections.csv replaced it, else ""."""
+    found = _CORRECTED_FROM.search(note) if isinstance(note, str) else None
+    return found.group(1) if found else ""
 
 
 def launch_name(note):

@@ -95,6 +95,12 @@ def test_override_wins_and_both_block_figures_are_named():
     assert row["value"] == "low" and evidence(row)["inputs"]["design_life"]["years"] == 20
 
 
+def test_a_corrected_launch_date_is_not_credited_to_the_igs_file():
+    sources = {svn: evidence(row)["inputs"]["launch"]["source"] for svn, row in rows(golden_inputs(REGISTRY_DIR)).items() if svn in ("I004", "I005")}
+    assert sources["I004"].startswith("registry/launch_corrections.csv") and "2015-03-08" in sources["I004"]
+    assert sources["I005"] == "IGS satellite metadata file via registry/satellites.csv"
+
+
 def test_missing_or_future_launch_is_no_data():
     for launch in ("", "2027-01-01"):
         assert rows(inputs(launch))["E210"]["value"] == "no data"

@@ -29,7 +29,7 @@ from evidence.igs_metadata import OPEN_END, block_rows, read_metadata, sinex_tim
 from evidence import news, recent_launches
 from evidence.registry_changes import (change_report, describe_satellite_changes, describe_signal_id_changes,
                                       registry_findings, BRACKETED, signal_row_tuple)
-from evidence.registry_tables import (LAUNCHED_WORDS_FORMAT, LAUNCH_DATE_NOT_READ, LAUNCH_NOTE_FORMAT,
+from evidence.registry_tables import (CORRECTED_LAUNCH_FORMAT, LAUNCHED_WORDS_FORMAT, LAUNCH_DATE_NOT_READ, LAUNCH_NOTE_FORMAT,
                                       constellation_names, read_table, tracked_list_in_step, write_table)
 from evidence.sources import IGS_SATELLITE_METADATA_URL, SPACE_TRACK_RECENT_LAUNCHES_URL
 from evidence.settings import SOURCE_CANDIDATES_FILE
@@ -75,7 +75,7 @@ def build_tables(text):
         plane, slot = place_now.get(svn, ("", ""))
         words = note[0].strip() if note else ""
         if fix := corrections.get(svn):   # replaces only the date it corrects, so it lapses once the IGS file changes
-            words = words.replace(f"Launched {fix['igs_date']};", f"Launched {fix['launched']} (IGS file: {fix['igs_date']});")
+            words = words.replace(f"Launched {fix['igs_date']};", CORRECTED_LAUNCH_FORMAT.format_map(fix) + ";")
         satellites.append([svn, constellations[svn[0]], block, cospar, catalogue_no,
                            signal_id_now.get(svn, ""), plane, slot, words])
     satellites.sort()

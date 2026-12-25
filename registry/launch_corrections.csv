@@ -1,2 +1,2 @@
-svn,name,igs_date,launched,source,source_link
-I004,IRNSS-1D,2015-03-08,2015-03-28,"ISRO, PSLV-C27 mission page; SATCAT and GCAT give the same day, and the IGS file dates its signal ID from it",https://www.isro.gov.in/mission_PSLV_C27.html
+svn,name,igs_date,launched,evidence,source,source_link
+I004,IRNSS-1D,2015-03-08,2015-03-28,operator,"ISRO, PSLV-C27 mission page (SATCAT and GCAT give the same day, and the IGS file dates its signal ID from it)",https://www.isro.gov.in/mission_PSLV_C27.html
