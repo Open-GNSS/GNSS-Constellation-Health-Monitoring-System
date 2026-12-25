@@ -53,7 +53,7 @@ def test_a_satellites_window_holds_the_scores_glossary_link_for_a_finger_and_the
     css = Path("ui/theme.css").read_text()
     kept = ":has(.tt-trigger:focus-visible:not(.calm-detail *), .tt-card a:focus:not(.calm-detail *))"
     assert f".calm-card{kept} :is(.calm-detail, .calm-scrim) {{ opacity: 0; visibility: hidden" in css
-    assert f".calm-card:focus-within:not({kept}) .tt:not(.calm-detail *) > .tt-card {{ visibility: hidden" in css
+    assert f".sat-card:focus-within:not({kept}) .tt:not(.calm-detail *) > .tt-card {{ visibility: hidden" in css
 
 
 def test_the_help_on_lost_clocks_links_the_two_sources_its_tooltip_no_longer_shows():

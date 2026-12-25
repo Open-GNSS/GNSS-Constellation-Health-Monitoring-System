@@ -576,7 +576,7 @@ button:focus-visible, [role="tab"]:focus-visible, summary:focus-visible, .tt-tri
 /* the keyboard on a tooltip inside a card, or a press on the link in it, keeps that tooltip and not the card's window over it; a
    click or tap on the card still opens the window, and then the tooltips of the card behind it stay shut */
 .calm-card:has(.tt-trigger:focus-visible:not(.calm-detail *), .tt-card a:focus:not(.calm-detail *)) :is(.calm-detail, .calm-scrim) { opacity: 0; visibility: hidden; pointer-events: none; }
-.calm-card:focus-within:not(:has(.tt-trigger:focus-visible:not(.calm-detail *), .tt-card a:focus:not(.calm-detail *))) .tt:not(.calm-detail *) > .tt-card { visibility: hidden; pointer-events: none; }
+.sat-card:focus-within:not(:has(.tt-trigger:focus-visible:not(.calm-detail *), .tt-card a:focus:not(.calm-detail *))) .tt:not(.calm-detail *) > .tt-card { visibility: hidden; pointer-events: none; }
 .sat-card { display: grid; gap: 10px; align-content: start; }
 .sat-head, .sat-sub { display: flex; align-items: center; gap: 10px; justify-content: space-between; }
 .sat-name { font-weight: 600; overflow-wrap: anywhere; }
