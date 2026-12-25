@@ -202,26 +202,6 @@ jobs:
           git push --quiet --set-upstream origin "$ALMANAC_BRANCH" \
             || { git pull --rebase --quiet origin "$ALMANAC_BRANCH" && git push --quiet origin "$ALMANAC_BRANCH"; }
 
-      # The facts a person approved in registry/, in their own outbox with the registry token: failing here never stops
-      # status or risk, but the job and its report still fail. Every batch is on the branch before it is sent.
-      - name: Write registry facts
-        id: facts
-        if: steps.status_decisions.outcome == 'success'
-        continue-on-error: true
-        run: |
-          save() {
-            git -C "$ALMANAC_BRANCH_DIR" add -- outbox ':!outbox/*/snapshot-cache/**'
-            git -C "$ALMANAC_BRANCH_DIR" diff --cached --quiet \
-              || git -C "$ALMANAC_BRANCH_DIR" commit --quiet -m "Almanac facts outbox after $1"
-            git -C "$ALMANAC_BRANCH_DIR" push --quiet --set-upstream origin "$ALMANAC_BRANCH" \
-              || { git -C "$ALMANAC_BRANCH_DIR" pull --rebase --quiet origin "$ALMANAC_BRANCH" \
-                   && git -C "$ALMANAC_BRANCH_DIR" push --quiet origin "$ALMANAC_BRANCH"; }
-          }
-          for command in build send-facts decide send-decider; do
-            python scripts/almanac_facts.py "$command" --outbox "$ALMANAC_BRANCH_DIR/outbox/facts" || { save "$command"; exit 1; }
-            save "$command"
-          done
-
       # Risk reads the immutable snapshot in the status decider's receipt, then follows the same durable loop.
       - name: Read latest_gnss.json from orbit-data
         if: steps.status_decisions.outcome == 'success'
@@ -290,6 +270,27 @@ jobs:
           git diff --cached --quiet || git commit --quiet -m "$MESSAGE"
           git push --quiet --set-upstream origin "$ALMANAC_BRANCH" \
             || { git pull --rebase --quiet origin "$ALMANAC_BRANCH" && git push --quiet origin "$ALMANAC_BRANCH"; }
+
+      # The facts a person approved in registry/, in their own outbox with the registry token: failing here never stops
+      # status or risk, but the job and its report still fail. After risk: a decision batch that could not be sent waits in
+      # the outbox all three share, and would stop risk's. Every batch is on the branch before it is sent.
+      - name: Write registry facts
+        id: facts
+        if: steps.status_decisions.outcome == 'success'
+        continue-on-error: true
+        run: |
+          save() {
+            git -C "$ALMANAC_BRANCH_DIR" add -- outbox ':!outbox/*/snapshot-cache/**'
+            git -C "$ALMANAC_BRANCH_DIR" diff --cached --quiet \
+              || git -C "$ALMANAC_BRANCH_DIR" commit --quiet -m "Almanac facts outbox after $1"
+            git -C "$ALMANAC_BRANCH_DIR" push --quiet --set-upstream origin "$ALMANAC_BRANCH" \
+              || { git -C "$ALMANAC_BRANCH_DIR" pull --rebase --quiet origin "$ALMANAC_BRANCH" \
+                   && git -C "$ALMANAC_BRANCH_DIR" push --quiet origin "$ALMANAC_BRANCH"; }
+          }
+          for command in build send-facts decide send-decider; do
+            python scripts/almanac_facts.py "$command" --outbox "$ALMANAC_BRANCH_DIR/outbox/facts" || { save "$command"; exit 1; }
+            save "$command"
+          done
 
       # One status per satellite, no number held twice, a source behind every value, counts as in the registry.
       - name: Check the record holds together

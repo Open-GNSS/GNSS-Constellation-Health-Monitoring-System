@@ -662,6 +662,8 @@ def test_registry_facts_never_stop_status_or_risk_and_always_report():
     assert "steps.facts.outcome != 'failure'" in text.split("Tell Healthchecks.io how almanac-write went")[1]
     risk = text.split("      - name: Build risk outbox")[1].split("      - name: ")[0]
     assert "facts" not in risk.split("run:")[0]
+    # the decider's outbox is shared: a facts decision that could not be sent would stop risk's, so facts go last
+    assert text.index("name: Send risk decisions") < text.index("name: Write registry facts") < text.index("name: Check the record")
 
 
 def test_only_a_record_that_holds_together_is_saved_as_the_copy_pages_fall_back_on(api, monkeypatch, tmp_path):
