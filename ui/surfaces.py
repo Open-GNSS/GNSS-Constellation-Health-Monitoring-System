@@ -218,7 +218,7 @@ def calm_tile(name, orbit="", score=None, slot="", slot_status="idle", weakest=N
     pips = "".join(_signal_pip(signal, SIGNAL_STATES) for signal in signals)
     kind = f' <span class="muted">{escape(orbit)}</span>' if orbit else ""
     # the face gives the reason for its number; the sentence it stands in for stays in the card's summary
-    said = escape(_sentence_words(scored["why"])) if scored and scored["by"] in ("dependability", "silent") else one_sentence
+    said = escape(_sentence_words(scored["why"])) if scored and scored["by"] in ("dependability", "silent", "no data") else one_sentence
     sentence = f'<div class="sat-sentence calm-clamp-2">{said}</div>' if said else ""
     sections = []
     if one_sentence:

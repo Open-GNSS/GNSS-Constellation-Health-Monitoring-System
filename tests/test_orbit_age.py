@@ -268,13 +268,13 @@ def test_broadcast_health_accuracy_and_system_times_show_and_unhealthy_satellite
     irnss_1c = next(row for row in BROADCAST_GAP["satellites"] if row["satellite"] == "IRNSS-1C")
 
     assert "Broadcast health" in body and "Broadcast accuracy" in body
-    assert "healthy</b>" in body and "unhealthy (code 130)" in body and "silent: no navigation message" in body
+    assert "healthy</b>" in body and "unhealthy (code 130)" in body and "no navigation message" in body
     assert "2.0 m" in body and "3.1 m" in body
     assert "System times from the IGS daily broadcast file: GPS−UTC -1.86 ns · Galileo−GPS -0.32 ns · 18 leap seconds" in body
     assert (
         "Broadcasting unhealthy: IRNSS-1C (I03). From the IGS broadcast file of 25 Oct; "
         "work in progress, not yet part of the score.", "warn") in posted
-    assert ("Silent: no navigation message: IRNSS-1D (I04).", "warn") in posted
+    assert ("No navigation message: IRNSS-1D (I04).", "warn") in posted
     assert "Broadcast health unhealthy (code 130)Broadcast accuracy 3.1 m" in _words(orbit_age.tag(
         BROADCAST_ROWS[1], status=irnss_1c))
 

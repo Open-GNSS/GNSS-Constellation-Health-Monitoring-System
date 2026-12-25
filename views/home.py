@@ -199,12 +199,16 @@ def _heat(system, index):
         kind, words = service_said.get(status, ("idle", status))
         if almanac_status.is_silent(sat):
             words = HEAT_SILENT
+        elif sat.get("no_data_says"):
+            words = sat["no_data_says"]
         elif fails and status == "unknown":   # no status, and its own message says unhealthy
             words = HEAT_SAYS[1]["bad"][1]
         return "drop" if fails else kind, words
     rows.append(row(in_service, [service(sat) for sat in sats], "usable"))
     says, said = HEAT_SAYS
-    rows.append(row(says, [aside if sat["group"] == "set aside" else said[sat.get("broadcast")] for sat in sats], "broadcast"))
+    rows.append(row(says, [aside if sat["group"] == "set aside" else
+                           ("idle", sat["no_data_says"]) if sat.get("no_data_says") else said[sat.get("broadcast")]
+                           for sat in sats], "broadcast"))
     match, matched = HEAT_MATCH
     # a satellite whose position is not judged has no check of ours for its flag to match
     def flag_match(sat):

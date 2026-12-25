@@ -3,7 +3,7 @@ from datetime import datetime, timezone
 
 from almanac import nanu
 from almanac import snapshot as almanac_snapshot
-from evidence.registry_tables import dashboard_registry_rows
+from evidence.registry_tables import dashboard_registry_rows, in_use
 from ui.overview_settings import (OPERATING_AS_OF_WORDS, OPERATING_NO_TIME_WORDS, OPERATING_NOT_READ_WORDS,
                                   OPERATING_NOT_REFRESHED_WORDS)
 
@@ -16,8 +16,8 @@ def inside(status):
 
 
 def is_silent(sat):
-    """Whether a satellite is shown as silent: no navigation message in the broadcast files (ui/data.py orbit_gap), and
-    neither set aside, nor marked not usable by its operator, nor testing, spare or retired, which each say more."""
+    """Whether a satellite is shown as silent: a source says it is in use, but the broadcast files hold no navigation
+    message from it (ui/system_summary.py), and it is neither set aside, nor marked not usable by its operator, nor testing, spare or retired, which each say more."""
     return (sat.get("broadcast") == "silent" and sat.get("group") != "set aside"
             and sat.get("operating_status") in (None, "in service", "unknown"))
 
@@ -123,6 +123,16 @@ def in_service_names(constellation, reading):
     identities = svns(constellation, snapshot)
     operating = almanac_snapshot.current(snapshot, "operating_status")
     return {name for name, svn in identities.items() if operating.get(svn, {}).get("value") == "in service"}
+
+
+def known_in_use(constellation, reading):
+    """Names a source accounts for: operating status in service or not usable, or listed in registry/in_use.csv. Only
+    one of these is called silent when no broadcast file holds a message from it. Any other is no data: that it should
+    be sending would be our assumption (the founder, 25 Dec 2026)."""
+    operating = almanac_snapshot.current(reading["snapshot"], "operating_status")
+    held = {name for name, svn in svns(constellation, reading["snapshot"]).items()
+            if operating.get(svn, {}).get("value") in ("in service", "not usable")}
+    return held | set(in_use(constellation))
 
 
 def combine(parts):

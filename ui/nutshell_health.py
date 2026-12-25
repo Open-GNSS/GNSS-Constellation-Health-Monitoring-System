@@ -93,7 +93,7 @@ def funnel(measured, result):
     says = ns.FUNNEL_SAYS
     tracked = [("ok", says["tracked"])] * len(columns)
     scored = ([("ok", says["scored"]) if s.get("score") is not None else
-               ("drop", ", ".join([says["no_score"], *(s.get("unjudged") or ())[1:]])) for s in sats]   # and why, when known
+               ("drop", s.get("no_data_says") or ", ".join([says["no_score"], *(s.get("unjudged") or ())[1:]])) for s in sats]   # and why, when known
               + [("drop", says["set_aside"])] * len(set_aside)
               + [("drop", says["new"].format(date=moving[n])) for n in columns[len(sats) + len(set_aside):]])
     gone = [("out", says["earlier"])] * (len(columns) - len(sats))

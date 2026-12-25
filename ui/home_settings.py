@@ -131,7 +131,7 @@ HOW = [
                                  ("Position not known, no score",
                                   "nothing to show it healthy, which is not a fault found")],
          "mark:warn"),
-        ("Silent: no navigation message", [("Means", "it is tracked, but neither the newest IGS daily broadcast file nor BKG's "
+        ("Silent: no navigation message", [("Means", "a source says it is in use, but neither the newest IGS daily broadcast file nor BKG's "
                                                      "real-time copy holds a navigation message from it, so a receiver "
                                                      "cannot use it; stations may still track its signal"),
                                           ("Counted?", "in the total, never healthy; it scores 0 and counts as not in "
@@ -141,7 +141,8 @@ HOW = [
          "mark:silent"),
         ("Not usable, by its operator", [("Means", "the operating status we hold for it says not usable"),
                                          ("Counted?", "in the total, never healthy")], "mark:no"),
-        ("No data", [("Means", "we hold no operating status for it, and it is not silent, or it is set aside"),
+        ("No data", [("Means", "we hold no operating status for it, or it is set aside. One with no "
+                                 "navigation message stays here, with no score, when no source says it is in use"),
                      ("Counted?", "in the total, never healthy; not a fault found")], "mark:none"),
         "Key health attributes",
         ("Orbit kept", [("Means", "the satellite is on the orbit it was placed in"),

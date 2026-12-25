@@ -31,7 +31,7 @@ def _when(epoch):
 
 
 _MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
-SILENT_WORDS = "Silent: no navigation message"   # nothing in the broadcast files; its carrier may still be tracked
+UNHEARD_WORDS = "No navigation message"   # nothing in the broadcast files; its carrier may still be tracked
 _REALTIME_SOURCE = BROADCAST_REALTIME_SOURCE[0]   # ui/data.py orbit_gap names the copy this way
 
 
@@ -161,7 +161,7 @@ def health_words(status):
     """(words, status) for one satellite's broadcast health; "unhealthy" only where a non-zero code means it."""
     health = (status or {}).get("health")
     if health is None and (status or {}).get("silent"):
-        return SILENT_WORDS.lower(), "idle"
+        return UNHEARD_WORDS.lower(), "idle"
     if health is None:
         missing = (status or {}).get("note") == NOT_IN_FILE
         return ("not in the IGS broadcast file", "idle") if missing else ("-", "idle")
@@ -173,21 +173,19 @@ def health_words(status):
     return f"unhealthy (code {health})", "bad"
 
 
-def silent_words(status, day):
-    """"Silent, in no IGS daily file since 10 Dec": since when, as far as the daily files we hold say
+def unheard_words(status, day):
+    """"in no IGS daily file since 10 Dec": since when, as far as the daily files we hold say
     (scripts/orbit_record_gap.py add_last_heard); without those, the one file it was looked for in. It names the file
     because the real-time copy may have heard it since, on a day whose daily file is not out. day: the check's."""
     if last := _day_words(status.get("last_heard")):
-        since = f"in no IGS daily file since {last}"
-    elif first := _day_words(status.get("watched_from")):
-        since = f"in no IGS daily file since {first} or earlier"
-    else:
-        since = f"not in the IGS daily file of {_day_words(day) or 'the day'}"
-    return f"Silent, {since}"
+        return f"in no IGS daily file since {last}"
+    if first := _day_words(status.get("watched_from")):
+        return f"in no IGS daily file since {first} or earlier"
+    return f"not in the IGS daily file of {_day_words(day) or 'the day'}"
 
 
-def silent_sources(gap, letter):
-    """[(words, None)]: the files a silent satellite was looked for in, each with how new it is."""
+def unheard_sources(gap, letter):
+    """[(words, None)]: the files a satellite with no message was looked for in, each with how new it is."""
     out = [(f"IGS daily file of {_day_words(gap.get('day')) or 'the day'}", None)]
     if (gap.get("broadcast_source") or {}).get(letter) == _REALTIME_SOURCE:
         out.append((f"{_REALTIME_SOURCE}, newest message {broadcast_when(gap['broadcast_newest'][letter])}", None))
@@ -246,7 +244,7 @@ def _unhealthy_notice(gap, rows):
 
 
 def _missing_notice(gap, rows):
-    """The notice shown when any satellite of this constellation is silent (ui/data.py orbit_gap)."""
+    """The notice shown when no broadcast file holds a message from a satellite of this constellation (ui/data.py orbit_gap)."""
     if not isinstance(gap, dict):
         return None
     statuses = _status_by_satellite(gap)
@@ -254,7 +252,7 @@ def _missing_notice(gap, rows):
              for row in rows if (statuses.get(row["satellite"]) or {}).get("silent")]
     if not names:
         return None
-    return f"{SILENT_WORDS}: {', '.join(names)}."
+    return f"{UNHEARD_WORDS}: {', '.join(names)}."
 
 
 def _system_times_html(gap):

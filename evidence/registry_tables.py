@@ -13,6 +13,7 @@ from evidence.registry_settings import (
     REGISTRY_DASHBOARD_SATELLITES_FILE,
     REGISTRY_DASHBOARD_SYSTEMS_FILE,
     REGISTRY_CLOCK_RECORD_FILE,
+    REGISTRY_IN_USE_FILE,
     REGISTRY_DIR,
     REGISTRY_DASHBOARD_TRACKED_SYSTEMS,
     REGISTRY_SATELLITES_FILE,
@@ -162,6 +163,12 @@ def clock_record(constellation):
     lost = [row for row in read_table(REGISTRY_CLOCK_RECORD_FILE) if member(row["svn"])]
     launched = sum(member(svn) for svn in registry)
     return (lost, launched) if lost else None
+
+
+def in_use(constellation):
+    """{satellite name: its row of in_use.csv}: those a named source says are still in use."""
+    member, _ = _membership(constellation)
+    return {row["name"]: row for row in read_table(REGISTRY_IN_USE_FILE) if member(row["svn"])}
 
 
 def dashboard_satellites(constellation):

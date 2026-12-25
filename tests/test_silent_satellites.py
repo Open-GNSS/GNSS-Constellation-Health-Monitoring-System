@@ -125,8 +125,7 @@ def test_beidou_test_satellites_are_known_by_their_block():
 
 
 def test_a_silent_satellites_own_score_is_0_and_says_why():
-    """BeiDou-3S M1S read 100 while no broadcast file held it."""
-    why = {"BeiDou-3S M1S": ("Silent: no navigation message", [("IGS daily file of 22 Dec", None)])}
+    why = {"BeiDou-3S M1S": ("silent", "Silent: no navigation message", [("IGS daily file of 22 Dec", None)])}
     read = satellite_score.readings("BeiDou-3 MEO", {"BeiDou-3S M1S": 100.0, "BeiDou-3 M1": 100.0}, {"snapshot": None},
                                     None, why)
     assert (read["BeiDou-3S M1S"]["score"], read["BeiDou-3S M1S"]["by"]) == (0.0, "silent")
@@ -142,7 +141,7 @@ def test_a_silent_satellites_own_score_is_0_and_says_why():
     ({"last_heard": None, "watched_from": "2026-10-24"}, "in no IGS daily file since 24 Oct or earlier"),
 ])
 def test_since_when_says_only_what_the_files_support(row, words):
-    assert orbit_age.silent_words({"silent": True, **row}, "2026-12-22") == f"Silent, {words}"
+    assert orbit_age.unheard_words({"silent": True, **row}, "2026-12-22") == words
 
 
 def test_the_finding_names_the_silent_and_the_not_usable_apart():
@@ -223,3 +222,69 @@ def test_the_finding_counts_the_satellites_in_either_file_without_naming_one():
 def test_the_score_rule_in_the_library_says_a_silent_satellite_scores_0():
     from ui import risk_rules_settings
     assert "silent" in dict(risk_rules_settings.SCORE_ROWS)["Score"]
+
+
+# The founder, 25 Dec: "if no sources confirm they are still operational or are being used then that should be displayed
+# as no data. No assumptions". Silent is said only of a satellite a named source says is in use.
+
+def _summary(monkeypatch, name, sats, statuses):
+    """system_summary.summary() of satellites the daily file holds no message from, with these operating statuses."""
+    rows = [{"satellite": sat, "signal_id": signal, "health": 0 if heard else None, "silent": not heard,
+             "last_heard": None if heard else "2026-11-21"} for sat, signal, heard in sats]
+    monkeypatch.setattr(system_summary, "judged_by_plane", lambda _: False)
+    monkeypatch.setattr(system_summary, "_slot_satellites", lambda result: [
+        {"name": sat, "group": "GEO", "score": 95.0, "state": "", "ok": True, "parts": {}, "orbit": True, "station": True}
+        for sat, _, _ in sats])
+    monkeypatch.setattr(system_summary, "_burn_record", lambda *_: None)
+    monkeypatch.setattr(system_summary, "listed_slots", lambda *_: [])
+    identities = almanac_status.svns(name, None)
+    snapshot = {"satellites": [], "current": [], "as_of": {}}
+    monkeypatch.setattr(system_summary.almanac_snapshot, "read_for_page",
+                        lambda: {"snapshot": snapshot, "live": True, "error": None})
+    current = {identities[sat]: {"value": value} for sat, value in statuses.items()}
+    monkeypatch.setattr(system_summary.almanac_snapshot, "current",
+                        lambda _, kind: current if kind == "operating_status" else {})
+    gap = {"day": "2026-12-22", "satellites": rows, "broadcast_newest": {rows[0]["signal_id"][0]: "2026-12-22"}}
+    return system_summary.summary(name, {"rows": []}, gap)
+
+
+def test_one_no_source_says_is_in_use_is_no_data_and_costs_nothing(monkeypatch):
+    whole = _summary(monkeypatch, "GLONASS", [("COSMOS 2514", "R17", True), ("COSMOS 2433", "R25", False)],
+                     {"COSMOS 2514": "in service"})
+    heard, unheard = whole["sats"]
+    assert unheard["broadcast"] is None and unheard["score"] is None and not unheard["ok"]
+    assert (whole["silent"], whole["unknown"], whole["usable"]) == (0, 1, (1, 1))
+    assert unheard["no_data_says"] == "No data: no source says it is in use. In no IGS daily file since 21 Nov"
+    read = whole["readings"]["COSMOS 2433"]
+    assert read["by"] == "no data" and read["score"] is None and read["orbit"] == 95.0 and heard["score"] == 95.0
+
+
+def test_one_a_source_says_is_in_use_is_silent_and_lowers_the_score(monkeypatch):
+    whole = _summary(monkeypatch, "NavIC", [("IRNSS-1B", "I02", True), ("IRNSS-1C", "I03", False), ("IRNSS-1D", "I04", False)],
+                     {"IRNSS-1B": "in service"})
+    _, messaging, retired = whole["sats"]
+    assert messaging["broadcast"] == "silent" and messaging["score"] == 0.0 and whole["usable"] == (1, 2)
+    assert retired["broadcast"] is None and retired["score"] is None   # ISRO: not operational
+    assert any("isro.gov.in" in (link or "") for _, link in whole["readings"]["IRNSS-1C"]["sources"])
+
+
+def test_one_our_own_status_holds_in_service_is_silent_when_it_stops(monkeypatch):
+    whole = _summary(monkeypatch, "GLONASS", [("COSMOS 2514", "R17", True), ("COSMOS 2433", "R25", False)],
+                     {"COSMOS 2514": "in service", "COSMOS 2433": "in service"})
+    assert whole["silent"] == 1 and whole["usable"] == (1, 2)
+
+
+def test_every_satellite_listed_as_in_use_is_tracked_and_names_its_source():
+    from evidence.registry_tables import in_use
+    assert set(in_use("NavIC")) == {"IRNSS-1C", "IRNSS-1E", "IRNSS-1F", "IRNSS-1G"}   # 1D is not operational
+    assert all(row["source_name"] and row["source_link"].startswith("https://www.isro.gov.in/") for row in in_use("NavIC").values())
+    assert not in_use("GLONASS") and not in_use("BeiDou-3")
+
+
+def test_home_says_why_a_satellite_is_no_data():
+    from views import home
+    sats = [{**_sat(), "name": "A", "score": 90.0, "state": "", "ok": True, "parts": {}},
+            {**_sat("unknown", None), "name": "B", "score": None, "state": "", "ok": False, "parts": {}, "no_data_says": "No data: why"}]
+    whole = {"name": "GLONASS", "sats": sats, "burn_record": None, "checked": 1, "in_file": 1, "flagged_healthy": 1,
+             **system_summary._measures(sats, "GLONASS")}
+    assert home._heat(whole, 0).count("No data: why") >= 2   # in service, and says healthy

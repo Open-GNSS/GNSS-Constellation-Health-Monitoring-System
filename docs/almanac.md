@@ -84,10 +84,11 @@ says how old the status is ("Operating status as of 06:41 UTC", or "Operating st
 satellite's card shows its status, why, and the source. Each constellation's score is scaled by its share in service
 and not silent, out of those in service, not usable and silent (`ui/almanac_status.py` `counts_in_service`), said as
 "4 of 7 satellites". Outside that share: no data, set aside in a graveyard orbit, still moving to its slot, and flown as a
-test (`evidence/registry_settings.py` `REGISTRY_TEST_BLOCKS`). **Silent** (`ui/data.py` `orbit_gap`) is a tracked satellite
-with no navigation message in the newest IGS daily broadcast file, which held its constellation, nor in BKG's real-time
+test (`evidence/registry_settings.py` `REGISTRY_TEST_BLOCKS`). **Silent** (`ui/data.py` `orbit_gap`) is a satellite a
+source says is in use (operating status in service or not usable, or a row in `registry/in_use.csv`) with no navigation message in the newest IGS daily broadcast file, which held its constellation, nor in BKG's real-time
 copy; with no real-time copy of its constellation to read, the daily file says so alone while it is at most 3 days old. A
-file that is late, unreadable or a few hours long makes no satellite silent. A silent satellite scores 0 itself. The daily
+file that is late, unreadable or a few hours long makes no satellite silent. A silent satellite scores 0 itself. One with no
+navigation message that no source says is in use is no data: no score, and outside the share. The daily
 check says since when, from the archived daily checks (`last_heard`, `watched_from`). Home says the count
 once, in one line and a bar of five parts (in service and healthy, in service and not, silent, not usable, no data); each
 constellation's card has the same five parts with the same marks, the amber one's reasons named after it. With no

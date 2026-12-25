@@ -59,6 +59,11 @@ REGISTRY_LEFT_OUT_COLUMNS = ["svn", "name", "reason", "source"]
 # constellation's page shows the count beside its clock score, which judges only today's satellites.
 REGISTRY_CLOCK_RECORD_FILE = "clock_record.csv"
 REGISTRY_CLOCK_RECORD_COLUMNS = ["svn", "name", "what", "when", "source_name", "source_link"]
+# Kept by hand: satellites a named source says are still in use although our operating status does not know them. Only
+# these, and those our operating status holds in service or not usable, are called silent when no broadcast file holds a
+# message from them; any other is no data (ui/system_summary.py).
+REGISTRY_IN_USE_FILE = "in_use.csv"
+REGISTRY_IN_USE_COLUMNS = REGISTRY_CLOCK_RECORD_COLUMNS
 NEW_ON_DASHBOARD_DAYS = 30  # a tracked satellite is shown as "new" on the dashboard for this many days
 
 # Built from the General Catalog of Artificial Space Objects (GCAT): owner and status per satellite.
