@@ -26,7 +26,7 @@ def private_celestrak_copy(monkeypatch, tmp_path):
     monkeypatch.setattr(broadcast_live, "_held", None)   # no test sees another's copy, nor this machine's
     monkeypatch.setattr(broadcast_live, "_tried", None)
     monkeypatch.setattr(broadcast_live, "_files", {})
-    monkeypatch.setattr(data, "orbit_gap", lambda: {})
+    monkeypatch.setattr(data, "orbit_gap", lambda: {"satellites": []})   # read, and it holds no satellite
     monkeypatch.setattr(data, "fitted_orbits", lambda: {})
     monkeypatch.setattr(data, "fit_accuracy", lambda: {})
     monkeypatch.setattr(data, "signals_heard", lambda: {})

@@ -23,7 +23,7 @@ from pathlib import Path
 
 import requests
 
-from analysis.broadcast_orbit import FIT, newest_health, read_messages
+from analysis.broadcast_orbit import FIT, HEARD_WITHIN, newest_health, read_messages
 from evidence.settings import BROADCAST_HOURLY_SOURCE, BROADCAST_REALTIME_SOURCE
 
 LOG = logging.getLogger(__name__)
@@ -94,7 +94,7 @@ def _refresh(now, before):
 
 def read(now, before):
     """(the answer statuses() describes, when it was read) from the four files. For a file that cannot be read now, the
-    messages it gave last time count, or, where this process has none, what `before` says of those two days."""
+    messages it gave last time count, or, where this process has none, what `before` says."""
     today, yesterday = now.date(), now.date() - timedelta(days=1)
     addresses = [(day, source, source[1].format(year=day.year, doy=day.timetuple().tm_yday))
                  for day in (yesterday, today) for source in (BROADCAST_HOURLY_SOURCE, BROADCAST_REALTIME_SOURCE)]
@@ -104,20 +104,25 @@ def read(now, before):
         answered = list(pool.map(_file, [address for _, _, address in addresses]))
     # with no file of today read, nothing here is news: the copy held keeps its age
     new = any(read_it and day == today for (day, _, _), read_it in zip(addresses, answered))
-    copies, whole = {}, []
-    for (_, source, address), read_it in zip(addresses, answered):
+    clock = now.astimezone(timezone.utc).replace(tzinfo=None)
+    copies, whole, end = {}, [], clock   # end: the clock, until today's hourly file gives its own
+    for (day, source, address), read_it in zip(addresses, answered):
         if read_it or (new and address in _files):
             name = address.rsplit("/", 1)[1]
             copies[name] = _files[address]
             if source is BROADCAST_HOURLY_SOURCE:
                 whole.append(name)
+                end = None if day == today else end
     found, judged = newest_health({name: messages for name, (_, _, messages) in copies.items()},
-                                  now.astimezone(timezone.utc).replace(tzinfo=None), whole)
+                                  clock, whole, end)
     for row in found.values():
         row["sha256"] = copies[row["file"]][1] if row["file"] else None
     if len(copies) < len(addresses):
         for signal_id, row in before[0]["statuses"].items():
-            if row["newest"].date() >= yesterday and (signal_id not in found or row["newest"] > found[signal_id]["newest"]):
+            # What the last reading heard holds, for the hours a reading may be served past the day a message counts.
+            ours = found.get(signal_id)
+            if row["newest"] > clock - HEARD_WITHIN - OLDEST and (
+                    not ours or row["newest"] > ours["newest"] or (ours["health"] is None and row["health"] is not None)):
                 found[signal_id] = row
         # The file not read may be the one that heard a satellite, so none is newly called silent.
         heard = {signal_id[0] for signal_id in found}

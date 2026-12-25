@@ -12,6 +12,13 @@ import streamlit as st
 from almanac import snapshot as almanac_snapshot
 from ui import data, home_data, satellite_score, system_summary
 
+NO_CHECK_SAYS = ("The daily check of the satellites' broadcast messages could not be read, so there is no data to score. "
+                 "Reload the page in a minute or two.")
+
+
+class NoDailyCheck(ValueError):
+    """This process has never read the daily broadcast check (ui.data.orbit_gap)."""
+
 
 def frozen(params):
     """The reader's limits (only those moved off their defaults) as a hashable key; None or {} for the defaults."""
@@ -25,8 +32,12 @@ def _summary(name, window_days, params, hour_key, fetched_key, checked_key, snap
 
 def summary(name, window_days, params=None):
     """ui.system_summary.summary() of one part, for this time range and these limits: the score, its parts, the counts
-    and each satellite's checks. The only way a page gets them."""
+    and each satellite's checks. The only way a page gets them. Raises NoDailyCheck, in words for the page, while
+    there is no daily broadcast check: counted without it, five of the six scores move."""
+    gap = data.orbit_gap()
+    if not gap:
+        raise NoDailyCheck(NO_CHECK_SAYS)
     snapshot = almanac_snapshot.read_for_page()["snapshot"] or {}
     loss = satellite_score.published_loss(name) or {}
-    return _summary(name, window_days, frozen(params), *home_data.keys(data.orbit_gap()), snapshot.get("version"),
+    return _summary(name, window_days, frozen(params), *home_data.keys(gap), snapshot.get("version"),
                     loss.get("made"))

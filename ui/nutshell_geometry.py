@@ -14,10 +14,10 @@ from datetime import date, datetime, timedelta, timezone
 from html import escape
 
 import numpy as np
-import requests
 import streamlit as st
 import streamlit.components.v1 as components
 
+from data import last_good
 from ui import geometry_settings as gs
 from ui import nutshell, palette, tooltip
 from ui import nutshell_settings as ns
@@ -31,13 +31,10 @@ _COMPASS = re.compile(r"^((North|South|East|West)ernmost|Capital|.*[Cc]ontrol ([
 _MASK_TIP = 0
 
 
-@st.cache_data(ttl=ns.COVERAGE_READ_EVERY_SECONDS, show_spinner=False)
 def read(file):
-    """The coverage JSON for `file`, or None when GitHub does not answer or the body is not JSON."""
-    try:
-        return requests.get(ns.COVERAGE_URL.format(file=file), timeout=8).json()
-    except (requests.RequestException, ValueError, TypeError):
-        return None
+    """The coverage JSON for `file`, the last good copy when GitHub does not answer, or None when there is none: not
+    made yet, or never read by this process."""
+    return last_good.read(ns.COVERAGE_URL.format(file=file), ns.COVERAGE_READ_EVERY_SECONDS, may_be_missing=True)
 
 
 def newest(name, today):

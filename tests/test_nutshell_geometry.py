@@ -8,6 +8,7 @@ from datetime import date, datetime, timezone
 import pytest
 
 from analysis.dop_calculations import assess_dop_quality
+from data import last_good
 from ui import nutshell_geometry as ng
 from ui import nutshell_settings as ns
 
@@ -155,8 +156,7 @@ def test_pct_and_short_name():
 
 @pytest.fixture(autouse=True)
 def _clear_read_cache():
-    if hasattr(ng.read, "clear"):
-        ng.read.clear()
+    last_good.clear()
 
 def _svg_text(html):
     """The drawn svg behind a picture's data-URI images, for checks on what a picture says."""

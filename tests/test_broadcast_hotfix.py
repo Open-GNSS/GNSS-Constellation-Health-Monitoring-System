@@ -5,6 +5,9 @@ import json
 from datetime import date, timedelta
 from pathlib import Path
 
+import requests
+
+from data import last_good
 from ui import palette
 from ui import system_summary
 
@@ -27,7 +30,7 @@ class _Reply:
 
     def raise_for_status(self):
         if self.status_code >= 400:
-            raise __import__("requests").HTTPError(str(self.status_code))
+            raise requests.HTTPError(str(self.status_code))
 
     def json(self):
         if self._payload is None:
@@ -39,7 +42,7 @@ def _fresh_data_module():
     from ui import data as dashboard_data
 
     dashboard_data = importlib.reload(dashboard_data)
-    dashboard_data._published_gap.clear()
+    last_good.clear()
     return dashboard_data
 
 
@@ -58,7 +61,7 @@ def _orbit_gap_from_fixtures(monkeypatch, daily_json, realtime_rinex=None):
             return _Reply(404) if compressed is None else _Reply(200, content=compressed)
         raise AssertionError(url)
 
-    monkeypatch.setattr(dashboard_data.requests, "get", get)
+    monkeypatch.setattr(requests, "get", get)
     return dashboard_data, dashboard_data.orbit_gap()
 
 
@@ -145,7 +148,7 @@ def test_just_after_midnight_yesterdays_copy_keeps_satellites_from_reading_silen
         text = one_record if today_tag in url else full
         return _Reply(200, content=gzip.compress(text.encode("ascii")))
 
-    monkeypatch.setattr(dashboard_data.requests, "get", get)
+    monkeypatch.setattr(requests, "get", get)
     gps = [row for row in dashboard_data.orbit_gap()["satellites"] if (row.get("signal_id") or "").startswith("G")]
     assert len(gps) == 32 and all(row["health"] == 0 for row in gps)
 
