@@ -38,7 +38,7 @@ HEAT_ROWS = {
 }
 # The station row's words for one that is in its deadband: the check also asks its longitude drift for a score of 80.
 HEAT_DRIFTING = "in its longitude deadband, but scores below 80 of 100 for longitude drift"
-# The broadcast rows: what the satellite says of itself in its broadcast (BKG's real-time copy, else the IGS daily file), and whether that matches our count.
+# The broadcast rows: what the satellite says of itself in its broadcast (BKG's live copies, else the IGS daily file), and whether that matches our count.
 # The heat map's weight column: its head, and what the two rows outside the score say there.
 HEAT_WEIGHT_HEAD = "Weight in score"
 HEAT_MEASURE = {"clock_steady": "clock"}   # a row's key where the score names that measure differently
@@ -155,7 +155,7 @@ HOW = [
                         ("In the score", "it scales the measured score by the share in service: in service over in "
                                          "service and not usable; a satellite with no data is in neither")], "power"),
         ("Says healthy", [("Means", "the broadcast health flag each satellite sends about itself"),
-                          ("From", "BKG's real-time copy of the broadcast messages, read every 20 minutes (the IGS daily file where it has none)"),
+                          ("From", "BKG's hourly and real-time copies of the broadcast messages, read every 20 minutes (the IGS daily file where they have none)"),
                           ("In the score", "shown on an opened card, not multiplied into the score")], "broadcast"),
         ("Flag matches our check", [("Means", "the operator's flag says healthy exactly where our orbit check does"),
                                     ("Why it matters", "where they differ, one of the two needs a closer look")],
@@ -192,7 +192,7 @@ HOW = [
     ]),
     ("calculator", "How", [
         ("Two sources, never mixed", ["orbit and station: public tracking records from CelesTrak and Space-Track",
-                                      "clock: the IGS daily broadcast file; flag: BKG's real-time copy",
+                                      "clock: the IGS daily broadcast file; flag: BKG's hourly and real-time copies",
                                       "where the two disagree, the flag matches our check row of an opened card shows it"], "database"),
         ("Counted ahead", ["Home's counts are made when the orbit data changes, and at least every 8 hours", "the headline says when they were made"],
          "hourglass"),

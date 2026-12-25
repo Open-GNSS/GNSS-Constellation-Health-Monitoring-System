@@ -25,6 +25,7 @@ def private_celestrak_copy(monkeypatch, tmp_path):
     monkeypatch.setattr(broadcast_live, "SAVED", tmp_path / "broadcast_live.json")
     monkeypatch.setattr(broadcast_live, "_held", None)   # no test sees another's copy, nor this machine's
     monkeypatch.setattr(broadcast_live, "_tried", None)
+    monkeypatch.setattr(broadcast_live, "_files", {})
     monkeypatch.setattr(data, "orbit_gap", lambda: {})
     monkeypatch.setattr(data, "fitted_orbits", lambda: {})
     monkeypatch.setattr(data, "fit_accuracy", lambda: {})
