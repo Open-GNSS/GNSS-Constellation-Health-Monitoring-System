@@ -136,6 +136,7 @@ RUSSIA_KEY_POINTS = {
 # GEO satellites (inclination ~5°): 32.5°E, 83°E, 131.5°E
 # GEO satellites (inclination ~29-30°): 55°E (2 sats), 111.75°E (2 sats)
 NAVIK_SERVICE_REQUIREMENTS = {
+    "IRNSS-1A": {"longitude": 55.0, "inclination": 29.0},      # IGSO: "at 55 deg East longitude with 29 deg inclination", https://www.isro.gov.in/IRNSS_1A.html
     "IRNSS-1B": {"longitude": 55.0, "inclination": 29.0},      # GEO
     "IRNSS-1C": {"longitude": 83.0, "inclination": 5.0},       # GEO
     "IRNSS-1D": {"longitude": 111.75, "inclination": 30.0},    # GEO

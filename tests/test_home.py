@@ -314,8 +314,9 @@ def test_a_second_visit_in_the_same_hour_does_not_count_a_constellation_again(mo
 def test_a_satellite_flagged_unhealthy_or_missing_from_the_broadcast_is_not_counted_healthy():
     """Galileo once read 32 of 32 healthy with E09, E14 and E18 flagging themselves unhealthy and E01, E22 silent."""
     result = data.load("NavIC")
-    names = [str(name) for name in result["health"]["Satellite"]][:3]
+    names = [str(name) for name in result["health"]["Satellite"]]
     gap = {"day": "2026-11-13", "satellites": [
+        *({"satellite": name, "signal_id": "I09", "health": 0} for name in names[3:]),
         {"satellite": names[0], "signal_id": "I01", "health": 0},
         {"satellite": names[1], "signal_id": "I02", "health": 130},
         {"satellite": names[2], "signal_id": "I03", "health": None, "note": "not in the day's broadcast file"}]}
