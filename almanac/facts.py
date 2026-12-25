@@ -8,7 +8,7 @@ from typing import Callable, NamedTuple
 
 from almanac import settings, snapshot as almanac_snapshot
 from evidence.registry_settings import (REGISTRY_BUS_BUDGETS_FILE, REGISTRY_DASHBOARD_SATELLITES_FILE,
-                                        REGISTRY_DECLARED_USE_FILE, REGISTRY_DESIGN_LIFE_FILE,
+                                        REGISTRY_DECLARED_USE_FILE, REGISTRY_DESIGN_LIFE_FILE, REGISTRY_HELD_LONGITUDES_FILE,
                                         REGISTRY_LAUNCH_CORRECTIONS_FILE, REGISTRY_SATELLITES_FILE,
                                         REGISTRY_SIGHTINGS_FILE)
 from evidence.registry_tables import launch_corrected_from, launch_date, read_table
@@ -77,6 +77,15 @@ def design_lives(satellites, sightings, blocks, budgets, dashboard):
                    {**shared, "years": years, "source": override["source_name"], "file": f"registry/{REGISTRY_BUS_BUDGETS_FILE}"})
 
 
+def held_longitudes(table):
+    """The longitude each regional satellite is held at. Pages build their targets from the same table when they start
+    (config/config.py), before any network read; the check after every update compares the two."""
+    for row in table:
+        yield (row["svn"], settings.HELD_LONGITUDE_SOURCE, f"{float(row['longitude_deg']):g}",
+               _midnight(datetime.strptime(row["when"], "%d %b %Y").date()),
+               {"file": f"registry/{REGISTRY_HELD_LONGITUDES_FILE}", **row})
+
+
 FACTS = {
     settings.DECLARED_USE_KIND: Fact((REGISTRY_DECLARED_USE_FILE,), declared_use, ("REGISTRY_DECLARED_USE_FILE",)),
     settings.LAUNCH_KIND: Fact((REGISTRY_SATELLITES_FILE, REGISTRY_SIGHTINGS_FILE, REGISTRY_LAUNCH_CORRECTIONS_FILE), launches,
@@ -84,6 +93,7 @@ FACTS = {
     settings.DESIGN_LIFE_KIND: Fact((REGISTRY_SATELLITES_FILE, REGISTRY_SIGHTINGS_FILE, REGISTRY_DESIGN_LIFE_FILE,
                                      REGISTRY_BUS_BUDGETS_FILE, REGISTRY_DASHBOARD_SATELLITES_FILE), design_lives,
                                     ("REGISTRY_DESIGN_LIFE_FILE", "REGISTRY_BUS_BUDGETS_FILE")),
+    settings.HELD_LONGITUDE_KIND: Fact((REGISTRY_HELD_LONGITUDES_FILE,), held_longitudes, ("REGISTRY_HELD_LONGITUDES_FILE",)),
 }
 
 

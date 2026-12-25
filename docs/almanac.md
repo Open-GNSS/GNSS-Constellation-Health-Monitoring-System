@@ -5,7 +5,8 @@ Cloudflare D1 database `almanac`, behind one Worker, `opengnss-almanac` (`cloudf
 `https://almanac.opengnss.org`. The schema is [`cloudflare/almanac/migrations/0001_core.sql`](../cloudflare/almanac/migrations/0001_core.sql);
 read its comments first. Migration [`0002_risk.sql`](../cloudflare/almanac/migrations/0002_risk.sql) adds risk for satellites, planes and constellations;
 [`0003_declared_use.sql`](../cloudflare/almanac/migrations/0003_declared_use.sql) adds what a source declares a satellite is used for;
-[`0004_launch_and_life.sql`](../cloudflare/almanac/migrations/0004_launch_and_life.sql) adds its launch day and design life.
+[`0004_launch_and_life.sql`](../cloudflare/almanac/migrations/0004_launch_and_life.sql) adds its launch day and design life;
+[`0005_held_longitude.sql`](../cloudflare/almanac/migrations/0005_held_longitude.sql) adds the longitude it is held at.
 
 - **Engines write assertions** (what a source said or we measured). **The decider writes decisions** (what we hold,
   the rule that chose it, and every assertion it used, beat, or was confirmed or contradicted by).
@@ -23,7 +24,7 @@ read its comments first. Migration [`0002_risk.sql`](../cloudflare/almanac/migra
 | Identity sync (token `registry`) | `.github/workflows/almanac-status.yml`, first in every run (after each RINEX check, and by hand): the only identity writer | constellations, planes, slots, blocks, launches, satellites, their PRN, NORAD and COSPAR identifiers, slot periods (only when a slot changed), and the sources. A NORAD or COSPAR number first learned is held from launch; a corrected one is a new dated row. A satellite's block and launch are fixed once written: changing them is a migration | `almanac/identity.py`, `scripts/almanac_identity.py` |
 | Status engine (token `status`) | `.github/workflows/almanac-status.yml`: after each successful RINEX check, and when the clock's watchdog starts it | `operating_status` and `lifecycle_phase` assertions for every tracked satellite, from the sources below | `almanac/status.py`, `scripts/almanac_status.py` |
 | Risk engine (token `risk`) | the same job, after the status decider receipt | projected `risk` assertions for tracked satellites, every registry plane and constellation, including the evidence behind each finding | `almanac/risk.py`, `scripts/almanac_risk.py` |
-| Registry facts (token `registry`) | the same job, just before status is decided, and when `registry/` changes on `main` | What ISRO's list says a satellite is used for (`declared_use`), its launch day (`launch_date`) and its design life (`design_life`), sent only when what the tables say changed. Failing here never stops status or risk, but the job and its report fail | `almanac/facts.py`, `scripts/almanac_facts.py` |
+| Registry facts (token `registry`) | the same job, just before status is decided, and when `registry/` changes on `main` | What ISRO's list says a satellite is used for (`declared_use`), its launch day (`launch_date`), its design life (`design_life`) and the longitude it is held at (`held_longitude`), sent only when what the tables say changed. Failing here never stops status or risk, but the job and its report fail | `almanac/facts.py`, `scripts/almanac_facts.py` |
 | Decider (token `decider`) | the same job, after each engine's receipt | a decision per entity and kind when its value or rule changed; risk and registry facts also renew when their evidence changes, and an operating status when the operator's notice behind it (NANU, NAGU number) changes, naming every input's part | `almanac/decider.py` |
 
 All writers keep their outbox on the branch `almanac` (`outbox/<engine>/`), pushed before and after sending; never
@@ -61,7 +62,8 @@ reaches 16 Dec 2026, our first record, means "since at least". A source that dat
 
 **A fact a person approves** (`almanac/facts.py`) is a row of a `registry/` table. The job writes it here with its
 source, and pages read it back with `facts.held`, never from the table. What the Almanac has never decided (no snapshot, a
-kind not yet written, a satellite approved since the last run) `held` gives from the checkout's own rows. A row taken out of the table is decided unknown.
+kind not yet written, a satellite approved since the last run) `held` gives from the checkout's own rows. The longitude a satellite is held at is the exception: pages build
+their targets from the table when they start, and the content check compares the two. A row taken out of the table is decided unknown.
 
 **The content check** (`almanac/content_check.py`, last in the job) reads the snapshot just written: one current value per
 satellite and kind, a status for every satellite followed, no PRN, NORAD or COSPAR number held twice, a source and

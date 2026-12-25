@@ -49,6 +49,7 @@ LAUNCH_CORRECTION_SOURCE = "launch-corrections"
 IGS_SOURCE = "igs-metadata"
 SATELLITE_LIFE_SOURCE = "satellite-design-life"
 BLOCK_LIFE_SOURCE = "block-design-life"
+HELD_LONGITUDE_SOURCE = "held-longitudes"
 GSC_STATUS_URL = "https://www.gsc-europa.eu/system-service-status/constellation-information"
 GSC_NAGU_PAGE_URL = "https://www.gsc-europa.eu/notice-advisory-to-galileo-users-nagu-{number}"
 GSC_NAGU_TEXT_URL = (
@@ -96,6 +97,8 @@ SOURCES = (
      "origin": "person"},
     {"id": BLOCK_LIFE_SOURCE, "name": "Registry design_life.csv: the design life published for its generation, with its source",
      "origin": "person"},
+    {"id": HELD_LONGITUDE_SOURCE, "name": "Registry held_longitudes.csv: the longitude it is held at, with its source",
+     "origin": "person"},
 )
 OPERATOR_LIST_RULE = "rule_3_operator_list"   # its date is the list's, not the day the satellite stopped
 RULE_VERSION = "5"
@@ -140,6 +143,7 @@ RULE_TABLES = {STATUS_KIND: STATUS_RULES, LIFECYCLE_KIND: LIFECYCLE_RULES}
 DECLARED_USE_KIND = "declared_use"
 LAUNCH_KIND = "launch_date"
 DESIGN_LIFE_KIND = "design_life"
+HELD_LONGITUDE_KIND = "held_longitude"
 FACT_RULES = {
     DECLARED_USE_KIND: (
         ("declared_use_1_isro", ISRO_SOURCE, "ISRO's own list of its satellites"),
@@ -154,6 +158,10 @@ FACT_RULES = {
         ("design_life_1_satellite", SATELLITE_LIFE_SOURCE, "a figure published for this satellite"),
         ("design_life_2_block", BLOCK_LIFE_SOURCE, "a figure published for its design generation"),
         ("design_life_3_unknown", None, "no source gives a design life"),
+    ),
+    HELD_LONGITUDE_KIND: (
+        ("held_longitude_1_registry", HELD_LONGITUDE_SOURCE, "the registry's reviewed table, a source on every row"),
+        ("held_longitude_2_unknown", None, "no source gives the longitude it is held at"),
     ),
 }
 FACT_RULE_VERSION = "1"   # apart from RULE_VERSION: a new status rule never decides these again
