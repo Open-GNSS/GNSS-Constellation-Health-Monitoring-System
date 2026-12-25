@@ -289,6 +289,7 @@ def calm_tile(name, orbit="", score=None, slot="", slot_status="idle", weakest=N
         score_rows += [calm.row(DETAIL_LABELS["score"], _score_sum(scored)), calm.row("", SCORE_WHY)]
         if sources:
             score_rows.append(calm.row(DETAIL_LABELS["source"], sources, value_html=True))
+        score_rows.append(calm.row("", glossary.words_link("score"), value_html=True))   # a tap opens this window, not the score's tooltip
         sections.insert(0, calm.section(DETAIL_LABELS["score"], score_rows))
         if status:
             status_rows = [calm.row("", calm.value(_sentence_words(scored["says"]), "bad", filled=False), value_html=True)]

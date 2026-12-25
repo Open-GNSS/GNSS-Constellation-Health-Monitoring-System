@@ -10,6 +10,7 @@ from analysis.score_rules import (DRIFT_TOLERANCE_TILTED, OVERDUE_AFTER, QZSS_IN
                                   STATUS_WORDS, TILT_GEO_BELOW, allowed_inclination, default_inclination_tolerance,
                                   longitude_remark, longitude_score, orbit_type, status_emoji, status_word)
 from config.config import GEO_NOMINAL_ALTITUDE, GRAVEYARD_ORBIT_MIN
+from evidence.settings import SOURCE_LINKS
 
 # Longitude drift allowed per day. GEO's comes from the gear (drift_tolerance_gso); tilted orbits use this one.
 DRIFT_ALLOWED_TILTED = DRIFT_TOLERANCE_TILTED
@@ -70,8 +71,7 @@ CLOCK_RECORD = ("{lost} of {launched} {name} satellites launched are reported to
 CLOCK_SUPPLIER = {
     "NavIC": ("The first-generation satellites each carried three rubidium clocks from SpectraTime, a Swiss maker, as "
               "widely reported.",
-              [("GPS World, 30 Jan 2017", "https://www.gpsworld.com/3-atomic-clocks-fail-on-1-indian-satellite-replacement-prepped/"),
-               ("Swarajya, 11 Apr 2026", "https://swarajyamag.com/technology/navics-clock-crisis-and-the-indian-clocks-that-could-fix-it")]),
+              [(name, SOURCE_LINKS[name]) for name in ("GPS World, 30 Jan 2017", "Swarajya, 11 Apr 2026")]),
 }
 
 # A constellation's score (ui.system_summary.score_of) weighs its four measures by what a failure costs its users,

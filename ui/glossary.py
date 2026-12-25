@@ -24,6 +24,12 @@ def foot(term):
     return tooltip.foot(gs.IN_GLOSSARY.format(term=gs.TERMS[term]["term"]), link(term))
 
 
+def words_link(term):
+    """The same link outside a tooltip, dotted under like a source."""
+    return (f'<a class="tt-src" href="{link(term)}" target="_blank" rel="noopener noreferrer">'
+            f'{escape(gs.IN_GLOSSARY.format(term=gs.TERMS[term]["term"]))}</a>')
+
+
 def jump(asked):
     """The anchor a ?term= asks for, or None when it names no term."""
     asked = asked.lower() if isinstance(asked, str) else None

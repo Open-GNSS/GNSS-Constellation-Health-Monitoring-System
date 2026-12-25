@@ -503,7 +503,7 @@ def _point(term, words, picture=""):
     return (f'<div class="calm-card how-term" id="{_anchor(term)}" tabindex="0"><div class="how-term-face">'
             f'<span class="how-pic">{side}</span><div><b>{escape(term)}</b><span class="calm-clamp-2">{escape(line)}</span></div>'
             f'</div><i class="calm-scrim" aria-hidden="true"></i>'
-            f'<div class="calm-detail">{calm.detail_head(term)}{calm.list_html(sections)}</div></div>')
+            f'<div class="calm-detail">{calm.detail_head(term)}{tooltip.link_sources(calm.list_html(sections))}</div></div>')
 
 
 def _how():

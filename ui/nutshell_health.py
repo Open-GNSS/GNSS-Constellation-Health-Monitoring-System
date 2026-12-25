@@ -9,7 +9,7 @@ from html import escape
 
 from analysis.commissioning import SETTLING_DAYS
 from evidence.registry_tables import judged_by_plane
-from ui import almanac_status, icons, limits, meo_overview, nutshell, palette, sat_grid, surfaces, systems, three_measures
+from ui import almanac_status, icons, limits, meo_overview, nutshell, palette, sat_grid, surfaces, systems, three_measures, tooltip
 from ui import nutshell_settings as ns
 from ui.home_settings import LOST_CLOCKS, WEIGHT_TONES
 from ui.overview_settings import OPERATING_WORDS
@@ -215,7 +215,7 @@ def method(measured):
              '<div>What the score takes for granted:</div><ul class="nut-limits">'
              + "".join(f"<li>{escape(line.format(settling=SETTLING_DAYS))}</li>" for line in ns.LIMITS) + "</ul>"]
     if lost := LOST_CLOCKS.get(system):   # where the lost clocks' tooltip leads
-        steps.append(f'<div id="{ns.LOST_CLOCKS_ID}"><b>Lost clocks</b><br>{escape(lost)}</div>')
+        steps.append(f'<div id="{ns.LOST_CLOCKS_ID}"><b>Lost clocks</b><br>{tooltip.link_sources(escape(lost))}</div>')
     tiles = "".join(f'<div class="nut-step"><span class="nut-n">{i}</span><div>{step}</div></div>'
                     for i, step in enumerate(steps, 1))
     home = ('<p class="small">How any score is made, and what each state and check means, is on Home, under '

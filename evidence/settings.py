@@ -157,7 +157,10 @@ SOURCE_LINKS = {"GCAT": "https://planet4589.org/space/gcat/", "CelesTrak": "http
                 "BKG": "https://igs.bkg.bund.de/", "Natural Earth": "https://www.naturalearthdata.com/",
                 # this project's own measurement (scripts/fit_accuracy.py), as the RINEX job publishes it
                 "fit_accuracy.json": "https://raw.githubusercontent.com/Open-GNSS/"
-                                     "GNSS-Constellation-Health-Monitoring-System/orbit-checks/fit_accuracy.json"}
+                                     "GNSS-Constellation-Health-Monitoring-System/orbit-checks/fit_accuracy.json",
+                # who made NavIC's lost clocks (ui/limits.py CLOCK_SUPPLIER)
+                "GPS World, 30 Jan 2017": "https://www.gpsworld.com/3-atomic-clocks-fail-on-1-indian-satellite-replacement-prepped/",
+                "Swarajya, 11 Apr 2026": "https://swarajyamag.com/technology/navics-clock-crisis-and-the-indian-clocks-that-could-fix-it"}
 
 # --- Confidence: the grades, the bar and the labels ---
 

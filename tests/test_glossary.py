@@ -1,5 +1,6 @@
 """The glossary on the Library (ui/glossary.py): every entry complete, no term defined twice, an address for each."""
 import re
+from pathlib import Path
 
 import pytest
 
@@ -40,3 +41,24 @@ def test_each_term_has_an_address_and_only_a_known_one_is_followed():
     assert [glossary.jump(asked) for asked in (None, "", "nonsense", '"><script>')] == [None] * 4
     with pytest.raises(KeyError):
         glossary.link("nonsense")
+
+
+def test_a_satellites_window_holds_the_scores_glossary_link_for_a_finger_and_the_tooltip_stays_shut_behind_it():
+    """A tap on the score opens the card's window, not its tooltip (Grok's review, 25 Dec: the window covered the link)."""
+    from test_satellite_score import _reading
+    from ui import glossary, surfaces
+    tile = surfaces.calm_tile("S", score=90.0, slot="in slot", slot_status="ok", scored=_reading(90.0))
+    face, window = tile.split('<div class="sat-detail calm-detail">')
+    assert glossary.link("score") in face and glossary.link("score") in window
+    css = Path("ui/theme.css").read_text()
+    kept = ":has(.tt-trigger:focus-visible:not(.calm-detail *), .tt-card a:focus:not(.calm-detail *))"
+    assert f".calm-card{kept} :is(.calm-detail, .calm-scrim) {{ opacity: 0; visibility: hidden" in css
+    assert f".calm-card:focus-within:not({kept}) .tt:not(.calm-detail *) > .tt-card {{ visibility: hidden" in css
+
+
+def test_the_help_on_lost_clocks_links_the_two_sources_its_tooltip_no_longer_shows():
+    from ui import limits, nutshell_health
+    from views import home
+    for name, url in limits.CLOCK_SUPPLIER["NavIC"][1]:
+        link = f'href="{url}" target="_blank" rel="noopener noreferrer">{name}</a>'
+        assert link in home._how() and link in nutshell_health.method({"name": "NavIC", "score_parts": []})[1]

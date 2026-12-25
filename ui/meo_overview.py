@@ -241,7 +241,7 @@ def _fact(name, words, status, plane=""):
             f'{surfaces.chip(words, status)}</span>')
 
 
-GLOSSARY_TERMS = {"Plane": "raan", "Node": "raan", "Drift": "raan", "Inclination": "inclination", "Height": "semi-major-axis",
+GLOSSARY_TERMS = {"Plane": "raan", "Node": "raan", "Inclination": "inclination", "Height": "semi-major-axis",
                   "Eccentricity": "eccentricity"}   # a meaning's name: its term in the glossary
 
 

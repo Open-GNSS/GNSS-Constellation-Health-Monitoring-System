@@ -173,7 +173,7 @@ TERMS = {
                      "navigation signal on it.", "S", "MHz", [_NAVIC_ICD], ["Overview", "Geometry"]),
     "score": _entry(
         "Score", "How much working service you can count on: health × dependability.",
-        "Every satellite and every constellation has one. With no data for dependability, it is health alone.", unit="of 100", sources=[_RULES], pages=["Home", "Overview"]),
+        "With no data for dependability it is health alone; with none for health there is no score.", unit="of 100", sources=[_RULES], pages=["Home", "Overview"]),
     "semi-major-axis": _entry(
         "Semi-major axis", "Half the longest diameter of an orbit's ellipse: the orbit's size, from the Earth's centre.",
         "It sets how long one turn takes.", "a", "km", [_NASA], ["Overview", "Station-keeping"]),

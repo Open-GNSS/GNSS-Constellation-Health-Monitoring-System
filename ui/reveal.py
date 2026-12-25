@@ -82,8 +82,8 @@ def anchor(key):
 # a frame of no height adds it to the page.
 _LINKS_SCRIPT = """<script>
 const page = window.parent.document;
-if (!page.getElementById("reveal-links-3")) {   // a new id with each change, so an open page takes the new one
-  const script = page.createElement("script"); script.id = "reveal-links-3";
+if (!page.getElementById("reveal-links-4")) {   // a new id with each change, so an open page takes the new one
+  const script = page.createElement("script"); script.id = "reveal-links-4";
   script.textContent = `document.addEventListener("click", event => {
     // on the click, not the change: Streamlit's checkbox is controlled, so by "change" it reads unchecked again until
     // its own state comes back; on the click it already reads the state the reader asked for
@@ -125,7 +125,8 @@ if (!page.getElementById("reveal-links-3")) {   // a new id with each change, so
     setTimeout(() => {
       go();
       if (!entry) return;
-      entry.tabIndex = -1; entry.focus({preventScroll: true});   // the keyboard goes on from the entry
+      if (!entry.hasAttribute("tabindex")) entry.tabIndex = -1;
+      entry.focus({preventScroll: true});   // the keyboard goes on from the entry; a card opens its window on it
       entry.classList.add("lit"); setTimeout(() => entry.classList.remove("lit"), 1600);
     }, 260);
   });`;
