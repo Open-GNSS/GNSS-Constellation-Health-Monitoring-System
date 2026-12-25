@@ -81,8 +81,9 @@ def _row(f, now, horizon):
     value = ("slot to confirm" if f["confirm"] else f"{edge} d" if edge is not None and edge <= horizon
              else f"> {horizon} d")
     name = tooltip.tip_html(escape(f["name"]), next_step.satellite_card(f, now), key=f"ol-{f['name']}")   # every number behind the track
+    val = "ol-val" if f["confirm"] else "ol-val num"
     return (f'<div class="ol-row {tone}"><span class="ol-name">{name}</span>'
-            f'<span class="ol-track">{"".join(marks)}</span><span class="ol-val{'' if f["confirm"] else ' num'}">{escape(value)}</span></div>')
+            f'<span class="ol-track">{"".join(marks)}</span><span class="{val}">{escape(value)}</span></div>')
 
 
 def outlook(forecasts, now, as_of="", horizon=None):
