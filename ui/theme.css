@@ -522,6 +522,7 @@ button:focus-visible, [role="tab"]:focus-visible, summary:focus-visible, .tt-tri
 .sat-card { display: grid; gap: 10px; align-content: start; }
 .sat-head, .sat-sub { display: flex; align-items: center; gap: 10px; justify-content: space-between; }
 .sat-name { font-weight: 600; overflow-wrap: anywhere; }
+.sat-status { color: var(--bad-ink); font-size: var(--fs-small); font-weight: 400; }   /* beside the number, never in it */
 .calm-src { margin-top: 2px; color: var(--muted); font-size: var(--fs-small); line-height: 1.35; }
 /* an operator's notice number (NAGU, NANU) on a card: a source link, dotted under like every source link */
 a.notice-src { color: inherit; text-decoration: underline dotted; text-decoration-thickness: 1px; text-underline-offset: 3px; }
@@ -584,7 +585,7 @@ a.notice-src { color: inherit; text-decoration: underline dotted; text-decoratio
 .sat-bezel-ring::after { background: conic-gradient(from -90deg, transparent 0deg var(--sweep), var(--surface) var(--sweep) 360deg); }
 .sat-bezel-score { position: absolute; inset: 0; display: grid; place-content: center; gap: 2px; font-size: 23px; font-weight: 250;   /* "100.0" clears the ring's inside */
   letter-spacing: -.02em; line-height: 1; font-variant-numeric: tabular-nums; text-align: center; }
-.sat-bezel-score .sat-score-of { font-size: 11px; letter-spacing: 0; }   /* "out of service" clears the ring */
+.sat-bezel-score .sat-score-of { font-size: 11px; letter-spacing: 0; }
 .sat-meta { min-width: 0; display: grid; gap: 6px; }
 .sat-meta .sat-sub { justify-content: flex-start; min-height: 0; }
 .sat-meta .sat-pips { margin-left: 0; justify-content: flex-start; }

@@ -86,10 +86,13 @@ def orbit_view_payload(rows, history, health_df, fleet=(), live=None):
         satellites.append({**card, **drawn, "tracked": tracked, "group": entry["group"] if entry else OTHER_GROUP,
                            "service": tracked if listed is None else norad in listed,
                            "note": _listing_note(listed, norad, tracked) if entry else ""})
+    status = surfaces.statuses_out(health_df)
     for sat, row in zip(satellites, rows):   # judged by plane, its place not judged: what is missing, and why in the note
         if row.get("unjudged"):
             sat["state"] = sat["slot"] = row["unjudged"][0]
             sat["note"] = " · ".join(filter(None, [row["unjudged"][1].partition(": ")[2], sat["note"]]))
+        if out := status.get(row["name"]):   # silent or marked not usable: said first, in red whatever its place, its number grey
+            sat.update(state=out, slot=f"{out}; {sat['slot']}", status="bad", band=sat["band"] and "idle")
     drawn = sum(s["loop"] is not None for s in satellites)
     scene["satellites"] = satellites
     scene["notes"] = {"service": NOT_REACHED if listed is None else "",

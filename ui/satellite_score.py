@@ -1,12 +1,18 @@
-"""A satellite's score: the lower of two, so one good answer never hides a bad one.
+"""A satellite's score: its health × its dependability / 100, for every satellite.
 
-Orbit is the orbit score as measured. Dependability is 100 × (1 − chance × loss): chance is how likely it is to stop,
-from its age against its design life (the risk engine's word, RISK_CHANCE), and loss is the share of the
-constellation's service that stops with it (ui/coverage_loss.py, worked out once a day). An old satellite others cover
-for keeps its score; an old one nobody covers for does not. One its operator marks not usable, or retired, scores 0, and
-so does a silent one: a source says it is in use, but it sends no navigation message, so a receiver cannot use it. One
-with no navigation message that no source says is in use has no data, and no score.
-When chance or loss is not known, dependability has no data and the score is the orbit score: nothing is filled in.
+Health is today's orbit score as measured. Dependability is 100 × (1 − chance × loss): chance is how likely it is to
+stop, from its age against its design life (RISK_CHANCE), and loss is the share of the constellation's service that
+stops with it (ui/coverage_loss.py, worked out once a day). One its operator marks not usable or retired has a
+dependability of 0, as nobody can count on it, so it scores 0. The score says how much working service can be counted on:
+health is how much works now, dependability how much of that we can expect to keep, so it is a share of a share. An
+average would give a dead satellite that is brand new 50.
+
+Its status is said beside the number. Silent (a source says it is in use, but it sends no navigation message) never
+changes it: its two parts are worked out as a working one's. Whatever its number, a silent satellite is never drawn as
+healthy and never counts as healthy or in use. One with no navigation message that no source says is in use has no data,
+and no score.
+A part with no data is left out and named, never filled in: with no dependability the score is health alone. With no
+health (set aside, or not scored yet) there is no score: how long a satellite may last does not say that it works.
 
 The one place the two are put together: ui/system_summary.py reads it for the tiles, the plane strips and the counts.
 """
@@ -21,10 +27,12 @@ from ui import almanac_status, nutshell_geometry, nutshell_settings as ns, syste
 from ui.official_status_settings import OFFICIAL_STATUS_URLS
 from ui.overview_settings import (AGE_PAST, AGE_THROUGH, LOSS_ALL, LOSS_NONE, LOSS_READ_EVERY_SECONDS, LOSS_SOME,
                                   LOSS_SOURCE_WORDS, MISSING_LOSS, MISSING_NOT_COUNTED, MISSING_NOT_READ,
-                                  MISSING_RISK, MISSING_STATUS, OPERATOR_SOURCE_WORDS, OUT_OF_SERVICE_WHY,
+                                  MISSING_RISK, OPERATOR_SOURCE_WORDS, MARKED_SAYS, MARKED_WHY,
                                   RISK_CHANCE, RISK_ENGINE_SOURCE, RULES_ALL, RULES_LINK)
 
-ZERO_STATUS = ("not usable", "retired")
+RULE = "health-x-dependability-1"   # the rule a score was made by: a new name whenever the rule changes, so a score stored
+                                    # under an older one is never read as this one's (ui/system_summary.py "score_rule")
+MARKED = ("not usable", "retired")   # the statuses an operator's mark gives: a dependability of 0
 
 
 def _day(doc):
@@ -36,11 +44,12 @@ def _day(doc):
 
 
 def _has_loss(doc):
-    """A coverage file with its day and a share, 0 to 1, for the satellites it counted."""
+    """A coverage file with its day and a share, 0 to 1, for the satellites it counted, and for any silent ones it gives."""
     loss = doc.get("loss")
     shares = loss.get("by_satellite") if isinstance(loss, dict) else None
-    return _day(doc) is not None and isinstance(shares, dict) and bool(shares) and \
-        all(isinstance(v, (int, float)) and 0 <= v <= 1 for v in shares.values())
+    silent = loss.get("silent", {}) if shares else None   # a file from before 26 Dec gives none
+    return _day(doc) is not None and isinstance(shares, dict) and bool(shares) and isinstance(silent, dict) and \
+        all(isinstance(v, (int, float)) and 0 <= v <= 1 for v in [*shares.values(), *silent.values()])
 
 
 @st.cache_data(ttl=LOSS_READ_EVERY_SECONDS, show_spinner=False)
@@ -51,12 +60,13 @@ def _loss(file, today):
     day = _day(doc)
     if day is None or (today - day).days > ns.COVERAGE_KEPT_DAYS:
         raise LookupError(file)
-    return {**doc["loss"], "made": str(doc.get("made", "")), "day": f"{day:%-d %b}", "file": nutshell_geometry.day_file(file, day)}
+    loss = doc["loss"]   # one satellite is in one of the two: in use, or silent
+    return {**loss, "by_satellite": {**loss.get("silent", {}), **loss["by_satellite"]}, "made": str(doc.get("made", "")), "day": f"{day:%-d %b}", "file": nutshell_geometry.day_file(file, day)}
 
 
 def published_loss(name):
-    """The constellation's loss figures {"base", "by_satellite", "made", "day", "file"} from its newest coverage
-    file, with that file's day, or None when it holds none."""
+    """The constellation's loss figures {"base", "by_satellite" (its silent satellites' among them), "made", "day",
+    "file"} from its newest coverage file, with that file's day, or None when it holds none."""
     try:
         return _loss(nutshell_geometry.file_name(name), datetime.now(timezone.utc).date())
     except LookupError:
@@ -70,78 +80,86 @@ def _lost(loss):
     return LOSS_ALL if loss >= 0.9995 else LOSS_SOME.format(share=nutshell_geometry.pct(loss))
 
 
-def _why(card, loss):
+def _why(word, card, loss):
     """"Past its 10-year design life, and no other satellite can cover for it": its age, then what stops with it."""
     used, years = card["inputs"].get("used_fraction"), (card["inputs"].get("design_life") or {}).get("years")
-    aged = RISK_CHANCE[card["word"]] > 0
+    aged = RISK_CHANCE[word] > 0
     age = (AGE_PAST if used >= 1 else AGE_THROUGH).format(years=years, used=math.floor(100 * used))
     lost = _lost(loss)
     return f"{age}, {'and' if aged == (lost != LOSS_NONE) else 'but'} {lost}"
 
 
-def _dependability(card, status, share, loss):
-    """(dependability or None, its reason in one line, what has no data or "")."""
-    if status == "unknown":
-        return None, "", MISSING_STATUS
-    if card["word"] == "No data":
-        return None, "", next((f["says"] for f in card["findings"] if f["word"] == "No data"), MISSING_RISK)
-    if card["word"] not in RISK_CHANCE or card["inputs"].get("used_fraction") is None:
-        return None, "", MISSING_RISK
+def _age_finding(card):
+    """What the risk engine found of its age: S1 and S2 are about its status, which is no part of its chance."""
+    return next((f for f in card["findings"] if f["rule"] not in ("S1", "S2")), {})
+
+
+def age_word(card):
+    """The risk word its age gives, which sets its chance (RISK_CHANCE): low when no rule was raised for it."""
+    return _age_finding(card).get("word", "Low risk")
+
+
+def _dependability(card, share, loss):
+    """(dependability, not rounded, or None, its reason in one line, what has no data or "")."""
+    word = age_word(card)
+    if card["inputs"].get("used_fraction") is None or word not in RISK_CHANCE:
+        return None, "", _age_finding(card).get("says") or MISSING_RISK
     if loss is None:
         return None, "", MISSING_LOSS
     if share is None:
         return None, "", MISSING_NOT_COUNTED
-    return round(100 * (1 - RISK_CHANCE[card["word"]] * share), 1), _why(card, share), ""   # as the tile prints it
+    return 100 * (1 - RISK_CHANCE[word] * share), _why(word, card, share), ""
 
 
-def readings(view_name, orbit_scores, reading, loss, unheard=None):
-    """{satellite: {"score", "by" ("orbit", "dependability", "out of service", "silent" or "no data"), "orbit", "dependability" (None:
-    no data), "why", "lost" (what stops with it, the why's second half; "" with no data), "missing" (what has no data),
-    "sources": [(words, link or None)]}} for every satellite in
-    orbit_scores ({name: its orbit score, None when not scored, and it then stays without a score}).
+def readings(view_name, health_scores, reading, loss, unheard=None):
+    """{satellite: {"score" (None: no data), "health" and "dependability" (its two parts, each None: no data), "why" (its
+    dependability's reason), "lost" (what stops with it, the why's second half; "" with no data), "missing" (why
+    dependability has no data), "sources": [(words, link or None)], and beside the number "status" ("", "silent",
+    "not usable", "retired" or "no data"), "says" (that status in one line) and "status_sources"}} for every satellite
+    in health_scores ({name: its orbit score, None when not scored, and it then stays without a score}).
     loss: published_loss(). unheard: {satellite: ("silent" or "no data", why, sources)} for those with
-    no navigation message: a silent one scores 0; one no source says is in use has no score."""
+    no navigation message."""
     snapshot = (reading or {}).get("snapshot")
     operating, identities = almanac_snapshot.current(snapshot, "operating_status"), almanac_status.svns(view_name, snapshot)
     out = {}
-    for name, orbit in orbit_scores.items():
-        orbit = None if orbit is None else round(orbit, 1)   # as every page prints it: 79.96 is 80.0, and counts as it
-        read = {"score": orbit, "by": "orbit", "orbit": orbit, "dependability": None, "why": "", "lost": "",
-                "missing": MISSING_NOT_READ, "sources": []}
+    for name, health in health_scores.items():
+        health = None if health is None else round(health, 1)   # as every page prints it: 79.96 is 80.0, and counts as it
+        read = {"score": health, "health": health, "dependability": None, "why": "", "lost": "",
+                "missing": MISSING_NOT_READ, "sources": [], "status": "", "says": "", "status_sources": []}
         out[name] = read
         decision = operating.get(identities.get(name), {})
-        status = decision.get("value", "unknown")
-        if status not in ZERO_STATUS and name in (unheard or {}):
-            by, why, sources = unheard[name]
-            zero = by == "silent"
-            read.update(by=by, score=0.0 if zero and orbit is not None else None, dependability=0.0 if zero else None,
-                        missing="", why=why, sources=sources)
-            continue
-        if snapshot is None:
-            continue
-        if status in ZERO_STATUS:
+        if (marked := decision.get("value")) in MARKED:
             # the operator's page only when the word came from it: a broadcast flag's source is named, not linked to it
             page = (OFFICIAL_STATUS_URLS.get(systems.system_of(view_name))
                     if decision.get("rule") == "rule_2_operator_status"
                     else (facts.card_notice(decision.get("evidence")) or {}).get("address"))
-            read.update(by="out of service", score=None if orbit is None else 0.0, dependability=0.0, missing="",
-                        why=OUT_OF_SERVICE_WHY.format(status=status),
-                        sources=[(str(decision.get("source") or OPERATOR_SOURCE_WORDS), page)])
+            read.update(status=marked, says=MARKED_SAYS.format(status=marked),
+                        status_sources=[(str(decision.get("source") or OPERATOR_SOURCE_WORDS), page)])
+            read.update(score=None if health is None else 0.0, dependability=0.0, why=MARKED_WHY.format(status=marked),
+                        missing="", sources=read["status_sources"])
+            continue
+        elif name in (unheard or {}):
+            read["status"], read["says"], read["status_sources"] = unheard[name]
+        if read["status"] == "no data":
+            read.update(score=None, missing="")
+            continue
+        if snapshot is None:
             continue
         card = risk.card(snapshot, identities.get(name))
         share = (loss or {}).get("by_satellite", {}).get(name)
-        depends, read["why"], read["missing"] = _dependability(card, status, share, loss)
-        rule = (card.get("findings") or [{}])[0].get("rule") or RULES_ALL   # the rule that set its risk word
+        depends, read["why"], read["missing"] = _dependability(card, share, loss)
+        rule = _age_finding(card).get("rule") or RULES_ALL   # the rule its chance comes from
         read["sources"] = [(RISK_ENGINE_SOURCE[0], RULES_LINK.format(rule=rule.lower()))]
         if depends is None:
             continue
         read["dependability"], read["lost"] = depends, _lost(share)
         read["sources"].append((LOSS_SOURCE_WORDS.format(day=loss["day"]), ns.COVERAGE_URL.format(file=loss.get("file", ""))))
-        if orbit is not None and depends < orbit:   # two that read the same are the orbit's
-            read.update(score=depends, by="dependability")
+        if health is not None:   # the parts as printed, so the multiplication on the page comes out
+            read["score"] = round(health * round(depends, 1) / 100, 1)
     return out
 
 
 def in_table(health, readings):
-    """The health table with each satellite's score in place of its orbit score, for the 3D view's cards."""
-    return health.assign(**{"Overall Score": [readings[name]["score"] for name in health["Satellite"].astype(str)]})
+    """The health table with each satellite's score in place of its orbit score, and its status, for the 3D view's cards."""
+    reads = [readings[name] for name in health["Satellite"].astype(str)]
+    return health.assign(**{"Overall Score": [read["score"] for read in reads], "Status": [read["status"] for read in reads]})

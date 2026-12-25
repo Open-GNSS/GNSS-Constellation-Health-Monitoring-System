@@ -107,7 +107,7 @@ def slot_words(row):
 def state_words(row):
     """One plain sentence about a satellite: its state in words, so colour is never the only signal."""
     deviation = deviation_of(row)
-    text = f"{row['name']}: {row['state']}"
+    text = f"{row['name']}: {row['status'] + '; ' if row.get('status') else ''}{row['state']}"
     if row["state"] == palette.SLOT_UNKNOWN:
         text += ", no current longitude"
     elif deviation is not None:

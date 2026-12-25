@@ -240,7 +240,8 @@ def _slot_card(group, rows, low, high):
 def _satellite_card(row):
     """The tooltip for one satellite: where it is, its state, and how far and which way from its own slot."""
     off = deviation_of(row)
-    items = [("", "Mean longitude", _lon_text(row["actual_lon"])), ("", "State", _state(row))]
+    items = [("", "Status", row["status"])] if row.get("status") else []
+    items += [("", "Mean longitude", _lon_text(row["actual_lon"])), ("", "State", _state(row))]
     if row["slot_lon"] is not None:
         way = "east" if _east(row["actual_lon"] - row["slot_lon"]) > 0 else "west"
         items.append(("", "Slot", _lon_text(row["slot_lon"]) + (f", {off:.2f}° {way} of it" if off else "")))
@@ -287,9 +288,12 @@ def _offset(row, x_of, actual_y):
 
 
 def _dot(row, x, actual_y):
+    """A satellite in its slot state's colour; hollow and red when it is silent or not usable, as in the plane view."""
     state = _state(row)
+    paint = (f'fill="{palette.PLATFORM}" stroke="{palette.BAD}" stroke-width="2"' if row.get("status")
+             else f'fill="{COLOURS[state]}"')
     mark = (f'<text x="{x:.1f}" y="{actual_y + 3.5:.1f}" fill="{palette.PLATFORM}" font-size="10" font-weight="700" '
             'text-anchor="middle">?</text>') if state == SLOT_CONFIRM else ""
     return (f'<circle class="sbelt-sat" cx="{x:.1f}" cy="{actual_y}" r="{DOT_RADIUS}" '
-            f'fill="{COLOURS[state]}" data-sat="{escape(row["name"])}" data-state="{escape(state)}">'
+            f'{paint} data-sat="{escape(row["name"])}" data-state="{escape(state)}">'
             f'<title>{escape(state_words(row))}</title></circle>{mark}')

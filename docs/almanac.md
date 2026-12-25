@@ -115,7 +115,7 @@ operating status is in service; "x of y" has one denominator everywhere (Home's 
 funnel): every satellite in service, not usable or with no data, how many are silent and how many have no data said
 beside it (testing, spare and retired are outside it); the count
 says how old the status is ("Operating status as of 06:41 UTC", or "Operating status not refreshed; as of …"); each
-satellite's card shows its status, why, and the source. Each constellation's score is scaled by its share in service
+satellite's card shows its status, why, and the source. Each constellation's health is scaled by its share in service
 and not silent, out of those in service, not usable and silent (`ui/almanac_status.py` `counts_in_service`), said as
 "4 of 7 satellites". Outside that share: no data, set aside in a graveyard orbit, still moving to its slot, and flown as a
 test (`evidence/registry_settings.py` `REGISTRY_TEST_BLOCKS`). **Silent** (`ui/data.py` `with_broadcast`) is a satellite a
@@ -123,7 +123,10 @@ source says is in use (operating status in service or not usable, or `declared_u
 navigation message in BKG's live copies, when they cover its constellation for the whole day; when they do not, nor in the
 newest IGS daily broadcast file, which held its constellation. That file says so alone for 3 days, and for as long as the
 live copies hold others of the constellation: a silence already known stands until the satellite is heard. A
-file that is late, unreadable or a few hours long makes no satellite silent. A silent satellite scores 0 itself. One with no
+file that is late, unreadable or a few hours long makes no satellite silent. A satellite its operator marks not usable or
+retired has a dependability of 0, so it scores 0. Silent never changes a satellite's own score
+(`ui/satellite_score.py`: health × dependability): it is said beside it, and the satellite counts as neither healthy nor in
+use. One with no
 navigation message that no source says is in use is no data: no score, and outside the share. The daily
 check says since when, from the archived daily checks (`last_heard`, `watched_from`). Home says the count
 once, in one line and a bar of five parts (in service and healthy, in service and not, silent, not usable, no data); each
@@ -343,8 +346,8 @@ The rule IDs and one-sentence explanations live in `almanac/settings.py` (`RISK_
   are high risk or out of service.”), so a calm plane count never sits above rows of high-risk satellites. Every
   level uses the same words (founder, 21 Dec). A satellite row says how much of its design life it has used (“Low
   risk. GSAT0219 has used 70% of its 12-year design life.”), and a high or moderate one adds what that does to its
-  tile's score, in the tile's words (“High risk. … Losing it changes nothing: others cover, so its score stays
-  100.0.”). Only planes holding a tracked
+  tile's score, in the tile's words (“High risk. … Losing it changes nothing: others cover, so its
+  dependability is 100.0% and its score 100.0.”). Only planes holding a tracked
   satellite are assessed. A page showing part of a constellation (BeiDou-3's MEO, and IGSO & GEO) takes its word
   from its own planes, and its panel says the whole constellation's word. A satellite with no plane
   counts only at its own level. Every registry plane is assessed, including GEO, IGSO and empty planes.

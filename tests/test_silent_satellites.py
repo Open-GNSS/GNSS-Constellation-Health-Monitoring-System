@@ -135,15 +135,15 @@ def test_beidou_test_satellites_are_known_by_their_block():
     assert not system_summary.test_satellites("GLONASS")
 
 
-def test_a_silent_satellites_own_score_is_0_and_says_why():
+def test_a_silent_satellite_keeps_its_score_and_says_that_it_is_silent():
     why = {"BeiDou-3S M1S": ("silent", "Silent: no navigation message", [("IGS daily file of 22 Dec", None)])}
     read = satellite_score.readings("BeiDou-3 MEO", {"BeiDou-3S M1S": 100.0, "BeiDou-3 M1": 100.0}, {"snapshot": None},
                                     None, why)
-    assert (read["BeiDou-3S M1S"]["score"], read["BeiDou-3S M1S"]["by"]) == (0.0, "silent")
-    assert read["BeiDou-3S M1S"]["orbit"] == 100.0 and read["BeiDou-3S M1S"]["why"] == "Silent: no navigation message"
-    assert read["BeiDou-3 M1"]["score"] == 100.0
+    assert (read["BeiDou-3S M1S"]["score"], read["BeiDou-3S M1S"]["status"]) == (100.0, "silent")
+    assert read["BeiDou-3S M1S"]["says"] == "Silent: no navigation message"
+    assert (read["BeiDou-3 M1"]["score"], read["BeiDou-3 M1"]["status"]) == (100.0, "")
     card = surfaces.calm_tile("BeiDou-3S M1S", "", 100.0, "in step", "ok", scored=read["BeiDou-3S M1S"], style="bezel")
-    assert "Silent: no navigation message." in card and "0.0" in card
+    assert "Silent: no navigation message." in card and '<span class="sat-bezel-score idle">' in card and ">100.0<" in card
 
 
 @pytest.mark.parametrize("row, words", [
@@ -215,7 +215,7 @@ def test_homes_in_service_squares_are_the_ones_the_score_counts():
     from views import home
     sats = [_sat(), _sat("not usable", "bad"), _sat("unknown", "silent"), _sat("unknown", "bad"), _sat("unknown", None),
             _sat("unknown", "silent", group="set aside"), _sat("unknown", "silent", test=True)]
-    sats = [{**sat, "name": f"S{at}", "score": 90.0, "state": "", "ok": False, "parts": {}} for at, sat in enumerate(sats)]
+    sats = [{**sat, "name": f"S{at}", "score": 90.0, "state": "", "ok": False, "placed": False, "parts": {}} for at, sat in enumerate(sats)]
     whole = {"name": "NavIC", "sats": sats, "burn_record": None, "checked": 7, "in_file": 3, "flagged_healthy": 1,
              **system_summary._measures(sats, "NavIC")}
     row = home._heat(whole, 0).split(">in service<", 1)[1].split("says healthy", 1)[0]
@@ -230,9 +230,10 @@ def test_the_finding_counts_the_satellites_in_either_file_without_naming_one():
     assert "1 of 2 tracked are in the IGS daily file of 22 Dec or BKG's live copies" in found["numbers"]
 
 
-def test_the_score_rule_in_the_library_says_a_silent_satellite_scores_0():
+def test_the_score_rule_in_the_library_says_what_silent_does_and_does_not_do():
     from ui import risk_rules_settings
-    assert "silent" in dict(risk_rules_settings.SCORE_ROWS)["Score"]
+    said = dict(risk_rules_settings.SCORE_ROWS)["Silent"]
+    assert "never changes it" in said and "never counts as healthy or in use" in said
 
 
 # The founder, 25 Dec: "if no sources confirm they are still operational or are being used then that should be displayed
@@ -267,16 +268,16 @@ def test_one_no_source_says_is_in_use_is_no_data_and_costs_nothing(monkeypatch):
     assert (whole["silent"], whole["unknown"], whole["usable"]) == (0, 1, (1, 1))
     assert unheard["no_data_says"] == "No data: no source says it is in use. In no IGS daily file since 21 Nov"
     read = whole["readings"]["COSMOS 2433"]
-    assert read["by"] == "no data" and read["score"] is None and read["orbit"] == 95.0 and heard["score"] == 95.0
+    assert read["status"] == "no data" and read["score"] is None and read["health"] == 95.0 and heard["score"] == 95.0
 
 
 def test_one_followed_since_the_last_daily_check_has_no_score_until_it_is_checked(monkeypatch):
-    """IRNSS-1A would have shown its orbit's 35 for some hours, then the 0 of a silent satellite."""
+    """IRNSS-1A would have shown its orbit's 35 for some hours, then a silent satellite."""
     whole = _summary(monkeypatch, "NavIC", [("IRNSS-1B", "I02", True), ("IRNSS-1A", "I01", None)], {"IRNSS-1B": "in service"})
     read = whole["readings"]["IRNSS-1A"]
-    assert read["score"] is None and read["by"] == "no data" and read["why"] == "No data: added since the last daily check"
+    assert read["score"] is None and read["status"] == "no data" and read["says"] == "No data: added since the last daily check"
     assert (whole["silent"], whole["unknown"], whole["usable"]) == (0, 1, (1, 1))
-    assert whole["sats"][1]["no_data_says"] == read["why"]   # Home's heat map and the funnel say it from here
+    assert whole["sats"][1]["no_data_says"] == read["says"]   # Home's heat map and the funnel say it from here
     flag = next(check for check in three_measures.tile_checks(whole)["IRNSS-1A"] if check["key"] == "flag")
     assert flag["now"] == "not read"   # nobody has looked: not "no navigation message"
 
@@ -285,9 +286,9 @@ def test_one_a_source_says_is_in_use_is_silent_and_lowers_the_score(monkeypatch)
     whole = _summary(monkeypatch, "NavIC", [("IRNSS-1B", "I02", True), ("IRNSS-1C", "I03", False), ("IRNSS-1D", "I04", False)],
                      {"IRNSS-1B": "in service"})
     _, messaging, retired = whole["sats"]
-    assert messaging["broadcast"] == "silent" and messaging["score"] == 0.0 and whole["usable"] == (1, 2)
+    assert messaging["broadcast"] == "silent" and messaging["score"] == 95.0 and not messaging["ok"] and whole["usable"] == (1, 2)
     assert retired["broadcast"] is None and retired["score"] is None   # ISRO: not operational
-    assert any("isro.gov.in" in (link or "") for _, link in whole["readings"]["IRNSS-1C"]["sources"])
+    assert any("isro.gov.in" in (link or "") for _, link in whole["readings"]["IRNSS-1C"]["status_sources"])
 
 
 def test_one_our_own_status_holds_in_service_is_silent_when_it_stops(monkeypatch):
@@ -298,8 +299,8 @@ def test_one_our_own_status_holds_in_service_is_silent_when_it_stops(monkeypatch
 
 def test_home_says_why_a_satellite_is_no_data():
     from views import home
-    sats = [{**_sat(), "name": "A", "score": 90.0, "state": "", "ok": True, "parts": {}},
-            {**_sat("unknown", None), "name": "B", "score": None, "state": "", "ok": False, "parts": {}, "no_data_says": "No data: why"}]
+    sats = [{**_sat(), "name": "A", "score": 90.0, "state": "", "ok": True, "placed": True, "parts": {}},
+            {**_sat("unknown", None), "name": "B", "score": None, "state": "", "ok": False, "placed": False, "parts": {}, "no_data_says": "No data: why"}]
     whole = {"name": "GLONASS", "sats": sats, "burn_record": None, "checked": 1, "in_file": 1, "flagged_healthy": 1,
              **system_summary._measures(sats, "GLONASS")}
     assert home._heat(whole, 0).count("No data: why") >= 2   # in service, and says healthy
@@ -324,3 +325,11 @@ def test_a_no_data_satellites_health_flag_is_not_called_unread(monkeypatch):
                      {"COSMOS 2514": "in service"})
     flag = next(check for check in three_measures.tile_checks(whole)["COSMOS 2433"] if check["key"] == "flag")
     assert flag["now"] == "no navigation message" and flag["status"] == "idle"
+
+
+def test_the_help_says_a_silent_satellite_is_not_healthy_where_it_says_what_healthy_is():
+    """It keeps its number, so "in service, 80 or more and in place" alone would call a silent one healthy."""
+    from ui import home_settings
+    entries = [item for section in home_settings.HOW for item in section[2] if isinstance(item, tuple)]
+    means = next(dict(entry[1])["Means"] for entry in entries if entry[0] == "In service, healthy and in place")
+    assert "neither silent nor flagged unhealthy" in means

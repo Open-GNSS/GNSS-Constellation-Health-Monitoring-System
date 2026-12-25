@@ -3,7 +3,7 @@ import re
 
 from ui.figures.plane_strip import LEFT, RIGHT, opening, plane_strip
 
-DOT = {"name": "", "tone": "ok", "filled": True, "dashed": False, "score": "", "orbit": ""}
+DOT = {"name": "", "tone": "ok", "filled": True, "dashed": False, "status": "", "score": "", "orbit": ""}
 
 
 def _positions(svg):

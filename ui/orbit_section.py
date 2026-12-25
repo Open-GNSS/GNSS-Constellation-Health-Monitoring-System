@@ -149,12 +149,14 @@ def positions_and_rows(health_df, set_aside_names, slot_of, history):
 def render_belt(rows, view="Flat", history=None, health_df=None, constellation=None):
     """The slot picture on its own: the flat belt, or with view="3D" each satellite's true orbit around Earth.
 
-    The 3D view takes each satellite's elements from history, its score from health_df, and the rest of
-    the constellation's generation by its name.
+    Both take a satellite's status from health_df (silent, not usable: never drawn as healthy). The 3D view takes each
+    satellite's elements from history, its score from health_df, and the rest of the constellation's generation by its name.
     """
     if view == "3D":
         attempt("3D view", orbit_view, rows, history, health_df, constellation)
     else:
+        status = surfaces.statuses_out(health_df)
+        rows = [{**row, "status": status.get(row["name"], "")} for row in rows]
         attempt("flat belt", lambda: surfaces.show(surfaces.raised(surfaces.picture(slot_belt(rows)))))
 
 

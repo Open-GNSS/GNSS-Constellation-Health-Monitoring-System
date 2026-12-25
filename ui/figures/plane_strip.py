@@ -4,9 +4,9 @@ The line is the plane opened out, 360 degrees along the orbit. It is opened in t
 no satellite and no slot, not at the ascending node: opened at a fixed point, a satellite just past it and its slot just
 before it are drawn at opposite ends, with an empty ring between (C30 in BeiDou-3 MEO plane A, 8 Nov 2026). The line
 carries no degree scale, so where it opens shows nowhere else. Each satellite is tied to ITS OWN slot (the registry's),
-never the nearest. A dot is its tile's colour, so the two views agree: filled, hollow for out of service, dashed with no
+never the nearest. A dot is its tile's colour, so the two views agree: filled, hollow for silent or not usable, dashed with no
 score. Colour is never the only signal: a tooltip spot over each dot (ui/tooltip.py, as the GEO slot belt) gives its
-score and what set it, and the picture has a spoken description.
+status and its score, and the picture has a spoken description.
 """
 from html import escape
 
@@ -30,7 +30,8 @@ def opening(angles):
 
 def plane_strip(satellites):
     """HTML with one SVG and a tooltip spot over each dot. satellites: [{name, label, u, slot_at (or None), tone (ok,
-    warn, bad or idle), filled, dashed, score (in words), orbit (its slot state in words), title}]."""
+    warn, bad or idle), filled, dashed, status ("silent", "not usable", "retired" or ""), score (in words), orbit (its slot
+    state in words), title}]."""
     start = opening([sat["u"] for sat in satellites] + [sat["slot_at"] for sat in satellites if sat["slot_at"] is not None])
 
     def _x(u):
@@ -49,7 +50,8 @@ def plane_strip(satellites):
         out.append(f'<circle cx="{_x(sat["u"]):.1f}" cy="{LINE_Y}" r="5.5" {look}>'
                    f'<title>{escape(sat["title"])}</title></circle>')
         spots.append((_x(sat["u"]), sat["label"], tooltip.glance(
-            f'{sat["name"]} ({sat["label"]})', [("", "Score", sat["score"]), ("", "Orbit", sat["orbit"])])))
+            f'{sat["name"]} ({sat["label"]})', [("", "Status", sat["status"])] * bool(sat["status"])
+            + [("", "Score", sat["score"]), ("", "Orbit", sat["orbit"])])))
     labels, rows = centred_labels([(_x(sat["u"]), sat["label"]) for sat in satellites])
     out += [text(x, LINE_Y + 26 + ROW_PX * row, label, palette.MUTED) for x, row, label in labels]
     spoken = escape("Along the plane: " + "; ".join(sat["title"] for sat in satellites), quote=True)

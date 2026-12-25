@@ -72,6 +72,31 @@ def share_tone(fraction):
     return "ok" if fraction >= 80 else "warn" if fraction >= 60 else "bad"
 
 
+def status_out(status):
+    """The status of a reading (ui/satellite_score.py) that keeps a satellite from being drawn or counted as healthy, its
+    score of 80 or more included: "silent", "not usable" or "retired", else ""."""
+    return status if status in ("silent", "not usable", "retired") else ""
+
+
+def statuses_out(health_df):
+    """{satellite: status_out of it} from a health table with a Status column (ui/satellite_score.py in_table)."""
+    return {} if health_df is None or "Status" not in health_df else {
+        str(name): status_out(status) for name, status in zip(health_df["Satellite"], health_df["Status"])}
+
+
+def score_tone(scored):
+    """The colour of a satellite's number: its band, or grey for a silent one, whose number does not say that it is."""
+    return "idle" if scored["score"] is None or scored["status"] == "silent" else band(scored["score"])
+
+
+def _score_sum(scored):
+    """The number opened, in one line: "Health 94.3 × dependability 70.0% = 66.0"."""
+    from ui.overview_settings import SCORE_HEALTH_ALONE, SCORE_NO_HEALTH, SCORE_SUM
+    if scored["health"] is None:
+        return SCORE_NO_HEALTH
+    return (SCORE_SUM if scored["dependability"] is not None else SCORE_HEALTH_ALONE).format(**scored)
+
+
 def tile(name, orbit="", score=None, status="", slot="", slot_status="idle", weakest=None, age_html="",
          unscored="set aside", name_html="", lines_html="", scored=None):
     """One satellite: its name and orbit type, overall score, status word, slot state, weakest part.
@@ -85,31 +110,24 @@ def tile(name, orbit="", score=None, status="", slot="", slot_status="idle", wea
     is the tile's own rows under its tags (the next step, the signals, the checks), each a block whose class sets its
     row, so in a grid of tiles (.tiles.sat, ui/theme.css) the same kind of line sits at the same height in every tile.
     scored, when given, is the satellite's reading (ui/satellite_score.py): its score, as its own page shows it, takes
-    the place of the orbit score, with why when the orbit did not set it.
+    the place of the orbit score, with its status first when it has one, then the multiplication that gives the score.
     """
     _check_status(slot_status)
+    out = status_out(scored["status"]) if scored else ""
     if scored:
         score, status = scored["score"], status if scored["score"] is None else status_word(scored["score"])
-        if scored["by"] != "orbit":
-            unscored = "no data" if scored["by"] == "no data" else unscored
-            lines_html += f'<p class="small">{escape(_sentence_words(scored["why"] or scored["missing"]))}</p>'
-    edge = slot_status if score is None else band(score)
+        unscored = "no data" if scored["status"] == "no data" else unscored
+        said = [scored["says"]] + ([_score_sum(scored), scored["missing"]] if score is not None else [])
+        lines_html += "".join(f'<p class="small">{escape(_sentence_words(words))}</p>' for words in said if words)
+    edge = "bad" if out else slot_status if score is None else band(score)
+    tone = score_tone(scored) if scored else edge
     kind = f' <span class="muted">{escape(orbit)}</span>' if orbit else ""
     big = (f'<div class="s idle">{escape(unscored)}</div>' if score is None
-           else f'<div class="s num {edge}">{score:.1f}</div>')
-    chips = chip(slot, slot_status) if score is None else chip(status, edge) + chip(slot, slot_status)
+           else f'<div class="s num {tone}">{score:.1f}</div>')
+    chips = (chip(_first_upper(out), "bad") if out else "" if score is None else chip(status, edge)) + chip(slot, slot_status)
     low = _weakest(name, *weakest) if weakest and weakest[1] < 100 else ""
     return (f'<div class="tile {edge}"><div class="n">{escape(name)}{kind}{name_html}</div>{big}'
             f'<div class="r">{chips}{age_html}</div>{lines_html}{low}</div>')
-
-
-def _score_why(scored, weak_text):
-    """One line on why the score is what it is: the orbit's, when the orbit set it under a known dependability."""
-    from ui.overview_settings import ORBIT_WHY, ORBIT_WHY_WEAK
-    if scored["by"] == "orbit" and scored["dependability"] is not None and scored["orbit"] is not None \
-            and round(scored["orbit"], 1) < round(scored["dependability"], 1):
-        return ORBIT_WHY_WEAK.format(weakest=weak_text) if weak_text else ORBIT_WHY
-    return scored["why"] or scored["missing"]
 
 
 def _source_links(sources, tooltip):
@@ -124,7 +142,8 @@ def calm_tile(name, orbit="", score=None, slot="", slot_status="idle", weakest=N
     """One calm satellite card: three answers (orbit, operating status, signals), each with its source, then the
     evidence for each in the same order.
 
-    A number and its colour always agree (the founder, 19 Dec): each takes the band of the number shown. A weak orbit part
+    A number and its colour always agree (the founder, 19 Dec): each takes the band of the number shown, except beside a
+    status that says the satellite does not work: that number is grey, its card's edge and checks red. A weak orbit part
     is said beside it: its check, the sentence and the orbit answer's source line. operating is {"value", "why",
     "source"} from ui.almanac_status.apply, None when the status was not read.
 
@@ -133,8 +152,8 @@ def calm_tile(name, orbit="", score=None, slot="", slot_status="idle", weakest=N
     signals is [{"name", "state", "words", "key", "day"}] from ui.signals_view.tile_pips.
     checks is [{"key", "label", "status", "square", "now", "tip"}] from ui.three_measures.tile_checks.
     scored is this satellite's reading from ui.satellite_score.readings, None when there is none: the face shows its
-    score (the lower of orbit and dependability) under the name of the one that set it; the score's hover and the opened
-    card's first section give both, the reason and its sources. score stays the orbit score, as the orbit rows show it.
+    status first when it has one, then its score; the score's hover and the opened card's Score section give health,
+    dependability, the multiplication, the reason and its sources. score stays the orbit score, as the orbit rows show it.
     """
     from ui import calm, tooltip
     from ui.overview_settings import (ANSWER_LABELS, BEZEL_ARIA_WORDS, DEADBAND_TRAIL_DAYS, DEPENDABILITY_MEANS, DETAIL_LABELS,
@@ -142,7 +161,7 @@ def calm_tile(name, orbit="", score=None, slot="", slot_status="idle", weakest=N
                                       OPERATING_NO_DATA_WORD, OPERATING_NOT_READ_SOURCE, OPERATING_SOURCE_PREFIX,
                                       OPERATING_TONE, OPERATING_WORDS, ORBIT_SOURCE_PREFIX, ORBIT_WEAK_PART, ORBIT_WORDS,
                                       PART_TERMS, REASON_NO_NOTICE, REASON_NO_SOURCE, REASON_PLACE_PREFIX,
-                                      SCORE_LEAD, SCORE_OF_WORD, SIGNALS_CLOCK_PREFIX, SIGNALS_DAY_FALLBACK,
+                                      SCORE_OF, SCORE_WHY, SIGNALS_CLOCK_PREFIX, SIGNALS_DAY_FALLBACK,
                                       SIGNALS_NO_DATA_WORD, SIGNALS_NOT_TRACKED_WORDS, SIGNALS_SOURCE_PREFIX,
                                       SIGNALS_TRACKED_WORDS, WEAKEST_SENTENCE_FROM)
     from ui.signal_settings import SIGNAL_STATES
@@ -158,7 +177,10 @@ def calm_tile(name, orbit="", score=None, slot="", slot_status="idle", weakest=N
     clock_check, flag_check = checks_by_key.get("clock"), checks_by_key.get("flag")
     weak = weakest if weakest and weakest[1] is not None and weakest[1] < STATUS_FROM[0][1] else None
     raw, score = (None if n is None else round(n, 1) for n in (score, scored["score"] if scored else score))   # as printed
-    edge = slot_status if score is None else band(score)
+    status = status_out(scored["status"]) if scored else ""   # beside the number, never in it
+    out = "bad" if status else None   # and every check in it: no green on one that does not work
+    edge = out or (slot_status if score is None else band(score))
+    tone = score_tone(scored) if scored else edge
     one_sentence = _one_sentence(slot, slot_status, weakest, next_step, score, unscored, PART_TERMS, WEAKEST_SENTENCE_FROM,
                                  operating, NOT_USABLE_SENTENCE, NOT_USABLE_NOTICE_FACE, notice, weakest_words)
     weak_text = _weakest_text(weakest, PART_TERMS)
@@ -224,13 +246,18 @@ def calm_tile(name, orbit="", score=None, slot="", slot_status="idle", weakest=N
 
     pips = "".join(_signal_pip(signal, SIGNAL_STATES) for signal in signals)
     kind = f' <span class="muted">{escape(orbit)}</span>' if orbit else ""
-    # the face gives the reason for its number; the sentence it stands in for stays in the card's summary
-    said = escape(_sentence_words(scored["why"])) if scored and scored["by"] in ("dependability", "silent", "no data") else one_sentence
+    # the face says its status, or why its dependability is the lower part; the sentence it stands in for stays in the
+    # card's summary (one marked not usable already has its operator's words there)
+    no_data, said = bool(scored) and scored["status"] == "no data", one_sentence
+    if no_data or status == "silent":
+        said = escape(_sentence_words(scored["says"]))
+    elif scored and not status and None not in (score, scored["dependability"]) and scored["dependability"] < scored["health"]:
+        said = escape(_sentence_words(scored["why"]))
     # with no score there is no ring, so why there is no data fits whole; cut, it would lose "or earlier"
-    clamp = "" if scored and scored["by"] == "no data" else " calm-clamp-2"
+    clamp = "" if no_data else " calm-clamp-2"
     sentence = f'<div class="sat-sentence{clamp}">{said}</div>' if said else ""
     sections = []
-    if scored and scored["by"] == "no data":
+    if no_data:
         one_sentence = said   # not "set aside" or "no score": why there is no data
     if one_sentence:
         sections.append(calm.section(DETAIL_LABELS["summary"], [calm.row("", one_sentence, value_html=True)]))
@@ -241,30 +268,35 @@ def calm_tile(name, orbit="", score=None, slot="", slot_status="idle", weakest=N
         calm.section(ANSWER_LABELS["signals"], signal_rows),
     ]
     score_html = f"{score:.1f}" if score is not None else ""
-    score_of = scored["by"] if scored else SCORE_OF_WORD
+    status_html = f'<div class="sat-status">{calm.value(_first_upper(status), "bad", filled=False)}</div>' if status else ""
     if scored:
-        why, sources = _score_why(scored, weak_text), _source_links(scored["sources"], tooltip)
-        orbit_said = "no score" if raw is None else f"{raw:.1f}"
-        depends_said = "no data" if scored["dependability"] is None else f"{scored['dependability']:.1f}"
+        why, sources = scored["why"], _source_links(scored["sources"], tooltip)
+        health_said = "no data" if scored["health"] is None else f"{scored['health']:.1f}"
+        depends_said = "no data" if scored["dependability"] is None else f"{scored['dependability']:.1f}%"
         if score is not None:
-            items = [("", "Orbit", orbit_said), ("", "Dependability", depends_said)] + [("", "Why", why)] * bool(why)
-            score_html = tooltip.tip_html(score_html, tooltip.glance(SCORE_LEAD.format(score=score), items)
+            items = [("", "Health", health_said), ("", "Dependability", depends_said)] + [("", "Why", why or scored["missing"])]
+            score_html = tooltip.tip_html(score_html, tooltip.glance(_score_sum(scored), items, SCORE_WHY)
                                           + (f'<span class="tt-note">{sources}</span>' if sources else ""), key=f"score_{name}")
         missing = f'<div class="calm-src">{escape(scored["missing"])}</div>' if scored["missing"] else ""
-        score_rows = [calm.row("Orbit", orbit_said), calm.row(
+        score_rows = [calm.row("Health", health_said), calm.row(
             tooltip.tip_html("Dependability", tooltip.glance(*DEPENDABILITY_MEANS), key=f"means_{name}"), depends_said + missing,
             label_html=True, value_html=True)]
-        if why and why != scored["missing"]:   # what is missing is said beside Dependability already
+        if why:
             score_rows.append(calm.row("Why", why))
+        score_rows += [calm.row(DETAIL_LABELS["score"], _score_sum(scored)), calm.row("", SCORE_WHY)]
         if sources:
             score_rows.append(calm.row(DETAIL_LABELS["source"], sources, value_html=True))
         sections.insert(0, calm.section(DETAIL_LABELS["score"], score_rows))
-    out = "bad" if scored and scored["by"] in ("out of service", "silent") else None   # every check in it: no green beside a 0
+        if status:
+            status_rows = [calm.row("", calm.value(_sentence_words(scored["says"]), "bad", filled=False), value_html=True)]
+            if status_sources := _source_links(scored["status_sources"], tooltip):
+                status_rows.append(calm.row(DETAIL_LABELS["source"], status_sources, value_html=True))
+            sections.insert(0, calm.section(DETAIL_LABELS["status"], status_rows))
     detail = (f'<i class="calm-scrim" aria-hidden="true"></i>'
               f'<div class="sat-detail calm-detail">{calm.detail_head(name)}{calm.list_html(sections)}</div>')
     if score is None:
         return (f'<div class="tile calm-card sat-card sat-{style} {edge}" tabindex="0"><div class="sat-head"><div class="sat-name">'
-                f'{escape(name)}{kind}{name_html}</div></div><div class="sat-sub">{age_html}<span class="sat-pips">{pips}</span>'
+                f'{escape(name)}{kind}{name_html}{status_html}</div></div><div class="sat-sub">{age_html}<span class="sat-pips">{pips}</span>'
                 f'</div>{sentence}{detail}</div>')
 
     if style == "deadband":
@@ -274,21 +306,21 @@ def calm_tile(name, orbit="", score=None, slot="", slot_status="idle", weakest=N
             f'<span class="sat-check-seg {out or _check_tone(check)}{" hollow" if check["status"] == "idle" else ""}" style="--i:{at}"></span>',
             check["tip"], key=f"calm_seg_{name}_{check['key']}") for at, check in enumerate(face_checks))
         return (f'<div class="tile calm-card sat-card sat-deadband {edge}" tabindex="0">'
-                f'<div class="sat-head"><div class="sat-name">{escape(name)}{kind}{name_html}</div>'
-                f'<div class="sat-score-wrap"><div class="sat-score {edge}">{score_html}</div>'
-                f'<div class="sat-score-of">{escape(score_of)}</div></div></div>'
+                f'<div class="sat-head"><div class="sat-name">{escape(name)}{kind}{name_html}{status_html}</div>'
+                f'<div class="sat-score-wrap"><div class="sat-score {tone}">{score_html}</div>'
+                f'<div class="sat-score-of">{SCORE_OF}</div></div></div>'
                 f'<div class="sat-sub">{subline}<span class="sat-pips">{pips}</span></div>'
                 f'{picture}{sentence}<div class="sat-checks-line">{checks_line}</div>{detail}</div>')
 
     ring, ring_label = _bezel_ring(face_checks, edge, out)
     ring_label = BEZEL_ARIA_WORDS.format(score=score, checks=ring_label)   # the score sits inside an image role: say it here
     if scored:
-        ring_label += f"; set by {scored['by']}" + (f": {why}" if why else "")
+        ring_label = (f"{_first_upper(status)}. " if status else "") + f"{ring_label}; {_score_sum(scored)}"
     return (f'<div class="tile calm-card sat-card sat-bezel {edge}" tabindex="0">'
             f'<div class="sat-bezel-top"><div class="sat-bezel-ring" style="{ring}" role="img"'
-            f' aria-label="{escape(ring_label)}"><span class="sat-bezel-score {edge}"><span>{score_html}</span>'
-            f'<small class="sat-score-of">{escape(score_of)}</small></span></div>'
-            f'<div class="sat-meta"><div class="sat-name">{escape(name)}{kind}{name_html}</div>'
+            f' aria-label="{escape(ring_label)}"><span class="sat-bezel-score {tone}"><span>{score_html}</span>'
+            f'<small class="sat-score-of">{SCORE_OF}</small></span></div>'
+            f'<div class="sat-meta"><div class="sat-name">{escape(name)}{kind}{name_html}{status_html}</div>'
             f'<div class="sat-sub">{age_html}</div><div class="sat-pips">{pips}</div></div></div>'
             f'{sentence}{detail}</div>')
 

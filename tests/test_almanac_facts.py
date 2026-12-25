@@ -10,7 +10,7 @@ from almanac import client, decider, facts, settings, snapshot
 from test_real_day import opened
 from evidence.registry_tables import dashboard_registry_rows
 from scripts import almanac_facts as script
-from ui import almanac_status, satellite_score, surfaces
+from ui import almanac_status, overview_settings, satellite_score, surfaces
 
 ROOT = Path(__file__).resolve().parent.parent
 AT = "2026-12-25T08:00:00Z"
@@ -173,7 +173,7 @@ def test_the_card_says_what_isro_said_with_its_date_and_link():
                                        operating={"value": "not usable", "source": "x"}, notice=notice))
     assert notice["face"] + "." in card and f'href="{json.loads(row["evidence"])["source_link"]}"' in card
     read = satellite_score.readings("NavIC", {"IRNSS-1D": 95.0}, reading(snapshot_), None)["IRNSS-1D"]
-    assert read["score"] == 0.0 and read["sources"] == [("ISRO, Satellites launched so far", json.loads(row["evidence"])["source_link"])]
+    assert (read["score"], read["status"]) == (0.0, "not usable") and read["status_sources"] == [("ISRO, Satellites launched so far", json.loads(row["evidence"])["source_link"])]
     assert facts.card_notice("orbit_gap.json: day=2026-12-25") is None and facts.card_notice(None) is None
 
 
@@ -189,5 +189,5 @@ def test_the_overview_card_says_what_isro_said(real_day, monkeypatch):
                     for card in body.proto.body.split('<div class="tile ')[1:] if 'class="sat-name">IRNSS-1D' in card)
     card = unescape(re.sub(r"<sup>\w+</sup>", "", card))   # the page writes a date as 10<sup>th</sup> Apr
     assert "ISRO, 10 Apr 2026: not operational, planned to be decommissioned." in card
-    assert "Its operator marks it not usable" not in card and "We read no notices from ISRO" not in card
+    assert overview_settings.NOT_USABLE_SENTENCE not in card and "We read no notices from ISRO" not in card
     assert json.loads(evidence)["source_link"] in card

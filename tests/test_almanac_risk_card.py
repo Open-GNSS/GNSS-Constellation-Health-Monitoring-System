@@ -247,30 +247,24 @@ def _rows(html):
 
 
 def test_a_raised_satellite_row_says_what_its_risk_does_to_its_score():
-    """Founder, 21 Dec: the card must not contradict the tile. A high or moderate satellite whose score others keep up says
-    so, and one whose score its risk sets says that, in the tile's own words; the clause says "stays" exactly when the
-    score is not lowered."""
+    """Founder, 21 Dec: the card must not contradict the tile. A high or moderate satellite says what others cover for,
+    the dependability that leaves and its score, in the tile's own words."""
     snap = build_snapshot(live_inputs()[0])
     names = {svn: name for name, svn in almanac_status.svns("Galileo", snap).items()}
     prn = {row["svn"]: row.get("prn") or row["svn"] for row in snap["satellites"]}
     raised = [svn for svn in names if almanac_risk.risk.card(snap, svn)["word"] in ("High risk", "Moderate risk")]
     calm_one = next(svn for svn in names if almanac_risk.risk.card(snap, svn)["word"] == "Low risk")
     covered, lowered, orbit_lower, unread = raised[:4]
-    readings = {names[covered]: {"score": 100.0, "by": "orbit", "dependability": 100.0, "lost": LOSS_NONE},
-                names[lowered]: {"score": 70.0, "by": "dependability", "dependability": 70.0, "lost": LOSS_ALL},
-                names[orbit_lower]: {"score": 61.2, "by": "orbit", "dependability": 94.0,
-                                     "lost": LOSS_SOME.format(share="20%")},
-                names[unread]: {"score": 88.0, "by": "orbit", "dependability": None, "lost": ""},
-                names[calm_one]: {"score": 100.0, "by": "orbit", "dependability": 100.0, "lost": LOSS_NONE}}
+    readings = {names[covered]: {"score": 100.0, "dependability": 100.0, "lost": LOSS_NONE},
+                names[lowered]: {"score": 66.0, "dependability": 70.0, "lost": LOSS_ALL},
+                names[orbit_lower]: {"score": 57.5, "dependability": 94.0, "lost": LOSS_SOME.format(share="20%")},
+                names[unread]: {"score": 88.0, "dependability": None, "lost": ""},
+                names[calm_one]: {"score": 100.0, "dependability": 100.0, "lost": LOSS_NONE}}
     rows = _rows(almanac_risk.card_html("Galileo", _reading(snap), readings))
-    assert rows[prn[covered]].endswith("Losing it changes nothing: others cover, so its score stays 100.0.")
-    assert rows[prn[lowered]].endswith("No other satellite can cover for it, so its score is 70.0.")
-    assert rows[prn[orbit_lower]].endswith("Losing it takes 20% of the service, so its score stays 61.2.")
+    assert rows[prn[covered]].endswith("Losing it changes nothing: others cover, so its dependability is 100.0% and its score 100.0.")
+    assert rows[prn[lowered]].endswith("No other satellite can cover for it, so its dependability is 70.0% and its score 66.0.")
+    assert rows[prn[orbit_lower]].endswith("Losing it takes 20% of the service, so its dependability is 94.0% and its score 57.5.")
     assert "its score" not in rows[prn[unread]] and "its score" not in rows[prn[calm_one]]
-    for svn, read in readings.items():
-        row = rows[prn[next(s for s, n in names.items() if n == svn)]]
-        if "its score" in row:
-            assert ("its score stays" in row) == (read["by"] != "dependability"), row
     assert "its score" not in almanac_risk.card_html("Galileo", _reading(snap))   # no readings, no clause
 
 
@@ -281,8 +275,7 @@ def test_a_high_risk_satellite_with_no_score_gets_no_score_clause():
     names = {svn: name for name, svn in almanac_status.svns("Galileo", snap).items()}
     prn = {row["svn"]: row.get("prn") or row["svn"] for row in snap["satellites"]}
     high = next(svn for svn in names if almanac_risk.risk.card(snap, svn)["word"] == "High risk")
-    readings = {names[high]: {"score": None, "by": "orbit", "orbit": None, "dependability": 99.9,
-                              "lost": LOSS_SOME.format(share="0.5%")}}
+    readings = {names[high]: {"score": None, "health": None, "dependability": 99.9, "lost": LOSS_SOME.format(share="0.5%")}}
     row = _rows(almanac_risk.card_html("Galileo", _reading(snap), readings))[prn[high]]
     assert row.startswith("High risk.") and "its score" not in row
 

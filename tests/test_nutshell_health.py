@@ -231,7 +231,8 @@ def test_a_slot_finding_says_what_fails_the_station_check():
 def test_a_slot_to_confirm_is_not_said_to_be_outside_its_deadband():
     """25 Dec, QZSS: this finding said 3 of 6 outside, the Station-keeping card named two; the third, QZS-1R, is kept
     steadily off the slot in our table."""
-    over = {"score_parts": [("clock", 100.0, 0.45), ("station", 0.0, 0.27)], "station": (0, 3), "usable": (3, 3)}
+    over = {"score_parts": [("clock", 100.0, 0.45), ("station", 0.0, 0.27)], "station": (0, 3), "usable": (3, 3),
+            "health": 45.0, "dependability": [None, 0, 3]}
     sats = [{**sat, "station": False, "state": palette.SLOT_OFF} for sat in _measured()["sats"][:3]]
     measured = _measured(sats=sats, **over)
     assert nh.title(measured, {"C"}).endswith("but 2 of 3 satellites are outside their longitude deadband, and 1 more has a slot to confirm")

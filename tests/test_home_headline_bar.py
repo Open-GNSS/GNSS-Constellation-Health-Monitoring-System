@@ -7,7 +7,7 @@ import pytest
 from ui import almanac_status, system_summary
 def _sat(operating_status, ok=True, broadcast="ok", name="A"):
     return {"name": name, "group": "GEO", "orbit": True, "station": True, "clock_steady": True, "care": True,
-            "broadcast": broadcast, "operating_status": operating_status, "ok": ok,
+            "broadcast": broadcast, "operating_status": operating_status, "ok": ok, "placed": ok,
             "score": 90.0, "state": "in", "parts": {}}
 
 
@@ -38,21 +38,21 @@ def _fixture_wholes():
         "A": {"name": "A", "healthy": 2, "total": 4, "unknown": 1,   # total: no data in it
               "almanac_line": "Operating status as of 17 Dec 13:43 UTC",
               "sats": [
-                  {"name": "SAT1", "group": "GEO", "ok": True, "operating_status": "in service", "score": 90,
+                  {"name": "SAT1", "group": "GEO", "ok": True, "placed": True, "operating_status": "in service", "score": 90,
                    "state": "in", "broadcast": "ok", "parts": {}},
-                  {"name": "SAT2", "group": "GEO", "ok": False, "operating_status": "in service", "score": 50,
+                  {"name": "SAT2", "group": "GEO", "ok": False, "placed": False, "operating_status": "in service", "score": 50,
                    "state": "in", "broadcast": "bad", "parts": {}},
-                  {"name": "SAT3", "group": "GEO", "ok": False, "operating_status": "not usable", "score": 90,
+                  {"name": "SAT3", "group": "GEO", "ok": False, "placed": False, "operating_status": "not usable", "score": 90,
                    "state": "in", "broadcast": "ok", "parts": {}},
-                  {"name": "SAT4", "group": "GEO", "ok": False, "operating_status": "unknown", "score": 90,
+                  {"name": "SAT4", "group": "GEO", "ok": False, "placed": False, "operating_status": "unknown", "score": 90,
                    "state": "in", "broadcast": "ok", "parts": {}},
               ]},
         "B": {"name": "B", "healthy": 1, "total": 2, "unknown": 0,
               "almanac_line": "Operating status as of 17 Dec 13:43 UTC",
               "sats": [
-                  {"name": "SAT5", "group": "GEO", "ok": True, "operating_status": "in service", "score": 95,
+                  {"name": "SAT5", "group": "GEO", "ok": True, "placed": True, "operating_status": "in service", "score": 95,
                    "state": "in", "broadcast": "ok", "parts": {}},
-                  {"name": "SAT6", "group": "GEO", "ok": False, "operating_status": "in service", "score": 70,
+                  {"name": "SAT6", "group": "GEO", "ok": False, "placed": False, "operating_status": "in service", "score": 70,
                    "state": "in", "broadcast": "ok", "parts": {}},
               ]},
     }
@@ -102,7 +102,7 @@ def test_the_bar_counts_every_satellite_the_line_counts_set_aside_included_and_d
     import re
     from views import home
     wholes = _fixture_wholes()
-    wholes["B"]["sats"].append({"name": "SAT7", "group": "set aside", "ok": False, "operating_status": "not usable",
+    wholes["B"]["sats"].append({"name": "SAT7", "group": "set aside", "ok": False, "placed": False, "operating_status": "not usable",
                                 "score": None, "state": "left", "broadcast": None, "parts": {}})
     wholes["B"]["total"] += 1
     html = home._headline(wholes)
@@ -132,7 +132,7 @@ def test_a_status_other_than_in_service_not_usable_or_unknown_stays_outside_the_
     """DeepSeek review, 18 Dec: a testing, spare or retired satellite is in neither "x of y" nor "no data"."""
     from views import home
     wholes = _fixture_wholes()
-    wholes["A"]["sats"].append({"name": "SAT8", "group": "GEO", "ok": False, "operating_status": "testing",
+    wholes["A"]["sats"].append({"name": "SAT8", "group": "GEO", "ok": False, "placed": False, "operating_status": "testing",
                                 "score": 90, "state": "in", "broadcast": "ok", "parts": {}})
     html = unescape(home._headline(wholes))
     assert "SAT8" not in html and '<b class="num">1</b> no data' in html
@@ -159,7 +159,7 @@ def test_a_set_aside_satellite_in_service_is_listed_as_set_aside_not_by_a_missin
     """DeepSeek review, 18 Dec: the card face says "set aside"; the bar's tooltip says the same."""
     from views import home
     wholes = _fixture_wholes()
-    wholes["B"]["sats"].append({"name": "SAT9", "group": "set aside", "ok": False, "operating_status": "in service",
+    wholes["B"]["sats"].append({"name": "SAT9", "group": "set aside", "ok": False, "placed": False, "operating_status": "in service",
                                 "score": None, "state": "left", "broadcast": None, "parts": {}})
     html = unescape(home._headline(wholes))
     assert "SAT9: set aside" in html and "SAT9: no score" not in html
@@ -250,14 +250,14 @@ def test_testing_spare_and_retired_stay_outside_the_one_denominator(monkeypatch)
 def _card_sats():
     from ui import palette
     base = {"group": "GEO", "score": 95.0, "state": palette.SLOT_IN, "broadcast": "ok", "parts": {}}
-    return ([{**base, "name": "H1", "ok": True, "operating_status": "in service"}]
-            + [{**base, "name": "N1", "ok": False, "operating_status": "unknown", "group": "set aside",
+    return ([{**base, "name": "H1", "ok": True, "placed": True, "operating_status": "in service"}]
+            + [{**base, "name": "N1", "ok": False, "placed": False, "operating_status": "unknown", "group": "set aside",
                 "state": palette.SLOT_LEFT}]
-            + [{**base, "name": "W1", "ok": False, "operating_status": "in service", "group": "set aside",
+            + [{**base, "name": "W1", "ok": False, "placed": False, "operating_status": "in service", "group": "set aside",
                 "state": palette.SLOT_LEFT}]
-            + [{**base, "name": f"W{at}", "ok": False, "operating_status": "in service", "score": 70.0} for at in (2, 3)]
-            + [{**base, "name": "S1", "ok": False, "operating_status": "unknown", "broadcast": "silent"}]
-            + [{**base, "name": "X1", "ok": False, "operating_status": "not usable"}])
+            + [{**base, "name": f"W{at}", "ok": False, "placed": False, "operating_status": "in service", "score": 70.0} for at in (2, 3)]
+            + [{**base, "name": "S1", "ok": False, "placed": False, "operating_status": "unknown", "broadcast": "silent"}]
+            + [{**base, "name": "X1", "ok": False, "placed": False, "operating_status": "not usable"}])
 
 
 def test_a_card_has_the_bar_parts_and_no_mark_of_its_own():
@@ -330,7 +330,7 @@ def test_the_funnel_counts_every_row_of_the_same_satellites():
     moving = {**result, "moving": {"E": "2026-11-01"}}
     html = nh.funnel(_measured(), moving)
     assert html.count("</b> of 4") == 4 and "of 5" not in html and "<b>E</b><br>new since" in html
-    sats = _measured()["sats"] + [{"name": "F", "group": "GEO", "score": 99, "station": True, "ok": False,
+    sats = _measured()["sats"] + [{"name": "F", "group": "GEO", "score": 99, "station": True, "ok": False, "placed": False,
                                    "operating_status": "retired"}]
     sats = [{**sat, "operating_status": sat.get("operating_status", "in service")} for sat in sats]
     html = nh.funnel(_measured(sats=sats, total=4), result)
