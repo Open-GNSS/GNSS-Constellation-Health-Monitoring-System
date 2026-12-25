@@ -46,7 +46,7 @@ from almanac import snapshot as almanac_snapshot
 from data import broadcast_live, celestrak, last_good, spacetrack
 from evidence import registry_tables
 from reviewed_registry import REVIEWED_REGISTRY, read_reviewed
-from ui import data, home_data, satellite_score, scores, shell, uere_data
+from ui import count_up, data, home_data, satellite_score, scores, shell, uere_data
 
 # Every satellite in service, and the made-up names of tests/test_nutshell_health.py too.
 MADE_UP = ("HELD", "UNLISTED", "SHARING", "OFF", "UNSPACED", "LATE")
@@ -89,6 +89,7 @@ def private_celestrak_copy(request, monkeypatch, tmp_path):
     # The tests written before the Home page open on the Overview, as the dashboard then did; tests/test_home.py
     # sets the default back.
     monkeypatch.setattr(shell, "DEFAULT_PAGE", "Overview")
+    monkeypatch.setattr(count_up, "figure", lambda value, key, waited: str(value))   # tests read the figures; tests/test_count_up.py, how they arrive
 
 
 @pytest.fixture

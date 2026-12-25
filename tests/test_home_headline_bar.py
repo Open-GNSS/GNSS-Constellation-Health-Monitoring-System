@@ -72,13 +72,15 @@ def test_headline_renders_four_parts_tooltips_and_one_status_time():
     assert "not counted healthy" in html
 
 
-def test_headline_while_counting_uses_ellipsis_and_empty_bar():
+def test_what_is_still_being_counted_has_its_place_and_never_reads_as_a_zero():
     from views import home
     html = home._headline()
-    assert "… of …" in html and "across 6 constellations" in html
+    assert "across 6 constellations" in html and 'aria-busy="true"' in html
     assert '<div class="home-bar" role="img"' in html and "home-bar-seg" not in html
-    from ui.home_settings import HEADLINE_BAR
-    assert html.count("…") >= len(HEADLINE_BAR)
+    card = home._waiting("GPS")
+    assert "GPS" in card and 'aria-label="Score loading"' in card and "United States" in card
+    for drawn in (html, card):   # every 00 is hidden from a screen reader
+        assert drawn.count("to-come") == drawn.count('class="to-come" aria-hidden="true">00') > 0
 
 
 def test_home_settings_how_never_says_almanac():

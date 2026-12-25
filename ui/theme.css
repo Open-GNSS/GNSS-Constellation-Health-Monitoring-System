@@ -858,6 +858,7 @@ table.grid .nt { margin-top: 2px; color: var(--idle-ink); font-size: var(--fs-sm
 /* Loading: a blank outline of what is coming (a heading line, the picture's block, lines of words), a sheen passing
    over it from left to right; still for a reader who asks for less motion. ui/surfaces.py skeleton draws it in place
    of a section's body until the body is ready. */
+.stMainBlockContainer:has(.st-key-page_body :is(.stHtml > :not(style), .stMarkdown, .stPlotlyChart, .stButton, [data-testid="stButtonGroup"], iframe:not([height="0"]))) .st-key-page_outline { display: none; }
 .skel { display: grid; gap: 12px; padding-top: 4px; }
 .skel i { display: block; border-radius: 8px;
   background: linear-gradient(100deg, var(--well) 30%, color-mix(in srgb, var(--ink) 12%, var(--well)) 50%, var(--well) 70%) 100% 0 / 300% 100%;
@@ -1054,6 +1055,21 @@ details.sys.card .sys-teaser { color: var(--muted); font-size: var(--fs-small); 
 @media (max-width: 379.98px) { .gauge { width: 116px; height: 116px; } .gauge b { font-size: 40px; } }   /* a small phone */
 .gauge b.ok { color: var(--ok-ink); } .gauge b.warn { color: var(--warn-ink); } .gauge b.bad { color: var(--bad-ink); } .gauge b.idle { color: var(--idle-ink); }
 .gauge small { font-size: var(--fs-small); color: var(--muted); }
+/* A figure still to come: a dim 00 that breathes, in the place the figure will take. Once worked out it counts up to its
+   value in ones, the ring with it (ui/count_up.py). The text underneath is the value from the start. */
+.to-come { color: var(--muted); opacity: .45; animation: breathe 1.8s ease-in-out infinite; }
+@keyframes breathe { 0%, 100% { opacity: .28; } 50% { opacity: .6; } }
+.figure.counting { position: relative; display: inline-block; -webkit-text-fill-color: transparent; }
+.figure.counting::after { position: absolute; inset: 0; text-align: center; -webkit-text-fill-color: currentColor; content: attr(data-n); content: attr(data-n) / ""; }
+details.sys.calm-card .gauge:has(.counting)::after {
+  -webkit-mask-image: radial-gradient(farthest-side, transparent calc(100% - 10px), black calc(100% - 9px)), conic-gradient(from -135deg, black var(--turn, 0deg), transparent 0); -webkit-mask-composite: source-in;
+  mask-image: radial-gradient(farthest-side, transparent calc(100% - 10px), black calc(100% - 9px)), conic-gradient(from -135deg, black var(--turn, 0deg), transparent 0); mask-composite: intersect; }
+/* a card whose constellation is still being counted: the closed card's own face and height, nothing in it to press */
+details.sys.card.waiting { pointer-events: none; }
+details.sys.card.waiting > summary { min-height: 387px; }
+details.sys.card.waiting .skel { padding-top: 22px; }
+.st-key-home_systems :is(:has(details.waiting), details.waiting) { height: 100%; box-sizing: border-box; }   /* as tall as a counted one beside it */
+@media (prefers-reduced-motion: reduce) { .to-come { animation: none; } }
 /* the button on to the constellation's pages: only while its card is open, a wide raised pill in the dashboard's
    neumorphic style, its words in the accent colour, pressed in while held */
 [class*="st-key-home_card_"] { gap: 10px; }

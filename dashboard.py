@@ -1,7 +1,6 @@
 """The dashboard: `streamlit run dashboard.py`. A top bar, then the page chosen in it. No side panel.
 
-While a page is being drawn, the outline of what is still to come stands under what is already there
-(ui/surfaces.py skeleton). The page's notices gather in the inbox (ui/notices.py), drawn after the page so it holds all
+Until the page's first part arrives, an outline stands in its place (ui/surfaces.py skeleton). The page's notices gather in the inbox (ui/notices.py), drawn after the page so it holds all
 of them; the foot (credits and the contact form) is fixed to the bottom of the window.
 """
 from pathlib import Path
@@ -19,9 +18,10 @@ apply_theme()
 page = st.navigation(shell.pages(), position="hidden")
 notices.clear()
 shell.top_bar(page)
-body = st.container()
-loading = st.empty()
-loading.html(surfaces.skeleton(4))   # under what is drawn so far: the outline of the part of the page still to come
+body = st.container(key="page_body")
+with st.container(key="page_outline"):
+    loading = st.empty()
+loading.html(surfaces.skeleton(4))   # until the page's first part is there (ui/theme.css), so it never pushes or is pushed
 try:
     with body:
         page.run()
