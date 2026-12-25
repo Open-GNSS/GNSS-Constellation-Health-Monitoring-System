@@ -168,7 +168,7 @@ if not chosen:
     raise shell.PageEnd
 params = st.session_state["params"]
 try:
-    results = {name: data.load(name, st.session_state["window_shown"], params) for name in chosen}
+    results = {name: data.load(name, params) for name in chosen}
 except ValueError as error:
     surfaces.show(surfaces.notice(str(error), "warn", inline=True))
     raise shell.PageEnd

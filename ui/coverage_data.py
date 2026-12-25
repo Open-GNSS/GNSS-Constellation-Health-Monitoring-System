@@ -8,7 +8,7 @@ from skyfield.framelib import itrs
 
 from almanac import snapshot as almanac_snapshot
 from analysis.dop_calculations import pdop_grid
-from ui import almanac_status, coverage_loss, data, geometry_data as gd, geometry_settings as gs, nutshell_settings as ns, time_range
+from ui import almanac_status, coverage_loss, data, geometry_data as gd, geometry_settings as gs, nutshell_settings as ns
 
 EARTH_KM = 6371.0
 _ts = load.timescale()
@@ -80,14 +80,13 @@ def others_in_service(constellation, reading, load):
     return out, missing
 
 
-def counted_set(name, result, window_days=None, reading=None, other=None):
+def counted_set(name, result, reading=None, other=None):
     """(label naming the satellites counted, name in words, {satellite: EarthSatellite}). BeiDou's two parts are one
     constellation to a receiver, so a BeiDou part counts both: `other` is the other part's load (loaded here if None)."""
-    window_days = time_range.DEFAULT_DAYS if window_days is None else window_days
     parts = {name: result}
     if name in ns.GEO_BEIDOU:
         other_name = next(p for p in ns.GEO_BEIDOU if p != name)
-        parts[other_name] = other if other is not None else data.load(other_name, window_days, None)
+        parts[other_name] = other if other is not None else data.load(other_name)
     reading = almanac_snapshot.read_for_page() if reading is None else reading
     satellites = {}
     for part, res in parts.items():
@@ -173,7 +172,7 @@ def _metres_case(name, satellites, reading, uere, lats, lons, times, mask_deg):
     kind = _CASE_UERE[ns.COVERAGE_CASE]
     others = {}
     if kind.startswith("multi"):
-        others, _ = others_in_service(name, reading, lambda part: data.load(part, time_range.DEFAULT_DAYS))
+        others, _ = others_in_service(name, reading, data.load)
         if name in ns.GEO_BEIDOU:   # BeiDou's two parts are both "own" here, as counted_set counts them
             for part in ns.GEO_BEIDOU:
                 others.pop(part, None)

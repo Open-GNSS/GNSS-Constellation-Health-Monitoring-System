@@ -100,7 +100,7 @@ def test_overview_reads_the_same_whatever_range_was_chosen_on_another_page():
 def test_overview_counts_the_history_held_over_its_own_90_days_not_the_range_chosen_elsewhere(monkeypatch):
     """65 days held, none of them in the last 30: Overview said 90 d to a reader who had chosen 30 days."""
     first = FROZEN.date() - timedelta(days=65)
-    monkeypatch.setattr(time_range, "firsts", lambda names, days, params: {name: first if days > 30 else None for name in names})
+    monkeypatch.setattr(time_range, "firsts", lambda names, params: {name: first for name in names})
 
     def setup(at):
         at.session_state["window_days"] = 30

@@ -928,15 +928,14 @@ def test_sky_and_ground_moves_with_your_place_until_another_place_is_picked_ther
 def todays_file(monkeypatch):
     """A daily position-error file for today for every constellation (ui/uere_data.py), its own figure rising
     through the places in file order: 3.0 m, 3.1 m, ... so the lowest is the first listed. It counts the satellites
-    the job would (ui/coverage_data.py counted, over the default 90 days), as the job's file does."""
+    the job would (ui/coverage_data.py counted), as the job's file does."""
     from ui import coverage_data, uere_data
     from ui import data as ui_data
-    from ui.time_range import DEFAULT_DAYS
 
     def published(name, day):
         named = {**gs.PLACES[name], **gs.CITIES}
         grid = lambda value: [[value(i)] * 96 for i in range(len(named))]
-        counted = coverage_data.counted(ui_data.load(name, DEFAULT_DAYS, None), name)
+        counted = coverage_data.counted(ui_data.load(name), name)
         case = {"satellites": counted, "no_data": None, "sigma_cm": grid(lambda i: 300 + 10 * i),
                 "seen": grid(lambda i: 8), "pdop_x100": grid(lambda i: 150),
                 "terms_cm": {t: grid(lambda i: 50) for t in uere_data.TERMS}, "iono_without_map": 0, "sis_assumed": [],

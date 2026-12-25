@@ -615,8 +615,8 @@ def test_the_master_map_draws_its_canvas_and_shows_nothing_that_filters_one_syst
 def test_under_compare_the_range_fits_the_constellation_with_least_history(monkeypatch):
     from datetime import date
     from ui import time_range
-    monkeypatch.setattr(time_range, "firsts", lambda names, w, p: {"NavIC": date(2025, 10, 4), "GPS": date(2026, 9, 22)})
-    assert time_range.oldest(["NavIC", "GPS"], 90, {}) == date(2026, 9, 22)
+    monkeypatch.setattr(time_range, "firsts", lambda names, p: {"NavIC": date(2025, 10, 4), "GPS": date(2026, 9, 22)})
+    assert time_range.oldest(["NavIC", "GPS"], {}) == date(2026, 9, 22)
 
 
 # --- the bar on a repeat visit: 23 Dec, 50 page views used up the server's processor allowance ---
@@ -630,8 +630,8 @@ def bar(name="Galileo", params=None, own=None):
     st.session_state[data.OWN_ROWS] = own or {}
     try:
         live = {"fetched": None, "ok": True, "copy_at": None}
-        return (shell._data_chip([name], 90, params or {}, live, FROZEN),
-                time_range.firsts([name], 90, params or {})[name])
+        return (shell._data_chip([name], params or {}, live, FROZEN),
+                time_range.firsts([name], params or {})[name])
     finally:
         st.session_state.pop(data.OWN_ROWS)
 
@@ -645,7 +645,7 @@ def test_a_repeat_visits_bar_takes_no_tables_and_does_not_read_the_rows_one_by_o
     with time_machine.travel(FROZEN, tick=False):
         first, reads, real = bar(), [], _CacheFuncHasher.to_bytes
         monkeypatch.setattr(_CacheFuncHasher, "to_bytes", lambda self, value: reads.append(1) or real(self, value))
-        data.load("Galileo", 90)   # the page's own
+        data.load("Galileo")   # the page's own
         monkeypatch.setattr(data, "_assess", lambda *asked: pytest.fail("the bar loaded the full tables again"))
         assert bar() == first
     assert len(reads) < 200   # value by value it was over 10,000
@@ -653,8 +653,8 @@ def test_a_repeat_visits_bar_takes_no_tables_and_does_not_read_the_rows_one_by_o
 
 def test_the_bar_is_as_fresh_as_the_tables_and_one_visitors_rows_stay_theirs(monkeypatch):
     def as_the_tables(shown):
-        tables = data.load("Galileo", 90)
-        assert data.dates("Galileo", 90) == (tables["data_time"], tables["history"]["EPOCH"].min().date())
+        tables = data.load("Galileo")
+        assert data.dates("Galileo") == (tables["data_time"], tables["history"]["EPOCH"].min().date())
         return shown
 
     with time_machine.travel(FROZEN, tick=False):
@@ -677,11 +677,11 @@ def test_the_bar_is_as_fresh_as_the_tables_and_one_visitors_rows_stay_theirs(mon
         assert as_the_tables(bar())[1] == date(2026, 10, 2)
 
         worked_out, real = [], data._assess   # a changed setting is worked out for itself, and so are other elements
-        monkeypatch.setattr(data, "_assess", lambda *asked: worked_out.append(asked[2]) or real(*asked))
+        monkeypatch.setattr(data, "_assess", lambda *asked: worked_out.append(asked[1]) or real(*asked))
         bar(), bar(params={"persist_window": 3})
         assert worked_out == [{"persist_window": 3}]
         celestrak.state["rows"][37846][0] = {**celestrak.state["rows"][37846][0], "INCLINATION": "55.0"}
-        assert 55.0 in data.load("Galileo", 90)["history"]["INCLINATION"].astype(float).tolist()
+        assert 55.0 in data.load("Galileo")["history"]["INCLINATION"].astype(float).tolist()
 
 
 # --- the gear's settings: what to know before moving one ---
@@ -757,8 +757,8 @@ def test_a_constellation_with_less_history_never_shrinks_the_range_the_reader_ch
     # 21 Dec: after GPS (65 days held) NavIC showed "Last 65 days" though it holds a year; the reader never chose 65
     real = time_range.firsts
     gps_first = FROZEN.date() - timedelta(days=65)
-    monkeypatch.setattr(time_range, "firsts", lambda names, days, params: {
-        name: gps_first if name == "GPS" else first for name, first in real(names, days, params).items()})
+    monkeypatch.setattr(time_range, "firsts", lambda names, params: {
+        name: gps_first if name == "GPS" else first for name, first in real(names, params).items()})
 
     at = run(lambda at: (at.session_state.__setitem__("scope", "GPS"), at.switch_page("views/station_keeping.py")))
     assert at.session_state["window_days"] == 90 and at.session_state["window_shown"] == 65

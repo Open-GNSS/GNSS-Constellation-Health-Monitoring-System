@@ -36,9 +36,9 @@ def history_words(history, has_orbit_history):
     return f"Orbit history: {span}, up to {per_satellite.size().max()} element sets a satellite ({where})."
 
 
-def assess_meo(constellation, now, window_days=90, params=None, fresh=None):
-    """Health of every tracked satellite of a MEO system. `now` is timezone-aware; window_days is accepted
-    for the same call as assess_constellation and not used: health is from the newest elements.
+def assess_meo(constellation, now, params=None, fresh=None):
+    """Health of every tracked satellite of a MEO system. `now` is timezone-aware. Health is from the newest
+    elements.
 
     Returns {'health', 'set_aside', 'history', 'burns', 'data_time', 'warnings', 'rows', 'history_note'};
     'rows' are analysis.meo_geometry's, in tracked order. Raises ValueError with no orbit data at all.

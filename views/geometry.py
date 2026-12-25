@@ -418,7 +418,7 @@ def constellation(name, picks, section, choice, mask, window, now, in_service):
         regional = ", ".join(list(gs.PLACES)[:-1]) + " and " + list(gs.PLACES)[-1]
         surfaces.show(surfaces.notice(f"Geometry covers {regional} only, not yet {name}.", "idle", inline=True))
         return
-    result = data.load(name, st.session_state["window_shown"], st.session_state["params"])
+    result = data.load(name, st.session_state["params"])
     every = list(dict.fromkeys(result["history"]["satellite"]))
     counted = gd.chosen_satellites(every, [*result["set_aside"], *result.get("moving", {})], choice, in_service)
     left_out = [n for n in every if n not in counted]

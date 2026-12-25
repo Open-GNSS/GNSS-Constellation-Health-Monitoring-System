@@ -145,7 +145,7 @@ def test_under_the_cards_come_the_newest_stories_then_the_satellites_lives_not_w
 # --- the count's parts ---
 
 def test_broadcast_health_is_read_per_satellite_as_healthy_unhealthy_or_silent():
-    result = data.load("NavIC", 90)
+    result = data.load("NavIC")
     names = [str(name) for name in result["health"]["Satellite"]][:3]
     gap = {"day": "2026-11-13", "satellites": [
         {"satellite": names[0], "signal_id": "I01", "health": 0},
@@ -314,7 +314,7 @@ def test_a_second_visit_in_the_same_hour_does_not_count_a_constellation_again(mo
 
 def test_a_satellite_flagged_unhealthy_or_missing_from_the_broadcast_is_not_counted_healthy():
     """Galileo once read 32 of 32 healthy with E09, E14 and E18 flagging themselves unhealthy and E01, E22 silent."""
-    result = data.load("NavIC", 90)
+    result = data.load("NavIC")
     names = [str(name) for name in result["health"]["Satellite"]][:3]
     gap = {"day": "2026-11-13", "satellites": [
         {"satellite": names[0], "signal_id": "I01", "health": 0},
@@ -334,7 +334,7 @@ def test_a_satellite_flagged_unhealthy_or_missing_from_the_broadcast_is_not_coun
 # --- the three measures: orbit kept, station held, clock steady ---
 
 def test_a_satellite_is_judged_on_orbit_station_and_clock_and_not_judged_where_nothing_shows_it():
-    result = data.load("NavIC", 90)
+    result = data.load("NavIC")
     names = [str(name) for name in result["health"]["Satellite"]][:2]
     steady = {"records": 14, "drift_ns_per_day": 800.0, "typical_step_ns": 0.4, "largest_step_ns": 30.0}   # on the line: still steady
     stepped = {**steady, "typical_step_ns": 1.2, "largest_step_ns": 30.1}
@@ -416,30 +416,29 @@ def test_a_constellations_own_page_declares_the_three_measures_and_each_tile_car
         assert "The score, satellite by satellite" not in page
 
 
-def published_copy(made, window_days=90, **changes):
+def published_copy(made, **changes):
     """Home's parts as the archive job would publish them, counted here from the test's data."""
-    from ui import time_range
     parts = {}
     for name in (name for names in systems.SYSTEMS.values() for name in names):
         try:
-            parts[name] = scores.summary(name, time_range.DEFAULT_DAYS)
+            parts[name] = scores.summary(name)
         except ValueError:   # no orbit data for it in the test's copy: the job would leave it out too
             pass
-    return {"made": made, "window_days": window_days, "parts": {**parts, **changes}}
+    return {"made": made, "parts": {**parts, **changes}}
 
 
-def test_a_published_count_that_is_old_for_another_time_range_or_malformed_is_counted_here_instead(monkeypatch):
+def test_a_published_count_that_is_old_or_malformed_is_counted_here_instead(monkeypatch):
     from datetime import datetime, timedelta, timezone
     now = datetime.now(timezone.utc)
     fresh = (now - timedelta(hours=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
     old = (now - home_settings.SNAPSHOT_MAX_AGE - timedelta(minutes=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
-    for copy in (published_copy(old), published_copy(fresh, window_days=30), {"made": "yesterday"}, {}):
+    for copy in (published_copy(old), {"made": "yesterday"}, {}):
         monkeypatch.setattr(home_data, "_snapshot", lambda copy=copy: copy)
-        assert home_data.published(90) == (None, {})
+        assert home_data.published() == (None, {})
     good = published_copy(fresh)["parts"]["NavIC"]
     broken = published_copy(fresh, GPS={"healthy": 3}, Galileo={**good, "sats": [None]}, Bogus=good)
     monkeypatch.setattr(home_data, "_snapshot", lambda: broken)
-    made, parts = home_data.published(90)
+    made, parts = home_data.published()
     # a part without what Home reads, with a satellite not in shape, or not a part at all is left out; the rest kept
     assert made and "NavIC" in parts and not {"GPS", "Galileo", "Bogus"} & set(parts)
     assert run().exception == []   # and Home counts what was left out itself
@@ -455,7 +454,7 @@ def test_the_job_writes_every_part_it_can_count_in_the_shape_home_reads(monkeypa
                                     default=home_snapshot._plain))
     monkeypatch.setattr(home_data, "_snapshot", lambda: payload)
 
-    made, parts = home_data.published(90, now=datetime(2026, 11, 16, 8, tzinfo=timezone.utc))
+    made, parts = home_data.published(now=datetime(2026, 11, 16, 8, tzinfo=timezone.utc))
     assert payload["made"] == "2026-11-16T06:00:00Z" and made and set(parts) == set(payload["parts"]) >= {"NavIC", "Galileo"}
 
 
@@ -569,7 +568,7 @@ def test_the_burn_record_counts_what_the_burns_were_and_says_too_few_to_rate_und
 def test_a_flag_matches_where_it_says_what_we_count_and_a_constellations_burn_record_adds_its_parts_up():
     parts = [{"flag_agrees": (2, 3), "burn_record": {**dict.fromkeys(burn_groups.COUNT_KEYS, 0), "routine": 9, "response": 1}},
              {"flag_agrees": (5, 5), "burn_record": None}]
-    whole = system_summary.whole("BeiDou-3", [{**system_summary.summary("NavIC", data.load("NavIC", 90)), **part}
+    whole = system_summary.whole("BeiDou-3", [{**system_summary.summary("NavIC", data.load("NavIC")), **part}
                                               for part in parts])
     assert whole["flag_agrees"] == (7, 8)
     assert (whole["burn_record"]["decided"], whole["burn_record"]["irregular"]) == (10, 1)
@@ -624,7 +623,7 @@ def test_a_constellation_of_two_parts_has_one_score_shown_alike_everywhere_with_
 
 
 def test_summary_counts_the_burn_record_over_the_satellites_it_judged():
-    summary = system_summary.summary("NavIC", data.load("NavIC", 90))
+    summary = system_summary.summary("NavIC", data.load("NavIC"))
     judged = [sat["care"] for sat in summary["sats"] if sat["care"] is not None]
 
     assert summary["care"] == (sum(judged), len(judged)) and len(judged) > 0
@@ -698,6 +697,26 @@ def test_home_and_the_constellations_overview_show_the_same_score(name):
     head = next(body for body in htmls(run(overview)) if 'class="ovh"' in body)
     on_overview = re.search(r'<div class="ovh-score[^"]*"[^>]*><b class="num">(\d+)</b>', head).group(1)
     assert on_home == on_overview
+
+
+def test_the_range_a_reader_picks_moves_no_score_and_drops_no_satellite():
+    """25 Dec 2026: IRNSS-1F's newest record in the test history is 61 days old. With 30 days picked on Station-keeping
+    Home left it out, NavIC 41 (1 of 7), while NavIC's Overview said 34 (1 of 8)."""
+    def picked(days, overview=False):
+        def setup(at):
+            at.session_state["window_days"] = days
+            if overview:
+                at.session_state["scope"], at.session_state["page"] = "NavIC", "Overview"
+        return htmls(run(setup))
+
+    def scored(bodies):   # each card's figures; its tooltips' ids and the look ahead's times are not the score's
+        return [(re.findall(r"Score (\d+) out of 100", row), re.findall(r"\d+ of \d+ (?:in service, )?healthy", row))
+                for row in rows_of(bodies)]
+
+    home = {days: scored(picked(days)) for days in (14, 30, 90, 365)}
+    assert home[90][0][0] and home[14] == home[30] == home[90] == home[365]
+    head = next(body for body in picked(30, overview=True) if 'class="ovh"' in body)
+    assert re.search(r'<div class="ovh-score[^"]*"[^>]*><b class="num">(\d+)</b>', head).group(1) == home[30][0][0][0]
 
 
 def test_how_scored_names_the_flag_multiplier_only_when_there_is_a_score():

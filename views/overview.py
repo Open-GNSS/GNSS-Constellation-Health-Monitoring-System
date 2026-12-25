@@ -203,7 +203,7 @@ def _slot_picture(rows, result, name, readings):
                               satellite_score.in_table(result["health"], readings), name)
 
 
-def _system_line(name, window_days, params):
+def _system_line(name, params):
     """For one part of a system with several (ui/systems.py): the whole system's count, then each part's, so the part
     below is read as a part. "" for a system that is one part. The other parts are counted at the default limits."""
     system = systems.system_of(name)
@@ -212,7 +212,7 @@ def _system_line(name, window_days, params):
     read = []
     for part in systems.SYSTEMS[system]:
         try:
-            read.append(scores.summary(part, window_days, params))   # the same limits for every part, as on Home
+            read.append(scores.summary(part, params))   # the same limits for every part, as on Home
         except scores.NoDailyCheck:   # no part has a score: the page says so, never "0 of 0"
             raise
         except Exception:   # that part's own page says why it cannot be read
@@ -267,11 +267,11 @@ def constellation(name, window_days, params):
     and healthy as a heat map, what one more passing satellite would add, the finding at the foot), the slot picture,
     what it means for users (Geometry, Station-keeping, News), the evidence (every table), then how the score is
     made."""
-    result = data.load(name, window_days, params)
+    result = data.load(name, params)
     nutshell.styles()
-    surfaces.show(_system_line(name, window_days, params))
+    surfaces.show(_system_line(name, params))
     ahead, confirm, forecasts = _next_step(name, result, params)
-    measured = scores.summary(name, window_days, params)   # the one source of the score Home shows too
+    measured = scores.summary(name, params)   # the one source of the score Home shows too
     operator_notices, notice_place = dashboard_news.operator_notices(name)
     calm.links()
     nutshell_geometry.install()
@@ -326,7 +326,7 @@ def compare(window_days, params):
     chosen, measured = [], []
     picks = picker()
     for name, picked in picks.items():
-        result = data.load(name, window_days, params)
+        result = data.load(name, params)
         tags = orbit_age.tags(name, result)
         tiles = meo_overview.tiles(result, tags, calm=False) if judged_by_plane(name) else _tiles(result, tags, calm=False)[0]
         chosen += [(s, *tiles[s]) for s in picked if s in tiles]

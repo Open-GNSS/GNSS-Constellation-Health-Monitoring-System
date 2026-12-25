@@ -148,7 +148,7 @@ def test_without_the_daily_check_nothing_is_scored(monkeypatch):
     monkeypatch.setattr(data, "orbit_gap", lambda: {})
     monkeypatch.setattr(system_summary, "summary", lambda *_: pytest.fail("scored without it"))
     with pytest.raises(ValueError, match="could not be read"):
-        scores.summary("NavIC", 90)
+        scores.summary("NavIC")
 
 
 def test_the_home_job_writes_nothing_without_the_daily_check(monkeypatch, tmp_path):

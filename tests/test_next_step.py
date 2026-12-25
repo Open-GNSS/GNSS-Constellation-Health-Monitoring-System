@@ -303,7 +303,7 @@ def test_the_explainer_is_one_line_a_picture_and_its_sources():
 
 def test_a_real_constellation_gets_a_line_per_satellite_and_for_the_constellation():
     from ui import data, next_step_data
-    result = data.load("NavIC", 90)
+    result = data.load("NavIC")
     line = next_step_data.constellation_line("NavIC", result)
     assert line[1] in ("ok", "accent", "warn", "idle") and line[0]   # the frozen test data is old: words, maybe no date
     lines = next_step_data.satellite_lines("NavIC", result)
@@ -314,10 +314,9 @@ def test_a_real_constellation_gets_a_line_per_satellite_and_for_the_constellatio
 def test_home_reads_the_published_line_while_the_copy_is_fresh(monkeypatch):
     from ui import home_data
     made = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    monkeypatch.setattr(home_data, "_snapshot", lambda: {"made": made, "window_days": 90, "parts": {},
+    monkeypatch.setattr(home_data, "_snapshot", lambda: {"made": made, "parts": {},
                                                          "next_steps": {"NavIC": ["Nothing due.", "ok", "17 Nov"]}})
-    assert home_data.next_line("NavIC", 90) == ("Nothing due.", "ok", "17 Nov")
-    assert home_data.next_line("NavIC", 30) != ("Nothing due.", "ok", "17 Nov")   # another time range: worked out here
+    assert home_data.next_line("NavIC") == ("Nothing due.", "ok", "17 Nov")
 
 
 

@@ -37,6 +37,9 @@ _CONSTELLATIONS = {
     "BeiDou-3": (BEIDOU3_SATS, BEIDOU3_SERVICE_REQUIREMENTS),
 }
 
+# A satellite with no orbit record in this many days is left out of the scores: app.py's range as it opens.
+SCORED_WITHIN_DAYS = 90
+
 _ts = load.timescale()
 
 
@@ -286,13 +289,14 @@ def burn_classes_of(result, constellation):
     return classify(result['burns_detailed'], result['history'], constellation)
 
 
-def assess_constellation(constellation, now, window_days=90, params=None, fresh=None):
+def assess_constellation(constellation, now, params=None, fresh=None):
     """Health of every tracked satellite of `constellation` as app.py shows it.
 
     `now` is a timezone-aware datetime. `params` overrides DEFAULT_PARAMS (app.py's
     sidebar defaults; QZSS's inclination tolerance defaults to 4.0 as in the sidebar).
-    Dates follow app.py's, taken in UTC: the display range is the `window_days` days up to
-    today, and pattern analysis uses the 365 days up to `now`.
+    Dates follow app.py's, taken in UTC: a satellite is scored when it has an orbit record in the SCORED_WITHIN_DAYS
+    days up to today, and pattern analysis uses the 365 days up to `now`. The time range a reader picks is not asked
+    for: it sets what a page shows, never who is scored.
 
     `fresh` ({norad: [history rows]}, from data.celestrak) is merged onto the orbit history, and
     the newest of those rows places the satellite for the longitude step.
@@ -302,7 +306,7 @@ def assess_constellation(constellation, now, window_days=90, params=None, fresh=
     `burns_detailed` is `burns` with the detector's before and after medians, for burn_classes_of (not run here: the pages that need
     the kinds run it once and keep it, ui/burn_record.py). `moving` is {satellite: day of
     its first orbit record} for each new one still being moved to its slot (analysis/commissioning.py): left out of the scores.
-    Raises ValueError for an unknown constellation, no orbit history data, or no records in the window.
+    Raises ValueError for an unknown constellation, no orbit history data, or no records that recent.
     """
     if constellation not in _CONSTELLATIONS:
         raise ValueError(f"Unknown constellation {constellation!r}; expected one of {list(_CONSTELLATIONS)}")
@@ -324,7 +328,7 @@ def assess_constellation(constellation, now, window_days=90, params=None, fresh=
 
     now = now.astimezone(timezone.utc)
     end_date = now.date()
-    start_date = end_date - timedelta(days=window_days)
+    start_date = end_date - timedelta(days=SCORED_WITHIN_DAYS)
     user_start = pd.Timestamp(start_date.strftime("%Y-%m-%d"))
     user_end = pd.Timestamp(end_date.strftime("%Y-%m-%d"))
     df_all = df_all_full[(df_all_full['EPOCH'] >= user_start) &

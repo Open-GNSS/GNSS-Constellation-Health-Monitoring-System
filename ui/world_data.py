@@ -11,7 +11,7 @@ from ui import data, geometry_data as gd, geometry_settings as gs, systems
 
 
 @st.cache_data(show_spinner=False, max_entries=4)   # a new key every hour: keep only the last few
-def load(hour_key, fetched_key, window_days, params):
+def load(hour_key, fetched_key, params):
     """One entry per constellation that has orbit data, plus any notices for the others.
 
     hour_key and fetched_key are only the cache key: the same UTC hour gets the same payload without recomputing the
@@ -22,7 +22,7 @@ def load(hour_key, fetched_key, window_days, params):
     entries, notices = [], []
     for constellation in data.SATELLITES:
         try:
-            result = data.load(constellation, window_days, dict(params))
+            result = data.load(constellation, dict(params))
         except ValueError as error:
             notices.append(f"{constellation}: {error}")
             continue
