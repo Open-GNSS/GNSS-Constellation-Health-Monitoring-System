@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from ui import almanac_status, data, nutshell_health, orbit_age, satellite_score, surfaces, system_summary, three_measures
+from ui import almanac_status, calm_marks, data, nutshell_health, orbit_age, satellite_score, surfaces, system_summary, three_measures
 
 ORBIT_GAP = data.orbit_gap   # the real one: conftest gives every test an empty payload
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
@@ -144,6 +144,12 @@ def test_a_silent_satellite_keeps_its_score_and_says_that_it_is_silent():
     assert (read["BeiDou-3 M1"]["score"], read["BeiDou-3 M1"]["status"]) == (100.0, "")
     card = surfaces.calm_tile("BeiDou-3S M1S", "", 100.0, "in step", "ok", scored=read["BeiDou-3S M1S"], style="bezel")
     assert "Silent: no navigation message." in card and '<span class="sat-bezel-score idle">' in card and ">100.0<" in card
+    # our record can still hold it in service (COSMOS 2433's case): that is said, with its source, and never in green
+    held = {"value": "in service", "why": "the operator lists it"}
+    in_service = calm_marks.value("in service", "ok", filled=True)
+    drawn = [surfaces.calm_tile(name, "", 100.0, "in step", "ok", scored=read[name], style="bezel", operating=held)
+             for name in ("BeiDou-3 M1", "BeiDou-3S M1S")]
+    assert [in_service in card for card in drawn] == [True, False] and "in service" in drawn[1]
 
 
 @pytest.mark.parametrize("row, words", [

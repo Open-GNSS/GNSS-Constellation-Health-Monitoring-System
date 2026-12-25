@@ -198,7 +198,8 @@ def calm_tile(name, orbit="", score=None, slot="", slot_status="idle", weakest=N
         operating, OPERATING_WORDS, OPERATING_NO_DATA_WORD, OPERATING_NO_DATA_SOURCE, OPERATING_NOT_READ_SOURCE,
         OPERATING_SOURCE_PREFIX
     )
-    operating_tone = OPERATING_TONE.get(operating.get("value"), "idle")
+    # a silent one can still be held in service: said, and never in green
+    operating_tone = "idle" if status == "silent" else OPERATING_TONE.get(operating.get("value"), "idle")
     operating_filled = operating.get("value") not in ("unknown", None)   # a decision we hold is drawn filled
     operating_answer = calm.row(
         ANSWER_LABELS["operating"],
