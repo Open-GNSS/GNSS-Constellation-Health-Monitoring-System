@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import re
 
+from evidence.source_record import Score
 from ui import news as news_ui
 
 
@@ -75,15 +76,16 @@ def test_item_html_escapes_text_and_only_draws_http_links():
     assert "javascript:alert(1)" not in html and "Read the article" not in html
 
 
-def test_item_html_shows_the_record_row_when_present():
+def test_item_html_gives_the_checked_claims_as_the_reason_for_a_grade_the_record_set(monkeypatch):
+    monkeypatch.setattr(news_ui, "checked_claims", lambda: {"example.com": Score(claims=5, held=4, score=0.7, failed=1)})
     html = news_ui.item_html(
         _item(),
         {"name": "Source", "kind": "feed", "grade": "D", "grade_standing": "provisional", "grade_from": "record",
          "record_line": "D · 4 of 5 checked claims held · from the record, waiting for approval",
-         "reason": "", "graded_by": "", "note": ""},
+         "reason": "From the checked-claims record, waiting for approval.", "graded_by": "", "note": ""},
     )
 
-    assert "<b>Record:</b> D · 4 of 5 checked claims held · from the record, waiting for approval" in html
+    assert "<b>Why this grade:</b> 4 of 5 checked claims held<" in html and "approval" not in html
     assert "· provisional · from the record" in html
 
 
@@ -118,21 +120,21 @@ def test_filter_items_applies_impact_grade_date_and_new_only():
         _item(title="Signal two", category="signal and service", grade_standing="provisional",
               published_at="2026-10-01T08:00:00Z", fetched_at="2026-10-01T08:05:00Z"),
         _item(title="Policy three", category="programme and policy", grade_standing="not graded",
-              published_at="", fetched_at="2025-09-01T08:05:00Z"),
+              published_at="", fetched_at="2025-11-01T08:05:00Z"),
         _item(title="Old launch", category="launch", grade_standing="confirmed",
-              published_at="2025-01-01T08:00:00Z", fetched_at="2025-01-01T08:05:00Z"),
+              published_at="2025-12-01T08:00:00Z", fetched_at="2025-12-01T08:05:00Z"),
     ]
 
     kept = news_ui.filter_items(rows, "QZSS", {"changes the constellation", "affects service now", "plans and policy"},
-                                {"confirmed", "provisional", "not graded"}, "all", False, seen, now)
+                                {"confirmed", "provisional", "not graded"}, "1 year", False, seen, now)
     assert len(kept) == 4
 
     kept = news_ui.filter_items(rows, "QZSS", {"changes the constellation"}, {"confirmed", "provisional", "not graded"},
-                                "all", False, seen, now)
+                                "1 year", False, seen, now)
     assert [row["title"] for row in kept] == ["Launch one", "Old launch"]
 
     kept = news_ui.filter_items(rows, "QZSS", {"changes the constellation", "affects service now"}, {"confirmed"},
-                                "all", False, seen, now)
+                                "1 year", False, seen, now)
     assert [row["title"] for row in kept] == ["Launch one", "Old launch"]
 
     kept = news_ui.filter_items(rows, "QZSS", {"changes the constellation", "affects service now", "plans and policy"},
@@ -140,7 +142,7 @@ def test_filter_items_applies_impact_grade_date_and_new_only():
     assert [row["title"] for row in kept] == ["Launch one", "Signal two"]
 
     kept = news_ui.filter_items(rows, "QZSS", {"changes the constellation", "affects service now", "plans and policy"},
-                                {"confirmed", "provisional", "not graded"}, "all", True, seen, now)
+                                {"confirmed", "provisional", "not graded"}, "1 year", True, seen, now)
     assert [row["title"] for row in kept] == []
 
 
@@ -214,9 +216,9 @@ def test_with_no_news_file_the_cards_claim_nothing_about_notices(monkeypatch):
     assert notices == held and "CSNO-TARC" in place["words"]
 
 
-def test_the_news_page_says_x_has_not_been_read_since_twitterapi_closed():
+def test_the_news_page_says_since_when_x_has_not_been_read():
     line = news_ui.x_closed_words()
-    assert "X posts not read since 19 Dec 2026 06:56 UTC" in line and "twitterapi.io shut down for good" in line
+    assert "X posts not read since 19 Dec 2026 06:56 UTC" in line and "twitterapi" not in line
     view = (Path(__file__).resolve().parent.parent / "views" / "news.py").read_text(encoding="utf-8")
     assert 'surfaces.notice(news.x_closed_words(), "idle")' in view
 
@@ -228,4 +230,4 @@ def test_the_news_page_of_beidous_medium_orbit_part_reads_the_constellations_new
     item = _item(constellations=["BeiDou-3"], published_at="2026-10-20T10:00:00Z")
 
     assert systems.system_of("BeiDou-3 MEO") in item["constellations"]
-    assert 'filter_items(data["items"], shell.systems.system_of(scope),' in page
+    assert "system = shell.systems.system_of(scope)" in page and 'filter_items(data["items"], system,' in page

@@ -1,6 +1,8 @@
 """News-page helpers: loading latest news, filtering items, and building markup."""
+import html
 import json
 import re
+from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 from html import escape
 from pathlib import Path
@@ -8,21 +10,26 @@ from pathlib import Path
 import requests
 import streamlit as st
 
-from evidence import news_stories
+from evidence import news_stories, source_record
 from evidence.news import host_id
 from evidence.news_settings import (X_LAST_READ, CORROBORATING_GRADES, CORROBORATION_DAYS, GRADE_BARS, GRADE_E_MIN_CLAIMS,
-                                    IMPACT_CHECK_ORDER, IMPACT_OF_AN_ID, NEWS_CATEGORIES, NEWS_CYCLE_HOURS, NEWS_IMPACTS,
+                                    GRADE_MEANS, IMPACT_CHECK_ORDER, IMPACT_LABELS, IMPACT_OF_AN_ID, NEWS_CATEGORIES,
+                                    NEWS_CYCLE_HOURS, NEWS_IMPACTS, NEWS_ITEMS_PER_SYSTEM,
                                     NEWS_LATE_HOURS, NEWS_NEW_GRACE_HOURS, NEWS_URL, RECORD_WINDOW_DAYS, STORY_DAYS, STORY_SHARE,
                                     STORY_SHARED_WORDS)
-from evidence.settings import RELIABILITY_GRADES
 from ui import glossary, marks, reveal, surfaces, tooltip
 
-DATE_FILTERS = ["7 days", "30 days", "90 days", "1 year", "all"]
+DATE_FILTERS = {"7 days": 7, "30 days": 30, "90 days": 90, "1 year": 365}   # the file holds nothing older (NEWS_MAX_AGE_DAYS)
 SHOW_FILTERS = ["all", "new only"]
 GRADE_STANDINGS = ["confirmed", "provisional", "not graded"]
 GRADE_TONES = {"confirmed": "ok", "provisional": "warn", "not graded": "idle"}
 IMPACT_TONES = {"affects service now": "warn", "changes the constellation": "accent", "plans and policy": "ok",
                 "background": "idle"}
+# Words of how we work inside, which a reason written for the team can hold: a part of it with one is not shown.
+INSIDE = re.compile(r"claude|sumanth|varma|adithya|approv|console|shortlist|propos|waiting|arguable|x-discovery|decision \d|"
+                    r"issue \d|source summary", re.I)
+# The sentences evidence/source_record.py and evidence/news.py write when the checked claims set a grade.
+BY_RECORD = re.compile(r"checked claims held|to drop from A|disagrees with the grade")
 CSS = """
 .news-asof { margin: 6px 0 12px; font-size: var(--fs-small); color: var(--fc-small); }
 .news-topline { margin: 6px 0 14px; font-size: var(--fs-side); color: var(--ink); }
@@ -52,7 +59,7 @@ CSS = """
 .news-ledger .share { display: grid; grid-template-columns: minmax(40px, 1fr) auto; gap: 8px; align-items: center; }
 .news-ledger .bar { height: 8px; border-radius: 999px; background: var(--well); box-shadow: var(--pressed); overflow: hidden; }
 .news-ledger .bar i { display: block; height: 100%; border-radius: 999px; background: var(--ok); }
-.news-cat-dot { width: 10px; height: 10px; border-radius: 999px; background: var(--idle); box-shadow: var(--pressed); }
+.news-cat-dot { width: 10px; height: 10px; border-radius: 999px; background: var(--idle); }
 .news-cat-tile.ok .news-cat-dot { background: var(--ok); } .news-cat-tile.warn .news-cat-dot { background: var(--warn); }
 .news-cat-tile.idle .news-cat-dot { background: var(--idle); } .news-cat-tile.accent .news-cat-dot { background: var(--accent); }
 .news-cat-tile.ok b { color: var(--ok-ink); } .news-cat-tile.warn b { color: var(--warn-ink); } .news-cat-tile.accent b { color: var(--accent-ink); }
@@ -98,7 +105,7 @@ def _time(text):
 
 def _time_words(moment, zone):
     local = moment.astimezone(zone)
-    return f"{local:%d %b %Y %H:%M} UTC" if zone == timezone.utc else f"{local:%d %b %Y %H:%M} {local:%Z}"
+    return f"{local.day} {local:%b %Y %H:%M} {'UTC' if zone == timezone.utc else f'{local:%Z}'}"
 
 
 def _safe_link(address):
@@ -136,7 +143,9 @@ def load_news(source=NEWS_URL):
         if (isinstance(item, dict)
                 and all(isinstance(item.get(key), str) for key in ("title", "address", "source_id", "category"))
                 and isinstance(item.get("constellations"), list)):
-            cleaned.append(item)
+            # a feed can write a sign as its code ("&gt;"); read here, so every page that shows the headline shows the sign
+            cleaned.append({**item, **{key: html.unescape(item[key]) for key in ("title", "summary", "outlet")
+                                       if isinstance(item.get(key), str)}})
         else:
             skipped += 1
     sources = {source_id: row if isinstance(row, dict) else {} for source_id, row in data["sources"].items()}
@@ -177,8 +186,7 @@ def is_new(item, seen_at, now):
 
 def filter_items(items, constellation, impacts, standings, date_window, only_new, seen_at, now):
     """Items for one constellation after impact, grade, date and new-only filters, each with its "_impact"."""
-    days = {"7 days": 7, "30 days": 30, "90 days": 90, "1 year": 365, "all": None}[date_window]
-    cutoff = now - timedelta(days=days) if days is not None else None
+    cutoff = now - timedelta(days=DATE_FILTERS[date_window])
     kept = []
     for item in items:
         if constellation not in item.get("constellations", []):
@@ -186,8 +194,8 @@ def filter_items(items, constellation, impacts, standings, date_window, only_new
         impact = news_stories.impact(item)[0]
         if impact not in impacts or item.get("grade_standing") not in standings:
             continue
-        published = _time(item.get("published_at")) or _time(item.get("fetched_at"))
-        if cutoff is not None and (published is None or published < cutoff):
+        published = _dated(item)
+        if published is None or published < cutoff:
             continue
         fresh = is_new(item, seen_at, now)
         if only_new and not fresh:
@@ -195,6 +203,38 @@ def filter_items(items, constellation, impacts, standings, date_window, only_new
         kept.append({**item, "_new": fresh, "_published": published, "_impact": impact})
     kept.sort(key=lambda row: row["_published"] or datetime.min.replace(tzinfo=timezone.utc), reverse=True)
     return kept
+
+
+def _dated(item):
+    """When the item was published, or fetched when it does not say; None with neither."""
+    return _time(item.get("published_at")) or _time(item.get("fetched_at"))
+
+
+def date_ranges(held, now):
+    """The DATE_FILTERS worth offering for one constellation's items in the file: no range that shows the same as a shorter one."""
+    offered, before = [], None
+    for name, days in DATE_FILTERS.items():
+        n = sum(1 for item in held if (when := _dated(item)) and when >= now - timedelta(days=days))
+        if n != before:
+            offered.append(name)
+        before = n
+    return offered
+
+
+def nearest_range(wanted, offered):
+    """The range to show for the one the reader chose: itself, or the longest offered one shorter than it."""
+    return next((name for name in reversed(offered) if DATE_FILTERS[name] <= DATE_FILTERS[wanted]), offered[0])
+
+
+def cut_words(held, window, now, zone=timezone.utc):
+    """What a count covers when the file, which keeps the newest NEWS_ITEMS_PER_SYSTEM items of a constellation, does not
+    reach back to the start of `window`; "" when it does."""
+    if len(held) < NEWS_ITEMS_PER_SYSTEM:
+        return ""
+    oldest = min((item for item in held if _dated(item)), key=_dated, default=None)
+    if oldest is None or _dated(oldest) <= now - timedelta(days=DATE_FILTERS[window]):
+        return ""
+    return f"from the newest {NEWS_ITEMS_PER_SYSTEM}, back to {date_label(oldest, zone)}"
 
 
 # Grouping compares every pair of headlines and the ledger searches every report for every agency: 0.25 s a click for
@@ -216,8 +256,8 @@ def ledger(items):
 
 def date_label(item, zone=timezone.utc):
     """A short published date, or fetched date when published is missing."""
-    moment = _time(item.get("published_at")) or _time(item.get("fetched_at"))
-    return f"{moment.astimezone(zone):%d %b %Y}" if moment else "date not given"
+    moment = _dated(item)
+    return f"{moment.astimezone(zone).day} {moment.astimezone(zone):%b %Y}" if moment else "date not given"
 
 
 def impact_tiles_html(stories):
@@ -228,7 +268,7 @@ def impact_tiles_html(stories):
         if told:
             items = sum(len(story["items"]) for story in told)
             tiles.append(f'<div class="news-cat-tile {IMPACT_TONES.get(impact, "idle")}"><span class="news-cat-dot"></span>'
-                         f'<b class="num">{len(told)}</b><span>{escape(impact)}</span>'
+                         f'<b class="num">{len(told)}</b><span>{escape(IMPACT_LABELS[impact])}</span>'
                          f'<small>{"story" if len(told) == 1 else "stories"} · {reveal.count(items, "item")}</small></div>')
     return f'<div class="news-cat-tiles">{"".join(tiles)}</div>' if tiles else ""
 
@@ -248,25 +288,52 @@ def marked_html(text, words, rule_word=""):
     return "".join(parts)
 
 
+@st.cache_data(ttl=3600, show_spinner=False)
+def checked_claims():
+    """{source_id: its checked claims as the record stands (evidence/source_record.py score)}."""
+    rows, today = defaultdict(list), datetime.now(timezone.utc).date()
+    for row in source_record.read_record():
+        rows[row["source_id"]].append(row)
+    return {source_id: source_record.score(of, today) for source_id, of in rows.items()}
+
+
+def plain_reason(source_id, source):
+    """One reason for a source's grade that a reader can check: its checked claims when the record set the grade, else the
+    words written with the grade, less any part about how we work (INSIDE). The claims are counted from the record: the
+    sentence written when a grade moved keeps that day's count (ISRO's said none on 26 Dec, with 2 of 2 held)."""
+    reason = source.get("reason", "")
+    if source.get("grade_from") == "record" or BY_RECORD.search(reason):
+        checked = checked_claims().get(source_id)
+        if not checked or not checked.claims:
+            return "None of its claims has been checked yet"
+        few = (f"; judging it needs {GRADE_E_MIN_CLAIMS}" if checked.claims < GRADE_E_MIN_CLAIMS and source.get("grade") == "F" else
+               "; too few yet for A" if checked.claims < GRADE_BARS["B"][0] and "to drop from A" in reason else "")
+        return f"{checked.held} of {checked.claims} checked claims held{few}"
+    kept = re.sub(r"\s*\([^)]*\)", lambda aside: "" if INSIDE.search(aside[0]) else aside[0], reason)
+    return "; ".join(part for part in kept.split("; ") if not INSIDE.search(part))
+
+
+def source_html(item, source):
+    """A report's source: its name, its grade and what that means, one reason for it, and the feed it came through."""
+    name, source_id = source.get("name") or item.get("source_id", ""), item.get("source_id", "")
+    lines = [("Name", name if name == source_id else f"{name} ({source_id})"), ("Grade", grade_words(source, meaning=True)),
+             ("Why this grade", plain_reason(source_id, source)), ("Found through", host_id(item.get("via", "")))]
+    said = "".join(f"<span><b>{label}:</b> {escape(value)}</span>" for label, value in lines if value)
+    address = _safe_link(item.get("address", ""))
+    link = (f'<a href="{escape(address, quote=True)}" target="_blank" rel="noopener noreferrer">Read the article</a>'
+            if address else "")
+    return said + link
+
+
 def item_html(item, source, is_new=False, zone=timezone.utc, words=frozenset()):
     """One source's report within a story: outlet and date; opened, what it said (story words marked), what the
     dashboard took from it, its grade and the source's details. Escaped."""
     published = date_label(item, zone)
     chip = tooltip.tip_html(surfaces.chip(grade_words(item), GRADE_TONES.get(item.get("grade_standing"), "idle")),
-                            escape(RELIABILITY_GRADES.get(item.get("grade", ""), "No grade yet in the team's source table."))
+                            escape(_capital(GRADE_MEANS.get(item.get("grade", ""), "no grade yet: none of its claims has been checked")))
                             + glossary.foot("source-grade"),
                             key=item.get("address", ""))
-    name, source_id = source.get("name") or item.get("source_id", ""), item.get("source_id", "")
-    lines = [("Name", name if name == source_id else f"{name} ({source_id})"), ("What it is", source.get("kind", "")),
-             ("Grade", grade_words(source, meaning=True)), ("Why this grade", source.get("reason", "")),
-             ("Record", source.get("record_line", "")), ("Graded by", source.get("graded_by", "")),
-             ("Note", source.get("note", "")),
-             ("Found through", host_id(item.get("via", "")))]
-    source_lines = [f"<span><b>{label}:</b> {escape(value)}</span>" for label, value in lines if value]
-    address = _safe_link(item.get("address", ""))
-    if address:
-        source_lines.append(
-            f'<a href="{escape(address, quote=True)}" target="_blank" rel="noopener noreferrer">Read the article</a>')
+    name = source.get("name") or item.get("source_id", "")
     rule = news_stories.impact(item)[1]
     said = f"<b>{marked_html(item.get('title', ''), words, rule)}</b>"
     if item.get("summary"):
@@ -280,7 +347,7 @@ def item_html(item, source, is_new=False, zone=timezone.utc, words=frozenset()):
         f'<div class="news-body"><p class="news-said">What it said: {said}</p>'
         f'<div class="news-took">What the dashboard took from it:<ul>{took}</ul></div><p>{chip}</p>'
         f'<details class="news-source"><summary>Source</summary><div class="news-source-body">'
-        f'{"".join(source_lines)}</div></details></div></details>'
+        f'{source_html(item, source)}</div></details></div></details>'
     )
 
 
@@ -298,13 +365,10 @@ def story_html(story, sources, zone=timezone.utc):
     meta = f"{reveal.count(len(outlets), 'source')} · {named} · latest {date_label(newest, zone)}"
     about = list(dict.fromkeys(name for item in items for name in item.get("constellations", [])))   # which it names
     about_html = "".join(marks.named(name) for name in about)
-    if story["summary"]:
-        summary = escape(story["summary"])
-    else:
-        oldest = min(items, key=news_stories._when)
-        span = (date_label(oldest, zone) if date_label(oldest, zone) == date_label(newest, zone)
-                else f"{date_label(oldest, zone)} to {date_label(newest, zone)}")
-        summary = f"No feed gave a summary beyond the headline. Reported {span}."
+    summary = escape(story["summary"])
+    if not summary:   # the line above says when the newest report came; the first is said when it is another day's
+        first, last = date_label(min(items, key=news_stories._when), zone), date_label(newest, zone)
+        summary = f"Reported {first} to {last}." if first != last else ""
     rows = "".join(item_html(item, sources.get(item.get("source_id", ""), {}), is_new=item.get("_new", False),
                              zone=zone, words=story["words"]) for item in items)
     new_words = f'<span class="news-new">{fresh} new</span>' if fresh else ""
@@ -313,9 +377,13 @@ def story_html(story, sources, zone=timezone.utc):
         f'<span><span class="news-head">{escape(story["headline"])}</span>'
         f'<span class="news-meta">{f"""<span class="news-about">{about_html}</span>""" if about else ""}'
         f'{escape(meta)}</span></span>{new_words}</summary>'
-        f'<div class="news-body"><p>{summary}</p><div class="news-story-sources"><b>Who reported it</b>{rows}</div>'
+        f'<div class="news-body">{f"<p>{summary}</p>" if summary else ""}<div class="news-story-sources"><b>Who reported it</b>{rows}</div>'
         f'</div></details>'
     )
+
+
+def _capital(text):
+    return text[:1].upper() + text[1:]
 
 
 def grade_words(row, meaning=False):
@@ -323,7 +391,7 @@ def grade_words(row, meaning=False):
     grade = row.get("grade", "")
     if not grade:
         return "Not graded yet"
-    said = f", {RELIABILITY_GRADES[grade]}" if meaning and grade in RELIABILITY_GRADES else ""
+    said = f", {GRADE_MEANS[grade]}" if meaning and grade in GRADE_MEANS else ""
     from_record = " · from the record" if row.get("grade_from") == "record" else ""
     return f"Grade {grade}{said} · {row.get('grade_standing', '')}{from_record}"
 
@@ -331,7 +399,7 @@ def grade_words(row, meaning=False):
 def grade_legend_html():
     """The grade legend for the rules section."""
     reached = {
-        "A": "never by the record; a person decides, after a shortlist finding",
+        "A": "never by the record alone",
         "B": f"at least {GRADE_BARS['B'][0]} checked claims and score at least {GRADE_BARS['B'][1]:.2f}",
         "C": f"at least {GRADE_BARS['C'][0]} checked claims and score at least {GRADE_BARS['C'][1]:.2f}",
         "D": f"at least {GRADE_BARS['D'][0]} checked claims and score at least {GRADE_BARS['D'][1]:.2f}",
@@ -339,7 +407,7 @@ def grade_legend_html():
         "F": f"1 to {GRADE_E_MIN_CLAIMS - 1} checked claims; with none checked, not graded",
     }
     rows = "".join(
-        f"<tr><th>{grade}</th><td>{escape(RELIABILITY_GRADES.get(grade, ''))}</td><td>{escape(reached[grade])}</td></tr>"
+        f"<tr><th>{grade}</th><td>{escape(_capital(GRADE_MEANS[grade]))}</td><td>{escape(reached[grade])}</td></tr>"
         for grade in ("A", "B", "C", "D", "E", "F")
     )
     return (
@@ -347,7 +415,8 @@ def grade_legend_html():
         "<table><thead><tr><th>Grade</th><th>Meaning</th><th>Reached by the record when</th></tr></thead>"
         f"<tbody>{rows}</tbody></table>"
         f"<p>Score = (held + 1) ÷ (held + failed + 2) over the last {RECORD_WINDOW_DAYS} days, "
-        "so a few lucky claims are not enough.</p></details>"
+        "so a few lucky claims are not enough. A source starts from a first estimate, and its record moves it one grade at "
+        "a time (from F straight to D), so it can stand below the grade its record reaches.</p></details>"
     )
 
 
@@ -360,20 +429,20 @@ def impact_body_html(items, sources, zone=timezone.utc, stories=None):
 def sorting_rules_html():
     """The rules section at the end of the page: impact words, story grouping, grade standing, the grade legend."""
     rules = "".join(
-        f"<li><b>{escape(impact)}:</b> "
+        f"<li><b>{escape(IMPACT_LABELS[impact])}:</b> "
         f"{escape(', '.join(rule['words'] + tuple(word for category in rule['categories'] for word in NEWS_CATEGORIES[category])))}"
         f"</li>" for impact, rule in ((name, NEWS_IMPACTS[name]) for name in IMPACT_CHECK_ORDER))
     return (
         f"<p>Impact, checked in this order on the headline, then on the feed text; the first whole word that matches "
-        f"decides: {escape(' → '.join(IMPACT_CHECK_ORDER))}.</p><ul>{rules}</ul>"
+        f"decides: {escape(' → '.join(IMPACT_LABELS[name] for name in IMPACT_CHECK_ORDER))}.</p><ul>{rules}</ul>"
         f"<p>No word matched: a headline naming one satellite in the registry (NVS-03, QZS-7) is "
-        f"{escape(IMPACT_OF_AN_ID)}; anything else is background. Word rules only, no model; an item appears under "
+        f"under {escape(IMPACT_LABELS[IMPACT_OF_AN_ID])}; anything else is under {IMPACT_LABELS['background']}. Word rules only, no model; an item appears under "
         "every constellation its headline names.</p>"
         f"<p>One story: reports with the same impact whose headlines name the same mission or satellite (NVS-03, "
         f"GSLV-F18), or share at least {STORY_SHARED_WORDS} uncommon words making up {STORY_SHARE:.0%} of the shorter "
         f"headline, each within {STORY_DAYS} days of another in it. Rebuilt on every visit.</p>"
-        "<p>Grade standing: confirmed, in the team's source table; provisional, proposed and waiting for the team's "
-        "review; not graded, no grade recorded and no checked claim yet.</p>"
+        "<p>Grade standing: confirmed, we have reviewed the grade; provisional, an estimate that can still change; "
+        "not graded, no estimate and no checked claim yet.</p>"
         f"{grade_legend_html()}"
     )
 
@@ -412,16 +481,15 @@ def seen_note(seen_at):
 
 
 def x_closed_words():
-    """X posts stopped when twitterapi.io shut down for good: say since when, so the old X posts are not read as current."""
-    return (f"X posts not read since {_time_words(_time(X_LAST_READ), timezone.utc)}: twitterapi.io shut down for good. "
-            "Earlier X posts stay on this page.")
+    """X posts stopped when the service that read them closed: say since when, so the old X posts are not read as current."""
+    return f"X posts not read since {_time_words(_time(X_LAST_READ), timezone.utc)}. Earlier X posts stay on this page."
 
 
 def as_of_line(generated_at, now, zone=timezone.utc):
     """A notice when news is late, else a quiet as-of line."""
     generated = _time(generated_at)
     if generated is None:
-        return surfaces.notice(f"The news file (latest_news.json) gives no collection time. We collect news every {NEWS_CYCLE_HOURS} hours.", "warn")
+        return surfaces.notice(f"We do not know when this news was collected. We collect news every {NEWS_CYCLE_HOURS} hours.", "warn")
     if now - generated > timedelta(hours=NEWS_LATE_HOURS):
         return surfaces.notice(f"News was last seen {_time_words(generated, timezone.utc)}. We collect news every "
                                f"{NEWS_CYCLE_HOURS} hours.", "warn")
