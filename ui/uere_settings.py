@@ -78,7 +78,7 @@ IONO_MODEL_WORDS = {
     "J": "IS-QZSS-004 Klobuchar (QZSA/QZSB, or GPS when absent)",
     "E": "GPS Klobuchar, standing in for Galileo's NeQuick-G, not yet built",
     "C": "GPS Klobuchar, standing in for BeiDou's own model, not yet built",
-    "I": "GPS Klobuchar: the IGS navigation file carries no NavIC coefficients",
+    "I": "GPS Klobuchar, standing in for NavIC's own coefficients, which are not used",
     "R": "GPS Klobuchar: GLONASS broadcasts no ionosphere model; receivers commonly use GPS's",
 }
 

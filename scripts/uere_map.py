@@ -22,6 +22,7 @@ logging.disable(logging.WARNING)
 
 from almanac import snapshot as almanac_snapshot  # noqa: E402
 from analysis import uere_model as um  # noqa: E402
+from evidence.settings import BROADCAST_MODEL_FALLBACK, BROADCAST_SOURCES  # noqa: E402
 from scripts import orbit_record_gap as org  # noqa: E402
 from ui import data, geometry_data as gd, geometry_settings as gs, time_range  # noqa: E402
 from ui import coverage_data as cd, uere_data, uere_settings as us  # noqa: E402
@@ -79,6 +80,39 @@ def _accuracy_dict(gap_payload):
     return out
 
 
+def broadcast_model(day):
+    """(read_iono_coefficients of the day's navigation file, {"file", "day", "source"} naming the one read): IGS's
+    merged file, else DLR's (evidence/settings.py BROADCAST_MODEL_FALLBACK), which is never saved: the saved copies are
+    IGS's, read by other jobs. Stops the job, naming both files, when no source has either."""
+    fields = {"year": day.year, "doy": day.timetuple().tm_yday}
+    igs, dlr = (Path(sources[0][1].format(**fields)).stem for sources in (BROADCAST_SOURCES, BROADCAST_MODEL_FALLBACK))
+    try:
+        text = org.navigation_text(day)
+    except RuntimeError as error:
+        said = [f"{igs}: {error}"]
+    else:
+        return um.read_iono_coefficients(text), {"file": igs, "day": day.isoformat(), "source": org.broadcast_source(day)}
+    for source in BROADCAST_MODEL_FALLBACK:
+        try:
+            name, content = org.fetch_first((source,), **fields)
+        except RuntimeError as error:
+            said.append(f"{dlr}: {error}")
+            continue
+        finished, why = org._finished_copy(day, content)
+        if not finished:
+            said.append(f"{dlr}: {name}: {why}")
+            continue
+        coeffs = um.read_iono_coefficients(gzip.decompress(content).decode("ascii", "replace"))
+        # DLR gives QZSS's wide-area set, which must not be used outside 90-180° E and 60° S-60° N (IS-QZSS-PNT-005,
+        # 5.9.3), and the maps go beyond. Without it QZSS takes GPS's coefficients (um.klobuchar_model_for_letter), and
+        # the file says so ("iono_model"). On 22 Dec 2026 that put QZSS alone at 6.7 m on average over its named places,
+        # against 7.4 m with IGS's file and 7.6 m with DLR's set.
+        coeffs = {label: values for label, values in coeffs.items() if label not in ("QZSA", "QZSB")}
+        print(f"{igs} is not out yet: broadcast model from {dlr} ({name})")
+        return coeffs, {"file": dlr, "day": day.isoformat(), "source": name}
+    sys.exit(f"No broadcast navigation file for {day.isoformat()}; nothing written. {' | '.join(said)}")
+
+
 def inputs(today):
     """What day_cases needs besides the satellites, for a file of `today`: {"gim", "coeffs", "map_day", "accuracy",
     "dual", "factors", "sources"}. The coverage map's job (scripts/coverage_map.py) asks the same. Stops the job when
@@ -92,22 +126,16 @@ def inputs(today):
     if gim is None:
         sys.exit("No ionosphere map for the last few days; nothing written.")
 
-    nav_text = org.navigation_text(map_day)
-    coeffs = um.read_iono_coefficients(nav_text)
+    coeffs, model_file = broadcast_model(map_day)
     if "GPSA" not in coeffs or "GPSB" not in coeffs:
         sys.exit("Navigation file has no GPS ionosphere coefficients; nothing written.")
 
     gap = data.orbit_gap()
     accuracy = _accuracy_dict(gap)
     signals = data.signals_heard()
-    nav_file = f"BRDC00IGS_R_{map_day.year}{map_day.timetuple().tm_yday:03d}0000_01D_MN.rnx"
     sources = {
         "ionosphere": {"file": ionex_file, "day": map_day.isoformat(), "kind": "measured", "name": source_name},
-        "broadcast_model": {
-            "file": nav_file,
-            "day": map_day.isoformat(),
-            "source": org.broadcast_source(map_day),
-        },
+        "broadcast_model": model_file,
         # which broadcast copy gave each constellation's URA/SISA (ui/data.py orbit_gap): {letter: source}
         "accuracy": gap.get("broadcast_source") or {},
         "signals_day": signals.get("day") if isinstance(signals, dict) else None,
