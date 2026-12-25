@@ -416,6 +416,18 @@ def test_contract_signal_answer_words_and_tones():
     assert '<span>no data</span>' in signals_answer(unseen) and 'calm-dot idle hollow' in signals_answer(unseen)
 
 
+@pytest.mark.parametrize("operating", [None, {"value": None, "why": None, "source": None},
+                                       {"value": "unknown", "why": None, "source": None}])
+def test_what_was_not_read_is_drawn_as_no_data_never_in_green(operating):
+    """No operating status and no signals: both answers say no data beside a hollow grey dot."""
+    html = surfaces.calm_tile("A", score=90.0, slot="in slot", slot_status="ok", style="bezel", checks=[], signals=[],
+                              operating=operating)
+    answers = html[html.index(">Answers<"):html.index("<h5>Orbit</h5>")]
+    for label in ("Operating status", "Signals"):
+        row = answers[answers.index(f">{label}<"):].split("calm-list-row")[0]
+        assert "<span>no data</span>" in row and "calm-dot idle hollow" in row, label
+
+
 def test_every_compact_tile_outside_the_calm_cards_keeps_its_styles():
     from pathlib import Path
 

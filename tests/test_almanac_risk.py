@@ -165,6 +165,29 @@ def test_constellation_worst_and_card_plain_data():
     assert risk.card({"decisions": [{"entity": "E", "kind": "risk", "value": "unknown"}]}, "E")["word"] == "No data"
 
 
+def test_a_satellite_with_no_status_decision_is_no_data_never_in_service():
+    data = inputs()
+    assert rows(data)["E210"]["value"] == "low"   # the same satellite, with its decision
+    data["snapshot"]["decisions"] = []
+    row = rows(data)["E210"]
+    assert row["value"] == "no data"
+    assert {f["rule"] for f in evidence(row)["findings"]} == {"S2"}
+
+
+def test_what_was_never_assessed_reads_no_data_not_low_risk():
+    from almanac import risk
+    assert risk.card({"decisions": []}, "E")["word"] == "No data"
+    data = plane_data([])   # a constellation none of whose planes holds a tracked satellite
+    assert rows(data)["E"]["value"] == "no data"
+
+
+def test_a_status_whose_source_is_not_named_is_not_confirmed_by_an_independent_one():
+    data = inputs(operating="not usable")
+    data["snapshot"]["decisions"][0]["inputs"] = [
+        {"role": "confirms", "value": "not usable", "source": {"origin": "another"}}]
+    assert "not yet confirmed by an independent source" in evidence(rows(data)["E210"])["findings"][0]["says"]
+
+
 def test_assertions_are_deterministic_and_hash_the_named_inputs():
     data = inputs()
     before = deepcopy(data)

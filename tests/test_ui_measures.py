@@ -171,3 +171,18 @@ def test_the_last_manoeuvre_is_a_date_and_the_scored_count_stays_beside_it():
     assert last["note"].startswith("80 days before its newest element set")
     assert last["gauge"]["value"] == 80   # the count the score reads, unchanged
     assert measures.upkeep({**GEO, "Days Since Last": "N/A", "_last_maneuver": None})["now"] == "none"
+
+
+def test_a_measure_with_no_value_is_not_known_never_a_pass():
+    p = measures.thresholds("NavIC", None)
+    cells = {"drift": measures.drift({"Type": "GEO"}, p),
+             "inclination": measures.inclination({}, {"inclination_target_deg_range": (0, 5)}, p),
+             "longitude": measures.longitude({"Type": "GEO", "Designated Lon (°)": 83.0}),
+             "eccentricity": measures.eccentricity(None, {"ecc_max": 0.002}, "GEO"),
+             "height": measures.height({})}
+    assert {name: (cell["now"], cell["status"]) for name, cell in cells.items()} == dict.fromkeys(cells, ("not known", "idle"))
+
+
+def test_the_graveyard_orbit_starts_at_its_height():
+    edge = limits.SET_ASIDE_HEIGHT_KM
+    assert [measures.height({"Altitude (km)": km})["status"] for km in (edge - 1, edge)] == ["idle", "bad"]

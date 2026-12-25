@@ -59,10 +59,16 @@ def test_whole_system_uses_each_parts_operating_status_once():
     assert whole["usable"] == (10, 12) and whole["score"] == 83
 
 
-def test_a_score_kept_for_the_hour_is_counted_again_when_new_fitted_orbits_arrive(monkeypatch):
-    counted = []
-    monkeypatch.setattr(system_summary, "summary", lambda *_: counted.append(1) or {})
-    for checked in ("2026-12-25T08:42:17Z", "2026-12-25T08:42:17Z", "2026-12-25T08:52:17Z"):
-        monkeypatch.setattr(data, "fitted_orbits", lambda checked=checked: {"checked": checked, "satellites": []})
-        scores.summary("NavIC", {})
-    assert len(counted) == 2
+def test_a_kept_count_is_not_used_for_a_newer_status_fitted_orbits_or_coverage_file(monkeypatch):
+    """The kept count belongs to the files it was made from: a newer one of any of the three counts again."""
+    counted, held = [], {"version": 1, "checked": "08:42", "made": "25 Dec"}
+    monkeypatch.setattr(scores.home_data, "keys", lambda gap: ("this hour", "these orbits", "this check"))
+    monkeypatch.setattr(data, "load", lambda *_: {})
+    monkeypatch.setattr(scores.almanac_snapshot, "read_for_page", lambda: {"snapshot": {"version": held["version"]}})
+    monkeypatch.setattr(data, "fitted_orbits", lambda: {"checked": held["checked"], "satellites": []})
+    monkeypatch.setattr(scores.satellite_score, "published_loss", lambda name: {"made": held["made"]})
+    monkeypatch.setattr(system_summary, "summary", lambda *_: counted.append(tuple(held.values())) or {})
+    for newer in ({}, {}, {"version": 2}, {"checked": "08:52"}, {"made": "26 Dec"}):
+        held.update(newer)
+        scores.summary("NavIC")
+    assert counted == [(1, "08:42", "25 Dec"), (2, "08:42", "25 Dec"), (2, "08:52", "25 Dec"), (2, "08:52", "26 Dec")]

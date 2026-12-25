@@ -1,8 +1,9 @@
 """The score rules in one place, checked at the edges that matter."""
 
+import pandas as pd
 import pytest
 
-from analysis import score_rules
+from analysis import health_assessment, score_rules
 from ui import surfaces
 
 
@@ -44,3 +45,26 @@ def test_surfaces_band_and_score_rules_agree_on_the_same_score():
 def test_qzss_default_inclination_tolerance_is_four_degrees():
     assert score_rules.default_inclination_tolerance("QZSS") == 4.0
     assert score_rules.default_inclination_tolerance("NavIC") == 1.0
+
+
+def _manoeuvres(days, end, north_south=()):
+    """analyze_maneuver_pattern() for manoeuvres on these days of a year, read on day `end`."""
+    start = pd.Timestamp("2026-01-01")
+    events = pd.DataFrame([{"EPOCH": start + pd.Timedelta(days=day), "EW_MANEUVER": day not in north_south,
+                            "NS_MANEUVER": day in north_south} for day in days])
+    return health_assessment.analyze_maneuver_pattern(events, start, start + pd.Timedelta(days=end)), start
+
+
+def test_the_last_manoeuvre_is_the_newest_of_either_kind_and_the_interval_the_usual_one():
+    read, start = _manoeuvres([90, 0, 10, 20, 30], 95, north_south=[10, 90])   # in no order, as a merged table may be
+    assert read["last_maneuver_date"] == start + pd.Timedelta(days=90) and read["days_since_last_maneuver"] == 5
+    assert read["expected_interval_days"] == 10   # 10, 10, 10 and 60 days apart: one long gap is not the rhythm
+
+
+@pytest.mark.parametrize("since, part", [(9, 100), (12, 90), (18, 60), (25, 30), (31, 0)])
+def test_the_longer_a_manoeuvre_is_overdue_the_less_upkeep_scores(since, part):
+    """Every 10 days, then none for `since` days. East-west counts 0.6 and north-south 0.4; with no manoeuvre of the
+    other kind that one counts 50 (east-west) or 70 (north-south)."""
+    days = [0, 10, 20, 30]
+    assert _manoeuvres(days, 30 + since)[0]["maintenance_score"] == pytest.approx(0.6 * part + 0.4 * 70)
+    assert _manoeuvres(days, 30 + since, north_south=days)[0]["maintenance_score"] == pytest.approx(0.6 * 50 + 0.4 * part)
