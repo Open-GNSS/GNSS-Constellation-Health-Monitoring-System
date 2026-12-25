@@ -417,15 +417,15 @@ def test_the_trend_draws_four_dop_lines_and_the_count(beidou):
     assert [t.name for t in fig.data] == ["GDOP", "PDOP", "HDOP", "VDOP", "In view"]
 
 
-def test_the_limit_lines_sit_above_the_data_and_their_words_have_a_backing(beidou):
+def test_the_limit_lines_sit_above_the_data_and_are_named_in_the_key(beidou):
+    """26 Dec: written on the lines, "good below 5" and its neighbours ran into each other once the values were high, and
+    "fair", which a tile said, was nowhere."""
     fig = gf.dop_trend(gd.dop_series(beidou, 39.9, 116.4, WHEN, MASK), "Beijing")
-    limits = [s for s in fig.layout.shapes if s.line.dash == "dot"]
-    words = [a for a in fig.layout.annotations if "below" in a.text]
+    limits = fig.layout.shapes
 
-    assert len(limits) == len(words) == len(gf.BAND_LINES)
-    assert all(s.layer == "above" for s in limits)
-    assert all(a.bgcolor.startswith("rgba(32, 36, 43") or a.bgcolor.startswith("rgba(32,36,43") for a in words)
-    assert all(a.borderpad > 0 for a in words)
+    assert [s.y0 for s in limits] == [2, 5, 10, 20] and all(s.layer == "above" for s in limits) and not fig.layout.annotations
+    said = re.sub("<[^>]+>", " ", gf.band_key())
+    assert all(words in said for words in ("excellent below 2", "good below 5", "moderate below 10", "fair below 20"))
 
 
 def test_the_sky_page_gets_every_step_and_every_satellite_with_its_path(beidou):
@@ -495,6 +495,56 @@ def test_one_satellites_trends_share_one_time_axis_so_a_hover_reads_them_all():
     assert labels == [name for _, name, _, _ in gs.TRENDS]          # each strip named, with its unit, above it
     assert [a.text for a in fig.layout.annotations if a.x == 1] == ["now 29.100", "now 35,786.0"]   # latest beside the name
     assert fig.layout.height == gf.TREND_ROW_PX * len(gs.TRENDS) + gf.TREND_PAD_PX   # the same for every satellite
+
+
+def _altitudes(values):
+    epochs = pd.date_range("2026-09-01", periods=len(values))
+    return {"altitude_km": pd.DataFrame({"satellite": "A", "EPOCH": epochs, "altitude_km": values})}, epochs
+
+
+@pytest.mark.parametrize("values, ticks", [([20182.81, 20182.84, 20182.86], ",.2f"), ([20182.0, 20182.5, 20183.1], ",.1f"),
+                                           ([19000.0, 19100.0, 19130.0], ",.0f"), ([19130.0], ",.0f")])
+def test_no_two_ticks_of_the_altitude_axis_read_the_same(values, ticks):
+    """26 Dec: every medium orbit's axis read "20,183 / 20,183 / 20,183"."""
+    series, epochs = _altitudes(values)
+    fig = gf.satellite_trends(series, "A", {}, epochs[0], epochs[-1], gs.MEO_TRENDS)
+    assert fig.layout.yaxis2.tickformat == ticks
+
+
+def test_a_trend_is_said_with_true_minus_signs_and_commas_and_never_as_within_nothing():
+    series, epochs = _altitudes([20182.81, 20182.82])
+    assert "altitude steady within 0.1 km" in gf.trend_line(series, "A", {}, 90, gs.MEO_TRENDS)
+    assert "altitude 19,129.8 km" in gf.trend_line(_altitudes([19129.8])[0], "A", {}, 90, gs.MEO_TRENDS)
+    drift = {"LonDrift_deg_per_day": pd.DataFrame({"satellite": "A", "EPOCH": epochs, "LonDrift_deg_per_day": [-0.004, -0.006]})}
+    bands = {"LonDrift_deg_per_day": (-3.0, 3.0)}
+    fig = gf.satellite_trends(drift, "A", bands, epochs[0], epochs[-1])
+    assert [a.text for a in fig.layout.annotations if a.x == 1] == ["now −0.006"]
+    assert any("(should be −3 to 3)" in (t.hovertemplate or "") for t in fig.data)
+    assert "; now −0.006 degrees a day; target −3 to 3 degrees a day" in gf.trends_key(drift, "A", bands)
+
+
+def test_the_names_of_two_satellites_that_cross_do_not_run_into_each_other():
+    apart = gf._name_sides([(55.0, 10.0, "IRNSS-1B"), (110.0, 10.0, "IRNSS-1I")], 2.0)
+    assert apart == ["top center", "top center"]
+    assert gf._name_sides([(55.0, 10.0, "IRNSS-1B"), (57.0, 12.0, "IRNSS-1I")], 2.0) == ["bottom center", "top center"]
+    assert len(set(gf._name_sides([(55.0, 10.0, "IRNSS-1B")] * 3, 2.0))) == 3
+
+
+@pytest.mark.parametrize("typed, used", [(45, 30), (-5, 0), (12, 12)])
+def test_an_elevation_mask_past_its_range_is_brought_into_it_and_said(typed, used):
+    """26 Dec: 45, 90 or −5 stayed in the box while the page kept the answer for the mask before."""
+    def typing(value):
+        def setup(at):
+            _on("Geometry")(at)
+            at.run()
+            at.switch_page("views/geometry.py")   # AppTest's next run starts from the dashboard's first page otherwise
+            at.number_input(key="geo_mask").set_value(value)
+        return setup
+
+    at = run(typing(typed))
+    assert not at.exception and at.number_input(key="geo_mask").value == used
+    said = [body for body in htmls(at) if "The elevation mask can be set from 0° to 30°" in body]
+    assert len(said) == (typed != used)
 
 
 def test_trends_mark_readings_outside_the_band_and_name_them_when_the_latest_is_outside():
@@ -1388,6 +1438,7 @@ def test_a_file_that_counted_other_satellites_gives_no_metres_of_its_own_and_nam
     at, _, _ = _two_places("BeiDou-3", window_days=days)
     cards = next(body for body in htmls(at) if body.startswith('<div class="geo-places">'))
     assert "worked out for other satellites than the page counts now" in cards
+    cards = re.sub(r"<sup>\w\w</sup>", "", cards)   # "20th", as the page writes a day
     # 26 Dec, live: three GLONASS satellites changed status after the file was made, and every error read "no data"
     rows = [row for row in cards.split('<div class="geo-case">')[1:]]
     assert len(rows) == 8

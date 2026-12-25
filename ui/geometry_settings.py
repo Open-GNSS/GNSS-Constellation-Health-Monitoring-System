@@ -307,6 +307,9 @@ ELEVATION_MASK_WORDS = said("elevation-mask")
 ELEVATION_MASK_HELP = (f"**Elevation mask, {ELEVATION_MASK_DEG:g}° by default**\n\n{ELEVATION_MASK_WORDS.capitalize()}\n\n"
                        f"Can be set from {ELEVATION_MASK_RANGE[0]}° to {ELEVATION_MASK_RANGE[1]}°")
 # A quality band's status colour. The band's own word is always shown with it.
+ELEVATION_MASK_OUTSIDE = "The elevation mask can be set from {low}° to {high}°: {typed}° was entered, {used}° is used."
+# Plane spacing takes every satellite of a plane; the sky and the map above it only those counted.
+PLANES_COUNT_ALL = "The {every} satellites with a place in a plane, in service or not. Counted above: the {counted} in service."
 QUALITY_STATUS = {"Ideal": "ok", "Excellent": "ok", "Good": "ok", "Moderate": "warn", "Fair": "bad", "Poor": "bad"}
 
 # Sky and ground: how its pictures read, in the help. (icon in ui/icons.py, term, words). Plane spacing is from

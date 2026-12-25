@@ -238,7 +238,8 @@ def _trend(satellites, lat, lon, end, mask, place):
     """The trend's summary and chart, made once per step (15 minutes): about 3 seconds on a tenth of a CPU, less on
     the server's e2-micro."""
     series = gd.dop_series(satellites, lat, lon, end, mask)
-    return gf.gdop_summary(series), gf.dop_trend(series, place)
+    summary = gf.gdop_summary(series)
+    return summary and summary + gf.band_key(), gf.dop_trend(series, place)
 
 
 def _choices(constellation):
@@ -354,7 +355,7 @@ def _sky_and_ground(constellation, satellites, own, types, now, mask, window, re
         reveal.section(f"geo_view_{constellation}", f"When each satellite is in view above {name}",
                        gf.next_summary(rows, now, zone), in_view, open=True)
     _heading("Plane spacing")
-    _spacing(constellation, satellites, result)
+    _spacing(constellation, satellites, result, choice)
 
 
 def _trends(constellation, result, names, types, now, ahead=None):
@@ -383,9 +384,11 @@ def _trends(constellation, result, names, types, now, ahead=None):
             st.plotly_chart(gf.satellite_trends(series, name, bands, since, end, measures), key=f"geo_plot_trend_{constellation}_{slug}", **CHART)
 
 
-def _spacing(constellation, satellites, result):
+def _spacing(constellation, satellites, result, choice):
     if judged_by_plane(constellation):
         rows = gd.plane_rows(constellation, result["rows"])
+        if (every := sum(row["count"] for row in rows)) != len(satellites) and choice == gs.SATELLITE_CHOICES[0]:
+            surfaces.show(f'<p class="small">{gs.PLANES_COUNT_ALL.format(every=every, counted=len(satellites))}</p>')
         for row in rows:
             surfaces.show(gf.plane_card(row))
         return
@@ -439,6 +442,17 @@ def constellation(name, picks, section, choice, mask, window, now, in_service):
         _trends(name, result, own, types, now, ahead)
 
 
+def _mask_in_range():
+    """A mask past the range is brought to its nearest end, and the page says so: given its limits, the number input
+    kept what was typed while the page answered for the mask before it."""
+    typed, (low, high) = st.session_state["geo_mask"], gs.ELEVATION_MASK_RANGE
+    if typed is None:   # emptied
+        typed = gs.ELEVATION_MASK_DEG
+    used = st.session_state["geo_mask"] = min(max(typed, low), high)
+    st.session_state["geo_mask_note"] = "" if used == typed else gs.ELEVATION_MASK_OUTSIDE.format(
+        low=low, high=high, typed=f"{typed:,}".replace("-", "−"), used=used)
+
+
 st.html(f"<style>{CSS.read_text(encoding='utf-8')}</style>")
 with st.container(key="geo_ask"):   # no room on the page (ui/geometry.css): the frame draws nothing
     browser_position()   # asked once a session; its answer, when it comes, draws the page again
@@ -465,8 +479,12 @@ if section == "Sky and ground" and not all(judged_by_plane(name) for name in cho
         window = shell.segment("geo_track_window", gs.TRACK_WINDOWS, label="Window")
 if section in ("Position quality", "Sky and ground"):
     with right:
-        mask = st.number_input("Elevation mask (degrees)", *gs.ELEVATION_MASK_RANGE, gs.ELEVATION_MASK_DEG, 1,
-                               key="geo_mask", help=gs.ELEVATION_MASK_HELP)
+        if "geo_mask" not in st.session_state:   # the first visit, or back from a section that has no mask
+            st.session_state.update({"geo_mask": gs.ELEVATION_MASK_DEG, "geo_mask_note": ""})
+        mask = st.number_input("Elevation mask (degrees)", value=None, step=1, key="geo_mask", help=gs.ELEVATION_MASK_HELP,
+                               on_change=_mask_in_range)
+    if note := st.session_state.get("geo_mask_note"):
+        surfaces.show(surfaces.notice(note, "warn", inline=True))
 if st.session_state["compare"] and section in WHOLE_CONSTELLATION and any(name in gs.PLACES for name in chosen):
     surfaces.show(f'<div class="facts"><span>{ALL_SATELLITES_NOTE}</span></div>')
 try:

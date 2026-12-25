@@ -28,7 +28,8 @@ CLEAR = "rgba(0,0,0,0)"
 AXIS = {"linecolor": palette.TRACK, "tickcolor": palette.TRACK, "gridcolor": palette.WELL, "zeroline": False}
 DOP_LINES = {"GDOP": (palette.ACCENT, "solid", 3), "PDOP": (palette.INK, "solid", 1.5),
              "HDOP": (palette.MUTED, "solid", 1.5), "VDOP": (palette.MUTED, "dot", 1.5)}
-BAND_LINES = [("Excellent", palette.OK), ("Good", palette.WARN), ("Moderate", palette.BAD)]
+BAND_LINES = [("Excellent", palette.OK, "dot"), ("Good", palette.WARN, "dot"), ("Moderate", palette.BAD, "dot"), ("Fair", palette.BAD, "dash")]
+LINE_CSS = {"dot": "dotted", "dash": "dashed"}
 TREND_ROW_PX = 150      # each measure's strip in a satellite's trends
 TREND_PAD_PX = 110       # a trend picture's height beyond its strips: the line's room, the time axis, the margins
 TREND_FORMAT = {"altitude_km": ",.1f"}   # hover numbers: km to a tenth, the rest to three places
@@ -37,6 +38,7 @@ MAP_MIN_WIDE = 1.6     # the map is at least this many times as wide as it is ta
 MAP_ASPECT = 2.0       # the city map's width over its height: the whole world fits it exactly (360 by 180 degrees)
 # The ground map's room for its degrees, fixed (Plotly would otherwise widen it as it sees fit), so the card's height can
 # be worked out from its width (map_shape_style); the rest is the map itself.
+PHONE_MAP_PX = 260      # the ground map's land on the narrowest phone: names clear of each other there are clear anywhere
 MAP_MARGIN = {"l": 44, "r": 8, "t": 6, "b": 38, "autoexpand": False}
 LANE_PX = 50            # each satellite's lane in the timeline: its name, and under it a bar tall enough to read and to touch
 LANE_BAR = 0.5          # the share of a lane its bar takes, under the name
@@ -660,6 +662,13 @@ def gdop_summary(series):
     return f'<div class="tiles geo-three">{"".join(tiles)}</div>'
 
 
+def band_key():
+    """What the lines across the DOP chart are, in a row above it that wraps on a phone, as the maps' keys."""
+    items = "".join(f'<li><span aria-hidden="true" style="width:18px;border-top:2px {LINE_CSS[dash]} {palette.css(colour)}"></span>'
+                    f'{escape(band.lower())} below {gs.DOP_BANDS["GDOP"][band][1]:g}</li>' for band, colour, dash in BAND_LINES)
+    return f'<ul class="geo-legend" aria-label="Chart key"><li class="lead">GDOP</li>{items}</ul>'
+
+
 def dop_trend(series, place):
     """GDOP, PDOP, HDOP and VDOP at one place over time, the band edges marked, and satellites in view under it."""
     fig = make_subplots(rows=2, cols=1, shared_xaxes=True, row_heights=[0.72, 0.28], vertical_spacing=0.06)
@@ -667,12 +676,9 @@ def dop_trend(series, place):
         fig.add_trace(go.Scatter(x=series["time"], y=series[key], name=key, mode="lines",
                                  line={"color": colour, "dash": dash, "width": width},
                                  hovertemplate=plotly_line(key, "%{y:.2f}") + "<extra></extra>"), row=1, col=1)
-    for band, colour in BAND_LINES:
+    for band, colour, dash in BAND_LINES:   # named in band_key: on the lines, high values pushed the names into each other
         edge = gs.DOP_BANDS["GDOP"][band][1]
-        fig.add_hline(y=edge, row=1, col=1, line={"color": colour, "width": 1, "dash": "dot"}, opacity=0.7,
-                      layer="above", annotation_text=f"{band.lower()} below {edge:g}",
-                      annotation_position="top right", annotation_font={"color": colour, "size": type_scale.CHART_LABEL_PX},
-                      **plotly_label_backing("annotation_"))
+        fig.add_hline(y=edge, row=1, col=1, line={"color": colour, "width": 1, "dash": dash}, opacity=0.7, layer="above")
     fig.add_trace(go.Bar(x=series["time"], y=series["seen"], name="In view", marker={"color": palette.FILL},
                          hovertemplate=plotly_line("In view", "%{y}") + "<extra></extra>", showlegend=False), row=2, col=1)
     fig.update_xaxes(type="date", showgrid=False, hoverformat="<b>%d %b %Y %H:%M UTC</b>",
@@ -894,6 +900,22 @@ def click_cells(x_range, y_range, step=gs.CLICK_GRID_DEG):
     return [(w, s) for w in wests for s in souths]
 
 
+def _name_sides(marks, px_per_degree):
+    """Where each satellite's name goes beside its mark: above, else the first side where it runs into no other mark and
+    no name already placed (two satellites that cross). The upper of two chooses first, so its name goes up and the
+    lower one's down. marks: [(longitude, latitude, name)]."""
+    text = type_scale.CHART_LABEL_PX
+    taken, sides = [(lon * px_per_degree, lat * px_per_degree, 6) for lon, lat, _ in marks], {}
+    for i in sorted(range(len(marks)), key=lambda i: -marks[i][1]):
+        (x, y, _), half = taken[i], len(marks[i][2]) * text * 0.3
+        at = {"top center": (x, y + text + 2), "bottom center": (x, y - text - 2),
+              "middle right": (x + half + 9, y), "middle left": (x - half - 9, y)}
+        sides[i] = next((side for side, (cx, cy) in at.items()
+                         if all(abs(cx - px) >= half + other or abs(cy - py) >= text + 2 for px, py, other in taken)), "top center")
+        taken.append((*at[sides[i]], half))
+    return [sides[i] for i in range(len(marks))]
+
+
 def ground_map(tracks, here, types, places, chosen=None, marked=(), labels=True):
     """Each satellite's ground track, where it is now, the key places, and the chosen place (name, lat, lon).
 
@@ -925,11 +947,16 @@ def ground_map(tracks, here, types, places, chosen=None, marked=(), labels=True)
                                                                ("Altitude", "%{customdata[2]:,.0f} km"))))
         shown.add(orbit)
     now = [(n, *here[n]) for n in tracks if n in here]
+    picked = ([chosen[1:]] if chosen else []) + [(lat, lon) for _, lat, lon in marked]
+    lons = [x for t in tracks.values() for x in t["lon"]] + [lon for _, lon in [*places.values(), *picked]]
+    lats = [y for t in tracks.values() for y in t["lat"]] + [lat for lat, _ in [*places.values(), *picked]]
+    x_range, y_range = _ranges(lats, lons)
     keep = {"marker": {"opacity": 1}}
     fig.add_trace(go.Scatter(
         x=[lon for _, _, lon in now], y=[lat for _, lat, _ in now], text=[escape(short(n)) for n, _, _ in now],
         customdata=[[escape(n), latlon_words(lat, lon, 1), gs.group_words(types.get(n, gs.OTHER_ORBIT))] for n, lat, lon in now],
-        mode="markers+text" if labels else "markers", textposition="top center", textfont={"color": palette.INK, "size": type_scale.CHART_LABEL_PX},
+        mode="markers+text" if labels else "markers",
+        textposition=_name_sides([(lon, lat, short(n)) for n, lat, lon in now], PHONE_MAP_PX / (x_range[1] - x_range[0])), textfont={"color": palette.INK, "size": type_scale.CHART_LABEL_PX},
         showlegend=False, name="now",
         marker={"size": 10, "color": [colour(types.get(n, gs.OTHER_ORBIT)) for n, _, _ in now],
                 "symbol": [symbol(types.get(n, gs.OTHER_ORBIT)) for n, _, _ in now], "line": {"color": palette.PLATFORM, "width": 1}},
@@ -941,10 +968,6 @@ def ground_map(tracks, here, types, places, chosen=None, marked=(), labels=True)
                                  unselected=keep, hovertemplate=plotly_template("%{text}", ("Click", "to see its sky")),
                                  marker={"symbol": "x-thin", "size": 10, "color": palette.MUTED,
                                          "line": {"color": palette.MUTED, "width": 2}}))
-    picked = ([chosen[1:]] if chosen else []) + [(lat, lon) for _, lat, lon in marked]
-    lons = [x for t in tracks.values() for x in t["lon"]] + [lon for _, lon in [*places.values(), *picked]]
-    lats = [y for t in tracks.values() for y in t["lat"]] + [lat for lat, _ in [*places.values(), *picked]]
-    x_range, y_range = _ranges(lats, lons)
     # Invisible squares under everything: a click on one picks its middle. Plotly ranks the inside of a bar behind
     # any point within the hover distance, so a track's hover still wins near the track.
     cells, half = click_cells(x_range, y_range), gs.CLICK_GRID_DEG / 2
@@ -1004,11 +1027,22 @@ def _band(fig, x0, x1, low, high, yaxis):
                              fillcolor=palette.WELL, line={"width": 0}, showlegend=False, hoverinfo="skip", yaxis=yaxis))
 
 
+def _num(value, spec):
+    """A number as the page writes it: with a true minus."""
+    return f"{value:{spec}}".replace("-", "−")
+
+
 def _should(band):
     if band is None:
         return ""
-    low, high = band
-    return f" (should be {low:g})" if low == high else f" (should be {low:g} to {high:g})"
+    low, high = (_num(edge, "g") for edge in band)
+    return f" (should be {low})" if low == high else f" (should be {low} to {high})"
+
+
+def _axis_decimals(values, band):
+    """Decimals for a kilometre axis of three ticks, so no two of them read the same: GPS altitudes hold within 0.1 km."""
+    span = max([*values, *(band or [])]) - min([*values, *(band or [])])
+    return next((decimals for decimals, least in ((0, 4), (1, 0.4)) if span >= least), 2 if span else 0)
 
 
 def outside(values, band):
@@ -1037,7 +1071,7 @@ def satellite_trends(series, name, bands, start, end, measures=gs.TRENDS):
         top = 1 - i * (tall + gap)
         fig.update_layout({f"yaxis{'' if i == 0 else i + 1}": {
             "domain": [max(0, top - tall), top], "showgrid": False, "nticks": 3, "tickfont": small,
-            "tickformat": ",.0f" if column == "altitude_km" else None, **AXIS}})
+            **AXIS}})
         fig.add_annotation(text=f"{escape(label)}  <span style='color:{palette.MUTED}'>{escape(unit)}</span>",
                            xref="paper", yref="paper", x=0, y=top, xanchor="left", yanchor="bottom", showarrow=False,
                            font={**small, "color": palette.INK})
@@ -1049,6 +1083,8 @@ def satellite_trends(series, name, bands, start, end, measures=gs.TRENDS):
         if own is None or own.empty:
             continue
         number = TREND_FORMAT.get(column, ".3f")
+        if column == "altitude_km":
+            fig.update_layout({f"yaxis{'' if i == 0 else i + 1}_tickformat": f",.{_axis_decimals(own[column], band)}f"})
         fig.add_trace(go.Scatter(x=own["EPOCH"], y=own[column], name=label, yaxis=yaxis,
                                  mode="lines+markers" if len(own) < 30 else "lines",
                                  line={"color": palette.INK, "width": 1.5}, marker={"size": 4}, showlegend=False,
@@ -1061,7 +1097,7 @@ def satellite_trends(series, name, bands, start, end, measures=gs.TRENDS):
         late_out = bool(outside(last[column], band))
         if late_out:
             now_outside.append(label)
-        fig.add_annotation(text=f"now {last[column]:{number}}", xref="paper", x=1, yref="paper", y=top, xanchor="right",
+        fig.add_annotation(text=f"now {_num(last[column], number)}", xref="paper", x=1, yref="paper", y=top, xanchor="right",
                            yanchor="bottom", showarrow=False,
                            font={"family": palette.FONT, "size": small["size"],
                                  "color": palette.BAD if late_out else palette.INK})
@@ -1075,7 +1111,7 @@ def satellite_trends(series, name, bands, start, end, measures=gs.TRENDS):
     # the card's height is the same for every satellite of a constellation (room for the line is always kept), the
     # strips take the rest, and the side margins are slim so a phone gives the lines nearly its whole width
     return _layout(fig, TREND_ROW_PX * count + TREND_PAD_PX, hovermode="x unified", hoversubplots="axis", spikedistance=-1,
-                   margin={"l": 56, "r": 12, "t": 56, "b": 30, "autoexpand": False})
+                   margin={"l": 66, "r": 12, "t": 56, "b": 30, "autoexpand": False})
 
 
 def _clause(column, own, band):
@@ -1087,19 +1123,20 @@ def _clause(column, own, band):
     if values.empty:
         return ""
     span = values.max() - values.min()
+    held = f"{word} steady within {max(span, 10 ** -decimals):,.{decimals}f}{unit}"   # never "within 0.0 km"
     if len(values) < 2:
-        text = f"{word} {values.iloc[-1]:.{decimals}f}{unit}"
+        text = f"{word} {_num(values.iloc[-1], f',.{decimals}f')}{unit}"
     elif span <= steady:
-        text = f"{word} steady within {span:.{decimals}f}{unit}"
+        text = held
     else:
         epochs = own.loc[values.index, "EPOCH"]
         days_apart = (epochs - epochs.iloc[0]).dt.total_seconds() / 86400
         days = max(round(days_apart.iloc[-1]), 1)
         change = np.polyfit(days_apart, values, 1)[0] * days_apart.iloc[-1]   # the fitted line's own rise or fall
         if abs(change) < steady:
-            text = f"{word} steady within {span:.{decimals}f}{unit}"
+            text = held
         else:
-            text = f"{word} {'rising' if change > 0 else 'falling'} {abs(change):.{decimals}f}{unit} over {days} days"
+            text = f"{word} {'rising' if change > 0 else 'falling'} {abs(change):,.{decimals}f}{unit} over {days} days"
     return text + (", now outside its range" if outside(values.iloc[-1], band) else "")
 
 
@@ -1163,9 +1200,9 @@ def trends_key(series, name, bands, measures=gs.TRENDS):
     for column, label, unit, meaning in measures:
         table = series.get(column)
         own = table[table["satellite"] == name].sort_values("EPOCH") if table is not None else []
-        now = f"; now {own.iloc[-1][column]:{TREND_FORMAT.get(column, '.3f')}} {unit}" if len(own) else ""
+        now = f"; now {_num(own.iloc[-1][column], TREND_FORMAT.get(column, '.3f'))} {unit}" if len(own) else ""
         low, high = bands.get(column) or (None, None)
-        target = "" if low is None else f"; target {low:,.6g} {unit}" if low == high else f"; target {low:,.6g} to {high:,.6g} {unit}"
+        target = "" if low is None else f"; target {_num(low, ',.6g')}" + ("" if low == high else f" to {_num(high, ',.6g')}") + f" {unit}"
         items.append(("", label, meaning + now + target))
     return glance(gs.TREND_KEY_LEAD, items, gs.TREND_KEY_NOTE)
 

@@ -115,9 +115,13 @@ function paint() {
   ctx.font = "11px " + getComputedStyle(document.body).fontFamily;
   [[60, "60°"], [30, "30°"]].forEach(([elev, t]) => ctx.fillText(t, cx + 4 + (90 - elev) / 90 * r * Math.SQRT1_2, cy - (90 - elev) / 90 * r * Math.SQRT1_2 - 6));
   shown = SATS.map(s => placeOf(s, at)).filter(Boolean);
-  for (const p of shown) {
-    mark(p, p.s === hovered ? 8 : 6);
-    if (DATA.labels) { ctx.fillStyle = C("ink"); ctx.textBaseline = "bottom"; ctx.fillText(p.s.label, p.x, p.y - 9); }   // many: on hover only
+  for (const p of shown) mark(p, p.s === hovered ? 8 : 6);
+  const taken = shown.map(p => ({ x: p.x, y: p.y, half: 6 }));   // a name that would run into another, or a mark, goes under its own
+  for (const p of DATA.labels ? [...shown].sort((a, b) => a.y - b.y) : []) {   // many: on hover only. The upper of two chooses first
+    const half = ctx.measureText(p.s.label).width / 2 + 2, free = y => taken.every(n => Math.abs(n.x - p.x) >= n.half + half || Math.abs(n.y - y) >= 13);
+    const y = free(p.y - 15) || !free(p.y + 15) ? p.y - 15 : p.y + 15;
+    taken.push({ x: p.x, y, half });
+    ctx.fillStyle = C("ink"); ctx.textBaseline = "middle"; ctx.fillText(p.s.label, p.x, y);
   }
   card();   // also takes the card down once the pointer is off every satellite
 }
