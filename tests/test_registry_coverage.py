@@ -69,7 +69,7 @@ def test_every_tracked_regional_satellite_with_a_slot_has_its_targets():
 
 def test_a_constellation_with_lost_clocks_says_so_and_others_say_nothing():
     from evidence.registry_tables import clock_record
-    from ui import three_measures
+    from ui import home_settings, three_measures
 
     lost, launched = clock_record("NavIC")
     assert {row["name"] for row in lost} >= {"IRNSS-1A", "IRNSS-1F"} and len(lost) < launched
@@ -86,5 +86,7 @@ def test_a_constellation_with_lost_clocks_says_so_and_others_say_nothing():
     for row in lost:   # what the list leaves out is on the satellite's own tile: when, the source in full, the maker
         assert all(escape(words) in marks[row["name"]] for words in (row["what"], row["when"], row["source_name"]))
         assert "SpectraTime" in marks[row["name"]] and "as widely reported" in marks[row["name"]]
+    help_words = str(home_settings.HOW)
+    assert "SpectraTime" in help_words and "as widely reported" in help_words and "Swarajya, 11 Apr 2026" in help_words   # Home says it too
     assert "cheap" not in line.lower()
     assert clock_record("GPS") is None and three_measures.record_line("GPS") == "" and three_measures.clock_marks("GPS") == {}

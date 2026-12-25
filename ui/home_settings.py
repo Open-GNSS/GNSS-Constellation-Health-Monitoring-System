@@ -6,8 +6,11 @@ from datetime import timedelta
 
 from evidence.registry_tables import dashboard_registry_rows
 from evidence.settings import ORBIT_DATA_URL
+from ui import limits
 from ui.limits import MISSION
 from ui.overview_settings import SCORE_WHY
+
+_MADE_BY = limits.CLOCK_SUPPLIER["NavIC"]   # (who made the lost clocks, as the sources say it; [(source, link)])
 
 # Home's counts, made by the archive job when the orbit copy changes, and at least every 8 hours (HOME_COUNT_EVERY) (scripts/home_snapshot.py, .github/workflows/archive.yml).
 SNAPSHOT_URL = ORBIT_DATA_URL + "home_snapshot.json"
@@ -164,7 +167,10 @@ HOW = [
         ("Clock steady", [("Means", "the satellite's atomic clock keeps even time"),
                           ("Passes when", "all day, each clock message lands within 30 ns of what the one before "
                                           "predicted (30 ns is our line)"),
-                          ("Why it matters", "a position is worked out from time: 1 ns off is 30 cm off")],
+                          ("Why it matters", "a position is worked out from time: 1 ns off is 30 cm off"),
+                          ("Lost clocks", f"NavIC: {_MADE_BY[0][0].lower()}{_MADE_BY[0][1:].rstrip('.')} "
+                                          f"({'; '.join(name for name, _ in _MADE_BY[1])}). When each satellite lost its "
+                                          "clocks, and who reported it, is on its tile on Overview")],
          "hourglass"),
         "Extra details",
         ("In service", [("Means", "the operator has the satellite in service, by the operating status we hold for it"),
