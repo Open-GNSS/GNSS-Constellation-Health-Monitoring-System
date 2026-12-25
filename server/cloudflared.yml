@@ -1,10 +1,12 @@
 # Cloudflare Tunnel: the server dials out to Cloudflare, and Cloudflare serves both names over HTTPS (WebSockets
-# included). setup.sh writes this to /etc/cloudflared/config.yml with TUNNEL_ID filled in.
+# included). live.sock is the copy of the dashboard visitors get (server/update.sh).
+# setup.sh writes this to /etc/cloudflared/config.yml with TUNNEL_ID filled in.
 tunnel: TUNNEL_ID
 credentials-file: /etc/cloudflared/TUNNEL_ID.json
+grace-period: 5s   # a restart waits this long for open pages, not 30 s; they connect again by themselves
 ingress:
   - hostname: dashboard.opengnss.org
-    service: http://127.0.0.1:8501
+    service: unix:/opt/opengnss/live.sock
   - hostname: console.opengnss.org
     service: http://127.0.0.1:8502
   - service: http_status:404

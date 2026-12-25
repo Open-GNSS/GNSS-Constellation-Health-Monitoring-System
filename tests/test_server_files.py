@@ -3,50 +3,42 @@ import re
 import subprocess
 from pathlib import Path
 
+from scripts import open_pages
+
 
 ROOT = Path(__file__).resolve().parent.parent
 
 
 def test_server_shell_scripts_parse_with_bash_n():
     """The server scripts stay valid shell syntax."""
-    for script in ("server/update.sh", "server/setup.sh", "server/history-pull.sh"):   # bash -n checks only its first file
+    for script in ("server/update.sh", "server/setup.sh", "server/history-pull.sh", "server/copies.sh"):   # bash -n checks only its first file
         subprocess.run(["bash", "-n", str(ROOT / script)], check=True)
 
 
-def test_update_script_stays_out_of_root_write_paths_and_restarts_only_allowed_services():
-    """The updater never writes system files and only restarts approved services with sudo -n."""
+def test_update_script_stays_out_of_root_write_paths_and_uses_only_allowed_commands():
+    """The updater never writes system files; as root it only starts and stops the two copies and restarts the console."""
     text = (ROOT / "server/update.sh").read_text()
 
     for forbidden in ("/etc/", "daemon-reload", "install -m", "cloudflared"):
         assert forbidden not in text
 
-    restart_lines = [line.strip() for line in text.splitlines() if "systemctl restart" in line]
-    assert restart_lines
-    for line in restart_lines:
-        assert "sudo -n /usr/bin/systemctl restart " in line
-        assert "opengnss-dashboard" in line or "opengnss-console" in line
-
-    names = re.findall(r"systemctl restart ([a-z0-9-]+)", text)
-    assert names
-    assert set(names) <= {"opengnss-dashboard", "opengnss-console"}
+    assert set(re.findall(r"sudo .*?systemctl \S+ \S+", text)) == {
+        'sudo -n /usr/bin/systemctl start "opengnss-dashboard@$copy"',
+        'sudo -n /usr/bin/systemctl stop "opengnss-dashboard@$1"',
+        'sudo -n /usr/bin/systemctl reload "opengnss-dashboard@$1"',
+        "sudo -n /usr/bin/systemctl restart opengnss-console",
+    }
 
 
-def test_update_script_smoke_renders_pages_before_switch():
-    """A new release is smoke-rendered before the current symlink can move."""
-    update = (ROOT / "server/update.sh").read_text()
-    smoke = (ROOT / "scripts/smoke_pages.py").read_text()
+def test_update_script_opens_every_page_of_the_new_copy_before_visitors_get_it():
+    """Visitors' link moves only after the new copy has started and opened its pages; the old copy is not touched."""
+    text = (ROOT / "server/update.sh").read_text()
+    switch = 'swap_link "$(socket_of "$spare")" "$LIVE_LINK"'
 
-    assert "ORBIT_HISTORY_DIR=${ORBIT_HISTORY_DIR:?ORBIT_HISTORY_DIR must be set by opengnss-update.service}" in update
-    assert 'cd "$release_dir"' in update
-    assert 'ORBIT_HISTORY_DIR="$ORBIT_HISTORY_DIR" "$release_dir/.venv/bin/python" "$release_dir/scripts/smoke_pages.py"' in update
-    assert "if ! smoke_release_pages" in update
-    assert update.index("smoke_release_pages") < update.index('atomic_current_switch "$release_dir"')
-
-    assert "from streamlit.testing.v1 import AppTest" in smoke
-    assert "from ui import shell" in smoke
-    assert "for title, page_path in pages" in smoke
-    assert "if exceptions:" in smoke
-    assert "return 1 if failures else 0" in smoke
+    assert '"$release_dir/scripts/open_pages.py" "$(socket_of "$copy")"' in text
+    assert text.count('"$LIVE_LINK"\n') == 1   # one place moves it
+    assert text.index('\n    start_copy "$spare" "$release_dir" || result=$?') < text.index("fail_update \"a page of") < text.index(switch)
+    assert 'stop_copy "$live"' not in text
 
 
 def test_update_script_uses_immutable_release_and_venv_layout():
@@ -60,24 +52,14 @@ def test_update_script_uses_immutable_release_and_venv_layout():
         'CURRENT_LINK="$APP_ROOT/current"',
         'req_hash=$(sha256sum "$release_dir/requirements.txt"',
         'ln -sfn "$venv_dir" "$release_dir/.venv"',
-        'ln -sfn "$target" "$temp_link"',
-        'mv -Tf "$temp_link" "$CURRENT_LINK"',
+        'ln -sfn "$1" "$2.next.$$"',
+        'mv -Tf "$2.next.$$" "$2"',
+        'swap_link "$release_dir" "$CURRENT_LINK"',
     ):
         assert required in text
 
     assert "git reset -q --hard" not in text
     assert ".venv/bin/pip install -q -r requirements.txt" not in text
-
-
-def test_update_script_rolls_back_and_marks_skipped_commit_on_health_failure():
-    """A failed post-switch health check rolls back and records skip-commit."""
-    text = (ROOT / "server/update.sh").read_text()
-
-    assert 'HEALTH_URL=http://127.0.0.1:8501/_stcore/health' in text
-    assert 'if ! sudo -n /usr/bin/systemctl restart opengnss-dashboard || ! healthy; then' in text
-    assert 'atomic_current_switch "$previous_release"' in text
-    assert 'echo "$new_commit" > "$SKIP_FILE"' in text
-    assert 'fail_update "dashboard unhealthy on $new_commit' in text
 
 
 def test_update_script_keeps_newest_releases_without_deleting_live_or_previous():
@@ -88,58 +70,50 @@ def test_update_script_keeps_newest_releases_without_deleting_live_or_previous()
     assert "cleanup_releases()" in text
     assert 'keep["$live_dir"]=1' in text
     assert 'keep["$previous_dir"]=1' in text
-    assert 'for state_file in "$DASHBOARD_RELEASE_FILE" "$CONSOLE_RELEASE_FILE"; do' in text
-    assert 'done <"$state_file"' in text   # every recorded line is kept, not just the last
+    assert 'readlink -f "$APP_ROOT/copy-a" "$APP_ROOT/copy-b"; cat "$CONSOLE_RELEASE_FILE"' in text   # what runs
     assert 'tail -n 1 "$state_file"' in text   # each record keeps the release before it
-    assert 'keep["$recorded_release"]=1' in text
-    assert 'cleanup_releases "$release_dir" "$previous_release"' in text
+    assert 'keep["$running_release"]=1' in text
+    assert 'cleanup_releases "$release_dir" "$old_release"' in text
 
 
-def test_update_script_counts_smoke_failures_and_skips_only_after_three_attempts():
-    """Transient smoke failures do not skip a commit until the third failed run."""
+def test_update_script_counts_failures_and_skips_only_after_three_attempts():
+    """A failure that may pass (a refused download) does not skip a commit until the third run."""
     text = (ROOT / "server/update.sh").read_text()
 
-    assert "SMOKE_FAIL_DIR=/var/lib/opengnss-update/smoke-failures" in text
-    assert "SMOKE_FAIL_LIMIT=3" in text
-    assert "record_smoke_failure()" in text
-    assert 'if [ "$smoke_failures" -ge "$SMOKE_FAIL_LIMIT" ]; then' in text
-    assert 'echo "$new_commit" > "$SKIP_FILE"' in text
-    assert "and retrying" in text
+    assert "FAIL_LIMIT=3" in text
+    assert '[ "$failures" -ge "$FAIL_LIMIT" ] && echo "$new_commit" > "$SKIP_FILE"' in text
 
 
-def test_update_script_records_restarted_releases_for_cleanup_safety():
-    """Restarted app releases are recorded so cleanup cannot remove in-use trees."""
+def test_no_room_or_not_ready_never_counts_against_a_version():
+    """Too little memory, or a score the new copy could not work out: visitors stay and the next run tries again."""
     text = (ROOT / "server/update.sh").read_text()
 
-    assert "DASHBOARD_RELEASE_FILE=/var/lib/opengnss-update/dashboard-release" in text
-    assert "CONSOLE_RELEASE_FILE=/var/lib/opengnss-update/console-release" in text
-    assert "record_service_release()" in text
-    assert 'record_service_release "$DASHBOARD_RELEASE_FILE" "$release_dir"' in text
-    assert 'record_service_release "$CONSOLE_RELEASE_FILE" "$release_dir"' in text
-    assert 'record_service_release "$DASHBOARD_RELEASE_FILE" "$previous_release"' in text
+    assert text.index("no room for a second copy") < text.index('\n    start_copy "$spare" "$release_dir" ||')
+    assert text.index("is not ready; visitors stay") < text.index('failures=$(record_failure "$new_commit")')
+    assert re.search(r"^NOT_READY=(\d+)", text, re.M)[1] == str(open_pages.NOT_READY)
 
 
-def test_update_script_records_release_state_atomically_before_restarts():
-    """Release state files are atomically updated before dashboard/console restarts."""
+def test_a_copy_no_visitor_is_on_goes_first_when_memory_runs_out():
+    unit = (ROOT / "server/opengnss-dashboard@.service").read_text()
+
+    assert "OOMScoreAdjust=-500" in unit and "Type=exec" in unit   # exec: the process is its own user's before its score is written
+    assert "|| echo 0 >/proc/${MAINPID}/oom_score_adj" in unit and "|| score=-500; echo $$score >" in unit
+    text = (ROOT / "server/update.sh").read_text()
+    assert text.index('swap_link "$(socket_of "$spare")" "$LIVE_LINK"') < text.index('\n    settle "$spare"\n    settle "$live"\n')
+    assert text.index('\nsettle "$live"') < text.index("git fetch")   # a missed one is put right by the next run
+    text = (ROOT / "server/copies.sh").read_text()   # the move to two copies and back: the one visitors are on goes last
+    assert text.index("goes_last opengnss-dashboard ") < text.index("systemctl start opengnss-dashboard@a")
+    assert text.index('goes_last "opengnss-dashboard@$copy"') < text.index("systemctl enable -q --now opengnss-dashboard\n")
+
+
+def test_update_script_records_the_consoles_release_before_its_restart():
+    """The console's release is written down, in one step, before the restart, so cleanup never removes what it runs."""
     text = (ROOT / "server/update.sh").read_text()
 
     assert 'tmp_file="$state_dir/.${state_file##*/}.tmp.$$"' in text
     assert 'mv -f "$tmp_file" "$state_file"' in text
-
-    dashboard_block = text.split('if [ "$restart_dashboard" -eq 1 ]; then', 1)[1].split(
-        'if [ "$restart_console" -eq 1 ]; then',
-        1,
-    )[0]
-    assert dashboard_block.index('record_service_release "$DASHBOARD_RELEASE_FILE" "$release_dir"') < dashboard_block.index(
-        'sudo -n /usr/bin/systemctl restart opengnss-dashboard'
-    )
-    assert dashboard_block.index('record_service_release "$DASHBOARD_RELEASE_FILE" "$previous_release"') < dashboard_block.index(
-        'sudo -n /usr/bin/systemctl restart opengnss-dashboard || true'
-    )
-
-    console_block = text.split('if [ "$restart_console" -eq 1 ]; then', 1)[1]
-    assert console_block.index('record_service_release "$CONSOLE_RELEASE_FILE" "$release_dir"') < console_block.index(
-        'sudo -n /usr/bin/systemctl restart opengnss-console'
+    assert text.index('record_service_release "$CONSOLE_RELEASE_FILE" "$release_dir"') < text.index(
+        "sudo -n /usr/bin/systemctl restart opengnss-console"
     )
 
 
@@ -155,23 +129,12 @@ def test_update_script_prunes_venvs_not_referenced_by_kept_releases():
     assert 'rm -rf "$path"' in text
 
 
-def test_update_script_runs_cleanup_before_smoke_failure_exit():
-    """Smoke render failures still run cleanup before exiting."""
+def test_update_script_stops_the_failed_copy_and_cleans_up_before_it_reports():
+    """A failed copy is stopped and its release cleaned up before the updater ends."""
     text = (ROOT / "server/update.sh").read_text()
-    smoke_block = text.split('if ! smoke_release_pages "$release_dir"; then', 1)[1].split(
-        'clear_smoke_failure "$new_commit"',
-        1,
-    )[0]
+    failed = text.split('start_copy "$spare" "$release_dir" || result=$?', 1)[1]
 
-    assert smoke_block.count('cleanup_releases "$old_release" "$previous_release"') == 2
-    assert (
-        'cleanup_releases "$old_release" "$previous_release"\n'
-        '        fail_update "smoke render failed for $new_commit (attempt $smoke_failures/$SMOKE_FAIL_LIMIT); skipping this commit'
-    ) in smoke_block
-    assert (
-        'cleanup_releases "$old_release" "$previous_release"\n'
-        '    fail_update "smoke render failed for $new_commit (attempt $smoke_failures/$SMOKE_FAIL_LIMIT); staying on ${old_commit:-none} and retrying"'
-    ) in smoke_block
+    assert failed.index('stop_copy "$spare"') < failed.index("cleanup_releases") < failed.index("fail_update \"a page of")
 
 
 def test_update_service_runs_as_deploy_user_with_state_directory():
@@ -181,7 +144,6 @@ def test_update_service_runs_as_deploy_user_with_state_directory():
     assert "User=opengnss-deploy" in text
     assert "StateDirectory=opengnss-update" in text
     assert "LoadCredential=healthchecks-key:/etc/opengnss/healthchecks-key" in text
-    assert "Environment=ORBIT_HISTORY_DIR=/var/lib/opengnss-history/current/orbits/space-track-history" in text
     assert "MemoryMax=550M" in text
     assert "Nice=10" in text
 
@@ -198,17 +160,35 @@ def test_history_service_runs_as_deploy_user_with_state_directory_and_credential
     assert "Nice=10" in text
 
 
-def test_dashboard_and_console_units_run_from_current_release_and_history_symlink():
-    """The apps run from /opt/opengnss/current and read history through /var/lib/opengnss-history/current."""
-    dashboard = (ROOT / "server/opengnss-dashboard.service").read_text()
+def test_units_run_from_their_release_links_and_read_the_published_history():
+    """Each copy runs from its own link; the console and the single dashboard (the undo) from /opt/opengnss/current."""
+    copy = (ROOT / "server/opengnss-dashboard@.service").read_text()
+    single = (ROOT / "server/opengnss-dashboard.service").read_text()
     console = (ROOT / "server/opengnss-console.service").read_text()
 
-    assert "WorkingDirectory=/opt/opengnss/current" in dashboard
-    assert "ExecStart=/opt/opengnss/current/.venv/bin/streamlit run dashboard.py" in dashboard
-    assert "ORBIT_HISTORY_DIR=/var/lib/opengnss-history/current/orbits/space-track-history" in dashboard
-
+    assert "WorkingDirectory=/opt/opengnss/copy-%i" in copy
+    assert "ConditionPathExists=/opt/opengnss/copy-%i" in copy
+    assert "ExecStart=/opt/opengnss/copy-%i/.venv/bin/streamlit run dashboard.py --server.address unix://" in copy
+    assert "WorkingDirectory=/opt/opengnss/current" in single
+    assert "ExecStart=/opt/opengnss/current/.venv/bin/streamlit run dashboard.py" in single
+    for dashboard in (copy, single):
+        assert "ORBIT_HISTORY_DIR=/var/lib/opengnss-history/current/orbits/space-track-history" in dashboard
+        assert "OOMScoreAdjust=-500" in dashboard   # the console goes first
     assert "WorkingDirectory=/opt/opengnss/current" in console
     assert "ExecStart=/opt/opengnss/current/.venv/bin/streamlit run admin.py" in console
+    assert "OOMScoreAdjust=500" in console
+
+
+def test_the_tunnel_opens_the_link_the_updater_moves():
+    """One name for visitors' socket everywhere, and no unit left listening on the port the tunnel no longer uses."""
+    link = "/opt/opengnss/live.sock"
+    assert f"service: unix:{link}" in (ROOT / "server/cloudflared.yml").read_text()
+    for name in ("update.sh", "copies.sh"):
+        text = (ROOT / "server" / name).read_text()
+        assert "APP_ROOT=/opt/opengnss\n" in text and 'LIVE_LINK="$APP_ROOT/live.sock"' in text
+        assert "/run/opengnss-dashboard-" in text and "/app.sock" in text
+    unit = (ROOT / "server/opengnss-dashboard@.service").read_text()
+    assert "RuntimeDirectory=opengnss-dashboard-%i\n" in unit and "unix://%t/opengnss-dashboard-%i/app.sock" in unit
 
 
 def test_history_pull_script_validates_staged_snapshot_before_atomic_publish():
@@ -282,24 +262,23 @@ def test_setup_script_migrates_to_repo_release_venv_current_layout():
     assert 'rm -rf "$APP_ROOT/.venv"' not in text
 
 
-def test_setup_script_records_release_for_restarted_services():
-    """setup.sh records the release used when it starts/restarts dashboard or console."""
+def test_setup_script_records_the_consoles_release_and_moves_to_two_copies():
+    """setup.sh records what the console runs, and starts the copies before the optional console."""
     text = (ROOT / "server/setup.sh").read_text()
 
-    assert "DASHBOARD_RELEASE_FILE=" in text
-    assert "CONSOLE_RELEASE_FILE=" in text
-    assert "record_service_release()" in text
-    assert 'record_service_release "$DASHBOARD_RELEASE_FILE" "$release_dir"' in text
     assert 'record_service_release "$CONSOLE_RELEASE_FILE" "$release_dir"' in text
+    assert text.index("    opengnss-copies two") < text.index("systemctl restart opengnss-console")
 
 
 def test_sudoers_file_has_only_the_expected_non_comment_rule():
-    """The deploy sudoers file grants only the two restart commands."""
+    """The deploy user may start, stop and reload the two copies by name and restart the console: nothing else, no wildcard."""
     lines = (ROOT / "server/opengnss-deploy.sudoers").read_text().splitlines()
     rules = [line.strip() for line in lines if line.strip() and not line.lstrip().startswith("#")]
 
     assert rules == [
-        "opengnss-deploy ALL=(root) NOPASSWD: /usr/bin/systemctl restart opengnss-dashboard, /usr/bin/systemctl restart opengnss-console"
+        "opengnss-deploy ALL=(root) NOPASSWD: "
+        + ", ".join(f"/usr/bin/systemctl {verb} opengnss-dashboard@{copy}" for copy in "ab" for verb in ("start", "stop", "reload"))
+        + ", /usr/bin/systemctl restart opengnss-console"
     ]
 
 

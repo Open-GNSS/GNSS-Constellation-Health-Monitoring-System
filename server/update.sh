@@ -1,25 +1,25 @@
 #!/usr/bin/env bash
 # Run by opengnss-update.timer every 5 minutes, as opengnss-deploy (installed as /usr/local/sbin/opengnss-update).
-# Builds an immutable release for origin/main, smoke-renders all pages, atomically flips /opt/opengnss/current, then
-# restarts only apps that need it. If the dashboard fails health after the switch, it rolls back and skips that commit.
+# Builds an immutable release for origin/main. If it changes the dashboard, starts it as a second copy beside the one
+# visitors are on, opens every page there, and only then points /opt/opengnss/live.sock at it: new visitors get the new
+# copy, open pages stay on the old one until the next run stops it. A copy that fails is stopped and no visitor sees it.
 set -euo pipefail
 
 APP_ROOT=/opt/opengnss
 REPO_DIR="$APP_ROOT/repo"
 RELEASES_DIR="$APP_ROOT/releases"
 VENV_ROOT="$APP_ROOT/venvs"
-CURRENT_LINK="$APP_ROOT/current"
+CURRENT_LINK="$APP_ROOT/current"    # the release the console runs
+LIVE_LINK="$APP_ROOT/live.sock"     # the socket of the copy visitors get: the tunnel opens this
 SKIP_FILE=/var/lib/opengnss-update/skip-commit
-SMOKE_FAIL_DIR=/var/lib/opengnss-update/smoke-failures
-SMOKE_FAIL_LIMIT=3
-DASHBOARD_RELEASE_FILE=/var/lib/opengnss-update/dashboard-release
+FAIL_DIR=/var/lib/opengnss-update/failures
+FAIL_LIMIT=3
 CONSOLE_RELEASE_FILE=/var/lib/opengnss-update/console-release
-SMOKE_PAGE_TIMEOUT=120
-HEALTH_URL=http://127.0.0.1:8501/_stcore/health
-HEALTH_WAIT_SECONDS=60
+PAGE_TIMEOUT=120
+COPY_NEEDS_MB=300   # free memory before a second copy starts: what one takes at its peak, this script, and a margin
+NOT_READY=3         # scripts/open_pages.py: nothing failed, but the new copy could not read what a score needs
 KEEP_RELEASES=3
 HC_BASE_URL=https://hc-ping.com
-ORBIT_HISTORY_DIR=${ORBIT_HISTORY_DIR:?ORBIT_HISTORY_DIR must be set by opengnss-update.service}
 
 LOG_FILE=$(mktemp /tmp/opengnss-update.XXXXXX.log)
 HC_SENT=0
@@ -65,20 +65,25 @@ on_error() {
 }
 trap on_error ERR
 
-healthy() {
-    local checks=$((HEALTH_WAIT_SECONDS / 2))
-    for _ in $(seq "$checks"); do
-        curl -fsS -o /dev/null "$HEALTH_URL" && return 0
-        sleep 2
-    done
-    return 1
+swap_link() {   # target, link: in one step, so nothing ever finds the link missing
+    ln -sfn "$1" "$2.next.$$"
+    mv -Tf "$2.next.$$" "$2"
 }
 
-atomic_current_switch() {   # target release dir
-    local target=$1
-    local temp_link="$APP_ROOT/.current.next.$$"
-    ln -sfn "$target" "$temp_link"
-    mv -Tf "$temp_link" "$CURRENT_LINK"
+socket_of() {   # copy
+    printf "/run/opengnss-dashboard-%s/app.sock\n" "$1"
+}
+
+start_copy() {   # copy, release dir: it runs that release, every page opens and Home scores what visitors see scored
+    local copy=$1
+    local release_dir=$2
+    stop_copy "$copy" && swap_link "$release_dir" "$APP_ROOT/copy-$copy" || return 1   # one that runs would not start anew
+    sudo -n /usr/bin/systemctl start "opengnss-dashboard@$copy" || return 1
+    "$release_dir/.venv/bin/python" "$release_dir/scripts/open_pages.py" "$(socket_of "$copy")" --beside "$(socket_of "$live")" --page-timeout "$PAGE_TIMEOUT"
+}
+
+stop_copy() {   # copy. Its link goes last: while the link is there, the next run stops the copy again
+    sudo -n /usr/bin/systemctl stop "opengnss-dashboard@$1" && rm -f "$APP_ROOT/copy-$1"
 }
 
 ensure_release_dir() {   # commit sha
@@ -120,37 +125,13 @@ ensure_release_venv() {   # release dir
     "$release_dir/.venv/bin/python" -m compileall -q "$release_dir" >/dev/null || true
 }
 
-smoke_release_pages() {   # release dir
-    local release_dir=$1
-    (
-        cd "$release_dir"
-        ORBIT_HISTORY_DIR="$ORBIT_HISTORY_DIR" "$release_dir/.venv/bin/python" "$release_dir/scripts/smoke_pages.py" \
-            --page-timeout "$SMOKE_PAGE_TIMEOUT" "$release_dir"
-    )
-}
-
-smoke_failure_count_file() {   # commit sha
-    local commit=$1
-    printf "%s/%s.count\n" "$SMOKE_FAIL_DIR" "$commit"
-}
-
-record_smoke_failure() {   # commit sha
-    local commit=$1
-    local count_file
-    count_file=$(smoke_failure_count_file "$commit")
+record_failure() {   # commit sha; prints how many times it has failed
+    local count_file="$FAIL_DIR/$1.count"
+    mkdir -p "$FAIL_DIR"
     local count=0
-    mkdir -p "$SMOKE_FAIL_DIR"
-    if [ -f "$count_file" ]; then
-        count=$(cat "$count_file")
-    fi
+    [ -f "$count_file" ] && count=$(cat "$count_file")
     count=$((count + 1))
-    printf "%s\n" "$count" >"$count_file"
-    printf "%s\n" "$count"
-}
-
-clear_smoke_failure() {   # commit sha
-    local commit=$1
-    rm -f "$(smoke_failure_count_file "$commit")"
+    printf "%s\n" "$count" | tee "$count_file"
 }
 
 record_service_release() {   # state file, release dir
@@ -193,14 +174,11 @@ cleanup_releases() {   # live dir, previous dir
             [ "$path" = "$live_dir" ] && seen_live=1
         done
     fi
-    for state_file in "$DASHBOARD_RELEASE_FILE" "$CONSOLE_RELEASE_FILE"; do
-        [ -f "$state_file" ] || continue
-        while IFS= read -r recorded_release; do
-            if [[ "$recorded_release" == "$RELEASES_DIR/"* ]] && [ -d "$recorded_release" ]; then
-                keep["$recorded_release"]=1
-            fi
-        done <"$state_file"
-    done
+    while IFS= read -r running_release; do   # what the two copies and the console run
+        if [[ "$running_release" == "$RELEASES_DIR/"* ]] && [ -d "$running_release" ]; then
+            keep["$running_release"]=1
+        fi
+    done < <(readlink -f "$APP_ROOT/copy-a" "$APP_ROOT/copy-b"; cat "$CONSOLE_RELEASE_FILE" 2>/dev/null)
 
     local -A keep_venvs=()
     for path in "${!keep[@]}"; do
@@ -227,77 +205,74 @@ cleanup_releases() {   # live dir, previous dir
     done
 }
 
+settle() {   # if memory runs out, the copy visitors are on goes last (the unit's ExecReload)
+    sudo -n /usr/bin/systemctl reload "opengnss-dashboard@$1" || echo "copy $1: who goes first if memory runs out is not settled; the next run tries again" >&2
+}
+
+case "$(readlink "$LIVE_LINK" || true)" in
+    "$(socket_of a)") live=a spare=b ;;
+    "$(socket_of b)") live=b spare=a ;;
+    *) fail_update "$LIVE_LINK does not name a copy of the dashboard: run server/setup.sh" ;;
+esac
+
+# The copy visitors left at the last switch, or one whose start was cut short (a reboot): its time is up
+if [ -L "$APP_ROOT/copy-$spare" ]; then
+    stop_copy "$spare"
+fi
+settle "$live"   # in case the last run was cut short right after its switch
+
 cd "$REPO_DIR"
 git fetch -q origin main
 
 new_commit=$(git rev-parse origin/main)
 [ -f "$SKIP_FILE" ] && [ "$(cat "$SKIP_FILE")" = "$new_commit" ] && exit 0
 
-old_release=$(readlink -f "$CURRENT_LINK" 2>/dev/null || true)
-old_commit=""
-[ -n "$old_release" ] && old_commit=$(basename "$old_release")
-[ -n "$old_commit" ] && [ "$old_commit" = "$new_commit" ] && exit 0
-previous_release="$old_release"
-
-if [ -n "$old_commit" ]; then
-    changed=$(git diff --name-only "$old_commit" "$new_commit")
-else
-    changed=$(git show --pretty="" --name-only "$new_commit")
+old_release=$(readlink -f "$CURRENT_LINK")
+live_release=$(readlink -f "$APP_ROOT/copy-$live")
+# Compared with what each app runs, so an update cut short between the two is finished by the next run
+since_live=$(git diff --name-only "$(basename "$live_release")" "$new_commit")
+since_current=$(git diff --name-only "$(basename "$old_release")" "$new_commit")
+update_dashboard=0
+if grep -vqE '^(docs/|tests/|console/|admin\.py$|cloudflare/|server/)|\.md$' <<<"$since_live"; then
+    [ -n "$since_live" ] && update_dashboard=1
 fi
+[ "$update_dashboard" -eq 0 ] && [ "$(basename "$old_release")" = "$new_commit" ] && exit 0
 
 release_dir=$(ensure_release_dir "$new_commit")
 ensure_release_venv "$release_dir"
-if ! smoke_release_pages "$release_dir"; then
-    smoke_failures=$(record_smoke_failure "$new_commit")
-    if [ "$smoke_failures" -ge "$SMOKE_FAIL_LIMIT" ]; then
-        echo "$new_commit" > "$SKIP_FILE"
-        cleanup_releases "$old_release" "$previous_release"
-        fail_update "smoke render failed for $new_commit (attempt $smoke_failures/$SMOKE_FAIL_LIMIT); skipping this commit and staying on ${old_commit:-none}"
-    fi
-    cleanup_releases "$old_release" "$previous_release"
-    fail_update "smoke render failed for $new_commit (attempt $smoke_failures/$SMOKE_FAIL_LIMIT); staying on ${old_commit:-none} and retrying"
-fi
-clear_smoke_failure "$new_commit"
 
-if grep -q '^server/' <<<"$changed"; then
+if grep -q '^server/' <<<"$since_current"; then
     echo "server/ changed in $new_commit: apply by hand with sudo bash /opt/opengnss/repo/server/setup.sh <tunnel-id> <commit>." >&2
 fi
 
-restart_dashboard=0
-if [ -z "$changed" ] || grep -vqE '^(docs/|tests/|console/|admin\.py$|cloudflare/|server/)|\.md$' <<<"$changed"; then
-    restart_dashboard=1
-fi
-
-restart_console=0
-if systemctl is-enabled -q opengnss-console && { [ -z "$changed" ] || grep -vqE '^(tests/|cloudflare/)' <<<"$changed"; }; then
-    restart_console=1
-fi
-
-atomic_current_switch "$release_dir"
-
-if [ "$restart_dashboard" -eq 1 ]; then
-    record_service_release "$DASHBOARD_RELEASE_FILE" "$release_dir"
-    if ! sudo -n /usr/bin/systemctl restart opengnss-dashboard || ! healthy; then
-        if [ -n "$previous_release" ] && [ -d "$previous_release" ]; then
-            atomic_current_switch "$previous_release"
-            record_service_release "$DASHBOARD_RELEASE_FILE" "$previous_release"
-        fi
-        sudo -n /usr/bin/systemctl restart opengnss-dashboard || true
-        echo "$new_commit" > "$SKIP_FILE"
-        fail_update "dashboard unhealthy on $new_commit; rolled back to ${old_commit:-previous release}"
+if [ "$update_dashboard" -eq 1 ]; then
+    # Neither of these counts against the version: visitors stay where they are and the next run tries again
+    free_mb=$(awk '/^MemAvailable:/ {print int($2 / 1024)}' /proc/meminfo)
+    [ "$free_mb" -ge "$COPY_NEEDS_MB" ] || fail_update "no room for a second copy: $free_mb MB free, it needs $COPY_NEEDS_MB; visitors stay on $(basename "$live_release")"
+    result=0
+    start_copy "$spare" "$release_dir" || result=$?
+    if [ "$result" -ne 0 ]; then
+        stop_copy "$spare" || true
+        [ "$result" -ne "$NOT_READY" ] || fail_update "$new_commit is not ready; visitors stay on $(basename "$live_release")"
+        failures=$(record_failure "$new_commit")
+        [ "$failures" -ge "$FAIL_LIMIT" ] && echo "$new_commit" > "$SKIP_FILE"
+        cleanup_releases "$old_release" "$live_release"
+        fail_update "a page of $new_commit failed (attempt $failures of $FAIL_LIMIT, then it is skipped); visitors stay on $(basename "$live_release")"
     fi
+    rm -f "$FAIL_DIR/$new_commit.count"
+    swap_link "$(socket_of "$spare")" "$LIVE_LINK"
+    settle "$spare"
+    settle "$live"
 fi
 
-if [ "$restart_console" -eq 1 ]; then
+swap_link "$release_dir" "$CURRENT_LINK"
+
+if systemctl is-enabled -q opengnss-console && grep -vqE '^(tests/|cloudflare/)' <<<"$since_current"; then
     record_service_release "$CONSOLE_RELEASE_FILE" "$release_dir"
-    if sudo -n /usr/bin/systemctl restart opengnss-console; then
-        :
-    else
-        echo "console did not restart on $new_commit" >&2
-    fi
+    sudo -n /usr/bin/systemctl restart opengnss-console || echo "console did not restart on $new_commit" >&2
 fi
 
 rm -f "$SKIP_FILE"
-cleanup_releases "$release_dir" "$previous_release"
+cleanup_releases "$release_dir" "$old_release"
 hc_ping ok ""
 HC_SENT=1
