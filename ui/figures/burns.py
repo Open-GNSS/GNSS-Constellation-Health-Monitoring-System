@@ -121,19 +121,19 @@ def with_classes(b, kinds):
 
 
 def _mark_hover(row):
-    """One burn: what it was and why in a line, when (the window it fell in), how much it changed the orbit, and the gap
-    since the one before. How sure, and the tests behind it, are on its row of the list (tests_of)."""
+    """One burn: what it was (in its name), why in a line, when (the window it fell in), how much it changed the orbit,
+    and the gap since the one before. How it counts, how sure, and the tests behind it are on its row of the list (tests_of)."""
     when = (f"{_when(row.window_start)} – {_when_after(row.window_start, row.window_end)} UTC "
             f"({_width_words(row.window_end - row.window_start)})")
     change = f"semi-major axis {signed(row.d_sma_km, 2)} km" if row.kind == EAST_WEST else f"inclination {signed(row.d_inc_deg, 3)}°"
     gap = "first in view" if pd.isna(row.gap_days) else f"{_days(row.gap_days)} after the one before"
     if not pd.isna(row.usual_days):
         gap += f", usually {_days(row.usual_days)}"
-    lines = [("When", when), ("Change", change), ("Gap", gap)]
+    lines, name = [("When", when), ("Change", change), ("Gap", gap)], f"{row.satellite} · {row.kind} burn"
     if isinstance(getattr(row, "burn_class", None), str):
-        lines.insert(0, ("What", f"{dict(GROUPS).get(row.group, row.burn_class)} ({VERDICT.get(row.group, '')})"))
-        lines.insert(1, ("Why", why(row.burn_class, bool(row.counted), row.note, short=True)))
-    return plotly_card(f"{row.satellite} · {row.kind} burn", *lines)
+        name += f": {dict(GROUPS).get(row.group, row.burn_class)}"
+        lines.insert(0, ("Why", why(row.burn_class, bool(row.counted), row.note, short=True)))
+    return plotly_card(name, *lines)
 
 
 def tests_of(burn):

@@ -212,7 +212,11 @@ def record_line(name):
         return ""
     lost, launched = found
     words, note = limits.CLOCK_RECORD
-    body = (f'<span class="tt-lead">{escape(words.format(lost=len(lost), launched=launched, name=name))}</span>'
+    share = 100 * len(lost) / launched
+    picture = tooltip.picture(f'<span class="lb-bar"><span class="lb-seg" style="flex:{len(lost)};background:var(--bad)"></span>'
+                              f'<span class="lb-seg" style="flex:{launched - len(lost)};background:var(--track)"></span></span>',
+                              [(share / 2, f"{len(lost)} lost clocks"), (50 + share / 2, f"{launched - len(lost)} not reported")])
+    body = (f'<span class="tt-lead">{escape(words.format(lost=len(lost), launched=launched, name=name))}</span>{picture}'
             f'<span class="tt-items">{_lost_together(lost)}</span>'
             f'<span class="tt-note">{escape(note)}</span>')
     figure = (f'<span class="chip bad clk">{icons.mask("clock-x")}<b class="num">{len(lost)} of {launched}</b>'
