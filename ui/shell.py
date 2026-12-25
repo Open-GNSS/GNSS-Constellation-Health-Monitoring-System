@@ -10,11 +10,13 @@ The bar: the product name and its buttons (refresh, the gear with the theme and 
 data's state (the UTC clock, when the next update is, the data chip). Under it, the navigation in two steps (_nav): the pages across every system and the systems, then,
 once a system is chosen, that system's pages with what filters them. On a phone the systems are a menu.
 """
+import json
 from datetime import datetime, timezone
 from html import escape
 from zoneinfo import ZoneInfo
 
 import streamlit as st
+import streamlit.components.v1 as components
 
 from config.config import DEFAULT_PARAMS
 from data import celestrak
@@ -395,13 +397,50 @@ def open_system(name):
     st.session_state.update({"scope": name, "compare": False, "page": "Overview"})
 
 
+# The constellation in the address of its pages: a link opens it, and a page left open while the dashboard is updated
+# comes back to it. The page itself writes it, in place: written from here (st.query_params), each constellation would be
+# one more step for the browser's Back button. /overview?c=Galileo, /geometry?c=BeiDou-3-MEO: in any case, unknown is the first.
+IN_ADDRESS = "c"
+_TO_ADDRESS = """<script>/* __PAGE__ */
+const page = window.parent, path = page.location.pathname;
+const write = () => {
+  if (page.location.pathname !== path) return;
+  const address = new URL(page.location.href);
+  __NAME__ ? address.searchParams.set("__KEY__", __NAME__) : address.searchParams.delete("__KEY__");
+  page.history.replaceState(page.history.state, "", address);
+};
+write();
+page.addEventListener("popstate", write);   // Back, to an earlier address of the same page
+window.addEventListener("pagehide", () => page.removeEventListener("popstate", write));
+</script>"""
+
+
+def _in_address(name):
+    """A constellation as the address has it: no space, which a pasted link often loses."""
+    return name.replace(" ", "-")
+
+
+def _from_address():
+    """The constellation the address asks for, else the first."""
+    asked = _in_address(st.query_params.get(IN_ADDRESS, "")).casefold()
+    return next((name for name in CONSTELLATIONS if _in_address(name).casefold() == asked), CONSTELLATIONS[0])
+
+
+def _to_address(page, name=""):
+    """Write the constellation into the address, or take it out ("").
+    `page` is in the script so that it runs again on the next page, whose address starts without the constellation."""
+    components.html(_TO_ADDRESS.replace("__PAGE__", page).replace("__KEY__", IN_ADDRESS).replace("__NAME__", json.dumps(_in_address(name))),
+                    height=0)
+
+
 def top_bar(current):
     """Draw the bar and the navigation under it, and store the choices. `current` is the st.Page that is running."""
     st.session_state.setdefault("compare", False)
     st.session_state.setdefault("params", {})
-    st.session_state.setdefault("scope", CONSTELLATIONS[0])
-    st.session_state.setdefault("window_days", time_range.DEFAULT_DAYS)
     on_system = current.title not in OWN_FILTERS
+    if "scope" not in st.session_state:   # a new visit, or a page left open while the dashboard was updated
+        st.session_state["scope"] = _from_address() if on_system else CONSTELLATIONS[0]
+    st.session_state.setdefault("window_days", time_range.DEFAULT_DAYS)
     filtered = on_system and current.title not in SCOPE_ONLY   # the page takes Compare, the range and the thresholds
     comparing = filtered and st.session_state["compare"]
     names = offered_parts() if comparing else [st.session_state["scope"]]
@@ -411,6 +450,10 @@ def top_bar(current):
         st.button("GNSS Health Monitor", key="brand", on_click=_go_home, help="Back to Home")
         _refresh(names, ("Compare" if comparing else names[0]) if filtered else None)
     _nav(current, names, on_system, filtered, comparing)
+    if on_system:
+        _to_address(current.title, st.session_state["scope"])
+    elif IN_ADDRESS in st.query_params:   # a page across every constellation, opened with one by hand
+        _to_address(current.title)
     changes.post(CONSTELLATIONS if current.title in OWN_FILTERS else names)   # the pages across all systems show every one
 
 
