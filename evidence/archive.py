@@ -280,12 +280,13 @@ def one_miss_allowed(archive, address, jobs, now):
 
 
 def asked_lately(archive, address, jobs, now):
-    """When a run of one of `jobs` (run-log job names) last asked this address's site, if that is within the site's
-    minimum gap of `now` and the site is in RUN_GATED_SITES; otherwise None. A run that skipped the
+    """When a run of one of `jobs` (run-log job names) that asked this address's site last ended, if that is within the
+    site's minimum gap of `now` and the site is in RUN_GATED_SITES; otherwise None. Its end, not its start: by then its
+    request has certainly gone, retries included. A run that skipped the
     download (SKIPPED_WORDS in its result) asked nobody and does not count; a failed run did ask."""
     if site(address) not in RUN_GATED_SITES:
         return None
-    asked = [datetime.fromisoformat(row["started"].replace("Z", "+00:00")) for row in read_runs(archive, "archive")
+    asked = [datetime.fromisoformat(row["ended"].replace("Z", "+00:00")) for row in read_runs(archive, "archive")
              if row["job"] in jobs and asked_site(row["result"], site(address))]
     last = max(asked, default=None)
     return last if last and now - last < min_gap(address) else None

@@ -71,7 +71,6 @@ def main():
                 print(f"waiting    {address} ({early.total_seconds():.0f} s before its minimum gap has passed)")
                 time.sleep(early.total_seconds() + 1)   # + 1: the run log keeps whole seconds
                 now = datetime.datetime.now(datetime.timezone.utc)
-                started = utc_now()   # the next run measures its gap from here, when this one asks
                 last = asked_lately(args.archive, address, jobs, now)
             if last:  # a run asked this site lately (CelesTrak: one download per 2 hours): not a failure, not asked now
                 gated += 1

@@ -247,16 +247,22 @@ def test_an_orbit_run_that_starts_seconds_early_waits_for_the_two_hours_then_ask
     monkeypatch.setattr(archive.requests, "get", lambda *a, **k: (asked_at.append(datetime.now(timezone.utc)), real_get(*a, **k))[1])
 
     for early in (27, 60):   # each measured from the run before it
-        last = datetime.fromisoformat(read_runs(tmp_path, "archive")[-1]["started"].replace("Z", "+00:00"))
+        last = datetime.fromisoformat(read_runs(tmp_path, "archive")[-1]["ended"].replace("Z", "+00:00"))
         with time_machine.travel(last + timedelta(hours=2, seconds=-early), tick=False) as clock:
             monkeypatch.setattr(archive.time, "sleep", lambda seconds: clock.shift(seconds))
             archive_sources.main()
         assert asked_at[-1] - last >= timedelta(hours=2)
-        run = read_runs(tmp_path, "archive")[-1]
-        assert run["result"] == "ok"
-        # the next run measures from the moment this one asked, not from when it began to wait
-        assert datetime.fromisoformat(run["started"].replace("Z", "+00:00")) == asked_at[-1]
+        assert read_runs(tmp_path, "archive")[-1]["result"] == "ok"
     assert len(asked) == 3
+
+
+def test_the_two_hours_count_from_the_end_of_the_last_run_not_its_start(monkeypatch, tmp_path):
+    """A run asks up to 25 s after it starts (20 Dec, a slow answer), so counting from its start could ask again early."""
+    asked, waits = answers(monkeypatch, Reply(200, b"first"), Reply(200, b"second"))
+    began = RUN_TIME - timedelta(seconds=25)
+    archive.log_run(tmp_path, "archive", "archive orbital", f"{began:%Y-%m-%dT%H:%M:%SZ}", f"{RUN_TIME:%Y-%m-%dT%H:%M:%SZ}", "ok", "nothing")
+    _orbital_at(monkeypatch, tmp_path, began + timedelta(hours=2, seconds=1))
+    assert waits == [25.0] and asked == []   # 24 s short of the end of the last run; this sleep returns at once, so it skips
 
 
 def test_an_orbit_run_over_a_minute_early_or_woken_early_still_skips(monkeypatch, tmp_path):
