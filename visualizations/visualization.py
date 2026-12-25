@@ -2192,7 +2192,7 @@ def plot_raan_spacing_3d(cluster, satellites_dict, ts=None):
     from config.config import R_EARTH, GEO_NOMINAL_ALTITUDE
 
     ts = ts or _get_timescale()
-    gso_radius_km = R_EARTH + GEO_NOMINAL_ALTITUDE  # 42157 km, close enough
+    gso_radius_km = R_EARTH + GEO_NOMINAL_ALTITUDE
 
     palette = px.colors.qualitative.Bold
     fig = go.Figure()

@@ -379,3 +379,11 @@ def test_only_a_recent_burn_is_settling(days_ago, status):
 
     assert f["status"] == status
     assert ("too little recent orbit data" in N.satellite_line(f, NOW)[0]) == (status == "no_data")
+
+
+def test_the_north_south_gauge_uses_the_range_a_satellite_is_allowed():
+    """25 Dec: BeiDou-3 G1 at 2.87° read as outside 0° ±1° here and inside "under 3°" on Overview."""
+    frame, _ = history("BeiDou-3 G1", inc=2.87)
+    f = N.satellite_forecast("BeiDou-3 G1", frame, NO_BURNS, NOW, 1.0, "BeiDou-3")
+    assert (f["target"], f["tolerance"]) == (0.0, 3.0)
+    assert f["ns"]["reach_days"] == pytest.approx(0.13 / 0.85 * 365.25, rel=0.05)

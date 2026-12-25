@@ -113,10 +113,10 @@ def satellite_forecast(name, history, classes, now, tolerance=1.0, constellation
     out["rows"] = None if weak else {r["kind"]: r for r in forecast(
         float(x0), float(v0), acc, half, box, as_of.to_pydatetime(), dashboard_center=0.0 if confirm else -station)}
     if orbit_type == "GEO":
-        target = burn_classes.inclination_target(name, orbit_type)
-        if np.isfinite(target):
-            out["ns"] = ns_forecast(inclination, target, tolerance, NS_GROWTH_DEG_PER_YEAR, as_of.to_pydatetime())
-            out["tolerance"], out["target"] = tolerance, float(target)
+        if allowed := score_rules.allowed_inclination(burn_classes._requirements(name), tolerance):
+            target, half = sum(allowed) / 2, (allowed[1] - allowed[0]) / 2
+            out["ns"] = ns_forecast(inclination, target, half, NS_GROWTH_DEG_PER_YEAR, as_of.to_pydatetime())
+            out["tolerance"], out["target"] = half, target
     return out
 
 

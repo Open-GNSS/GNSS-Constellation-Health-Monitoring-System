@@ -13,13 +13,15 @@ import pytest
 
 from analysis.dop_calculations import parse_tle_data
 from analysis.raan_analysis import analyze_raan_spacing
-from config.config import BEIDOU3_SATS, CHINA_KEY_POINTS, R_EARTH
+from analysis import history_run, score_rules
+from config.config import (BEIDOU3_SATS, BEIDOU3_SERVICE_REQUIREMENTS, CHINA_KEY_POINTS, GEO_NOMINAL_ALTITUDE,
+                           NAVIK_SERVICE_REQUIREMENTS, QZSS_SERVICE_REQUIREMENTS, R_EARTH)
 from data.orbit_history import load_orbit_history
 from test_dashboard_shell import (_compare, _on, celestrak_answers_with_nothing_new, htmls,  # noqa: F401 (fixtures)
                                   run, segmented_controls_rerun, wheel)
 from ui import geometry_data as gd
 from ui import geometry_settings as gs
-from ui import palette, shell, systems
+from ui import measures, palette, shell, systems
 from ui.figures import geometry as gf
 from ui.signal_settings import CIVIL_BANDS, SIGNALS
 
@@ -299,6 +301,16 @@ def test_central_longitude_is_weekly_and_sits_at_the_slot_for_a_geostationary_sa
     assert all(slot[0] - 2 <= lon <= slot[1] + 2 for lon in table["central_lon"])
 
 
+def test_heights_are_above_the_equator(monkeypatch):
+    """25 Dec: every altitude read 7.1 km high, from the mean radius (6371 km) under a nominal height above the equator."""
+    assert R_EARTH == 6378.137
+    assert R_EARTH + GEO_NOMINAL_ALTITUDE == pytest.approx(42164.0, abs=0.5)   # the geosynchronous orbit's radius
+    monkeypatch.setattr(history_run, "load_orbit_history", lambda constellation: {})
+    rows = [{"EPOCH": f"2026-12-2{day}T00:00:00", "INCLINATION": 0.1, "MEAN_MOTION": 1.0027, "SEMIMAJOR_AXIS": 42164.137} for day in (1, 2)]
+    [read] = history_run.load_orbit_history_as_dataframes("QZSS", {"A": 1}, {1: rows})
+    assert read["altitude_km"].tolist() == pytest.approx([35786.0, 35786.0])
+
+
 def test_targets_come_from_config_and_the_thresholds():
     qzss = gd.targets("QZSS", "QZS-2 (Michibiki-2)", "QZO", {})
     navic = gd.targets("NavIC", "IRNSS-1B", "IGSO", {"inclination_tolerance": 2.0, "drift_tolerance_gso": 0.1})
@@ -313,10 +325,20 @@ def test_targets_come_from_config_and_the_thresholds():
     assert geo["LonDrift_deg_per_day"] == (-0.1, 0.1)
 
 
-def test_a_satellites_own_inclination_tolerance_comes_before_the_constellation_one():
-    qzs3 = gd.targets("QZSS", "QZS-3 (Michibiki-3)", "GEO", {"inclination_tolerance": 4.0})
-
-    assert qzs3["INCLINATION"] == (-0.5, 0.5)
+def test_three_pages_hold_each_satellite_to_the_same_inclination():
+    """25 Dec: Overview had BeiDou-3 G1 inside "under 3°" while the Station-keeping gauge had it outside 0° ±1°, and
+    Orbit trends had QZS-7 outside ±0.5° while Overview had it inside ±4°. All three read the limit the score uses."""
+    for system, table, tolerance in (("NavIC", NAVIK_SERVICE_REQUIREMENTS, 1.0), ("QZSS", QZSS_SERVICE_REQUIREMENTS, 4.0),
+                                     ("BeiDou-3", BEIDOU3_SERVICE_REQUIREMENTS, 1.0)):
+        for name, wanted in table.items():
+            low, high = score_rules.allowed_inclination(wanted, tolerance)
+            assert gd.targets(system, name, "GEO", {"inclination_tolerance": tolerance})["INCLINATION"] == (low, high)
+            for tilt in (low - 0.1, low, (low + high) / 2, high, high + 0.1):
+                shown = measures.inclination({"Incl. (°)": tilt}, wanted, {"inclination_tolerance": tolerance})
+                assert (shown["status"] == "ok") == (low <= tilt <= high), (name, tilt)
+    assert score_rules.allowed_inclination(BEIDOU3_SERVICE_REQUIREMENTS["BeiDou-3 G1"], 1.0) == (-3.0, 3.0)
+    assert score_rules.allowed_inclination(QZSS_SERVICE_REQUIREMENTS["QZS-7 (Michibiki-7)"], 4.0) == (-4.0, 4.0)
+    assert score_rules.allowed_inclination({}, 1.0) is None
 
 
 def test_orbit_types_fall_back_to_the_history_for_satellites_set_aside():

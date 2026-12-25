@@ -625,6 +625,7 @@ def assess_satellite_health_with_drift(sat_name, sat_df, maneuver_events, inc_to
         'Maneuvers/Month': round(maneuvers_per_month, 2),
         'Expected Interval (days)': round(expected_interval_days, 0) if expected_interval_days is not None else "N/A",
         'Days Since Last': days_since_last if days_since_last is not None else "N/A",
+        '_last_maneuver': pattern_analysis.get('last_maneuver_date'),   # the date behind Days Since Last, for the pages
         'Pattern Confidence': pattern_confidence.replace('_', ' ').title(),
         'EW Maneuvers': int(maneuver_events['EW_MANEUVER'].sum()) if 'EW_MANEUVER' in maneuver_events.columns else 0,
         'NS Maneuvers': int(maneuver_events['NS_MANEUVER'].sum()) if 'NS_MANEUVER' in maneuver_events.columns else 0,
