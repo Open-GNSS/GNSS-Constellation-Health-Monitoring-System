@@ -196,6 +196,14 @@ def test_the_loss_is_the_share_of_the_position_giving_place_and_time(monkeypatch
     assert out["by_satellite"]["e"] == pytest.approx(1 / 3, abs=1e-4)   # the place at 60° weighs half the one at the equator
 
 
+def test_the_loss_is_a_share_of_what_there_was_not_of_everything():
+    """Half the places have a position; the satellite that gives it to all of them takes all of it, not half."""
+    def grid(satellites, *_):
+        return np.array([[2.0 if "a" in satellites else np.nan], [np.nan]]), None
+    out = coverage_loss.figures({"a": 1, "b": 2}, np.zeros(2), np.zeros(2), [0], 5.0, grid)
+    assert (out["base"], out["by_satellite"]) == (0.5, {"a": 1.0, "b": 0.0})
+
+
 def test_no_position_anywhere_gives_no_figures():
     none = lambda *args: (np.full((1, 1), np.nan), None)
     assert coverage_loss.figures({"a": 1}, np.zeros(1), np.zeros(1), [0], 5.0, none) is None

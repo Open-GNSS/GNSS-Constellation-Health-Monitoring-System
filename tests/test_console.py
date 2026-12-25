@@ -661,6 +661,25 @@ def test_recording_a_decision_passes_who_decided_and_says_what_happened(monkeypa
     assert "Approved and merged." in text(at)
 
 
+def test_approve_on_the_screen_is_approve_in_the_record(monkeypatch):
+    """The words a person reads, on the choices and on the button, against the decision that is stored."""
+    signed_in(monkeypatch, "member@example.com")
+    finding = FINDINGS_STAND_IN[0]["id"]
+    for word, decision in (("Approve", APPROVE), ("Reject", REJECT)):
+        stored = []
+        monkeypatch.setattr(decisions, "decide_finding", lambda *args: stored.append(args[3]) or ("ok", "Recorded."))
+        monkeypatch.setattr(decisions, "decide", lambda *args: stored.append(args[2]) or ("ok", "Recorded."))
+        at = run(monkeypatch, GitHub([FINDINGS_PR, REGISTRY_PR], comments={8: []}), page="console/approvals.py")
+        for choice, reason, record in ((f"finding_choice_8_{finding}", f"finding_reason_8_{finding}", f"record_finding_8_{finding}"),
+                                       ("choice_5", "reason_5", "record_5")):
+            shown = at.radio(key=choice)
+            shown.set_value(next(kind for kind in (APPROVE, REJECT) if shown.format_func(kind).startswith(word))).run()
+            at.text_area(key=reason).set_value("Checked").run()
+            assert word in at.button(key=record).label
+            at.button(key=record).click().run()
+        assert stored == [decision, decision], word
+
+
 def test_a_decision_that_cannot_go_through_is_said_beside_its_item_and_the_choice_is_kept(monkeypatch):
     signed_in(monkeypatch, "member@example.com")
     monkeypatch.setattr(decisions, "decide", lambda *args: ("warn", "Write the reason first: every decision needs one."))

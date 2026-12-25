@@ -134,6 +134,10 @@ def test_day_grid_matches_dop_series_at_five_points():
             assert seen[i, j] == row.seen
 
 
+def test_no_position_is_written_as_none_never_as_the_best_possible_figure():
+    assert cd._ints([1.53, np.nan], cd.PDOP_PER_UNIT) == [153, None]
+
+
 def test_build_shape_and_json(monkeypatch):
     satellites = _gps()
     history = pd.DataFrame({

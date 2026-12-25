@@ -120,6 +120,15 @@ def test_partial_daily_without_realtime_has_no_broadcast_verdict_for_missing_con
         assert home._broadcast_line(summary) == ""
 
 
+def test_a_day_with_no_message_from_a_whole_constellation_is_no_data_not_every_satellite_silent(monkeypatch):
+    gap = {"day": "2026-12-14", "broadcast_newest": {}, "satellites": [
+        {"satellite": name, "signal_id": signal_id, "health": None, "note": "not in the broadcast file"}
+        for name, signal_id in (("IRNSS-1B", "I02"), ("IRNSS-1I", "I09"))]}
+    counted = _summary(monkeypatch, "NavIC", gap)
+    assert [sat["broadcast"] for sat in counted["sats"]] == [None, None]
+    assert counted["checked"] == 0 and counted["in_file"] is None
+
+
 def test_complete_daily_without_realtime_keeps_galileo_count(monkeypatch):
     home = _home()   # first: drawing Home must not meet this test's stubbed network
     dashboard_data, payload = _orbit_gap_from_fixtures(monkeypatch, "orbit_gap_12dec_bkg.json")
