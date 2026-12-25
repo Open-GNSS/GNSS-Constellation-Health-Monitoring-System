@@ -1279,15 +1279,16 @@ def test_a_file_window_without_a_position_says_so_where_the_page_has_one(todays_
     monkeypatch.setattr(uere_data, "published", blank)
     at, _, _ = _two_places("BeiDou-3")
     cards = next(body for body in htmls(at) if body.startswith('<div class="geo-places">'))
-    assert "no position in the file&#x27;s 15 minutes: 3 counted, 4 needed" in cards or \
-           "no position in the file's 15 minutes: 3 counted, 4 needed" in cards
+    you = cards.split('<div class="geo-place ')[1]
+    assert re.search(r"<small>at \d\d:(00|15|30|45) UTC: 3 counted, 4 needed</small>", you)
+    assert re.search(r'class="geo-metres num idle">no position<', you) and "no data" not in you   # one answer, not two
 
 
 def test_the_sky_line_and_a_window_without_a_position_say_why():
     row = {**_row("Kolkata, India", 9, 1.3, metres=None), "error_note": "the position-error file could not be read"}
     assert "the position-error file could not be read" in gf.place_line(row)
-    assert gf.window_note(5) == "no position in the file's 15 minutes: layout too poor"
-    assert gf.window_note(3) == "no position in the file's 15 minutes: 3 counted, 4 needed"
+    assert gf.window_note(5, "08:45 UTC") == "at 08:45 UTC: layout too poor"
+    assert gf.window_note(3, "08:45 UTC") == "at 08:45 UTC: 3 counted, 4 needed"
     assert gf.file_words({"status": "satellites", "differ": "GPS BIIF-1"})[1] == (
         "worked out for other satellites than the page counts now: GPS BIIF-1")
 
@@ -1296,7 +1297,7 @@ def test_a_place_whose_satellites_all_flag_themselves_says_so_not_a_window_gap()
     # Grok: "0 counted, 4 needed" where every counted satellite broadcast an accuracy over 6,144 m
     read = {"status": "ok", "cases": {"own_single": {"no_data": "none", "used": 0}}}
     assert gf.error_note(read, _row("Hyderabad, India", 6, 2.0, metres=None)) == gs.CASE_NO_DATA_NONE_LEFT[1]
-    gap = {"status": "ok", "cases": {"own_single": {"no_data": None, "metres": None, "seen": 3}}}
+    gap = {"status": "ok", "at": "08:45 UTC", "cases": {"own_single": {"no_data": None, "metres": None, "seen": 3}}}
     assert gf.error_note(gap, _row("Hyderabad, India", 6, 2.0, metres=None)).endswith("3 counted, 4 needed")
     case = {**_case("own_single", seen=6), "live_seen": 3}
     assert gf._case_words(case)[1] == "3 in view, 4 needed"
@@ -1373,7 +1374,7 @@ def test_any_time_range_shows_the_files_metres(todays_file, days):
 
 
 @pytest.mark.parametrize("days", [22, 90])
-def test_a_file_that_counted_other_satellites_gives_no_metres_and_names_them(todays_file, monkeypatch, days):
+def test_a_file_that_counted_other_satellites_gives_no_metres_of_its_own_and_names_them(todays_file, monkeypatch, days):
     from ui import uere_data
     full = uere_data.published
 
@@ -1381,12 +1382,21 @@ def test_a_file_that_counted_other_satellites_gives_no_metres_and_names_them(tod
         payload = full(name, day)
         for case in payload["cases"].values():
             case["satellites"] = [*case["satellites"][1:], "BEIDOU-3 M99"]
-        return payload
+        return {**payload, "made": "2026-12-20T07:43:30Z"}
 
     monkeypatch.setattr(uere_data, "published", other)
     at, _, _ = _two_places("BeiDou-3", window_days=days)
     cards = next(body for body in htmls(at) if body.startswith('<div class="geo-places">'))
-    assert "&asymp;" not in cards and "worked out for other satellites than the page counts now" in cards
+    assert "worked out for other satellites than the page counts now" in cards
+    # 26 Dec, live: three GLONASS satellites changed status after the file was made, and every error read "no data"
+    rows = [row for row in cards.split('<div class="geo-case">')[1:]]
+    assert len(rows) == 8
+    for at_row, row in enumerate(rows):
+        value = row.split('<span class="geo-case-value">')[1].split("</div>")[0]
+        if at_row % 4 in [i for i, (kind, *_) in enumerate(gs.CASE_ROW_LABELS) if kind.startswith("multi")]:
+            assert "&asymp;" in value and "worked out 20 Dec 07:43 UTC, for the satellites counted then" in value
+        else:
+            assert "no data" in value and "&asymp;" not in value
     assert "BEIDOU-3 M99" in cards
 
 

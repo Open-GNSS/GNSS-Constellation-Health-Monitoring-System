@@ -39,6 +39,8 @@ from almanac import snapshot as almanac_snapshot
 from ui import almanac_status
 
 CSS = Path(__file__).resolve().parent.parent / "ui" / "geometry.css"
+# Every chart also takes a key that names its constellation: Streamlit stops the page at a second chart like the first,
+# as two constellations without a position at the same place have under Compare.
 CHART = {"use_container_width": True, "config": {"displayModeBar": False}}
 # A map's height is worked out from its card's width (ui/geometry.css), so it is measured again when the window changes.
 MAP_CHART = {**CHART, "config": {**CHART["config"], "responsive": True}}
@@ -146,8 +148,9 @@ def _city_rows(satellites, cities, when, mask):
 def _read(constellation, place, lat, lon, now, mask, choice, names, live_fix=True, live_seen=None):
     """The daily position-error file's four cases at one place now (ui/uere_data.py at_place). "settings" in place of
     numbers when the page's elevation mask or satellites are not those the file was worked out for, "satellites" when the page counts other
-    satellites than the file did (names: the page's, which has newer orbit data): it says so rather than show
-    another set's metres."""
+    satellites than the file did (names: the page's, whose statuses and orbit data can be newer): it says so rather than
+    show another set's metres. The multi-constellation cases stay, each saying when it was worked out: this
+    constellation is one part of theirs."""
     step = us.UERE_WINDOW_MINUTES   # the window's start, so every run in those 15 minutes shares one kept copy
     payload = uere_data.window(constellation, now.date().isoformat(),
                                now.replace(minute=now.minute - now.minute % step, second=0, microsecond=0))
@@ -159,7 +162,7 @@ def _read(constellation, place, lat, lon, now, mask, choice, names, live_fix=Tru
     elif read["status"] == "ok" and (held := uere_data.counted(payload, data.SATELLITES[constellation])) is not None and held != set(names):
         # orbit data newer than the file's can set other satellites aside (graveyard orbits): only then
         differ = sorted(held ^ set(names))
-        read = {**read, "status": "satellites", "cases": {},
+        read = {**read, "status": "satellites", "cases": {kind: case for kind, case in read["cases"].items() if kind.startswith("multi")},
                 "differ": ", ".join(differ[:3]) + (f" and {len(differ) - 3} more" if len(differ) > 3 else "")}
     return read
 
@@ -172,7 +175,8 @@ def _with_errors(constellation, rows, now, mask, choice, names):
         read = _read(constellation, row["place"], row["lat"], row["lon"], now, mask, choice, names, row["PDOP"] is not None,
                      row["seen"])
         out.append({**row, "metres": read["cases"].get("own_single", {}).get("metres"),   # none without a position now
-                    "error_note": gf.error_note(read, row), "read_km": read.get("km") or 0})
+                    "error_note": gf.error_note(read, row), "no_position": gf.window_gap(read, row),
+                    "read_km": read.get("km") or 0})
     return out
 
 
@@ -211,8 +215,8 @@ def _position_quality(constellation, satellites, now, mask, choice, more):
                    list(satellites))
     surfaces.show(gf.place_cards(by_name[you], by_name[vs], cases, systems.full_name(constellation)))
     surfaces.show(gf.quality_legend_html())
-    with st.container(key="geo_qmap"):
-        st.plotly_chart(gf.quality_map(rows, by_name[you], by_name[vs], (x_range, y_range)), **CHART)
+    with st.container(key="geo_qmap_" + re.sub(r"\W", "_", constellation)):   # its own: Compare draws one per constellation
+        st.plotly_chart(gf.quality_map(rows, by_name[you], by_name[vs], (x_range, y_range)), key=f"geo_plot_map_{constellation}", **CHART)
     key_rows = gd.dop_rows(satellites, gs.PLACES[constellation], now, mask)
     reveal.section(f"geo_dop_{constellation}", "Every DOP value at the key places",
                    f"{reveal.count(len(key_rows), 'place')} · {gf.dop_summary(key_rows)}", gf.dop_grid(key_rows))
@@ -224,7 +228,7 @@ def _position_quality(constellation, satellites, now, mask, choice, more):
     summary, figure = _trend(satellites, *here, end, mask, you)
     if summary:
         surfaces.show(summary)
-    st.plotly_chart(figure, **CHART)
+    st.plotly_chart(figure, key=f"geo_plot_dop_{constellation}", **CHART)
 
 
 # cache_resource, as Station-keeping's timeline: never changed after they are made. A satellite counts by its element set.
@@ -340,8 +344,9 @@ def _sky_and_ground(constellation, satellites, own, types, now, mask, window, re
     def in_view():   # the section's body: the bands per plane first, each satellite's passes under them, one time axis
         groups = gf.by_orbit(list(satellites), types)
         times, shares = gd.share_in_view(satellites, groups, lat, lon, now, mask)
-        st.plotly_chart(gf.share_bands(times, shares, now, zone), **CHART)
-        st.plotly_chart(gf.view_timeline(rows, types, now, zone, hours=gs.SHARE_HOURS, before_hours=gs.SHARE_HOURS), **CHART)
+        st.plotly_chart(gf.share_bands(times, shares, now, zone), key=f"geo_plot_share_{constellation}", **CHART)
+        st.plotly_chart(gf.view_timeline(rows, types, now, zone, hours=gs.SHARE_HOURS, before_hours=gs.SHARE_HOURS),
+                        key=f"geo_plot_view_{constellation}", **CHART)
 
     if gf.nothing_rises_or_sets(rows):   # the fact in one line, and no picture of full bars
         surfaces.show(surfaces.notice(*gf.steady_view_line(systems.full_name(constellation), rows, mask, name, choice), inline=True))
@@ -375,7 +380,7 @@ def _trends(constellation, result, names, types, now, ahead=None):
                           f'{escape(gs.ORBIT_WORDS.get(orbit, orbit))}</span>{key}</div>'
                           f'<p class="geo-say">{escape(line)}</p>'
                           + (next_step.line_html(ahead[name]) if ahead and name in ahead else ""))
-            st.plotly_chart(gf.satellite_trends(series, name, bands, since, end, measures), **CHART)
+            st.plotly_chart(gf.satellite_trends(series, name, bands, since, end, measures), key=f"geo_plot_trend_{constellation}_{slug}", **CHART)
 
 
 def _spacing(constellation, satellites, result):
@@ -395,7 +400,7 @@ def _spacing(constellation, satellites, result):
             reveal.section(f"geo_spacing_{constellation}_{i}", "Each satellite's node", gf.spacing_title(group),
                            gf.spacing_table(group), open=True)
         with wheel:
-            st.plotly_chart(gf.spacing_wheel(group), **CHART)
+            st.plotly_chart(gf.spacing_wheel(group), key=f"geo_plot_wheel_{constellation}_{i}", **CHART)
 
 
 def _next_step(name, result):

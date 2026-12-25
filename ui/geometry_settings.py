@@ -212,8 +212,11 @@ CASE_NO_POSITION_MULTI = ("no position", "{seen} in view: 3 plus one per constel
 CASE_NO_DATA_NO_DUAL = ("no data", "no satellite tracked on two civil bands on {day}")
 CASE_NO_DATA_UNREADABLE = ("no data", "the IGS tracking file could not be read")
 CASE_NO_DATA_NONE_LEFT = ("no data", "every satellite flags itself unfit")
-# Where the page gives a position now but the file's 15 minutes did not (a satellite rose since, or one was left out).
-CASE_WINDOW_NO_POSITION = "no position in the file's 15 minutes: {why}"
+# Where the page gives a position now but the quarter hour the errors are worked out for did not (a satellite rose since, or
+# one was left out).
+CASE_WINDOW_NO_POSITION = "at {at}: {why}"
+# A multi-constellation error where this constellation's satellites changed after the day's file was made.
+CASE_COUNTED_THEN = "worked out {made}, for the satellites counted then"
 NO_STATUS = ("No data: the satellites' operating status is not read yet, so which ones to count is not known. "
              "Reload the page in a minute or two.")
 # Where the daily position-error file (ui/uere_data.py) gives no number for now: (word, reason).

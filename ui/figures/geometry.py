@@ -20,7 +20,7 @@ from ui import geometry_data as gd
 from ui import geometry_settings as gs
 from ui import glossary, palette, reveal, surfaces, type_scale
 from ui.figures.orbits_3d import LAND_FILE
-from ui.orbit_age import _day_words as _day
+from ui.orbit_age import _day_words as _day, broadcast_when
 from ui import uere_settings as us
 from ui.tooltip import PLOTLY_HOVER, glance, tip_html, plotly_label_backing, plotly_line, plotly_template
 
@@ -183,11 +183,11 @@ def metres_words(metres):
 
 
 def error_words(row):
-    """A place's position error in words: its metres; 'no position' without a PDOP; 'no data' when the PDOP is there
-    but the daily file gives no metres for now (row["error_note"] says why)."""
+    """A place's position error in words: its metres; 'no position' without a PDOP, or where the errors' quarter hour has none
+    (window_gap); 'no data' when the daily file gives no metres for now (row["error_note"] says why)."""
     if row.get("metres") is not None:
         return metres_words(row["metres"])
-    return "no position" if row["PDOP"] is None else "no data"
+    return "no position" if row["PDOP"] is None or row.get("no_position") else "no data"
 
 
 def band_rows():
@@ -288,6 +288,8 @@ def _case_tip(case, constellation):
     sources = read.get("sources") or {}
     facts = [escape(gs.CASE_FACT_SATELLITES.format(seen=case["seen"], used=case["used"],
                                                    constellations=case["constellations"]))]
+    if file_words(read):
+        facts.append(escape(_counted_then(case)))
     found = sources.get("ionosphere") or {}
     if not dual and found.get("name") and not guessed:   # no satellite on the map: it gave this case nothing
         where = us.ionex_url(found["name"], found.get("day")) if found.get("day") else None
@@ -324,28 +326,32 @@ def file_words(read):
 
 def error_note(read, row):
     """Why a place has no metres from the daily file now, or None: the file itself (file_words), nothing left to count,
-    or the file's 15 minutes without a position where the page has one now (window_note)."""
+    or the errors' quarter hour without a position where the page has one now (window_note)."""
     said, alone = file_words(read), read["cases"].get("own_single", {})
     if said:
         return said[1]
-    if row["PDOP"] is None or alone.get("metres") is not None:
-        return None
-    if alone.get("no_data"):
-        return gs.CASE_NO_DATA_NONE_LEFT[1]
-    return window_note(alone.get("seen", 0))
+    if window_gap(read, row):
+        return window_note(alone.get("seen", 0), read["at"])
+    return gs.CASE_NO_DATA_NONE_LEFT[1] if row["PDOP"] is not None and alone.get("no_data") else None
 
 
-def window_note(seen):
-    """Why the file's 15 minutes give no position where the page has one now: too few counted, or a layout too poor."""
+def window_gap(read, row):
+    """Whether the quarter hour the errors are worked out for has no position where the page has one now."""
+    alone = read["cases"].get("own_single", {})
+    return (not file_words(read) and row["PDOP"] is not None and not alone.get("no_data") and alone.get("metres") is None)
+
+
+def window_note(seen, at):
+    """Why the errors' quarter hour, `at`, gives no position where the page has one now: too few counted, or a layout too poor."""
     why = (gs.CASE_NO_POSITION_FEW[1].format(seen=seen, needed=gs.MIN_FOR_FIX).replace("in view", "counted")
            if seen < gs.MIN_FOR_FIX else gs.CASE_NO_POSITION_LAYOUT[1])
-    return gs.CASE_WINDOW_NO_POSITION.format(why=why)
+    return gs.CASE_WINDOW_NO_POSITION.format(at=at, why=why)
 
 
 def _case_words(case):
     """(the word in the number's place, the reason under it) where a case has no number; None where it has one."""
     read = case.get("read") or {}
-    if file_words(read):
+    if file_words(read) and case.get("metres") is None:
         return file_words(read)
     if case.get("no_data") == "unreadable":
         return gs.CASE_NO_DATA_UNREADABLE
@@ -366,6 +372,11 @@ def _case_words(case):
     return gs.CASE_NO_POSITION_LAYOUT
 
 
+def _counted_then(case):
+    """When a multi-constellation error was worked out, where this constellation's satellites have changed since."""
+    return gs.CASE_COUNTED_THEN.format(made=broadcast_when(case["read"].get("made")))
+
+
 def case_rows(cases, constellation, card_label):
     """The four position-error cases under a place card's big number, between hairlines: each a heading in two parts
     (the satellites used, stronger; the frequency, quieter), whose card defines the terms and names the sources; then
@@ -384,7 +395,8 @@ def case_rows(cases, constellation, card_label):
                      f'{why}</span>')
         else:
             value = (f'<span class="geo-case-value"><span>{metre_swatch(case["metres"])}<span class="geo-case-num num">'
-                     f'&asymp; {escape(metres_words(case["metres"]))}</span></span></span>')   # one line: square, number
+                     f'&asymp; {escape(metres_words(case["metres"]))}</span></span>'   # one line: square, number
+                     + (f'<small>{escape(_counted_then(case))}</small>' if file_level else "") + '</span>')
         lines += f'<div class="geo-case"><span class="geo-case-head">{heading}</span>{value}</div>'
     return f'<div class="geo-cases">{lines}</div>'
 
@@ -402,7 +414,7 @@ def place_card(label, row, cases=None, constellation=""):
     return (f'<div class="geo-place {status}"><small>{escape(label)}</small><b class="gp">{escape(row["place"])}</b>'
             f'<small>{latlon_words(row["lat"], row["lon"])}</small>'
             f'<span>{metre_swatch(row["metres"]) if row.get("metres") is not None else ""}'   # one line: square, number
-            f'<span class="geo-metres num{" idle" if metres == "no data" else ""}">'   # "no data" is no verdict: grey
+            f'<span class="geo-metres num{" idle" if metres == "no data" or row.get("no_position") else ""}">'   # no verdict on now: grey
             f'{"&asymp; " if row.get("metres") is not None else ""}{escape(metres)}</span></span>'
             f'{note}<small>{error_tip("expected position error", key=label)}</small>'
             f'{case_block}'
@@ -630,7 +642,7 @@ def place_line(row):
         return start + ("fewer than the 4 a position needs." if row["seen"] < 4 else "but spread too poorly for a position.")
     if row.get("metres") is None:
         why = f" ({escape(row['error_note'])})" if row.get("error_note") else ""
-        return start + f"PDOP {row['PDOP']:.1f} ({word}); {error_tip('position error', key=row['place'])}: no data now{why}."
+        return start + f"PDOP {row['PDOP']:.1f} ({word}); {error_tip('position error', key=row['place'])}: {error_words(row)}{why}."
     nearest = f", {escape(gs.CASE_NEAREST.format(km=row['read_km']))}" if row.get("read_km") else ""
     return start + f"{error_tip('position error', key=row['place'])} about {metres_words(row['metres'])}{nearest} ({word})."
 

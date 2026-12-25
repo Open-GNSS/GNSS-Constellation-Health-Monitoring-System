@@ -293,7 +293,7 @@ def _km(lat1, lon1, lat2, lon2):
 
 def at_place(payload, place, lat, lon, now, live_fix=True, live_seen=None):
     """The four cases at one place now, read from a published file: {"status": "ok" | "missing" | "stale", "day",
-    "made", "km": how far the point read is from the place (0 for a named place, which is in the file), "cases":
+    "made", "at": the window's time ("08:45 UTC"), "km": how far the point read is from the place (0 for a named place, which is in the file), "cases":
     {kind: {"metres", "pdop" (None where no position), "seen", "terms": {term: metres}, "no_data", "used",
     "sis_assumed", "flagged"}}, "models", "sources", "sis_source"}. "stale" when the file is for another UTC day than
     `now`'s (its numbers are that day's satellites at that time), "missing" when there is none: no cases then.
@@ -331,4 +331,5 @@ def at_place(payload, place, lat, lon, now, live_fix=True, live_seen=None):
                        "used": len(case["satellites"]), "sis_assumed": len(case.get("sis_assumed", [])),
                        "no_map": (case.get("no_map") or [[0] * (w + 1)] * (i + 1))[i][w],
                        "flagged": case.get("flagged", [])}
-    return {**out, "status": "ok", "km": km, "cases": cases}
+    at = start + timedelta(minutes=w * payload["window_minutes"])
+    return {**out, "status": "ok", "km": km, "at": at.strftime("%H:%M UTC"), "cases": cases}
