@@ -66,7 +66,7 @@ def freshness(data, live, now):
         {"what": "The name its orbit is published under", "source": "CelesTrak's orbit feed", **feed},
         {"what": "The name the dashboard uses", "source": "this dashboard's list of the satellites it follows",
          "when": f"last satellite added {_day(max(added, default=''))}",
-         "how": "Chosen by the team (registry/dashboard_satellites.csv); adding or removing one is approved by pull request.", "status": "idle"},
+         "how": "Chosen by the team; adding or removing one is approved by pull request.", "status": "idle"},
         {"what": "Spacecraft seen before the IGS satellite metadata file lists them", "source": "CelesTrak's GNSS group",
          "when": spacecraft(len(seen)) + (": " + ", ".join(seen) if seen else ""), "how": weekly, "status": "idle"},
     ]

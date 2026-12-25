@@ -444,7 +444,22 @@ def test_a_stepped_clock_is_the_signals_answer_not_a_red_tracked_count():
         "A", score=90.0, slot="in slot", slot_status="ok", style="bezel",
         checks=[{"key": "clock", "label": "clock", "status": "bad", "square": "drop", "now": "stepped", "tip": "t"}],
         signals=[{"name": "E1", "state": "heard", "words": "tracked", "key": "k", "day": "16 Dec"}])
-    assert "<span>clock stepped</span>" in html and "1 of 1 open signals tracked" not in html
+    assert "<span>clock stepped</span>" in html and "<span>1 of 1 open signals tracked</span>" not in html
+    assert "16 Dec · 1 of 1 open signals tracked" in html and html.count("clock stepped") == 1   # each said once
+
+
+def test_a_card_names_what_lowers_a_score_beside_a_slot_to_confirm_and_why_health_stands_alone():
+    """25 Dec: NVS-01 read 55.9 over "Slot to confirm." alone, and NVS-03 did not say it has no design life held."""
+    said = surfaces._one_sentence("slot to confirm", "idle", ("Inclination", 0.0), None, 55.9, "", {}, 80, {}, "", "", None,
+                                  weakest_words="Inclination 0.7°, below 1.5°")
+    assert said == "Slot to confirm. Inclination 0.7°, below 1.5°."
+    alone = {"status": "", "says": "", "health": 98.0, "dependability": None, "score": 98.0, "why": "", "sources": [],
+             "status_sources": [], "missing": "No design life is held for NVS-03."}
+    html = surfaces.calm_tile("NVS-03", score=98.0, slot="in slot", slot_status="ok", checks=[], scored=alone)
+    assert '<div class="sat-sentence">No design life is held for NVS-03.</div>' in html
+    near = surfaces._one_sentence("in slot", "ok", ("Inclination", 79.6), None, 90.0, "", {}, 80, {}, "", "", None)
+    assert near == "Inclination scores 79.6 of 100, its lowest part."   # never "scores 80" for one under 80
+    assert surfaces.below(79.9, 80) == "79.9" and surfaces.below(75.2, 80) == "75"
 
 
 def test_an_in_service_decision_without_a_reason_never_says_no_status():

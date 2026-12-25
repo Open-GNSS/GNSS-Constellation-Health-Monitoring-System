@@ -990,18 +990,15 @@ table.grid .nt { margin-top: 2px; color: var(--idle-ink); font-size: var(--fs-sm
 .ic.ok { color: var(--ok-ink); } .ic.warn { color: var(--warn-ink); } .ic.bad { color: var(--bad-ink); }
 .ic.idle { color: var(--idle-ink); } .ic.accent { color: var(--accent-ink); }
 
-/* ---- notices inbox (ui/notices.py): a bell in a rounded square, floating at the top right, a count on it while anything is unread ---- */
-/* The bell is drawn after the page, so its strip is moved to the top of the page (order) and held there on scroll
-   (sticky, in the page's own scroll box): a zero-height strip over the top bar (its -16px undoes the page's gap), the
+/* ---- notices inbox (ui/notices.py): a bell in a rounded square, in the top bar, a count on it while anything is unread ---- */
+/* The bell is drawn after the page, so its strip is moved to the top of the page (order). It scrolls away with the bar:
+   held in view it lay over the cards (25 Dec). A zero-height strip over the top bar (its -16px undoes the page's gap), the
    bell at the bar's inner right edge, level with the bar's first row. Only that row keeps room for the bell, so the
    filters strip and its line run the bar's full width. --bell: the bell's size; 48px (42px on phones): from the top of
    the bell's strip to the middle of the bar's button row, measured against the gear (17 Nov 2026). */
 :root { --bell: 36px; }   /* the size of the bar's other round controls (40px on phones, below) */
 [data-testid="stMainBlockContainer"] > div > [data-testid="stVerticalBlock"] > :has(.st-key-notices) {
   order: -1; position: relative; z-index: 100; height: 0; margin-bottom: -16px; }
-/* with anything unread the bell stays in view while the page scrolls; with nothing unread it keeps its place in the bar */
-[data-testid="stMainBlockContainer"] > div > [data-testid="stVerticalBlock"] > :has(.st-key-notices):has(.nt-count) {
-  position: sticky; top: 22px; }
 .st-key-notices { position: absolute; top: calc(48px - var(--bell) / 2); right: 17px; width: auto !important; gap: 0; }
 .st-key-notices > div { width: auto !important; }
 /* a rounded square, not a circle: the same size as refresh, the gear and the key, but an inbox, not an action */
@@ -1040,7 +1037,6 @@ table.grid .nt { margin-top: 2px; color: var(--idle-ink); font-size: var(--fs-sm
 }
 @media (max-width: 639.98px) {   /* phones: smaller page (16px) and bar (11px) paddings, controls 40px for a finger */
   :root { --bell: 40px; }
-  [data-testid="stMainBlockContainer"] > div > [data-testid="stVerticalBlock"] > :has(.st-key-notices) { top: 16px; }
   .st-key-notices { top: calc(42px - var(--bell) / 2); right: 13px; }
   .st-key-bar_buttons { margin-right: calc(var(--bell) + 12px); }
   [class*="st-key-ntread_"] button { width: 40px; height: 40px; }
@@ -1583,7 +1579,15 @@ table.grid td .tt-trigger { display: block; text-decoration: none; }
 .gg i.hi, .gg i.lo { width: 0; height: 0; border-radius: 0; background: none; border-top: 6px solid transparent; border-bottom: 6px solid transparent; margin-top: -6px; }
 .gg i.hi { margin-left: -9px; border-left: 9px solid var(--c); } .gg i.lo { margin-left: 0; border-right: 9px solid var(--c); }
 /* the flat slot belt's spots (ui/figures/slot_belt.py): over each ring and dot, each opens the shared tooltip */
-.sbelt-scroll { overflow-x: auto; } .sbelt { position: relative; min-width: 620px; }
+.sbelt-scroll { overflow-x: auto; }
+/* a picture or table wider than its box: a shade on the side where more of it waits, covered once that end is reached */
+.sbelt-scroll, .tablewrap, .rv-body .tablewrap { background:
+  linear-gradient(to right, var(--surface) 40%, transparent) left / 44px 100% no-repeat local,
+  linear-gradient(to left, var(--surface) 40%, transparent) right / 44px 100% no-repeat local,
+  linear-gradient(to right, color-mix(in srgb, var(--ink) 28%, transparent), transparent) left / 16px 100% no-repeat scroll,
+  linear-gradient(to left, color-mix(in srgb, var(--ink) 28%, transparent), transparent) right / 16px 100% no-repeat scroll,
+  var(--surface); }
+.sbelt { position: relative; min-width: 620px; }
 .sbelt-spot { position: absolute; width: 22px; height: 22px; margin: -11px 0 0 -11px; }   /* no transform: it would hold the fixed card inside it */
 .sbelt-spot .tt-trigger { display: block; width: 100%; height: 100%; border-radius: 50%; text-decoration: none; }
 .sbelt-spot .tt-trigger:hover { box-shadow: 0 0 0 2px var(--accent); }

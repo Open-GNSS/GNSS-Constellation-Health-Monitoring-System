@@ -222,7 +222,7 @@ a.chip.sig-link:hover { box-shadow: var(--raised-sm); background: var(--surface)
   background: linear-gradient(to right, var(--ok) 0 71.4%, var(--bad) 71.4% 100%); }
 .tp-pdop i { position: absolute; left: 7.1%; top: 6px; width: 2px; height: 18px; background: var(--ink); }
 .tp-pdop b { position: absolute; left: 71.4%; top: 6px; width: 2px; height: 18px; background: var(--ink); }
-.tp-pdop + .tt-cap > span:nth-child(2) { margin-left: 34%; }
+.tp-pdop + .tt-cap { white-space: nowrap; } .tp-pdop + .tt-cap > span:nth-child(2) { margin-left: auto; }
 /* Δv: the tank as a rail, what is spent filled from the left */
 .tp-dv::before { top: 9px; height: 12px; border-radius: 999px; background: var(--well); box-shadow: var(--pressed); opacity: 1; }
 .tp-dv i { position: absolute; left: 0; top: 9px; width: 62%; height: 12px; border-radius: 999px 0 0 999px; background: var(--accent); }

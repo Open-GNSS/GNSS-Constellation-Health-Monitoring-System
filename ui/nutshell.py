@@ -52,7 +52,7 @@ def svg(viewbox, body, label, marks=()):
 PICTURES = {
     "deadband": ("tp-db", "<i></i><b></b><u></u>", ("west edge", "slot", "east edge")),
     "inclination": ("tp-inc", "<i></i>", ("equator", "orbit, tilted by its inclination")),
-    "pdop": ("tp-pdop", "<i></i><b></b>", ("1.5 spread out", "6 limit", "bunched")),
+    "pdop": ("tp-pdop", "<i></i><b></b>", ("1.5 spread", "6 limit", "bunched")),
     "dv": ("tp-dv", "<i></i>", ("Δv spent", "left in the tank")),
 }
 

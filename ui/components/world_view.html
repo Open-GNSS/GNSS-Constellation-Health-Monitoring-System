@@ -160,12 +160,22 @@ function drawMarks() {
       const big = hovered === sat;
       ctx.beginPath(); ctx.arc(p.x, p.y, big ? 7 : 5, 0, Math.PI * 2);
       ctx.fillStyle = colourOf(sat); ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = C("platform"); ctx.stroke();
-      if (allLabels || big) {
-        ctx.fillStyle = C("ink"); ctx.textAlign = "left"; ctx.textBaseline = "bottom";
-        ctx.fillText(sat.label, p.x + 7, p.y - 7);
-      }
       placed.push({ sat, x: p.x, y: p.y });
     }
+  }
+  drawNames();
+}
+// Over every dot. The hovered satellite's name first; one that would lie over a name already written is left out, and
+// shows when its own satellite is hovered.
+function drawNames() {
+  const named = [];
+  ctx.fillStyle = C("ink"); ctx.textAlign = "left"; ctx.textBaseline = "bottom";
+  for (const { sat, x, y } of [...placed].sort((a, b) => (b.sat === hovered) - (a.sat === hovered))) {
+    if (!allLabels && sat !== hovered) continue;
+    const wide = ctx.measureText(sat.label).width, x0 = x + 7 + wide > box.w ? x - 7 - wide : x + 7;   // whole at the right edge
+    const at = { x0, x1: x0 + wide, y0: y - 19, y1: y - 7 };
+    if (named.some(n => at.x0 < n.x1 && at.x1 > n.x0 && at.y0 < n.y1 && at.y1 > n.y0)) continue;
+    named.push(at); ctx.fillText(sat.label, at.x0, at.y1);
   }
 }
 function paint() {
@@ -193,8 +203,8 @@ function updateTip() {
   row("Signal accuracy", sat.accuracy_words);
   row("Orbit record age", sat.age_words);
   row("Latitude", sat.position_words.split(",")[0]);
-  row("Longitude", sat.position_words.split(",")[1] || "-");
-  row("Height", sat.height == null ? "-" : `${Number(sat.height).toLocaleString(undefined, { maximumFractionDigits: 0 })} km`);
+  row("Longitude", sat.position_words.split(",")[1] || "no data");
+  row("Height", sat.height == null ? "no data" : `${Number(sat.height).toLocaleString(undefined, { maximumFractionDigits: 0 })} km`);
   tip.replaceChildren(el("div", "n", sat.name), el("div", "k", `${sat.system} · ${sat.health_words}`), dl);
   tip.classList.add("on");
   const stageBox = stage.getBoundingClientRect(), tw = tip.offsetWidth, th = tip.offsetHeight;
@@ -271,7 +281,7 @@ function ready() {
   buildSystems();
   buildLegend();
   $("foot").textContent = `Positions from each satellite's newest orbit record, as of ${DATA.as_of} UTC; `
-    + `${DATA.health_from || "broadcast health not available"}. Work in progress.`;
+    + `${DATA.health_from || "broadcast health not available"}.`;
   resize();
   if ("ResizeObserver" in window) {
     const fitter = new ResizeObserver(() => { resize(); fitFrame(); });

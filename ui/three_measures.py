@@ -15,7 +15,7 @@ from ui.overview_settings import NOT_CHECKED_SAYS, PART_TERMS, SLOT_CONFIRM, STA
 MEASURES = [("orbit", "Orbit kept"), ("station", "Station held"), ("clock", "Clock steady"), ("care", "Manoeuvre record")]
 # The table's columns: (heading, one plain line), by how the constellation is judged.
 STATION_LINE = {"slot": "in its slot", "plane": "in step with its plane"}
-FLAG = {"ok": ("healthy", "ok"), "bad": ("unhealthy", "bad"), "silent": ("silent: no navigation message", "bad"),
+FLAG = {"ok": ("healthy", "ok"), "bad": ("unhealthy", "bad"), "silent": ("silent, no navigation message", "bad"),
         None: ("not read", "idle")}
 NOT_IN_FILE = "not in the broadcast file"   # no message from one that is not called silent
 USABLE_LABEL = "In service and not silent"
@@ -256,7 +256,7 @@ def _weakest(sat, parts, labels):
     if not scored:
         return ""
     score, part = min(scored)
-    return f"{labels.get(part, part).lower()} scores {score:.0f}"
+    return f"{labels.get(part, part).lower()} scores {surfaces.below(score, meo_overview.HEALTHY_FROM)}"
 
 
 def _judged(sat, key, kind, yes, no, labels):

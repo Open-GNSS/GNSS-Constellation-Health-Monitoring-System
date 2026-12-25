@@ -184,8 +184,8 @@ def verdict(measured, header_html, funnel_html="", confirm=()):
     for key in [key for key, lost in losses(measured) if key in scored and lost > 0][:2]:
         scenario = one_more(measured, key)
         word = ns.MEASURE_NAMES[key].lower()
-        options.append((f"What if one more passes {word}",
-                        _headline(scenario, f"+{scenario['score'] - measured['score']} if one more satellite passes {word}")
+        options.append((f"What if one more passes the {word} check",
+                        _headline(scenario, f"+{scenario['score'] - measured['score']} if one more satellite passes the {word} check")
                         + three_measures.score_sum(scenario, total=False)))
     lost = losses(measured)[0]
     by_plane = judged_by_plane(measured["name"])

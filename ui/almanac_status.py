@@ -113,6 +113,7 @@ def apply(name, sats, reading, moving=()):
         # in service, not usable and no data; testing, spare and retired are outside it
         "total": sum(inside(sat["operating_status"]) for sat in sats),
         "silent": sum(map(is_silent, sats)),
+        "not_usable": sum(sat["operating_status"] == "not usable" for sat in sats),
         "unknown": sum(sat["operating_status"] == "unknown" and not is_silent(sat) for sat in sats),
         "almanac_line": _age_line(reading),
         "operating": {satellite: status["operating"] for satellite, status in statuses.items()},
@@ -153,18 +154,21 @@ def silent_names(constellation, reading):
 
 
 def combine(parts):
-    """Add silent and unknown counts and retain each distinct age or read failure across a system or Home's headline."""
+    """Add silent, not usable and unknown counts and retain each distinct age or read failure across a system or Home's headline."""
     lines = dict.fromkeys(part.get("almanac_line", OPERATING_NOT_READ_WORDS) for part in parts)
     return {"silent": sum(part.get("silent", 0) for part in parts),
+            "not_usable": sum(part.get("not_usable", 0) for part in parts),
             "unknown": sum(part.get("unknown", 0) for part in parts),
             "almanac_line": " · ".join(lines) or OPERATING_NOT_READ_WORDS}
 
 
 def count_words(summary, words):
-    """The count's muted words, how many of its satellites are silent and how many have no data, and the
-    operating-status age once."""
+    """The count's muted words, how many of its satellites are silent, not usable and without data (Home's
+    parts, in its order), and the operating-status age once."""
     if summary.get("silent"):
         words += f" · {summary['silent']} silent"
+    if summary.get("not_usable"):
+        words += f" · {summary['not_usable']} not usable"
     if summary.get("unknown"):
         words += f" · {summary['unknown']} no data"
     return words + " · " + summary.get("almanac_line", OPERATING_NOT_READ_WORDS)

@@ -186,7 +186,7 @@ def calm_tile(name, orbit="", score=None, slot="", slot_status="idle", weakest=N
     tone = score_tone(scored) if scored else edge
     one_sentence = _one_sentence(slot, slot_status, weakest, next_step, score, unscored, PART_TERMS, WEAKEST_SENTENCE_FROM,
                                  operating, NOT_USABLE_SENTENCE, NOT_USABLE_NOTICE_FACE, notice, weakest_words)
-    weak_text = _weakest_text(weakest, PART_TERMS)
+    weak_text = _weakest_text(weakest, PART_TERMS, STATUS_FROM[0][1])
     orbit_word = ORBIT_WORDS[status_word(raw)] if raw is not None else ""
     # measured from a stale orbit record (ui/orbit_age.py calm_tags): so it was then, and never in green
     old = 'class="sat-age bad"' in (age_html or "")
@@ -195,7 +195,7 @@ def calm_tile(name, orbit="", score=None, slot="", slot_status="idle", weakest=N
         calm.value(f"{unscored}: {slot or 'not known'}", "idle", filled=False)
     orbit_source = " · ".join(part for part in (
         ORBIT_SOURCE_PREFIX,
-        escape(ORBIT_WEAK_PART.format(term=PART_TERMS.get(weak[0], str(weak[0]).lower()), value=_below(weak[1], STATUS_FROM[0][1]),
+        escape(ORBIT_WEAK_PART.format(term=PART_TERMS.get(weak[0], str(weak[0]).lower()), value=below(weak[1], STATUS_FROM[0][1]),
                                       limit=STATUS_FROM[0][1])) if weak else "",
         _age_words(age_html)) if part)
     orbit_answer = calm.row(ANSWER_LABELS["orbit"], orbit_value + f'<div class="calm-src">{orbit_source}</div>', value_html=True)
@@ -260,6 +260,8 @@ def calm_tile(name, orbit="", score=None, slot="", slot_status="idle", weakest=N
         said = escape(_sentence_words(scored["says"]))
     elif scored and not status and None not in (score, scored["dependability"]) and scored["dependability"] < scored["health"]:
         said = escape(_sentence_words(scored["why"]))
+    elif scored and score is not None and not said:
+        said = escape(_sentence_words(scored["missing"]))   # health alone: why there is no dependability
     # always whole: cut, it would lose the point (the operator's words, "or earlier")
     sentence = f'<div class="sat-sentence">{said}</div>' if said else ""
     sections = []
@@ -349,15 +351,17 @@ def _one_sentence(slot, slot_status, weakest, next_step, score, unscored, terms,
     if score is None:
         return escape(_sentence_words(f"{_first_upper(unscored)}: {slot or 'not known'}"))
     if next_step:
-        return next_step.get("tip_html", escape(next_step["text"]))
+        return next_step.get("tip_html", escape(next_step["text"])) + "." * (not next_step["text"].endswith("."))
     if slot_status != "ok" and slot:
-        return escape(_sentence_words(slot))
+        # a slot to confirm lowers no score by itself: what does is said after it
+        low = weakest_words if slot_status == "idle" and weakest and weakest[1] is not None and weakest[1] < weakest_from else ""
+        return escape(" ".join(filter(None, map(_sentence_words, (slot, low)))))
     if weakest and weakest[1] is not None and weakest[1] < weakest_from:
         if weakest_words:
             return escape(_sentence_words(weakest_words))
         from ui.overview_settings import WEAKEST_SCORED
         term = terms.get(weakest[0], str(weakest[0]).lower())
-        return escape(_sentence_words(WEAKEST_SCORED.format(term=_first_upper(term), score=weakest[1])))
+        return escape(_sentence_words(WEAKEST_SCORED.format(term=_first_upper(term), score=below(weakest[1], weakest_from))))
     return ""
 
 
@@ -373,11 +377,11 @@ def _first_upper(words):
     return text[:1].upper() + text[1:] if text else ""
 
 
-def _weakest_text(weakest, terms):
+def _weakest_text(weakest, terms, limit):
     if not weakest or weakest[1] is None:
         return ""
     term = terms.get(weakest[0], str(weakest[0]).lower())
-    return f"{term} ({weakest[1]:.0f})"
+    return f"{term} ({below(weakest[1], limit)})"
 
 
 def _check_tone(check):
@@ -390,7 +394,7 @@ def _age_words(age_html):
     return escape(found.group(1)) if found else ""
 
 
-def _below(value, limit):
+def below(value, limit):
     """A part's score in words that never round up to the limit it is below: 75, and 79.6 rather than 80."""
     return f"{value:.0f}" if round(value) < limit else f"{value:.1f}"
 
@@ -511,7 +515,9 @@ def _signals_answer(signals, clock_check, fallback_day, source_prefix, clock_pre
     else:
         words, tone = tracked_words.format(heard=heard, open=total), "idle"
     source = source_prefix.format(day=next((signal.get("day") for signal in signals if signal.get("day")), fallback_day))
-    if clock_check:
+    if clock_drop and not missing:   # the clock is the answer already: its source line says what was tracked
+        source += " · " + tracked_words.format(heard=heard, open=total) if total else ""
+    elif clock_check:
         source += " · " + clock_prefix.format(clock=clock_check.get("now", no_data_word))
     filled = not (tone == "idle" and words == no_data_word)
     return words, tone, filled, source
@@ -679,9 +685,9 @@ def skeleton(rows=3):
 
 
 def tally(reasons):
-    """"6 off its plane, 1 out of step" from {(the reason's place among the rules, its words): how many}: the largest
+    """"6 off their plane, 1 out of step" from {(the reason's place among the rules, its words): how many}: the largest
     first, and the rules' own order between equals."""
-    return ", ".join(f"{n} {words}" for (_, words), n in
+    return ", ".join(f"{n} {words.replace(' its ', ' their ') if n > 1 else words}" for (_, words), n in
                      sorted(reasons.items(), key=lambda item: (-item[1], item[0][0])))
 
 

@@ -35,6 +35,9 @@ These keep their owners' terms. Neither licence above applies to them.
     broadcast navigation and station observation files are read from BKG,
     or from ESA GSSC on a day BKG does not give them. Acknowledge the IGS
     when using them.
+  - the ionosphere in the uere-data branch: the global ionosphere map of CODE
+    (Astronomical Institute, University of Bern, DOI 10.48620/97772), or of
+    ESA's Navigation Support Office on a day CODE's is not there.
   - ui/figures/land.json: Natural Earth 110 m land, public domain (CC0).
   - latest_news.json on the news-data branch: headlines and excerpts belong
     to the publishers they came from.

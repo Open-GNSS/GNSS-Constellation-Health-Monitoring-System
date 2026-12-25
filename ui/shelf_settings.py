@@ -134,6 +134,14 @@ OTHERS = [
      "Which satellite is which, signal IDs over time, and launch dates.", ("registry-update.yml", "")),
     ("IGS broadcast navigation files, via BKG", "broadcast", "https://igs.bkg.bund.de/",
      "The broadcast ephemeris, for the orbit record check.", ("rinex-check.yml", "")),
+    # the operators' notices are read by the job that follows each RINEX check (almanac/settings.py SOURCES)
+    ("GPS notices (NANU), US Coast Guard Navigation Center", "radar", "https://www.navcen.uscg.gov/gps-nanus-almanacs-opsadvisories-sof",
+     "Which GPS satellites their operator says are not usable.", ("rinex-check.yml", "")),
+    ("Galileo notices (NAGU), European GNSS Service Centre", "radar",
+     "https://www.gsc-europa.eu/system-service-status/nagu-information",
+     "Which Galileo satellites their operator says are not usable.", ("rinex-check.yml", "")),
+    ("CODE's global ionosphere map", "planet", "https://www.aiub.unibe.ch/research/code___analysis_center/index_eng.html",
+     "The ionospheric delay in the position error; ESA's map stands in when CODE's is late.", ("uere-map.yml", "")),
     ("CelesTrak's orbit records", "satellite", "https://celestrak.org/",
      "The newest public orbit record of each satellite.", ("archive.yml", "orbital")),
     ("Space-Track.org's orbit records", "hourglass", "https://www.space-track.org/",
@@ -188,5 +196,8 @@ OUTSIDE_CITATIONS = [
     ("GCAT", GCAT_CREDIT + "."),
     ("IGS", "Acknowledge the International GNSS Service (IGS) for its satellite metadata file and broadcast files."),
     ("Space-Track.org and CelesTrak", "Credit Space-Track.org and CelesTrak for orbit records, under their terms of use."),
+    ("CODE", "Dach, R., S. Schaer, D. Arnold, E. Brockmann, M. Kalarus, C. Kobel, M. Lasser, P. Stebler, A. Jaeggi (2026). "
+             "CODE rapid product series for the IGS. Published by Astronomical Institute, University of Bern. "
+             "DOI: 10.48620/97772."),
     ("Natural Earth", "Made with Natural Earth."),
 ]
