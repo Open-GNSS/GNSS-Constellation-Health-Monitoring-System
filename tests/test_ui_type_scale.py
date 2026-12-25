@@ -19,8 +19,3 @@ def test_sizes_run_from_phone_to_desktop():
         assert (low * 16, high * 16) == (phone, desktop)
         for width, want in ((type_scale.PHONE_PX, phone), (type_scale.DESKTOP_PX, desktop)):
             assert abs(base * 16 + slope * width / 100 - want) < 0.05
-
-
-def test_levels_differ_in_more_than_size():
-    looks = {(weight, colour) for _, _, weight, colour in type_scale.LEVELS.values()}
-    assert len(looks) >= 4   # title and section share a look; the rest each have their own

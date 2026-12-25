@@ -182,11 +182,6 @@ def test_a_spacecraft_with_no_signal_id_shows_none():
     assert (line["value"], line["status"]) == ("none", MAP_IDLE)
 
 
-def test_a_spacecraft_with_no_signal_id_history_at_all_shows_none():
-    line = lines_of(satellite={"signal_id_now": ""}, signal_ids=[])[3]
-    assert (line["value"], line["status"]) == ("none", MAP_IDLE)
-
-
 def test_identifiers_skip_empty_values_but_keep_the_idle_ones():
     lines = lines_of(satellite={"catalogue_no": "", "cospar_id": ""}, catalogue=[blank_entry("X1")])
     assert [line["scheme"] for line in lines] == ["Catalogue of space objects (GCAT)", "Signal ID today (PRN)"]

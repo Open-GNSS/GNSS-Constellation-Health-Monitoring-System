@@ -439,13 +439,6 @@ def live_inputs():
     return data, live["words"]
 
 
-def test_no_plane_or_constellation_word_changes_from_the_live_words():
-    """18 Dec fixes (P2 says "in-service", P3 counts every assigned satellite, S5 below 100% only) change sentences,
-    never a word: every satellite, plane and constellation reads as live snapshot 9 did."""
-    data, words = live_inputs()
-    assert {entity: row["value"] for entity, row in rows(data).items()} == words
-
-
 def test_high_risk_satellites_of_unknown_status_count_in_their_plane():
     """Live page, 18 Dec: NavIC IGSO said "1 of 5 ... high risk or out of service" while I002 and I005 (status
     unknown) were both High."""

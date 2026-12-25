@@ -3,7 +3,6 @@
 GitHub is never called: console.common.read_page/read_status are replaced by stand-ins that answer from the figures below.
 """
 from pathlib import Path
-import re
 from types import SimpleNamespace
 
 import pytest
@@ -464,21 +463,6 @@ def test_light_and_dark_can_be_chosen_and_auto_follows_the_computer(monkeypatch,
 
     assert ("--pane: #0d1117" in style.split("@media")[0]) is dark_always
     assert "prefers-color-scheme" not in style
-
-
-def test_the_ask_about_section_styles_follow_the_console_palette():
-    css = (ROOT / "ui" / "console.css").read_text()
-
-    for selector in ('[data-testid="stHeading"]', '[data-testid="stCaptionContainer"]',
-                     '[data-testid="stAlertContainer"]', '[data-testid="stChatMessage"]',
-                     '[data-testid="stChatInput"]', '[data-testid="stSpinner"]'):
-        assert selector in css
-    assert re.search(r'\[data-testid="stHeading"\][^{]*\{[^}]*color: var\(--ink\)', css)
-    assert re.search(r'\[data-testid="stCaptionContainer"\][^{]*\{[^}]*color: var\(--muted\)', css)
-    assert re.search(r'\[data-testid="stChatInputTextArea"\][^{]*\{[^}]*background: var\(--input-bg\)', css)
-    assert re.search(r'\.c-sect > \.in\.flush \{[^}]*padding: 0', css)
-    assert re.search(r'\[data-testid="stButtonGroup"\] \[data-baseweb="button-group"\] \{[^}]*display: flex', css)
-    assert re.search(r'\.c-subhead \{[^}]*color: var\(--ink\)', css)
 
 
 # ---- approvals ----

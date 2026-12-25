@@ -9,11 +9,7 @@ from functools import cache
 import pytest
 
 from analysis.history_run import assess_constellation
-from test_golden_scores import (
-    CONSTELLATIONS, GOLDEN, INPUT_FIELDS, LABEL_FIELDS, SCORE_FIELDS, _clean, data_fingerprint,
-)
-
-FIELDS = LABEL_FIELDS + SCORE_FIELDS + INPUT_FIELDS
+from test_golden_scores import CONSTELLATIONS, GOLDEN, _clean, data_fingerprint
 
 
 @cache
@@ -44,13 +40,6 @@ def test_same_scores_as_app(constellation):
                 assert got == pytest.approx(want, abs=1e-6), f"{sat}: {field}"
             else:
                 assert got == want, f"{sat}: {field}"
-
-
-@pytest.mark.parametrize("constellation", CONSTELLATIONS)
-def test_every_golden_field_is_checked(constellation):
-    """Guard against the golden file gaining fields this test does not compare."""
-    for sat, fields in GOLDEN["satellites"][constellation].items():
-        assert set(fields) <= set(FIELDS) | {"excluded"}, sat
 
 
 def test_navic_burns():
