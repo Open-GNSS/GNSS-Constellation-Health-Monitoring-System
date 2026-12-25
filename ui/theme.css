@@ -233,6 +233,7 @@ button:focus-visible, [role="tab"]:focus-visible, summary:focus-visible, .tt-tri
 .tt > .tt-card[role] .tt-num.ok { color: var(--ok-ink); } .tt > .tt-card[role] .tt-num.warn { color: var(--warn-ink); }
 .tt > .tt-card[role] .tt-num.idle { color: var(--idle-ink); }
 .tt-items { grid-template-columns: fit-content(42%) minmax(0, 1fr); column-gap: var(--sp-4); margin-top: var(--sp-3); }
+.tt > .tt-card[role] > .tt-items { row-gap: 0; }   /* a legend's own span gap must not spread the rows */
 .tt-item { grid-column: 1 / -1; grid-template-columns: subgrid; align-items: baseline; padding: 7px 0; border-top: 1px solid var(--edge); }
 .tt-item:last-child { padding-bottom: 0; }
 /* the name keeps this look wherever its trigger sits: a tile sets its own b large (.tile b), which is not the card's */
@@ -248,10 +249,9 @@ button:focus-visible, [role="tab"]:focus-visible, summary:focus-visible, .tt-tri
 /* a plain list (satellite names, one sentence each) runs on the same way, close together, so thirty still fit a screen */
 .tt-card > .tt-items > .tt-item:has(> span:empty) { display: block; padding: 2px 0; border: 0; }
 .tt-item:has(> .gen-dot) { grid-template-columns: 10px minmax(0, 1fr); column-gap: var(--sp-2); }   /* a colour, then what it counts */
-/* a long card on a short window scrolls, and touches its trigger so the pointer can reach it */
-@media (max-height: 860px) {
-  .tt-card:has(> .tt-items:is(.long, :has(> .tt-item > span:empty))) { max-height: calc(100dvh - 32px); margin-block: 0; overflow-y: auto; overscroll-behavior: contain; }
-}
+/* a long card taller than the window scrolls; it touches its trigger, so it needs no reach over the gap (::before) */
+.tt-card:has(> .tt-items.long), .tt-card:has(> .tt-items > .tt-item > span:empty) { max-height: calc(100dvh - 32px); margin-block: 0; overflow-y: auto; overscroll-behavior: contain; }
+.tt > .tt-card:has(> .tt-items.long)::before, .tt > .tt-card:has(> .tt-items > .tt-item > span:empty)::before { content: none; }
 .tt-card .tt-item > span:not([class]) > b { color: var(--ink); font-weight: 600; }
 .tt-note { display: block; margin-top: var(--sp-3); color: var(--muted); }
 /* the small picture: pressed into the card, its few words under it, each at its share of the width */

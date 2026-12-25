@@ -162,3 +162,15 @@ def test_an_open_card_takes_the_pointer_so_its_link_can_be_clicked_and_the_canva
     assert "a.tt-src" in css and "underline dotted" in css and "text-decoration-style: solid" in css
     assert "z-index: -1" in css                      # the hover bridge sits behind the words, or it blocks the link
     assert "pointer-events: auto" not in css.split(".tt-card.on")[0]   # the base card still ignores the pointer
+
+
+def test_no_style_rule_puts_has_inside_has():
+    """A browser drops :has() inside :has() without a word: Home's list of 33 satellites ran off the screen that way."""
+    for sheet in Path("ui").glob("*.css"):
+        text = sheet.read_text()
+        for at in (m.end() for m in re.finditer(r":has\(", text)):
+            depth, end = 1, at
+            while depth:
+                depth += {"(": 1, ")": -1}.get(text[end], 0)
+                end += 1
+            assert ":has(" not in text[at:end], f"{sheet}: {text[at - 5:end]}"
