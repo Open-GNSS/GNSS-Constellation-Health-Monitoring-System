@@ -7,6 +7,7 @@ import time_machine
 
 from test_dashboard_shell import (FROZEN, celestrak_answers_with_nothing_new, run,  # noqa: F401 (fixtures)
                                   segmented_controls_rerun)
+from ui import news as news_ui
 from ui import shell, systems, time_range
 
 
@@ -68,8 +69,10 @@ def test_a_system_of_two_parts_offers_them_one_step_deeper_and_a_system_of_one_p
     assert "nav_part" not in keys(run(on("NavIC", "Overview")))
 
 
-def test_a_page_offers_only_the_controls_that_change_it():
+def test_a_page_offers_only_the_controls_that_change_it(monkeypatch):
     """25 Dec: the time range changed no answer on Overview, and the orbit switch returned the same 30 news items."""
+    monkeypatch.setattr(news_ui, "load_news", lambda: ({"items": [], "sources": {}, "rules": {}}, ""))
+
     def news(at):
         on("BeiDou-3 MEO", "News")(at)
 

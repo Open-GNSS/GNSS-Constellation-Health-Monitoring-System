@@ -68,7 +68,7 @@ Credentials only ever go in a git-ignored `.env` (copy [.env.example](.env.examp
 ### Run the tests
 
 ```bash
-python -m pytest -q
+python -m pytest -q -n 4 --dist loadfile
 ```
 
 The same command runs on every pull request, except one that changes only `README.md`, `registry/README.md`, `CLAUDE.md`, `.lavish/` or `.claude/` ([.github/workflows/tests.yml](.github/workflows/tests.yml)).
