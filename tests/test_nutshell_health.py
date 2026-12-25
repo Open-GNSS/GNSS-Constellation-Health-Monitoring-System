@@ -120,7 +120,7 @@ def _real_planes(name):
 
 @pytest.mark.parametrize("name", ["NavIC", "QZSS", "BeiDou-3"])
 def test_no_step_counts_a_satellite_an_earlier_step_did_not_pass_by_slot(name, monkeypatch):
-    result = data.load(name, 90)
+    result = data.load(name)
     _narrows(system_summary.summary(name, result), result, monkeypatch)
 
 

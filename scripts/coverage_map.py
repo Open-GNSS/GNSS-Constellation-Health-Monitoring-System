@@ -25,7 +25,7 @@ logging.disable(logging.WARNING)
 
 from almanac import snapshot as almanac_snapshot  # noqa: E402
 from scripts import uere_map  # noqa: E402
-from ui import coverage_data as cd, data, geometry_settings as gs, nutshell_settings as ns, time_range  # noqa: E402
+from ui import coverage_data as cd, data, geometry_settings as gs, nutshell_settings as ns  # noqa: E402
 
 ALMANAC_TIMEOUT = (10, 60)   # seconds to connect, to read
 
@@ -63,14 +63,14 @@ def main():
             beidou_done = True
             other_name = next(p for p in ns.GEO_BEIDOU if p != name)
             try:
-                result = data.load(name, time_range.DEFAULT_DAYS)
-                other = data.load(other_name, time_range.DEFAULT_DAYS)
+                result = data.load(name)
+                other = data.load(other_name)
             except Exception as error:
                 print(f"{ns.GEO_BEIDOU_NAME} not built: {type(error).__name__}: {error}", file=sys.stderr)
                 continue
         else:
             try:
-                result = data.load(name, time_range.DEFAULT_DAYS)
+                result = data.load(name)
                 other = None
             except Exception as error:
                 print(f"{name} not built: {type(error).__name__}: {error}", file=sys.stderr)

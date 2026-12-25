@@ -73,7 +73,7 @@ def thresholds(constellation, params):
 
 
 def in_window(history, window_days, today):
-    """The history rows in the window, as assess_constellation takes it: from `window_days` before today to its end."""
+    """The history rows in the window: from `window_days` before today to its end."""
     start = pd.Timestamp(today) - pd.Timedelta(days=window_days)
     epoch = pd.to_datetime(history["EPOCH"])
     return history[(epoch >= start) & (epoch <= pd.Timestamp(today) + pd.Timedelta(days=1))]

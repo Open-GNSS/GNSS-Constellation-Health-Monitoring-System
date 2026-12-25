@@ -24,7 +24,7 @@ from almanac import snapshot as almanac_snapshot  # noqa: E402
 from analysis import uere_model as um  # noqa: E402
 from evidence.settings import BROADCAST_DLR_SOURCES, BROADCAST_SOURCES  # noqa: E402
 from scripts import orbit_record_gap as org  # noqa: E402
-from ui import data, geometry_data as gd, geometry_settings as gs, time_range  # noqa: E402
+from ui import data, geometry_data as gd, geometry_settings as gs  # noqa: E402
 from ui import coverage_data as cd, uere_data, uere_settings as us  # noqa: E402
 
 GPS_EPOCH = date(1980, 1, 6)
@@ -169,12 +169,12 @@ def main():
     for name in gs.PLACES:
         t0 = time.perf_counter()
         try:
-            result = data.load(name, time_range.DEFAULT_DAYS)
+            result = data.load(name)
             own_names = cd.counted(result, name, reading)
             own = gd.satellites_from_history(result["history"], own_names)
             if not own:
                 raise ValueError("no in-service satellites with orbit data")
-            others, missing = cd.others_in_service(name, reading, lambda part: data.load(part, time_range.DEFAULT_DAYS))
+            others, missing = cd.others_in_service(name, reading, data.load)
             payload = uere_data.build(
                 name, own, others, missing, dual, accuracy, gim, coeffs, today, map_day, sources_base, factors=factors,
             )

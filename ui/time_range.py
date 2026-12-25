@@ -3,8 +3,8 @@
 The reader's range is kept as st.session_state["window_days"]: that many days up to today (UTC). Nothing but the
 reader's own pick changes it. A constellation holding fewer days shows what it holds: control() puts the days shown
 in st.session_state["window_shown"], which the constellation pages read, and says so in one plain line (21 Dec: after
-GPS's 65 days, NavIC showed 65 though it holds a year). Pages without the range (Home, the map) read the reader's
-window_days. A range ending in the past is not offered: the scores, the slot picture, the sky and the
+GPS's 65 days, NavIC showed 65 though it holds a year). It sets the records, burns and trends a page shows, never a
+score or who is scored. A range ending in the past is not offered: the scores, the slot picture, the sky and the
 satellites set aside are all judged as of now, so a range closing before today would mix two moments.
 
 Bounds, worked out from the data held each time the bar is drawn:
@@ -44,21 +44,21 @@ def words(days):
     return PRESETS.get(days, f"{days} day{'' if days == 1 else 's'}")
 
 
-def firsts(names, window_days, params):
+def firsts(names, params):
     """{name: date of its oldest orbit record held, or None when it has none yet}."""
     found = {}
     for name in names:
         try:
-            found[name] = data.dates(name, window_days, params)[1]
+            found[name] = data.dates(name, params)[1]
         except ValueError:   # no orbit data for it yet
             found[name] = None
     return found
 
 
-def oldest(names, window_days, params):
+def oldest(names, params):
     """The first day every one of `names` has records for: the latest of their oldest records (under Compare a
     range must fit the constellation with the least history). None when none has any."""
-    held = [first for first in firsts(names, window_days, params).values() if first]
+    held = [first for first in firsts(names, params).values() if first]
     return max(held) if held else None
 
 
@@ -118,7 +118,7 @@ def control(names, params, button=True):
     chosen = st.session_state.setdefault("window_days", DEFAULT_DAYS)
     if not button:
         chosen = DEFAULT_DAYS
-    first_of = firsts(names, chosen, params)
+    first_of = firsts(names, params)
     first = max((f for f in first_of.values() if f), default=None)   # the span they all share
     held = held_days(first, today)
     window_days = st.session_state["window_shown"] = shown(chosen, held)   # for display only: never written back

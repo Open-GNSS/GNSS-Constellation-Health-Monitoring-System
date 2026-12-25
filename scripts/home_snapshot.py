@@ -4,7 +4,7 @@
 
 Each deploy restarts the dashboard, and a restart loses every count it kept, so the first visitor after one
 would wait for every constellation to be assessed. This runs the dashboard's own counting (ui.data.refresh, then
-ui.system_summary.summary per part, at the default time range and limits) and writes it as one small file beside the
+ui.system_summary.summary per part, at the default limits) and writes it as one small file beside the
 orbit copy on branch orbit-data. Home reads that file while it is fresh (ui/home_data.py, published) and counts live
 otherwise. Space-Track is asked when SPACETRACK_USERNAME and SPACETRACK_PASSWORD are set, as on the server.
 """
@@ -23,7 +23,7 @@ warnings.filterwarnings("ignore")      # Streamlit warns that it runs without a 
 logging.disable(logging.WARNING)
 
 from data import last_good  # noqa: E402
-from ui import data, next_step_data, systems, system_summary, time_range  # noqa: E402
+from ui import data, next_step_data, systems, system_summary  # noqa: E402
 
 
 def _plain(value):
@@ -54,7 +54,7 @@ def snapshot(now):
     for names in systems.SYSTEMS.values():
         for name in names:
             try:
-                result = data.load(name, time_range.DEFAULT_DAYS)
+                result = data.load(name)
                 parts[name] = system_summary.summary(name, result, gap)
             except Exception as error:   # one that fails is counted live by Home, as before; the others are kept
                 print(f"{name} not counted: {type(error).__name__}: {error}", file=sys.stderr)
@@ -64,7 +64,8 @@ def snapshot(now):
                 figures[name] = next_step_data.outlook_html(name, result, compact=True)
             except Exception as error:
                 print(f"{name} next step not worked out: {type(error).__name__}: {error}", file=sys.stderr)
-    return {"made": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "window_days": time_range.DEFAULT_DAYS, "parts": parts,
+    # window_days: not read here any more; a server still on the code before 25 Dec 2026 refuses a file without it
+    return {"made": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "window_days": 90, "parts": parts,
             "next_steps": steps, "next_figures": figures}
 
 

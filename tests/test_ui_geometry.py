@@ -928,15 +928,14 @@ def test_sky_and_ground_moves_with_your_place_until_another_place_is_picked_ther
 def todays_file(monkeypatch):
     """A daily position-error file for today for every constellation (ui/uere_data.py), its own figure rising
     through the places in file order: 3.0 m, 3.1 m, ... so the lowest is the first listed. It counts the satellites
-    the job would (ui/coverage_data.py counted, over the default 90 days), as the job's file does."""
+    the job would (ui/coverage_data.py counted), as the job's file does."""
     from ui import coverage_data, uere_data
     from ui import data as ui_data
-    from ui.time_range import DEFAULT_DAYS
 
     def published(name, day):
         named = {**gs.PLACES[name], **gs.CITIES}
         grid = lambda value: [[value(i)] * 96 for i in range(len(named))]
-        counted = coverage_data.counted(ui_data.load(name, DEFAULT_DAYS, None), name)
+        counted = coverage_data.counted(ui_data.load(name), name)
         case = {"satellites": counted, "no_data": None, "sigma_cm": grid(lambda i: 300 + 10 * i),
                 "seen": grid(lambda i: 8), "pdop_x100": grid(lambda i: 150),
                 "terms_cm": {t: grid(lambda i: 50) for t in uere_data.TERMS}, "iono_without_map": 0, "sis_assumed": [],
@@ -1368,9 +1367,9 @@ def test_nothing_inside_a_case_card_opens_a_hover_box_and_its_foot_leads_to_the_
 
 
 @pytest.mark.parametrize("days", [22, 74, 90])
-def test_any_time_range_shows_the_files_metres_while_it_counts_the_same_satellites(todays_file, days):
+def test_any_time_range_shows_the_files_metres(todays_file, days):
     # live, 20 Dec: the range shrinks itself to the days held (74 for Galileo, 22 for BeiDou), and every page then
-    # said "no data"; what matters is whether this range counts the satellites the file counted, not its length
+    # said "no data"; the range never changes which satellites are counted
     at, _, _ = _two_places("BeiDou-3", window_days=days)
     cards = next(body for body in htmls(at) if body.startswith('<div class="geo-places">'))
     assert re.search(r'class="geo-metres[^"]*">&asymp; \d+\.\d m<', cards) and "no data" not in cards

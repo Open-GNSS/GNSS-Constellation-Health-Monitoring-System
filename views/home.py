@@ -14,7 +14,7 @@ import streamlit as st
 import streamlit.components.v1 as components
 
 from ui import (almanac_status, burn_record, orbit_age, calm, home_data, scores, icons, library, library_shelves, marks, meo_overview, next_step, palette, reveal, sat_grid, shelf, shell,
-                surfaces, three_measures, time_range, tooltip)
+                surfaces, three_measures, tooltip)
 from ui.home_settings import (CAVEATS, CONTACT_ADDRESS, HEADLINE_BAR, HEADLINE_BAR_NO_READ,
                               HEADLINE_IN_PLACE, HEADLINE_IN_PLACE_NO_READ, HEAT_IN_SERVICE, HEAT_KEY, HEAT_MATCH, HEAT_MEASURE, HEAT_NOT_SCORED,
                               HEAT_SILENT, HEAT_TEST, HEAT_ROWS, HEAT_SCALES, HEAT_SAYS, HEAT_SET_ASIDE, HEAT_WEIGHT_HEAD, HOW, HOW_LINKS,
@@ -313,7 +313,7 @@ def _row(system, unread=None, index=0, steps="", sentence=""):
             + calm.list_html(sections) + "</div></details>")
 
 
-def _steps(names, window_days, counted):
+def _steps(names, counted):
     """The card's "what should happen next", drawn: the look ahead's figures for each part of the system that was
     counted (a part of a system with several is named), or its line where only a line was published."""
     out = []
@@ -321,17 +321,17 @@ def _steps(names, window_days, counted):
         if name not in counted:
             continue
         label = f'<b class="ol-title">{escape(part_name(name))}</b>' if len(names) > 1 and part_name(name) else ""
-        if figures := home_data.next_figures(name, window_days):
+        if figures := home_data.next_figures(name):
             out.append(label + figures)
-        elif line := home_data.next_line(name, window_days):
+        elif line := home_data.next_line(name):
             out.append(label + next_step.line_html(line, short=True))
     return "".join(out)
 
 
-def _sentence(names, counted, window_days):
+def _sentence(names, counted):
     """The first counted part's next-step line in words ("1 of 8 satellites needs an east-west manoeuvre ..."), or ''."""
     for name in names:
-        if name in counted and (line := home_data.next_line(name, window_days)) and line[1] != "idle":
+        if name in counted and (line := home_data.next_line(name)) and line[1] != "idle":
             return line[0]
     return ""
 
@@ -582,7 +582,6 @@ if (!page.getElementById("home-cards")) {
 def page():
     """The rows are drawn as each constellation is counted, so a first visit (when nothing is kept yet and the
     counting takes a while) shows every name at once and fills in row by row; the count across all of them comes last."""
-    window_days = st.session_state.get("window_days", time_range.DEFAULT_DAYS)
     params = st.session_state.get("params")   # the reader's limits: the same as on each constellation's own page
     head = st.empty()
     head.html(_headline())
@@ -596,7 +595,7 @@ def page():
                 try:
                     if no_check:   # it may arrive while the page counts: some scored and some not would be a partial count
                         raise no_check
-                    parts[name] = scores.summary(name, window_days, params)   # the one source of every score
+                    parts[name] = scores.summary(name, params)   # the one source of every score
                 except Exception as error:
                     failed[name] = error
                     no_check = error if isinstance(error, scores.NoDailyCheck) else None
@@ -604,7 +603,7 @@ def page():
                 wholes[system] = whole(system, [parts[name] for name in names if name in parts])
             with slots[index].container(key=f"home_card_{index}"):
                 unread = {part_name(name) or name: failed[name] for name in names if name in failed}
-                st.html(_row(wholes[system], unread, index, _steps(names, window_days, parts), _sentence(names, parts, window_days))
+                st.html(_row(wholes[system], unread, index, _steps(names, parts), _sentence(names, parts))
                         if system in wholes else _failed(system, failed[names[0]]))
                 # shown only while the card is open (ui/theme.css), as the way on to the constellation's own pages
                 st.button(f"Explore {system} further", key=f"home_explore_{index}", type="primary",

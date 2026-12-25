@@ -216,12 +216,12 @@ def viewer_zone():
         return timezone.utc
 
 
-def _data_chip(names, window_days, params, live, now):
+def _data_chip(names, params, live, now):
     """The time of the newest orbit data behind the page (the oldest constellation's), and since when its live source
     has been failing, if it is. Every saved copy stays in use meanwhile (issue 39: parts out of step say so); while
     the archive job's copy is in use, the second chip says so, and the age chip keeps its colour."""
     try:
-        taken = min(data.dates(c, window_days, params)[0] for c in names)
+        taken = min(data.dates(c, params)[0] for c in names)
     except ValueError:
         return surfaces.chip("No orbit data", "bad")
     if live["fetched"]:
@@ -279,7 +279,7 @@ def _clock():
     st.html(f'<span class="next">{upcoming}</span>')
 
 
-def _refresh(names, window_days, gear_scope):
+def _refresh(names, gear_scope):
     """The bar's groups, each with its own place on its grid (ui/theme.css, "the bar"): the UTC clock and the wait to
     the next automatic refresh in the middle; on the right the data chip, then the buttons (the round refresh button
     with its ring, the gear, and the key). The gear opens on every page with the theme first; on a constellation's pages that
@@ -304,7 +304,7 @@ def _refresh(names, window_days, gear_scope):
                             "This page uses the defaults.</span></div>")
             _own_login()
     live, now = data.refresh(clicked), datetime.now(timezone.utc)
-    chip.html(_data_chip(names, window_days, st.session_state["params"], live, now) + _ring(live, now))
+    chip.html(_data_chip(names, st.session_state["params"], live, now) + _ring(live, now))
     with clock:   # after the refresh, so it reads the try just made
         clock_frame()
         _clock()
@@ -400,7 +400,7 @@ def top_bar(current):
     st.session_state.setdefault("compare", False)
     st.session_state.setdefault("params", {})
     st.session_state.setdefault("scope", CONSTELLATIONS[0])
-    window_days = st.session_state.setdefault("window_days", time_range.DEFAULT_DAYS)
+    st.session_state.setdefault("window_days", time_range.DEFAULT_DAYS)
     on_system = current.title not in OWN_FILTERS
     filtered = on_system and current.title not in SCOPE_ONLY   # the page takes Compare, the range and the thresholds
     comparing = filtered and st.session_state["compare"]
@@ -409,7 +409,7 @@ def top_bar(current):
         # The OpenGNSS mark and the name are one button that opens Home: the mark is drawn on the button itself
         # (ui/theme.css .st-key-brand), so the whole box, the gap included, takes the click, the focus and Enter.
         st.button("GNSS Health Monitor", key="brand", on_click=_go_home, help="Back to Home")
-        _refresh(names, window_days, ("Compare" if comparing else names[0]) if filtered else None)
+        _refresh(names, ("Compare" if comparing else names[0]) if filtered else None)
     _nav(current, names, on_system, filtered, comparing)
     changes.post(CONSTELLATIONS if current.title in OWN_FILTERS else names)   # the pages across all systems show every one
 
