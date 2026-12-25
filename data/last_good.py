@@ -5,8 +5,9 @@ that judge its age go on judging it. On 25 Dec 2026 one refused download of orbi
 "nothing in it", and moved five of the six scores.
 
 A good copy is asked for again after `every` seconds, while the page waits, as before. After a failure the next try is
-RETRY seconds later and behind the page, so nobody waits for a GitHub that does not answer. A copy lives as long as the
-process: one that has just started and cannot read a file has none (None), and says so.
+RETRY seconds later and behind the page, so nobody waits for a GitHub that does not answer. A copy lives in
+memory alone: a process that has just started and cannot read a file has none (None), and its pages say so. A file named
+by its day is let go once no page has asked for it for a day, or once GitHub answers that it is not there.
 """
 import logging
 import pickle
@@ -45,7 +46,7 @@ def read(url, every, may_be_missing=False):
         if file.failed:
             if not file.trying.locked():
                 threading.Thread(target=_try, args=(file, url, every, False), name="last-good", daemon=True).start()
-        else:   # with a copy to show, only one reader waits for the new one
+        else:   # every reader waits for the first copy; for a newer one only one does, the others show the copy held
             _try(file, url, every, wait=file.copy is None)
     return None if file.copy is None else pickle.loads(file.copy)
 

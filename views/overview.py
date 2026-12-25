@@ -213,6 +213,8 @@ def _system_line(name, window_days, params):
     for part in systems.SYSTEMS[system]:
         try:
             read.append(scores.summary(part, window_days, params))   # the same limits for every part, as on Home
+        except scores.NoDailyCheck:   # no part has a score: the page says so, never "0 of 0"
+            raise
         except Exception:   # that part's own page says why it cannot be read
             pass
     both = whole(system, read)

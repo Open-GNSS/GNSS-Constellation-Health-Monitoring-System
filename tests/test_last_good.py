@@ -189,3 +189,21 @@ def test_the_world_map_does_not_keep_a_failed_check_for_the_hour(monkeypatch):
         page = AppTest.from_file("views/world_map.py", default_timeout=60).run()
         assert not page.exception
     assert seen == [{}, {"satellites": []}]
+
+
+def test_a_system_of_several_parts_says_no_data_and_never_0_of_0(monkeypatch):
+    monkeypatch.setattr(data, "orbit_gap", lambda: {})
+    page = AppTest.from_file("dashboard.py", default_timeout=60)
+    page.session_state["scope"], page.session_state["page"] = "BeiDou-3", "Overview"
+    page.run()
+    shown = unescape(" ".join(block.proto.body for block in page.get("html")))
+    assert not page.exception and "0 of 0" not in shown and scores.NO_CHECK_SAYS in shown
+
+
+def test_a_check_that_arrives_while_home_counts_waits_for_the_next_view(monkeypatch):
+    """Half the constellations scored and half not would make the headline's count a partial one."""
+    asked = []
+    monkeypatch.setattr(data, "orbit_gap", lambda: asked.append(1) or ({} if len(asked) == 1 else {"satellites": []}))
+    page = AppTest.from_file("views/home.py", default_timeout=60).run()
+    shown = unescape(" ".join(block.proto.body for block in page.get("html")))
+    assert not page.exception and shown.count(scores.NO_CHECK_SAYS) == 1 and "/ 100" not in shown

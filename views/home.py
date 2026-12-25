@@ -586,7 +586,7 @@ def page():
     params = st.session_state.get("params")   # the reader's limits: the same as on each constellation's own page
     head = st.empty()
     head.html(_headline())
-    parts, failed, wholes = {}, {}, {}
+    parts, failed, wholes, no_check = {}, {}, {}, None
     with st.container(key="home_systems"):
         slots = [st.empty() for _ in SYSTEMS_PARTS]
         for slot, system in zip(slots, SYSTEMS_PARTS):
@@ -594,9 +594,12 @@ def page():
         for index, (system, names) in enumerate(SYSTEMS_PARTS.items()):
             for name in names:   # one that fails says why in its row; the others still show (issue 39)
                 try:
+                    if no_check:   # it may arrive while the page counts: some scored and some not would be a partial count
+                        raise no_check
                     parts[name] = scores.summary(name, window_days, params)   # the one source of every score
                 except Exception as error:
                     failed[name] = error
+                    no_check = error if isinstance(error, scores.NoDailyCheck) else None
             if any(name in parts for name in names):
                 wholes[system] = whole(system, [parts[name] for name in names if name in parts])
             with slots[index].container(key=f"home_card_{index}"):
