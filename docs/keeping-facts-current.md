@@ -13,16 +13,19 @@ usable while they were broadcasting healthy.
 ## The rule
 
 1. **A reading is as old as what it reports**, never as the file it came in: the time the message was sent, the
-   notice's start, the orbit record's epoch.
+   notice's start, the orbit record's epoch. Where only a range is known, the earliest time counts, so no reading passes
+   for newer than it is: a GPS message is dated 2 hours before its clock reference time.
 2. **Each source has an age limit.** Past it, a reading is kept and shown in the trace, but no longer decides.
 3. **Among readings within their limit, the written order of authority decides** (`STATUS_RULES`), as before. Between
    two files with the same messages, the satellite's newest message decides.
 4. **A late source is not a silent satellite.** When a source cannot be read, its last reading stands with its own
    time, until the limit. Then the next source decides. With none left the status is unknown: we have no data.
-5. **One odd message changes nothing.** The next message must agree.
+5. **One odd message changes nothing.** The next message must agree. (The daily file gives only its last message, so this
+   holds for the live files.)
 
-A satellite is called silent only when BKG's hourly file, built from every station's own files, heard its
-constellation and not the satellite for 24 hours.
+A satellite is called silent only when BKG's hourly file heard its constellation at least every 4 hours for 24 hours, and
+no file heard the satellite. A status already sent from a message under 24 hours old stands even then. Once a satellite is
+silent, only a message from after that silence began brings it back.
 
 To trace a change: `/v1/trace/<svn>/operating_status` gives every decision, what won, what it beat and why, and the
 file, message time and health word behind each.
@@ -35,7 +38,7 @@ Measured over 25 Nov to 25 Dec 2026, from the files' own times and the archive's
 
 | Source | States | Age when read | Late or missing in 30 days | Leaves out | Independent of the operator? | Use |
 |---|---|---|---|---|---|---|
-| BKG hourly file (`BRDC00WRD_R`) | each satellite's broadcast health | under 1 h, plus the message's own age | never missing; stopped early on 2 days | nothing we track, over a day | no: the satellite's own word | **decides, new** |
+| BKG hourly file (`BRDC00WRD_R`) | each satellite's broadcast health | under 1 h, plus the message's own age | never missing; stopped early on 2 days | NVS-01 (I10) from 23 Dec 22:00 to 25 Dec 02:00, which the real-time file heard | no: the satellite's own word | **decides, new** |
 | BKG real-time file (`BRDC00WRD_S`) | the same | 15 min | never missing; stopped for hours on 14 and 15 Dec | some NavIC satellites | no, same messages | **decides, new** |
 | IGS daily file (`BRDC00IGS_R`) | the same | 32 h after the day, up to 50 | 2 of 30 days not there yet | satellites few stations hear | no, same messages | stands in |
 | DLR daily file (`BRDM00DLR_S`) | the same | 3 h after the day, up to 7 | never missing | QZS-6 since 11 Dec, and satellites few stations hear | no, but other stations | not used: older than the hourly file. Checked the replay |

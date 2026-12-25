@@ -8,7 +8,7 @@ import pandas as pd
 import requests
 import streamlit as st
 
-from analysis.broadcast_orbit import broadcast_at, system_time
+from analysis.broadcast_orbit import broadcast_at, glonass_word, system_time
 from analysis.history_run import assess_constellation
 from analysis.meo_run import assess_meo
 from config.config import BEIDOU3_SATS, GENERATIONS, MEO_SATS, NAVIK_SATS, QZSS_SATS
@@ -64,7 +64,7 @@ def with_broadcast(payload, live):
     """The payload with each satellite's broadcast health from the newest message we have. The page and the status
     engine (scripts/almanac_status.py) both read it here, so they cannot differ. `live` is
     data/broadcast_live.py's answer from BKG's two live copies. A satellite they do not give, or whose health they do
-    not give clearly, keeps the daily file's word, unless they can say it was not heard at all.
+    not give clearly, keeps the daily file's word, unless they cover its constellation for the whole day.
 
     Added: per row "health_from" ("real-time" or "daily"), "broadcast_heard" (when the message was sent, UTC) and, from
     a live copy, "broadcast_file", "broadcast_sha256" and "health_word" (the health as the file writes it); per
@@ -76,14 +76,14 @@ def with_broadcast(payload, live):
         row = dict(row)
         signal_id = row.get("signal_id") or " "
         letter, status = signal_id[0], live["statuses"].get(signal_id)
-        if status["health"] is not None if status else letter in live["judged"]:
+        if (status and status["health"] is not None) or letter in live["judged"]:
             status = status or {}
             at = status.get("newest")
             if at and letter != "R" and leap is not None:   # own system time to UTC
                 at -= system_time(at, signal_id, leap) - at
             row.update(health=status.get("health"), accuracy_m=status.get("accuracy_m"),
                        broadcast_newest=at.isoformat() if at else None, health_from="real-time",
-                       broadcast_file=status.get("file"), broadcast_sha256=live["files"].get(status.get("file")),
+                       broadcast_file=status.get("file"), broadcast_sha256=status.get("sha256"),
                        health_word=status.get("word"))
             if not status:
                 row["note"] = "not in the day's broadcast file"   # the words ui/orbit_age.py matches
@@ -91,10 +91,15 @@ def with_broadcast(payload, live):
             source[letter] = BROADCAST_REALTIME_SOURCE[0]
         else:
             row["health_from"] = "daily"
+            if status:   # heard, so not missing, whatever the daily file lacks
+                row.pop("note", None)
+            if letter == "R" and row.get("health") is not None:   # the daily file gives the word without its second bit
+                health, clear = glonass_word(row["health"])
+                row["health"] = health if clear else None
             toc = datetime.fromisoformat(row["broadcast_newest"]) if row.get("broadcast_newest") else None
             source.setdefault(letter, payload.get("broadcast_from") or "IGS daily file")
-        if toc and leap is not None:
-            row["broadcast_heard"] = broadcast_at(toc, signal_id, leap).isoformat()
+        if toc:   # a payload with no leap seconds costs 18 s, never the date
+            row["broadcast_heard"] = broadcast_at(toc, signal_id, leap or 0).isoformat()
         if row.get("health") is not None:
             newest[letter] = max(newest.get(letter, ""), str(row.get("broadcast_newest") or payload.get("day") or ""))
         rows.append(row)

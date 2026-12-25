@@ -179,7 +179,7 @@ AT = "2026-12-03T18:00:00Z"
 def _status_inputs(nanu_input, health=0):
     return {"dashboard_rows": [{"svn": "G067", "dashboard_name": "NAVSTAR 70"},
                                {"svn": "G081", "dashboard_name": "NAVSTAR 84"}],
-            "left_out_rows": [], "satellites_rows": [], "catalogue_rows": [], "registry_commit_time": AT,
+            "left_out_rows": [], "satellites_rows": [], "catalogue_rows": [], "registry_commit_time": AT, "observed_at": AT,
             "commissioning": {},
             "orbit_gap_bytes": json.dumps({"day": "2026-12-02", "satellites": [
                 {"satellite": "NAVSTAR 70", "health": health}, {"satellite": "NAVSTAR 84", "health": 0}]}).encode(),

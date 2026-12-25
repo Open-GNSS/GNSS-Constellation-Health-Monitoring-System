@@ -231,14 +231,16 @@ def read_broadcast(raw):
 
 
 def last_broadcast(outbox):
-    """{svn: its broadcast assertions} in the newest batch the Almanac has accepted, or {}."""
+    """({svn: its broadcast assertions}, when it was built) for the newest batch the Almanac has accepted, else ({}, None)."""
     batches = client.sent(outbox)
-    newest = max(batches, key=lambda pair: pair[1]["run_id"])[0]["assertions"] if batches else []
+    if not batches:
+        return {}, None
+    batch = max(batches, key=lambda pair: pair[1]["run_id"])[0]
     held = {}
-    for row in newest:
+    for row in batch["assertions"]:
         if row["source"] in (settings.BROADCAST_LIVE_SOURCE, settings.BROADCAST_SOURCE):
             held.setdefault(row["entity"], []).append(row)
-    return held
+    return held, batch["run"]["started_at"]
 
 
 def read_inputs(orbit_gap_url, *, gsc_dir=None, gsc_get=requests.get, nanu_dir=None):

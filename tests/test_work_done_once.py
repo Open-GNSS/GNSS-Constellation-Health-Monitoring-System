@@ -76,7 +76,7 @@ def test_a_copy_refreshed_behind_the_page_shows_at_the_next_click(monkeypatch):
     for health, minute in ((0, 10), (63, 30)):
         at = datetime(2026, 12, 23, 18, minute, 18, tzinfo=timezone.utc)
         monkeypatch.setattr(broadcast_live, "statuses", lambda: {"statuses": {"G05": {
-            "health": health, "accuracy_m": 2.0, "newest": at.replace(tzinfo=None), "file": "f", "word": health}}, "judged": [], "files": {}})
+            "health": health, "accuracy_m": 2.0, "newest": at.replace(tzinfo=None), "file": "f", "word": health}}, "judged": []})
         gap = ORBIT_GAP()
         assert gap["satellites"][0]["health"] == health
         assert gap["broadcast_newest"] == {"G": f"2026-12-23T18:{minute}:00"}

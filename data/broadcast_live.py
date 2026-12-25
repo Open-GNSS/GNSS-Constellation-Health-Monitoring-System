@@ -31,7 +31,7 @@ EVERY = timedelta(minutes=20)   # between two tries, failed or not
 OLDEST = timedelta(seconds=FIT)   # a navigation message is used for 4 hours: a receiver would go by nothing older either
 SAVED = Path.home() / ".cache" / "gnss-health-monitor" / "broadcast_live.json"
 
-NOTHING = {"statuses": {}, "judged": [], "files": {}}   # what no file read says
+NOTHING = {"statuses": {}, "judged": []}   # what no file read says
 
 _held = None   # (an answer of read(), when it was read), replaced whole, never changed; None before the first visit
 _tried = None   # when the last download was started
@@ -41,8 +41,8 @@ _files = {}   # {address: (its ETag, its SHA-256, read_messages() of it)}: what 
 
 
 def statuses():
-    """{"statuses": {signal ID: newest_health row}, "judged": the constellation letters in which a satellite missing
-    from them was not heard for a day, "files": {file name: its SHA-256}}. Just after midnight today's files hold only
+    """{"statuses": {signal ID: newest_health row, with its file's "sha256"}, "judged": the constellation letters in
+    which a satellite missing from them was not heard for a day}. Just after midnight today's files hold only
     minutes of messages, hence yesterday's too. NOTHING when none can be read. Shared by every visitor: not to be
     changed."""
     global _held
@@ -93,8 +93,8 @@ def _refresh(now, before):
 
 
 def read(now, before):
-    """(the answer statuses() describes, when it was read) from the four files. What a file that cannot be read would
-    have said stays as it was in `before`, for records of those two days."""
+    """(the answer statuses() describes, when it was read) from the four files. For a file that cannot be read now, the
+    messages it gave last time count, or, where this process has none, what `before` says of those two days."""
     today, yesterday = now.date(), now.date() - timedelta(days=1)
     addresses = [(day, source, source[1].format(year=day.year, doy=day.timetuple().tm_yday))
                  for day in (yesterday, today) for source in (BROADCAST_HOURLY_SOURCE, BROADCAST_REALTIME_SOURCE)]
@@ -102,29 +102,27 @@ def read(now, before):
         del _files[old]
     with ThreadPoolExecutor(len(addresses)) as pool:   # side by side: a first visitor may be waiting
         answered = list(pool.map(_file, [address for _, _, address in addresses]))
-    copies, whole, new = {}, [], False
-    for (day, source, address), read_it in zip(addresses, answered):
-        if read_it:
+    # with no file of today read, nothing here is news: the copy held keeps its age
+    new = any(read_it and day == today for (day, _, _), read_it in zip(addresses, answered))
+    copies, whole = {}, []
+    for (_, source, address), read_it in zip(addresses, answered):
+        if read_it or (new and address in _files):
             name = address.rsplit("/", 1)[1]
             copies[name] = _files[address]
-            new = new or day == today
-            if source is BROADCAST_HOURLY_SOURCE and (day == yesterday or whole):
-                whole.append(name)   # today's covers the last 24 hours only together with yesterday's
+            if source is BROADCAST_HOURLY_SOURCE:
+                whole.append(name)
     found, judged = newest_health({name: messages for name, (_, _, messages) in copies.items()},
                                   now.astimezone(timezone.utc).replace(tzinfo=None), whole)
-    files = {name: digest for name, (_, digest, _) in copies.items()}
+    for row in found.values():
+        row["sha256"] = copies[row["file"]][1] if row["file"] else None
     if len(copies) < len(addresses):
         for signal_id, row in before[0]["statuses"].items():
             if row["newest"].date() >= yesterday and (signal_id not in found or row["newest"] > found[signal_id]["newest"]):
                 found[signal_id] = row
-        judged = judged or before[0]["judged"]
-        names = {address.rsplit("/", 1)[1] for _, _, address in addresses}
-        files = {**{name: digest for name, digest in before[0]["files"].items() if name in names}, **files}
-    if not new:   # no file of today was read: that says nothing about who is silent now, and the copy keeps its age
+    if not new:
         heard = {signal_id[0] for signal_id in found}
         judged = [letter for letter in before[0]["judged"] if letter in heard]
-        return {"statuses": found, "judged": judged, "files": files}, before[1]
-    return {"statuses": found, "judged": judged, "files": files}, now
+    return {"statuses": found, "judged": judged}, now if new else before[1]
 
 
 def _file(address):
@@ -139,7 +137,7 @@ def _file(address):
         if messages:   # a file with none says nothing, least of all that nobody was heard
             _files[address] = (reply.headers.get("ETag"), hashlib.sha256(reply.content).hexdigest(), messages)
         return bool(messages)
-    except (requests.RequestException, OSError, EOFError, zlib.error, ValueError, IndexError, StopIteration):
+    except (requests.RequestException, OSError, EOFError, zlib.error, ValueError, OverflowError, IndexError, StopIteration):
         return False
 
 
@@ -165,6 +163,6 @@ def _load():
             raise ValueError("not a copy this module saved")
         rows = {signal_id: {**row, "newest": datetime.fromisoformat(row["newest"])}
                 for signal_id, row in saved["statuses"].items()}
-        return {"statuses": rows, "judged": saved["judged"], "files": saved["files"]}, read
+        return {"statuses": rows, "judged": saved["judged"]}, read
     except (OSError, ValueError, KeyError, TypeError, AttributeError):
         return NOTHING, datetime.min.replace(tzinfo=timezone.utc)

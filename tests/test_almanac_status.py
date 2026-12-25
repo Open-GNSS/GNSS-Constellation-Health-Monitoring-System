@@ -17,7 +17,7 @@ def inputs(svn="E201", name="GSAT0201", *, health=None, reason=None, stage=None,
             "left_out_rows": [] if reason is None else [{"svn": svn, "reason": reason}],
             "satellites_rows": [{"svn": svn, "signal_id_now": signal}],
             "catalogue_rows": [] if ended is None else [{"svn": svn, "operations_ended": ended}],
-            "registry_commit_time": AT,
+            "registry_commit_time": AT, "observed_at": AT,
             "orbit_gap_bytes": json.dumps({"day": DAY, "satellites": [
                 {"satellite": name, "health": health, "signal_id": svn[0] + "01"}]}).encode(),
             "commissioning": {} if stage is None else {name: {"stage": stage, "observed_at": "2026-12-14T12:34:56.123"}}}

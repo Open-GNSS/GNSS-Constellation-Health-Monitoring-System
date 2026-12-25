@@ -66,7 +66,15 @@ def test_one_odd_message_changes_nothing_and_the_second_does():
     before = hourly("C10", at(24, 0), 6)
     assert healths({"f": navigation(*before, record("C10", at(24, 6), 1))})[0] == {"C10": 0}
     assert healths({"f": navigation(*before, *hourly("C10", at(24, 6), 2, health=1))})[0] == {"C10": 1}
-    assert healths({"f": navigation(*before, record("C56", at(24, 5), 1))})[0] == {"C10": 0}   # heard once: says nothing
+    assert healths({"f": navigation(*before, record("C56", at(24, 5), 1))})[0] == {"C10": 0, "C56": None}   # heard once
+
+
+def test_two_qzss_words_agree_when_they_say_the_same_not_when_both_are_set():
+    """1 and 16 are healthy words, 63 is not. QZS-4 sent 1, then 63, on 21 Dec."""
+    before = [*hourly("J03", at(24, 0), 3, health=1), record("J03", at(24, 3), 16)]
+    assert healths({"f": navigation(*before)})[0] == {"J03": 16}
+    assert healths({"f": navigation(*before, record("J03", at(24, 4), 63))})[0] == {"J03": 16}
+    assert healths({"f": navigation(*before, *hourly("J03", at(24, 4), 2, health=63))})[0] == {"J03": 63}
 
 
 def test_a_message_dated_in_the_future_does_not_make_the_others_old():
@@ -85,9 +93,17 @@ def test_only_the_top_bit_of_a_glonass_health_word_means_do_not_use():
     assert healths({"f": of(4, 6)})[0] == healths({"f": of(1, 4)})[0] == {"R02": 1}
 
 
+def test_the_daily_files_glonass_word_is_read_by_the_same_bit(engine):
+    """It comes without its second bit, so a 1 says nothing: the R02 fault of 22 Dec."""
+    said = {}
+    for engine.daily["R747"] in (0, 1, 2, 3, 4):
+        said[engine.daily["R747"]] = engine.page()["R02"]["health"]
+    assert said == {0: 0, 1: None, 2: 0, 3: 0, 4: 1}
+
+
 def test_a_glonass_1_that_no_other_word_explains_states_nothing(engine):
-    """The next source then decides, as for a satellite the live files do not give."""
-    engine.files[HOURLY, TODAY] = navigation(*(record("R02", at(24, hour), 1, 3) for hour in range(0, 21)))
+    """With no hourly file over the whole day, the daily file then decides, as for a satellite the live files miss."""
+    engine.files[REALTIME, TODAY] = navigation(*(record("R02", at(24, hour), 1, 3) for hour in range(0, 21)))
     row = engine.page()["R02"]
     assert (row["health"], row["health_from"]) == (0, "daily")
 
@@ -100,7 +116,7 @@ def test_a_satellite_heard_in_unclear_words_is_never_called_silent(engine):
                     (HOURLY, TODAY): navigation(*words(24, 20), record("R02", at(24, 20), 0), record("R02", at(24, 21), 1, 3),
                                                 *others(24, 22))}
     row = engine.page()["R02"]
-    assert (row["health"], row["health_from"]) == (0, "daily") and "note" not in row
+    assert row["health"] is None and "note" not in row and orbit_age.health_words(row)[0] == "-"
 
 
 # ---- the page and the status engine, over four files
@@ -151,7 +167,7 @@ def engine(monkeypatch, tmp_path):
                 "dashboard_rows": [{"svn": svn, "dashboard_name": name} for svn, (name, _) in SATELLITES.items()],
                 "left_out_rows": [], "satellites_rows": [], "catalogue_rows": [], "commissioning": {},
                 "registry_commit_time": "2026-12-20T00:00:00Z", "orbit_gap_bytes": json.dumps(self.payload()).encode(),
-                "gap": self.gap(), "observed_at": stamp, "last_broadcast": last or {}})
+                "gap": self.gap(), "observed_at": stamp, "last_broadcast": last or ({}, None)})
 
         def status(self, last=None):
             return {row["entity"]: row for row in self.assertions(last) if row["kind"] == settings.STATUS_KIND}
@@ -210,6 +226,14 @@ def test_an_empty_file_counts_as_one_that_could_not_be_read(engine):
     assert engine.page()["I11"]["health_from"] == "daily"
 
 
+@pytest.mark.parametrize("day, last", [(23, 24), (23, 3)])
+def test_an_hourly_file_that_stopped_calls_nobody_silent(engine, day, last):
+    """It heard NVS-02's constellation, then stopped, while the real-time file goes on without NVS-02."""
+    engine.files = {(HOURLY, YESTERDAY): navigation(*hourly("I09", at(day, 0), last)),
+                    (REALTIME, TODAY): navigation(*hourly("I09", at(24, 0), 21))}
+    assert engine.page()["I11"]["health_from"] == "daily"
+
+
 def test_with_no_file_of_today_nobody_is_called_silent(engine):
     engine.files = {(HOURLY, YESTERDAY): navigation(*hourly("I09", at(23, 0), 24), *hourly("C10", at(23, 0), 24))}
     assert engine.page()["I11"]["health_from"] == "daily"
@@ -224,14 +248,74 @@ def decide(engine, last=None, current=None):
     return rows, made
 
 
+def sent(engine, last=None):
+    """What script.last_broadcast gives after this run."""
+    held = {}
+    for row in engine.assertions(last):
+        held.setdefault(row["entity"], []).append(row)
+    return held, engine.now.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def test_a_silent_satellite_is_not_brought_back_by_an_older_daily_word(engine):
+    quiet = lambda day, hours: navigation(*(line for signal_id in ("C10", "R02", "G01", "I09")
+                                            for line in hourly(signal_id, at(day, 0), hours)))
+    engine.files = {(HOURLY, YESTERDAY): quiet(23, 24), (HOURLY, TODAY): quiet(24, 21)}
+    last = sent(engine)
+    assert "I011" not in last[0]
+    engine.files, engine.now = {}, NOW + timedelta(hours=1)
+    assert "I011" not in engine.status(last)   # the daily word is from 22 Dec, before the day it was not heard
+    engine.daily_at = "2026-12-24T01:30:00"
+    assert engine.status(last)["I011"]["value"] == "in service"   # this one is news
+
+
+def test_a_reading_of_the_last_day_stands_when_the_hourly_file_misses_the_satellite(engine):
+    """BKG's hourly file had no message of NavIC's I10 from 23 Dec 22:00 to 25 Dec 02:00; the real-time file had."""
+    engine.files = {(HOURLY, YESTERDAY): full_day(23), (HOURLY, TODAY): full_day(24)}
+    last = sent(engine)
+    quiet = lambda day, hours: navigation(*hourly("I09", at(day, 0), hours))
+    engine.files = {(HOURLY, YESTERDAY): quiet(23, 24), (HOURLY, TODAY): quiet(24, 22)}
+    live._files.clear()
+    assert "I011" not in engine.status()   # by itself the file says it was not heard
+    assert engine.status(last)["I011"] == next(row for row in last[0]["I011"] if row["kind"] == settings.STATUS_KIND)
+    engine.now = NOW + timedelta(hours=25)
+    engine.files = {(HOURLY, TODAY): quiet(24, 24), (HOURLY, "20263590000"): quiet(25, 23)}
+    assert "I011" not in engine.status(last)
+
+
+def test_a_daily_message_from_the_future_says_nothing(engine):
+    engine.daily_at = "2026-12-30T12:15:00"   # the server would refuse the whole batch
+    assert engine.status() == {}
+
+
+def test_an_infinite_number_makes_a_file_unreadable_not_the_run(engine):
+    engine.files = {(HOURLY, TODAY): full_day(24, C10=1).replace(" 1.000000000000E+00", "1.000000000000E+309"),
+                    (REALTIME, TODAY): navigation(*hourly("C10", at(24, 0), 22))}
+    assert engine.page()["C10"]["broadcast_file"].startswith("BRDC00WRD_S")
+
+
+def test_the_status_build_reads_the_live_files(engine, monkeypatch, tmp_path):
+    """The daily file says healthy, the live files say not: the batch the engine builds must carry the live word."""
+    engine.files = {(HOURLY, YESTERDAY): full_day(23), (HOURLY, TODAY): full_day(24, C10=1)}
+    path = tmp_path / "orbit_gap.json"
+    path.write_text(json.dumps(engine.payload()))
+    monkeypatch.setattr(script, "_git", lambda *args: "2026-12-20T00:00:00Z")
+    here = {"observed_at": "2026-12-24T22:00:00Z", "read_at": "2026-12-24T22:00:00Z"}
+    monkeypatch.setattr(script, "read_gsc", lambda **kw: here)
+    monkeypatch.setattr(script, "read_nanu", lambda **kw: here)
+    monkeypatch.setattr(script, "_commissioning", lambda dashboard, satellites: ({}, []))
+    real = live.read
+    monkeypatch.setattr(script.broadcast_live, "read", lambda now, before: real(NOW, (live.NOTHING, NOW)))
+    gap = script.read_inputs(path)["gap"]
+    row = next(row for row in gap["satellites"] if row["signal_id"] == "C10")
+    assert (row["health"], row["health_from"]) == (1, "real-time")
+
+
 def test_when_every_live_file_is_late_the_last_reading_stands_until_it_is_too_old(engine):
     engine.files = {(HOURLY, YESTERDAY): full_day(23), (HOURLY, TODAY): full_day(24, C10=1)}
     engine.daily_at = "2026-12-22T23:30:00"
     rows, made = decide(engine)
     assert made["C019"]["value"] == "not usable"
-    last = {}
-    for row in engine.assertions():
-        last.setdefault(row["entity"], []).append(row)
+    last = sent(engine)
     current = {settings.STATUS_KIND: {svn: {**row, "id": n} for n, (svn, row) in enumerate(made.items(), 1)}}
 
     engine.files, engine.now = {}, NOW + timedelta(hours=8)   # only the daily file of 22 Dec, which says healthy
@@ -249,7 +333,7 @@ def test_when_every_live_file_is_late_the_last_reading_stands_until_it_is_too_ol
 def test_a_daily_file_newer_than_the_last_reading_is_used(engine):
     held = {"C019": [{"entity": "C019", "kind": settings.STATUS_KIND, "ref": "x", "value": "not usable",
                       "observed_at": "2026-12-21T00:00:00Z", "source": settings.BROADCAST_LIVE_SOURCE}]}
-    assert engine.status(held)["C019"]["value"] == "in service"
+    assert engine.status((held, "2026-12-21T06:00:00Z"))["C019"]["value"] == "in service"
 
 
 def test_a_file_that_has_not_changed_is_not_downloaded_again(engine):
@@ -264,8 +348,9 @@ def test_a_file_that_has_not_changed_is_not_downloaded_again(engine):
 def test_the_last_batch_the_almanac_accepted_gives_the_last_readings(monkeypatch, tmp_path):
     row = {"entity": "C019", "source": settings.BROADCAST_LIVE_SOURCE}
     other = {"entity": "C019", "source": settings.GSC_SOURCE}
-    monkeypatch.setattr(script.client, "sent", lambda outbox: [({"assertions": [other, row]}, {"run_id": 12}),
-                                                               ({"assertions": []}, {"run_id": 9})])
-    assert script.last_broadcast(tmp_path) == {"C019": [row]}
+    monkeypatch.setattr(script.client, "sent", lambda outbox: [
+        ({"assertions": [other, row], "run": {"started_at": "T12"}}, {"run_id": 12}),
+        ({"assertions": [], "run": {"started_at": "T9"}}, {"run_id": 9})])
+    assert script.last_broadcast(tmp_path) == ({"C019": [row]}, "T12")
     monkeypatch.setattr(script.client, "sent", lambda outbox: [])
-    assert script.last_broadcast(tmp_path) == {}
+    assert script.last_broadcast(tmp_path) == ({}, None)
