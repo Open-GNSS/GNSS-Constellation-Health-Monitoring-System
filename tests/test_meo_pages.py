@@ -271,6 +271,12 @@ def test_a_satellite_its_operator_marks_not_usable_is_not_counted_in_step():
     assert "1 of 1" in meo_overview._plane_card("A", members, drift, operating={**operating, "GSAT0210": {"value": "testing"}})
     # one with no data is in the count, and not in step
     assert "1 of 2" in meo_overview._plane_card("A", members, drift, operating={**operating, "GSAT0210": {"value": "unknown"}})
+    # COSMOS 2433's case, 25 Dec: our record holds it in service and its message stopped. The health section on the
+    # same page drops it as silent, so its plane does not count it in step either
+    silent = {row["name"]: {"score": 100.0, "status": ""} for row in members}
+    silent["GSAT0210"] = {"score": 100.0, "status": "silent"}
+    held = {row["name"]: {"value": "in service"} for row in members}
+    assert "1 of 2" in meo_overview._plane_card("A", members, drift, silent, held)
 
 
 def test_a_plane_short_only_because_its_operator_marks_one_not_usable_is_amber_and_its_tooltip_says_the_unread_case():
