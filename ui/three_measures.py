@@ -269,7 +269,7 @@ def tile_checks(summary):
     for sat in summary["sats"]:
         checks = ([("orbit", _judged(sat, "orbit", kind, "kept", "not kept", labels)),
                    ("station", _station(sat, kind, labels)), ("clock", _clock(sat))]
-                  + [("burns", _care(sat))] * burns + [("flag", _cell(*FLAG[sat["broadcast"]]))])
+                  + [("burns", _care(sat))] * burns + [("flag", _cell(*(FLAG[sat["broadcast"]] if not sat.get("no_data_says") else ("no navigation message", "idle"))))])
         out[sat["name"]] = [{
             "key": key,
             "label": TILE_CHECKS[key][0],

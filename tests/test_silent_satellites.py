@@ -227,7 +227,7 @@ def test_the_score_rule_in_the_library_says_a_silent_satellite_scores_0():
 # The founder, 25 Dec: "if no sources confirm they are still operational or are being used then that should be displayed
 # as no data. No assumptions". Silent is said only of a satellite a named source says is in use.
 
-def _summary(monkeypatch, name, sats, statuses):
+def _summary(monkeypatch, name, sats, statuses, read=True):
     """system_summary.summary() of satellites the daily file holds no message from, with these operating statuses."""
     rows = [{"satellite": sat, "signal_id": signal, "health": 0 if heard else None, "silent": not heard,
              "last_heard": None if heard else "2026-11-21"} for sat, signal, heard in sats]
@@ -240,7 +240,7 @@ def _summary(monkeypatch, name, sats, statuses):
     identities = almanac_status.svns(name, None)
     snapshot = {"satellites": [], "current": [], "as_of": {}}
     monkeypatch.setattr(system_summary.almanac_snapshot, "read_for_page",
-                        lambda: {"snapshot": snapshot, "live": True, "error": None})
+                        lambda: {"snapshot": snapshot if read else None, "live": read, "error": None})
     current = {identities[sat]: {"value": value} for sat, value in statuses.items()}
     monkeypatch.setattr(system_summary.almanac_snapshot, "current",
                         lambda _, kind: current if kind == "operating_status" else {})
@@ -296,3 +296,16 @@ def test_a_no_data_card_shows_its_reason_whole_and_no_score():
                                     {"COSMOS 2460": ("no data", why, [])})["COSMOS 2460"]
     card = surfaces.calm_tile("COSMOS 2460", "", None, "in step", "idle", scored=read, style="bezel")
     assert "or earlier" in card and 'sat-sentence"' in card and "calm-clamp-2" not in card
+    assert "Set aside" not in card and card.count("no source says it is in use") >= 2   # the face, and the opened card's summary
+
+
+def test_with_the_operating_status_not_read_no_page_says_that_no_source_names_it(monkeypatch):
+    whole = _summary(monkeypatch, "GLONASS", [("COSMOS 2514", "R17", True), ("COSMOS 2433", "R25", False)], {}, read=False)
+    assert whole["sats"][1]["no_data_says"] == "No data: operating status not read. In no IGS daily file since 21 Nov"
+
+
+def test_a_no_data_satellites_health_flag_is_not_called_unread(monkeypatch):
+    whole = _summary(monkeypatch, "GLONASS", [("COSMOS 2514", "R17", True), ("COSMOS 2433", "R25", False)],
+                     {"COSMOS 2514": "in service"})
+    flag = next(check for check in three_measures.tile_checks(whole)["COSMOS 2433"] if check["key"] == "flag")
+    assert flag["now"] == "no navigation message" and flag["status"] == "idle"

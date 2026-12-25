@@ -135,7 +135,7 @@ HOW = [
                                                      "real-time copy holds a navigation message from it, so a receiver "
                                                      "cannot use it; stations may still track its signal"),
                                           ("Counted?", "in the total, never healthy; it scores 0 and counts as not in "
-                                                       "service in the constellation's score"),
+                                                       "service in the constellation's score, which leaves a test satellite out"),
                                           ("A late file", "is no data, not silence: a satellite the other file holds, or "
                                                           "a constellation with no messages at all, is never called silent")],
          "mark:silent"),

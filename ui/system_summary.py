@@ -14,6 +14,7 @@ from ui import almanac_status, burn_record, limits, meo_overview, orbit_age, orb
 from ui.figures.slot_rows import as_number
 
 NO_DATA_SAYS = "No data: no source says it is in use. "
+NO_DATA_NOT_READ_SAYS = "No data: operating status not read. "   # whether a source names it is then not known
 TEST_SAYS = ". A test satellite: outside the constellation's score"
 HEALTHY_FROM = meo_overview.HEALTHY_FROM   # one top band for both kinds of system
 SIGNAL_PREFIX = {"GPS": "G", "Galileo": "E", "GLONASS": "R", "QZSS": "J", "NavIC": "I",
@@ -214,7 +215,8 @@ def summary(name, result, gap=None):
                     sources.append((row["source_name"], row["source_link"]))
             else:
                 sat["broadcast"] = None
-                sat["no_data_says"] = NO_DATA_SAYS + since[0].upper() + since[1:] + (TEST_SAYS if sat["test"] else "")
+                why = NO_DATA_NOT_READ_SAYS if reading["snapshot"] is None else NO_DATA_SAYS
+                sat["no_data_says"] = why + since[0].upper() + since[1:] + (TEST_SAYS if sat["test"] else "")
             if sat["group"] != "set aside":
                 unheard[sat["name"]] = (("silent", sat["silent_says"]) if sat["silent_says"] else
                                         ("no data", sat["no_data_says"])) + (sources,)

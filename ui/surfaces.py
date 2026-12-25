@@ -223,6 +223,8 @@ def calm_tile(name, orbit="", score=None, slot="", slot_status="idle", weakest=N
     clamp = "" if scored and scored["by"] == "no data" else " calm-clamp-2"
     sentence = f'<div class="sat-sentence{clamp}">{said}</div>' if said else ""
     sections = []
+    if scored and scored["by"] == "no data":
+        one_sentence = said   # not "set aside" or "no score": why there is no data
     if one_sentence:
         sections.append(calm.section(DETAIL_LABELS["summary"], [calm.row("", one_sentence, value_html=True)]))
     sections += [

@@ -199,7 +199,7 @@ def _heat(system, index):
         kind, words = service_said.get(status, ("idle", status))
         if almanac_status.is_silent(sat):
             words = HEAT_SILENT
-        elif sat.get("no_data_says"):
+        elif status in (None, "unknown") and sat.get("no_data_says"):
             words = sat["no_data_says"]
         elif fails and status == "unknown":   # no status, and its own message says unhealthy
             words = HEAT_SAYS[1]["bad"][1]
