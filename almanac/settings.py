@@ -132,6 +132,11 @@ FACT_RULE_VERSION = "1"   # apart from RULE_VERSION: a new status rule never dec
 # More operating statuses than this changing in one run stops it for a person: the most in any run of the first eight days was 4.
 MAX_STATUS_CHANGES = 15
 BRANCH = "almanac"
+# The last snapshot that passed the content check, on another host than the Almanac: what a process that has no copy of
+# its own reads while the Almanac is down (almanac/snapshot.py). Written by scripts/almanac_status.py check.
+SNAPSHOT_COPY = "snapshot.json"
+SNAPSHOT_COPY_URL = ("https://raw.githubusercontent.com/Open-GNSS/GNSS-Constellation-Health-Monitoring-System/"
+                     f"{BRANCH}/{SNAPSHOT_COPY}")
 IDENTITY_JOB = "almanac-identity"
 STATUS_JOB = "almanac-status"
 DECIDER_JOB = "almanac-decider"

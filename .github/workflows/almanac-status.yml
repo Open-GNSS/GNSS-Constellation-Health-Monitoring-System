@@ -295,7 +295,13 @@ jobs:
       - name: Check the record holds together
         id: content
         if: steps.status_decisions.outcome == 'success' && steps.facts.outcome == 'success'
-        run: python scripts/almanac_status.py check --outbox "$ALMANAC_BRANCH_DIR/outbox/status"
+        run: |
+          python scripts/almanac_status.py check --outbox "$ALMANAC_BRANCH_DIR/outbox/status"
+          cd "$ALMANAC_BRANCH_DIR"
+          git add -- snapshot.json
+          git diff --cached --quiet || git commit --quiet -m "The snapshot that passed the check"
+          git push --quiet --set-upstream origin "$ALMANAC_BRANCH" \
+            || { git pull --rebase --quiet origin "$ALMANAC_BRANCH" && git push --quiet origin "$ALMANAC_BRANCH"; }
 
       - name: Tell Healthchecks.io how almanac-write went
         if: always()

@@ -3,13 +3,16 @@
 One traceable record of what each source said, what we measured, and what we hold to be true. It lives in the
 Cloudflare D1 database `almanac`, behind one Worker, `opengnss-almanac` (`cloudflare/almanac/`), at
 `https://almanac.opengnss.org`. The schema is [`cloudflare/almanac/migrations/0001_core.sql`](../cloudflare/almanac/migrations/0001_core.sql);
-read its comments first. Migration [`0002_risk.sql`](../cloudflare/almanac/migrations/0002_risk.sql) adds risk for satellites, planes and constellations.
+read its comments first. Migration [`0002_risk.sql`](../cloudflare/almanac/migrations/0002_risk.sql) adds risk for satellites, planes and constellations;
+[`0003_declared_use.sql`](../cloudflare/almanac/migrations/0003_declared_use.sql) adds what a source declares a satellite is used for.
 
 - **Engines write assertions** (what a source said or we measured). **The decider writes decisions** (what we hold,
   the rule that chose it, and every assertion it used, beat, or was confirmed or contradicted by).
 - **Nothing is edited.** Create = a new row; update = a newer row; delete = a retraction. The database refuses
   UPDATE, DELETE, and any insert that would take a key already held (so `INSERT OR REPLACE` cannot delete a row).
-- **The dashboard reads only the snapshot**, keeps the last good copy on disk, and says how old it is.
+- **The dashboard reads only the snapshot**, keeps the last good copy on disk, and says how old it is. A machine with no
+  copy reads the one the job last checked and saved on GitHub (`snapshot.json`, branch `almanac`). With none of them
+  nothing is scored: without the statuses Galileo would read 100 in place of 84.
 - **No engine posts by itself.** Every write goes through `almanac/client.py`: outbox first, retries, receipt.
 
 ## The writers (v1)
@@ -19,7 +22,8 @@ read its comments first. Migration [`0002_risk.sql`](../cloudflare/almanac/migra
 | Identity sync (token `registry`) | `.github/workflows/almanac-status.yml`, first in every run (after each RINEX check, and by hand): the only identity writer | constellations, planes, slots, blocks, launches, satellites, their PRN, NORAD and COSPAR identifiers, slot periods (only when a slot changed), and the sources. A NORAD or COSPAR number first learned is held from launch; a corrected one is a new dated row. A satellite's block and launch are fixed once written: changing them is a migration | `almanac/identity.py`, `scripts/almanac_identity.py` |
 | Status engine (token `status`) | `.github/workflows/almanac-status.yml`: after each successful RINEX check, and when the clock's watchdog starts it | `operating_status` and `lifecycle_phase` assertions for every tracked satellite, from the sources below | `almanac/status.py`, `scripts/almanac_status.py` |
 | Risk engine (token `risk`) | the same job, after the status decider receipt | projected `risk` assertions for tracked satellites, every registry plane and constellation, including the evidence behind each finding | `almanac/risk.py`, `scripts/almanac_risk.py` |
-| Decider (token `decider`) | the same job, after the status engine's receipt | a decision per entity and kind when its value or rule changed; risk also renews when its evidence changes, and an operating status when the operator's notice behind it (NANU, NAGU number) changes, naming every input's part | `almanac/decider.py` |
+| Registry facts (token `registry`) | the same job, after the status decider, and when `registry/` changes on `main` | `declared_use` assertions, one per row of `registry/declared_use.csv`, only when what they say changed. Failing here never stops status or risk, but the job and its report fail | `almanac/facts.py`, `scripts/almanac_facts.py` |
+| Decider (token `decider`) | the same job, after each engine's receipt | a decision per entity and kind when its value or rule changed; risk and registry facts also renew when their evidence changes, and an operating status when the operator's notice behind it (NANU, NAGU number) changes, naming every input's part | `almanac/decider.py` |
 
 All writers keep their outbox on the branch `almanac` (`outbox/<engine>/`), pushed before and after sending; never
 delete that branch. `almanac-status.yml` reports to the Healthchecks.io check `almanac-write`.
@@ -30,7 +34,8 @@ origin `operator`), `gps-nanu` (the US Coast Guard Navigation Center's GPS opera
 `operator`), `broadcast-messages` (the operator's broadcast health flag in the satellite's newest messages, from BKG's
 hourly and real-time navigation files, origin `operator`), `broadcast-health` (the same flag in the IGS daily
 navigation file, via BKG, for a satellite the live files do not give, origin `operator`), `commissioning` (our orbit check: new and still moving to its slot, or parked under 30 days, origin
-`opengnss`), `catalogue` (no signal ID today and operations ended, from the IGS metadata and GCAT, origin `gcat`).
+`opengnss`), `catalogue` (no signal ID today and operations ended, from the IGS metadata and GCAT, origin `gcat`), `isro-satellite-list` (ISRO's
+list "Satellites launched so far", origin `operator`: what it says each NavIC satellite is used for, in its own words).
 
 **Rules, in written order** (`STATUS_RULES`, `LIFECYCLE_RULES`; version 2 moved the operating-status rules down one for the
 GSC rule; version 3 reads rule 2 for GPS from NAVCEN too; version 4 reads rule 3 from each satellite's newest message;
@@ -48,6 +53,21 @@ the first rule whose source said something decides):
 Every other assertion about the same satellite and kind is kept as an input: `confirms` or `contradicts` when it
 comes from another origin than the winner's, `beat` when from the same origin (for two operator sources, the beaten
 input's `why` names the rule that outranked it).
+
+**When a status began.** `valid_from` is the start of the unbroken run of the same value, never the day a rule, a notice
+or a newer message said it again (`scripts/almanac_status.py` › `starts`, over the decider's own sent batches). A run that
+reaches 16 Dec 2026, our first record, means "since at least". A source that dates the value earlier (a notice) still wins.
+
+**A fact a person approves** (`almanac/facts.py`) is a row of a `registry/` table. The job writes it here with its
+source, and pages read it back with `facts.held`, never from the table. With no snapshot, or one from before the kind was
+first written, `held` gives the checkout's own rows. A row taken out of the table is decided unknown.
+
+**The content check** (`almanac/content_check.py`, last in the job) reads the snapshot just written: one current value per
+satellite and kind, a status for every satellite followed, no PRN, NORAD or COSPAR number held twice, a source and
+evidence behind every value, as many satellites per constellation as the registry, and every approved fact held as the
+registry has it. Any fault fails the job and its Healthchecks.io report, and the saved copy stays the last good one. More
+than 15 operating statuses changing in one run (`MAX_STATUS_CHANGES`; the most so far is 4) stops the decider: nothing
+changes until a person starts the job with `accept_many_changes`.
 
 **The broadcast flag, and how old a reading may be** (version 4; why, the replay behind it and what is left:
 [keeping-facts-current.md](keeping-facts-current.md)). The page and the status engine take each satellite's flag from
@@ -99,7 +119,7 @@ satellite's card shows its status, why, and the source. Each constellation's sco
 and not silent, out of those in service, not usable and silent (`ui/almanac_status.py` `counts_in_service`), said as
 "4 of 7 satellites". Outside that share: no data, set aside in a graveyard orbit, still moving to its slot, and flown as a
 test (`evidence/registry_settings.py` `REGISTRY_TEST_BLOCKS`). **Silent** (`ui/data.py` `with_broadcast`) is a satellite a
-source says is in use (operating status in service or not usable, or a row in `registry/in_use.csv`) with no
+source says is in use (operating status in service or not usable, or `declared_use` in use) with no
 navigation message in BKG's live copies, when they cover its constellation for the whole day; when they do not, nor in the
 newest IGS daily broadcast file, which held its constellation. That file says so alone for 3 days, and for as long as the
 live copies hold others of the constellation: a silence already known stands until the satellite is heard. A
@@ -108,8 +128,7 @@ navigation message that no source says is in use is no data: no score, and outsi
 check says since when, from the archived daily checks (`last_heard`, `watched_from`). Home says the count
 once, in one line and a bar of five parts (in service and healthy, in service and not, silent, not usable, no data); each
 constellation's card has the same five parts with the same marks, the amber one's reasons named after it. With no
-snapshot at all it says
-"Operating status not read" and applies no status.
+snapshot at all it says why and scores nothing.
 
 ## Watching and keeping it (v1)
 

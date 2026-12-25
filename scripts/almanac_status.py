@@ -383,15 +383,19 @@ def decide(outbox, session=None, *, engine="status", accept_many=False):
 
 
 def check(outbox, session=None):
-    """[what is wrong] in the newest snapshot this job's receipts name (almanac/content_check.py)."""
+    """[what is wrong] in the newest snapshot this job's receipts name (almanac/content_check.py). One with nothing
+    wrong is saved beside the outboxes: the copy a page falls back on (almanac/snapshot.py)."""
     outboxes = Path(outbox).parent
     receipts = [receipt for name in ("registry", "status", "decider", "risk", "facts")
                 for _, receipt in client.sent(outboxes / name)]
     newest = max((receipt["snapshot"] for receipt in receipts), key=lambda snap: snap["version"])
     snap = snapshot.fetch_exact(newest["version"], newest["sha256"], session=session)
-    return content_check.problems(snap, {row["svn"] for row in read_table(REGISTRY_DASHBOARD_SATELLITES_FILE)},
-                                  {row["svn"] for name in (REGISTRY_SATELLITES_FILE, REGISTRY_SIGHTINGS_FILE)
-                                   for row in read_table(name)})
+    wrong = content_check.problems(snap, {row["svn"] for row in read_table(REGISTRY_DASHBOARD_SATELLITES_FILE)},
+                                   {row["svn"] for name in (REGISTRY_SATELLITES_FILE, REGISTRY_SIGHTINGS_FILE)
+                                    for row in read_table(name)})
+    if not wrong:
+        (outboxes.parent / settings.SNAPSHOT_COPY).write_bytes(client.serialise(snap))
+    return wrong
 
 
 def main(argv=None):

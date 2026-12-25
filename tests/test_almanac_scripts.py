@@ -662,3 +662,14 @@ def test_registry_facts_never_stop_status_or_risk_and_always_report():
     assert "steps.facts.outcome != 'failure'" in text.split("Tell Healthchecks.io how almanac-write went")[1]
     risk = text.split("      - name: Build risk outbox")[1].split("      - name: ")[0]
     assert "facts" not in risk.split("run:")[0]
+
+
+def test_only_a_record_that_holds_together_is_saved_as_the_copy_pages_fall_back_on(api, monkeypatch, tmp_path):
+    outbox = tmp_path / "outbox" / "status"
+    monkeypatch.setattr(script.client, "sent", lambda root: [({}, {"snapshot": {"version": 1, "sha256": "a" * 64}})])
+    monkeypatch.setattr(script.content_check, "problems", lambda *_: ["G001 has 2 current values"])
+    assert script.check(outbox) == ["G001 has 2 current values"] and not (tmp_path / "snapshot.json").exists()
+    (tmp_path / "outbox").mkdir()
+    monkeypatch.setattr(script.content_check, "problems", lambda *_: [])
+    assert script.check(outbox) == []
+    assert json.loads((tmp_path / settings.SNAPSHOT_COPY).read_bytes()) == api.snap
