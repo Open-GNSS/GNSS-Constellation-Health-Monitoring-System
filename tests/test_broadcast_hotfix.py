@@ -91,7 +91,7 @@ def test_realtime_copy_replaces_broadcast_health_and_marks_source(monkeypatch):
     # R26's 1 is the bit that means "do not use" (analysis/broadcast_orbit.py _glonass_word). R06, R22 and R23 send a 1
     # that this file alone does not explain: the daily file's word stands for them, and they are never called silent.
     assert (glonass["R26"]["health"], glonass["R26"]["health_from"]) == (1, "real-time")
-    assert all(glonass[signal_id]["health_from"] == "daily" and "note" not in glonass[signal_id]
+    assert all(glonass[signal_id]["health_from"] == "daily" and not glonass[signal_id].get("note")
                for signal_id in ("R06", "R22", "R23"))
     assert payload["broadcast_newest"]["G"] and payload["broadcast_source"]["G"] == "BKG real-time copy"
     assert payload["broadcast_newest"]["J"] == "2026-12-15T12:59:42"   # 13:00:00 QZSS time = GPS time, 18 s ahead of UTC

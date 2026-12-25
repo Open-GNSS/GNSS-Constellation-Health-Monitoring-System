@@ -91,10 +91,11 @@ def assertions(inputs):
         said = said and at <= inputs["observed_at"]   # a message from the future has a wrong date: it says nothing
         last, last_at = inputs.get("last_broadcast", ({}, None))
         held = last.get(svn, [])
-        if said and not live and not held and last_at and at < day_before(last_at):
+        if said and not held and last_at and at < day_before(last_at):
             said = False   # that run had listened for a day and not heard the satellite: an older word is no news
+        unclear = flag.get("health") is None and flag.get("broadcast_heard")   # heard, but not told its health
         if held and (held[0]["observed_at"] > at if said else
-                     not live or held[0]["observed_at"] > day_before(inputs["observed_at"])):
+                     not live or unclear or held[0]["observed_at"] > day_before(inputs["observed_at"])):
             # Today's files could not be read, or give nothing for it, and what stands in is older than what we last
             # sent: that stays our newest reading, with its own time and evidence, until the live files have not heard
             # the satellite for a day, or it is too old to decide (settings.MAX_AGE_HOURS).

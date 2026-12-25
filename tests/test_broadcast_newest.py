@@ -268,6 +268,43 @@ def test_a_silent_satellite_is_not_brought_back_by_an_older_daily_word(engine):
     assert engine.status(last)["I011"]["value"] == "in service"   # this one is news
 
 
+def test_a_silent_satellite_is_not_brought_back_by_yesterdays_file_alone(engine):
+    """R17 on 15 Dec: with today's hourly file unread, a message 44 hours old counted as within a day of the newest."""
+    others = lambda day, hours: hourly("I09", at(day, 0), hours)
+    engine.files = {(HOURLY, YESTERDAY): navigation(*others(23, 24), *hourly("I11", at(23, 0), 2)),
+                    (HOURLY, TODAY): navigation(*others(24, 21))}
+    last = sent(engine)   # I11 was last heard at 01:00 on the 23rd, 45 hours ago
+    assert "I011" not in last[0]
+    del engine.files[HOURLY, TODAY]
+    engine.files[REALTIME, TODAY] = navigation(*hourly("C10", at(24, 0), 21))
+    live._files.clear()
+    assert "I011" not in engine.status(last)
+
+
+def test_a_satellite_heard_only_in_unclear_words_keeps_its_last_reading(engine):
+    """R30 on 11 and 19 Dec: heard up to the hour, each time as a 1 that the file does not explain."""
+    engine.daily["R747"] = 1
+    engine.files = {(HOURLY, YESTERDAY): navigation(*hourly("R02", at(23, 0), 24, health=4)),
+                    (HOURLY, TODAY): navigation(record("R02", at(24, 0), 4))}
+    engine.now = NOW - timedelta(hours=20)
+    last = sent(engine)
+    engine.now = NOW + timedelta(minutes=110)   # just over 24 hours after that reading
+    engine.files = {(HOURLY, YESTERDAY): navigation(*hourly("R02", at(23, 0), 24, health=1)),
+                    (HOURLY, TODAY): navigation(*hourly("R02", at(24, 0), 24, health=1))}
+    live._files.clear()
+    assert engine.status(last)["R747"]["value"] == "not usable"
+
+
+@pytest.mark.parametrize("health", [0, 1])
+def test_a_satellite_heard_since_the_daily_file_loses_only_the_note_that_it_was_missing(health):
+    """Clear or unclear words alike: it was heard. That it has no orbit record is still true."""
+    heard = {"statuses": {"R02": {"health": health or None, "word": health, "accuracy_m": None, "file": "f", "sha256": "s",
+                                  "newest": at(24, 20)}}, "judged": ["R"]}
+    notes = [data.with_broadcast({"satellites": [{"signal_id": "R02", "note": note}]}, heard)["satellites"][0].get("note")
+             for note in (data.NOT_IN_FILE, "no orbit record")]
+    assert notes == [None, "no orbit record"]
+
+
 def test_a_reading_of_the_last_day_stands_when_the_hourly_file_misses_the_satellite(engine):
     """BKG's hourly file had no message of NavIC's I10 from 23 Dec 22:00 to 25 Dec 02:00; the real-time file had."""
     engine.files = {(HOURLY, YESTERDAY): full_day(23), (HOURLY, TODAY): full_day(24)}

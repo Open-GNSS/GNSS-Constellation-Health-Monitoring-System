@@ -60,6 +60,9 @@ def orbit_gap():
     return with_broadcast(payload, broadcast_live.statuses()) if payload else {}
 
 
+NOT_IN_FILE = "not in the day's broadcast file"   # as scripts/orbit_record_gap.py writes it and ui/orbit_age.py matches
+
+
 def with_broadcast(payload, live):
     """The payload with each satellite's broadcast health from the newest message we have. The page and the status
     engine (scripts/almanac_status.py) both read it here, so they cannot differ. `live` is
@@ -76,6 +79,8 @@ def with_broadcast(payload, live):
         row = dict(row)
         signal_id = row.get("signal_id") or " "
         letter, status = signal_id[0], live["statuses"].get(signal_id)
+        if status and row.get("note") == NOT_IN_FILE:   # heard since, so not missing
+            del row["note"]
         if (status and status["health"] is not None) or letter in live["judged"]:
             status = status or {}
             at = status.get("newest")
@@ -86,13 +91,11 @@ def with_broadcast(payload, live):
                        broadcast_file=status.get("file"), broadcast_sha256=status.get("sha256"),
                        health_word=status.get("word"))
             if not status:
-                row["note"] = "not in the day's broadcast file"   # the words ui/orbit_age.py matches
+                row["note"] = NOT_IN_FILE
             toc = status.get("newest")
             source[letter] = BROADCAST_REALTIME_SOURCE[0]
         else:
             row["health_from"] = "daily"
-            if status:   # heard, so not missing, whatever the daily file lacks
-                row.pop("note", None)
             if letter == "R" and row.get("health") is not None:   # the daily file gives the word without its second bit
                 health, clear = glonass_word(row["health"])
                 row["health"] = health if clear else None
