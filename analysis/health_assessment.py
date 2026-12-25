@@ -407,7 +407,7 @@ def assess_satellite_health_with_drift(sat_name, sat_df, maneuver_events, inc_to
     if pattern_held_until is not None:
         uniformity_score, uniformity_cov = None, None
     
-    if 'LonDrift_deg_per_day' in sat_df.columns:
+    if 'LonDrift_deg_per_day' in sat_df.columns and pd.notna(sat_df['LonDrift_deg_per_day'].iloc[-1]):
         current_drift = sat_df['LonDrift_deg_per_day'].iloc[-1]  # Use instantaneous (latest) drift
         std_drift = sat_df['LonDrift_deg_per_day'].std()
         mean_drift = sat_df['LonDrift_deg_per_day'].mean()

@@ -4,26 +4,40 @@ Handles longitudinal drift calculations and drift health assessment
 """
 
 import numpy as np
+from sgp4.api import Satrec
 
 from analysis import score_rules
 from config.config import GEOSYNC_MEAN_MOTION
 
 
-def calculate_longitudinal_drift(mean_motion):
+def calculate_longitudinal_drift(line1, line2):
     """
-    Calculate longitudinal drift in degrees per day.
-    
+    How fast a satellite's mean longitude changes at its orbit record, in degrees per day (east positive).
+
+    Mean longitude is RAAN + argument of perigee + mean anomaly - Greenwich sidereal time (analysis/burn_context.py).
+    SGP4 moves the record's own elements one hour on, so the turning of the node and perigee under the Earth's
+    flattening, the Moon and the Sun is in the answer; turns a day alone leave it out and read a geostationary
+    satellite about 0.007 degrees a day too far west.
+
+    One record is enough, so nothing is fitted across a manoeuvre or a gap. Measured on a year of records of 25
+    satellites (25 Dec 2026): as close to the next days' longitude as the best straight line through several records,
+    and far closer in the 3 days after a manoeuvre.
+
     Parameters:
     -----------
-    mean_motion : float
-        Mean motion in revolutions/day from TLE
-    
-    Returns:
-    --------
-    float : Longitudinal drift in degrees/day
-            Positive = Eastward drift, Negative = Westward drift
+    line1, line2 : str
+        The two lines of the record's element set. NaN is returned when either is missing or SGP4 cannot use them.
     """
-    return (mean_motion - GEOSYNC_MEAN_MOTION) * 360
+    if not (isinstance(line1, str) and isinstance(line2, str) and line1 and line2):
+        return np.nan
+    satellite = Satrec.twoline2rv(line1, line2)
+    angles = []
+    for minutes in (0, 60):   # an hour, not a day: under one turn in any orbit, so the angle never wraps unseen
+        if satellite.sgp4_tsince(minutes)[0]:   # SGP4 cannot place it: damaged lines, or an orbit that has come down
+            return np.nan
+        angles.append(satellite.Om + satellite.om + satellite.mm)
+    in_an_hour = np.degrees(angles[1] - angles[0]) % 360
+    return float(in_an_hour * 24 - GEOSYNC_MEAN_MOTION * 360)   # less the Earth's own rotation in a day
 
 
 def assess_drift_health(drift_deg_per_day, sat_type,

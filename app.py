@@ -608,7 +608,8 @@ def load_orbit_history_as_dataframes(constellation_key: str, sat_dict: dict) -> 
         # Calculate longitudinal drift
         if 'MEAN_MOTION' in df.columns:
             df['MEAN_MOTION'] = df['MEAN_MOTION'].astype(float)
-            df['LonDrift_deg_per_day'] = calculate_longitudinal_drift(df['MEAN_MOTION'])
+        if {'TLE_LINE1', 'TLE_LINE2'} <= set(df.columns):
+            df['LonDrift_deg_per_day'] = [calculate_longitudinal_drift(a, b) for a, b in zip(df['TLE_LINE1'], df['TLE_LINE2'])]
         
         # Classify satellite type
         df['type'] = df['INCLINATION'].apply(
