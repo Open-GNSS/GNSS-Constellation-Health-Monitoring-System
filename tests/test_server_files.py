@@ -28,6 +28,7 @@ def test_update_script_stays_out_of_root_write_paths_and_uses_only_allowed_comma
         'sudo -n /usr/bin/systemctl stop "opengnss-dashboard@$live"',
         'sudo -n /usr/bin/systemctl stop "opengnss-dashboard@$1"',
         'sudo -n /usr/bin/systemctl reload "opengnss-dashboard@$1"',
+        'sudo -n /usr/bin/systemctl reload "opengnss-dashboard@$copy"',
         "sudo -n /usr/bin/systemctl restart opengnss-console",
     }
 
@@ -94,8 +95,11 @@ def test_a_new_copy_may_take_its_time_and_leaves_visitors_the_processor():
 
     assert started.startswith(visitors + "systemctl set-property --runtime %n CPUQuota=; else ")   # never on visitors' copy
     assert started.endswith("CPUQuota=10%%; fi || true")   # a limit that cannot be set never stops a copy from starting
-    # The switch only takes it away, and says so if it cannot (the command's own result is the reload's)
-    assert reloaded.startswith(visitors) and "CPUQuota=; else " in reloaded and "%%" not in reloaded and "true" not in reloaded
+    assert reloaded.endswith("; exec systemctl set-property --runtime %n CPUQuota=")   # any reload takes it away, or fails
+    update, move = ((ROOT / "server" / script).read_text() for script in ("update.sh", "copies.sh"))   # and before the switch
+    lifted = update.index('systemctl reload "opengnss-dashboard@$copy" || return "$NOT_READY"')
+    assert update.index("scripts/open_pages.py", update.index("start_copy() {")) < lifted < update.index("\nstop_copy() {")
+    assert re.search(r'--beside "\$ONE_URL" \\\n +&& systemctl reload opengnss-dashboard@a \\\n +&& as_deploy ln', move)
     for script in ("update.sh", "copies.sh"):   # open_pages.py knows how long; only the undo, which cannot wait, is shorter
         assert re.findall(r"--page-timeout \S+", (ROOT / "server" / script).read_text()) == ["--page-timeout 30"] * (script == "copies.sh")
     assert "OnUnitInactiveSec=5min" in (ROOT / "server/opengnss-update.timer").read_text()
@@ -117,7 +121,7 @@ def test_a_copy_no_visitor_is_on_goes_first_when_memory_runs_out():
 
     assert "OOMScoreAdjust=-500" in unit and "Type=exec" in unit   # exec: the process is its own user's before its score is written
     started, reloaded = (re.search(rf"^{line}=\+/bin/sh -c '(.*)'$", unit, re.M)[1] for line in ("ExecStartPost", "ExecReload"))
-    assert "else echo 0 >/proc/${MAINPID}/oom_score_adj" in started and "then echo -500 >/proc/${MAINPID}/oom_score_adj; " in reloaded
+    assert "else echo 0 >/proc/${MAINPID}/oom_score_adj" in started and "|| score=-500; echo $$score >" in reloaded
     text = (ROOT / "server/update.sh").read_text()
     assert text.index('swap_link "$(socket_of "$spare")" "$LIVE_LINK"') < text.index('\n    settle "$spare"\n    settle "$live"\n')
     assert text.index('\nsettle "$live"') < text.index("git fetch")   # a missed one is put right by the next run

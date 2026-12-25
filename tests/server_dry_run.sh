@@ -119,7 +119,10 @@ if [ "$2" = before ]; then
 
     step "an update; a page left open stays on the copy it was opened on"
     systemd-run -q --collect --unit=reader "$APP/current/.venv/bin/python" /src/tests/dry_run_visitor.py read; sleep 3
-    one=$(version 1); update || fail "update exited non-zero"
+    one=$(version 1)
+    while sleep 0.05; do if [ "$(live)" = b ] && [ "$(limit b)" != infinity ]; then echo limited; fi; done > /tmp/limited & watcher=$!
+    update || fail "update exited non-zero"; kill "$watcher"
+    check "visitors never got a copy with a processor limit" test ! -s /tmp/limited
     check "new visitors get version 1" test "$(served) $(live)" = "version 1 b"
     check "every page was opened first" bash -c 'for page in home overview station_keeping geometry news master_map world_map library; do grep -q "OK: $page " /tmp/update.log || exit 1; done'
     check "the open page is still connected" systemctl is-active -q reader

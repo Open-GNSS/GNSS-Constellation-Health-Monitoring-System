@@ -132,8 +132,8 @@ async def open_all(address, page_timeout, home_only=False):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("address")
-    parser.add_argument("--page-timeout", type=int, default=900,
-                        help="seconds allowed for one page (default: 900; nobody waits for a page opened here)")
+    parser.add_argument("--page-timeout", type=int, default=1800,
+                        help="seconds allowed for one page (default: 1800; nobody waits for a page opened here)")
     parser.add_argument("--home-only", action="store_true")
     parser.add_argument("--beside", metavar="ADDRESS", help="the copy visitors are on: fail with 3 if Home lost a score it has")
     asked = parser.parse_args()
