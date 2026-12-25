@@ -19,7 +19,7 @@ from ui import system_summary
 def _usable_loss(measured):
     kept = measured.get("kept_score")
     if kept is None:
-        _, kept, _ = system_summary.score_from(measured.get("score_parts") or [])
+        kept = system_summary.score_from(measured.get("score_parts") or [])[1]
     usable = measured.get("usable")
     if kept is None or not usable or usable[1] <= 0:
         return None
@@ -31,6 +31,9 @@ def losses(measured):
     lost = [(key, weight * (100 - rate)) for key, rate, weight in measured["score_parts"]]
     if (usable_lost := _usable_loss(measured)) is not None:
         lost.append(("usable", usable_lost))
+    kept = (measured.get("dependability") or (None,))[0]
+    if kept is not None and measured.get("health") is not None:
+        lost.append(("dependability", measured["health"] * (1 - kept / 100)))
     return sorted(lost, key=lambda kv: -kv[1])
 
 
@@ -62,6 +65,9 @@ def title(measured, confirm=()):
         marked = of - n - silent
         failing = (ns.FAIL_BOTH if marked and silent else ns.FAIL_SILENT if silent else ns.FAIL_MARKED).format(
             marked=marked, silent=silent, of=of)
+    elif worst[0] == "dependability":
+        in_use = [sat for sat in measured["sats"] if almanac_status.counts_in_service(sat)]
+        failing = ns.FAIL_DEPENDS.format(n=sum(sat.get("dependability") is not None and sat["dependability"] < 100 for sat in in_use), of=len(in_use))
     elif (kind, worst[0]) == ("plane", "station"):   # every one the funnel shows out, not only those its spacing judges
         inside = [sat for sat in measured["sats"] if almanac_status.inside(sat.get("operating_status"))]
         why = Counter(_off_plane(sat) for sat in inside if sat["state"] == palette.SLOT_OFF)
@@ -80,8 +86,8 @@ def one_more(measured, key):
     n, of = measured[key]
     parts = [(k, min(100.0, rate + 100 / of) if k == key else rate, weight)
              for k, rate, weight in measured["score_parts"]]
-    score, kept, usable_part = system_summary.score_from(parts, measured.get("usable"))
-    return {**measured, "score": score, "kept_score": kept, "usable_part": usable_part, "score_parts": parts}
+    score, kept, usable_part, health = system_summary.score_from(parts, measured.get("usable"), measured.get("dependability"))
+    return {**measured, "score": score, "kept_score": kept, "usable_part": usable_part, "health": health, "score_parts": parts}
 
 
 def _headline(scenario, line):
@@ -183,7 +189,8 @@ def verdict(measured, header_html, funnel_html="", confirm=()):
     judges = f' {ns.STATION_JUDGES.format(n=of - n, of=of)}' if by_plane and lost[0] == "station" else ""
     if lost[0] == "station" and (waiting := _to_confirm(measured, confirm)):
         judges = f' {ns.CONFIRM_JUDGES.format(names=escape(", ".join(waiting)))}'
-    why = (f'<span class="nut-line">The {ns.MEASURE_NAMES[lost[0]].lower()} check{term} costs the most today: '
+    what = ns.MEASURE_NAMES[lost[0]] if lost[0] == "dependability" else f"The {ns.MEASURE_NAMES[lost[0]].lower()} check"
+    why = (f'<span class="nut-line">{what}{term} costs the most today: '
            f'<mark class="warn">{lost[1]:.1f} points</mark> of 100.{judges}</span>') if lost[1] > 0 else ""
     what_ifs = nutshell.what_if(f"nut_health_{measured['name']}", options)
     finding = (f'<div class="nut-finding">{icons.mask("info-circle")}<div><b>{escape(title(measured, confirm))}</b>{why}</div></div>')
@@ -201,7 +208,8 @@ def method(measured):
     summary_words = " · ".join(f"{ns.MEASURE_NAMES[k].lower()} {w:.0%}" for k, _, w in measured.get("score_parts") or [])
     weights = "".join(f'<span class="{WEIGHT_TONES.get(k, "idle")}" style="flex:{w}">{escape(ns.MEASURE_NAMES[k])}'
                       f'<small>{w:.0%}</small></span>' for k, _, w in measured.get("score_parts") or [])
-    steps = [f'<div>{escape(ns.WHY_WEIGHTS[mission].format(design=design))}</div>'
+    steps = [f'<div>{escape(ns.SCORE_MEANS)}</div>',
+             f'<div>{escape(ns.WHY_WEIGHTS[mission].format(design=design))}</div>'
              f'<div class="wbar" role="img" aria-label="Weights: {escape(summary_words, quote=True)}">{weights}</div>',
              f'<div>What each check asks of a {escape(system)} satellite:</div><dl class="nut-kv">{_asks(measured)}</dl>',
              '<div>What the score takes for granted:</div><ul class="nut-limits">'

@@ -5,6 +5,7 @@ one helps, a picture; a definition alone is not enough. Example values in a tool
 """
 from evidence.settings import ORBIT_DATA_URL
 from ui import palette
+from ui.overview_settings import SCORE_WHY
 
 METHOD_BUTTON = "Show the method"
 METHOD_HINT = "· how we get this number"
@@ -43,10 +44,14 @@ CONFIRM_JUDGES = "It does not pass {names}: slot to confirm (kept steadily off t
 FAIL_MARKED = "its operator marks {marked} of {of} not usable"
 FAIL_SILENT = "{silent} of {of} satellites are silent: no navigation message"
 FAIL_BOTH = FAIL_MARKED + " and {silent} are silent: no navigation message"
+FAIL_DEPENDS = "{n} of its {of} satellites in use are ageing, and others cannot fully cover for them"
 # Under the finding, by plane: the station check judges fewer satellites than are out of position, so it says which.
 STATION_JUDGES = "It judges only the {of} whose spacing is measured: {n} do not pass."
 MEASURE_NAMES = {"clock": "Clock", "station": "Station", "orbit": "Orbit", "care": "Burns",
-                 "usable": "In service"}
+                 "usable": "In service", "dependability": "Dependability"}
+# How the two parts make the one number, first under the method.
+SCORE_MEANS = (SCORE_WHY + " Health is the checks below, times the share of its satellites in use. Dependability is that "
+               "of every satellite in use, multiplied together; one whose dependability has no data is left out and counted.")
 # What each check asks of a satellite, said exactly ("slot" and "plane" as above). ui/limits.py holds the numbers.
 ASKS = {"slot": {"clock": "each clock message lands within {clock_ns:.0f} ns, {clock_m:.0f} m of range, of what the one before predicted",
                  "station": "it is at its assigned longitude: within ±{geo:g}° for a geostationary satellite, ±{tilted:g}° for the "

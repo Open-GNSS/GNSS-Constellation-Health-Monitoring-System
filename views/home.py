@@ -133,7 +133,7 @@ def _how_scored(system, index):
               else "None could be read today, so there is no score. " if not used
               else f"From {used} of {len(weights)} today: {reveal.count(len(weights) - used, 'measure')} could not be read, so the others "
                    "count for its share. ")
-        + usable_note
+        + usable_note + (f" {said} " if (said := three_measures.score_words(system)) else "")
         + "Why these weights: Need help reading this page?"), key=f"score_{index}")
 
 
@@ -217,7 +217,7 @@ def _heat(system, index):
         flagged = sat.get("broadcast") in ("ok", "bad")
         if flagged and sat["state"] == palette.SLOT_UNKNOWN:
             return state[None], _unjudged(sat)[1]
-        agree = (sat["broadcast"] == "ok") == sat["ok"] if flagged else None
+        agree = (sat["broadcast"] == "ok") == sat["placed"] if flagged else None
         return state[agree], matched[agree]
     rows.append(row(match, [flag_match(sat) for sat in sats]))
     head = (f'<div class="sg-l small muted">Check</div><div class="sg-n small muted">Pass</div>'
@@ -279,7 +279,8 @@ def _row(system, unread=None, index=0, steps="", sentence="", waited=False):
     key = "".join(f'<span><i class="{kind}"></i>{_explained(meaning)}</span>' for kind, meaning, _ in split)
     # the face's one sentence: the constellation's own next-step line (a sentence written for people), else its first note
     teaser = sentence or (notes[0] if notes else "")
-    satellites = [calm.row("Key health attributes", _heat(system, index), value_html=True, row_class="calm-list-wide")]
+    satellites = [calm.row("Score", said)] if (said := three_measures.score_words(system)) else []
+    satellites += [calm.row("Key health attributes", _heat(system, index), value_html=True, row_class="calm-list-wide")]
     if record := three_measures.record_line(name):
         satellites.insert(0, calm.row("Record", record, value_html=True))
     if chips:

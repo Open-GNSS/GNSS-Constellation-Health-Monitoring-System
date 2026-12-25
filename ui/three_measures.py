@@ -46,10 +46,24 @@ def _usable(summary):
     return None
 
 
+def score_words(summary):
+    """The one number opened: "Health 41.5 × dependability 63.0% = 26. Dependability is not known for 1 of the 4 in use."
+    "" with no score."""
+    if summary.get("health") is None:
+        return ""
+    product, known, of = summary["dependability"]
+    if product is None:
+        return f"Health alone, {summary['health']:.1f}: " + (
+            f"dependability has no data for any of the {of} in use." if of else "no satellite is in use.")
+    left_out = f" Dependability is not known for {of - known} of the {of} in use." if known < of else ""
+    return f"Health {summary['health']:.1f} × dependability {product:.1f}% = {summary['score']}.{left_out}"
+
+
 def score_sum(summary, total=True):
     """The score opened into its parts, so it can be checked: one bar of 100 cut into each attribute's share (its
-    weight for the constellation's mission), each share filled as far as its pass rate, so the filled length is the
-    score; under it each attribute's pass rate × weight = its points, adding up to the score. Home's open card and the
+    weight for the constellation's mission), each share filled as far as its pass rate; under it each attribute's pass
+    rate × weight × the share in use × the dependability of those in use = its points, adding up to the score, then
+    health × dependability in one line. Home's open card and the
     constellation's own page show the same; the page leaves out the total (total=False), its header shows the score."""
     score, rates = summary["score"], summary["score_parts"]
     if score is None:
@@ -57,7 +71,8 @@ def score_sum(summary, total=True):
     names = dict(MEASURES)
     mission = limits.MISSION.get(systems.system_of(summary["name"]), "global")
     usable = _usable(summary)
-    factor = usable[2] if usable else 1.0
+    kept = (summary.get("dependability") or (None,))[0]
+    factor = (usable[2] if usable else 1.0) * (1.0 if kept is None else kept / 100)
     scored = [(key, rate, weight, rate * weight * factor) for key, rate, weight in rates]
     # read aloud in full; on the page the bar says it: each part's name over it, its points under it
     words = ", ".join(f"{names[key]} {rate:.0f}% of its {weight:.0%} share: {points:.1f} points"
@@ -69,6 +84,8 @@ def score_sum(summary, total=True):
     if usable:
         ok, judged, share = usable
         words += f"; {USABLE_LABEL}: {USABLE_COUNT.format(ok=ok, judged=judged)}, factor {share:.2f}"
+    if said := score_words(summary):
+        words += f"; {said}"
     # each part as wide as its weight, its weight said over it; filled as far as its pass rate; the points it adds under
     points = _whole_points([(key, rate * factor, weight) for key, rate, weight in rates], score)
     parts = "".join(
@@ -87,7 +104,8 @@ def score_sum(summary, total=True):
     total_html = (f'<span class="ss-eq" aria-hidden="true">=</span><div class="ss-total {surfaces.band(score)}" '
                   f'aria-hidden="true"><b class="num">{score}</b><small>/100</small></div>') if total else ""
     return (f'<div class="ssum-wrap" role="img" aria-label="{escape(words)}">{key}<div class="ssum">'
-            f'<div class="ssum-bar" aria-hidden="true">{parts}</div>{usable_html}{total_html}</div></div>')
+            f'<div class="ssum-bar" aria-hidden="true">{parts}</div>{usable_html}{total_html}</div>'
+            + (f'<div class="ssum-usable small">{escape(said)}</div>' if said else "") + "</div>")
 
 
 PARTS_WORDS = "{system}'s score counts every satellite of its parts once, so it sits between their own scores"

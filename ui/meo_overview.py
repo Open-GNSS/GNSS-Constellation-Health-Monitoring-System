@@ -193,14 +193,15 @@ def _strip(members, scored=None):
     sats = []
     for row in members:
         state, words, _ = state_of(row)
-        read = (scored or {}).get(row["name"]) or {"score": row["score"], "by": "orbit"}
+        read = (scored or {}).get(row["name"]) or {"score": row["score"], "status": ""}
         score = None if read["score"] is None else round(read["score"], 1)   # as printed, so the colour agrees with it
-        tone = surfaces.band(score) if score is not None else "idle"
-        said = "no score" if score is None else f"{score:.1f}, {read['by']}"
+        out = surfaces.status_out(read["status"])   # said first, and hollow whatever its score
+        tone = "bad" if out else surfaces.band(score) if score is not None else "idle"
+        said = "no score" if score is None else f"{score:.1f}"
         sats.append({"name": row["name"], "label": row["signal_id"], "u": row["u"], "slot_at": row["slot_at"],
-                     "tone": tone, "filled": read["by"] not in ("out of service", "silent") and score is not None, "dashed": score is None,
-                     "score": said, "orbit": f"slot {row['slot'] or 'none'}: {words}",
-                     "title": f"{row['name']} ({row['signal_id']}), slot {row['slot'] or 'none'}: {words}; score {said}"})
+                     "tone": tone, "filled": not out and score is not None, "dashed": score is None and not out,
+                     "status": out, "score": said, "orbit": f"slot {row['slot'] or 'none'}: {words}",
+                     "title": f"{row['name']} ({row['signal_id']}){', ' * bool(out)}{out}, slot {row['slot'] or 'none'}: {words}; score {said}"})
     return surfaces.picture(plane_strip(sats))
 
 
@@ -217,11 +218,18 @@ def _outside(rows):
     return sum(bool(checks) for checks in over), [PART_TERMS[LABELS[m]] for m in LABELS if any(m in c for c in over)]
 
 
-def _counts(members, operating=None):
+def _statuses(members, operating, scored):
+    """{satellite: its operating status}, "unknown" for one that is silent, whatever its operator's list still says: so it
+    is counted among its plane's satellites and never in step, as in the health section. scored: the summary's readings."""
+    return {row["name"]: "unknown" if ((scored or {}).get(row["name"]) or {}).get("status") == "silent"
+            else ((operating or {}).get(row["name"]) or {}).get("value") for row in members}
+
+
+def _counts(members, operating=None, scored=None):
     """(in step, of how many, (outside a limit, which checks)) among one plane's satellites. In step and its
     denominator follow ui/almanac_status.py, as the health header's count does: in step only when in service, out of
     those in service, not usable or with no status. `operating`: the summary's {satellite: {"value": status}}."""
-    status = {row["name"]: ((operating or {}).get(row["name"]) or {}).get("value") for row in members}
+    status = _statuses(members, operating, scored)
     in_step = sum(almanac_status.placed(status[row["name"]], state_of(row)[0] == palette.SLOT_IN) for row in members)
     return in_step, sum(almanac_status.inside(status[row["name"]]) for row in members), _outside(members)
 
@@ -248,7 +256,7 @@ def _against(value, limit):
 def _plane_card(plane, members, drift, scored=None, operating=None):
     """One plane, plane-level only: its strip (scored: as _strip), how many in step (of the satellites counted:
     _counts) and outside a limit (and which), and its drift."""
-    in_step, counted, (outside, which) = _counts(members, operating)
+    in_step, counted, (outside, which) = _counts(members, operating, scored)
     facts = [_fact("Outside a limit", f"{outside} · {', '.join(which)}" if outside else "none",
                    "warn" if outside else "ok", plane)]
     if plane in NOT_PLANES:   # not a plane of slots: no strip, nothing to be in step with or drift from
@@ -256,7 +264,7 @@ def _plane_card(plane, members, drift, scored=None, operating=None):
                      '<span>No plane or slot given yet: nothing to score it against</span>')
         return surfaces.raised(f'<div class="facts">{"".join(facts)}</div>',
                                title=f"{NOT_PLANES[plane]} · {len(members)}")
-    status = {row["name"]: ((operating or {}).get(row["name"]) or {}).get("value") for row in members}
+    status = _statuses(members, operating, scored)
     # short of the count for a known reason: out of step, or in step but its operator's status keeps it out (not grey)
     out_of_step = any(state_of(row)[0] == palette.SLOT_OFF or (
         state_of(row)[0] == palette.SLOT_IN and almanac_status.inside(status[row["name"]])
@@ -297,7 +305,7 @@ def page(name, result, measured, verdict, funnel_html="", notices=None, notice_p
     else:
         for plane, members in planes.items():
             line = reveal.count(len(members), "satellite") + ("" if plane in NOT_PLANES
-                                                             else " · {} of {} in step".format(*_counts(members, measured.get("operating"))[:2]))
+                                                             else " · {} of {} in step".format(*_counts(members, measured.get("operating"), scored)[:2]))
             surfaces.show(surfaces.group_head(NOT_PLANES.get(plane, f"Plane {plane}"), line)
                           + f'<div class="calm-grid sat-grid" style="--calm-min:250px">'
                             f'{"".join(shown[row["name"]][0] for row in members)}</div>')
