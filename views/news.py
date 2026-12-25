@@ -61,7 +61,7 @@ else:
     told = news.told(filtered)   # grouped once, so each impact's count adds up to the total
     told_all = len(told)
     surfaces.show(f'<p class="news-topline"><span class="num">{len(filtered)}</span> news items in '
-                  f'<span class="num">{told_all}</span> {"story" if told_all == 1 else "stories"} for {escape(scope)} · '
+                  f'<span class="num">{told_all}</span> {"story" if told_all == 1 else "stories"} for {escape(shell.systems.system_of(scope))} · '
                   f'{new_words}</p>')
     surfaces.show(news.impact_tiles_html(told))
 

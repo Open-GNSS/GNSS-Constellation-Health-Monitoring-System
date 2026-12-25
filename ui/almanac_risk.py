@@ -135,7 +135,7 @@ def _launch_line(checks):
         return f"{line}, checked against SATCAT."
     unlisted = sum(1 for check in checks if check == "not checked: no registry launch date")
     if not agreed and not differ and not unlisted:
-        return f"{line}; SATCAT has none of them to check."
+        return f"{line}; SATCAT gave none of them to check."
     parts = [f"{agreed} of {len(checks)} checked against SATCAT"]
     if differ:
         parts.append(f"{differ} disagree with SATCAT")

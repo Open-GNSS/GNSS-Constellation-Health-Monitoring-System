@@ -76,13 +76,6 @@ jobs:
         continue-on-error: true   # words only: the proposal goes ahead with the report as it was
         run: python scripts/describe_table_changes.py --report "$RUNNER_TEMP/registry-changes.md"
 
-      - name: Run the tests on the new tables
-        id: tests
-        if: steps.tables.outputs.changed == 'true'
-        # A new signal ID that is neither tracked nor explained (tests/test_registry_coverage.py) must show up in a
-        # proposal, not stop one: that test runs in the proposal's own Tests job below and blocks only its merge.
-        run: python -m pytest -q -m "not coverage_gate"
-
       - name: Open or update the proposal
         id: propose
         if: steps.tables.outputs.changed == 'true'
@@ -105,6 +98,14 @@ jobs:
           # its result shows on the pull request, and the admin page merges only once it has passed.
           gh workflow run tests.yml --ref registry-update
 
+      - name: Run the tests on the new tables
+        id: tests
+        if: steps.tables.outputs.changed == 'true'
+        # After the proposal, so a failing test shows on it instead of hiding it. The proposal's own Tests job blocks its
+        # merge; this step makes a failure fail the run, which emails. A new signal ID that is neither tracked nor
+        # explained (coverage_gate) is what a proposal is for: it blocks the merge there, and does not fail the run here.
+        run: python -m pytest -q -m "not coverage_gate"
+
       - name: Add this run's line to the run log
         if: always()
         working-directory: archive
@@ -113,7 +114,7 @@ jobs:
           RESULT: ${{ job.status }}
           CHANGED: >-
             ${{ job.status != 'success' && (steps.build.outcome == 'failure' && 'failed at: rebuilding the tables'
-            || steps.tests.outcome == 'failure' && 'failed at: the tests on the new tables'
+            || steps.tests.outcome == 'failure' && 'tables changed, proposal opened or updated; its tests failed'
             || steps.propose.outcome == 'failure' && 'failed at: opening the proposal'
             || steps.build.outcome == 'skipped' && 'failed at: checking out or installing'
             || 'failed at a step not named here: see the run on GitHub')

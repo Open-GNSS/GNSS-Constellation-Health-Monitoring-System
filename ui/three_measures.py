@@ -14,7 +14,7 @@ from ui.overview_settings import PART_TERMS, STATE_CLASS, TILE_CHECKS
 # (key in ui.system_summary's counts, the words on the page), in the order shown everywhere.
 MEASURES = [("orbit", "Orbit kept"), ("station", "Station held"), ("clock", "Clock steady"), ("care", "Burn record")]
 # The table's columns: (heading, one plain line), by how the constellation is judged.
-STATION_LINE = {"slot": "in its slot and not drifting", "plane": "in step with its plane"}
+STATION_LINE = {"slot": "in its slot", "plane": "in step with its plane"}
 FLAG = {"ok": ("healthy", "ok"), "bad": ("unhealthy", "bad"), "silent": ("silent: no navigation message", "bad"),
         None: ("not read", "idle")}
 UNCLEAR = "heard, its health not clear"
@@ -155,7 +155,7 @@ def header(summary, healthy, total, words, meta_html="", official_html="", with_
     part = systems.part_name(summary["name"])   # on one part's page the score names the part, never the whole
     score = summary["score"]
     band = surfaces.band(score) if score is not None else "idle"
-    flag = _chip("says healthy", summary["flagged_healthy"], summary["checked"])
+    flag = _chip("broadcasts healthy", summary["flagged_healthy"], summary["checked"])
     label = f"{part} score" if part else "score"
     words = almanac_status.count_words(summary, words)
     return (f'<div class="ovh"><div class="ovh-score {band}" role="img" aria-label="{escape(label)} '

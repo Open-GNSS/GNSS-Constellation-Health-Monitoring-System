@@ -47,7 +47,7 @@ def test_a_cards_states_ring_its_score_and_are_counted_in_words_beside_each_mark
     assert ring.startswith("var(--ok) 0.0deg") and "var(--warn)" in ring
     # the same counts in words, each beside its mark, so colour is never the only sign; none a link in the head.
     # The parts are the bar's (18 Dec): a set-aside satellite is in its operating status's part, named as a reason
-    assert re.search(r'<span><i class="ok"></i>\d+ (in service, )?healthy and in place</span>', head)
+    assert re.search(r'<span><i class="ok"></i>\d+ of \d+ (in service, )?healthy and in place</span>', head)
     assert re.search(r'<span><i class="warn"></i>\d+ (in service, )?not counted healthy: [^<]*\d set aside', head)
     assert 'class="bad"' not in head and "how-link" not in head
     # opened, each state's words open their own explanation in "Need help reading this page?"
@@ -351,8 +351,8 @@ def test_a_satellite_is_judged_on_orbit_station_and_clock_and_not_judged_where_n
         if sat["group"] == "set aside":
             assert sat["orbit"] is None and sat["station"] is None   # nothing scored: not judged, not failed
             continue
-        tilt, drift = sat["parts"]["Inclination"], sat["parts"]["Drift"]
-        assert sat["orbit"] == (tilt >= 80) and sat["station"] == (drift >= 80 and sat["state"] == palette.SLOT_IN)
+        tilt = sat["parts"]["Inclination"]
+        assert sat["orbit"] == (tilt >= 80) and sat["station"] == {palette.SLOT_IN: True, palette.SLOT_OFF: False}.get(sat["state"])
     judged = [sat for sat in system["sats"] if sat["orbit"] is not None]
     assert system["orbit"] == (sum(sat["orbit"] for sat in judged), len(judged)) and len(judged) == 6   # IRNSS-1F drops out, see above
     assert system_summary.summary("NavIC", result)["clock"] == (0, 0)   # no broadcast check: no clock judged
@@ -407,7 +407,7 @@ def test_a_constellations_own_page_declares_the_three_measures_and_each_tile_car
 
         strip = next(body for body in bodies if 'class="ovh"' in body)   # the header declares the measures in its sum
         assert re.search(r"Orbit kept \d+% of its", strip) and re.search(r"Station held \d+% of its", strip)
-        assert "says healthy: not read" in strip   # no broadcast check in tests
+        assert "broadcasts healthy: not read" in strip   # no broadcast check in tests
         page = "".join(bodies)
         counted = int(HEADLINE.search(strip).group(1).split(" of ")[1])
         if name == "NavIC":   # Galileo opens on its planes, without tiles
@@ -731,11 +731,11 @@ def test_a_satellite_not_counted_healthy_is_counted_under_the_first_reason_that_
     assert home._reason(sat(score=None, broadcast=None, status=None))[1] == "no score"
 
     # the face: one amber mark, its reasons after it in words, largest first (18 Dec: one mark, one meaning)
-    system = {"name": "Test", "almanac_read": True, "settling": {},
+    system = {"name": "Test", "almanac_read": True, "settling": {}, "total": 4,
               "sats": [sat(state=palette.SLOT_OFF, parts={**plane, "spacing": 90.0})] * 2 + [sat(broadcast="bad")]
               + [{**sat(), "ok": True}]}
     assert home._counted(system, home._split(system)) == (
-        '<span><i class="ok"></i>1 in service, healthy and in place</span>'
+        '<span><i class="ok"></i>1 of 4 in service, healthy and in place</span>'
         '<span><i class="warn"></i>3 in service, not counted healthy: 2 out of step, 1 flagged unhealthy</span>')
 
 
@@ -746,16 +746,3 @@ def test_the_not_counted_healthy_card_says_each_rule_as_the_code_applies_it():
     card = dict(next(item[1] for item in measured if isinstance(item, tuple) and item[0] == "In service, not counted healthy"))
     assert "Not usable" not in card   # its own part now, with its own mark (18 Dec)
     assert "where it should be" not in card["Score under 80"] and "graveyard" in card["Set aside"]
-
-
-def test_a_satellite_inside_its_deadband_that_fails_on_drift_is_not_said_to_have_left_its_station():
-    """24 Dec: BeiDou-3 G1 and QZS-3, inside their deadbands, read "has left its station"."""
-    from ui import home_settings, palette
-    inside = {"name": "BeiDou-3 G1", "group": "GEO", "score": 81, "state": palette.SLOT_IN, "ok": False, "station": False,
-              "orbit": True, "clock_steady": None, "care": None, "broadcast": None, "parts": {}}
-    outside = {**inside, "name": "BeiDou-3 G2", "state": palette.SLOT_OFF}
-    from views import home
-    body = home._heat({"name": "BeiDou-3", "sats": [inside, outside], "burn_record": None}, 0)
-
-    assert body.count(home_settings.HEAT_DRIFTING) == 1
-    assert body.count(home_settings.HEAT_ROWS["station"][1][False]) == 1

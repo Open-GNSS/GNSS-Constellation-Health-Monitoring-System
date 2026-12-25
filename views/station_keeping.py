@@ -12,8 +12,8 @@ plain line (the words: ui/station_settings.py; the parts: ui/station_story.py):
    still keep the satellite inside its deadband; Δv spent, years of propellant left (an estimate) and inclination.
 
 The method behind each chapter, the picture of how a manoeuvre is found first, is in the help at the page's foot
-(ui/forecast_explainer.py). A medium-orbit constellation holds no slot: the same three chapters where they apply (the
-manoeuvres found; its planes against their limits; nothing to project yet).
+(ui/forecast_explainer.py). A medium-orbit constellation holds no slot: the first two chapters, as they apply (the
+manoeuvres found; its planes against their limits, and why no manoeuvre is dated).
 """
 from datetime import datetime, timezone
 from html import escape
@@ -130,7 +130,7 @@ def _too_short(history):
 
 
 def _medium(name, result, mine, window_days, today, params):
-    """A medium-orbit constellation, in the same three chapters: the manoeuvres found in its orbit records in the
+    """A medium-orbit constellation, in the chapters that apply: the manoeuvres found in its orbit records in the
     window (or one line saying none were, and how much was looked in) under the picture of how one is found; its
     planes against their limits; and one line on why nothing is projected."""
     window = time_range.words(window_days)
@@ -159,7 +159,7 @@ def _medium(name, result, mine, window_days, today, params):
     except Exception as error:   # extra: the manoeuvres stand without it
         surfaces.show(story.chapter(W.PATTERNS, W.MEDIUM_PLANES.format(name=name)))
         surfaces.show(surfaces.notice(f"{name}: planes could not be drawn: {type(error).__name__}: {error}", "warn"))
-    surfaces.show(story.chapter(W.AHEAD, W.MEDIUM_AHEAD.format(name=name)) + story.line(escape(W.MEDIUM_AHEAD_LINE)))
+    surfaces.show(story.line(escape(W.MEDIUM_AHEAD_LINE)))
 
 
 chosen = chosen_constellations()

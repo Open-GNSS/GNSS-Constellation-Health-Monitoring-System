@@ -16,7 +16,7 @@ import streamlit.components.v1 as components
 from ui import (almanac_status, burn_record, orbit_age, calm, home_data, scores, icons, library, library_shelves, marks, meo_overview, next_step, palette, reveal, sat_grid, shelf, shell,
                 surfaces, three_measures, time_range, tooltip)
 from ui.home_settings import (CAVEATS, CONTACT_ADDRESS, HEADLINE_BAR, HEADLINE_BAR_NO_READ,
-                              HEADLINE_IN_PLACE, HEADLINE_IN_PLACE_NO_READ, HEAT_DRIFTING, HEAT_IN_SERVICE, HEAT_KEY, HEAT_MATCH, HEAT_MEASURE, HEAT_NOT_SCORED,
+                              HEADLINE_IN_PLACE, HEADLINE_IN_PLACE_NO_READ, HEAT_IN_SERVICE, HEAT_KEY, HEAT_MATCH, HEAT_MEASURE, HEAT_NOT_SCORED,
                               HEAT_SILENT, HEAT_TEST, HEAT_ROWS, HEAT_SCALES, HEAT_SAYS, HEAT_SET_ASIDE, HEAT_WEIGHT_HEAD, HOW, HOW_LINKS,
                               SYSTEMS, WEIGHT_TONES)
 from ui.overview_settings import OPERATING_AS_OF_WORDS
@@ -62,6 +62,8 @@ def _counted(system, split):
     out = []
     for kind, meaning, count in split:
         words = meaning
+        if kind == "ok":
+            count = f"{count} of {system['total']}"
         if kind == "warn":
             reasons = Counter(_reason(sat) for sat in _bar_buckets({system["name"]: system})[0]["warn"])
             words += f": {surfaces.tally(reasons)}"
@@ -183,8 +185,6 @@ def _heat(system, index):
     keys = [key for key in HEAT_ROWS if key != "care" or system["burn_record"]]   # no burn record where no burns were found
 
     def answer(sat, key):
-        if key == "station" and sat.get(key) is False and sat["state"] == palette.SLOT_IN:
-            return HEAT_DRIFTING
         return HEAT_ROWS[key][1][sat.get(key)]
 
     rows = [row(HEAT_ROWS[key][0], [aside if sat["group"] == "set aside" else (state[sat.get(key)], answer(sat, key))
@@ -296,14 +296,16 @@ def _row(system, unread=None, index=0, steps="", sentence=""):
         notes_rows.insert(0, calm.row("Irregular burns", f'<div class="tiles seen">{_burns_tile(system)}</div>', value_html=True))
     if notes_rows:
         sections.append(calm.section("Notes", notes_rows))
-    count_line = f"{system['healthy']} of {system['total']} healthy and in place"   # no data: its own part below
+    # the healthy part's own words give "x of y"; with none healthy there is no such part, so a line says 0 of y
+    count_line = ("" if any(kind == "ok" for kind, *_ in split)
+                  else f'<span class="small muted">{system["healthy"]} of {system["total"]} healthy and in place</span>')
     return (f'<details class="sys card calm-card {surfaces.band(system["score"]) if system["score"] is not None else "idle"}">'
             # the face in the same places on every card: the name and the ring on top, the rest across the card, the
             # sentence at the foot (ui/theme.css .face-head / .face-body)
             f'<summary class="home-card-face" tabindex="0"><div class="face-head"><div class="sys-id">'
             f'<b>{marks.mark(name)}{escape(name)}</b>'
             f'<span class="small muted">{escape(" · ".join(filter(None, [who, where])))}</span>'
-            f'<span class="small muted">{escape(count_line)}</span></div>{_gauge(system, split)}</div>'
+            f'{count_line}</div>{_gauge(system, split)}</div>'
             f'<div class="face-body"><div class="dots mixw small">{counted}</div>'
             f'{_broadcast_line(system)}'
             f'<span class="small">{_how_scored(system, index)}</span>'

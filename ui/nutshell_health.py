@@ -105,7 +105,7 @@ def funnel(measured, result):
               + [("drop", says["new"].format(date=moving[n])) for n in columns[len(sats) + len(set_aside):]])
     gone = [("out", says["earlier"])] * (len(columns) - len(sats))
 
-    def placed(s):   # where it is, as "healthy" reads it; "station" also asks that it is not drifting there
+    def placed(s):   # where it is, as "healthy" reads it
         if s.get("score") is None:
             return "out", says["earlier"]
         state, status = s.get("state"), s.get("operating_status")

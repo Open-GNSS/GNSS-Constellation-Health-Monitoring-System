@@ -51,11 +51,12 @@ COPY_LOOK_GAP = timedelta(minutes=20)
 ORBIT_DATA_URL = "https://raw.githubusercontent.com/Open-GNSS/GNSS-Constellation-Health-Monitoring-System/orbit-data/"
 HOME_COUNT_EVERY = timedelta(hours=8)
 # A scheduled or manual run does not download from these sites when the archive's run log shows a run asked them less
-# than the site's FULL minimum gap ago (no slack: CelesTrak's rule is strict, and it blocked us on 17 Oct). A scheduled run
-# that GitHub starts a few minutes early is skipped, and the next one, 2 hours later, fetches. This also keeps a manual
-# run of the orbital group from asking CelesTrak again right after a scheduled one.
+# than the site's FULL minimum gap ago (CelesTrak's rule is strict, and it blocked us on 17 Oct). This also keeps a manual
+# run of the orbital group from asking CelesTrak again right after a scheduled one. Runs start 2 hours apart give or take
+# a few seconds, so one that starts up to RUN_EARLY_WAIT inside the gap waits it out and then asks (16 to 25 Dec: 33 of
+# 102 runs skipped, 31 of them 25 s early or less); one that starts earlier than that is skipped.
 RUN_GATED_SITES = ("celestrak.org",)
-RUN_GATE_SLACK = timedelta(0)
+RUN_EARLY_WAIT = timedelta(seconds=60)
 DEFAULT_MIN_GAP = timedelta(seconds=5)  # any other site: no stated limit, so a polite pause
 # The most one run of a group may spend waiting out gaps, so it ends well inside archive.yml's 30-minute fetch step.
 RUN_WAIT_BUDGET = timedelta(minutes=15)

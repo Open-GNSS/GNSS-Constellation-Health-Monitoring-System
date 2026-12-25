@@ -131,7 +131,7 @@ def assertions(inputs):
         checked = date.fromisoformat(check_row["LAUNCH_DATE"]) if check_row.get("LAUNCH_DATE") else None
         disagrees = launched is not None and checked is not None and launched != checked
         check = ("launch date sources disagree" if disagrees else "checked against SATCAT" if checked and launched
-                 else "not checked: no registry launch date" if checked else "not checked: SATCAT has no launch date")
+                 else "not checked: no registry launch date" if checked else "not checked: no launch date from SATCAT")
         launch = {"date": launched.isoformat() if launched else None, "source": "IGS satellite metadata file via registry/satellites.csv",
                   "satcat": check_row, "check": check, "satcat_sources": inputs["satcat_sources"]}
         if igs_date := launch_corrected_from(row.get("note")):
