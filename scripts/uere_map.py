@@ -22,6 +22,7 @@ logging.disable(logging.WARNING)
 
 from almanac import snapshot as almanac_snapshot  # noqa: E402
 from analysis import uere_model as um  # noqa: E402
+from evidence.settings import BROADCAST_DLR_SOURCES, BROADCAST_SOURCES  # noqa: E402
 from scripts import orbit_record_gap as org  # noqa: E402
 from ui import data, geometry_data as gd, geometry_settings as gs, time_range  # noqa: E402
 from ui import coverage_data as cd, uere_data, uere_settings as us  # noqa: E402
@@ -79,6 +80,44 @@ def _accuracy_dict(gap_payload):
     return out
 
 
+def _coefficients(text):
+    """read_iono_coefficients of a navigation file, or a RuntimeError naming the lines the maps need and it lacks."""
+    coeffs = um.read_iono_coefficients(text)
+    missing = [label for label in ("GPSA", "GPSB", "leap_seconds") if label not in coeffs]
+    if missing:
+        raise RuntimeError(f"no {', '.join(missing)} in its header")
+    return coeffs
+
+
+def broadcast_model(day):
+    """(read_iono_coefficients of the day's navigation file, {"file", "day", "source"} naming the one read): DLR's
+    merged file, else IGS's. A copy without the header lines the maps need is passed over, as DLR's for 11 and 15 Dec
+    2026 were (no GPSA/GPSB). DLR's is never saved: the saved copies are IGS's, read by other jobs. Stops the job, naming
+    both files, when neither can be used."""
+    fields = {"year": day.year, "doy": day.timetuple().tm_yday}
+    dlr, igs = (Path(sources[0][1].format(**fields)).stem for sources in (BROADCAST_DLR_SOURCES, BROADCAST_SOURCES))
+    said = []
+    for source in BROADCAST_DLR_SOURCES:
+        try:
+            name, content = org.fetch_first((source,), **fields)
+            finished, why = org._finished_copy(day, content)
+            if not finished:
+                raise RuntimeError(why)
+            coeffs = _coefficients(gzip.decompress(content).decode("ascii", "replace"))
+        except (RuntimeError, ValueError) as error:   # ValueError: a number in the header that is not one
+            said.append(f"{dlr} from {source[0]}: {error}")
+            continue
+        return coeffs, {"file": dlr, "day": day.isoformat(), "source": name}
+    try:
+        coeffs = _coefficients(org.navigation_text(day))
+    except (RuntimeError, ValueError) as error:
+        said.append(f"{igs}: {error}")
+    else:
+        print(f"Broadcast model from {igs}. Not usable: {' | '.join(said)}")
+        return coeffs, {"file": igs, "day": day.isoformat(), "source": org.broadcast_source(day)}
+    sys.exit(f"No usable broadcast navigation file for {day.isoformat()}; nothing written. {' | '.join(said)}")
+
+
 def inputs(today):
     """What day_cases needs besides the satellites, for a file of `today`: {"gim", "coeffs", "map_day", "accuracy",
     "dual", "factors", "sources"}. The coverage map's job (scripts/coverage_map.py) asks the same. Stops the job when
@@ -92,22 +131,14 @@ def inputs(today):
     if gim is None:
         sys.exit("No ionosphere map for the last few days; nothing written.")
 
-    nav_text = org.navigation_text(map_day)
-    coeffs = um.read_iono_coefficients(nav_text)
-    if "GPSA" not in coeffs or "GPSB" not in coeffs:
-        sys.exit("Navigation file has no GPS ionosphere coefficients; nothing written.")
+    coeffs, model_file = broadcast_model(map_day)
 
     gap = data.orbit_gap()
     accuracy = _accuracy_dict(gap)
     signals = data.signals_heard()
-    nav_file = f"BRDC00IGS_R_{map_day.year}{map_day.timetuple().tm_yday:03d}0000_01D_MN.rnx"
     sources = {
         "ionosphere": {"file": ionex_file, "day": map_day.isoformat(), "kind": "measured", "name": source_name},
-        "broadcast_model": {
-            "file": nav_file,
-            "day": map_day.isoformat(),
-            "source": org.broadcast_source(map_day),
-        },
+        "broadcast_model": model_file,
         # which broadcast copy gave each constellation's URA/SISA (ui/data.py orbit_gap): {letter: source}
         "accuracy": gap.get("broadcast_source") or {},
         "signals_day": signals.get("day") if isinstance(signals, dict) else None,
