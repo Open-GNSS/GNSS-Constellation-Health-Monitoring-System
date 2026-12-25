@@ -90,8 +90,9 @@ def test_one_outside_its_deadband_is_named_while_it_settles_too():
     assert st_card.slot_title("QZSS", forecasts, NOW) == "QZS-7 is outside its longitude deadband"
     line = next_step.constellation_line(forecasts, NOW)[0]
     assert line.startswith("QZS-7 is outside the ±0.5° deadband.") and "QZS-1R: slot to confirm" in line
-    figures = outlook.figures(forecasts, NOW)
-    assert '1</b><span>outside the longitude deadband now' in figures and '1</b><span>slot to confirm' in figures
+    forecasts[0].update(status="weak", v0=0.1, own_known=True, own_half=0.4)   # what its row in the page's picture reads
+    for figures in (outlook.figures(forecasts, NOW), outlook.outlook(forecasts, NOW)):   # Home's, the Station-keeping page's
+        assert '1</b><span>outside the longitude deadband now' in figures and '1</b><span>slot to confirm' in figures
 
 
 def test_planes():

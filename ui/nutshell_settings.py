@@ -38,7 +38,7 @@ FAIL = {"slot": {"clock": "{n} of {of} clocks are outside limits",
 # not said to be outside its deadband: beside those that are, on its own, and under the finding.
 CONFIRM_AND = "{failing}, and {n} more {has} a slot to confirm"
 CONFIRM_ONLY = "{n} of {of} satellites {has} a slot to confirm"
-CONFIRM_JUDGES = "It does not pass {names}, whose slot in our table is to confirm."
+CONFIRM_JUDGES = "It does not pass {names}: slot to confirm (kept steadily off the slot in our table)."
 # Who is not in service, on every kind of page: marked not usable, silent, or some of each.
 FAIL_MARKED = "its operator marks {marked} of {of} not usable"
 FAIL_SILENT = "{silent} of {of} satellites are silent: no navigation message"

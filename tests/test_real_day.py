@@ -162,6 +162,6 @@ def test_overviews_health_finding_and_station_keeping_card_count_the_same_satell
     assert len(away) > 1, away   # the saved day has some off the slot in our table
     n = len(away) - 1
     assert f"{n} of 6 satellites are outside their longitude deadband, and 1 more has a slot to confirm" in page
-    assert f"{away[0]}, whose slot in our table is to confirm" in page
+    assert f"It does not pass {away[0]}: slot to confirm" in page
     named = " and ".join([", ".join(away[1:-1]), away[-1]]) if n > 1 else away[1]
     assert f"{named} {'are' if n > 1 else 'is'} outside {'their longitude deadbands' if n > 1 else 'its longitude deadband'}" in page

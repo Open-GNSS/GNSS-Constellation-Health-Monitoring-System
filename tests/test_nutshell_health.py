@@ -236,6 +236,6 @@ def test_a_slot_to_confirm_is_not_said_to_be_outside_its_deadband():
     measured = _measured(sats=sats, **over)
     assert nh.title(measured, {"C"}).endswith("but 2 of 3 satellites are outside their longitude deadband, and 1 more has a slot to confirm")
     assert nh.title(measured, {"A", "B", "C"}).endswith("but 3 of 3 satellites have a slot to confirm")
-    assert "It does not pass C, whose slot in our table is to confirm." in nh.verdict(measured, "", "", {"C"})
+    assert "It does not pass C: slot to confirm (kept steadily off the slot in our table)." in nh.verdict(measured, "", "", {"C"})
     html = nh.funnel(measured, {"set_aside": {}, "moving": {}}, {"C"})
     assert html.count("slot to confirm<") == 1 and html.count("outside its longitude deadband<") == 2

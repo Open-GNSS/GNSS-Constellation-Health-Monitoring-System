@@ -84,7 +84,7 @@ def satellite_forecast(name, history, classes, now, tolerance=1.0, constellation
     # more likely the table is out of date than the satellite off its slot, so it is judged about its own station
     station = float(np.median(pos[kept])) if kept.sum() >= N.STATION_MIN_RECORDS else None
     if station is not None:
-        out.update(confirm=bool(abs(station) > box and t[kept].min() <= -(N.STATION_DAYS - N.CONFIRM_SPAN_SLACK_DAYS)
+        out.update(confirm=bool(off and abs(station) > box and t[kept].min() <= -(N.STATION_DAYS - N.CONFIRM_SPAN_SLACK_DAYS)
                                 and np.mean(np.abs(pos[kept] - station) < box) >= N.CONFIRM_SHARE_NEAR),
                    slot=float(slot), station_lon=float((slot + station) % 360))
     confirm = out["confirm"]

@@ -163,6 +163,8 @@ def test_a_slot_to_confirm_stays_to_confirm_while_the_satellite_settles_or_its_o
         f = N.satellite_forecast(NAME, frame, found, now, constellation="NavIC", off=True)
         assert (f["status"], f["confirm"], N.is_outside(f)) == (status, True, False)
         assert f["station_lon"] == pytest.approx(81.02, abs=0.05) and f["slot"] == 83   # what the tile says it with
+    inside = N.satellite_forecast(NAME, frame, recent, NOW, constellation="NavIC", off=False)
+    assert not inside["confirm"]   # moved back onto the slot in our table since: nothing to confirm
 
 
 def test_off_the_slot_for_less_than_90_days_is_still_outside_the_box():
