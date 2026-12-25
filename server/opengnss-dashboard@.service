@@ -1,0 +1,34 @@
+# One copy of the public dashboard (dashboard.py) behind dashboard.opengnss.org. There are two, a and b, so that an
+# update starts the new version beside the old one (server/update.sh). Each listens on its own socket file;
+# /opt/opengnss/live.sock links to the one visitors get, and opengnss-live.service passes them on to it.
+# Both are enabled at boot, but a copy starts only while /opt/opengnss/copy-<a or b> names the release it runs.
+# If memory runs out, the kernel stops the console first, then a new copy no visitor is on yet, and the one they are on last.
+[Unit]
+Description=OpenGNSS dashboard, copy %i (dashboard.opengnss.org)
+After=network-online.target
+Wants=network-online.target
+ConditionPathExists=/opt/opengnss/copy-%i
+
+[Service]
+Type=exec
+User=opengnss
+WorkingDirectory=/opt/opengnss/copy-%i
+RuntimeDirectory=opengnss-dashboard-%i
+# CONTACT_FORM_URL, CONTACT_FORM_TOKEN and, if used, SPACETRACK_USERNAME / SPACETRACK_PASSWORD; root-only, never in git
+EnvironmentFile=-/etc/opengnss/dashboard.env
+Environment=ORBIT_HISTORY_DIR=/var/lib/opengnss-history/current/orbits/space-track-history
+ExecStart=/opt/opengnss/copy-%i/.venv/bin/streamlit run dashboard.py --server.address unix://%t/opengnss-dashboard-%i/app.sock --server.headless true
+# Only the copy that live.sock names keeps the protection (OOMScoreAdjust below). It is settled at the start and at each
+# reload; the updater reloads both after sending visitors to the other one. A process may take back what systemd gave
+# it, so neither needs root.
+ExecStartPost=/bin/sh -c '[ "$$(readlink /opt/opengnss/live.sock)" = %t/opengnss-dashboard-%i/app.sock ] || echo 0 >/proc/${MAINPID}/oom_score_adj'
+ExecReload=/bin/sh -c 'score=0; [ "$$(readlink /opt/opengnss/live.sock)" != %t/opengnss-dashboard-%i/app.sock ] || score=-500; echo $$score >/proc/${MAINPID}/oom_score_adj'
+# Started means it answers. Streamlit makes the socket for its own user alone; the updater opens the pages through it.
+ExecStartPost=/bin/sh -c 'until curl -fs -o /dev/null --unix-socket %t/opengnss-dashboard-%i/app.sock http://dashboard/_stcore/health; do kill -0 ${MAINPID} || exit 1; sleep 0.5; done; exec chmod 666 %t/opengnss-dashboard-%i/app.sock'
+TimeoutStartSec=150
+Restart=always
+RestartSec=5
+OOMScoreAdjust=-500
+
+[Install]
+WantedBy=multi-user.target

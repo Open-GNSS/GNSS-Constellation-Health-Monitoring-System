@@ -1,0 +1,8 @@
+[Unit]
+Description=The address the tunnel opens for dashboard.opengnss.org
+
+[Socket]
+ListenStream=127.0.0.1:8500
+
+[Install]
+WantedBy=sockets.target

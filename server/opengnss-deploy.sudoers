@@ -1,2 +1,2 @@
-# Sudoers for opengnss-deploy, installed by server/setup.sh.
-opengnss-deploy ALL=(root) NOPASSWD: /usr/bin/systemctl restart opengnss-dashboard, /usr/bin/systemctl restart opengnss-console
+# Sudoers for opengnss-deploy, installed by server/setup.sh. No wildcard: the two copies of the dashboard by name.
+opengnss-deploy ALL=(root) NOPASSWD: /usr/bin/systemctl start opengnss-dashboard@a, /usr/bin/systemctl stop opengnss-dashboard@a, /usr/bin/systemctl reload opengnss-dashboard@a, /usr/bin/systemctl start opengnss-dashboard@b, /usr/bin/systemctl stop opengnss-dashboard@b, /usr/bin/systemctl reload opengnss-dashboard@b, /usr/bin/systemctl restart opengnss-console

@@ -19,7 +19,6 @@ CURRENT_LINK="$APP_ROOT/current"
 DEPLOY_USER=opengnss-deploy
 DEPLOY_GROUP=opengnss-deploy
 UPDATE_STATE_DIR=/var/lib/opengnss-update
-DASHBOARD_RELEASE_FILE="$UPDATE_STATE_DIR/dashboard-release"
 CONSOLE_RELEASE_FILE="$UPDATE_STATE_DIR/console-release"
 SETUP_SOURCE_ROOT=$(mktemp -d /tmp/opengnss-setup-source.XXXXXX)
 
@@ -149,25 +148,15 @@ fi
 
 visudo -cf "$SOURCE_DIR/opengnss-deploy.sudoers"
 install -m 440 -o root -g root "$SOURCE_DIR/opengnss-deploy.sudoers" /etc/sudoers.d/opengnss-deploy
-rm -f /var/lib/opengnss/skip-commit /var/lib/opengnss-update/skip-commit   # a person re-applying clears any skipped commit
+rm -f /var/lib/opengnss/skip-commit "$UPDATE_STATE_DIR/skip-commit"   # a person re-applying clears any skipped commit
 
 install -m 755 "$SOURCE_DIR/update.sh" /usr/local/sbin/opengnss-update
 install -m 755 "$SOURCE_DIR/history-pull.sh" /usr/local/sbin/opengnss-history-pull
-# A running dashboard keeps its old unit (and environment) until it restarts. Restarting drops open pages for a
-# few seconds, so it happens only when the dashboard's own unit changed, and only if it was already running.
-cmp -s "$SOURCE_DIR/opengnss-dashboard.service" /etc/systemd/system/opengnss-dashboard.service && dashboard_unit_same=1 || dashboard_unit_same=0
-systemctl is-active -q opengnss-dashboard && dashboard_was_active=1 || dashboard_was_active=0
-cp "$SOURCE_DIR"/*.service "$SOURCE_DIR"/*.timer /etc/systemd/system/
-systemctl daemon-reload
-systemctl enable --now opengnss-dashboard opengnss-history.timer
+install -m 755 "$SOURCE_DIR/copies.sh" /usr/local/sbin/opengnss-copies
+cp "$SOURCE_DIR"/*.service "$SOURCE_DIR"/*.timer "$SOURCE_DIR"/*.socket /etc/systemd/system/
+systemctl daemon-reload   # a running copy keeps its old unit; the next update's copy starts on the new one
+systemctl enable --now opengnss-history.timer
 systemctl enable opengnss-update.timer
-if [ "$dashboard_was_active" = 0 ] && systemctl is-active -q opengnss-dashboard; then
-    record_service_release "$DASHBOARD_RELEASE_FILE" "$release_dir"
-fi
-if [ "$dashboard_unit_same" = 0 ] && systemctl is-active -q opengnss-dashboard; then
-    systemctl restart opengnss-dashboard
-    record_service_release "$DASHBOARD_RELEASE_FILE" "$release_dir"
-fi
 
 if [ ! -L /var/lib/opengnss-history/current ] && [ -d /var/lib/opengnss-history/archive/orbits/space-track-history ]; then
     ln -sfn /var/lib/opengnss-history/archive /var/lib/opengnss-history/current
@@ -182,16 +171,13 @@ if ! command -v cloudflared >/dev/null; then
     curl -fsSL -o /tmp/cloudflared.deb https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64.deb
     dpkg -i /tmp/cloudflared.deb
 fi
-# Restarting the tunnel drops every open page for a few seconds, so it restarts only when its settings changed.
 sed "s/TUNNEL_ID/$TUNNEL_ID/g" "$SOURCE_DIR/cloudflared.yml" > /etc/cloudflared/config.yml.new
-if [ ! -f /etc/systemd/system/cloudflared.service ]; then
-    mv /etc/cloudflared/config.yml.new /etc/cloudflared/config.yml
-    cloudflared service install
-elif cmp -s /etc/cloudflared/config.yml.new /etc/cloudflared/config.yml; then
-    rm /etc/cloudflared/config.yml.new
+if [ -f /etc/systemd/system/cloudflared.service ]; then
+    opengnss-copies two   # starts the dashboard if it is not running, then moves the tunnel if its settings changed
 else
     mv /etc/cloudflared/config.yml.new /etc/cloudflared/config.yml
-    systemctl restart cloudflared
+    opengnss-copies two
+    cloudflared service install
 fi
 
 if [ -f /var/lib/opengnss-console/.streamlit/secrets.toml ]; then
@@ -202,4 +188,4 @@ if [ -f /var/lib/opengnss-console/.streamlit/secrets.toml ]; then
     fi
 fi
 systemctl start opengnss-update.timer
-systemctl --no-pager status opengnss-dashboard cloudflared | grep -E "Active|●" || true   # a report, never a failure
+systemctl --no-pager status "opengnss-dashboard@*" cloudflared | grep -E "Active|●" || true   # a report, never a failure

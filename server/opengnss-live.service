@@ -1,0 +1,17 @@
+# Passes each new connection to the copy of the dashboard visitors get. The tunnel cannot open live.sock itself:
+# cloudflared (2026.11.2) refuses every WebSocket to a unix: service while it runs over HTTP/2, its fallback when QUIC is
+# blocked ("no Host in request URL"), and without its WebSocket a page stays empty.
+[Unit]
+Description=Passes dashboard.opengnss.org to the copy visitors get (/opt/opengnss/live.sock)
+Requires=opengnss-live.socket
+After=opengnss-live.socket
+# Never give up starting it: systemd would close the port with it
+StartLimitIntervalSec=0
+
+[Service]
+ExecStart=/usr/lib/systemd/systemd-socket-proxyd --connections-max=1024 /opt/opengnss/live.sock
+DynamicUser=yes
+# Six files for each open page
+LimitNOFILE=8192
+Restart=always
+OOMScoreAdjust=-900
