@@ -64,9 +64,13 @@ IONO_NO_MAP_M_FACTOR = 0.5
 
 SPEED_OF_LIGHT_M_S = 299792458.0
 
+# QZSS takes GPS's coefficients, not the QZSA/QZSB lines of the daily files. IGS's have not changed since 24 Oct 2026 at
+# the latest; DLR's are QZSS's wide-area set, not for use outside 90-180° E and 60° S-60° N (IS-QZSS-PNT-005, 5.9.3), and
+# the maps go beyond. Against ESA's measured map at QZSS's named places, 6-23 Dec 2026, the correction was off by 1.8 m
+# (RMS) inside that area and 2.2 m outside with GPS's, 2.6 and 2.6 m with IGS's lines, 3.3 and 4.8 m with DLR's.
 IONO_MODEL = {
     "G": "klobuchar-gps",
-    "J": "klobuchar-qzss",
+    "J": "klobuchar-gps",
     "E": "klobuchar-gps",
     "C": "klobuchar-gps",
     "I": "klobuchar-gps",
@@ -75,7 +79,7 @@ IONO_MODEL = {
 
 IONO_MODEL_WORDS = {
     "G": "IS-GPS-200 Klobuchar (GPSA/GPSB)",
-    "J": "IS-QZSS-004 Klobuchar (QZSA/QZSB, or GPS when absent)",
+    "J": "GPS Klobuchar, standing in for QZSS's own coefficients, which are not used",
     "E": "GPS Klobuchar, standing in for Galileo's NeQuick-G, not yet built",
     "C": "GPS Klobuchar, standing in for BeiDou's own model, not yet built",
     "I": "GPS Klobuchar, standing in for NavIC's own coefficients, which are not used",

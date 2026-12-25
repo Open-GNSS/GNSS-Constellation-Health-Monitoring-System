@@ -99,39 +99,50 @@ def _inputs(monkeypatch, tmp_path, serve):
     return lambda: uere_map.inputs(date(2026, 12, 24)), asked
 
 
-def test_dlrs_file_gives_the_broadcast_model_when_igss_is_late(monkeypatch, tmp_path):
+def test_dlrs_file_gives_the_broadcast_model_and_igss_is_not_asked_for(monkeypatch, tmp_path):
     # 24-25 Dec 2026: six runs of both maps failed, IGS's 23 Dec file at neither source, DLR's out since 24 Dec 02:59
-    run, asked = _inputs(monkeypatch, tmp_path, lambda address: DLR_HEADER if DLR_FILE in address else None)
+    run, asked = _inputs(monkeypatch, tmp_path, lambda address: DLR_HEADER if DLR_FILE in address else IGS_HEADER)
     got = run()
     assert got["sources"]["broadcast_model"] == {"file": DLR_FILE, "day": "2026-12-23", "source": "BKG"}
     assert got["coeffs"]["GPSA"] == pytest.approx([8.3819e-09, -1.4901e-08, -5.9605e-08, 1.1921e-07])
     assert got["coeffs"]["GPSB"] == pytest.approx([94208.0, -131070.0, -131070.0, 851970.0])
     assert got["coeffs"]["leap_seconds"] == 18
-    assert [IGS_FILE in address for address in asked] == [True, True, False]   # IGS's at both sources first
+    assert len(asked) == 1
     assert not list(tmp_path.iterdir())   # never saved where the RINEX check would read it as IGS's
 
 
-def test_dlrs_qzss_coefficients_are_not_taken(monkeypatch, tmp_path):
-    # its QZSA/QZSB are QZSS's wide-area set, not for use outside 90-180° E (IS-QZSS-PNT-005, 5.9.3): Kolkata is at 88° E
-    run, _ = _inputs(monkeypatch, tmp_path, lambda address: DLR_HEADER if DLR_FILE in address else None)
-    coeffs = run()["coeffs"]
-    assert uere_map.um.klobuchar_model_for_letter("J", coeffs) == (coeffs["GPSA"], coeffs["GPSB"], "klobuchar-gps")
+def _without_gps_lines(header):
+    """DLR's files for 11 and 15 Dec 2026 came like this: GAL, BDS, QZS and IRN lines, none for GPS."""
+    return "".join(line for line in header.splitlines(keepends=True) if not line.startswith("GPS"))
 
 
-def test_dlrs_file_is_not_asked_for_when_igss_is_out(monkeypatch, tmp_path):
+@pytest.mark.parametrize("dlr", [
+    None, _without_gps_lines(DLR_HEADER), DLR_HEADER.replace("20261224 025404", "20261223 145404"),
+    DLR_HEADER.replace("LEAP SECONDS", "COMMENT     "), DLR_HEADER.replace(" 8.3819e-09", " **********")],
+    ids=["not out", "no GPS lines", "made before the day ended", "no leap seconds", "unreadable number"])
+def test_igss_file_is_read_when_dlrs_cannot_be_used(monkeypatch, tmp_path, dlr):
     run, asked = _inputs(monkeypatch, tmp_path, lambda address: (
-        DLR_HEADER if DLR_FILE in address else IGS_HEADER if "gssc.esa.int" in address else None))
+        dlr if DLR_FILE in address else IGS_HEADER if "gssc.esa.int" in address else None))
     got = run()
     assert got["sources"]["broadcast_model"] == {"file": IGS_FILE, "day": "2026-12-23", "source": "ESA GSSC"}
-    assert uere_map.um.klobuchar_model_for_letter("J", got["coeffs"])[2] == "klobuchar-qzss"
-    assert len(asked) == 2 and not any(DLR_FILE in address for address in asked)
+    assert got["coeffs"]["GPSB"] == pytest.approx([94208.0, -131070.0, -131070.0, 851970.0])
+    assert [DLR_FILE in address for address in asked] == [True, True, False, False]   # DLR's at both sources first
 
 
 def test_an_early_dlr_copy_is_passed_over_for_the_next_source(monkeypatch, tmp_path):
     early = DLR_HEADER.replace("20261224 025404", "20261223 145404")
     run, _ = _inputs(monkeypatch, tmp_path, lambda address: (
-        None if DLR_FILE not in address else DLR_HEADER if "gssc.esa.int" in address else early))
-    assert run()["sources"]["broadcast_model"]["source"] == "ESA GSSC"
+        IGS_HEADER if DLR_FILE not in address else DLR_HEADER if "gssc.esa.int" in address else early))
+    assert run()["sources"]["broadcast_model"] == {"file": DLR_FILE, "day": "2026-12-23", "source": "ESA GSSC"}
+
+
+@pytest.mark.parametrize("dlr", [DLR_HEADER, None], ids=["DLR's file", "IGS's file"])
+def test_qzss_takes_gpss_coefficients_from_either_file(monkeypatch, tmp_path, dlr):
+    # both files carry QZSA/QZSB lines, neither fit for the maps (ui/uere_settings.py IONO_MODEL)
+    run, _ = _inputs(monkeypatch, tmp_path, lambda address: dlr if DLR_FILE in address else IGS_HEADER)
+    coeffs = run()["coeffs"]
+    assert "QZSA" in coeffs
+    assert uere_map.um.klobuchar_model_for_letter("J", coeffs) == (coeffs["GPSA"], coeffs["GPSB"], "klobuchar-gps")
 
 
 def test_with_neither_file_the_job_stops_and_names_both(monkeypatch, tmp_path):
@@ -141,3 +152,11 @@ def test_with_neither_file_the_job_stops_and_names_both(monkeypatch, tmp_path):
     said = str(stopped.value)
     assert IGS_FILE in said and DLR_FILE in said and "nothing written" in said
     assert said.count("BKG: no such file yet") == said.count("ESA GSSC: no such file yet") == 2 and len(asked) == 4
+
+
+def test_with_no_gps_lines_in_either_file_the_job_stops_and_says_so(monkeypatch, tmp_path):
+    run, _ = _inputs(monkeypatch, tmp_path, lambda address: _without_gps_lines(
+        DLR_HEADER if DLR_FILE in address else IGS_HEADER))
+    with pytest.raises(SystemExit, match="nothing written") as stopped:
+        run()
+    assert str(stopped.value).count("no GPSA, GPSB in its header") == 3   # DLR's twice, IGS's once

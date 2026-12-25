@@ -90,12 +90,11 @@ BROADCAST_SOURCES = (
     ("ESA GSSC", "ftp://gssc.esa.int/gnss/data/daily/{year}/{doy:03d}/BRDC00IGS_R_{year}{doy:03d}0000_01D_MN.rnx.gz"),
 )
 # DLR's merged broadcast navigation file, in the same folders: the two position-error maps (scripts/uere_map.py) read its
-# header when neither source above has the day's finished IGS file. IGS's file for 23 Dec 2026 was still not out 30 hours
-# after the day ended, which stopped both maps; DLR's comes at about 03:00 UTC the next morning. The header's GPS
-# ionosphere coefficients and leap seconds were the same in both files for 20, 21 and 22 Dec 2026. Its QZSS ones are
-# not, so they are not used (uere_map.broadcast_model). For the maps only: the RINEX check, the fitted orbits and the fit accuracy stay on IGS's
-# file. BKG's real-time copy cannot stand in: its header has no ionosphere lines.
-BROADCAST_MODEL_FALLBACK = (
+# header first, and IGS's above only when no source here has a usable copy. Over 6-24 Dec 2026 BKG had DLR's file for all
+# 19 days, a median 3 hours after the day ended and 7 at most; IGS's for 23 Dec was still not out 30 hours after, which
+# stopped both maps. For the maps only: the RINEX check, the clock check, the orbit gap and the fitted orbits stay on IGS's
+# file, since DLR's leaves some satellites out. BKG's real-time copy cannot stand in: its header has no ionosphere lines.
+BROADCAST_DLR_SOURCES = (
     ("BKG", "https://igs.bkg.bund.de/root_ftp/IGS/BRDC/{year}/{doy:03d}/BRDM00DLR_S_{year}{doy:03d}0000_01D_MN.rnx.gz"),
     ("ESA GSSC", "ftp://gssc.esa.int/gnss/data/daily/{year}/{doy:03d}/BRDM00DLR_S_{year}{doy:03d}0000_01D_MN.rnx.gz"),
 )
