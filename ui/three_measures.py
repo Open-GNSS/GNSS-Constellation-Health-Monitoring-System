@@ -12,7 +12,7 @@ from ui.overview_settings import PART_TERMS, STATE_CLASS, TILE_CHECKS
 # (key in ui.system_summary's counts, the words on the page), in the order shown everywhere.
 MEASURES = [("orbit", "Orbit kept"), ("station", "Station held"), ("clock", "Clock steady"), ("care", "Burn record")]
 # The table's columns: (heading, one plain line), by how the constellation is judged.
-STATION_LINE = {"slot": "in its slot and not drifting", "plane": "in step with its plane"}
+STATION_LINE = {"slot": "in its slot", "plane": "in step with its plane"}
 FLAG = {"ok": ("healthy", "ok"), "bad": ("unhealthy", "bad"), "silent": ("silent: no navigation message", "bad"),
         None: ("not read", "idle")}
 USABLE_LABEL = "In service and not silent"

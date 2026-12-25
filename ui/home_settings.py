@@ -36,8 +36,6 @@ HEAT_ROWS = {
                                       False: "clock stepped past 30 ns in the day", None: "no clock figures today"}),
     "care": ("burn record", {True: "no irregular burn", False: "made irregular burns", None: "too few burns judged"}),
 }
-# The station row's words for one that is in its deadband: the check also asks its longitude drift for a score of 80.
-HEAT_DRIFTING = "in its longitude deadband, but scores below 80 of 100 for longitude drift"
 # The broadcast rows: what the satellite says of itself in its broadcast (BKG's live copies, else the IGS daily file), and whether that matches our count.
 # The heat map's weight column: its head, and what the two rows outside the score say there.
 HEAT_WEIGHT_HEAD = "Weight in score"
@@ -150,8 +148,9 @@ HOW = [
                                         "longitude; its plane, inclination, semi-major axis and eccentricity for one in a medium orbit"),
                         ("Why it matters", "a receiver's sums assume that orbit")], "planet"),
         ("Station held", [("Means", "the satellite stays at its own place among the others"),
-                          ("Passes when", "it is in its slot and scores 80 or more of 100 for longitude drift, or "
-                                          "keeps its spacing in its plane"),
+                          ("Passes when", "it is inside its longitude deadband, or keeps its spacing in its plane"),
+                          ("Drift", "does not fail it: Home warns when it must manoeuvre within 30 days to stay "
+                                    "inside its deadband"),
                           ("Why it matters", "coverage depends on where each satellite is; how often it burns to stay "
                                              "there is on its own page")], "satellite"),
         ("Clock steady", [("Means", "the satellite's atomic clock keeps even time"),

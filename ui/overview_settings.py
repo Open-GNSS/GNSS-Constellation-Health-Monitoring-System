@@ -148,8 +148,8 @@ SLOT_CONFIRM_WHY = ("Kept steadily {off:.1f}° from the slot in our table for 90
 # it asks)}. The same checks as Home's heat map, in the same order.
 TILE_CHECKS = {
     "orbit": ("orbit", "Orbit kept", "is it on the orbit it was placed in: every part of its orbit scores 80 or more of 100"),
-    "station": ("station", "Station held", "is it at its own place among the others: in its slot and not drifting, or in "
-                                           "step with its plane"),
+    "station": ("station", "Station held", "is it at its own place among the others: in its slot, or in step with "
+                                           "its plane"),
     "clock": ("clock", "Clock steady", "does its atomic clock keep even time: no clock message more than 30 ns off what "
                                        "the one before predicted, all day"),
     "burns": ("burns", "Burn record", "is it looked after on a regular rhythm: no irregular thruster burn in 90 days, and "

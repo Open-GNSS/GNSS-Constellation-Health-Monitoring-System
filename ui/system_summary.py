@@ -32,12 +32,15 @@ def _passes(scores):
     return all(score >= HEALTHY_FROM for score in known) if known else None
 
 
-def _measured(parts, kind, state_ok):
+def _measured(parts, kind, state):
     """(orbit kept, station held) for one satellite from its parts' scores: each True, False, or None when the
-    parts that show it have no score. kind is "slot" or "plane"; state_ok is whether it is where it should be."""
+    parts that show it have no score. kind is "slot" or "plane"; state is where it is
+    against its place (ui/palette.py SLOT_*); a slot satellite is held when it is in its slot."""
     orbit = _passes(parts.get(part) for part in limits.MEASURES["orbit"][kind])
+    if kind == "slot":
+        return orbit, {palette.SLOT_IN: True, palette.SLOT_OFF: False}.get(state)
     held = _passes(parts.get(part) for part in limits.MEASURES["station"][kind])
-    return orbit, None if held is None else held and state_ok
+    return orbit, None if held is None else held and state != palette.SLOT_OFF
 
 
 def _slot_satellites(result):
@@ -50,7 +53,7 @@ def _slot_satellites(result):
         name, score = str(health["Satellite"]), as_number(health.get("Overall Score"))
         state = slots[name]["state"] if name in slots else palette.SLOT_UNKNOWN
         parts = {label: as_number(health.get(column)) for label, column in orbit_section.PARTS}
-        orbit, station = _measured(parts, "slot", state == palette.SLOT_IN)
+        orbit, station = _measured(parts, "slot", state)
         sats.append({"name": name, "group": str(health.get("Type", "")), "score": score, "state": state,
                      "ok": in_slot_and_healthy(score, state), "parts": parts, "orbit": orbit, "station": station})
     return sats + [{"name": name, "group": "set aside", "score": None, "state": palette.SLOT_LEFT, "ok": False,
@@ -85,7 +88,7 @@ def _plane_satellites(result):
     for members in meo_overview.by_plane(result["rows"]).values():
         for row in members:
             state = meo_overview.state_of(row)[0]
-            orbit, station = _measured(row["parts"], "plane", state != palette.SLOT_OFF)
+            orbit, station = _measured(row["parts"], "plane", state)
             sats.append({"name": row["name"], "group": str(row["plane"]), "score": row["score"], "state": state,
                          "ok": meo_overview.healthy(row), "unjudged": meo_overview.unjudged(row),
                          "parts": dict(row["parts"]), "orbit": orbit, "station": station})
