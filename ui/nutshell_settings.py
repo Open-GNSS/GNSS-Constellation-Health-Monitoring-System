@@ -228,6 +228,7 @@ GEO_HOW = {"Where": "a {grid}° tile over {area}, its centre's {measure} every {
 # The numbers are ui/next_step.py's look ahead (its settings in ui/next_step_settings.py); these are only its words.
 # Slot-keeping: the finding names the satellite that reaches its longitude deadband edge first ({date}: "15 December").
 SK_DUE = "{name} leaves its longitude deadband about {date} unless it manoeuvres by {last}"
+SK_PASSED = "{name}'s latest date to manoeuvre passed on {last}; it leaves its longitude deadband about {date}"
 SK_EDGE = "{name} reaches its longitude deadband edge about {date}"
 SK_LATER = ("No {constellation} satellite needs an east-west manoeuvre within {window} days to stay inside its longitude deadband; "
             "{name} is first, by {last}")
@@ -238,9 +239,6 @@ SK_PLANE = "{constellation} plane {plane} sits closest to its RAAN limit: {offse
 SK_PLANE_PAST = "{constellation} plane {plane} is past its ±{limit:g}° RAAN limit"
 # A satellite kept steadily off the slot in our table (next_step's "confirm"): drawn grey, measured from its station
 SK_CONFIRM = "kept steadily off the slot in our table, so measured from where it is kept: slot to confirm"
-# Why a satellite is left out of the picture, by ui/next_step.py satellite_forecast status
-SK_NOT_DRAWN = {"settling": "manoeuvred recently", "stale": "too little recent orbit data",
-                "no_data": "too little recent orbit data", "no_slot": "no listed slot"}
 SK_PICTURE_MAX_DAYS = 180   # the slot picture spans its farthest edge, at least 2 × NEAR_DAYS and at most this
 # RAAN, for the medium-orbit card ({constellation}, {spacing} and {limit} from config/meo_nominal.py). Our wording.
 SK_RAAN_TIP = ("<b>RAAN</b>, right ascension of the ascending node: where an orbit crosses the equator going north, "

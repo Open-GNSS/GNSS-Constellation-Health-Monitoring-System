@@ -59,12 +59,12 @@ def slot_title(constellation, forecasts, now):
     dates = next_step.due_dates(forecasts, now)
     if not dates:
         return ns.SK_NONE.format(constellation=constellation)
-    by, name, days, _ = dates[0]
+    by, name, days, _, passed = dates[0]
     last = f"{by.day} {by:%B}"
     if days > N.NEAR_DAYS:
         return ns.SK_LATER.format(constellation=constellation, window=N.NEAR_DAYS, name=name, last=last)
     date = f"{drawn[name]['date'].day} {drawn[name]['date']:%B}"
-    return (ns.SK_EDGE if last == date else ns.SK_DUE).format(name=name, date=date, last=last)
+    return (ns.SK_PASSED if passed else ns.SK_EDGE if last == date else ns.SK_DUE).format(name=name, date=date, last=last)
 
 
 def years_to_limit(d):
@@ -296,18 +296,17 @@ def _slot_card(name, ahead, rank):
     if out:
         head += _headline(str(len(out)), "outside the longitude deadband now", "bad")
     if dates:
-        by, first, days, term = dates[0]
-        head += _headline(_day(by), f"{term.lower()}, {days} days from today · {escape(first)}",
+        by, first, days, term, passed = dates[0]
+        head += _headline(_day(by), f"{term.lower()}, {'passed' if passed else f'{days} days from today'} · {escape(first)}",
                           "warn" if days <= N.NEAR_DAYS else "ok")
     rates = [fl["rate"] for fl in ahead["fuel"].values() if fl]
     if rates:
         head += _headline(f"{median(rates):.1f} m/s", f"Δv{nutshell.q('dv')} a satellite spends in a year, median")
-    left = [f"{f['name']} ({ns.SK_NOT_DRAWN.get(f['status'], f['status'])})" for f in forecasts
-            if f["status"] not in ("ok", "weak")]
+    left = next_step.not_dated(forecasts)
     as_of = next_step._day(max(f["as_of"] for f in forecasts if f["status"] in ("ok", "weak")))
     confirm = [r["name"] for r in drawn if r["confirm"]]
     notes = ((f" Grey: {', '.join(confirm)}, {ns.SK_CONFIRM}." if confirm else "")
-             + (f" Not drawn: {', '.join(left)}." if left else ""))
+             + (f" Not drawn: {left}." if left else ""))
     pic = slot_picture(drawn, now) + _as_of(as_of, notes)
     why = head + ("<div>The Sun, the Moon and Earth's uneven gravity push each satellite toward the edge of its "
            f"<mark>longitude deadband</mark>{nutshell.q('deadband')}. At the edge it needs a burn, and fuel cannot be "

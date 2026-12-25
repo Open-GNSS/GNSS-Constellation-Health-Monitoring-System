@@ -48,8 +48,8 @@ def figures(forecasts, now):
     if outside:
         out.append(_figure(outside, "outside the longitude deadband now", "warn"))
     elif dates:
-        by, name, days, term = dates[0]
-        out.append(_figure(next_step._day(by), f"{term.lower()} · {name}",
+        by, name, days, term, passed = dates[0]
+        out.append(_figure(next_step._day(by), f"{term.lower()}{', passed' if passed else ''} · {name}",
                            "warn" if days <= N.SOON_DAYS else "accent" if days <= N.NEAR_DAYS else "ok"))
     if confirm:
         out.append(_figure(confirm, "slot to confirm" if confirm == 1 else "slots to confirm", "idle"))
@@ -74,7 +74,8 @@ def _row(f, now, horizon):
                 marks.append(f'<em class="ol-ideal" style="left:{_at(start, horizon)};'
                              f'width:{_at(end - start, horizon)}"></em>')
         last = next_step._row_days(f, "last_chance", now)
-        if last is not None and not f["confirm"] and last <= horizon:
+        if (last is not None and not f["confirm"] and last <= horizon
+                and not next_step.has_passed(f["rows"]["last_chance"]["date"], now)):
             marks.append(f'<s class="ol-last" style="left:{_at(last, horizon)}"></s>')
     tone = ("idle" if f["confirm"] else "warn" if edge is not None and edge <= N.SOON_DAYS
             else "accent" if edge is not None and edge <= N.NEAR_DAYS else "ok")
@@ -96,8 +97,10 @@ def outlook(forecasts, now, as_of="", horizon=None):
     ticks = "".join(f'<span style="left:{_at(d, horizon)}">{"now" if d == 0 else f"{d} d"}</span>'
                     for d in range(0, horizon + 1, horizon // 4))
     key = tooltip.legend(N.OUTLOOK_KEY, label="Key")
+    left = next_step.not_dated(forecasts)
     return (f'<div class="ol"><b class="ol-title">East-west station-keeping · the {horizon} days from now</b>{figures(shown, now)}<div class="ol-head"><span class="ol-axis">{ticks}</span>{key}</div>'
-            + "".join(_row(f, now, horizon) for f in order) + _as_of(as_of) + "</div>")
+            + "".join(_row(f, now, horizon) for f in order)
+            + (f'<span class="ol-asof">Not drawn: {escape(left)}.</span>' if left else "") + _as_of(as_of) + "</div>")
 
 
 def planes(system, drift, as_of="", years_cap=N.MEO_YEARS_CAP, compact=False):

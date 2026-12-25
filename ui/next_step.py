@@ -221,12 +221,23 @@ def is_outside(f):
     return not f["confirm"] and abs(f["pos"]) > f["box"]
 
 
-Due = namedtuple("Due", "by name days term")
+def has_passed(when, now):
+    """A latest date to manoeuvre that fell on a day before today (its orbit record is a day or more old): every page
+    says it has passed, never "by" it."""
+    return pd.Timestamp(when).date() < pd.Timestamp(now).date()
+
+
+Due = namedtuple("Due", "by name days term passed")
+
+
+def not_dated(forecasts):
+    """The satellites with no next manoeuvre worked out and why, "IRNSS-1F (manoeuvred recently), ...", or ''."""
+    return ", ".join(f"{f['name']} ({N.NOT_DATED[f['status']]})" for f in forecasts if f["status"] in N.NOT_DATED)
 
 
 def due_dates(forecasts, now):
-    """Which satellite needs the next east-west manoeuvre, soonest first, as Due(by, name, days from now, what `by` is): the one rule
-    behind Home, Overview and Station-keeping (tests/test_real_day.py checks that they agree). `by` is the latest date a
+    """Which satellite needs the next east-west manoeuvre, soonest first, as Due(by, name, days from now, what `by` is, whether it
+    has passed): the one rule behind Home, Overview and Station-keeping (tests/test_real_day.py checks that they agree). `by` is the latest date a
     manoeuvre still keeps it inside its deadband, or the day it reaches the edge where no such date is worked out: it is
     what an operator must act by, and one satellite can reach its edge first and yet have longer to act. Left out: those
     outside already, a slot to confirm, and one that stays inside on its present drift."""
@@ -236,7 +247,7 @@ def due_dates(forecasts, now):
             continue
         by, term = ((pd.Timestamp(f["rows"]["last_chance"]["date"]), N.LATEST_TERM) if _row_days(f, "last_chance", now) is not None
                     else (pd.Timestamp(now).tz_localize(None) + pd.Timedelta(days=edge), N.EDGE_TERM))
-        out.append(Due(by, f["name"], _in_days(by, now), term))
+        out.append(Due(by, f["name"], _in_days(by, now), term, has_passed(by, now)))
     return sorted(out)
 
 
@@ -287,7 +298,8 @@ def satellite_line(f, now):
     ideal_days, last_days = _row_days(f, "ideal", now), _row_days(f, "last_chance", now)
     if edge is not None and last_days is not None and last_days <= N.NEAR_DAYS:
         text = (f"{name} reaches the {box} deadband edge in {edge} days uncorrected. Ideal manoeuvre {when} ({dv}); "
-                f"the last day a manoeuvre can still keep it inside is {_day(last['date'])}.")
+                f"the last day a manoeuvre can still keep it inside "
+                + (f"was {_day(last['date'])}: it has passed." if has_passed(last["date"], now) else f"is {_day(last['date'])}."))
         tone = "warn" if last_days <= N.SOON_DAYS else "accent"
     elif ideal_days is not None and ideal_days <= N.NEAR_DAYS:
         text = f"{name}'s next east-west manoeuvre is expected {when} ({dv}). Nothing else due in {N.NEAR_DAYS} days."
@@ -319,6 +331,7 @@ def satellite_card(f, now):
             items.append(("", N.EXPECTED_TERM, f"{_range(ideal['date'], now)} · {size(ideal)}" if due(ideal)
                           else "none due on this drift"))
             items.append(("", N.LATEST_TERM, "slot to confirm" if f["confirm"] else
+                          f"passed on {_day(last['date'])}" if due(last) and has_passed(last["date"], now) else
                           f"{_day(last['date'])} · {size(last)}" if due(last) else "none due on this drift"))
     items.append(("", "Based on", f"its drift, {f['v0']:+.3f}° a day, fitted to its element sets up to {_day(f['as_of'])}"))
     assumed = _confirm_words(f) or ("" if f["own_known"] else f"Own deadband not yet known from its manoeuvres: "
@@ -337,7 +350,8 @@ def tile_line(f, now):
         return "Outside its deadband", "warn"
     edge, last = _edge_days(f, now), _row_days(f, "last_chance", now)
     if edge is not None and last is not None and last <= N.NEAR_DAYS:
-        return N.TILE_LEAVES.format(edge=edge, day=_day(f['rows']['last_chance']['date'])), \
+        words = N.TILE_PASSED if has_passed(f["rows"]["last_chance"]["date"], now) else N.TILE_LEAVES
+        return words.format(edge=edge, day=_day(f['rows']['last_chance']['date'])), \
             "warn" if last <= N.SOON_DAYS else "accent"
     ideal = _row_days(f, "ideal", now)
     if ideal is not None and ideal <= N.SOON_DAYS:
@@ -358,7 +372,10 @@ def geometry_line(f, now):
     if edge is None:
         return f"{name} stays within {box} of its slot on its present path."
     last = (f.get("rows") or {}).get("last_chance")
-    by = f" by {_day(last['date'])}" if last and last["delta_lambda_dot_deg_per_day"] is not None else ""
+    dated = last and last["delta_lambda_dot_deg_per_day"] is not None
+    if dated and has_passed(last["date"], now):
+        return f"{name}'s latest date to manoeuvre passed on {_day(last['date'])}: it moves {box} off its slot, in about {edge} days."
+    by = f" by {_day(last['date'])}" if dated else ""
     return f"If {name} is not corrected{by}, it moves {box} off its slot, in about {edge} days."
 
 
@@ -386,7 +403,8 @@ def constellation_line(forecasts, now):
     if due:
         parts.append(f"{len(due)} of {len(worked)} satellites {'needs' if len(due) == 1 else 'need'} an east-west manoeuvre within "
                      f"{N.NEAR_DAYS} days to stay inside the {box} deadband: "
-                     + _list(f"{d.name} by {_day(d.by)}" for d in due) + ".")
+                     + _list(f"{d.name} (its latest date passed on {_day(d.by)})" if d.passed else f"{d.name} by {_day(d.by)}"
+                             for d in due) + ".")
         tone = "warn" if due[0].days <= N.SOON_DAYS else "accent" if tone == "ok" else tone
     else:
         if dates:
@@ -402,6 +420,8 @@ def constellation_line(forecasts, now):
             tone = "accent" if soon[0][0] <= N.SOON_DAYS and tone == "ok" else tone
     if confirm:
         parts.append(f"{_list(confirm)}: slot to confirm (kept steadily off the slot in our table).")
+    if left := not_dated(forecasts):
+        parts.append(f"Not dated yet: {left}.")
     return " ".join(parts), tone, as_of
 
 
@@ -457,7 +477,7 @@ def expected_burns(forecast_by_satellite, now):
             if kind == "last_chance" and f.get("confirm"):   # no latest date against a deadband it is not centred on
                 continue
             row = f["rows"][kind]
-            if row["delta_lambda_dot_deg_per_day"] is None:
+            if row["delta_lambda_dot_deg_per_day"] is None or (kind == "last_chance" and has_passed(row["date"], now)):
                 continue
             date = max(pd.Timestamp(row["date"]), now)
             if (date - now).days <= N.GHOST_HORIZON_DAYS:

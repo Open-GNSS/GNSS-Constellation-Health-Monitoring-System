@@ -62,6 +62,28 @@ def test_the_next_satellite_is_the_one_that_must_manoeuvre_first_not_the_one_at_
     assert "deadband edge reached · no latest date" in figures and "latest date to manoeuvre" not in figures
 
 
+def test_a_latest_date_already_passed_says_so_wherever_it_is_shown():
+    """Its newest orbit record is of 3 Dec and the latest date fell on that day; today is 4 Dec and it is still inside."""
+    late = {**_f("X", 3, last_chance={**_last(-1), "delta_v_m_s": 0.1, "delta_a_km": 1.0}), "v0": 0.1, "own_known": True, "own_half": 0.4}
+    late["rows"]["ideal"] = {**_last(2), "delta_v_m_s": 0.1, "delta_a_km": 1.0}
+    said = [st_card.slot_title("NavIC", [late], NOW), next_step.constellation_line([late], NOW)[0], outlook.figures([late], NOW),
+            next_step.tile_line(late, NOW)[0], next_step.satellite_line(late, NOW)[0], next_step.geometry_line(late, NOW),
+            next_step.satellite_card(late, NOW)]
+    for text in said:
+        assert "passed" in text and "3 Dec" in text and "by 3 Dec" not in text, text
+    assert said[0] == "X's latest date to manoeuvre passed on 3 December; it leaves its longitude deadband about 6 December"
+    assert [e["kind"] for e in next_step.expected_burns({"X": late}, NOW)] == ["expected"]   # no mark drawn at today for it
+    assert 'class="ol-last"' not in outlook.outlook([late], NOW)
+
+
+def test_a_satellite_left_out_while_it_settles_is_named_with_the_reason():
+    """25 Dec: IRNSS-1F burned on the 24th and dropped out of Home and Station-keeping without a word."""
+    forecasts = [_f("IRNSS-1C", 71), {"name": "IRNSS-1F", "status": "settling"}, {"name": "IRNSS-1B", "status": "no_data"}]
+    why = "IRNSS-1F (manoeuvred recently), IRNSS-1B (too little recent orbit data)."
+    assert next_step.constellation_line(forecasts, NOW)[0].endswith("Not dated yet: " + why)
+    assert "IRNSS-1F" not in [d.name for d in next_step.due_dates(forecasts, NOW)]
+
+
 def test_planes():
     drift = {"A": {"offset": -1.5, "offset_limit": 5.0, "rate": -0.25},    # moving out: (5 - 1.5) / 0.25 = 14 years
              "E": {"offset": 0.0, "offset_limit": 5.0, "rate": 0.5},       # on the pattern, moving: 10 years
