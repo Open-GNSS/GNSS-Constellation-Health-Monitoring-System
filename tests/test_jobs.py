@@ -73,7 +73,7 @@ def test_a_group_takes_its_last_run_from_the_run_log():
 
 
 def test_a_job_with_no_run_log_line_says_so():
-    assert rows()["Archive: social"]["result"] == ("idle", "No run recorded yet") and rows()["Archive: social"]["last"] is None
+    assert rows()["Archive: recent launches"]["result"] == ("idle", "No run recorded yet") and rows()["Archive: recent launches"]["last"] is None
 
 
 def test_a_workflow_turned_off_on_github_says_so_and_has_no_next_run():

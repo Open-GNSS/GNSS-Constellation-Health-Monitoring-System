@@ -63,7 +63,6 @@ _ARCHIVE_GROUPS = list(_SCHEDULES)
 _CATALOGUES_SCHEDULE = _schedule_word(ARCHIVE_WORKFLOW, "catalogues")
 _ORBITAL_SCHEDULE = _schedule_word(ARCHIVE_WORKFLOW, "orbital")
 _NEWS_SCHEDULE = _schedule_word(ARCHIVE_WORKFLOW, "news")
-_SOCIAL_SCHEDULE = _schedule_word(ARCHIVE_WORKFLOW, "social")
 _REGISTRY_SCHEDULE = _schedule_word(REGISTRY_UPDATE_WORKFLOW, "")
 _OVERVIEW = source_overview.overview()
 _CANDIDATE_COUNT = _OVERVIEW["candidates"]
@@ -116,7 +115,7 @@ PARTS = {
              "evidence/source_candidates.csv · evidence/news.py"),
     "social": ("Social feeds", "built",
                "Reddit groups about space agencies and navigation, kept for the links they carry, never as evidence on their own.",
-               [f"Read once a day at {_daily_time(_SOCIAL_SCHEDULE)} UTC; Reddit refuses quick repeat requests",
+               ["No longer read: Reddit's feeds answer 404 since 18 Nov 2026; last read 17 Nov. Their archived posts stay",
                 "Social posts never count as a second source"],
                ["Grade E at most"], "evidence/news_settings.py (SOCIAL_PLATFORM_HOSTS)"),
     "job": ("Archive job", "built",

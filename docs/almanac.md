@@ -342,9 +342,11 @@ Inputs are named in the JSON evidence:
   satellite identities and slots. The snapshot now includes each decision's winning assertion evidence text,
   or null without a winner, and its input roles and source origins.
 - Launch dates parsed from `Launched YYYY-MM-DD` in `registry/satellites.csv` (IGS satellite metadata), with
-  `sightings.csv` for satellites awaiting IGS identity. CelesTrak SATCAT `LAUNCH_DATE` checks them independently:
-  `GROUP=gnss`, then `CATNR` for missing tracked satellites (`evidence/sources.py`). Missing rows/dates say
-  “not checked”; differing dates produce a no-data finding. An unreadable response stops the whole build.
+  `sightings.csv` for satellites awaiting IGS identity. CelesTrak SATCAT `LAUNCH_DATE` checks them independently. The
+  SATCAT rows the last risk decisions hold are used again; CelesTrak is asked only for a tracked satellite with none
+  (`GROUP=gnss`, then `CATNR`; `evidence/sources.py`). A satellite with no row or date, or that CelesTrak did not answer
+  for, says “not checked”; differing dates produce a no-data finding. With no row held at all, an unreadable response
+  stops the whole build.
 - Reviewed `registry/design_life.csv`: block, years, source, url, other_years, other_source. The table already
   holds the shorter conflicting figure; both sources remain in evidence. A `design_life_years` override in
   `registry/bus_budgets.csv`, keyed by dashboard satellite name (or SVN), wins. No default lifetime is invented.

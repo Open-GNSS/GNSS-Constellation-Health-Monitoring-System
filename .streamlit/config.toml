@@ -8,3 +8,5 @@ textColor = "#e8ebf1"
 [server]
 # The contact form takes one file of at most 5 MB (ui/contact_settings.py FILES, FILE_BYTES); nothing else uploads.
 maxUploadSize = 5
+# Compress what goes to the browser: a constellation page is 0.4 MB instead of 1.9 MB.
+enableWebsocketCompression = true
