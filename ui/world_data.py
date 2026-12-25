@@ -18,7 +18,6 @@ def load(hour_key, fetched_key, window_days, params):
     tracks, and a new orbit fetch (fetched_key, CelesTrak's last fetch) recomputes it, so a load made before any
     orbit data arrived is not kept for the hour.
     """
-    gap = data.orbit_gap()
     now = datetime.now(timezone.utc).replace(minute=0, second=0, microsecond=0)
     entries, notices = [], []
     for constellation in data.SATELLITES:
@@ -44,7 +43,7 @@ def load(hour_key, fetched_key, window_days, params):
             records.append({"name": name, "lat": lat, "lon": lon, "height": height, "age": ages.get(name, {})})
         if records:
             entries.append({"name": constellation, "satellites": records, "tracks": tracks})
-    return entries, notices, gap, now
+    return entries, notices, now
 
 
 def by_constellation(entries):

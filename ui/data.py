@@ -5,14 +5,13 @@ from datetime import date, datetime, timezone
 from functools import lru_cache
 
 import pandas as pd
-import requests
 import streamlit as st
 
 from analysis.broadcast_orbit import NOT_IN_FILE, broadcast_at, glonass_word, system_time
 from analysis.history_run import assess_constellation
 from analysis.meo_run import assess_meo
 from config.config import BEIDOU3_SATS, GENERATIONS, MEO_SATS, NAVIK_SATS, QZSS_SATS
-from data import broadcast_live, celestrak, spacetrack
+from data import broadcast_live, celestrak, last_good, spacetrack
 from data.orbit_history import load_orbit_history
 from evidence.settings import BROADCAST_REALTIME_SOURCE, ORBIT_ALERT_DAYS, ORBIT_STALE_DAYS
 from evidence.registry_tables import dashboard_registry_rows, generation_satellites, judged_by_plane
@@ -42,19 +41,14 @@ GENERATION = {name: generation_satellites(*GENERATIONS[name]) for name in GENERA
 GENERATION |= {name: list(dashboard_registry_rows(name).values()) for name in MEO_SATS}
 
 
-@st.cache_data(ttl=1200, show_spinner=False)
 def _published_gap():
-    """The published orbit-gap payload, or {} when it cannot be read."""
-    try:
-        payload = requests.get(ORBIT_GAP_URL, timeout=8).json()
-    except (requests.RequestException, ValueError):
-        return {}
-    return payload if isinstance(payload, dict) else {}
+    """The published orbit-gap payload, or {} when this process has never read it."""
+    return last_good.read(ORBIT_GAP_URL, 1200) or {}
 
 
 def orbit_gap():
-    """The published orbit-gap payload with each satellite's newest broadcast health (with_broadcast), or {} when it
-    cannot be read. Put together on every call, so a copy refreshed behind the page (data/broadcast_live.py) shows at
+    """The published orbit-gap payload with each satellite's newest broadcast health (with_broadcast), or {} when this
+    process has never read it. Put together on every call, so a copy refreshed behind the page (data/broadcast_live.py) shows at
     the next click."""
     payload = _published_gap()
     return with_broadcast(payload, broadcast_live.statuses()) if payload else {}
@@ -131,24 +125,14 @@ def with_broadcast(payload, live):
     return {**payload, "satellites": rows, "broadcast_newest": newest, "broadcast_source": source}
 
 
-@st.cache_data(ttl=3600, show_spinner=False)
 def fitted_orbits():
-    """The published fitted-orbit JSON, or {} when it cannot be read."""
-    try:
-        payload = requests.get(FITTED_URL, timeout=8).json()
-    except (requests.RequestException, ValueError):
-        return {}
-    return payload if isinstance(payload, dict) else {}
+    """The published fitted-orbit JSON, or {} when this process has never read it."""
+    return last_good.read(FITTED_URL, 3600) or {}
 
 
-@st.cache_data(ttl=3600, show_spinner=False)
 def fit_accuracy():
-    """The published fitted-record accuracy JSON (scripts/fit_accuracy.py), or {} when it cannot be read."""
-    try:
-        payload = requests.get(FIT_ACCURACY_URL, timeout=8).json()
-    except (requests.RequestException, ValueError):
-        return {}
-    return payload if isinstance(payload, dict) else {}
+    """The published fitted-record accuracy JSON (scripts/fit_accuracy.py), or {} when this process has never read it."""
+    return last_good.read(FIT_ACCURACY_URL, 3600) or {}
 
 
 def measured_drift(satellite):
@@ -162,14 +146,9 @@ def measured_drift(satellite):
     return {}
 
 
-@st.cache_data(ttl=3600, show_spinner=False)
 def signals_heard():
-    """The published signals-heard JSON (scripts/signals_heard.py), or {} when it cannot be read."""
-    try:
-        payload = requests.get(SIGNALS_URL, timeout=8).json()
-    except (requests.RequestException, ValueError):
-        return {}
-    return payload if isinstance(payload, dict) else {}
+    """The published signals-heard JSON (scripts/signals_heard.py), or {} when this process has never read it."""
+    return last_good.read(SIGNALS_URL, 3600) or {}
 
 
 def fitted_by_norad():

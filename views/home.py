@@ -337,9 +337,10 @@ def _sentence(names, counted, window_days):
 
 
 def _failed(name, error):
+    says = ("No data" if isinstance(error, scores.NoDailyCheck) else   # every constellation's: the headline says why, once
+            f"Could not be read just now: {escape(_why(error))}. The other constellations are not affected.")
     return (f'<div class="sys idle"><div class="sys-id"><b>{marks.mark(name)}{escape(name)}</b></div>'
-            f'<div class="sys-mid small">Could not be read just now: {escape(_why(error))}. '
-            'The other constellations are not affected.</div></div>')
+            f'<div class="sys-mid small">{says}</div></div>')
 
 
 def _waiting(name):
@@ -414,14 +415,17 @@ def _headline_bar(buckets, parts, counting=False, healthy=None):
             f'<div class="home-bar-keys dots mixw small muted">{legend}</div>')
 
 
-def _headline(wholes=None):
-    """The count across every constellation, once with its operating-status time, and the five-part bar beneath."""
+def _headline(wholes=None, failed=None):
+    """The count across every constellation, once with its operating-status time, and the five-part bar beneath. With
+    none counted, "No data" and why, from `failed` ({part: its error})."""
     if wholes is None:
         # the loaded line's words with its figures still to come, so nothing below moves when they arrive
         count = "… of …"
         words = (HEADLINE_IN_PLACE.format(constellations=reveal.count(len(SYSTEMS_PARTS), "constellation"))
                  + " · " + OPERATING_AS_OF_WORDS.format(words="…"))
         bar = _headline_bar({}, HEADLINE_BAR, counting=True)
+    elif not wholes:
+        count, words, bar = "No data", _why(next(iter(failed.values()))), ""
     else:
         healthy, total = sum(s["healthy"] for s in wholes.values()), sum(s["total"] for s in wholes.values())
         count = f"{healthy} of {total}"
@@ -603,7 +607,7 @@ def page():
                 st.button(f"Explore {system} further", key=f"home_explore_{index}", type="primary",
                           icon=":material/arrow_forward:", on_click=shell.open_system,
                           args=(next((name for name in names if name in parts), names[0]),))
-    head.html(_headline(wholes))
+    head.html(_headline(wholes, failed))
 
     # what is new and what each satellite has lived through (ui/library_shelves.py; Library has them too)
     surfaces.show(library.CSS)

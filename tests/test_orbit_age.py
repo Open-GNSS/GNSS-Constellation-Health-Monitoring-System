@@ -4,6 +4,7 @@ from datetime import datetime, timedelta, timezone
 
 import requests
 
+from data import last_good
 from ui import orbit_age
 from ui import data as dashboard_data
 from ui import notices
@@ -155,7 +156,7 @@ def test_section_markup_says_counts_space_track_note_and_stale_since_when():
 
 
 def test_orbit_gap_reads_the_published_json_and_falls_back_to_empty(monkeypatch):
-    dashboard_data._published_gap.clear()
+    last_good.clear()
 
     class Reply:
         headers, status_code = {}, 200
@@ -172,14 +173,14 @@ def test_orbit_gap_reads_the_published_json_and_falls_back_to_empty(monkeypatch)
         def raise_for_status(self):
             pass
 
-    monkeypatch.setattr(dashboard_data.requests, "get", lambda url, timeout, headers=None: Reply())
+    monkeypatch.setattr(requests, "get", lambda url, timeout, headers=None: Reply())
     payload = ORBIT_GAP()
     assert payload["day"] == GAP["day"] and payload["checked"] == GAP["checked"]
     assert all(row["health_from"] == "daily" for row in payload["satellites"])
     assert "broadcast_newest" in payload
 
-    dashboard_data._published_gap.clear()
-    monkeypatch.setattr(dashboard_data.requests, "get",
+    last_good.clear()
+    monkeypatch.setattr(requests, "get",
                         lambda url, timeout, headers=None: (_ for _ in ()).throw(requests.Timeout("down")))
     assert ORBIT_GAP() == {}
 
