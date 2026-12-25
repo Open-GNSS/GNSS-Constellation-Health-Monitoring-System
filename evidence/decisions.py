@@ -10,7 +10,7 @@ import re
 import requests
 
 from evidence.decision_settings import (AFTER_CHANGES, APPROVE, DECISION_MARKER, GROUPS, KINDS, LABEL_PREFIX,
-                                        MERGE_METHOD, OTHER_GROUP, RAISED_BY, REJECT, REQUIRED_CHECK, WAIT_WARN_DAYS)
+                                        MERGE_METHOD, OTHER_GROUP, RAISED_BY, REJECT, REQUIRED_CHECKS, WAIT_WARN_DAYS)
 from evidence.github_api import PAGE_SIZE, ask as _ask, paged as _paged
 FINDING_DECISION_MARKER = "admin-finding-decision"
 _FINDINGS_BLOCK = re.compile(r"<!--\s*findings\s*\r?\n(.*?)\r?\n-->", re.DOTALL)
@@ -165,12 +165,13 @@ def access(logged_in, email, allowed):
 
 
 def tests_state(token, sha):
-    """'passed', 'failed', 'running' or 'not run': the newest REQUIRED_CHECK run on that commit."""
-    runs = _ask("GET", f"/commits/{sha}/check-runs", token, params={"check_name": REQUIRED_CHECK})["check_runs"]
-    if not runs:
-        return "not run"
-    newest = max(runs, key=lambda run: run["id"])
-    return "running" if newest["status"] != "completed" else "passed" if newest["conclusion"] == "success" else "failed"
+    """'passed' only when the newest run of every one of REQUIRED_CHECKS passed on that commit; else 'failed', 'running'
+    or 'not run', whichever comes first of any of them."""
+    runs = _ask("GET", f"/commits/{sha}/check-runs", token, params={"per_page": PAGE_SIZE})["check_runs"]
+    newest = {run["name"]: run for run in sorted(runs, key=lambda run: run["id"])}
+    states = {"not run" if name not in newest else "running" if newest[name]["status"] != "completed"
+              else "passed" if newest[name]["conclusion"] == "success" else "failed" for name in REQUIRED_CHECKS}
+    return next(state for state in ("failed", "running", "not run", "passed") if state in states)
 
 
 def review_reading(token, pr):

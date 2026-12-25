@@ -64,6 +64,7 @@ TESTS_WORDS = {"passed": ("ok", "tests passed"), "failed": ("bad", "tests failed
 MERGE_WORDS = {True: ("ok", "no conflicts with main"), False: ("bad", "conflicts with main: it needs updating first"),
                None: ("info", "GitHub is still checking for conflicts")}
 DECISION_MARKER ="admin-decision"   # an HTML comment in each decision, so the outcomes can be counted from GitHub
-REQUIRED_CHECK = "pytest"            # the Tests job (.github/workflows/tests.yml); it must pass on the commit merged
+# The Tests workflow's checks (.github/workflows/tests.yml): every one must pass on the commit merged.
+REQUIRED_CHECKS = ("pytest", "workers (almanac)", "workers (clock)", "workers (newsletters)")
 MERGE_METHOD = "squash"
 READ_EVERY_SECONDS = 300    # how long one reading of GitHub is kept before the page reads again
