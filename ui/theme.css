@@ -608,7 +608,7 @@ a.notice-src { color: inherit; text-decoration: underline dotted; text-decoratio
 .sat-pip.filled.ok i { background: var(--ok); } .sat-pip.filled.warn i { background: var(--warn); }
 .sat-pip.filled.bad i { background: var(--bad); } .sat-pip.filled.idle i { background: var(--idle); }
 .sat-pip.filled.accent i { background: var(--accent); }
-.sat-sentence { font-size: var(--fs-body); line-height: 1.45; overflow-wrap: anywhere; }
+.sat-sentence { font-size: var(--fs-body); line-height: 1.45; overflow-wrap: anywhere; text-wrap: pretty; }
 .sat-sentence .tt-trigger { text-decoration: none; }
 .sat-checks-line { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; min-height: 6px; }
 .sat-check-seg { height: 3px; border-radius: 999px; display: block; transform-origin: left center; animation: sat-seg-in .55s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i) * 80ms); }
@@ -1251,7 +1251,8 @@ details.sys.card.waiting .skel { padding-top: 22px; }
 .ssum-usable b { color: var(--ink); }
 .ss-seg { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .ss-head { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
-.ss-name { font-size: var(--fs-small); font-weight: 700; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ss-name { font-size: var(--fs-small); font-weight: 700; color: var(--ink); white-space: nowrap; }
+.ss-care .ss-head { justify-content: flex-end; }   /* the narrowest bar has the longest name: it ends with its bar and starts over the one before */
 .ss-w { flex: none; padding: 0 6px; border-radius: 999px; background: var(--surface); box-shadow: var(--raised);
         font-size: var(--fs-small); font-weight: 700; color: var(--accent-ink); }   /* the part's weight: how much of the 100 it can give */
 .ssum-key { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-bottom: 8px; color: var(--muted); }
@@ -1261,11 +1262,13 @@ details.sys.card.waiting .skel { padding-top: 22px; }
 .ssum-key b.k-width { color: var(--accent-ink); font-size: var(--fs-body); line-height: 1; }
 .ssum-key b { color: var(--ink); }
 .ss-eq { flex: none; font-size: var(--fs-section); font-weight: 700; color: var(--muted); }
-/* phone: each part's name sits over its weight */
-@media (max-width: 640px) {
+/* where the bar is under about 700px: each part's name sits over its weight, the longest one a line higher */
+@media (max-width: 1099.98px) {
+  .ssum-bar { align-items: flex-end; }
+  .ss-care .ss-head { align-items: flex-end; }
+  .ss-care .ss-name { margin-bottom: 1.5em; }
   .ss-eq { margin-left: auto; }
   .ss-head { flex-direction: column; align-items: flex-start; gap: 2px; }
-  .ss-name { overflow: visible; }
   .ss-w { padding: 0 3px; }
 }
 .ss-slot { position: relative; height: 22px; background: var(--well); box-shadow: var(--pressed); border-radius: var(--r-mark); overflow: hidden; }
@@ -1299,7 +1302,8 @@ details.sys.card.waiting .skel { padding-top: 22px; }
 .st-key-nav > div:has(.st-key-system_menu) { display: none; }   /* the phone's menu */
 .st-key-subnav { display: grid; grid-template-rows: 0fr; gap: 0; opacity: 0; visibility: hidden; margin: -1rem 0 0; transform: translateY(-8px);
   transition: grid-template-rows 280ms cubic-bezier(.2, .8, .2, 1), margin 280ms cubic-bezier(.2, .8, .2, 1), opacity 200ms ease, transform 280ms ease, visibility 0s linear 280ms; }
-.st-key-subnav:has(.st-key-nav_page [data-testid="stBaseButton-segmented_controlActive"]) { grid-template-rows: 1fr; opacity: 1; visibility: visible; margin: 0 0 6px; transform: none; transition-delay: 0s; }
+/* open at once: a page opened behind another tab stops painting, and an opening row would stay half faded under the bar */
+.st-key-subnav:has(.st-key-nav_page [data-testid="stBaseButton-segmented_controlActive"]) { grid-template-rows: 1fr; opacity: 1; visibility: visible; margin: 0 0 6px; transform: none; transition: none; }
 .st-key-subnav > * { min-height: 0; overflow: hidden; }
 .st-key-subnav_in { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 10px 14px; border-radius: var(--r); background: var(--well); box-shadow: var(--pressed); }
 .st-key-subnav_in > div { width: auto !important; flex: none; min-width: 0; max-width: 100%; }

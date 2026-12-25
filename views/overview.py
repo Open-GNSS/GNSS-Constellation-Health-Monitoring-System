@@ -116,11 +116,11 @@ def _gaps(constellation, result, today):
         named = ", ".join(f"{name} ({_stage(result, name)}, first orbit record {_day(since)})" for name, since in moving.items())
         surfaces.show(surfaces.notice(
             f"On its way to its slot, not scored yet: {named}. A new satellite is raised and drifted along the belt for "
-            "weeks, so its drift and burns are expected. It is scored once it is parked in its slot.", "accent"))
+            "weeks, so its drift and manoeuvres are expected. It is scored once it is parked in its slot.", "accent"))
     if settling := result.get("settling"):
         held = ", ".join(f"{name} (from {_day(day)})" for name, day in settling.items())
         surfaces.show(surfaces.notice(
-            f"Scored on every check except its burn pattern: {held}. A satellite parked under {SETTLING_DAYS} days ago "
+            f"Scored on every check except its manoeuvre pattern: {held}. A satellite parked under {SETTLING_DAYS} days ago "
             "has too few days of station-keeping for its upkeep and regularity, so those two wait; its score is made "
             "from the other parts.", "accent"))
     shown = set(result["health"]["Satellite"]) | set(result["set_aside"]) | set(moving)

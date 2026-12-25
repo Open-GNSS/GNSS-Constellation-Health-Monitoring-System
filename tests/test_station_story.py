@@ -39,10 +39,10 @@ def _forecast(name, pos, box=0.5, status="ok", confirm=False):
 def test_a_chapter_opens_with_its_number_its_name_and_the_finding_as_its_heading():
     html = story.chapter(W.HISTORY, "NavIC: 3 manoeuvres <found>", first=True)
 
-    assert '<span class="ch-n">1</span>' in html and "Burn detection and history" in html
+    assert '<span class="ch-n">1</span>' in html and "Manoeuvre detection and history" in html
     assert "<h2>NavIC: 3 manoeuvres &lt;found&gt;</h2>" in html and 'class="ch first"' in html
     assert [name for _, name in (W.HISTORY, W.PATTERNS, W.AHEAD)] == [
-        "Burn detection and history", "Burn patterns and safety limits", "Projections, estimates and analysis"]
+        "Manoeuvre detection and history", "Manoeuvre patterns and safety limits", "Projections, estimates and analysis"]
 
 
 def _raised(*rows, parked=NOW - pd.Timedelta(days=21)):
@@ -214,7 +214,7 @@ def test_the_pattern_table_has_a_row_per_satellite_on_one_scale_of_days_with_its
     assert 'aria-label="A: 1 routine, 1 correction, 1 class uncertain"' in a
     assert "A: 3 manoeuvres in the last 365 days" in a
     assert "<b>Correction</b> 1 manoeuvre<" in said and "<b>Class uncertain</b> 1 manoeuvre" in said and "33%" not in a
-    assert "Burn record: does not pass" in a
+    assert "Manoeuvre record: does not pass" in a
     # one key for the column, in its head and once over the rows for a narrow screen: only the classes some bar has
     head = html.split('<div class="rh hd">')[1].split('<div class="rh">')[0]
     for part in (head, html.split('<div class="rh-key">')[1].split("</div>")[0]):
@@ -239,17 +239,17 @@ def test_the_chapter_two_findings_count_steady_rhythms_deadbands_and_routine_bur
     record = {"routine": 9, "planned": 0, "response": 2, "off": 1, "open": 0, "decided": 12, "irregular": 3}
     # the heading is one fact over one base (founder, 18 Dec): the classified burns, the base of the irregular rate
     assert story.record_claim(record, counts) == "9 of 12 classified manoeuvres in the last 365 days were routine"
-    assert story.record_detail(record, counts) == "Irregular burns: A (3)."
+    assert story.record_detail(record, counts) == "Irregular manoeuvres: A (3)."
     # 18 Dec live NavIC: no semicolons in the heading; who was irregular and the 18 not classified go on the line below
     live = {"routine": 61, "planned": 0, "response": 7, "off": 0, "open": 18, "decided": 68, "irregular": 7}
     g = {"IRNSS-1G": {"routine": 6, "planned": 0, "response": 7, "off": 0, "open": 3}}
     assert story.record_claim(live, g) == "61 of 68 classified manoeuvres in the last 365 days were routine"
     assert ";" not in story.record_claim(live, g)
-    assert story.record_detail(live, g) == "Irregular burns: IRNSS-1G (7). Not classified: 18 class uncertain."
+    assert story.record_detail(live, g) == "Irregular manoeuvres: IRNSS-1G (7). Not classified: 18 class uncertain."
     # more than three satellites: the ones not named are counted, so the names add up to the irregular count
     four = {f"S{i}": {"routine": 0, "planned": 0, "response": 1, "off": 0, "open": 0} for i in range(1, 5)}
     assert story.record_detail({"routine": 5, "planned": 0, "response": 4, "off": 0, "open": 0, "decided": 9, "irregular": 4},
-                               four) == "Irregular burns: S4 (1), S3 (1), S2 (1) and 1 more."
+                               four) == "Irregular manoeuvres: S4 (1), S3 (1), S2 (1) and 1 more."
     assert story.record_claim({"routine": 0, "decided": 0, "irregular": 0}, {}) == W.RECORD_NONE
 
 

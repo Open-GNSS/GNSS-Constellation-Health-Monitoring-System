@@ -43,8 +43,8 @@ COLUMNS = [   # (heading, its tooltip read at a glance: ui/tooltip.py glance's l
 ]
 # The Station-keeping table's columns: burns in the window, then the year the score reads.
 BURN_COLUMNS = [
-    ("East-west", "Burns that hold the longitude"),
-    ("North-south", "Burns that hold the inclination"),
+    ("East-west", "Manoeuvres that hold the longitude"),
+    ("North-south", "Manoeuvres that hold the inclination"),
     ("Days observed", "In the window"),
     ("East-west pattern", "Over the year scored"),
     ("North-south pattern", "Over the year scored"),
@@ -284,7 +284,7 @@ def _pattern(health, kind):
     since = as_number(health.get(f"{kind} Days Since Last"))
     sure = str(health.get(f"{kind} Pattern Confidence") or "None")
     if since is None:
-        return cell("no burns", "no pattern yet")
+        return cell("no manoeuvres", "no pattern yet")
     if every is None:
         return cell(f"{since:.0f} d ago", "no pattern yet")
     late = since > every * limits.OVERDUE_AFTER

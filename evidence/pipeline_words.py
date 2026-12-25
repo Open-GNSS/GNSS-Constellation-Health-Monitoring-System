@@ -53,7 +53,7 @@ SETTING_SENTENCES = {
     "ORBIT_ALERT_DAYS": "Age in days from which an orbit record is marked as alert.",
     "ORBIT_STALE_DAYS": "Age in days from which an orbit record is marked as stale.",
     "ORBIT_FIT_MIN_SAMPLES": "Fewest broadcast positions needed before a fitted orbit record is attempted.",
-    "ORBIT_FIT_MAX_KM": "Largest allowed fit error before a fitted orbit record is treated as a burn and left out.",
+    "ORBIT_FIT_MAX_KM": "Largest allowed fit error before a fitted orbit record is treated as a manoeuvre and left out.",
     "ORBIT_AGE_COLUMNS": "Exact column order used when writing the per-satellite orbit-age table.",
     "RECENT_LAUNCH_DAYS": "How many days back Space-Track's list of newly launched payloads reaches.",
     "REFUSAL_STATUSES": "HTTP statuses treated as refusals that trigger persistent back-off.",

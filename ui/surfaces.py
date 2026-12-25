@@ -256,9 +256,8 @@ def calm_tile(name, orbit="", score=None, slot="", slot_status="idle", weakest=N
         said = escape(_sentence_words(scored["says"]))
     elif scored and not status and None not in (score, scored["dependability"]) and scored["dependability"] < scored["health"]:
         said = escape(_sentence_words(scored["why"]))
-    # with no score there is no ring, so why there is no data fits whole; cut, it would lose "or earlier"
-    clamp = "" if no_data else " calm-clamp-2"
-    sentence = f'<div class="sat-sentence{clamp}">{said}</div>' if said else ""
+    # always whole: cut, it would lose the point (the operator's words, "or earlier")
+    sentence = f'<div class="sat-sentence">{said}</div>' if said else ""
     sections = []
     if no_data:
         one_sentence = said   # not "set aside" or "no score": why there is no data
@@ -357,7 +356,7 @@ def _one_sentence(slot, slot_status, weakest, next_step, score, unscored, terms,
 
 
 def _sentence_words(words):
-    text = str(words or "").strip()
+    text = _first_upper(str(words or "").strip())
     if not text:
         return ""
     return text if text.endswith(".") else text + "."
@@ -524,7 +523,7 @@ def _position_rows(slot, style, forecast, trail_days, calm, labels):
 
 
 def _forecast_rows(forecast, trail_days):
-    reasons = {"no_data": "too few orbit records", "settling": "settling after a burn", "stale": "no recent orbit",
+    reasons = {"no_data": "too few orbit records", "settling": "settling after a manoeuvre", "stale": "no recent orbit",
                "no_slot": "no slot in our table"}
     if not forecast:
         return [("Distance from slot", "no forecast")]
@@ -567,7 +566,7 @@ def _signal_pip(signal, states):
 
 
 def _deadband_picture(forecast, trail_days, works=True):
-    reasons = {"no_data": "too few orbit records", "settling": "settling after a burn", "stale": "no recent orbit",
+    reasons = {"no_data": "too few orbit records", "settling": "settling after a manoeuvre", "stale": "no recent orbit",
                "no_slot": "no slot in our table"}
     if not forecast or forecast.get("status") not in ("ok", "weak"):
         reason = reasons.get((forecast or {}).get("status"), "no forecast")

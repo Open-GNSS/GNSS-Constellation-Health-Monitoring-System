@@ -106,7 +106,7 @@ def _gauge(system, split, waited=False):
 MEASURE_WORDS = {"clock": ("Clock steady", "no clock step past 30 ns in the day"),
                  "orbit": ("Orbit kept", "on the orbit it should be on"),
                  "station": ("Station held", "held in its slot, or in step with its plane"),
-                 "care": ("Burn record", f"no irregular burn in {CARE_RECENT_DAYS} days, at most {CARE_MAX_SHARE:.0%} in a year")}
+                 "care": ("Manoeuvre record", f"no irregular manoeuvre in {CARE_RECENT_DAYS} days, at most {CARE_MAX_SHARE:.0%} in a year")}
 
 
 def _weights(system):
@@ -234,9 +234,9 @@ def _burns_tile(system):
         value = '<b class="idle">too few to rate</b>'
     else:
         share = f'{round(100 * rec["irregular"] / rec["decided"])}% ({round(100 * rec["low"])}–{round(100 * rec["high"])}%)'
-        value = (f'<b class="num">{rec["irregular"]} <small>of {rec["decided"]} classified burns irregular</small></b>'
+        value = (f'<b class="num">{rec["irregular"]} <small>of {rec["decided"]} classified manoeuvres irregular</small></b>'
                  f'<span class="small">{share if burn_record.rated(rec) else "too few to rate"}</span>')
-    return (f'<div class="tile"><span class="small">{_explained("irregular burns")}, 365 days</span>{value}</div>')
+    return (f'<div class="tile"><span class="small">{_explained("irregular manoeuvres")}, 365 days</span>{value}</div>')
 
 
 _SCORED_FROM = re.compile(r"scored from (\d{1,2} \w{3})")
@@ -292,7 +292,7 @@ def _row(system, unread=None, index=0, steps="", sentence="", waited=False):
         sections.append(calm.section("Next", [calm.row("What should happen next", steps, value_html=True)]))
     notes_rows = [calm.row(f"Note {at + 1}", note) for at, note in enumerate(notes)]
     if system["burn_record"]:
-        notes_rows.insert(0, calm.row("Irregular burns", f'<div class="tiles seen">{_burns_tile(system)}</div>', value_html=True))
+        notes_rows.insert(0, calm.row("Irregular manoeuvres", f'<div class="tiles seen">{_burns_tile(system)}</div>', value_html=True))
     if notes_rows:
         sections.append(calm.section("Notes", notes_rows))
     # the healthy part's own words give "x of y"; with none healthy there is no such part, so a line says 0 of y

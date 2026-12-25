@@ -38,7 +38,7 @@ def key(counts=None, uid=""):
     return f'<div class="lb-key small">{parts}{found}</div>'
 
 
-def bar(rec, title="Burn record, last 365 days", detail=""):
+def bar(rec, title="Manoeuvre record, last 365 days", detail=""):
     """The constellation's burns in the last 365 days as one 100% bar, the counts written in it, then the key and the
     plain sentence (ui.burn_record.words). "" when there are no burns."""
     if not rec:

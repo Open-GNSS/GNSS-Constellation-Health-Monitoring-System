@@ -130,7 +130,7 @@ def _mark_hover(row):
     gap = "first in view" if pd.isna(row.gap_days) else f"{_days(row.gap_days)} after the one before"
     if not pd.isna(row.usual_days):
         gap += f", usually {_days(row.usual_days)}"
-    lines, name = [("When", when), ("Change", change), ("Gap", gap)], f"{row.satellite} · {row.kind} burn"
+    lines, name = [("When", when), ("Change", change), ("Gap", gap)], f"{row.satellite} · {row.kind} manoeuvre"
     if isinstance(getattr(row, "burn_class", None), str):
         name += f": {dict(GROUPS).get(row.group, row.burn_class)}"
         lines.insert(0, ("Why", why(row.burn_class, bool(row.counted), row.note, short=True)))
@@ -145,7 +145,7 @@ def tests_of(burn):
     return [("What", f"{dict(GROUPS).get(burn['group'], burn['burn_class'])} ({VERDICT.get(burn['group'], '')})"),
             ("Why", why(burn["burn_class"], bool(burn["counted"]), burn["note"])),
             ("Sure", CONFIDENCE_WORDS.get(burn["confidence"], str(burn["confidence"])))] + [
-        ("Test", re.sub(r"^[TN]\d ", "", test).replace(" degrees/day", "° a day"))
+        ("Test", re.sub(r"^[TN]\d ", "", test).replace(" degrees/day", "° a day").replace("burn", "manoeuvre"))
         for test in str(burn["tests"] or "").split("; ") if test]
 
 
@@ -175,8 +175,8 @@ def _commissioning_hover(row):
 def _since_hover(r):
     """The row's end: days since its last east-west burn, the usual interval, and whether that has run out."""
     if r["since_days"] is None:
-        return plotly_card(r["satellite"], ("Last east-west burn", "none in view"))
-    lines = [("Last east-west burn", f"{_days(r['since_days'])} ago, {_when(r['last'])} UTC")]
+        return plotly_card(r["satellite"], ("Last east-west manoeuvre", "none in view"))
+    lines = [("Last east-west manoeuvre", f"{_days(r['since_days'])} ago, {_when(r['last'])} UTC")]
     if r["median_days"] is not None:
         lines.append(("Usually", f"every {_days(r['median_days'])} ({r['q1_days']:.0f} to {_days(r['q3_days'])})"))
     if r["late"]:

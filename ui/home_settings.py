@@ -46,7 +46,7 @@ HEAT_ROWS = {
                                  None: "station not judged"}),
     "clock_steady": ("clock steady", {True: "clock steady: no step past 30 ns in the day",
                                       False: "clock stepped past 30 ns in the day", None: "no clock figures today"}),
-    "care": ("burn record", {True: "no irregular burn", False: "made irregular burns", None: "too few burns judged"}),
+    "care": ("manoeuvre record", {True: "no irregular manoeuvre", False: "made irregular manoeuvres", None: "too few manoeuvres judged"}),
 }
 # The broadcast rows: what the satellite says of itself in its broadcast (BKG's live copies, else the IGS daily file), and whether that matches our count.
 # The heat map's weight column: its head, and what the two rows outside the score say there.
@@ -116,7 +116,7 @@ HOW = [
                    ("The ring", "the constellation's satellites, coloured by state")], "gauge"),
         ("Weights", [("Means", "how much each attribute counts towards the 100; together they make 100%"),
                      ("Set by", "what a failure costs the constellation's users (our choice, open to change)"),
-                     ("Burn record", "10% for every constellation, taken evenly from the other three, so clock, station "
+                     ("Manoeuvre record", "10% for every constellation, taken evenly from the other three, so clock, station "
                                      "and orbit each give up a tenth of their weight (our choice, for the team to "
                                      "confirm)"),
                      ("Regional", _REGIONAL_COUNT + " satellites, all in every user's sky, none spare: one bad clock spoils "
@@ -168,7 +168,7 @@ HOW = [
                           ("Passes when", "it is inside its longitude deadband, or keeps its spacing in its plane"),
                           ("Drift", "does not fail it: Home warns when it must manoeuvre within 30 days to stay "
                                     "inside its deadband"),
-                          ("Why it matters", "coverage depends on where each satellite is; how often it burns to stay "
+                          ("Why it matters", "coverage depends on where each satellite is; how often it manoeuvres to stay "
                                              "there is on its own page")], "satellite"),
         ("Clock steady", [("Means", "the satellite's atomic clock keeps even time"),
                           ("Passes when", "all day, each clock message lands within 30 ns of what the one before "
@@ -195,28 +195,28 @@ HOW = [
                            ("Limits", "tracked means a receiver recorded a measurement on it, not that the signal was good; a "
                                       "signal no station tracks (none of ours tracks NavIC's S band) shows as no data; "
                                       "shown, not scored")], "broadcast"),
-        ("Burn record", [("Means", "how regularly the operator looks after the satellite, read from what kind each of its "
-                                   "engine burns was"),
-                         ("First principles", "a satellite is kept in its slot by small burns on a rhythm the operator "
-                                              "sets; a burn on that rhythm is routine, a relocation or the raise to a "
-                                              "graveyard orbit at the end of life is planned, and a burn made because "
+        ("Manoeuvre record", [("Means", "how regularly the operator looks after the satellite, read from what kind each of its "
+                                   "manoeuvres was"),
+                         ("First principles", "a satellite is kept in its slot by small manoeuvres on a rhythm the operator "
+                                              "sets; a manoeuvre on that rhythm is routine, a relocation or the raise to a "
+                                              "graveyard orbit at the end of life is planned, and a manoeuvre made because "
                                               "the satellite had already strayed, in a cluster, or out of its usual "
                                               "size or direction is a sign the rhythm was missed"),
                          ("Irregular", "a response (made after it was outside its longitude deadband or drift limit, in a cluster, or "
                                        "reversed at once) or off its pattern, judged at medium confidence or better; "
                                        "planned moves count neither way"),
-                         ("Passes when", "no irregular burn in the last 90 days and at most 25% of its judged burns "
-                                         "in 365 days irregular; with fewer than 3 judged burns it is not judged"),
-                         ("From", "the burns found in CelesTrak and Space-Track tracking records; a burn is found "
+                         ("Passes when", "no irregular manoeuvre in the last 90 days and at most 25% of its judged manoeuvres "
+                                         "in 365 days irregular; with fewer than 3 judged manoeuvres it is not judged"),
+                         ("From", "the manoeuvres found in CelesTrak and Space-Track tracking records; a manoeuvre is found "
                                   "within the days between two records, so it is a kind judged from the orbit, not "
                                   "an operator's log"),
-                         ("Limits", "our rule, for the team to confirm; medium orbits rarely show any burns yet: "
+                         ("Limits", "our rule, for the team to confirm; medium orbits rarely show any manoeuvres yet: "
                                     "their records are too short, so the other three count for its whole score")],
          "rocket"),
-        ("Irregular burns", [("Means", "of the burns judged in 365 days, how many were irregular, with the range "
+        ("Irregular manoeuvres", [("Means", "of the manoeuvres judged in 365 days, how many were irregular, with the range "
                                       "that count allows (a 95% interval)"),
-                             ("Too few to rate", "under 8 judged burns: the share is shown only as a count"),
-                             ("Shown, with the score", "the same burns make the burn record that counts in the score")],
+                             ("Too few to rate", "under 8 judged manoeuvres: the share is shown only as a count"),
+                             ("Shown, with the score", "the same manoeuvres make the manoeuvre record that counts in the score")],
          "rocket"),
     ]),
     ("calculator", "How", [
@@ -261,8 +261,8 @@ HOW_LINKS = {
     "orbit kept": "What is measured",
     "station held": "What is measured",
     "clock steady": "What is measured",
-    "burn record": "What is measured",
-    "irregular burns": "What is measured",
+    "manoeuvre record": "What is measured",
+    "irregular manoeuvres": "What is measured",
     "in service": "What is measured",
     "says healthy": "What is measured",
     "not scored yet": "What we are working towards",

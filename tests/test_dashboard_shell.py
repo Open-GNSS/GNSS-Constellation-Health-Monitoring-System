@@ -487,7 +487,7 @@ def test_station_keeping_reads_as_three_chapters_each_opening_with_a_finding_fro
     page = " ".join(body for body in bodies if "<style" not in body)
 
     assert [body.split('class="ch-name">')[1].split("<")[0] for body in chapters] == [
-        "Burn detection and history", "Burn patterns and safety limits", "Projections, estimates and analysis"]
+        "Manoeuvre detection and history", "Manoeuvre patterns and safety limits", "Projections, estimates and analysis"]
     findings = [body.split("<h2>")[1].split("</h2>")[0] for body in chapters]
     assert re.fullmatch(r"NavIC: \d+ manoeuvres found in the last 90 days, \d+ east-west and \d+ north-south", findings[0])
     assert findings[1].startswith("NavIC, over the last 365 days: ") and "east-west rhythm" in findings[1]
@@ -573,7 +573,7 @@ def test_every_burn_is_grouped_under_its_satellite_in_the_timelines_order():
 
     assert names and names == [name for name in rows if name in names]
     for group in burn_list.split('<div class="bl-sat">')[1:]:   # each header's count is the burns under it
-        said = int(group.split('class="muted">')[1].split(" burn")[0])
+        said = int(group.split('class="muted">')[1].split(" manoeuvre")[0])
         assert group.count('class="bl-row"') == said
 
 

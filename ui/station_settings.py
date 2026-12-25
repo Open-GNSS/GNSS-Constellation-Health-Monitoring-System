@@ -16,7 +16,7 @@ from ui.figures import burns_settings as B
 from ui.glossary_settings import said
 
 # ---- the three chapters: (number, name) -------------------------------------------------------------------------------
-HISTORY, PATTERNS, AHEAD = (1, "Burn detection and history"), (2, "Burn patterns and safety limits"), \
+HISTORY, PATTERNS, AHEAD = (1, "Manoeuvre detection and history"), (2, "Manoeuvre patterns and safety limits"), \
     (3, "Projections, estimates and analysis")
 
 # ---- chapter 1: every burn found in the time range chosen at the top ({window}: "90 days"). The heading, the timeline's
@@ -95,7 +95,7 @@ TERMS = {
     PLANNED: ("Relocation or end of life: a planned move", [
         ("Relocation", "two large, opposite manoeuvres"),
         ("End of life", "a raise to graveyard altitude")], ""),
-    RESPONSE: ("Correction: it was already off before the burn", [
+    RESPONSE: ("Correction: it was already off before the manoeuvre", [
         ("Such as", "outside its deadband, or drifting fast"),
         ("Counted", "as irregular")], ""),
     OFF: ("Atypical size or direction", [
@@ -161,7 +161,7 @@ RULES = {
                        f"{S.RELOCATION_MIN_DRIFT:g}° a day or faster between them"),
         ("End of life", "a raise that ends at graveyard altitude")],
         "Counted neither as routine nor as irregular."),
-    RESPONSE: ("Correction: the satellite was already off before the burn", [
+    RESPONSE: ("Correction: the satellite was already off before the manoeuvre", [
         ("Outside its deadband", f"more than ±{S.BOX_GEO:g}° (geostationary) or ±{S.BOX_TILTED:g}° (inclined) from "
                                  "where it is kept"),
         ("Drifting fast", f"more than {S.DRIFT_TOLERANCE_GEO:g}° a day (geostationary)"),
@@ -178,7 +178,7 @@ RULES = {
                       "with other satellites' and the result has low confidence"),
         ("Interval only", "its size and direction are routine; only the interval since the one before is outside its "
                           "usual range"),
-        ("Undecided", "its drift before the burn was too small to give a direction")],
+        ("Undecided", "its drift before the manoeuvre was too small to give a direction")],
         "It is a manoeuvre found in the records, so it is drawn; each mark's card names which of these applies."),
     "classes": (f"Manoeuvre classes: what each satellite's manoeuvres of the last {S.WINDOW_DAYS} days were", [
         ("Bar", "that satellite's part of the constellation's bar under the table, in the same colours"),
@@ -234,7 +234,7 @@ RULES = {
 RHYTHM = "{names}, over the last {days} days: {steady} of {n} satellites on a steady east-west rhythm, every {span} days"
 RHYTHM_NONE = "{names}, over the last {days} days: no satellite has a steady east-west rhythm"
 CLASSES_LEAD = "{name}: {found} in the last {days} days"   # the manoeuvre classes column: each bar's card
-CLASSES_NOTE = "Burn record: {verdict}"
+CLASSES_NOTE = "Manoeuvre record: {verdict}"
 INSIDE = "; {inside} of {known} inside the longitude deadband today"
 PATTERN_WORDS = {"regular": ("steady", "ok"), "irregular": ("uneven", "warn"), "too few": ("too few", "idle")}
 PATTERN_HEADS = [("East-west interval", "interval"), ("This cycle", "this-cycle"), ("Longitude deadband", "deadband"),
@@ -247,7 +247,7 @@ NO_POSITION = {"no_slot": "no slot listed for it", "no_data": "too few element s
                "settling": "it manoeuvred too recently: its drift is not yet readable"}
 RECORD = "{routine} of {decided} classified manoeuvres in the last 365 days were routine"   # one fact, one base
 # The line under the heading: whose burns were irregular, then the found burns left unclassified (the bar draws them).
-RECORD_NOT = "Irregular burns: {who}."
+RECORD_NOT = "Irregular manoeuvres: {who}."
 RECORD_MORE = " and {n} more"   # burns of satellites past the three named, so the names add up to the irregular count
 RECORD_REST = "Not classified: {parts}."
 CLASSES_ROUTINE, CLASSES_NONE = "{routine} of {classified} classified", "none classified"   # routine of those classified: the card's base

@@ -269,7 +269,7 @@ def test_the_words_a_row_explains_are_links_to_the_point_in_how_to_read_that_exp
     links = re.findall(r'<a class="how-link" href="#([^"]+)"[^>]*>([^<]+)</a>', navic)
     # opened: the measures in the score, then what is shown beside it, then the states, each landing on its point
     assert links[:7] == [("how-" + words.replace(" ", "-"), words) for words in (
-        "orbit kept", "station held", "clock steady", "burn record", "in service", "says healthy",
+        "orbit kept", "station held", "clock steady", "manoeuvre record", "in service", "says healthy",
         "flag matches our check")]
     assert ("how-in-service-not-counted-healthy", "in service, not counted healthy") in links
     assert {target for target, _ in links} <= targets
@@ -290,7 +290,7 @@ def test_how_to_read_says_it_in_short_bullets_with_a_picture_for_each_term():
     assert 'id="how-score" tabindex="0"><div class="how-term-face"><span class="how-pic"><span class="gauge mini"' in measured
     # the mission weights as bars, from ui/limits.py, now in each term's detail list
     assert '<div class="wbars">' in measured and "Clock<small>45%</small>" in measured and "Clock<small>36%</small>" in measured
-    assert "Burn<small>10%</small>" in measured
+    assert "Manoeuvre<small>10%</small>" in measured
     assert measured.count('class="calm-list-section"') >= 4
     # what is not done yet is framed as what we are working towards, open to working together
     assert "Working together" in how and "What is left out" not in how
@@ -381,7 +381,7 @@ def test_an_open_card_is_a_heat_map_of_its_satellites_a_column_each_in_name_orde
     body = navic.split("</summary>")[1]
     assert '<div class="tiles in">' not in body and body.count('class="sg-row"') == 7   # 4 checks, in service, says healthy, matches
     labels = re.findall(r'<div class="sg-l">.*?>([a-z ]+)</a></div><div class="sg-n">([^<]+)</div>', body)
-    assert [words for words, _ in labels] == ["orbit kept", "station held", "clock steady", "burn record", "in service",
+    assert [words for words, _ in labels] == ["orbit kept", "station held", "clock steady", "manoeuvre record", "in service",
                                               "says healthy", "flag matches our check"]
     assert re.fullmatch(r"\d+ of 7", labels[0][1]) and labels[2][1] == "not read"   # 7 scored; no broadcast check in tests
     names = re.findall(r"<span class=\"tt-card\"[^>]*><b>([^<]+)</b><br>orbit", body)
@@ -389,7 +389,7 @@ def test_an_open_card_is_a_heat_map_of_its_satellites_a_column_each_in_name_orde
     assert scored == sorted(scored) and len(scored) == 7
     assert "set aside: not scored" in body   # the set-aside ones are columns too, last
     # the burns judged in a year, beside the heat map
-    assert re.search(r"\d+ <small>of \d+ classified burns irregular</small></b><span class=\"small\">(\d+% \(\d+–\d+%\)|too few to rate)", body)
+    assert re.search(r"\d+ <small>of \d+ classified manoeuvres irregular</small></b><span class=\"small\">(\d+% \(\d+–\d+%\)|too few to rate)", body)
 
 
 def test_clock_stepped_fires_for_a_step_past_the_line_and_not_for_steady_clocks():
@@ -504,7 +504,7 @@ def test_each_card_leads_with_its_score_and_its_how_scored_tip_says_when_it_is_f
     assert 'tabindex="0" aria-describedby="tt-' in head and ">how this is scored</span>" in head
     assert "From 3 of 4 today: 1 measure could not be read, so the others count for its share." in head
     # the tip names the weights for NavIC's mission, heaviest first
-    assert re.search(r"weighed for a regional constellation.*Clock steady 45%.*Station held 27%.*Orbit kept 18%.*Burn record 10%", head)
+    assert re.search(r"weighed for a regional constellation.*Clock steady 45%.*Station held 27%.*Orbit kept 18%.*Manoeuvre record 10%", head)
     assert "Shown beside" not in body
 
 
@@ -517,12 +517,12 @@ def test_a_constellations_page_opens_up_its_score_into_its_sum():
     assert re.search(r'<div class="ovh-score (ok|warn|bad)" role="img" aria-label="score \d+ of 100"><b class="num">\d+</b>', strip)
     assert re.search(r'<span class="ss-name">Station</span><span class="ss-w num">49%</span>.*?<span class="ss-pts">\+<b '
                      r'class="num">\d+</b></span>.*?<span class="ss-name">Orbit</span><span class="ss-w num">33%</span>.*?'
-                     r'<span class="ss-name">Burn</span><span class="ss-w num">18%</span>', strip)
+                     r'<span class="ss-name">Manoeuvre</span><span class="ss-w num">18%</span>', strip)
     assert "ss-total" not in strip   # not said twice
     assert "width: its weight" in strip and "filled: satellites that pass" in strip
     # read aloud in full instead
     assert re.search(r'aria-label="Station held \d+% of its 49% share: [\d.]+ points, Orbit kept \d+% of its 33% share: '
-                     r'[\d.]+ points, Burn record \d+% of its 18% share: [\d.]+ points; score \d+ out of 100, weighed for a regional constellation; 1 not read today', strip)
+                     r'[\d.]+ points, Manoeuvre record \d+% of its 18% share: [\d.]+ points; score \d+ out of 100, weighed for a regional constellation; 1 not read today', strip)
 
 
 def _burn(satellite, days_ago, burn_class, now, counted=True):
@@ -560,9 +560,9 @@ def test_the_burn_record_counts_what_the_burns_were_and_says_too_few_to_rate_und
 
     assert (record["routine"], record["response"], record["off"], record["planned"], record["open"], record["artefact"]) == (8, 1, 0, 1, 1, 1)
     assert (record["decided"], record["irregular"]) == (9, 1)
-    assert burn_record.words(record) == "1 of 9 classified burns irregular (11%, 2–44%)"
+    assert burn_record.words(record) == "1 of 9 classified manoeuvres irregular (11%, 2–44%)"
     small = burn_record.record_of(pd.DataFrame(rows[:3] + rows[8:9]), now)
-    assert burn_record.words(small).startswith("too few to rate (1 of 4 classified burns irregular")
+    assert burn_record.words(small).startswith("too few to rate (1 of 4 classified manoeuvres irregular")
     assert burn_record.words(None) == "" and burn_record.record_of(None) is None
     both = burn_record.combine([record, small, None])
     assert both["decided"] == 13 and both["irregular"] == 2 and both["routine"] == 11
@@ -666,7 +666,7 @@ def test_score_sum_shows_operator_flagged_usable_share_only_when_flags_were_read
 def test_a_set_aside_satellite_says_why_it_has_no_burn_record():
     from ui import three_measures
     assert three_measures._care({"group": "set aside", "care": None})["note"] == "set aside: not judged"
-    assert "fewer than 3 judged burns" in three_measures._care({"group": "GEO", "care": None})["note"]
+    assert "fewer than 3 judged manoeuvres" in three_measures._care({"group": "GEO", "care": None})["note"]
 
 
 def test_a_new_satellite_is_a_small_chip_with_the_day_it_is_scored_from_and_its_stage_in_the_tooltip():

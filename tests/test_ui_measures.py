@@ -84,7 +84,7 @@ def test_burn_row_counts_each_kind_and_reads_the_pattern():
     east, north, days, ew, ns = measures.burn_row("a", burns, 89, health)
     assert (east["now"], north["now"], days["now"]) == ("2", "1", "89")
     assert ew == measures.cell("50 d ago", "every 30 d · overdue since day 45", "warn", "confidence high")
-    assert ns["now"] == "no burns"
+    assert ns["now"] == "no manoeuvres"
     assert [c["now"] for c in measures.burn_row("b", burns, None, None)] == ["1", "0", "–", "set aside", "set aside"]
 
 

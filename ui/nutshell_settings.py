@@ -18,7 +18,7 @@ ORDER = [("geometry", "Geometry"), ("station", "Station-keeping"), ("news", "New
 # What the score takes for granted or leaves out, said under its method. Our choices, for the team to confirm.
 LIMITS = ["The weights are our choice, by mission, for the team to confirm.",
           "The clock check judges only the satellites in service today; clocks lost in orbit are counted beside the score.",
-          "A new satellite is scored once it is parked in its slot; its burn pattern (upkeep and regularity) waits until "
+          "A new satellite is scored once it is parked in its slot; its manoeuvre pattern (upkeep and regularity) waits until "
           "it has been parked {settling} days. One set aside is not scored.",
           "Every measure reads the latest orbit records; when they are old, the score is as old as they are."]
 
@@ -26,16 +26,16 @@ LIMITS = ["The weights are our choice, by mission, for the team to confirm.",
 # What a measure says when every scored satellite passes it, and when some do not ({n} of {of}). "slot": a satellite
 # held over one longitude; "plane": one in a medium orbit, held in step in its plane.
 PASS = {"clock": "its clocks are within limits", "station": "every satellite is at its assigned position",
-        "orbit": "every orbit is as designed", "care": "no irregular burns",
+        "orbit": "every orbit is as designed", "care": "no irregular manoeuvres",
         "usable": "every counted satellite is in service and not silent"}
 FAIL = {"slot": {"clock": "{n} of {of} clocks are outside limits",
                  "station": "{n} of {of} satellites are outside their longitude deadband",
                  "orbit": "{n} of {of} satellites score below 80 of 100 for inclination",
-                 "care": "{n} of {of} satellites made irregular burns"},
+                 "care": "{n} of {of} satellites made irregular manoeuvres"},
         "plane": {"clock": "{n} of {of} clocks are outside limits",
                   "station": "{n} of {of} satellites are out of position: {why}",
                   "orbit": "{n} of {of} satellites are off their designed orbit",
-                  "care": "{n} of {of} satellites made irregular burns"}}
+                  "care": "{n} of {of} satellites made irregular manoeuvres"}}
 # A satellite kept steadily off the slot in our table (ui/next_step.py "confirm") does not pass the station check, but is
 # not said to be outside its deadband: beside those that are, on its own, and under the finding.
 CONFIRM_AND = "{failing}, and {n} more {has} a slot to confirm"
@@ -48,7 +48,7 @@ FAIL_BOTH = FAIL_MARKED + " and {silent} are silent: no navigation message"
 FAIL_DEPENDS = "{n} of its {of} satellites in use are ageing, and others cannot fully cover for them"
 # Under the finding, by plane: the station check judges fewer satellites than are out of position, so it says which.
 STATION_JUDGES = "It judges only the {of} whose spacing is measured: {n} do not pass."
-MEASURE_NAMES = {"clock": "Clock", "station": "Station", "orbit": "Orbit", "care": "Burns",
+MEASURE_NAMES = {"clock": "Clock", "station": "Station", "orbit": "Orbit", "care": "Manoeuvres",
                  "usable": "In service", "dependability": "Dependability"}
 # How the two parts make the one number, first under the method.
 SCORE_MEANS = (SCORE_WHY + " Health is the checks below, times the share of its satellites in use. Dependability is that "
@@ -59,13 +59,13 @@ ASKS = {"slot": {"clock": "each clock message lands within {clock_ns:.0f} ns, {c
                             "centre of an inclined one's figure of eight",
                  "orbit": "its tilt to the equator, the inclination, scores 80 or more of 100 against its design value: "
                           "stricter than the limit in the table, so a satellite inside that limit can fail here",
-                 "care": "no irregular thruster burn in the last {care_days} days, and no more than {care_share:.0%} of the "
-                         "year's burns irregular"},
+                 "care": "no irregular manoeuvre in the last {care_days} days, and no more than {care_share:.0%} of the "
+                         "year's manoeuvres irregular"},
         "plane": {"clock": "each clock message lands within {clock_ns:.0f} ns, {clock_m:.0f} m of range, of what the one before predicted",
                   "station": "it keeps its spacing from its neighbours in its orbital plane",
                   "orbit": "its plane, inclination, height and eccentricity each score in the top band",
-                  "care": "no irregular thruster burn in the last {care_days} days, and no more than {care_share:.0%} of the "
-                          "year's burns irregular"}}
+                  "care": "no irregular manoeuvre in the last {care_days} days, and no more than {care_share:.0%} of the "
+                          "year's manoeuvres irregular"}}
 # Why the weights are what they are, by mission (ui/limits.py MISSION). {design} is the constellation's design line.
 WHY_WEIGHTS = {"regional": "{design} There are no spares, and every satellite is meant to be in every user's sky, so one "
                            "failure reaches every user in the region. That is why the clock counts most.",

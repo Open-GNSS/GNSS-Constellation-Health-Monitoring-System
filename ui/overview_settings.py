@@ -155,8 +155,8 @@ TILE_CHECKS = {
                                            "its plane"),
     "clock": ("clock", "Clock steady", "does its atomic clock keep even time: no clock message more than 30 ns off what "
                                        "the one before predicted, all day"),
-    "burns": ("burns", "Burn record", "is it looked after on a regular rhythm: no irregular thruster burn in 90 days, and "
-                                      "at most a quarter of the year's burns irregular"),
+    "burns": ("burns", "Manoeuvre record", "is it looked after on a regular rhythm: no irregular manoeuvre in 90 days, and "
+                                      "at most a quarter of the year's manoeuvres irregular"),
     "flag": ("health flag", "Says healthy", "the health bit the satellite broadcasts about itself in its navigation "
                                             "message, read from BKG's hourly and real-time copies (the IGS daily file where they have none); shown, not scored"),
 }

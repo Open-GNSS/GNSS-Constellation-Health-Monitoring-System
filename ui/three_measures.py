@@ -12,7 +12,7 @@ from ui.measures import status_counts
 from ui.overview_settings import NOT_CHECKED_SAYS, PART_TERMS, STATE_CLASS, TILE_CHECKS
 
 # (key in ui.system_summary's counts, the words on the page), in the order shown everywhere.
-MEASURES = [("orbit", "Orbit kept"), ("station", "Station held"), ("clock", "Clock steady"), ("care", "Burn record")]
+MEASURES = [("orbit", "Orbit kept"), ("station", "Station held"), ("clock", "Clock steady"), ("care", "Manoeuvre record")]
 # The table's columns: (heading, one plain line), by how the constellation is judged.
 STATION_LINE = {"slot": "in its slot", "plane": "in step with its plane"}
 FLAG = {"ok": ("healthy", "ok"), "bad": ("unhealthy", "bad"), "silent": ("silent: no navigation message", "bad"),
@@ -91,7 +91,7 @@ def score_sum(summary, total=True):
     # each part as wide as its weight, its weight said over it; filled as far as its pass rate; the points it adds under
     points = _whole_points([(key, rate * factor, weight) for key, rate, weight in rates], score)
     parts = "".join(
-        f'<div class="ss-seg" style="flex:{weight:.4f}"><span class="ss-head"><span class="ss-name">'
+        f'<div class="ss-seg{" ss-care" if key == "care" else ""}" style="flex:{weight:.4f}"><span class="ss-head"><span class="ss-name">'
         f'{escape(names[key].split()[0])}</span><span class="ss-w num">{weight:.0%}</span></span>'
         f'<span class="ss-slot"><i class="{surfaces.share_tone(rate)}" style="width:{rate:.1f}%"></i></span>'
         f'<span class="ss-pts">+<b class="num">{points}</b></span></div>'
@@ -281,9 +281,9 @@ def _care(sat):
     if sat.get("group") == "set aside":
         return _cell("not judged", "idle", note="set aside: not judged")
     if sat.get("care") is None:
-        return _cell("not judged", "idle", note="fewer than " + str(limits.CARE_MIN_JUDGED) + " judged burns in 365 days")
-    return _cell("passes" if sat["care"] else "irregular burns", "ok" if sat["care"] else "warn",
-                 should=f"no irregular burn in {limits.CARE_RECENT_DAYS} days, at most {limits.CARE_MAX_SHARE:.0%} in 365")
+        return _cell("not judged", "idle", note="fewer than " + str(limits.CARE_MIN_JUDGED) + " judged manoeuvres in 365 days")
+    return _cell("passes" if sat["care"] else "irregular manoeuvres", "ok" if sat["care"] else "warn",
+                 should=f"no irregular manoeuvre in {limits.CARE_RECENT_DAYS} days, at most {limits.CARE_MAX_SHARE:.0%} in 365")
 
 
 def _clock(sat):

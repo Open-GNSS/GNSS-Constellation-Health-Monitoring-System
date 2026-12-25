@@ -20,7 +20,7 @@ _YEARLY = FUEL_PRIOR_M_S_PER_YEAR * FUEL_PRIOR_RESERVE   # the yearly budget ass
 # (term, words): what the Δv, years left and inclination columns measure. {operator}: how many satellites shown have
 # their operator's own budget.
 FUEL = [
-    ("Δv (delta-v)", f"{said('delta-v')}, in metres per second (m/s); the propellant burned grows with it"),
+    ("Δv (delta-v)", f"{said('delta-v')}, in metres per second (m/s); the propellant used grows with it"),
     ("Station-keeping budget", "the Δv a satellite carries to hold its slot over its life"),
     ("East-west manoeuvre", f"{said('east-west-manoeuvre')}: a few m/s or less each"),
     ("North-south manoeuvre", f"{said('north-south-manoeuvre')}: about {NS_DV_PER_DEG:.0f} m/s per degree, the costliest kind"),

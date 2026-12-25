@@ -77,7 +77,7 @@ def test_each_burn_is_a_mark_on_its_satellites_row_at_the_middle_of_its_window()
 def test_hover_card_gives_the_title_then_when_how_much_and_the_gap():
     fig = B.burn_timeline(SMALL, SATS, T0, END)
     last = marks(fig, "east-west").hovertext[3].replace("<br>", " ")   # A's east-west burn on day 40
-    assert last.startswith("<b>A · east-west burn</b>")
+    assert last.startswith("<b>A · east-west manoeuvre</b>")
     assert last.index("When") < last.index("Change") < last.index("Gap")
     assert "9<sup>th</sup> Feb 2026 00:00 – 11<sup>th</sup> Feb 00:00 UTC (2.0 days)" in last and "semi-major axis +2.00 km" in last
     assert "30 d after the one before, usually 20 d" in last

@@ -113,7 +113,7 @@ def _events(recent, satellites, rhythm_rows, words=None, kinds=None):
         if own.empty:
             continue
         ew, last = int((own["kind"] == EAST_WEST).sum()), pd.Timestamp(own["window_end"].iloc[0])
-        lines.append(f'<div class="bl-sat"><b>{escape(name)}</b><span class="muted">{reveal.count(len(own), "burn")}: '
+        lines.append(f'<div class="bl-sat"><b>{escape(name)}</b><span class="muted">{reveal.count(len(own), "manoeuvre")}: '
                      f'{ew} {words.get(EAST_WEST, EAST_WEST)}, {len(own) - ew} {words.get(NORTH_SOUTH, NORTH_SOUTH)} · '
                      f'last {last.day} {last:%b %Y}</span>'
                      f'{surfaces.chip("past its usual interval", "warn") if late.get(name) else ""}</div>')
@@ -152,12 +152,12 @@ def _medium(name, result, mine, window_days, today, params):
                              + glossary.foot("along-track-manoeuvre"), key=f"along-{name}")
     surfaces.show(f'<div class="notice idle" role="status">{W.MEDIUM_LINE.format(name=escape(name), along=along)}</div>')
     if found.empty:   # how much was looked in
-        tail = "Burns show here once weeks of it have built up." if _too_short(result["history"]) else ""
+        tail = "Manoeuvres show here once weeks of it have built up." if _too_short(result["history"]) else ""
         surfaces.show(surfaces.notice(f"{name}. {result.get('history_note') or ''} {tail}".strip(), "idle", inline=True))
     else:
         newest = pd.Timestamp(found["window_end"].max())
         reveal.section(f"medium_burns_{name}", f"{name}: manoeuvres found in the orbit records",
-                       f"{reveal.count(len(found), 'burn')} in the last {window} · newest "
+                       f"{reveal.count(len(found), 'manoeuvre')} in the last {window} · newest "
                        f"{newest.day} {newest:%b %Y}", _events(found, mine, [], W.MEDIUM_WORDS), open=True)
     try:   # its planes: the one closest to its limit is the finding; nothing drawn when none is worked out
         drift = next_step_data.look_ahead(name, result, params).get("drift")
@@ -240,7 +240,7 @@ with st.container(key="sk_timeline"):
 if len(recent):
     newest = pd.Timestamp(recent["window_end"].max())
     reveal.section("every_burn", W.EVERY_BURN.format(window=window),
-                   f"{reveal.count(len(recent), 'burn')} · newest {newest.day} {newest:%b %Y}",
+                   f"{reveal.count(len(recent), 'manoeuvre')} · newest {newest.day} {newest:%b %Y}",
                    _events(recent, satellites, rhythm_rows, kinds=_kinds(tables)))
 
 # ---- 2. burn patterns and safety limits: the year the score reads ----------------------------------------------------

@@ -127,7 +127,7 @@ def test_station_keeping_says_how_much_history_there_is():
     bodies = htmls(at)
 
     assert any("Galileo. Orbit history: only the newest element set" in body
-               and "Burns show here once weeks of it have built up." in body for body in bodies)
+               and "Manoeuvres show here once weeks of it have built up." in body for body in bodies)
     # a medium orbit holds no slot: one line says so, and the slot-keeping sections are not drawn empty
     assert any("holds no longitude slot (medium orbit)" in body for body in bodies)
     assert not any('<div class="rh">' in body or 'class="fu"' in body for body in bodies)
@@ -135,7 +135,7 @@ def test_station_keeping_says_how_much_history_there_is():
     assert any("Medium-orbit constellations" in body and "how-p" in body for body in bodies)
     # the chapters that apply: the manoeuvres found, then its planes and why no manoeuvre is dated
     chapters = [body.split('class="ch-name">')[1].split("<")[0] for body in bodies if '<span class="ch-n">' in body]
-    assert chapters == ["Burn detection and history", "Burn patterns and safety limits"]
+    assert chapters == ["Manoeuvre detection and history", "Manoeuvre patterns and safety limits"]
     assert any("<h2>Galileo: too little orbit history to find a manoeuvre yet</h2>" in body for body in bodies)
     assert not any("to project yet" in body for body in bodies)   # nothing is ever projected for one: one line says why
     assert any("holds no longitude deadband" in body for body in bodies)
@@ -158,7 +158,7 @@ def test_station_keeping_says_no_manoeuvre_found_for_a_medium_orbit_constellatio
     bodies = htmls(run(scope("Galileo", "Station-keeping")))
 
     assert any("<h2>No manoeuvre found for Galileo in any of its orbit records</h2>" in body for body in bodies)
-    assert not any("Burns show here once weeks of it have built up." in body for body in bodies)
+    assert not any("Manoeuvres show here once weeks of it have built up." in body for body in bodies)
     assert not any('class="bl"' in body or '<div class="rh">' in body for body in bodies)   # nothing drawn empty
 
 

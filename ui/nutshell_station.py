@@ -309,7 +309,7 @@ def _slot_card(name, ahead, rank):
              + (f" Not drawn: {left}." if left else ""))
     pic = slot_picture(drawn, now) + _as_of(as_of, notes)
     why = head + ("<div>The Sun, the Moon and Earth's uneven gravity push each satellite toward the edge of its "
-           f"<mark>longitude deadband</mark>{nutshell.q('deadband')}. At the edge it needs a burn, and fuel cannot be "
+           f"<mark>longitude deadband</mark>{nutshell.q('deadband')}. At the edge it needs a manoeuvre, and fuel cannot be "
            "refilled. Each bar runs from <mark>today</mark> to the day it reaches its edge.</div>")
     return nutshell.card(rank, slot_title(name, forecasts, now), CHIP, pic, why, _slot_method())
 

@@ -45,7 +45,7 @@ def _entry(term, means, more="", symbol="", unit="", sources=(), pages=(), pictu
 
 TERMS = {
     "along-track-manoeuvre": _entry(
-        "Along-track manoeuvre", "A small burn along the direction of flight that adjusts the semi-major axis, and so keeps "
+        "Along-track manoeuvre", "A small thruster firing along the direction of flight that adjusts the semi-major axis, and so keeps "
         "a satellite's place along its orbital plane.",
         sources=[("Navipedia, Galileo Space Segment", "https://gssc.esa.int/navipedia/index.php/Galileo_Space_Segment")],
         pages=["Station-keeping"]),
@@ -57,7 +57,7 @@ TERMS = {
         pages=["Home", "Overview", "Station-keeping"], picture="deadband"),
     "delta-v": _entry(
         "Δv (delta-v)", "The change in velocity a manoeuvre gives a satellite.",
-        "The propellant burned grows with it, so the Δv spent each year says how fast the tank is emptying.", "Δv", "m/s",
+        "The propellant used grows with it, so the Δv spent each year says how fast the tank is emptying.", "Δv", "m/s",
         [("NASA, Basics of Space Flight: navigation", "https://science.nasa.gov/learn/basics-of-space-flight/chapter13-1/")],
         ["Overview", "Station-keeping"], "dv", "Delta-v"),
     "dependability": _entry(
@@ -74,7 +74,7 @@ TERMS = {
         "It follows from the semi-major axis: 1 km above the geostationary radius gives 0.013° a day to the west.", "λ̇", "° a day",
         [_ITU_KEEPING], ["Overview", "Station-keeping", "Geometry"]),
     "east-west-manoeuvre": _entry(
-        "East-west manoeuvre", "A burn that adjusts the semi-major axis, and with it the drift, to hold a satellite's "
+        "East-west manoeuvre", "A thruster firing that adjusts the semi-major axis, and with it the drift, to hold a satellite's "
         "longitude inside its deadband.", symbol="E-W", sources=[_ITU_KEEPING], pages=["Overview", "Station-keeping"]),
     "eccentricity": _entry(
         "Eccentricity", "How far an orbit is from a circle: the distance between the foci of its ellipse divided by the "
@@ -133,7 +133,7 @@ TERMS = {
         "its health and the time.", "Without it a receiver cannot use the satellite.", sources=[_sps("appendix C")],
         pages=["Home", "Overview", "World map"]),
     "north-south-manoeuvre": _entry(
-        "North-south manoeuvre", "A burn that keeps the inclination within its limit.",
+        "North-south manoeuvre", "A thruster firing that keeps the inclination within its limit.",
         "The Moon and the Sun change a geostationary satellite's inclination by 0.75° to 0.95° a year.", "N-S",
         sources=[_ITU_KEEPING], pages=["Overview", "Station-keeping"]),
     "not-usable": _entry(
