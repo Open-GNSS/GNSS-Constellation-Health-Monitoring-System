@@ -103,13 +103,13 @@ def _launch_checks(snap, wanted):
     the next build. With no row held at all, an unreadable SATCAT still stops the build."""
     held, sources = {}, []
     for decision in snap["decisions"]:
-        launch = (json.loads(decision["evidence"])["inputs"].get("launch") or {}
-                  if decision["kind"] == settings.RISK_KIND else {})
+        evidence = json.loads(decision.get("evidence") or "{}") if decision["kind"] == settings.RISK_KIND else {}
+        launch = evidence.get("inputs", {}).get("launch") or {}
         row = launch.get("satcat") or {}
-        if row.get("NORAD_CAT_ID") in wanted:
+        if row.get("NORAD_CAT_ID") in wanted and row.get("LAUNCH_DATE"):   # a blank date is asked for again
             held[row["NORAD_CAT_ID"]] = row
             sources += [source for source in launch["satcat_sources"] if source not in sources]
-    # ponytail: a held row is never read again; a launch date does not change. Ask again if SATCAT ever corrects one.
+    # ponytail: a row with a launch date is never read again; the date does not change. Ask again if SATCAT ever corrects one.
     missing = wanted - held.keys()
     if missing:
         try:

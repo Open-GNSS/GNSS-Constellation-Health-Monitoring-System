@@ -286,7 +286,7 @@ def asked_lately(archive, address, jobs, now):
     download (SKIPPED_WORDS in its result) asked nobody and does not count; a failed run did ask."""
     if site(address) not in RUN_GATED_SITES:
         return None
-    asked = [datetime.fromisoformat(row["ended"].replace("Z", "+00:00")) for row in read_runs(archive, "archive")
-             if row["job"] in jobs and asked_site(row["result"], site(address))]
+    asked = [datetime.fromisoformat(row["ended"].replace("Z", "+00:00")) + timedelta(seconds=1)   # the log cuts to the second
+             for row in read_runs(archive, "archive") if row["job"] in jobs and asked_site(row["result"], site(address))]
     last = max(asked, default=None)
     return last if last and now - last < min_gap(address) else None

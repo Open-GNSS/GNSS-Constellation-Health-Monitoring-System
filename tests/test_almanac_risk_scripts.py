@@ -146,6 +146,23 @@ def test_celestrak_is_asked_only_for_a_satellite_the_almanac_holds_no_row_for(mo
     assert wanted == [{"70001"}] and rows == [HELD_ROW, new] and sources == [HELD_SOURCE, source]
 
 
+def test_a_held_row_without_a_launch_date_is_asked_for_again(monkeypatch):
+    """SATCAT lists a new object before its launch date: a blank one must not be kept for good (blind review, 25 Dec)."""
+    job = script()
+    dated = {"NORAD_CAT_ID": "70001", "LAUNCH_DATE": "2026-12-01"}
+    monkeypatch.setattr(job, "_satcat", lambda missing: ([dated], []) if missing == {"70001"} else pytest.fail(str(missing)))
+    rows, _ = job._launch_checks(snapshot_holding(HELD_ROW, {**dated, "LAUNCH_DATE": ""}), {"41550", "70001"})
+    assert rows == [HELD_ROW, dated]
+
+
+@pytest.mark.parametrize("empty", [{"evidence": None}, {}])
+def test_a_risk_decision_without_evidence_does_not_stop_the_build(empty):
+    """The snapshot stores no evidence for a decision with no winner (cloudflare/almanac/snapshot.js)."""
+    snap = snapshot_holding(HELD_ROW)
+    snap["decisions"].append({"entity": "E300", "kind": settings.RISK_KIND, "value": None, **empty})
+    assert script()._launch_checks(snap, {"41550"}) == ([HELD_ROW], [HELD_SOURCE])
+
+
 def test_a_new_satellite_celestrak_does_not_answer_for_is_not_checked_and_the_rest_stand(monkeypatch, capsys):
     job = script()
     def unavailable(missing):

@@ -69,7 +69,7 @@ def main():
             early = last + min_gap(address) - now if last else None
             if last and early <= RUN_EARLY_WAIT:
                 print(f"waiting    {address} ({early.total_seconds():.0f} s before its minimum gap has passed)")
-                time.sleep(early.total_seconds() + 1)   # + 1: the run log keeps whole seconds
+                time.sleep(early.total_seconds())
                 now = datetime.datetime.now(datetime.timezone.utc)
                 last = asked_lately(args.archive, address, jobs, now)
             if last:  # a run asked this site lately (CelesTrak: one download per 2 hours): not a failure, not asked now
