@@ -276,7 +276,7 @@ def calm_tile(name, orbit="", score=None, slot="", slot_status="idle", weakest=N
     score_html = f"{score:.1f}" if score is not None else ""
     status_html = f'<div class="sat-status">{calm.value(_first_upper(status), "bad", filled=False)}</div>' if status else ""
     if no_data or (score is None and unscored == "set aside" and operating.get("value") == "unknown"):   # as the page counts it
-        status_html = f'<div class="sat-status">{calm.value("No data", "idle", filled=False)}</div>'
+        status_html = f'<div class="sat-status idle">{calm.value("No data", "idle", filled=False)}</div>'
     if scored:
         why, sources = scored["why"], _source_links(scored["sources"], tooltip)
         health_said = "no data" if scored["health"] is None else f"{scored['health']:.1f}"
