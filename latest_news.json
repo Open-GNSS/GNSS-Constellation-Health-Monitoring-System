@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-25T03:51:25Z",
+ "generated_at": "2026-12-25T06:53:12Z",
  "items": [
   {
    "address": "https://news.google.com/rss/articles/CBMimgFBVV95cUxQeGxCdWpmcktRXzNOa1dKa3dsdnRqNUo3NFpUVGtqeU4tMlh1WGJQVzA4b3ZMTUgycnVaVmRoWkoxcHg2NV9mRTRtQ1RQTjB4YW9KTzhic3RVblMyeU54RHpLeWx4Z3lkQWh1VklaTE5qcUYtWktzVjJuWUVrRTdiaEhZVnFpZ0FuN1UtV2U2a1NpNWx4cnRTVld3?oc=5",
@@ -161,6 +161,23 @@
    "summary": "",
    "title": "What Galileo 5 and 6 Did With the Wrong Orbit",
    "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMimgFBVV95cUxNcEJLWWhNUHdscGFrX2lRUWFkTUF0ZGtscEpsdU1oeld0MG9CMlN5cWc2cVFpaUtWY3JEM2lqTkhVTV9lN0ljZGRURXJRWk5GTUtOdTYzMGRzNWZMUWhaaXFoUTdrS1lDV1ROZC1XYkNDRXpjMVVaMi1vYlhzNjBJTno0M0NtUENtWnA3ekhzeGllVktLTnpmSzlR?oc=5",
+   "category": "other",
+   "constellations": [
+    "GPS",
+    "NavIC"
+   ],
+   "fetched_at": "2026-12-25T06:52:09Z",
+   "grade": "",
+   "grade_standing": "not graded",
+   "outlet": "TechPana",
+   "published_at": "2026-12-19T20:38:21Z",
+   "source_id": "techpana.com",
+   "summary": "",
+   "title": "India's GPS system in crisis, ISRO's NavIC satellite network shrinks to 3 satellites",
+   "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
    "address": "https://news.google.com/rss/articles/CBMifEFVX3lxTE1oNm9KcWpzTWs2emVyYnR1TFVEaGNnWkJqQ2VSQjBtbVQtN1Y5SGxkcWZ5OWhJVnZKdVBaNzhNaUZaNlhoSThDOUhXZE9idl9MN2FJUnRUMDFBMjJlaFlaRFNpeGV1aVAzSVFvODRfOGd0WFFHdXBaWFhla18?oc=5",
@@ -4542,22 +4559,6 @@
    "via": "https://www.thehindu.com/sci-tech/science/feeder/default.rss"
   },
   {
-   "address": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE5FejdVNi1UVkpTYkZpU1lWS2E2bDhGRmwyWHJBckI4NDBLa0pUY3JudU45R2RWQjQteEdXRmhkSmNkQkRtSDE5OTFuaTYzaEw2cjdVcVl3?oc=5",
-   "category": "launch",
-   "constellations": [
-    "NavIC"
-   ],
-   "fetched_at": "2026-10-31T09:59:34Z",
-   "grade": "E",
-   "grade_standing": "provisional",
-   "outlet": "Instagram",
-   "published_at": "2026-10-31T06:21:41Z",
-   "source_id": "instagram.com",
-   "summary": "",
-   "title": "ISRO has successfully deployed its GSLV-F18 rocket carrying the next-generation navigation satellite NVS-03, placing it in the intended Geosynchronous Transfer Orbit (GTO). The rocket lifted off from the Satish Dhawan Space Centre in Sriharikota at 11:51 p.",
-   "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
    "address": "https://news.google.com/rss/articles/CBMiqwFBVV95cUxQaHlWQTJWQWhncWJTLUJHSUNpaXVFLWswRkJfVXVNMkxZQ0pQY0ZtZmtudHhBc0ljQVAwbEptWnpnX1FaNWwzSC1EYzl5b3RDMnllU0VnZFAyNHlHckRDZzBMVDNyT2FpampqOEEycDh5NnZwNGVTMGUzUlFoRnlldnFpZ3ZjSll2TTNGZ2lDWVBGZ0ZVVHhEZmFDQ1J0OHJrVTFCbXR1WFJQcW8?oc=5",
    "category": "launch",
    "constellations": [
@@ -8299,23 +8300,6 @@
    "via": "https://news.google.com/rss/search?q=%22GPS+III%22+OR+%22GPS+satellite%22+launch&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
-   "address": "https://news.google.com/rss/articles/CBMilgFBVV95cUxNY3hiVjh2VXZSc042UEVGZzlDdU1Ob0E3QWhCUnBtRFdLZTlsTFlBbkdtaEl2c0VlT244MU4wa01lZ3QybTdmSmw5LWNmTWFaZXIydEg1QzR4VUREZE1jWndYQUhINEVtejlqc1A1VGw4eF9pLVlvQXB6Mm9qaWZSSXNNXzdEYkczRFd2R0ZXQmhWWTJjQWc?oc=5",
-   "category": "launch",
-   "constellations": [
-    "GPS"
-   ],
-   "fetched_at": "2026-10-19T22:40:29Z",
-   "grade": "F",
-   "grade_from": "record",
-   "grade_standing": "provisional",
-   "outlet": "The Peninsula Qatar",
-   "published_at": "2026-04-21T07:00:00Z",
-   "source_id": "thepeninsulaqatar.com",
-   "summary": "",
-   "title": "SpaceX successfully launches GPS satellite",
-   "via": "https://news.google.com/rss/search?q=%22GPS+III%22+OR+%22GPS+satellite%22+launch&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
    "address": "https://news.google.com/rss/articles/CBMiswFBVV95cUxQY216cDRwZVd6UkNSTnpuMTVwdG1mNXoyNXZBQkpUdmI4UkJpX0RxbWx0aTQzbWZjMTZIa3dNaTc2b1hJdy1rcGRHXzRqNHBPODNOa3RzVWFubEJybVM3OWxhNHBJMGRSam9WR1B4TmltMWhKY09VZmFzUDF4bGY4WjhNb0prZi04Uk1BNC14aGZnUkFFVW53SVMtSm9FQzBBN0lkZzV0djIxd0laSjlrM043UdIBswFBVV95cUxPM2VrZUZoSzJYdnJfLVRDTGZFX0dOcjhzb3FiQ0dsbkFpTEhuVXFLVjJjeGJ3akoyQzZZa0h4blRLQ0g4c0ZIeXA4eDhKWFpSczFCbE4tMWp3cFNzdFFKN2NrXzE5MDFJYU9BaUt2b3d5OUhFUHpCMF84WjRrUUZFaTFaUlpqa3dkck9iLWxrd2VPcXJjZ2NHMGJCT1FzaWMta3FzTEd5TjdiMl9vTV8tMFpBZw?oc=5",
    "category": "other",
    "constellations": [
@@ -9805,15 +9789,6 @@
    "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
    "reason": "An exam-coaching site: rewrites the news for students, no reporting of its own"
   },
-  "instagram.com": {
-   "grade": "E",
-   "grade_standing": "provisional",
-   "graded_by": "",
-   "kind": "outlet found through a discovery feed",
-   "name": "Instagram",
-   "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
-   "reason": "Social media: a post counts only for what it links to"
-  },
   "intellinews.com": {
    "grade": "D",
    "grade_standing": "provisional",
@@ -10639,6 +10614,15 @@
    "name": "Technology Org",
    "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
    "reason": "Republishes institutions' press releases, no reporting of its own"
+  },
+  "techpana.com": {
+   "grade": "",
+   "grade_standing": "not graded",
+   "graded_by": "",
+   "kind": "",
+   "name": "techpana.com",
+   "note": "",
+   "reason": ""
   },
   "techreviewafrica.com": {
    "grade": "D",
