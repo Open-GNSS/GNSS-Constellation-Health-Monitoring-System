@@ -17,17 +17,20 @@ before and at the detected jump, so the burn is somewhere inside), d_sma_km and
 d_inc_deg. burns_from_detections builds it from the detector's output.
 No Streamlit and no clock: the caller passes the time span.
 """
+import re
 from html import escape
 
 import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
 
+from analysis.signed import signed
 from ui.figures import burns_settings
 from ui import palette
 from ui import station_settings as W
 from ui.burn_groups import COLOURS, CONFIDENCE_WORDS, GROUPS, GROUP_SYMBOL, VERDICT, group_of, why
 from ui.tooltip import PLOTLY_HOVER, plotly_card
+from ui.type_scale import CHART_LABEL_PX
 
 EAST_WEST = "east-west"
 NORTH_SOUTH = "north-south"
@@ -43,7 +46,8 @@ KIND_COLUMNS = ["satellite", "kind", "window_end", "burn_class", "confidence", "
 
 MARK_PX = 9                   # one burn's mark
 ROW_PX = 46                   # height of one satellite's row: its name, then its line
-NAME_UP_PX = 13               # how far over its line a satellite's name sits (what says it has no burn: as far under)
+NAME_UP_PX = 13               # how far over its line a satellite's name sits
+NOTE_DOWN_PX = 10             # how far under its line a note sits (no burn, parked): nearer it than the next row's name
 HEAD_PX = 40                  # above the rows: the heading of the column at their end, and "now"
 AXIS_PX = 36                  # the date axis under them
 END_PX = 78                   # room after a row for the days since its last east-west burn, under their heading
@@ -105,7 +109,7 @@ def _days(value):
     return f"{value:.0f} d"
 
 
-def _with_classes(b, kinds):
+def with_classes(b, kinds):
     """`b` with what each burn was (the columns of KIND_COLUMNS, matched on satellite, kind and window_end) and the
     picture's group for it; a burn the table does not hold has no group and is drawn as before."""
     if kinds is None or not len(kinds):
@@ -118,20 +122,31 @@ def _with_classes(b, kinds):
 
 
 def _mark_hover(row):
-    """One burn: when (the window it fell in), how much it changed the orbit, and the gap since the one before."""
+    """One burn: what it was (in its name), why in a line, when (the window it fell in), how much it changed the orbit,
+    and the gap since the one before. How it counts, how sure, and the tests behind it are on its row of the list (tests_of)."""
     when = (f"{_when(row.window_start)} – {_when_after(row.window_start, row.window_end)} UTC "
             f"({_width_words(row.window_end - row.window_start)})")
-    change = f"semi-major axis {row.d_sma_km:+.2f} km" if row.kind == EAST_WEST else f"inclination {row.d_inc_deg:+.3f}°"
+    change = f"semi-major axis {signed(row.d_sma_km, 2)} km" if row.kind == EAST_WEST else f"inclination {signed(row.d_inc_deg, 3)}°"
     gap = "first in view" if pd.isna(row.gap_days) else f"{_days(row.gap_days)} after the one before"
     if not pd.isna(row.usual_days):
         gap += f", usually {_days(row.usual_days)}"
-    lines = [("When", when), ("Change", change), ("Gap", gap)]
-    if isinstance(getattr(row, "burn_class", None), str):   # what it was and why, how sure, and the tests behind it
-        lines.insert(0, ("What", f"{dict(GROUPS).get(row.group, row.burn_class)} ({VERDICT.get(row.group, '')})"))
-        lines.insert(1, ("Why", why(row.burn_class, bool(row.counted), row.note)))
-        lines.insert(2, ("Sure", CONFIDENCE_WORDS.get(row.confidence, str(row.confidence))))
-        lines += [("Test", test) for test in str(row.tests or "").split("; ") if test]
-    return plotly_card(f"{row.satellite} · {row.kind} burn", *lines)
+    lines, name = [("When", when), ("Change", change), ("Gap", gap)], f"{row.satellite} · {row.kind} manoeuvre"
+    if isinstance(getattr(row, "burn_class", None), str):
+        name += f": {dict(GROUPS).get(row.group, row.burn_class)}"
+        lines.insert(0, ("Why", why(row.burn_class, bool(row.counted), row.note, short=True)))
+    return plotly_card(name, *lines)
+
+
+def tests_of(burn):
+    """What was tested of one classified burn (a row of with_classes): [(label, words)]: what it was, why, how sure, and
+    each test. [] for a burn the classifier did not see."""
+    if not isinstance(burn.get("burn_class"), str):
+        return []
+    return [("What", f"{dict(GROUPS).get(burn['group'], burn['burn_class'])} ({VERDICT.get(burn['group'], '')})"),
+            ("Why", why(burn["burn_class"], bool(burn["counted"]), burn["note"])),
+            ("Sure", CONFIDENCE_WORDS.get(burn["confidence"], str(burn["confidence"])))] + [
+        ("Test", re.sub(r"^[TN]\d ", "", test).replace(" degrees/day", "° a day").replace("burn", "manoeuvre"))
+        for test in str(burn["tests"] or "").split("; ") if test]
 
 
 def _commissioning(frame, satellites):
@@ -153,15 +168,15 @@ def _commissioning_hover(row):
             f"({_width_words(row.window_end - row.window_start)})")
     before = "it is still on its way to its slot" if pd.isna(row.parked) else f"it parked on {_when(row.parked)} UTC"
     return plotly_card(f"{row.satellite} · {W.COMMISSIONING}", ("What", W.COMMISSIONING_COUNTED), ("When", when),
-                       ("Change", f"semi-major axis {row.d_sma_km:+,.1f} km · inclination {row.d_inc_deg:+.3f}°"),
+                       ("Change", f"semi-major axis {signed(row.d_sma_km, 1, True)} km · inclination {signed(row.d_inc_deg, 3)}°"),
                        ("Before", before))
 
 
 def _since_hover(r):
     """The row's end: days since its last east-west burn, the usual interval, and whether that has run out."""
     if r["since_days"] is None:
-        return plotly_card(r["satellite"], ("Last east-west burn", "none in view"))
-    lines = [("Last east-west burn", f"{_days(r['since_days'])} ago, {_when(r['last'])} UTC")]
+        return plotly_card(r["satellite"], ("Last east-west manoeuvre", "none in view"))
+    lines = [("Last east-west manoeuvre", f"{_days(r['since_days'])} ago, {_when(r['last'])} UTC")]
     if r["median_days"] is not None:
         lines.append(("Usually", f"every {_days(r['median_days'])} ({r['q1_days']:.0f} to {_days(r['q3_days'])})"))
     if r["late"]:
@@ -188,7 +203,7 @@ def burn_timeline(burns, satellites, start, end, kinds=None, records=None, commi
     The figure carries no legend: the page draws the key (ui/station_story.py timeline_key)."""
     start, end = _naive_utc(start), _naive_utc(end)
     satellites = list(satellites)
-    b = _with_classes(_with_gaps(_clean(burns)), kinds)
+    b = with_classes(_with_gaps(_clean(burns)), kinds)
     b["usual_days"] = b.groupby(["satellite", "kind"])["gap_days"].transform("median")
     # earlier burns are not drawn; they still count for the gaps and the current cycle. In view: found (its window's
     # end) from `start` on, as the page counts and lists them; one whose window began before `start` is drawn at the
@@ -226,9 +241,9 @@ def burn_timeline(burns, satellites, start, end, kinds=None, records=None, commi
                 y = row_of[name]
                 fig.add_shape(name=PARKED, type="line", x0=parked, x1=parked, y0=y - 0.2, y1=y + 0.2,
                               line={"color": palette.MUTED, "width": 1.5})
-                fig.add_annotation(name=PARKED, x=parked, xanchor="left", xshift=4, yref="y", y=y, yshift=-NAME_UP_PX,
+                fig.add_annotation(name=PARKED, x=parked, xanchor="left", xshift=4, yref="y", y=y, yshift=-NOTE_DOWN_PX,
                                    text=W.PARKED.format(day=f"{parked.day} {parked:%b}"),
-                                   font={"color": palette.MUTED, "size": 11}, **label)
+                                   font={"color": palette.MUTED, "size": CHART_LABEL_PX}, **label)
     for r in rhythm(burns, satellites, end):
         y, late = row_of[r["satellite"]], bool(r["late"])
         # the row's line: across the whole plot (paper), so every row has the same one whatever the dates shown
@@ -238,24 +253,24 @@ def burn_timeline(burns, satellites, start, end, kinds=None, records=None, commi
                           line={"color": palette.WARN if late else palette.FILL, "width": 3})
         # its name over its line, inside the plot: on a phone a column of names beside the plot would leave no plot
         fig.add_annotation(name=NAME, yref="y", y=y, yshift=NAME_UP_PX, text=escape(r["satellite"]),
-                           font={"color": palette.INK, "size": 12}, **at_start, **label)
+                           font={"color": palette.INK, "size": CHART_LABEL_PX}, **at_start, **label)
         if r["satellite"] not in with_burns:
             days = (records or {}).get(r["satellite"], (end - start).days)
-            fig.add_annotation(name=NO_BURN, yref="y", y=y, yshift=-NAME_UP_PX, text=W.NO_BURN.format(days=days),
-                               font={"color": palette.MUTED, "size": 11}, **at_start, **label)
+            fig.add_annotation(name=NO_BURN, yref="y", y=y, yshift=-NOTE_DOWN_PX, text=W.NO_BURN.format(days=days),
+                               font={"color": palette.MUTED, "size": CHART_LABEL_PX}, **at_start, **label)
         fig.add_annotation(name=SINCE, yref="y", y=y, text="–" if r["since_days"] is None else _days(r["since_days"]),
-                           font={"color": palette.WARN if late else palette.MUTED, "family": palette.FONT_NUMBERS,
-                                 "size": 13}, hovertext=_since_hover(r), **at_end, **label)
+                           font={"color": palette.WARN if late else palette.MUTED, "family": palette.FONT,
+                                 "size": CHART_LABEL_PX}, hovertext=_since_hover(r), **at_end, **label)
     hover = plotly_card(W.SINCE_MEANS)
     fig.add_annotation(name=SINCE_HEAD, yref="paper", y=1, yanchor="bottom", yshift=4, text=W.SINCE_HEAD,
-                       font={"color": palette.MUTED, "size": 11}, hovertext=hover, **at_end, **label)
+                       font={"color": palette.MUTED, "size": CHART_LABEL_PX}, hovertext=hover, **at_end, **label)
     axis = {"fixedrange": True, "zeroline": False, "automargin": True}
     fig.update_layout(
         height=ROW_PX * max(len(satellites), 1) + HEAD_PX + AXIS_PX, margin={"l": 8, "r": END_PX, "t": HEAD_PX, "b": 8},
         paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)", font={"color": palette.INK, "family": palette.FONT},
         dragmode=False, hoverlabel=PLOTLY_HOVER, showlegend=False,
         xaxis={"type": "date", "range": [start, end], "showgrid": False, "linecolor": palette.TRACK,
-               "tickcolor": palette.TRACK, "tickfont": {"color": palette.MUTED}, **axis},
+               "tickcolor": palette.TRACK, "tickfont": {"color": palette.MUTED, "size": CHART_LABEL_PX}, **axis},
         yaxis={"range": [-len(satellites) + 0.5, 0.5], "tickvals": list(row_of.values()),
                "ticktext": [escape(s) for s in satellites], "showticklabels": False,   # the names are written in the plot
                "showgrid": False, "showline": False, "ticks": "", **axis})

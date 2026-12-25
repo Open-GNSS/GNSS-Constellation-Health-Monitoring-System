@@ -14,10 +14,11 @@ import numpy as np
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 
+from analysis.signed import signed
 from analysis.dop_calculations import assess_dop_quality
 from ui import geometry_data as gd
 from ui import geometry_settings as gs
-from ui import palette, surfaces, type_scale
+from ui import glossary, palette, reveal, surfaces, type_scale
 from ui.figures.orbits_3d import LAND_FILE
 from ui.orbit_age import _day_words as _day
 from ui import uere_settings as us
@@ -108,7 +109,12 @@ def should_be(key):
 def error_tip(words, key=""):
     """words, dotted, opening what every metre figure on the page is: an approximation from this constellation alone
     (gs.POSITION_ERROR). Said once, behind the words, never as a paragraph on the page."""
-    return tip_html(escape(words), glance(gs.POSITION_ERROR_LEAD, [("", label, text) for label, text in gs.POSITION_ERROR]),
+    longest = max(metres for _, metres, _ in gs.POSITION_ERROR_CHECK)
+    checked = "".join(f'<span>{said}</span><i class="{cls}" style="width:{100 * metres / longest:.0f}%"></i><b class="num">{metres:g} m</b>'
+                      for said, metres, cls in gs.POSITION_ERROR_CHECK)
+    return tip_html(escape(words), glance(gs.POSITION_ERROR_LEAD, [("", label, text) for label, text in gs.POSITION_ERROR_TIP],
+                                         picture_html=f'<span class="tt-pic"><span class="pr">{checked}</span></span>',
+                                         foot_html=reveal.help_foot(gs.HELP_KEY, gs.POSITION_HELP_ID)),
                     key=key)
 
 
@@ -118,7 +124,8 @@ def dop_tip(key, tag=""):
     name, meaning = next((name, meaning) for k, name, meaning in gs.DOP_MEASURES if k == key)
     should = should_be(key)
     return tip_html(key, glance(f"{key}: {name.lower()} dilution of precision",
-                                [("", "Measures", meaning)] + ([("", "Should be", should)] if should else [])), key=tag)
+                                [("", "Measures", meaning)] + ([("", "Should be", should)] if should else []),
+                                foot_html=glossary.foot("pdop" if key == "PDOP" else "dop")), key=tag)
 
 
 def _cell(key, value, seen):
@@ -241,9 +248,8 @@ def _kind(term, dual, read, letter, guessed):
     return kind, source_link(href, kind, f"{kind}: {name}", f"geo-tip-kind k-{kind}")
 
 
-# The foot of a card: a link that opens the page's help at what the errors and tags mean (ui/reveal.py links).
-_TIP_FOOT = (f'<span class="geo-tip-foot"><a href="#{gs.CASE_HELP_ID}" data-open="{gs.HELP_KEY}">'
-             f'{escape(gs.CASE_FOOT)}</a></span>')
+# The foot of a card: a link that opens the page's help at what the errors and tags mean.
+_TIP_FOOT = reveal.help_foot(gs.HELP_KEY, gs.CASE_HELP_ID)
 
 
 def _tip_metres(metres):
@@ -653,7 +659,7 @@ def dop_trend(series, place):
         edge = gs.DOP_BANDS["GDOP"][band][1]
         fig.add_hline(y=edge, row=1, col=1, line={"color": colour, "width": 1, "dash": "dot"}, opacity=0.7,
                       layer="above", annotation_text=f"{band.lower()} below {edge:g}",
-                      annotation_position="top right", annotation_font={"color": colour, "size": 11},
+                      annotation_position="top right", annotation_font={"color": colour, "size": type_scale.CHART_LABEL_PX},
                       **plotly_label_backing("annotation_"))
     fig.add_trace(go.Bar(x=series["time"], y=series["seen"], name="In view", marker={"color": palette.FILL},
                          hovertemplate=plotly_line("In view", "%{y}") + "<extra></extra>", showlegend=False), row=2, col=1)
@@ -911,7 +917,7 @@ def ground_map(tracks, here, types, places, chosen=None, marked=(), labels=True)
     fig.add_trace(go.Scatter(
         x=[lon for _, _, lon in now], y=[lat for _, lat, _ in now], text=[escape(short(n)) for n, _, _ in now],
         customdata=[[escape(n), latlon_words(lat, lon, 1), gs.group_words(types.get(n, gs.OTHER_ORBIT))] for n, lat, lon in now],
-        mode="markers+text" if labels else "markers", textposition="top center", textfont={"color": palette.INK, "size": 11},
+        mode="markers+text" if labels else "markers", textposition="top center", textfont={"color": palette.INK, "size": type_scale.CHART_LABEL_PX},
         showlegend=False, name="now",
         marker={"size": 10, "color": [colour(types.get(n, gs.OTHER_ORBIT)) for n, _, _ in now],
                 "symbol": [symbol(types.get(n, gs.OTHER_ORBIT)) for n, _, _ in now], "line": {"color": palette.PLATFORM, "width": 1}},
@@ -937,7 +943,7 @@ def ground_map(tracks, here, types, places, chosen=None, marked=(), labels=True)
     if marked:
         fig.add_trace(go.Scatter(x=[lon for _, _, lon in marked], y=[lat for _, lat, _ in marked], mode="markers+text",
                                  name="your places", hoverinfo="skip", text=[escape(label) for label, _, _ in marked],
-                                 textposition="bottom center", textfont={"color": palette.INK, "size": 11},
+                                 textposition="bottom center", textfont={"color": palette.INK, "size": type_scale.CHART_LABEL_PX},
                                  marker={"symbol": "circle-open", "size": 16, "color": palette.INK, "line": {"width": 2}},
                                  selected=keep, unselected=keep, showlegend=False))
     if chosen:
@@ -1045,7 +1051,7 @@ def satellite_trends(series, name, bands, start, end, measures=gs.TRENDS):
             now_outside.append(label)
         fig.add_annotation(text=f"now {last[column]:{number}}", xref="paper", x=1, yref="paper", y=top, xanchor="right",
                            yanchor="bottom", showarrow=False,
-                           font={"family": palette.FONT_NUMBERS, "size": small["size"],
+                           font={"family": palette.FONT, "size": small["size"],
                                  "color": palette.BAD if late_out else palette.INK})
     fig.update_xaxes(type="date", range=[start, end], anchor=f"y{count}", showgrid=False, tickfont=small, nticks=4,
                      hoverformat="<b>%d %b %Y %H:%M UTC</b>", showspikes=True, spikemode="across", spikesnap="cursor",
@@ -1175,7 +1181,7 @@ def plane_card(row):
     status = "ok" if worst <= 1 else "warn" if worst <= 3 else "bad"
     gap = ("–" if row["gap"] is None else f'{row["gap"]:.2f}°' + (f' (allowed ±{gap_limit:g}°)' if gap_limit else ""))
     facts = (f'<div class="geo-facts"><span><small>Planes should be</small><b class="num">{row["spacing_deg"]:g}° apart</b></span>'
-             f'<span><small>Node off the pattern</small><b class="num">{row["offset"]:+.2f}°</b></span>'
+             f'<span><small>Node off the pattern</small><b class="num">{signed(row["offset"], 2)}°</b></span>'
              f'<span><small>Allowed</small><b class="num">±{row["offset_limit"]:g}°</b></span>'
              f'<span><small>Worst spacing miss in it</small><b class="num">{gap}</b></span>'
              f'<span><small>Verdict</small>{surfaces.chip("within limit" if status == "ok" else "past limit", status)}</span></div>')
@@ -1191,7 +1197,7 @@ def spacing_table(group):
     rows = "".join(
         f'<div class="sr"><b>{escape(s["name"])}</b><span class="num">{s["raan_deg"]:.2f}°</span>'
         f'<span>{escape(s["next_neighbor"])}</span><span class="num">{s["gap_to_next_deg"]:.2f}°</span>'
-        f'<span class="num">{s["deviation_from_ideal_deg"]:+.2f}°</span></div>' for s in group["satellites"])
+        f'<span class="num">{signed(s["deviation_from_ideal_deg"], 2)}°</span></div>' for s in group["satellites"])
     head = ('<div class="sr hd"><span>Satellite</span><span>Node at</span><span>Next along</span>'
             '<span>Gap to next</span><span>Off even</span></div>')
     return f'<div class="spacing">{head}{rows}</div>'
@@ -1211,11 +1217,11 @@ def spacing_wheel(group):
                                   hovertemplate=plotly_template("Even spacing", ("Node at", "%{theta:.1f}°"))))
     fig.add_trace(go.Scatterpolar(r=[1] * len(sats), theta=[s["raan_deg"] for s in sats], mode="markers+text",
                                   text=[escape(short(s["name"])) for s in sats], textposition="top center", name="node",
-                                  textfont={"color": palette.INK, "size": 11}, marker={"size": 10, "color": palette.ACCENT},
+                                  textfont={"color": palette.INK, "size": type_scale.CHART_LABEL_PX}, marker={"size": 10, "color": palette.ACCENT},
                                   hovertemplate=plotly_template("%{text}", ("Node at", "%{theta:.2f}°"))))
     return _layout(fig, 340, margin={"l": 40, "r": 40, "t": 30, "b": 30},
                    legend={"orientation": "h", "x": 0, "y": -0.05, "bgcolor": CLEAR},
                    polar={"bgcolor": palette.WELL, "radialaxis": {"visible": False, "range": [0, 1.15]},
                           "angularaxis": {"direction": "counterclockwise", "rotation": 0, "ticksuffix": "°",
                                           "gridcolor": palette.TRACK, "linecolor": palette.TRACK,
-                                          "tickfont": {"color": palette.MUTED, "size": 10}}})
+                                          "tickfont": {"color": palette.MUTED, "size": type_scale.CHART_LABEL_PX}}})

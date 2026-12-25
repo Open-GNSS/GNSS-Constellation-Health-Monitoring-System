@@ -21,8 +21,12 @@ LEVELS = (("S", "Satellite"), ("P", "Plane"), ("C", "Constellation"))
 WORDS_TITLE = "Words, least to most severe"
 
 SCORE_TITLE = "A satellite's score"
-SCORE_WHY = ("The score says how much working service you can count on. Health is how much works now and dependability "
-             "how much of that we can expect to keep, so the two multiply.")
+# what each number says, in the words the Library's glossary takes too (ui/glossary_settings.py)
+SCORE_SAYS, HEALTH_SAYS = "how much working service you can count on", "how much works now"
+DEPENDABILITY_SAYS = "how much of {what} we can expect to keep"
+CONSTELLATION_HEALTH = "the checks on its satellites times the share in use"
+SCORE_WHY = (f"The score says {SCORE_SAYS}. Health is {HEALTH_SAYS} and dependability "
+             f"{DEPENDABILITY_SAYS.format(what='that')}, so the two multiply.")
 SCORE_ROWS = (
     ("Health", "today's orbit score, as measured"),
     ("Dependability", "100 × (1 − chance × loss); 0 for one its operator marks not usable or retired: nobody can count on it"),
@@ -32,7 +36,7 @@ SCORE_ROWS = (
     ("Why multiply", SCORE_WHY + " An average would give a dead satellite that is brand new 50."),
     ("Silent", "said beside the score and never changes it; a silent satellite never counts as healthy or in use, whatever "
                "its score"),
-    ("A constellation's", "its health, the checks on its satellites times the share in use, times the Dependability of every "
+    ("A constellation's", f"its health, {CONSTELLATION_HEALTH}, times the Dependability of every "
                           "satellite in use, multiplied together and rounded once"),
 )
 CHANCE = "{low:g} when Low risk, {moderate:g} when Moderate risk, {high:g} when High risk"

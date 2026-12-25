@@ -11,7 +11,7 @@ from collections import Counter
 from datetime import date
 from html import escape
 
-from ui import palette, reveal, tooltip
+from ui import glossary, palette, reveal, tooltip
 from ui.limits import ORBIT_TYPES
 from ui.changes import CHANGES
 from ui.master_map_page import _day
@@ -173,7 +173,7 @@ def by_constellation(items, names, constellations, types, today, featured=()):
             group = kinds[kind]
             x, axis = _axis(min(p["start"] for i in group for p in i["periods"]), today)
             rows = "".join(_row(item, x, names, _colour(constellation), why.get(item["signal_id"], "")) for item in group)
-            words = tooltip.tip(kind, ORBIT_TYPES[kind], key=f"sx_{constellation}_{kind}")
+            words = tooltip.tip_html(kind, escape(ORBIT_TYPES[kind]) + glossary.foot(kind.lower()), key=f"sx_{constellation}_{kind}")
             parts += (f'<div class="sx-type"><h5 class="sx-th">{words}<span class="muted small">{reveal.count(len(group), "signal ID")}'
                       f'</span></h5><div class="sx-rows">{rows}<div class="sx-lane sx-axisrow"><span></span>{axis}</div></div></div>')
         mine = [item for group in kinds.values() for item in group]

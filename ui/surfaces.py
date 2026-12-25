@@ -79,9 +79,10 @@ def status_out(status):
 
 
 def statuses_out(health_df):
-    """{satellite: status_out of it} from a health table with a Status column (ui/satellite_score.py in_table)."""
-    return {} if health_df is None or "Status" not in health_df else {
-        str(name): status_out(status) for name, status in zip(health_df["Satellite"], health_df["Status"])}
+    """{satellite: its status, "" when it has none to say} for the pictures of where each one is, "no data" among them,
+    from a health table with a Status column (ui/satellite_score.py in_table)."""
+    return {} if health_df is None or "Status" not in health_df else dict(
+        zip(health_df["Satellite"].astype(str), health_df["Status"]))
 
 
 def score_tone(scored):
@@ -157,12 +158,12 @@ def calm_tile(name, orbit="", score=None, slot="", slot_status="idle", weakest=N
     status first when it has one, then its score; the score's hover and the opened card's Score section give health,
     dependability, the multiplication, the reason and its sources. score stays the orbit score, as the orbit rows show it.
     """
-    from ui import calm, tooltip
+    from ui import calm, glossary, tooltip
     from ui.overview_settings import (ANSWER_LABELS, BEZEL_ARIA_WORDS, DEADBAND_TRAIL_DAYS, DEPENDABILITY_MEANS, DETAIL_LABELS,
-                                      NOT_USABLE_NOTICE_FACE, NOT_USABLE_SENTENCE, OPERATING_NO_DATA_SOURCE,
+                                      NOT_USABLE_NOTICE_FACE, NOT_USABLE_SENTENCE, OPERATING_DECLARED_SOURCE, OPERATING_NO_DATA_SOURCE,
                                       OPERATING_NO_DATA_WORD, OPERATING_NOT_READ_SOURCE, OPERATING_SOURCE_PREFIX,
                                       OPERATING_TONE, OPERATING_WORDS, ORBIT_SOURCE_PREFIX, ORBIT_WEAK_PART, ORBIT_WORDS,
-                                      PART_TERMS, REASON_NO_NOTICE, REASON_NO_SOURCE, REASON_PLACE_PREFIX,
+                                      PART_TERMS, REASON_DECLARED, REASON_NO_NOTICE, REASON_NO_SOURCE, REASON_PLACE_PREFIX,
                                       SCORE_OF, SCORE_WHY, SIGNALS_CLOCK_PREFIX, SIGNALS_DAY_FALLBACK,
                                       SIGNALS_NO_DATA_WORD, SIGNALS_NOT_TRACKED_WORDS, SIGNALS_SOURCE_PREFIX,
                                       SIGNALS_TRACKED_WORDS, WEAKEST_SENTENCE_FROM)
@@ -187,7 +188,10 @@ def calm_tile(name, orbit="", score=None, slot="", slot_status="idle", weakest=N
                                  operating, NOT_USABLE_SENTENCE, NOT_USABLE_NOTICE_FACE, notice, weakest_words)
     weak_text = _weakest_text(weakest, PART_TERMS)
     orbit_word = ORBIT_WORDS[status_word(raw)] if raw is not None else ""
-    orbit_value = calm.value(f"{orbit_word} · {raw:.1f}", band(raw), filled=True) if raw is not None else \
+    # measured from a stale orbit record (ui/orbit_age.py calm_tags): so it was then, and never in green
+    old = 'class="sat-age bad"' in (age_html or "")
+    orbit_value = calm.value(f"{orbit_word} when last measured · {raw:.1f}", "idle", filled=False) if raw is not None and old else \
+        calm.value(f"{orbit_word} · {raw:.1f}", band(raw), filled=True) if raw is not None else \
         calm.value(f"{unscored}: {slot or 'not known'}", "idle", filled=False)
     orbit_source = " · ".join(part for part in (
         ORBIT_SOURCE_PREFIX,
@@ -197,8 +201,8 @@ def calm_tile(name, orbit="", score=None, slot="", slot_status="idle", weakest=N
     orbit_answer = calm.row(ANSWER_LABELS["orbit"], orbit_value + f'<div class="calm-src">{orbit_source}</div>', value_html=True)
 
     operating_value, operating_source = _operating_words(
-        operating, OPERATING_WORDS, OPERATING_NO_DATA_WORD, OPERATING_NO_DATA_SOURCE, OPERATING_NOT_READ_SOURCE,
-        OPERATING_SOURCE_PREFIX
+        operating, OPERATING_WORDS, OPERATING_NO_DATA_WORD, OPERATING_NO_DATA_SOURCE, OPERATING_DECLARED_SOURCE,
+        OPERATING_NOT_READ_SOURCE, OPERATING_SOURCE_PREFIX
     )
     # a silent one can still be held in service: said, and never in green
     operating_tone = "idle" if status == "silent" else OPERATING_TONE.get(operating.get("value"), "idle")
@@ -239,7 +243,7 @@ def calm_tile(name, orbit="", score=None, slot="", slot_status="idle", weakest=N
                                value_html=True)]
     operating_rows += _operator_notice_rows(notice, calm, DETAIL_LABELS)   # the operator's own reason, when we hold one
     operating_rows += _reason_rows(operating, notice, notice_place, calm, DETAIL_LABELS,
-                                   REASON_NO_NOTICE, REASON_NO_SOURCE, REASON_PLACE_PREFIX)
+                                   REASON_NO_NOTICE, REASON_NO_SOURCE, REASON_PLACE_PREFIX, REASON_DECLARED, tooltip)
     if flag_check:
         operating_rows.append(_check_row(name, flag_check, calm, tooltip, label=DETAIL_LABELS["health_flag"]))
     if source := operating.get("source"):
@@ -256,9 +260,8 @@ def calm_tile(name, orbit="", score=None, slot="", slot_status="idle", weakest=N
         said = escape(_sentence_words(scored["says"]))
     elif scored and not status and None not in (score, scored["dependability"]) and scored["dependability"] < scored["health"]:
         said = escape(_sentence_words(scored["why"]))
-    # with no score there is no ring, so why there is no data fits whole; cut, it would lose "or earlier"
-    clamp = "" if no_data else " calm-clamp-2"
-    sentence = f'<div class="sat-sentence{clamp}">{said}</div>' if said else ""
+    # always whole: cut, it would lose the point (the operator's words, "or earlier")
+    sentence = f'<div class="sat-sentence">{said}</div>' if said else ""
     sections = []
     if no_data:
         one_sentence = said   # not "set aside" or "no score": why there is no data
@@ -272,6 +275,8 @@ def calm_tile(name, orbit="", score=None, slot="", slot_status="idle", weakest=N
     ]
     score_html = f"{score:.1f}" if score is not None else ""
     status_html = f'<div class="sat-status">{calm.value(_first_upper(status), "bad", filled=False)}</div>' if status else ""
+    if no_data or (score is None and unscored == "set aside" and operating.get("value") == "unknown"):   # as the page counts it
+        status_html = f'<div class="sat-status idle">{calm.value("No data", "idle", filled=False)}</div>'
     if scored:
         why, sources = scored["why"], _source_links(scored["sources"], tooltip)
         health_said = "no data" if scored["health"] is None else f"{scored['health']:.1f}"
@@ -279,16 +284,17 @@ def calm_tile(name, orbit="", score=None, slot="", slot_status="idle", weakest=N
         if score is not None:
             items = [("", "Health", health_said), ("", "Dependability", depends_said)] + [("", "Why", why or scored["missing"])]
             score_html = tooltip.tip_html(score_html, tooltip.glance(_score_sum(scored), items, SCORE_WHY)
-                                          + (f'<span class="tt-note">{sources}</span>' if sources else ""), key=f"score_{name}")
+                                          + (f'<span class="tt-note">{sources}</span>' if sources else "") + glossary.foot("score"), key=f"score_{name}")
         missing = f'<div class="calm-src">{escape(scored["missing"])}</div>' if scored["missing"] else ""
         score_rows = [calm.row("Health", health_said), calm.row(
-            tooltip.tip_html("Dependability", tooltip.glance(*DEPENDABILITY_MEANS), key=f"means_{name}"), depends_said + missing,
+            tooltip.tip_html("Dependability", tooltip.glance(*DEPENDABILITY_MEANS, foot_html=glossary.foot("dependability")), key=f"means_{name}"), depends_said + missing,
             label_html=True, value_html=True)]
         if why:
             score_rows.append(calm.row("Why", why))
         score_rows += [calm.row(DETAIL_LABELS["score"], _score_sum(scored)), calm.row("", SCORE_WHY)]
         if sources:
             score_rows.append(calm.row(DETAIL_LABELS["source"], sources, value_html=True))
+        score_rows.append(calm.row("", glossary.words_link("score"), value_html=True))   # a tap opens this window, not the score's tooltip
         sections.insert(0, calm.section(DETAIL_LABELS["score"], score_rows))
         if status:
             status_rows = [calm.row("", calm.value(_sentence_words(scored["says"]), "bad", filled=False), value_html=True)]
@@ -356,7 +362,7 @@ def _one_sentence(slot, slot_status, weakest, next_step, score, unscored, terms,
 
 
 def _sentence_words(words):
-    text = str(words or "").strip()
+    text = _first_upper(str(words or "").strip())
     if not text:
         return ""
     return text if text.endswith(".") else text + "."
@@ -453,7 +459,7 @@ def _operator_notice_rows(notice, calm, labels):
     return rows
 
 
-def _reason_rows(operating, notice, place, calm, labels, no_notice, no_source, place_prefix):
+def _reason_rows(operating, notice, place, calm, labels, no_notice, no_source, place_prefix, declared_says, tooltip):
     """With no notice we hold: why we can't say more, and the one place this operator publishes its notices.
     place is the constellation's OPERATOR_NOTICES entry; None where the page gives none (no Reason row)."""
     if place is None or notice:
@@ -461,8 +467,12 @@ def _reason_rows(operating, notice, place, calm, labels, no_notice, no_source, p
     value = operating.get("value")
     if value not in ("not usable", "unknown", None):
         return []
-    reason = no_notice if value == "not usable" else no_source
+    declared = operating.get("declared") if value == "unknown" else None
+    reason = no_notice if value == "not usable" else declared_says if declared else no_source
     rows = [calm.row(labels["reason"], escape(" ".join(filter(None, (reason, place.get("say"))))))]
+    if declared:
+        rows.append(calm.row("", f"{_source_links([(declared['source_name'], declared['source_link'])], tooltip)}: "
+                                 f"{escape(declared['what'])}", value_html=True))
     if place.get("words"):
         url = place.get("url", "")
         named = (f'<a href="{escape(url)}" target="_blank" rel="noopener">{escape(place["words"])}</a>'
@@ -471,13 +481,14 @@ def _reason_rows(operating, notice, place, calm, labels, no_notice, no_source, p
     return rows
 
 
-def _operating_words(operating, words, no_data_word, no_data_source, not_read_source, source_prefix):
+def _operating_words(operating, words, no_data_word, no_data_source, declared_source, not_read_source, source_prefix):
     value = operating.get("value")
     shown = words.get(value, value or no_data_word)   # a value added to the engine later is said as it is, never hidden
     if value is None:
         return shown, not_read_source
     if value == "unknown":
-        return shown, no_data_source
+        declared = operating.get("declared")
+        return shown, declared_source.format(source=declared["source_name"], what=declared["what"]) if declared else no_data_source
     # no "since": the decision's valid_from is the day our status engine first decided, not the operator's own date
     return shown, source_prefix.format(why=operating["why"]) if operating.get("why") else ""
 
@@ -523,7 +534,7 @@ def _position_rows(slot, style, forecast, trail_days, calm, labels):
 
 
 def _forecast_rows(forecast, trail_days):
-    reasons = {"no_data": "too few orbit records", "settling": "settling after a burn", "stale": "no recent orbit",
+    reasons = {"no_data": "too few orbit records", "settling": "settling after a manoeuvre", "stale": "no recent orbit",
                "no_slot": "no slot in our table"}
     if not forecast:
         return [("Distance from slot", "no forecast")]
@@ -544,14 +555,16 @@ def _forecast_rows(forecast, trail_days):
         trend = "west"
     else:
         trend = "steady"
+    from ui.next_step_settings import FIT_DAYS
+    drift_label = f"Drift, fitted over {FIT_DAYS} days"   # the table's own is its newest orbit record's alone
     drift_words = f"{abs(drift):.3f}°/day {trend}" if trend != "steady" else "0.000°/day steady"
     edge = (f"{float(edge_days):.1f} days" if edge_days is not None
             else f"more than {trail_days} days")
     if forecast.get("confirm"):   # judged about its own station: say so, and how far our table's slot is from it
         table = (float(forecast["station_lon"]) - float(forecast["slot"]) + 180) % 360 - 180
         return [("From its own station", offset), ("Our table's slot", f"{abs(table):.2f}° {'west' if table > 0 else 'east'}"
-                 " of where it is kept: to confirm"), ("Drift", drift_words), ("Days to edge", edge)]
-    return [("Distance from slot", offset), ("Drift", drift_words), ("Days to edge", edge)]
+                 " of where it is kept: to confirm"), (drift_label, drift_words), ("Days to edge", edge)]
+    return [("Distance from slot", offset), (drift_label, drift_words), ("Days to edge", edge)]
 
 
 def _signal_pip(signal, states):
@@ -566,7 +579,7 @@ def _signal_pip(signal, states):
 
 
 def _deadband_picture(forecast, trail_days, works=True):
-    reasons = {"no_data": "too few orbit records", "settling": "settling after a burn", "stale": "no recent orbit",
+    reasons = {"no_data": "too few orbit records", "settling": "settling after a manoeuvre", "stale": "no recent orbit",
                "no_slot": "no slot in our table"}
     if not forecast or forecast.get("status") not in ("ok", "weak"):
         reason = reasons.get((forecast or {}).get("status"), "no forecast")
@@ -728,7 +741,7 @@ def table(columns, rows, head_tips=False):
 
     columns: (heading, one plain line or "") pairs, the first over the names. rows: (name, [cell, ...]),
     each cell a ui.measures cell drawn by measure(). head_tips: each heading's line opens from it in the shared
-    tooltip instead of standing under it; it may then be (lead, [(icon, term, words)], note) for a card read at a glance.
+    tooltip instead of standing under it; it may then be ui/tooltip.py glance's own arguments, for a card read at a glance.
     """
     from ui import tooltip
 

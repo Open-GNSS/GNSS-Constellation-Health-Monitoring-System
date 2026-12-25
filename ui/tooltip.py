@@ -17,6 +17,7 @@ hover. The card stays open while the pointer is on it, so the link can be clicke
 """
 import hashlib
 import re
+import textwrap
 from html import escape
 
 from evidence.settings import SOURCE_LINKS
@@ -29,7 +30,7 @@ _SOURCE_NAME = re.compile(r"(?<![\w-])(" + "|".join(re.escape(name) for name in 
 _TAG = re.compile(r"(<[^>]*>)")
 
 CARD_CSS = """
-.tt-card { display: block; width: max-content; max-width: min(360px, calc(100vw - 32px)); padding: 12px 16px;
+.tt-card { display: block; width: max-content; max-width: var(--tt-w); padding: 14px 16px;
   background: var(--surface); color: var(--ink); border: 1px solid var(--edge); border-radius: var(--r);
   box-shadow: var(--raised); font-size: var(--fs-small); line-height: 1.45; font-weight: 400; text-align: left; white-space: normal;
   letter-spacing: normal; text-transform: none; z-index: 1000; pointer-events: none;
@@ -38,20 +39,27 @@ CARD_CSS = """
   opacity: 1; visibility: visible; transition: opacity 150ms ease 200ms, visibility 0s linear 200ms; }
 /* An open card takes the pointer, however it was opened (hover, a click on its heading, the keyboard), so a link in it
    can be clicked; a card the pointer is on stays open even if the heading has lost its focus (Safari does not focus a
-   link it is clicking). Its edge reaches 10px over the gap to the trigger, so crossing the gap does not close it. The
+   link it is clicking). Its edge reaches 10px over the gap to the trigger, so crossing the gap does not close it, and it waits
+   a quarter of a second before it closes, so a pointer that cuts the corner on its way to the link still gets there. The
    canvases' cards follow the pointer and stay out of its way. */
-.tt:hover > .tt-card, .tt-trigger:focus + .tt-card, .tt > .tt-card:is(:focus-within, :hover) { pointer-events: auto; }
+.tt > .tt-card { pointer-events: auto; transition: opacity 100ms ease 250ms, visibility 0s linear 350ms; }
 .tt > .tt-card::before { content: ""; position: absolute; inset: -10px 0; z-index: -1; }
 /* A card keeps its own layout wherever it opens: a rule aimed at the spans around it (".key span { display: flex }")
    must not reach inside and set its lines side by side. */
-.tt > .tt-card, .tt-card > .tt-lead, .tt-card > .tt-note { display: block; }
-.tt-card > .tt-items, .tt-card .tt-item { display: grid; }
-.tt-card span:not([class]) { display: inline; } .tt-card .tt-item > span:not([class]) { display: block; }
+.tt > .tt-card, .tt-card > .tt-lead, .tt-card > .tt-note, .tt-card .tt-num, .tt-card .tt-v { display: block; }
+.tt-card > :is(.tt-fig, .tt-items), .tt-card .tt-item { display: grid; }
+.tt-card > .tt-items.long > .tt-item { display: block; } .tt-card > .tt-items.long > .tt-item > .tt-v { display: inline; }
+.tt-card span:not([class]) { display: inline; }
 .tt-card a.tt-src { color: inherit; cursor: pointer; text-decoration: underline dotted; text-decoration-thickness: 1px; text-underline-offset: 3px; }
 .tt-card a.tt-src:is(:hover, :focus-visible) { color: var(--accent-ink); text-decoration-style: solid; }
+/* The one link a card may end with (foot): to the page's help or the glossary, for what the card no longer explains. Its
+   padding gives a finger 24px or more to hit. */
+.tt-card .tt-foot { display: block; margin-top: 8px; padding-top: 4px; border-top: 1px solid var(--edge); }
+.tt-card .tt-foot a.tt-src { display: inline-block; padding: 4px 0; color: var(--muted); }
+.tt-card .tt-foot a.tt-src:is(:hover, :focus-visible) { color: var(--accent-ink); }
 /* A card keeps its own text size wherever it opens: the size a page gives the bold text around the trigger (a tile's
    figure, a card's name) stops at the card, so a term in it is never drawn as a heading. */
-.tt > .tt-card b { font-size: inherit; line-height: inherit; }
+.tt > .tt-card[role] b { font-size: inherit; line-height: inherit; }
 """
 # The card's words are set in the page's typeface even when it opens from a number (set in the numbers typeface).
 CARD_CSS += f".tt > .tt-card {{ font-family: {palette.FONT}; }}\n"
@@ -91,20 +99,54 @@ def tip(trigger, text, pill=False, key=""):
     return tip_html(escape(trigger), escape(text), pill, key)
 
 
-def glance(lead, items, note=""):
-    """A card body read at a glance, for tip_html: a bold lead line, then one short line per item led by its key
-    term in the accent colour, with an icon (ui/icons.py) before it where one is named, then an optional muted note.
-    items: (icon name or "", key term, words). All text is escaped; spans only, so it can sit inside a <p>."""
-    lines = "".join(f'<span class="tt-item">{icons.mask(icon) if icon else "<span></span>"}'
-                    f'<span><b>{escape(term)}</b> {escape(words)}</span></span>' for icon, term, words in items)
-    return (f'<span class="tt-lead">{escape(lead)}</span><span class="tt-items">{lines}</span>'
-            + (f'<span class="tt-note">{escape(note)}</span>' if note else ""))
+# A card with more words than this explains rather than lists: its rows run on in one column, or the narrow column of
+# values would make the card taller than the screen.
+LONG_CARD_CHARS = 450
+
+
+def foot(words, to, section=""):
+    """The one small link that may end a card, to where what it says is explained in full: `to` is an address, opened in a
+    new tab (a term in the glossary: ui/glossary.py foot), or, with `section`, the id of an entry in that section of this
+    page (its help: ui/reveal.py help_foot)."""
+    to = escape(to, quote=True)
+    link = (f'<a class="tt-src" href="#{to}" data-open="{escape(section, quote=True)}">' if section else
+            f'<a class="tt-src" href="{to}" target="_blank" rel="noopener noreferrer">')
+    return f'<span class="tt-foot">{link}{escape(words)}</a></span>'
+
+
+def glance(lead, items, note="", figure=None, picture_html="", foot_html=""):
+    """A card body read at a glance, for tip_html, in the one order every card has: what it is about in bold; the
+    figure, large, with its label over it and its few words under it; a small picture; then a row per fact, a hairline
+    apart, its name muted on the left and what it says on the right; then a muted note; then its one link (foot).
+    items: (icon name (ui/icons.py) or "", name, words). figure: (label, number, words, tone: "ok", "warn", "idle" or
+    ""). All text is escaped; picture_html is markup already. Spans only, so it can sit inside a <p>."""
+    big = ""
+    if figure:
+        label, number, words, tone = figure
+        big = (f'<span class="tt-fig"><b>{escape(label)}</b> <span class="tt-num num {tone}">{escape(number)}</span> '
+               f'<span class="tt-v">{escape(words)}</span></span>')
+    rows = "".join(f'<span class="tt-item">{icons.mask(icon) if icon else ""}<b>{escape(name)}</b> '
+                   f'<span class="tt-v">{escape(words)}</span></span>' for icon, name, words in items)
+    long = " long" if sum(len(words) for _, _, words in items) > LONG_CARD_CHARS else ""
+    return (f'<span class="tt-lead">{escape(lead)}</span>{big}{picture_html}'
+            + (f'<span class="tt-items{long}">{rows}</span>' if rows else "")
+            + (f'<span class="tt-note">{escape(note)}</span>' if note else "") + foot_html)
+
+
+def axis(labels):
+    """Words under a small picture, each centred at its share of the width: [(percent, words)]. Spans only."""
+    return '<span class="sk-axis">' + "".join(f'<span style="left:{at:g}%">{escape(words)}</span>' for at, words in labels) + "</span>"
+
+
+def picture(body_html, labels):
+    """A card's small picture: spans only, as the card may sit inside a <p>, over the words of `labels` (axis)."""
+    return f'<span class="tt-pic" aria-hidden="true">{body_html}{axis(labels)}</span>'
 
 
 LEGEND_SHAPES = ("round", "diamond", "square", "ring")   # drawn by .swatch in ui/theme.css
 
 
-def legend(entries, label="Legend"):
+def legend(entries, label="Legend", foot_html=""):
     """A pill that opens a list of colours and what each means. entries: (colour, meaning) pairs, or
     (colour, meaning, shape) where the mark on the page is not round: "diamond", "square" or "ring" (LEGEND_SHAPES),
     so the legend shows the mark as the page draws it."""
@@ -117,7 +159,7 @@ def legend(entries, label="Legend"):
         cls = f"swatch {shape[0]}" if shape else "swatch"
         colour = palette.css(colour)   # one that follows the theme, as its variable
         rows += f'<li><span class="{cls}" style="--c:{colour};background:{colour}"></span>{escape(text)}</li>'
-    return tip_html(escape(label), f'<ul class="tt-list">{rows}</ul>', pill=True)
+    return tip_html(escape(label), f'<ul class="tt-list">{rows}</ul>{foot_html}', pill=True)
 
 
 # Plotly draws its own hover labels as SVG, so the card's look reaches them in three parts: PLOTLY_HOVER (every
@@ -139,15 +181,32 @@ def plotly_label_backing(prefix=""):
     return {f"{prefix}bgcolor": f"rgba({red},{green},{blue},{_BACKING_ALPHA})", f"{prefix}borderpad": 3}
 
 
+# Plotly never wraps a hover and cuts it at the chart's edge, so its lines are broken here, at a length that fits a
+# chart on a phone. A number stays on the line of its unit or its month.
+_HOVER_CHARS = 40
+_AFTER_NUMBER = re.compile(r"(?<=\d) (?=\S)")
+
+
+def _wrapped(text, first=0):
+    """text's lines for a hover; `first`: characters already on the first one. Plotly's own placeholders are filled in
+    by the browser, so a line with one is left whole."""
+    if "%{" in text:
+        return [text]
+    lines = textwrap.wrap(_AFTER_NUMBER.sub("\0", text), _HOVER_CHARS, initial_indent=" " * first,
+                          break_long_words=False, break_on_hyphens=False) or [text]
+    return [line.strip(" ").replace("\0", " ") for line in lines]
+
+
 def plotly_line(label, value):
     """One "label value" line of a Plotly hover, the label muted. Escaped, as Plotly reads it as markup; Plotly's own
     placeholders (%{y:.2f}) pass through untouched."""
-    return f'<span style="color:{palette.MUTED}">{escape(label)}</span>  {dates.html(escape(value))}'
+    said = "<br>".join(dates.html(escape(line)) for line in _wrapped(value, len(label) + 2))
+    return f'<span style="color:{palette.MUTED}">{escape(label)}</span>  {said}'
 
 
 def plotly_card(title, *lines):
     """A Plotly hover in the card's order: the title in bold, then one plotly_line per (label, value)."""
-    return "<br>".join([f"<b>{escape(title)}</b>", *(plotly_line(*line) for line in lines)])
+    return "<br>".join([f"<b>{'<br>'.join(map(escape, _wrapped(title)))}</b>", *(plotly_line(*line) for line in lines)])
 
 
 def plotly_template(title, *lines):

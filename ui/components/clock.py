@@ -16,7 +16,7 @@ HEIGHT_PX = 18   # one line of the small type
 
 def clock_html():
     """The finished page."""
-    return fill(PAGE_FILE.read_text(encoding="utf-8"), __ROOT__=root_block(), __FONT_NUMBERS__=palette.FONT_NUMBERS)
+    return fill(PAGE_FILE.read_text(encoding="utf-8"), __ROOT__=root_block(), __FONT__=palette.FONT)
 
 
 def clock_frame():

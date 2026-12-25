@@ -1,11 +1,13 @@
 """The Station-keeping page's own parts (ui/station_story.py): each chapter's finding, the picture of how a manoeuvre is
 found, the timeline's key and the pattern table. Pure: no browser, no clock."""
 import re
+from html import escape
 from html.parser import HTMLParser
 
 import pandas as pd
 
 from config.config import DEFAULT_PARAMS
+from ui import forecast_explainer
 from ui import station_settings as W
 from ui import station_story as story
 from ui.figures import burns as figures
@@ -37,10 +39,10 @@ def _forecast(name, pos, box=0.5, status="ok", confirm=False):
 def test_a_chapter_opens_with_its_number_its_name_and_the_finding_as_its_heading():
     html = story.chapter(W.HISTORY, "NavIC: 3 manoeuvres <found>", first=True)
 
-    assert '<span class="ch-n">1</span>' in html and "Burn detection and history" in html
+    assert '<span class="ch-n">1</span>' in html and "Manoeuvre detection and history" in html
     assert "<h2>NavIC: 3 manoeuvres &lt;found&gt;</h2>" in html and 'class="ch first"' in html
     assert [name for _, name in (W.HISTORY, W.PATTERNS, W.AHEAD)] == [
-        "Burn detection and history", "Burn patterns and safety limits", "Projections, estimates and analysis"]
+        "Manoeuvre detection and history", "Manoeuvre patterns and safety limits", "Projections, estimates and analysis"]
 
 
 def _raised(*rows, parked=NOW - pd.Timedelta(days=21)):
@@ -109,7 +111,6 @@ def test_the_detection_picture_draws_a_step_in_each_quantity_with_the_threshold_
 
 
 def test_the_picture_of_how_a_manoeuvre_is_found_is_in_the_pages_help_over_its_rule():
-    from ui import forecast_explainer
 
     help_ = forecast_explainer.body(slot=True, thresholds=DEFAULT_PARAMS)
     card = help_.split('<div class="how well">')[1]                 # the first card
@@ -129,16 +130,29 @@ def test_the_timelines_key_names_every_mark_in_technical_words_and_each_word_ope
         assert f">{words}</span>" in key, words
     assert key.count('class="tt-trigger"') == sum(len(entries) for _, entries in W.KEY)   # every word opens a card
     lower = key.lower()
-    assert "not judged" not in lower and "last chance" not in lower and "response" not in re.sub(r'class="[^"]*"', "", lower)
+    assert "not judged" not in lower and "last chance" not in lower and "response" not in re.sub(r"<[^>]*>", "", lower)
+    # each word's rule, with every limit, is in the page's help, not in its tooltip
+    assert "within 7 days" not in key
+    told = forecast_explainer.body()
     # "response to what?": the limits the classifier tests, in the correction's card
-    assert "more than ±0.5° (geostationary) or ±5° (inclined) from where it is kept" in key
-    assert "3 or more east-west manoeuvres within 7 days" in key and "an opposite east-west manoeuvre within 3 days" in key
+    assert "more than ±0.5° (geostationary) or ±5° (inclined) from where it is kept" in told
+    assert "3 or more east-west manoeuvres within 7 days" in told and "an opposite east-west manoeuvre within 3 days" in told
     # "expected last chance for what?": the full name and what it is the last day for
-    assert "the last day an east-west manoeuvre still keeps the satellite inside its longitude deadband" in key
-    assert "the day its drift reaches the deadband edge, less 2 days to plan" in key
+    assert "the last day an east-west manoeuvre still keeps the satellite inside its longitude deadband" in told
+    assert "the day its drift reaches the deadband edge, less 2 days to plan" in told
     # "if it's not judged why add it?": it is a manoeuvre found; what was missing is said
-    assert "fewer than 3 earlier manoeuvres of its own in the record" in key and "It is a manoeuvre found in the records, so it is drawn" in key
+    assert "fewer than 3 earlier manoeuvres of its own in the record" in told and "It is a manoeuvre found in the records, so it is drawn" in told
     assert "Right of now: expected, east-west" in key
+
+
+def test_every_terms_tooltip_is_its_name_a_picture_and_two_short_lines_with_its_rule_in_the_help():
+    told = forecast_explainer.body()
+    for key, (lead, items, note) in W.TERMS.items():
+        assert len(items) <= 2 and len(lead) + len(note) + sum(len(a) + len(b) for a, b in items) <= 170, key
+        assert key in story.PICTURES, key
+    for key, (lead, items, note) in W.RULES.items():      # nothing cut from a tooltip is lost
+        for words in (lead, note, *(word for item in items for word in item)):
+            assert escape(words) in told, (key, words)
 
 
 class _Cards(HTMLParser):
@@ -166,7 +180,7 @@ def test_every_tooltip_on_the_page_is_spans_only_with_a_bold_lead_and_its_own_id
     found = _Cards()
     found.feed(html)
 
-    assert found.cards > 20 and found.inside <= {"span", "b", "i", "em", "u", "s"}   # nothing that would end a paragraph
+    assert found.cards > 20 and found.inside <= {"span", "b", "i", "em", "u", "s", "a"}   # nothing that would end a paragraph
     assert html.count('class="tt-lead"') == found.cards                              # each opens with its bold lead
     ids = re.findall(r'role="tooltip" id="([^"]+)"', html)
     assert len(ids) == len(set(ids))                                                 # each card's id is its own
@@ -184,10 +198,11 @@ def test_the_pattern_table_has_a_row_per_satellite_on_one_scale_of_days_with_its
 
     assert [name for name in re.findall(r'<div class="rh"><b>([^<]+)</b>', html)] == ["A", "B", "C"]   # the timeline's order
     assert "<span>0</span><span>20 d</span><span>40 d</span>" in html     # one scale for every row: A's 30 d interval fits
+    said = re.sub(r"</?span[^>]*>", "", a)                                # the words, as read
     # A: every 30 days, steady; 10 days into this cycle; inside its deadband; 1 of 2 counted routine, 1 class uncertain
     assert ">30 d</span>" in a and ">steady</span>" in a and 'class="cycle"' in a
     assert '<i style="width:25.5%"></i><u style="left:25.5%"></u>' in a   # 10.2 of 40 days, and now at its end
-    assert "0.12° east of its slot" in a and "±0.5° (GEO): inside it" in a and ">+0.12°</span>" in a
+    assert "0.12° east of its slot" in said and "±0.5° (GEO): inside it" in a and ">+0.12°</span>" in a
     # one base across the page (founder, 18 Dec): the classified burns, as the burn card's "61 of 68 classified";
     # A's class uncertain burn is drawn in its bar but left out of the count
     assert "1 of 2 classified" in a and "1 of 3 routine" not in a and "does not pass" in a
@@ -198,13 +213,12 @@ def test_the_pattern_table_has_a_row_per_satellite_on_one_scale_of_days_with_its
             '<b class="num">1</b></span><span class="lb-seg open" style="flex:1"><b class="num">1</b></span>') in a
     assert 'aria-label="A: 1 routine, 1 correction, 1 class uncertain"' in a
     assert "A: 3 manoeuvres in the last 365 days" in a
-    assert "<b>Correction</b> 1 manoeuvre<" in a and "<b>Class uncertain</b> 1 manoeuvre<" in a and "33%" not in a
-    assert "This bar is its part of the constellation&#x27;s bar under the table." in a
+    assert "<b>Correction</b> 1 manoeuvre<" in said and "<b>Class uncertain</b> 1 manoeuvre" in said and "33%" not in a
+    assert "Manoeuvre record: does not pass" in a
     # one key for the column, in its head and once over the rows for a narrow screen: only the classes some bar has
     head = html.split('<div class="rh hd">')[1].split('<div class="rh">')[0]
     for part in (head, html.split('<div class="rh-key">')[1].split("</div>")[0]):
         assert [g for g in re.findall(r'class="lb-sw (\w+)"', part)] == ["routine", "response", "open"]
-        assert "Each bar is that satellite&#x27;s part of the bar under the table." in part
     # B: one east-west burn, so no interval yet; outside its deadband; its record error is not a manoeuvre
     assert ">too few</span>" in b and "outside it" in b and "gg warn out" in b and 'class="lb-seg' not in b
     # C: nothing found, and why its longitude is not read
@@ -225,17 +239,17 @@ def test_the_chapter_two_findings_count_steady_rhythms_deadbands_and_routine_bur
     record = {"routine": 9, "planned": 0, "response": 2, "off": 1, "open": 0, "decided": 12, "irregular": 3}
     # the heading is one fact over one base (founder, 18 Dec): the classified burns, the base of the irregular rate
     assert story.record_claim(record, counts) == "9 of 12 classified manoeuvres in the last 365 days were routine"
-    assert story.record_detail(record, counts) == "Irregular burns: A (3)."
+    assert story.record_detail(record, counts) == "Irregular manoeuvres: A (3)."
     # 18 Dec live NavIC: no semicolons in the heading; who was irregular and the 18 not classified go on the line below
     live = {"routine": 61, "planned": 0, "response": 7, "off": 0, "open": 18, "decided": 68, "irregular": 7}
     g = {"IRNSS-1G": {"routine": 6, "planned": 0, "response": 7, "off": 0, "open": 3}}
     assert story.record_claim(live, g) == "61 of 68 classified manoeuvres in the last 365 days were routine"
     assert ";" not in story.record_claim(live, g)
-    assert story.record_detail(live, g) == "Irregular burns: IRNSS-1G (7). Not classified: 18 class uncertain."
+    assert story.record_detail(live, g) == "Irregular manoeuvres: IRNSS-1G (7). Not classified: 18 class uncertain."
     # more than three satellites: the ones not named are counted, so the names add up to the irregular count
     four = {f"S{i}": {"routine": 0, "planned": 0, "response": 1, "off": 0, "open": 0} for i in range(1, 5)}
     assert story.record_detail({"routine": 5, "planned": 0, "response": 4, "off": 0, "open": 0, "decided": 9, "irregular": 4},
-                               four) == "Irregular burns: S4 (1), S3 (1), S2 (1) and 1 more."
+                               four) == "Irregular manoeuvres: S4 (1), S3 (1), S2 (1) and 1 more."
     assert story.record_claim({"routine": 0, "decided": 0, "irregular": 0}, {}) == W.RECORD_NONE
 
 

@@ -22,9 +22,10 @@ from contextlib import nullcontext
 
 import streamlit as st
 
-from ui import dates, surfaces
+from ui import dates, surfaces, tooltip
 from ui.theme import ORDINALS_KEY
 
+HELP_TITLE = "Need help reading this page?"
 MEMORY = "reveal_open"   # session_state: {section key: open}
 _REDRAW = "reveal_redraw"   # session_state: set when a lazy section is opened, so the page draws its body
 # Characters Streamlit's markdown would read as formatting, a colour, an icon or a formula.
@@ -81,8 +82,8 @@ def anchor(key):
 # a frame of no height adds it to the page.
 _LINKS_SCRIPT = """<script>
 const page = window.parent.document;
-if (!page.getElementById("reveal-links-3")) {   // a new id with each change, so an open page takes the new one
-  const script = page.createElement("script"); script.id = "reveal-links-3";
+if (!page.getElementById("reveal-links-4")) {   // a new id with each change, so an open page takes the new one
+  const script = page.createElement("script"); script.id = "reveal-links-4";
   script.textContent = `document.addEventListener("click", event => {
     // on the click, not the change: Streamlit's checkbox is controlled, so by "change" it reads unchecked again until
     // its own state comes back; on the click it already reads the state the reader asked for
@@ -124,7 +125,8 @@ if (!page.getElementById("reveal-links-3")) {   // a new id with each change, so
     setTimeout(() => {
       go();
       if (!entry) return;
-      entry.tabIndex = -1; entry.focus({preventScroll: true});   // the keyboard goes on from the entry
+      if (!entry.hasAttribute("tabindex")) entry.tabIndex = -1;
+      entry.focus({preventScroll: true});   // the keyboard goes on from the entry; a card opens its window on it
       entry.classList.add("lit"); setTimeout(() => entry.classList.remove("lit"), 1600);
     }, 260);
   });`;
@@ -140,7 +142,12 @@ def links():
     components.html(_LINKS_SCRIPT, height=0)
 
 
-def footer(key, summary, body_html, title="Need help reading this page?"):
+def help_foot(key, entry):
+    """A tooltip's foot (ui/tooltip.py foot): a link that opens this page's help, `key`, at the entry whose id is `entry`."""
+    return tooltip.foot(HELP_TITLE, entry, anchor(key))
+
+
+def footer(key, summary, body_html, title=HELP_TITLE):
     """A page's help, at its foot and set apart from the details above it (a groove across, then a pressed panel with
     a ? before its title; ui/theme.css): one look on every page that has one."""
     with st.container(key="help_" + re.sub(r"\W", "_", key)):

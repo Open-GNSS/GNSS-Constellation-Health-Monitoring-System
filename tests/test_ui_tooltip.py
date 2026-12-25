@@ -86,6 +86,31 @@ def test_a_plotly_hover_is_the_card_title_in_bold_then_muted_labels_and_escaped(
     assert tooltip.plotly_template("A").endswith("<extra></extra>")
 
 
+def test_a_plotly_hover_is_broken_into_lines_that_fit_a_phone_and_keeps_a_number_with_its_unit_and_month():
+    card = tooltip.plotly_card("IRNSS-1C", ("Based on", "its drift, -0.003° a day on 25 Dec 2026, reaching the edge of the band it keeps"),
+                               ("When", "%{x|%d %b %Y %H:%M}, a template Plotly fills in, so it is never broken into two lines"))
+    lines = [re.sub(r"<[^>]+>", "", line) for line in card.split("<br>")]
+
+    assert all(len(line) <= 46 for line in lines[:-1]) and "%{x|%d %b %Y %H:%M}" in lines[-1]
+    assert "25<sup>th</sup> Dec 2026" in card and "\0" not in card
+    assert " ".join(lines[1:-1]) == "Based on  its drift, -0.003° a day on 25th Dec 2026, reaching the edge of the band it keeps"
+
+
+def test_a_card_gives_the_figure_then_the_picture_then_the_rows_then_the_note():
+    html = tooltip.glance("A", [("", "Drift", "x")], "note", ("Longitude now", "0.11°", "east", "warn"), '<span class="tt-pic"></span>')
+    order = [html.index(part) for part in ("tt-lead", "Longitude now", '<span class="tt-num num warn">0.11°', "east", "tt-pic", "Drift", "tt-note")]
+
+    assert order == sorted(order)
+    assert "tt-items long" in tooltip.glance("A", [("", "Why", "x" * 500)]) and "long" not in html   # one that explains runs on
+    assert "tt-items" not in tooltip.glance("A", [])
+
+
+def test_a_cards_figure_keeps_its_size_inside_a_table():
+    """25 Dec: "32 d" opened small in the pattern table, whose own number style (.rh .num) reached into the card."""
+    css = (Path(__file__).parents[1] / "ui" / "theme.css").read_text()
+    assert ".tt > .tt-card[role] .tt-num { font-size: var(--fs-num);" in css and "\n.tt-num" not in css
+
+
 def test_every_plotly_figure_builder_uses_the_shared_hover():
     """Each module in ui/figures that draws with Plotly sets the shared hoverlabel and writes its hover text with
     tooltip's helpers, never by hand, so every chart's hover card matches the page's tooltip."""
@@ -131,9 +156,31 @@ def test_text_with_markup_is_still_escaped_before_a_source_is_linked():
 def test_an_open_card_takes_the_pointer_so_its_link_can_be_clicked_and_the_canvases_cards_do_not():
     css = tooltip.CARD_CSS
 
-    taking_the_pointer = css.split("pointer-events: auto;")[0].rsplit("}", 1)[-1]   # the selectors of the rule that gives it
-    for opened_by in (".tt:hover > .tt-card", ".tt-trigger:focus + .tt-card", ":focus-within", ":hover"):
-        assert opened_by in taking_the_pointer, opened_by   # a click or the keyboard opens the card too, not only hover
+    # however it was opened (hover, a click, the keyboard), and for the moment it waits before it closes; a shut card is
+    # visibility: hidden, which no pointer can hit. A canvas's card is not a .tt's child, so it never takes the pointer
+    rule = css.split("pointer-events: auto;")[0].rsplit("}", 1)[-1]
+    assert rule.rsplit("*/", 1)[-1].strip() == ".tt > .tt-card {"
+    assert "visibility 0s linear 350ms" in css.split("pointer-events: auto;")[1].split("}")[0]
+    base = css.split(".tt-card {")[1].split("}")[0]
+    assert "pointer-events: none" in base and "visibility: hidden" in base
     assert "a.tt-src" in css and "underline dotted" in css and "text-decoration-style: solid" in css
     assert "z-index: -1" in css                      # the hover bridge sits behind the words, or it blocks the link
     assert "pointer-events: auto" not in css.split(".tt-card.on")[0]   # the base card still ignores the pointer
+
+
+def test_no_style_rule_puts_has_inside_has():
+    """A browser drops :has() inside :has() without a word: Home's list of 33 satellites ran off the screen that way."""
+    for sheet in Path("ui").glob("*.css"):
+        text = sheet.read_text()
+        for at in (m.end() for m in re.finditer(r":has\(", text)):
+            depth, end = 1, at
+            while depth:
+                depth += {"(": 1, ")": -1}.get(text[end], 0)
+                end += 1
+            assert ":has(" not in text[at:end], f"{sheet}: {text[at - 5:end]}"
+
+
+def test_a_signed_number_that_rounds_to_nothing_has_no_sign():
+    from analysis.signed import signed
+    assert [signed(v, 2) for v in (-0.004, 0.0, 0.004, -0.4, 1.25)] == ["0.00", "0.00", "0.00", "−0.40", "+1.25"]
+    assert signed(-12120.0, 1, True) == "−12,120.0"

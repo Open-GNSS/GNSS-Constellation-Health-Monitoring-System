@@ -5,6 +5,7 @@ one helps, a picture; a definition alone is not enough. Example values in a tool
 """
 from evidence.settings import ORBIT_DATA_URL
 from ui import palette
+from ui.glossary_settings import said
 from ui.overview_settings import SCORE_WHY
 
 METHOD_BUTTON = "Show the method"
@@ -17,7 +18,7 @@ ORDER = [("geometry", "Geometry"), ("station", "Station-keeping"), ("news", "New
 # What the score takes for granted or leaves out, said under its method. Our choices, for the team to confirm.
 LIMITS = ["The weights are our choice, by mission, for the team to confirm.",
           "The clock check judges only the satellites in service today; clocks lost in orbit are counted beside the score.",
-          "A new satellite is scored once it is parked in its slot; its burn pattern (upkeep and regularity) waits until "
+          "A new satellite is scored once it is parked in its slot; its manoeuvre pattern (upkeep and regularity) waits until "
           "it has been parked {settling} days. One set aside is not scored.",
           "Every measure reads the latest orbit records; when they are old, the score is as old as they are."]
 
@@ -25,16 +26,17 @@ LIMITS = ["The weights are our choice, by mission, for the team to confirm.",
 # What a measure says when every scored satellite passes it, and when some do not ({n} of {of}). "slot": a satellite
 # held over one longitude; "plane": one in a medium orbit, held in step in its plane.
 PASS = {"clock": "its clocks are within limits", "station": "every satellite is at its assigned position",
-        "orbit": "every orbit is as designed", "care": "no irregular burns",
+        "orbit": "every orbit is as designed", "care": "no irregular manoeuvres",
         "usable": "every counted satellite is in service and not silent"}
+CLOCKS_HEARD = "the clocks of the {n} we can hear are within limits"   # fewer clocks judged than satellites counted
 FAIL = {"slot": {"clock": "{n} of {of} clocks are outside limits",
                  "station": "{n} of {of} satellites are outside their longitude deadband",
                  "orbit": "{n} of {of} satellites score below 80 of 100 for inclination",
-                 "care": "{n} of {of} satellites made irregular burns"},
+                 "care": "{n} of {of} satellites made irregular manoeuvres"},
         "plane": {"clock": "{n} of {of} clocks are outside limits",
                   "station": "{n} of {of} satellites are out of position: {why}",
                   "orbit": "{n} of {of} satellites are off their designed orbit",
-                  "care": "{n} of {of} satellites made irregular burns"}}
+                  "care": "{n} of {of} satellites made irregular manoeuvres"}}
 # A satellite kept steadily off the slot in our table (ui/next_step.py "confirm") does not pass the station check, but is
 # not said to be outside its deadband: beside those that are, on its own, and under the finding.
 CONFIRM_AND = "{failing}, and {n} more {has} a slot to confirm"
@@ -47,7 +49,7 @@ FAIL_BOTH = FAIL_MARKED + " and {silent} are silent: no navigation message"
 FAIL_DEPENDS = "{n} of its {of} satellites in use are ageing, and others cannot fully cover for them"
 # Under the finding, by plane: the station check judges fewer satellites than are out of position, so it says which.
 STATION_JUDGES = "It judges only the {of} whose spacing is measured: {n} do not pass."
-MEASURE_NAMES = {"clock": "Clock", "station": "Station", "orbit": "Orbit", "care": "Burns",
+MEASURE_NAMES = {"clock": "Clock", "station": "Station", "orbit": "Orbit", "care": "Manoeuvres",
                  "usable": "In service", "dependability": "Dependability"}
 # How the two parts make the one number, first under the method.
 SCORE_MEANS = (SCORE_WHY + " Health is the checks below, times the share of its satellites in use. Dependability is that "
@@ -58,13 +60,13 @@ ASKS = {"slot": {"clock": "each clock message lands within {clock_ns:.0f} ns, {c
                             "centre of an inclined one's figure of eight",
                  "orbit": "its tilt to the equator, the inclination, scores 80 or more of 100 against its design value: "
                           "stricter than the limit in the table, so a satellite inside that limit can fail here",
-                 "care": "no irregular thruster burn in the last {care_days} days, and no more than {care_share:.0%} of the "
-                         "year's burns irregular"},
+                 "care": "no irregular manoeuvre in the last {care_days} days, and no more than {care_share:.0%} of the "
+                         "year's manoeuvres irregular"},
         "plane": {"clock": "each clock message lands within {clock_ns:.0f} ns, {clock_m:.0f} m of range, of what the one before predicted",
                   "station": "it keeps its spacing from its neighbours in its orbital plane",
                   "orbit": "its plane, inclination, height and eccentricity each score in the top band",
-                  "care": "no irregular thruster burn in the last {care_days} days, and no more than {care_share:.0%} of the "
-                          "year's burns irregular"}}
+                  "care": "no irregular manoeuvre in the last {care_days} days, and no more than {care_share:.0%} of the "
+                          "year's manoeuvres irregular"}}
 # Why the weights are what they are, by mission (ui/limits.py MISSION). {design} is the constellation's design line.
 WHY_WEIGHTS = {"regional": "{design} There are no spares, and every satellite is meant to be in every user's sky, so one "
                            "failure reaches every user in the region. That is why the clock counts most.",
@@ -289,50 +291,52 @@ NEWS_METHOD = ("The rows are placed by word rules today (evidence/news_settings.
 # One degree of longitude along the geostationary belt, in km (radius 42,164 km × π / 180).
 BELT_KM_PER_DEGREE = 735.9
 
+METHOD_KEY, LOST_CLOCKS_ID = "overview_method", "ovh-lost-clocks"   # Overview's help (views/overview.py), and its lost-clocks entry
+
 # ---- Tooltips, by key (ui/nutshell.py q) ----
 # Each: (the term, [(what the line is about, the words)], a muted note or "", the picture's key in ui/nutshell.py
-# PICTURES or ""). Read at a glance: one short line each, the numbers in them. {geo}, {tilted}: the longitude deadband
+# PICTURES or "", its term in the glossary). Read at a glance: one short line each, the numbers in them. {geo}, {tilted}: the longitude deadband
 # half-widths in degrees (ui/limits.py); {geo_km}: the geostationary one in km along the belt.
 TIPS = {
     "deadband": ("Longitude deadband",
-                 [("What", "the east-west range around its assigned longitude (its slot) a satellite must stay inside"),
+                 [("What", said("deadband")),
                   ("Geostationary", "±{geo:g}°, about {geo_km:.0f} km either way"),
                   ("Inclined geosynchronous", "±{tilted:g}°, measured at the centre of its figure of eight"),
                   ("At the edge", "an east-west manoeuvre must bring it back, or its coverage slides off the region")],
-                 "", "deadband"),
+                 "", "deadband", "deadband"),
     "inclination": ("Inclination",
-                    [("What", "the tilt of the orbit to the equator"),
+                    [("What", said("inclination")),
                      ("Geostationary", "designed near 0°"),
                      ("Inclined geosynchronous", "NavIC's are designed near 29°"),
                      ("Passes", "scoring 80 or more of 100: for NavIC, within about 0.2° of the design value")],
-                    "Further off, the figure of eight grows and the ground track moves.", "inclination"),
+                    "Further off, the figure of eight grows and the ground track moves.", "inclination", "inclination"),
     "pdop": ("PDOP, position dilution of precision",
-             [("What", "how much the satellites' spread across the sky multiplies each range error into position error"),
+             [("What", said("pdop")),
               ("Spread out", "PDOP about 1.5"),
               ("Bunched", "PDOP 6"),
               ("Limit", "6: above it the GPS standard stops counting a place as served")],
-             "Position error ≈ PDOP × each satellite's range error (the Geometry page).", "pdop"),
+             "Position error ≈ PDOP × each satellite's range error (the Geometry page).", "pdop", "pdop"),
     "metres": ("Position error, 3D, one standard deviation",
                [("What", "how far a fix from this constellation alone lands from the true place, at this moment"),
                 ("Signal in space", "measured, published, per constellation"),
                 ("Ionosphere", "measured map less the broadcast model, single frequency"),
                 ("Troposphere", "modelled, RTCA DO-229"),
                 ("Receiver", "noise and multipath, assumed, EU-US ARAIM report")],
-               "Each satellite is weighted by its own range error; the same geometry as PDOP.", "pdop"),
+               "Each satellite is weighted by its own range error; the same geometry as PDOP.", "pdop", "position-error"),
     "mask": ("Elevation mask",
-             [("What", "a satellite lower in the sky than this angle above the horizon is not counted"),
+             [("What", said("elevation-mask")),
               ("This map", "{mask:g}°")],
-             "", ""),
+             "", "", "elevation-mask"),
     "dv": ("Δv, delta-v",
-           [("What", "the change in speed the thrusters give the satellite, in m/s"),
+           [("What", f"{said('delta-v')}, in m/s"),
             ("Stands for", "propellant spent: the tank is filled once, before launch"),
             ("So", "the more Δv spent a year, the sooner the tank is empty")],
-           "", "dv"),
+           "", "dv", "delta-v"),
     "grade": ("Source grade (Admiralty code)",
               [("A", "the operator itself"),
                ("B", "an intergovernmental or scientific body"),
                ("C", "specialist press")],
               "Grades the outlet's record, not the story. An outlet drops a grade only after 3 of its checked claims "
-              "are found wrong.", ""),
+              "are found wrong.", "", "source-grade"),
 }
 TIP_COLOURS = {"ok": palette.OK, "warn": palette.WARN, "bad": palette.BAD}

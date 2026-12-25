@@ -4,6 +4,9 @@ The BeiDou MEO satellites were missing for weeks and only a reviewer's question 
 hole into a failing test: a new signal ID in the IGS file must be tracked or explained before the registry
 proposal can merge.
 """
+from html import escape
+import re
+
 import pytest
 
 from config.config import MEO_SYSTEMS
@@ -68,7 +71,7 @@ def test_every_tracked_regional_satellite_with_a_slot_has_its_targets():
 
 def test_a_constellation_with_lost_clocks_says_so_and_others_say_nothing():
     from evidence.registry_tables import clock_record
-    from ui import three_measures
+    from ui import home_settings, three_measures
 
     lost, launched = clock_record("NavIC")
     assert {row["name"] for row in lost} >= {"IRNSS-1A", "IRNSS-1F"} and len(lost) < launched
@@ -79,8 +82,19 @@ def test_a_constellation_with_lost_clocks_says_so_and_others_say_nothing():
     line = three_measures.record_line("NavIC")
     assert f"{len(lost)} of {launched} NavIC satellites launched are reported to have lost atomic clocks in orbit" in line
     assert all(link in line for link in {row["source_link"] for row in lost})
-    assert "lost clocks" in line and "SpectraTime" in line and "as widely reported" in line   # one figure, sources in its tooltip
+    said = {(row["what"].split(",")[0], row["source_link"]): [r["name"] for r in lost if (r["what"].split(",")[0], r["source_link"])
+                                                              == (row["what"].split(",")[0], row["source_link"])] for row in lost}
+    assert "lost clocks" in line and line.count('class="tt-item"') == len(said)   # a row per outcome and source
+    for (_, link), names in said.items():   # each source beside the satellites it reported, and no other
+        row = next(part for part in line.split('class="tt-item"')[1:] if link in part and names[0] in part)
+        assert set(re.findall(r'class="nb">([^<]+)<', row)) == set(names)
     marks = three_measures.clock_marks("NavIC")   # a quiet mark on each affected satellite's tile
     assert set(marks) == {row["name"] for row in lost} and all("lost atomic clocks" in mark for mark in marks.values())
+    for row in lost:   # what the list leaves out is on the satellite's own tile: when, the source in full, the maker
+        assert all(escape(words) in marks[row["name"]] for words in (row["what"], row["when"], row["source_name"]))
+        assert "SpectraTime" in marks[row["name"]] and "as widely reported" in marks[row["name"]]
+    help_words = str(home_settings.HOW)
+    assert "SpectraTime" in help_words and "as widely reported" in help_words and "Swarajya, 11 Apr 2026" in help_words   # Home says it too
+    assert all(f"{row['name']}: {row['what']}" in help_words for row in lost if "," in row["what"])   # as the registry has it
     assert "cheap" not in line.lower()
     assert clock_record("GPS") is None and three_measures.record_line("GPS") == "" and three_measures.clock_marks("GPS") == {}

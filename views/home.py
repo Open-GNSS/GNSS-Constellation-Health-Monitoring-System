@@ -16,11 +16,13 @@ import streamlit.components.v1 as components
 
 from ui import (almanac_status, burn_record, count_up, orbit_age, calm, home_data, scores, icons, library, library_shelves, marks, meo_overview, next_step, palette, reveal, sat_grid, shelf, shell,
                 surfaces, three_measures, tooltip)
-from ui.home_settings import (CAVEATS, CONTACT_ADDRESS, HEADLINE_BAR,
-                              HEADLINE_IN_PLACE, HEAT_IN_SERVICE, HEAT_KEY, HEAT_MATCH, HEAT_MEASURE, HEAT_NOT_SCORED,
+from ui.home_settings import (LOST_CLOCKS, CAVEATS, CONTACT_ADDRESS, HEADLINE_BAR,
+                              HEADLINE_IN_PLACE, HEAT_CONFIRM, HEAT_IN_SERVICE, HEAT_KEY, HEAT_MATCH, HEAT_MEASURE, HEAT_NOT_IN_FILE,
+                              HEAT_NOT_SCORED,
                               HEAT_SILENT, HEAT_TEST, HEAT_ROWS, HEAT_SCALES, HEAT_SAYS, HEAT_SET_ASIDE, HEAT_WEIGHT_HEAD, HOW, HOW_LINKS,
                               SYSTEMS, WEIGHT_TONES)
-from ui.overview_settings import OPERATING_AS_OF_WORDS
+from ui.overview_settings import OPERATING_AS_OF_WORDS, SLOT_CONFIRM
+from ui.palette import SLOT_OFF
 from ui.limits import CARE_MAX_SHARE, CARE_RECENT_DAYS, MEASURE_WEIGHTS, MISSION
 from ui.system_summary import HEALTHY_FROM, whole
 from ui.systems import SYSTEMS as SYSTEMS_PARTS, part_name
@@ -49,7 +51,8 @@ def _reason(sat):
     by_plane, off = "plane" in parts or "spacing" in parts, state == palette.SLOT_OFF
     rules = [("flagged unhealthy", sat.get("broadcast") == "bad"),
              ("set aside", sat.get("group") == "set aside"),   # retired to a graveyard orbit: in the total, never judged
-             ("off its slot", off and not by_plane),
+             (SLOT_CONFIRM, off and bool(sat.get("confirm"))),   # as its own page says it, never "off its slot"
+             (SLOT_OFF, off and not by_plane),
              *((why, off and by_plane and applies) for why, applies in meo_overview.off_place(parts)),
              (f"score under {HEALTHY_FROM:g}", _under(score, HEALTHY_FROM)),
              (_unjudged(sat)[0], state == palette.SLOT_UNKNOWN),
@@ -57,17 +60,28 @@ def _reason(sat):
     return next(((at, words) for at, (words, applies) in enumerate(rules) if applies), (len(rules), "not counted healthy"))
 
 
+def _names(sats):
+    """" (QZS-2)" for one or two satellites, so they can be told from those the sentence at the card's foot names. "" for
+    more: they are in the bar's legend and on the constellation's page."""
+    return f" ({', '.join(sat['name'].split(' (')[0] for sat in sorted(sats, key=_by_name))})" if len(sats) <= 2 else ""
+
+
 def _counted(system, split):
     """The card face's counts in words, each beside its part's mark; after the amber one, its reasons, largest first,
     so one mark means one part and the reasons are told apart in words."""
-    out = []
+    out, buckets = [], _bar_buckets({system["name"]: system})[0]
     for kind, meaning, count in split:
         words = meaning
         if kind == "ok":
             count = f"{count} of {system['total']}"
         if kind == "warn":
-            reasons = Counter(_reason(sat) for sat in _bar_buckets({system["name"]: system})[0]["warn"])
-            words += f": {surfaces.tally(reasons)}"
+            named = {}
+            for sat in buckets["warn"]:
+                named.setdefault(_reason(sat), []).append(sat)
+            words += ": " + surfaces.tally({(at, why + (_names(sats) if why in (SLOT_CONFIRM, SLOT_OFF) else "")): len(sats)
+                                            for (at, why), sats in named.items()})
+        if kind == "no":
+            words += _names(buckets["no"])
         out.append(f'<span><i class="{kind}"></i>{count} {escape(words)}</span>')
     return "".join(out)
 
@@ -106,7 +120,7 @@ def _gauge(system, split, waited=False):
 MEASURE_WORDS = {"clock": ("Clock steady", "no clock step past 30 ns in the day"),
                  "orbit": ("Orbit kept", "on the orbit it should be on"),
                  "station": ("Station held", "held in its slot, or in step with its plane"),
-                 "care": ("Burn record", f"no irregular burn in {CARE_RECENT_DAYS} days, at most {CARE_MAX_SHARE:.0%} in a year")}
+                 "care": ("Manoeuvre record", f"no irregular manoeuvre in {CARE_RECENT_DAYS} days, at most {CARE_MAX_SHARE:.0%} in a year")}
 
 
 def _weights(system):
@@ -123,8 +137,8 @@ def _how_scored(system, index):
     used, mission = len(system["score_parts"]), MISSION.get(system["name"], "global")
     weights = sorted(_weights(system).items(), key=lambda item: -item[1])
     usable = system.get("usable")
-    usable_note = (f" Then multiplied by the share in service and not silent: "
-                   f"{three_measures.USABLE_COUNT.format(ok=usable[0], judged=usable[1])}."
+    usable_note = (f"Then multiplied by the share in service and not silent: "
+                   f"{three_measures.USABLE_COUNT.format(ok=usable[0], judged=usable[1])}. "
                    if used and usable and usable[1] else "")
     return tooltip.tip_html('how this is scored', tooltip.glance(
         f"{len(weights)} measures, weighed for a {mission} constellation", [
@@ -133,8 +147,8 @@ def _how_scored(system, index):
               else "None could be read today, so there is no score. " if not used
               else f"From {used} of {len(weights)} today: {reveal.count(len(weights) - used, 'measure')} could not be read, so the others "
                    "count for its share. ")
-        + usable_note + (f" {said} " if (said := three_measures.score_words(system)) else "")
-        + "Why these weights: Need help reading this page?"), key=f"score_{index}")
+        + usable_note + (said if (said := three_measures.score_words(system)) else ""),
+        foot_html=reveal.help_foot("home_how", _anchor("Weights"))), key=f"score_{index}")
 
 
 def _anchor(heading):
@@ -184,6 +198,8 @@ def _heat(system, index):
     keys = [key for key in HEAT_ROWS if key != "care" or system["burn_record"]]   # no burn record where no burns were found
 
     def answer(sat, key):
+        if key == "station" and sat.get("station") is False and sat.get("confirm"):
+            return HEAT_CONFIRM
         return HEAT_ROWS[key][1][sat.get(key)]
 
     rows = [row(HEAT_ROWS[key][0], [aside if sat["group"] == "set aside" else (state[sat.get(key)], answer(sat, key))
@@ -207,7 +223,8 @@ def _heat(system, index):
     rows.append(row(in_service, [service(sat) for sat in sats], "usable"))
     says, said = HEAT_SAYS
     rows.append(row(says, [aside if sat["group"] == "set aside" else
-                           ("idle", sat["no_data_says"]) if sat.get("no_data_says") else said[sat.get("broadcast")]
+                           ("idle", sat["no_data_says"]) if sat.get("no_data_says") else ("idle", HEAT_NOT_IN_FILE)
+                           if sat.get("broadcast") == "silent" and not almanac_status.is_silent(sat) else said[sat.get("broadcast")]
                            for sat in sats], "broadcast"))
     match, matched = HEAT_MATCH
     # a satellite whose position is not judged has no check of ours for its flag to match
@@ -234,9 +251,9 @@ def _burns_tile(system):
         value = '<b class="idle">too few to rate</b>'
     else:
         share = f'{round(100 * rec["irregular"] / rec["decided"])}% ({round(100 * rec["low"])}–{round(100 * rec["high"])}%)'
-        value = (f'<b class="num">{rec["irregular"]} <small>of {rec["decided"]} classified burns irregular</small></b>'
+        value = (f'<b class="num">{rec["irregular"]} <small>of {rec["decided"]} classified manoeuvres irregular</small></b>'
                  f'<span class="small">{share if burn_record.rated(rec) else "too few to rate"}</span>')
-    return (f'<div class="tile"><span class="small">{_explained("irregular burns")}, 365 days</span>{value}</div>')
+    return (f'<div class="tile"><span class="small">{_explained("irregular manoeuvres")}, 365 days</span>{value}</div>')
 
 
 _SCORED_FROM = re.compile(r"scored from (\d{1,2} \w{3})")
@@ -281,7 +298,7 @@ def _row(system, unread=None, index=0, steps="", sentence="", waited=False):
     teaser = sentence or (notes[0] if notes else "")
     satellites = [calm.row("Score", said)] if (said := three_measures.score_words(system)) else []
     satellites += [calm.row("Key health attributes", _heat(system, index), value_html=True, row_class="calm-list-wide")]
-    if record := three_measures.record_line(name):
+    if record := three_measures.record_line(name, reveal.help_foot("home_how", _anchor("Clock steady")) if name in LOST_CLOCKS else ""):
         satellites.insert(0, calm.row("Record", record, value_html=True))
     if chips:
         satellites.append(calm.row("Parts", "".join(chips), value_html=True))
@@ -292,7 +309,7 @@ def _row(system, unread=None, index=0, steps="", sentence="", waited=False):
         sections.append(calm.section("Next", [calm.row("What should happen next", steps, value_html=True)]))
     notes_rows = [calm.row(f"Note {at + 1}", note) for at, note in enumerate(notes)]
     if system["burn_record"]:
-        notes_rows.insert(0, calm.row("Irregular burns", f'<div class="tiles seen">{_burns_tile(system)}</div>', value_html=True))
+        notes_rows.insert(0, calm.row("Irregular manoeuvres", f'<div class="tiles seen">{_burns_tile(system)}</div>', value_html=True))
     if notes_rows:
         sections.append(calm.section("Notes", notes_rows))
     # the healthy part's own words give "x of y"; with none healthy there is no such part, so a line says 0 of y
@@ -503,7 +520,7 @@ def _point(term, words, picture=""):
     return (f'<div class="calm-card how-term" id="{_anchor(term)}" tabindex="0"><div class="how-term-face">'
             f'<span class="how-pic">{side}</span><div><b>{escape(term)}</b><span class="calm-clamp-2">{escape(line)}</span></div>'
             f'</div><i class="calm-scrim" aria-hidden="true"></i>'
-            f'<div class="calm-detail">{calm.detail_head(term)}{calm.list_html(sections)}</div></div>')
+            f'<div class="calm-detail">{calm.detail_head(term)}{tooltip.link_sources(calm.list_html(sections))}</div></div>')
 
 
 def _how():
@@ -556,12 +573,13 @@ if (!page.getElementById("how-links")) {
 _CARDS_SCRIPT = """<script>
 {   // its own block: the links script in the same frame already declares page
 const page = window.parent.document;
-if (!page.getElementById("home-cards")) {
-  const script = page.createElement("script"); script.id = "home-cards";
+if (!page.getElementById("home-cards-2")) {
+  const script = page.createElement("script"); script.id = "home-cards-2";
   script.textContent = `document.addEventListener("click", event => {
     const summary = event.target.closest && event.target.closest("details.card > summary");
     const grid = summary && summary.closest(".st-key-home_systems");
-    if (summary && grid) {
+    // a link in a tooltip goes where it says; already prevented: a tab open since an older version holds its listener too
+    if (summary && grid && !event.defaultPrevented && !event.target.closest("a")) {
       event.preventDefault();
       // several may stay open at once, so constellations can be compared side by side
       const card = summary.parentElement;
@@ -600,6 +618,10 @@ def page():
                 except Exception as error:
                     failed[name] = error
                     no_input = error if getattr(error, "every", False) else None
+            for name in names:
+                confirm = home_data.slots_to_confirm(name, params) if name in parts else ()
+                for sat in parts[name]["sats"] if confirm else ():
+                    sat["confirm"] = sat["name"] in confirm
             if any(name in parts for name in names):
                 wholes[system] = whole(system, [parts[name] for name in names if name in parts])
             with (slots[index] if slots else st).container(key=f"home_card_{index}"):

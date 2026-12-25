@@ -385,7 +385,7 @@ def test_while_the_archive_jobs_copy_stands_in_the_chip_says_so_not_failing(monk
     monkeypatch.setattr(celestrak, "fetch_copy", lambda norads: ({}, set(), FROZEN - timedelta(hours=1)))
     chips = " ".join(htmls(run(lambda at: at.button(key="refresh_button").click())))
 
-    assert "<b>Source</b> Orbits from " in chips   # in the data chip's tip, so the bar keeps one chip
+    assert '<b>Source</b> <span class="tt-v">Orbits from ' in chips   # in the data chip's tip, so the bar keeps one chip
     assert "CelesTrak failing" not in chips
     assert 'class="chip ok">Orbit data 6<sup>th</sup> Oct 11:00 UTC' in chips   # the copy's own age, not the orbit history's
 
@@ -394,7 +394,7 @@ def test_the_copy_chip_says_which_copy_and_when_the_next_orbital_run_is_due(monk
     monkeypatch.setattr(celestrak, "fetch_copy", lambda norads: ({}, set(), FROZEN - timedelta(hours=1)))
     chips = " ".join(htmls(run(lambda at: at.button(key="refresh_button").click())))
 
-    assert "<b>Source</b> Orbits from " in chips and ", newest copy from 11:00 UTC · next fetch about 12:15 UTC" in chips   # the chip's tip
+    assert '<b>Source</b> <span class="tt-v">Orbits from ' in chips and ", newest copy from 11:00 UTC · next fetch about 12:15 UTC" in chips   # the chip's tip
 
 
 def test_when_the_copy_read_fails_the_chip_says_the_archive_copy_is_failing(monkeypatch):
@@ -410,7 +410,7 @@ def test_a_state_saved_by_the_old_code_with_a_copy_in_use_is_not_shown_as_failin
                            copy_at=FROZEN - timedelta(hours=1), fetched=FROZEN - timedelta(hours=1))
     chips = " ".join(htmls(run()))
 
-    assert "<b>Source</b> Orbits from " in chips
+    assert '<b>Source</b> <span class="tt-v">Orbits from ' in chips
     assert "failing since" not in chips
 
 
@@ -487,7 +487,7 @@ def test_station_keeping_reads_as_three_chapters_each_opening_with_a_finding_fro
     page = " ".join(body for body in bodies if "<style" not in body)
 
     assert [body.split('class="ch-name">')[1].split("<")[0] for body in chapters] == [
-        "Burn detection and history", "Burn patterns and safety limits", "Projections, estimates and analysis"]
+        "Manoeuvre detection and history", "Manoeuvre patterns and safety limits", "Projections, estimates and analysis"]
     findings = [body.split("<h2>")[1].split("</h2>")[0] for body in chapters]
     assert re.fullmatch(r"NavIC: \d+ manoeuvres found in the last 90 days, \d+ east-west and \d+ north-south", findings[0])
     assert findings[1].startswith("NavIC, over the last 365 days: ") and "east-west rhythm" in findings[1]
@@ -506,7 +506,7 @@ def test_station_keeping_reads_as_three_chapters_each_opening_with_a_finding_fro
     assert len(lines) == 8 and {(s["x0"], s["x1"], s["line"]["width"]) for s in lines} == {(0, 1, 1)}   # a full line per satellite
     assert "since last<br>east-west" in [a["text"] for a in spec["annotations"]]
     # the words the owner asked not to see again, and the help's three methods
-    lower = re.sub(r'(class|id|aria-describedby|data-l)="[^"]*"', "", page.lower())
+    lower = re.sub(r'(class|id|aria-describedby|data-l|href)="[^"]*"', "", page.lower())
     assert "not judged" not in lower and "last chance" not in lower and "response" not in lower
     assert any("How a manoeuvre is found" in body and "how-p" in body for body in bodies)
     assert not any("Pick satellites" in body for body in bodies)
@@ -553,7 +553,7 @@ def test_a_new_satellites_manoeuvres_before_it_parked_are_drawn_and_it_never_say
     assert len(new["x"]) == 5 and new["marker"]["symbol"] == "triangle-up-open"
     row = spec["layout"]["yaxis"]["tickvals"][spec["layout"]["yaxis"]["ticktext"].index("IRNSS-1D")]
     assert set(new["y"]) == {row}
-    assert "found, not station-keeping, not scored" in new["hovertext"][0] and "+12,120.0 km" in new["hovertext"][0]
+    assert "found, not station-keeping, not scored" in new["hovertext"][0].replace("<br>", " ") and "+12,120.0 km" in new["hovertext"][0]
     quiet = [a["y"] for a in spec["layout"]["annotations"] if a.get("name") == "no burn"]
     assert row not in quiet                                                         # never "no manoeuvre found" on its row
     assert [a["y"] for a in spec["layout"]["annotations"] if a.get("name") == "parked"] == [row]
@@ -573,8 +573,8 @@ def test_every_burn_is_grouped_under_its_satellite_in_the_timelines_order():
 
     assert names and names == [name for name in rows if name in names]
     for group in burn_list.split('<div class="bl-sat">')[1:]:   # each header's count is the burns under it
-        said = int(group.split('class="muted">')[1].split(" burn")[0])
-        assert group.count('<div class="bl-row">') == said
+        said = int(group.split('class="muted">')[1].split(" manoeuvre")[0])
+        assert group.count('class="bl-row"') == said
 
 
 @pytest.mark.parametrize("page, scope, comparing", [("Station-keeping", "NavIC", True), ("Geometry", "NavIC", True),
@@ -794,3 +794,44 @@ def test_the_date_box_reporting_the_date_the_range_put_in_it_is_not_the_reader_s
     state["_window_from"] = date(2026, 11, 1)   # a date the reader picked
     time_range._from_date(today)
     assert state["window_days"] == 52
+
+
+def _tooltip_links(at):
+    """[(the link's address, the section it opens or "")] of every link that ends a tooltip on the page."""
+    page = " ".join(htmls(at))
+    return page, [(href, section) for href, section in
+                  re.findall(r'<span class="tt-foot"><a class="tt-src" href="([^"]*)"(?: data-open="([^"]*)")?', page)]
+
+
+@pytest.mark.parametrize("page, scope", [("home", "NavIC"), ("overview", "NavIC"), ("overview", "QZSS"), ("overview", "GPS"),
+                                         ("station_keeping", "NavIC"), ("station_keeping", "GPS"), ("geometry", "NavIC"),
+                                         ("geometry", "GPS"), ("news", "NavIC"), ("master_map", "NavIC"), ("library", "NavIC")])
+def test_every_link_that_ends_a_tooltip_leads_to_an_entry_or_a_term_that_exists(page, scope):
+    from ui import glossary
+
+    at = run(lambda at: (at.session_state.__setitem__("scope", scope), at.switch_page(f"views/{page}.py")))
+    html, links = _tooltip_links(at)
+    if page in ("overview", "station_keeping", "geometry") and scope != "GPS":   # GPS has no orbit records in the tests' data
+        assert links
+    for href, section in links:
+        if not section:
+            assert glossary.jump(href.removeprefix("/library?term=")), href
+            continue
+        entry = href.removeprefix("#")
+        assert html.count(f'id="{entry}"') == 1, href                      # the entry is on this page, once
+        body = next(body for body in htmls(at) if f'id="{entry}"' in body)
+        assert body.startswith('<div class="rv-body">'), href               # inside a section that opens
+        assert any(box.key == f"rvx_{section}" for box in at.checkbox), section
+    cards = re.findall(r'role="tooltip" id="[^"]+">(.*?)(?=<span class="tt-card"|$)', html, re.S)
+    assert all(card.count('class="tt-foot"') <= 1 for card in cards)        # one link per tooltip
+
+
+def test_compare_ends_in_help_that_says_what_each_score_shown_weighs():
+    at = run(_compare(picks={"NavIC": ["IRNSS-1B"], "QZSS": ["QZS-3 (Michibiki-3)"]}, constellations=["NavIC", "QZSS"]))
+
+    assert any("Need help reading this page?" in body for body in htmls(at))
+    help_, = [body for body in htmls(at) if '<h4>NavIC</h4>' in body]
+    assert "<h4>QZSS</h4>" in help_
+    page, links = _tooltip_links(at)
+    ids = [href.removeprefix("#") for href, section in links if section]
+    assert all(page.count(f'id="{entry}"') == 1 for entry in ids)

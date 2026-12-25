@@ -9,9 +9,9 @@ from html import escape
 
 from analysis.commissioning import SETTLING_DAYS
 from evidence.registry_tables import judged_by_plane
-from ui import almanac_status, icons, limits, meo_overview, nutshell, palette, sat_grid, surfaces, systems, three_measures
+from ui import almanac_status, icons, limits, meo_overview, nutshell, palette, sat_grid, surfaces, systems, three_measures, tooltip
 from ui import nutshell_settings as ns
-from ui.home_settings import WEIGHT_TONES
+from ui.home_settings import LOST_CLOCKS, WEIGHT_TONES
 from ui.overview_settings import OPERATING_WORDS
 from ui import system_summary
 
@@ -51,11 +51,16 @@ def title(measured, confirm=()):
     """The finding: the score, what passes, and the check that costs the most points. A satellite in `confirm` is said to
     have a slot to confirm, never to be outside its deadband, as Home and the Station-keeping card say it."""
     kind = "plane" if judged_by_plane(measured["name"]) else "slot"
-    passing = [ns.PASS[key] for key, rate, _ in measured["score_parts"] if rate >= 100]
+    heard, says = sum(sat.get("broadcast") in ("ok", "bad") for sat in measured["sats"]), dict(ns.PASS)
+    if heard < len(measured["sats"]) and measured["clock"][1] == heard:
+        says["clock"] = ns.CLOCKS_HEARD.format(n=heard)
+    passing = [says[key] for key, rate, _ in measured["score_parts"] if rate >= 100]
     if measured.get("usable") and measured["usable"][0] == measured["usable"][1]:
         passing.append(ns.PASS["usable"])
     worst = next(((key, lost) for key, lost in losses(measured) if lost > 0), None)
-    head = f"{measured['name']} scores {measured['score']}"
+    part = systems.part_name(measured["name"]).replace("&", "and")   # the page's own part, not the whole constellation
+    head = f"{systems.system_of(measured['name'])}'s {part} part" if part else measured["name"]
+    head += f" scores {measured['score']}"
     if worst is None:
         return f"{head}: {', '.join(passing)}"
     if worst[0] == "usable":
@@ -214,6 +219,8 @@ def method(measured):
              f'<div>What each check asks of a {escape(system)} satellite:</div><dl class="nut-kv">{_asks(measured)}</dl>',
              '<div>What the score takes for granted:</div><ul class="nut-limits">'
              + "".join(f"<li>{escape(line.format(settling=SETTLING_DAYS))}</li>" for line in ns.LIMITS) + "</ul>"]
+    if lost := LOST_CLOCKS.get(system):   # where the lost clocks' tooltip leads
+        steps.append(f'<div id="{ns.LOST_CLOCKS_ID}"><b>Lost clocks</b><br>{tooltip.link_sources(escape(lost))}</div>')
     tiles = "".join(f'<div class="nut-step"><span class="nut-n">{i}</span><div>{step}</div></div>'
                     for i, step in enumerate(steps, 1))
     home = ('<p class="small">How any score is made, and what each state and check means, is on Home, under '

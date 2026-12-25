@@ -6,7 +6,7 @@
 .nut-head h3 { margin: 0; font-size: var(--fs-section); font-weight: var(--fw-section); flex: 1 1 320px; min-width: 0; text-wrap: balance; }
 .nut-chip { font-size: var(--fs-small); color: var(--muted); padding: 2px 10px; border-radius: 999px; background: var(--well); }
 .nut-face, .nut-back { grid-row: 2; grid-column: 1; min-width: 0; align-self: stretch; background: var(--well);
-  border-radius: 14px; box-shadow: var(--pressed); padding: 16px 18px; }
+  border-radius: var(--r-in); box-shadow: var(--pressed); padding: 16px 18px; }
 .nut-face { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 14px 26px; align-items: start; }
 .nut-pic { min-width: 0; display: grid; gap: 10px; }
 .nut-face:not(:has(> .nut-why)) { grid-template-columns: minmax(0, 1fr); }
@@ -18,7 +18,7 @@
 .nut-why mark, .nut-step mark { background: none; color: var(--accent-ink); font-weight: 600; }
 .nut-why mark.warn, .nut-step mark.warn { color: var(--warn-ink); } .nut-why mark.bad { color: var(--bad-ink); } .nut-why mark.ok { color: var(--ok-ink); }
 .nut-hl { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
-.nut-num { font: var(--fw-num, 700) var(--fs-num)/1 var(--font-numbers, ui-monospace, monospace); }
+.nut-num { font-size: var(--fs-num); font-weight: var(--fw-num, 700); line-height: 1; font-variant-numeric: tabular-nums; }
 .nut-num.ok { color: var(--ok-ink); } .nut-num.warn { color: var(--warn-ink); } .nut-num.bad { color: var(--bad-ink); }
 .nut-unit, .nut-small { color: var(--muted); font-size: var(--fs-small); }
 
@@ -69,7 +69,7 @@
 .nut-flip:checked ~ .nut-face * { visibility: hidden !important; transition: visibility 0s linear 260ms; }   /* over a what-if's chosen panel, which sets visible */
 .nut-flip:checked ~ .nut-back { visibility: visible; opacity: 1; transition: opacity 260ms ease, visibility 0s linear 0s; }
 .nut-steps { display: grid; gap: 12px 18px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); align-items: start; }
-.nut-step { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 10px; padding: 12px 14px; border-radius: 12px;
+.nut-step { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 10px; padding: 12px 14px; border-radius: var(--r-in);
   background: var(--surface); box-shadow: var(--raised-sm); font-size: var(--fs-side); line-height: 1.5; }
 .nut-step > div { display: grid; gap: 8px; min-width: 0; }
 .nut-n { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: var(--surface);
@@ -77,7 +77,7 @@
 .nut-kv { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 12px; font-size: var(--fs-body); margin: 0; }
 .nut-kv dt { font-weight: 600; } .nut-kv dd { margin: 0; }
 /* a formula, highlighted as in a book: a soft tinted band behind it */
-.nut-mono { font-family: var(--font-numbers, ui-monospace, monospace); font-size: .92em; padding: 1px 6px; border-radius: 4px;
+.nut-mono { padding: 1px 6px; border-radius: var(--r-mark);
   background: color-mix(in srgb, var(--accent) 16%, transparent); box-decoration-break: clone; -webkit-box-decoration-break: clone; }
 
 /* "Explore more": down each card's right side, as tall as the card */
@@ -131,12 +131,12 @@
 .cov-sw { display: inline-block; width: .7em; height: .7em; border-radius: 2px; margin-right: .3em; vertical-align: baseline; }
 /* the hover label: over the map, placed by the page script inside the map's edges, so nothing on the page moves */
 .cov-hover { position: absolute; z-index: 3; pointer-events: none; display: grid; gap: 2px; min-width: 132px; max-width: 250px;
-  padding: 8px 10px; border-radius: 10px; background: var(--surface); border: 1px solid var(--edge);
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18); font-size: 14px; line-height: 1.3; color: var(--ink); }
+  padding: 8px 10px; border-radius: var(--r-in); background: var(--surface); border: 1px solid var(--edge);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18); font-size: var(--fs-body); line-height: 1.3; color: var(--ink); }
 .cov-hover[hidden] { display: none; }
-.cov-hover strong { font-size: 14px; font-weight: 600; margin-bottom: 2px; }
+.cov-hover strong { font-size: var(--fs-body); font-weight: 600; margin-bottom: 2px; }
 .cov-hover > div { display: flex; justify-content: space-between; gap: 14px; }
-.cov-hover span, .cov-hover small { color: var(--muted); } .cov-hover small { font-size: 13px; margin-top: 2px; }
+.cov-hover span, .cov-hover small { color: var(--muted); } .cov-hover small { font-size: var(--fs-small); margin-top: 2px; }
 .cov-hover b { font-variant-numeric: tabular-nums; } .cov-hover b.ok { color: var(--ok-ink); }
 .cov-hover b.warn { color: var(--warn-ink); } .cov-hover b.bad { color: var(--bad-ink); } .cov-hover b.nodata { color: var(--muted); font-weight: 500; }
 /* the maps and a tile's day share one grid cell: the card keeps its size whichever shows */
@@ -158,7 +158,7 @@
 .cov-detail { display: grid; gap: 14px; align-content: start; }
 .cov-detail[hidden] { display: none; }
 .cov-dh { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
-.cov-dh b { display: block; font-size: 20px; color: var(--ink); }
+.cov-dh b { display: block; font-size: var(--fs-section); color: var(--ink); }
 .cov-dh small { display: block; color: var(--muted); font-size: var(--fs-small); margin-top: 2px; }
 .cov-back { font: inherit; font-size: var(--fs-small); color: var(--accent-ink); background: var(--surface); border: 1px solid var(--edge);
   border-radius: 999px; padding: 6px 14px; cursor: pointer; box-shadow: var(--raised-sm); }
@@ -167,14 +167,13 @@
 .cov-nums > div { display: grid; gap: 2px; }
 .cov-nums > div + div { border-left: 1px solid var(--edge); padding-left: 16px; }
 .cov-nums small { color: var(--muted); font-size: var(--fs-small); }
-.cov-nums b { font-size: 34px; line-height: 1.1; } .cov-nums b.ok { color: var(--ok-ink); } .cov-nums b.warn { color: var(--warn-ink); }
-.cov-nums b.bad { color: var(--bad-ink); } .cov-nums b.nodata { color: var(--muted); font-size: 22px; font-weight: 500; }
+.cov-nums b { font-size: var(--fs-num); line-height: 1.1; } .cov-nums b.ok { color: var(--ok-ink); } .cov-nums b.warn { color: var(--warn-ink); }
+.cov-nums b.bad { color: var(--bad-ink); } .cov-nums b.nodata { color: var(--muted); font-size: var(--fs-section); font-weight: 500; }
 .cov-nums span { color: var(--ink); font-size: var(--fs-small); }
 .cov-detail svg { display: block; max-width: 100%; height: auto; }
 @media (max-width: 640px) {   /* best, average and worst one under another, a hairline between, as the maps stack */
   .cov-nums { grid-template-columns: 1fr; gap: 10px; }
   .cov-nums > div + div { border-left: none; padding-left: 0; border-top: 1px solid var(--edge); padding-top: 10px; }
-  .cov-nums b { font-size: 28px; }
 }
 
 /* Overview's health section: the score and its chips, who drops out at each step, the score's sum with its
@@ -203,17 +202,16 @@ a.chip.sig-link:hover { box-shadow: var(--raised-sm); background: var(--surface)
 
 /* under "How the score is made": what it takes for granted */
 .nut-limits { margin: 12px 0 0; padding-left: 18px; display: grid; gap: 4px; font-size: var(--fs-body); }
-.nut-score { font: 600 var(--fs-body) var(--font-numbers, ui-monospace, monospace); }
+.nut-score { font-size: var(--fs-body); font-weight: 600; font-variant-numeric: tabular-nums; }
 .nut-score.ok { color: var(--ok-ink); } .nut-score.warn { color: var(--warn-ink); } .nut-score.bad { color: var(--bad-ink); }
 .nut-line .tt, .nut-why .tt { display: inline; }
 
-/* a term's tooltip picture (ui/nutshell.py PICTURES): spans only, drawn in CSS */
-.tt-pic { display: block; position: relative; height: 30px; margin: 12px 4px 2px; }
-.tt-cap { display: flex; justify-content: space-between; gap: 8px; margin: 0 4px; font-size: 11px; color: var(--muted); }
-.tt-pic::before { content: ""; position: absolute; left: 0; right: 0; top: 14px; height: 2px; border-radius: 2px; background: var(--idle); opacity: .6; }
+/* what a term's tooltip picture shows (ui/nutshell.py PICTURES; its frame is .tt-pic in ui/theme.css): spans only */
+.tp { display: block; position: relative; height: 30px; margin-bottom: 4px; }
+.tp::before { content: ""; position: absolute; left: 0; right: 0; top: 14px; height: 2px; border-radius: 2px; background: var(--idle); opacity: .6; }
 /* deadband: the belt as a line, the allowed range shaded between its edges, the slot a tick, the satellite a dot */
 .tp-db i { position: absolute; left: 22%; width: 56%; top: 5px; height: 20px; border-inline: 2px solid var(--ok);
-  background: color-mix(in srgb, var(--ok) 22%, transparent); border-radius: 4px; }
+  background: color-mix(in srgb, var(--ok) 22%, transparent); border-radius: var(--r-mark); }
 .tp-db b { position: absolute; left: calc(50% - 1px); top: 2px; width: 2px; height: 26px; background: var(--ink); }
 .tp-db u { position: absolute; left: 64%; top: 10px; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }
 /* inclination: the equator as the line, the orbit a second line through its middle, tilted */
@@ -224,7 +222,7 @@ a.chip.sig-link:hover { box-shadow: var(--raised-sm); background: var(--surface)
   background: linear-gradient(to right, var(--ok) 0 71.4%, var(--bad) 71.4% 100%); }
 .tp-pdop i { position: absolute; left: 7.1%; top: 6px; width: 2px; height: 18px; background: var(--ink); }
 .tp-pdop b { position: absolute; left: 71.4%; top: 6px; width: 2px; height: 18px; background: var(--ink); }
-.tp-pdop + .tt-cap span:nth-child(2) { margin-left: 34%; }
+.tp-pdop + .tt-cap > span:nth-child(2) { margin-left: 34%; }
 /* Δv: the tank as a rail, what is spent filled from the left */
 .tp-dv::before { top: 9px; height: 12px; border-radius: 999px; background: var(--well); box-shadow: var(--pressed); opacity: 1; }
 .tp-dv i { position: absolute; left: 0; top: 9px; width: 62%; height: 12px; border-radius: 999px 0 0 999px; background: var(--accent); }
@@ -242,8 +240,8 @@ a.chip.sig-link:hover { box-shadow: var(--raised-sm); background: var(--surface)
 .sv-c { font-size: var(--fs-small); color: var(--muted); white-space: nowrap; } .sv-c b { color: var(--ink); font-size: var(--fs-body); }
 .sv-n { font-weight: 600; white-space: nowrap; }
 .sv-bar { min-width: 0; } .sv-bar > div { display: flex; gap: 3px; min-width: min(100%, 60px); }
-.sv-part { min-width: 26px; } .sv-part > .tt, .sv-part .tt-trigger { display: block; text-decoration: none; border-radius: 6px; }
-.sv-seg { display: grid; place-items: center; height: 22px; border-radius: 6px; font-size: var(--fs-small); color: var(--sink); }
+.sv-part { min-width: 26px; } .sv-part > .tt, .sv-part .tt-trigger { display: block; text-decoration: none; border-radius: var(--r-mark); }
+.sv-seg { display: grid; place-items: center; height: 22px; border-radius: var(--r-mark); font-size: var(--fs-small); color: var(--sink); }
 .sv-seg.ok { background: var(--ok); } .sv-seg.bad { background: var(--bad); }
 .sv-seg.idle { background: var(--idle); opacity: .7; }
 .sv-seg.out { background: none; box-shadow: inset 0 0 0 1.5px var(--idle); color: var(--muted); }
@@ -253,7 +251,7 @@ a.chip.sig-link:hover { box-shadow: var(--raised-sm); background: var(--surface)
 .sv-key { list-style: none; margin: 14px 0 0; padding: 12px 0 0; display: grid; gap: 6px; font-size: var(--fs-small); color: var(--muted);
   box-shadow: inset 0 1px 0 var(--sink), inset 0 2px 0 var(--lift); }
 .sv-key li { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 8px; align-items: start; }
-.sv-key .sv-seg { height: 12px; margin-top: 3px; border-radius: 4px; } .sv-key b { color: var(--ink); margin-right: 4px; }
+.sv-key .sv-seg { height: 12px; margin-top: 3px; border-radius: var(--r-mark); } .sv-key b { color: var(--ink); margin-right: 4px; }
 .sv-services { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 14px; } .sv-services .tt-trigger { text-decoration: none; }
 .sv-services > .small { margin-right: 4px; }
 @media (max-width: 640px) {

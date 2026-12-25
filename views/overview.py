@@ -15,7 +15,7 @@ import streamlit as st
 from analysis.commissioning import SETTLING_DAYS
 from config.config import TRACKED_NOT_IN_REGISTRY
 from evidence.registry_tables import judged_by_plane, left_out_notice, new_on_dashboard
-from ui import (almanac_status, calm, data, limits, measures, meo_overview, nutshell, nutshell_geometry,
+from ui import (almanac_status, calm, data, home_data, limits, measures, meo_overview, nutshell, nutshell_geometry,
                 nutshell_health, nutshell_news, nutshell_station, official_status, orbit_age, orbit_section, marks,
                 next_step, next_step_data, palette, reveal, satellite_score, scores, shell, signals_view, surfaces, systems,
                 three_measures, time_range, tooltip)
@@ -116,11 +116,11 @@ def _gaps(constellation, result, today):
         named = ", ".join(f"{name} ({_stage(result, name)}, first orbit record {_day(since)})" for name, since in moving.items())
         surfaces.show(surfaces.notice(
             f"On its way to its slot, not scored yet: {named}. A new satellite is raised and drifted along the belt for "
-            "weeks, so its drift and burns are expected. It is scored once it is parked in its slot.", "accent"))
+            "weeks, so its drift and manoeuvres are expected. It is scored once it is parked in its slot.", "accent"))
     if settling := result.get("settling"):
         held = ", ".join(f"{name} (from {_day(day)})" for name, day in settling.items())
         surfaces.show(surfaces.notice(
-            f"Scored on every check except its burn pattern: {held}. A satellite parked under {SETTLING_DAYS} days ago "
+            f"Scored on every check except its manoeuvre pattern: {held}. A satellite parked under {SETTLING_DAYS} days ago "
             "has too few days of station-keeping for its upkeep and regularity, so those two wait; its score is made "
             "from the other parts.", "accent"))
     shown = set(result["health"]["Satellite"]) | set(result["set_aside"]) | set(moving)
@@ -191,17 +191,19 @@ def _measures(key, rows, title="Each satellite against its limits"):
     reveal.section(key, title, summary, surfaces.table([("Satellite", "")] + measures.COLUMNS, rows, head_tips=True), open=True)
 
 
-def _slot_picture(rows, result, name, readings):
+def _slot_picture(rows, result, name, measured):
     """The slots against their satellites, flat or in 3D."""
     switch, legend = st.columns([1, 1], vertical_alignment="center")
     with switch:
         view = shell.segment("slot_view", ["Flat", "3D"], label="View")
     if view == "Flat":   # the 3D view carries its own key under the picture
         confirm = [(palette.IDLE, f"{SLOT_CONFIRM}: kept steadily off the slot in our table; drawn with a ?"),
-                   (palette.BAD, "silent, or not usable, wherever it stands", "ring")]
+                   (palette.BAD, "silent, or not usable, wherever it stands", "ring"),
+                   (palette.IDLE, "no data, wherever it stands", "ring")]
         legend.html(f'<div class="right">{tooltip.legend(slot_legend() + confirm, "Slot legend")}</div>')
     orbit_section.render_belt(rows, view, result["history"],
-                              satellite_score.in_table(result["health"], readings), name)
+                              satellite_score.in_table(result["health"], measured["readings"]), name,
+                              almanac_status.names_in_service(measured["sats"]))
 
 
 def _system_line(name, params):
@@ -255,12 +257,15 @@ def _sections(name, result, params):
                   for key, page in nutshell.ns.ORDER])
 
 
-def _method(measured):
-    """The page's help at its foot: what this constellation's score weighs and takes for granted (Home's help says
-    the rest)."""
-    if measured.get("score") is not None:
-        summary, body = nutshell_health.method(measured)
-        reveal.footer("overview_method", summary, body)
+def _method(*shown):
+    """The page's help at its foot: what the score of each constellation shown weighs and takes for granted (Home's help
+    says the rest)."""
+    if scored := [measured for measured in shown if measured.get("score") is not None]:
+        said = [(measured["name"], *nutshell_health.method(measured)) for measured in scored]
+        summary = said[0][1] if len(said) == 1 else "what each constellation's score weighs"
+        body = said[0][2] if len(said) == 1 else "".join(f"<h4>{escape(name)}</h4>{html}" for name, _, html in said)
+        reveal.footer(nutshell.ns.METHOD_KEY, summary, body)
+        reveal.links()   # the tooltips' links to it
 
 
 def constellation(name, window_days, params):
@@ -289,7 +294,7 @@ def constellation(name, window_days, params):
     classes = measures.classified(window, name)
     tags = orbit_age.calm_tags(name, result)
     tiles, rows = _tiles(result, tags, three_measures.clock_marks(name), confirm, typed=False, calm=True,
-                         next_steps=ahead, signals=signals_view.tile_pips(name), checks=three_measures.tile_checks(measured),
+                         next_steps=ahead, signals=signals_view.tile_pips(name), checks=three_measures.tile_checks(measured, orbit_age.stale(name, result), confirm),
                          forecasts=forecasts, operating=measured.get("operating"),
                          as_of=measured.get("almanac_line", ""), notices=operator_notices,
                          notice_place=notice_place,
@@ -310,7 +315,7 @@ def constellation(name, window_days, params):
     surfaces.show(almanac_risk.card_html(name, almanac_snapshot.read_for_page(), measured["readings"]))
     _gaps(name, result, today.date())
     if rows:
-        _slot_picture(rows, result, name, measured["readings"])
+        _slot_picture(rows, result, name, measured)
     _sections(name, result, params)
     signals_view.section(name)
     for kind, names in groups.items():
@@ -324,12 +329,13 @@ def constellation(name, window_days, params):
 
 def compare(window_days, params):
     """Satellites picked across constellations: their tiles side by side, then their score parts in step."""
-    chosen, measured = [], []
+    chosen, measured, summaries = [], [], []
     picks = picker()
     for name, picked in picks.items():
         result = data.load(name, params)
         try:
-            readings = scores.summary(name, params)["readings"]   # the scores its page shows
+            summaries.append(scores.summary(name, params))
+            readings = summaries[-1]["readings"]   # the scores its page shows
         except scores.MissingInput as error:   # one constellation's own file: the others keep theirs
             if error.every:
                 raise
@@ -337,7 +343,7 @@ def compare(window_days, params):
             continue
         tags = orbit_age.tags(name, result)
         tiles = meo_overview.tiles(result, tags, scored=readings) if judged_by_plane(name) else \
-            _tiles(result, tags, scored=readings)[0]
+            _tiles(result, tags, confirm=home_data.slots_to_confirm(name, params), scored=readings)[0]
         chosen += [(s, *tiles[s]) for s in picked if s in tiles]
         if not judged_by_plane(name):   # the limits table is for slot-keeping satellites
             measured += [(name, result, tiles[s][2]) for s in picked if s in tiles and tiles[s][2] is not None]
@@ -352,6 +358,8 @@ def compare(window_days, params):
         today = pd.Timestamp(datetime.now(timezone.utc).date())
         window = pd.concat([measures.in_window(r["history"], window_days, today) for _, r, _ in measured])
         _measures("compare_measures", _table_rows(measured, params, window))
+    nutshell.styles()   # the help's look
+    _method(*summaries)
 
 
 try:

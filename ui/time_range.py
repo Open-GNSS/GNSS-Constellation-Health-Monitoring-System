@@ -36,7 +36,7 @@ MIN_DAYS = 14
 # analysis); the range sets what the pages show around them.
 SCORES_READ_DAYS = 365
 SCORES_WORDS = (f"The health scores always read the last {SCORES_READ_DAYS} days, whatever the range: "
-                "the range sets the records, burns and trends the pages show.")
+                "the range sets the records, manoeuvres and trends the pages show.")
 
 
 def words(days):
@@ -147,5 +147,5 @@ def control(names, params, button=True):
                           else "No orbit records are held yet.")
             st.html((f'<p class="range-note">{escape(fit)}</p>' if fit else "") +
                     f'<p class="range-note">{escape(held_words)} Shortest range {MIN_DAYS} days, '
-                    f'so a burn has enough element sets around it to be found.</p>'
+                    f'so a manoeuvre has enough element sets around it to be found.</p>'
                     f'<p class="range-note">{escape(SCORES_WORDS)}</p>')

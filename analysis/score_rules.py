@@ -5,6 +5,7 @@ and longitude scoring, so the pages stop keeping their own copies.
 """
 
 from config.config import DEFAULT_PARAMS
+from analysis.signed import signed
 
 # Status words by the lowest score that earns them.
 STATUS_FROM = [("Healthy", 80), ("Fair", 60), ("Degraded", 40), ("Critical", 0)]
@@ -85,7 +86,7 @@ def longitude_score(abs_dev, sat_type):
 
 def longitude_remark(abs_dev, deviation, sat_type, designated_lon):
     """The longitude remark, moved from analysis/history_run.py."""
-    where = f"({deviation:+.2f}° from {designated_lon}°)"
+    where = f"({signed(deviation, 2)}° from {designated_lon}°)"
     if sat_type == 'GEO':
         if abs_dev <= 0.5:
             return f"✅ Excellent longitude slot position {where}"

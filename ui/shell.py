@@ -295,13 +295,13 @@ def _refresh(names, gear_scope):
             clicked = st.button("Refresh orbit data", key="refresh_button", icon=":material/refresh:",
                                 help="Load the newest orbit data we have fetched")
             with st.popover("Settings", icon=":material/settings:",   # the label names it; theme.css shows only the icon
-                            help="Settings: the theme, and on a constellation's pages what counts as a burn and how "
+                            help="Settings: the theme, and on a constellation's pages what counts as a manoeuvre and how "
                                  "strictly satellites are scored"):
                 _theme_setting()
                 if gear_scope:
                     st.session_state["params"] = _thresholds(gear_scope)
                 else:
-                    st.html('<div class="th-group"><b>Limits</b><span class="small">What counts as a burn and how '
+                    st.html('<div class="th-group"><b>Limits</b><span class="small">What counts as a manoeuvre and how '
                             "strictly satellites are scored belong to one constellation: choose one to change them. "
                             "This page uses the defaults.</span></div>")
             _own_login()

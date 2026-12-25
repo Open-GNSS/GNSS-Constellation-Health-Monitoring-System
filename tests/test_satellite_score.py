@@ -252,7 +252,7 @@ def test_no_picture_shows_one_that_does_not_work_as_healthy(monkeypatch, status)
     orbit_section.render_belt([{**row, "slot_lon": 55.0, "actual_lon": 55.0}], health_df=satellite_score.in_table(health, read))
     dot = re.search(r'<circle class="sbelt-sat".*?</circle>', belts[0]).group(0)
     assert f'stroke="{palette.BAD}"' in dot and palette.OK not in dot and f"GSAT0210: {status}; in slot" in dot
-    assert f"<b>Status</b> {status}" in belts[0]
+    assert f'<b>Status</b> <span class="tt-v">{status}</span>' in belts[0]
     drawn = []
     monkeypatch.setattr(meo_overview, "plane_strip", lambda sats: drawn.extend(sats) or "")
     meo_overview._strip([_row("GSAT0210", 100.0)], read)

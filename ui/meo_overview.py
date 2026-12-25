@@ -10,6 +10,7 @@ config/meo_nominal.py.
 from html import escape
 from datetime import datetime, timezone
 
+from analysis.signed import signed
 from analysis.meo_geometry import EXTENDED, NO_PLANE, WEIGHTS, part_score, plane_drift
 
 # a medium-orbit satellite's score parts (analysis/meo_geometry.py WEIGHTS), in the state bar's "how a score is made"
@@ -21,7 +22,7 @@ from analysis.score_rules import STATUS_FROM
 from config.config import TRACKED_NOT_IN_REGISTRY
 from evidence.registry_tables import left_out_notice, new_on_dashboard
 from config.meo_nominal import MEANINGS, NOMINAL, PLANE_MEANINGS
-from ui import (almanac_risk, almanac_status, calm as calm_marks, official_status, orbit_age, orbit_section, palette,
+from ui import (almanac_risk, almanac_status, calm as calm_marks, glossary, official_status, orbit_age, orbit_section, palette,
                 reveal, satellite_score, shell, signals_view, surfaces, tooltip)
 from ui.data import SATELLITES
 from ui.figures.plane_strip import plane_strip
@@ -122,7 +123,7 @@ def _value(measure, value):
         return f"{value:,.0f} km"
     if measure == "eccentricity":
         return f"{value:.3f}"
-    return f"{value:+.1f}°" if measure == "plane" else f"{value:.1f}°"
+    return f"{signed(value, 1)}°" if measure == "plane" else f"{value:.1f}°"
 
 
 # Each measure's tolerance in config/meo_nominal.py NOMINAL (the spacing check allows twice its tolerance), for the gauges.
@@ -240,10 +241,15 @@ def _fact(name, words, status, plane=""):
             f'{surfaces.chip(words, status)}</span>')
 
 
+GLOSSARY_TERMS = {"Plane": "raan", "Node": "raan", "Inclination": "inclination", "Height": "semi-major-axis",
+                  "Eccentricity": "eccentricity"}   # a meaning's name: its term in the glossary
+
+
 def _glance(meaning):
-    """A meaning from config/meo_nominal.py as tooltip.glance's (lead, items, note)."""
+    """A meaning from config/meo_nominal.py as tooltip.glance takes it, ending in a link to its glossary term if it has one."""
     term, lines = meaning
-    return term, [("", about, words) for about, words in lines], ""
+    entry = GLOSSARY_TERMS.get(term)
+    return term, [("", about, words) for about, words in lines], "", None, "", glossary.foot(entry) if entry else ""
 
 
 def _against(value, limit):
@@ -291,7 +297,7 @@ def page(name, result, measured, verdict, funnel_html="", notices=None, notice_p
 
     tags = orbit_age.calm_tags(name, result)
     scored = measured["readings"]
-    shown = tiles(result, tags, calm=True, signals=signals_view.tile_pips(name), checks=three_measures.tile_checks(measured),
+    shown = tiles(result, tags, calm=True, signals=signals_view.tile_pips(name), checks=three_measures.tile_checks(measured, orbit_age.stale(name, result)),
                   operating=measured.get("operating"), as_of=measured.get("almanac_line", ""),
                   notices=notices, notice_place=notice_place, scored=scored)
     today = datetime.now(timezone.utc).date()
@@ -319,7 +325,8 @@ def page(name, result, measured, verdict, funnel_html="", notices=None, notice_p
     rows = [{"name": row["name"], "slot_lon": None, "actual_lon": None, "note": "", "state": state,
              "deviation_deg": off, "unjudged": unjudged(row)} for row in in_order for state, _, off in [state_of(row)]]
     orbit_section.render_belt(rows, "3D", result["history"],
-                              satellite_score.in_table(result["health"], measured["readings"]), name)
+                              satellite_score.in_table(result["health"], measured["readings"]), name,
+                              almanac_status.names_in_service(measured["sats"]))
 
 
 def evidence(name, result):

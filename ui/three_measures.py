@@ -5,16 +5,19 @@ behind it in the square's tooltip. What counts for each measure is in ui/limits.
 from html import escape
 
 from evidence.registry_tables import clock_record, judged_by_plane
-from ui import almanac_status, icons, limits, meo_overview, palette, surfaces, systems, tooltip
+from ui import almanac_status, icons, limits, meo_overview, palette, reveal, surfaces, systems, tooltip
+from ui import nutshell_settings as ns
+from ui.home_settings import LOST_CLOCKS
 from ui.measures import status_counts
-from ui.overview_settings import NOT_CHECKED_SAYS, PART_TERMS, STATE_CLASS, TILE_CHECKS
+from ui.overview_settings import NOT_CHECKED_SAYS, PART_TERMS, SLOT_CONFIRM, STATE_CLASS, TILE_CHECKS
 
 # (key in ui.system_summary's counts, the words on the page), in the order shown everywhere.
-MEASURES = [("orbit", "Orbit kept"), ("station", "Station held"), ("clock", "Clock steady"), ("care", "Burn record")]
+MEASURES = [("orbit", "Orbit kept"), ("station", "Station held"), ("clock", "Clock steady"), ("care", "Manoeuvre record")]
 # The table's columns: (heading, one plain line), by how the constellation is judged.
 STATION_LINE = {"slot": "in its slot", "plane": "in step with its plane"}
 FLAG = {"ok": ("healthy", "ok"), "bad": ("unhealthy", "bad"), "silent": ("silent: no navigation message", "bad"),
         None: ("not read", "idle")}
+NOT_IN_FILE = "not in the broadcast file"   # no message from one that is not called silent
 USABLE_LABEL = "In service and not silent"
 USABLE_COUNT = "{ok} of {judged} satellites"   # the share's own set (ui/almanac_status.py counts_in_service)
 
@@ -89,7 +92,7 @@ def score_sum(summary, total=True):
     # each part as wide as its weight, its weight said over it; filled as far as its pass rate; the points it adds under
     points = _whole_points([(key, rate * factor, weight) for key, rate, weight in rates], score)
     parts = "".join(
-        f'<div class="ss-seg" style="flex:{weight:.4f}"><span class="ss-head"><span class="ss-name">'
+        f'<div class="ss-seg{" ss-care" if key == "care" else ""}" style="flex:{weight:.4f}"><span class="ss-head"><span class="ss-name">'
         f'{escape(names[key].split()[0])}</span><span class="ss-w num">{weight:.0%}</span></span>'
         f'<span class="ss-slot"><i class="{surfaces.share_tone(rate)}" style="width:{rate:.1f}%"></i></span>'
         f'<span class="ss-pts">+<b class="num">{points}</b></span></div>'
@@ -140,7 +143,7 @@ def header(summary, healthy, total, words, meta_html="", official_html="", with_
             f'<small>/100</small><span>{escape(label)}</span></div>'
             f'<div class="ovh-main"><div class="ovh-count"><span class="big num">{healthy} of {total}</span>'
             f'<span class="muted">{escape(words)}</span></div>'
-            f'<div class="ovh-meta">{flag}{record_line(summary["name"])}{meta_html}{official_html}</div></div></div>'
+            f'<div class="ovh-meta">{flag}{record_line(summary["name"], _help(summary))}{meta_html}{official_html}</div></div></div>'
             + (score_sum(summary, total=False) if score is not None and with_sum else ""))
 
 
@@ -171,36 +174,59 @@ def _read(summary):
     return [(key, words) for key, words in MEASURES if key != "care" or summary.get("burn_record")]
 
 
-def _evidence(row, when=True):
-    """One satellite's clock evidence for a card: what failed, when, and the source as a link. In the constellation's
-    list (when=False) the date is left out and the source is its publisher; each tile's mark gives both in full."""
-    said = f' ({escape(row["when"])})' if when else ""
-    return (f'<span class="tt-item"><span></span><span><b>{escape(row["name"])}</b> {escape(row["what"])}{said}; '
-            f'<a class="tt-src" href="{escape(row["source_link"], quote=True)}" target="_blank" '
-            f'rel="noopener noreferrer">{escape(row["source_name"] if when else row["source_name"].split(",")[0])}</a></span></span>')
+def _link(source, link):
+    return (f'<a class="tt-src" href="{escape(link, quote=True)}" target="_blank" rel="noopener noreferrer">'
+            f'{escape(source)}</a>')
+
+
+def _evidence(row):
+    """One satellite's clock evidence for its tile's card: what failed, when, and the source as a link."""
+    return (f'<span class="tt-item"><span></span><span><b>{escape(row["name"])}</b> {escape(row["what"])} '
+            f'({escape(row["when"])}); {_link(row["source_name"], row["source_link"])}</span></span>')
+
+
+def _lost_together(rows):
+    """The constellation's list: a row per outcome and source, so each source stands by the satellites it reported."""
+    groups = {}
+    for row in rows:
+        groups.setdefault((row["what"].split(",")[0], row["source_name"].split(",")[0], row["source_link"]), []).append(row)
+    names = lambda own: ", ".join(f'<span class="nb">{escape(row["name"])}</span>' for row in own)
+    return "".join(f'<span class="tt-item"><b>{escape(what[0].upper() + what[1:])}</b> '
+                   f'<span class="tt-v">{names(own)} · {_link(source, link)}</span></span>'
+                   for (what, source, link), own in groups.items())
 
 
 def _supplier(name):
     words, sources = limits.CLOCK_SUPPLIER.get(name, ("", []))
     if not words:
         return ""
-    links = "; ".join(f'<a class="tt-src" href="{escape(link, quote=True)}" target="_blank" rel="noopener noreferrer">'
-                      f'{escape(source)}</a>' for source, link in sources)
+    links = "; ".join(_link(source, link) for source, link in sources)
     return f" {escape(words)} ({links})"
 
 
-def record_line(name):
+def _help(summary):
+    """The lost clocks' link to this page's help, which is there when the constellation has a score, or ""."""
+    said = summary["name"] in LOST_CLOCKS and summary.get("score") is not None
+    return reveal.help_foot(ns.METHOD_KEY, ns.LOST_CLOCKS_ID) if said else ""
+
+
+def record_line(name, foot_html=""):
     """The constellation's clock track record as one figure, "6 of 11 lost clocks", with a clock mark: how many of the
-    satellites it launched lost atomic clocks in orbit, each with its source, in the shared tooltip. "" when the
-    registry holds no entry for it. Each affected satellite's tile carries the same mark (clock_marks)."""
+    satellites it launched lost atomic clocks in orbit, by what happened, with who reported it, in the shared tooltip.
+    "" when the registry holds no entry for it. Each affected satellite's tile carries the same mark, with its date, its
+    source in full and who supplied the clocks (clock_marks). foot_html: its link to the help of the page it is on."""
     found = clock_record(name)
     if not found:
         return ""
     lost, launched = found
     words, note = limits.CLOCK_RECORD
-    body = (f'<span class="tt-lead">{escape(words.format(lost=len(lost), launched=launched, name=name))}</span>'
-            f'<span class="tt-items">{"".join(_evidence(row, when=False) for row in lost)}</span>'
-            f'<span class="tt-note">{escape(note)}{_supplier(name)}</span>')
+    share = 100 * len(lost) / launched
+    picture = tooltip.picture(f'<span class="lb-bar"><span class="lb-seg" style="flex:{len(lost)};background:var(--bad)"></span>'
+                              f'<span class="lb-seg" style="flex:{launched - len(lost)};background:var(--track)"></span></span>',
+                              [(share / 2, f"{len(lost)} lost clocks"), (50 + share / 2, f"{launched - len(lost)} not reported")])
+    body = (f'<span class="tt-lead">{escape(words.format(lost=len(lost), launched=launched, name=name))}</span>{picture}'
+            f'<span class="tt-items">{_lost_together(lost)}</span>'
+            f'<span class="tt-note">{escape(note)}</span>{foot_html}')
     figure = (f'<span class="chip bad clk">{icons.mask("clock-x")}<b class="num">{len(lost)} of {launched}</b>'
               f' lost clocks</span>')
     return tooltip.tip_html(figure, body, key=f"clock_{name}")
@@ -240,11 +266,12 @@ def _judged(sat, key, kind, yes, no, labels):
                  note=_weakest(sat, limits.MEASURES[key][kind], labels))
 
 
-def _station(sat, kind, labels):
+def _station(sat, kind, labels, confirm=()):
     cell = _judged(sat, "station", kind, "held", "not held", labels)
     if sat["station"] is None:
         return cell
-    extra = [sat["state"]] if kind == "slot" or sat["state"] == palette.SLOT_OFF else []
+    state = SLOT_CONFIRM if sat["name"] in confirm and sat["state"] == palette.SLOT_OFF else sat["state"]
+    extra = [state] if kind == "slot" or sat["state"] == palette.SLOT_OFF else []
     if kind == "slot":   # how it is kept there: its burns, shown beside the measure and not counted in it
         extra += [f"{part.lower()} {sat['parts'][part]:.0f}" for part in limits.BURN_PARTS
                   if sat["parts"].get(part) is not None]
@@ -255,27 +282,36 @@ def _care(sat):
     if sat.get("group") == "set aside":
         return _cell("not judged", "idle", note="set aside: not judged")
     if sat.get("care") is None:
-        return _cell("not judged", "idle", note="fewer than " + str(limits.CARE_MIN_JUDGED) + " judged burns in 365 days")
-    return _cell("passes" if sat["care"] else "irregular burns", "ok" if sat["care"] else "warn",
-                 should=f"no irregular burn in {limits.CARE_RECENT_DAYS} days, at most {limits.CARE_MAX_SHARE:.0%} in 365")
+        return _cell("not judged", "idle", note="fewer than " + str(limits.CARE_MIN_JUDGED) + " judged manoeuvres in 365 days")
+    return _cell("passes" if sat["care"] else "irregular manoeuvres", "ok" if sat["care"] else "warn",
+                 should=f"no irregular manoeuvre in {limits.CARE_RECENT_DAYS} days, at most {limits.CARE_MAX_SHARE:.0%} in 365")
 
 
 def _clock(sat):
     clock = sat.get("clock")
     if not clock or sat["clock_steady"] is None:
-        return _cell("no navigation message" if sat["broadcast"] == "silent" else "not in the broadcast file"
-                     if sat["broadcast"] is None else "too few messages", "idle")
+        return _cell("no navigation message" if almanac_status.is_silent(sat) else NOT_IN_FILE
+                     if sat["broadcast"] in (None, "silent") else "too few messages", "idle")
     return _cell("steady" if sat["clock_steady"] else "stepped", "ok" if sat["clock_steady"] else "bad",
                  should=f"up to {limits.CLOCK_STEADY_NS:g} ns",
                  note=f"largest step {clock['largest_step_ns']:,.1f} ns · typical {clock['typical_step_ns']:.2f} ns · "
                       f"drift {clock['drift_ns_per_day']:,.0f} ns a day")
 
 
+def _flag(sat):
+    """The health flag's cell. "silent" is said only of a satellite shown as silent (ui/almanac_status.py is_silent)."""
+    unheard = sat["broadcast"] is None and sat.get("no_data_says") not in (None, "", NOT_CHECKED_SAYS)
+    if unheard or (sat["broadcast"] == "silent" and not almanac_status.is_silent(sat)):
+        return _cell(NOT_IN_FILE, "idle")
+    return _cell(*FLAG[sat["broadcast"]])
+
+
 SQUARE = {"ok": "ok", "warn": "drop", "bad": "drop", "idle": "idle"}   # a cell's status as a heat map square (ui/sat_grid.py)
 
 
-def tile_checks(summary):
-    """{satellite: [check data]} for each tile.
+def tile_checks(summary, stale=None, confirm=()):
+    """{satellite: [check data]} for each tile. stale: {satellite: how old its orbit record is, in words}, for those too old
+    to judge it by today (ui/orbit_age.py stale): its orbit checks then say what was last measured, in grey. confirm: the satellites whose slot is to confirm.
 
     Each check keeps the words and tooltip body used on the old tile, so another tile layout can draw the same
     information without reworking the check logic.
@@ -286,8 +322,12 @@ def tile_checks(summary):
     out = {}
     for sat in summary["sats"]:
         checks = ([("orbit", _judged(sat, "orbit", kind, "kept", "not kept", labels)),
-                   ("station", _station(sat, kind, labels)), ("clock", _clock(sat))]
-                  + [("burns", _care(sat))] * burns + [("flag", _cell(*(FLAG[sat["broadcast"]] if sat.get("no_data_says") in (None, "", NOT_CHECKED_SAYS) else ("no navigation message", "idle"))))])
+                   ("station", _station(sat, kind, labels, confirm)), ("clock", _clock(sat))]
+                  + [("burns", _care(sat))] * burns + [("flag", _flag(sat))])
+        if age := (stale or {}).get(sat["name"]):
+            checks = [(key, {**cell, "now": f"{cell['now']} when last measured", "status": "idle",
+                             "note": f"orbit record {age}" + (f" · {cell['note']}" if cell["note"] else "")}
+                       if key in ("orbit", "station") and cell["status"] != "idle" else cell) for key, cell in checks]
         out[sat["name"]] = [{
             "key": key,
             "label": TILE_CHECKS[key][0],

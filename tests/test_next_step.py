@@ -103,31 +103,38 @@ def test_a_tiles_next_step_opens_short_lines_with_every_number_of_the_sentence_n
     f = N.satellite_forecast(NAME, frame, NO_BURNS, NOW, constellation="NavIC")
     text, card = N.satellite_line(f, NOW)[0], N.satellite_card(f, NOW)
 
-    assert card.startswith(f'<span class="tt-lead">{NAME}</span>')          # the satellite, in bold, first
-    assert re.findall(r"<b>([^<]+)</b>", card) == ["Longitude now", "Deadband edge reached", "Expected east-west manoeuvre",
-                                                    "Latest date to manoeuvre", "Based on"]
+    assert card.startswith(f'<span class="tt-lead">{NAME} · next east-west manoeuvre</span>')          # the satellite, in bold, first
+    assert re.findall(r"<b>([^<]+)</b>", card) == ["Longitude now", "Edge reached", "Expected", "Latest date", "Based on"]
+    row = '<span class="tt-item">'
+    assert card.index('class="tt-num') < card.index("inside its") < card.index(row)   # its longitude now, large, over the rows
+    longest = max(len(line) for line in re.findall(r'class="tt-v">([^<]+)</span>', card))
+    assert card.count('class="tt-foot"') == 1 and "/library?term=east-west-manoeuvre" in card   # one link, where the page has no help on it
+    card = re.sub(r"</?span[^>]*>", "", card)                                # the words, as read
     days = re.search(r"deadband edge in (\d+) days", text).group(1)          # every number the sentence gives
     speed = re.search(r"\(about ([\d.]+) m/s\)", text).group(1)
     when, by = re.search(r"Ideal manoeuvre ([^(]+) \(", text).group(1), text.split("inside is ")[1].split(".")[0]
     assert f"in {days} d, if it does not manoeuvre" in card and f"{when} · Δa" in card and f"Δv {speed} m/s" in card
-    assert f"<b>Latest date to manoeuvre</b> {by} · Δa" in card and "inside its ±0.5° deadband" in card
-    assert "° a day, fitted to its element sets up to 18 Nov" in card
-    assert "0.8 of ours assumed. It changes if the operator manoeuvres." in card
-    assert max(len(line) for line in re.findall(r"</b> ([^<]+)</span>", card)) < 80 and "<div" not in card and "<p" not in card
-    # the tile's tag opens that card, and no caller escapes it a second time
+    assert f"<b>Latest date</b> {by} · Δa" in card and "inside its ±0.5° deadband" in card
+    assert "° a day, element sets to 18 Nov" in card
+    assert "0.8 of ours assumed. It changes if the operator manoeuvres." in card   # an assumption never hides the caveat
+    assert longest < 80 and "<div" not in card and "<p" not in card
+    # the outlook's row opens the same card, its link to the page's own help, and no caller escapes it a second time
     from ui import outlook
-    assert card in outlook.outlook([f], NOW) and "&lt;span" not in outlook.outlook([f], NOW)
+    from ui.station_story import help_foot
+    assert N.satellite_card(f, NOW, help_foot("dated")) in outlook.outlook([f], NOW) and "&lt;span" not in outlook.outlook([f], NOW)
 
 
 def test_the_card_of_a_satellite_outside_its_deadband_gives_the_correction_and_one_to_confirm_says_so():
+    import re
+    words = lambda card: re.sub(r"</?span[^>]*>", "", card)
     frame, _ = history(NAME, x0=-0.8, days=60, kink=7.5)
-    outside = N.satellite_card(N.satellite_forecast(NAME, frame, NO_BURNS, NOW, constellation="NavIC", off=True), NOW)
+    outside = words(N.satellite_card(N.satellite_forecast(NAME, frame, NO_BURNS, NOW, constellation="NavIC", off=True), NOW))
     assert "west of its slot: outside its ±0.5° deadband" in outside and "<b>Correction</b> Δa" in outside
-    assert "turns it back" in outside and "Latest date to manoeuvre" not in outside and "Deadband edge reached" not in outside
+    assert "turns it back" in outside and "Latest date" not in outside and "Edge reached" not in outside
     frame, _ = history(NAME, station=-1.98, x0=0.0, days=100, kink=0.01)
-    confirm = N.satellite_card(N.satellite_forecast(NAME, frame, NO_BURNS, NOW, constellation="NavIC", off=True), NOW)
-    assert "of its station: inside" in confirm and "<b>Latest date to manoeuvre</b> slot to confirm" in confirm
-    assert "the table may be out of date (to confirm). It changes if the operator manoeuvres." in confirm
+    confirm = words(N.satellite_card(N.satellite_forecast(NAME, frame, NO_BURNS, NOW, constellation="NavIC", off=True), NOW))
+    assert "at its station: inside" in confirm and "<b>Latest date</b> slot to confirm" in confirm
+    assert "the table may be out of date (to confirm)." in confirm
 
 
 def test_already_outside_our_box_is_said_without_blame():
@@ -210,7 +217,7 @@ def test_the_ghost_marks():
     assert pd.Timestamp(out.layout.xaxis.range[1]) > NOW
 
 
-def test_an_expected_mark_says_which_kind_when_how_large_and_what_its_date_rests_on():
+def test_an_expected_mark_says_when_how_large_and_what_its_date_rests_on():
     frame, _ = history(NAME, x0=0.0, v0=-0.04)
     f = N.satellite_forecast(NAME, frame, NO_BURNS, NOW, constellation="NavIC")
     import plotly.graph_objects as go
@@ -218,12 +225,13 @@ def test_an_expected_mark_says_which_kind_when_how_large_and_what_its_date_rests
                                       N.expected_burns({NAME: f}, NOW), [NAME], NOW, NOW)
     expected, latest = (next(t for t in out.data if t.name == name) for name in
                         ("expected east-west manoeuvre", "latest date for an east-west manoeuvre"))
-    for card in (expected.hovertext[0], latest.hovertext[0]):
-        assert "east-west: it holds the longitude" in card and "Δa" in card and "Δv" in card and "m/s" in card
-        assert "its drift, -0.0" in card and "° a day on 18<sup>th</sup> Nov 2026" in card and "if the operator manoeuvres first" in card
-    assert "0.8 of its deadband, assumed" in expected.hovertext[0]          # no routine burns to read its own from
-    assert "the last day an east-west manoeuvre still keeps it inside its ±0.5° longitude deadband" in latest.hovertext[0]
-    assert "reaching the deadband edge about" in latest.hovertext[0]
+    first, second = (t.hovertext[0].replace("<br>", " ") for t in (expected, latest))   # its lines are broken to fit a phone
+    for card in (first, second):
+        assert "Δa" in card and "Δv" in card and "m/s" in card
+        assert "drift −0.0" in card and "° a day on 18<sup>th</sup> Nov 2026" in card
+        assert card.count("<span") == 4                     # four short rows
+    assert "assumed: 0.8 of its deadband" in first          # no routine burns to read its own from
+    assert "Edge reached</span>" in second and "at ±0.5°" in second
     assert "last chance" not in str(out.to_dict()).lower()
 
 
@@ -258,24 +266,27 @@ def test_fuel_draws_each_number_beside_its_bar_with_the_scale_and_says_what_is_a
     html = outlook.fuel({NAME: f}, {NAME: {"rate": 3.2, "years": (12.2, 18.7), "from_budget": False}}, NOW)
     assert ">3.2 m/s<" in html and ">12–19 yr<" in html
     assert "<span>0</span><span>55 m/s</span>" in html and "<span>30+ yr</span>" in html   # each bar's ends
-    assert "a typical budget for the class" in html and "registry/bus_budgets.csv has one: none yet" in html
+    assert "a budget for 15 years, ±35%" in html and "registry/" not in html                # in the head's tooltip; no file of ours named
     assert ">&gt; 30 yr<" in outlook.fuel({NAME: f}, {NAME: {"rate": 0.5, "years": (40.0, 90.0), "from_budget": False}}, NOW)
     over = outlook.fuel({NAME: f}, {NAME: {"rate": 80.0, "years": (1.0, 2.0), "from_budget": True}}, NOW)
-    assert 'fu-bar over"><i style="width:100.0%"' in over and "1 satellites here" in over
+    assert 'fu-bar over"><i style="width:100.0%"' in over
     assert outlook.fuel({NAME: {"status": "stale"}}, {}, NOW) == ""   # nothing worked out: no table at all
 
 
-def test_the_fuel_table_says_on_the_page_what_a_full_bar_is_and_what_years_left_is_worked_out_from():
+def test_the_fuel_tables_heads_are_short_and_the_help_says_what_a_full_bar_is_and_what_years_left_is_worked_out_from():
     from ui import outlook
     html = outlook.fuel({NAME: {"status": "ok"}}, {NAME: {"rate": 27.5, "years": (12.2, 18.7), "from_budget": False}}, NOW)
-    notes = html.split('<div class="fu-row notes">')[1].split("</div>")[0]
+    from ui import forecast_explainer
+    notes = forecast_explainer.body(operator=2)
 
-    # under the heads, in words and not in a tooltip: full scale is the class's yearly budget, not the largest value
-    assert ("Full bar: 55 m/s a year, the yearly station-keeping budget assumed for this class of satellite "
-            "(50 m/s + 10% reserve). Not this satellite&#x27;s own figure") in notes and "tt-card" not in notes
+    # no paragraph in the table: full scale is the class's yearly budget, not the largest value, in the help
+    assert "end-of-life raise" not in html and "55 m/s, an assumed budget; amber past it" in html
+    assert ("55 m/s a year, the yearly station-keeping budget assumed for this class of satellite "
+            "(50 m/s + 10% reserve): a typical budget&#x27;s share for one year of design life. "
+            "Not this satellite&#x27;s own figure, which operators do not publish. Amber: over it") in notes
     assert ("(15-year design life × 55 m/s = 825 m/s, ±35%) − Δv spent since launch at this year&#x27;s rate − the "
-            "end-of-life raise (7–11 m/s), ÷ this year&#x27;s rate. An estimate, not a measurement.") in notes
-    assert 'data-l="Δv spent a year"' in notes and 'data-l="Years left"' in notes
+            "end-of-life raise (7–11 m/s), ÷ this year&#x27;s rate. An estimate, not a measurement") in notes
+    assert "said on its row: 2 here" in notes and "said on its row: none yet" in forecast_explainer.body()
     assert '<i style="width:50.0%"></i>' in html and "fu-own" not in html          # 27.5 of the class's 55 m/s
 
 
@@ -292,7 +303,6 @@ def test_a_satellites_own_budget_from_the_registry_is_its_bars_full_scale_and_it
     html = outlook.fuel({NAME: {"status": "ok"}}, {NAME: {**f, "rate": 10.0}}, NOW)
     assert '<i style="width:25.0%"></i>' in html                                    # 10 of its own 40 m/s a year
     assert "of 40 m/s a year: its operator&#x27;s own budget over its design life" in html
-    assert "1 here use their operator&#x27;s own budget instead" in html
     monkeypatch.setattr(N, "_budgets", lambda: {})
     assert N.fuel_forecast(NAME, frame, made, NOW)["yearly"] is None                # none in the registry: the class's
 
@@ -336,8 +346,8 @@ def test_outlook_draws_a_due_satellite_with_its_edge_and_counts_it():
     html = outlook.outlook([f], NOW, "as of 17 Nov")
     assert 'class="ol-edge"' in html and 'class="ol-ideal"' in html and 'class="ol-last"' in html
     # each date by its full name, in the key and in the row's card; now marked where the axis starts
-    assert "Expected east-west manoeuvre" in html and "Latest date to manoeuvre" in html and "Deadband edge reached" in html
-    assert "the last day an east-west manoeuvre still keeps it inside its longitude deadband" in html
+    assert "expected east-west manoeuvre" in html and "latest date to manoeuvre" in html and "deadband edge reached" in html
+    assert "<b>Expected</b>" in html and "<b>Latest date</b>" in html and "<b>Edge reached</b>" in html
     assert "last chance" not in html.lower() and '<span style="left:0.0%">now</span>' in html
     assert '<b class="num">1</b><span>E-W manoeuvres due' in outlook.figures([f], NOW)
     assert "box" not in html.lower().replace("box-", "")

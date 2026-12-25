@@ -1,6 +1,6 @@
 """The dashboard's type scale, named once.
 
-Six levels. Each is told apart by size, weight and colour together, never size alone. Accent is
+Seven levels. Each is told apart by size, weight and colour together, never size alone. Accent is
 kept for the key number, the one thing a page wants seen first. Sizes grow smoothly from a phone
 (375px wide) to a desktop (1280px and wider) and stop there.
 
@@ -19,7 +19,11 @@ LEVELS = {
     "body": (14, 15, 400, "ink"),       # running text, table cells
     "small": (12, 13, 400, "muted"),    # captions, column heads, keys and chart labels
     "num": (24, 32, 700, "accent"),     # a key number, in the number typeface
+    "score": (32, 40, 250, "ink"),      # a score out of 100, thin, in the page's typeface; its page gives its colour
 }
+
+# Words written on a Plotly chart. One size on every screen, as the chart is drawn before the screen's width is known.
+CHART_LABEL_PX = LEVELS["small"][0]
 
 
 def fluid(phone_px, desktop_px):

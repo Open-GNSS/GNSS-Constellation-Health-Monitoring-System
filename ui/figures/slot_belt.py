@@ -159,12 +159,16 @@ def _group_colour(group):
     return palette.IDLE if states & {palette.SLOT_UNKNOWN, SLOT_CONFIRM} else palette.MUTED
 
 
+def _words(row):
+    """The satellite and its state in words (ui/figures/slot_rows.py state_words), in the word the picture draws."""
+    return state_words(row).replace(row["state"], SLOT_CONFIRM, 1) if _state(row) == SLOT_CONFIRM else state_words(row)
+
+
 def _aria(rows, low, high):
     parts = [f"Slots along the equator from {_lon_text(low)} to {_lon_text(high)}."]
     for row in rows:
         slot = "no slot" if row["slot_lon"] is None else f"slot {_lon_text(row['slot_lon'])}"
-        words = state_words(row).replace(row["state"], SLOT_CONFIRM, 1) if _state(row) == SLOT_CONFIRM else state_words(row)
-        parts.append(f"{words} ({slot}).")
+        parts.append(f"{_words(row)} ({slot}).")
     return " ".join(parts)
 
 
@@ -288,12 +292,14 @@ def _offset(row, x_of, actual_y):
 
 
 def _dot(row, x, actual_y):
-    """A satellite in its slot state's colour; hollow and red when it is silent or not usable, as in the plane view."""
+    """A satellite in its slot state's colour; hollow and red when it is silent or not usable, as in the plane view, and
+    hollow and grey with no data."""
     state = _state(row)
-    paint = (f'fill="{palette.PLATFORM}" stroke="{palette.BAD}" stroke-width="2"' if row.get("status")
+    ring = palette.IDLE if row.get("status") == "no data" else palette.BAD
+    paint = (f'fill="{palette.PLATFORM}" stroke="{ring}" stroke-width="2"' if row.get("status")
              else f'fill="{COLOURS[state]}"')
     mark = (f'<text x="{x:.1f}" y="{actual_y + 3.5:.1f}" fill="{palette.PLATFORM}" font-size="10" font-weight="700" '
             'text-anchor="middle">?</text>') if state == SLOT_CONFIRM else ""
     return (f'<circle class="sbelt-sat" cx="{x:.1f}" cy="{actual_y}" r="{DOT_RADIUS}" '
             f'{paint} data-sat="{escape(row["name"])}" data-state="{escape(state)}">'
-            f'<title>{escape(state_words(row))}</title></circle>{mark}')
+            f'<title>{escape(_words(row))}</title></circle>{mark}')

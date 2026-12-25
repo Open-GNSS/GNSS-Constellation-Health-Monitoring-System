@@ -29,19 +29,8 @@ DESIGN_LIFE_YEARS = 15          # typical for a GEO or IGSO navigation satellite
 FUEL_MIN_DAYS = 90              # fewer days of history than this: no yearly rate
 YEARS_CAP = 30                  # "years left" above this is shown as "more than 30"
 
-# What each column of the Δv table (ui/outlook.py fuel) is worked out from, written under its head so the page says it
-# without a tooltip: {column: words}. yearly: the class's yearly budget in m/s; prior and reserve: what it is made of;
-# budget: that over the design life; raise_: the end-of-life raise kept back.
-FUEL_NOTES = {
-    "spent": ("Full bar: {yearly:g} m/s a year, the yearly station-keeping budget assumed for this class of satellite "
-              "({prior:g} m/s + {reserve:.0%} reserve). Not this satellite's own figure, which operators do not publish. "
-              "Amber: over it."),
-    "left": ("({life}-year design life × {yearly:g} m/s = {budget:g} m/s, ±35%) − Δv spent since launch at this year's "
-             "rate − the end-of-life raise ({raise_} m/s), ÷ this year's rate. An estimate, not a measurement."),
-    "tilt": "Its inclination now against its target. Green: within its tolerance; ends: twice the tolerance off.",
-}
+# The Δv table (ui/outlook.py fuel): what its columns are worked out from is in the page's help (ui/forecast_explainer.py)
 FUEL_OWN = "of {yearly:.0f} m/s a year: its operator's own budget over its design life"   # a row with its own budget
-FUEL_OWN_NOTE = " {n} here use their operator's own budget instead, said on their row."
 
 # The burn timeline's ghost marks
 GHOST_HORIZON_DAYS = 45
@@ -62,8 +51,8 @@ EXPECTED_WORDS = {"expected": "expected east-west manoeuvre", "latest": "latest 
 EXPECTED_TERM, LATEST_TERM, EDGE_TERM = "Expected east-west manoeuvre", "Latest date to manoeuvre", "Deadband edge reached"
 LATEST_MEANS = "the last day an east-west manoeuvre still keeps it inside its longitude deadband"
 # The outlook's key (ui/outlook.py): (colour, what the mark is, its shape)
-OUTLOOK_KEY = [("var(--accent)", "expected east-west manoeuvre: the date its own cycle puts it, give or take"),
-               ("var(--warn)", "latest date to manoeuvre: " + LATEST_MEANS, "square"),
+OUTLOOK_KEY = [("var(--accent)", "expected east-west manoeuvre, by its own cycle"),
+               ("var(--warn)", "latest date to manoeuvre and stay inside its deadband", "square"),
                ("var(--bad)", "deadband edge reached, if it does not manoeuvre", "diamond")]
 
 # Medium orbit: years until a plane reaches its limit

@@ -22,7 +22,7 @@ CSS = """<style>
 .gen-caption { color: var(--fc-small); font-size: var(--fs-small); margin: 0 0 8px; }
 .gen-key { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: var(--fs-small); color: var(--fc-small); margin-bottom: 6px; }
 .gen-key > span { display: inline-flex; align-items: center; gap: 6px; }
-.gen-key i { width: 14px; height: 8px; border-radius: 3px; }
+.gen-key i { width: 14px; height: 8px; border-radius: var(--r-mark); }
 .gen-sys { margin: 18px 0 4px; font-size: var(--fs-side); font-weight: var(--fw-side); color: var(--fc-side); letter-spacing: .02em; }
 .gen-row { display: grid; grid-template-columns: minmax(150px, 300px) 1fr auto; align-items: center; gap: 4px 14px; padding: 8px 0;
   border-top: 1px solid var(--edge); }
@@ -32,13 +32,13 @@ CSS = """<style>
 .gen-name a { color: var(--accent-ink); font-size: var(--fs-small); overflow-wrap: anywhere; }
 .gen-row.worst { box-shadow: inset 3px 0 0 var(--bad); } .gen-row.worst .gen-name { padding-left: 12px; }
 .gen-track { height: 22px; display: flex; align-items: center; min-width: 0; }
-.gen-bar { display: flex; gap: 2px; height: 12px; min-width: 6px; border-radius: 3px; outline-offset: 3px; cursor: default; }
-.gen-bar i { display: grid; place-items: center; height: 100%; border-radius: 3px; min-width: 3px; overflow: hidden; }
+.gen-bar { display: flex; gap: 2px; height: 12px; min-width: 6px; border-radius: var(--r-mark); outline-offset: 3px; cursor: default; }
+.gen-bar i { display: grid; place-items: center; height: 100%; border-radius: var(--r-mark); min-width: 3px; overflow: hidden; }
 .gen-bar i b { font-size: var(--fs-small); font-weight: 700; font-style: normal; font-variant-numeric: tabular-nums; color: var(--sink); opacity: 0; }
 /* hovered or focused, the bar grows to hold each part's count; a part too thin for its number widens to fit it */
 .gen-track > .tt, .gen-track .tt-trigger { display: block; width: 100%; text-decoration: none; }
-.gen-track .tt-trigger { display: flex; align-items: center; height: 22px; border-radius: 3px; }
-.gen-dot { width: 10px; height: 10px; border-radius: 3px; margin-top: 4px; }
+.gen-track .tt-trigger { display: flex; align-items: center; height: 22px; border-radius: var(--r-mark); }
+.gen-dot { width: 10px; height: 10px; border-radius: var(--r-mark); margin-top: 4px; }
 .gen-track .tt-trigger:is(:hover, :focus-visible) .gen-bar { height: 22px; }
 .gen-track .tt-trigger:is(:hover, :focus-visible) .gen-bar i { min-width: 1.9em; }
 .gen-track .tt-trigger:is(:hover, :focus-visible) .gen-bar i b { opacity: 1; }
@@ -58,12 +58,12 @@ CSS = """<style>
 .dn-ring > i { width: calc(100% - 16px); aspect-ratio: 1; border-radius: 50%;
   mask: radial-gradient(farthest-side, transparent calc(70% - 1px), #000 70%); -webkit-mask: radial-gradient(farthest-side, transparent calc(70% - 1px), #000 70%); }
 .dn-mid { display: grid; justify-items: center; text-align: center; line-height: 1.15; max-width: 58%; }
-.dn-mid b { font-size: 22px; line-height: 1.1; } .dn-mid span { font-size: 11px; color: var(--fc-small); }
+.dn-mid b { font-size: var(--fs-section); line-height: 1.1; } .dn-mid span { font-size: var(--fs-small); color: var(--fc-small); }
 .dn-key { flex: 1 1 180px; list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: max-content max-content minmax(0, 1fr);
   gap: 6px 12px; align-items: baseline; font-size: var(--fs-small); min-width: 0; }
 .dn-key li { display: contents; }
 .dn-key .who { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
-.dn-key .dot { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+.dn-key .dot { width: 10px; height: 10px; border-radius: var(--r-mark); flex: none; }
 .dn-key b { text-align: right; font-weight: 700; } .dn-key .small { color: var(--fc-small); }
 /* a stated figure as a tile: the amount large, what it is and who says so under it; no bar, as figures in different
    currencies, years and scopes cannot be set side by side */

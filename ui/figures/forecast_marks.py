@@ -4,16 +4,18 @@ after it is made.
 Now is a dotted line down every row with its word above it. Right of it, a downward triangle in the accent colour is a
 satellite's expected east-west manoeuvre and a thin cross in the warning colour its latest date to manoeuvre (the last
 day an east-west manoeuvre still keeps it inside its longitude deadband): shapes no past burn uses, so an expected mark
-is never read as one that happened. Each mark's card says the kind, the date, the size and what the date rests on.
+is never read as one that happened. Each mark's card says the date, the size and what the date rests on.
 They sit past the data's end, so the time axis is lengthened to hold now and the furthest of them. The base figure is
 copied, never changed (the timeline is kept between runs).
 """
 import pandas as pd
 import plotly.graph_objects as go
 
+from analysis.signed import signed
 from ui import next_step_settings as N
 from ui import palette
 from ui.tooltip import PLOTLY_HOVER, plotly_card
+from ui.type_scale import CHART_LABEL_PX
 
 SYMBOL = {"expected": "triangle-down", "latest": "x-thin-open"}
 COLOUR = {"expected": palette.ACCENT, "latest": palette.WARN}
@@ -25,20 +27,17 @@ def _when(date):
 
 
 def _card(e):
-    """One expected mark: which kind of manoeuvre, when, how large, and what the date rests on."""
-    size = f"Δa {e['delta_a_km']:+.2f} km · Δv {e['delta_v_m_s']:.2f} m/s"
-    drift = f"its drift, {e['drift_deg_per_day']:+.3f}° a day on {_when(e['as_of'])}"
+    """One expected mark: when, how large, and what the date rests on. What each mark means is its word's in the key."""
+    size = f"Δa {signed(e['delta_a_km'], 2)} km · Δv {e['delta_v_m_s']:.2f} m/s"
+    drift = f"drift {signed(e['drift_deg_per_day'], 3)}° a day on {_when(e['as_of'])}"
     if e["kind"] == "expected":
-        own = (f"±{e['own_half']:.2f}°, from its own routine manoeuvres" if e["own_known"] else
-               f"±{e['own_half']:.2f}° ({N.OWN_BOX_FALLBACK_SHARE:g} of its deadband, assumed)")
-        lines = [("Kind", "east-west: it holds the longitude"), ("When", f"about {_when(e['date'])}"), ("Size", size),
-                 ("Based on", f"{drift}, reaching the edge of the band it keeps: {own}")]
+        lines = [("When", f"about {_when(e['date'])}"), ("Size", size), ("Based on", drift),
+                 ("Band it keeps", f"±{e['own_half']:.2f}°, " + ("from its own routine manoeuvres" if e["own_known"] else
+                                                               f"assumed: {N.OWN_BOX_FALLBACK_SHARE:g} of its deadband"))]
     else:
-        lines = [("Kind", "east-west: it holds the longitude"), ("When", f"by {_when(e['date'])}"),
-                 ("Size by then", size),
-                 ("Means", f"the last day an east-west manoeuvre still keeps it inside its ±{e['box']:g}° longitude deadband"),
-                 ("Based on", f"{drift}, reaching the deadband edge about {_when(e['edge'])}")]
-    return plotly_card(f"{e['satellite']} · {N.EXPECTED_WORDS[e['kind']]}", *lines, ("Changes", "if the operator manoeuvres first"))
+        lines = [("When", f"by {_when(e['date'])}"), ("Size by then", size), ("Based on", drift),
+                 ("Edge reached", f"about {_when(e['edge'])}, at ±{e['box']:g}°")]
+    return plotly_card(f"{e['satellite']} · {N.EXPECTED_WORDS[e['kind']]}", *lines)
 
 
 def add_expected(fig, expected, satellites, end, now=None):
@@ -66,6 +65,6 @@ def add_expected(fig, expected, satellites, end, now=None):
         out.add_shape(name=NOW, type="line", xref="x", yref="paper", x0=now, x1=now, y0=0, y1=1, layer="below",
                       line={"color": palette.MUTED, "width": 1.5, "dash": "dot"})
         out.add_annotation(name=NOW, xref="x", x=now, yref="paper", y=1, yanchor="bottom", yshift=2, showarrow=False,
-                           text=NOW, font={"color": palette.MUTED, "size": 12})
+                           text=NOW, font={"color": palette.MUTED, "size": CHART_LABEL_PX})
     out.update_xaxes(range=[out.layout.xaxis.range[0], last + pd.Timedelta(days=2)])
     return out

@@ -15,7 +15,7 @@ from pathlib import Path
 import streamlit as st
 
 from ui import nutshell_settings as ns
-from ui import icons, palette, shell, surfaces, tooltip
+from ui import glossary, icons, palette, shell, surfaces, tooltip
 
 CSS = Path(__file__).with_name("nutshell.css")
 _ATTR = re.compile(r"^[a-z][a-z0-9-]*$")
@@ -47,7 +47,7 @@ def svg(viewbox, body, label, marks=()):
     return f'<div class="nut-svg" style="--aspect:{width / height:.3f}">{picture}{over}</div>'
 
 
-# A small picture for a term's tooltip, drawn in CSS from spans (ui/nutshell.css .tt-pic): the card may sit inside a
+# A small picture for a term's tooltip, drawn in CSS from spans (ui/nutshell.css .tp): the card may sit inside a
 # line of text, and st.html drops inline svg. {key: (class, the parts, the caption's words left to right)}
 PICTURES = {
     "deadband": ("tp-db", "<i></i><b></b><u></u>", ("west edge", "slot", "east edge")),
@@ -57,19 +57,23 @@ PICTURES = {
 }
 
 
+def term_picture(key):
+    """A term's small picture in its frame, as its tooltip and the glossary (ui/glossary.py) draw it."""
+    cls, parts, caption = PICTURES[key]
+    return (f'<span class="tt-pic" aria-hidden="true"><span class="tp {cls}">{parts}</span><span class="tt-cap">'
+            + "".join(f"<span>{escape(words)}</span>" for words in caption) + "</span></span>")
+
+
 def q(key):
     """A ? beside a term: the shared tooltip with the term explained in short lines with its numbers and, where one
     helps, a picture. Each ? gets its own tooltip id, so the same term may have a ? in more than one card."""
     from ui import limits   # the deadband's numbers
 
-    lead, items, note, picture = ns.TIPS[key]
+    lead, items, note, picture, term = ns.TIPS[key]
     values = {"geo": limits.SLOT_ALLOWED["GEO"], "tilted": limits.SLOT_ALLOWED_TILTED,
               "geo_km": round(limits.SLOT_ALLOWED["GEO"] * ns.BELT_KM_PER_DEGREE, -1)}
-    body = tooltip.glance(lead, [("", term, words.format(**values)) for term, words in items], note)
-    if picture:
-        cls, parts, caption = PICTURES[picture]
-        body += (f'<span class="tt-pic {cls}" aria-hidden="true">{parts}</span><span class="tt-cap" aria-hidden="true">'
-                 + "".join(f"<span>{escape(words)}</span>" for words in caption) + "</span>")
+    body = tooltip.glance(lead, [("", about, words.format(**values)) for about, words in items], note,
+                          picture_html=term_picture(picture) if picture else "", foot_html=glossary.foot(term))
     return tooltip.tip_html('<span class="nut-q" aria-label="What does this mean?">?</span>', body,
                             key=f"nut_q_{key}_{next(_TIP_IDS)}")
 

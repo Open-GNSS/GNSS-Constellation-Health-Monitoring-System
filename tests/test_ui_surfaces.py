@@ -149,7 +149,7 @@ def test_calm_tile_sentence_order_is_next_step_then_slot_then_weakest():
                                     weakest=("Inclination", 70), **shared)
 
     assert '<span class="tt-trigger">By 3 Dec</span>' in with_next
-    assert "off its slot, 1.3°." in by_slot
+    assert "Off its slot, 1.3°." in by_slot   # a sentence opens with a capital
     # a bare part score means nothing on the face (founder, 18 Dec): with no measured value it says what the number is
     assert "Inclination scores 70 of 100, its lowest part." in by_weakest and "weakest measure" not in by_weakest
     # with the measured value, the satellite's own value and its limit, from the limits table (ui/measures.py)
@@ -279,7 +279,7 @@ def test_a_deadband_drifting_east_says_east_and_trails_west():
     from ui.surfaces import _deadband_picture, _forecast_rows
 
     rows = dict(_forecast_rows(_forecast(), 30))
-    assert rows["Distance from slot"] == "0.04° east" and rows["Drift"].endswith("east")
+    assert rows["Distance from slot"] == "0.04° east" and rows["Drift, fitted over 7 days"].endswith("east")
     picture, reason = _deadband_picture(_forecast(), 30)
     assert "sat-db-trail west" in picture and reason == ""
 
@@ -664,3 +664,15 @@ def test_a_notice_with_no_readable_start_leaves_the_date_out_of_the_face():
                               operating={"value": "not usable", "why": "w", "source": "s"},
                               notice={**NOTICE_2026048, "start": "N/A"})
     assert "Its operator marks it not usable: NAGU 2026048." in html and "from ." not in html
+
+
+def test_a_satellites_sentence_is_never_cut_and_the_page_row_opens_at_once():
+    """25 Dec: IRNSS-1D's and IRNSS-1I's reasons ended in "…" with room to spare; a page opened behind another tab showed
+    its Overview / Station-keeping row half faded, its opening paused where the tab stopped painting."""
+    from pathlib import Path
+    words = "87% through its 10-year design life, and no other satellite can cover for it"
+    tile = surfaces.calm_tile("A", score=82.0, slot=words, slot_status="warn")
+    assert f'<div class="sat-sentence">{words}.</div>' in tile
+    css = Path("ui/theme.css").read_text()
+    opened = css.split(".st-key-subnav:has(")[1].split("}")[0]
+    assert "transition: none" in opened and "opacity: 1" in opened

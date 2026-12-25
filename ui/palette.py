@@ -95,8 +95,8 @@ def css(colour):
     return _AS_VARIABLE.get(colour, colour)
 
 
+# Words and numbers alike; figures line up in columns through tabular-nums (.num in ui/theme.css).
 FONT = '"Avenir Next", "Segoe UI", system-ui, -apple-system, sans-serif'
 # The name in the top bar only: Orbitron (OFL), self-hosted in ui/assets/fonts and put on the page by ui/theme.py.
 FONT_BRAND = '"Orbitron", ' + FONT
-FONT_NUMBERS ='ui-monospace, "SF Mono", Menlo, Consolas, monospace'
 RADIUS_PX = 20         # surfaces; chips and buttons are fully rounded

@@ -15,7 +15,7 @@ _SHADOW_PRESSED = f"inset -3px -3px 7px {palette.LIFT}, inset 4px 4px 9px {palet
 CSS = f"""
 .sparts-card {{ font-family: {palette.FONT}; color: var(--ink, {palette.INK}); }}
 .sparts-head {{ display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 12px; margin: 0; font-size: var(--fs-side, 16px); font-weight: var(--fw-side, 600); }}
-.sparts-score {{ font-family: {palette.FONT_NUMBERS}; font-size: var(--fs-section, 20px); font-weight: 700; }}
+.sparts-score {{ font-variant-numeric: tabular-nums; font-size: var(--fs-section, 20px); font-weight: 700; }}
 .sparts-status {{ font-size: var(--fs-small, 13px); font-weight: 600; padding: 3px 11px; border-radius: 999px;
   background: var(--well, {palette.WELL}); box-shadow: var(--pressed, {_SHADOW_PRESSED}); color: var(--muted, {palette.MUTED}); }}
 .sparts-bar {{ display: flex; gap: 5px; height: 16px; margin: 8px 0 4px; }}

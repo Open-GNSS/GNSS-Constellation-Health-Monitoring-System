@@ -10,7 +10,7 @@ from html import escape
 
 from ui import burn_record as record
 from ui import station_settings as W
-from ui import tooltip
+from ui import station_story, tooltip
 from ui.burn_groups import ARTEFACT_GROUP, GROUPS
 
 
@@ -20,7 +20,8 @@ def _swatch(group):
 
 def _term(group, words, uid):
     lead, items, note = W.TERMS[group]
-    return tooltip.tip_html(escape(words), tooltip.glance(lead, [("", name, said) for name, said in items], note),
+    return tooltip.tip_html(escape(words), tooltip.glance(lead, [("", name, said) for name, said in items], note,
+                                                          foot_html=station_story.foot(group)),
                             key=f"lb-{group}-{uid}")
 
 
@@ -37,7 +38,7 @@ def key(counts=None, uid=""):
     return f'<div class="lb-key small">{parts}{found}</div>'
 
 
-def bar(rec, title="Burn record, last 365 days", detail=""):
+def bar(rec, title="Manoeuvre record, last 365 days", detail=""):
     """The constellation's burns in the last 365 days as one 100% bar, the counts written in it, then the key and the
     plain sentence (ui.burn_record.words). "" when there are no burns."""
     if not rec:

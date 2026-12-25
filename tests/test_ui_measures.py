@@ -15,7 +15,7 @@ P = measures.thresholds("NavIC", {})
 
 
 def test_drift_is_judged_against_the_gear_for_geo_and_two_degrees_for_tilted_orbits():
-    assert measures.drift(GEO, P) == measures.cell("-0.0203°/d", "±0.05°/day", "ok", "drifting west",
+    assert measures.drift(GEO, P) == measures.cell("−0.0203°/d", "±0.05°/day", "ok", "drifting west",
                                                    {"value": -0.0203, "low": -0.05, "high": 0.05})
     fast = measures.drift({**GEO, "Current Drift (°/day)": 0.08}, P)
     assert fast["status"] == "warn" and fast["should"].endswith("outside")
@@ -38,7 +38,7 @@ def test_qzss_takes_its_wider_tolerance_unless_the_gear_moves_it():
 
 
 def test_longitude_is_in_its_slot_only_with_the_full_longitude_score():
-    assert measures.longitude(GEO) == measures.cell("82.64°E", "slot 83.00°E ±0.5°", "ok", "-0.36° from its slot",
+    assert measures.longitude(GEO) == measures.cell("82.64°E", "slot 83.00°E ±0.5°", "ok", "−0.36° from its slot",
                                                     {"value": 82.64, "low": 82.5, "high": 83.5})
     assert measures.longitude({**GEO, "Lon Deviation Score": 42.3})["status"] == "warn"
     assert measures.longitude({**GEO, "Type": "IGSO"})["should"] == "slot 83.00°E ±5°"
@@ -84,7 +84,7 @@ def test_burn_row_counts_each_kind_and_reads_the_pattern():
     east, north, days, ew, ns = measures.burn_row("a", burns, 89, health)
     assert (east["now"], north["now"], days["now"]) == ("2", "1", "89")
     assert ew == measures.cell("50 d ago", "every 30 d · overdue since day 45", "warn", "confidence high")
-    assert ns["now"] == "no burns"
+    assert ns["now"] == "no manoeuvres"
     assert [c["now"] for c in measures.burn_row("b", burns, None, None)] == ["1", "0", "–", "set aside", "set aside"]
 
 

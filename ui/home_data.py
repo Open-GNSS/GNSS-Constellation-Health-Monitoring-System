@@ -62,6 +62,16 @@ def next_step(name, params=None):
         return "", None
 
 
+def slots_to_confirm(name, params=None):
+    """The satellites of one part kept steadily off the slot in our table, so that slot is to confirm (ui/next_step.py), as
+    its own pages say it; none when the look ahead cannot be worked out."""
+    try:
+        forecasts = next_step_data.look_ahead(name, data.load(name, params), params).get("forecasts", {})
+    except Exception:
+        return set()
+    return {sat for sat, forecast in forecasts.items() if forecast.get("confirm")}
+
+
 def published(now=None):
     """(the time it was counted, {part: summary}) from the published file, or (None, {}) when it cannot stand in for
     counting here: missing, or older than SNAPSHOT_MAX_AGE. The file comes from

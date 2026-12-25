@@ -28,7 +28,7 @@
 .geo-grid .gr.hd > :first-child { justify-content: flex-end; }
 /* position quality by place: your place and the one to compare, side by side; a phone puts one under the other */
 .geo-places { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 4px 0 8px; }
-.geo-place { background: var(--surface); border-radius: 18px; box-shadow: var(--raised-sm); border: 1px solid var(--edge);
+.geo-place { background: var(--surface); border-radius: var(--r); box-shadow: var(--raised-sm); border: 1px solid var(--edge);
   border-top: 3px solid var(--idle); padding: 14px 16px; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .geo-place.ok { border-top-color: var(--ok); } .geo-place.warn { border-top-color: var(--warn); } .geo-place.bad { border-top-color: var(--bad); }
 .geo-place small { color: var(--fc-small); font-size: var(--fs-small); }
@@ -97,8 +97,7 @@
    help, a link to it, small and regular. Kind tags: a soft tint of their colour with the text in the same hue, all one size, each a
    dotted link to its source. Nothing under the small level (12 px on a phone). (the founder, 19 Dec) */
 .geo-tip { display: grid; gap: 0; min-width: 0; }
-.tt-card:has(> .geo-tip) { max-width: min(400px, calc(100vw - 32px)); }   /* each error's name on one line on a desktop */
-.geo-tip > .tt-lead { margin-bottom: 6px; font-size: var(--fs-small); font-weight: 600; color: var(--fc-small); }
+.geo-tip > .tt-lead { margin-bottom: 6px; font-size: var(--fs-body); font-weight: 600; color: var(--ink); }
 .geo-tip-top { display: grid; gap: 2px; padding-bottom: 10px; }
 .geo-tip-num { font-size: var(--fs-num); font-weight: var(--fw-num); line-height: 1.1; color: var(--ink); }
 .geo-tip-say { font-size: var(--fs-body); font-weight: 500; color: var(--ink); line-height: 1.35; }
@@ -121,7 +120,6 @@
 .tt-card a.geo-tip-kind:is(:hover, :focus-visible) { text-decoration-style: solid; }
 .geo-tip-facts { display: grid; gap: 4px; padding: 10px 0; }
 .geo-tip-fact { font-size: var(--fs-small); font-weight: 400; color: var(--ink); line-height: 1.45; }
-.geo-tip-foot { padding-top: 8px; border-top: 1px solid var(--edge); font-size: var(--fs-small); color: var(--fc-small); }
 .how-labelled small { font-size: var(--fs-small); color: var(--fc-small); }   /* the sources under a line of the help */
-.geo-tip-foot a, .how-p a.tt-src { color: inherit; text-decoration: underline dotted; text-decoration-thickness: 1px; text-underline-offset: 3px; }
-.geo-tip-foot a:is(:hover, :focus-visible), .how-p a.tt-src:is(:hover, :focus-visible) { color: var(--accent-ink); text-decoration-style: solid; }
+.how-p a.tt-src { color: inherit; text-decoration: underline dotted; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.how-p a.tt-src:is(:hover, :focus-visible) { color: var(--accent-ink); text-decoration-style: solid; }

@@ -58,7 +58,8 @@ def _age_words(sat):
     else:
         days = sat.get("age_days", age if isinstance(age, (int, float)) else None)
     if isinstance(days, (int, float)) and not isinstance(days, bool):
-        return f"{days:.1f} days"
+        old = isinstance(age, dict) and age.get("status") == "bad"   # stale (ui/age_rule.py): said, not left to be worked out
+        return f"{days:.1f} days" + (", so the place shown is projected from it" if old else "")
     return "no orbit record"
 
 

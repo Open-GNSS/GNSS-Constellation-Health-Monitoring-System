@@ -21,10 +21,11 @@ from html import escape
 import pandas as pd
 import streamlit as st
 
+from analysis.signed import signed
 from analysis import burn_class_settings
 from analysis.burn_classes import ARTEFACT
 from evidence.registry_tables import judged_by_plane
-from ui import (burn_ledger, burn_record, data, forecast_explainer, measures, next_step, next_step_data,
+from ui import (burn_ledger, burn_record, data, forecast_explainer, glossary, measures, next_step, next_step_data,
                 nutshell_station, outlook, reveal, shell, surfaces, time_range, tooltip)
 from ui import station_settings as W
 from ui import station_story as story
@@ -93,12 +94,15 @@ def _kinds(tables):
     return pd.concat(found, ignore_index=True) if found else None
 
 
-def _events(recent, satellites, rhythm_rows, words=None):
+def _events(recent, satellites, rhythm_rows, words=None, kinds=None):
     """Every burn in the window, one group per satellite in the timeline's order. Each group opens with the satellite's
     name, its burns by kind and its last one, marked when its cycle has run past its usual interval, as the timeline
     marks it; then its burns, newest first: the timeline's mark for the kind, when it was found, and how much the
     orbit's size and tilt changed. The change that kind of burn makes is set in bold, the other muted. words: what
-    each kind is called (W.MEDIUM_WORDS in a medium orbit)."""
+    each kind is called (W.MEDIUM_WORDS in a medium orbit). kinds: the classified burns (_kinds): a burn in it opens what
+    it was, why, how sure that is and each test behind it."""
+    recent = burn_figures.with_classes(
+        recent.assign(window_end=pd.to_datetime(recent["window_end"], utc=True).dt.tz_localize(None)), kinds)
     words = words or {}
     late = {r["satellite"]: r["late"] for r in rhythm_rows}
     lines = ['<div class="bl-row bl-hd"><span>Kind</span><span>Found at (UTC)<small>End of the window it fell in</small>'
@@ -109,17 +113,21 @@ def _events(recent, satellites, rhythm_rows, words=None):
         if own.empty:
             continue
         ew, last = int((own["kind"] == EAST_WEST).sum()), pd.Timestamp(own["window_end"].iloc[0])
-        lines.append(f'<div class="bl-sat"><b>{escape(name)}</b><span class="muted">{reveal.count(len(own), "burn")}: '
+        lines.append(f'<div class="bl-sat"><b>{escape(name)}</b><span class="muted">{reveal.count(len(own), "manoeuvre")}: '
                      f'{ew} {words.get(EAST_WEST, EAST_WEST)}, {len(own) - ew} {words.get(NORTH_SOUTH, NORTH_SOUTH)} · '
                      f'last {last.day} {last:%b %Y}</span>'
                      f'{surfaces.chip("past its usual interval", "warn") if late.get(name) else ""}</div>')
         for b in own.to_dict("records"):
             end, east_west = pd.Timestamp(b["window_end"]), b["kind"] == EAST_WEST
-            lines.append(f'<div class="bl-row"><span class="kd"><i class="mk {"ew" if east_west else "ns"}"></i>'
-                         f'<span>{escape(words.get(b["kind"], b["kind"]))}</span></span>'
-                         f'<span class="num">{end.day} {end:%b %Y} <span class="t">{end:%H:%M}</span></span>'
-                         f'<span class="num{" on" if east_west else ""}">{b["d_sma_km"]:+.3f} km</span>'
-                         f'<span class="num{"" if east_west else " on"}">{b["d_inc_deg"]:+.4f}°</span></div>')
+            tested = "".join(f'<span class="tt-item"><b>{escape(label)}</b> <span class="tt-v">{escape(said)}</span></span>'
+                             for label, said in burn_figures.tests_of(b))
+            row = (f'<span class="kd"><i class="mk {"ew" if east_west else "ns"}"></i>'
+                   f'<span>{escape(words.get(b["kind"], b["kind"]))}</span></span>'
+                   f'<span class="num">{end.day} {end:%b %Y} <span class="t">{end:%H:%M}</span></span>'
+                   f'<span class="num{" on" if east_west else ""}">{signed(b["d_sma_km"], 3)} km</span>'
+                   f'<span class="num{"" if east_west else " on"}">{signed(b["d_inc_deg"], 4)}°</span>')
+            lines.append(f'<details><summary class="bl-row">{row}</summary><span class="tt-items">{tested}</span></details>'
+                         if tested else f'<div class="bl-row">{row}</div>')
     return '<div class="bl">' + "".join(lines) + "</div>"
 
 
@@ -140,16 +148,16 @@ def _medium(name, result, mine, window_days, today, params):
                else W.MEDIUM_TOO_SHORT.format(name=name) if _too_short(result["history"])
                else W.MEDIUM_NONE_EVER.format(name=name) if burns.empty else W.MEDIUM_NONE.format(name=name, window=window))
     surfaces.show(story.chapter(W.HISTORY, finding, first=True))
-    along = tooltip.tip("along-track manoeuvres", dict(forecast_explainer.MEDIUM)["Along-track manoeuvre"],
-                        key=f"along-{name}")
+    along = tooltip.tip_html("along-track manoeuvres", escape(dict(forecast_explainer.MEDIUM)["Along-track manoeuvre"])
+                             + glossary.foot("along-track-manoeuvre"), key=f"along-{name}")
     surfaces.show(f'<div class="notice idle" role="status">{W.MEDIUM_LINE.format(name=escape(name), along=along)}</div>')
     if found.empty:   # how much was looked in
-        tail = "Burns show here once weeks of it have built up." if _too_short(result["history"]) else ""
+        tail = "Manoeuvres show here once weeks of it have built up." if _too_short(result["history"]) else ""
         surfaces.show(surfaces.notice(f"{name}. {result.get('history_note') or ''} {tail}".strip(), "idle", inline=True))
     else:
         newest = pd.Timestamp(found["window_end"].max())
         reveal.section(f"medium_burns_{name}", f"{name}: manoeuvres found in the orbit records",
-                       f"{reveal.count(len(found), 'burn')} in the last {window} · newest "
+                       f"{reveal.count(len(found), 'manoeuvre')} in the last {window} · newest "
                        f"{newest.day} {newest:%b %Y}", _events(found, mine, [], W.MEDIUM_WORDS), open=True)
     try:   # its planes: the one closest to its limit is the finding; nothing drawn when none is worked out
         drift = next_step_data.look_ahead(name, result, params).get("drift")
@@ -181,8 +189,9 @@ results = {name: result for name, result in results.items() if name not in mediu
 for name, result in medium.items():
     _medium(name, result, chosen[name] or list(dict.fromkeys(result["history"]["satellite"])), window_days, today, params)
 if not results:
-    reveal.footer("forecast_how", "how a manoeuvre is found, and what applies to a medium orbit",
+    reveal.footer(W.HELP_KEY, "how a manoeuvre is found, and what applies to a medium orbit",
                   forecast_explainer.body(slot=False, medium=True, thresholds=thresholds, words=W.MEDIUM_WORDS))
+    reveal.links()   # the tooltips' links to the help
     raise shell.PageEnd
 
 # ---- what the chapters are drawn from --------------------------------------------------------------------------------
@@ -231,8 +240,8 @@ with st.container(key="sk_timeline"):
 if len(recent):
     newest = pd.Timestamp(recent["window_end"].max())
     reveal.section("every_burn", W.EVERY_BURN.format(window=window),
-                   f"{reveal.count(len(recent), 'burn')} · newest {newest.day} {newest:%b %Y}",
-                   _events(recent, satellites, rhythm_rows))
+                   f"{reveal.count(len(recent), 'manoeuvre')} · newest {newest.day} {newest:%b %Y}",
+                   _events(recent, satellites, rhythm_rows, kinds=_kinds(tables)))
 
 # ---- 2. burn patterns and safety limits: the year the score reads ----------------------------------------------------
 class_counts = story.class_counts(tables.values(), clock)
@@ -269,6 +278,8 @@ for name, result in results.items():   # what should happen next, drawn once for
 surfaces.show(story.line(escape(W.AHEAD_LINE)))
 if fuel_html := outlook.fuel(forecasts, fuel, now):
     shown = {name: fuel.get(name) for name in forecasts}
-    surfaces.show(surfaces.raised(story.claim(story.fuel_claim(shown)) + fuel_html))   # each column's working is under its head
-reveal.footer("forecast_how", "how a manoeuvre is found, what Δv and years left mean, and how the next manoeuvre is dated",
-              forecast_explainer.body(slot=True, medium=bool(medium), thresholds=thresholds))
+    surfaces.show(surfaces.raised(story.claim(story.fuel_claim(shown)) + fuel_html))
+reveal.footer(W.HELP_KEY, "how a manoeuvre is found, what Δv and years left mean, and how the next manoeuvre is dated",
+              forecast_explainer.body(slot=True, medium=bool(medium), thresholds=thresholds,
+                                      operator=sum(bool(own and own["from_budget"]) for own in fuel.values())))
+reveal.links()   # the tooltips' links to the help

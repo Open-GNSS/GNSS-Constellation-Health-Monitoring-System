@@ -96,8 +96,8 @@ def words(record):
     if not record:
         return ""
     if not record["decided"]:
-        return "too few to rate (no judged burns)"
-    count = f"{record['irregular']} of {record['decided']} classified burns irregular"
+        return "too few to rate (no judged manoeuvres)"
+    count = f"{record['irregular']} of {record['decided']} classified manoeuvres irregular"
     if not rated(record):
         return f"too few to rate ({count})"
     share = record["irregular"] / record["decided"]

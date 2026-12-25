@@ -9,12 +9,13 @@ from html import escape
 
 import pandas as pd
 
+from analysis.signed import signed
 from analysis import burn_class_settings as S
 from analysis.commissioning import SETTLING_DAYS
-from ui import next_step, palette, surfaces, tooltip
+from ui import glossary, next_step, palette, reveal, surfaces, tooltip
 from ui import next_step_settings as N
 from ui import station_settings as W
-from ui.burn_groups import GROUPS, OFF, RESPONSE, ROUTINE, group_of
+from ui.burn_groups import GROUPS, OFF, OPEN, PLANNED, RESPONSE, ROUTINE, group_of
 from ui.figures import burns_settings as B
 from ui.figures.slot_belt import text
 
@@ -51,35 +52,67 @@ def line(words_html):
     return f'<p class="ch-line">{words_html}</p>'
 
 
-def term(words, key, uid=""):
-    """`words` as a term that opens what it means (W.TERMS[key]): a bold lead, short lines, a small picture where one helps."""
+def help_foot(key):
+    """A tooltip's link to the entry of this page's help that has its rule in full (ui/forecast_explainer.py)."""
+    return reveal.help_foot(W.HELP_KEY, W.HELP_ID.format(key=key))
+
+
+def foot(key):
+    """The one link of a term's tooltip: its entry in the glossary for a common term, else in the page's help."""
+    return glossary.foot(W.IN_GLOSSARY[key]) if key in W.IN_GLOSSARY else help_foot(key)
+
+
+def term(words, key, uid="", facts=None):
+    """`words` as a term that opens what it means (W.TERMS[key]): its name, a small picture, then one or two short lines,
+    with `facts` written in (the Δv table's numbers), then its link to the rest."""
     lead, items, note = W.TERMS[key]
-    card = tooltip.glance(lead, [("", name, said) for name, said in items], note) + _PICTURES.get(key, "")
+    card = tooltip.glance(lead, [("", name, said.format(**facts) if facts else said) for name, said in items], note,
+                          picture_html=PICTURES.get(key, ""), foot_html=foot(key))
     return tooltip.tip_html(escape(words), card, key=f"sk-{key}-{uid}")
 
 
-def _axis(labels):
-    """Words under a small picture, each centred at its share of the width: [(percent, words)]. Spans only."""
-    return '<span class="sk-axis">' + "".join(f'<span style="left:{at:g}%">{escape(words)}</span>' for at, words in labels) + "</span>"
+def _marks(*marks):
+    """The timeline's own marks along a line: [(percent, the mark's class)] (ui/theme.css .tm, .tl)."""
+    return '<span class="pm">' + "".join(f'<i class="{cls}" style="left:{at:g}%"></i>' for at, cls in marks) + "</span>"
 
 
-def _picture(body_html, labels):
-    return f'<span class="tt-pic">{body_html}{_axis(labels)}</span>'
+def _band(at, tone, labels):
+    return tooltip.picture(surfaces.gauge(at, -1.0, 1.0, tone, tick=0.0)[0], labels)
 
 
-# The small pictures in the terms' tooltips, drawn with the parts the page itself uses (spans only: a tooltip may sit
-# inside a paragraph): the outlook's track, the deadband gauge and the cycle bar.
-_TRACK = ('<span class="ol-track"><i class="ol-drift" style="width:82%"></i><em class="ol-ideal" style="left:30%;width:14%"></em>'
-          '<s class="ol-last" style="left:66%"></s><u class="ol-edge" style="left:82%"></u></span>')
-_AHEAD = _picture(_TRACK, [(4, "now"), (37, "expected"), (66, "latest"), (88, "edge")])
-_PICTURES = {
-    "expected": _AHEAD, "latest": _AHEAD,
-    "deadband": _picture(surfaces.gauge(0.2, -1.0, 1.0, "ok", tick=0.0)[0], [(25, "west edge"), (50, "slot"), (75, "east edge")]),
-    "this-cycle": _picture('<span class="cycle"><em style="left:55%;width:25%"></em><b style="left:66%"></b>'
-                           '<i style="width:40%"></i><u style="left:40%"></u></span>',
-                           [(4, "last"), (40, "now"), (67, "usual interval")]),
+# The small pictures that lead the terms' tooltips, drawn with the parts the page itself uses: the timeline's marks, the
+# outlook's track, the deadband gauge, the cycle bar and the Δv table's bars.
+_AHEAD = tooltip.picture(
+    '<span class="ol-track"><i class="ol-drift" style="width:82%"></i><em class="ol-ideal" style="left:30%;width:14%"></em>'
+    '<s class="ol-last" style="left:66%"></s><u class="ol-edge" style="left:82%"></u></span>',
+    [(4, "now"), (37, "expected"), (66, "latest"), (88, "edge")])
+_CYCLE = tooltip.picture('<span class="cycle"><em style="left:55%;width:25%"></em><b style="left:66%"></b>'
+                         '<i style="width:40%"></i><u style="left:40%"></u></span>',
+                         [(4, "last"), (40, "now"), (67, "usual interval")])
+_EDGES = [(25, "west edge"), (50, "slot"), (75, "east edge")]
+PICTURES = {
+    "expected": _AHEAD, "latest": _AHEAD, "this-cycle": _CYCLE, "cycle": _CYCLE,
+    "deadband": _band(0.2, "ok", _EDGES), "east-west": _band(0.2, "ok", _EDGES),
+    "north-south": _band(-0.3, "ok", [(25, "limit"), (50, "target"), (75, "limit")]),
+    RESPONSE: _band(1.6, "warn", [(25, "west edge"), (50, "slot"), (73, "edge"), (91, "off")]),
+    ROUTINE: tooltip.picture(_marks(*((at, "tm routine") for at in (11, 37, 63, 89))), [(50, "alike, at even intervals")]),
+    PLANNED: tooltip.picture(_marks((22, "tm planned"), (78, "tm planned")), [(22, "leaves"), (50, "drifts"), (78, "stops")]),
+    OFF: tooltip.picture('<span class="pb"><i></i><i></i><i></i><i class="off"></i></span>', [(37, "its usual size"), (88, "atypical")]),
+    OPEN: tooltip.picture(_marks((78, "tm open")), [(32, "too few before it"), (78, "uncertain")]),
+    "commissioning": tooltip.picture(_marks((10, "tm comm"), (25, "tm comm"), (40, "tm comm"), (58, "tl now"), (84, "tm kind")),
+                                     [(24, "raised"), (58, "parked"), (84, "its record")]),
+    "now": tooltip.picture(_marks((12, "tm kind"), (34, "tm kind"), (54, "tl now"), (80, "tm exp")),
+                           [(23, "found"), (54, "now"), (80, "expected")]),
+    "interval": tooltip.picture(_marks((10, "tm kind"), (50, "tm kind"), (90, "tm kind")), [(30, "interval"), (70, "interval")]),
+    "classes": tooltip.picture(f'<span class="lb-bar"><span class="lb-seg {ROUTINE}" style="flex:4"></span>'
+                               f'<span class="lb-seg {RESPONSE}" style="flex:1.4"></span></span>',
+                               [(37, "routine"), (87, "correction")]),
+    "spent": tooltip.picture('<span class="fu-bar"><i style="width:45%"></i></span>', [(24, "spent"), (91, "full bar")]),
+    "left": tooltip.picture('<span class="fu-bar band"><em style="left:35%;width:35%"></em></span>',
+                            [(18, "fewest"), (52, "its range"), (86, "most")]),
+    "tilt": tooltip.picture('<span class="fu-gauge"><em></em><i style="left:62%"></i></span>',
+                            [(50, "target"), (83, "2× tolerance")]),
 }
-_PICTURES["interval"] = _PICTURES["cycle"] = _PICTURES["this-cycle"]
 
 
 # ---- chapter 1: how a manoeuvre is found, and the timeline's key ---------------------------------------------------
@@ -274,7 +307,8 @@ def _interval(row, parked=None):
         said = W.NEW_ON_WAY if pd.isna(parked) else W.NEW_PARKED
         facts = {"days": SETTLING_DAYS} if pd.isna(parked) else {
             "days": SETTLING_DAYS, "day": _day(parked), "scored": _day(parked + pd.Timedelta(days=SETTLING_DAYS))}
-        card = tooltip.glance(W.NEW_LEAD.format(name=row["satellite"]), [("", what, line_.format(**facts)) for what, line_ in said])
+        card = tooltip.glance(W.NEW_LEAD.format(name=row["satellite"]), [("", what, line_.format(**facts)) for what, line_ in said],
+                              foot_html=help_foot("commissioning"))
         dash = _value("–", card, "iv-" + row["satellite"])
         return f'<span class="ev" data-l="{W.PATTERN_HEADS[0][0]}">{dash}{chip}</span>'
     if row["median_days"] is None:
@@ -282,9 +316,9 @@ def _interval(row, parked=None):
     spread = row["iqr_days"] / row["median_days"] if row["median_days"] else 0.0
     card = tooltip.glance(f"{row['satellite']} · east-west interval", [
         ("", "Found", f"{count(row['count'], 'east-west manoeuvre')} in the record"),
-        ("", "Median", f"{row['median_days']:.0f} d between one and the next"),
         ("", "Middle half", f"{row['q1_days']:.0f} to {row['q3_days']:.0f} d"),
-        ("", "Spread", f"{spread:.0%} of the median; steady at {B.BURN_REGULAR_MAX_IQR_SHARE:.0%} or less")])
+        ("", "Spread", f"{spread:.0%} of the median; steady at {B.BURN_REGULAR_MAX_IQR_SHARE:.0%} or less")],
+        figure=("Median", f"{row['median_days']:.0f} d", "between one and the next", ""))
     number = _value(f"{row['median_days']:.0f} d", card, f"iv-{row['satellite']}")
     return f'<span class="ev" data-l="{W.PATTERN_HEADS[0][0]}">{number}{chip}</span>'
 
@@ -296,8 +330,9 @@ def _cycle(row, scale):
     if row["since_days"] is None:
         return f'<span class="fu-cell" data-l="{label}">{DASH}</span>'
     at = lambda days: f"{100 * min(days, scale) / scale:.1f}%"
-    items = [("", "Last east-west manoeuvre", f"{row['last'].day} {row['last']:%b %Y}, {row['since_days']:.0f} d before now")]
-    band = ""
+    items, band = [], ""
+    figure = ("Last east-west manoeuvre", f"{row['last'].day} {row['last']:%b %Y}", f"{row['since_days']:.0f} d before now",
+              "warn" if row["late"] else "")
     if row["median_days"] is not None:
         band = (f'<em style="left:{at(row["q1_days"])};width:{at(row["q3_days"] - row["q1_days"])}"></em>'
                 f'<b style="left:{at(row["median_days"])}"></b>')
@@ -306,7 +341,7 @@ def _cycle(row, scale):
                   ("", "Now", f"{where} its usual interval")]
     bar = (f'<span class="cycle{" late" if row["late"] else ""}">{band}<i style="width:{at(row["since_days"])}"></i>'
            f'<u style="left:{at(row["since_days"])}"></u></span>')
-    value = _value(f"{row['since_days']:.0f} d", tooltip.glance(f"{row['satellite']} · this cycle", items),
+    value = _value(f"{row['since_days']:.0f} d", tooltip.glance(f"{row['satellite']} · this cycle", items, figure=figure),
                    f"cy-{row['satellite']}")
     return f'<span class="fu-cell" data-l="{label}">{bar}{value}</span>'
 
@@ -324,12 +359,14 @@ def _deadband(name, f, now):
     gauge = surfaces.gauge(f["pos"], -f["box"], f["box"], tone, tick=0.0)[0]
     edge = next_step._edge_days(f, now)
     card = tooltip.glance(f"{name} · longitude deadband", [
-        ("", "Longitude now", f"{abs(f['pos']):.2f}° {next_step._side(f['pos'])} of its {'station' if f['confirm'] else 'slot'}"),
         ("", "Deadband", f"±{f['box']:g}° ({f['orbit_type']}): {'outside it' if outside else 'inside it'}"),
-        ("", "Drift", f"{f['v0']:+.3f}° a day (east is +)"),
-        ("", N.EDGE_TERM, f"in {edge} d, if it does not manoeuvre" if edge is not None else "not on this drift")],
-        next_step._confirm_words(f)) + _picture(gauge, [(25, f"−{f['box']:g}°"), (50, "slot"), (75, f"+{f['box']:g}°")])
-    value = _value(f"{f['pos']:+.2f}°", card, f"db-{name}")
+        ("", "Drift", f"{signed(f['v0'], 3)}° a day (east is +)"),
+        ("", "Edge reached", f"in {edge} d, if it does not manoeuvre" if edge is not None else "not on this drift")],
+        next_step._confirm_words(f),
+        ("Longitude now", f"{abs(f['pos']):.2f}°", next_step.from_slot(f["pos"], "its station" if f["confirm"] else "its slot"),
+         "" if tone == "ok" else tone),
+        next_step.deadband_picture(f, tone))
+    value = _value(f"{signed(f['pos'], 2)}°", card, f"db-{name}")
     return f'<span class="fu-cell" data-l="{label}">{gauge}{value}</span>'
 
 
@@ -350,18 +387,18 @@ def _classes(name, counts, care):
     bar = f'<span class="lb-bar" role="img" aria-label="{escape(name, quote=True)}: {escape(said, quote=True)}">{segments}</span>'
     card = tooltip.glance(W.CLASSES_LEAD.format(name=name, found=count(total, "manoeuvre"), days=S.WINDOW_DAYS),
                           [("", words.capitalize(), count(n, "manoeuvre")) for _, words, n in shown],
-                          W.CLASSES_NOTE.format(verdict=W.CARE_WORDS[care.get(name)][0]))
+                          W.CLASSES_NOTE.format(verdict=W.CARE_WORDS[care.get(name)][0]), foot_html=help_foot("classes"))
     return (f'<span class="fu-cell cl" data-l="{label}"><span class="cl-track">{tooltip.tip_html(bar, card, key=f"cl-{name}")}</span>'
             f'<span class="fu-v"><span class="num">{escape(routine)}</span></span></span>')
 
 
 def classes_key(counts, uid):
     """The one key for the manoeuvre classes column: each class some satellite has, as the bars colour it, its word
-    opening what was tested; then what a bar is. counts: class_counts."""
+    opening what it means. counts: class_counts."""
     present = [(group, words) for group, words in GROUPS if any(c[group] for c in counts.values())]
     marks = "".join(f'<span><i class="lb-sw {group}" aria-hidden="true"></i>{term(words, group, uid)}</span>'
                     for group, words in present)
-    return f'<span class="lb-key">{marks}</span><span class="cl-read">{escape(W.CLASSES_READ)}</span>' if present else ""
+    return f'<span class="lb-key">{marks}</span>' if present else ""
 
 
 def patterns(rows, forecasts, counts, care, now, parked=None):
@@ -374,7 +411,7 @@ def patterns(rows, forecasts, counts, care, now, parked=None):
     longest = max([max(row["since_days"] or 0, row["q3_days"] or 0) for row in rows] + [1])
     scale = 10 * math.ceil(longest * 1.05 / 10)
     days = "".join(f"<span>{d:g}{' d' if d else ''}</span>" for d in (0, scale / 2, scale))
-    sides = _axis([(25, "west"), (50, "slot"), (75, "east")])   # the deadband's two edges, either side of the slot
+    sides = tooltip.axis([(25, "west"), (50, "slot"), (75, "east")])   # the deadband's two edges, either side of the slot
     heads = ('<div class="rh hd"><span>Satellite</span>' + _head(*W.PATTERN_HEADS[0])
              + _head(*W.PATTERN_HEADS[1], f'<span class="fu-scale">{days}</span>') + _head(*W.PATTERN_HEADS[2], sides)
              + _head(*W.PATTERN_HEADS[3], classes_key(counts, "head")) + "</div>")

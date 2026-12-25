@@ -76,8 +76,8 @@ def test_each_burn_is_a_mark_on_its_satellites_row_at_the_middle_of_its_window()
 
 def test_hover_card_gives_the_title_then_when_how_much_and_the_gap():
     fig = B.burn_timeline(SMALL, SATS, T0, END)
-    last = marks(fig, "east-west").hovertext[3]                      # A's east-west burn on day 40
-    assert last.startswith("<b>A · east-west burn</b>")
+    last = marks(fig, "east-west").hovertext[3].replace("<br>", " ")   # A's east-west burn on day 40
+    assert last.startswith("<b>A · east-west manoeuvre</b>")
     assert last.index("When") < last.index("Change") < last.index("Gap")
     assert "9<sup>th</sup> Feb 2026 00:00 – 11<sup>th</sup> Feb 00:00 UTC (2.0 days)" in last and "semi-major axis +2.00 km" in last
     assert "30 d after the one before, usually 20 d" in last
@@ -141,15 +141,15 @@ def test_a_new_satellites_manoeuvres_before_it_parked_get_their_own_mark_and_nev
     new = next(t for t in fig.data if t.name == "orbit raising or drift to its slot")
     assert list(new.y) == [-2, -2, -2] and new.marker.symbol == "triangle-up-open"    # those in the range, on C's row
     assert not {new.marker.symbol} & {*marks(fig, "east-west").marker.symbol, *marks(fig, "north-south").marker.symbol}
-    card = new.hovertext[0]
-    assert "found, not station-keeping, not scored" in card and "semi-major axis +4,062.0 km · inclination +0.000°" in card
+    card = new.hovertext[0].replace("<br>", " ")
+    assert "found, not station-keeping, not scored" in card and "semi-major axis +4,062.0 km · inclination 0.000°" in card
     assert "it parked on 16<sup>th</sup> Feb 2026 00:00 UTC" in card
     assert [a.y for a in written(fig, B.NO_BURN)] == [-1]                              # B still has none in the range; C never says so
     tick, = [s for s in fig.layout.shapes if s.name == B.PARKED]
     assert pd.Timestamp(tick.x0) == parked and [(a.text, a.y) for a in written(fig, B.PARKED)] == [("parked 16 Feb", -2)]
     # still on its way: no day to mark, and its card says so; with nothing given, nothing is added
     on_way = B.burn_timeline(SMALL, SATS, T0 + 20 * DAY, END, commissioning=raised.assign(parked=pd.NaT))
-    assert not written(on_way, B.PARKED) and "it is still on its way to its slot" in on_way.data[2].hovertext[0]
+    assert not written(on_way, B.PARKED) and "it is still on its way to its slot" in on_way.data[2].hovertext[0].replace("<br>", " ")
     assert [t.name for t in B.burn_timeline(SMALL, SATS, T0, END, commissioning=raised.iloc[:0]).data] == ["East-west", "North-south"]
 
 

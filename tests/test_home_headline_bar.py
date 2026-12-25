@@ -290,7 +290,7 @@ def test_a_card_foot_sentence_is_shown_whole(monkeypatch):
     from views import home
     from ui import three_measures
     monkeypatch.setattr(home, "_heat", lambda system, index: "")
-    monkeypatch.setattr(three_measures, "record_line", lambda name: "")
+    monkeypatch.setattr(three_measures, "record_line", lambda name, foot_html="": "")
     system = {"name": "NavIC", "sats": _card_sats(), "settling": {}, "parts": [], "score": 70,
               "healthy": 1, "total": 6, "unknown": 1, "burn_record": None, "score_parts": [], "usable": (4, 5)}
     long = "1 of 8 satellites needs an east-west manoeuvre within 30 days to stay inside the longitude deadband"
