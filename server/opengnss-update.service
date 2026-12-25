@@ -1,6 +1,6 @@
 [Unit]
 Description=Bring the OpenGNSS apps up to date with main
-After=network-online.target
+After=network-online.target opengnss-ready.service
 Wants=network-online.target
 
 [Service]

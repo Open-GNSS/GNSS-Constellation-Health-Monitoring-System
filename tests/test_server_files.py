@@ -152,6 +152,19 @@ def test_update_service_runs_as_deploy_user_with_state_directory():
     assert "Nice=10" in text
 
 
+def test_home_is_opened_on_the_hour_as_the_deploy_user():
+    """Scores are kept per UTC hour (ui/home_data.py keys): the timer must fire on the hour, not within a minute of it."""
+    timer, service = ((ROOT / f"server/opengnss-ready.{kind}").read_text() for kind in ("timer", "service"))
+
+    assert "OnCalendar=*:0/5" in timer and "AccuracySec=1s" in timer
+    assert "User=opengnss-deploy" in service and "ConditionPathExists=/opt/opengnss/live.sock" in service
+    assert "scripts/open_pages.py /opt/opengnss/live.sock --home-only" in service
+    assert "opengnss-ready.timer" in (ROOT / "server/setup.sh").read_text()
+    # It never takes the memory the updater measures: it skips its turn, or the updater waits for its end
+    assert "ExecCondition=" in service and "ActiveState opengnss-update.service" in service and "TimeoutStartSec=" in service
+    assert re.search(r"^After=.*opengnss-ready\.service", (ROOT / "server/opengnss-update.service").read_text(), re.M)
+
+
 def test_history_service_runs_as_deploy_user_with_state_directory_and_credential():
     """The history pull service runs as opengnss-deploy with its own state directory and key credential."""
     text = (ROOT / "server/opengnss-history.service").read_text()

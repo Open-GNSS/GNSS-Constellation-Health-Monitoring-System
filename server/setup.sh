@@ -155,7 +155,7 @@ install -m 755 "$SOURCE_DIR/history-pull.sh" /usr/local/sbin/opengnss-history-pu
 install -m 755 "$SOURCE_DIR/copies.sh" /usr/local/sbin/opengnss-copies
 cp "$SOURCE_DIR"/*.service "$SOURCE_DIR"/*.timer "$SOURCE_DIR"/*.socket /etc/systemd/system/
 systemctl daemon-reload   # a running copy keeps its old unit; the next update's copy starts on the new one
-systemctl enable --now opengnss-history.timer
+systemctl enable --now opengnss-history.timer opengnss-ready.timer
 systemctl enable opengnss-update.timer
 
 if [ ! -L /var/lib/opengnss-history/current ] && [ -d /var/lib/opengnss-history/archive/orbits/space-track-history ]; then

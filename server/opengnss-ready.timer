@@ -1,0 +1,10 @@
+[Unit]
+Description=Keep the dashboard's Home worked out
+
+[Timer]
+# On the hour exactly (scores are kept per UTC hour), then every 5 minutes for orbits that came in between
+OnCalendar=*:0/5
+AccuracySec=1s
+
+[Install]
+WantedBy=timers.target
