@@ -1,21 +1,16 @@
 name: Tests
 
-# Files no test reads: a change to only these does not start a run. docs/*.md is NOT listed (the assistant tests read
-# it), and nothing under registry/ except its README, evidence/, data/, ui/, scripts/ or tests/ may ever be listed.
 on:
+  # Every pull request, whatever it changes: a check that must pass and never starts would hold it for ever.
   pull_request:
-    paths-ignore:
-      - 'README.md'
-      - 'registry/README.md'
-      - 'CLAUDE.md'
-      - '.lavish/**'
-      - '.claude/**'
   # The weekly registry job starts this on its own branch: GitHub does not start jobs from a pull request its
   # built-in token opened, but does from this. The admin page merges only once these tests pass (issue 17).
   workflow_dispatch:
   # Pull requests are tested as they are pushed; main is tested once more only after a merge lands on it.
   push:
     branches: [main]
+    # Files no test reads: a merge of only these does not start a run. docs/*.md is NOT listed (the assistant tests read
+    # it), and nothing under registry/ except its README, evidence/, data/, ui/, scripts/ or tests/ may ever be listed.
     paths-ignore:
       - 'README.md'
       - 'registry/README.md'

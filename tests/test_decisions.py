@@ -1,11 +1,13 @@
 """Pull requests that wait on a decision (evidence/decisions.py): which ones, in what words, in what order."""
 from datetime import datetime, timezone
 import json
+from pathlib import Path
+import re
 
 import pytest
 
 from evidence import decisions, github_api
-from evidence.decision_settings import OTHER_GROUP, REPOSITORY
+from evidence.decision_settings import OTHER_GROUP, REPOSITORY, REQUIRED_CHECKS
 
 NOW = datetime(2026, 10, 20, 12, 0, tzinfo=timezone.utc)
 
@@ -266,6 +268,11 @@ def test_finding_decisions_count_only_first_line_markers_for_the_current_sha_and
     assert decisions.finding_decisions(comments, "sha8") == {"R723": APPROVE}
 
 
+def checks(status, conclusion=None):
+    """GitHub's answer when every required check stands the same."""
+    return {"check_runs": [{"id": 1, "name": name, "status": status, "conclusion": conclusion} for name in REQUIRED_CHECKS]}
+
+
 class GitHub:
     """A stand-in for GitHub's API: answers reads, records writes."""
 
@@ -278,7 +285,7 @@ class GitHub:
             return {"state": self.state, "head": {"sha": self.sha}, "mergeable": self.mergeable}
         if method == "GET":
             status, conclusion = ("completed", "success") if self.tests == "passed" else ("in_progress", None)
-            return {"check_runs": [{"id": 1, "status": status, "conclusion": conclusion}]}
+            return checks(status, conclusion)
         if method == "PUT" and self.merge_fails:
             raise decisions.requests.HTTPError("405")
         self.writes.append((method, path, request.get("json")))
@@ -287,6 +294,38 @@ class GitHub:
 def decide(monkeypatch, github, choice, changes=""):
     patch_github(monkeypatch, github)
     return decisions.decide("t", ITEM, choice, "Checked against the IGS file", changes, "A Member", NOW)
+
+
+@pytest.mark.parametrize("change, state", [
+    ({}, "passed"), ({"conclusion": "failure"}, "failed"), ({"conclusion": "cancelled"}, "failed"),
+    ({"status": "in_progress", "conclusion": None}, "running"), ({"name": "another check"}, "not run")])
+@pytest.mark.parametrize("check", REQUIRED_CHECKS)
+def test_approve_merges_only_when_every_required_check_has_passed(monkeypatch, check, change, state):
+    runs = [{**run, **change} if run["name"] == check else run for run in checks("completed", "success")["check_runs"]]
+    earlier = [{**run, "id": 0, "status": "completed", "conclusion": "failure" if run["conclusion"] == "success" else "success"}
+               for run in runs]   # an earlier try, that ended the other way: only the newest decides
+    github = GitHub()
+    status, words = decide(monkeypatch, lambda method, path, token, **request: {"check_runs": runs + earlier}
+                           if path.endswith("/check-runs") else github(method, path, token, **request), APPROVE)
+
+    assert decisions.tests_state("t", "sha5") == state
+    if state == "passed":
+        assert status == "ok" and github.writes[-1][1] == "/pulls/5/merge"
+    else:
+        assert status == "warn" and github.writes == []   # neither merged nor written down as approved
+        assert {"failed": "failed", "running": "not finished yet", "not run": "not been run"}[state] in words
+
+
+def test_the_required_checks_are_the_ones_every_pull_request_runs():
+    """GitHub names a check after its job, and after the job and its matrix value when it has one."""
+    workflow = (Path(__file__).resolve().parent.parent / ".github/workflows/tests.yml").read_text()
+    jobs = re.findall(r"^  (\w+):$", workflow.split("\njobs:\n")[1], re.M)
+    workers = re.search(r"^        worker: \[(.+)\]$", workflow, re.M).group(1).split(", ")
+    assert jobs == ["pytest", "workers"] and REQUIRED_CHECKS == ("pytest", *(f"workers ({name})" for name in workers))
+    assert not re.search(r"^    name:", workflow, re.M), "a job's own name would replace the one the merge rule waits for"
+    # A pull request that starts no checks could never be merged: nothing narrows down pull_request.
+    lines = [line for line in workflow.splitlines() if line.strip() and not line.lstrip().startswith("#")]
+    assert not lines[lines.index("  pull_request:") + 1].startswith("    ")
 
 
 def test_approving_writes_the_decision_then_merges_the_commit_that_was_checked(monkeypatch):
@@ -367,9 +406,8 @@ class FindingsGitHub:
             if self.tests == "not run":
                 return {"check_runs": []}
             if self.tests == "running":
-                return {"check_runs": [{"id": 1, "status": "in_progress", "conclusion": None}]}
-            return {"check_runs": [{"id": 1, "status": "completed",
-                                    "conclusion": "success" if self.tests == "passed" else "failure"}]}
+                return checks("in_progress")
+            return checks("completed", "success" if self.tests == "passed" else "failure")
         if method == "PUT" and self.merge_fails:
             raise decisions.requests.HTTPError("405")
         if method == "PATCH" and self.close_fails:
