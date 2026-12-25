@@ -47,9 +47,9 @@ FUEL_OWN_NOTE = " {n} here use their operator's own budget instead, said on thei
 # The burn timeline's ghost marks
 GHOST_HORIZON_DAYS = 45
 
-# Satellite tile lines (ui/next_step.py tile_line)
-TILE_EXPECTED = "Expected E-W manoeuvre {when}, at its present drift"
-TILE_LEAVES = "Leaves its deadband in {edge} d unless it manoeuvres by {day}"
+# Satellite tile lines (ui/next_step.py tile_line): the date first, as a tile holds two lines and cuts off the rest
+TILE_EXPECTED = "E-W manoeuvre expected {when}"
+TILE_LEAVES = "Manoeuvre by {day}, or it leaves its deadband in {edge} d"
 
 # The two dates the look ahead gives a satellite, as every picture and tooltip names them (ui/outlook.py,
 # ui/figures/forecast_marks.py, ui/station_settings.py). Never "last chance" on its own: it is the last day an

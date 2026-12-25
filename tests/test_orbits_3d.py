@@ -192,8 +192,8 @@ def test_an_igso_slot_is_its_daily_figure_eight_centred_on_the_slot():
     assert scene["satellites"][0]["slot_path"] is not None and scene["satellites"][1]["slot_path"] is None
 
 
-def test_when_every_satellite_launched_is_in_service_the_switch_is_greyed_out_and_says_so():
+def test_when_every_satellite_tracked_is_in_service_the_switch_is_not_shown_and_the_note_says_so():
     page = orbit_view_html([], None, None)
 
-    assert "satellites launched are in service" in page and 'classList.add("same")' in page
-    assert "b.disabled = true" in page   # a choice that changes nothing is not offered
+    assert "satellites tracked are in service" in page and "launched are in service" not in page
+    assert '$("mode").hidden = true' in page and ".seg[hidden] { display: none; }" in page   # a choice that changes nothing

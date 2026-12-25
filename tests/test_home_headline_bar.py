@@ -1,4 +1,5 @@
 """Home headline: one line, four-part bar, operating-status share in the score."""
+import re
 from html import unescape
 
 import pytest
@@ -210,7 +211,7 @@ def test_one_mark_means_one_thing_across_the_bar_and_the_cards():
     for kind, label in HEADLINE_BAR_NO_READ:   # with no status read, the same marks say less, never otherwise
         assert label in meaning[kind]
     # a card's face and key: the bar's parts, in the bar's words
-    system = {"name": "NavIC", "sats": _card_sats(), "settling": {"NVS-03": "settling"}, "almanac_read": True}
+    system = {"name": "NavIC", "sats": _card_sats(), "settling": {"NVS-03": "settling"}, "almanac_read": True, "total": 6}
     split = home._split(system)
     assert [(kind, words) for kind, words, _ in split] == list(meaning.items())
     face = home._counted(system, split)
@@ -282,7 +283,7 @@ def test_the_amber_mark_is_one_part_whose_reasons_are_named_after_it():
     """One amber diamond meant four things (score under 80, off its slot, off its plane, not in the broadcast file).
     It now means the bar's one part, "in service, not counted healthy", and the reasons follow it in words."""
     from views import home
-    system = {"name": "NavIC", "sats": _card_sats(), "settling": {}, "almanac_read": True}
+    system = {"name": "NavIC", "sats": _card_sats(), "settling": {}, "almanac_read": True, "total": 6}
     counted = home._counted(system, home._split(system))
     assert counted.count('<i class="warn"></i>') == 1
     assert '<i class="warn"></i>3 in service, not counted healthy: 2 score under 80, 1 set aside' in counted
@@ -301,7 +302,12 @@ def test_a_card_foot_sentence_is_shown_whole(monkeypatch):
               "healthy": 1, "total": 6, "unknown": 1, "burn_record": None, "score_parts": [], "usable": (4, 5)}
     long = "1 of 8 satellites needs an east-west manoeuvre within 30 days to stay inside the longitude deadband"
     html = home._row(system, sentence=long)
-    assert long in html and "1 of 6 healthy and in place" in html
+    assert long in html and "1 of 6 in service, healthy and in place" in html
+    # the face gives that count once; with none healthy there is no such part, so a line of its own says 0 of 6
+    face = html[html.index("face-head"):html.index("</summary>")]
+    assert len(re.findall(r"\d+ (?:of \d+ )?(?:in service, )?healthy and in place", re.sub(r'aria-label="[^"]*"', "", face))) == 1
+    none = {**system, "healthy": 0, "sats": [s for s in _card_sats() if not s["ok"]], "total": 5}
+    assert "0 of 5 healthy and in place" in home._row(none)
     teaser = html[html.index("sys-teaser"):]
     assert "clamp" not in teaser[:teaser.index(">")]
     css = Path("ui/theme.css").read_text()

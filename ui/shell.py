@@ -364,6 +364,7 @@ def _pick_system(widget):
     """A system chosen in the bar or in the phone's menu: its pages open, on the page last read for a system.
     Clicking the chosen system again keeps it."""
     system = st.session_state[widget]
+    st.session_state["menu_picks"] = st.session_state.get("menu_picks", 0) + 1   # draws the phone's menu afresh (_nav)
     if system is None:
         return
     if st.session_state["scope"] not in systems.SYSTEMS[system]:
@@ -449,16 +450,19 @@ def _nav(current, names, on_system, filtered, comparing):
         st.session_state["nav_system"] = st.session_state["nav_system_menu"] = system if on_system else None
         st.segmented_control("Choose a constellation", list(systems.SYSTEMS), key="nav_system", label_visibility="collapsed",
                              on_change=_pick_system, args=("nav_system",))
-        with st.container(key="system_menu"), st.popover(system if on_system else "Choose a constellation",
-                                                         help="Choose the constellation"):   # the phone's menu
-            st.segmented_control("Constellation menu", list(systems.SYSTEMS), key="nav_system_menu",
-                                 label_visibility="collapsed", on_change=_pick_system, args=("nav_system_menu",))
+        with st.container(key="system_menu"):   # the phone's menu
+            # Streamlit cannot close a popover from here: one at a new place among its neighbours is drawn anew, closed
+            if st.session_state.get("menu_picks", 0) % 2:
+                st.empty()
+            with st.popover(system if on_system else "Choose a constellation", help="Choose the constellation"):
+                st.segmented_control("Constellation menu", list(systems.SYSTEMS), key="nav_system_menu",
+                                     label_visibility="collapsed", on_change=_pick_system, args=("nav_system_menu",))
     with st.container(key="subnav"), st.container(key="subnav_in"):
         st.session_state["nav_page"] = current.title if on_system else None
         st.segmented_control(f"{system} pages", SYSTEM_PAGES, key="nav_page", label_visibility="collapsed",
                              on_change=_pick_page, args=("nav_page",))
         parts = systems.SYSTEMS[system]
-        if on_system and len(parts) > 1 and not comparing:
+        if on_system and len(parts) > 1 and not comparing and current.title not in SCOPE_ONLY:
             st.session_state["nav_part"] = st.session_state["scope"]
             st.segmented_control(f"Part of {system}", parts, key="nav_part", format_func=systems.part_name,
                                  label_visibility="collapsed", on_change=_pick_part, args=("nav_part",))
@@ -471,6 +475,7 @@ def _nav(current, names, on_system, filtered, comparing):
                 st.segmented_control("Constellations", CONSTELLATIONS, selection_mode="multi",
                                      key="_compare_constellations", label_visibility="collapsed", on_change=_keep,
                                      args=("compare_constellations", "_compare_constellations"))
-            time_range.control(names, st.session_state["params"])   # after the gear: its bounds read this run's thresholds
+            # after the gear: its bounds read this run's thresholds. No answer on Overview follows the range, so no button there
+            time_range.control(names, st.session_state["params"], button=current.title != "Overview")
     if st.session_state["page"] != current.title:
         st.switch_page(next(p for p in pages() if p.title == st.session_state["page"]))

@@ -317,7 +317,7 @@ def page(name, result, measured, verdict, funnel_html="", notices=None, notice_p
 
 def evidence(name, result):
     """A medium-orbit Overview's evidence, each in its section: orbit record age (closed), each satellite against its
-    limits (open). The signals tracked are on each tile."""
+    limits (closed: its line gives the result). The signals tracked are on each tile."""
     orbit_age.show(name, result)
     planes = by_plane(result["rows"])
     in_order = [row for members in planes.values() for row in members]
@@ -325,5 +325,5 @@ def evidence(name, result):
     reveal.section("meo_should_be", "Every satellite against its limits",
                    f"{reveal.count(len(in_order), 'satellite')} · "
                    + (f"{outside} outside a limit: {', '.join(which)}" if outside else "all within limits"),
-                   _should_be_table(name, in_order) + f'<ul class="small meanings">{_sources(name)}</ul>', open=True)
+                   _should_be_table(name, in_order) + f'<ul class="small meanings">{_sources(name)}</ul>')
 

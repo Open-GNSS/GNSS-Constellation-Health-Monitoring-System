@@ -47,7 +47,7 @@ def test_a_cards_states_ring_its_score_and_are_counted_in_words_beside_each_mark
     assert ring.startswith("var(--ok) 0.0deg") and "var(--warn)" in ring
     # the same counts in words, each beside its mark, so colour is never the only sign; none a link in the head.
     # The parts are the bar's (18 Dec): a set-aside satellite is in its operating status's part, named as a reason
-    assert re.search(r'<span><i class="ok"></i>\d+ (in service, )?healthy and in place</span>', head)
+    assert re.search(r'<span><i class="ok"></i>\d+ of \d+ (in service, )?healthy and in place</span>', head)
     assert re.search(r'<span><i class="warn"></i>\d+ (in service, )?not counted healthy: [^<]*\d set aside', head)
     assert 'class="bad"' not in head and "how-link" not in head
     # opened, each state's words open their own explanation in "Need help reading this page?"
@@ -407,7 +407,7 @@ def test_a_constellations_own_page_declares_the_three_measures_and_each_tile_car
 
         strip = next(body for body in bodies if 'class="ovh"' in body)   # the header declares the measures in its sum
         assert re.search(r"Orbit kept \d+% of its", strip) and re.search(r"Station held \d+% of its", strip)
-        assert "says healthy: not read" in strip   # no broadcast check in tests
+        assert "broadcasts healthy: not read" in strip   # no broadcast check in tests
         page = "".join(bodies)
         counted = int(HEADLINE.search(strip).group(1).split(" of ")[1])
         if name == "NavIC":   # Galileo opens on its planes, without tiles
@@ -732,11 +732,11 @@ def test_a_satellite_not_counted_healthy_is_counted_under_the_first_reason_that_
     assert home._reason(sat(score=None, broadcast=None, status=None))[1] == "no score"
 
     # the face: one amber mark, its reasons after it in words, largest first (18 Dec: one mark, one meaning)
-    system = {"name": "Test", "almanac_read": True, "settling": {},
+    system = {"name": "Test", "almanac_read": True, "settling": {}, "total": 4,
               "sats": [sat(state=palette.SLOT_OFF, parts={**plane, "spacing": 90.0})] * 2 + [sat(broadcast="bad")]
               + [{**sat(), "ok": True}]}
     assert home._counted(system, home._split(system)) == (
-        '<span><i class="ok"></i>1 in service, healthy and in place</span>'
+        '<span><i class="ok"></i>1 of 4 in service, healthy and in place</span>'
         '<span><i class="warn"></i>3 in service, not counted healthy: 2 out of step, 1 flagged unhealthy</span>')
 
 

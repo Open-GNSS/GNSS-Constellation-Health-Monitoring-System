@@ -215,6 +215,12 @@ def _edge_days(f, now):
     return max(0, round(f["edge_days"] - (pd.Timestamp(now).tz_localize(None) - f["as_of"]).total_seconds() / 86400))
 
 
+def _latest(f, edge, now):
+    """The latest date a manoeuvre keeps it inside its deadband; where none is worked out, the day it reaches the edge."""
+    return (pd.Timestamp(f["rows"]["last_chance"]["date"]) if _row_days(f, "last_chance", now) is not None
+            else pd.Timestamp(now).tz_localize(None) + pd.Timedelta(days=edge))
+
+
 def _confirm_words(f):
     """For a satellite kept steadily off the slot in our table: where it is kept and what the table says ('' otherwise)."""
     if not f.get("confirm"):
@@ -354,7 +360,7 @@ def constellation_line(forecasts, now):
     out = [f["name"] for f in worked if not f["confirm"] and abs(f["pos"]) > f["box"]]
     free = [f for f in worked if f["name"] not in out and not f["confirm"]]   # judged against our box
     due = [f for f in worked if f["name"] not in out]                          # burns due, a slot to confirm included
-    edge = sorted((e, f["name"]) for f in free if (e := _edge_days(f, now)) is not None
+    edge = sorted((_latest(f, e, now), f["name"], e) for f in free if (e := _edge_days(f, now)) is not None
                   and ((e <= N.NEAR_DAYS) if f["status"] == "weak" else (_row_days(f, "last_chance", now) or 0) <= N.NEAR_DAYS))
     soon = sorted((d, f["name"]) for f in due if f["status"] == "ok" and (d := _row_days(f, "ideal", now)) is not None
                   and d <= N.NEAR_DAYS)
@@ -363,12 +369,11 @@ def constellation_line(forecasts, now):
         parts.append(f"{_list(out)} {'is' if len(out) == 1 else 'are'} outside the {box} deadband.")
         tone = "warn"
     if edge:
-        # chosen by the latest date to manoeuvre (the edge less the lead), so an edge can fall a little past NEAR_DAYS
-        one = len(edge) == 1
-        parts.append(f"{len(edge)} of {len(worked)} satellites {'needs' if one else 'need'} an east-west manoeuvre within {N.NEAR_DAYS} days "
-                     f"to stay inside the {box} deadband; uncorrected, {'it reaches' if one else 'they reach'} its edge: "
-                     + _list(f"{n} in {e} days" for e, n in edge) + ".")
-        tone = "warn" if edge[0][0] <= N.SOON_DAYS else "accent" if tone == "ok" else tone
+        # chosen by the latest date to manoeuvre, so that date is the one given: the edge itself can fall past NEAR_DAYS
+        parts.append(f"{len(edge)} of {len(worked)} satellites {'needs' if len(edge) == 1 else 'need'} an east-west manoeuvre within "
+                     f"{N.NEAR_DAYS} days to stay inside the {box} deadband: "
+                     + _list(f"{n} by {_day(by)}" for by, n, _ in edge) + ".")
+        tone = "warn" if min(e for *_, e in edge) <= N.SOON_DAYS else "accent" if tone == "ok" else tone
     elif soon:
         parts.append("Next east-west manoeuvres expected: "
                      + _list(f"{n} {_range(f['rows']['ideal']['date'], now)}" for _, n in soon

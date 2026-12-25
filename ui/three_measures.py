@@ -114,7 +114,7 @@ def header(summary, healthy, total, words, meta_html="", official_html="", with_
     part = systems.part_name(summary["name"])   # on one part's page the score names the part, never the whole
     score = summary["score"]
     band = surfaces.band(score) if score is not None else "idle"
-    flag = _chip("says healthy", summary["flagged_healthy"], summary["checked"])
+    flag = _chip("broadcasts healthy", summary["flagged_healthy"], summary["checked"])
     label = f"{part} score" if part else "score"
     words = almanac_status.count_words(summary, words)
     return (f'<div class="ovh"><div class="ovh-score {band}" role="img" aria-label="{escape(label)} '
