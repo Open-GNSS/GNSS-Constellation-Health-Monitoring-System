@@ -86,7 +86,7 @@ SOURCES = (
 )
 RULE_VERSION = "4"
 # How long after it was observed a source's reading may still decide. An older one is kept as an input that lost, and
-# the next rule decides. The daily file is itself up to two days late (56 hours on 25 Dec 2026), so less than three days
+# the next rule decides. The daily file's newest message was 56 hours old on 25 Dec 2026, so less than three days
 # would leave a satellite without a status whenever BKG's live files cannot be read. A source not named here has no
 # limit: a person's exclusion stands until they change it. NANUs have their own (NANU_STALE_DAYS).
 MAX_AGE_HOURS = {BROADCAST_LIVE_SOURCE: 72, BROADCAST_SOURCE: 72}

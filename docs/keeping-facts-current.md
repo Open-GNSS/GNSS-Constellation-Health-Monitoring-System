@@ -6,8 +6,10 @@ built (rule version 4). The rest is the plan.
 ## The problem
 
 On 25 Dec 2026, 06:02 UTC, the operating status of 106 satellites rested on the IGS daily file of 22 Dec. That file is
-merged once a day and came a median of 32 hours after its day ended (at worst 50) over the 30 days before. Newer copies
-of the same messages were on the same server, 15 minutes to an hour old. Three GLONASS satellites were shown as not
+merged once a day. From 16 to 23 Dec our 06:00 UTC run had the file of the day before on 6 of 8 days and the 14:00 run on
+one; the file of 23 Dec had not come 30 hours after its day ended (first commit of each day's file in our archive). Even
+on time, its newest message is 6 hours old at 06:00 and 22 at 22:00. Newer copies of the same messages were on the same
+server, 15 minutes to an hour old. Three GLONASS satellites were shown as not
 usable while they were broadcasting healthy.
 
 ## The rule
@@ -40,8 +42,8 @@ Measured over 25 Nov to 25 Dec 2026, from the files' own times and the archive's
 |---|---|---|---|---|---|---|
 | BKG hourly file (`BRDC00WRD_R`) | each satellite's broadcast health | under 1 h, plus the message's own age | never missing; stopped early on 2 days | NVS-01 (I10) from 23 Dec 22:00 to 25 Dec 02:00, which the real-time file heard | no: the satellite's own word | **decides, new** |
 | BKG real-time file (`BRDC00WRD_S`) | the same | 15 min | never missing; stopped for hours on 14 and 15 Dec | some NavIC satellites | no, same messages | **decides, new** |
-| IGS daily file (`BRDC00IGS_R`) | the same | 32 h after the day, up to 50 | 2 of 30 days not there yet | satellites few stations hear | no, same messages | stands in |
-| DLR daily file (`BRDM00DLR_S`) | the same | 3 h after the day, up to 7 | never missing | QZS-6 since 11 Dec, and satellites few stations hear | no, but other stations | not used: older than the hourly file. Checked the replay |
+| IGS daily file (`BRDC00IGS_R`) | the same | there by our 06:00 run on 6 of 8 days (16 to 23 Dec) | once at 14:00; once not there after 30 h | satellites few stations hear | no, same messages | stands in |
+| DLR daily file (`BRDM00DLR_S`) | the same | last rewritten 3 h after the day, up to 7 (BKG's listing; first arrival not measured) | never missing | QZS-6 since 11 Dec, and satellites few stations hear | no, but other stations | not used: older than the hourly file. Checked the replay |
 | Galileo status page and NAGUs (GSC) | in service or not, and since when | read each run | none, in the 25 runs since 17 Dec | other constellations | no | decides first for Galileo |
 | GPS advisory and NANUs (NAVCEN) | outages and their windows | issued daily | none so far, read since 21 Dec | other constellations | no | decides first for GPS |
 | QZSS site and notices page | outages | a new version every 3 days or so | not measured | other constellations | no | **collected, not used** |
@@ -61,7 +63,7 @@ Measured over 25 Nov to 25 Dec 2026, from the files' own times and the archive's
 ## Replay: 10 to 25 Dec 2026
 
 Both rules over the saved files, at the 46 times the job runs (06:00, 14:00, 22:00 UTC). 22 are real runs. The other 24
-gave today's rule the daily file by 06:00 the next day, earlier than it usually came.
+gave today's rule the daily file by 06:00 the next day, as it usually comes.
 
 | Constellation | Satellites | Age when published, today: median, longest | New rule: median, longest | Status changes, today | New rule | Readings that differ |
 |---|---|---|---|---|---|---|
