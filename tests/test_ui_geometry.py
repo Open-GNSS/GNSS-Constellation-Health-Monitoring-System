@@ -13,7 +13,7 @@ import pytest
 
 from analysis.dop_calculations import parse_tle_data
 from analysis.raan_analysis import analyze_raan_spacing
-from analysis import score_rules
+from analysis import history_run, score_rules
 from config.config import (BEIDOU3_SATS, BEIDOU3_SERVICE_REQUIREMENTS, CHINA_KEY_POINTS, GEO_NOMINAL_ALTITUDE,
                            NAVIK_SERVICE_REQUIREMENTS, QZSS_SERVICE_REQUIREMENTS, R_EARTH)
 from data.orbit_history import load_orbit_history
@@ -301,10 +301,14 @@ def test_central_longitude_is_weekly_and_sits_at_the_slot_for_a_geostationary_sa
     assert all(slot[0] - 2 <= lon <= slot[1] + 2 for lon in table["central_lon"])
 
 
-def test_heights_are_above_the_equator():
+def test_heights_are_above_the_equator(monkeypatch):
     """25 Dec: every altitude read 7.1 km high, from the mean radius (6371 km) under a nominal height above the equator."""
     assert R_EARTH == 6378.137
     assert R_EARTH + GEO_NOMINAL_ALTITUDE == pytest.approx(42164.0, abs=0.5)   # the geosynchronous orbit's radius
+    monkeypatch.setattr(history_run, "load_orbit_history", lambda constellation: {})
+    rows = [{"EPOCH": f"2026-12-2{day}T00:00:00", "INCLINATION": 0.1, "MEAN_MOTION": 1.0027, "SEMIMAJOR_AXIS": 42164.137} for day in (1, 2)]
+    [read] = history_run.load_orbit_history_as_dataframes("QZSS", {"A": 1}, {1: rows})
+    assert read["altitude_km"].tolist() == pytest.approx([35786.0, 35786.0])
 
 
 def test_targets_come_from_config_and_the_thresholds():

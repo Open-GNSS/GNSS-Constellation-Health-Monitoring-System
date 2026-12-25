@@ -96,7 +96,11 @@ def test_override_wins_and_both_block_figures_are_named():
 
 
 def test_a_corrected_launch_date_is_not_credited_to_the_igs_file():
-    sources = {svn: evidence(row)["inputs"]["launch"]["source"] for svn, row in rows(golden_inputs(REGISTRY_DIR)).items() if svn in ("I004", "I005")}
+    data = golden_inputs(REGISTRY_DIR)
+    data["satcat_rows"] = [{"NORAD_CAT_ID": "40547", "LAUNCH_DATE": "2015-03-28"}]
+    built = rows(data)
+    sources = {svn: evidence(built[svn])["inputs"]["launch"]["source"] for svn in ("I004", "I005")}
+    assert built["I004"]["value"] == "high"   # past its 10-year design life; "no data" while its date disagreed with SATCAT
     assert sources["I004"].startswith("registry/launch_corrections.csv") and "2015-03-08" in sources["I004"]
     assert sources["I005"] == "IGS satellite metadata file via registry/satellites.csv"
 

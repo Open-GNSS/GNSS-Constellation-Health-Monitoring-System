@@ -59,7 +59,7 @@ def test_a_corrected_launch_date_survives_the_weekly_build(monkeypatch):
 
 def test_irnss_1d_carries_its_corrected_launch_date():
     row = next(row for row in read_table(REGISTRY_SATELLITES_FILE) if row["svn"] == "I004")
-    assert launch_date(row["note"]) == date(2015, 3, 28) and launch_name(row["note"]) == "IRNSS-1D"
+    assert row["note"] == "Launched 2015-03-28 (IGS file: 2015-03-08); IRNSS-1D"
     assert all(kept["source"] and kept["source_link"].startswith("https://") for kept in read_table("launch_corrections.csv"))
 
 

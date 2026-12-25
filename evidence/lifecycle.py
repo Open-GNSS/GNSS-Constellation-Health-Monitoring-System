@@ -97,8 +97,9 @@ def registry_events(satellite, periods, catalogue_row):
     if launched := launch_date(satellite.get("note", "")):
         kept, says, source = "IGS file", "The launch date the IGS satellite metadata file gives.", IGS
         if igs_date := launch_corrected_from(satellite["note"]):
-            fix = next(row for row in read_table(REGISTRY_LAUNCH_CORRECTIONS_FILE) if row["svn"] == satellite["svn"])
-            kept, source = fix["evidence"], {"name": fix["source"], "link": fix["source_link"]}
+            for fix in read_table(REGISTRY_LAUNCH_CORRECTIONS_FILE):
+                if fix["svn"] == satellite["svn"]:
+                    kept, source = fix["evidence"], {"name": fix["source"], "link": fix["source_link"]}
             says = f"Corrected by hand: the IGS satellite metadata file gives {igs_date}."
         events.append(_made("launch", "Launch", f"{launched.isoformat()}T00:00:00Z", "on", kept, says, source))
     periods = sorted(periods, key=lambda row: row["valid_from"])
