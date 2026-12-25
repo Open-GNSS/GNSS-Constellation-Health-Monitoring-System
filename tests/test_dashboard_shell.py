@@ -92,7 +92,7 @@ def test_a_footer_names_the_licences_and_whose_data_it_is():
     footers = [body for body in htmls(run()) if 'class="footer' in body]
 
     assert len(footers) == 1
-    for words in ("Apache-2.0", "CC BY 4.0", "CelesTrak", "Space-Track", "IGS", "GCAT", "Natural Earth"):
+    for words in ("Apache-2.0", "CC BY 4.0", "CelesTrak", "Space-Track", "IGS", "GCAT", "CODE", "Natural Earth"):
         assert words in footers[0]
 
 

@@ -32,7 +32,7 @@ def page():
     keys = {constellation: reveal.anchor(f"mm_ids_{constellation}") for constellation, _, _ in groups}
     surfaces.show(surfaces.group_head(
         "Every spacecraft under every name",
-        "drag to move, pinch or Ctrl and scroll to zoom, tap a card for its signal IDs over time"))
+        "drag to move, pinch to zoom (Ctrl and scroll with a mouse), tap a card for its signal IDs over time"))
     # the map's Constellation and Country filters also show and hide the sections under it
     master_map_canvas(tables, None, records, sections={name: f"st-key-rv_{key}" for name, key in keys.items()})
     surfaces.show(surfaces.group_head(TITLE, "")

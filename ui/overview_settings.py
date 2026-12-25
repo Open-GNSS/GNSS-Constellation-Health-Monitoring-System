@@ -2,7 +2,7 @@
 
 Each part is named on the page by its technical term (ui/measures.py COLUMNS defines each in the shared tooltip).
 """
-from ui.risk_rules_settings import ALL as RULES_ALL, LINK as RULES_LINK, SCORE_WHY
+from ui.risk_rules_settings import ALL as RULES_ALL, CHANCE, LOSS_SAYS, LINK as RULES_LINK, SCORE_WHY
 
 # A score part's label (analysis/score_rules.py SCORE_PARTS, ui/meo_overview.py LABELS) to its technical term.
 PART_TERMS = {
@@ -53,6 +53,7 @@ SIGNALS_NO_DATA_WORD = "no data"
 # never lowers a score: an old satellite that others cover for costs the user nothing (the founder, 20 Dec). No data
 # has no chance here on purpose: the score then is health alone and the card says what is missing.
 RISK_CHANCE = {"Low risk": 0.0, "Moderate risk": 0.1, "High risk": 0.3}
+RISK_CHANCE_SAYS = CHANCE.format(low=RISK_CHANCE["Low risk"], moderate=RISK_CHANCE["Moderate risk"], high=RISK_CHANCE["High risk"])
 # The Risk card uses the engine's risk words at every level (founder, 21 Dec: one set of words, or it confuses). A
 # satellite row's sentence says how much of its design life it has used: with no rule raised, this in place of the
 # engine's "No risk rule is raised for …". Only the words shown change: the engine's stored values, rule ids and rule
@@ -88,7 +89,7 @@ DEPENDABILITY_MEANS = ("How far the service can count on this satellite", [
     ("", "Dependability", "100 × (1 − chance × loss); 0 for one its operator marks not usable or retired"),
     ("", "Chance", f"that it stops, our setting: {RISK_CHANCE['Low risk']:g} under 80% of its design life, "
                    f"{RISK_CHANCE['Moderate risk']:g} from 80%, {RISK_CHANCE['High risk']:g} past it"),
-    ("", "Loss", "the share of place and time with a position that goes if it alone stops, worked out daily")], "")
+    ("", "Loss", LOSS_SAYS + ", worked out daily")], "")
 NOT_USABLE_SENTENCE = "Its operator marks it not usable."
 NOT_USABLE_NOTICE_FACE = "Its operator marks it not usable: {notice}."
 NOTICE_FROM = "{number}, from {day}"

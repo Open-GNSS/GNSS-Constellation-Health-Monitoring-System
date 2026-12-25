@@ -26,7 +26,7 @@ def history_words(history, has_orbit_history):
     where = (
         "orbit history and CelesTrak"
         if has_orbit_history
-        else "CelesTrak since this server started, no orbit history"
+        else "CelesTrak's newest records only; the longer history could not be read"
     )
     per_satellite = history.groupby("satellite")["EPOCH"]
     if per_satellite.size().max() < 2:

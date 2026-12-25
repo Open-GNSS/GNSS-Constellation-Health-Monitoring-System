@@ -53,8 +53,9 @@ FOOTER_HTML = (
     '<div class="footer small" tabindex="0">'
     'Code <a href="https://www.apache.org/licenses/LICENSE-2.0" target="_blank" rel="noopener noreferrer">Apache-2.0</a> · '
     'Our data <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a> · '
-    'Orbits from CelesTrak and Space-Track · Navigation messages from the IGS, via BKG · '
-    'Catalogue from GCAT (J. McDowell, planet4589.org/space/gcat) · Land from Natural Earth'
+    'With data from CelesTrak, Space-Track, the IGS via BKG, CODE, '
+    '<a href="https://planet4589.org/space/gcat/" target="_blank" rel="noopener noreferrer">GCAT (J. McDowell)</a> '
+    'and Natural Earth'
     '</div>'
 )
 

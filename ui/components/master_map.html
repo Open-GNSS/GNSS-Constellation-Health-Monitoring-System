@@ -106,6 +106,7 @@ __TIP__
 const DATA = JSON.parse(document.getElementById("map-data").textContent);
 const RECS = DATA.records;
 const HAS_CARD_FOCUS = !!DATA.focus;
+const dated = it => it.checked && it.checked !== "not recorded";   // no date is left out, not said on every card
 const $ = id => document.getElementById(id);
 const esc = v => String(v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
@@ -159,7 +160,7 @@ function layout(r) {
     dots.push({ y: y - 3.5, tone: STATUS[it.status] || C.idle });
     add(fit(it.value, F.value, TEXT_W), F.value, warn ? C.warn : C.ink, 1, x, 15);
     if (it.remark) wrap(it.remark, F.note, TEXT_W).forEach(t => add(t, F.note, warn ? C.warn : C.muted, 1, x, 12.5));
-    wrap(`from ${it.issuer} · last checked: ${it.checked}`, F.small, TEXT_W).forEach(t => add(t, F.small, C.muted, 2, x, 12));
+    wrap(`from ${it.issuer}${dated(it) ? ` · last checked: ${it.checked}` : ""}`, F.small, TEXT_W).forEach(t => add(t, F.small, C.muted, 2, x, 12));
     rows.push({ top, bottom: y + 4, it });
   });
   if (r.disagreement) { y += 12; wrap(r.disagreement, F.note, W - 2 * PAD).forEach(t => add(t, F.note, C.warn, 1, PAD, 12.5)); }
@@ -273,12 +274,13 @@ function draw() {
   const a0 = 1 - ramp(k, .5, .62), a1 = ramp(k, .56, .72), a2 = ramp(k, 1.25, 1.6);   // chip out, card in, then who and when
   const x0 = -view.x / k, y0 = -view.y / k, x1 = x0 + width / dpr / k, y1 = y0 + height / dpr / k;
   const size = 14 / k;   // field names stay 14px on screen at any zoom
-  ctx.globalAlpha = 1; ctx.fillStyle = C.muted; ctx.font = `600 ${size}px ${SANS}`; ctx.textAlign = "center";
-  fields.forEach(f => ctx.fillText(f.name, f.labelX, f.top - size * .9));
-  ctx.textAlign = "left";
   const order = RECS.filter(r => state.get(r.svn) === "dim").concat(RECS.filter(r => state.get(r.svn) !== "dim"));   // matches on top
   order.forEach(r => { const p = spot.get(r.svn); if (p.x < x1 && p.x + W > x0 && p.y < y1 && p.y + p.h > y0) drawCard(r, a0, a1, a2); });
-  ctx.globalAlpha = 1;
+  // over the cards, edged in the map's own colour: on a phone a name is taller than the gap it stands in
+  ctx.globalAlpha = 1; ctx.fillStyle = C.ink; ctx.strokeStyle = C.well; ctx.lineWidth = size * .35; ctx.lineJoin = "round";
+  ctx.font = `600 ${size}px ${SANS}`; ctx.textAlign = "center";
+  fields.forEach(f => { const y = f.top - size * .9; ctx.strokeText(f.name, f.labelX, y); ctx.fillText(f.name, f.labelX, y); });
+  ctx.textAlign = "left";
 }
 const paint = () => { if (!queued) queued = requestAnimationFrame(draw); };
 function resize() {
@@ -408,7 +410,7 @@ canvas.addEventListener("wheel", e => {
 
 /* ---------- keyboard and screen readers: one hidden button per card, in registry order ---------- */
 $("cards").innerHTML = RECS.map(r => `<div role="listitem"><button type="button" data-svn="${esc(r.svn)}">${esc(r.svn + ", " + r.name + ". " + (r.sighting ? r.sighting + ". " : "")
-  + r.identifiers.map(it => `${it.scheme}: ${it.value}${it.remark ? " (" + it.remark + ")" : ""}, from ${it.issuer}, last checked ${it.checked}`
+  + r.identifiers.map(it => `${it.scheme}: ${it.value}${it.remark ? " (" + it.remark + ")" : ""}, from ${it.issuer}${dated(it) ? `, last checked ${it.checked}` : ""}`
     + it.sources.map(s => `, ${s.source} ${s.note || "holds the same"}`).join("")).join(". ")
   + (r.disagreement ? ". " + r.disagreement : ""))}</button></div>`).join("");
 const buttons = new Map([...$("cards").querySelectorAll("button")].map(el => [el.dataset.svn, el]));

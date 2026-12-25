@@ -990,18 +990,15 @@ table.grid .nt { margin-top: 2px; color: var(--idle-ink); font-size: var(--fs-sm
 .ic.ok { color: var(--ok-ink); } .ic.warn { color: var(--warn-ink); } .ic.bad { color: var(--bad-ink); }
 .ic.idle { color: var(--idle-ink); } .ic.accent { color: var(--accent-ink); }
 
-/* ---- notices inbox (ui/notices.py): a bell in a rounded square, floating at the top right, a count on it while anything is unread ---- */
-/* The bell is drawn after the page, so its strip is moved to the top of the page (order) and held there on scroll
-   (sticky, in the page's own scroll box): a zero-height strip over the top bar (its -16px undoes the page's gap), the
+/* ---- notices inbox (ui/notices.py): a bell in a rounded square, in the top bar, a count on it while anything is unread ---- */
+/* The bell is drawn after the page, so its strip is moved to the top of the page (order). It scrolls away with the bar:
+   held in view it lay over the cards (25 Dec). A zero-height strip over the top bar (its -16px undoes the page's gap), the
    bell at the bar's inner right edge, level with the bar's first row. Only that row keeps room for the bell, so the
    filters strip and its line run the bar's full width. --bell: the bell's size; 48px (42px on phones): from the top of
    the bell's strip to the middle of the bar's button row, measured against the gear (17 Nov 2026). */
 :root { --bell: 36px; }   /* the size of the bar's other round controls (40px on phones, below) */
 [data-testid="stMainBlockContainer"] > div > [data-testid="stVerticalBlock"] > :has(.st-key-notices) {
   order: -1; position: relative; z-index: 100; height: 0; margin-bottom: -16px; }
-/* with anything unread the bell stays in view while the page scrolls; with nothing unread it keeps its place in the bar */
-[data-testid="stMainBlockContainer"] > div > [data-testid="stVerticalBlock"] > :has(.st-key-notices):has(.nt-count) {
-  position: sticky; top: 22px; }
 .st-key-notices { position: absolute; top: calc(48px - var(--bell) / 2); right: 17px; width: auto !important; gap: 0; }
 .st-key-notices > div { width: auto !important; }
 /* a rounded square, not a circle: the same size as refresh, the gear and the key, but an inbox, not an action */
@@ -1040,7 +1037,6 @@ table.grid .nt { margin-top: 2px; color: var(--idle-ink); font-size: var(--fs-sm
 }
 @media (max-width: 639.98px) {   /* phones: smaller page (16px) and bar (11px) paddings, controls 40px for a finger */
   :root { --bell: 40px; }
-  [data-testid="stMainBlockContainer"] > div > [data-testid="stVerticalBlock"] > :has(.st-key-notices) { top: 16px; }
   .st-key-notices { top: calc(42px - var(--bell) / 2); right: 13px; }
   .st-key-bar_buttons { margin-right: calc(var(--bell) + 12px); }
   [class*="st-key-ntread_"] button { width: 40px; height: 40px; }

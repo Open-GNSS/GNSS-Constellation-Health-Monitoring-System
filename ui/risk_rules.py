@@ -5,7 +5,7 @@ from html import escape
 from almanac import risk, settings
 from ui import almanac_risk, almanac_status, calm, satellite_score
 from ui import risk_rules_settings as rs
-from ui.overview_settings import RISK_CHANCE
+from ui.overview_settings import RISK_CHANCE, RISK_CHANCE_SAYS
 
 
 def anchor(rule):
@@ -71,9 +71,7 @@ def _example(reading, loss):
 
 
 def _score(reading, loss):
-    rows = [calm.row(label, said or rs.CHANCE.format(low=RISK_CHANCE["Low risk"], moderate=RISK_CHANCE["Moderate risk"],
-                                                     high=RISK_CHANCE["High risk"]))
-            for label, said in rs.SCORE_ROWS]
+    rows = [calm.row(label, said or RISK_CHANCE_SAYS) for label, said in rs.SCORE_ROWS]
     rows.append(calm.row(rs.EXAMPLE_LABEL, _example(reading, loss)))
     return calm.section(rs.SCORE_TITLE, rows)
 

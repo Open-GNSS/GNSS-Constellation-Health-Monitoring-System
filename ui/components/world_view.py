@@ -48,7 +48,7 @@ def _accuracy_words(row, sat):
     accuracy = row.get("accuracy_m")
     if isinstance(accuracy, (int, float)) and not isinstance(accuracy, bool):
         return f"{accuracy:.1f} m"
-    return "-"
+    return "no data"
 
 
 def _age_words(sat):
@@ -65,7 +65,7 @@ def _age_words(sat):
 
 def _position_words(lat, lon):
     if lat is None or lon is None:
-        return "-"
+        return "no data, no data"   # the page splits it at the comma: latitude, longitude
     return f"{abs(lat):.2f}° {'N' if lat >= 0 else 'S'}, {abs(lon):.2f}° {'E' if lon >= 0 else 'W'}"
 
 

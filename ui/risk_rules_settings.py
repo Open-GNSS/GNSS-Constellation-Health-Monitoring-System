@@ -18,9 +18,10 @@ CHAIN = (("Satellite", "its status, launch date and design life"),
          ("Plane", "its satellites"),
          ("Constellation", "its worst plane"))
 LEVELS = (("S", "Satellite"), ("P", "Plane"), ("C", "Constellation"))
-WORDS_TITLE = "Words, least to most severe"
+WORDS_TITLE = "Words, in the order they count: the later one wins"   # so "No data" outranks "Low risk"
 
 SCORE_TITLE = "A satellite's score"
+LOSS_SAYS = "of the places and times that have a position fix, the share that lose it if this satellite alone stops"
 # what each number says, in the words the Library's glossary takes too (ui/glossary_settings.py)
 SCORE_SAYS, HEALTH_SAYS = "how much working service you can count on", "how much works now"
 DEPENDABILITY_SAYS = "how much of {what} we can expect to keep"
@@ -31,13 +32,14 @@ SCORE_ROWS = (
     ("Health", "today's orbit score, as measured"),
     ("Dependability", "100 × (1 − chance × loss); 0 for one its operator marks not usable or retired: nobody can count on it"),
     ("Chance", None),   # from RISK_CHANCE
-    ("Loss", "the share of place and time with a position that goes if it alone stops, from the daily coverage file"),
+    ("Loss", LOSS_SAYS + ", from the daily coverage file"),
     ("Score", "Health × Dependability ÷ 100; with no data for Dependability, Health alone, and the card says why"),
     ("Why multiply", SCORE_WHY + " An average would give a dead satellite that is brand new 50."),
     ("Silent", "said beside the score and never changes it; a silent satellite never counts as healthy or in use, whatever "
                "its score"),
     ("A constellation's", f"its health, {CONSTELLATION_HEALTH}, times the Dependability of every "
-                          "satellite in use, multiplied together and rounded once"),
+                          "satellite in use, multiplied together and rounded once; a satellite in use with no "
+                          "Dependability data is left out and counted"),
 )
 CHANCE = "{low:g} when Low risk, {moderate:g} when Moderate risk, {high:g} when High risk"
 EXAMPLE = ("NavIC", "IRNSS-1B")   # (constellation, satellite) worked from today's figures
