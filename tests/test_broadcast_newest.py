@@ -304,16 +304,15 @@ def test_a_silent_satellite_is_not_brought_back_by_yesterdays_file_alone(engine)
 
 @pytest.mark.parametrize("refused", [[(HOURLY, TODAY)], [(REALTIME, TODAY)], [(HOURLY, YESTERDAY)], [(REALTIME, YESTERDAY)],
                                      [(HOURLY, TODAY), (REALTIME, TODAY)]])
+@pytest.mark.parametrize("stalled", [False, True])
 @pytest.mark.parametrize("held", ["the last good reading", "a reading that still held it", "none"])
-def test_a_refused_file_does_not_bring_a_silent_satellite_back(engine, refused, held):
+def test_a_refused_file_does_not_bring_a_silent_satellite_back(engine, refused, held, stalled):
     """25 Dec: IRNSS-1F's one message of 24 Dec 01:05 was 32 hours old. With today's hourly file refused, its age was
     taken from the end of yesterday's: it counted as heard, and NavIC's score went from 48 to 56."""
-    if held == "none" and len(refused) == 2:
-        pytest.skip("no file of today and no reading before it: yesterday's files are then the newest there is")
     others = lambda day, hours: hourly("I09", at(day, 0), hours)
     engine.files = {(HOURLY, YESTERDAY): navigation(*others(23, 24), record("I06", at(23, 1, 5), 0)),
                     (REALTIME, YESTERDAY): navigation(*others(23, 24)),
-                    (HOURLY, TODAY): navigation(*others(24, 9)), (REALTIME, TODAY): navigation(*others(24, 9))}
+                    (HOURLY, TODAY): navigation(*others(24, 9)), (REALTIME, TODAY): navigation(*others(24, 1 if stalled else 9))}
     now = datetime(2026, 12, 24, 9, 6, tzinfo=timezone.utc)
     payload = {"day": "2026-12-22", "leap_seconds": 18, "satellites": [
         {"satellite": "IRNSS-1F", "signal_id": "I06", "health": None, "note": data.NOT_IN_FILE},
@@ -327,6 +326,22 @@ def test_a_refused_file_does_not_bring_a_silent_satellite_back(engine, refused, 
         del engine.files[file]
     live._files.clear()
     assert silent(live.read(now, before)[0]) == {"IRNSS-1F": True, "IRNSS-1I": False}
+
+
+@pytest.mark.parametrize("refused", [None, (HOURLY, YESTERDAY), (REALTIME, YESTERDAY), (HOURLY, TODAY), (REALTIME, TODAY)])
+def test_a_satellite_only_the_hourly_file_heard_keeps_its_health_when_the_real_time_file_is_ahead(engine, refused):
+    """Its age runs to the hourly file's own end (21:00), not to the real-time file's (22:00)."""
+    others = lambda day, hours: hourly("I09", at(day, 0), hours)
+    engine.files = {(HOURLY, YESTERDAY): navigation(*others(23, 24), record("I11", at(23, 21, 20), 0),
+                                                record("I11", at(23, 21, 40), 0)),
+                    (REALTIME, YESTERDAY): navigation(*others(23, 24)),
+                    (HOURLY, TODAY): navigation(*others(24, 22)), (REALTIME, TODAY): navigation(*others(24, 23))}
+    now = datetime(2026, 12, 24, 22, 4, tzinfo=timezone.utc)
+    before = live.read(now, (live.NOTHING, now))
+    if refused:
+        del engine.files[refused]
+        live._files.clear()
+    assert live.read(now, before)[0]["statuses"]["I11"]["health"] == 0
 
 
 def test_a_satellite_heard_again_is_not_silent_though_a_file_is_refused(engine):

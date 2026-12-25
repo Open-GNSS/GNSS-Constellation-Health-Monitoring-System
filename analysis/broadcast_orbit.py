@@ -195,22 +195,22 @@ def _says(signal_id, health):
     return int(bool(health))
 
 
-def newest_health(files, now, whole=(), seen=None):
+def newest_health(files, now, whole=(), end=None):
     """({signal ID: {"health", "word", "accuracy_m", "iod", "newest", "file"}}, judged) from several files of the same
     broadcast messages: {file name: read_messages()}.
 
     A satellite's own newest message decides, whichever file carries it. Its file's date never does, so an old record
     in a new file stays old. Two rules keep one odd message from changing a satellite's health:
     - the message before it must say the same (usable or not), so a change shows from its second message on;
-    - it must be from the 24 hours before its constellation's newest message (HEARD_WITHIN), in any file or, by `seen`
-      ({constellation letter: time}), in the last reading: a file that cannot be read now makes no old message new.
+    - it must be from the 24 hours before its constellation's newest message (HEARD_WITHIN), or before `end` where one
+      is given: when today's whole file could not be read, how new its messages are is not known.
     A satellite that was heard, but with no two clear messages in a row that agree, has health None: we heard it, and it
     has not told us its health.
     A message dated after `now` (naive UTC) is a wrong date, and is left out: it would make every other look old.
     judged holds the constellation letters in which a satellite missing from the answer really was not heard: those the
     `whole` files (every station's messages) heard at least every COVERED_EVERY through the 24 hours to `now`. In the
     others a missing satellite only means that a file is thin, late or stopped."""
-    found, ends, whole_heard = {}, dict(seen or {}), {}   # ends: {constellation letter: its newest reference time}
+    found, ends, whole_ends, whole_heard = {}, {}, {}, {}   # ends: {constellation letter: its newest reference time}
     for name, satellites in files.items():
         for signal_id, messages in satellites.items():
             letter, held = signal_id[0], found.setdefault(signal_id, {})
@@ -218,14 +218,18 @@ def newest_health(files, now, whole=(), seen=None):
                 if broadcast_at(at, signal_id, 0) > now + timedelta(seconds=18):   # the leap seconds left out here
                     continue
                 ends[letter] = max(ends.get(letter, at), at)
-                if name in whole and now - HEARD_WITHIN < at < now:
-                    whole_heard.setdefault(letter, {now - HEARD_WITHIN, now}).add(at)
+                if name in whole:
+                    whole_ends[letter] = max(whole_ends.get(letter, at), at)
+                    if now - HEARD_WITHIN < at < now:
+                        whole_heard.setdefault(letter, {now - HEARD_WITHIN, now}).add(at)
                 if at not in held or (message["clear"], message["health"]) > (held[at]["clear"], held[at]["health"]):
                     held[at] = {**message, "file": name}
     out = {}
     for signal_id, messages in found.items():
-        # Late or silent is told by the constellation, never by the clock.
-        recent = sorted((at for at in messages if at > ends[signal_id[0]] - HEARD_WITHIN), reverse=True)
+        # Late or silent is told by the constellation, not by the clock, and by a whole file's own newest message
+        # where there is one: the real-time copy may be hours ahead of it.
+        last = end or whole_ends.get(signal_id[0]) or ends.get(signal_id[0])
+        recent = sorted((at for at in messages if at > last - HEARD_WITHIN), reverse=True)
         clear = [at for at in recent if messages[at]["clear"]]
         if recent:   # heard, whatever its messages say
             out[signal_id] = {**dict.fromkeys(("health", "word", "accuracy_m", "iod", "file")), "newest": recent[0]}
