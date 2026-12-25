@@ -176,15 +176,18 @@ def test_read_gsc_fetches_notices(monkeypatch):
     assert len([u for u in calls if "NAGU_" in u]) == 5
 
 
-def test_read_gsc_http_error_raises():
-    class Bad:
-        def raise_for_status(self):
-            raise requests.HTTPError("500")
+@pytest.mark.parametrize("page_fails", [True, False])
+def test_an_error_answer_is_refused_even_when_its_text_can_be_read(page_fails):
+    def get(url, timeout=None, headers=None):
+        page = url == settings.GSC_STATUS_URL
+        reply = requests.Response()
+        reply.status_code = 500 if page == page_fails else 200
+        number = url.rsplit("_", 1)[-1].replace(".txt", "")
+        reply._content = _page() if page else (FIXTURES / f"nagu-{number}.txt").read_bytes()
+        return reply
 
-        content = b""
-
-    with pytest.raises(script.SourceReadError):
-        script.read_gsc(get=lambda *a, **k: Bad())
+    with pytest.raises(script.SourceReadError, match="500"):
+        script.read_gsc(get=get)
 
 
 def test_a_notice_dates_the_status_but_never_ahead_of_the_read():

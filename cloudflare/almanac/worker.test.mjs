@@ -255,6 +255,48 @@ test("identity replay as a new run skips unchanged rows and changed rows are ref
   assert.match(JSON.stringify(await json(changed)), /different content/);
 });
 
+test("an identity row already held is refused with other content in every section, never skipped as if it were the same", async (t) => {
+  const harness = await createHarness();
+  t.after(() => harness.mf.dispose());
+  await seedIdentity(harness);
+  const changed = {
+    constellations: { name: "Galileo two" }, planes: { orbit_class: "IGSO" }, slots: { longitude_deg: 12 },
+    launches: { launched_on: "2016-05-24T00:00:00Z" }, satellites: { name: "another name" }, identifiers: { value: "E19" },
+    slot_periods: { slot: null }, sources: { origin: "igs" },
+  };   // a block has nothing else to change: its constellation is the case below
+  for (const [section, change] of Object.entries(changed)) {
+    const response = await req(harness, "/v1/write", {
+      method: "POST", token: TOKENS.registry,
+      body: { idempotency_key: `registry:changed-${section}`, run: run(), identity: { [section]: [{ ...commonIdentity[section][0], ...change }] } },
+    });
+    assert.equal(response.status, 422, section);
+    assert.match((await json(response)).problems.join(), /exists with different content/, section);
+  }
+  const moved = await req(harness, "/v1/write", {
+    method: "POST", token: TOKENS.registry,
+    body: { idempotency_key: "registry:changed-block", run: run(), identity: { constellations: [{ id: "G", name: "GPS" }], blocks: [{ id: "GAL-2", constellation: "G" }] } },
+  });
+  assert.equal(moved.status, 422);
+});
+
+test("the published snapshot gives each satellite its numbers and slot of now; only the listed tables are exported", async (t) => {
+  const harness = await createHarness();
+  t.after(() => harness.mf.dispose());
+  await seedIdentity(harness);
+  const give = (key, value, valid_from) => post(harness, TOKENS.registry, { idempotency_key: key, run: run(), identity: {
+    slots: [{ id: "E/2/9", plane: "E/2", name: "9", longitude_deg: null }],
+    identifiers: [{ svn: "E210", scheme: "PRN", value, valid_from }], slot_periods: [{ svn: "E210", slot: "E/2/9", valid_from }] } });
+  assert.equal((await give("registry:planned", "E41", "2099-01-01T00:00:00Z")).status, 422);   // not its number yet
+  assert.equal((await give("registry:learned-late", "E39", "2016-05-01T00:00:00Z")).status, 200);   // an old one, written last
+  const pointer = await json(await req(harness, "/v1/snapshot/latest"));
+  const { satellites } = await json(await req(harness, `/v1/snapshot/${pointer.key}`));
+  assert.deepEqual(satellites.find((row) => row.svn === "E210"), {
+    svn: "E210", constellation: "E", block: "GAL-2", launch: "2016-030", name: "GSAT0210",
+    prn: "E01", norad: "41550", cospar: "2016-030B", slot: "E/2/B05",
+  });
+  assert.equal((await req(harness, "/v1/export/sqlite_master?until=1", { token: TOKENS.export })).status, 404);
+});
+
 test("PRN overlap is refused", async (t) => {
   const h = await createHarness();
   t.after(() => h.mf.dispose());
@@ -662,7 +704,7 @@ test("the schema refuses NULL keys, a stand-in SVN with letters, a block from an
   await assert.rejects(() => run("INSERT INTO slot (id, plane, name, longitude_deg, run_id) VALUES ('G/A/1', 'G/A', '1', 'east', 1)"));
 });
 
-test("the database itself stops two satellites holding one PRN, and a retracted input, even past the API's checks", async (t) => {
+test("the database itself stops two satellites holding one PRN, a decision or input about another satellite, and a retracted input, even past the API's checks", async (t) => {
   const { h, run } = await seededDb();
   t.after(() => h.mf.dispose());
   await run("INSERT INTO satellite_identifier (svn, scheme, value, valid_from, run_id) VALUES ('G063', 'PRN', 'G01', '2020-01-01T00:00:00Z', 1)");
@@ -672,9 +714,14 @@ test("the database itself stops two satellites holding one PRN, and a retracted 
   await run("INSERT INTO prn_check VALUES (NULL)");   // freed on the day the other took it
   assert.equal((await h.db.prepare("SELECT count(*) AS n FROM prn_check").first()).n, 0);
 
+  const decide = (ref, svn, supersedes) => run("INSERT INTO decision (run_id, ref, entity_id, kind, value, valid_from, decided_at, rule, rule_version, supersedes, written_by) VALUES (1, ?, ?, 'operating_status', 'in service', " + T + ", " + T + ", 'r', '1', ?, 'w')", ref, svn, supersedes);
+  await decide("other", "G064", null);
+  await assert.rejects(() => decide("wrong", "G063", 1), /same entity and kind/);
+  await assert.rejects(() => run("INSERT INTO decision_input VALUES (1, 1, 'won', 'why')"), /about the decision's entity and kind/);
+
   await run("INSERT INTO retraction (assertion_id, reason, by, run_id, recorded_at) VALUES (1, 'wrong file', 'github:x', 1, " + T + ")");
   await run("INSERT INTO decision (run_id, ref, entity_id, kind, value, valid_from, decided_at, rule, rule_version, written_by) VALUES (1, 'z', 'G063', 'operating_status', 'in service', " + T + ", " + T + ", 'r', '1', 'w')");
-  await assert.rejects(() => run("INSERT INTO decision_input VALUES (1, 1, 'won', 'why')"), /retracted/);
+  await assert.rejects(() => run("INSERT INTO decision_input VALUES (2, 1, 'won', 'why')"), /retracted/);
 });
 
 const post = (h, token, body) => req(h, "/v1/write", { method: "POST", token, body });
@@ -863,8 +910,8 @@ test("every table refuses UPDATE, DELETE and an INSERT OR REPLACE that would del
     assert.notEqual(before, "[]", `${table} has a row to protect`);
     const columns = (await h.db.prepare(`SELECT name FROM pragma_table_info('${table}')`).all()).results.map((row) => row.name);
     const first = `(SELECT min(rowid) FROM ${table})`;
-    await assert.rejects(() => h.db.exec(`UPDATE ${table} SET ${columns[0]} = ${columns[0]} WHERE rowid = ${first}`), undefined, `${table} UPDATE`);
-    await assert.rejects(() => h.db.exec(`DELETE FROM ${table} WHERE rowid = ${first}`), undefined, `${table} DELETE`);
+    await assert.rejects(() => h.db.exec(`UPDATE ${table} SET ${columns[0]} = ${columns[0]} WHERE rowid = ${first}`), /append-only/, `${table} UPDATE`);
+    await assert.rejects(() => h.db.exec(`DELETE FROM ${table} WHERE rowid = ${first}`), /append-only/, `${table} DELETE`);
     await assert.rejects(() => h.db.exec(`INSERT OR REPLACE INTO ${table} SELECT * FROM ${table} WHERE rowid = ${first}`), undefined, `${table} REPLACE`);
     assert.equal(JSON.stringify((await h.db.prepare(`SELECT * FROM ${table} ORDER BY rowid`).all()).results), before, table);
   }
@@ -1116,6 +1163,8 @@ test("every check the contract lists is refused with its reason (422)", async (t
     [{ inputs: [{ assertion: 999999, role: "won", why: "w" }] }, /no assertion '999999'/],
     [{ inputs: [{ assertion: e201, role: "won", why: "w" }] }, /is not about E210\/operating_status/],
     [{ value: "not usable", inputs: [{ assertion: e210, role: "won", why: "w" }] }, /winner value .{0,2}in service.{0,2} does not match/],
+    [{ value: "unknown", inputs: [{ assertion: e210, role: "won", why: "w" }] }, /unknown decision must not have a winner/],
+    [{ rule: " ", inputs: [{ assertion: e210, role: "won", why: "w" }] }, /rule: must be non-empty/],
   ];
   for (const [i, [patch, problem]] of decisionCases.entries()) {
     const response = await post(h, TOKENS.decider, { idempotency_key: `decider:check:${i}`, run: run(), decisions: [{ ref: "d", entity: "E210",
@@ -1161,6 +1210,11 @@ test("the snapshot carries as_of per engine and never a secret field", async (t)
   const snap = JSON.parse(text);
   assert.match(snap.as_of.status, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/);
   assert.match(snap.as_of.registry, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/);
+  const failed = await post(h, TOKENS.status, { idempotency_key: "status:failed-later", run: { ...run("failed"), finished_at: iso(0) } });
+  assert.equal(failed.status, 200);
+  const later = await (await req(h, "/v1/snapshot/latest")).json();
+  assert.equal(later.version, pointer.version + 1);
+  assert.equal(later.as_of.status, snap.as_of.status, "a failed run read nothing: the time shown stays the last good run's");
   for (const secret of ["idempotency_key", "request_sha256", ...Object.values(TOKENS)]) {
     assert.ok(!text.includes(secret) && !JSON.stringify(pointer).includes(secret), secret);
   }

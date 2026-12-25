@@ -201,6 +201,13 @@ def test_bad_orbits_fail_but_valid_empty_copy_means_no_plane_check(tmp_path):
     path.write_text('{"rows":[{"NORAD_CAT_ID":41550}],"fetched_at":"2026-12-17T00:00:00Z"}')
     with pytest.raises(status_script.SourceReadError):
         job._orbits(path)
+    saved = json.loads((Path(__file__).parent / "fixtures/risk_orbits.json").read_bytes())
+    good, *others = saved["rows"]
+    path.write_text(json.dumps({**saved, "rows": others, "outside_group": [good]}))   # a satellite CelesTrak left out
+    assert good in job._orbits(path)[0]
+    path.write_text(json.dumps({**saved, "rows": [{**good, "ECCENTRICITY": 1.2}]}))
+    with pytest.raises(status_script.SourceReadError, match="eccentricity"):
+        job._orbits(path)
 
 
 def ready_inputs(monkeypatch):

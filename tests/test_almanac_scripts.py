@@ -231,6 +231,17 @@ def test_snapshot_guard_uses_receipt_snapshot_version_not_just_run_id(api, monke
     assert len(api.calls) == 1
 
 
+def test_status_is_decided_on_the_snapshot_another_engines_decisions_made(api, monkeypatch, tmp_path):
+    fake_inputs(monkeypatch)
+    outbox = tmp_path / "status"
+    script.build(outbox)
+    script.send_status(outbox)   # its receipt names snapshot 2
+    client.send(tmp_path / "decider", {"idempotency_key": "decider:risk-run-1", "decisions": [],
+                                       "run": {"job": settings.DECIDER_JOB, "code_version": "x"}}, "test-decider")   # 3
+    script.decide(outbox)
+    assert [version for version, _ in api.exact] == [3]
+
+
 def test_decider_retry_reuses_exact_queued_bytes_and_nothing_is_decided_meanwhile(api, monkeypatch, tmp_path):
     fake_inputs(monkeypatch)
     outbox = tmp_path / "status"

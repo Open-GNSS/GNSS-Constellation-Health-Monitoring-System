@@ -87,7 +87,7 @@ def test_risk_card_matches_fixture_file():
     """After a change that is meant to alter the card: WRITE_FIXTURES=1 pytest tests/test_almanac_risk_card.py, and read
     the diff of the file before committing it."""
     snap = build_snapshot()
-    if os.environ.get("WRITE_FIXTURES"):
+    if os.environ.get("WRITE_FIXTURES") == "1":
         FIXTURE.write_text(json.dumps(snap, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     assert snap == json.loads(FIXTURE.read_text(encoding="utf-8"))
 

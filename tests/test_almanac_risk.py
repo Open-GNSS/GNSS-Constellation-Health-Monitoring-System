@@ -286,6 +286,18 @@ def test_slotless_meo_requires_agreement_and_no_data_is_said_in_plane_evidence()
     assert "fitted plane disagrees" in built["C/2"]["evidence"]
 
 
+@pytest.mark.parametrize("last", [True, False])
+def test_the_newest_orbit_record_places_a_satellite_whatever_the_order(last):
+    data = golden_inputs()
+    norad = next(row["catalogue_no"] for row in data["satellites_rows"] if row["svn"] == "C232")   # has no slot
+    plane = next(entity for entity, row in rows(data).items() if entity.startswith("C/")
+                 and "C232" in evidence(row)["inputs"]["members"])
+    old = [{**row, "EPOCH": "2026-12-10T00:00:00", "RA_OF_ASC_NODE": (float(row["RA_OF_ASC_NODE"]) + 120) % 360}
+           for row in data["orbit_rows"] if str(row["NORAD_CAT_ID"]) == norad]
+    data["orbit_rows"] = data["orbit_rows"] + old if last else old + data["orbit_rows"]
+    assert "C232" in evidence(rows(data)[plane])["inputs"]["members"]
+
+
 def test_outage_is_outside_window_counts_but_still_raises_plane_risk():
     data = plane_data(["2020-01-01", "2023-01-01", "2026-01-01", "2000-01-01"])
     data["snapshot"]["decisions"][-1]["value"] = "not usable"

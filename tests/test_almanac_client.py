@@ -231,14 +231,15 @@ def test_an_answer_cut_off_mid_read_is_retried_not_refused():
     assert result["run_id"] == 2
 
 
-def test_a_receipt_must_name_every_ref_of_the_batch_with_a_real_id_and_a_wrong_one_is_retried(tmp_path):
-    client.enqueue(tmp_path, batch("k", assertions=[{"ref": "a"}]))
-    wrong = [Reply(200, receipt(5, assertions=bad)) for bad in ({"a": None}, {}, {"a": 5, "b": 6})]
-    client.replay(tmp_path, "t", session=Session(*wrong, Reply(200, receipt(5, assertions={"a": 51}))), **NO_WAIT)
-    assert client.receipt_for(tmp_path, "k")["assertions"] == {"a": 51}
-    client.enqueue(tmp_path, batch("j", assertions=[{"ref": "a"}]))
+@pytest.mark.parametrize("section", ["assertions", "decisions"])
+def test_a_receipt_must_name_every_ref_of_the_batch_with_a_real_id_and_a_wrong_one_is_retried(tmp_path, section):
+    client.enqueue(tmp_path, batch("k", **{section: [{"ref": "a"}]}))
+    wrong = [Reply(200, receipt(5, **{section: bad})) for bad in ({"a": None}, {}, {"a": 5, "b": 6})]
+    client.replay(tmp_path, "t", session=Session(*wrong, Reply(200, receipt(5, **{section: {"a": 51}}))), **NO_WAIT)
+    assert client.receipt_for(tmp_path, "k")[section] == {"a": 51}
+    client.enqueue(tmp_path, batch("j", **{section: [{"ref": "a"}]}))
     with pytest.raises(AlmanacUnavailable):   # never a right one: the batch waits for the next run
-        client.replay(tmp_path, "t", session=Session(*[Reply(200, receipt(6, assertions={}))] * 6), **NO_WAIT)
+        client.replay(tmp_path, "t", session=Session(*[Reply(200, receipt(6, **{section: {}}))] * 6), **NO_WAIT)
     assert len(outbox(tmp_path)) == 1
 
 
