@@ -191,17 +191,19 @@ def _measures(key, rows, title="Each satellite against its limits"):
     reveal.section(key, title, summary, surfaces.table([("Satellite", "")] + measures.COLUMNS, rows, head_tips=True), open=True)
 
 
-def _slot_picture(rows, result, name, readings):
+def _slot_picture(rows, result, name, measured):
     """The slots against their satellites, flat or in 3D."""
     switch, legend = st.columns([1, 1], vertical_alignment="center")
     with switch:
         view = shell.segment("slot_view", ["Flat", "3D"], label="View")
     if view == "Flat":   # the 3D view carries its own key under the picture
         confirm = [(palette.IDLE, f"{SLOT_CONFIRM}: kept steadily off the slot in our table; drawn with a ?"),
-                   (palette.BAD, "silent, or not usable, wherever it stands", "ring")]
+                   (palette.BAD, "silent, or not usable, wherever it stands", "ring"),
+                   (palette.IDLE, "no data, wherever it stands", "ring")]
         legend.html(f'<div class="right">{tooltip.legend(slot_legend() + confirm, "Slot legend")}</div>')
     orbit_section.render_belt(rows, view, result["history"],
-                              satellite_score.in_table(result["health"], readings), name)
+                              satellite_score.in_table(result["health"], measured["readings"]), name,
+                              almanac_status.names_in_service(measured["sats"]))
 
 
 def _system_line(name, params):
@@ -313,7 +315,7 @@ def constellation(name, window_days, params):
     surfaces.show(almanac_risk.card_html(name, almanac_snapshot.read_for_page(), measured["readings"]))
     _gaps(name, result, today.date())
     if rows:
-        _slot_picture(rows, result, name, measured["readings"])
+        _slot_picture(rows, result, name, measured)
     _sections(name, result, params)
     signals_view.section(name)
     for kind, names in groups.items():

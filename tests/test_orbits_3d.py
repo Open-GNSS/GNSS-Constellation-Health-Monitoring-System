@@ -1,5 +1,6 @@
 """The 3D orbit view: true orbit planes from the history elements, plain numbers for the page, and a page safe to embed."""
 import json
+from collections import Counter
 from datetime import datetime
 import math
 
@@ -12,14 +13,16 @@ from config.config import BEIDOU3_SATS, GENERATIONS
 from evidence.registry_settings import REGISTRY_CATALOGUE_FILE
 from evidence.registry_tables import generation_satellites
 from reviewed_registry import read_reviewed
-from ui import palette
+from ui import almanac_status, data, palette, satellite_score, scores
+from data import celestrak
 from data.celestrak import as_history_row
 from test_celestrak import IRNSS_1B
-from ui.components.orbit_view import NOT_REACHED, hover_cards, orbit_view_html, orbit_view_payload
-from ui.data import GENERATION
+from ui.components.orbit_view import hover_cards, orbit_view_html, orbit_view_payload, scored_elsewhere
+from ui.data import GENERATION, SATELLITES
 from ui.figures.constellation_3d import BELT_RADIUS
 from ui.figures.fleet import fleet_rows, orbit_words, plane_letters
 from ui.figures.orbits_3d import EARTH_KM, LAND_FILE, ORBIT_POINTS, latest_elements, orbit_points, position_at
+from ui.figures.slot_belt import slot_belt
 from ui.figures.slot_rows import slot_rows
 from ui.pages_data import load_master_map_data
 
@@ -106,25 +109,25 @@ def meo_row(norad):
                            "RA_OF_ASC_NODE": 298.0})
 
 
-def test_the_payload_holds_both_sets_with_plane_and_slot_words(history, reviewed_registry):
+def test_the_payload_holds_both_parts_with_plane_and_slot_words(history, reviewed_registry):
     rows = slot_rows([{"Satellite": "BeiDou-3 G4", "Designated Lon (°)": 140.0},
                       {"Satellite": "BeiDou-3 I1", "Designated Lon (°)": 111.0}])
     fleet = fleet_rows(generation_satellites(*GENERATIONS["BeiDou-3"]),
                        {**load_master_map_data(), "catalogue": read_reviewed(REGISTRY_CATALOGUE_FILE)})
     # CelesTrak lists G4 and M7 (43107); it leaves out the tracked I1 (44204) and M3-S (41315)
     live = {"rows": {43107: [meo_row(43107)], 41315: [meo_row(41315)]}, "listed": {56564, 43107}}
-    payload = orbit_view_payload(rows, history, None, fleet, live)
+    payload = orbit_view_payload(rows, history, None, fleet, live, {"BeiDou-3 G4"}, scored_elsewhere("BeiDou-3"))
     sats = {s["name"]: s for s in payload["satellites"]}
 
-    assert list(sats) == ["BeiDou-3 G4", "BeiDou-3 I1", "Beidou-3 M3-S", "BeiDou-3 M7"]
-    g4, i1, m3s, m7 = sats.values()
+    assert list(sats) == ["BeiDou-3 G4", "BeiDou-3 I1", "BeiDou-3 M7"]   # M3-S is on neither page: not drawn, not counted
+    g4, i1, m7 = sats.values()
     assert g4["tracked"] and g4["service"] and g4["group"] == "GEO" and g4["note"] == ""
     assert i1["tracked"] and not i1["service"] and i1["note"] == "not listed by CelesTrak"   # hidden under In service
     assert m7["orbit"] == "MEO · plane A, slot A-4" and m7["group"] == "Plane A" and len(m7["loop"]) == ORBIT_POINTS
-    assert not m7["tracked"] and m7["service"] and m7["slot"] == "not scored" and m7["score"] is None
+    assert not m7["tracked"] and not m7["service"] and m7["score"] is None   # the page above counts it on the MEO page
+    assert m7["slot"] == m7["state"] == "scored on the MEO page"
     assert m7["note"] == "listed by CelesTrak" and m7["slot_at"] is None
-    assert not m3s["service"] and m3s["group"] == "Plane B" and m3s["note"] == "not listed by CelesTrak"
-    assert payload["notes"] == {"service": "", "all": f"Orbits known for 4 of {len(fleet)}."}
+    assert payload["notes"] == {"service": "", "all": f"Orbits known for 3 of {2 + len(SATELLITES['BeiDou-3 MEO'])}."}
 
 
 def test_two_satellites_with_one_name_keep_their_own_orbit_and_plane():
@@ -132,18 +135,60 @@ def test_two_satellites_with_one_name_keep_their_own_orbit_and_plane():
              {"norad": 61187, "name": "Beidou-3 M28", "group": "Plane A", "orbit": "MEO · plane A"}]
     live = {"rows": {58654: [as_history_row({**IRNSS_1B, "NORAD_CAT_ID": 58654, "MEAN_MOTION": 1.862, "RA_OF_ASC_NODE": 58.0})],
                      61187: [meo_row(61187)]}, "listed": {58654, 61187}}
-    b, a = orbit_view_payload([], None, None, fleet, live)["satellites"]
+    b, a = orbit_view_payload([], None, None, fleet, live, elsewhere={"Beidou-3 M28": "scored on the MEO page"})["satellites"]
 
     assert (b["group"], a["group"]) == ("Plane B", "Plane A") and b["loop"] != a["loop"]
 
 
-def test_before_celestrak_answers_in_service_means_the_tracked_satellites(history):
-    rows = slot_rows([{"Satellite": "BeiDou-3 G4", "Designated Lon (°)": 140.0}])
-    fleet = fleet_rows(GENERATION["BeiDou-3"], load_master_map_data())
-    payload = orbit_view_payload(rows, history, None, fleet, {"rows": {}, "listed": None})
+def test_in_service_shows_exactly_the_satellites_the_page_counts_in_service_on_every_page(real_day):
+    """25 Dec: it showed those CelesTrak lists: on NavIC three silent ones and not a fourth, on BeiDou-3 not IGSO-6 and
+    IGSO-7, both in service. All shows each of the page's satellites once, so its groups add up to the page's own count."""
+    with real_day.at():
+        data.refresh()
+        for name in data.SATELLITES:
+            result, measured = data.load(name), scores.summary(name)
+            rows = ([{"name": s["name"], "slot_lon": None, "actual_lon": None, "note": "", "state": s["state"], "deviation_deg": None}
+                     for s in measured["sats"]])
+            fleet = fleet_rows(GENERATION[name], load_master_map_data())
+            drawn = orbit_view_payload(rows, result["history"], satellite_score.in_table(result["health"], measured["readings"]),
+                                       fleet, celestrak.state, almanac_status.names_in_service(measured["sats"]), scored_elsewhere(name))["satellites"]
+            assert sum(s["service"] for s in drawn) == measured["usable"][0], name
+            says = {s["name"]: measured["readings"][s["name"]]["status"] for s in measured["sats"]}
+            assert not any(s["service"] and says[s["name"]] for s in drawn if s["tracked"]), name   # none silent, not usable or with no data
+            assert all(s["state"] == says[s["name"]] for s in drawn if s["tracked"] and says[s["name"]]), name
+        parts = [scores.summary(part) for part in ("BeiDou-3", "BeiDou-3 MEO")]
+        rows = [{"name": s["name"], "slot_lon": None, "actual_lon": None, "note": "", "state": s["state"], "deviation_deg": None}
+                for s in parts[0]["sats"]]
+        health = satellite_score.in_table(data.load("BeiDou-3")["health"], parts[0]["readings"])
+        groups = Counter(s["group"] for s in orbit_view_payload(
+            rows, None, health, fleet_rows(GENERATION["BeiDou-3"], load_master_map_data()), celestrak.state, (),
+            scored_elsewhere("BeiDou-3"))["satellites"])
+        assert sum(groups.values()) == sum(len(part["sats"]) for part in parts) == 40 and groups["GEO"] + groups["IGSO"] == 10
 
-    assert [(s["name"], s["service"]) for s in payload["satellites"]] == [("BeiDou-3 G4", True)]
-    assert payload["notes"]["service"] == NOT_REACHED
+
+@pytest.mark.parametrize("status, broadcast, group, test, counted", [
+    ("in service", "ok", "GEO", False, True), ("in service", "silent", "GEO", False, False),
+    ("not usable", "bad", "GEO", False, False), ("unknown", "silent", "GEO", False, False), ("unknown", None, "GEO", False, False),
+    ("testing", "ok", "GEO", False, False), ("spare", "ok", "GEO", False, False), ("retired", "ok", "GEO", False, False),
+    ("in service", "ok", "set aside", False, False), ("in service", "ok", "GEO", True, False)])
+def test_every_status_is_in_the_3d_views_in_service_only_when_the_page_counts_it(status, broadcast, group, test, counted):
+    sat = {"name": "S", "operating_status": status, "broadcast": broadcast, "group": group, "test": test}
+    row = {"name": "S", "slot_lon": None, "actual_lon": None, "note": "", "state": palette.SLOT_IN, "deviation_deg": None}
+    drawn, = orbit_view_payload([row], None, None, in_service=almanac_status.names_in_service([sat]))["satellites"]
+    assert drawn["service"] is counted
+
+
+def test_one_with_a_slot_to_confirm_or_no_data_is_said_so_as_in_the_flat_view_and_on_its_card():
+    row = {"name": "NVS-01", "slot_lon": 129.5, "actual_lon": 127.5, "note": "", "state": palette.SLOT_OFF, "deviation_deg": 2.0,
+           "confirm": True}
+    drawn, = orbit_view_payload([row], None, None)["satellites"]
+    assert drawn["state"] == drawn["slot"] == "slot to confirm" and drawn["status"] == "idle"   # not amber "off its slot"
+    health = pd.DataFrame([{"Satellite": "BeiDou-3S IGSO-2S", "Type": "IGSO", "Overall Score": None, "Status": "no data"}])
+    row = {**row, "name": "BeiDou-3S IGSO-2S", "state": palette.SLOT_IN, "confirm": False}
+    drawn, = orbit_view_payload([row], None, health)["satellites"]
+    assert (drawn["state"], drawn["slot"], drawn["status"], drawn["group"]) == ("no data", "no data; in slot", "idle", "IGSO")
+    dot = slot_belt([{**row, "actual_lon": 129.5, "status": "no data"}]).split('class="sbelt-sat"')[1].split("</circle>")[0]
+    assert f'stroke="{palette.IDLE}"' in dot and palette.OK not in dot
 
 
 def test_plane_words_come_from_the_registry():
@@ -192,11 +237,10 @@ def test_an_igso_slot_is_its_daily_figure_eight_centred_on_the_slot():
     assert scene["satellites"][0]["slot_path"] is not None and scene["satellites"][1]["slot_path"] is None
 
 
-def test_when_celestrak_lists_every_satellite_the_switch_is_not_shown_and_the_note_says_so():
+def test_when_the_page_counts_every_satellite_in_service_the_switch_is_not_shown_and_the_note_says_so():
     """25 Dec: "All 32 are in service" stood on Galileo's page beside "its operator marks 5 of 32 not usable": the view
-    knows only that CelesTrak lists them."""
+    then took CelesTrak's listing for it. It is now said only when the page's own count is every one of them."""
     page = orbit_view_html([], None, None)
 
-    assert "All ${SATS.filter(s => s.tracked).length} satellites tracked are listed by CelesTrak" in page   # not those drawn untracked
-    assert "are in service" not in page
+    assert "if (SATS.length && SATS.every(s => s.service))" in page and "All ${SATS.length} satellites are in service" in page
     assert '$("mode").hidden = true' in page and ".seg[hidden] { display: none; }" in page   # a choice that changes nothing

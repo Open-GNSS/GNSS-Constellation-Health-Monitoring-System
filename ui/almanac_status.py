@@ -34,6 +34,11 @@ def counts_in_service(sat):
     return False if status == "not usable" or (status == "unknown" and broadcast in ("silent", "bad")) else None
 
 
+def names_in_service(sats):
+    """The satellites a page counts in service, by counts_in_service: what the 3D view's "In service" shows."""
+    return {sat["name"] for sat in sats if counts_in_service(sat)}
+
+
 def placed(status, where):
     """In step (or in position), as every count of it says: placed there by the orbit check and in service. One the
     operator marks not usable, or with no status, is not, as it is not healthy (21 Dec: Galileo's plane counted E01, not

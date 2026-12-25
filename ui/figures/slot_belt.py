@@ -288,9 +288,11 @@ def _offset(row, x_of, actual_y):
 
 
 def _dot(row, x, actual_y):
-    """A satellite in its slot state's colour; hollow and red when it is silent or not usable, as in the plane view."""
+    """A satellite in its slot state's colour; hollow and red when it is silent or not usable, as in the plane view, and
+    hollow and grey with no data."""
     state = _state(row)
-    paint = (f'fill="{palette.PLATFORM}" stroke="{palette.BAD}" stroke-width="2"' if row.get("status")
+    ring = palette.IDLE if row.get("status") == "no data" else palette.BAD
+    paint = (f'fill="{palette.PLATFORM}" stroke="{ring}" stroke-width="2"' if row.get("status")
              else f'fill="{COLOURS[state]}"')
     mark = (f'<text x="{x:.1f}" y="{actual_y + 3.5:.1f}" fill="{palette.PLATFORM}" font-size="10" font-weight="700" '
             'text-anchor="middle">?</text>') if state == SLOT_CONFIRM else ""

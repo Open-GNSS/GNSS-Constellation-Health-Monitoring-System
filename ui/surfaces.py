@@ -79,9 +79,10 @@ def status_out(status):
 
 
 def statuses_out(health_df):
-    """{satellite: status_out of it} from a health table with a Status column (ui/satellite_score.py in_table)."""
-    return {} if health_df is None or "Status" not in health_df else {
-        str(name): status_out(status) for name, status in zip(health_df["Satellite"], health_df["Status"])}
+    """{satellite: its status, "" when it has none to say} for the pictures of where each one is, "no data" among them,
+    from a health table with a Status column (ui/satellite_score.py in_table)."""
+    return {} if health_df is None or "Status" not in health_df else dict(
+        zip(health_df["Satellite"].astype(str), health_df["Status"]))
 
 
 def score_tone(scored):
