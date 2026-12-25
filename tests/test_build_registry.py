@@ -13,7 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 import build_registry
 from build_registry import build_tables
 from evidence.igs_metadata import sinex_time
-from evidence.registry_tables import read_table, recently_added, tracked_list_in_step
+from evidence.registry_tables import launch_date, launch_name, read_table, recently_added, tracked_list_in_step
 from evidence.registry_settings import (
     REGISTRY_SATELLITE_COLUMNS,
     REGISTRY_SATELLITES_FILE,
@@ -40,6 +40,27 @@ def test_tables_from_sample():
         ["C217", "C62", "2026-03-31T13:20:00Z", "2026-04-21T08:00:00Z", "[PR04], NABU 20260022"],
         ["C217", "C04", "2026-04-21T12:00:00Z", "", "[PR04], NABU 20260022"],
     ]
+
+
+def test_a_corrected_launch_date_survives_the_weekly_build(monkeypatch):
+    """25 Dec: the IGS file has IRNSS-1D launched on 8 March 2015; SATCAT, GCAT and ISRO have 28 March. The weekly build
+    puts the corrected date in, says what the file had, and stops correcting once the file changes its own date."""
+    tables = {**{name: read_table(name) for name in ("constellations.csv",)},
+              "launch_corrections.csv": [{"svn": "C217", "igs_date": "2018-11-01", "launched": "2018-11-21"}]}
+    monkeypatch.setattr(build_registry, "read_table", tables.__getitem__)
+
+    def note(text):
+        return next(row[-1] for row in build_tables(text)[0] if row[0] == "C217")
+
+    assert note(SAMPLE) == "Launched 2018-11-21 (IGS file: 2018-11-01); BEIDOU 3G1"
+    assert launch_date(note(SAMPLE)) == date(2018, 11, 21) and launch_name(note(SAMPLE)) == "BEIDOU 3G1"
+    assert note(SAMPLE.replace("Launched 2018-11-01", "Launched 2018-11-02")) == "Launched 2018-11-02; BEIDOU 3G1"
+
+
+def test_irnss_1d_carries_its_corrected_launch_date():
+    row = next(row for row in read_table(REGISTRY_SATELLITES_FILE) if row["svn"] == "I004")
+    assert row["note"] == "Launched 2015-03-28 (IGS file: 2015-03-08); IRNSS-1D"
+    assert all(kept["source"] and kept["source_link"].startswith("https://") for kept in read_table("launch_corrections.csv"))
 
 
 def test_an_unknown_system_stops_the_build():

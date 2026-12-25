@@ -141,7 +141,7 @@ def test_four_burns_in_three_days_are_a_response():
 def test_a_raise_into_the_graveyard_is_end_of_life():
     plan, period, dsma = sawtooth(131.5, 4)
     last = period * 4.2
-    history = make_history("NVS-01", 131.5, last + 30, plan + [(last, 100.0), (last + 3, 100.0)], drift0=0.0237)
+    history = make_history("NVS-01", 131.5, last + 30, plan + [(last, 105.0), (last + 3, 105.0)], drift0=0.0237)
     t = run(history)
     raises = t[t["delta_a_km"] > 50]
     assert len(raises) == 2
@@ -344,3 +344,10 @@ def test_a_north_south_burn_made_beyond_the_limit_is_left_out_of_the_norm_whiche
     ns = t[t["kind"] == "north-south"].sort_values("when")
     assert len(ns) == 4
     assert ns["burn_class"].iloc[3] == C.UNEXPLAINED
+
+
+def test_a_burn_with_no_inclination_record_is_not_beyond_its_limit():
+    """Not known is not outside: blind review, 25 Dec."""
+    for name, orbit, system, inside, outside in (("IRNSS-1C", "GEO", "NavIC", 5.5, 7.0), ("BeiDou-3 G1", "GEO", "BeiDou-3", 2.9, 3.1)):
+        assert not C._inclination_beyond(name, orbit, float("nan"), system)
+        assert not C._inclination_beyond(name, orbit, inside, system) and C._inclination_beyond(name, orbit, outside, system)

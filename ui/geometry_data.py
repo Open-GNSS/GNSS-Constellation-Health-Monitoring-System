@@ -15,6 +15,7 @@ from analysis.dop_calculations import calculate_dop_for_location
 from analysis.meo_geometry import plane_drift
 from config.meo_nominal import NOMINAL
 from analysis.raan_analysis import circular_mean_deg
+from analysis import score_rules
 from config.config import (BEIDOU3_SERVICE_REQUIREMENTS, DEFAULT_PARAMS, NAVIK_SERVICE_REQUIREMENTS, R_EARTH,
                            QZSS_SERVICE_REQUIREMENTS)
 from ui import geometry_settings as gs
@@ -258,19 +259,15 @@ def central_longitudes(history, names, since):
 def targets(constellation, name, orbit_type, params):
     """What each trend should be for one satellite: {history column: (low, high)}, only where a target is set.
 
-    Tilt: the configured range, else the target plus or minus the satellite's own inclination tolerance, else the
-    constellation's. Height: the configured semi-major axis, less Earth's radius, plus or minus its tolerance.
+    Tilt: score_rules.allowed_inclination, the limit the score uses. Height: the configured semi-major axis, less Earth's
+    radius at the equator, plus or minus its tolerance.
     Drift: within the drift tolerance for its orbit type. Centre: its slot's longitude plus or minus the configured
     tolerance."""
     p = {**DEFAULT_PARAMS, **params}
     req = REQUIREMENTS.get(constellation, {}).get(name, {})
     out = {}
-    target = req.get("inclination", req.get("inclination_target_deg"))
-    if "inclination_target_deg_range" in req:
-        out["INCLINATION"] = tuple(req["inclination_target_deg_range"])
-    elif target is not None:
-        tol = req.get("inclination_tol_deg", p["inclination_tolerance"])
-        out["INCLINATION"] = (target - tol, target + tol)
+    if allowed := score_rules.allowed_inclination(req, p["inclination_tolerance"]):
+        out["INCLINATION"] = allowed
     if "sma_km" in req:
         out["altitude_km"] = (req["sma_km"] - R_EARTH - req["sma_tol_km"], req["sma_km"] - R_EARTH + req["sma_tol_km"])
     drift = p["drift_tolerance_gso"] if orbit_type == "GEO" else gs.DRIFT_TOLERANCE_IGSO
