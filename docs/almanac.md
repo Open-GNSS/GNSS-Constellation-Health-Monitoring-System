@@ -4,7 +4,8 @@ One traceable record of what each source said, what we measured, and what we hol
 Cloudflare D1 database `almanac`, behind one Worker, `opengnss-almanac` (`cloudflare/almanac/`), at
 `https://almanac.opengnss.org`. The schema is [`cloudflare/almanac/migrations/0001_core.sql`](../cloudflare/almanac/migrations/0001_core.sql);
 read its comments first. Migration [`0002_risk.sql`](../cloudflare/almanac/migrations/0002_risk.sql) adds risk for satellites, planes and constellations;
-[`0003_declared_use.sql`](../cloudflare/almanac/migrations/0003_declared_use.sql) adds what a source declares a satellite is used for.
+[`0003_declared_use.sql`](../cloudflare/almanac/migrations/0003_declared_use.sql) adds what a source declares a satellite is used for;
+[`0004_score.sql`](../cloudflare/almanac/migrations/0004_score.sql) adds the score the dashboard shows.
 
 - **Engines write assertions** (what a source said or we measured). **The decider writes decisions** (what we hold,
   the rule that chose it, and every assertion it used, beat, or was confirmed or contradicted by).
@@ -23,10 +24,11 @@ read its comments first. Migration [`0002_risk.sql`](../cloudflare/almanac/migra
 | Status engine (token `status`) | `.github/workflows/almanac-status.yml`: after each successful RINEX check, and when the clock's watchdog starts it | `operating_status` and `lifecycle_phase` assertions for every tracked satellite, from the sources below | `almanac/status.py`, `scripts/almanac_status.py` |
 | Risk engine (token `risk`) | the same job, after the status decider receipt | projected `risk` assertions for tracked satellites, every registry plane and constellation, including the evidence behind each finding | `almanac/risk.py`, `scripts/almanac_risk.py` |
 | Registry facts (token `registry`) | the same job, last, after risk, and when `registry/` changes on `main` | `declared_use` assertions, one per row of `registry/declared_use.csv`, only when what they say changed. Failing here never stops status or risk, but the job and its report fail | `almanac/facts.py`, `scripts/almanac_facts.py` |
-| Decider (token `decider`) | the same job, after each engine's receipt | a decision per entity and kind when its value or rule changed; risk and registry facts also renew when their evidence changes, and an operating status when the operator's notice behind it (NANU, NAGU number) changes, naming every input's part | `almanac/decider.py` |
+| Scores (token `registry`) | `.github/workflows/almanac-scores.yml`: after each orbit copy, after `almanac-status.yml`, after the coverage map, and when `ui/` or `analysis/` changes on `main`. Every run counts everything again | `score` assertions: a satellite's when anything its pages show of it changed, a constellation's also when an input did, with what each was made from. Together they hold all that `summary()` returns, and Home's next-manoeuvre line. It stores nothing while a status that was read waits to be decided. Its decisions follow in the same run. **No page reads them**: every page counts for itself | `scripts/almanac_scores.py`, counted by `ui/scores.py` |
+| Decider (token `decider`) | the same job, after each engine's receipt | a decision per entity and kind when its value or rule changed; risk, registry facts and scores also renew when their evidence changes, and an operating status when the operator's notice behind it (NANU, NAGU number) changes, naming every input's part | `almanac/decider.py` |
 
-All writers keep their outbox on the branch `almanac` (`outbox/<engine>/`), pushed before and after sending; never
-delete that branch. `almanac-status.yml` reports to the Healthchecks.io check `almanac-write`.
+All writers but the scores keep their outbox on the branch `almanac` (`outbox/<engine>/`), pushed before and after
+sending; never delete that branch. The scores' outbox lasts one run: a score not sent is worked out again by the next run. `almanac-status.yml` reports to the Healthchecks.io check `almanac-write`.
 
 **Sources** (`almanac/settings.py` › `SOURCES`): `registry-left-out` (a person's reviewed exclusion, origin
 `person`), `gsc-status` (the European GNSS Service Centre Galileo constellation status page and its NAGU notices,
@@ -35,7 +37,7 @@ origin `operator`), `gps-nanu` (the US Coast Guard Navigation Center's GPS opera
 hourly and real-time navigation files, origin `operator`), `broadcast-health` (the same flag in the IGS daily
 navigation file, via BKG, for a satellite the live files do not give, origin `operator`), `commissioning` (our orbit check: new and still moving to its slot, or parked under 30 days, origin
 `opengnss`), `catalogue` (no signal ID today and operations ended, from the IGS metadata and GCAT, origin `gcat`), `isro-satellite-list` (ISRO's
-list "Satellites launched so far", origin `operator`: what it says each NavIC satellite is used for, in its own words).
+list "Satellites launched so far", origin `operator`: what it says each NavIC satellite is used for, in its own words), `score-engine` (the dashboard's own count, origin `opengnss`).
 
 **Rules, in written order** (`STATUS_RULES`, `LIFECYCLE_RULES`; version 2 moved the operating-status rules down one for the
 GSC rule; version 3 reads rule 2 for GPS from NAVCEN too; version 4 reads rule 3 from each satellite's newest message;

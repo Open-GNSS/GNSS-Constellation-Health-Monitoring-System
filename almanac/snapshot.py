@@ -293,3 +293,13 @@ def _with_age(result, now=None):
 def current(snapshot, kind):
     """{entity: decision} for one kind, from a snapshot."""
     return {row["entity"]: row for row in (snapshot or {}).get("decisions", []) if row.get("kind") == kind}
+
+
+def besides_scores(snapshot):
+    """What changes in a snapshot when anything but a stored score does: a page's kept count depends on this, never on
+    the version, which moves each time the scores themselves are stored."""
+    snapshot = snapshot or {}
+    registry = [snapshot.get(part) for part in ("constellations", "planes", "slots", "satellites")]   # no decision says a PRN moved
+    return (json.dumps(registry, sort_keys=True),
+            max((row.get("id") or 0 for row in snapshot.get("decisions", []) if row["kind"] != settings.SCORE_KIND), default=0),
+            (snapshot.get("as_of") or {}).get("status"))
