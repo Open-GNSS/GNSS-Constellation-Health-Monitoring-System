@@ -66,7 +66,7 @@ def test_a_kept_count_is_not_used_for_a_newer_status_fitted_orbits_or_coverage_f
     counted, held = [], {"version": 1, "checked": "08:42", "made": "25 Dec"}
     monkeypatch.setattr(scores.home_data, "keys", lambda gap: ("this hour", "these orbits", "this check"))
     monkeypatch.setattr(data, "load", lambda *_: {})
-    monkeypatch.setattr(scores.almanac_snapshot, "read_for_page", lambda: {"snapshot": {"version": held["version"]}})
+    monkeypatch.setattr(scores.almanac_snapshot, "read_for_page", lambda: {"snapshot": {"as_of": {"status": held["version"]}}})
     monkeypatch.setattr(data, "fitted_orbits", lambda: {"checked": held["checked"], "satellites": []})
     monkeypatch.setattr(scores.satellite_score, "published_loss", lambda name: {"made": held["made"]})
     monkeypatch.setattr(system_summary, "summary", lambda *_: counted.append(tuple(held.values())) or {})

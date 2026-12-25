@@ -36,11 +36,11 @@ def decide(assertions_with_ids, current, rule_tables):
     oldest = {source: (datetime.strptime(newest, _TIME) - timedelta(hours=hours)).strftime(_TIME)
               for source, hours in rule_tables.get("max_age_hours", {}).items()}
     out = []
-    for kind in (*settings.RULE_TABLES, *settings.FACT_RULES, settings.RISK_KIND):
+    for kind in (*settings.RULE_TABLES, *settings.FACT_RULES, settings.RISK_KIND, settings.SCORE_KIND):
         if kind not in rule_tables:
             continue
         entities = set(rule_tables["tracked"])
-        if kind == settings.RISK_KIND:
+        if kind in (settings.RISK_KIND, settings.SCORE_KIND):
             entities.update(entity for entity, own_kind in grouped if own_kind == kind)
         if kind in settings.FACT_RULES:   # those a source speaks of, and those it did: a row taken out becomes unknown
             entities = {entity for entity, own_kind in grouped if own_kind == kind} | set(current.get(kind, {}))
@@ -94,7 +94,7 @@ def decide(assertions_with_ids, current, rule_tables):
                 # (only against evidence we hold: a decision read without it is never renewed on this ground)
                 same_notice = previous.get("evidence") is None or _notice(previous["evidence"]) == _notice(evidence)
                 if not earlier and same_notice and (kind in settings.RULE_TABLES or previous.get("evidence") == evidence):
-                    continue   # risk panels and registry facts also renew when only their evidence changes
+                    continue   # risk panels, registry facts and scores also renew when only their evidence changes
             out.append({"ref": f"{svn}/{kind}", "entity": svn, "kind": kind, "value": value,
                         "valid_from": valid_from, "rule": rule, "rule_version": version,
                         "supersedes": previous["id"] if previous else None, "inputs": inputs})

@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -56,6 +57,17 @@ def load_orbit_history(constellation: str) -> dict:
     except Exception as e:
         print(f"Error loading orbit history for {constellation}: {e}")
         return {}
+
+
+def history_timestamp(constellation: str) -> str | None:
+    """When the history file was written: from its first bytes, as the files are tens of MB and a page asks each time."""
+    path = get_data_file_path(constellation, "gp_history")
+    try:
+        with open(path, encoding="utf-8") as file:
+            found = re.search(r'"timestamp":\s*"([^"]+)"', file.read(400))
+    except (OSError, TypeError):
+        return None
+    return found and found.group(1)
 
 
 def orbit_history_metadata(constellation: str) -> dict:
