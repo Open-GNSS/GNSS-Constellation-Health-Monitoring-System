@@ -35,7 +35,7 @@ from skyfield.api import EarthSatellite, load
 from skyfield.framelib import itrs
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from analysis.broadcast_orbit import (FIT, nearest, position, read_glonass, read_navigation,  # noqa: E402
+from analysis.broadcast_orbit import (FIT, NOT_IN_FILE, nearest, position, read_glonass, read_navigation,  # noqa: E402
                                       read_status, seconds_from_toe, system_time, time_corrections)
 from analysis.broadcast_clock import clocks as broadcast_clocks  # noqa: E402
 from analysis.fit_accuracy import errors_km  # noqa: E402
@@ -47,7 +47,6 @@ from evidence.settings import BROADCAST_SOURCES, ORBIT_FIT_MAX_KM, ORBIT_FIT_MIN
 ROOT = Path(__file__).resolve().parent.parent
 SAVED = Path.home() / ".cache" / "gnss-health-monitor" / "broadcast"   # one copy per day, outside the repository
 STEP = timedelta(minutes=15)
-NOT_IN_FILE = "not in the day's broadcast file"   # a row's note; ui/orbit_age.py health_words matches it
 HISTORIES = ("navic", "qzss", "beidou3")
 _UNREACHABLE = set()   # names of the sources that did not answer in this run
 _ts = load.timescale()

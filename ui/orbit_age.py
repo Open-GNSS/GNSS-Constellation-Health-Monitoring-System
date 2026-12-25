@@ -4,6 +4,7 @@ record's age and source)."""
 from datetime import datetime
 from html import escape
 
+from analysis.broadcast_orbit import NOT_IN_FILE
 from data import spacetrack
 from evidence.registry_tables import constellation_names
 from evidence.settings import (
@@ -162,7 +163,7 @@ def health_words(status):
     if health is None and (status or {}).get("silent"):
         return SILENT_WORDS.lower(), "idle"
     if health is None:
-        missing = (status or {}).get("note") == "not in the day's broadcast file"
+        missing = (status or {}).get("note") == NOT_IN_FILE
         return ("not in the IGS broadcast file", "idle") if missing else ("-", "idle")
     if health == 0:
         return "healthy", "ok"

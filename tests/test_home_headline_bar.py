@@ -315,7 +315,7 @@ def test_the_score_share_names_its_set():
     from ui import three_measures
     html = three_measures.score_sum({"name": "NavIC", "score": 70, "usable_part": (4, 4, 1.0),
                                      "score_parts": [("clock", 70.0, 1.0)]})
-    assert "In service, with a navigation message" in html and "4 of 4 satellites" in html
+    assert "In service and not silent" in html and "4 of 4 satellites" in html
 
 
 def test_the_funnel_counts_every_row_of_the_same_satellites():
@@ -359,7 +359,7 @@ def test_grok_review_words_say_one_thing_each():
     assert HEAT_IN_SERVICE[1][None][1] != "no data" and HEAT_IN_SERVICE[1]["unknown"][1] == "no data"
     assert " is unknown" not in Path("ui/components/system_design.py").read_text()
     system = {"name": "NavIC", "score_parts": [("clock", 70.0, 1.0)], "usable": (4, 4), "burn_record": None}
-    assert "with a navigation message: 4 of 4 satellites" in unescape(home._how_scored(system, 0))
+    assert "in service and not silent: 4 of 4 satellites" in unescape(home._how_scored(system, 0))
 
 
 

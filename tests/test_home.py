@@ -654,8 +654,8 @@ def test_score_sum_shows_operator_flagged_usable_share_only_when_flags_were_read
     no_share = {**with_share, "score": 100, "usable": None, "usable_part": None}
 
     html = three_measures.score_sum(with_share)
-    assert "In service, with a navigation message" in html and "27 of 30" in html and "× 0.90" in html
-    assert "In service, with a navigation message" not in three_measures.score_sum(no_share)
+    assert "In service and not silent" in html and "27 of 30" in html and "× 0.90" in html
+    assert "In service and not silent" not in three_measures.score_sum(no_share)
 
 
 def test_a_set_aside_satellite_says_why_it_has_no_burn_record():
@@ -705,7 +705,7 @@ def test_how_scored_names_the_flag_multiplier_only_when_there_is_a_score():
     rates = [("clock", 100.0, .4), ("orbit", 100.0, .35), ("station", 100.0, .25)]
     scored = {"name": "Galileo", "score": 90, "score_parts": rates, "burn_record": None, "usable": (27, 30)}
     unscored = {**scored, "score": None, "score_parts": []}
-    assert "with a navigation message: 27 of 30" in home._how_scored(scored, 0)
+    assert "in service and not silent: 27 of 30" in home._how_scored(scored, 0)
     assert "multiplied" not in home._how_scored(unscored, 1)
 
 

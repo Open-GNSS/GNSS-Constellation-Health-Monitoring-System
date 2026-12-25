@@ -8,7 +8,7 @@ import pandas as pd
 import requests
 import streamlit as st
 
-from analysis.broadcast_orbit import system_time
+from analysis.broadcast_orbit import NOT_IN_FILE, system_time
 from analysis.history_run import assess_constellation
 from analysis.meo_run import assess_meo
 from config.config import BEIDOU3_SATS, GENERATIONS, MEO_SATS, NAVIK_SATS, QZSS_SATS
@@ -82,7 +82,7 @@ def orbit_gap():
     heard_live = {signal_id[0] for signal_id in live}
     carried = heard_live - set(BROADCAST_REALTIME_SKIP)
     satellites = payload.get("satellites", [])
-    heard_daily = {(row.get("signal_id") or " ")[0] for row in satellites if row.get("health") is not None}
+    heard_daily = {(row.get("signal_id") or " ")[0] for row in satellites if row.get("note") != NOT_IN_FILE}
     try:
         recent = (_today() - date.fromisoformat(payload["day"])).days <= DAILY_OLDEST_DAYS
     except (KeyError, TypeError, ValueError):
@@ -90,7 +90,7 @@ def orbit_gap():
     rows, newest, source = [], {}, {}
     for row in satellites:
         row, letter = dict(row), (row.get("signal_id") or " ")[0]
-        in_daily, in_live = row.get("health") is not None, row.get("signal_id") in live
+        in_daily, in_live = row.get("note") != NOT_IN_FILE, row.get("signal_id") in live
         row["silent"] = not in_daily and not in_live and letter in heard_daily and (letter in heard_live or recent)
         if letter in carried and (in_live or not (in_daily and recent)):
             status = live.get(row["signal_id"], {})

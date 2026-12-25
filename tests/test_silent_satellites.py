@@ -64,7 +64,7 @@ def test_a_constellation_with_no_records_in_the_daily_file_has_no_silent_satelli
     def without_navic(payload):
         for row in payload["satellites"]:
             if row["signal_id"][0] == "I":
-                row["health"] = None
+                row.update(health=None, note="not in the day's broadcast file")
     for live in (set(), {"I09"}):
         assert not {signal for signal in _silent(_gap(monkeypatch, live, change=without_navic)) if signal[0] == "I"}
 
@@ -191,3 +191,35 @@ def test_the_daily_job_says_when_a_satellite_was_last_heard(tmp_path):
     assert (rows[1]["last_heard"], rows[1]["watched_from"]) == (None, "2026-10-26")
     assert "last_heard" not in rows[2]
     assert job._row_payload(rows[0])["last_heard"] == "2026-12-10"
+
+
+def test_a_message_whose_health_cannot_be_read_is_no_data_not_silence(monkeypatch):
+    """Whether a file held a satellite is its row's note, not its health flag (gpt-6-astra's review, 25 Dec)."""
+    def unread_health(payload):
+        next(row for row in payload["satellites"] if row["signal_id"] == "I02")["health"] = None
+    rows = _gap(monkeypatch, {"I09"}, change=unread_health)
+    assert not rows["I02"]["silent"] and rows["I02"]["health"] is None and rows["I03"]["silent"]
+
+
+def test_homes_in_service_squares_are_the_ones_the_score_counts():
+    from views import home
+    sats = [_sat(), _sat("not usable", "bad"), _sat("unknown", "silent"), _sat("unknown", "bad"), _sat("unknown", None),
+            _sat("unknown", "silent", group="set aside"), _sat("unknown", "silent", test=True)]
+    sats = [{**sat, "name": f"S{at}", "score": 90.0, "state": "", "ok": False, "parts": {}} for at, sat in enumerate(sats)]
+    whole = {"name": "NavIC", "sats": sats, "burn_record": None, "checked": 7, "in_file": 3, "flagged_healthy": 1,
+             **system_summary._measures(sats, "NavIC")}
+    row = home._heat(whole, 0).split(">in service<", 1)[1].split("says healthy", 1)[0]
+    assert whole["usable"] == (1, 4) and "1 of 4" in row
+    assert row.count("sg-sq ok") == 1 and row.count("sg-sq drop") == 3
+
+
+def test_the_finding_counts_the_satellites_in_either_file_without_naming_one():
+    from ui import findings
+    sats = [{**_sat(), "name": "A"}, {**_sat("unknown", "silent"), "name": "B"}]
+    found, = findings.silent({"name": "NavIC", "sats": sats, "broadcast_source": "BKG real-time copy", "broadcast_day": "2026-12-22"})
+    assert "1 of 2 tracked are in the IGS daily file of 22 Dec or BKG's real-time copy" in found["numbers"]
+
+
+def test_the_score_rule_in_the_library_says_a_silent_satellite_scores_0():
+    from ui import risk_rules_settings
+    assert "silent" in dict(risk_rules_settings.SCORE_ROWS)["Score"]

@@ -13,6 +13,7 @@ import math
 from datetime import datetime, timedelta, timezone
 
 # System letter -> (gravitational constant m^3/s^2, Earth's rotation rad/s, from each system's interface document.
+NOT_IN_FILE = "not in the day's broadcast file"   # the daily check's note on a satellite its file holds no message from
 SYSTEMS = {
     "G": (3.986005e14, 7.2921151467e-5),     # GPS
     "J": (3.986005e14, 7.2921151467e-5),     # QZSS, as GPS

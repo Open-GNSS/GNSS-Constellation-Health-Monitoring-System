@@ -15,7 +15,7 @@ MEASURES = [("orbit", "Orbit kept"), ("station", "Station held"), ("clock", "Clo
 STATION_LINE = {"slot": "in its slot and not drifting", "plane": "in step with its plane"}
 FLAG = {"ok": ("healthy", "ok"), "bad": ("unhealthy", "bad"), "silent": ("silent: no navigation message", "bad"),
         None: ("not read", "idle")}
-USABLE_LABEL = "In service, with a navigation message"
+USABLE_LABEL = "In service and not silent"
 USABLE_COUNT = "{ok} of {judged} satellites"   # the share's own set (ui/almanac_status.py counts_in_service)
 
 

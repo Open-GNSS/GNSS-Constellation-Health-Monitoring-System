@@ -162,8 +162,8 @@ HOW = [
         ("In service", [("Means", "the operator has the satellite in service, by the operating status we hold for it"),
                         ("From", "the health flag the operator broadcasts, our check of a new satellite's first months, the "
                                  "satellite catalogue's retired list, and reasons written in our satellite registry"),
-                        ("In the score", "it scales the measured score by the share in service with a navigation "
-                                         "message, out of those in service, not usable and silent; one with no data, set "
+                        ("In the score", "it scales the measured score by the share in service and not silent, "
+                                         "out of those in service, not usable and silent; one with no data, set "
                                          "aside, still moving to its slot or flown as a test is in neither")], "power"),
         ("Says healthy", [("Means", "the broadcast health flag each satellite sends about itself"),
                           ("From", "BKG's real-time copy of the broadcast messages, read every 20 minutes (the IGS daily file where it has none)"),

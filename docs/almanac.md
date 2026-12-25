@@ -81,8 +81,8 @@ operating status is in service; "x of y" has one denominator everywhere (Home's 
 funnel): every satellite in service, not usable or with no data, how many are silent and how many have no data said
 beside it (testing, spare and retired are outside it); the count
 says how old the status is ("Operating status as of 06:41 UTC", or "Operating status not refreshed; as of …"); each
-satellite's card shows its status, why, and the source. Each constellation's score is scaled by its share in service with
-a navigation message, out of those in service, not usable and silent (`ui/almanac_status.py` `counts_in_service`), said as
+satellite's card shows its status, why, and the source. Each constellation's score is scaled by its share in service
+and not silent, out of those in service, not usable and silent (`ui/almanac_status.py` `counts_in_service`), said as
 "4 of 7 satellites". Outside that share: no data, set aside in a graveyard orbit, still moving to its slot, and flown as a
 test (`evidence/registry_settings.py` `REGISTRY_TEST_BLOCKS`). **Silent** (`ui/data.py` `orbit_gap`) is a tracked satellite
 with no navigation message in the newest IGS daily broadcast file, which held its constellation, nor in BKG's real-time

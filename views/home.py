@@ -121,7 +121,7 @@ def _how_scored(system, index):
     used, mission = len(system["score_parts"]), MISSION.get(system["name"], "global")
     weights = sorted(_weights(system).items(), key=lambda item: -item[1])
     usable = system.get("usable")
-    usable_note = (f" Then multiplied by the share in service with a navigation message: "
+    usable_note = (f" Then multiplied by the share in service and not silent: "
                    f"{three_measures.USABLE_COUNT.format(ok=usable[0], judged=usable[1])}."
                    if used and usable and usable[1] else "")
     return tooltip.tip_html('how this is scored', tooltip.glance(
@@ -195,9 +195,13 @@ def _heat(system, index):
             return aside
         if sat.get("test"):
             return "idle", HEAT_TEST
+        status, fails = sat.get("operating_status"), almanac_status.counts_in_service(sat) is False
+        kind, words = service_said.get(status, ("idle", status))
         if almanac_status.is_silent(sat):
-            return "drop" if almanac_status.counts_in_service(sat) is False else "idle", HEAT_SILENT
-        return service_said.get(sat.get("operating_status"), ("idle", sat.get("operating_status")))
+            words = HEAT_SILENT
+        elif fails and status == "unknown":   # no status, and its own message says unhealthy
+            words = HEAT_SAYS[1]["bad"][1]
+        return "drop" if fails else kind, words
     rows.append(row(in_service, [service(sat) for sat in sats], "usable"))
     says, said = HEAT_SAYS
     rows.append(row(says, [aside if sat["group"] == "set aside" else said[sat.get("broadcast")] for sat in sats], "broadcast"))

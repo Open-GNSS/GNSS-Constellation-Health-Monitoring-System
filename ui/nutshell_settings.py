@@ -25,7 +25,7 @@ LIMITS = ["The weights are our choice, by mission, for the team to confirm.",
 # held over one longitude; "plane": one in a medium orbit, held in step in its plane.
 PASS = {"clock": "its clocks are within limits", "station": "every satellite is at its assigned position",
         "orbit": "every orbit is as designed", "care": "no irregular burns",
-        "usable": "every counted satellite is in service, with a navigation message"}
+        "usable": "every counted satellite is in service and not silent"}
 FAIL = {"slot": {"clock": "{n} of {of} clocks are outside limits",
                  "station": "{n} of {of} satellites are outside their longitude deadband or score "
                             "below 80 of 100 for longitude drift",
