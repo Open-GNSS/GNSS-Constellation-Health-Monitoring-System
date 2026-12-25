@@ -22,7 +22,9 @@ def _measured(**over):
     base = {"name": "NavIC", "score": 75, "healthy": 1, "total": 4, "sats": sats,
             "clock": (2, 2), "station": (2, 3), "orbit": (1, 3), "care": (3, 3),
             "score_parts": [("clock", 100.0, 0.45), ("station", 200 / 3, 0.27), ("orbit", 100 / 3, 0.18), ("care", 100.0, 0.10)]}
-    return {**base, **over}
+    measured = {**base, **over}
+    measured["sats"] = [{"operating_status": "in service", **sat} for sat in measured["sats"]]
+    return measured
 
 
 def test_losses_are_points_of_100_costliest_first():
@@ -37,7 +39,7 @@ def test_title_names_what_passes_and_the_costliest_check():
 
 
 def test_one_more_passing_raises_that_part_only():
-    after = nh.one_more(_measured(), "station")
+    after = nh.one_more(_measured(usable=(3, 3)), "station")
     rates = {k: r for k, r, _ in after["score_parts"]}
     assert rates["station"] == 100.0 and round(rates["orbit"], 1) == 33.3
     assert after["score"] == round(45 + 27 + 18 / 3 + 10)

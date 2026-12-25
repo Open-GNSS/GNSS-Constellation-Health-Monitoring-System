@@ -269,9 +269,8 @@ def test_a_satellite_its_operator_marks_not_usable_is_not_counted_in_step():
     assert "in service" in card   # the tooltip says who is counted and out of how many
     # testing, spare and retired are outside the count, as in the health header (ui/almanac_status.py COUNTED)
     assert "1 of 1" in meo_overview._plane_card("A", members, drift, operating={**operating, "GSAT0210": {"value": "testing"}})
-    # operating status not read: every satellite placed in step counts, as before
-    assert "2 of 2" in meo_overview._plane_card("A", members, drift, operating={"GSAT0210": {"value": None},
-                                                                      "GSAT0211": {"value": None}})
+    # one with no data is in the count, and not in step
+    assert "1 of 2" in meo_overview._plane_card("A", members, drift, operating={**operating, "GSAT0210": {"value": "unknown"}})
 
 
 def test_a_plane_short_only_because_its_operator_marks_one_not_usable_is_amber_and_its_tooltip_says_the_unread_case():

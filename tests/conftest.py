@@ -1,6 +1,7 @@
 """Shared by every test: no test reads or writes the real per-user CelesTrak or Space-Track copy, and none asks
 GitHub for the published orbit-record check, the archive job's orbit copy or its count of Home."""
 import os
+import shutil
 import socket
 import time
 from pathlib import Path
@@ -47,6 +48,12 @@ from evidence import registry_tables
 from reviewed_registry import REVIEWED_REGISTRY, read_reviewed
 from ui import data, home_data, satellite_score, scores, shell, uere_data
 
+# Every satellite in service, and the made-up names of tests/test_nutshell_health.py too.
+MADE_UP = ("HELD", "UNLISTED", "SHARING", "OFF", "UNSPACED", "LATE")
+ALL_IN_SERVICE = {"satellites": [{"svn": name, "name": name} for name in MADE_UP], "decisions": [
+    {"entity": svn, "kind": "operating_status", "value": "in service"}
+    for svn in (*MADE_UP, *(row["svn"] for row in registry_tables.read_table("dashboard_satellites.csv")))]}
+
 
 @pytest.fixture(autouse=True)
 def private_celestrak_copy(request, monkeypatch, tmp_path):
@@ -71,9 +78,12 @@ def private_celestrak_copy(request, monkeypatch, tmp_path):
     uere_data.window.clear()   # nor one kept from another test
     monkeypatch.setattr(home_data, "_snapshot", lambda: {})
     monkeypatch.setattr(satellite_score, "published_loss", lambda name: None)   # no coverage file, unless a test gives one
-    # No test asks the live Almanac: by default it has published nothing; a test that needs a snapshot sets its own.
-    monkeypatch.setattr(almanac_snapshot, "read", lambda *args, **kwargs: {"snapshot": None, "live": True, "error": "tests",
-                                                                           "empty": True, "age_seconds": None})   # Home counts itself, unless a test publishes a copy
+    # No test asks the live Almanac: by default every satellite is in service; a test about another status sets its own.
+    monkeypatch.setattr(almanac_snapshot, "read", lambda *args, **kwargs: {"snapshot": ALL_IN_SERVICE, "live": True, "error": None,
+                                                                           "empty": False, "age_seconds": 60})
+    # What the fixtures above leave out is not asked for before a score is made (tests/test_score_inputs.py puts it back).
+    monkeypatch.setattr(scores, "INPUTS", {words: read for words, read in scores.INPUTS.items()
+                                           if not any(part in words for part in ("orbits", "coverage"))})
     monkeypatch.setattr(celestrak, "fetch_copy", _no_copy)
     monkeypatch.setattr(celestrak, "copy_rows", _no_copy)
     # The tests written before the Home page open on the Overview, as the dashboard then did; tests/test_home.py
@@ -98,14 +108,25 @@ def real_day(private_celestrak_copy, monkeypatch):
     """The dashboard on every file published on one saved day (tests/real_day.py)."""
     day = RealDay()
     monkeypatch.setattr(requests.sessions.Session, "request", lambda *args, **kwargs: day.request(*args, **kwargs))
-    monkeypatch.setattr(celestrak, "state", {"rows": {}, "listed": None, "tried": None, "fetched": None, "ok": True,
-                                             "failing_since": None, "copy_at": None})
     for module in (last_good, almanac_snapshot):   # they time their copies by monotonic(), which a test's clock does not move
         monkeypatch.setattr(module, "monotonic", lambda: time.time())
-    broadcast_live.SAVED.write_bytes(saved("broadcast_live.json"))
     kept = last_good, st.cache_data, st.cache_resource   # nothing kept crosses into this test or out of it
-    for copies in kept:
-        copies.clear()
+
+    def restart():
+        """A dashboard that has read nothing yet, on a machine with no copy but BKG's live files."""
+        monkeypatch.setattr(celestrak, "state", {"rows": {}, "listed": None, "tried": None, "fetched": None, "ok": True,
+                                                 "failing_since": None, "copy_at": None})
+        celestrak.SAVED.unlink(missing_ok=True)
+        monkeypatch.setattr(almanac_snapshot, "_MEMO", {"at": None, "read": None})
+        shutil.rmtree(almanac_snapshot.cache_dir(), ignore_errors=True)
+        for name, empty in (("_held", None), ("_tried", None), ("_files", {})):
+            monkeypatch.setattr(broadcast_live, name, empty)
+        broadcast_live.SAVED.write_bytes(saved("broadcast_live.json"))
+        for copies in kept:
+            copies.clear()
+
+    day.restart = restart
+    restart()
     yield day
     for copies in kept:
         copies.clear()

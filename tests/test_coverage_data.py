@@ -287,7 +287,8 @@ def test_the_multi_constellation_set_names_what_has_no_orbit_data(monkeypatch):
             raise ValueError("no orbit data")
         return {"history": history, "set_aside": ["NAVSTAR 48"]}
 
-    others, missing = cd.others_in_service("NavIC", {"snapshot": None}, load)
+    monkeypatch.setattr(cd.almanac_status, "in_service_names", lambda part, reading: {name for name, _, _ in TLES})
+    others, missing = cd.others_in_service("NavIC", {"snapshot": {}}, load)
     assert sorted(others["GPS"]) == ["NAVSTAR 51", "NAVSTAR 54", "NAVSTAR 56"]   # NAVSTAR 48 is set aside
     assert sorted(missing) == ["GLONASS", "NAVSTAR 57", "NAVSTAR 58"]
 

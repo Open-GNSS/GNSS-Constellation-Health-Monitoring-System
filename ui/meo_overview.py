@@ -112,7 +112,7 @@ def tiles(result, tags=None, calm=False, signals=None, checks=None, operating=No
                                   operating=operating.get(row["name"]), as_of=as_of,
                                   notice=(operating.get(row["name"]) or {}).get("notice") or notices.get(row["name"]),
                                   notice_place=notice_place, scored=scored.get(row["name"])) if calm else \
-            surfaces.tile(*args, age_html=tags.get(row["name"], ""))
+            surfaces.tile(*args, age_html=tags.get(row["name"], ""), scored=scored.get(row["name"]))
         out[row["name"]] = (html, healthy(row), health[row["name"]])
     return out
 
@@ -220,8 +220,7 @@ def _outside(rows):
 def _counts(members, operating=None):
     """(in step, of how many, (outside a limit, which checks)) among one plane's satellites. In step and its
     denominator follow ui/almanac_status.py, as the health header's count does: in step only when in service, out of
-    those in service, not usable or with no status. `operating`: the summary's {satellite: {"value": status}}; with
-    none read, every satellite counts."""
+    those in service, not usable or with no status. `operating`: the summary's {satellite: {"value": status}}."""
     status = {row["name"]: ((operating or {}).get(row["name"]) or {}).get("value") for row in members}
     in_step = sum(almanac_status.placed(status[row["name"]], state_of(row)[0] == palette.SLOT_IN) for row in members)
     return in_step, sum(almanac_status.inside(status[row["name"]]) for row in members), _outside(members)

@@ -31,6 +31,7 @@ class _File:
 
 
 _kept, _guard = {}, threading.Lock()
+_NOTHING = pickle.dumps(None)   # the copy of a file that is not made yet
 
 
 def read(url, every, may_be_missing=False):
@@ -77,3 +78,11 @@ def clear():
     """Forget every copy and every failure: the next read asks GitHub at once."""
     with _guard:
         _kept.clear()
+
+
+def ask_again():
+    """Forget the failures of files with no copy held, and those not made yet: the next read asks GitHub for them at
+    once. Every copy held stays."""
+    with _guard:
+        for url in [url for url, file in _kept.items() if file.copy in (None, _NOTHING)]:
+            del _kept[url]

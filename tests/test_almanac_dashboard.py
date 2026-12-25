@@ -99,13 +99,12 @@ def test_in_service_still_needs_the_other_checks_to_pass(reading, galileo):
     assert system_summary.summary("Galileo", galileo)["healthy"] == 0
 
 
-def test_no_snapshot_keeps_existing_counts_and_never_invents_status(reading, galileo):
+def test_no_snapshot_is_no_data_for_every_satellite_never_a_pass(reading, galileo):
     reading.update(snapshot=None, live=False, error="not reachable", age_seconds=None)
     measured = system_summary.summary("Galileo", galileo)
-    assert (measured["healthy"], measured["total"], measured["unknown"]) == (3, 3, 0)
-    assert measured["healthy"] == sum(meo_overview.healthy(row) for row in galileo["rows"])
-    assert all(sat["operating_status"] is None and sat["lifecycle_phase"] is None for sat in measured["sats"])
-    assert all(sat["operating"] == {"value": None, "why": None, "source": None, "notice": None}
+    assert (measured["healthy"], measured["total"], measured["unknown"], measured["score"]) == (0, 3, 3, None)
+    assert all(sat["operating_status"] == sat["lifecycle_phase"] == "unknown" for sat in measured["sats"])
+    assert all(sat["operating"] == {"value": "unknown", "why": None, "source": None, "notice": None}
                for sat in measured["sats"])
     assert "Operating status not read" in header(measured)
     assert "Operating status not read" in system_summary.whole("Galileo", [measured])["almanac_line"]
@@ -201,10 +200,10 @@ def test_status_words_are_escaped_on_the_card(reading, galileo):
 
 def test_combined_counts_retain_read_failures_beside_other_parts_ages():
     combined = almanac_status.combine([
-        {"unknown": 1, "almanac_read": True, "almanac_line": "Operating status as of 06:41 UTC"},
-        {"unknown": 2, "almanac_read": False, "almanac_line": "Operating status not read"},
+        {"unknown": 1, "almanac_line": "Operating status as of 06:41 UTC"},
+        {"unknown": 2, "almanac_line": "Operating status not read"},
     ])
-    assert not combined["almanac_read"] and combined["unknown"] == 3
+    assert combined["unknown"] == 3
     assert combined["almanac_line"] == "Operating status as of 06:41 UTC · Operating status not read"
 
 

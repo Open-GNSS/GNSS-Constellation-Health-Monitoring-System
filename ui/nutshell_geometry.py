@@ -37,12 +37,11 @@ def read(file):
     return last_good.read(ns.COVERAGE_URL.format(file=file), ns.COVERAGE_READ_EVERY_SECONDS, may_be_missing=True)
 
 
-def newest(name, today):
-    """Today's coverage file, else yesterday's (drawn dated), else the undated file the job wrote before files were
-    named by day. ponytail: the undated read goes once coverage-data holds only dated files (the first 07:20 run)."""
-    for file in (day_file(name, today), day_file(name, today - timedelta(days=1)), file_name(name)):
-        doc = read(file)
-        if isinstance(doc, dict):
+def newest(name, today, usable=lambda doc: True):
+    """The newest coverage file coverage-data keeps that is usable: today's, else yesterday's, else the day before's."""
+    for back in range(ns.COVERAGE_KEPT_DAYS + 1):
+        doc = read(day_file(name, today - timedelta(days=back)))
+        if isinstance(doc, dict) and usable(doc):
             return doc
     return None
 

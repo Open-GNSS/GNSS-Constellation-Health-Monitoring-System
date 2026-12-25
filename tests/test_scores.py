@@ -5,9 +5,7 @@ earlier, on older code, and Overview counted live with the reader's own limits. 
 ui/scores.py summary(), and nothing else may make one."""
 import subprocess
 
-from ui import system_summary
-
-from ui import scores
+from ui import data, scores, system_summary
 
 
 def test_nothing_but_ui_scores_makes_a_score():
@@ -40,9 +38,10 @@ def test_all_measures_passing_with_27_of_30_in_service_scores_90():
     assert measured["score"] == 90 and measured["usable"] == (27, 30)
 
 
-def test_no_operating_status_leaves_score_unchanged_and_no_usable_part_is_reported():
+def test_no_operating_status_is_no_score():
+    """Until 25 Dec it was a score of 100: a status not read counted as every satellite in service."""
     measured = system_summary._measures([_sat(None, broadcast="bad")] * 30, "Galileo")
-    assert measured["score"] == 100 and measured.get("usable_part") is None
+    assert measured["score"] is None and measured["kept_score"] == 100 and measured["usable_part"] is None
 
 
 def test_a_silent_satellite_counts_as_not_in_service_and_one_with_no_data_stays_out_of_the_share():
@@ -58,3 +57,12 @@ def test_whole_system_uses_each_parts_operating_status_once():
     low = _part("BeiDou-3 MEO", [_sat("in service"), _sat("not usable")])
     whole = system_summary.whole("BeiDou-3", [high, low])
     assert whole["usable"] == (10, 12) and whole["score"] == 83
+
+
+def test_a_score_kept_for_the_hour_is_counted_again_when_new_fitted_orbits_arrive(monkeypatch):
+    counted = []
+    monkeypatch.setattr(system_summary, "summary", lambda *_: counted.append(1) or {})
+    for checked in ("2026-12-25T08:42:17Z", "2026-12-25T08:42:17Z", "2026-12-25T08:52:17Z"):
+        monkeypatch.setattr(data, "fitted_orbits", lambda checked=checked: {"checked": checked, "satellites": []})
+        scores.summary("NavIC", {})
+    assert len(counted) == 2

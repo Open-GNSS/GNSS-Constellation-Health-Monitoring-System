@@ -47,12 +47,11 @@ def test_a_cards_states_ring_its_score_and_are_counted_in_words_beside_each_mark
     assert ring.startswith("var(--ok) 0.0deg") and "var(--warn)" in ring
     # the same counts in words, each beside its mark, so colour is never the only sign; none a link in the head.
     # The parts are the bar's (18 Dec): a set-aside satellite is in its operating status's part, named as a reason
-    assert re.search(r'<span><i class="ok"></i>\d+ of \d+ (in service, )?healthy and in place</span>', head)
-    assert re.search(r'<span><i class="warn"></i>\d+ (in service, )?not counted healthy: [^<]*\d set aside', head)
+    assert re.search(r'<span><i class="ok"></i>\d+ of \d+ in service, healthy and in place</span>', head)
+    assert re.search(r'<span><i class="warn"></i>\d+ in service, not counted healthy: [^<]*\d set aside', head)
     assert 'class="bad"' not in head and "how-link" not in head
     # opened, each state's words open their own explanation in "Need help reading this page?"
-    # (test data has no status read: the two parts then link to the card that explains every part)
-    assert re.search(r'<a class="how-link" href="#how-what-is-measured"[^>]*>not counted healthy</a>', body)
+    assert re.search(r'<a class="how-link" href="#how-in-service-not-counted-healthy"[^>]*>in service, not counted healthy</a>', body)
 
 
 def test_a_system_with_no_satellites_draws_no_empty_split(monkeypatch):
@@ -272,7 +271,7 @@ def test_the_words_a_row_explains_are_links_to_the_point_in_how_to_read_that_exp
     assert links[:7] == [("how-" + words.replace(" ", "-"), words) for words in (
         "orbit kept", "station held", "clock steady", "burn record", "in service", "says healthy",
         "flag matches our check")]
-    assert ("how-what-is-measured", "not counted healthy") in links   # no status read in test data
+    assert ("how-in-service-not-counted-healthy", "in service, not counted healthy") in links
     assert {target for target, _ in links} <= targets
     assert 'class="calm-list"' in navic   # every constellation card detail is a calm list
 
@@ -604,7 +603,8 @@ def test_a_constellation_of_two_parts_has_one_score_shown_alike_everywhere_with_
     from ui import system_summary, three_measures
 
     def sat(ok):
-        return {"name": "x", "orbit": ok, "station": ok, "clock_steady": ok, "clock": None}
+        return {"name": "x", "orbit": ok, "station": ok, "clock_steady": ok, "clock": None,
+                "operating_status": "in service"}
 
     def part(name, good, bad):
         sats = [sat(True)] * good + [sat(False)] * bad
@@ -750,7 +750,7 @@ def test_a_satellite_not_counted_healthy_is_counted_under_the_first_reason_that_
     assert home._reason(sat(score=None, broadcast=None, status=None))[1] == "no score"
 
     # the face: one amber mark, its reasons after it in words, largest first (18 Dec: one mark, one meaning)
-    system = {"name": "Test", "almanac_read": True, "settling": {}, "total": 4,
+    system = {"name": "Test", "settling": {}, "total": 4,
               "sats": [sat(state=palette.SLOT_OFF, parts={**plane, "spacing": 90.0})] * 2 + [sat(broadcast="bad")]
               + [{**sat(), "ok": True}]}
     assert home._counted(system, home._split(system)) == (

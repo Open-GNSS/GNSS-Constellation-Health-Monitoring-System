@@ -27,26 +27,36 @@ from ui.overview_settings import (AGE_PAST, AGE_THROUGH, LOSS_ALL, LOSS_NONE, LO
 ZERO_STATUS = ("not usable", "retired")
 
 
+def _day(doc):
+    """The day a coverage file says it is of, or None."""
+    try:
+        return date.fromisoformat(doc["day"])
+    except (KeyError, TypeError, ValueError):
+        return None
+
+
+def _has_loss(doc):
+    """A coverage file with its day and a share, 0 to 1, for the satellites it counted."""
+    loss = doc.get("loss")
+    shares = loss.get("by_satellite") if isinstance(loss, dict) else None
+    return _day(doc) is not None and isinstance(shares, dict) and bool(shares) and \
+        all(isinstance(v, (int, float)) and 0 <= v <= 1 for v in shares.values())
+
+
 @st.cache_data(ttl=LOSS_READ_EVERY_SECONDS, show_spinner=False)
 def _loss(file, today):
     """published_loss's figures for a coverage file. Raises LookupError when there are none, so a failed read is asked
     again at the next page (st.cache_data keeps no exception)."""
-    doc = nutshell_geometry.newest(file, today)   # today's, else yesterday's: an older one's would be other satellites'
-    try:
-        day = date.fromisoformat(doc["day"])
-    except (KeyError, TypeError, ValueError):
-        raise LookupError(file) from None
-    loss = doc.get("loss")
-    shares = loss.get("by_satellite") if isinstance(loss, dict) else None
-    if (today - day).days <= ns.COVERAGE_OLDEST_DAYS and isinstance(shares, dict) and \
-            all(isinstance(v, (int, float)) and 0 <= v <= 1 for v in shares.values()):
-        return {**loss, "made": str(doc.get("made", "")), "day": f"{day:%-d %b}", "file": nutshell_geometry.day_file(file, day)}
-    raise LookupError(file)
+    doc = nutshell_geometry.newest(file, today, _has_loss)
+    day = _day(doc)
+    if day is None or (today - day).days > ns.COVERAGE_KEPT_DAYS:
+        raise LookupError(file)
+    return {**doc["loss"], "made": str(doc.get("made", "")), "day": f"{day:%-d %b}", "file": nutshell_geometry.day_file(file, day)}
 
 
 def published_loss(name):
-    """The constellation's loss figures {"base", "by_satellite", "made", "day", "file"} from its coverage file of today
-    or yesterday, or None when there are none to read."""
+    """The constellation's loss figures {"base", "by_satellite", "made", "day", "file"} from its newest coverage
+    file, with that file's day, or None when it holds none."""
     try:
         return _loss(nutshell_geometry.file_name(name), datetime.now(timezone.utc).date())
     except LookupError:

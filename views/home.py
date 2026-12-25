@@ -15,8 +15,8 @@ import streamlit.components.v1 as components
 
 from ui import (almanac_status, burn_record, orbit_age, calm, home_data, scores, icons, library, library_shelves, marks, meo_overview, next_step, palette, reveal, sat_grid, shelf, shell,
                 surfaces, three_measures, tooltip)
-from ui.home_settings import (CAVEATS, CONTACT_ADDRESS, HEADLINE_BAR, HEADLINE_BAR_NO_READ,
-                              HEADLINE_IN_PLACE, HEADLINE_IN_PLACE_NO_READ, HEAT_IN_SERVICE, HEAT_KEY, HEAT_MATCH, HEAT_MEASURE, HEAT_NOT_SCORED,
+from ui.home_settings import (CAVEATS, CONTACT_ADDRESS, HEADLINE_BAR,
+                              HEADLINE_IN_PLACE, HEAT_IN_SERVICE, HEAT_KEY, HEAT_MATCH, HEAT_MEASURE, HEAT_NOT_SCORED,
                               HEAT_SILENT, HEAT_TEST, HEAT_ROWS, HEAT_SCALES, HEAT_SAYS, HEAT_SET_ASIDE, HEAT_WEIGHT_HEAD, HOW, HOW_LINKS,
                               SYSTEMS, WEIGHT_TONES)
 from ui.overview_settings import OPERATING_AS_OF_WORDS
@@ -78,9 +78,8 @@ RING_COLOURS = {"no": "bad", "silent": "bad", "none": "idle"}   # a part's colou
 def _split(system):
     """[(part, what it means, how many)] for the bar's parts that have any satellite, in the bar's order (Home's bar
     and every card by one rule, _bar_buckets), then the new satellites not scored yet."""
-    buckets, combined = _bar_buckets({system["name"]: system})
-    parts = HEADLINE_BAR if combined["almanac_read"] else HEADLINE_BAR_NO_READ
-    split = [(kind, meaning, len(buckets[kind])) for kind, meaning in parts if buckets[kind]]
+    buckets, _ = _bar_buckets({system["name"]: system})
+    split = [(kind, meaning, len(buckets[kind])) for kind, meaning in HEADLINE_BAR if buckets[kind]]
     return split + ([("accent", NEW_WORDS, len(system["settling"]))] if system["settling"] else [])
 
 
@@ -337,7 +336,8 @@ def _sentence(names, counted):
 
 
 def _failed(name, error):
-    says = ("No data" if isinstance(error, scores.NoDailyCheck) else   # every constellation's: the headline says why, once
+    says = ("No data" if getattr(error, "every", False) else   # every constellation's: the headline says why, once
+            f"No data. {escape(str(error))}" if isinstance(error, scores.MissingInput) else
             f"Could not be read just now: {escape(_why(error))}. The other constellations are not affected.")
     return (f'<div class="sys idle"><div class="sys-id"><b>{marks.mark(name)}{escape(name)}</b></div>'
             f'<div class="sys-mid small">{says}</div></div>')
@@ -353,15 +353,11 @@ def _waiting(name):
 
 def _bar_buckets(wholes):
     """Each Home bar part's satellites, by the same rules as the count (ui/almanac_status.py apply): in service and
-    healthy, in service and not, silent, not usable, no data. With no status read, healthy, not, and silent."""
+    healthy, in service and not, silent, not usable, no data."""
     combined = almanac_status.combine(list(wholes.values()))
     sats = [sat for whole in wholes.values() for sat in whole["sats"]]
     buckets = {kind: [] for kind, _ in HEADLINE_BAR}
     buckets["silent"], sats = [s for s in sats if almanac_status.is_silent(s)], [s for s in sats if not almanac_status.is_silent(s)]
-    if not combined["almanac_read"]:
-        for sat in sats:
-            buckets["ok" if sat.get("ok") else "warn"].append(sat)
-        return buckets, combined
     for sat in sats:
         status = sat.get("operating_status")
         if status == "in service":
@@ -430,12 +426,10 @@ def _headline(wholes=None, failed=None):
         healthy, total = sum(s["healthy"] for s in wholes.values()), sum(s["total"] for s in wholes.values())
         count = f"{healthy} of {total}"
         buckets, combined = _bar_buckets(wholes)
-        parts = HEADLINE_BAR if combined["almanac_read"] else HEADLINE_BAR_NO_READ
         constellations = reveal.count(len(wholes), "constellation")
         # the bar says how many have no data; the line says it once, with the one status time
-        line = HEADLINE_IN_PLACE if combined["almanac_read"] else HEADLINE_IN_PLACE_NO_READ
-        words = line.format(constellations=constellations) + " · " + combined["almanac_line"]
-        bar = _headline_bar(buckets, parts, healthy={name: whole["healthy"] for name, whole in wholes.items()})
+        words = HEADLINE_IN_PLACE.format(constellations=constellations) + " · " + combined["almanac_line"]
+        bar = _headline_bar(buckets, HEADLINE_BAR, healthy={name: whole["healthy"] for name, whole in wholes.items()})
     return (f'<div class="head head-home"><span role="status"><span class="calm-headline-num">{count}</span> '
             f'<span class="muted">{escape(words)}</span></span>{bar}</div>')
 
@@ -585,7 +579,7 @@ def page():
     params = st.session_state.get("params")   # the reader's limits: the same as on each constellation's own page
     head = st.empty()
     head.html(_headline())
-    parts, failed, wholes, no_check = {}, {}, {}, None
+    parts, failed, wholes, no_input = {}, {}, {}, None
     with st.container(key="home_systems"):
         slots = [st.empty() for _ in SYSTEMS_PARTS]
         for slot, system in zip(slots, SYSTEMS_PARTS):
@@ -593,12 +587,12 @@ def page():
         for index, (system, names) in enumerate(SYSTEMS_PARTS.items()):
             for name in names:   # one that fails says why in its row; the others still show (issue 39)
                 try:
-                    if no_check:   # it may arrive while the page counts: some scored and some not would be a partial count
-                        raise no_check
+                    if no_input:   # it may arrive while the page counts: some scored and some not would be a partial count
+                        raise no_input
                     parts[name] = scores.summary(name, params)   # the one source of every score
                 except Exception as error:
                     failed[name] = error
-                    no_check = error if isinstance(error, scores.NoDailyCheck) else None
+                    no_input = error if getattr(error, "every", False) else None
             if any(name in parts for name in names):
                 wholes[system] = whole(system, [parts[name] for name in names if name in parts])
             with slots[index].container(key=f"home_card_{index}"):

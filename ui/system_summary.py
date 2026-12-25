@@ -13,8 +13,8 @@ from evidence.registry_tables import dashboard_registry_rows, in_use, judged_by_
 from ui import almanac_status, burn_record, limits, meo_overview, orbit_age, orbit_section, palette, satellite_score, systems
 from ui.figures.slot_rows import as_number
 
-NO_DATA_SAYS = "No data: no source says it is in use. "
 NO_DATA_NOT_READ_SAYS = "No data: operating status not read. "   # whether a source names it is then not known
+NO_DATA_SAYS = "No data: no source says it is in use. "
 TEST_SAYS = ". A test satellite: outside the constellation's score"
 HEALTHY_FROM = meo_overview.HEALTHY_FROM   # one top band for both kinds of system
 SIGNAL_PREFIX = {"GPS": "G", "Galileo": "E", "GLONASS": "R", "QZSS": "J", "NavIC": "I",
@@ -106,21 +106,21 @@ def score_of(counts, system):
             for passed, judged in [counts.get(key, (0, 0))] if judged]
     total = sum(weights[key] for key, _ in read)
     parts = [(key, rate, weights[key] / total) for key, rate in read]
-    return score_from(parts)[0], parts
+    return score_from(parts)[1], parts
 
 
 def score_from(parts, usable=None):
     """(score, kept, usable_part) from score parts and optional usable counts.
 
     kept is the weighted score from the measured checks alone. usable is (in service, in service + not usable + silent),
-    by almanac_status.counts_in_service on each satellite. When judged is zero or usable is None the measured score is
-    not scaled.
+    by almanac_status.counts_in_service on each satellite. With no usable counts there is no score: a share that is not
+    known is no data, never all of them.
     """
     if not parts:
         return None, None, None
     measured = sum(rate * weight for _, rate, weight in parts)
     if not usable or usable[1] <= 0:
-        return round(measured), round(measured), None
+        return None, round(measured), None
     ok, judged = usable
     share = ok / judged
     return round(measured * share), round(measured), (ok, judged, share)
@@ -141,7 +141,8 @@ def _measures(sats, system):
               "care": count("care"), "clock_typical_ns": median(typical) if typical else None}
     _, counts["score_parts"] = score_of(counts, system)
     judged = [in_service for sat in sats if (in_service := almanac_status.counts_in_service(sat)) is not None]
-    # A day whose file held none of this constellation gives no satellite a status: that is no data, not 0 in service.
+    # A day whose file held none of this constellation gives no satellite a status: that is no data, not 0 in service,
+    # and there is then no score (score_from()).
     known = any(sat.get("operating_status") in ("in service", "not usable") for sat in sats)
     counts["usable"] = (sum(judged), len(judged)) if judged and known else None
     counts["score"], counts["kept_score"], counts["usable_part"] = score_from(counts["score_parts"], counts["usable"])
@@ -188,9 +189,9 @@ def summary(name, result, gap=None):
     want of a source says so in "no_data_says" and has no score; "test" is one flown as a test.
     settling: {satellite: which stage it is at} for the new satellites not scored yet, which are not counted. planes: plane_drift's rows for a
     system judged by plane, else {}. `gap` is ui.data.orbit_gap()'s payload.
-    One operating-status snapshot supplies operating_status, operating and lifecycle_phase per satellite. When read,
-    only in-service satellites can be healthy; the denominator is every satellite in service, not usable or with no
-    data (ui/almanac_status.py COUNTED), and how many have no data is said beside it. almanac_line gives the status engine's age or says operating status was not read.
+    One operating-status snapshot supplies operating_status, operating and lifecycle_phase per satellite. Only
+    in-service satellites can be healthy; the denominator is every satellite in service, not usable or with no
+    data (ui/almanac_status.py COUNTED), and how many have no data is said beside it. almanac_line gives the status engine's age.
     """
     by_plane = judged_by_plane(name)
     sats = _plane_satellites(result) if by_plane else _slot_satellites(result)

@@ -37,7 +37,6 @@ from ui.figures import geometry as gf
 from ui.picker import chosen_constellations
 from almanac import snapshot as almanac_snapshot
 from ui import almanac_status
-from ui.overview_settings import OPERATING_NOT_READ_WORDS
 
 CSS = Path(__file__).resolve().parent.parent / "ui" / "geometry.css"
 CHART = {"use_container_width": True, "config": {"displayModeBar": False}}
@@ -146,8 +145,7 @@ def _city_rows(satellites, cities, when, mask):
 
 def _read(constellation, place, lat, lon, now, mask, choice, names, live_fix=True, live_seen=None):
     """The daily position-error file's four cases at one place now (ui/uere_data.py at_place). "settings" in place of
-    numbers when the page's elevation mask or satellites are not those the file was worked out for, "status" when the
-    operating status was not read (the page then counts every satellite), "satellites" when the page counts other
+    numbers when the page's elevation mask or satellites are not those the file was worked out for, "satellites" when the page counts other
     satellites than the file did (names: the page's, which has newer orbit data): it says so rather than show
     another set's metres."""
     step = us.UERE_WINDOW_MINUTES   # the window's start, so every run in those 15 minutes shares one kept copy
@@ -158,8 +156,6 @@ def _read(constellation, place, lat, lon, now, mask, choice, names, live_fix=Tru
             "mask": payload.get("mask_deg", gs.ELEVATION_MASK_DEG)}
     if read["status"] == "ok" and (mask != read["mask"] or choice != gs.SATELLITE_CHOICES[0]):
         read = {**read, "status": "settings", "cases": {}}
-    elif read["status"] == "ok" and almanac_snapshot.read_for_page()["snapshot"] is None:
-        read = {**read, "status": "status", "cases": {}}   # "In service" then counts every satellite, not the file's
     elif read["status"] == "ok" and (held := uere_data.counted(payload, data.SATELLITES[constellation])) is not None and held != set(names):
         # orbit data newer than the file's can set other satellites aside (graveyard orbits): only then
         differ = sorted(held ^ set(names))
@@ -451,10 +447,11 @@ now = datetime.now(timezone.utc).replace(second=0, microsecond=0)
 reading = almanac_snapshot.read_for_page()
 choice, mask, window = gs.SATELLITE_CHOICES[0], gs.ELEVATION_MASK_DEG, gs.TRACK_WINDOWS[0]
 left, middle, right = st.columns([2, 2, 1], vertical_alignment="bottom")
+if reading["snapshot"] is None:   # which satellites to count is then not known: every one of them is not the answer
+    surfaces.show(f'<p class="small">{gs.NO_STATUS}</p>')
+    raise shell.PageEnd
 in_service_by = {c: almanac_status.in_service_names(c, reading) for c in chosen}
-if reading["snapshot"] is None:   # status not read: only the set-aside satellites are left out, and the page says so
-    surfaces.show(f'<p class="small">{OPERATING_NOT_READ_WORDS}</p>')
-elif any(n not in in_service_by[c] for c in chosen for n in data.SATELLITES[c]):
+if any(n not in in_service_by[c] for c in chosen for n in data.SATELLITES[c]):
     with left:
         choice = shell.segment("geo_satellites", gs.SATELLITE_CHOICES, label="Satellites")
 # a medium-orbit constellation's map draws the last few hours only, so the window is offered for the others

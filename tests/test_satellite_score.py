@@ -2,13 +2,13 @@
 that goes with each satellite (ui/coverage_loss.py)."""
 import json
 import re
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from html import unescape
 
 import numpy as np
 import pytest
 
-from ui import coverage_loss, meo_overview, satellite_score, surfaces
+from ui import coverage_loss, meo_overview, nutshell_geometry, satellite_score, surfaces
 from ui.overview_settings import RISK_CHANCE
 
 READ_PUBLISHED = satellite_score.published_loss   # the real one: conftest replaces it in every test
@@ -216,9 +216,9 @@ def _file(days_ago=0, **more):
 
 
 @pytest.mark.parametrize("doc", [None, _file(loss=None), _file(loss={"by_satellite": "broken"}),
-                                 _file(loss={"by_satellite": {"a": 2}}), _file(day="soon"), _file(days_ago=2)])
+                                 _file(loss={"by_satellite": {"a": 2}}), _file(day="soon"), _file(days_ago=3)])
 def test_a_coverage_file_without_usable_figures_gives_none(monkeypatch, doc):
-    """No file, a file from before the key, a broken one, or one as old as the coverage map refuses."""
+    """No file, a file from before the key, a broken one, or one older than coverage-data keeps."""
     assert _published(monkeypatch, doc)[0] is None
 
 
@@ -231,3 +231,19 @@ def test_the_figures_are_read_once_for_both_beidou_parts(monkeypatch):
     _, asked = _published(monkeypatch, None)
     READ_PUBLISHED("NavIC")
     assert len(asked) == 6   # a failed read is not kept: the next page asks again (3 files each)
+
+
+@pytest.mark.parametrize("broken", [{}, {"loss": None}, {"loss": {"by_satellite": {}}}, {"loss": {"by_satellite": {"A": "x"}}},
+                                    {"day": "", "loss": {"by_satellite": {"A": 0.5}}}])
+def test_a_newest_coverage_file_with_no_loss_figures_does_not_hide_the_day_before(monkeypatch, broken):
+    """Without them there would be no score, beside a good file of yesterday."""
+    today, before = (nutshell_geometry.day_file("GPS", date(2026, 12, day)) for day in (25, 24))
+    files = {today: {"day": "2026-12-25", **broken},
+             before: {"day": "2026-12-24", "made": "m", "loss": {"base": 1.0, "by_satellite": {"A": 0.5}}}}
+    monkeypatch.setattr(nutshell_geometry, "read", files.get)
+    satellite_score._loss.clear()
+    assert satellite_score._loss("GPS", date(2026, 12, 25))["day"] == "24 Dec"
+    del files[before]
+    satellite_score._loss.clear()
+    with pytest.raises(LookupError):
+        satellite_score._loss("GPS", date(2026, 12, 25))

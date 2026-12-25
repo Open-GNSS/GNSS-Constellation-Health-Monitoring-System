@@ -11,21 +11,21 @@ COUNTED = ("in service", "not usable", "unknown")   # the operating statuses ins
 
 
 def inside(status):
-    """Whether a satellite is inside "x of y": operating status not read (None), or one of COUNTED."""
-    return status in (None, *COUNTED)
+    """Whether a satellite is inside "x of y": one of COUNTED."""
+    return status in COUNTED
 
 
 def is_silent(sat):
     """Whether a satellite is shown as silent: a source says it is in use, but the broadcast files hold no navigation
     message from it (ui/system_summary.py), and it is neither set aside, nor marked not usable by its operator, nor testing, spare or retired, which each say more."""
     return (sat.get("broadcast") == "silent" and sat.get("group") != "set aside"
-            and sat.get("operating_status") in (None, "in service", "unknown"))
+            and sat.get("operating_status") in ("in service", "unknown"))
 
 
 def counts_in_service(sat):
     """A satellite in the share the score is multiplied by: True (in service), False (not usable, silent, or, with no
     status, flagged unhealthy in its own message), or None: outside the share. Outside are one set aside, testing, spare,
-    retired or flown as a test, one we have no data on, and all of them when operating status was not read."""
+    retired or flown as a test, and one we have no data on."""
     status, broadcast = sat.get("operating_status"), sat.get("broadcast")
     if sat.get("group") == "set aside" or sat.get("test"):
         return None
@@ -35,10 +35,10 @@ def counts_in_service(sat):
 
 
 def placed(status, where):
-    """In step (or in position), as every count of it says: placed there by the orbit check and, once operating status
-    was read, in service. One the operator marks not usable, or with no status, is not, as it is not healthy (21 Dec:
-    Galileo's plane counted E01, not usable, as in step)."""
-    return bool(where) and status in (None, "in service")
+    """In step (or in position), as every count of it says: placed there by the orbit check and in service. One the
+    operator marks not usable, or with no status, is not, as it is not healthy (21 Dec: Galileo's plane counted E01, not
+    usable, as in step)."""
+    return bool(where) and status == "in service"
 
 
 def _age_line(reading):
@@ -73,11 +73,10 @@ def svns(constellation, snapshot):
 def apply(name, sats, reading, moving=()):
     """Set status on the measured satellites and return their counts and per-satellite operating data.
 
-    Settling satellites get a card line too; they stay outside the measured count, as before. With no snapshot,
-    no status is applied and the existing count is kept. A missing decision in a snapshot means unknown.
+    Settling satellites get a card line too; they stay outside the measured count, as before. A satellite with no
+    decision is unknown, and so is every one with no snapshot: a status not read is never a pass.
     """
     snapshot = reading["snapshot"]
-    available = snapshot is not None
     identities = svns(name, snapshot)
     operating = almanac_snapshot.current(snapshot, "operating_status")
     lifecycle = almanac_snapshot.current(snapshot, "lifecycle_phase")
@@ -85,41 +84,36 @@ def apply(name, sats, reading, moving=()):
     for satellite in dict.fromkeys([sat["name"] for sat in sats] + list(moving)):
         svn = identities.get(satellite)
         decision = operating.get(svn, {})
-        value = decision.get("value", "unknown") if available else None
+        value = decision.get("value", "unknown")
         statuses[satellite] = {
             "operating_status": value,
             "operating": {
                 "value": value,
-                "why": decision.get("why") if available else None,
-                "source": decision.get("source") if available else None,
+                "why": decision.get("why"),
+                "source": decision.get("source"),
                 # the operator's notice the decision rests on (GPS NANUs), from the same decision's evidence
-                "notice": nanu.card_notice(decision.get("evidence")) if available else None,
+                "notice": nanu.card_notice(decision.get("evidence")),
             },
-            "lifecycle_phase": lifecycle.get(svn, {}).get("value", "unknown") if available else None,
+            "lifecycle_phase": lifecycle.get(svn, {}).get("value", "unknown"),
         }
     for sat in sats:
         sat.update(statuses[sat["name"]])
-        if available:
-            sat["ok"] = sat["ok"] and sat["operating_status"] == "in service"
+        sat["ok"] = sat["ok"] and sat["operating_status"] == "in service"
     return {
         "healthy": sum(sat["ok"] for sat in sats),
         # one denominator for every count of these satellites (Home's card and bar, Overview's header and funnel):
         # in service, not usable and no data; testing, spare and retired are outside it
-        "total": sum(sat["operating_status"] in COUNTED for sat in sats) if available else len(sats),
+        "total": sum(inside(sat["operating_status"]) for sat in sats),
         "silent": sum(map(is_silent, sats)),
         "unknown": sum(sat["operating_status"] == "unknown" and not is_silent(sat) for sat in sats),
-        "almanac_read": available,
         "almanac_line": _age_line(reading),
         "operating": {satellite: status["operating"] for satellite, status in statuses.items()},
     }
 
 
 def in_service_names(constellation, reading):
-    """The constellation's satellite names whose operating status is in service, or None when the snapshot was not
-    read. Names map to SVNs as apply() maps them; a name with no decision is not in service."""
+    """The constellation's satellite names whose operating status is in service: none when it was not read. Names map to SVNs as apply() maps them; a name with no decision is not in service."""
     snapshot = reading["snapshot"]
-    if snapshot is None:
-        return None
     identities = svns(constellation, snapshot)
     operating = almanac_snapshot.current(snapshot, "operating_status")
     return {name for name, svn in identities.items() if operating.get(svn, {}).get("value") == "in service"}
@@ -140,7 +134,6 @@ def combine(parts):
     lines = dict.fromkeys(part.get("almanac_line", OPERATING_NOT_READ_WORDS) for part in parts)
     return {"silent": sum(part.get("silent", 0) for part in parts),
             "unknown": sum(part.get("unknown", 0) for part in parts),
-            "almanac_read": bool(parts) and all(part.get("almanac_read", False) for part in parts),
             "almanac_line": " · ".join(lines) or OPERATING_NOT_READ_WORDS}
 
 

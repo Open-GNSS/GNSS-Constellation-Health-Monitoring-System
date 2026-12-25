@@ -4,7 +4,7 @@
 
 Each deploy restarts the dashboard, and a restart loses every count it kept, so the first visitor after one
 would wait for every constellation to be assessed. This runs the dashboard's own counting (ui.data.refresh, then
-ui.system_summary.summary per part, at the default limits) and writes it as one small file beside the
+ui.scores.summary per part, at the default limits) and writes it as one small file beside the
 orbit copy on branch orbit-data. Home reads that file while it is fresh (ui/home_data.py, published) and counts live
 otherwise. Space-Track is asked when SPACETRACK_USERNAME and SPACETRACK_PASSWORD are set, as on the server.
 """
@@ -22,8 +22,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 warnings.filterwarnings("ignore")      # Streamlit warns that it runs without a page; the counting does not need one
 logging.disable(logging.WARNING)
 
+from almanac import snapshot as almanac_snapshot  # noqa: E402
 from data import last_good  # noqa: E402
-from ui import data, next_step_data, systems, system_summary  # noqa: E402
+from ui import data, next_step_data, scores, systems  # noqa: E402
 
 
 def _plain(value):
@@ -33,29 +34,33 @@ def _plain(value):
     raise TypeError(f"{type(value).__name__} is not JSON")
 
 
-def daily_check():
-    """The daily broadcast check (ui.data.orbit_gap), asked for up to three times. Stops the job when it cannot be read:
-    counted without it, five of the six scores move. Home keeps the last file while it is fresh, then counts live."""
-    for wait in (20, 60, None):
-        if gap := data.orbit_gap():
-            return gap
+def read_inputs():
+    """Everything the scores are made from (ui.scores.INPUTS), asked for up to three times. Stops the job when something
+    every constellation needs cannot be read: Home keeps the last file while it is fresh, then counts live. A
+    constellation without a file of its own is left out."""
+    for wait in (0, 20, 60):
         if wait:
             time.sleep(wait)
-            last_good.clear()
-    sys.exit("The daily broadcast check (orbit_gap.json) could not be read; nothing written.")
+            last_good.ask_again()
+            almanac_snapshot.read(force=True)
+        data.refresh()
+        missing = {words for names in systems.SYSTEMS.values() for name in names for words in scores.missing(name)}
+        if not missing:
+            return
+    if missing - scores.OWN_INPUTS:
+        sys.exit(f"Not read: {' and '.join(sorted(missing))}. Nothing written.")
 
 
 def snapshot(now):
     """{"made", "window_days", "parts": {part: summary}, "next_steps": {part: [text, tone, as_of]},
     "next_figures": {part: html}} for every part of every constellation that could be counted."""
-    data.refresh()
-    gap = daily_check()
+    read_inputs()
     parts, steps, figures = {}, {}, {}
     for names in systems.SYSTEMS.values():
         for name in names:
             try:
                 result = data.load(name)
-                parts[name] = system_summary.summary(name, result, gap)
+                parts[name] = scores.summary(name)
             except Exception as error:   # one that fails is counted live by Home, as before; the others are kept
                 print(f"{name} not counted: {type(error).__name__}: {error}", file=sys.stderr)
                 continue

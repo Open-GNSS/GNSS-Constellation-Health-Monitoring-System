@@ -60,8 +60,8 @@ def counted(result, constellation, reading=None):
 def others_in_service(constellation, reading, load):
     """({part: {name: EarthSatellite}}, [what has no orbit data]): every other part's in-service satellites (counted),
     for the Geometry page's multi-constellation cases. load(part) is ui/data.py's load for that part. What has no orbit
-    data is named, never dropped unsaid: a part whose load fails, and a satellite in service by the Almanac (every
-    tracked one when it was not read), not set aside, yet without an element set."""
+    data is named, never dropped unsaid: a part whose load fails, and a satellite in service by the Almanac, not set
+    aside, yet without an element set."""
     out, missing = {}, []
     for part in data.SATELLITES:
         if part == constellation:
@@ -74,7 +74,7 @@ def others_in_service(constellation, reading, load):
         found = gd.satellites_from_history(result["history"], counted(result, part, reading))
         names, skipped = almanac_status.in_service_names(part, reading), {*result["set_aside"], *result.get("moving", {})}
         missing += [name for name, norad in data.SATELLITES[part].items() if norad is not None and name not in found
-                    and name not in skipped and (names is None or name in names)]
+                    and name not in skipped and name in names]
         if found:
             out[part] = found
     return out, missing

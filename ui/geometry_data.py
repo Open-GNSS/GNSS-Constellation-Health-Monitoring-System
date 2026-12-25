@@ -43,12 +43,12 @@ def orbit_types(health, history):
     return types
 
 
-def chosen_satellites(names, set_aside, choice, in_service=None):
+def chosen_satellites(names, set_aside, choice, in_service=()):
     """The satellites the page counts: all of them, or ("In service") those whose operating status is in service, less
-    those set aside. in_service None means the status was not read: then only the set-aside ones are left out."""
+    those set aside."""
     if choice == "All":
         return list(names)
-    return [n for n in names if n not in set_aside and (in_service is None or n in in_service)]
+    return [n for n in names if n not in set_aside and n in in_service]
 
 
 def dop_rows(satellites, places, when, mask_deg):
