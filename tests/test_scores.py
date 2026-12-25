@@ -45,10 +45,12 @@ def test_no_operating_status_leaves_score_unchanged_and_no_usable_part_is_report
     assert measured["score"] == 100 and measured.get("usable_part") is None
 
 
-def test_unknown_operating_status_stays_out_of_the_usable_share():
+def test_a_silent_satellite_counts_as_not_in_service_and_one_with_no_data_stays_out_of_the_share():
+    """The founder, 25 Dec: silence lowers the score. It used to stay out: 24 of 27, a score of 89."""
     measured = system_summary._measures([_sat("in service")] * 24 + [_sat("not usable", broadcast="bad")] * 3
-                                        + [_sat("unknown", broadcast="silent")] * 3, "Galileo")
-    assert measured["score"] == 89 and measured["usable"] == (24, 27)
+                                        + [_sat("unknown", broadcast="silent")] * 3
+                                        + [_sat("unknown", broadcast=None)], "Galileo")
+    assert measured["score"] == 80 and measured["usable"] == (24, 30)
 
 
 def test_whole_system_uses_each_parts_operating_status_once():

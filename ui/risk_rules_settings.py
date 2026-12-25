@@ -26,7 +26,7 @@ SCORE_ROWS = (
     ("Dependability", "100 × (1 − chance × loss)"),
     ("Chance", None),   # from RISK_CHANCE
     ("Loss", "the share of place and time with a position that goes if it alone stops, from the daily coverage file"),
-    ("Score", "the lower of Orbit and Dependability; 0 when its operator marks it not usable or retired"),
+    ("Score", "the lower of Orbit and Dependability; 0 when its operator marks it not usable or retired, or it is silent"),
 )
 CHANCE = "{low:g} when Low risk, {moderate:g} when Moderate risk, {high:g} when High risk"
 EXAMPLE = ("NavIC", "IRNSS-1B")   # (constellation, satellite) worked from today's figures

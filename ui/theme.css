@@ -400,6 +400,7 @@ button:focus-visible, [role="tab"]:focus-visible, summary:focus-visible, .tt-tri
 .home-bar-seg.ok { background: var(--ok); } .home-bar-seg.warn { background: var(--warn); }
 /* not usable is hatched, so it is never the solid red that is "set aside" in a card's ring */
 .home-bar-seg.no { background: repeating-linear-gradient(135deg, var(--bad) 0 4px, color-mix(in srgb, var(--bad) 40%, transparent) 4px 7px); }
+.home-bar-seg.silent { background: var(--surface); box-shadow: inset 0 0 0 2px var(--bad); }   /* outlined: nothing comes from it */
 .home-bar-seg.none { background: var(--idle); }
 /* the legend reuses the card marks (.dots) */
 .calm-headline-num { font-size: var(--fs-num); font-weight: 250; font-variant-numeric: tabular-nums; line-height: 1.02; color: var(--ink); }
@@ -997,6 +998,7 @@ table.grid .nt { margin-top: 2px; color: var(--idle-ink); font-size: var(--fs-sm
 /* not usable by its operator: a cross; no data: a dash (Home's bar, and a card's "not usable") */
 .dots i.no { border-radius: 0; background: linear-gradient(45deg, transparent 38%, var(--bad) 38% 62%, transparent 62%),
   linear-gradient(-45deg, transparent 38%, var(--bad) 38% 62%, transparent 62%); }
+.dots i.silent { background: transparent; border: 2px solid var(--bad); border-radius: 2px; }   /* silent: an empty square */
 .dots i.none { height: 3px; border-radius: 2px; background: var(--idle); }
 .sys-m { flex: 1 0 130px; max-width: 180px; display: flex; flex-direction: column; gap: 4px; }
 .sys-m .s { font-size: var(--fs-section); font-weight: var(--fw-num); line-height: 1.1; }

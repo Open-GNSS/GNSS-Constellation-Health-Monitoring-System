@@ -222,7 +222,7 @@ def test_a_satellite_the_whole_file_did_not_hear_for_a_day_is_silent(engine):
     quiet = lambda day, hours: navigation(*(line for signal_id in ("C10", "R02", "G01", "I09")
                                             for line in hourly(signal_id, at(day, 0), hours)))
     engine.files = {(HOURLY, YESTERDAY): quiet(23, 24), (HOURLY, TODAY): quiet(24, 21)}
-    assert orbit_age.health_words(engine.page()["I11"]) == ("not in the IGS broadcast file", "idle")
+    assert orbit_age.health_words(engine.page()["I11"]) == ("no navigation message", "idle")
     assert "I011" not in engine.status()   # no data, never "not usable", and not the daily file's older word
 
 

@@ -480,7 +480,7 @@ STAGES = {
             "workflow_job": "run",
             "schedule_group": _schedule_group("rinex_check"),
             "commands": [
-                "python scripts/orbit_record_gap.py ${DAY_INPUT:+--day \"$DAY_INPUT\"} --json \"$RUNNER_TEMP/gap.json\" --fitted \"$RUNNER_TEMP/fitted.json\" --previous-fitted-dir archive/orbits/fitted --summary-out \"$RUNNER_TEMP/gap-summary.txt\" > \"$RUNNER_TEMP/gap.md\"",
+                "python scripts/orbit_record_gap.py ${DAY_INPUT:+--day \"$DAY_INPUT\"} --json \"$RUNNER_TEMP/gap.json\" --fitted \"$RUNNER_TEMP/fitted.json\" --previous-fitted-dir archive/orbits/fitted --checked-dir archive/orbits/broadcast-gap --summary-out \"$RUNNER_TEMP/gap-summary.txt\" > \"$RUNNER_TEMP/gap.md\"",
                 "python ../scripts/log_run.py --archive . --log rinex-check --job \"rinex check\" --started \"$STARTED\" --result \"$RESULT\" --changed \"$CHANGED\"",
             ],
             "inputs": [
