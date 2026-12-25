@@ -33,6 +33,32 @@ def test_a_broken_first_map_falls_back_to_the_next_source(monkeypatch):
     assert gim is not None and name.startswith("ESA")
 
 
+def test_a_map_that_does_not_come_is_looked_for_elsewhere_then_a_day_earlier(monkeypatch):
+    """25 Dec: the newest file was two days late. A site that times out and a map not out yet must not stop the job."""
+    import gzip
+    from datetime import date
+    from pathlib import Path
+    from types import SimpleNamespace
+    good = gzip.compress((Path(__file__).parent / "fixtures" / "ionex_esa_rapid_2026351_india.inx").read_bytes())
+    answers = [uere_map.requests.ConnectTimeout("timed out"), 404] + [404] * (2 * len(uere_map.us.IONEX_SOURCES))
+    answers = answers[:len(uere_map.us.IONEX_SOURCES)] + [uere_map.requests.ConnectTimeout("timed out"), good]
+    asked = []
+
+    def get(url, **_):
+        asked.append(url)
+        answer = answers[len(asked) - 1]
+        if isinstance(answer, Exception):
+            raise answer
+        return SimpleNamespace(status_code=answer if isinstance(answer, int) else 200, content=answer, raise_for_status=lambda: None)
+
+    monkeypatch.setattr(uere_map.requests, "get", get)
+    monkeypatch.setattr(uere_map, "broadcast_model", lambda day: ({}, {}))
+    monkeypatch.setattr(uere_map.data, "orbit_gap", lambda: {"satellites": [
+        {"satellite": "NAVSTAR 64", "signal_id": "G05", "accuracy_m": 2.0}]})
+    monkeypatch.setattr(uere_map.data, "signals_heard", lambda: {})
+    assert uere_map.inputs(date(2026, 12, 18))["map_day"] == date(2026, 12, 16)
+
+
 def test_a_failed_write_leaves_no_half_file(tmp_path):
     out = tmp_path / "GPS.json"
     with pytest.raises(TypeError):

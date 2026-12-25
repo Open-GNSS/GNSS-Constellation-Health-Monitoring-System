@@ -367,3 +367,15 @@ def test_a_broken_url_for_the_cutoff_is_named_at_once_never_retried():
     with pytest.raises(export.ExportError, match="cutoff request is invalid"):
         export._cutoff(Broken())
     assert len(tries) == 1
+
+
+def test_a_copy_with_fewer_rows_never_replaces_the_kept_one(tmp_path, database):
+    run(tmp_path, database)
+    kept_file = tmp_path / "almanac/export.json"
+    held = json.loads(kept_file.read_text())
+    held["tables"]["decision"]["rows"] += 1   # the kept copy holds a decision the server no longer gives
+    kept_file.write_text(json.dumps(held))
+    kept = {path.name: path.read_bytes() for path in (tmp_path / "almanac").iterdir()}
+    with pytest.raises(export.ExportError, match="decision: .* fewer than the kept copy"):
+        run(tmp_path, database)
+    assert {path.name: path.read_bytes() for path in (tmp_path / "almanac").iterdir()} == kept

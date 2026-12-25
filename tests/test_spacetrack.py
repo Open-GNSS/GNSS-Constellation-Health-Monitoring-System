@@ -213,6 +213,28 @@ def test_login_refused_waits_a_day_before_the_next_try(monkeypatch):
     assert first["note"] == second["note"] == third["note"] == fourth["note"] == "login refused"
 
 
+def test_a_restart_forgets_neither_a_refused_login_nor_the_hourly_wait(monkeypatch):
+    """The server restarts at every merge: asking again each time would lock the account."""
+    asked, answers = [], [spacetrack.LoginRefused("no"), {}]
+    def fetch(username, password, norads):
+        asked.append(norads)
+        if isinstance(answers[0], Exception):
+            raise answers[0]
+        return answers[0]
+
+    monkeypatch.setattr(spacetrack, "fetch", fetch)
+    login = ("member@example.com", "secret")
+    for after_restart in (timedelta(hours=23), timedelta(minutes=30)):   # a refused login, then one that answered
+        asked.clear()
+        spacetrack.SAVED.unlink(missing_ok=True)
+        monkeypatch.setattr(spacetrack, "state", empty_state())
+        spacetrack.refresh([39635], NOW, login)
+        monkeypatch.setattr(spacetrack, "state", empty_state())
+        spacetrack.refresh([39635], NOW + after_restart, login)
+        assert len(asked) == 1
+        answers.pop(0)
+
+
 def test_saved_state_never_contains_login_details(monkeypatch):
     monkeypatch.setattr(spacetrack, "fetch", lambda username, password, norads: {
         39635: gp_row(39635, "2026-10-25T01:00:00.000000")
