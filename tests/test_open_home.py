@@ -41,7 +41,5 @@ def test_home_is_opened_again_each_time_the_connection_closes_and_only_so_often(
 
 
 def test_a_dashboard_that_does_not_answer_ends_quietly_when_the_time_is_up(capsys):
-    listening, port = bind_unused_port()
-    listening.close()
-    asyncio.run(open_home.watch(f"http://127.0.0.1:{port}", 0.2))
+    asyncio.run(open_home.watch("http://127.0.0.1:1", 0.2))   # port 1: no test running beside this one can be given it
     assert "No answer yet" in capsys.readouterr().out

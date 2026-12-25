@@ -44,7 +44,7 @@ jobs:
           cache: pip
           cache-dependency-path: requirements*.txt
       - run: pip install -r requirements-dev.txt
-      - run: python -m pytest -q
+      - run: python -m pytest -q -n 4 --dist loadfile   # four files at a time; one file's tests stay together
 
   workers:
     runs-on: ubuntu-latest

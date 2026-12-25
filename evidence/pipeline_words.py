@@ -564,7 +564,7 @@ STAGES = {
             "workflow_file": _workflow_file("tests"),
             "workflow_job": "pytest",
             "schedule_group": _schedule_group("tests"),
-            "commands": ["python -m pytest -q"],
+            "commands": ["python -m pytest -q -n 4 --dist loadfile"],
             "inputs": [
                 "Merged commit on main",
                 "Repository code and test dependencies",
@@ -603,7 +603,7 @@ STAGES = {
             "workflow_file": _workflow_file("tests"),
             "workflow_job": "pytest",
             "schedule_group": _schedule_group("tests"),
-            "commands": ["python -m pytest -q"],
+            "commands": ["python -m pytest -q -n 4 --dist loadfile"],
             "inputs": [
                 "Registry files in registry/",
                 "History orbit files in data/ plus live CelesTrak state",
