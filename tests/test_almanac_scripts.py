@@ -662,8 +662,13 @@ def test_registry_facts_never_stop_status_or_risk_and_always_report():
     assert "steps.facts.outcome != 'failure'" in text.split("Tell Healthchecks.io how almanac-write went")[1]
     risk = text.split("      - name: Build risk outbox")[1].split("      - name: ")[0]
     assert "facts" not in risk.split("run:")[0]
-    # the decider's outbox is shared: a facts decision that could not be sent would stop risk's, so facts go last
-    assert text.index("name: Send risk decisions") < text.index("name: Write registry facts") < text.index("name: Check the record")
+    # before status is decided, so risk and Library read the same launch day in the same run; after what an earlier run
+    # left waiting, which would stop facts; and one facts could not send goes again first, or it would stop status
+    order = ["name: Send any decision batch left waiting", "name: Write registry facts", "      - name: Decide\n", "name: Build risk outbox",
+             "name: Check the record holds together"]
+    assert [text.index(name) for name in order] == sorted(text.index(name) for name in order)
+    decide = text.split("      - name: Decide\n")[1].split("      - name: ")[0]
+    assert decide.index("almanac_status.py send-decider") < decide.index("|| true") < decide.index("almanac_status.py decide")
     # status and risk are written by then: a facts step that fails must not skip the check of them, nor their saved copy
     assert "facts" not in text.split("      - name: Check the record holds together")[1].split("run: |")[0]
 
