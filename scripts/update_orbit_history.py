@@ -176,7 +176,8 @@ def is_busy_error(error: Exception) -> bool:
 
 def launch_days() -> dict:
     """{catalogue number: launch day, or None when none is held} for every satellite in the registry."""
-    held = facts.held(LAUNCH_KIND, almanac_snapshot.read()["snapshot"])
+    # The registry's own first: a satellite just added back is still unknown in the Almanac when this job starts with it.
+    held = {**facts.held(LAUNCH_KIND, None), **facts.held(LAUNCH_KIND, almanac_snapshot.read()["snapshot"])}
     return {int(row["catalogue_no"]): date.fromisoformat(held[row["svn"]]["date"]) if row["svn"] in held else None
             for name in (REGISTRY_SIGHTINGS_FILE, REGISTRY_SATELLITES_FILE)
             for row in read_table(name) if row["catalogue_no"]}

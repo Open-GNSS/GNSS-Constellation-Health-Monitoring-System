@@ -238,6 +238,14 @@ def test_launch_days_come_from_the_registry_by_catalogue_number():
     assert days[101318].isoformat() == "2026-11-07"   # R811, COSMOS 2621
 
 
+def test_one_added_back_is_asked_from_its_launch_day_before_the_almanac_hears_of_it(monkeypatch):
+    """The push that adds a satellite back starts this job and the Almanac's together: until that one has written, the
+    record still says unknown."""
+    gone = {"id": 1, "entity": "R811", "kind": "launch_date", "value": "unknown", "evidence": None}
+    monkeypatch.setattr(updater.almanac_snapshot, "read", lambda: {"snapshot": {"version": 1, "satellites": [], "decisions": [gone]}})
+    assert updater.launch_days()[101318].isoformat() == "2026-11-07"
+
+
 def test_a_satellite_space_track_gives_nothing_for_is_named_on_the_run_s_summary(monkeypatch, capsys):
     """An empty reply, a reply with no orbit record in it and a refused query: all three are named, none passes silently."""
     monkeypatch.setattr(updater, "NAVIK_SATS", {"EMPTY": 1001, "NO RECORD": 1002, "REFUSED": 1003, "FINE": 1004})
