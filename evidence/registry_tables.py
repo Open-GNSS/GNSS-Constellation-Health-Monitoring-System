@@ -18,6 +18,7 @@ from evidence.registry_settings import (
     REGISTRY_SATELLITES_FILE,
     REGISTRY_SIGHTINGS_FILE,
     NEW_ON_DASHBOARD_DAYS,
+    REGISTRY_HELD_LONGITUDES_FILE,
     REGISTRY_LEFT_OUT_FILE,
     REGISTRY_TEST_BLOCKS
 )
@@ -188,6 +189,15 @@ def dashboard_satellites(constellation):
 def dashboard_registry_rows(constellation):
     """{dashboard name: registry row} for the tracked satellites of one constellation the registry lists."""
     return {name: found for name, found in _tracked(constellation) if found}
+
+
+def held_longitudes(constellation):
+    """{dashboard name: (plane letter, longitude held, inclination or None)} for the tracked satellites of one
+    constellation that held_longitudes.csv gives a place, in display order."""
+    held = {row["svn"]: row for row in read_table(REGISTRY_HELD_LONGITUDES_FILE)}
+    return {name: (found["plane"], float(held[found["svn"]]["longitude_deg"]),
+                   float(held[found["svn"]]["inclination_deg"]) if held[found["svn"]]["inclination_deg"] else None)
+            for name, found in _tracked(constellation) if found and found["svn"] in held}
 
 
 def test_satellites(constellation):

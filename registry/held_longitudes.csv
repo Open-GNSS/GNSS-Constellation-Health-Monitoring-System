@@ -1,0 +1,27 @@
+svn,longitude_deg,inclination_deg,source_name,source_link,when,note
+C017,94,,IGS satellite metadata file,https://files.igs.org/pub/station/general/igs_satellite_metadata.snx,8 Nov 2026,094E
+C019,112,,IGS satellite metadata file,https://files.igs.org/pub/station/general/igs_satellite_metadata.snx,8 Nov 2026,112E
+C104,96,,IGS satellite metadata file,https://files.igs.org/pub/station/general/igs_satellite_metadata.snx,8 Nov 2026,096E
+C217,160,,"The team, by hand",,14 Jul 2026,"The spare slot, after exchanging places with G4 (China Satellite Navigation Office, April 2026; the notice itself not yet seen). The IGS file still says 140E"
+C220,118,,"ESA Navipedia, BeiDou Space Segment",https://gssc.esa.int/navipedia/index.php/BeiDou_Space_Segment,25 Dec 2026,Quote: The intersection node is 118E. The IGS file says 111E
+C221,118,,"ESA Navipedia, BeiDou Space Segment",https://gssc.esa.int/navipedia/index.php/BeiDou_Space_Segment,25 Dec 2026,Quote: The intersection node is 118E
+C224,118,,"ESA Navipedia, BeiDou Space Segment",https://gssc.esa.int/navipedia/index.php/BeiDou_Space_Segment,25 Dec 2026,Quote: The intersection node is 118E
+C229,80,,IGS satellite metadata file,https://files.igs.org/pub/station/general/igs_satellite_metadata.snx,8 Nov 2026,080E
+C230,110.5,,"The team, by hand",,17 Jan 2026,The IGS file says 111E
+C231,140,,"The team, by hand",,14 Jul 2026,"The prime slot, after exchanging places with G1 (China Satellite Navigation Office, April 2026; the notice itself not yet seen)"
+I001,55,29,ISRO's page on IRNSS-1A,https://www.isro.gov.in/IRNSS_1A.html,25 Dec 2026,Quote: at 55 deg East longitude with 29 deg inclination
+I002,55,29,ISRO's page on IRNSS-1B,https://www.isro.gov.in/IRNSS_1B.html,25 Dec 2026,Quote: at 55 deg East longitude with 29 deg inclination
+I003,83,5,ISRO's page on IRNSS-1C,https://www.isro.gov.in/IRNSS_1C.html,25 Dec 2026,Quote: at 83 deg East longitude. The inclination is the team's
+I004,111.75,30,"ESA Navipedia, NAVIC",https://gssc.esa.int/navipedia/index.php/NAVIC,25 Dec 2026,Quote: at 111.75 degrees East longitude with 30.5 deg inclination. The team's inclination is 30
+I005,111.75,29,"ESA Navipedia, NAVIC",https://gssc.esa.int/navipedia/index.php/NAVIC,25 Dec 2026,One of the two inclined slots it lists; the IGS file puts this satellite at 112E
+I006,32.5,5,"ESA Navipedia, NAVIC",https://gssc.esa.int/navipedia/index.php/NAVIC,25 Dec 2026,One of the three geostationary slots it lists; the IGS file puts this satellite at 033E. The inclination is the team's
+I007,129.5,5.1,"ESA Navipedia, NAVIC",https://gssc.esa.int/navipedia/index.php/NAVIC,25 Dec 2026,One of the three geostationary slots it lists; the IGS file puts this satellite at 130E. The inclination is the team's
+I009,55,29,"ESA Navipedia, NAVIC",https://gssc.esa.int/navipedia/index.php/NAVIC,25 Dec 2026,One of the two inclined slots it lists; the IGS file puts this satellite at 055E
+I010,131.5,5,"The team, by hand",,17 Jan 2026,No source found for 131.5: the IGS file says 130E and ESA Navipedia lists the slot as 129.5
+I012,111.75,30,"Space-Track GP history, catalogue number 101228",https://www.space-track.org/,28 Nov 2026,ISRO's stated slot; its orbit records kept it at 111.76E and ISRO gives a tilt of 29.98. The IGS file says 117E
+J002,139,,"Wikipedia, Quasi-Zenith Satellite System",https://en.wikipedia.org/wiki/Quasi-Zenith_Satellite_System,25 Dec 2026,The centre of its ground track; the IGS file says 139E
+J003,127,,"Wikipedia, Quasi-Zenith Satellite System",https://en.wikipedia.org/wiki/Quasi-Zenith_Satellite_System,25 Dec 2026,The IGS file says 127E
+J004,139,,"Wikipedia, Quasi-Zenith Satellite System",https://en.wikipedia.org/wiki/Quasi-Zenith_Satellite_System,25 Dec 2026,The centre of its ground track; the IGS file says 139E
+J005,148,,"Wikipedia, Quasi-Zenith Satellite System",https://en.wikipedia.org/wiki/Quasi-Zenith_Satellite_System,25 Dec 2026,The centre of its ground track; the IGS file says 148E
+J007,90.5,,"Wikipedia, Quasi-Zenith Satellite System",https://en.wikipedia.org/wiki/Quasi-Zenith_Satellite_System,25 Dec 2026,The IGS file says 091E
+J008,-175,,IGS satellite metadata file,https://files.igs.org/pub/station/general/igs_satellite_metadata.snx,8 Nov 2026,"175W. On 8 Nov 2026 it sat at 174.8W with 2.9 degrees inclination, so it may still have been in check-out"

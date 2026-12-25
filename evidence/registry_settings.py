@@ -66,6 +66,10 @@ REGISTRY_CLOCK_RECORD_COLUMNS = ["svn", "name", "what", "when", "source_name", "
 # (yes or no). The Almanac holds these as decided facts; pages read them there (almanac/facts.py), never from this file.
 REGISTRY_DECLARED_USE_FILE = "declared_use.csv"
 REGISTRY_DECLARED_USE_COLUMNS = ["svn", "name", "what", "in_use", "when", "source_name", "source_link"]
+# Kept by hand: the longitude each regional satellite is held at, east positive, with its source; the inclination NavIC's
+# are judged against. config/config.py builds every page's targets from it.
+REGISTRY_HELD_LONGITUDES_FILE = "held_longitudes.csv"
+REGISTRY_HELD_LONGITUDE_COLUMNS = ["svn", "longitude_deg", "inclination_deg", "source_name", "source_link", "when", "note"]
 NEW_ON_DASHBOARD_DAYS = 30  # a tracked satellite is shown as "new" on the dashboard for this many days
 
 # Built from the General Catalog of Artificial Space Objects (GCAT): owner and status per satellite.

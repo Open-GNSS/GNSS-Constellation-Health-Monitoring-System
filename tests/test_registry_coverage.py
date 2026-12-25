@@ -66,6 +66,28 @@ def test_every_tracked_regional_satellite_with_a_slot_has_its_targets():
         assert missing == [], page
 
 
+def test_a_held_longitude_is_written_once_with_its_source():
+    """Three hand-typed lists in config/config.py gave the places with no source; one was commented out and stale."""
+    import re
+    from datetime import datetime
+    from pathlib import Path
+
+    from config import config
+    from evidence.registry_settings import REGISTRY_HELD_LONGITUDE_COLUMNS, REGISTRY_HELD_LONGITUDES_FILE
+    from evidence.registry_tables import held_longitudes
+
+    rows = read_table(REGISTRY_HELD_LONGITUDES_FILE)
+    assert list(rows[0]) == REGISTRY_HELD_LONGITUDE_COLUMNS and len({row["svn"] for row in rows}) == len(rows)
+    shown = [name for part in ("NavIC", "QZSS", "BeiDou") for name in held_longitudes(part)]
+    assert len(shown) == len(rows)   # each row is a satellite a page follows
+    for row in rows:
+        assert row["source_name"] and row["note"] and datetime.strptime(row["when"], "%d %b %Y")
+        assert row["source_link"].startswith("https://") or row["source_name"] == "The team, by hand"
+        assert bool(row["inclination_deg"]) == row["svn"].startswith("I")   # the other two judge by the class's limits
+    source = Path(config.__file__).read_text(encoding="utf-8")
+    assert not re.search(r'"(central_)?longitude(_deg)?": *-?\d', source)
+
+
 def test_a_constellation_with_lost_clocks_says_so_and_others_say_nothing():
     from evidence.registry_tables import clock_record
     from ui import three_measures

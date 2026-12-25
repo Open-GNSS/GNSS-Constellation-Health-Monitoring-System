@@ -4,7 +4,7 @@ Contains all constants, satellite data, and configuration parameters
 """
 
 from evidence.registry_tables import (dashboard_satellites, dashboard_satellites_not_in_registry, dashboard_systems,
-                                       registry_name)
+                                       held_longitudes, registry_name)
 
 # Constants
 MU = 398600.4418  # km^3/s^2
@@ -132,253 +132,56 @@ RUSSIA_KEY_POINTS = {
     "GLONASS control centre (Krasnoznamensk)": (55.60, 37.04)
 }
 
-# NavIC service requirements (target longitudes and inclinations)
-# GEO satellites (inclination ~5°): 32.5°E, 83°E, 131.5°E
-# GEO satellites (inclination ~29-30°): 55°E (2 sats), 111.75°E (2 sats)
-NAVIK_SERVICE_REQUIREMENTS = {
-    "IRNSS-1A": {"longitude": 55.0, "inclination": 29.0},      # IGSO: "at 55 deg East longitude with 29 deg inclination", https://www.isro.gov.in/IRNSS_1A.html
-    "IRNSS-1B": {"longitude": 55.0, "inclination": 29.0},      # GEO
-    "IRNSS-1C": {"longitude": 83.0, "inclination": 5.0},       # GEO
-    "IRNSS-1D": {"longitude": 111.75, "inclination": 30.0},    # GEO
-    "IRNSS-1E": {"longitude": 111.75, "inclination": 29.0},    # GEO
-    "IRNSS-1F": {"longitude": 32.5, "inclination": 5.0},       # GEO
-    "IRNSS-1G": {"longitude": 129.5, "inclination": 5.1},      # GEO (messaging-only; navigation services via NVS-1)
-    "IRNSS-1I": {"longitude": 55.0, "inclination": 29.0},      # GEO
-    "NVS-01": {"longitude": 131.5, "inclination": 5.0},        # GEO
-    "NVS-03": {"longitude": 111.75, "inclination": 30.0},      # IGSO: ISRO's stated slot and 29.98°; its record kept it at 111.76° E (28 Nov 2026). The IGS file says "117E": Home's "Slot listed elsewhere"
-}
+# The longitude each regional satellite is held at (the orbit class too) comes from the registry: held_longitudes.csv,
+# a source on every row, and the plane letter of satellites.csv. Typed here are only the limits around it.
+def _targets(constellation, limits):
+    """{dashboard name: what its orbit is judged against}, for each satellite of one constellation with a held longitude."""
+    return {name: {"type": PLANE_KINDS[plane], "central_longitude_deg": longitude, **limits[PLANE_KINDS[plane]]}
+            for name, (plane, longitude, _) in held_longitudes(constellation).items()}
+
+
+NAVIK_SERVICE_REQUIREMENTS = {name: {"longitude": longitude, "inclination": inclination}
+                              for name, (_, longitude, inclination) in held_longitudes("NavIC").items()}
 
 QZSS_SATS = dashboard_satellites("QZSS")
 
-# QZSS service/target requirements (per provided specifications)
-# Semi-major axis 42164 km ±10 km, eccentricity < 0.099, period ≈ 23h56m
-# IGSO trio: inclination 39–41°, argument of perigee 270° ±1°, central track 139°E ±5°
-# GEO members: inclination 0°, QZS-3 at 127°E, QZS-6 at 90.5°E
-QZSS_SERVICE_REQUIREMENTS = {
-    "QZS-1R (Michibiki-1R)": {
-        "type": "IGSO",
-        "central_longitude_deg": 148.0, "longitude_tol_deg": 5.0,
+# QZSS limits (per provided specifications): semi-major axis 42164 km ±10 km, eccentricity < 0.099, period ≈ 23h56m,
+# argument of perigee 270° ±1° for the inclined ones.
+QZSS_SERVICE_REQUIREMENTS = _targets("QZSS", {
+    "IGSO": {
+        "longitude_tol_deg": 5.0,
         "inclination_target_deg_range": (39.0, 47.0),
         "arg_perigee_deg": 270.0, "arg_perigee_tol_deg": 1.0,
         "sma_km": 42164.0, "sma_tol_km": 10.0,
         "ecc_max": 0.099
     },
-    "QZS-2 (Michibiki-2)": {
-        "type": "IGSO",
-        "central_longitude_deg": 139.0, "longitude_tol_deg": 5.0,
-        "inclination_target_deg_range": (39.0, 47.0),
-        "arg_perigee_deg": 270.0, "arg_perigee_tol_deg": 1.0,
-        "sma_km": 42164.0, "sma_tol_km": 10.0,
-        "ecc_max": 0.099
-    },
-    "QZS-4 (Michibiki-4)": {
-        "type": "IGSO",
-        "central_longitude_deg": 139.0, "longitude_tol_deg": 5.0,
-        "inclination_target_deg_range": (39.0, 47.0),
-        "arg_perigee_deg": 270.0, "arg_perigee_tol_deg": 1.0,
-        "sma_km": 42164.0, "sma_tol_km": 10.0,
-        "ecc_max": 0.099
-    },
-    "QZS-3 (Michibiki-3)": {
-        "type": "GEO",
-        "central_longitude_deg": 127.0, "longitude_tol_deg": 0.5,
+    "GEO": {
+        "longitude_tol_deg": 0.5,
         "inclination_target_deg": 0.0, "inclination_tol_deg": 0.5,
         "sma_km": 42164.0, "sma_tol_km": 10.0,
         "ecc_max": 0.099
     },
-    "QZS-6 (Michibiki-6)": {
-        "type": "GEO",
-        "central_longitude_deg": 90.5, "longitude_tol_deg": 0.5,
-        "inclination_target_deg": 0.0, "inclination_tol_deg": 0.5,
-        "sma_km": 42164.0, "sma_tol_km": 10.0,
-        "ecc_max": 0.099
-    },
-    # QZS-6's tolerances around the IGS file's slot (175W, registry/satellites.csv). On 8 Nov 2026 it sat at 174.8W
-    # with 2.9 degrees inclination, so it may still be in check-out: its inclination score shows that.
-    "QZS-7 (Michibiki-7)": {
-        "type": "GEO",
-        "central_longitude_deg": -175.0, "longitude_tol_deg": 0.5,
-        "inclination_target_deg": 0.0, "inclination_tol_deg": 0.5,
-        "sma_km": 42164.0, "sma_tol_km": 10.0,
-        "ecc_max": 0.099
-    },
-}
+})
 
 # Typical maintenance cadence for QZSS (about once every six months)
 QZSS_MAINTENANCE_NOTE = "Orbit correction maneuvers occur roughly once every six months."
 
-# BeiDou-3 Satellite NORAD IDs (IGSO and GEO satellites only)
-# Note: NORAD IDs need to be filled in with actual values from Space-Track
-# BEIDOU3_SATS = {
-#     # Only include BeiDou-3 (BDS-3) satellites — remove BeiDou-1/2 (Compass) entries
-#     # GEO Satellites (BeiDou-3)
-#     "BeiDou-3 G1": 43683,      # BEIDOU-3 G1 (GEO)
-#     "BeiDou-3 G2": 45344,      # BEIDOU-3 G2 (GEO)
-#     "BeiDou-3 G3": 45807,      # BEIDOU-3 G3 (GEO)
-#     "BeiDou-3 G4": 56564,      # BEIDOU-3 G4 (GEO; launched 2023)
-
-#     # IGSO Satellites (BeiDou-3)
-#     "BeiDou-3 I1": 44204,      # BEIDOU-3 IGSO-1
-#     "BeiDou-3 I2": 44337,      # BEIDOU-3 IGSO-2
-#     "BeiDou-3 I3": 44709,      # BEIDOU-3 IGSO-3
-# }
-
-
-# BEIDOU3_SERVICE_REQUIREMENTS = {
-#     # Service requirements for BeiDou-3 satellites only
-#     "BeiDou-3 I1": {
-#         "type": "IGSO",
-#         "central_longitude_deg": 120.0, "longitude_tol_deg": 5.0,
-#         "inclination_target_deg": 55.0, "inclination_tol_deg": 1.0,
-#         "sma_km": 42164.0, "sma_tol_km": 10.0,
-#         "ecc_max": 0.05
-#     },
-#     "BeiDou-3 I2": {
-#         "type": "IGSO",
-#         "central_longitude_deg": 120.0, "longitude_tol_deg": 5.0,
-#         "inclination_target_deg": 55.0, "inclination_tol_deg": 1.0,
-#         "sma_km": 42164.0, "sma_tol_km": 10.0,
-#         "ecc_max": 0.05
-#     },
-#     "BeiDou-3 I3": {
-#         "type": "IGSO",
-#         "central_longitude_deg": 120.0, "longitude_tol_deg": 5.0,
-#         "inclination_target_deg": 55.0, "inclination_tol_deg": 1.0,
-#         "sma_km": 42164.0, "sma_tol_km": 10.0,
-#         "ecc_max": 0.05
-#     },
-#     # GEO satellites
-#     "BeiDou-3 G1": {
-#         "type": "GEO",
-#         "central_longitude_deg": 140.0, "longitude_tol_deg": 0.5,
-#         "inclination_target_deg": 0.0, "inclination_tol_deg": 0.5,
-#         "sma_km": 42164.0, "sma_tol_km": 10.0,
-#         "ecc_max": 0.05
-#     },
-#     "BeiDou-3 G2": {
-#         "type": "GEO",
-#         "central_longitude_deg": 80.0, "longitude_tol_deg": 0.5,
-#         "inclination_target_deg": 0.0, "inclination_tol_deg": 0.5,
-#         "sma_km": 42164.0, "sma_tol_km": 10.0,
-#         "ecc_max": 0.05
-#     },
-#     "BeiDou-3 G3": {
-#         "type": "GEO",
-#         "central_longitude_deg": 110.5, "longitude_tol_deg": 0.5,
-#         "inclination_target_deg": 0.0, "inclination_tol_deg": 0.5,
-#         "sma_km": 42164.0, "sma_tol_km": 10.0,
-#         "ecc_max": 0.05
-#     },
-#     "BeiDou-3 G4": {
-#         "type": "GEO",
-#         "central_longitude_deg": 160.0, "longitude_tol_deg": 0.5,
-#         "inclination_target_deg": 0.0, "inclination_tol_deg": 0.5,
-#         "sma_km": 42164.0, "sma_tol_km": 10.0,
-#         "ecc_max": 0.05
-#     }  # G4 launched to 160°E (backup); swapped to 140°E Apr 2026
-# }
-
-
 BEIDOU3_SATS = dashboard_satellites(registry_name("BeiDou-3"))
 
-def _igso(central_longitude_deg):
-    """A BeiDou IGSO satellite's targets: the BeiDou-3 IGSO tolerances below, around its own crossing longitude."""
-    return {"type": "IGSO", "central_longitude_deg": central_longitude_deg, "longitude_tol_deg": 5.0,
-            "inclination_target_deg": 55.0, "inclination_target_deg_range": (52.0, 58.0), "inclination_tol_deg": 3.0,
-            "sma_km": 42164.0, "sma_tol_km": 10.0, "ecc_max": 0.05}
-
-
-BEIDOU3_SERVICE_REQUIREMENTS = {
-    # The BeiDou-2 and BeiDou-3 test IGSO satellites still broadcasting (added 8 Nov 2026); each central longitude
-    # is its slot in the IGS file (registry/satellites.csv: 094E, 112E, 096E).
-    "BeiDou-2 IGSO-6": _igso(94.0),
-    "BeiDou-2 IGSO-7": _igso(112.0),
-    "BeiDou-3S IGSO-2S": _igso(96.0),
-    "BeiDou-3 I1": {
-        "type": "IGSO",
-        "central_longitude_deg": 118.0,
+BEIDOU3_SERVICE_REQUIREMENTS = _targets(registry_name("BeiDou-3"), {
+    "IGSO": {
         "longitude_tol_deg": 5.0,
-        "inclination_target_deg": 55.0,
-        "inclination_target_deg_range": (52.0, 58.0),
-        "inclination_tol_deg": 3.0,
-        "sma_km": 42164.0,
-        "sma_tol_km": 10.0,
+        "inclination_target_deg": 55.0, "inclination_target_deg_range": (52.0, 58.0), "inclination_tol_deg": 3.0,
+        "sma_km": 42164.0, "sma_tol_km": 10.0,
         "ecc_max": 0.05
     },
-    "BeiDou-3 I2": {
-        "type": "IGSO",
-        "central_longitude_deg": 118.0,
-        "longitude_tol_deg": 5.0,
-        "inclination_target_deg": 55.0,
-        "inclination_target_deg_range": (52.0, 58.0),
-        "inclination_tol_deg": 3.0,
-        "sma_km": 42164.0,
-        "sma_tol_km": 10.0,
-        "ecc_max": 0.05
-    },
-    "BeiDou-3 I3": {
-        "type": "IGSO",
-        "central_longitude_deg": 118.0,
-        "longitude_tol_deg": 5.0,
-        "inclination_target_deg": 55.0,
-        "inclination_target_deg_range": (52.0, 58.0),
-        "inclination_tol_deg": 3.0,
-        "sma_km": 42164.0,
-        "sma_tol_km": 10.0,
-        "ecc_max": 0.05
-    },
-    "BeiDou-3 G1": {
-        "type": "GEO",
-        # G1 (PRN 4) was originally stationed at 140°E. As part of a
-        # coordinated slot swap with G4 (announced Apr 2026 by CSNO),
-        # G1 now occupies the 160°E position — the constellation's
-        # designated spare slot.
-        "central_longitude_deg": 160.0,
+    "GEO": {
         "longitude_tol_deg": 0.5,
-        "inclination_target_deg": 0.0,
-        "inclination_target_deg_range": (-3.0, 3.0),
-        "inclination_tol_deg": 3.0,
-        "sma_km": 42164.0,
-        "sma_tol_km": 10.0,
+        "inclination_target_deg": 0.0, "inclination_target_deg_range": (-3.0, 3.0), "inclination_tol_deg": 3.0,
+        "sma_km": 42164.0, "sma_tol_km": 10.0,
         "ecc_max": 0.05
     },
-    "BeiDou-3 G2": {
-        "type": "GEO",
-        "central_longitude_deg": 80.0,
-        "longitude_tol_deg": 0.5,
-        "inclination_target_deg": 0.0,
-        "inclination_target_deg_range": (-3.0, 3.0),
-        "inclination_tol_deg": 3.0,
-        "sma_km": 42164.0,
-        "sma_tol_km": 10.0,
-        "ecc_max": 0.05
-    },
-    "BeiDou-3 G3": {
-        "type": "GEO",
-        "central_longitude_deg": 110.5,
-        "longitude_tol_deg": 0.5,
-        "inclination_target_deg": 0.0,
-        "inclination_target_deg_range": (-3.0, 3.0),
-        "inclination_tol_deg": 3.0,
-        "sma_km": 42164.0,
-        "sma_tol_km": 10.0,
-        "ecc_max": 0.05
-    },
-    "BeiDou-3 G4": {
-        # G4 was launched to 160°E as BeiDou-3's first backup (May 2023).
-        # Per CSNO's Apr 2026 re-designation, G4 now occupies 140°E and
-        # carries PRN 1, while 160°E is the constellation's spare slot.
-        "type": "GEO",
-        "central_longitude_deg": 140.0,
-        "longitude_tol_deg": 0.5,
-        "inclination_target_deg": 0.0,
-        "inclination_target_deg_range": (-3.0, 3.0),
-        "inclination_tol_deg": 3.0,
-        "sma_km": 42164.0,
-        "sma_tol_km": 10.0,
-        "ecc_max": 0.05
-    },
-}
+})
 
 # BeiDou-3 maintenance note
 BEIDOU3_MAINTENANCE_NOTE = "BeiDou-3 IGSO and GEO satellites provide regional coverage over Asia-Pacific."

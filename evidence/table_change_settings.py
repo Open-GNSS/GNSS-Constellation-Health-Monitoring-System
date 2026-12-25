@@ -10,6 +10,7 @@ from evidence.registry_settings import (
     REGISTRY_COLUMN_PLAIN_NAMES,
     REGISTRY_CLOCK_RECORD_COLUMNS,
     REGISTRY_DECLARED_USE_COLUMNS,
+    REGISTRY_HELD_LONGITUDE_COLUMNS,
     REGISTRY_LEFT_OUT_COLUMNS,
     REGISTRY_SATELLITE_COLUMNS,
     REGISTRY_SIGNAL_ID_COLUMNS,
@@ -73,6 +74,9 @@ TABLES = {
     "registry/declared_use.csv": {
         "name": "What a named source says each satellite is used for", "columns": REGISTRY_DECLARED_USE_COLUMNS, "key": ("svn",),
         "label": ("svn", "name"), "source": BY_HAND, "shows": {"Overview": "which satellites are silent, and which are no data"}},
+    "registry/held_longitudes.csv": {
+        "name": "The longitude each regional satellite is held at", "columns": REGISTRY_HELD_LONGITUDE_COLUMNS, "key": ("svn",),
+        "source": BY_HAND, "shows": {"Overview": "the slot a satellite's longitude is judged against"}},
 }
 
 # What a routine change is, in words, for the tables that have routine columns.
@@ -93,6 +97,7 @@ COLUMN_WORDS = {
     "registry_not_in_gcat": "not found in GCAT", "also_found_by_programme": "also found by programme",
     "found_by_programme_only": "found by programme only", "registry_and_programme_disagree": "registry and programme disagree",
     "period_minutes": "period (minutes)", "inclination_degrees": "inclination (degrees)", "reason": "why", "source": "source",
+    "longitude_deg": "longitude held (degrees east)", "inclination_deg": "inclination (degrees)",
 }
 
 NAMED_AT_MOST = 3   # rows named in a one-line summary; the rest are counted
