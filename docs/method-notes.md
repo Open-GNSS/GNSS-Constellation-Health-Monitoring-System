@@ -31,7 +31,7 @@ re-checked against the code in the move, so where they and the code disagree, th
 - Integrates inclination, maintenance, drift, longitude deviation, and uniformity
 
 **drift_analysis.py**: Longitudinal drift calculations
-- `calculate_longitudinal_drift()`: Mean motion to drift conversion
+- `calculate_longitudinal_drift()`: Longitude drift from one orbit record's mean longitude
 - `assess_drift_health()`: Drift-based health assessment
 - `calculate_drift_trend()`: Drift trend analysis over time
 - `get_drift_direction()`: Drift direction with emojis
@@ -236,7 +236,7 @@ Customizable through sidebar:
 
 ### Algorithms
 
-**Drift Calculation**: Based on mean motion deviation from geosynchronous rate (1.00273790935 rev/day)
+**Drift Calculation**: How fast one orbit record's mean longitude moves, from SGP4 (ascending node + argument of perigee + mean anomaly, less the Earth's rotation), in degrees a day, east positive
 
 **Longitude Deviation**: 
 - Uses Skyfield satellite propagation

@@ -41,7 +41,7 @@ POINTS = [
     ("Drift parabola", "λ = λ₀ + λ̇t + ½λ̈t²; one manoeuvre per cycle, Δλ̇ ≈ 4√(|λ̈|·h) for half-width h"),
     (N.LATEST_TERM, f"{N.LATEST_MEANS}: the day the deadband edge is reached − {PLANNING_LEAD_DAYS} d planning; past "
                     "the edge the correction Δv grows with drift and distance"),
-    ("Inputs", "mean longitudes of element sets since the last manoeuvre, λ̈ removed; never the mean-motion formula (J₂ bias)"),
+    ("Inputs", "mean longitudes of element sets since the last manoeuvre, λ̈ removed"),
     ("Own deadband", "from its routine E-W manoeuvres (≥ 3 in a year); otherwise 0.8 × ours, and the row says so"),
     ("Not knowable", "the operator's Δv budget and plans: an early manoeuvre or a relocation moves every date"),
 ]

@@ -5,10 +5,10 @@ Pure: no Streamlit and no clock (the caller passes `now`). ui/next_step_data.py 
 
 Where the satellite is and how fast it drifts come from a fit to its newest element sets (their mean longitudes, from
 the elements, as analysis/burn_context.py works them), after its last east-west burn, with the pull of the Earth's
-oval equator taken out of the fit (analysis/slot_forecast.longitude_acceleration): never from the mean-motion
-formula, which carries the Earth's flattening as a bias. Its own box (the width it keeps itself in) comes from the
-size of its routine east-west burns (analysis/burn_classes.py); with fewer than MIN_ROUTINE_BURNS of them, a share of
-ours is assumed and the line says so. The date is a range, as the model is a parabola and the operator may burn first.
+oval equator taken out of the fit (analysis/slot_forecast.longitude_acceleration). Its own box (the width it keeps
+itself in) comes from the size of its routine east-west burns (analysis/burn_classes.py); with fewer than
+MIN_ROUTINE_BURNS of them, a share of ours is assumed and the line says so. The date is a range, as the model is a
+parabola and the operator may burn first.
 
 Every line returns (text, tone, as_of): `as_of` is the date of the newest element set it was worked out from.
 line_html draws it with the standing caveat. Words are exact and never imply fault: a satellite held off its slot

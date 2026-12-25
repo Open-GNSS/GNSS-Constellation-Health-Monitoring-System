@@ -53,7 +53,7 @@ def _last_known(name, history):
     if own.empty:
         return None
     newest = own.loc[own["EPOCH"].idxmax()]
-    record = {"EPOCH": pd.Timestamp(newest["EPOCH"]).isoformat(), "MEAN_MOTION": newest["MEAN_MOTION"],
+    record = {"EPOCH": pd.Timestamp(newest["EPOCH"]).isoformat(),
               "TLE_LINE1": newest["TLE_LINE1"], "TLE_LINE2": newest["TLE_LINE2"]}
     return last_known_position([record])
 
@@ -79,7 +79,7 @@ def set_aside_rows(positions, slot_of):
 
 
 def _drift_words(per_day):
-    return f"{abs(per_day):.1f} degrees a day {'west' if per_day > 0 else 'east'}"
+    return f"{abs(per_day):.1f} degrees a day {'east' if per_day > 0 else 'west'}"
 
 
 def _left_words(seen):

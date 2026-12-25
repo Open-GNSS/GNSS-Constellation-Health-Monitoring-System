@@ -92,7 +92,7 @@ def test_a_set_aside_satellite_with_history_has_left_its_slot_and_its_position_i
     assert item["name"] == sat and item["slot_lon"] == designated_longitude(sat)
     assert item["actual_lon"] == pytest.approx(37.9, abs=0.2)
     assert positions[sat]["altitude_km"] == pytest.approx(36497, abs=5)
-    assert positions[sat]["drift_deg_per_day"] == pytest.approx(8.53, abs=0.05)
+    assert positions[sat]["drift_deg_per_day"] == pytest.approx(-8.53, abs=0.05)   # west
 
 
 def test_a_set_aside_satellite_without_history_still_has_left_its_slot_but_no_position():
