@@ -28,7 +28,7 @@
 .geo-grid .gr.hd > :first-child { justify-content: flex-end; }
 /* position quality by place: your place and the one to compare, side by side; a phone puts one under the other */
 .geo-places { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 4px 0 8px; }
-.geo-place { background: var(--surface); border-radius: 18px; box-shadow: var(--raised-sm); border: 1px solid var(--edge);
+.geo-place { background: var(--surface); border-radius: var(--r); box-shadow: var(--raised-sm); border: 1px solid var(--edge);
   border-top: 3px solid var(--idle); padding: 14px 16px; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .geo-place.ok { border-top-color: var(--ok); } .geo-place.warn { border-top-color: var(--warn); } .geo-place.bad { border-top-color: var(--bad); }
 .geo-place small { color: var(--fc-small); font-size: var(--fs-small); }

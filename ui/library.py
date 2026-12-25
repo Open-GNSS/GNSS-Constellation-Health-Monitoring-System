@@ -58,7 +58,7 @@ CSS = """<style>
 .dn-ring > i { width: calc(100% - 16px); aspect-ratio: 1; border-radius: 50%;
   mask: radial-gradient(farthest-side, transparent calc(70% - 1px), #000 70%); -webkit-mask: radial-gradient(farthest-side, transparent calc(70% - 1px), #000 70%); }
 .dn-mid { display: grid; justify-items: center; text-align: center; line-height: 1.15; max-width: 58%; }
-.dn-mid b { font-size: 22px; line-height: 1.1; } .dn-mid span { font-size: 11px; color: var(--fc-small); }
+.dn-mid b { font-size: var(--fs-section); line-height: 1.1; } .dn-mid span { font-size: var(--fs-small); color: var(--fc-small); }
 .dn-key { flex: 1 1 180px; list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: max-content max-content minmax(0, 1fr);
   gap: 6px 12px; align-items: baseline; font-size: var(--fs-small); min-width: 0; }
 .dn-key li { display: contents; }
