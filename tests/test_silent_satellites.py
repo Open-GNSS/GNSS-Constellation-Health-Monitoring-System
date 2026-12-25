@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from ui import almanac_status, data, nutshell_health, orbit_age, satellite_score, surfaces, system_summary, three_measures
+from ui import almanac_status, calm, data, nutshell_health, orbit_age, satellite_score, surfaces, system_summary, three_measures
 
 ORBIT_GAP = data.orbit_gap   # the real one: conftest gives every test an empty payload
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
@@ -144,6 +144,12 @@ def test_a_silent_satellite_keeps_its_score_and_says_that_it_is_silent():
     assert (read["BeiDou-3 M1"]["score"], read["BeiDou-3 M1"]["status"]) == (100.0, "")
     card = surfaces.calm_tile("BeiDou-3S M1S", "", 100.0, "in step", "ok", scored=read["BeiDou-3S M1S"], style="bezel")
     assert "Silent: no navigation message." in card and '<span class="sat-bezel-score idle">' in card and ">100.0<" in card
+    # our record can still hold it in service (COSMOS 2433's case): that is said, with its source, and never in green
+    held = {"value": "in service", "why": "the operator lists it"}
+    in_service = calm.value("in service", "ok", filled=True)
+    drawn = [surfaces.calm_tile(name, "", 100.0, "in step", "ok", scored=read[name], style="bezel", operating=held)
+             for name in ("BeiDou-3 M1", "BeiDou-3S M1S")]
+    assert [in_service in card for card in drawn] == [True, False] and "in service" in drawn[1]
 
 
 @pytest.mark.parametrize("row, words", [
@@ -333,3 +339,28 @@ def test_the_help_says_a_silent_satellite_is_not_healthy_where_it_says_what_heal
     entries = [item for section in home_settings.HOW for item in section[2] if isinstance(item, tuple)]
     means = next(dict(entry[1])["Means"] for entry in entries if entry[0] == "In service, healthy and in place")
     assert "neither silent nor flagged unhealthy" in means
+
+
+def test_the_opened_card_of_one_with_no_data_gives_no_score_line():
+    """It has a health of its own, and its card said "Health alone, 94.3" under a face with no number."""
+    read = satellite_score.readings("GPS", {"G1": 94.3}, {"snapshot": None}, None,
+                                    {"G1": ("no data", "No data: no source says it is in use", [])})["G1"]
+    card = surfaces.calm_tile("G1", "", 94.3, "in step", "ok", scored=read, style="bezel")
+    assert read["score"] is None and "Health alone" not in card and "No data: no source says it is in use" in card
+
+
+@pytest.mark.parametrize("status, green", [("", True), ("silent", False), ("not usable", False)])
+def test_the_drift_on_the_card_of_one_that_does_not_work_is_not_green(status, green):
+    read = {**satellite_score.readings("NavIC", {"IRNSS-1A": 95.0}, {"snapshot": None}, None)["IRNSS-1A"], "status": status}
+    card = surfaces.calm_tile("IRNSS-1A", "", 95.0, "in slot", "ok", scored=read, style="deadband",
+                              forecast={"status": "ok", "box": 0.1, "pos": 0.02, "v0": 0.001, "edge_days": 60})
+    assert ("sat-db-trail west ok" in card) is green and "sat-db-trail west" in card
+
+
+def test_a_satellite_judged_by_plane_is_healthy_on_the_number_its_card_prints():
+    """79.96 is printed 80.0, in green, and the heat map called it "score 80.0: below 80"."""
+    from ui import meo_overview, palette
+    row = {"score": 79.96, "slot": "A1", "plane_agrees": True, "slot_at": 10.0, "plane": "A",
+           "parts": {"plane": 100, "spacing": 100}, "checks": [("plane", 0.0, 0.2, 0.2, 100), ("spacing", 60.0, 61.0, 1.0, 100)]}
+    assert meo_overview.state_of(row)[0] == palette.SLOT_IN
+    assert meo_overview.healthy(row) and not meo_overview.healthy({**row, "score": 79.94})

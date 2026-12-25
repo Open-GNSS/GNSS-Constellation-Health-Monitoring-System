@@ -567,6 +567,7 @@ a.notice-src { color: inherit; text-decoration: underline dotted; text-decoratio
   background: var(--ink); animation: sat-dot-in 1.6s cubic-bezier(.2,.8,.2,1) both; }
 .sat-db-trail { position: absolute; top: 8px; height: 4px; border-radius: 999px; opacity: .75; animation: sat-trail-in 1.6s cubic-bezier(.2,.8,.2,1) both; }
 .sat-db-trail.ok { background: color-mix(in srgb, var(--ok) 75%, transparent); } .sat-db-trail.warn { background: color-mix(in srgb, var(--warn) 75%, transparent); }
+.sat-db-trail.idle { background: var(--idle); }
 .sat-db-trail.west { left: calc((var(--dot) - var(--trail)) * 1%); width: calc(var(--trail) * 1%); }
 .sat-db-trail.east { left: calc(var(--dot) * 1%); width: calc(var(--trail) * 1%); }
 .sat-db-end { position: absolute; top: 100%; margin-top: 3px; font-size: 10px; color: var(--muted); line-height: 1; }

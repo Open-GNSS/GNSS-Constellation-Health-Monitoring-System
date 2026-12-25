@@ -280,7 +280,8 @@ def whole(system, parts):
     rows for the parts that could be read, in the system's order. "parts" holds (the part's name beside the
     system's, healthy, total) for a system with several parts, so a reader can go one step deeper, and "part_scores"
     (the part's name, its own score) beside them. The system's score counts every satellite of every part once,
-    so it lies between its parts' scores and is the same number on Home and on each part's page."""
+    so it is the same number on Home and on each part's page. The dependabilities of all of them multiply, so it can be
+    lower than each part's."""
     checked = sum(part["checked"] for part in parts)
     return {"name": system, "sats": [sat for part in parts for sat in part["sats"]],
             "flag_agrees": tuple(map(sum, zip(*(part["flag_agrees"] for part in parts)))) if parts else (0, 0),
