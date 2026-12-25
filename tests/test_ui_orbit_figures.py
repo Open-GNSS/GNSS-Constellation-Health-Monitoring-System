@@ -108,7 +108,7 @@ def test_last_known_position_of_named_end_of_life_case():
     assert seen["date"] == "2026-10-01"
     assert seen["lon"] == pytest.approx(37.9, abs=0.2)
     assert seen["altitude_km"] == pytest.approx(36497, abs=5)
-    assert seen["drift_deg_per_day"] == pytest.approx(8.53, abs=0.05)
+    assert seen["drift_deg_per_day"] == pytest.approx(-8.53, abs=0.05)   # west
 
 
 def test_last_known_position_without_records_is_none():

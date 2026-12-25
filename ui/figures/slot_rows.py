@@ -13,7 +13,7 @@ from datetime import datetime, timezone
 
 from skyfield.api import EarthSatellite, load, wgs84
 
-from config.config import GEOSYNC_MEAN_MOTION
+from analysis.drift_analysis import calculate_longitudinal_drift
 from ui import palette
 
 LON_SCORE_IN_SLOT = 100  # the dashboard's own judgement: a full longitude score means in slot
@@ -134,8 +134,7 @@ def last_known_position(records):
     """Where a satellite last was, from its newest orbit record, or None without records.
 
     Returns {date, lon, altitude_km, drift_deg_per_day}. The position is the point under
-    the satellite at the element set's own epoch. Drift is how far the satellite slides
-    each day against a perfect geostationary orbit, west positive.
+    the satellite at the element set's own epoch. Drift is east positive, as everywhere.
     """
     if not records:
         return None
@@ -147,5 +146,5 @@ def last_known_position(records):
         "date": epoch.strftime("%Y-%m-%d"),
         "lon": float(point.longitude.degrees),
         "altitude_km": float(point.elevation.km),
-        "drift_deg_per_day": (GEOSYNC_MEAN_MOTION - float(newest["MEAN_MOTION"])) * 360,
+        "drift_deg_per_day": calculate_longitudinal_drift(newest["TLE_LINE1"], newest["TLE_LINE2"]),
     }

@@ -46,3 +46,117 @@ def test_the_day_is_tomorrow_only_from_20_utc():
     at = lambda h, m=0: datetime(2026, 12, 18, h, m, tzinfo=timezone.utc)
     assert [str(uere_map.file_day(at(h, m))) for h, m in ((7, 0), (12, 10), (19, 59), (20, 0), (23, 30))] == \
         ["2026-12-18", "2026-12-18", "2026-12-18", "2026-12-19", "2026-12-19"]
+
+
+# Real header lines of DLR's merged navigation file for 23 Dec 2026 (BRDM00DLR_S_20263570000_01D_MN.rnx, BKG), lines 2,
+# 6-14, 25 and 26. IGS's file for that day was still not out on 25 Dec 06:23 UTC.
+DLR_HEADER = """\
+BCEmerge            congo               20261224 025404 GMT PGM / RUN BY / DATE 
+GPSA   8.3819e-09 -1.4901e-08 -5.9605e-08  1.1921e-07       IONOSPHERIC CORR    
+GPSB   9.4208e+04 -1.3107e+05 -1.3107e+05  8.5197e+05       IONOSPHERIC CORR    
+GAL    6.8500e+01  7.4219e-02 -2.4414e-04                   IONOSPHERIC CORR    
+BDSA   3.3528e-08  6.7055e-08 -1.0133e-06  1.6093e-06       IONOSPHERIC CORR    
+BDSB   1.1878e+05  3.2768e+04  7.8643e+05 -7.8643e+05       IONOSPHERIC CORR    
+QZSA  -2.4214e-08 -9.5367e-07 -6.4969e-06 -7.6294e-06       IONOSPHERIC CORR    
+QZSB   1.2902e+05  1.2124e+06  8.0609e+06  2.4248e+06       IONOSPHERIC CORR    
+IRNA   3.2596e-08 -3.7253e-08 -1.3113e-06 -2.8014e-06       IONOSPHERIC CORR    
+IRNB   2.0070e+05 -2.0808e+06  8.3231e+06  8.3231e+06       IONOSPHERIC CORR    
+    18    18  1929     7                                    LEAP SECONDS        
+                                                            END OF HEADER       
+"""
+# and of IGS's for 22 Dec (BRDC00IGS_R_20263560000_01D_MN.rnx, BKG), its stamp set after the day under test
+IGS_HEADER = """\
+MergeMNfile.tcl     IGS                 20261224 173506 GMT PGM / RUN BY / DATE
+GPSA   8.3819D-09 -1.4901D-08 -5.9605D-08  1.1921D-07       IONOSPHERIC CORR
+GPSB   9.4208D+04 -1.3107D+05 -1.3107D+05  8.5197D+05       IONOSPHERIC CORR
+QZSA   1.6764D-08  1.4901D-08 -2.9802D-07 -5.9605D-07       IONOSPHERIC CORR
+QZSB   1.2698D+05  9.8304D+04 -1.3107D+05  3.3423D+06       IONOSPHERIC CORR
+    18    18  1929     7                                    LEAP SECONDS
+                                                            END OF HEADER
+"""
+IGS_FILE, DLR_FILE = "BRDC00IGS_R_20263570000_01D_MN.rnx", "BRDM00DLR_S_20263570000_01D_MN.rnx"
+
+
+def _inputs(monkeypatch, tmp_path, serve):
+    """uere_map.inputs for 24 Dec 2026 (map day 23 Dec), each address answered by serve(address): text, or None for no
+    such file. Returns (a call that runs it, the addresses asked)."""
+    import gzip
+    from datetime import date
+    org, asked = uere_map.org, []
+
+    def get(address, timeout=60):
+        asked.append(address)
+        text = serve(address)
+        return None if text is None else gzip.compress(text.encode())
+
+    monkeypatch.setattr(org, "SAVED", tmp_path)
+    monkeypatch.setattr(org, "_UNREACHABLE", set())
+    monkeypatch.setattr(org, "_get", get)
+    monkeypatch.setattr(uere_map, "_download_ionex", lambda day: ({}, "CODE", "x.INX.gz"))
+    monkeypatch.setattr(uere_map.data, "orbit_gap", lambda: {
+        "satellites": [{"satellite": "NAVSTAR 64", "signal_id": "G05", "accuracy_m": 2.0}]})
+    monkeypatch.setattr(uere_map.data, "signals_heard", lambda: {})
+    return lambda: uere_map.inputs(date(2026, 12, 24)), asked
+
+
+def test_dlrs_file_gives_the_broadcast_model_and_igss_is_not_asked_for(monkeypatch, tmp_path):
+    # 24-25 Dec 2026: six runs of both maps failed, IGS's 23 Dec file at neither source, DLR's out since 24 Dec 02:59
+    run, asked = _inputs(monkeypatch, tmp_path, lambda address: DLR_HEADER if DLR_FILE in address else IGS_HEADER)
+    got = run()
+    assert got["sources"]["broadcast_model"] == {"file": DLR_FILE, "day": "2026-12-23", "source": "BKG"}
+    assert got["coeffs"]["GPSA"] == pytest.approx([8.3819e-09, -1.4901e-08, -5.9605e-08, 1.1921e-07])
+    assert got["coeffs"]["GPSB"] == pytest.approx([94208.0, -131070.0, -131070.0, 851970.0])
+    assert got["coeffs"]["leap_seconds"] == 18
+    assert len(asked) == 1
+    assert not list(tmp_path.iterdir())   # never saved where the RINEX check would read it as IGS's
+
+
+def _without_gps_lines(header):
+    """DLR's files for 11 and 15 Dec 2026 came like this: GAL, BDS, QZS and IRN lines, none for GPS."""
+    return "".join(line for line in header.splitlines(keepends=True) if not line.startswith("GPS"))
+
+
+@pytest.mark.parametrize("dlr", [
+    None, _without_gps_lines(DLR_HEADER), DLR_HEADER.replace("20261224 025404", "20261223 145404"),
+    DLR_HEADER.replace("LEAP SECONDS", "COMMENT     "), DLR_HEADER.replace(" 8.3819e-09", " **********")],
+    ids=["not out", "no GPS lines", "made before the day ended", "no leap seconds", "unreadable number"])
+def test_igss_file_is_read_when_dlrs_cannot_be_used(monkeypatch, tmp_path, dlr):
+    run, asked = _inputs(monkeypatch, tmp_path, lambda address: (
+        dlr if DLR_FILE in address else IGS_HEADER if "gssc.esa.int" in address else None))
+    got = run()
+    assert got["sources"]["broadcast_model"] == {"file": IGS_FILE, "day": "2026-12-23", "source": "ESA GSSC"}
+    assert got["coeffs"]["GPSB"] == pytest.approx([94208.0, -131070.0, -131070.0, 851970.0])
+    assert [DLR_FILE in address for address in asked] == [True, True, False, False]   # DLR's at both sources first
+
+
+def test_an_early_dlr_copy_is_passed_over_for_the_next_source(monkeypatch, tmp_path):
+    early = DLR_HEADER.replace("20261224 025404", "20261223 145404")
+    run, _ = _inputs(monkeypatch, tmp_path, lambda address: (
+        IGS_HEADER if DLR_FILE not in address else DLR_HEADER if "gssc.esa.int" in address else early))
+    assert run()["sources"]["broadcast_model"] == {"file": DLR_FILE, "day": "2026-12-23", "source": "ESA GSSC"}
+
+
+@pytest.mark.parametrize("dlr", [DLR_HEADER, None], ids=["DLR's file", "IGS's file"])
+def test_qzss_takes_gpss_coefficients_from_either_file(monkeypatch, tmp_path, dlr):
+    # both files carry QZSA/QZSB lines, neither fit for the maps (ui/uere_settings.py IONO_MODEL)
+    run, _ = _inputs(monkeypatch, tmp_path, lambda address: dlr if DLR_FILE in address else IGS_HEADER)
+    coeffs = run()["coeffs"]
+    assert "QZSA" in coeffs
+    assert uere_map.um.klobuchar_model_for_letter("J", coeffs) == (coeffs["GPSA"], coeffs["GPSB"], "klobuchar-gps")
+
+
+def test_with_neither_file_the_job_stops_and_names_both(monkeypatch, tmp_path):
+    run, asked = _inputs(monkeypatch, tmp_path, lambda address: None)
+    with pytest.raises(SystemExit) as stopped:
+        run()
+    said = str(stopped.value)
+    assert IGS_FILE in said and DLR_FILE in said and "nothing written" in said
+    assert said.count("BKG: no such file yet") == said.count("ESA GSSC: no such file yet") == 2 and len(asked) == 4
+
+
+def test_with_no_gps_lines_in_either_file_the_job_stops_and_says_so(monkeypatch, tmp_path):
+    run, _ = _inputs(monkeypatch, tmp_path, lambda address: _without_gps_lines(
+        DLR_HEADER if DLR_FILE in address else IGS_HEADER))
+    with pytest.raises(SystemExit, match="nothing written") as stopped:
+        run()
+    assert str(stopped.value).count("no GPSA, GPSB in its header") == 3   # DLR's twice, IGS's once

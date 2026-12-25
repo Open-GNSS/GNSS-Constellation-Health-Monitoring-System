@@ -195,7 +195,8 @@ def metres_measure(name, satellites, reading, uere, lats, lons, times, mask_deg)
     # its own satellites in view: day_cases leaves out a satellite that flags itself, which PDOP's count keeps
     measure = {"per_unit": METRES_PER_UNIT, "values": [_ints(row, METRES_PER_UNIT) for row in sigma], **summary(sigma),
                "seen": case["seen"].tolist()}
-    made_from = {"ionosphere": uere["sources"]["ionosphere"], "sis_source": us.SIS_SOURCE,
+    made_from = {"ionosphere": uere["sources"]["ionosphere"], "broadcast_model": uere["sources"]["broadcast_model"],
+                 "sis_source": us.SIS_SOURCE,
                  "flagged": case["flagged"], "iono_without_map": case["iono_without_map"]}
     return measure, made_from
 

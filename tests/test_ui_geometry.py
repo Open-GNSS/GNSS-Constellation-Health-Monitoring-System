@@ -608,7 +608,7 @@ READ = {"status": "ok", "day": "2026-12-18", "made": "2026-12-18T07:02:11Z", "km
         "sis_source": "published", "missing": ["GLONASS"],
         "sources": {"ionosphere": {"day": "2026-12-17", "name": "CODE rapid global ionosphere map"},
                     "signals_day": "2026-12-16"},
-        "models": {"I": {"iono_words": "GPS Klobuchar: the IGS navigation file carries no NavIC coefficients",
+        "models": {"I": {"iono_words": "GPS Klobuchar, standing in for NavIC's own coefficients, which are not used",
                          "sis_published_from": "Montenbruck, Steigenberger and Riley 2015"},
                    "G": {"iono_words": "IS-GPS-200 Klobuchar (GPSA/GPSB)", "sis_published_from": "x"}}}
 
