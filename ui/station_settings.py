@@ -206,7 +206,7 @@ FUEL_PLENTY = "Every satellite with an estimate has more than {years} years of s
 FUEL_RATE = "Δv spent on station-keeping in the last 365 days, per satellite"
 # what each column of that table is worked out from is written under its head (ui/next_step_settings.py FUEL_NOTES)
 
-# ---- a medium-orbit constellation: the same three chapters, where they apply ------------------------------------------
+# ---- a medium-orbit constellation: the first two chapters, as they apply --------------------------------------------
 MEDIUM_WORDS = {"east-west": "along-track", "north-south": "out-of-plane"}
 MEDIUM_FOUND = "{name}: {found} found in the last {window}"
 MEDIUM_NONE = "No manoeuvre found for {name} in the last {window}"
@@ -215,6 +215,5 @@ MEDIUM_TOO_SHORT = "{name}: too little orbit history to find a manoeuvre yet"
 MEDIUM_LINE = ("{name} holds no longitude slot (medium orbit), so there is no east-west or north-south station-keeping: "
                "each satellite keeps its place along its plane with rare {along}.")
 MEDIUM_PLANES = "{name}: no plane's RAAN offset is worked out from these orbit records yet"
-MEDIUM_AHEAD = "{name}: nothing to project yet"
 MEDIUM_AHEAD_LINE = ("A medium-orbit satellite holds no longitude deadband, so no next manoeuvre is dated; the years each "
                      "plane takes to reach its RAAN limit are with its planes, above.")

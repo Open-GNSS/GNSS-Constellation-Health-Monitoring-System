@@ -31,6 +31,16 @@ def test_galileo_shows_its_planes_and_says_what_is_missing(reviewed_registry):
     assert any("No orbit data: GSAT0210" in body for body in bodies)
 
 
+def test_the_limits_table_is_closed_with_its_result_on_the_closed_line_and_the_settings_name_it_as_it_is(reviewed_registry):
+    """25 Dec: GPS's 32 rows took 2,121 of the page's 8,017 pixels; the settings sent the reader to a section that no page has."""
+    from ui import threshold_settings
+    at = run(scope("Galileo"))
+    box = next(box for box in at.checkbox if "Every satellite against its limits" in str(box.label))
+    assert not box.value and "2 satellites · " in str(box.label)
+    assert '"Every satellite against its limits" on its Overview' in threshold_settings.BY_PLANE
+    assert any(">broadcasts healthy" in body for body in htmls(at) if 'class="ovh"' in body)   # the flag, not our count
+
+
 def test_a_recent_addition_is_listed_in_the_inbox_in_the_accent_colour_before_warnings(monkeypatch):
     from evidence import registry_tables
 
@@ -123,11 +133,12 @@ def test_station_keeping_says_how_much_history_there_is():
     assert not any('<div class="rh">' in body or 'class="fu"' in body for body in bodies)
     assert not at.get("plotly_chart")
     assert any("Medium-orbit constellations" in body and "how-p" in body for body in bodies)
-    # the same three chapters, where they apply: the manoeuvres found, its planes, and why nothing is projected
+    # the chapters that apply: the manoeuvres found, then its planes and why no manoeuvre is dated
     chapters = [body.split('class="ch-name">')[1].split("<")[0] for body in bodies if '<span class="ch-n">' in body]
-    assert chapters == ["Burn detection and history", "Burn patterns and safety limits", "Projections, estimates and analysis"]
+    assert chapters == ["Burn detection and history", "Burn patterns and safety limits"]
     assert any("<h2>Galileo: too little orbit history to find a manoeuvre yet</h2>" in body for body in bodies)
-    assert any("<h2>Galileo: nothing to project yet</h2>" in body and "holds no longitude deadband" in body for body in bodies)
+    assert not any("to project yet" in body for body in bodies)   # nothing is ever projected for one: one line says why
+    assert any("holds no longitude deadband" in body for body in bodies)
     assert any("one along-track manoeuvre" in body and "one out-of-plane manoeuvre" in body for body in bodies)   # how one is found
 
 

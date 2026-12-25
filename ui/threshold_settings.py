@@ -19,7 +19,7 @@ GROUPS = {
 }
 # Said in place of the scoring group for a system judged by orbital plane, whose limits are not moved here.
 BY_PLANE = ("{name} is judged by orbital plane. Its scoring limits come from its orbit design and are listed under "
-            "\"Measured against limits\" on its Overview; they are not changed here.")
+            "\"Every satellite against its limits\" on its Overview; they are not changed here.")
 
 SETTINGS = [
     {"key": "z_threshold", "group": BURNS, "label": "How unusual a step must be", "also": "Z-score threshold",

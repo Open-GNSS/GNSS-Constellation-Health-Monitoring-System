@@ -62,6 +62,8 @@ def _counted(system, split):
     out = []
     for kind, meaning, count in split:
         words = meaning
+        if kind == "ok":
+            count = f"{count} of {system['total']}"
         if kind == "warn":
             reasons = Counter(_reason(sat) for sat in _bar_buckets({system["name"]: system})[0]["warn"])
             words += f": {surfaces.tally(reasons)}"
@@ -294,14 +296,16 @@ def _row(system, unread=None, index=0, steps="", sentence=""):
         notes_rows.insert(0, calm.row("Irregular burns", f'<div class="tiles seen">{_burns_tile(system)}</div>', value_html=True))
     if notes_rows:
         sections.append(calm.section("Notes", notes_rows))
-    count_line = f"{system['healthy']} of {system['total']} healthy and in place"   # no data: its own part below
+    # the healthy part's own words give "x of y"; with none healthy there is no such part, so a line says 0 of y
+    count_line = ("" if any(kind == "ok" for kind, *_ in split)
+                  else f'<span class="small muted">{system["healthy"]} of {system["total"]} healthy and in place</span>')
     return (f'<details class="sys card calm-card {surfaces.band(system["score"]) if system["score"] is not None else "idle"}">'
             # the face in the same places on every card: the name and the ring on top, the rest across the card, the
             # sentence at the foot (ui/theme.css .face-head / .face-body)
             f'<summary class="home-card-face" tabindex="0"><div class="face-head"><div class="sys-id">'
             f'<b>{marks.mark(name)}{escape(name)}</b>'
             f'<span class="small muted">{escape(" · ".join(filter(None, [who, where])))}</span>'
-            f'<span class="small muted">{escape(count_line)}</span></div>{_gauge(system, split)}</div>'
+            f'{count_line}</div>{_gauge(system, split)}</div>'
             f'<div class="face-body"><div class="dots mixw small">{counted}</div>'
             f'{_broadcast_line(system)}'
             f'<span class="small">{_how_scored(system, index)}</span>'

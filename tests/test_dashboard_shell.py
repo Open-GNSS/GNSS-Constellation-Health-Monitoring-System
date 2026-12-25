@@ -324,7 +324,7 @@ def test_the_range_presets_and_custom_dates_are_bounded_by_the_records_held():
 
 
 def test_the_range_offers_every_preset_for_navics_year_and_a_custom_start_inside_it():
-    at = run()
+    at = run(_on("Station-keeping"))
 
     assert wheel(at, "window_shown")["labels"] == ["30 days", "90 days", "6 months", "1 year"]
     assert not any(wheel(at, "window_shown")["disabled"]) and wheel(at, "window_shown")["index"] == 1   # 90 days
@@ -334,29 +334,33 @@ def test_the_range_offers_every_preset_for_navics_year_and_a_custom_start_inside
 
 
 def test_a_constellation_with_no_records_held_offers_no_preset_and_says_why():
-    at = run(lambda at: at.session_state.__setitem__("scope", "GPS"))
+    at = run(lambda at: (at.session_state.__setitem__("scope", "GPS"), _on("Station-keeping")(at)))
 
     assert wheel(at, "window_shown") is None
     assert not at.get("date_input")
     assert any("No orbit records are held yet." in body for body in htmls(at))
 
 
-def test_a_custom_start_sets_the_range_to_now_on_every_page():
-    at = run(lambda at: at.date_input(key="_window_from").set_value(date(2026, 8, 20)))
+def test_a_custom_start_sets_the_range_to_now_on_every_page_that_offers_one():
+    def pick(at):
+        at.switch_page("views/station_keeping.py").run()
+        at.date_input(key="_window_from").set_value(date(2026, 8, 20))
 
-    assert at.session_state["window_days"] == 47
-    assert any("47 days" in body and "20<sup>th</sup> Aug 2026 to 6<sup>th</sup> Oct 2026" in body for body in htmls(at))
-    at.session_state["page"] = "Station-keeping"
-    with time_machine.travel(FROZEN, tick=False):   # the same frozen now as run(): the range ends at now
-        at.run()
-    assert not at.exception and any("47 days" in body for body in htmls(at))
+    at = run(pick)
+    assert at.session_state["window_days"] == at.session_state["window_shown"] == 47
+    for page, days in (("overview", time_range.DEFAULT_DAYS), ("geometry", 47)):   # Overview offers no range: the default one
+        with time_machine.travel(FROZEN, tick=False):   # the same frozen now as run(): the range ends at now
+            at.switch_page(f"views/{page}.py").run()
+        assert not at.exception and at.session_state["window_shown"] == days
+        assert at.session_state["window_days"] == 47   # the reader's own range is kept
 
 
 def test_a_preset_picked_on_the_wheel_sets_the_range():
-    at = run(lambda at: at.session_state.__setitem__("window_days", 182))   # as the wheel's pick does (tests/test_reel.py)
+    # as the wheel's pick does (tests/test_reel.py)
+    at = run(lambda at: (at.session_state.__setitem__("window_days", 182), _on("Station-keeping")(at)))
 
     assert wheel(at, "window_shown")["index"] == 2
-    assert any("6 months" in body and "182 d · " in body for body in htmls(at))
+    assert any("6 months" in body for body in htmls(at))
 
 
 def test_the_constellations_are_set_apart_from_the_pages_across_all_of_them_by_one_word():
@@ -756,7 +760,7 @@ def test_a_constellation_with_less_history_never_shrinks_the_range_the_reader_ch
     monkeypatch.setattr(time_range, "firsts", lambda names, days, params: {
         name: gps_first if name == "GPS" else first for name, first in real(names, days, params).items()})
 
-    at = run(lambda at: at.session_state.__setitem__("scope", "GPS"))
+    at = run(lambda at: (at.session_state.__setitem__("scope", "GPS"), at.switch_page("views/station_keeping.py")))
     assert at.session_state["window_days"] == 90 and at.session_state["window_shown"] == 65
     assert any("GPS history covers 65 days, so this shows 65 of the 90 days you chose." in body for body in htmls(at))
     assert wheel(at, "window_shown")["labels"][wheel(at, "window_shown")["index"]] == "65 days"
@@ -767,7 +771,7 @@ def test_a_constellation_with_less_history_never_shrinks_the_range_the_reader_ch
     assert not at.exception
     assert at.session_state["window_days"] == 90 and at.session_state["window_shown"] == 90
     assert wheel(at, "window_shown")["labels"][wheel(at, "window_shown")["index"]] == "90 days"
-    assert any("90 d · " in body for body in htmls(at)) and not any("history covers" in body for body in htmls(at))
+    assert any("in the last 90 days" in body for body in htmls(at)) and not any("history covers" in body for body in htmls(at))
 
     # under Compare the range fits the shortest history, and the line names only the constellation that holds it
     at.session_state["compare"], at.session_state["compare_constellations"] = True, ["NavIC", "GPS"]
