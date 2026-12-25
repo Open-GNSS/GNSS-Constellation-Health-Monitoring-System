@@ -117,6 +117,75 @@ def test_unreadable_satcat_is_not_silence(monkeypatch, body):
         job._satcat({"41550"})
 
 
+HELD_ROW = {"NORAD_CAT_ID": "41550", "LAUNCH_DATE": "2016-05-24"}
+HELD_SOURCE = {"url": "https://celestrak.org/satcat/records.php?GROUP=gnss&FORMAT=csv", "sha256": "c" * 64}
+
+
+def snapshot_holding(*rows):
+    """A snapshot whose risk decisions hold these SATCAT rows, and one plane's decision, which has no launch."""
+    def decision(entity, used):
+        return {"entity": entity, "kind": settings.RISK_KIND, "value": "low", "evidence": json.dumps({"inputs": used})}
+    return {"decisions": [{"entity": "E210", "kind": settings.STATUS_KIND, "value": "usable", "evidence": "{}"},
+                          decision("E/2", {"members": []}),
+                          *(decision(f"E{at}", {"launch": {"satcat": row, "satcat_sources": [HELD_SOURCE]}})
+                            for at, row in enumerate(rows))]}
+
+
+def test_satcat_rows_the_almanac_holds_are_not_asked_for_again(monkeypatch):
+    job = script()
+    monkeypatch.setattr(requests, "get", lambda url, **kw: pytest.fail(f"asked {url}"))
+    assert job._launch_checks(snapshot_holding(HELD_ROW, {}), {"41550"}) == ([HELD_ROW], [HELD_SOURCE])
+
+
+def test_celestrak_is_asked_only_for_a_satellite_the_almanac_holds_no_row_for(monkeypatch):
+    job = script()
+    wanted = []
+    new, source = {"NORAD_CAT_ID": "70001", "LAUNCH_DATE": "2026-12-01"}, {"url": "u", "sha256": "d" * 64}
+    monkeypatch.setattr(job, "_satcat", lambda missing: (wanted.append(missing), ([new], [source]))[1])
+    rows, sources = job._launch_checks(snapshot_holding(HELD_ROW), {"41550", "70001"})
+    assert wanted == [{"70001"}] and rows == [HELD_ROW, new] and sources == [HELD_SOURCE, source]
+
+
+def test_a_held_row_without_a_launch_date_is_asked_for_again(monkeypatch):
+    """SATCAT lists a new object before its launch date: a blank one must not be kept for good (blind review, 25 Dec)."""
+    job = script()
+    dated = {"NORAD_CAT_ID": "70001", "LAUNCH_DATE": "2026-12-01"}
+    monkeypatch.setattr(job, "_satcat", lambda missing: ([dated], []) if missing == {"70001"} else pytest.fail(str(missing)))
+    rows, _ = job._launch_checks(snapshot_holding(HELD_ROW, {**dated, "LAUNCH_DATE": ""}), {"41550", "70001"})
+    assert rows == [HELD_ROW, dated]
+
+
+@pytest.mark.parametrize("empty", [{"evidence": None}, {}])
+def test_a_risk_decision_without_evidence_does_not_stop_the_build(empty):
+    """The snapshot stores no evidence for a decision with no winner (cloudflare/almanac/snapshot.js)."""
+    snap = snapshot_holding(HELD_ROW)
+    snap["decisions"].append({"entity": "E300", "kind": settings.RISK_KIND, "value": None, **empty})
+    assert script()._launch_checks(snap, {"41550"}) == ([HELD_ROW], [HELD_SOURCE])
+
+
+def test_the_risk_job_reads_its_inputs_with_the_rows_the_snapshot_holds(monkeypatch, tmp_path):
+    job, _ = ready_inputs(monkeypatch)
+    fetched = snapshot.fetch_exact
+    monkeypatch.setattr(snapshot, "fetch_exact", lambda *at: (
+        lambda snap: {**snap, "decisions": snap["decisions"] + snapshot_holding(HELD_ROW)["decisions"]})(fetched(*at)))
+    asked = []
+    monkeypatch.setattr(job, "_satcat", lambda missing: (asked.append(missing), ([], []))[1])
+    read = job.read_inputs(tmp_path / "risk", Path(__file__).parent / "fixtures/risk_orbits.json")
+    assert HELD_ROW in read["satcat_rows"] and HELD_SOURCE in read["satcat_sources"]
+    assert len(asked) == 1 and "41550" not in asked[0]
+
+
+def test_a_new_satellite_celestrak_does_not_answer_for_is_not_checked_and_the_rest_stand(monkeypatch, capsys):
+    job = script()
+    def unavailable(missing):
+        raise status_script.SourceReadError("SATCAT", "offline")
+    monkeypatch.setattr(job, "_satcat", unavailable)
+    assert job._launch_checks(snapshot_holding(HELD_ROW), {"41550", "70001"}) == ([HELD_ROW], [HELD_SOURCE])
+    assert "70001" in capsys.readouterr().out
+    with pytest.raises(status_script.SourceReadError):   # nothing held at all: the build stops, as before
+        job._launch_checks(snapshot_holding(), {"41550"})
+
+
 def test_missing_status_receipt_builds_nothing(tmp_path):
     job = script()
     with pytest.raises(RuntimeError, match="status.*receipt"):

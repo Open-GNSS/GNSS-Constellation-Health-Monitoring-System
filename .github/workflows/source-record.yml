@@ -81,11 +81,6 @@ jobs:
             echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Run the tests on the new source record
-        id: tests
-        if: steps.tables.outputs.changed == 'true'
-        run: python -m pytest -q
-
       - name: Open or update the proposal
         id: propose
         if: steps.tables.outputs.changed == 'true'
@@ -108,6 +103,13 @@ jobs:
           # its result shows on the pull request, and the admin page merges only once it has passed.
           gh workflow run tests.yml --ref source-record
 
+      - name: Run the tests on the new source record
+        id: tests
+        if: steps.tables.outputs.changed == 'true'
+        # After the proposal, so a failing test shows on it instead of hiding it. The proposal's own Tests job blocks its
+        # merge; this step makes a failure fail the run, which emails.
+        run: python -m pytest -q
+
       - name: Add this run's line to the run log
         if: always()
         working-directory: archive
@@ -116,7 +118,7 @@ jobs:
           RESULT: ${{ job.status }}
           CHANGED: >-
             ${{ job.status != 'success' && (steps.build.outcome == 'failure' && 'failed at: building the source record'
-            || steps.tests.outcome == 'failure' && 'failed at: the tests on the source record'
+            || steps.tests.outcome == 'failure' && 'record changed, proposal opened or updated; its tests failed'
             || steps.propose.outcome == 'failure' && 'failed at: opening the proposal'
             || steps.build.outcome == 'skipped' && 'failed at: checking out or installing'
             || 'failed at a step not named here: see the run on GitHub')

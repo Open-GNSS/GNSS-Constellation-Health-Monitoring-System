@@ -54,7 +54,7 @@ def test_a_failed_archive_group_stage_takes_its_result_from_the_run_log():
 def test_archive_groups_without_their_own_log_line_stay_waiting():
     stages = stage_map(pipeline.stages(WORKFLOWS, RUNS, jobs.run_log(LOG), [], NOW))
 
-    for name in ("Archive: documents", "Archive: catalogues", "Archive: social"):
+    for name in ("Archive: documents", "Archive: catalogues", "Archive: recent launches"):
         assert stages[name]["state"] == "waiting"
         assert stages[name]["last"] is None
         assert stages[name]["proof"]["run_url"] is None
