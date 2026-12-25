@@ -32,7 +32,7 @@ CAVEATS = {}
 HEAT_ROWS = {
     "orbit": ("orbit kept", {True: "orbit as designed", False: "scores below 80 of 100 for its orbit", None: "orbit not judged"}),
     "station": ("station held", {True: "holds its station: in its longitude deadband, or in step in its plane",
-                                 False: "has left its station: outside its longitude deadband, or out of step in its plane",
+                                 False: "off the slot in our table by more than its longitude deadband, or out of step in its plane",
                                  None: "station not judged"}),
     "clock_steady": ("clock steady", {True: "clock steady: no step past 30 ns in the day",
                                       False: "clock stepped past 30 ns in the day", None: "no clock figures today"}),

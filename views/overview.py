@@ -303,7 +303,7 @@ def constellation(name, window_days, params):
         measured, three_measures.header(measured, measured["healthy"], measured["total"],
                                         "healthy and in their slot", _meta(result, window, window_days, today),
                                         official_status.line(name), with_sum=False),
-        nutshell_health.funnel(measured, result)))
+        nutshell_health.funnel(measured, result, confirm), confirm))
     from almanac import snapshot as almanac_snapshot
     from ui import almanac_risk
     surfaces.show(almanac_risk.card_html(name, almanac_snapshot.read_for_page(), measured["readings"]))

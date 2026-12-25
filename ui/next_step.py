@@ -44,7 +44,7 @@ def _box(orbit_type):
     return DASHBOARD_BOX_GEO_DEG if orbit_type == "GEO" else DASHBOARD_BOX_TILTED_DEG
 
 
-def satellite_forecast(name, history, classes, now, tolerance=1.0, constellation=""):
+def satellite_forecast(name, history, classes, now, tolerance=1.0, constellation="", off=False):
     """One satellite's look ahead as a dict. `status` is "ok", "weak" (it sits where the pull is too weak for the
     parabola: only its drift is used), "settling" (burned too recently to read its drift), "stale", "no_data" or
     "no_slot". An "ok" or "weak" one carries as_of, station and pos (degrees from its slot, east positive), x0 and v0
@@ -52,9 +52,13 @@ def satellite_forecast(name, history, classes, now, tolerance=1.0, constellation
     (days from as_of until it leaves our box, or None), rows ({ideal, last_chance, too_late} of slot_forecast.forecast;
     None when weak), ns (slot_forecast.ns_forecast, GEO only) and orbit_type.
 
+    `off`: the score's station check finds it off the slot in our table by more than its deadband (ui/next_step_data.py). With
+    `confirm` (kept steadily off that slot: more likely the table is out of date) it decides is_outside, and every status
+    carries both, so a satellite does not change its answer for the days it settles after a burn.
+
     `classes` is analysis/burn_classes.classify's table; `history` the assessed constellation's.
     """
-    out = {"name": name, "status": "ok"}
+    out = {"name": name, "status": "ok", "off": bool(off), "confirm": False}
     slot = burn_context.designated_longitude(name)
     sat = history[history["satellite"] == name]
     if slot is None or sat.empty:
@@ -66,12 +70,27 @@ def satellite_forecast(name, history, classes, now, tolerance=1.0, constellation
         return {**out, "status": "no_data"}
     as_of = pd.Timestamp(epoch[-1])
     out["as_of"] = as_of
-    if (pd.Timestamp(now).tz_localize(None) - as_of).days > N.STALE_ORBIT_DAYS:
-        return {**out, "status": "stale"}
-
     mine = classes[classes["satellite"] == name] if len(classes) else classes
     east_west = mine[mine["kind"] == EAST_WEST] if len(mine) else mine
     t = (epoch - epoch[-1]) / 86400e9                     # days before the newest element set
+    relocated = (pd.Timestamp(east_west.loc[east_west["burn_class"] == burn_classes.RELOCATION, "window_end"].max())
+                 if len(east_west) and (east_west["burn_class"] == burn_classes.RELOCATION).any() else None)
+    kept = (np.isfinite(drift) & (np.abs(drift) < S.RELOCATION_MIN_DRIFT)
+            & (t >= -N.STATION_DAYS) & ((epoch >= relocated.value) if relocated is not None else True))
+    inclination = float(pd.to_numeric(sat.sort_values("EPOCH")["INCLINATION"], errors="coerce").dropna().iloc[-1])
+    orbit_type = score_rules.orbit_type(inclination, constellation)
+    box = _box(orbit_type)
+    # parked steadily (90 days, nearly all of it within a box of its station) more than a box from the slot in OUR table:
+    # more likely the table is out of date than the satellite off its slot, so it is judged about its own station
+    station = float(np.median(pos[kept])) if kept.sum() >= N.STATION_MIN_RECORDS else None
+    if station is not None:
+        out.update(confirm=bool(off and abs(station) > box and t[kept].min() <= -(N.STATION_DAYS - N.CONFIRM_SPAN_SLACK_DAYS)
+                                and np.mean(np.abs(pos[kept] - station) < box) >= N.CONFIRM_SHARE_NEAR),
+                   slot=float(slot), station_lon=float((slot + station) % 360))
+    confirm = out["confirm"]
+    if (pd.Timestamp(now).tz_localize(None) - as_of).days > N.STALE_ORBIT_DAYS:
+        return {**out, "status": "stale"}
+
     use = t >= -N.FIT_DAYS
     if len(east_west):
         out["last_burn"] = pd.Timestamp(east_west["window_end"].max())
@@ -80,25 +99,12 @@ def satellite_forecast(name, history, classes, now, tolerance=1.0, constellation
         recent = "last_burn" in out and (as_of - out["last_burn"]).days < N.FIT_DAYS   # else no burn is the reason
         return {**out, "status": "settling" if recent else "no_data"}
 
-    relocated = (pd.Timestamp(east_west.loc[east_west["burn_class"] == burn_classes.RELOCATION, "window_end"].max())
-                 if len(east_west) and (east_west["burn_class"] == burn_classes.RELOCATION).any() else None)
-    kept = (np.isfinite(drift) & (np.abs(drift) < S.RELOCATION_MIN_DRIFT)
-            & (t >= -N.STATION_DAYS) & ((epoch >= relocated.value) if relocated is not None else True))
-    station = float(np.median(pos[kept])) if kept.sum() >= N.STATION_MIN_RECORDS else float(np.median(pos[use]))
-    inclination = float(pd.to_numeric(sat.sort_values("EPOCH")["INCLINATION"], errors="coerce").dropna().iloc[-1])
-    orbit_type = score_rules.orbit_type(inclination, constellation)
-    box = _box(orbit_type)
+    station = float(np.median(pos[use])) if station is None else station
     acc = longitude_acceleration(slot + station, inclination)
     # position = x0 + v0 t + acc t^2 / 2 about its station; the acc term is taken out, so a straight line fits the rest
     v0, x0 = np.polyfit(t[use], pos[use] - station - 0.5 * acc * t[use] ** 2, 1)
 
-    # parked steadily (90 days, nearly all of it within a box of its station) more than a box from the slot in OUR table:
-    # more likely the table is out of date than the satellite off its slot, so it is judged about its own station
-    parked = kept & (t >= -N.STATION_DAYS)
-    confirm = bool(abs(station) > box and parked.sum() >= N.STATION_MIN_RECORDS
-                   and t[parked].min() <= -(N.STATION_DAYS - N.CONFIRM_SPAN_SLACK_DAYS)
-                   and np.mean(np.abs(pos[parked] - station) < box) >= N.CONFIRM_SHARE_NEAR)
-    out.update(confirm=confirm, slot=float(slot), station_lon=float((slot + station) % 360))
+    out.update(slot=float(slot), station_lon=float((slot + station) % 360))
     weak = abs(acc) < S.LON_ACCEL_MIN
     routine = (east_west[(east_west["burn_class"] == burn_classes.ROUTINE_EW)
                          & (pd.to_datetime(east_west["when"]) > as_of - pd.Timedelta(days=365))]
@@ -217,8 +223,9 @@ def _edge_days(f, now):
 
 
 def is_outside(f):
-    """Outside our deadband now; one judged about its own station (a slot to confirm) never is."""
-    return not f["confirm"] and abs(f["pos"]) > f["box"]
+    """Outside our deadband now, as the score's station check places it, settling or not; one with a slot to confirm never
+    is. The one rule behind every count of satellites outside: Home, Overview (its Health finding too), Station-keeping."""
+    return f["off"] and not f["confirm"]
 
 
 def has_passed(when, now):
@@ -290,7 +297,7 @@ def satellite_line(f, now):
     dv = f"about {ideal['delta_v_m_s']:.2f} m/s"
     if to_confirm:   # judged about its own station: its next burn only, no latest date against a deadband it is not centred on
         return f"{to_confirm} Its next east-west manoeuvre is expected {when} ({dv})." + assumed, "idle", as_of
-    if abs(f["pos"]) > f["box"]:
+    if is_outside(f):
         back = last["delta_v_m_s"]
         return (f"{name} is {where}, outside the {box} deadband"
                 + (f"; a correction of about {back:.2f} m/s turns it back." if back is not None
@@ -315,7 +322,7 @@ def satellite_card(f, now):
     satellite as the lead, then one short line per fact, with every number satellite_line gives in its sentence, then
     what is assumed. A tile's next step (ui/next_step_data.py tile_tags) and the outlook's rows (ui/outlook.py) open it."""
     box, kept = f"±{f['box']:g}°", "its station" if f["confirm"] else "its slot"
-    outside = not f["confirm"] and abs(f["pos"]) > f["box"]
+    outside = is_outside(f)
     items = [("", "Longitude now", f"{abs(f['pos']):.2f}° {_side(f['pos'])} of {kept}: "
                                    f"{'outside' if outside else 'inside'} its {box} deadband")]
     edge = _edge_days(f, now)
@@ -346,7 +353,7 @@ def tile_line(f, now):
     if f["confirm"]:
         ideal = _row_days(f, "ideal", now)
         return (N.TILE_EXPECTED.format(when=_range(f['rows']['ideal']['date'], now)), "accent") if ideal is not None and ideal <= N.SOON_DAYS else None
-    if abs(f["pos"]) > f["box"]:
+    if is_outside(f):
         return "Outside its deadband", "warn"
     edge, last = _edge_days(f, now), _row_days(f, "last_chance", now)
     if edge is not None and last is not None and last <= N.NEAR_DAYS:
@@ -366,7 +373,7 @@ def geometry_line(f, now):
     if f["confirm"]:
         return _confirm_words(f)
     name, box = f["name"], f"{f['box']:g}°"
-    if abs(f["pos"]) > f["box"]:
+    if is_outside(f):
         return f"{name} is {abs(f['pos']):.1f}° {_side(f['pos'])} of its slot, beyond {box}."
     edge = _edge_days(f, now)
     if edge is None:
@@ -392,8 +399,8 @@ def constellation_line(forecasts, now):
     as_of = _day(max(f["as_of"] for f in worked))
     boxes = {f["box"] for f in worked}
     box = f"±{boxes.pop():g}°" if len(boxes) == 1 else "longitude"
-    confirm = [f["name"] for f in worked if f["confirm"]]
-    out = [f["name"] for f in worked if is_outside(f)]
+    confirm = [f["name"] for f in forecasts if f["confirm"]]
+    out = [f["name"] for f in forecasts if is_outside(f)]
     dates = due_dates(worked, now)
     due = [d for d in dates if d.days <= N.NEAR_DAYS]
     parts, tone = [], "ok"

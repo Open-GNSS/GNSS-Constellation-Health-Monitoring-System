@@ -86,7 +86,7 @@ def test_the_constellations_line_gives_the_date_each_satellite_was_picked_by():
     the latest date to manoeuvre, printed with the days to the deadband edge."""
     def ahead(name, edge, last, status="ok"):
         row = {"date": NOW + pd.Timedelta(days=last), "delta_lambda_dot_deg_per_day": -0.01, "delta_v_m_s": 0.1}
-        return {"name": name, "status": status, "confirm": False, "pos": 0.0, "box": 0.5, "as_of": NOW, "edge_days": edge,
+        return {"name": name, "status": status, "off": False, "confirm": False, "pos": 0.0, "box": 0.5, "as_of": NOW, "edge_days": edge,
                 "rows": {"ideal": row, "last_chance": row} if status == "ok" else None}
 
     text, tone, _ = N.constellation_line([ahead("G4", 31, 29), ahead("G3", 30, 28), ahead("I1", 90, 88)], NOW)
@@ -121,18 +121,18 @@ def test_a_tiles_next_step_opens_short_lines_with_every_number_of_the_sentence_n
 
 def test_the_card_of_a_satellite_outside_its_deadband_gives_the_correction_and_one_to_confirm_says_so():
     frame, _ = history(NAME, x0=-0.8, days=60, kink=7.5)
-    outside = N.satellite_card(N.satellite_forecast(NAME, frame, NO_BURNS, NOW, constellation="NavIC"), NOW)
+    outside = N.satellite_card(N.satellite_forecast(NAME, frame, NO_BURNS, NOW, constellation="NavIC", off=True), NOW)
     assert "west of its slot: outside its ±0.5° deadband" in outside and "<b>Correction</b> Δa" in outside
     assert "turns it back" in outside and "Latest date to manoeuvre" not in outside and "Deadband edge reached" not in outside
     frame, _ = history(NAME, station=-1.98, x0=0.0, days=100, kink=0.01)
-    confirm = N.satellite_card(N.satellite_forecast(NAME, frame, NO_BURNS, NOW, constellation="NavIC"), NOW)
+    confirm = N.satellite_card(N.satellite_forecast(NAME, frame, NO_BURNS, NOW, constellation="NavIC", off=True), NOW)
     assert "of its station: inside" in confirm and "<b>Latest date to manoeuvre</b> slot to confirm" in confirm
     assert "the table may be out of date (to confirm). It changes if the operator manoeuvres." in confirm
 
 
 def test_already_outside_our_box_is_said_without_blame():
     frame, _ = history(NAME, x0=-0.8, days=60, kink=7.5)   # parked on its slot, then drifting west
-    f = N.satellite_forecast(NAME, frame, NO_BURNS, NOW, constellation="NavIC")
+    f = N.satellite_forecast(NAME, frame, NO_BURNS, NOW, constellation="NavIC", off=True)
     assert abs(f["station"]) < 0.05 and f["pos"] == pytest.approx(-0.8, abs=0.1)
     text, tone, _ = N.satellite_line(f, NOW)
     assert f"{NAME} is 0.8° west of its slot, outside the ±0.5° deadband; a correction of about" in text and tone == "warn"
@@ -141,7 +141,7 @@ def test_already_outside_our_box_is_said_without_blame():
 
 def test_parked_steadily_off_the_slot_in_our_table_is_a_slot_to_confirm_not_a_fault():
     frame, _ = history(NAME, station=-1.98, x0=0.0, days=100, kink=0.01)   # parked on it
-    f = N.satellite_forecast(NAME, frame, NO_BURNS, NOW, constellation="NavIC")
+    f = N.satellite_forecast(NAME, frame, NO_BURNS, NOW, constellation="NavIC", off=True)
     assert f["confirm"] and f["station_lon"] == pytest.approx(81.02, abs=0.05)
     text, tone, _ = N.satellite_line(f, NOW)
     assert text.startswith(f"{NAME} is kept at 81.0° E, 2.0° west of the 83° E in our slot table; "
@@ -154,9 +154,22 @@ def test_parked_steadily_off_the_slot_in_our_table_is_a_slot_to_confirm_not_a_fa
     assert "slot to confirm" in line and "outside" not in line
 
 
+def test_a_slot_to_confirm_stays_to_confirm_while_the_satellite_settles_or_its_orbit_is_old():
+    """NVS-01, 19 and 20 Dec 2026: for the days after each burn it was counted outside its deadband instead."""
+    frame, _ = history(NAME, station=-1.98, x0=0.0, days=100, kink=0.01)
+    recent = burns(NAME, [-2.0])
+    recent["window_end"] = NOW - pd.Timedelta(hours=6)
+    for status, found, now in (("settling", recent, NOW), ("stale", NO_BURNS, NOW + pd.Timedelta(days=30))):
+        f = N.satellite_forecast(NAME, frame, found, now, constellation="NavIC", off=True)
+        assert (f["status"], f["confirm"], N.is_outside(f)) == (status, True, False)
+        assert f["station_lon"] == pytest.approx(81.02, abs=0.05) and f["slot"] == 83   # what the tile says it with
+    inside = N.satellite_forecast(NAME, frame, recent, NOW, constellation="NavIC", off=False)
+    assert not inside["confirm"]   # moved back onto the slot in our table since: nothing to confirm
+
+
 def test_off_the_slot_for_less_than_90_days_is_still_outside_the_box():
     frame, _ = history(NAME, station=-1.98, x0=0.0, days=20, kink=0.01)
-    f = N.satellite_forecast(NAME, frame, NO_BURNS, NOW, constellation="NavIC")
+    f = N.satellite_forecast(NAME, frame, NO_BURNS, NOW, constellation="NavIC", off=True)
     assert not f["confirm"] and "outside the ±0.5° deadband" in N.satellite_line(f, NOW)[0]
 
 
@@ -332,7 +345,7 @@ def test_outlook_draws_a_due_satellite_with_its_edge_and_counts_it():
 
 def test_a_weak_satellite_far_from_its_edge_is_not_due():
     from ui import outlook
-    f = {"name": NAME, "status": "weak", "pos": 0.1, "box": 0.5, "edge_days": 200, "as_of": NOW, "confirm": False}
+    f = {"name": NAME, "status": "weak", "off": False, "pos": 0.1, "box": 0.5, "edge_days": 200, "as_of": NOW, "confirm": False}
     assert "1 of 1" not in N.constellation_line([f], NOW)[0]
     assert '<b class="num">0</b><span>E-W manoeuvres due' in outlook.figures([f], NOW)
     past = {**f, "pos": 0.6, "edge_days": 0}

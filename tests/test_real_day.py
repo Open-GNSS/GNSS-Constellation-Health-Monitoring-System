@@ -12,7 +12,7 @@ from streamlit.testing.v1 import AppTest
 
 from real_day import OWN_REGISTRY
 from test_dashboard_shell import ROOT, segmented_controls_rerun  # noqa: F401 (fixture)
-from ui import data, home_data, next_step, scores, shell, system_summary
+from ui import data, home_data, next_step, nutshell_health, scores, shell, system_summary
 from ui.systems import SYSTEMS
 
 # {constellation: (score, healthy, of, silent, no data)}. A change here changes what the public reads: say why in the
@@ -105,6 +105,15 @@ def test_home_counts_with_the_limits_moved_on_a_constellations_page(real_day, mo
     assert asked[shell.HOME]["NavIC"] == asked["Overview"]["NavIC"] == {"drift_tolerance_gso": 0.2}
 
 
+def worked_out(name, now, edge, last, off=False, confirm=False):
+    """A look ahead (ui/next_step.py satellite_forecast): the saved day's history is too short to work one out."""
+    row = lambda days: {"date": now + timedelta(days=days), "delta_lambda_dot_deg_per_day": -0.01, "delta_a_km": 1.0,  # noqa: E731
+                        "delta_v_m_s": 0.1}
+    return {"name": name, "status": "ok", "as_of": now, "off": off, "confirm": confirm, "station": 0.0, "pos": 0.7 if off else 0.1,
+            "box": 0.5, "own_known": True, "own_half": 0.4, "v0": 0.01, "edge_days": edge, "orbit_type": "GEO", "slot": 135.0,
+            "station_lon": 121.6, "rows": {"ideal": row(9), "last_chance": row(last)}}
+
+
 def test_home_and_overview_name_the_same_next_manoeuvre(real_day, monkeypatch):
     """25 Dec, NavIC: Home still said "IRNSS-1F by 4 Jan" from a file counted at 12:17, while Overview, on newer orbits,
     had it manoeuvred and named IRNSS-1C. And on the same orbits Home picked by the latest date to manoeuvre, Overview by
@@ -113,15 +122,10 @@ def test_home_and_overview_name_the_same_next_manoeuvre(real_day, monkeypatch):
     for part in SLOTTED:
         first[part], second[part] = list(data.SATELLITES[part])[:2]
 
-    def forecast(name, history, classes, now, tolerance=1.0, constellation=""):
+    def forecast(name, history, classes, now, tolerance=1.0, constellation="", off=False):
         if name not in (first[constellation], second[constellation]):
-            return {"name": name, "status": "settling"}
-        edge, last = (20, 18) if name == first[constellation] else (24, 12)
-        row = lambda days: {"date": now + timedelta(days=days), "delta_lambda_dot_deg_per_day": -0.01, "delta_a_km": 1.0,  # noqa: E731
-                            "delta_v_m_s": 0.1}
-        return {"name": name, "status": "ok", "as_of": now, "confirm": False, "station": 0.0, "pos": 0.1, "box": 0.5,
-                "own_known": True, "own_half": 0.4, "v0": 0.01, "edge_days": edge, "orbit_type": "GEO",
-                "rows": {"ideal": row(9), "last_chance": row(last)}}
+            return {"name": name, "status": "settling", "off": False, "confirm": False}
+        return worked_out(name, now, *((20, 18) if name == first[constellation] else (24, 12)))
 
     monkeypatch.setattr(next_step, "satellite_forecast", forecast)
     monkeypatch.setattr(home_data, "_snapshot", lambda: {
@@ -139,3 +143,25 @@ def test_home_and_overview_name_the_same_next_manoeuvre(real_day, monkeypatch):
             assert f"{second[part]} leaves its longitude deadband about 18 January unless it manoeuvres by 6 January" in overview
             station = " ".join(said(opened("Station-keeping", scope=part)))
             assert f"{second[part]} leaves its longitude deadband about 18 January unless it manoeuvres by 6 January" in station
+
+
+def test_overviews_health_finding_and_station_keeping_card_count_the_same_satellites_outside(real_day, monkeypatch):
+    """25 Dec, QZSS: one title said 3 of 6 satellites are outside their longitude deadband, another named two."""
+    away = []
+
+    def forecast(name, history, classes, now, tolerance=1.0, constellation="", off=False):
+        if off:
+            away.append(name)
+        return worked_out(name, now, 60, 58, off, off and name == away[0])
+
+    monkeypatch.setattr(next_step, "satellite_forecast", forecast)
+    monkeypatch.setattr(nutshell_health, "losses", lambda measured: [("station", 40.0)])   # the finding this is about
+    with real_day.at():
+        page = " ".join(words(opened("Overview", scope="QZSS")))
+    away = list(dict.fromkeys(away))
+    assert len(away) > 1, away   # the saved day has some off the slot in our table
+    n = len(away) - 1
+    assert f"{n} of 6 satellites are outside their longitude deadband, and 1 more has a slot to confirm" in page
+    assert f"It does not pass {away[0]}: slot to confirm" in page
+    named = " and ".join([", ".join(away[1:-1]), away[-1]]) if n > 1 else away[1]
+    assert f"{named} {'are' if n > 1 else 'is'} outside {'their longitude deadbands' if n > 1 else 'its longitude deadband'}" in page

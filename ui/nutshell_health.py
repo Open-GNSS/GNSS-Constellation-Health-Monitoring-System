@@ -39,8 +39,14 @@ def _off_plane(sat):
     return next((at, why) for at, (why, applies) in enumerate(meo_overview.off_place(sat.get("parts") or {})) if applies)
 
 
-def title(measured):
-    """The finding: the score, what passes, and the check that costs the most points."""
+def _to_confirm(measured, confirm):
+    """The satellites the station check does not pass whose slot is to confirm (`confirm`: names, ui/next_step.py)."""
+    return [sat["name"] for sat in measured["sats"] if sat["station"] is False and sat["name"] in confirm] if confirm else []
+
+
+def title(measured, confirm=()):
+    """The finding: the score, what passes, and the check that costs the most points. A satellite in `confirm` is said to
+    have a slot to confirm, never to be outside its deadband, as Home and the Station-keeping card say it."""
     kind = "plane" if judged_by_plane(measured["name"]) else "slot"
     passing = [ns.PASS[key] for key, rate, _ in measured["score_parts"] if rate >= 100]
     if measured.get("usable") and measured["usable"][0] == measured["usable"][1]:
@@ -62,7 +68,10 @@ def title(measured):
         failing = ns.FAIL[kind]["station"].format(n=why.total(), of=len(inside), why=surfaces.tally(why))
     else:
         n, of = measured[worst[0]]
-        failing = ns.FAIL[kind][worst[0]].format(n=of - n, of=of)
+        waiting = len(_to_confirm(measured, confirm)) if worst[0] == "station" else 0
+        failing, has = ns.FAIL[kind][worst[0]].format(n=of - n - waiting, of=of), "has" if waiting == 1 else "have"
+        if waiting:
+            failing = (ns.CONFIRM_AND if of - n > waiting else ns.CONFIRM_ONLY).format(failing=failing, n=waiting, of=of, has=has)
     return f"{head}: {passing[0]}, but {failing}" if passing else f"{head}: {failing}"
 
 
@@ -81,7 +90,7 @@ def _headline(scenario, line):
     return (f'<div class="nut-line"><b class="nut-score {surfaces.band(score)}">{score}</b> / 100 · {escape(line)}</div>')
 
 
-def funnel(measured, result):
+def funnel(measured, result, confirm=()):
     """Tracked, scored, in position, healthy as a heat map (ui/sat_grid.py): a row each, a column per satellite, so
     one column is one satellite all the way down. Who drops out, and why, is in each square's tooltip (html)."""
     kind = "plane" if judged_by_plane(measured["name"]) else "slot"
@@ -106,6 +115,8 @@ def funnel(measured, result):
             return "drop", says["silent"].format(placed=says["in"][kind])
         if state == palette.SLOT_IN and not almanac_status.placed(status, True):
             return "drop", says["not_in_service"].format(placed=says["in"][kind], status=OPERATING_WORDS.get(status, status))
+        if state == palette.SLOT_OFF and s["name"] in confirm:
+            return "drop", says["confirm"]
         return {palette.SLOT_IN: ("ok", says["in"][kind]),
                 palette.SLOT_OFF: ("drop", _off_plane(s)[1] if kind == "plane" else says["off"])}.get(
                     state, ("idle", s["unjudged"][1] if s.get("unjudged") else says["unjudged"]))
@@ -151,7 +162,7 @@ def _asks(measured):
     return "".join(f"<dt>{ns.MEASURE_NAMES[k]}</dt><dd>{escape(ns.ASKS[kind][k].format(**values))}</dd>" for k in keys)
 
 
-def verdict(measured, header_html, funnel_html=""):
+def verdict(measured, header_html, funnel_html="", confirm=()):
     """The health section: today's header (score, count, chips), who drops out at each step (funnel_html), the
     score's sum with what one more passing satellite would add for the two costliest checks, then the finding at its
     foot: what the score comes to and which check costs the most."""
@@ -170,10 +181,12 @@ def verdict(measured, header_html, funnel_html=""):
     term = "" if by_plane else {"station": nutshell.q("deadband"), "orbit": nutshell.q("inclination")}.get(lost[0], "")
     n, of = measured["station"]
     judges = f' {ns.STATION_JUDGES.format(n=of - n, of=of)}' if by_plane and lost[0] == "station" else ""
+    if lost[0] == "station" and (waiting := _to_confirm(measured, confirm)):
+        judges = f' {ns.CONFIRM_JUDGES.format(names=escape(", ".join(waiting)))}'
     why = (f'<span class="nut-line">The {ns.MEASURE_NAMES[lost[0]].lower()} check{term} costs the most today: '
            f'<mark class="warn">{lost[1]:.1f} points</mark> of 100.{judges}</span>') if lost[1] > 0 else ""
     what_ifs = nutshell.what_if(f"nut_health_{measured['name']}", options)
-    finding = (f'<div class="nut-finding">{icons.mask("info-circle")}<div><b>{escape(title(measured))}</b>{why}</div></div>')
+    finding = (f'<div class="nut-finding">{icons.mask("info-circle")}<div><b>{escape(title(measured, confirm))}</b>{why}</div></div>')
     return (f'<section class="nut-verdict raised" aria-label="Health">{header_html}{funnel_html}'
             f'{what_ifs}{finding}</section>')
 

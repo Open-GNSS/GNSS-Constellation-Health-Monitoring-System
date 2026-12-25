@@ -30,7 +30,7 @@ def _classified(*rows):
 
 
 def _forecast(name, pos, box=0.5, status="ok", confirm=False):
-    return {"name": name, "status": status, "pos": pos, "box": box, "confirm": confirm, "v0": -0.012, "orbit_type": "GEO",
+    return {"name": name, "status": status, "pos": pos, "box": box, "confirm": confirm, "off": confirm or abs(pos) > box, "v0": -0.012, "orbit_type": "GEO",
             "edge_days": 30.0, "as_of": NOW, "station": 0.0, "station_lon": 83.0, "slot": 83.0}
 
 
@@ -178,7 +178,7 @@ def test_the_pattern_table_has_a_row_per_satellite_on_one_scale_of_days_with_its
     counts = story.class_counts([_classified(("A", 10, "routine east-west", True), ("A", 40, "response", True),
                                              ("A", 70, "routine east-west", False), ("A", 400, "response", True),
                                              ("B", 20, "artefact", False))], NOW)
-    forecasts = {"A": _forecast("A", 0.12), "B": _forecast("B", -0.7), "C": {"name": "C", "status": "settling"}}
+    forecasts = {"A": _forecast("A", 0.12), "B": _forecast("B", -0.7), "C": _forecast("C", 0.0, status="settling")}
     html = story.patterns(rows, forecasts, counts, {"A": False}, NOW)
     a, b, c = html.split('<div class="rh">')[1:]
 
@@ -214,7 +214,7 @@ def test_the_pattern_table_has_a_row_per_satellite_on_one_scale_of_days_with_its
 
 def test_the_chapter_two_findings_count_steady_rhythms_deadbands_and_routine_burns():
     rows = figures.rhythm(BURNS, ["A", "B"], NOW)
-    forecasts = [_forecast("A", 0.1), _forecast("B", -0.7), _forecast("C", 0.0, confirm=True), {"name": "D", "status": "stale"}]
+    forecasts = [_forecast("A", 0.1), _forecast("B", -0.7), _forecast("C", 0.0, confirm=True), _forecast("D", 0.0, status="stale")]
 
     # it reads the year the score reads, whatever time range is chosen at the top, and says so once
     assert story.rhythm_claim(["NavIC"], rows, forecasts) == (

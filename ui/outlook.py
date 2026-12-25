@@ -38,8 +38,7 @@ def _figure(value, label, tone="idle"):
 def figures(forecasts, now):
     """The three figures, for a card: manoeuvres due, the next satellite and its latest date to manoeuvre (or how many are
     outside already), slots to confirm ('' with nothing worked out)."""
-    forecasts = [f for f in forecasts if f["status"] in ("ok", "weak")]
-    if not forecasts:
+    if not any(f["status"] in ("ok", "weak") for f in forecasts):
         return ""
     dates, confirm = next_step.due_dates(forecasts, now), sum(bool(f["confirm"]) for f in forecasts)
     outside = sum(next_step.is_outside(f) for f in forecasts)
@@ -98,7 +97,7 @@ def outlook(forecasts, now, as_of="", horizon=None):
                     for d in range(0, horizon + 1, horizon // 4))
     key = tooltip.legend(N.OUTLOOK_KEY, label="Key")
     left = next_step.not_dated(forecasts)
-    return (f'<div class="ol"><b class="ol-title">East-west station-keeping · the {horizon} days from now</b>{figures(shown, now)}<div class="ol-head"><span class="ol-axis">{ticks}</span>{key}</div>'
+    return (f'<div class="ol"><b class="ol-title">East-west station-keeping · the {horizon} days from now</b>{figures(forecasts, now)}<div class="ol-head"><span class="ol-axis">{ticks}</span>{key}</div>'
             + "".join(_row(f, now, horizon) for f in order)
             + (f'<span class="ol-asof">Not drawn: {escape(left)}.</span>' if left else "") + _as_of(as_of) + "</div>")
 

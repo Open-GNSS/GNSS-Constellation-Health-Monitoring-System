@@ -226,3 +226,16 @@ def test_a_slot_finding_says_what_fails_the_station_check():
     measured = _measured(score_parts=[("clock", 100.0, 0.45), ("station", 0.0, 0.27), ("orbit", 100.0, 0.18),
                                       ("care", 100.0, 0.10)], station=(0, 3), orbit=(3, 3))
     assert nh.title(measured).endswith("but 3 of 3 satellites are outside their longitude deadband")
+
+
+def test_a_slot_to_confirm_is_not_said_to_be_outside_its_deadband():
+    """25 Dec, QZSS: this finding said 3 of 6 outside, the Station-keeping card named two; the third, QZS-1R, is kept
+    steadily off the slot in our table."""
+    over = {"score_parts": [("clock", 100.0, 0.45), ("station", 0.0, 0.27)], "station": (0, 3), "usable": (3, 3)}
+    sats = [{**sat, "station": False, "state": palette.SLOT_OFF} for sat in _measured()["sats"][:3]]
+    measured = _measured(sats=sats, **over)
+    assert nh.title(measured, {"C"}).endswith("but 2 of 3 satellites are outside their longitude deadband, and 1 more has a slot to confirm")
+    assert nh.title(measured, {"A", "B", "C"}).endswith("but 3 of 3 satellites have a slot to confirm")
+    assert "It does not pass C: slot to confirm (kept steadily off the slot in our table)." in nh.verdict(measured, "", "", {"C"})
+    html = nh.funnel(measured, {"set_aside": {}, "moving": {}}, {"C"})
+    assert html.count("slot to confirm<") == 1 and html.count("outside its longitude deadband<") == 2
