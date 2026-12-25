@@ -7,13 +7,14 @@ and what comes next (the section). A card opens in place to a heat map of its sa
 with a button on to that system's Overview.
 """
 import re
+import time
 from collections import Counter
 from html import escape
 
 import streamlit as st
 import streamlit.components.v1 as components
 
-from ui import (almanac_status, burn_record, orbit_age, calm, home_data, scores, icons, library, library_shelves, marks, meo_overview, next_step, palette, reveal, sat_grid, shelf, shell,
+from ui import (almanac_status, burn_record, count_up, orbit_age, calm, home_data, scores, icons, library, library_shelves, marks, meo_overview, next_step, palette, reveal, sat_grid, shelf, shell,
                 surfaces, three_measures, tooltip)
 from ui.home_settings import (CAVEATS, CONTACT_ADDRESS, HEADLINE_BAR,
                               HEADLINE_IN_PLACE, HEAT_IN_SERVICE, HEAT_KEY, HEAT_MATCH, HEAT_MEASURE, HEAT_NOT_SCORED,
@@ -83,7 +84,7 @@ def _split(system):
     return split + ([("accent", NEW_WORDS, len(system["settling"]))] if system["settling"] else [])
 
 
-def _gauge(system, split):
+def _gauge(system, split, waited=False):
     """The score in the middle of a ring, the ring cut into the states in proportion to their counts, like the
     markings round a speedometer. The ring is a conic gradient: st.html keeps styles but drops SVG."""
     total, at, stops = sum(count for _, _, count in split), 0.0, []
@@ -99,7 +100,7 @@ def _gauge(system, split):
     words = (f"Score {score} out of 100" if score is not None else "No score") + (
         f"; {system['healthy']} of {system['total']} satellites healthy and in place")
     return (f'<div class="gauge" style="--ring: {ring}" role="img" aria-label="{words}">'
-            f'<b class="num {band}">{score if score is not None else "–"}</b><small>/ 100</small></div>')
+            f'<b class="num {band}">{count_up.figure(score, system["name"], waited) if score is not None else "–"}</b><small>/ 100</small></div>')
 
 
 MEASURE_WORDS = {"clock": ("Clock steady", "no clock step past 30 ns in the day"),
@@ -259,7 +260,7 @@ def _broadcast_line(system):
     return f'<div class="small muted">broadcast {when}</div>' if when else ""
 
 
-def _row(system, unread=None, index=0, steps="", sentence=""):
+def _row(system, unread=None, index=0, steps="", sentence="", waited=False):
     """One constellation as a card. Closed: its score in a ring of its satellites' states, its name, who runs it,
     the states counted in words, and how the score is made. Opened (a click anywhere on it, no page reload): the
     four measures in the score, what is shown beside it, notes, and under it the button to its own pages (page()).
@@ -302,7 +303,7 @@ def _row(system, unread=None, index=0, steps="", sentence=""):
             f'<summary class="home-card-face" tabindex="0"><div class="face-head"><div class="sys-id">'
             f'<b>{marks.mark(name)}{escape(name)}</b>'
             f'<span class="small muted">{escape(" · ".join(filter(None, [who, where])))}</span>'
-            f'{count_line}</div>{_gauge(system, split)}</div>'
+            f'{count_line}</div>{_gauge(system, split, waited)}</div>'
             f'<div class="face-body"><div class="dots mixw small">{counted}</div>'
             f'{_broadcast_line(system)}'
             f'<span class="small">{_how_scored(system, index)}</span>'
@@ -344,11 +345,15 @@ def _failed(name, error):
 
 
 def _waiting(name):
-    """A row before its constellation has been counted: its name is there at once, the counts follow."""
+    """The card before its constellation has been counted: its name and ring in their places, the figures to come."""
     who, where = SYSTEMS.get(name, ("", ""))
-    return (f'<div class="sys idle"><div class="sys-id"><b>{marks.mark(name)}{escape(name)}</b>'
-            f'<span class="small">{escape(" · ".join(filter(None, [who, where])))}</span></div>'
-            '<div class="sys-mid small">counting its satellites</div></div>')
+    return ('<details class="sys card calm-card idle waiting"><summary class="home-card-face" tabindex="-1" aria-busy="true">'
+            f'<div class="face-head"><div class="sys-id"><b>{marks.mark(name)}{escape(name)}</b>'
+            f'<span class="small muted">{escape(" · ".join(filter(None, [who, where])))}</span></div>'
+            f'<div class="gauge" role="img" aria-label="Score loading"><b class="num">{count_up.TO_COME}</b>'
+            '<small>/ 100</small></div></div>'
+            '<div class="skel" aria-hidden="true"><i class="sk-line"></i><i class="sk-line"></i><i class="sk-line short"></i>'
+            '</div></summary></details>')
 
 
 def _bar_buckets(wholes):
@@ -375,7 +380,7 @@ def _by_name(sat):
     return [int(part) if part.isdigit() else part for part in re.split(r"(\d+)", sat["name"])]
 
 
-def _bar_legend(kind, label, sats, index, healthy=None):
+def _bar_legend(kind, label, sats, index, healthy=None, waited=False):
     """One bar legend entry: its mark, count and words. Focus or hover shows who is in it: for the healthy part, how
     many in each constellation (`healthy`, {constellation: count}); for the others each satellite by name, for those
     not counted healthy with the reason the cards give (_reason), and for the silent since when."""
@@ -390,33 +395,33 @@ def _bar_legend(kind, label, sats, index, healthy=None):
             for sat in sorted(sats, key=_by_name)) + "</span>"
     else:
         body = escape(", ".join(sat["name"] for sat in sorted(sats, key=_by_name)))
-    trigger = f'<span class="home-bar-key"><i class="{kind}"></i><b class="num">{len(sats)}</b> {escape(label)}</span>'
+    trigger = f'<span class="home-bar-key"><i class="{kind}"></i><b class="num">{count_up.figure(len(sats), kind, waited)}</b> {escape(label)}</span>'
     return tooltip.tip_html(trigger, body, key=f"home_bar_{index}_{kind}")
 
 
-def _headline_bar(buckets, parts, counting=False, healthy=None):
+def _headline_bar(buckets, parts, counting=False, healthy=None, waited=False):
     """The five-part bar and legend under the headline count; empty while counting."""
     if counting:
         # in the same box as a loaded entry (tooltip.tip_html's trigger), so the legend keeps its height
         legend = "".join(f'<span class="tt"><span class="tt-trigger"><span class="home-bar-key"><i class="{kind}"></i>'
-                         f'<b class="num">…</b> {escape(label)}</span></span></span>' for kind, label in parts)
+                         f'<b class="num">{count_up.TO_COME}</b> {escape(label)}</span></span></span>' for kind, label in parts)
         aria = "counting satellites across every constellation"
         return (f'<div class="home-bar" role="img" aria-label="{escape(aria)}"></div>'
                 f'<div class="home-bar-keys dots mixw small muted">{legend}</div>')
     shown = [(kind, label, buckets[kind]) for kind, label in parts if buckets.get(kind)]
     aria = ", ".join(f"{len(sats)} {label}" for kind, label, sats in shown)
     segs = "".join(f'<span class="home-bar-seg {kind}" style="flex:{len(sats)}"></span>' for kind, label, sats in shown)
-    legend = "".join(_bar_legend(kind, label, sats, at, healthy) for at, (kind, label, sats) in enumerate(shown))
+    legend = "".join(_bar_legend(kind, label, sats, at, healthy, waited) for at, (kind, label, sats) in enumerate(shown))
     return (f'<div class="home-bar" role="img" aria-label="{escape(aria)}">{segs}</div>'
             f'<div class="home-bar-keys dots mixw small muted">{legend}</div>')
 
 
-def _headline(wholes=None, failed=None):
+def _headline(wholes=None, failed=None, waited=False):
     """The count across every constellation, once with its operating-status time, and the five-part bar beneath. With
     none counted, "No data" and why, from `failed` ({part: its error})."""
     if wholes is None:
         # the loaded line's words with its figures still to come, so nothing below moves when they arrive
-        count = "… of …"
+        count = f"{count_up.TO_COME} of {count_up.TO_COME.replace('00', '000')}"
         words = (HEADLINE_IN_PLACE.format(constellations=reveal.count(len(SYSTEMS_PARTS), "constellation"))
                  + " · " + OPERATING_AS_OF_WORDS.format(words="…"))
         bar = _headline_bar({}, HEADLINE_BAR, counting=True)
@@ -424,13 +429,15 @@ def _headline(wholes=None, failed=None):
         count, words, bar = "No data", _why(next(iter(failed.values()))), ""
     else:
         healthy, total = sum(s["healthy"] for s in wholes.values()), sum(s["total"] for s in wholes.values())
-        count = f"{healthy} of {total}"
+        count = f"{count_up.figure(healthy, 'healthy', waited)} of {total}"
         buckets, combined = _bar_buckets(wholes)
         constellations = reveal.count(len(wholes), "constellation")
         # the bar says how many have no data; the line says it once, with the one status time
         words = HEADLINE_IN_PLACE.format(constellations=constellations) + " · " + combined["almanac_line"]
-        bar = _headline_bar(buckets, HEADLINE_BAR, healthy={name: whole["healthy"] for name, whole in wholes.items()})
-    return (f'<div class="head head-home"><span role="status"><span class="calm-headline-num">{count}</span> '
+        bar = _headline_bar(buckets, HEADLINE_BAR, healthy={name: whole["healthy"] for name, whole in wholes.items()},
+                            waited=waited)
+    loading = ' aria-busy="true" aria-label="Loading the count"' if wholes is None else ""
+    return (f'<div class="head head-home"><span role="status"{loading}><span class="calm-headline-num">{count}</span> '
             f'<span class="muted">{escape(words)}</span></span>{bar}</div>')
 
 
@@ -575,15 +582,20 @@ if (!page.getElementById("home-cards")) {
 
 def page():
     """The rows are drawn as each constellation is counted, so a first visit (when nothing is kept yet and the
-    counting takes a while) shows every name at once and fills in row by row; the count across all of them comes last."""
+    counting takes a while) shows every name at once and fills in row by row; the count across all of them comes last.
+    A later run of the page still open leaves what is shown in its place, open cards too, until its successor is ready."""
+    started = time.monotonic()
+    again = st.session_state.get("home_head")
+    waited = lambda: not again and time.monotonic() - started > count_up.SEEN_WAIT
     params = st.session_state.get("params")   # the reader's limits: the same as on each constellation's own page
     head = st.empty()
-    head.html(_headline())
+    head.html(again or _headline())
+    count_up.watch()   # before the first figure comes
     parts, failed, wholes, no_input = {}, {}, {}, None
     with st.container(key="home_systems"):
-        slots = [st.empty() for _ in SYSTEMS_PARTS]
+        slots = [] if again else [st.empty() for _ in SYSTEMS_PARTS]
         for slot, system in zip(slots, SYSTEMS_PARTS):
-            slot.html(_waiting(system))
+            slot.container().html(_waiting(system))   # in a box, as the card that takes its place
         for index, (system, names) in enumerate(SYSTEMS_PARTS.items()):
             for name in names:   # one that fails says why in its row; the others still show (issue 39)
                 try:
@@ -595,15 +607,16 @@ def page():
                     no_input = error if getattr(error, "every", False) else None
             if any(name in parts for name in names):
                 wholes[system] = whole(system, [parts[name] for name in names if name in parts])
-            with slots[index].container(key=f"home_card_{index}"):
+            with (slots[index] if slots else st).container(key=f"home_card_{index}"):
                 unread = {part_name(name) or name: failed[name] for name in names if name in failed}
-                st.html(_row(wholes[system], unread, index, _steps(names, parts), _sentence(names, parts))
+                st.html(_row(wholes[system], unread, index, _steps(names, parts), _sentence(names, parts), waited())
                         if system in wholes else _failed(system, failed[names[0]]))
                 # shown only while the card is open (ui/theme.css), as the way on to the constellation's own pages
                 st.button(f"Explore {system} further", key=f"home_explore_{index}", type="primary",
                           icon=":material/arrow_forward:", on_click=shell.open_system,
                           args=(next((name for name in names if name in parts), names[0]),))
-    head.html(_headline(wholes, failed))
+    head.html(_headline(wholes, failed, waited()))
+    st.session_state["home_head"] = _headline(wholes, failed)
 
     # what is new and what each satellite has lived through (ui/library_shelves.py; Library has them too)
     surfaces.show(library.CSS)

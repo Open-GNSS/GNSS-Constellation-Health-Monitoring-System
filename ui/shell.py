@@ -481,6 +481,7 @@ def _nav(current, names, on_system, filtered, comparing):
     motion (ui/theme.css, "navigation")."""
     if st.session_state.get("shown_page") != current.title:   # arrived by address or switch: the rows follow the page
         st.session_state["page"] = current.title
+        st.session_state.pop("home_head", None)   # Home opened again starts with its outline (views/home.py page)
     st.session_state["shown_page"] = current.title
     system = systems.system_of(st.session_state["scope"])
     if on_system:
