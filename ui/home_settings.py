@@ -4,7 +4,7 @@ The numbers marked "our choice" are not from a standard: they are named on the p
 """
 from datetime import timedelta
 
-from evidence.settings import ORBIT_DATA_URL
+from evidence.settings import DAYS_OUT_WINDOW, ORBIT_DATA_URL
 
 # Home's counts, made by the archive job when the orbit copy changes, and at least every 8 hours (HOME_COUNT_EVERY) (scripts/home_snapshot.py, .github/workflows/archive.yml).
 SNAPSHOT_URL = ORBIT_DATA_URL + "home_snapshot.json"
@@ -166,6 +166,14 @@ HOW = [
                         ("In the score", "it scales the measured score by the share in service and not silent, "
                                          "out of those in service, not usable and silent; one with no data, set "
                                          "aside, still moving to its slot or flown as a test is in neither")], "power"),
+        ("Days out", [("Means", f"a day in the last {DAYS_OUT_WINDOW} on which a satellite in service was silent, or two of its "
+                                "messages in a row said do not use; planned maintenance counts too"),
+                      ("From", "every navigation message of the day, in the IGS daily file and BKG's all-station copy "
+                               "(GLONASS from the second alone: the first leaves out part of its health word)"),
+                      ("In the score", "each satellite in service counts for the share of its judged days it was not out: "
+                                       "3 days out of 30 count it as 0.9; one not in service today already counts as 0"),
+                      ("Limits", "a day with no file, or whose messages do not say clearly, is not judged; a short outage "
+                                 "counts as a whole day; steps of its clock are not counted")], "alert-circle"),
         ("Says healthy", [("Means", "the broadcast health flag each satellite sends about itself"),
                           ("From", "BKG's hourly and real-time copies of the broadcast messages, read every 20 minutes (the IGS daily file where they have none)"),
                           ("In the score", "shown on an opened card, not multiplied into the score")], "broadcast"),

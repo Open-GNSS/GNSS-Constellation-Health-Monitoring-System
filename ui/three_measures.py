@@ -2,9 +2,11 @@
 Home. A strip at the top declares the counts; each satellite's tile carries what each measure read, with the figure
 behind it in the square's tooltip. What counts for each measure is in ui/limits.py (MEASURES, CLOCK_STEADY_NS).
 """
+from datetime import date, timedelta
 from html import escape
 
 from evidence.registry_tables import clock_record, judged_by_plane
+from evidence.settings import DAYS_OUT_WINDOW
 from ui import almanac_status, icons, limits, meo_overview, palette, surfaces, systems, tooltip
 from ui.measures import status_counts
 from ui.overview_settings import PART_TERMS, STATE_CLASS, TILE_CHECKS
@@ -15,8 +17,36 @@ MEASURES = [("orbit", "Orbit kept"), ("station", "Station held"), ("clock", "Clo
 STATION_LINE = {"slot": "in its slot and not drifting", "plane": "in step with its plane"}
 FLAG = {"ok": ("healthy", "ok"), "bad": ("unhealthy", "bad"), "silent": ("silent: no navigation message", "bad"),
         None: ("not read", "idle")}
+UNCLEAR = "heard, its health not clear"
 USABLE_LABEL = "In service and not silent"
 USABLE_COUNT = "{ok} of {judged} satellites"   # the share's own set (ui/almanac_status.py counts_in_service)
+
+
+DAYS_OUT_LABEL = f"Days out, last {DAYS_OUT_WINDOW} days"
+DAYS_OUT_WHY = {"silent": "silent", "unhealthy": "flagged itself unhealthy"}
+
+
+def day_runs(days):
+    """ISO days in order, in words: "24 Nov, 14 Dec to 16 Dec, 21 Dec and 22 Dec"."""
+    runs = []
+    for day in map(date.fromisoformat, days):
+        if runs and day - runs[-1][-1] == timedelta(days=1):
+            runs[-1].append(day)
+        else:
+            runs.append([day])
+    joins = {1: "", 2: " and "}
+    return ", ".join(joins.get(len(run), " to ").join(f"{day.day} {day:%b}" for day in dict.fromkeys((run[0], run[-1])))
+                     for run in runs)
+
+
+def _days_out(summary):
+    """[(satellite, its days and why, "3 of 30 days", the points they took)], most first: what the days a satellite was
+    silent or flagged itself unhealthy took off the score (ui/system_summary.py _days_out)."""
+    measured = sum(rate * weight for _, rate, weight in summary["score_parts"])
+    return [(name, f"{day_runs([day for day, *_ in days])}: "
+             + " or ".join(words for why, words in DAYS_OUT_WHY.items() if any(kind == why for _, kind, *_ in days)),
+             f"{len(days)} of {judged} days", f"−{lost * measured:.1f}")
+            for name, lost, days, judged in summary.get("days_out") or ()]
 
 
 def _chip(words, count, of):
@@ -57,7 +87,9 @@ def score_sum(summary, total=True):
     names = dict(MEASURES)
     mission = limits.MISSION.get(systems.system_of(summary["name"]), "global")
     usable = _usable(summary)
-    factor = usable[2] if usable else 1.0
+    regular = summary.get("regular") if usable else None
+    days = _days_out(summary) if regular is not None else []
+    factor = usable[2] * (1 if regular is None else regular) if usable else 1.0
     scored = [(key, rate, weight, rate * weight * factor) for key, rate, weight in rates]
     # read aloud in full; on the page the bar says it: each part's name over it, its points under it
     words = ", ".join(f"{names[key]} {rate:.0f}% of its {weight:.0%} share: {points:.1f} points"
@@ -69,6 +101,9 @@ def score_sum(summary, total=True):
     if usable:
         ok, judged, share = usable
         words += f"; {USABLE_LABEL}: {USABLE_COUNT.format(ok=ok, judged=judged)}, factor {share:.2f}"
+    if days:
+        words += f"; {DAYS_OUT_LABEL}: factor {regular:.2f}, " + ", ".join(
+            f"{name} {when}, {count}, {points} points" for name, when, count, points in days)
     # each part as wide as its weight, its weight said over it; filled as far as its pass rate; the points it adds under
     points = _whole_points([(key, rate * factor, weight) for key, rate, weight in rates], score)
     parts = "".join(
@@ -84,10 +119,16 @@ def score_sum(summary, total=True):
         ok, judged, share = usable
         usable_html = (f'<div class="ssum-usable small"><span>{escape(USABLE_LABEL)}</span>'
                        f'<b class="num">{escape(USABLE_COUNT.format(ok=ok, judged=judged))}</b><span>× {share:.2f}</span></div>')
+    days_html = ""
+    if days:
+        usable_html += (f'<div class="ssum-usable small"><span>{escape(DAYS_OUT_LABEL)}</span><span>× {regular:.2f}</span></div>')
+        days_html = '<div class="ssum-days small" aria-hidden="true">' + "".join(
+            f'<div><b>{escape(name)}</b><span>{escape(when)}</span><span class="num">{count}</span>'
+            f'<b class="num">{points}</b></div>' for name, when, count, points in days) + "</div>"
     total_html = (f'<span class="ss-eq" aria-hidden="true">=</span><div class="ss-total {surfaces.band(score)}" '
                   f'aria-hidden="true"><b class="num">{score}</b><small>/100</small></div>') if total else ""
     return (f'<div class="ssum-wrap" role="img" aria-label="{escape(words)}">{key}<div class="ssum">'
-            f'<div class="ssum-bar" aria-hidden="true">{parts}</div>{usable_html}{total_html}</div></div>')
+            f'<div class="ssum-bar" aria-hidden="true">{parts}</div>{usable_html}{total_html}</div>{days_html}</div>')
 
 
 PARTS_WORDS = "{system}'s score counts every satellite of its parts once, so it sits between their own scores"
@@ -246,7 +287,7 @@ def _clock(sat):
     clock = sat.get("clock")
     if not clock or sat["clock_steady"] is None:
         return _cell("no navigation message" if sat["broadcast"] == "silent" else "not in the broadcast file"
-                     if sat["broadcast"] is None else "too few messages", "idle")
+                     if sat["broadcast"] is None and not sat.get("unclear") else "too few messages", "idle")
     return _cell("steady" if sat["clock_steady"] else "stepped", "ok" if sat["clock_steady"] else "bad",
                  should=f"up to {limits.CLOCK_STEADY_NS:g} ns",
                  note=f"largest step {clock['largest_step_ns']:,.1f} ns · typical {clock['typical_step_ns']:.2f} ns · "
@@ -269,7 +310,8 @@ def tile_checks(summary):
     for sat in summary["sats"]:
         checks = ([("orbit", _judged(sat, "orbit", kind, "kept", "not kept", labels)),
                    ("station", _station(sat, kind, labels)), ("clock", _clock(sat))]
-                  + [("burns", _care(sat))] * burns + [("flag", _cell(*(FLAG[sat["broadcast"]] if not sat.get("no_data_says") else ("no navigation message", "idle"))))])
+                  + [("burns", _care(sat))] * burns + [("flag", _cell(*(("no navigation message", "idle") if sat.get("no_data_says")
+                                                               else (UNCLEAR, "idle") if sat.get("unclear") else FLAG[sat["broadcast"]])))])
         out[sat["name"]] = [{
             "key": key,
             "label": TILE_CHECKS[key][0],

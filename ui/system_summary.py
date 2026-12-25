@@ -3,6 +3,7 @@ broadcast themselves as healthy. The counts are the ones the system's own Overvi
 the same rules (in_slot_and_healthy here, meo_overview.healthy for the systems judged by plane).
 """
 from analysis import commissioning
+from analysis.broadcast_orbit import NOT_IN_FILE
 from analysis.mean_longitude import mean_longitude_of
 from analysis.meo_geometry import plane_drift
 from datetime import datetime, timezone
@@ -106,12 +107,12 @@ def score_of(counts, system):
     return score_from(parts)[0], parts
 
 
-def score_from(parts, usable=None):
+def score_from(parts, usable=None, regular=None):
     """(score, kept, usable_part) from score parts and optional usable counts.
 
     kept is the weighted score from the measured checks alone. usable is (in service, in service + not usable + silent),
     by almanac_status.counts_in_service on each satellite. When judged is zero or usable is None the measured score is
-    not scaled.
+    not scaled. regular is what the days out leave of those in service (_days_out()), None when no day was judged.
     """
     if not parts:
         return None, None, None
@@ -120,14 +121,30 @@ def score_from(parts, usable=None):
         return round(measured), round(measured), None
     ok, judged = usable
     share = ok / judged
-    return round(measured * share), round(measured), (ok, judged, share)
+    return round(measured * share * (1 if regular is None else regular)), round(measured), (ok, judged, share)
+
+
+def _days_out(sats, judged):
+    """(regular, [(satellite, the share of the score its days out took, its days out, days judged)]), most first.
+
+    A satellite in service counts for the share of its last 30 days on which it was neither silent nor flagged
+    unhealthy by itself (scripts/orbit_record_gap.py days_out()); regular is the average of those shares, None when no
+    day of any was judged. One out today already counts as 0 of the `judged`, so its earlier days take nothing more."""
+    serving = [sat for sat in sats if almanac_status.counts_in_service(sat)]
+    shares = {sat["name"]: (sat["days_out"]["days"], sat["days_out"]["judged"]) for sat in serving
+              if (sat.get("days_out") or {}).get("judged")}
+    if not shares:
+        return None, []
+    lost = [(name, len(days) / of / judged, days, of) for name, (days, of) in shares.items() if days]
+    return 1 - sum(share for _, share, *_ in lost) * judged / len(serving), sorted(lost, key=lambda row: (-row[1], row[0]))
 
 
 def _measures(sats, system):
     """{"orbit", "station", "clock", "care": (how many pass, how many were judged), "clock_typical_ns", "score",
-    "kept_score", "score_parts", "usable", "usable_part"} over `sats`: the four measures counted ("care" is the burn
+    "kept_score", "score_parts", "usable", "usable_part", "regular", "days_out"} over `sats`: the four measures counted ("care" is the burn
     record), the middle of the satellites' typical clock steps (None when no clock was heard), and the score from
-    measured checks scaled by the share in service, a silent satellite counting as not (score_from())."""
+    measured checks scaled by the share in service, a silent satellite counting as not, and by the days out
+    of those in service (score_from(), _days_out())."""
     def count(key):
         judged = [sat[key] for sat in sats if sat.get(key) is not None]
         return sum(judged), len(judged)
@@ -141,7 +158,9 @@ def _measures(sats, system):
     # A day whose file held none of this constellation gives no satellite a status: that is no data, not 0 in service.
     known = any(sat.get("operating_status") in ("in service", "not usable") for sat in sats)
     counts["usable"] = (sum(judged), len(judged)) if judged and known else None
-    counts["score"], counts["kept_score"], counts["usable_part"] = score_from(counts["score_parts"], counts["usable"])
+    counts["regular"], counts["days_out"] = _days_out(sats, len(judged)) if counts["usable"] else (None, [])
+    counts["score"], counts["kept_score"], counts["usable_part"] = score_from(counts["score_parts"], counts["usable"],
+                                                                               counts["regular"])
     return counts
 
 
@@ -200,6 +219,7 @@ def summary(name, result, gap=None):
     known, listed, unheard = almanac_status.known_in_use(name, reading), in_use(name), {}
     for sat in sats:
         status = statuses.get(sat["name"])
+        sat["days_out"] = (status or {}).get("days_out")
         sat["test"], sat["silent_says"], sat["no_data_says"] = sat["name"] in tests, "", ""
         if not newest or status is None:
             sat["broadcast"] = None
@@ -207,6 +227,9 @@ def summary(name, result, gap=None):
             sat["broadcast"] = "silent" if status.get("silent", True) else None
         else:
             sat["broadcast"] = "ok" if orbit_age.health_words(status)[1] == "ok" else "bad"
+        # heard, but no two of its messages in a row say the same clearly: its health is no data, the satellite is not
+        sat["unclear"] = bool(newest and status and status.get("health") is None and not status.get("silent", True)
+                              and status.get("note") != NOT_IN_FILE)
         if sat["broadcast"] == "silent":
             since, sources = orbit_age.unheard_words(status, gap.get("day")), orbit_age.unheard_sources(gap, letter)
             if sat["name"] in known:

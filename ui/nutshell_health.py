@@ -9,6 +9,7 @@ from html import escape
 
 from analysis.commissioning import SETTLING_DAYS
 from evidence.registry_tables import judged_by_plane
+from evidence.settings import DAYS_OUT_WINDOW
 from ui import almanac_status, icons, limits, meo_overview, nutshell, palette, sat_grid, surfaces, systems, three_measures
 from ui import nutshell_settings as ns
 from ui.home_settings import WEIGHT_TONES
@@ -26,11 +27,15 @@ def _usable_loss(measured):
     ok, judged = usable
     return kept * (1 - ok / judged)
 
+
 def losses(measured):
     """[(measure, points lost of 100)] from the score's parts (rate in percent, weight a fraction), costliest first."""
     lost = [(key, weight * (100 - rate)) for key, rate, weight in measured["score_parts"]]
     if (usable_lost := _usable_loss(measured)) is not None:
         lost.append(("usable", usable_lost))
+    measured_score = sum(rate * weight for _, rate, weight in measured["score_parts"])
+    if days := sum(share for _, share, *_ in measured.get("days_out") or ()):
+        lost.append(("days_out", days * measured_score))
     return sorted(lost, key=lambda kv: -kv[1])
 
 
@@ -56,6 +61,8 @@ def title(measured):
         marked = of - n - silent
         failing = (ns.FAIL_BOTH if marked and silent else ns.FAIL_SILENT if silent else ns.FAIL_MARKED).format(
             marked=marked, silent=silent, of=of)
+    elif worst[0] == "days_out":
+        failing = ns.FAIL_DAYS_OUT.format(n=len(measured["days_out"]), of=measured["usable"][0], days=DAYS_OUT_WINDOW)
     elif (kind, worst[0]) == ("plane", "station"):   # every one the funnel shows out, not only those its spacing judges
         inside = [sat for sat in measured["sats"] if almanac_status.inside(sat.get("operating_status"))]
         why = Counter(_off_plane(sat) for sat in inside if sat["state"] == palette.SLOT_OFF)
@@ -71,7 +78,7 @@ def one_more(measured, key):
     n, of = measured[key]
     parts = [(k, min(100.0, rate + 100 / of) if k == key else rate, weight)
              for k, rate, weight in measured["score_parts"]]
-    score, kept, usable_part = system_summary.score_from(parts, measured.get("usable"))
+    score, kept, usable_part = system_summary.score_from(parts, measured.get("usable"), measured.get("regular"))
     return {**measured, "score": score, "kept_score": kept, "usable_part": usable_part, "score_parts": parts}
 
 

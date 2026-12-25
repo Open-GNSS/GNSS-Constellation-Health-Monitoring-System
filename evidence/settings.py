@@ -110,6 +110,7 @@ BROADCAST_HOURLY_SOURCE = (
     "BKG hourly copy",
     "https://igs.bkg.bund.de/root_ftp/IGS/BRDC/{year}/{doy:03d}/BRDC00WRD_R_{year}{doy:03d}0000_01D_MN.rnx.gz",
 )
+DAYS_OUT_WINDOW = 30   # days: how far back a satellite's silent and unhealthy days lower its constellation's score (the founder, 25 Dec 2026)
 
 # --- The raw-copy archive ---
 

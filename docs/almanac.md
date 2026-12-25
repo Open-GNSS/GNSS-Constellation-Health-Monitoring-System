@@ -104,7 +104,17 @@ navigation message in BKG's live copies, when they cover its constellation for t
 newest IGS daily broadcast file, which held its constellation. That file says so alone for 3 days, and for as long as the
 live copies hold others of the constellation: a silence already known stands until the satellite is heard. A
 file that is late, unreadable or a few hours long makes no satellite silent. A silent satellite scores 0 itself. One with no
-navigation message that no source says is in use is no data: no score, and outside the share. The daily
+navigation message that no source says is in use is no data: no score, and outside the share. **Days out**: each satellite in
+service counts for the share of its judged days, of the last 30 (`evidence/settings.py` `DAYS_OUT_WINDOW`), on which it was
+neither silent nor said do not use in two messages in a row (`analysis/broadcast_orbit.py` `day_health`). So the score
+is the measured score × the share in service × the average of those shares (`ui/system_summary.py` `_days_out`). One out today
+counts as 0 already, and its earlier days take nothing more. Planned maintenance counts; clock steps do not. The daily
+check judges its own day once, from the IGS daily file and BKG's all-station file, and keeps the answer in the archive
+(`day_health`); `orbit_gap.json` carries each satellite's `days_out` (`judged`, `days`), so no page reads old files. GLONASS is
+read from the all-station file alone: the IGS file lacks the bit that settles a plain 1. A day with no file, a file with a
+gap over 4 hours in the constellation (for silence), messages that do not say clearly, or a signal ID that changed hands
+that day is not judged. A satellite added to the dashboard on a known date is judged from the first day after it that it
+said healthy; for one that `registry/in_use.csv` does not name, silent days before it is first heard are not judged. The daily
 check says since when, from the archived daily checks (`last_heard`, `watched_from`). Home says the count
 once, in one line and a bar of five parts (in service and healthy, in service and not, silent, not usable, no data); each
 constellation's card has the same five parts with the same marks, the amber one's reasons named after it. With no

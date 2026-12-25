@@ -187,7 +187,7 @@ def read_messages(text):
     return out
 
 
-def _says(signal_id, health):
+def says(signal_id, health):
     """What a health word says, so two can be compared: 0 usable, 1 not, or in part. QZSS sends 1 or 16 when healthy (which
     of two signals it sends) and sets 32 when unhealthy (ui/orbit_age.py words the same bits)."""
     if signal_id[0] == "J":
@@ -233,13 +233,51 @@ def newest_health(files, now, whole=()):
         if recent:   # heard, whatever its messages say
             out[signal_id] = {**dict.fromkeys(("health", "word", "accuracy_m", "iod", "file")), "newest": recent[0]}
         for at, before in zip(clear, clear[1:]):
-            if _says(signal_id, messages[at]["health"]) == _says(signal_id, messages[before]["health"]):
+            if says(signal_id, messages[at]["health"]) == says(signal_id, messages[before]["health"]):
                 out[signal_id] = {key: messages[at][key] for key in ("health", "word", "accuracy_m", "iod", "file")}
                 out[signal_id]["newest"] = at
                 break
     judged = [letter for letter, times in sorted(whole_heard.items())
               if all(b - a <= COVERED_EVERY for a, b in zip(sorted(times), sorted(times)[1:]))]
     return out, judged
+
+
+def day_health(files, day):
+    """What one UTC day's messages say of each satellite, from several files of the same messages (read_messages()):
+
+    - "heard": every signal ID with a message of that day.
+    - "unhealthy": {signal ID: [first, last]}, the times "HH:MM" between which two messages in a row or more said do not
+      use, however the day ended. One odd message changes nothing, as in newest_health. A QZSS satellite with some
+      of its signals off is not unhealthy. A day is cut on the satellite's own clock, so two messages either side of
+      midnight are not a pair: an outage that short counts on neither day.
+    - "unclear": heard, but no two clear messages in a row agree, so the day says nothing about its health.
+    - "gaps": the constellation letters not heard for more than COVERED_EVERY at some point of the day: a satellite
+      missing from those was not necessarily silent."""
+    held = {}
+    for satellites in files:
+        for signal_id, messages in satellites.items():
+            for at, message in messages.items():
+                if at.date() != day:
+                    continue
+                before = held.setdefault(signal_id, {}).get(at)
+                if before is None or (message["clear"], message["health"]) > (before["clear"], before["health"]):
+                    held[signal_id][at] = message
+    unhealthy, unclear, letters = {}, [], {}
+    for signal_id, messages in sorted(held.items()):
+        letters.setdefault(signal_id[0], set()).update(messages)
+        bad = 2 if signal_id[0] == "J" else 1
+        said = [(at, says(signal_id, message["health"])) for at, message in sorted(messages.items()) if message["clear"]]
+        agreed = [(a, b, says) for (a, says), (b, after) in zip(said, said[1:]) if says == after]
+        out = [(a, b) for a, b, says in agreed if says == bad]
+        if out:
+            unhealthy[signal_id] = [f"{out[0][0]:%H:%M}", f"{out[-1][1]:%H:%M}"]
+        elif not agreed:
+            unclear.append(signal_id)
+    start = datetime.combine(day, datetime.min.time())
+    gaps = [letter for letter, times in sorted(letters.items())
+            for times in [sorted({start, start + timedelta(days=1), *times})]
+            if any(b - a > COVERED_EVERY for a, b in zip(times, times[1:]))]
+    return {"heard": sorted(held), "unhealthy": unhealthy, "unclear": unclear, "gaps": gaps}
 
 
 def time_corrections(text):

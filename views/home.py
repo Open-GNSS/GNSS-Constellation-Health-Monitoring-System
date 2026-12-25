@@ -121,8 +121,9 @@ def _how_scored(system, index):
     used, mission = len(system["score_parts"]), MISSION.get(system["name"], "global")
     weights = sorted(_weights(system).items(), key=lambda item: -item[1])
     usable = system.get("usable")
+    regular = f", then by {system['regular']:.2f} for their days out" if system.get("days_out") else ""
     usable_note = (f" Then multiplied by the share in service and not silent: "
-                   f"{three_measures.USABLE_COUNT.format(ok=usable[0], judged=usable[1])}."
+                   f"{three_measures.USABLE_COUNT.format(ok=usable[0], judged=usable[1])}{regular}."
                    if used and usable and usable[1] else "")
     return tooltip.tip_html('how this is scored', tooltip.glance(
         f"{len(weights)} measures, weighed for a {mission} constellation", [
@@ -207,7 +208,8 @@ def _heat(system, index):
     rows.append(row(in_service, [service(sat) for sat in sats], "usable"))
     says, said = HEAT_SAYS
     rows.append(row(says, [aside if sat["group"] == "set aside" else
-                           ("idle", sat["no_data_says"]) if sat.get("no_data_says") else said[sat.get("broadcast")]
+                           ("idle", sat["no_data_says"]) if sat.get("no_data_says") else
+                           ("idle", three_measures.UNCLEAR) if sat.get("unclear") else said[sat.get("broadcast")]
                            for sat in sats], "broadcast"))
     match, matched = HEAT_MATCH
     # a satellite whose position is not judged has no check of ours for its flag to match

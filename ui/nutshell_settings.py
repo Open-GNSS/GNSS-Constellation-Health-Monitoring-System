@@ -39,10 +39,11 @@ FAIL = {"slot": {"clock": "{n} of {of} clocks are outside limits",
 FAIL_MARKED = "its operator marks {marked} of {of} not usable"
 FAIL_SILENT = "{silent} of {of} satellites are silent: no navigation message"
 FAIL_BOTH = FAIL_MARKED + " and {silent} are silent: no navigation message"
+FAIL_DAYS_OUT = "{n} of the {of} in service were silent or flagged themselves unhealthy on some of the last {days} days"
 # Under the finding, by plane: the station check judges fewer satellites than are out of position, so it says which.
 STATION_JUDGES = "It judges only the {of} whose spacing is measured: {n} do not pass."
 MEASURE_NAMES = {"clock": "Clock", "station": "Station", "orbit": "Orbit", "care": "Burns",
-                 "usable": "In service"}
+                 "usable": "In service", "days_out": "Days out"}
 # What each check asks of a satellite, said exactly ("slot" and "plane" as above). ui/limits.py holds the numbers.
 ASKS = {"slot": {"clock": "each clock message lands within {clock_ns:.0f} ns, {clock_m:.0f} m of range, of what the one before predicted",
                  "station": "it is at its assigned longitude: within ±{geo:g}° for a geostationary satellite, ±{tilted:g}° for the "

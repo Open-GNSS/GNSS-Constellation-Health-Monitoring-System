@@ -35,19 +35,23 @@ from skyfield.api import EarthSatellite, load
 from skyfield.framelib import itrs
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from analysis.broadcast_orbit import (FIT, NOT_IN_FILE, nearest, position, read_glonass, read_navigation,  # noqa: E402
-                                      read_status, seconds_from_toe, system_time, time_corrections)
+from analysis.broadcast_orbit import (FIT, NOT_IN_FILE, day_health, nearest, position, read_glonass, read_messages,  # noqa: E402
+                                      read_navigation, read_status, says, seconds_from_toe, system_time, time_corrections)
 from analysis.broadcast_clock import clocks as broadcast_clocks  # noqa: E402
 from analysis.fit_accuracy import errors_km  # noqa: E402
 from analysis.orbit_fit import fit as fit_orbit  # noqa: E402
 from data import celestrak  # noqa: E402
 from data.orbit_history import load_orbit_history  # noqa: E402
-from evidence.settings import BROADCAST_SOURCES, ORBIT_FIT_MAX_KM, ORBIT_FIT_MIN_SAMPLES  # noqa: E402
+from evidence.settings import (BROADCAST_HOURLY_SOURCE, BROADCAST_SOURCES, DAYS_OUT_WINDOW, ORBIT_FIT_MAX_KM,  # noqa: E402
+                               ORBIT_FIT_MIN_SAMPLES)
 
 ROOT = Path(__file__).resolve().parent.parent
 SAVED = Path.home() / ".cache" / "gnss-health-monitor" / "broadcast"   # one copy per day, outside the repository
 STEP = timedelta(minutes=15)
 HISTORIES = ("navic", "qzss", "beidou3")
+# What the broadcast files said on 23 Nov to 22 Dec 2026, before this check kept it for each day ("day_health"). A day
+# archived with its own record is read from there. Nothing reads this file after 21 Jan 2027: delete it then.
+DAY_HEALTH_BACKFILL = ROOT / "data" / "day_health_backfill.json"
 _UNREACHABLE = set()   # names of the sources that did not answer in this run
 _ts = load.timescale()
 
@@ -381,6 +385,109 @@ def add_last_heard(rows, archive_dir, day):
                 row["last_heard"] = path.stem
 
 
+def all_station_text(day):
+    """The day's messages from every station's own file (BKG's hourly copy) as text, or None when it cannot be read."""
+    try:
+        _, content = fetch_first([BROADCAST_HOURLY_SOURCE], year=day.year, doy=day.timetuple().tm_yday)
+        return gzip.decompress(content).decode("ascii", "replace")
+    except (RuntimeError, OSError, EOFError, zlib.error) as error:
+        print(f"No all-station broadcast file for {day.isoformat()}: {error}", file=sys.stderr)
+        return None
+
+
+def health_of_day(day, text):
+    """analysis/broadcast_orbit.py day_health() of the IGS daily file (`text`) and the all-station file together.
+
+    GLONASS is read from the all-station file alone, and not judged without it: the IGS file gives the health word
+    without the bit that settles a plain 1, and on 22 Dec 2026 held 0 where COSMOS 2569 had sent 4, do not use."""
+    files = [{signal_id: messages for signal_id, messages in read_messages(text).items() if signal_id[0] != "R"}]
+    if whole := all_station_text(day):
+        try:
+            files.append(read_messages(whole))
+        except (StopIteration, ValueError, IndexError) as error:   # not a whole navigation file
+            print(f"The all-station broadcast file for {day.isoformat()} cannot be read: {error!r}", file=sys.stderr)
+    return day_health(files, day)
+
+
+def signal_holders():
+    """[{"name", "signal_id", "from", "to", "added", "in_use"}]: which signal ID each dashboard satellite sent, and when;
+    the day it was added, "" when not noted; and whether registry/in_use.csv names a source that says it is in use."""
+    with open(ROOT / "registry" / "in_use.csv", newline="") as handle:
+        in_use = {row["svn"] for row in csv.DictReader(handle)}
+    with open(ROOT / "registry" / "dashboard_satellites.csv", newline="") as handle:
+        satellites = {row["svn"]: row for row in csv.DictReader(handle)}
+    with open(ROOT / "registry" / "signal_ids.csv", newline="") as handle:
+        return [{"name": satellites[row["svn"]]["dashboard_name"], "signal_id": row["signal_id"], "from": row["valid_from"],
+                 "to": row["valid_to"], "added": satellites[row["svn"]]["added"], "in_use": row["svn"] in in_use}
+                for row in csv.DictReader(handle) if row["svn"] in satellites]
+
+
+def _verdict(record, signal_id):
+    """One day of one signal ID: [] healthy, ["silent"] or ["unhealthy", first, last]; None when the day cannot say."""
+    if signal_id in record["unhealthy"]:
+        return ["unhealthy", *record["unhealthy"][signal_id]]
+    if signal_id in record["heard"]:
+        return None if signal_id in record["unclear"] else []
+    held = any(other[0] == signal_id[0] for other in record["heard"])
+    return ["silent"] if held and signal_id[0] not in record.get("gaps", ()) else None
+
+
+def _healthy_before(archive_dir, names, day):
+    """The satellites of `names`, {name: ISO day}, whose archived check of some day from then to before `day` had healthy."""
+    found = set()
+    for path in sorted(Path(archive_dir).glob("????-??-??.json")):
+        if path.stem >= day or path.stem < min(names.values(), default="9"):
+            continue
+        try:
+            rows = json.loads(path.read_text(encoding="utf-8"))["satellites"]
+        except (OSError, ValueError, KeyError, TypeError):
+            continue
+        found |= {row["satellite"] for row in rows if path.stem >= names.get(row["satellite"], "9")
+                  and row.get("health") is not None and says(row["signal_id"], row["health"]) == 0}
+    return found
+
+
+def days_out(day, today, archive_dir):
+    """{satellite: {"judged": n, "days": [[day, "silent"] or [day, "unhealthy", first, last], ...]}} over the
+    DAYS_OUT_WINDOW days to `day`, from each day's day_health(): `today` is `day`'s own, the others the archived
+    checks', else the backfill's. A day with no record, one that cannot say, and the day a signal ID changed hands are not
+    judged. It follows the satellite: each day is read under the signal ID it held then.
+    Days before a satellite was in use are not judged: for one added to the dashboard on a known date, those before it
+    first said healthy; for any that registry/in_use.csv does not name, silent days before it is first heard."""
+    window = [(day - timedelta(days=back)).isoformat() for back in reversed(range(DAYS_OUT_WINDOW))]
+    try:
+        records = json.loads(DAY_HEALTH_BACKFILL.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        records = {}
+    for at in window[:-1]:
+        try:
+            record = json.loads((Path(archive_dir) / f"{at}.json").read_text(encoding="utf-8"))["day_health"]
+            if {"heard", "unhealthy", "unclear"} <= record.keys():
+                records[at] = record
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):   # not archived, or before this was kept
+            continue
+    records[day.isoformat()] = today
+    said = {}
+    for held in signal_holders():
+        days = said.setdefault(held["name"], ({}, held))[0]
+        for at in window:
+            if at not in records or held["from"] > f"{at}T00:00:00Z" or (held["to"] and held["to"] < f"{at}T23:59:59Z"):
+                continue
+            verdict = _verdict(records[at], held["signal_id"])
+            if verdict is not None:
+                days[at] = verdict
+    added = {name: held["added"] for name, (_, held) in said.items() if held["added"]}
+    settled = _healthy_before(archive_dir, added, window[0])
+    out = {}
+    for name, (days, held) in said.items():
+        starts = {at for at, verdict in days.items() if not verdict and at >= added[name]} if name in added \
+            else {at for at, verdict in days.items() if verdict != ["silent"]}
+        first = "" if name in settled or (held["in_use"] and name not in added) else min(starts, default="9")
+        judged = {at: verdict for at, verdict in sorted(days.items()) if at >= first}
+        out[name] = {"judged": len(judged), "days": [[at, *verdict] for at, verdict in judged.items() if verdict]}
+    return out
+
+
 def markdown_report(day, leap, rows):
     """Markdown report for one day from precomputed satellite rows."""
     lines = [f"# How far off each orbit record is, {day.isoformat()}", "",
@@ -434,14 +541,15 @@ def summary(rows):
 def _row_payload(row):
     keys = ("satellite", "signal_id", "record_epoch", "typical_km", "largest_km", "mostly", "note", "fitted_km")
     payload = {key: row.get(key) for key in keys}
-    for key in ("health", "accuracy_m", "broadcast_newest", "clock", "last_heard", "watched_from"):
+    for key in ("health", "accuracy_m", "broadcast_newest", "clock", "last_heard", "watched_from", "days_out"):
         if key in row:
             payload[key] = row[key]
     return payload
 
 
-def json_payload(day, checked, rows, leap=None, time_corrections=None, source=None):
-    """Public JSON payload with the rows needed by the dashboard; source: which source served the broadcast file."""
+def json_payload(day, checked, rows, leap=None, time_corrections=None, source=None, health=None):
+    """Public JSON payload with the rows needed by the dashboard; source: which source served the broadcast
+    file; health: the day's own health_of_day(), kept so later days can count this one."""
     payload = {"day": day.isoformat(), "checked": checked,
                "satellites": [_row_payload(row) for row in rows]}
     if source is not None:
@@ -451,13 +559,15 @@ def json_payload(day, checked, rows, leap=None, time_corrections=None, source=No
     if time_corrections is not None:
         payload["time_corrections"] = {code: round(seconds * 1e9, 2)
                                        for code, seconds in time_corrections.items()}
+    if health is not None:
+        payload["day_health"] = health
     return payload
 
 
-def write_json(path, day, checked, rows, leap=None, time_corrections=None, source=None):
+def write_json(path, day, checked, rows, leap=None, time_corrections=None, source=None, health=None):
     target = Path(path)
     target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(json.dumps(json_payload(day, checked, rows, leap, time_corrections, source)), encoding="utf-8")
+    target.write_text(json.dumps(json_payload(day, checked, rows, leap, time_corrections, source, health)), encoding="utf-8")
 
 
 def fitted_satellites(day, text, checked):
@@ -528,12 +638,17 @@ if __name__ == "__main__":
         or newest_day(datetime.now(timezone.utc).date())
     rows, leap, checked_at, corrections = rows_for_day(day, arguments.file,
                                                        previous_fitted_dir=arguments.previous_fitted_dir)
+    health = None
     if arguments.checked_dir:
         add_last_heard(rows, arguments.checked_dir, day)
+        health = health_of_day(day, navigation_text(day, arguments.file))
+        counted = days_out(day, health, arguments.checked_dir)
+        for row in rows:
+            row["days_out"] = counted.get(row["satellite"])
     source = broadcast_source(day, arguments.file)
     print(markdown_report(day, leap, rows))
     if arguments.json:
-        write_json(arguments.json, day, checked_at, rows, leap, corrections, source)
+        write_json(arguments.json, day, checked_at, rows, leap, corrections, source, health)
     if arguments.fitted:
         checked = datetime.fromisoformat(checked_at.replace("Z", "+00:00"))
         satellites = fitted_rows_for_day(day, arguments.file, now=checked)
