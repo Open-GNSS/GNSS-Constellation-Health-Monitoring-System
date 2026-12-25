@@ -53,6 +53,18 @@ def default_inclination_tolerance(constellation):
     return QZSS_INCLINATION_TOLERANCE if constellation == "QZSS" else DEFAULT_PARAMS["inclination_tolerance"]
 
 
+def allowed_inclination(requirements, tolerance):
+    """(low, high), the inclination a satellite is allowed, in degrees: its configured range, else its target plus or
+    minus `tolerance`. None without a target. The one rule every page reads, and the limit the score uses.
+
+    The table's own inclination_tol_deg (±0.5° for the geostationary QZSS satellites) is not read: the score does not use
+    it either, and whether it should is the team's decision."""
+    if "inclination" not in requirements and "inclination_target_deg_range" in requirements:
+        return tuple(requirements["inclination_target_deg_range"])
+    target = requirements.get("inclination", requirements.get("inclination_target_deg"))
+    return None if target is None else (target - tolerance, target + tolerance)
+
+
 def longitude_score(abs_dev, sat_type):
     """The longitude part score, moved from analysis/history_run.py."""
     if sat_type == 'GEO':

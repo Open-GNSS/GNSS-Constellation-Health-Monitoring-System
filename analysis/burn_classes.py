@@ -65,12 +65,8 @@ def inclination_target(name, orbit_type):
 
 def _inclination_beyond(name, orbit_type, inc, constellation):
     """Whether an inclination is outside what the satellite is allowed: outside its range, else further than the tolerance."""
-    wanted = _requirements(name)
-    if "inclination_target_deg_range" in wanted:
-        low, high = wanted["inclination_target_deg_range"]
-        return not low <= inc <= high
-    target = inclination_target(name, orbit_type)
-    return bool(abs(inc - target) > score_rules.default_inclination_tolerance(constellation))
+    allowed = score_rules.allowed_inclination(_requirements(name), score_rules.default_inclination_tolerance(constellation))
+    return allowed is not None and bool(inc < allowed[0] or inc > allowed[1])   # an inclination not known is not outside
 
 
 def wilson(successes, total, z=S.WILSON_Z):

@@ -20,8 +20,7 @@ def test_addresses_by_group():
     assert archived_addresses("documents") == [IGS_SATELLITE_METADATA_URL]
     assert archived_addresses("catalogues") == [GCAT_OBJECTS_URL, GCAT_PAYLOADS_URL, GCAT_FAILED_LAUNCHES_URL]
     assert archived_addresses("orbital") == [CELESTRAK_GNSS_URL]
-    assert archived_addresses("news") and archived_addresses("social") == [
-        f"https://www.reddit.com/r/{name}/.rss" for name in ("ISRO", "gnss", "nasa", "ESA", "roscosmos", "JAXA")]
+    assert archived_addresses("news") and archived_addresses("social") == []   # Reddit's feeds answer 404 since 18 Nov
     assert archived_addresses() == [address for group in ARCHIVED_SOURCES.values() for address in group]
 
 
@@ -40,7 +39,8 @@ def test_galmon_is_not_fetched_on_a_schedule():
     assert GALMON_SATELLITES_URL not in archived_addresses()
 
 
-CLOSED = {"x"}   # groups no longer scheduled: their service closed (evidence/news_settings.py X_SERVICE_CLOSED)
+# Groups no longer scheduled: X's service closed (evidence/news_settings.py X_SERVICE_CLOSED), Reddit's feeds answer 404.
+CLOSED = {"x", "social"}
 
 
 def test_every_schedule_line_is_assigned_to_a_group():
