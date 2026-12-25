@@ -1,7 +1,18 @@
 """scripts/uere_map.py: what the job refuses to write."""
-import pytest
+import json
+import sys
+from datetime import date
 
-from scripts import uere_map
+import pytest
+import requests
+
+from data import last_good
+from scripts import coverage_map, uere_map
+
+GAP = {"satellites": [{"satellite": "NAVSTAR 64", "signal_id": "G05", "accuracy_m": 2.0}]}
+SIGNALS = {"day": "2026-12-23", "satellites": [{"satellite": "NAVSTAR 64", "signal_id": "G05", "signals": {"L1 C/A": 9, "L5": 9}}]}
+# the real readers: tests/conftest.py puts stand-ins in their place for every test
+READ_GAP, READ_SIGNALS = uere_map.data._published_gap, uere_map.data.signals_heard
 
 
 def test_no_broadcast_accuracy_rows_stops_the_job():
@@ -53,9 +64,8 @@ def test_a_map_that_does_not_come_is_looked_for_elsewhere_then_a_day_earlier(mon
 
     monkeypatch.setattr(uere_map.requests, "get", get)
     monkeypatch.setattr(uere_map, "broadcast_model", lambda day: ({}, {}))
-    monkeypatch.setattr(uere_map.data, "orbit_gap", lambda: {"satellites": [
-        {"satellite": "NAVSTAR 64", "signal_id": "G05", "accuracy_m": 2.0}]})
-    monkeypatch.setattr(uere_map.data, "signals_heard", lambda: {})
+    monkeypatch.setattr(uere_map.data, "orbit_gap", lambda: GAP)
+    monkeypatch.setattr(uere_map.data, "signals_heard", lambda: SIGNALS)
     assert uere_map.inputs(date(2026, 12, 18))["map_day"] == date(2026, 12, 16)
 
 
@@ -119,9 +129,8 @@ def _inputs(monkeypatch, tmp_path, serve):
     monkeypatch.setattr(org, "_UNREACHABLE", set())
     monkeypatch.setattr(org, "_get", get)
     monkeypatch.setattr(uere_map, "_download_ionex", lambda day: ({}, "CODE", "x.INX.gz"))
-    monkeypatch.setattr(uere_map.data, "orbit_gap", lambda: {
-        "satellites": [{"satellite": "NAVSTAR 64", "signal_id": "G05", "accuracy_m": 2.0}]})
-    monkeypatch.setattr(uere_map.data, "signals_heard", lambda: {})
+    monkeypatch.setattr(uere_map.data, "orbit_gap", lambda: GAP)
+    monkeypatch.setattr(uere_map.data, "signals_heard", lambda: SIGNALS)
     return lambda: uere_map.inputs(date(2026, 12, 24)), asked
 
 
@@ -186,3 +195,79 @@ def test_with_no_gps_lines_in_either_file_the_job_stops_and_says_so(monkeypatch,
     with pytest.raises(SystemExit, match="nothing written") as stopped:
         run()
     assert str(stopped.value).count("no GPSA, GPSB in its header") == 3   # DLR's twice, IGS's once
+
+
+@pytest.fixture
+def github(monkeypatch):
+    """Answers for the two published files the maps need, each a list with one answer per try, the last one repeated: a
+    payload, a status code, or an exception. Also "asked" (the files asked for) and "waits" (the seconds waited)."""
+    says = {"orbit_gap.json": [GAP], "signals_heard.json": [SIGNALS], "asked": [], "waits": []}
+
+    def get(url, timeout, **_):
+        name = url.rsplit("/", 1)[1]
+        says["asked"].append(name)
+        answer = says[name].pop(0) if len(says[name]) > 1 else says[name][0]
+        if isinstance(answer, Exception):
+            raise answer
+        reply = requests.Response()
+        reply.status_code, reply.url = (answer, url) if isinstance(answer, int) else (200, url)
+        reply._content = json.dumps(answer).encode()
+        return reply
+
+    last_good.clear()
+    monkeypatch.setattr(requests, "get", get)
+    monkeypatch.setattr(uere_map.data, "orbit_gap", READ_GAP)
+    monkeypatch.setattr(uere_map.data, "signals_heard", READ_SIGNALS)
+    monkeypatch.setattr(uere_map.time, "sleep", says["waits"].append)
+    monkeypatch.setattr(uere_map, "_download_ionex", lambda day: ({}, "CODE", "x.INX.gz"))
+    monkeypatch.setattr(uere_map, "broadcast_model", lambda day: ({}, {}))
+    monkeypatch.setattr(uere_map.data, "refresh", lambda: None)
+    monkeypatch.setattr(uere_map.data, "load", lambda name: {"history": []})
+    monkeypatch.setattr(uere_map.almanac_snapshot, "read", lambda **_: {"snapshot": {"version": 1}})
+    yield says
+    last_good.clear()
+
+
+def _run(job, monkeypatch, out):
+    """The job's main() for 24 Dec 2026, everything after its inputs answered by stand-ins."""
+    monkeypatch.setattr(uere_map.cd, "counted", lambda *_: [])
+    monkeypatch.setattr(uere_map.cd, "others_in_service", lambda *_: ({}, []))
+    monkeypatch.setattr(uere_map.gd, "satellites_from_history", lambda *_: {"NAVSTAR 64": None})
+    monkeypatch.setattr(uere_map.uere_data, "build", lambda *_, **__: {"made": "now"})
+    monkeypatch.setattr(coverage_map.cd, "build", lambda *_, **__: {"made": "now"})
+    monkeypatch.setattr(coverage_map.cd, "build_fine", lambda *_, **__: {"made": "now"})
+    monkeypatch.setattr(sys, "argv", ["job", "--out-dir", str(out), "--day", "2026-12-24"])
+    job.main()
+
+
+@pytest.mark.parametrize("job", [uere_map, coverage_map], ids=["UERE map", "Coverage map"])
+@pytest.mark.parametrize("file", ["orbit_gap.json", "signals_heard.json"])
+def test_a_file_refused_once_is_asked_for_again_and_the_map_is_written(monkeypatch, tmp_path, github, job, file):
+    # 25 Dec 2026, 18:30 and 18:31 UTC: two runs stopped at one refused download; the next, two minutes later, did not
+    github[file].insert(0, 429)
+    _run(job, monkeypatch, tmp_path)
+    assert (tmp_path / "GPS-2026-12-24.json").exists()
+    assert github["waits"] == [20]
+    assert sorted(github["asked"]) == sorted(["orbit_gap.json", "signals_heard.json", file])   # the one held is not asked again
+
+
+@pytest.mark.parametrize("job", [uere_map, coverage_map], ids=["UERE map", "Coverage map"])
+@pytest.mark.parametrize("file, words", [("orbit_gap.json", "orbit-gap file"), ("signals_heard.json", "signals file")])
+@pytest.mark.parametrize("answer, reason", [(429, "429 Client Error"), (requests.ReadTimeout("Read timed out."), "Read timed out.")],
+                         ids=["refused", "no answer"])
+def test_a_file_refused_three_times_stops_the_job_and_the_reason_is_named(monkeypatch, tmp_path, github, job, file, words,
+                                                                          answer, reason):
+    github[file] = [answer]
+    with pytest.raises(SystemExit) as stopped:
+        _run(job, monkeypatch, tmp_path)
+    said = str(stopped.value)
+    assert words in said and file in said and reason in said and "nothing written" in said
+    assert github["waits"] == [20, 60] and github["asked"].count(file) == 3
+    assert not list(tmp_path.iterdir())
+
+
+@pytest.mark.parametrize("file", ["orbit_gap.json", "signals_heard.json"])
+def test_a_file_that_names_no_satellite_stops_the_job(github, file):
+    github[file] = [{"day": "2026-12-23", "satellites": []}]
+    with pytest.raises(SystemExit, match="nothing written"):
+        uere_map.inputs(date(2026, 12, 24))
