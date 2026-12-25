@@ -279,7 +279,7 @@ def test_a_deadband_drifting_east_says_east_and_trails_west():
     from ui.surfaces import _deadband_picture, _forecast_rows
 
     rows = dict(_forecast_rows(_forecast(), 30))
-    assert rows["Distance from slot"] == "0.04° east" and rows["Drift"].endswith("east")
+    assert rows["Distance from slot"] == "0.04° east" and rows["Drift, fitted over 7 days"].endswith("east")
     picture, reason = _deadband_picture(_forecast(), 30)
     assert "sat-db-trail west" in picture and reason == ""
 

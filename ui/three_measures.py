@@ -17,6 +17,7 @@ MEASURES = [("orbit", "Orbit kept"), ("station", "Station held"), ("clock", "Clo
 STATION_LINE = {"slot": "in its slot", "plane": "in step with its plane"}
 FLAG = {"ok": ("healthy", "ok"), "bad": ("unhealthy", "bad"), "silent": ("silent: no navigation message", "bad"),
         None: ("not read", "idle")}
+NOT_IN_FILE = "not in the broadcast file"   # no message from one that is not called silent
 USABLE_LABEL = "In service and not silent"
 USABLE_COUNT = "{ok} of {judged} satellites"   # the share's own set (ui/almanac_status.py counts_in_service)
 
@@ -288,19 +289,28 @@ def _care(sat):
 def _clock(sat):
     clock = sat.get("clock")
     if not clock or sat["clock_steady"] is None:
-        return _cell("no navigation message" if sat["broadcast"] == "silent" else "not in the broadcast file"
-                     if sat["broadcast"] is None else "too few messages", "idle")
+        return _cell("no navigation message" if almanac_status.is_silent(sat) else NOT_IN_FILE
+                     if sat["broadcast"] in (None, "silent") else "too few messages", "idle")
     return _cell("steady" if sat["clock_steady"] else "stepped", "ok" if sat["clock_steady"] else "bad",
                  should=f"up to {limits.CLOCK_STEADY_NS:g} ns",
                  note=f"largest step {clock['largest_step_ns']:,.1f} ns · typical {clock['typical_step_ns']:.2f} ns · "
                       f"drift {clock['drift_ns_per_day']:,.0f} ns a day")
 
 
+def _flag(sat):
+    """The health flag's cell. "silent" is said only of a satellite shown as silent (ui/almanac_status.py is_silent)."""
+    unheard = sat["broadcast"] is None and sat.get("no_data_says") not in (None, "", NOT_CHECKED_SAYS)
+    if unheard or (sat["broadcast"] == "silent" and not almanac_status.is_silent(sat)):
+        return _cell(NOT_IN_FILE, "idle")
+    return _cell(*FLAG[sat["broadcast"]])
+
+
 SQUARE = {"ok": "ok", "warn": "drop", "bad": "drop", "idle": "idle"}   # a cell's status as a heat map square (ui/sat_grid.py)
 
 
-def tile_checks(summary):
-    """{satellite: [check data]} for each tile.
+def tile_checks(summary, stale=None):
+    """{satellite: [check data]} for each tile. stale: {satellite: how old its orbit record is, in words}, for those too old
+    to judge it by today (ui/orbit_age.py stale): its orbit checks then say what was last measured, in grey.
 
     Each check keeps the words and tooltip body used on the old tile, so another tile layout can draw the same
     information without reworking the check logic.
@@ -312,7 +322,11 @@ def tile_checks(summary):
     for sat in summary["sats"]:
         checks = ([("orbit", _judged(sat, "orbit", kind, "kept", "not kept", labels)),
                    ("station", _station(sat, kind, labels)), ("clock", _clock(sat))]
-                  + [("burns", _care(sat))] * burns + [("flag", _cell(*(FLAG[sat["broadcast"]] if sat.get("no_data_says") in (None, "", NOT_CHECKED_SAYS) else ("no navigation message", "idle"))))])
+                  + [("burns", _care(sat))] * burns + [("flag", _flag(sat))])
+        if age := (stale or {}).get(sat["name"]):
+            checks = [(key, {**cell, "now": f"{cell['now']} when last measured", "status": "idle",
+                             "note": f"orbit record {age}" + (f" · {cell['note']}" if cell["note"] else "")}
+                       if key in ("orbit", "station") and cell["status"] != "idle" else cell) for key, cell in checks]
         out[sat["name"]] = [{
             "key": key,
             "label": TILE_CHECKS[key][0],

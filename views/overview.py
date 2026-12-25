@@ -294,7 +294,7 @@ def constellation(name, window_days, params):
     classes = measures.classified(window, name)
     tags = orbit_age.calm_tags(name, result)
     tiles, rows = _tiles(result, tags, three_measures.clock_marks(name), confirm, typed=False, calm=True,
-                         next_steps=ahead, signals=signals_view.tile_pips(name), checks=three_measures.tile_checks(measured),
+                         next_steps=ahead, signals=signals_view.tile_pips(name), checks=three_measures.tile_checks(measured, orbit_age.stale(name, result)),
                          forecasts=forecasts, operating=measured.get("operating"),
                          as_of=measured.get("almanac_line", ""), notices=operator_notices,
                          notice_place=notice_place,

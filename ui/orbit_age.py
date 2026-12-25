@@ -239,8 +239,7 @@ def _unhealthy_notice(gap, rows):
     live = any(statuses[row["satellite"]].get("health_from") == "real-time"
                for row in rows if health_words(statuses.get(row["satellite"]))[1] == "bad")
     source = "BKG's live copies of the broadcast messages" if live else f"the IGS broadcast file{f' of {day}' if day else ''}"
-    return (f"Broadcasting unhealthy: {', '.join(names)}. "
-            f"From {source}; work in progress, not yet part of the score.")
+    return f"Broadcasting unhealthy: {', '.join(names)}. From {source}."
 
 
 def _missing_notice(gap, rows):
@@ -392,6 +391,12 @@ def calm_tags(constellation, result):
         out[row["satellite"]] = tooltip.tip_html(
             trigger, _tag_card(row, shown_gap, statuses.get(row["satellite"])), key=f"{constellation}:{row['satellite']}")
     return out
+
+
+def stale(constellation, result):
+    """{satellite: "94.3 days old"} for each whose orbit record is stale (ui/age_rule.py): what is measured from it was so then."""
+    return {row["satellite"]: f"{row['age_days']:.1f} days old" for row in dashboard_data.orbit_ages(constellation, result)
+            if row["status"] == "bad"}
 
 
 def show(constellation, result):

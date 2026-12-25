@@ -33,6 +33,7 @@ OPERATING_WORDS = {"in service": "in service", "not usable": "not usable", "test
                    "retired": "retired", "unknown": "no data", None: "no data"}
 OPERATING_NO_DATA_WORD = "no data"
 OPERATING_NO_DATA_SOURCE = "the operator gave no status we hold"
+OPERATING_DECLARED_SOURCE = "no status for today; {source} says: {what}"
 OPERATING_NOT_READ_SOURCE = "operating status not read"
 OPERATING_SOURCE_PREFIX = "from {why}"
 
@@ -97,6 +98,7 @@ NOTICE_FROM = "{number}, from {day}"
 # when there is no such place. Keyed by registry name (BeiDou-3 and BeiDou-3 MEO are BeiDou).
 REASON_NO_NOTICE = "No notice from the operator that we hold."
 REASON_NO_SOURCE = "No source we read reports on it today."
+REASON_DECLARED = "No source we read reports on it each day."
 REASON_PLACE_PREFIX = "The operator's notices: "
 OPERATOR_NOTICES = {
     "Galileo": {"words": "European GNSS Service Centre, notices to Galileo users (NAGU)",

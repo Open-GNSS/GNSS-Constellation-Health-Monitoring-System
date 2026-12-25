@@ -297,7 +297,7 @@ def page(name, result, measured, verdict, funnel_html="", notices=None, notice_p
 
     tags = orbit_age.calm_tags(name, result)
     scored = measured["readings"]
-    shown = tiles(result, tags, calm=True, signals=signals_view.tile_pips(name), checks=three_measures.tile_checks(measured),
+    shown = tiles(result, tags, calm=True, signals=signals_view.tile_pips(name), checks=three_measures.tile_checks(measured, orbit_age.stale(name, result)),
                   operating=measured.get("operating"), as_of=measured.get("almanac_line", ""),
                   notices=notices, notice_place=notice_place, scored=scored)
     today = datetime.now(timezone.utc).date()

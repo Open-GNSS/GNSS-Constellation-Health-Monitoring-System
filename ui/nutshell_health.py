@@ -51,11 +51,16 @@ def title(measured, confirm=()):
     """The finding: the score, what passes, and the check that costs the most points. A satellite in `confirm` is said to
     have a slot to confirm, never to be outside its deadband, as Home and the Station-keeping card say it."""
     kind = "plane" if judged_by_plane(measured["name"]) else "slot"
-    passing = [ns.PASS[key] for key, rate, _ in measured["score_parts"] if rate >= 100]
+    heard, says = sum(sat.get("broadcast") in ("ok", "bad") for sat in measured["sats"]), dict(ns.PASS)
+    if heard < len(measured["sats"]) and measured["clock"][1] == heard:
+        says["clock"] = ns.CLOCKS_HEARD.format(n=heard)
+    passing = [says[key] for key, rate, _ in measured["score_parts"] if rate >= 100]
     if measured.get("usable") and measured["usable"][0] == measured["usable"][1]:
         passing.append(ns.PASS["usable"])
     worst = next(((key, lost) for key, lost in losses(measured) if lost > 0), None)
-    head = f"{measured['name']} scores {measured['score']}"
+    part = systems.part_name(measured["name"]).replace("&", "and")   # the page's own part, not the whole constellation
+    head = f"{systems.system_of(measured['name'])}'s {part} part" if part else measured["name"]
+    head += f" scores {measured['score']}"
     if worst is None:
         return f"{head}: {', '.join(passing)}"
     if worst[0] == "usable":

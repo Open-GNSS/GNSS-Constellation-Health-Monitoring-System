@@ -330,7 +330,7 @@ def test_a_no_data_satellites_health_flag_is_not_called_unread(monkeypatch):
     whole = _summary(monkeypatch, "GLONASS", [("COSMOS 2514", "R17", True), ("COSMOS 2433", "R25", False)],
                      {"COSMOS 2514": "in service"})
     flag = next(check for check in three_measures.tile_checks(whole)["COSMOS 2433"] if check["key"] == "flag")
-    assert flag["now"] == "no navigation message" and flag["status"] == "idle"
+    assert flag["now"] == "not in the broadcast file" and flag["status"] == "idle"
 
 
 def test_the_help_says_a_silent_satellite_is_not_healthy_where_it_says_what_healthy_is():

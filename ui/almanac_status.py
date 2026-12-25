@@ -85,6 +85,7 @@ def apply(name, sats, reading, moving=()):
     identities = svns(name, snapshot)
     operating = almanac_snapshot.current(snapshot, "operating_status")
     lifecycle = almanac_snapshot.current(snapshot, "lifecycle_phase")
+    declared = facts.held(settings.DECLARED_USE_KIND, snapshot)
     statuses = {}
     for satellite in dict.fromkeys([sat["name"] for sat in sats] + list(moving)):
         svn = identities.get(satellite)
@@ -98,6 +99,8 @@ def apply(name, sats, reading, moving=()):
                 "source": decision.get("source"),
                 # the operator's notice the decision rests on (GPS NANUs, ISRO's list), from the same decision's evidence
                 "notice": nanu.card_notice(decision.get("evidence")) or facts.card_notice(decision.get("evidence")),
+                # what a named source says it is used for (ISRO's list): said where no status is held today
+                **({"declared": declared[svn]} if svn in declared else {}),
             },
             "lifecycle_phase": lifecycle.get(svn, {}).get("value", "unknown"),
         }
