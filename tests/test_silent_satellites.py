@@ -215,7 +215,7 @@ def test_homes_in_service_squares_are_the_ones_the_score_counts():
     from views import home
     sats = [_sat(), _sat("not usable", "bad"), _sat("unknown", "silent"), _sat("unknown", "bad"), _sat("unknown", None),
             _sat("unknown", "silent", group="set aside"), _sat("unknown", "silent", test=True)]
-    sats = [{**sat, "name": f"S{at}", "score": 90.0, "state": "", "ok": False, "parts": {}} for at, sat in enumerate(sats)]
+    sats = [{**sat, "name": f"S{at}", "score": 90.0, "state": "", "ok": False, "placed": False, "parts": {}} for at, sat in enumerate(sats)]
     whole = {"name": "NavIC", "sats": sats, "burn_record": None, "checked": 7, "in_file": 3, "flagged_healthy": 1,
              **system_summary._measures(sats, "NavIC")}
     row = home._heat(whole, 0).split(">in service<", 1)[1].split("says healthy", 1)[0]
@@ -299,8 +299,8 @@ def test_one_our_own_status_holds_in_service_is_silent_when_it_stops(monkeypatch
 
 def test_home_says_why_a_satellite_is_no_data():
     from views import home
-    sats = [{**_sat(), "name": "A", "score": 90.0, "state": "", "ok": True, "parts": {}},
-            {**_sat("unknown", None), "name": "B", "score": None, "state": "", "ok": False, "parts": {}, "no_data_says": "No data: why"}]
+    sats = [{**_sat(), "name": "A", "score": 90.0, "state": "", "ok": True, "placed": True, "parts": {}},
+            {**_sat("unknown", None), "name": "B", "score": None, "state": "", "ok": False, "placed": False, "parts": {}, "no_data_says": "No data: why"}]
     whole = {"name": "GLONASS", "sats": sats, "burn_record": None, "checked": 1, "in_file": 1, "flagged_healthy": 1,
              **system_summary._measures(sats, "GLONASS")}
     assert home._heat(whole, 0).count("No data: why") >= 2   # in service, and says healthy
@@ -325,3 +325,11 @@ def test_a_no_data_satellites_health_flag_is_not_called_unread(monkeypatch):
                      {"COSMOS 2514": "in service"})
     flag = next(check for check in three_measures.tile_checks(whole)["COSMOS 2433"] if check["key"] == "flag")
     assert flag["now"] == "no navigation message" and flag["status"] == "idle"
+
+
+def test_the_help_says_a_silent_satellite_is_not_healthy_where_it_says_what_healthy_is():
+    """It keeps its number, so "in service, 80 or more and in place" alone would call a silent one healthy."""
+    from ui import home_settings
+    entries = [item for section in home_settings.HOW for item in section[2] if isinstance(item, tuple)]
+    means = next(dict(entry[1])["Means"] for entry in entries if entry[0] == "In service, healthy and in place")
+    assert "neither silent nor flagged unhealthy" in means

@@ -114,8 +114,9 @@ HOW = [
                                   "every position fix"),
                      ("Global", "8 to 12 satellites in view: a receiver can leave out one bad clock")], "weights"),
         "The states round the score",
-        ("In service, healthy and in place", [("Means", "its operator has it in service, it scores 80 or more of "
-                                                       "100, its health times its dependability, and it is "
+        ("In service, healthy and in place", [("Means", "its operator has it in service, it is neither silent nor "
+                                                       "flagged unhealthy, it scores 80 or more of 100, its "
+                                                       "health times its dependability, and it is "
                                                        "where it should be: in its slot, or in step with its plane"),
                                               ("Colours", "our line: green from 80, amber from 60")], "mark:ok"),
         ("In service, not counted healthy", [("Means", "its operator has it in service, but it is not healthy and in "
