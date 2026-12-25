@@ -40,6 +40,7 @@ from evidence.registry_settings import (
     REGISTRY_DASHBOARD_SATELLITE_COLUMNS,
     REGISTRY_DASHBOARD_SATELLITES_FILE,
     REGISTRY_DASHBOARD_TRACKED_SYSTEMS,
+    REGISTRY_LAUNCH_CORRECTIONS_FILE,
     REGISTRY_SATELLITES_FILE,
     REGISTRY_SIGHTINGS_FILE,
     REGISTRY_SIGNAL_ID_COLUMNS,
@@ -64,6 +65,7 @@ def build_tables(text):
                  for line in block_rows(text, "PLANE") if line[21:35] == OPEN_END}
 
     constellations = constellation_names()
+    corrections = {row["svn"]: row for row in read_table(REGISTRY_LAUNCH_CORRECTIONS_FILE)}
     satellites = []
     for line in block_rows(text, "IDENTIFIER"):
         svn, cospar, catalogue_no, block, *note = line.split(None, 4)
@@ -71,8 +73,11 @@ def build_tables(text):
             # A system we have not seen before is for a person to look at, not to guess.
             raise ValueError(f"{svn}: system letter {svn[0]!r} is not in registry/{REGISTRY_CONSTELLATIONS_FILE}")
         plane, slot = place_now.get(svn, ("", ""))
+        words = note[0].strip() if note else ""
+        if fix := corrections.get(svn):   # replaces only the date it corrects, so it lapses once the IGS file changes
+            words = words.replace(f"Launched {fix['igs_date']};", f"Launched {fix['launched']} (IGS file: {fix['igs_date']});")
         satellites.append([svn, constellations[svn[0]], block, cospar, catalogue_no,
-                           signal_id_now.get(svn, ""), plane, slot, note[0].strip() if note else ""])
+                           signal_id_now.get(svn, ""), plane, slot, words])
     satellites.sort()
     return satellites, signal_ids
 

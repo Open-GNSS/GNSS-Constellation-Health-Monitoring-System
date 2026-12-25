@@ -141,7 +141,7 @@ def test_four_burns_in_three_days_are_a_response():
 def test_a_raise_into_the_graveyard_is_end_of_life():
     plan, period, dsma = sawtooth(131.5, 4)
     last = period * 4.2
-    history = make_history("NVS-01", 131.5, last + 30, plan + [(last, 100.0), (last + 3, 100.0)], drift0=0.0237)
+    history = make_history("NVS-01", 131.5, last + 30, plan + [(last, 105.0), (last + 3, 105.0)], drift0=0.0237)
     t = run(history)
     raises = t[t["delta_a_km"] > 50]
     assert len(raises) == 2

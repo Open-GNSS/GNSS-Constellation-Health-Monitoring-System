@@ -8,7 +8,8 @@ from ui import limits, measures, surfaces
 GEO = {"Satellite": "IRNSS-1C", "Type": "GEO", "Current Drift (°/day)": -0.0203, "Incl. (°)": 6.784,
        "Target Incl. (°)": 5.0, "Incl. Dev. (°)": 1.784, "Designated Lon (°)": 83.0, "Current Mean Lon (°)": 82.64,
        "Lon Slot Deviation (°)": -0.36, "Lon Deviation Score": 100.0, "Altitude (km)": 35794.8,
-       "Expected Interval (days)": 48.0, "Days Since Last": 80, "_maintenance_score": 82.0,
+       "Expected Interval (days)": 48.0, "Days Since Last": 80, "_last_maneuver": pd.Timestamp("2026-10-06 04:00"),
+       "_maintenance_score": 82.0,
        "EW Maneuvers": 6, "NS Maneuvers": 0}
 P = measures.thresholds("NavIC", {})
 
@@ -27,7 +28,7 @@ def test_inclination_uses_the_target_and_tolerance_or_the_band_as_the_score_does
     assert (off["now"], off["should"], off["status"]) == ("6.78°", "5° ±1° · outside", "warn")
     band = {"Incl. (°)": 40.0, "Target Incl. (°)": 43.0, "Incl. Dev. (°)": 0.0}
     assert measures.inclination(band, measures.requirement("QZS-2 (Michibiki-2)"), P)["should"] == "39 to 47°"
-    assert measures.inclination(band, measures.requirement("BeiDou-3 G1"), P)["should"] == "under 3°"
+    assert measures.inclination({"Incl. (°)": 2.87}, measures.requirement("BeiDou-3 G1"), P)["should"] == "under 3°"
 
 
 def test_qzss_takes_its_wider_tolerance_unless_the_gear_moves_it():
@@ -143,7 +144,8 @@ def test_the_limits_tables_count_leaves_out_a_last_manoeuvre_that_is_not_overdue
     """24 Dec: BeiDou-3 read "9 outside a limit" over 5 marked rows: a Last manoeuvre cell is coloured by its score."""
     from ui import measures
 
-    health = lambda since: {"Expected Interval (days)": 100, "Days Since Last": since, "_maintenance_score": 60}   # noqa: E731
+    health = lambda since: {"Expected Interval (days)": 100, "Days Since Last": since, "_last_maneuver": pd.Timestamp("2026-08-01"),
+                            "_maintenance_score": 60}   # noqa: E731
     within = [measures.cell("", status="ok")] * 5
     early, late = measures.upkeep(health(120)), measures.upkeep(health(160))   # overdue after 150
 
@@ -159,3 +161,13 @@ def test_the_last_manoeuvre_column_says_whose_reading_it_is():
     tip = str(dict(measures.COLUMNS)["Last manoeuvre"])
     assert "the score's own detector" in tip and "365 days" in tip and "Station-keeping" in tip
     assert "window" not in measures.upkeep({"EW Maneuvers": 3, "NS Maneuvers": 1})["note"]
+
+
+def test_the_last_manoeuvre_is_a_date_and_the_scored_count_stays_beside_it():
+    """25 Dec: IRNSS-1B read 45 days here and 49 on Station-keeping: each page counts to a different newest record. A
+    date does not depend on what it is counted to."""
+    last = measures.upkeep(GEO)
+    assert last["now"] == "6 Oct 2026"
+    assert last["note"].startswith("80 days before its newest element set")
+    assert last["gauge"]["value"] == 80   # the count the score reads, unchanged
+    assert measures.upkeep({**GEO, "Days Since Last": "N/A", "_last_maneuver": None})["now"] == "none"

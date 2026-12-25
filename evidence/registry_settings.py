@@ -35,6 +35,9 @@ REGISTRY_UNIDENTIFIED_FILE = "unidentified.csv"   # payloads in a navigation orb
 REGISTRY_UNIDENTIFIED_COLUMNS = ["catalogue_no", "name", "cospar_id", "launched", "orbit", "period_minutes",
                                  "inclination_degrees"]
 
+# Kept by hand: a launch date the IGS file has wrong, with the date it gives, the right one and who says so.
+REGISTRY_LAUNCH_CORRECTIONS_FILE = "launch_corrections.csv"
+
 REGISTRY_CONSTELLATIONS_FILE = "constellations.csv"  # kept by hand: system letter -> constellation
 # Kept by hand: which satellites the dashboard tracks, in display order, and its name for each.
 REGISTRY_DASHBOARD_SATELLITES_FILE = "dashboard_satellites.csv"
