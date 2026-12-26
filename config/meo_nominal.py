@@ -163,4 +163,9 @@ PLANE_MEANINGS = {
                         ("Cause", "the Earth's flattening acting on its satellites' inclination and height"),
                         ("Worked out", "from the newest orbits, not measured over time")]),
     "Gaps": ("Gaps", [("What", "the worst gap between neighbours in this plane, against the gap between their slots")]),
+    "Average age": ("Average age", [("What", "the mean time since launch of this plane's satellites, beside their mean "
+                                             "design life"),
+                                    ("Colour", "how much of that design life is used: green under 80%, amber from 80%, "
+                                               "red past it"),
+                                    ("Each satellite", "click the plane in the Risk card below")]),
 }
