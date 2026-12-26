@@ -252,6 +252,7 @@ SK_PLANE = "{constellation} plane {plane} sits closest to its RAAN limit: {offse
 SK_PLANE_PAST = "{constellation} plane {plane} is past its ±{limit:g}° RAAN limit"
 # A satellite kept steadily off the slot in our table (next_step's "confirm"): drawn grey, measured from its station
 SK_CONFIRM = "kept steadily off the slot in our table, so measured from where it is kept: slot to confirm"
+SK_CONFIRM_NEAR = "{name}, slot to confirm, reaches its own deadband edge in {days} days"
 SK_PICTURE_MAX_DAYS = 180   # the slot picture spans its farthest edge, at least 2 × NEAR_DAYS and at most this
 # RAAN, for the medium-orbit card ({constellation}, {spacing} and {limit} from config/meo_nominal.py). Our wording.
 SK_RAAN_TIP = ("<b>RAAN</b>, right ascension of the ascending node: where an orbit crosses the equator going north, "

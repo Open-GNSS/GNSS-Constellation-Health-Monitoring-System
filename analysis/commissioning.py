@@ -73,6 +73,15 @@ def commissioned_on(history, name):
     return sat["EPOCH"].iloc[last_moving + 1]
 
 
+def launched_long_before(sat):
+    """Whether one satellite's records (in time order) begin more than COMMISSIONING_DAYS after its launch, so nothing
+    in them raised it: BeiDou-3 I3, launched in 2019, whose first record of Feb 2026 is a bad one (eccentricity 0.33,
+    back at 0.004 nineteen hours later). False when the launch date is not known. Read by the pages' list only; the
+    score still takes its parking day from commissioned_on."""
+    launched = pd.to_datetime(sat["LAUNCH_DATE"], errors="coerce").dropna() if "LAUNCH_DATE" in sat else []
+    return bool(len(launched)) and sat["EPOCH"].iloc[0] - launched.iloc[0] > pd.Timedelta(days=COMMISSIONING_DAYS)
+
+
 ON_ITS_WAY = "on its way to its slot"
 NEWLY_PARKED = f"at its slot for under {SETTLING_DAYS} days"
 

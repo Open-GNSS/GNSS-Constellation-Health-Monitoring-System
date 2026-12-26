@@ -274,6 +274,8 @@ def commissioning_burns(df_all_full, p, moving=()):
         if sat_name not in moving and parked is None:
             continue
         sat_df = df_all_full[df_all_full['satellite'] == sat_name].sort_values('EPOCH').reset_index(drop=True)
+        if sat_name not in moving and commissioning.launched_long_before(sat_df):
+            continue   # in orbit for years: its first record is a bad one, not a transfer orbit
         found = _burn_rows(sat_name, _detect(sat_df, p), lambda at: sat_name in moving or at <= parked)
         rows += [{**row, 'parked': parked if parked is not None else pd.NaT} for row in found]
     return pd.DataFrame(rows, columns=BURN_DETAIL_COLUMNS + ['parked'])[COMMISSIONING_COLUMNS]

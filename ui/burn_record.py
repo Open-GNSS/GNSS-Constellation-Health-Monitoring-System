@@ -92,7 +92,7 @@ def rated(record):
 
 
 def words(record):
-    """'3 of 41 classified burns irregular (7%, 2–20%)', or 'too few to rate' (with how many there were); '' with no record."""
+    """'3 of 41 classified manoeuvres irregular (7%, 2–20%)', or 'too few to rate' (with how many there were); '' with no record."""
     if not record:
         return ""
     if not record["decided"]:

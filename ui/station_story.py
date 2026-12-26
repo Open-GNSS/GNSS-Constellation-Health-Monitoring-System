@@ -11,6 +11,7 @@ import pandas as pd
 
 from analysis.signed import signed
 from analysis import burn_class_settings as S
+from analysis.burn_classes import DISPOSAL
 from analysis.commissioning import SETTLING_DAYS
 from ui import glossary, next_step, palette, reveal, surfaces, tooltip
 from ui import next_step_settings as N
@@ -35,9 +36,11 @@ def count(n, word):
     return f"{n} {word}{'' if n == 1 else 's'}"
 
 
-def chapter(which, finding, first=False):
-    """A chapter's heading: its number and name, then the finding it declares from today's data."""
+def chapter(which, finding, first=False, of=""):
+    """A chapter's heading: its number and name, then the finding it declares from today's data. of: whose chapter it
+    is, when the page tells the chapters once for each of several constellations."""
     number, name = which
+    name = f"{of} · {name}" if of else name
     return (f'<div class="ch{" first" if first else ""}"><span class="ch-n">{number}</span>'
             f'<span class="ch-name">{escape(name)}</span><h2>{escape(finding)}</h2></div>')
 
@@ -185,13 +188,43 @@ def _new(raised):
     return [] if raised is None else list(dict.fromkeys(raised["satellite"]))
 
 
+def steps(burns):
+    """How many manoeuvres `burns` holds, one step found in both kinds (east-west and north-south) counted once."""
+    return len(burns.drop_duplicates(["satellite", "window_end"]))
+
+
+def dated(table):
+    """A classified table (ui.burn_record.classified) with `when` at the end of each window, the page's one date for a
+    manoeuvre, so the year's counts are of the manoeuvres the list has; None as it is. The score's own reading of the
+    record (burn_record.care_of) keeps the table as it was."""
+    return None if table is None else table.assign(when=pd.to_datetime(table["window_end"], utc=True).dt.tz_localize(None))
+
+
+def aside_lines(names, tables):
+    """One line under the timeline for each satellite shown that is set aside: that it is not scored and, where the
+    classifier found the raise that took it out of its slot, by how much and when. '' with none."""
+    lines = ""
+    for name in names:
+        said = W.ASIDE
+        for table in tables:
+            own = table[(table["satellite"] == name) & (table["burn_class"] == DISPOSAL) & (table["kind"] == EAST_WEST)] if table is not None else ()
+            if len(own):
+                first = own.loc[pd.to_datetime(own["window_end"]).idxmin()]
+                a, b = pd.Timestamp(first["window_start"]), pd.Timestamp(first["window_end"])
+                same = (a.month, a.year) == (b.month, b.year)
+                said = W.ASIDE_RAISED.format(km=first["delta_a_km"], first=str(a.day) if same else f"{a.day} {a:%b %Y}",
+                                             last=f"{b.day} {b:%b %Y}")
+        lines += f'<div><b>{escape(name)}</b> {escape(said)}</div>'
+    return f'<div class="cm-lines small">{lines}</div>' if lines else ""
+
+
 def found_claim(names, burns, window, raised=None):
     """Chapter 1's finding: how many station-keeping manoeuvres were found in the time range chosen at the top
     (`burns`: those in it; `window`: the range in words, "90 days"), by kind; then, as a second figure, how many more
     raised and parked a new satellite in that range (`raised`: analysis/history_run.commissioning_burns, those in it)."""
     new = _new(raised)
     what = "station-keeping manoeuvre" if new else "manoeuvre"   # said in full once the other kind is counted beside it
-    also = W.FOUND_ALSO.format(n=len(raised), names=listed(new), was="was" if len(new) == 1 else "were") if new else ""
+    also = W.FOUND_ALSO.format(n=steps(raised), names=listed(new), was="was" if len(new) == 1 else "were") if new else ""
     east_west = int((burns["kind"] == EAST_WEST).sum())
     if not len(burns):
         return W.FOUND_NONE.format(names=listed(names), what=what, window=window) + also
@@ -199,15 +232,20 @@ def found_claim(names, burns, window, raised=None):
                           ns=len(burns) - east_west) + also
 
 
-def timeline_claim(burns, satellites, window, raised=None):
-    """The timeline's finding, over the same time range: which satellite manoeuvred most often, and which not at all
-    (never one being raised and parked in that range: raised_lines says what is true of it)."""
-    counts = burns["satellite"].value_counts()
+def timeline_claim(burns, satellites, window, raised=None, aside=()):
+    """The timeline's finding, over the same time range: which satellite manoeuvred most often (every one that ties for
+    it), and which not at all (never one being raised and parked in that range: raised_lines says what is true of it;
+    nor one set aside, `aside`: aside_lines does)."""
+    satellites = [name for name in satellites if name not in aside]
+    counts = burns.drop_duplicates(["satellite", "window_end"])["satellite"].value_counts()
     counts = counts[counts.index.isin(satellites)]
     if counts.empty:
         return W.TIMELINE_NONE.format(window=window)
     quiet = [name for name in satellites if name not in counts.index and name not in _new(raised)]
-    return (W.TIMELINE_MOST.format(name=counts.idxmax(), times=count(int(counts.max()), "time"), window=window)
+    most = int(counts.max())
+    top = listed([name for name in satellites if counts.get(name) == most])
+    times = f"{most} times" + (" each" if (counts == most).sum() > 1 else "")
+    return ((W.TIMELINE_ONCE if most == 1 else W.TIMELINE_MOST).format(name=top, times=times, window=window)
             + ("; " + W.TIMELINE_QUIET.format(names=listed(quiet)) if quiet else ""))
 
 
@@ -219,11 +257,11 @@ def raised_lines(raised, burns, now):
     for name in _new(raised):
         own = raised[raised["satellite"] == name]
         ends, parked = pd.to_datetime(own["window_end"]), pd.to_datetime(own["parked"]).iloc[0]
-        said = W.RAISED.format(found=count(len(own), "manoeuvre"), days=_days(ends.min(), ends.max()))
+        said = W.RAISED.format(found=count(steps(own), "manoeuvre"), days=_days(ends.min(), ends.max()))
         if pd.isna(parked):
             said += W.RAISED_ON_WAY
         else:
-            since = int((burns["satellite"] == name).sum())
+            since = steps(burns[burns["satellite"] == name])
             said += W.RAISED_PARKED.format(since=count(since, "station-keeping manoeuvre") if since else "no station-keeping manoeuvre",
                                            day=_day(parked), ago=(pd.Timestamp(now) - parked).days)
         lines += f'<div><b>{escape(name)}</b> {escape(said)}</div>'
@@ -314,11 +352,12 @@ def _interval(row, parked=None):
     if row["median_days"] is None:
         return f'<span class="ev" data-l="{W.PATTERN_HEADS[0][0]}"><span class="muted">–</span>{chip}</span>'
     spread = row["iqr_days"] / row["median_days"] if row["median_days"] else 0.0
-    card = tooltip.glance(f"{row['satellite']} · east-west interval", [
-        ("", "Found", f"{count(row['count'], 'east-west manoeuvre')} in the record"),
+    found = ("", "Found", f"{count(row['count'], 'east-west manoeuvre')} in the last {S.WINDOW_DAYS} days")
+    card = tooltip.glance(f"{row['satellite']} · east-west interval", [found, ("", "Pattern", "none from one interval")] if row["count"] == 2 else [
+        found,
         ("", "Middle half", f"{row['q1_days']:.0f} to {row['q3_days']:.0f} d"),
         ("", "Spread", f"{spread:.0%} of the median; steady at {B.BURN_REGULAR_MAX_IQR_SHARE:.0%} or less")],
-        figure=("Median", f"{row['median_days']:.0f} d", "between one and the next", ""))
+        figure=("Interval" if row["count"] == 2 else "Median", f"{row['median_days']:.0f} d", "between one and the next", ""))
     number = _value(f"{row['median_days']:.0f} d", card, f"iv-{row['satellite']}")
     return f'<span class="ev" data-l="{W.PATTERN_HEADS[0][0]}">{number}{chip}</span>'
 
@@ -336,8 +375,9 @@ def _cycle(row, scale):
     if row["median_days"] is not None:
         band = (f'<em style="left:{at(row["q1_days"])};width:{at(row["q3_days"] - row["q1_days"])}"></em>'
                 f'<b style="left:{at(row["median_days"])}"></b>')
-        where = ("past" if row["late"] else "inside" if row["since_days"] >= row["q1_days"] else "before")
-        items += [("", "Usual interval", f"{row['q1_days']:.0f} to {row['q3_days']:.0f} d, median {row['median_days']:.0f} d"),
+        where = ("past" if row["late"] else "inside" if round(row["since_days"]) >= round(row["q1_days"]) else "before")   # as shown
+        items += [("", "Usual interval", f"{row['median_days']:.0f} d, from one interval" if row["count"] == 2 else
+                   f"{row['q1_days']:.0f} to {row['q3_days']:.0f} d, median {row['median_days']:.0f} d"),
                   ("", "Now", f"{where} its usual interval")]
     bar = (f'<span class="cycle{" late" if row["late"] else ""}">{band}<i style="width:{at(row["since_days"])}"></i>'
            f'<u style="left:{at(row["since_days"])}"></u></span>')

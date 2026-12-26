@@ -24,7 +24,7 @@ from ui.figures.constellation_3d import slot_legend
 from ui.figures.slot_rows import as_number, slot_words
 from ui.orbit_section import CHIP_STATUS, PARTS
 from ui import news as dashboard_news
-from ui.overview_settings import SLOT_CONFIRM, SLOT_CONFIRM_WHY
+from ui.overview_settings import COMPARE_LEFT, SLOT_CONFIRM, SLOT_CONFIRM_WHY
 from ui.picker import picker
 from ui.system_summary import _stage, in_slot_and_healthy, whole
 
@@ -169,11 +169,13 @@ def _table_rows(chosen, params, window, confirm=None):
     """(name, cells) for each (constellation, result, health row), with the drift spread over the window. confirm:
     {satellite: degrees kept from the slot in our table} for those whose slot is to confirm: their mean longitude says
     so instead of "outside"."""
-    spread, confirm = measures.spreads(window), confirm or {}
+    spread, confirm, new = measures.spreads(window), confirm or {}, {}
     out = []
     for c, r, h in chosen:
         name = str(h["Satellite"])
-        cells = measures.row(h, c, params, r["history"], spread.get(name))
+        if c not in new:
+            new[c] = measures.new_satellites(r)
+        cells = measures.row(h, c, params, r["history"], spread.get(name), new[c].get(name))
         if name in confirm:
             lon = cells[2]
             cells[2] = {**lon, "status": "idle", "word": "to confirm",
@@ -358,6 +360,9 @@ def compare(window_days, params):
         today = pd.Timestamp(datetime.now(timezone.utc).date())
         window = pd.concat([measures.in_window(r["history"], window_days, today) for _, r, _ in measured])
         _measures("compare_measures", _table_rows(measured, params, window))
+        shown = {str(health["Satellite"]) for _, _, health in measured}
+        if left := [name for name, *_ in chosen if name not in shown]:
+            surfaces.show(f'<p class="small">{escape(COMPARE_LEFT.format(names=", ".join(left)))}</p>')
     nutshell.styles()   # the help's look
     _method(*summaries)
 

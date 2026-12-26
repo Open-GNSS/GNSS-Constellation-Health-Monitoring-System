@@ -58,7 +58,7 @@ def test_chapter_ones_findings_take_the_time_range_chosen_and_say_it():
     assert story.found_claim(["NavIC", "QZSS"], BURNS.iloc[:0], "90 days") == "NavIC and QZSS: no manoeuvre found in the last 90 days"
     assert story.timeline_claim(BURNS, ["A", "B", "C"], "90 days") == ("A manoeuvred most often: 6 times in the last 90 days; "
                                                                        "no manoeuvre found for C")
-    assert story.timeline_claim(BURNS.iloc[1:2], ["A"], "30 days").startswith("A manoeuvred most often: 1 time in the last 30 days")
+    assert story.timeline_claim(BURNS.iloc[1:2], ["A"], "30 days") == "A manoeuvred once in the last 30 days"
     assert story.timeline_claim(BURNS.iloc[:0], ["A"], "30 days") == "No manoeuvre found for any satellite shown in the last 30 days"
 
 
@@ -201,11 +201,11 @@ def test_the_pattern_table_has_a_row_per_satellite_on_one_scale_of_days_with_its
     said = re.sub(r"</?span[^>]*>", "", a)                                # the words, as read
     # A: every 30 days, steady; 10 days into this cycle; inside its deadband; 1 of 2 counted routine, 1 class uncertain
     assert ">30 d</span>" in a and ">steady</span>" in a and 'class="cycle"' in a
-    assert '<i style="width:25.5%"></i><u style="left:25.5%"></u>' in a   # 10.2 of 40 days, and now at its end
+    assert '<i style="width:25.0%"></i><u style="left:25.0%"></u>' in a   # 10 of 40 days, and now at its end
     assert "0.12° east of its slot" in said and "±0.5° (GEO): inside it" in a and ">+0.12°</span>" in a
-    # one base across the page (founder, 18 Dec): the classified burns, as the burn card's "61 of 68 classified";
+    # one base across the page (founder, 18 Dec): the classified burns, as the burn card's 68;
     # A's class uncertain burn is drawn in its bar but left out of the count
-    assert "1 of 2 classified" in a and "1 of 3 routine" not in a and "does not pass" in a
+    assert "1 of 2 routine" in a and "1 of 3 routine" not in a and "does not pass" in a
     assert a.count('class="lb-seg') == 3                                  # the burn of 400 days ago is outside the year
     # its classes bar: the constellation bar's own parts, each with its count inside (shown when the bar opens), and a
     # card that gives every count its unit and its share: never a bare number
@@ -273,8 +273,8 @@ def test_the_tables_classified_counts_add_up_to_the_burn_cards_base():
     record = burn_record.record_of(table, NOW)
     classified = sum(c["routine"] + c["response"] + c["off"] for c in counts.values())
     assert classified == record["decided"] and sum(c["routine"] for c in counts.values()) == record["routine"]
-    # and what the table shows: the "N of M classified" of each satellite's cell add up to the card's own numbers
-    shown = [re.search(r"(\d+) of (\d+) classified<", story._classes(name, c, {})) for name, c in counts.items()]
+    # and what the table shows: the "N of M routine" of each satellite's cell add up to the card's own numbers
+    shown = [re.search(r"(\d+) of (\d+) routine<", story._classes(name, c, {})) for name, c in counts.items()]
     assert sum(int(m.group(2)) for m in shown if m) == record["decided"]
     assert sum(int(m.group(1)) for m in shown if m) == record["routine"]
 

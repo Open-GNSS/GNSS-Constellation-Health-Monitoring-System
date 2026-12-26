@@ -188,11 +188,16 @@ def fuel(forecasts, fuel_by_satellite, now):
             out = abs(f["inclination"] - f["target"]) > f["tolerance"]
             card = tooltip.glance(f"{n} · north-south", [
                 ("", "Correction", f"Δv ≈ {ns['correction_delta_v_m_s']:.0f} m/s to bring it back"),
-                ("", "Delay cost", f"≈ {ns['delay_cost_m_s_per_day']:.2f} m/s more for each day it waits")],
+                ("", "Delay cost", f"≈ {ns['delay_cost_m_s_per_day']:.2f} m/s more for each day it waits")] if out else [
+                ("", "Correction", "none needed: it is inside its tolerance")],
                 figure=("Inclination now", f"{f['inclination']:.2f}°", f"target {f['target']:g}° ±{f['tolerance']:g}°", "warn" if out else ""))
             value = tooltip.tip_html(f"{f['inclination']:.2f}°", card, key=f"ns-{n}")
             incl = (f'<span class="fu-gauge{" out" if out else ""}"><em></em><i style="left:{50 + 50 * max(-1, min(1, off)):.1f}%"></i></span>'
                     f'<span class="num">{value}</span>')
+        elif f.get("inclination") is not None:   # its number, and why there is no gauge
+            card = tooltip.glance(f"{n} · inclination", [("", "No date", N.TILT_NOT_DATED)],
+                                  figure=("Inclination now", f"{f['inclination']:.2f}°", f"{f['orbit_type']} orbit", ""))
+            incl = f'<span></span><span class="num">{tooltip.tip_html(f"{f["inclination"]:.2f}°", card, key=f"ns-{n}")}</span>'
         else:
             incl = NONE
         rows.append(f'<div class="fu-row"><b>{escape(n)}</b><span class="fu-cell">{rate}</span>'

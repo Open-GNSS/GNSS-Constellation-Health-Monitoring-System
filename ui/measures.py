@@ -39,15 +39,16 @@ COLUMNS = [   # (heading, its tooltip read at a glance: ui/tooltip.py glance's l
         ("", "What", "the date of the last manoeuvre the score's own detector finds in up to 365 days of element sets, and "
                      "the usual interval between them"),
         ("", "Overdue", f"after {limits.OVERDUE_AFTER:g} times the usual interval"),
-        ("", "Station-keeping", "that page dates manoeuvres with another detector, so its dates can differ")], "")),
+        ("", "Station-keeping", "that page lists every manoeuvre found; the score skips days with few orbit records, so it "
+                                 "can miss one")], "")),
 ]
 # The Station-keeping table's columns: burns in the window, then the year the score reads.
 BURN_COLUMNS = [
     ("East-west", "Manoeuvres that hold the longitude"),
     ("North-south", "Manoeuvres that hold the inclination"),
     ("Days observed", "In the window"),
-    ("East-west pattern", "Over the year scored"),
-    ("North-south pattern", "Over the year scored"),
+    ("East-west pattern", "As the score reads it"),
+    ("North-south pattern", "As the score reads it"),
 ]
 
 
@@ -184,9 +185,35 @@ def height(health):
                   "strict": True})
 
 
-def upkeep(health):
+def new_satellites(result):
+    """{satellite: {"parked": the day it parked, kind: when its last manoeuvre of that kind since then was}} for each
+    satellite that parked in its records and has not yet made two manoeuvres of one kind since: it has no pattern yet,
+    whatever the score reads from the manoeuvres that raised it (analysis/history_run.commissioning_burns)."""
+    raised = result.get("commissioning_burns")
+    if raised is None or not len(raised):
+        return {}
+    out = {}
+    for name, parked in raised.groupby("satellite")["parked"].first().dropna().items():
+        own = result["burns"][result["burns"]["satellite"] == name].groupby("kind")["window_end"]
+        if not len(own) or own.size().max() < 2:
+            out[name] = {"parked": parked, **own.max().to_dict()}
+    return out
+
+
+def _no_pattern(new, since, reads):
+    """The cell of a satellite parked lately: its last manoeuvre since then, no pattern yet, and in the note the
+    manoeuvres from before it parked that the score still reads."""
+    return cell("none since it parked" if since is None else since, NO_PATTERN, "idle",
+                f"parked {new['parked']:%-d %b %Y}; the score still reads {reads}, from before it parked too")
+
+
+def upkeep(health, new=None):
     """The rhythm the upkeep part reads: a burn expected every N days, and the date of the last one. The count the score
-    uses runs to this satellite's own newest element set, so it is said in the note: a date reads the same on any page."""
+    uses runs to this satellite's own newest element set, so it is said in the note: a date reads the same on any page. new: a satellite parked lately (new_satellites), which has no pattern yet."""
+    if new:
+        last = max((when for kind, when in new.items() if kind != "parked"), default=None)
+        found = int(health.get("EW Maneuvers") or 0) + int(health.get("NS Maneuvers") or 0)
+        return _no_pattern(new, None if last is None else f"{last:%-d %b %Y}", f"{found} manoeuvres")
     every, since = as_number(health.get("Expected Interval (days)")), as_number(health.get("Days Since Last"))
     last = health.get("_last_maneuver")
     score = as_number(health.get("_maintenance_score"))
@@ -194,19 +221,22 @@ def upkeep(health):
     counts = (f"{health.get('EW Maneuvers', 0)} east-west and {health.get('NS Maneuvers', 0)} north-south manoeuvres in "
               "up to 365 days")
     gauge = (None if every is None or since is None
-             else {"value": since, "low": 0.0, "high": every * limits.OVERDUE_AFTER, "floor": True, "tick": every})
+             else {"value": since, "low": 0.0, "high": every * limits.OVERDUE_AFTER, "floor": True, "tick": every, "strict": True})
     if since is None:
         return cell("none", _every(every, since), status, counts, gauge)
     return cell(f"{last:%-d %b %Y}", _every(every, since), status,
                 f"{since:.0f} day{'' if since == 1 else 's'} before its newest element set, the count the score uses · {counts}", gauge)
 
 
+NO_PATTERN = "no pattern yet"
+
+
 def _every(every, since):
     """'every 48 d, overdue after 72', 'every 48 d · overdue since day 72' once that has passed, or 'no pattern yet'."""
     if every is None:
-        return "no pattern yet"
+        return NO_PATTERN
     due = every * limits.OVERDUE_AFTER
-    return f"every {every:.0f} d · overdue since day {due:.0f}" if since is not None and since > due \
+    return f"every {every:.0f} d · overdue since day {due:.0f}" if since is not None and since >= due \
         else f"every {every:.0f} d, overdue after {due:.0f}"
 
 
@@ -246,12 +276,12 @@ def outside(rows):
                                                      if any(at in columns for columns in over)]
 
 
-def row(health, constellation, params, history, spread=None):
-    """The Overview table's cells for one health row, in COLUMNS order."""
+def row(health, constellation, params, history, spread=None, new=None):
+    """The Overview table's cells for one health row, in COLUMNS order. new: its new_satellites entry, if it has one."""
     name, p = str(health["Satellite"]), thresholds(constellation, params)
     need = requirement(name)
     return [drift(health, p, spread), inclination(health, need, p), longitude(health),
-            eccentricity(newest(history, name, "ECCENTRICITY"), need, health.get("Type")), height(health), upkeep(health)]
+            eccentricity(newest(history, name, "ECCENTRICITY"), need, health.get("Type")), height(health), upkeep(health, new)]
 
 
 def spreads(window_history):
@@ -279,23 +309,35 @@ def classified(window_history, constellation):
     return out
 
 
-def _pattern(health, kind):
+def _pattern(health, kind, found=None):
+    """One kind's cell: how long ago the last one was and the interval the score reads. found: how many of that kind the
+    page found in the year; the score skips days on which few satellites have an orbit record (analysis/history_run.py),
+    so where it reads fewer the cell says so."""
     every = as_number(health.get(f"{kind} Expected Interval (days)"))
     since = as_number(health.get(f"{kind} Days Since Last"))
     sure = str(health.get(f"{kind} Pattern Confidence") or "None")
     if since is None:
-        return cell("no manoeuvres", "no pattern yet")
+        return cell("no manoeuvres", NO_PATTERN)
     if every is None:
-        return cell(f"{since:.0f} d ago", "no pattern yet")
-    late = since > every * limits.OVERDUE_AFTER
-    return cell(f"{since:.0f} d ago", _every(every, since), "warn" if late else "ok", f"confidence {sure.lower()}")
+        return cell(f"{since:.0f} d ago", NO_PATTERN)
+    late, reads = since >= every * limits.OVERDUE_AFTER, as_number(health.get(f"{kind} Maneuvers"))
+    said = ("one found, taken as " if reads == 1 else "") + _every(every, since)
+    if found and reads is not None and reads < found:
+        said += f" · reads {reads:.0f} of {found}"
+    return cell(f"{since:.0f} d ago", said, "warn" if late else "ok", f"confidence {sure.lower()}")
 
 
-def burn_row(name, burns_in_window, days_observed, health):
-    """The Station-keeping table's cells for one satellite, in BURN_COLUMNS order. health may be None (set aside)."""
+def burn_row(name, burns_in_window, days_observed, health, year=None, new=None):
+    """The Station-keeping table's cells for one satellite, in BURN_COLUMNS order. health may be None (set aside). year:
+    the burns found in the year the score reads; new: its new_satellites entry, for one parked lately."""
     own = burns_in_window[burns_in_window["satellite"] == name]
     counts = [cell(str(int((own["kind"] == kind).sum()))) for kind in (EAST_WEST, NORTH_SOUTH)]
     seen = cell("–" if days_observed is None else str(days_observed))
     if health is None:
         return counts + [seen, cell("set aside"), cell("set aside")]
-    return counts + [seen, _pattern(health, "EW"), _pattern(health, "NS")]
+    kinds = (("EW", EAST_WEST), ("NS", NORTH_SOUTH))
+    if new:
+        ago = {code: f"{as_number(health.get(f'{code} Days Since Last')):.0f} d ago" if kind in new else None for code, kind in kinds}
+        return counts + [seen] + [_no_pattern(new, ago[code], f"{health.get(f'{code} Maneuvers', 0)} {kind}") for code, kind in kinds]
+    found = {} if year is None else year.loc[year["satellite"] == name, "kind"].value_counts().to_dict()
+    return counts + [seen] + [_pattern(health, code, found.get(kind)) for code, kind in kinds]

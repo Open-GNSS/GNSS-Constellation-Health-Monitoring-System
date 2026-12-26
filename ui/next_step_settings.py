@@ -18,6 +18,10 @@ CONFIRM_SHARE_NEAR = 0.8        # and this share of them lie within a box of its
 MIN_ROUTINE_BURNS = 3           # routine east-west burns in the last year needed to infer it
 OWN_BOX_FALLBACK_SHARE = 0.8    # fewer than that: assume this share of our box
 
+# The Δv table's inclination of a satellite with no north-south look ahead
+TILT_NOT_DATED = ("a north-south manoeuvre is dated for a geostationary satellite only; Overview has this one's inclination "
+                  "against its limits")
+
 # What "due" means
 NEAR_DAYS = 30                  # "nothing due" looks this far ahead
 SOON_DAYS = 7                   # a burn or edge this near is marked
@@ -43,6 +47,7 @@ TILE_PASSED = "Latest date to manoeuvre passed on {day}; deadband edge in {edge}
 # Why a satellite has no next manoeuvre worked out, by ui/next_step.py satellite_forecast status
 NOT_DATED = {"settling": "manoeuvred recently", "stale": "too little recent orbit data",
              "no_data": "too little recent orbit data", "no_slot": "no listed slot"}
+STEPPED = "its orbit stepped on {day}: too few records since to read its new drift"   # settling, by the newest records alone
 
 # The two dates the look ahead gives a satellite, as every picture and tooltip names them (ui/outlook.py,
 # ui/figures/forecast_marks.py, ui/station_settings.py). Never "last chance" on its own: it is the last day an

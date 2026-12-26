@@ -147,6 +147,9 @@ STATE_CLASS = {"Healthy": "ok", "Fair": "warn", "Degraded": "bad", "Critical": "
 
 # Said for a satellite whose slot in our table is in doubt (ui/next_step.py's confirm flag; docs/team-confirm-slots.md).
 SLOT_CONFIRM = "slot to confirm"
+# Compare: who is not in the limits table, and why
+COMPARE_LEFT = ("Not in this table: {names}. It is for scored satellites that hold a longitude slot; a medium-orbit one is judged "
+                "in its plane, on its own page.")
 SLOT_CONFIRM_WHY = ("Kept steadily {off:.1f}° from the slot in our table for 90 days or more: the table may be out of "
                     "date. Judged against the table until the team confirms it.")
 

@@ -39,9 +39,15 @@ DETECT_RULE = [
                    "steps"),
     ("Holds", "the median of the {n} element sets after it differs from the median of the {n} before it by the same "
               "threshold, so a single bad record is not a manoeuvre"),
-    ("Dated", "between the two element sets the step lies across: the manoeuvre is somewhere inside that window"),
+    ("Dated", "by the end of the window it fell in, the first element set after it; the manoeuvre is somewhere between that "
+              "one and the element set before, and its card on the timeline gives both"),
 ]
-TIMELINE_MOST = "{name} manoeuvred most often: {times} in the last {window}"
+TIMELINE_MOST = "{name} manoeuvred most often: {times} in the last {window}"   # times: "6 times", "2 times each" for a tie
+TIMELINE_ONCE = "{name} manoeuvred once in the last {window}"                   # nothing is "most often" at one each
+# a satellite set aside: one line under the timeline, since it is never the finding above it
+ASIDE = "set aside, not scored"
+ASIDE_RAISED = "raised {km:,.0f} km out of its slot between {first} and {last}; set aside, not scored"
+SAME_STEP = "same step, also "   # the list: one step found in both kinds is one row's manoeuvre twice, so the second says so
 TIMELINE_QUIET = "no manoeuvre found for {names}"
 TIMELINE_NONE = "No manoeuvre found for any satellite shown in the last {window}"
 NO_BURN = "no manoeuvre found in the last {days} days"   # days: the range, or the satellite's own records when shorter
@@ -183,7 +189,7 @@ RULES = {
     "classes": (f"Manoeuvre classes: what each satellite's manoeuvres of the last {S.WINDOW_DAYS} days were", [
         ("Bar", "that satellite's part of the constellation's bar under the table, in the same colours"),
         ("On hover or tap", "the bar opens to show each class's count, and its card lists them"),
-        ("6 of 6 classified", "routine manoeuvres of its classified ones"),
+        ("6 of 6 routine", "routine manoeuvres of its classified ones"),
         ("Passes", f"no correction or atypical manoeuvre in the last {limits.CARE_RECENT_DAYS} days, and at most "
                    f"{limits.CARE_MAX_SHARE:.0%} of those counted"),
         ("Too few", f"fewer than {limits.CARE_MIN_JUDGED} manoeuvres counted"),
@@ -250,15 +256,20 @@ RECORD = "{routine} of {decided} classified manoeuvres in the last 365 days were
 RECORD_NOT = "Irregular manoeuvres: {who}."
 RECORD_MORE = " and {n} more"   # burns of satellites past the three named, so the names add up to the irregular count
 RECORD_REST = "Not classified: {parts}."
-CLASSES_ROUTINE, CLASSES_NONE = "{routine} of {classified} classified", "none classified"   # routine of those classified: the card's base
+CLASSES_ROUTINE, CLASSES_NONE = "{routine} of {classified} routine", "none classified"   # routine of those classified: the card's base
 RECORD_NONE = "No manoeuvre of the last 365 days could be counted as routine or irregular yet"
 RECORD_LINE = ("Not routine means a correction, or a manoeuvre of atypical size or direction: each word in the key "
                "opens what was tested.")
 SCORE_TABLE = "Days since each satellite's last manoeuvre, as the score reads them"
+# the line under that table: what the score reads that the chart above does not, so two answers are never left unexplained
+SCORE_READS = ("The score reads only the days on which at least 75% of the constellation's satellites have an orbit record, so it "
+               "misses some of the manoeuvres charted above and its intervals can be longer: \"reads 4 of 6\" is how many it has.")
+SCORE_READS_NEW = " No pattern yet: {names}, parked lately; the score still reads the manoeuvres that raised {them}."
 
 # ---- chapter 3: what is expected next, and what it costs --------------------------------------------------------------
 AHEAD_LINE = ("Each satellite's next east-west manoeuvre is dated twice from its drift today: when its own cycle "
               "expects it, and the latest date that still keeps it inside its longitude deadband.")
+PICKED = "{n} of its {of} satellites, those picked"   # Compare: what a bar or an outlook covers
 AHEAD_NONE = "{names}: no next manoeuvre can be dated from these orbit records yet"
 FUEL_LEAST = "{name} has the least station-keeping propellant left by this estimate: {years}"
 FUEL_PLENTY = "Every satellite with an estimate has more than {years} years of station-keeping propellant left by this estimate"

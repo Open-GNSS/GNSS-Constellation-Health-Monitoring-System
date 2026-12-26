@@ -122,7 +122,8 @@ def tile(name, orbit="", score=None, status="", slot="", slot_status="idle", wea
         unscored = "no data" if scored["status"] == "no data" else unscored
         said = [scored["says"]] + ([_score_sum(scored), scored["missing"]] if score is not None else [])
         lines_html += "".join(f'<p class="small">{escape(_sentence_words(words))}</p>' for words in said if words)
-    edge = "bad" if out else slot_status if score is None else band(score)
+    no_data = bool(scored) and scored["score"] is None and scored["status"] == "no data"
+    edge = "bad" if out else "idle" if no_data else slot_status if score is None else band(score)   # never green with no data
     tone = score_tone(scored) if scored else edge
     kind = f' <span class="muted">{escape(orbit)}</span>' if orbit else ""
     big = (f'<div class="s idle">{escape(unscored)}</div>' if score is None
@@ -183,7 +184,7 @@ def calm_tile(name, orbit="", score=None, slot="", slot_status="idle", weakest=N
     raw, score = (None if n is None else round(n, 1) for n in (score, scored["score"] if scored else score))   # as printed
     status = status_out(scored["status"]) if scored else ""   # beside the number, never in it
     out = "bad" if status else None   # and every check in it: no green on one that does not work
-    edge = out or (slot_status if score is None else band(score))
+    edge = out or (("idle" if scored and scored["status"] == "no data" else slot_status) if score is None else band(score))
     tone = score_tone(scored) if scored else edge
     one_sentence = _one_sentence(slot, slot_status, weakest, next_step, score, unscored, PART_TERMS, WEAKEST_SENTENCE_FROM,
                                  operating, NOT_USABLE_SENTENCE, NOT_USABLE_NOTICE_FACE, notice, weakest_words)

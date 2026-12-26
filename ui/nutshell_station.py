@@ -67,6 +67,14 @@ def slot_title(constellation, forecasts, now):
     return (ns.SK_PASSED if passed else ns.SK_EDGE if last == date else ns.SK_DUE).format(name=name, date=date, last=last)
 
 
+def confirm_near(forecasts, now):
+    """The satellites with a slot to confirm that reach their own deadband edge within N.NEAR_DAYS: slot_title leaves them
+    out, so the Station-keeping heading names them beside it ('' with none)."""
+    near = [(f["name"], next_step._edge_days(f, now)) for f in forecasts if f["status"] in ("ok", "weak") and f["confirm"]]
+    return "; ".join(ns.SK_CONFIRM_NEAR.format(name=name, days=days) for name, days in near
+                     if days is not None and days <= N.NEAR_DAYS)
+
+
 def years_to_limit(d):
     """Years until a plane (plane_drift's dict) reaches its limit at today's rate: 0 past it, None when it is not
     moving towards it. The rule ui/next_step.py meo_line and ui/outlook.py planes use."""

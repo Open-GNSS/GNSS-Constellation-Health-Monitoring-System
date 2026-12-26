@@ -98,13 +98,14 @@ def geometry_lines(constellation, result, params=None):
     return out
 
 
-def outlook_html(constellation, result, params=None, compact=False):
+def outlook_html(constellation, result, params=None, compact=False, only=None):
     """The look ahead drawn (ui/outlook.py): a slot-keeping constellation's east-west outlook, or a medium-orbit one's
-    planes; compact: the figures alone, for a card. '' when nothing is worked out."""
+    planes; compact: the figures alone, for a card; only: the satellites to draw (Compare's), None for all. '' when nothing
+    is worked out."""
     ahead = look_ahead(constellation, result, params)
     if "drift" in ahead:
         return outlook.planes(constellation, ahead["drift"], ahead["as_of"], compact=compact)
-    forecasts = list(ahead["forecasts"].values())
+    forecasts = [f for name, f in ahead["forecasts"].items() if only is None or name in only]
     if compact:
         return outlook.figures(forecasts, ahead["now"])
     dated = [f["as_of"] for f in forecasts if f.get("as_of") is not None]

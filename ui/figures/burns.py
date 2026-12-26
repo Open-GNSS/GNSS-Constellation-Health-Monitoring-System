@@ -14,7 +14,8 @@ rhythm           one line per satellite: how often it burns east-west, how far i
 `burns` is a table with one row per detected manoeuvre: satellite, kind
 ("east-west" or "north-south"), window_start and window_end (UTC: the element sets
 before and at the detected jump, so the burn is somewhere inside), d_sma_km and
-d_inc_deg. burns_from_detections builds it from the detector's output.
+d_inc_deg. One date for one burn on the whole page: the end of its window, as the
+list and the score date it; both ends are on its card. burns_from_detections builds it from the detector's output.
 No Streamlit and no clock: the caller passes the time span.
 """
 import re
@@ -81,12 +82,11 @@ def _naive_utc(ts):
 
 
 def _clean(burns):
-    """Burns in time order, timestamps as naive UTC, plus the middle of each window."""
+    """Burns in time order (of the ends of their windows), timestamps as naive UTC."""
     b = burns.reindex(columns=COLUMNS)
     for c in ("window_start", "window_end"):
         b[c] = pd.to_datetime(b[c], utc=True).dt.tz_localize(None)
-    b["middle"] = b["window_start"] + (b["window_end"] - b["window_start"]) / 2
-    return b.sort_values("middle").reset_index(drop=True)
+    return b.sort_values("window_end").reset_index(drop=True)
 
 
 def _when(ts):
@@ -139,27 +139,68 @@ def _mark_hover(row):
 
 def tests_of(burn):
     """What was tested of one classified burn (a row of with_classes): [(label, words)]: what it was, why, how sure, and
-    each test. [] for a burn the classifier did not see."""
+    each test (_tested). [] for a burn the classifier did not see."""
     if not isinstance(burn.get("burn_class"), str):
         return []
     return [("What", f"{dict(GROUPS).get(burn['group'], burn['burn_class'])} ({VERDICT.get(burn['group'], '')})"),
             ("Why", why(burn["burn_class"], bool(burn["counted"]), burn["note"])),
-            ("Sure", CONFIDENCE_WORDS.get(burn["confidence"], str(burn["confidence"])))] + [
-        ("Test", re.sub(r"^[TN]\d ", "", test).replace(" degrees/day", "° a day").replace("burn", "manoeuvre"))
-        for test in str(burn["tests"] or "").split("; ") if test]
+            ("Sure", CONFIDENCE_WORDS.get(burn["confidence"], str(burn["confidence"])))] + _tested(
+                str(burn["tests"] or ""), "km" if burn["kind"] == EAST_WEST else "°")
+
+
+# The classifier's own notes of its tests (analysis/burn_classes.py) said in plain words: (its wording, the label, ours).
+_WHOSE = {"own": "its own", "peers": "other satellites'"}
+_TESTS = [
+    (r"T1 interval: (?:pass|fail), (\S+) d (inside|outside) (own|peers) range (\S+)-(\S+) d", "Interval",
+     lambda m: f"{m[1]} d, {m[2]} {_WHOSE[m[3]]} usual {m[4]} to {m[5]} d"),
+    (r"T1 interval: pass, (\S+) d within \S+ of the model (\S+) d", "Interval", lambda m: f"{m[1]} d; its drift predicts {m[2]} d"),
+    (r"(\S+) d against the model (\S+) d", "Interval", lambda m: f"its drift predicts {m[2]} d"),
+    (r"T1 interval: no earlier burn", "Interval", lambda m: "no earlier manoeuvre to measure from"),
+    (r"T1 interval: no norm to compare with", "Interval", lambda m: "too few to compare with"),
+    (r"[TN]2 size: no norm", "Size", lambda m: "too few to compare with"),
+    (r"T3 direction: drift before too small to give a direction", "Direction",
+     lambda m: "its drift before was too small to give a direction"),
+    (r"T3 direction: (?:pass|fail), drift before (\S+) degrees/day, (reverses|does not reverse) it, (.+)", "Direction",
+     lambda m: f"it drifted {m[1]}° a day before, and this {m[2]} it, {m[3]}"),
+    (r"N1 moves the inclination towards its target: (True|False)", "Direction",
+     lambda m: f"{'moves' if m[1] == 'True' else 'does not move'} the inclination towards its target"),
+    (r"N3 gap: first", "Interval", lambda m: "the first of its kind in the record"),
+    (r"N3 gap (\S+) d", "Interval", lambda m: f"{m[1]} d since the one before"),
+    (r"N4 radial move (small|large)", "Semi-major axis",
+     lambda m: f"changed {'little' if m[1] == 'small' else 'a lot'} at the same time"),
+]
+_SIZE = re.compile(r"[TN]2 size: (?:pass|fail), (\S+) is (\S+)x the (own|peers) median (\S+)")
+
+
+def _tested(tests, unit):
+    """One classified burn's tests as [(label, words)], a second line about the same thing joined to the first. The
+    size tested is the lasting change (the medians before and after), not the step between two records in its row, so
+    it is called that. A note of a kind not listed is shown as it is: never dropped."""
+    said, gap = {}, "" if unit == "°" else " "
+    for test in filter(None, tests.split("; ")):
+        label, words = "Test", test
+        if m := _SIZE.fullmatch(test):
+            label = "Size"
+            words = f"lasting change {m[1]}{gap}{unit}, {m[2]} times {_WHOSE[m[3]]} median of {m[4]}{gap}{unit}"
+        else:
+            for pattern, name, ours in _TESTS:
+                if m := re.fullmatch(pattern, test):
+                    label, words = name, ours(m)
+                    break
+        said[label] = f"{said[label]}; {words}" if label in said else words
+    return list(said.items())
 
 
 def _commissioning(frame, satellites):
     """The manoeuvres that raised a new satellite's orbit and stopped its drift at its slot
-    (analysis/history_run.commissioning_burns), for the satellites drawn: in time order, times as naive UTC, with the
-    middle of each window and the day the satellite parked (NaT while it is on its way). None when there are none."""
+    (analysis/history_run.commissioning_burns), for the satellites drawn: in time order, times as naive UTC, with
+    the day the satellite parked (NaT while it is on its way). None when there are none."""
     if frame is None or not len(frame):
         return None
     c = frame[frame["satellite"].isin(satellites)].copy()
     for column in ("window_start", "window_end", "parked"):
         c[column] = pd.to_datetime(c[column], utc=True).dt.tz_localize(None)
-    c["middle"] = c["window_start"] + (c["window_end"] - c["window_start"]) / 2
-    return c.sort_values("middle") if len(c) else None
+    return c.sort_values("window_end") if len(c) else None
 
 
 def _commissioning_hover(row):
@@ -178,7 +219,8 @@ def _since_hover(r):
         return plotly_card(r["satellite"], ("Last east-west manoeuvre", "none in view"))
     lines = [("Last east-west manoeuvre", f"{_days(r['since_days'])} ago, {_when(r['last'])} UTC")]
     if r["median_days"] is not None:
-        lines.append(("Usually", f"every {_days(r['median_days'])} ({r['q1_days']:.0f} to {_days(r['q3_days'])})"))
+        lines.append(("Usually", f"every {_days(r['median_days'])} "
+                      + ("(one interval)" if r["count"] == 2 else f"({r['q1_days']:.0f} to {_days(r['q3_days'])})")))
     if r["late"]:
         lines.append(("Late", f"past the usual {_days(r['q3_days'])}"))
     return plotly_card(r["satellite"], *lines)
@@ -206,8 +248,7 @@ def burn_timeline(burns, satellites, start, end, kinds=None, records=None, commi
     b = with_classes(_with_gaps(_clean(burns)), kinds)
     b["usual_days"] = b.groupby(["satellite", "kind"])["gap_days"].transform("median")
     # earlier burns are not drawn; they still count for the gaps and the current cycle. In view: found (its window's
-    # end) from `start` on, as the page counts and lists them; one whose window began before `start` is drawn at the
-    # start of the axis, never off it
+    # end, where it is drawn) from `start` on, as the page counts and lists them
     b = b[b["window_end"] >= start]
     row_of = {name: -i for i, name in enumerate(satellites)}
     fig = go.Figure()
@@ -221,7 +262,7 @@ def burn_timeline(burns, satellites, start, end, kinds=None, records=None, commi
             marker.update(symbol=[shape + GROUP_SYMBOL.get(g, "-open") for g in rows["group"]], color=ink,
                           line={"color": ink, "width": 1.5})
         fig.add_trace(go.Scatter(
-            x=rows["middle"].clip(lower=start), y=[row_of[s] for s in rows["satellite"]], mode="markers", name=KIND_LABEL[kind],
+            x=rows["window_end"], y=[row_of[s] for s in rows["satellite"]], mode="markers", name=KIND_LABEL[kind],
             cliponaxis=False, hoverinfo="text", hovertext=[_mark_hover(r) for r in rows.itertuples()], marker=marker))
     label = {"showarrow": False, "hoverlabel": {k: v for k, v in PLOTLY_HOVER.items() if k != "align"}}
     at_end = {"xref": "paper", "x": 1, "xshift": END_PX - 10, "xanchor": "right", "align": "right"}
@@ -232,7 +273,7 @@ def burn_timeline(burns, satellites, start, end, kinds=None, records=None, commi
         rows = raised[raised["window_end"] >= start]
         with_burns |= set(rows["satellite"])   # one with these in view never says "no manoeuvre found": the page says what is true
         fig.add_trace(go.Scatter(
-            x=rows["middle"].clip(lower=start), y=[row_of[s] for s in rows["satellite"]], mode="markers", name=W.COMMISSIONING,
+            x=rows["window_end"], y=[row_of[s] for s in rows["satellite"]], mode="markers", name=W.COMMISSIONING,
             cliponaxis=False, hoverinfo="text", hovertext=[_commissioning_hover(r) for r in rows.itertuples()],
             marker={"symbol": COMMISSIONING_SYMBOL, "size": MARK_PX + 1, "color": palette.MUTED,
                     "line": {"color": palette.MUTED, "width": 1.5}}))
@@ -280,15 +321,15 @@ def burn_timeline(burns, satellites, start, end, kinds=None, records=None, commi
 def _with_gaps(b):
     """The burns plus days since the previous burn of the same satellite and kind (blank for the first)."""
     b = b.copy()
-    b["gap_days"] = b.groupby(["satellite", "kind"])["middle"].diff().dt.total_seconds() / 86400
+    b["gap_days"] = b.groupby(["satellite", "kind"])["window_end"].diff().dt.total_seconds() / 86400
     return b
 
 
 def cadence_summary(burns, satellites):
     """One dict per satellite and kind: count, median_days, q1_days, q3_days, iqr_days, longest_gap_days,
-    pattern, and last (the middle of the latest burn's window, or None).
+    pattern, and last (the end of the latest burn's window, or None).
 
-    Intervals are days between the middles of successive windows of the same kind.
+    Intervals are days between the ends of successive windows of the same kind.
     The interval numbers are None when there are fewer than two burns. The pattern is
     "too few" under BURN_MIN_FOR_PATTERN burns, "regular" when the IQR is at most
     BURN_REGULAR_MAX_IQR_SHARE of the median, else "irregular".
@@ -301,7 +342,7 @@ def cadence_summary(burns, satellites):
             gaps = mine["gap_days"].dropna().to_numpy()
             row = {"satellite": name, "kind": kind, "count": len(mine), "median_days": None, "q1_days": None,
                    "q3_days": None, "iqr_days": None, "longest_gap_days": None, "pattern": PATTERN_TOO_FEW,
-                   "last": mine["middle"].max() if len(mine) else None}
+                   "last": mine["window_end"].max() if len(mine) else None}
             if len(gaps):
                 q1, med, q3 = np.percentile(gaps, [25, 50, 75])
                 row.update(median_days=float(med), q1_days=float(q1), q3_days=float(q3), iqr_days=float(q3 - q1),

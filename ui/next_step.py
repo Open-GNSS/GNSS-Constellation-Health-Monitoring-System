@@ -26,6 +26,7 @@ import pandas as pd
 from analysis.signed import signed
 from analysis import burn_classes, burn_context, score_rules
 from analysis import burn_class_settings as S
+from config.config import DEFAULT_PARAMS
 from analysis.forecast_settings import (
     DASHBOARD_BOX_GEO_DEG, DASHBOARD_BOX_TILTED_DEG, DRIFT_PER_KM, NS_GROWTH_DEG_PER_YEAR,
 )
@@ -80,6 +81,7 @@ def satellite_forecast(name, history, classes, now, tolerance=1.0, constellation
             & (t >= -N.STATION_DAYS) & ((epoch >= relocated.value) if relocated is not None else True))
     inclination = float(pd.to_numeric(sat.sort_values("EPOCH")["INCLINATION"], errors="coerce").dropna().iloc[-1])
     orbit_type = score_rules.orbit_type(inclination, constellation)
+    out.update(inclination=inclination, orbit_type=orbit_type)
     box = _box(orbit_type)
     # parked steadily (90 days, nearly all of it within a box of its station) more than a box from the slot in OUR table:
     # more likely the table is out of date than the satellite off its slot, so it is judged about its own station
@@ -96,6 +98,10 @@ def satellite_forecast(name, history, classes, now, tolerance=1.0, constellation
     if len(east_west):
         out["last_burn"] = pd.Timestamp(east_west["window_end"].max())
         use &= epoch >= out["last_burn"].value            # after its last burn: before it, the drift was another one
+    if (stepped := _stepped(sat, pd.Timestamp(epoch[use].min()) if use.any() else as_of)) is not None:
+        # a step the detector cannot tell yet (it needs records after it): the drift before it is not today's
+        out["last_burn"] = out["stepped"] = stepped
+        use &= epoch >= stepped.value
     if use.sum() < N.FIT_MIN_RECORDS or (t[use].max() - t[use].min()) < N.FIT_MIN_SPAN_DAYS:
         recent = "last_burn" in out and (as_of - out["last_burn"]).days < N.FIT_DAYS   # else no burn is the reason
         return {**out, "status": "settling" if recent else "no_data"}
@@ -115,8 +121,7 @@ def satellite_forecast(name, history, classes, now, tolerance=1.0, constellation
             if own_known else N.OWN_BOX_FALLBACK_SHARE * box)
     out.update(status="weak" if weak else "ok", station=station, pos=float(x0) if confirm else station + float(x0),
                x0=float(x0), v0=float(v0),
-               acc=float(acc), box=box, own_half=half, own_known=own_known, orbit_type=orbit_type,
-               inclination=inclination,
+               acc=float(acc), box=box, own_half=half, own_known=own_known,
                edge_days=time_to_edge(float(x0) if confirm else float(x0) + station, float(v0), 0.0 if weak else acc, box))
     out["rows"] = None if weak else {r["kind"]: r for r in forecast(
         float(x0), float(v0), acc, half, box, as_of.to_pydatetime(), dashboard_center=0.0 if confirm else -station)}
@@ -126,6 +131,16 @@ def satellite_forecast(name, history, classes, now, tolerance=1.0, constellation
             out["ns"] = ns_forecast(inclination, target, half, NS_GROWTH_DEG_PER_YEAR, as_of.to_pydatetime())
             out["tolerance"], out["target"] = half, target
     return out
+
+
+def _stepped(sat, since):
+    """When the semi-major axis last stepped by the detector's own threshold from one record to the next, from `since`
+    on; None when it did not. A week's natural change is far smaller."""
+    if "SEMIMAJOR_AXIS" not in sat:
+        return None
+    own = sat[sat["EPOCH"] >= since].sort_values("EPOCH")
+    steps = own.loc[pd.to_numeric(own["SEMIMAJOR_AXIS"], errors="coerce").diff().abs() >= DEFAULT_PARAMS["sma_threshold"], "EPOCH"]
+    return pd.Timestamp(steps.iloc[-1]) if len(steps) else None
 
 
 @lru_cache(maxsize=1)
@@ -245,7 +260,9 @@ Due = namedtuple("Due", "by name days term passed")
 
 def not_dated(forecasts):
     """The satellites with no next manoeuvre worked out and why, "IRNSS-1F (manoeuvred recently), ...", or ''."""
-    return ", ".join(f"{f['name']} ({N.NOT_DATED[f['status']]})" for f in forecasts if f["status"] in N.NOT_DATED)
+    why = lambda f: (N.STEPPED.format(day=_day(f["stepped"])) if f["status"] == "settling" and f.get("stepped") is not None
+                     else N.NOT_DATED[f["status"]])
+    return ", ".join(f"{f['name']} ({why(f)})" for f in forecasts if f["status"] in N.NOT_DATED)
 
 
 def due_dates(forecasts, now):
@@ -283,7 +300,8 @@ def satellite_line(f, now):
     if status in ("no_data", "stale"):
         return f"{name}: too little recent orbit data to look ahead.", "idle", as_of
     if status == "settling":
-        since = f"{name} manoeuvred on {_day(f['last_burn'])}; its" if f.get("last_burn") is not None else f"{name}:"
+        since = f"{name}'s orbit stepped on {_day(f['stepped'])}, as after a manoeuvre; its" if f.get("stepped") is not None else \
+            f"{name} manoeuvred on {_day(f['last_burn'])}; its" if f.get("last_burn") is not None else f"{name}:"
         return (f"{since} next step follows once about {N.FIT_MIN_SPAN_DAYS:g} days of orbit data have come in.",
                 "accent", as_of)
     box = f"±{f['box']:g}°"
@@ -306,7 +324,8 @@ def satellite_line(f, now):
     if is_outside(f):
         back = last["delta_v_m_s"]
         return (f"{name} is {where}, outside the {box} deadband"
-                + (f"; a correction of about {back:.2f} m/s turns it back." if back is not None
+                + ("; it is drifting back." if f["v0"] * f["pos"] < 0 and _nothing(last)
+                   else f"; a correction of about {back:.2f} m/s turns it back." if back is not None
                    else "; no single manoeuvre brings it back.") + assumed, "warn", as_of)
     ideal_days, last_days = _row_days(f, "ideal", now), _row_days(f, "last_chance", now)
     if edge is not None and last_days is not None and last_days <= N.NEAR_DAYS:
@@ -321,6 +340,11 @@ def satellite_line(f, now):
         text = f"Nothing due for {name} in {N.NEAR_DAYS} days; its next east-west manoeuvre is expected {when} ({dv})."
         tone = "ok"
     return text + assumed, tone, as_of
+
+
+def _nothing(row):
+    """Whether a correction reads 0.00 m/s: there is nothing to do."""
+    return row["delta_v_m_s"] is None or abs(row["delta_v_m_s"]) < 0.005
 
 
 def deadband_picture(f, tone):
@@ -349,7 +373,8 @@ def satellite_card(f, now, foot_html=None):
         due = lambda row: row["delta_lambda_dot_deg_per_day"] is not None
         ideal, last = f["rows"]["ideal"], f["rows"]["last_chance"]
         if outside:
-            items.append(("", "Correction", f"{size(last)} turns it back" if due(last) else "no single manoeuvre brings it back"))
+            items.append(("", "Correction", "none needed: it is drifting back" if f["v0"] * f["pos"] < 0 and _nothing(last) else
+                          f"{size(last)} turns it back" if due(last) else "no single manoeuvre brings it back"))
         else:
             items.append(("", "Expected", f"{_range(ideal['date'], now)} · {size(ideal)}" if due(ideal)
                           else "none due on this drift"))

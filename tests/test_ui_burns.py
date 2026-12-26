@@ -14,10 +14,10 @@ T0 = pd.Timestamp("2026-01-01")
 
 
 def burn(sat, kind, day, half_days=1.0, sma=2.0, inc=0.0):
-    """A burn whose window is centred on T0 + day."""
-    mid = T0 + day * DAY
-    return {"satellite": sat, "kind": kind, "window_start": mid - half_days * DAY,
-            "window_end": mid + half_days * DAY, "d_sma_km": sma, "d_inc_deg": inc}
+    """A burn whose window ends on T0 + day, the page's one date for it."""
+    end = T0 + day * DAY
+    return {"satellite": sat, "kind": kind, "window_start": end - 2 * half_days * DAY,
+            "window_end": end, "d_sma_km": sma, "d_inc_deg": inc}
 
 
 def frame(*rows):
@@ -65,7 +65,7 @@ def marks(fig, kind):
     return next(t for t in fig.data if t.name == B.KIND_LABEL[kind])
 
 
-def test_each_burn_is_a_mark_on_its_satellites_row_at_the_middle_of_its_window():
+def test_each_burn_is_a_mark_on_its_satellites_row_at_the_end_of_its_window():
     fig = B.burn_timeline(SMALL, SATS, T0, END)
     ew, ns = marks(fig, "east-west"), marks(fig, "north-south")
     assert list(fig.layout.yaxis.ticktext) == SATS
@@ -79,7 +79,7 @@ def test_hover_card_gives_the_title_then_when_how_much_and_the_gap():
     last = marks(fig, "east-west").hovertext[3].replace("<br>", " ")   # A's east-west burn on day 40
     assert last.startswith("<b>A · east-west manoeuvre</b>")
     assert last.index("When") < last.index("Change") < last.index("Gap")
-    assert "9<sup>th</sup> Feb 2026 00:00 – 11<sup>th</sup> Feb 00:00 UTC (2.0 days)" in last and "semi-major axis +2.00 km" in last
+    assert "8<sup>th</sup> Feb 2026 00:00 – 10<sup>th</sup> Feb 00:00 UTC (2.0 days)" in last and "semi-major axis +2.00 km" in last
     assert "30 d after the one before, usually 20 d" in last
     assert "first in view" in marks(fig, "east-west").hovertext[0]
     assert "inclination +0.200°" in marks(fig, "north-south").hovertext[0]
