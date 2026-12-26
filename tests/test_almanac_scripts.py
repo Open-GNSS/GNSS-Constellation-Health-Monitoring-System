@@ -511,6 +511,22 @@ def test_identity_failing_never_stops_todays_status_in_the_workflow():
     assert not (settings_root() / ".github/workflows/almanac-identity.yml").exists()   # one identity writer, never two
 
 
+@pytest.mark.parametrize("event, conclusion, runs", [
+    ("workflow_run", "success", True), ("workflow_run", "failure", True), ("workflow_run", "timed_out", True),
+    ("workflow_run", "cancelled", False), ("workflow_run", "skipped", False),
+    ("push", None, True), ("workflow_dispatch", None, True)])
+def test_the_status_job_runs_after_every_rinex_check_that_finished(event, conclusion, runs):
+    """26 Dec: IGS had no daily file newer than 22 Dec, the check failed three times, and status and risk stood still for
+    18 hours although BKG's live files, the operators' notices and the orbits were all there to read."""
+    text = (settings_root() / ".github/workflows/almanac-status.yml").read_text()
+    condition = text.split("\n  write:", 1)[1].split("\n    if: ", 1)[1].split("\n", 1)[0]
+    github = SimpleNamespace(repository="Open-GNSS/GNSS-Constellation-Health-Monitoring-System", event_name=event,
+                             event=SimpleNamespace(workflow_run=SimpleNamespace(conclusion=conclusion)))
+    said = eval(condition.replace("&&", "and").replace("||", "or"),   # GitHub's own words are Python's but for these two
+                {"github": github, "fromJSON": json.loads, "contains": lambda held, one: one in held})
+    assert said is runs
+
+
 def settings_root():
     return Path(__file__).resolve().parent.parent
 

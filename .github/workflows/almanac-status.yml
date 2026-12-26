@@ -23,7 +23,9 @@ concurrency:
 
 jobs:
   write:
-    if: github.repository == 'Open-GNSS/GNSS-Constellation-Health-Monitoring-System' && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')
+    # After a failed check too: it fails when IGS's newest daily file is over three days old, and all this job takes from it is
+    # orbit_gap.json, whose last published copy stays whole on orbit-checks (each message in it keeps its own time).
+    if: github.repository == 'Open-GNSS/GNSS-Constellation-Health-Monitoring-System' && (github.event_name != 'workflow_run' || contains(fromJSON('["success", "failure", "timed_out"]'), github.event.workflow_run.conclusion))
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
