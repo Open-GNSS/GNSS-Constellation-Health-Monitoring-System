@@ -635,13 +635,15 @@ def too_few_line(constellation, names, choice, more=False):
             f'so no place gets a position from {escape(constellation)} alone today.{escape(hint)}</p>')
 
 
-def place_line(row):
+def place_line(row, now=True):
     """One place's state in a line, as markup: satellites in view, the error in metres (its words opening what that
-    figure is) and its band."""
+    figure is) and its band. At another moment than now: its PDOP, worked out from the satellites the sky then shows."""
     word, _ = _error_class(row)
-    start = f"{escape(row['place'])}: {row['seen']} in view now, "
+    start = f"{escape(row['place'])}: {row['seen']} in view{' now' if now else ''}, "
     if row["PDOP"] is None:
         return start + ("fewer than the 4 a position needs." if row["seen"] < 4 else "but spread too poorly for a position.")
+    if not now:
+        return start + f"PDOP {row['PDOP']:.2f} ({word})."
     if row.get("metres") is None:
         why = f" ({escape(row['error_note'])})" if row.get("error_note") else ""
         return start + f"PDOP {row['PDOP']:.1f} ({word}); {error_tip('position error', key=row['place'])}: {error_words(row)}{why}."
@@ -916,13 +918,13 @@ def _name_sides(marks, px_per_degree):
     return [sides[i] for i in range(len(marks))]
 
 
-def ground_map(tracks, here, types, places, chosen=None, marked=(), labels=True):
+def ground_map(tracks, here, types, places, chosen=None, marked=(), labels=True, over="Now over"):
     """Each satellite's ground track, where it is now, the key places, and the chosen place (name, lat, lon).
 
     marked: [(label, lat, lon)], other places the reader chose, ringed and named on the map. Tracks and marks are
     coloured by orbit type or plane (colour()); what each means is in ground_map_key, a row above the map. labels:
-    names beside the marks; without them (many satellites) a name shows on hover only, so none overlap. places: {}
-    draws no key places. No height is set: the map's card takes the shape of the degrees drawn (map_shape_style), so
+    names beside the marks; without them (many satellites) a name shows on hover only, so none overlap. over: what the
+    point under a satellite is called: the marks can stand at another moment than now. places: {} draws no key places. No height is set: the map's card takes the shape of the degrees drawn (map_shape_style), so
     with equal degrees on both axes the land fills it at any width.
 
     Hovering a track says which satellite, when, the point on the ground under it and its height. A click anywhere
@@ -961,7 +963,7 @@ def ground_map(tracks, here, types, places, chosen=None, marked=(), labels=True)
         marker={"size": 10, "color": [colour(types.get(n, gs.OTHER_ORBIT)) for n, _, _ in now],
                 "symbol": [symbol(types.get(n, gs.OTHER_ORBIT)) for n, _, _ in now], "line": {"color": palette.PLATFORM, "width": 1}},
         selected=keep, unselected=keep,
-        hovertemplate=plotly_template("%{customdata[0]}", ("Orbit", "%{customdata[2]}"), ("Now over", "%{customdata[1]}"))))
+        hovertemplate=plotly_template("%{customdata[0]}", ("Orbit", "%{customdata[2]}"), (over, "%{customdata[1]}"))))
     if places:
         fig.add_trace(go.Scatter(x=[lon for lat, lon in places.values()], y=[lat for lat, lon in places.values()],
                                  text=[escape(p) for p in places], mode="markers", name="key places", selected=keep,

@@ -171,6 +171,17 @@
 .cov-nums b.bad { color: var(--bad-ink); } .cov-nums b.nodata { color: var(--muted); font-size: var(--fs-section); font-weight: 500; }
 .cov-nums span { color: var(--ink); font-size: var(--fs-small); }
 .cov-detail svg { display: block; max-width: 100%; height: auto; }
+/* a tile's day graph: the hovered moment and the clicked one, over the picture, so nothing on the page moves */
+.cov-chart { position: relative; cursor: pointer; }
+.cov-chart > [hidden] { display: none; }
+.cov-line { position: absolute; border-left: 2px dotted var(--ink); margin-left: -1px; pointer-events: none; }
+.cov-line.pin { border-color: var(--accent); }
+.cov-at { position: absolute; top: -4px; padding: 1px 8px; border-radius: 999px; background: var(--surface); border: 1px solid var(--edge);
+  color: var(--ink); font-size: var(--fs-small); font-variant-numeric: tabular-nums; white-space: nowrap; pointer-events: none; }
+.cov-sky { position: absolute; font: inherit; font-size: var(--fs-small); font-weight: 600; white-space: nowrap; color: var(--accent-ink);
+  background: var(--surface); border: 1px solid var(--accent); border-radius: 999px; min-height: 40px; padding: 6px 16px; cursor: pointer; box-shadow: var(--raised-sm); }
+.cov-sky:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.st-key-cov_ask { position: absolute; width: 0; height: 0; overflow: hidden; }   /* the frame that hands the moment on: no room */
 @media (max-width: 640px) {   /* best, average and worst one under another, a hairline between, as the maps stack */
   .cov-nums { grid-template-columns: 1fr; gap: 10px; }
   .cov-nums > div + div { border-left: none; padding-left: 0; border-top: 1px solid var(--edge); padding-top: 10px; }

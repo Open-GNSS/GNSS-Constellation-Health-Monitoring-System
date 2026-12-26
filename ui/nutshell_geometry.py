@@ -8,7 +8,7 @@ import base64
 import io
 import json
 import math
-from functools import lru_cache
+from functools import lru_cache, partial
 import re
 from datetime import date, datetime, timedelta, timezone
 from html import escape
@@ -19,8 +19,9 @@ import streamlit.components.v1 as components
 
 from data import last_good
 from ui import geometry_settings as gs
-from ui import glossary, nutshell, palette, tooltip
+from ui import glossary, nutshell, palette, shell, tooltip
 from ui import nutshell_settings as ns
+from ui.components.sky_pick import sky_pick
 from ui.coverage_data import day_file, drawn_centres, fine_file, km_between
 from ui.figures import coast_tiles
 from ui.figures.geometry import latlon_words, metre_steps
@@ -458,7 +459,7 @@ def map_html(name, doc, alone, label, colour_by, *, now_min="", carry=True, fine
         if fine and not city:   # its centre: the page script finds the drawn square under the pointer inside it
             attrs["data-ll"] = f"{la:g},{lo:g}"
         if carry:
-            attrs.update({"data-name": name_i, "data-near": "" if city else nearest_place(name, la, lo), "data-p": encode_day(alone["values"][i], alone["per_unit"]),
+            attrs.update({"data-name": name_i, "data-near": "" if city else nearest_place(name, la, lo), "data-at": f"{la:g},{lo:g}", "data-p": encode_day(alone["values"][i], alone["per_unit"]),
                           "data-s": encode_seen(alone["seen"][i]),
                           # as stored (4 places): printed to 2 in the detail, its band judged on this value
                           "data-b": "" if best is None else f"{best:g}", "data-w": "" if worst is None else f"{worst:g}",
@@ -473,7 +474,7 @@ def map_html(name, doc, alone, label, colour_by, *, now_min="", carry=True, fine
     words = {"measure": m["name"], "unit": m["unit"], "places": m["places"], "step": m["step"],
              "captions": {**{k: v.format(**said()) for k, v in ns.GEO_PAIR_CAPTIONS.items()},
                           "mean": ns.GEO_MEAN_CAPTION.format(**said())},
-             "short": ns.GEO_HOVER_WORDS,
+             "short": ns.GEO_HOVER_WORDS, "sky": ns.GEO_SKY_BUTTON,
              "bands": [[high if high != float("inf") else 1e9, word, status] for word, _, high, status in bands()],
              "chart": chart_edges(),
              **({"foot": ns.GEO_FINE_FOOT.format(deg=f"{step:g}")} if fine else {})}
@@ -664,15 +665,15 @@ def _method_table(doc, name):
 
 _COV_SCRIPT = r"""<script>
 const page = window.parent.document;
-if (!page.getElementById("cov-detail-8")) {
-  const script = page.createElement("script"); script.id = "cov-detail-8";
+if (!page.getElementById("cov-detail-9")) {
+  const script = page.createElement("script"); script.id = "cov-detail-9";
   script.textContent = `(function () {
   // The coverage card (ui/nutshell_geometry.py): hovering a tile outlines it on both maps; a click turns the card's face
   // to that tile's day, drawn in the space the maps take (so the card keeps its size), and Back turns it back.
   const doc = document;
   // Each map carries the measure it shows (data-words): its name, unit, decimals, the step its day lines are packed in,
   // the captions, and its bands as [upper edge, word, status] (ui/nutshell_geometry.py map_html).
-  const BACK = "__BACK__", NO_DATA = "__NO_DATA__";
+  const BACK = "__BACK__", NO_DATA = "__NO_DATA__", CHART_LINE = "__CHART_LINE__";
   const wordsOf = (map) => JSON.parse(map.dataset.words);
   const band = (W, v) => W.bands.find((b) => v < b[0]) || W.bands[W.bands.length - 1];
   const tone = (s) => (["ok", "warn", "bad"].includes(s) ? s : "idle");   // only a status the stylesheet knows
@@ -782,7 +783,29 @@ if (!page.getElementById("cov-detail-8")) {
     if (nowMin !== null) { const nx = x(nowMin / win);
       g += '<line x1="' + nx + '" x2="' + nx + '" y1="' + (T - 4) + '" y2="' + base + '" stroke="var(--accent)" stroke-width="2"/>';
       g += '<text x="' + nx + '" y="' + (T - 6) + '" fill="var(--accent-ink)" font-size="12" font-weight="600" text-anchor="' + (nx > wide - 70 ? "end" : nx < 70 ? "start" : "middle") + '">now ' + hhmm(start, nowMin) + " UTC</text>"; }
-    return g + "</svg>";
+    // over the picture, placed by moment(): the hovered moment's line and time, the clicked one's line and its button
+    return {html: '<div class="cov-chart">' + g + '</svg><i class="cov-line" hidden></i><i class="cov-line pin" hidden></i>' +
+        '<div class="cov-at" aria-hidden="true" hidden></div><button type="button" class="cov-sky" hidden></button></div>',
+      plot: {W, L, R, T, wide, top, n, win, start, values, seen, base, foot: T + lineH, at: d.at}};
+  }
+  // the moment under the pointer: x px across a graph wide px wide with L and R px beside its day of n moments
+  function momentAt(x, L, R, wide, n) { return Math.min(n - 1, Math.max(0, Math.round((x - L) / (wide - L - R) * n))); }
+  function moment(chart, e, pin) {   // hover: a line and its time; a click also keeps the line and brings up the button
+    const p = chart.plot, box = chart.getBoundingClientRect(), k = box.width / p.wide;
+    const i = momentAt((e.clientX - box.left) / k, p.L, p.R, p.wide, p.n), x = (p.L + (p.wide - p.L - p.R) * i / p.n) * k;
+    const time = hhmm(p.start, i * p.win), v = p.values[i];
+    const [line, pinned, label, sky] = [".cov-line:not(.pin)", ".cov-line.pin", ".cov-at", ".cov-sky"].map((s) => chart.querySelector(s));
+    const across = (el) => { el.style.left = Math.max(0, Math.min(box.width - el.offsetWidth, x - el.offsetWidth / 2)) + "px"; };
+    for (const l of pin ? [line, pinned] : [line]) { l.hidden = false;
+      Object.assign(l.style, {left: x + "px", top: p.T * k + "px", height: (p.base - p.T) * k + "px"}); }
+    label.innerHTML = "<b>" + time + " UTC</b> " + (v === null ? "no position" : esc(v.toFixed(p.W.places) + p.W.unit)) + " · " + p.seen[i] + " in view";
+    label.hidden = false; across(label);
+    if (!pin) return;
+    const [lat, lon] = p.at.split(",").map(Number);
+    sky.dataset.go = JSON.stringify({lat, lon, at: new Date(p.start.getTime() + i * p.win * 60000).toISOString()});
+    sky.textContent = p.W.sky.replace("{time}", time); sky.hidden = false; across(sky);
+    // clear of the day's line at that moment: under the time when the line is low there, else at the graph's foot
+    sky.style.top = (v !== null && v < p.top / 2 ? p.T * k + 8 : p.foot * k - sky.offsetHeight - 6) + "px";
   }
   function why(d, win, start) {   // the reason a number is missing, from the tile's own windows
     const n = d.s.length, gaps = [];
@@ -806,8 +829,9 @@ if (!page.getElementById("cov-detail-8")) {
       (d.x ? '<p class="nut-line">' + esc(d.x) + "</p>" : "") + (name && W.foot ? '<p class="nut-line">' + esc(W.foot) + "</p>" : "");
     box.hidden = false; panel.classList.add("open");
     const wide = Math.max(280, box.clientWidth), tall = Math.max(200, maps.offsetHeight - box.offsetHeight - 12);
-    box.insertAdjacentHTML("beforeend", chart(d, map, wide, tall) +
-      '<p class="nut-line">Satellites in view under the line, by moment; under 4, no position.</p>');
+    const drawn = chart(d, map, wide, tall);
+    box.insertAdjacentHTML("beforeend", drawn.html + '<p class="nut-line">' + CHART_LINE + "</p>");
+    box.querySelector(".cov-chart").plot = drawn.plot;
     box.querySelector(".cov-back").focus({preventScroll: true});
   }
   function shut(panel) {
@@ -816,12 +840,17 @@ if (!page.getElementById("cov-detail-8")) {
   }
   doc.addEventListener("pointerover", (e) => { const t = e.target.closest && e.target.closest(".cov-tile");
     if (t && finer(t)) aim(t, e); else if (t) { outline(t, true); float(t); } });
-  doc.addEventListener("pointermove", (e) => { const t = e.target.closest && e.target.closest(".cov-tile"); if (t && finer(t)) aim(t, e); });
-  doc.addEventListener("pointerout", (e) => { const t = e.target.closest && e.target.closest(".cov-tile");
+  const chartOf = (e) => e.target.closest && !e.target.closest(".cov-sky") && e.target.closest(".cov-chart");
+  doc.addEventListener("pointermove", (e) => { const t = e.target.closest && e.target.closest(".cov-tile"); if (t && finer(t)) aim(t, e);
+    const c = e.pointerType !== "touch" && chartOf(e); if (c) moment(c, e, false); });
+  doc.addEventListener("pointerout", (e) => { const c = chartOf(e);   // off the graph, or onto its button
+    if (c && chartOf({target: e.relatedTarget || doc}) !== c) for (const s of [".cov-line:not(.pin)", ".cov-at"]) c.querySelector(s).hidden = true;
+    const t = e.target.closest && e.target.closest(".cov-tile");
     if (t) { outline(t, false); const map = t.closest(".cov-map"); if (map) sink(map);
       for (const box of (t.closest(".cov-panel") || doc).querySelectorAll(".cov-sub")) box.hidden = true; } });
   doc.addEventListener("click", (e) => {
     const back = e.target.closest && e.target.closest(".cov-back"); if (back) { shut(back.closest(".cov-panel")); return; }
+    const c = chartOf(e); if (c) { moment(c, e, true); return; }
     const t = e.target.closest && e.target.closest(".cov-tile"); if (t) open(t, finer(t) ? t.dataset.small : "");
   });
   doc.addEventListener("keydown", (e) => { if (e.key === "Escape") for (const p of doc.querySelectorAll(".cov-panel.open")) shut(p); });
@@ -831,7 +860,10 @@ if (!page.getElementById("cov-detail-8")) {
 </script>"""
 
 
-def install():
-    """Install the coverage card's page script once per Overview page (each map carries its measure's words)."""
-    components.html(_COV_SCRIPT.replace("__BACK__", escape(ns.GEO_BACK)).replace("__NO_DATA__", escape(ns.GEO_NO_DATA)),
+def install(name):
+    """Install the coverage card's page script once per Overview page (each map carries its measure's words), and the
+    frame that takes the moment clicked on a tile's graph to the sky of constellation `name` (ui/shell.py open_sky)."""
+    sky_pick(partial(shell.open_sky, name))
+    components.html(_COV_SCRIPT.replace("__BACK__", escape(ns.GEO_BACK)).replace("__NO_DATA__", escape(ns.GEO_NO_DATA))
+                    .replace("__CHART_LINE__", escape(ns.GEO_CHART_LINE)),
                     height=0)

@@ -582,3 +582,50 @@ def test_the_card_needs_no_assumed_range_error_and_never_says_pdop_times_5_m(mon
         assert not re.search(r"× \d|(?<![\d.])5 m\b", unescape(method))   # "every 15 min" is fine
     lead, items, note, _, _ = ns.TIPS["pdop"]
     assert not any(word.split()[-1] == "m" for _, word in items) and not re.search(r"× \d", note)
+
+
+def _page_script():
+    return ng._COV_SCRIPT.split("script.textContent = `", 1)[1].split("`;\n  page.head", 1)[0]
+
+
+def test_the_page_script_holds_no_backtick_that_would_end_it_early():
+    assert "`" not in _page_script() and "${" not in _page_script()
+
+
+def test_the_graph_s_moment_is_the_nearest_of_the_day_s_and_never_outside_it():
+    import shutil
+    import subprocess
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("node is not installed")
+    function = re.search(r"function momentAt.*\n", _page_script()).group(0)
+    asks = [0, 34, 34 + 954 * 62 / 96, 34 + 954 * 62.4 / 96, 988, 1000]   # 34 px left of the day, 12 px right, 96 moments
+    run = f"{function} console.log(JSON.stringify({json.dumps(asks)}.map((x) => momentAt(x, 34, 12, 1000, 96))))"
+    assert json.loads(subprocess.run([node, "-e", run], capture_output=True, text=True, check=True).stdout) == [0, 0, 62, 62, 95, 95]
+
+
+def test_each_tile_carries_the_point_its_day_is_worked_out_at_and_the_button_s_words():
+    alone = _alone([[150], [160]])
+    html = ng.map_html("NavIC", _doc("2026-12-18", alone), alone, "x", "best")
+    words = json.loads(unescape(re.search(r'data-words="([^"]+)"', html).group(1)))
+    assert 'data-at="20,80"' in html and 'data-at="35,51"' in html   # a tile, and the city outside the area
+    assert words["sky"].replace("{time}", "15:15") == "See the sky at 15:15 UTC"
+
+
+def test_hover_says_the_time_and_only_a_click_brings_the_button():
+    body = _page_script()
+    moment = body.split("function moment(", 1)[1].split("\n  }\n", 1)[0]
+    before, after = moment.split("if (!pin) return;")
+    assert '" UTC</b> "' in before and "sky.hidden = false" not in before and "sky.hidden = false" in after
+    assert "moment(c, e, false)" in body and "moment(c, e, true)" in body
+
+
+@pytest.mark.parametrize("answer", [None, {}, {"lat": 91, "lon": 0, "at": "2026-12-26T15:15:00.000Z"},
+                                    {"lat": "nan", "lon": 0, "at": "2026-12-26T15:15:00.000Z"}, {"lat": 1, "lon": 2, "at": "soon"},
+                                    {"lat": 1, "lon": 2, "at": 5}, {"lat": 1, "lon": 2, "at": "2026-12-20T15:15:00.000Z"}])
+def test_a_moment_from_the_browser_is_checked(answer):
+    from ui.components import sky_pick
+    now = datetime(2026, 12, 26, 8, 0, tzinfo=timezone.utc)
+    assert sky_pick.read(answer, now) is None
+    good = {"lat": 22.5, "lon": 77.5, "at": "2026-12-26T15:15:00.000Z", "n": 1}
+    assert sky_pick.read(good, now) == (22.5, 77.5, datetime(2026, 12, 26, 15, 15, tzinfo=timezone.utc))

@@ -7,7 +7,8 @@ the reader allows it (asked once a session, kept to 0.1° and in the session onl
 else the listed city nearest their time zone's city, else the constellation's default (ui/viewer_place.py). The place
 to compare starts at the listed city where this constellation alone gives the lowest position error now. A place the
 reader picks stands for the rest of the session, and a line under each picker says which of these it is showing.
-Sky and ground follows your place until another is picked there; in view by plane is a band
+Sky and ground follows your place until another is picked there, and shows now until a moment is asked for on
+Overview's coverage graph (ui/shell.py open_sky), named in its heading with a button back to now; in view by plane is a band
 per plane over the day either side of now, each satellite's passes under it. Orbit trends: a card per satellite, full
 width, each opening with one computed line. How to read every picture, and DOP from first principles, is in the help at
 the page's foot (ui/geometry_help.py); words on the page that it defines open a tooltip.
@@ -24,7 +25,9 @@ from skyfield.api import EarthSatellite
 from analysis.raan_analysis import analyze_raan_spacing
 from evidence.registry_tables import judged_by_plane
 from ui import limits, data, next_step, next_step_data, reveal, shell, surfaces, systems, tooltip, viewer_place
-from ui import uere_data
+from ui import coverage_data, uere_data
+from ui import nutshell_settings as ns
+from ui.session_keys import GEOMETRY_JUMP
 from ui import uere_settings as us
 from ui.orbit_age import _day_words
 from ui import geometry_data as gd
@@ -289,9 +292,35 @@ def _clicked(constellation):
     if not points:
         return
     point = points[0]
-    lat, lon = gd.clicked_place(point)
+    _go_to(constellation, *gd.clicked_place(point))
+
+
+def _go_to(constellation, lat, lon):
+    """Show the sky above a point, under its name when it is a place the pickers offer."""
     key_place = next((p for p, at in _choices(constellation).items() if at == (lat, lon)), None)
     _go(constellation, key_place or gf.latlon_words(lat, lon), lat, lon, key_place)
+
+
+def _arrive(jump):
+    """A moment asked for on Overview (ui/shell.py open_sky): Sky and ground opens at its place and time, with the
+    satellites and the elevation mask its graph was worked out with."""
+    name = jump["name"]
+    st.session_state.update({"geo_section": "Sky and ground", "geo_satellites": gs.SATELLITE_CHOICES[0],
+                             "geo_mask": gs.ELEVATION_MASK_DEG, "geo_mask_note": "", f"geo_at_{name}": (jump["when"], jump["lat"], jump["lon"])})
+    _go_to(name, jump["lat"], jump["lon"])
+
+
+def _graph_satellites(constellation, result, satellites, types, choice):
+    """(satellites, types, what to say of them) for a moment asked for on Overview's graph, which counts both BeiDou
+    parts as one constellation: the other part's come in too. Every other constellation's are the page's own."""
+    if constellation not in ns.GEO_BEIDOU or choice != gs.SATELLITE_CHOICES[0]:
+        return satellites, types, []
+    try:
+        other = data.load(next(part for part in ns.GEO_BEIDOU if part != constellation))
+    except ValueError:   # no orbit data for the other part
+        return satellites, types, [gs.ONE_BEIDOU.format(part=constellation)]
+    return (coverage_data.counted_set(constellation, result, other=other)[2],
+            {**gd.orbit_types(other["health"], other["history"]), **types}, [gs.BOTH_BEIDOU])
 
 
 def _place_controls(constellation):
@@ -319,25 +348,35 @@ def _sky_and_ground(constellation, satellites, own, types, now, mask, window, re
     _place_controls(constellation)
     zone = shell.viewer_zone()
     by_plane = judged_by_plane(constellation)
-    _heading(f"The sky above {escape(name)}")
-    here = _with_errors(constellation, gd.dop_rows(satellites, {name: (lat, lon)}, now, mask), now, mask, choice,
-                        list(satellites))[0]
-    surfaces.show(f'<p class="geo-say">{gf.place_line(here)} {gf.latlon_words(lat, lon)}.</p>')
+    asked, *graphed = st.session_state.get(f"geo_at_{constellation}") or (None,)   # a moment asked for on Overview; else now
+    when = asked or now
+    above, above_types, counted = (_graph_satellites(constellation, result, satellites, types, choice) if asked
+                                   else (satellites, types, []))
+    _heading(f"The sky above {escape(name)}" + (f" at {escape(gf.clock_words(asked, zone))}" if asked else ""))
+    here = gd.dop_rows(above, {name: (lat, lon)}, when, mask)[0]
+    if asked:
+        st.button(gs.BACK_TO_NOW, key=f"geo_now_{constellation}", on_click=st.session_state.pop, args=(f"geo_at_{constellation}", None))
+    else:
+        here = _with_errors(constellation, [here], now, mask, choice, list(satellites))[0]
+    at = gf.latlon_words(lat, lon)
+    said = [gf.place_line(here, now=not asked), *([f"{at}."] if name != at else [gs.GRAPH_PLACE] if graphed == [lat, lon] else []),
+            *counted]
+    surfaces.show(f'<p class="geo-say">{" ".join(said)}</p>')
     ground, sky = st.columns([3, 2])
     with ground:
         drawn = {n: satellites[n] for n in own if n in satellites}
-        tracks, now_at = (gd.ground_tracks(drawn, now, gs.TRACK_WINDOWS[1], hours=gs.TAIL_HOURS) if by_plane
-                          else gd.ground_tracks(drawn, now, window))
+        tracks, now_at = (gd.ground_tracks(drawn, when, gs.TRACK_WINDOWS[1], hours=gs.TAIL_HOURS) if by_plane
+                          else gd.ground_tracks(drawn, when, window))
         marked = [(gs.city_short(place), by_name[place]["lat"], by_name[place]["lon"]) for place in (you, vs)]
         figure = gf.ground_map(tracks, now_at, types, {} if by_plane else gs.PLACES[constellation], (name, lat, lon),
-                               marked, labels=len(tracks) <= gs.LABEL_MAX)
+                               marked, labels=len(tracks) <= gs.LABEL_MAX, over="Then over" if asked else "Now over")
         card = "geo_gmap_" + re.sub(r"\W", "_", constellation)   # the map's card, as tall as its degrees make it
         with st.container(key=card):
             surfaces.show(gf.ground_map_key(list(tracks), types, places=not by_plane) + gf.map_shape_style(figure, card))
             st.plotly_chart(figure, key=f"geo_map_{constellation}", on_select=lambda: _clicked(constellation),
                             selection_mode="points", **MAP_CHART)
     with sky:
-        sky_view(gd.sky_frames(satellites, lat, lon, now, mask), gd.sky_paths(satellites, lat, lon, now), types, mask, zone)
+        sky_view(gd.sky_frames(above, lat, lon, when, mask), gd.sky_paths(above, lat, lon, when), above_types, mask, zone)
     rows = gd.view_windows(satellites, lat, lon, now, mask, hours=gs.SHARE_HOURS, before_hours=gs.SHARE_HOURS)
 
     def in_view():   # the section's body: the bands per plane first, each satellite's passes under them, one time axis
@@ -457,6 +496,8 @@ if not chosen:
     surfaces.show('<p class="small">Pick satellites on the Overview to compare.</p>')
     raise shell.PageEnd
 
+if jump := st.session_state.pop(GEOMETRY_JUMP, None):
+    _arrive(jump)
 section = shell.segment("geo_section", gs.SECTIONS, label="Section")
 now = datetime.now(timezone.utc).replace(second=0, microsecond=0)
 reading = almanac_snapshot.read_for_page()

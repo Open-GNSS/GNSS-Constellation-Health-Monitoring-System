@@ -111,9 +111,9 @@ def test_a_planes_sources_name_each_design_life_and_never_a_file_path():
     assert "latest_gnss.json" not in detail and "orbit-data/" not in detail and "registry/" not in detail
 
 
-def test_why_is_a_numbered_list_with_the_number_beside_the_words():
+def test_why_is_a_list_with_plain_dots_not_numbers():
     detail = _plane_detail(almanac_risk.card_html("BeiDou-3 MEO", _reading(build_snapshot())), "Plane B")
-    assert "<ol" in detail and "<li>" in detail
+    assert '<ul class="risk-why"><li>' in detail and "<ol" not in detail
 
 
 def test_regional_planes_are_named_as_the_page_groups_them():

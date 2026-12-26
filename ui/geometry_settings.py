@@ -95,6 +95,7 @@ ELEVATION_MASK_RANGE = (0, 30)
 
 TREND_HOURS = 24          # position quality over the last day, as app.py's DOP trends
 TREND_STEP_MINUTES = 15
+MOMENT_DAYS = 3           # how far from now a moment asked for on Overview's graph may be: the daily files kept
 SKY_HOURS = 24            # the sky view runs over the next day...
 SKY_STEP_MINUTES = 10     # ...ten minutes a step, so playing it moves smoothly...
 SKY_FRAME_MS = 100        # ...and a day plays in about 15 seconds
@@ -326,6 +327,12 @@ SKY_GROUND_KEY = [
 TAIL_HOURS = 2      # a medium-orbit satellite's track on the ground map: the last two hours, so the map stays readable
 LABEL_MAX = 10      # with more satellites than this, names show on hover only, so labels do not overlap
 # The ground map's key, after the orbit types or planes: what the other three marks are.
+# The sky at a moment asked for on Overview's coverage graph: the way back, which point of
+# the square it is (the graph's figures are worked out there), and what BeiDou's sky then counts.
+BACK_TO_NOW = "Back to now"
+GRAPH_PLACE = "This is the middle of the square on the graph."
+BOTH_BEIDOU = "Both parts of BeiDou are counted, as on the graph."
+ONE_BEIDOU = "Only {part} is counted; the graph counts both parts of BeiDou."
 MAP_KEY = {"chosen": "the place whose sky is shown", "marked": "your place and the place compared", "places": "key place"}
 SHARE_HOURS = 24    # in view by plane: the day before now and the day after...
 SHARE_STEP_MINUTES = 10   # ...ten minutes a step
