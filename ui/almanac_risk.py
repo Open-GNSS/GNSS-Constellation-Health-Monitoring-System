@@ -164,8 +164,8 @@ def _where_rows(snapshot, card):
 
 def _detail(title, card, snapshot, *, up_the_chain, scored=None):
     findings = card.get("findings") or []
-    why = [calm.row("", '<ol class="risk-why">' + "".join(f"<li>{escape(finding['says'])}</li>" for finding in findings)
-                    + "</ol>", value_html=True)] if findings else []
+    why = [calm.row("", '<ul class="risk-why">' + "".join(f"<li>{escape(finding['says'])}</li>" for finding in findings)
+                    + "</ul>", value_html=True)] if findings else []
     seen = set()
     how = []
     for finding in findings:

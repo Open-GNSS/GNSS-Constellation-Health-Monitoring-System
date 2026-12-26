@@ -188,6 +188,9 @@ GEO_MAP_LABEL = "Map of {area}, each tile coloured by its {which} {measure} from
 GEO_NEAREST = "nearest named place: {place}, {km:,.0f} km away"
 GEO_NO_DATA = "no data"
 GEO_BACK = "Back to the maps"
+# A tile's day graph: the button a click on it brings up, for the sky at that moment (ui/components/sky_pick.py).
+GEO_SKY_BUTTON = "See the sky at {time} UTC"
+GEO_CHART_LINE = "Satellites in view under the line; under 4, no position. Click or tap the graph for the sky at that time."
 # BeiDou's two parts are one constellation to a receiver; both cards read the same coverage file.
 GEO_BEIDOU = ("BeiDou-3 MEO", "BeiDou-3")
 GEO_BEIDOU_NAME = "BeiDou"

@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Sky at a moment</title></head>
+<body>
+<script>
+// Tells Streamlit which moment of a tile's day graph the reader asked to see the sky at: a click on the graph's button
+// (.cov-sky, ui/nutshell_geometry.py), which carries {lat, lon, at}. Draws nothing (height 0). No network, no storage.
+// Talks to Streamlit by its component messages: componentReady, setFrameHeight, setComponentValue.
+(() => {
+  "use strict";
+  const page = parent.document;
+  const send = (type, data) => parent.postMessage(Object.assign({ isStreamlitMessage: true, type }, data), "*");
+  const picked = e => {
+    const button = e.target.closest && e.target.closest(".cov-sky");
+    if (button) send("streamlit:setComponentValue", { value: { ...JSON.parse(button.dataset.go), n: Date.now() }, dataType: "json" });
+  };
+  page.addEventListener("click", picked);
+  window.addEventListener("pagehide", () => page.removeEventListener("click", picked));
+  send("streamlit:componentReady", { apiVersion: 1 });
+  send("streamlit:setFrameHeight", { height: 0 });
+})();
+</script>
+</body>
+</html>

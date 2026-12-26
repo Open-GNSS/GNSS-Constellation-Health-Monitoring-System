@@ -1078,6 +1078,68 @@ def test_a_typed_place_moves_the_sky_there_and_a_bad_one_says_why():
     assert _heads(wrong)[0] == '<div class="geo-head">The sky above Hyderabad, India</div>'
 
 
+def _asked(scope, when, lat=22.5, lon=77.5, **session):
+    """Geometry opened by the button on Overview's graph (ui/shell.py open_sky)."""
+    def setup(at):
+        at.session_state["scope"] = scope
+        for key, value in session.items():
+            at.session_state[key] = value
+        at.session_state["geometry_jump"] = {"name": scope, "lat": lat, "lon": lon, "when": when}
+        _on("Geometry")(at)
+    return setup
+
+
+def _sky_page(at):
+    """What the sky's own page was given: its steps, in the frame's html."""
+    page = next(e.proto.srcdoc for e in at.get("iframe") if 'id="sky"' in e.proto.srcdoc)
+    return json.loads(re.search(r"const DATA = (.*);\n", page).group(1))
+
+
+def test_a_moment_asked_for_on_overview_shows_that_sky_there_and_then_and_a_way_back_to_now():
+    when = (datetime.now(timezone.utc) + timedelta(hours=5)).replace(minute=15, second=0, microsecond=0)
+    at = run(_asked("NavIC", when, geo_mask=30))
+
+    said = gf.clock_words(when, timezone.utc)
+    head = re.sub(r"<sup>..</sup>", "", _heads(at)[0])   # 26th Dec (ui/dates.py)
+    assert head == f'<div class="geo-head">The sky above 22.50° N, 77.50° E at {said}</div>'
+    assert at.session_state["geo_section"] == "Sky and ground" and at.session_state["geo_mask"] == gs.ELEVATION_MASK_DEG
+    sky = _sky_page(at)
+    assert sky["steps"][0]["when"] == said
+    line = next(body for body in htmls(at) if body.startswith('<p class="geo-say">'))
+    assert f": {sky['steps'][0]['seen']} in view, PDOP " in line and "now" not in line and gs.GRAPH_PLACE in line
+    assert line.count("22.50° N") == 1   # the place is said once
+
+    at.switch_page("views/geometry.py")
+    at.button(key="geo_now_NavIC").click().run()
+    assert _heads(at)[0] == '<div class="geo-head">The sky above 22.50° N, 77.50° E</div>'
+    assert not [b for b in at.button if b.key == "geo_now_NavIC"]
+
+
+def test_the_sky_asked_for_has_the_pdop_the_graph_s_job_works_out_for_the_same_place_and_moment():
+    from ui import coverage_data, data
+    when = datetime.now(timezone.utc).replace(minute=15, second=0, microsecond=0)
+    at = run(_asked("NavIC", when))
+    _, _, satellites = coverage_data.counted_set("NavIC", data.load("NavIC"))
+    pdop, seen = coverage_data.day_grid(satellites, [22.5], [77.5], [when], gs.ELEVATION_MASK_DEG)
+    line = next(body for body in htmls(at) if body.startswith('<p class="geo-say">'))
+    assert f": {seen[0, 0]} in view, PDOP {pdop[0, 0]:.2f} (" in line
+
+
+def test_the_sky_asked_for_says_so_when_beidou_s_other_part_has_no_orbit_data():
+    at = run(_asked("BeiDou-3", datetime.now(timezone.utc)))   # the test data has no BeiDou-3 MEO
+    line = next(body for body in htmls(at) if body.startswith('<p class="geo-say">'))
+    assert "Only BeiDou-3 is counted; the graph counts both parts of BeiDou." in line
+
+
+def test_the_button_on_overview_s_graph_opens_geometry(monkeypatch):
+    when = datetime(2026, 12, 26, 15, 15, tzinfo=timezone.utc)
+    state = {"scope": "NavIC", "compare": True, "page": "Overview"}
+    monkeypatch.setattr(shell.st, "session_state", state)
+    shell.open_sky("NavIC", 22.5, 77.5, when)
+    assert state["page"] == "Geometry" and not state["compare"]
+    assert state["geometry_jump"] == {"name": "NavIC", "lat": 22.5, "lon": 77.5, "when": when}
+
+
 def test_coming_back_to_the_section_the_inputs_show_the_place_still_chosen():
     def setup(at):   # as after another section: the place is kept, the inputs' own state is gone
         _sky_and_ground(at)

@@ -25,6 +25,7 @@ from evidence.registry_tables import judged_by_plane
 from ui import changes, contact, data, marks, palette, surfaces, systems, theme, threshold_settings, time_range, tooltip
 from ui.age_rule import orbit_age_status
 from ui.components.clock import clock_frame
+from ui.session_keys import GEOMETRY_JUMP
 
 # Pages with their own filters: the bar shows no constellation, window or thresholds there.
 HOME = "Home"   # every system side by side: where a first-time reader starts
@@ -396,6 +397,12 @@ def _go_home():
 def open_system(name):
     """A button's on_click: go to the Overview of `name`, a system's part as ui.data.SATELLITES names it."""
     st.session_state.update({"scope": name, "compare": False, "page": "Overview"})
+
+
+def open_sky(name, lat, lon, when):
+    """Go to the sky of `name` above one place at one moment (UTC): Geometry's Sky and ground (views/geometry.py)."""
+    open_system(name)
+    st.session_state.update({"page": "Geometry", GEOMETRY_JUMP: {"name": name, "lat": lat, "lon": lon, "when": when}})
 
 
 # The constellation in the address of its pages: a link opens it, and a page left open while the dashboard is updated
