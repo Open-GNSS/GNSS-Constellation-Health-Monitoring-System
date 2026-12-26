@@ -251,6 +251,9 @@ def test_station_keeping_under_compare_reads_the_same_picks():
     lines = [b for body in htmls(at) for b in body.split('<div class="rh">')[1:]]
 
     assert len(lines) == 2
+    ahead = next(body for body in htmls(at) if '<span class="ch-n">3</span>' in body)   # speaks for the picked ones only
+    assert not re.search(r"(No|Every) (NavIC|QZSS) satellite", ahead), ahead
+    assert "picked" in ahead
 
 
 def test_the_gear_thresholds_reach_params():

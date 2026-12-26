@@ -270,7 +270,6 @@ SCORE_READS_NEW = " No pattern yet: {names}, parked lately; the score still read
 # ---- chapter 3: what is expected next, and what it costs --------------------------------------------------------------
 AHEAD_LINE = ("Each satellite's next east-west manoeuvre is dated twice from its drift today: when its own cycle "
               "expects it, and the latest date that still keeps it inside its longitude deadband.")
-PICKED = "{n} of its {of} satellites, those picked"   # Compare: what a bar or an outlook covers
 AHEAD_NONE = "{names}: no next manoeuvre can be dated from these orbit records yet"
 FUEL_LEAST = "{name} has the least station-keeping propellant left by this estimate: {years}"
 FUEL_PLENTY = "Every satellite with an estimate has more than {years} years of station-keeping propellant left by this estimate"

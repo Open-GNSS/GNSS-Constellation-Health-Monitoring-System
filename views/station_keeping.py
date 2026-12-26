@@ -279,7 +279,8 @@ reveal.section("burns_per_satellite", W.SCORE_TABLE,
 titles = []
 for name in results:
     looked = [f for n, f in ahead.get(name, {}).get("forecasts", {}).items() if n in satellites] if now is not None else []
-    titles.append("; ".join(filter(None, [nutshell_station.slot_title(name, looked, now), nutshell_station.confirm_near(looked, now)]))
+    whose = f"picked {name}" if chosen[name] else name   # under Compare it speaks for the picked satellites only
+    titles.append("; ".join(filter(None, [nutshell_station.slot_title(whose, looked, now), nutshell_station.confirm_near(looked, now)]))
                   if nutshell_station.rows(looked, now) else W.AHEAD_NONE.format(names=name))
 surfaces.show(story.chapter(W.AHEAD, "; ".join(titles), of=own_chapters))
 for name, result in results.items():   # what should happen next, drawn once for each constellation shown
