@@ -113,7 +113,8 @@ satellites set aside and says "Operating status not read". The hand-typed list i
 (`config.INACTIVE_SATELLITES` stays for the team's earlier app, `app.py`).
 
 **The dashboard** reads only the snapshot (`ui/almanac_status.py`): a satellite counts as healthy only when its
-operating status is in service; "x of y" has one denominator everywhere (Home's cards and bar, Overview's header and
+operating status is in service, its health today is 80 or more and it is in place (that it may leave service within
+12 months lowers its score, never this count); "x of y" has one denominator everywhere (Home's cards and bar, Overview's header and
 funnel): every satellite in service, not usable or with no data, how many are silent and how many have no data said
 beside it (testing, spare and retired are outside it); the count
 says how old the status is ("Operating status as of 06:41 UTC", or "Operating status not refreshed; as of …"); each

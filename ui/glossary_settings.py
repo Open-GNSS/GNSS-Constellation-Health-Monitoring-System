@@ -6,7 +6,6 @@ Each entry: "term"; "az", what it is filed under when that is not the term itsel
 of what the definition was checked against on 25 Dec 2026, or our own rule; "pages", the pages that use it, by title
 (ui/shell.py PAGES); "picture", a key into ui/glossary.py pictures(), or none.
 """
-from ui.overview_settings import RISK_CHANCE_SAYS
 from ui.limits import SLOT_ALLOWED, SLOT_ALLOWED_TILTED
 from ui import risk_rules_settings as rules
 
@@ -58,8 +57,7 @@ TERMS = {
                   "https://ntrs.nasa.gov/api/citations/20080012717/downloads/20080012717.pdf"), _sps("table 3.2-3, note 1")],
         pages=["Station-keeping"]),
     "chance": _entry(
-        "Chance (that a satellite stops)", "Our setting for how likely a satellite is to stop working, from how much of its design "
-        "life it has used.", f"It is {RISK_CHANCE_SAYS}.", sources=[_RULES], pages=["Home", "Overview"]),
+        rules.CHANCE_NAME, _cap(rules.CHANCE_MEANS) + ".", f"It is {rules.CHANCE_FROM}.", unit="%", sources=[_RULES], pages=["Home", "Overview"]),
     "deadband": _entry(
         "Longitude deadband", "The range of longitude either side of its slot that a satellite must stay inside.",
         f"This dashboard allows ±{SLOT_ALLOWED['GEO']:g}° for a geostationary satellite and ±{SLOT_ALLOWED_TILTED:g}° for an "
@@ -81,7 +79,7 @@ TERMS = {
         pages=["Home", "Overview"]),
     "dependability": _entry(
         "Dependability", _cap(rules.DEPENDABILITY_SAYS.format(what="a satellite's health")) + f": {_RULE['Dependability']}.",
-        "Chance and loss have their own entries here.", unit="%", sources=[_RULES], pages=["Home", "Overview"]),
+        "Probability of leaving service and loss have their own entries here.", unit="%", sources=[_RULES], pages=["Home", "Overview"]),
     "dop": _entry(
         "Dilution of precision", "How much the satellites' places in the sky multiply the range error into an error in "
         "position or time.", "Lower is better. PDOP is for position, HDOP its horizontal part, VDOP its vertical part, TDOP "

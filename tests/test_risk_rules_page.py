@@ -3,8 +3,14 @@ import ast
 import re
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
+from datetime import date
+
+import pytest
 
 from almanac import settings
+from analysis import stop_chance
+from evidence.registry_settings import REGISTRY_STOPS_FILE
+from evidence.registry_tables import read_table
 from ui import almanac_risk, risk_rules, satellite_score
 from ui.overview_settings import RISK_ENGINE_SOURCE
 from tests.test_almanac_risk_card import _reading, build_snapshot
@@ -43,8 +49,26 @@ def test_the_chain_comes_first_and_the_words_in_their_order():
 
 def test_the_score_rule_works_today_s_navic_example():
     html = _page()
-    assert "100 × (1 − chance × loss)" in html
-    assert "IRNSS-1B" in html and "0.3" in html and "= 70.0" in html
+    assert "100 × (1 − probability of leaving service × loss)" in html
+    said = re.search(r"IRNSS-1B \(NavIC\) has used (\d+)% .*?within 12 months is ([\d.]+);.*?= ([\d.]+)\.", html)
+    assert said and int(said[1]) > 100 and float(said[3]) == pytest.approx(100 * (1 - float(said[2])), abs=0.06)   # its loss is 1
+
+
+def test_every_constellation_s_record_of_stops_is_said_and_linked():
+    html = _page()
+    for name, own in stop_chance.records(date(2026, 12, 17)).items():   # the snapshot's day
+        assert f"{own['stops']} of {own['satellites']} satellites" in html, name
+    assert "registry/stops.csv" in html and "next 12 months" in html
+    assert "BeiDou-2 and BeiDou-3" in html and ">BeiDou-3<" not in html   # its five stops are BeiDou-2 satellites
+    assert "planned retirements included" in html
+    reported = [row for row in read_table(REGISTRY_STOPS_FILE) if row["stopped_on"] == "2025-07-24"]
+    assert len(reported) == 4 and all(row["name"].removeprefix("IRNSS-") in risk_rules.rs.STOPS_UNSURE["NavIC"] for row in reported)
+    assert risk_rules.rs.STOPS_UNSURE["NavIC"] in html
+    past = stop_chance.tested(date(2026, 12, 17))
+    assert f"it expected {past['expected']:.0f} satellites in all" in html and f"{past['left']} did" in html
+
+
+def test_the_example_waits_for_its_loss():
     assert "not published yet" in _page(loss=None)
 
 
@@ -76,11 +100,12 @@ def test_every_risk_rules_link_resolves_to_its_rule_on_the_page():
     assert all(lands(risk_rules.link(rule)) for rule in settings.RISK_FINDING_RULES)
     assert lands(risk_rules.link()) == ""
     assert risk_rules.jump("nonsense") is None and risk_rules.jump(None) is None
-    # a satellite's score cites the rule that set its risk word
+    # a satellite's score cites the rules and the record its chance comes from
     snap = build_snapshot()
     read = satellite_score.readings("NavIC", {"IRNSS-1B": 90.0}, _reading(snap), LOSS)["IRNSS-1B"]
     rules = [href for words, href in read["sources"] if words == RISK_ENGINE_SOURCE[0]]
-    assert rules and lands(rules[0]) == risk_rules.anchor("S4")
+    assert rules and lands(rules[0]) == ""
+    assert any(href.endswith("registry/stops.csv") for _, href in read["sources"])
     # and the Risk card's own link, in each detail
     card = almanac_risk.card_html("NavIC", _reading(snap))
     hrefs = re.findall(r'href="(/library\?[^"]+)"', card)
@@ -104,3 +129,28 @@ def test_no_public_page_says_almanac():
     said = [(p.relative_to(ROOT), s) for p in files for s in _shown_strings(p) if "Almanac" in s]
     assert not said, said
     assert "Almanac" not in _page()
+
+
+def test_a_constellation_with_no_design_life_held_says_no_data(monkeypatch):
+    held = [satellite for satellite in stop_chance._counted() if satellite[0] != "NavIC"]
+    monkeypatch.setattr(stop_chance, "_counted", lambda: held)
+    stop_chance.records.cache_clear(), stop_chance.tested.cache_clear()
+    try:
+        assert risk_rules.rs.STOPS_NONE in risk_rules._stops(None)
+    finally:
+        stop_chance.records.cache_clear(), stop_chance.tested.cache_clear()
+
+
+def test_the_record_says_that_a_satellite_counted_as_gone_may_still_broadcast():
+    """COSMOS 2434 moved to R30 on 10 December and still broadcasts: a reader who hears it must not find the page wrong."""
+    html = risk_rules.html({"snapshot": None}, None)
+    assert "still broadcast" in risk_rules.rs.STOPS_UNSURE["GLONASS"] and risk_rules.rs.STOPS_UNSURE["GLONASS"] in html
+    assert " a 8" not in html and " a 11" not in html   # "a 8.4% probability"
+
+
+def test_the_record_s_rows_say_which_year_what_the_test_knew_and_who_is_left_out():
+    """GPT's and DeepSeek's reviews, 26 and 27 Dec 2026."""
+    html = risk_rules.html({"snapshot": None}, None)
+    assert "in the 12 months around the end of its design life" in html and "a year for one at the end" not in html
+    assert "the design-life figures are those held today" in html and "from only what had happened by then" not in html
+    assert "GSAT0201 and GSAT0202" in html and "never part of the service" not in html   # usable as extras, 2020 to 2021

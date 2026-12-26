@@ -33,7 +33,7 @@ NEW_WORDS = "new, not scored yet"
 
 
 def _under(score, line):
-    return score is not None and score < line
+    return score is not None and round(score, 1) < line
 
 
 def _unjudged(sat):
@@ -48,13 +48,14 @@ def _reason(sat):
     HOW's "In service, not counted healthy" card says each in full. Its operating status is not among them: not
     usable, silent and no data are parts of their own (_bar_buckets)."""
     parts, state, score = sat.get("parts") or {}, sat["state"], sat["score"]
+    health = sat.get("orbit_score", score)   # what works today, not its score: ui/system_summary.py
     by_plane, off = "plane" in parts or "spacing" in parts, state == palette.SLOT_OFF
     rules = [("flagged unhealthy", sat.get("broadcast") == "bad"),
              ("set aside", sat.get("group") == "set aside"),   # retired to a graveyard orbit: in the total, never judged
              (SLOT_CONFIRM, off and bool(sat.get("confirm"))),   # as its own page says it, never "off its slot"
              (SLOT_OFF, off and not by_plane),
              *((why, off and by_plane and applies) for why, applies in meo_overview.off_place(parts)),
-             (f"score under {HEALTHY_FROM:g}", _under(score, HEALTHY_FROM)),
+             (f"health under {HEALTHY_FROM:g}", _under(health, HEALTHY_FROM)),
              (_unjudged(sat)[0], state == palette.SLOT_UNKNOWN),
              ("no score", score is None)]
     return next(((at, words) for at, (words, applies) in enumerate(rules) if applies), (len(rules), "not counted healthy"))

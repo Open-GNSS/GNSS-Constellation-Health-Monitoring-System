@@ -143,4 +143,4 @@ def test_a_silent_satellite_with_a_high_number_counts_healthy_nowhere(monkeypatc
     assert {k: [s["name"] for s in v] for k, v in home._bar_buckets({"Galileo": whole})[0].items() if v} == {
         "ok": ["W"], "silent": ["S"], "no": ["U"]}
     funnel = nutshell_health.funnel(whole, {"set_aside": [], "moving": {}})
-    assert funnel.count("score 95.0: healthy") == 1
+    assert funnel.count("health 95.0: healthy") == 1

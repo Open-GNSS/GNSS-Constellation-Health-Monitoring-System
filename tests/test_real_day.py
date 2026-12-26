@@ -23,8 +23,12 @@ from ui.systems import SYSTEMS
 # GLONASS 82 to 81 (82.4 × 98.7%).
 # 26 Dec, a loss counts the accuracy that goes, not only the positions: GPS 94 to 82, GLONASS 81 to 73, BeiDou-3 88 to 83,
 # Galileo 84 to 80. NavIC and QZSS stay: NavIC's four are each needed for any position, and no QZSS one is ageing.
-SCORES = {"NavIC": (28, 0, 9, 3, 2), "QZSS": (63, 2, 6, 0, 0), "BeiDou-3": (83, 24, 40, 0, 3), "GPS": (82, 19, 32, 0, 0),
-          "GLONASS": (73, 20, 29, 0, 2), "Galileo": (80, 27, 32, 0, 0)}
+# 26 Dec, the chance that a satellite stops comes from its constellation's own record (registry/stops.csv), not from its
+# risk word: GPS 82 to 92, BeiDou-3 83 to 86, GLONASS 73 to 77, Galileo 80 to 82 and NavIC 28 to 29, where 0.1 and 0.3 were
+# too high for the ageing; QZSS 63 to 59, as its younger satellites no longer have a chance of 0. A satellite counts healthy on its
+# health today alone (the founder, 26 Dec), so NavIC's count goes 0 to 2: IRNSS-1B and IRNSS-1I work, and may leave within a year.
+SCORES = {"NavIC": (29, 2, 9, 3, 2), "QZSS": (59, 2, 6, 0, 0), "BeiDou-3": (86, 24, 40, 0, 3), "GPS": (92, 19, 32, 0, 0),
+          "GLONASS": (77, 20, 29, 0, 2), "Galileo": (82, 27, 32, 0, 0)}
 SLOTTED = ("NavIC", "QZSS", "BeiDou-3")   # each satellite holds a longitude slot, so each has a next east-west manoeuvre
 
 

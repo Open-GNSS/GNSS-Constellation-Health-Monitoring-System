@@ -364,3 +364,5 @@ def test_a_satellite_judged_by_plane_is_healthy_on_the_number_its_card_prints():
            "parts": {"plane": 100, "spacing": 100}, "checks": [("plane", 0.0, 0.2, 0.2, 100), ("spacing", 60.0, 61.0, 1.0, 100)]}
     assert meo_overview.state_of(row)[0] == palette.SLOT_IN
     assert meo_overview.healthy(row) and not meo_overview.healthy({**row, "score": 79.94})
+    counts = lambda score: system_summary.in_slot_and_healthy(score, palette.SLOT_IN)   # by longitude slot, the same
+    assert counts(79.96) and not counts(79.94) and not counts(None)

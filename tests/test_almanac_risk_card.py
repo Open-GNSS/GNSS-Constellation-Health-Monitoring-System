@@ -255,15 +255,15 @@ def test_a_raised_satellite_row_says_what_its_risk_does_to_its_score():
     raised = [svn for svn in names if almanac_risk.risk.card(snap, svn)["word"] in ("High risk", "Moderate risk")]
     calm_one = next(svn for svn in names if almanac_risk.risk.card(snap, svn)["word"] == "Low risk")
     covered, lowered, orbit_lower, unread = raised[:4]
-    readings = {names[covered]: {"score": 100.0, "dependability": 100.0, "lost": LOSS_NONE},
-                names[lowered]: {"score": 66.0, "dependability": 70.0, "lost": LOSS_ALL},
-                names[orbit_lower]: {"score": 57.5, "dependability": 94.0, "lost": LOSS_SOME.format(share="20%")},
-                names[unread]: {"score": 88.0, "dependability": None, "lost": ""},
-                names[calm_one]: {"score": 100.0, "dependability": 100.0, "lost": LOSS_NONE}}
+    readings = {names[covered]: {"score": 100.0, "dependability": 100.0, "likely": f"5.0% likely to leave service within 12 months, but {LOSS_NONE}"},
+                names[lowered]: {"score": 66.0, "dependability": 70.0, "likely": f"30.0% likely to leave service within 12 months, and {LOSS_ALL}"},
+                names[orbit_lower]: {"score": 57.5, "dependability": 94.0, "likely": "30.0% likely to leave service within 12 months, and " + LOSS_SOME.format(share="20%")},
+                names[unread]: {"score": 88.0, "dependability": None, "likely": ""},
+                names[calm_one]: {"score": 100.0, "dependability": 100.0, "likely": f"5.0% likely to leave service within 12 months, but {LOSS_NONE}"}}
     rows = _rows(almanac_risk.card_html("Galileo", _reading(snap), readings))
-    assert rows[prn[covered]].endswith("Losing it changes nothing: others cover, so its dependability is 100.0% and its score 100.0.")
-    assert rows[prn[lowered]].endswith("No other satellite can cover for it, so its dependability is 70.0% and its score 66.0.")
-    assert rows[prn[orbit_lower]].endswith("Without it a position is 20% less accurate on average, so its dependability is 94.0% and its score 57.5.")
+    assert rows[prn[covered]].endswith("It is 5.0% likely to leave service within 12 months, but losing it changes nothing: others cover, so its dependability is 100.0% and its score 100.0.")
+    assert rows[prn[lowered]].endswith("It is 30.0% likely to leave service within 12 months, and no other satellite can cover for it, so its dependability is 70.0% and its score 66.0.")
+    assert rows[prn[orbit_lower]].endswith("It is 30.0% likely to leave service within 12 months, and without it a position is 20% less accurate on average, so its dependability is 94.0% and its score 57.5.")
     assert "its score" not in rows[prn[unread]] and "its score" not in rows[prn[calm_one]]
     assert "its score" not in almanac_risk.card_html("Galileo", _reading(snap))   # no readings, no clause
 
@@ -275,7 +275,7 @@ def test_a_high_risk_satellite_with_no_score_gets_no_score_clause():
     names = {svn: name for name, svn in almanac_status.svns("Galileo", snap).items()}
     prn = {row["svn"]: row.get("prn") or row["svn"] for row in snap["satellites"]}
     high = next(svn for svn in names if almanac_risk.risk.card(snap, svn)["word"] == "High risk")
-    readings = {names[high]: {"score": None, "health": None, "dependability": 99.9, "lost": LOSS_SOME.format(share="0.5%")}}
+    readings = {names[high]: {"score": None, "health": None, "dependability": 99.9, "likely": "30.0% likely to leave service within 12 months, and " + LOSS_SOME.format(share="0.5%")}}
     row = _rows(almanac_risk.card_html("Galileo", _reading(snap), readings))[prn[high]]
     assert row.startswith("High risk.") and "its score" not in row
 

@@ -40,7 +40,7 @@ CAVEATS = {}
 # An opened card's heat map (views/home.py _heat): a row per check, a square per satellite in name order, and the
 # words its tooltip says for each answer. {satellite key: (row words, {True: passes, False: fails, None: not judged})}.
 HEAT_ROWS = {
-    "orbit": ("orbit kept", {True: "orbit as designed", False: "scores below 80 of 100 for its orbit", None: "orbit not judged"}),
+    "orbit": ("orbit kept", {True: "orbit as designed", False: "part of its orbit scores below 80 of 100", None: "orbit not judged"}),
     "station": ("station held", {True: "holds its station: in its longitude deadband, or in step in its plane",
                                  False: "off the slot in our table by more than its longitude deadband, or out of step in its plane",
                                  None: "station not judged"}),
@@ -111,8 +111,9 @@ HOW = [
         ("Score", [("Means", SCORE_WHY),
                    ("Health", "the four key health attributes, each its share of satellites that pass times its weight, "
                               "then the whole times the share of its satellites in use"),
-                   ("Dependability", "that of every satellite in use, multiplied together: 100% less its chance of "
-                                     "stopping, from its age, times the position accuracy that would go with it. One with no data "
+                   ("Dependability", "that of every satellite in use, multiplied together: 100% less its probability of "
+                                     "leaving service within 12 months, from its age and how often its constellation's "
+                                     "satellites have left service, times the position accuracy that would go with it. One with no data "
                                      "for it is left out and counted"),
                    ("A satellite's", "its orbit score today is its health, times its own dependability"),
                    ("The ring", "the constellation's satellites, coloured by state")], "gauge"),
@@ -126,9 +127,10 @@ HOW = [
                      ("Global", "8 to 12 satellites in view: a receiver can leave out one bad clock")], "weights"),
         "The states round the score",
         ("In service, healthy and in place", [("Means", "its operator has it in service, it is neither silent nor "
-                                                       "flagged unhealthy, it scores 80 or more of 100, its "
-                                                       "health times its dependability, and it is "
-                                                       "where it should be: in its slot, or in step with its plane"),
+                                                       "flagged unhealthy, its health today is 80 or more "
+                                                       "of 100, and it is where it should be: in its slot, or in step with its plane"),
+                                              ("The next 12 months", "how likely it is to leave service lowers its "
+                                                                     "dependability, and so its score, never this count"),
                                               ("Colours", "our line: green from 80, amber from 60")], "mark:ok"),
         ("In service, not counted healthy", [("Means", "its operator has it in service, but it is not healthy and in "
                                                        "place; the card names the first of these that applies"),
@@ -139,7 +141,7 @@ HOW = [
                                  ("Off its plane, out of step", "its RAAN offset, or its gap to its neighbours along "
                                                                 "the plane, is outside the limit (one in a medium orbit)"),
                                  ("Not in its listed plane", "the IGS satellite file lists it in another plane"),
-                                 ("Score under 80", "its health times its dependability comes to under 80 of 100"),
+                                 ("Health under 80", "its orbit score today is under 80 of 100"),
                                  ("No slot to check against", "one in a medium orbit whose slot is not in our slot "
                                                               "table, is shared with a satellite nearer it, or is not "
                                                               "given; not a fault found"),

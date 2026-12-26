@@ -9,7 +9,14 @@ import numpy as np
 import pytest
 
 from ui import coverage_loss, meo_overview, nutshell_geometry, orbit_section, palette, satellite_score, surfaces
-from ui.overview_settings import RISK_CHANCE
+from analysis import stop_chance
+
+
+@pytest.fixture(autouse=True)
+def _chances(monkeypatch):
+    """A chance for each age used here, so these tests are of the score and not of the record (tests/test_stop_chance.py)."""
+    monkeypatch.setattr(stop_chance, "chance", lambda name, used, life, day: {1.27: 0.3, 0.86: 0.1, 0.2: 0.01}[used])
+
 
 READ_PUBLISHED = satellite_score.published_loss   # the real one: conftest replaces it in every test
 
@@ -46,7 +53,7 @@ def test_the_score_is_health_times_dependability():
 
 @pytest.mark.parametrize("health, dependability, score", [(0, 100, 0), (100, 0, 0), (100, 100, 100), (0, 0, 0), (50, 50, 25)])
 def test_the_extremes(monkeypatch, health, dependability, score):
-    monkeypatch.setitem(RISK_CHANCE, "High risk", 1 - dependability / 100)
+    monkeypatch.setattr(stop_chance, "chance", lambda *_: 1 - dependability / 100)
     assert _read(float(health))["score"] == score
 
 
@@ -67,7 +74,7 @@ def test_no_loss_gives_100_whatever_the_age(word):
 def test_chance_times_loss():
     assert _read(word="high")["dependability"] == 70.0
     assert _read(word="moderate", used=0.86)["dependability"] == 90.0
-    assert _read(word="low", used=0.2)["dependability"] == 100.0
+    assert _read(word="low", used=0.2)["dependability"] == 99.0
     assert _read(word="high", loss=_loss(0.25))["dependability"] == pytest.approx(92.5)
 
 
@@ -125,10 +132,10 @@ def test_without_the_almanac_the_score_is_health_alone():
 
 
 def test_the_reason_is_one_plain_line():
-    assert _read()["why"] == "Past its 10-year design life, and no other satellite can cover for it"
-    assert _read(100.0, _loss(0.0))["why"] == "Past its 10-year design life, but losing it changes nothing: others cover"
+    assert _read()["why"] == "Past its 10-year design life, 30.0% likely to leave service within 12 months, and no other satellite can cover for it"
+    assert _read(100.0, _loss(0.0))["why"] == "Past its 10-year design life, 30.0% likely to leave service within 12 months, but losing it changes nothing: others cover"
     assert _read(word="low", used=0.2, loss=_loss(0.2549))["why"] == \
-        "20% through its 10-year design life, but without it a position is 25% less accurate on average"
+        "20% through its 10-year design life, 1.0% likely to leave service within 12 months, and without it a position is 25% less accurate on average"
 
 
 def test_a_reading_carries_the_loss_half_of_its_reason_for_the_risk_card():
@@ -137,8 +144,14 @@ def test_a_reading_carries_the_loss_half_of_its_reason_for_the_risk_card():
     assert _read(loss=None)["lost"] == ""
 
 
-def test_every_risk_word_with_an_age_has_a_chance():
-    assert set(RISK_CHANCE) == {"Low risk", "Moderate risk", "High risk"}
+def test_the_chance_is_asked_of_the_satellites_own_constellation_on_the_snapshots_day(monkeypatch):
+    asked = []
+    monkeypatch.setattr(stop_chance, "chance", lambda *given: asked.append(given) or 0.1)
+    snapshot = _snapshot()
+    snapshot["snapshot"]["published_at"] = "2026-12-26T12:17:07Z"
+    satellite_score.readings("BeiDou-3 MEO", {"GSAT0201": 90.0}, snapshot, _loss(1.0))
+    satellite_score.readings("Galileo", {"GSAT0201": 90.0}, snapshot, _loss(1.0))
+    assert ("Galileo", 1.27, 10, date(2026, 12, 26)) in asked and all(name in ("BeiDou", "Galileo") for name, *_ in asked)
 
 
 def _card(read, score=95.0, style="bezel", **more):
@@ -150,7 +163,7 @@ def test_a_card_shows_one_number_and_opens_to_the_multiplication():
     html = _card(_read(95.0))
     assert '<span class="sat-bezel-score warn">' in html and ">66.5<" in html
     assert html.count("Health 95.0 × dependability 70.0% = 66.5") >= 2   # the number's tooltip, and the opened card
-    assert "Past its 10-year design life, and no other satellite can cover for it" in html and "Coverage file, 20 Dec" in html
+    assert "Past its 10-year design life, 30.0% likely to leave service within 12 months, and no other satellite can cover for it" in html and "Coverage file, 20 Dec" in html
     assert not re.search(r"lower of|set by|scores 0|orbit × risk", html)
     alone = _card(_read(95.0, loss=None))
     assert ">95.0<" in alone and "Health alone, 95.0: dependability has no data" in alone and "not been published" in alone
@@ -188,7 +201,7 @@ def test_the_face_gives_the_reason_when_dependability_is_the_lower_part():
     manoeuvre stays in the card."""
     step = {"text": "Next east-west manoeuvre 20-21 Dec", "tone": "ok"}
     face, card = _card(_read(word="moderate", used=0.86), style="deadband", next_step=step).split('<div class="sat-detail')
-    assert ">86% through its 10-year design life, and no other satellite can cover for it.</div>" in face
+    assert ">86% through its 10-year design life, 10.0% likely to leave service within 12 months, and no other satellite can cover for it.</div>" in face
     assert "Next east-west" not in face and "Next east-west" in card
     assert "Next east-west" in _card(_read(60.0), 60.0, "deadband", next_step=step).split('<div class="sat-detail')[0]
 
@@ -397,3 +410,18 @@ def test_a_newest_coverage_file_with_no_loss_figures_does_not_hide_the_day_befor
     satellite_score._loss.clear()
     with pytest.raises(LookupError):
         satellite_score._loss("GPS", date(2026, 12, 25))
+
+
+def test_a_new_satellite_is_never_said_to_be_0_percent_likely_to_leave_service():
+    assert satellite_score._likely(0.00048, 1).startswith("less than 0.1% likely")
+    assert satellite_score._likely(0.0006, 1).startswith("0.1% likely")
+
+
+def test_a_tile_s_word_is_for_its_health_today_and_its_number_for_its_score():
+    """IRNSS-1B, 26 Dec: health 89.8 and score 71.7. The tile in Compare said "Fair" where every count says healthy."""
+    from ui import surfaces
+    read = {"score": 71.7, "health": 89.8, "dependability": 79.8, "status": "", "says": "", "missing": ""}
+    html = surfaces.tile("IRNSS-1B", score=89.8, slot="in slot", slot_status="ok", scored=read)
+    assert '<div class="s num warn">71.7</div>' in html and surfaces.chip("Healthy", "ok") in html and "Fair" not in html
+    low = surfaces.tile("X", score=72.0, slot="in slot", slot_status="ok", scored={**read, "health": 72.0, "score": 57.5})
+    assert surfaces.chip("Fair", "warn") in low

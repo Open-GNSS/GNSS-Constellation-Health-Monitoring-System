@@ -71,7 +71,7 @@ def test_funnel_is_a_column_per_satellite_with_why_in_each_square():
         assert count in html
     assert html.count('class="sg-row"') == 4 and html.count("sg-sq ") == 4 * 5 + 4   # 4 rows of 5, then the key
     assert "<b>D</b><br>set aside: not scored" in html and "<b>E</b><br>new since 2026-11-01" in html
-    assert "<b>C</b><br>outside its longitude deadband" in html and "<b>B</b><br>score 67: below 80" in html
+    assert "<b>C</b><br>outside its longitude deadband" in html and "<b>B</b><br>health 67.0: below 80" in html
 
 
 def test_the_funnel_does_not_count_a_satellite_its_operator_marks_not_usable_as_in_step():
@@ -172,7 +172,7 @@ def test_in_position_reads_where_the_satellite_is_not_how_fast_it_drifts(monkeyp
 
 @pytest.mark.parametrize("broadcast, score, words", [
     ("bad", 95.0, "not flagged healthy in its broadcast"), ("silent", 95.0, "in step in its plane, but silent: no navigation message"),
-    ("ok", 80.0, "score 80.0: below 80")])   # 79.96, printed 80.0 (Grok, 23 Dec): the flag is not what drops it
+    ("ok", 79.9, "health 79.9: below 80")])   # the flag is not what drops it (Grok, 23 Dec)
 def test_the_last_step_blames_the_broadcast_flag_only_when_it_is_the_reason(broadcast, score, words):
     sats = [{"name": "G01", "group": "A", "score": score, "state": palette.SLOT_IN, "ok": False, "broadcast": broadcast}]
     html = nh.funnel(_measured(name="GPS", sats=sats, total=1, healthy=0), {"set_aside": [], "moving": {}})

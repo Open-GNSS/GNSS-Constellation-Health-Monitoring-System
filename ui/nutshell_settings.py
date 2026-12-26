@@ -46,7 +46,7 @@ CONFIRM_JUDGES = "It does not pass {names}: slot to confirm (kept steadily off t
 FAIL_MARKED = "its operator marks {marked} of {of} not usable"
 FAIL_SILENT = "{silent} of {of} satellites are silent: no navigation message"
 FAIL_BOTH = FAIL_MARKED + " and {silent} are silent: no navigation message"
-FAIL_DEPENDS = "{n} of its {of} satellites in use are ageing, and others cannot fully cover for them"
+FAIL_DEPENDS = "{n} of its {of} satellites in use may leave service within 12 months, and others cannot fully cover for them"
 # Under the finding, by plane: the station check judges fewer satellites than are out of position, so it says which.
 STATION_JUDGES = "It judges only the {of} whose spacing is measured: {n} do not pass."
 MEASURE_NAMES = {"clock": "Clock", "station": "Station", "orbit": "Orbit", "care": "Manoeuvres",
@@ -83,18 +83,18 @@ DESIGN = {"NavIC": "NavIC is designed for 7 satellites: 3 geostationary, fixed o
           "BeiDou": "BeiDou-3 is designed for 24 satellites in medium orbit, with 3 geostationary and 3 inclined "
                     "geosynchronous satellites over Asia."}
 RANGE_M_PER_NS = 0.2998   # light travels 0.3 m in a nanosecond: a clock off by 1 ns puts a distance off by 30 cm
-HEALTHY_FROM = 80          # a satellite's own score from which it counts as healthy (ui/system_summary.py)
+HEALTHY_FROM = 80          # a satellite's health today from which it counts as healthy (ui/system_summary.py)
 # The funnel (ui/nutshell_health.py funnel): a row per step, a square per satellite; the words open on each square.
 FUNNEL_STEPS = {"tracked": "Tracked", "scored": "Scored", "slot": "In position", "plane": "In step in its plane",
-                "healthy": f"Score ≥ {HEALTHY_FROM}, in position"}
+                "healthy": f"Health ≥ {HEALTHY_FROM}, in position"}
 FUNNEL_SAYS = {"tracked": "tracked", "scored": "scored", "no_score": "no score", "set_aside": "set aside: not scored",
                "new": "new since {date}: scored once settled in its slot",
                "in": {"slot": "inside its longitude deadband", "plane": "in step in its plane"},
                "confirm": "kept steadily off the slot in our table: slot to confirm",
              "off": "outside its longitude deadband",   # by plane: ui/meo_overview.py off_place
                "not_in_service": "{placed}, but its operating status is {status}",
-               "silent": "{placed}, but silent: no navigation message", "unjudged": "position not judged", "healthy": "score {score}: healthy",
-               "low": "score {score}: below {low}",
+               "silent": "{placed}, but silent: no navigation message", "unjudged": "position not judged", "healthy": "health {health}: healthy",
+               "low": "health {health}: below {low}",
                "unflagged": "not flagged healthy in its broadcast", "earlier": "out at an earlier step"}
 FUNNEL_KEY = [("ok", "passes"), ("drop", "drops out here"), ("idle", "not judged"), ("out", "out at an earlier step")]
 

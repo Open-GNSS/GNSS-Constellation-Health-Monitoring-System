@@ -2,7 +2,8 @@
 
 Each part is named on the page by its technical term (ui/measures.py COLUMNS defines each in the shared tooltip).
 """
-from ui.risk_rules_settings import ALL as RULES_ALL, CHANCE, LOSS_SAYS, LINK as RULES_LINK, SCORE_WHY
+from ui.risk_rules_settings import (ALL as RULES_ALL, CHANCE_FROM, CHANCE_MEANS, CHANCE_NAME, LOSS_SAYS, LINK as RULES_LINK,
+                                    SCORE_WHY, STOPS_TABLE)
 
 # A score part's label (analysis/score_rules.py SCORE_PARTS, ui/meo_overview.py LABELS) to its technical term.
 PART_TERMS = {
@@ -48,12 +49,10 @@ SIGNALS_NOT_TRACKED_WORDS = "{missing} of {open} open signals not tracked"
 SIGNALS_NO_DATA_WORD = "no data"
 
 # A satellite's score is its health × its dependability / 100 (ui/satellite_score.py). Dependability is
-# 100 × (1 − chance × loss). These are the chances that a satellite stops, by the risk engine's word for its age:
-# under 80% of its design life, 80% to 100%, past it. A first setting, for the team to set. The chance alone
-# never lowers a score: an old satellite that others fully cover for costs the user nothing (the founder, 20 Dec). No data
-# has no chance here on purpose: the score then is health alone and the card says what is missing.
-RISK_CHANCE = {"Low risk": 0.0, "Moderate risk": 0.1, "High risk": 0.3}
-RISK_CHANCE_SAYS = CHANCE.format(low=RISK_CHANCE["Low risk"], moderate=RISK_CHANCE["Moderate risk"], high=RISK_CHANCE["High risk"])
+# 100 × (1 − probability of leaving service × loss). The probability that it leaves service within 12 months comes from its
+# constellation's own record (analysis/stop_chance.py; the team, 26 Dec). It alone never lowers a score: an old satellite that others fully
+# cover for costs the user nothing (the founder, 20 Dec). With no design life held there is none: the score then is
+# health alone and the card says what is missing.
 # The Risk card uses the engine's risk words at every level (founder, 21 Dec: one set of words, or it confuses). A
 # satellite row's sentence says how much of its design life it has used: with no rule raised, this in place of the
 # engine's "No risk rule is raised for …". Only the words shown change: the engine's stored values, rule ids and rule
@@ -61,12 +60,15 @@ RISK_CHANCE_SAYS = CHANCE.format(low=RISK_CHANCE["Low risk"], moderate=RISK_CHAN
 WITHIN_SAYS = "{name} has used {used}% of its {years:g}-year design life."
 # A high or moderate satellite's row then says what its risk does to its score, in the tile's own words (LOSS_*), so
 # "High risk" beside a tile scoring 100 does not read as a contradiction.
-RISK_SCORE_CLAUSE = "{lost}, so its dependability is {dependability:.1f}% and its score {score:.1f}."
+RISK_SCORE_CLAUSE = "It is {likely}, so its dependability is {dependability:.1f}% and its score {score:.1f}."
 RISK_ENGINE_SOURCE = ("OpenGNSS risk rules v1", RULES_LINK.format(rule=RULES_ALL))   # the rules on the Library
+STOPS_SOURCE = ("Satellites that left service", STOPS_TABLE[1])   # the record its probability comes from
 LOSS_READ_EVERY_SECONDS = 3600   # the figures change once a day; Home reads every constellation's, so not each 10 minutes
 LOSS_SOURCE_WORDS = "Coverage file, {day}"
 OPERATOR_SOURCE_WORDS = "its operator's status page"   # when the snapshot names no source for an operator's word
-# The one line that says why, in two halves: its age, then what goes with it.
+# The one line that says why: its age, how likely it is to leave service, then what goes with it.
+CHANCE_CLAUSE = "{chance} likely to leave service within 12 months"
+CHANCE_LEAST = "less than 0.1%"   # a satellite just launched: small, never 0
 AGE_PAST = "Past its {years:g}-year design life"
 AGE_THROUGH = "{used}% through its {years:g}-year design life"
 LOSS_ALL = "no other satellite can cover for it"
@@ -86,9 +88,8 @@ SCORE_NO_HEALTH = "No score: health has no data"
 SCORE_OF = "of 100"   # under the number
 # What Dependability means, opened from its name in the card (ui/tooltip.py glance: lead, lines, note).
 DEPENDABILITY_MEANS = ("How far the service can count on this satellite", [
-    ("", "Dependability", "100 × (1 − chance × loss); 0 for one its operator marks not usable or retired"),
-    ("", "Chance", f"that it stops, our setting: {RISK_CHANCE['Low risk']:g} under 80% of its design life, "
-                   f"{RISK_CHANCE['Moderate risk']:g} from 80%, {RISK_CHANCE['High risk']:g} past it"),
+    ("", "Dependability", "100 × (1 − probability of leaving service × loss); 0 for one its operator marks not usable or retired"),
+    ("", CHANCE_NAME, f"{CHANCE_MEANS}: {CHANCE_FROM}"),
     ("", "Loss", LOSS_SAYS + ", worked out daily")], "")
 NOT_USABLE_SENTENCE = "Its operator marks it not usable."
 NOT_USABLE_NOTICE_FACE = "Its operator marks it not usable: {notice}."

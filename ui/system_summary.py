@@ -32,8 +32,8 @@ def _test_says(sat):
 
 
 def in_slot_and_healthy(score, state):
-    """A satellite judged by longitude slot counts when its score is in the top band and it is in its slot."""
-    return score is not None and score >= HEALTHY_FROM and state == palette.SLOT_IN
+    """A satellite judged by longitude slot counts when its orbit score, as printed, is in the top band and it is in its slot."""
+    return score is not None and round(score, 1) >= HEALTHY_FROM and state == palette.SLOT_IN
 
 
 def _passes(scores):
@@ -258,15 +258,16 @@ def summary(name, result, gap=None):
     checked = [sat for sat in sats if sat["broadcast"] is not None]
     flagged = [sat for sat in checked if sat["broadcast"] in ("ok", "bad")]
     record = _burn_record(name, result, sats)   # sets sat["care"]: must run before _measures() counts it
-    # A satellite's score, and whether it counts healthy, is the one its tile shows: health × dependability
-    # (ui/satellite_score.py). The orbit's own stays beside it, for what judges the orbit alone.
+    # A satellite's score is the one its tile shows: health × dependability (ui/satellite_score.py). The orbit's own stays
+    # beside it: its health today, which alone decides whether it counts healthy. That it may leave service within 12
+    # months is in its dependability, never in the count (the founder, 26 Dec 2026). One with no data never counts.
     moving = dict.fromkeys(result.get("moving") or {})
     readings = satellite_score.readings(name, {**moving, **{sat["name"]: sat["score"] for sat in sats}}, reading,
                                         satellite_score.published_loss(name), unheard)
     for sat in sats:
         read = readings[sat["name"]]
         sat["orbit_score"], sat["score"], sat["dependability"] = sat["score"], read["score"], read["dependability"]
-        sat["ok"] = sat["ok"] and sat["score"] is not None and sat["score"] >= HEALTHY_FROM
+        sat["ok"] = sat["ok"] and sat["score"] is not None
     status = almanac_status.apply(name, sats, reading, result.get("moving") or {})
     return {"name": name, "sats": sats, "readings": readings, **status,
             # the operator's own word against our check: its flag says healthy exactly where we count it healthy
