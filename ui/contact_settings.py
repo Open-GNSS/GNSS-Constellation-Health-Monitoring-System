@@ -38,6 +38,7 @@ SENT = "Sent. We will reply to {address}."
 NOT_SENT = "Not sent: {why}"
 BAD_ADDRESS = "your email address does not look right. Check it and send again."
 EMPTY = "the message is empty."
+EMPTY_SUGGESTED = "the message is empty. A suggestion in grey is not sent until you use it."
 TOO_LONG = "the message is {length} characters long; the most is {limit}."
 TOO_MANY_FILES = f"there are {{count}} attachments; the most is {FILES}."
 FILES_TOO_LARGE = "the attachments are {size} MB in all; the most is 5 MB."
@@ -54,3 +55,21 @@ NO_ANSWER = f"the inbox did not answer. Try again in a few minutes, or write to 
 CLOSE_ASK = "Warning! Entered information will be cleared on exit."
 CLOSE_SEND = "Send it instead"
 CLOSE_CLEAR = "Close and clear"
+
+# Where a figure is limited by data we do not have, one line under its card says which data would improve it and opens the
+# contact dialog with a ready message (ui/contact.py data_wanted): {(the place on the page, the constellation): (the data,
+# the message)}. One a card at most, and only for data shown missing: the source of that is beside each. A message must read
+# well sent just as it is, in 160 characters or fewer, so the field shows all of it on a phone.
+DATA_WANTED_LINE = "Data that would improve this: {data}"
+DATA_WANTED = {
+    # the Almanac holds "unknown" for the five of its ten that broadcast no navigation message; ISRO's list has no dates
+    ("health", "NavIC"): (
+        "a daily operating status for each NavIC satellite",
+        "Hello. I have, or know of, a source that gives the operating status of each NavIC satellite day by day. "
+        "Please write to me about it."),
+}
+# Under the message while the suggestion is grey, and once it is used. Only the button shows on a phone: it has no Tab key.
+SUGGEST_TAB = "Press Tab to complete"
+SUGGEST_ESCAPE = "Press Escape to leave it out"   # for a screen reader
+SUGGEST_USE = "Use this message"
+SUGGEST_USED = "Filled in. Edit it as you like."

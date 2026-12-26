@@ -116,7 +116,7 @@ button:focus-visible, [role="tab"]:focus-visible, summary:focus-visible, .tt-tri
 [data-testid="stFileUploaderDropzoneInstructions"] :is(span, small) { color: var(--muted); }
 [data-testid="stFileUploaderDropzoneInstructions"] span:first-child { color: var(--ink); }
 [data-testid="stFileUploaderDropzone"] button { background: var(--surface); color: var(--ink); border: 1px solid var(--edge); box-shadow: var(--raised-sm); }
-.stApp :is(input, textarea)::placeholder { color: var(--muted); opacity: 1; }   /* full strength: 4.5:1 in either theme */   /* .stApp: outranks Streamlit's own */
+.stApp :is(input, textarea)::placeholder, [role="dialog"] :is(input, textarea)::placeholder { color: var(--muted); opacity: 1; }   /* full strength: 4.5:1 in either theme */   /* .stApp: outranks Streamlit's own; a dialog sits outside it */
 [data-testid="stTextInput"] [data-baseweb="input"]:focus-within, [data-testid="stTextArea"] [data-baseweb="textarea"]:focus-within, [data-testid="stSelectbox"] [data-baseweb="select"] > div:focus-within {
   outline: 2px solid var(--accent); outline-offset: 2px; border-color: var(--accent);
 }
@@ -159,6 +159,7 @@ button:focus-visible, [role="tab"]:focus-visible, summary:focus-visible, .tt-tri
 [role="dialog"]:has([class*="st-key-contact_form_"]) { margin: auto !important; max-width: min(680px, calc(100vw - 24px)) !important;
   max-height: calc(100vh - 48px); overflow-y: auto; border-radius: var(--r); background: var(--surface); box-shadow: var(--raised);
   animation: contact-in 260ms cubic-bezier(.2, .8, .2, 1); }
+[role="dialog"]:has([class*="st-key-contact_form_"]) > :is(div, button) { color: var(--ink); }   /* its title and X, else white in the light theme */
 @keyframes contact-in { from { opacity: 0; transform: translateY(12px) scale(.98); } to { opacity: 1; transform: none; } }
 @keyframes contact-dim { from { opacity: 0; } to { opacity: 1; } }
 /* Closing it with something typed: the question over it */
@@ -1525,6 +1526,27 @@ details.sys.card.waiting .skel { padding-top: 22px; }
   [class*="st-key-contact_form_"] { padding: 0 16px 14px; }
   [class*="st-key-contact_form_"] [data-testid="stFormSubmitButton"] button { width: 100%; min-height: 44px; }
 }
+/* the line under a message field that holds a ready message in grey; it keeps its room once the message is used */
+.contact-use { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; min-height: 28px; color: var(--muted); font-size: var(--fs-small); }
+@media (max-width: 479.98px) { [class*="st-key-contact_form_"]:has(.contact-use) textarea { min-height: 150px; } }   /* all of it in view: grey text cannot be scrolled */
+.contact-use .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.contact-use:focus { outline: none; }
+.contact-use button { min-height: 28px; padding: 0; border: 0; background: none; font: inherit; color: var(--accent-ink); cursor: pointer;
+  text-decoration: underline dotted; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.contact-use button:hover { text-decoration-style: solid; }
+.contact-use button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+@media (pointer: coarse) { .contact-use :is(.tab, .sr) { display: none; } .contact-use, .contact-use button { min-height: 44px; } }
+/* the line under a card that names data we do not have (ui/contact.py data_wanted): the info mark, and a source link's look */
+[class*="st-key-data_wanted_"] [data-testid="stButton"] button { min-height: 28px; padding: 0; gap: 6px; border: 0; border-radius: 4px; background: none;
+  box-shadow: none; align-items: flex-start; text-align: left; color: var(--muted); }
+[class*="st-key-data_wanted_"] [data-testid="stButton"] button::before { content: ""; flex: none; width: 1.1em; height: 1.1em; margin-top: .1em; background: currentColor;
+  -webkit-mask: var(--ic-info-circle) center / contain no-repeat; mask: var(--ic-info-circle) center / contain no-repeat; }
+[class*="st-key-data_wanted_"] [data-testid="stButton"] button p { color: inherit; font-family: var(--font); font-size: var(--fs-small); text-align: left; white-space: normal;
+  text-decoration: underline dotted; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+[class*="st-key-data_wanted_"] [data-testid="stButton"] button:is(:hover, :focus-visible) { color: var(--accent-ink); }
+[class*="st-key-data_wanted_"] [data-testid="stButton"] button:hover p { text-decoration-style: solid; }
+[class*="st-key-data_wanted_"] [data-testid="stButton"] button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (pointer: coarse) { [class*="st-key-data_wanted_"] [data-testid="stButton"] button { min-height: 44px; align-items: center; } }
 /* ==== end Contact form ==== */
 
 /* Signals heard (ui/signals_view.py): the chips of one satellite wrap in their own cell */
