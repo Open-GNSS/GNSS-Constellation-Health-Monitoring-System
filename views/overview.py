@@ -15,7 +15,7 @@ import streamlit as st
 from analysis.commissioning import SETTLING_DAYS
 from config.config import TRACKED_NOT_IN_REGISTRY
 from evidence.registry_tables import judged_by_plane, left_out_notice, new_on_dashboard
-from ui import (almanac_status, calm, data, home_data, limits, measures, meo_overview, nutshell, nutshell_geometry,
+from ui import (almanac_status, calm, contact, data, home_data, limits, measures, meo_overview, nutshell, nutshell_geometry,
                 nutshell_health, nutshell_news, nutshell_station, official_status, orbit_age, orbit_section, marks,
                 next_step, next_step_data, palette, reveal, satellite_score, scores, shell, signals_view, surfaces, systems,
                 three_measures, time_range, tooltip)
@@ -310,6 +310,8 @@ def constellation(name, window_days, params):
                                         "healthy and in their slot", _meta(result, window, window_days, today),
                                         official_status.line(name), with_sum=False),
         nutshell_health.funnel(measured, result, confirm), confirm))
+    if almanac_status.any_unknown(measured):   # the line goes by itself once every status is known
+        contact.data_wanted("health", name)
     from almanac import snapshot as almanac_snapshot
     from ui import almanac_risk
     surfaces.show(almanac_risk.card_html(name, almanac_snapshot.read_for_page(), measured["readings"]))
@@ -318,6 +320,7 @@ def constellation(name, window_days, params):
         _slot_picture(rows, result, name, measured)
     _sections(name, result, params)
     signals_view.section(name)
+    contact.data_wanted("signals", name)
     for kind, names in groups.items():
         scored = [(name, result, tiles[n][2]) for n in names if tiles[n][2] is not None]
         if scored:

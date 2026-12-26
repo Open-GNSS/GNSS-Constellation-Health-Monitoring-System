@@ -75,6 +75,11 @@ def svns(constellation, snapshot):
     return identities
 
 
+def any_unknown(measured):
+    """Whether any satellite of the constellation has an unknown operating status, those that fell silent included."""
+    return any(said["value"] == "unknown" for said in (measured.get("operating") or {}).values())
+
+
 def apply(name, sats, reading, moving=()):
     """Set status on the measured satellites and return their counts and per-satellite operating data.
 

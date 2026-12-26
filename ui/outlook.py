@@ -157,13 +157,18 @@ def _heads(forecasts):
         + "".join(f"<span>{escape(end)}</span>" for end in ends) + "</span></span>" for words, key, ends in heads) + "</div>"
 
 
+def fuel_names(forecasts, fuel_by_satellite):
+    """The satellites fuel() draws a row for."""
+    return [n for n, f in forecasts.items() if f.get("status") in ("ok", "weak") or fuel_by_satellite.get(n)]
+
+
 def fuel(forecasts, fuel_by_satellite, now):
     """One row per satellite, its number beside each bar: the Δv it spends a year against the yearly station-keeping
     budget assumed for its class (YEARLY_SHARE fills the bar; its operator's own yearly budget fills it instead where
     the registry has one, and the row says so), the years of station-keeping budget left as a band on 0 to
     N.YEARS_CAP, and its inclination on a gauge centred on the target (the band its tolerance, the ends twice it).
     '' with no rows."""
-    names = [n for n, f in forecasts.items() if f.get("status") in ("ok", "weak") or fuel_by_satellite.get(n)]
+    names = fuel_names(forecasts, fuel_by_satellite)
     if not names:
         return ""
     cap, rows = N.YEARS_CAP, []

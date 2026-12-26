@@ -38,6 +38,7 @@ SENT = "Sent. We will reply to {address}."
 NOT_SENT = "Not sent: {why}"
 BAD_ADDRESS = "your email address does not look right. Check it and send again."
 EMPTY = "the message is empty."
+EMPTY_SUGGESTED = "the message is empty. A suggestion in grey is not sent until you use it."
 TOO_LONG = "the message is {length} characters long; the most is {limit}."
 TOO_MANY_FILES = f"there are {{count}} attachments; the most is {FILES}."
 FILES_TOO_LARGE = "the attachments are {size} MB in all; the most is 5 MB."
@@ -54,3 +55,45 @@ NO_ANSWER = f"the inbox did not answer. Try again in a few minutes, or write to 
 CLOSE_ASK = "Warning! Entered information will be cleared on exit."
 CLOSE_SEND = "Send it instead"
 CLOSE_CLEAR = "Close and clear"
+
+# Where a figure is limited by data we do not have, one line under its card says which data would improve it and opens the
+# contact dialog with a ready message (ui/contact.py data_wanted): {(the place on the page, the constellation): (the data,
+# the message)}. One a card at most, and only for data shown missing: the source of that is beside each. A message must read
+# well sent just as it is, in 160 characters or fewer, so the field shows all of it on a phone.
+DATA_WANTED_LINE = "Data that would improve this: {data}"
+DATA_WANTED = {
+    # the Almanac holds "unknown" for the five of its ten that broadcast no navigation message; ISRO's list has no dates
+    ("health", "NavIC"): (
+        "a daily operating status for each NavIC satellite",
+        "Hello. I have, or know of, a source that gives the operating status of each NavIC satellite day by day. "
+        "Please write to me about it."),
+    # the Almanac holds "unknown" for 3 of its 30 on 26 Dec 2026 (COSMOS 2433, 2436 and 2460)
+    ("health", "GLONASS"): (
+        "an independent daily status for each GLONASS satellite",
+        "Hello. I have, or know of, an independent source that gives the status of each GLONASS satellite day by day. "
+        "Please write to me about it."),
+    # GPS's own ionosphere model stands in for NavIC's (ui/uere_settings.py IONO_MODEL_WORDS)
+    ("position", "NavIC"): (
+        "measured ionospheric delay over India",
+        "Hello. I have, or know of, measurements of the ionospheric delay over India. Please write to me about them."),
+    # GPS's published figure stands in for QZSS's, which we have not found (ui/uere_settings.py SIS_PUBLISHED_FROM)
+    ("position", "QZSS"): (
+        "a measured orbit and clock error for QZSS",
+        "Hello. I have, or know of, a measured orbit and clock error for the QZSS satellites. Please write to me about it."),
+    # registry/bus_budgets.csv has no row: the years left are worked out from a budget assumed for the satellite's class.
+    # One line for all on the page, since one card holds every constellation shown
+    ("propellant", ""): (
+        "each satellite's propellant budget at launch",
+        "Hello. I have, or know of, the propellant budget at launch of one or more NavIC, QZSS or BeiDou-3 satellites. "
+        "Please write to me about it."),
+    # none of the stations whose files we read tracks NavIC's S band or L1 (ui/home_settings.py, "Signals against the declared list")
+    ("signals", "NavIC"): (
+        "observations from a ground station that tracks NavIC's S band and L1",
+        "Hello. I have, or know of, a ground station that tracks NavIC's S band or L1 signals. "
+        "Please write to me about its observations."),
+}
+# Under the message while the suggestion is grey, and once it is used. Only the button shows on a phone: it has no Tab key.
+SUGGEST_TAB = "Press Tab to complete"
+SUGGEST_HEARD, SUGGEST_ESCAPE = "Suggested message: {message}", "Typing replaces it, Escape leaves it out"   # for a screen reader
+SUGGEST_USE = "Use this message"
+SUGGEST_USED = "Filled in. Edit it as you like."
