@@ -1082,9 +1082,19 @@ table.grid .nt { margin-top: 2px; color: var(--idle-ink); font-size: var(--fs-sm
 /* an open constellation opens in place across the row (several may be open, to compare them); closed cards in a row
    keep one height */
 .st-key-home_systems > :has(details.card[open]) { grid-column: 1 / -1; }
+/* it opens at the row it was clicked in, the rest of the row after it: each click numbers the cards (views/home.py _CARDS_SCRIPT:
+   --home, a closed card's usual place; --at, an open one's) and the closed ones keep their height (--face). Only the look moves: the page's own order never changes,
+   so the focus stays on the card, and where the browser can, Tab and a screen reader follow the rows as they are seen
+   (reading-flow). One to a row, nothing moves. */
+@media (min-width: 660px) {
+  .st-key-home_systems { grid-auto-flow: row dense; reading-flow: grid-rows; }
+  .st-key-home_systems:has(details.card[open]) { grid-auto-rows: minmax(var(--face, auto), auto); }
+  .st-key-home_systems > * { order: var(--home, 0); }
+  .st-key-home_systems > :has(details.card[open]) { order: var(--at, 0); }
+}
 .st-key-home_systems > * { width: auto !important; min-width: 0; align-self: stretch; }
 /* all closed, every row takes the tallest card's height, so the cards are one size; each card fills its cell down
-   through Streamlit's wrappers. One opened, rows go back to their own height. */
+   through Streamlit's wrappers. One opened, only its own row grows. */
 .st-key-home_systems:not(:has(details.card[open])) { grid-auto-rows: 1fr; }
 /* one to a row (a phone), there is nothing beside a card to match: each takes its own height, with no gap at its foot */
 @media (max-width: 659.98px) { .st-key-home_systems:not(:has(details.card[open])) { grid-auto-rows: auto; } }

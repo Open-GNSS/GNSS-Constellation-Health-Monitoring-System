@@ -568,13 +568,15 @@ if (!page.getElementById("how-links")) {
 }
 </script>"""
 
-# Run once in the page too: opening a card toggles its details sheet, and close controls (Done, scrim, Escape)
-# remove details[open]. Without scripts details still open in place.
+# Run once in the page too: a card opens at the row it was clicked in, full width, and the rest of its row goes below it.
+# Which row that is depends on what is open already, so each click numbers the cards and ui/theme.css places them:
+# the closed ones in their usual order, an open one after as many whole rows of them as it had above it. The clicked card
+# stays where it was on screen, and the change fades (at once with reduced motion). Without scripts a card still opens.
 _CARDS_SCRIPT = """<script>
 {   // its own block: the links script in the same frame already declares page
 const page = window.parent.document;
-if (!page.getElementById("home-cards-2")) {
-  const script = page.createElement("script"); script.id = "home-cards-2";
+if (!page.getElementById("home-cards-3")) {
+  const script = page.createElement("script"); script.id = "home-cards-3";
   script.textContent = `document.addEventListener("click", event => {
     const summary = event.target.closest && event.target.closest("details.card > summary");
     const grid = summary && summary.closest(".st-key-home_systems");
@@ -583,8 +585,25 @@ if (!page.getElementById("home-cards-2")) {
       event.preventDefault();
       // several may stay open at once, so constellations can be compared side by side
       const card = summary.parentElement;
-      if (card.open) card.removeAttribute("open");
-      else card.setAttribute("open", "");
+      const toggle = () => {
+        const cells = [...grid.children], isOpen = el => el.querySelector("details.card[open]");
+        const top = el => el.getBoundingClientRect().top, was = top(card), tops = new Map(cells.map(el => [el, top(el)]));
+        const above = new Map(cells.map(el => [el, cells.filter(o => !isOpen(o) && tops.get(o) < tops.get(el) - 2).length]));
+        if (!cells.some(isOpen)) grid.style.setProperty("--face", grid.firstElementChild.offsetHeight + "px");
+        card.toggleAttribute("open");
+        const closed = cells.filter(el => !isOpen(el)), across = getComputedStyle(grid).gridTemplateColumns.split(" ").length;
+        const inRows = closed.length - closed.length % across;   // a row not full comes last, so it leaves no gap
+        cells.forEach((el, n) => el.style.setProperty("--home", n * 10 + 9));
+        cells.filter(isOpen).sort((a, b) => tops.get(a) - tops.get(b))
+          .forEach((el, n) => {   // just before the closed card that follows it, or after the last one
+            const next = cells.indexOf(closed[Math.min(above.get(el), inRows)]);
+            el.style.setProperty("--at", (next < 0 ? cells.length : next) * 10 + n);
+          });
+        grid.closest('[data-testid="stMain"]').scrollTop += top(card) - was;
+      };
+      const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (calm || !document.startViewTransition) toggle();
+      else document.startViewTransition(toggle);
     }
   });`;
   page.head.appendChild(script);
