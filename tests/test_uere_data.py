@@ -126,7 +126,7 @@ def test_published_source_is_the_default_and_a_self_flagged_satellite_is_left_ou
                                np.array([KOLKATA[1]]), [datetime(2026, 12, 17, 6, tzinfo=timezone.utc)], 5.0, MAP_DAY,
                                "I")["own_single"]
     assert case["flagged"] == ["I0"] and "I0" not in case["satellites"] and case["seen"][0, 0] == 5
-    assert case["terms"]["sis"][0, 0] == pytest.approx(us.SIS_PUBLISHED_M["I"])
+    assert case["terms"]["sis"][0, 0] == pytest.approx(us.SIS_IN_AREA_M["I"])   # Kolkata is in the service area
     assert case["sis_assumed"] == []
     assert case["pdop"][0, 0] > 0
 
@@ -309,3 +309,35 @@ def test_each_terms_share_of_the_position_error_adds_up_to_it():
         case = _cases(own, dual=set(own))[kind]
         shares = np.array([case["share"][t][0, 0] for t in uere_data.TERMS])
         assert np.sqrt((shares ** 2).sum()) == pytest.approx(case["sigma"][0, 0])
+
+
+def _navic_at(places, area_at=None, others=None, letter="I"):
+    own = {f"{letter}{i}": s for i, s in enumerate(_sky(14, 6))}
+    lats, lons = (np.array(v) for v in zip(*places))
+    return uere_data.day_cases(own, others or {}, None, {}, _gim([20.0] * 25), COEFFS, lats, lons,
+                               [datetime(2026, 12, 17, 6, tzinfo=timezone.utc)], 5.0, MAP_DAY, letter, area_at=area_at)
+
+
+HONG_KONG = (22.32, 114.17)   # outside NavIC's service area, and under the test's satellites
+
+
+def test_navic_s_orbit_and_clock_error_is_2_m_in_its_service_area_and_5_m_outside():
+    case = _navic_at([KOLKATA, HONG_KONG])["own_single"]
+    assert case["terms"]["sis"][:, 0] == pytest.approx([2.0, 5.0])
+    before = _navic_at([KOLKATA, HONG_KONG], area_at=([0.0, 0.0], [0.0, 0.0]))["own_single"]   # nowhere in the area
+    assert case["sigma"][0, 0] < before["sigma"][0, 0] and case["sigma"][1, 0] == before["sigma"][1, 0]
+    assert (case["pdop"] == before["pdop"]).all()   # the layout of the satellites is not touched
+
+
+def test_only_navic_s_satellites_take_the_service_area_s_figure():
+    assert _navic_at([KOLKATA], letter="G")["own_single"]["terms"]["sis"][0, 0] == pytest.approx(us.SIS_PUBLISHED_M["G"])
+    mixed = _navic_at([KOLKATA], letter="G", others={"NavIC": {"NavIC-1": _sky(8, 1)[0]}})["multi_single"]
+    assert mixed["terms"]["sis"][0, 0] == pytest.approx(np.sqrt((6 * us.SIS_PUBLISHED_M["G"] ** 2 + 2.0 ** 2) / 7))
+
+
+def test_a_broadcast_accuracy_is_not_replaced_by_the_service_area_s_figure(monkeypatch):
+    monkeypatch.setattr(uere_data.us, "SIS_SOURCE", "broadcast")
+    own = {f"I{i}": s for i, s in enumerate(_sky(14, 6))}
+    case = uere_data.day_cases(own, {}, None, {n: (n, 3.0) for n in list(own)[1:]}, _gim([20.0] * 25), COEFFS, np.array([KOLKATA[0]]),
+                               np.array([KOLKATA[1]]), [datetime(2026, 12, 17, 6, tzinfo=timezone.utc)], 5.0, MAP_DAY, "I")
+    assert case["own_single"]["terms"]["sis"][0, 0] == pytest.approx(np.sqrt((5 * 3.0 ** 2 + 2.0 ** 2) / 6))   # I0 sent none

@@ -135,6 +135,8 @@ GEO_OUTSIDE = {"NavIC": ["Tehran, Iran", "Riyadh, Saudi Arabia", "Ulaanbaatar, M
                          "Jakarta, Indonesia"],
                "QZSS": ["Ulaanbaatar, Mongolia", "Chongqing, China", "Hanoi, Vietnam", "Bangkok, Thailand",
                         "Singapore, Singapore"]}
+# Under such a city's name in its day's detail: why its metres step up from the squares beside it.
+GEO_BEYOND = "satellite orbit and clock error: {errors}"
 # Tile fill: the Geometry page's colour for the PDOP's band (ui/geometry_settings.py QUALITY_STATUS: ok up to 5, warn
 # to 10, bad above), its opacity running along that colour's PDOP span from the first number to the second: deep green
 # at 1, pale at 5; amber 5 to 10; red deepening from 10 to the measure's top and beyond, and for no position. Our choice.

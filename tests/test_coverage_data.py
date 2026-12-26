@@ -361,3 +361,26 @@ def test_the_daily_file_names_the_broadcast_file_its_metres_were_made_from(monke
                                                           "iono_without_map": 0})
     uere = {"sources": {"ionosphere": {"name": "CODE"}, "broadcast_model": model}}
     assert cd.metres_measure("GPS", {}, None, uere, [22.57], [88.36], [], 5.0)[1]["broadcast_model"] == model
+
+
+def test_the_daily_file_says_which_orbit_and_clock_errors_its_metres_took(monkeypatch):
+    monkeypatch.setattr(cd, "_metres_case", lambda *args: {"sigma": np.array([[1.44]]), "seen": np.array([[9]]),
+                                                          "flagged": [], "iono_without_map": 0})
+    uere = {"sources": {"ionosphere": {}, "broadcast_model": {}}}
+    said = {name: cd.metres_measure(name, {}, None, uere, [22.57], [88.36], [], 5.0)[1]["sis_area_m"] for name in ("NavIC", "GPS")}
+    assert said == {"NavIC": [2.0, 5.0], "GPS": None}
+
+
+def test_a_small_square_is_in_the_service_area_when_its_tile_is(monkeypatch):
+    """The tile's own figures are what a hover reads: its small squares never take the other orbit and clock error."""
+    lats, lons = cd.cells("NavIC")
+    small = cd.drawn_centres(lats, lons, 5, ns.GEO_DRAW_DEG)
+    assert not cd.in_area("NavIC", *small).all()   # some have their own centre past the edge
+    asked = {}
+    monkeypatch.setattr(ns, "GEO_MEASURE", "metres")
+    monkeypatch.setattr(cd, "counted_set", lambda name, res, **_: ("Counted", "NavIC", {"NavIC-1": object()}))
+    monkeypatch.setattr(cd, "_metres_case", lambda *args, area_at=None: asked.update(at=area_at) or {"sigma": np.ones((len(args[4]), 1))})
+    detail = {"constellation": "NavIC", "day": DAY.isoformat(), "grid_deg": 5, "window_minutes": 15, "mask_deg": MASK,
+              "points": {"lat": list(lats), "lon": list(lons), "city": [None] * len(lats)}}
+    cd.build_fine("NavIC", {}, DAY, detail, uere={})
+    assert len(asked["at"][0]) == len(small[0]) and cd.in_area("NavIC", *asked["at"]).all()

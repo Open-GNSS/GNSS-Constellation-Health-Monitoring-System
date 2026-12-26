@@ -1467,6 +1467,7 @@ def test_nothing_inside_a_case_card_opens_a_hover_box_and_its_foot_leads_to_the_
     assert body.count(f'id="{gs.CASE_HELP_ID}"') == 1   # the entry the foot goes to
     for term, name, meaning, _ in gs.CASE_TERM_ROWS:
         assert body.count(f'<span class="how-lab">{name}</span>') == 1 and f"<span>{escape(meaning)}</span>" in body
+    assert "NavIC: 2 m inside the service area, 5 m outside it; the area is India and 1,500 km around" in body
     for tag in ("Measured", "Modelled", "Broadcast", "Assumed"):
         assert f'<span class="how-lab">{tag}</span>' in body
     for href in {href for href, _ in gs.CASE_SIS_PAPERS.values()} | {

@@ -296,6 +296,20 @@ def test_the_method_names_the_satellites_counted(monkeypatch):
     assert f"<dt>Counted</dt><dd>{ns.GEO_NO_DATA}</dd>" in "".join(ng._method_table(None, "NavIC"))
 
 
+def test_navic_s_card_says_its_two_orbit_and_clock_errors_only_for_a_file_made_with_them(monkeypatch):
+    monkeypatch.setattr(ns, "GEO_MEASURE", "metres")
+    alone, said = _alone([[150, 160], [170, 180]]), "2 m inside the service area, 5 m outside it"
+    doc = {**_doc("2026-12-27", alone, regional=True), "uere": {"sis_source": "published", "sis_area_m": [2.0, 5.0]}}
+    doc["points"]["city"][-1] = "Tehran, Iran"
+    assert f"(measured, published: {said})" in "".join(ng._method_table(doc, "NavIC"))
+    html = ng.map_html("NavIC", doc, alone, "x", "best")
+    assert html.count(f'data-near="{ns.GEO_BEYOND.format(errors=said)}"') == 1   # under the city past the edge
+    for older in ({"sis_source": "published"}, {"sis_source": "published", "sis_area_m": None}):
+        doc["uere"] = older
+        assert "(measured, published)" in "".join(ng._method_table(doc, "NavIC"))
+        assert "orbit and clock error" not in ng.map_html("NavIC", doc, alone, "x", "best")
+
+
 def test_a_tile_names_its_nearest_named_place():
     assert ng.nearest_place("NavIC", 28.6, 77.2) == "nearest named place: Delhi, 0 km away"
     assert ng.nearest_place("GPS", 0.0, -160.0).startswith("nearest named place: Ka Lae, ")   # a GPS place of interest

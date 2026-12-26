@@ -292,9 +292,10 @@ def range_terms(enu, lats, lons, letters, sis, gim, map_when, coeffs, seconds_of
     sis, iono_single, iono_dual, tropo, noise_single, noise_dual; iono_signed (the single-frequency error itself,
     map less model, 0 off the map); and has_map (bool: the map had a value).
 
-    letters: each satellite's constellation letter; sis: each satellite's signal-in-space σ (metres); dual_factor: each
-    satellite's ionosphere-free noise factor (default: its constellation's DUAL_PAIR_HZ pair). The ionosphere
-    is the measured map at map_when minus the letter's broadcast model at seconds_of_day (GPS time of day)."""
+    letters: each satellite's constellation letter; sis: each satellite's signal-in-space σ (metres), or one row of
+    them per place; dual_factor: each satellite's ionosphere-free noise factor (default: its constellation's
+    DUAL_PAIR_HZ pair). The ionosphere is the measured map at map_when minus the letter's broadcast model at
+    seconds_of_day (GPS time of day)."""
     above = in_view(enu, 0)   # above the horizon; the elevation mask is the caller's
     el = np.where(above, np.arcsin(np.clip(np.nan_to_num(enu[..., 2]), -1, 1)), np.nan)
     az = np.arctan2(enu[..., 0], enu[..., 1])
@@ -320,7 +321,7 @@ def range_terms(enu, lats, lons, letters, sis, gim, map_when, coeffs, seconds_of
     noise = noise_sigma_single_m(el)
     factor = (np.array([iono_free_factor(*us.DUAL_PAIR_HZ[x][:2]) for x in letters]) if dual_factor is None
               else np.asarray(dual_factor, float))
-    return {"sis": np.where(np.isfinite(el), np.asarray(sis, float)[None, :], np.nan),
+    return {"sis": np.where(np.isfinite(el), np.asarray(sis, float), np.nan),
             "iono_single": iono_single, "iono_signed": iono_signed, "iono_dual": us.DUAL_IONO_ZENITH_M * m_e,
             "tropo": tropo_sigma_m(el),
             "noise_single": noise, "noise_dual": noise * factor, "has_map": has_map}

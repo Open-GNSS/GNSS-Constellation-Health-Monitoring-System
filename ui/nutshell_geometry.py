@@ -425,6 +425,8 @@ def map_html(name, doc, alone, label, colour_by, *, now_min="", carry=True, fine
                 *_cut_lines(west, east, south, north, k, draw, tuple(zip(fine_lats, fine_lons)), _gap(draw, k))]
     else:
         body = list(_cut_lines(west, east, south, north, k, step, tuple(zip(lats, lons)), _gap(step, k)))
+    errors = area_words(doc)
+    beyond = ns.GEO_BEYOND.format(errors=errors) if errors else ""
     places = {}
     for place, point in gs.PLACES[name].items():
         places.setdefault(point, place)   # one label where two places share a point
@@ -459,7 +461,7 @@ def map_html(name, doc, alone, label, colour_by, *, now_min="", carry=True, fine
         if fine and not city:   # its centre: the page script finds the drawn square under the pointer inside it
             attrs["data-ll"] = f"{la:g},{lo:g}"
         if carry:
-            attrs.update({"data-name": name_i, "data-near": "" if city else nearest_place(name, la, lo), "data-at": f"{la:g},{lo:g}", "data-p": encode_day(alone["values"][i], alone["per_unit"]),
+            attrs.update({"data-name": name_i, "data-near": beyond if city else nearest_place(name, la, lo), "data-at": f"{la:g},{lo:g}", "data-p": encode_day(alone["values"][i], alone["per_unit"]),
                           "data-s": encode_seen(alone["seen"][i]),
                           # as stored (4 places): printed to 2 in the detail, its band judged on this value
                           "data-b": "" if best is None else f"{best:g}", "data-w": "" if worst is None else f"{worst:g}",
@@ -638,8 +640,21 @@ def _made_from(doc):
     from ui import uere_settings as us
     made = (doc or {}).get("uere") or {}
     iono = made.get("ionosphere") or {}
-    return {"sis": us.SIS_SOURCE_WORDS.get(made.get("sis_source"), ns.GEO_NO_DATA), "iono": iono.get("name") or ns.GEO_NO_DATA,
+    sis = us.SIS_SOURCE_WORDS.get(made.get("sis_source"), ns.GEO_NO_DATA)
+    area = area_words(doc)
+    return {"sis": f"{sis}: {area}" if area else sis, "iono": iono.get("name") or ns.GEO_NO_DATA,
             "iono_day": _day_words(iono["day"]) if iono.get("day") else ns.GEO_NO_DATA}
+
+
+def area_words(doc):
+    """The orbit and clock errors a regional file's metres took inside its service area and outside it, in words; ""
+    for a file with one figure everywhere (every other constellation's, and NavIC's made before 27 Dec 2026)."""
+    from ui import uere_settings as us
+    try:
+        inside, outside = (float(metres) for metres in doc["uere"]["sis_area_m"])
+    except (KeyError, TypeError, ValueError):
+        return ""
+    return us.SIS_AREA_WORDS.format(inside=inside, outside=outside)
 
 
 def _method_table(doc, name):
