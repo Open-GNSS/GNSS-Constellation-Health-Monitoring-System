@@ -1,6 +1,22 @@
 {
- "generated_at": "2026-12-25T18:53:02Z",
+ "generated_at": "2026-12-26T03:52:57Z",
  "items": [
+  {
+   "address": "https://news.google.com/rss/articles/CBMiggFBVV95cUxPTTdsSVQ0RmFUQ1dHb1hoSE1qdDZhWnpfWnF4WkYxLXNBb3hVNEpJVXNFT1JRZXBzUDVIbzRraHpMa29lb2ZsdzNObkJlNVZFdWVWWDNLU29aUThuTVc0ejV3QW1hcUstMy1VX2hyU0hMUGZiak93bGlpQ3VYeW45TDd3?oc=5",
+   "category": "signal and service",
+   "constellations": [
+    "GPS"
+   ],
+   "fetched_at": "2026-12-26T03:52:46Z",
+   "grade": "",
+   "grade_standing": "not graded",
+   "outlet": "NextGen Defense",
+   "published_at": "2026-12-26T02:42:02Z",
+   "source_id": "nextgendefense.com",
+   "summary": "",
+   "title": "GPS Spoofing: A Primer on Fake Navigation Signals",
+   "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
+  },
   {
    "address": "https://news.google.com/rss/articles/CBMimgFBVV95cUxQeGxCdWpmcktRXzNOa1dKa3dsdnRqNUo3NFpUVGtqeU4tMlh1WGJQVzA4b3ZMTUgycnVaVmRoWkoxcHg2NV9mRTRtQ1RQTjB4YW9KTzhic3RVblMyeU54RHpLeWx4Z3lkQWh1VklaTE5qcUYtWktzVjJuWUVrRTdiaEhZVnFpZ0FuN1UtV2U2a1NpNWx4cnRTVld3?oc=5",
    "category": "launch",
@@ -6702,6 +6718,23 @@
    "via": "https://news.google.com/rss/search?q=GLONASS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
+   "address": "https://news.google.com/rss/articles/CBMiggFBVV95cUxNMlVGUU5vcTFwalkyZDliU2RnNTRkbjE0NFdFYmJHNVNqdDYtV3NaU2ZPdXdmSTMtOGRkUWVpRjRSRWZDTV96UVhhYWRKRUtYVThnWnB3RVBuZzZScjRJNnNERFVUV0ZKdjNUc2tEbUwya29FTnJ1d1hxSTRaQ0ZwclJ3?oc=5",
+   "category": "other",
+   "constellations": [
+    "QZSS"
+   ],
+   "fetched_at": "2026-12-26T03:52:15Z",
+   "grade": "F",
+   "grade_from": "record",
+   "grade_standing": "provisional",
+   "outlet": "DVIDS",
+   "published_at": "2026-08-24T07:00:00Z",
+   "source_id": "dvidshub.net",
+   "summary": "",
+   "title": "66 LRS load QZSS-HP onto a C-17 at Hanscom [Image 42 of 48]",
+   "via": "https://news.google.com/rss/search?q=QZSS+OR+Michibiki+satellite&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
    "address": "https://news.google.com/rss/articles/CBMid0FVX3lxTE5CRUUyc2hTV0x2eWFlQzg4SGR5TmdFTTZEVTVCZVRRbkJuQXBaOU1LV1NYaGZSVlJmaDd3MnpXeDI5SGlVMk9aZkV1d3dWeXJsc29uX1A0V0tvWGpRTG9lMUR0RkJ3OF9aWklnMFI4Q3ljeFNFSFR3?oc=5",
    "category": "other",
    "constellations": [
@@ -7013,6 +7046,22 @@
    "summary": "",
    "title": "H3 Rocket No. 9 Successfully Launches Japan GPS Satellite",
    "via": "https://news.google.com/rss/search?q=%22GPS+III%22+OR+%22GPS+satellite%22+launch&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMitAFBVV95cUxOSmFzcHZxY0Frc1BnV2QtU283UkxSdEFtUzFwN0lrYmUyYjB6OWJKQXRvdEdqUWd0MkhMRzN3Rzd6UUFlWWd0bWktdFhWcXE0Szc3TUR1eEdXcTVBeTFaZFZrS09pMVk1WVY5Q3hZQ2VUNGszTWNWREtRdkxaMnhDbUtnYmNoLXBSX2ZkUjJYeVA3RVZ2S3A0S25uWVFnYllBd0xGSzZhNW1VTndfcS1uYkhoQTk?oc=5",
+   "category": "launch",
+   "constellations": [
+    "QZSS"
+   ],
+   "fetched_at": "2026-12-26T03:52:15Z",
+   "grade": "D",
+   "grade_standing": "provisional",
+   "outlet": "NDTV",
+   "published_at": "2026-08-11T07:00:00Z",
+   "source_id": "ndtv.com",
+   "summary": "",
+   "title": "Video | Japan Rocket Launch: Japan Space Agency Launches Michibiki No. 7 Aboard H3 Rocket",
+   "via": "https://news.google.com/rss/search?q=QZSS+OR+Michibiki+satellite&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
    "address": "https://news.google.com/rss/articles/CBMirAFBVV95cUxPR0RRU21wWF8zTlhzQVZybzVfNnNBVzVPZE1WMmNheVdnNTlpWXJRYXpDd1ZNLTR4WVAtYlhjZGphb3VRM2ozVk9MSTBXbWx2WU9oUEpDODFsZDQyZ3JBTXFlYldfZ0ZFUG9tM1RXM0Vlc1o4WjNybEhlWnVNRXI1LS1HNk05dXoxRXotekN6THZzVnBFTlNjdkIydlRXVWFJNEhTNEVLUnoyUkhu?oc=5",
@@ -8280,23 +8329,6 @@
    "source_id": "ssc.spaceforce.mil",
    "summary": "",
    "title": "U.S. Space Force delivers final GPS III to orbit, advancing its most resilient constellation for military, civil capabilities",
-   "via": "https://news.google.com/rss/search?q=%22GPS+III%22+OR+%22GPS+satellite%22+launch&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
-   "address": "https://news.google.com/rss/articles/CBMihgFBVV95cUxNUEM5NmhtMVE4MzZFMTU4VUo5OGZjdVJCUWNvQ2s2ZVpqQ19SS0l6T3piZW1FZW9WQjJldHFnZFVBcFlWdHUtMFlFOERBTmxpXzdTZmtmXy00OEV1X3lvSzV5SW50ZEhiVk1Eek9TNndoRmt0RVlRWFNndWhqNElBUDh5LUJ2dw?oc=5",
-   "category": "launch",
-   "constellations": [
-    "GPS"
-   ],
-   "fetched_at": "2026-10-19T22:40:29Z",
-   "grade": "F",
-   "grade_from": "record",
-   "grade_standing": "provisional",
-   "outlet": "MeriTalk",
-   "published_at": "2026-04-21T07:00:00Z",
-   "source_id": "meritalk.com",
-   "summary": "",
-   "title": "Space Force Launches Final GPS III Satellite",
    "via": "https://news.google.com/rss/search?q=%22GPS+III%22+OR+%22GPS+satellite%22+launch&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
@@ -9973,17 +10005,6 @@
    "note": "",
    "reason": ""
   },
-  "meritalk.com": {
-   "grade": "F",
-   "grade_from": "record",
-   "grade_standing": "provisional",
-   "graded_by": "",
-   "kind": "",
-   "name": "meritalk.com",
-   "note": "",
-   "reason": "From the checked-claims record, waiting for approval.",
-   "record_line": "F · cannot be judged yet: 1 of 3 claims checked"
-  },
   "mezha.net": {
    "grade": "D",
    "grade_standing": "provisional",
@@ -10241,6 +10262,15 @@
    "name": "News On Japan",
    "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
    "reason": "General news outlet"
+  },
+  "nextgendefense.com": {
+   "grade": "",
+   "grade_standing": "not graded",
+   "graded_by": "",
+   "kind": "",
+   "name": "nextgendefense.com",
+   "note": "",
+   "reason": ""
   },
   "nordicdefencesector.com": {
    "grade": "C",
