@@ -36,7 +36,7 @@ TRACKED_NOT_IN_REGISTRY = {
 
 # The medium Earth orbit (MEO) systems, judged by orbital plane (analysis/meo_geometry.py), not by
 # longitude slot. Their nominal orbits are in config/meo_nominal.py. The dashboard tracks every
-# registry satellite with a signal ID today; tests/test_meo_data.py keeps the list in step.
+# registry satellite with a signal ID today but those in registry/left_out.csv; tests/test_meo_data.py keeps the list in step.
 MEO_SATS = {system: dashboard_satellites(system) for system in MEO_SYSTEMS}
 
 # Every satellite of the generation each regional dashboard page shows, for the 3D view's "All":

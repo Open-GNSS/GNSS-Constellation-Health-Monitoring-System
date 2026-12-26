@@ -12,6 +12,7 @@ from data import celestrak
 from evidence.registry_tables import constellation_names, read_table
 from evidence.registry_settings import (
     REGISTRY_DASHBOARD_SATELLITES_FILE,
+    REGISTRY_LEFT_OUT_FILE,
     REGISTRY_SATELLITES_FILE
 )
 
@@ -51,12 +52,13 @@ def test_beidou_3_meo_tracks_every_bds_3_meo_satellite_with_a_signal_id_and_beid
     # BeiDou's rows are kept by a person, not in step with the registry: this fails when a MEO satellite gains or
     # loses a signal ID, until registry/dashboard_satellites.csv is changed to match.
     registry = read_table(REGISTRY_SATELLITES_FILE)
-    with_signal = {row["catalogue_no"] for row in registry
-                   if row["block"].startswith(("BDS-3M", "BDS-3SM")) and row["signal_id_now"]}
+    left_out = {row["svn"] for row in read_table(REGISTRY_LEFT_OUT_FILE)}
+    with_signal = {row["catalogue_no"] for row in registry if row["svn"] not in left_out
+                   and row["block"].startswith(("BDS-3M", "BDS-3SM")) and row["signal_id_now"]}
     geo_igso = {row["catalogue_no"] for row in registry
                 if row["block"].startswith(("BDS-3G", "BDS-3I", "BDS-2I", "BDS-3SI"))}
 
-    assert {str(n) for n in MEO_SATS["BeiDou-3 MEO"].values()} == with_signal   # 28 BDS-3M and the two test MEOs
+    assert {str(n) for n in MEO_SATS["BeiDou-3 MEO"].values()} == with_signal   # the 28 BDS-3M: the two test MEOs are left out
     assert {str(n) for n in BEIDOU3_SATS.values()} <= geo_igso   # the split leaves no MEO satellite in BeiDou-3
     assert len(BEIDOU3_SATS) == 10   # 4 GEO and 3 IGSO of BeiDou-3, BeiDou-2 IGSO-6 and -7, the test IGSO-2S
 

@@ -159,7 +159,7 @@ def left_out(constellation):
 def left_out_notice(constellation):
     """The page's line on satellites left out on purpose, or ""."""
     named = "; ".join(f"{name}: {reason}" for name, reason, _ in left_out(constellation))
-    return f"Broadcasting but not shown, on purpose: {named}." if named else ""
+    return f"Not shown, on purpose: {named}." if named else ""
 
 
 def clock_record(constellation):
