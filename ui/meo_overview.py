@@ -7,6 +7,7 @@ plane in orbit order. Under either the 3D view, then every measure against its l
 (ui/reveal.py). The numbers come from analysis/meo_run.py; the nominal values and their sources from
 config/meo_nominal.py.
 """
+from collections import Counter
 from html import escape
 from datetime import datetime, timezone
 
@@ -242,7 +243,7 @@ def _fact(name, words, status, plane=""):
 
 
 GLOSSARY_TERMS = {"Plane": "raan", "Node": "raan", "Inclination": "inclination", "Height": "semi-major-axis",
-                  "Eccentricity": "eccentricity"}   # a meaning's name: its term in the glossary
+                  "Eccentricity": "eccentricity", "Average health": "health"}   # a meaning's name: its term in the glossary
 
 
 def _glance(meaning):
@@ -276,9 +277,30 @@ def _average_age(members, ages):
     return f"{words} · design life {life / len(held):.1f}", "bad" if used >= 1 else "warn" if used >= 0.8 else "ok"
 
 
+def _average_health(members, scored):
+    """'99.9 · 1 not usable', the mean health of one plane's usable satellites with how many are left out and why, and
+    its status by the score bands. scored: as tiles."""
+    kept, left = [], Counter()
+    for row in members:
+        read = (scored or {}).get(row["name"]) or {"health": None, "status": ""}
+        if out := surfaces.status_out(read["status"]):
+            left[out] += 1
+        elif read["status"] == "no data" or read["health"] is None:
+            left["no data"] += 1
+        else:
+            kept.append(read["health"])
+    # what its operator or its silence says first, no data last
+    said = [f"{count} {why}" for why, count in sorted(left.items(), key=lambda item: (item[0] == "no data", item[0]))]
+    if not kept:
+        return "no data" if set(left) <= {"no data"} else " · ".join(said), "idle"
+    mean = round(sum(kept) / len(kept), 1)   # as printed, so the colour agrees with it
+    return " · ".join([f"{mean:.1f}", *said]), surfaces.band(mean)
+
+
 def _plane_card(plane, members, drift, scored=None, operating=None, ages=None):
     """One plane, plane-level only: its strip (scored: as _strip), how many in step (of the satellites counted:
-    _counts) and outside a limit (and which), its drift, and its average age (ages: almanac_risk.ages)."""
+    _counts) and outside a limit (and which), its drift, its average age (ages: almanac_risk.ages) and its average
+    health."""
     in_step, counted, (outside, which) = _counts(members, operating, scored)
     facts = [_fact("Outside a limit", f"{outside} · {', '.join(which)}" if outside else "none",
                    "warn" if outside else "ok", plane)]
@@ -301,7 +323,8 @@ def _plane_card(plane, members, drift, scored=None, operating=None, ages=None):
              _fact("Drift", moving, "idle", plane),
              _fact("Gaps", *(_against(drift["gap"], drift["gap_limit"]) if drift["gap"] is not None
                              else ("not measured", "idle")), plane),
-             _fact("Average age", *_average_age(members, ages or {}), plane)]
+             _fact("Average age", *_average_age(members, ages or {}), plane),
+             _fact("Average health", *_average_health(members, scored), plane)]
     return surfaces.raised(_strip(members, scored) + f'<div class="facts">{"".join(facts)}</div>',
                            title=f"Plane {plane} · {len(members)}")
 

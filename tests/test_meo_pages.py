@@ -136,6 +136,28 @@ def test_a_plane_card_colours_its_average_age_by_the_design_life_used():
     assert said() == ("no data", "idle")
 
 
+def test_a_plane_card_averages_the_health_of_its_usable_satellites_and_names_the_ones_left_out():
+    """26 Dec: Galileo's planes A, B and C each hold one not usable, its orbit kept (health 100) and its score 0."""
+    from ui import meo_overview
+
+    def said(*reads):
+        return meo_overview._average_health([{"name": name} for name in "STUV"[:len(reads)]], dict(zip("STUV", (
+            {"health": health, "status": status} for health, status in reads))))
+
+    assert said((100.0, ""), (99.0, "")) == ("99.5", "ok")
+    assert said((90.0, ""), (100.0, "not usable")) == ("90.0 · 1 not usable", "ok")
+    assert said((90.0, ""), (100.0, "no data"), (None, "")) == ("90.0 · 2 no data", "ok")
+    assert said((None, "not usable"), (90.0, ""), (100.0, "no data"), (80.0, "silent")) == \
+        ("90.0 · 1 not usable · 1 silent · 1 no data", "ok")
+    assert said((79.96, "")) == ("80.0", "ok")   # coloured as printed
+    assert said((79.9, "")) == ("79.9", "warn")
+    assert said((60.0, "")) == ("60.0", "warn")
+    assert said((59.9, "")) == ("59.9", "bad")
+    assert said((100.0, "not usable")) == ("1 not usable", "idle")
+    assert said((None, ""), (100.0, "no data")) == ("no data", "idle")
+    assert meo_overview._average_health([{"name": "S"}], None) == ("no data", "idle")
+
+
 def test_ages_come_from_what_each_satellites_risk_was_worked_out_with(monkeypatch):
     from datetime import date
 
@@ -299,10 +321,11 @@ def test_a_satellite_its_operator_marks_not_usable_is_not_counted_in_step():
     assert "1 of 2" in meo_overview._plane_card("A", members, drift, operating={**operating, "GSAT0210": {"value": "unknown"}})
     # COSMOS 2433's case, 25 Dec: our record holds it in service and its message stopped. The health section on the
     # same page drops it as silent, so its plane does not count it in step either
-    silent = {row["name"]: {"score": 100.0, "status": ""} for row in members}
-    silent["GSAT0210"] = {"score": 100.0, "status": "silent"}
+    silent = {row["name"]: {"score": 100.0, "health": 100.0, "status": ""} for row in members}
+    silent["GSAT0210"] = {"score": 100.0, "health": 100.0, "status": "silent"}
     held = {row["name"]: {"value": "in service"} for row in members}
     assert "1 of 2" in meo_overview._plane_card("A", members, drift, silent, held)
+    assert 'class="chip ok">100.0 · 1 silent' in meo_overview._plane_card("A", members, drift, silent, held)
 
 
 def test_a_plane_short_only_because_its_operator_marks_one_not_usable_is_amber_and_its_tooltip_says_the_unread_case():
