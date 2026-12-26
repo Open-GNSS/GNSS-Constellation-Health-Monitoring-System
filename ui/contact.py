@@ -27,8 +27,8 @@ from ui.contact_settings import (
     DAILY_FULL, FILES, FILES_HELP, FILES_LABEL, FILES_TOO_LARGE, MESSAGE_LABEL, NO_ANSWER, NOT_SENT, NOT_SET_UP, REFUSED,
     SECRETS_SECTION, SEND, SEND_TIMEOUT_SECONDS, SENDS_PER_WINDOW, SENT, SESSION_COOLDOWN_SECONDS, TOO_MANY_FILES,
     SESSION_WAIT, SUMMARY, TEXT_CHARACTERS, TITLE, TOKEN_ENV, TOKEN_KEY, TOO_LONG, URL_ENV, URL_KEY, WINDOW_SECONDS,
-    CLOSE_ASK, CLOSE_CLEAR, CLOSE_SEND, DATA_WANTED, DATA_WANTED_LINE, EMPTY_SUGGESTED, SUGGEST_ESCAPE, SUGGEST_TAB,
-    SUGGEST_USE, SUGGEST_USED,
+    CLOSE_ASK, CLOSE_CLEAR, CLOSE_SEND, DATA_WANTED, DATA_WANTED_LINE, EMPTY_SUGGESTED, SUGGEST_ESCAPE, SUGGEST_HEARD,
+    SUGGEST_TAB, SUGGEST_USE, SUGGEST_USED,
 )
 
 LAST_SENT = "contact_last_sent"   # session_state: when this visitor last sent, from either form
@@ -177,7 +177,7 @@ def form(prefix):
                           autocomplete="email")
             st.text_area(MESSAGE_LABEL, key=message_key, max_chars=TEXT_CHARACTERS, placeholder=suggestion)
             if suggestion:
-                surfaces.show(SUGGESTION_HINT)
+                surfaces.show(suggestion_hint(suggestion))
             st.file_uploader(FILES_LABEL, type=FILE_TYPES, key=_files_key(prefix), help=FILES_HELP)
             st.form_submit_button(SEND, on_click=_send, args=(prefix,), icon=":material/send:")
         if status_key in st.session_state:
@@ -202,8 +202,8 @@ def dialog(prefix):
 
 
 @st.fragment   # a click opens the dialog at once, without drawing the page again
-def data_wanted(spot, name):
-    """The line under a card that names the data that would improve it for constellation `name`, and opens the contact
+def data_wanted(spot, name=""):
+    """The line under a card that names the data that would improve it for constellation `name` ("" for a card of several), and opens the contact
     dialog with a ready message when clicked. Nothing where DATA_WANTED (ui/contact_settings.py) has no line for it, or
     there is nowhere to send."""
     if (spot, name) not in DATA_WANTED or not config():
@@ -222,9 +222,13 @@ def guard():
     components.html(SUGGESTION + CLOSE_GUARD, height=0)
 
 
-# The line under a message field that holds a suggestion. SUGGESTION finds it by its class and works it.
-SUGGESTION_HINT = (f'<div class="contact-use" id="contact-use" role="status"><span class="tab">{escape(SUGGEST_TAB)}</span>'
-                   f'<span class="sr">{escape(SUGGEST_ESCAPE)}</span><button type="button">{escape(SUGGEST_USE)}</button></div>')
+def suggestion_hint(suggestion):
+    """The line under a message field that holds a suggestion. SUGGESTION finds it by its class and works it. It also
+    describes the field to a screen reader: the suggestion, then how to take it and how to leave it out."""
+    return (f'<div class="contact-use" id="contact-use" role="status"><span class="sr">{escape(SUGGEST_HEARD.format(message=suggestion))} </span>'
+            f'<span class="tab">{escape(SUGGEST_TAB)}</span><span class="sr tab">. {escape(SUGGEST_ESCAPE)}. </span>'
+            f'<button type="button">{escape(SUGGEST_USE)}</button></div>')
+
 
 # Put in the page itself (window.parent) once. The suggestion is the message field's placeholder: the browser drops it at
 # the first letter typed, and it is never part of the form. Tab in the empty field, or a press on the line's button, writes

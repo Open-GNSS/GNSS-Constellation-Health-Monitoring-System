@@ -67,9 +67,33 @@ DATA_WANTED = {
         "a daily operating status for each NavIC satellite",
         "Hello. I have, or know of, a source that gives the operating status of each NavIC satellite day by day. "
         "Please write to me about it."),
+    # the Almanac holds "unknown" for 3 of its 30 on 26 Dec 2026 (COSMOS 2433, 2436 and 2460)
+    ("health", "GLONASS"): (
+        "an independent daily status for each GLONASS satellite",
+        "Hello. I have, or know of, an independent source that gives the status of each GLONASS satellite day by day. "
+        "Please write to me about it."),
+    # GPS's own ionosphere model stands in for NavIC's (ui/uere_settings.py IONO_MODEL_WORDS)
+    ("position", "NavIC"): (
+        "measured ionospheric delay over India",
+        "Hello. I have, or know of, measurements of the ionospheric delay over India. Please write to me about them."),
+    # GPS's published figure stands in for QZSS's, which we have not found (ui/uere_settings.py SIS_PUBLISHED_FROM)
+    ("position", "QZSS"): (
+        "a measured orbit and clock error for QZSS",
+        "Hello. I have, or know of, a measured orbit and clock error for the QZSS satellites. Please write to me about it."),
+    # registry/bus_budgets.csv has no row: the years left are worked out from a budget assumed for the satellite's class.
+    # One line for all on the page, since one card holds every constellation shown
+    ("propellant", ""): (
+        "each satellite's propellant budget at launch",
+        "Hello. I have, or know of, the propellant budget at launch of one or more NavIC, QZSS or BeiDou-3 satellites. "
+        "Please write to me about it."),
+    # none of the stations whose files we read tracks NavIC's S band or L1 (ui/home_settings.py, "Signals against the declared list")
+    ("signals", "NavIC"): (
+        "observations from a ground station that tracks NavIC's S band and L1",
+        "Hello. I have, or know of, a ground station that tracks NavIC's S band or L1 signals. "
+        "Please write to me about its observations."),
 }
 # Under the message while the suggestion is grey, and once it is used. Only the button shows on a phone: it has no Tab key.
 SUGGEST_TAB = "Press Tab to complete"
-SUGGEST_ESCAPE = "Press Escape to leave it out"   # for a screen reader
+SUGGEST_HEARD, SUGGEST_ESCAPE = "Suggested message: {message}", "Press Escape to leave it out"   # for a screen reader
 SUGGEST_USE = "Use this message"
 SUGGEST_USED = "Filled in. Edit it as you like."

@@ -13,7 +13,8 @@ from streamlit.testing.v1 import AppTest
 
 from real_day import OWN_REGISTRY
 from test_dashboard_shell import ROOT, segmented_controls_rerun  # noqa: F401 (fixture)
-from ui import data, home_data, next_step, nutshell_health, scores, shell, system_summary
+from ui import almanac_status, data, home_data, next_step, nutshell_health, scores, shell, system_summary
+from ui.contact_settings import TOKEN_ENV, URL_ENV
 from ui.systems import SYSTEMS
 
 # {constellation: (score, healthy, of, silent, no data)}. A change here changes what the public reads: say why in the
@@ -181,3 +182,33 @@ def test_overviews_health_finding_and_station_keeping_card_count_the_same_satell
     assert f"It does not pass {away[0]}: slot to confirm" in page
     named = " and ".join([", ".join(away[1:-1]), away[-1]]) if n > 1 else away[1]
     assert f"{named} {'are' if n > 1 else 'is'} outside {'their longitude deadbands' if n > 1 else 'its longitude deadband'}" in page
+
+
+def test_each_note_on_missing_data_is_on_its_page_and_goes_once_the_data_is_there(real_day, monkeypatch):
+    """ui/contact_settings.py DATA_WANTED: the note on a status shows while a status is unknown, and the one on propellant
+    while a satellite shown has no budget of its own."""
+    monkeypatch.setenv(URL_ENV, "http://localhost:8787/contact")
+    monkeypatch.setenv(TOKEN_ENV, "test-write-token")
+    notes = lambda page, part: [b.key.removeprefix("data_wanted_") for b in opened(page, scope=part).button  # noqa: E731
+                                if str(b.key).startswith("data_wanted_")]
+    budget = {"rate": 3.0, "years": (12.0, 18.0), "from_budget": False, "yearly": None}
+    monkeypatch.setattr(next_step, "satellite_forecast", lambda name, history, classes, now, *_, **__: worked_out(name, now, 60, 58))
+    monkeypatch.setattr(next_step, "fuel_forecast", lambda *_, **__: dict(budget))
+    with real_day.at():
+        assert notes("Overview", "NavIC") == ["health_NavIC", "signals_NavIC"]
+        assert notes("Overview", "GLONASS") == ["health_GLONASS"]
+        assert notes("Overview", "Galileo") == []
+        assert notes("Geometry", "NavIC") == ["position_NavIC"] and notes("Geometry", "QZSS") == ["position_QZSS"]
+        assert notes("Station-keeping", "NavIC") == ["propellant_"]
+
+        monkeypatch.setattr(almanac_status, "any_unknown", lambda measured: False)
+        assert notes("Overview", "NavIC") == ["signals_NavIC"] and notes("Overview", "GLONASS") == []
+        budget["from_budget"] = True
+        st.cache_data.clear()
+        assert notes("Station-keeping", "NavIC") == []
+
+
+def test_a_status_is_unknown_while_any_satellite_has_none():
+    assert almanac_status.any_unknown({"operating": {"A": {"value": "in service"}, "B": {"value": "unknown"}}})
+    assert not almanac_status.any_unknown({"operating": {"A": {"value": "in service"}, "B": {"value": "not usable"}}})
+    assert not almanac_status.any_unknown({})   # no status read for the constellation at all

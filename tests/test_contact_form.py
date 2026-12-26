@@ -2,6 +2,7 @@
 import html
 import json
 import os
+import re
 import subprocess
 import threading
 from collections import deque
@@ -14,8 +15,8 @@ from streamlit.testing.v1 import AppTest
 from tests.test_home import _chrome
 from ui import contact
 from ui.contact_settings import (BAD_ADDRESS, DATA_WANTED, DATA_WANTED_LINE, EMPTY, EMPTY_SUGGESTED, FILE_BYTES,
-                                 NO_ANSWER, NOT_SET_UP, SEND, SENDS_PER_WINDOW, SESSION_COOLDOWN_SECONDS, SUGGEST_USED,
-                                 TEXT_CHARACTERS, TOKEN_ENV, URL_ENV, WINDOW_SECONDS)
+                                 NO_ANSWER, NOT_SET_UP, SEND, SENDS_PER_WINDOW, SESSION_COOLDOWN_SECONDS, SUGGEST_ESCAPE,
+                                 SUGGEST_HEARD, SUGGEST_TAB, SUGGEST_USE, SUGGEST_USED, TEXT_CHARACTERS, TOKEN_ENV, URL_ENV, WINDOW_SECONDS)
 
 URL = "http://localhost:8787/contact"
 
@@ -233,7 +234,7 @@ def test_a_note_opens_the_contact_form_with_its_ready_message_as_a_grey_suggesti
 
     message = at.text_area(key="contact_footer_message")
     assert message.placeholder == READY and message.value == ""
-    assert any(contact.SUGGESTION_HINT in h.proto.body for h in at.get("html"))
+    assert any(contact.suggestion_hint(READY) in h.proto.body for h in at.get("html"))
 
 
 def test_an_unused_suggestion_is_never_sent_as_the_readers_message(monkeypatch):
@@ -344,7 +345,7 @@ def steps(tmp_path):
     def run(*names):
         page = tmp_path / "form.html"
         page.write_text("<!doctype html><title></title><body><button id=page>page</button>" + contact.SUGGESTION + contact.CLOSE_GUARD
-                        + _STEPS.replace("HINT", contact.SUGGESTION_HINT).replace("READY", json.dumps(READY))
+                        + _STEPS.replace("HINT", contact.suggestion_hint(READY)).replace("READY", json.dumps(READY))
                         .replace("STEPS", json.dumps(names)))
         said = subprocess.run([_chrome(), "--headless", "--disable-gpu", "--dump-dom", "--virtual-time-budget=2000",
                                f"--user-data-dir={tmp_path / 'profile'}", page.as_uri()],
@@ -361,6 +362,12 @@ def test_tab_takes_the_suggestion_and_the_next_tab_leaves_the_field(steps):
 def test_escape_puts_the_suggestion_away_with_the_form_still_open_and_tab_then_leaves(steps):
     assert steps("Escape", "Tab") == [["", "", "", True, False, "TEXTAREA"], ["", "", "", True, False, "BUTTON"]]
     assert steps("Escape", "Escape")[1][3] is False   # with nothing typed, the second one closes the form
+
+
+def test_a_screen_reader_hears_the_suggestion_with_how_to_take_it_and_how_to_leave_it_out():
+    heard = html.unescape(re.sub(r"<[^>]+>", "", contact.suggestion_hint(READY)))   # the field's description
+    assert heard == f"{SUGGEST_HEARD.format(message=READY)} {SUGGEST_TAB}. {SUGGEST_ESCAPE}. {SUGGEST_USE}"
+    assert 'field.setAttribute("aria-describedby", hint.id)' in contact.SUGGESTION
 
 
 def test_typing_replaces_the_suggestion_for_good(steps):

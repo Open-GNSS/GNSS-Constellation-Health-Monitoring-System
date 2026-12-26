@@ -25,7 +25,7 @@ from skyfield.api import EarthSatellite
 from analysis.raan_analysis import analyze_raan_spacing
 from evidence.registry_tables import judged_by_plane
 from ui import limits, data, next_step, next_step_data, reveal, shell, surfaces, systems, tooltip, viewer_place
-from ui import coverage_data, uere_data
+from ui import contact, coverage_data, uere_data
 from ui import nutshell_settings as ns
 from ui.session_keys import GEOMETRY_JUMP
 from ui import uere_settings as us
@@ -217,6 +217,7 @@ def _position_quality(constellation, satellites, now, mask, choice, more):
     cases = _cases(constellation, {you: here, vs: there}, now, mask, choice, {place: by_name[place] for place in (you, vs)},
                    list(satellites))
     surfaces.show(gf.place_cards(by_name[you], by_name[vs], cases, systems.full_name(constellation)))
+    contact.data_wanted("position", constellation)
     surfaces.show(gf.quality_legend_html())
     with st.container(key="geo_qmap_" + re.sub(r"\W", "_", constellation)):   # its own: Compare draws one per constellation
         st.plotly_chart(gf.quality_map(rows, by_name[you], by_name[vs], (x_range, y_range)), key=f"geo_plot_map_{constellation}", **CHART)

@@ -310,7 +310,8 @@ def constellation(name, window_days, params):
                                         "healthy and in their slot", _meta(result, window, window_days, today),
                                         official_status.line(name), with_sum=False),
         nutshell_health.funnel(measured, result, confirm), confirm))
-    contact.data_wanted("health", name)
+    if almanac_status.any_unknown(measured):   # the line goes by itself once every status is known
+        contact.data_wanted("health", name)
     from almanac import snapshot as almanac_snapshot
     from ui import almanac_risk
     surfaces.show(almanac_risk.card_html(name, almanac_snapshot.read_for_page(), measured["readings"]))
@@ -319,6 +320,7 @@ def constellation(name, window_days, params):
         _slot_picture(rows, result, name, measured)
     _sections(name, result, params)
     signals_view.section(name)
+    contact.data_wanted("signals", name)
     for kind, names in groups.items():
         scored = [(name, result, tiles[n][2]) for n in names if tiles[n][2] is not None]
         if scored:

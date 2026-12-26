@@ -23,7 +23,7 @@ from analysis.score_rules import STATUS_FROM
 from config.config import TRACKED_NOT_IN_REGISTRY
 from evidence.registry_tables import left_out_notice, new_on_dashboard
 from config.meo_nominal import MEANINGS, NOMINAL, PLANE_MEANINGS
-from ui import (almanac_risk, almanac_status, calm as calm_marks, glossary, official_status, orbit_age, orbit_section, palette,
+from ui import (almanac_risk, almanac_status, calm as calm_marks, contact, glossary, official_status, orbit_age, orbit_section, palette,
                 reveal, satellite_score, shell, signals_view, surfaces, tooltip)
 from ui.data import SATELLITES
 from ui.figures.plane_strip import plane_strip
@@ -361,6 +361,8 @@ def page(name, result, measured, verdict, funnel_html="", notices=None, notice_p
     surfaces.show(verdict(measured, three_measures.header(measured, measured["healthy"], measured["total"], "healthy and in step",
                                                           official_html=official_status.line(name), with_sum=False),
                           funnel_html))
+    if almanac_status.any_unknown(measured):   # the line goes by itself once every status is known
+        contact.data_wanted("health", name)
     surfaces.show(almanac_risk.card_html(name, reading, measured["readings"]))
     surfaces.show(surfaces.notice(result["history_note"], "idle"))
     _gaps(name, result, today)

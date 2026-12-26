@@ -1535,7 +1535,7 @@ details.sys.card.waiting .skel { padding-top: 22px; }
   text-decoration: underline dotted; text-decoration-thickness: 1px; text-underline-offset: 3px; }
 .contact-use button:hover { text-decoration-style: solid; }
 .contact-use button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
-@media (pointer: coarse) { .contact-use :is(.tab, .sr) { display: none; } .contact-use, .contact-use button { min-height: 44px; } }
+@media (pointer: coarse) { .contact-use .tab { display: none; } .contact-use, .contact-use button { min-height: 44px; } }
 /* the line under a card that names data we do not have (ui/contact.py data_wanted): the info mark, and a source link's look */
 [class*="st-key-data_wanted_"] [data-testid="stButton"] button { min-height: 28px; padding: 0; gap: 6px; border: 0; border-radius: 4px; background: none;
   box-shadow: none; align-items: flex-start; text-align: left; color: var(--muted); }
