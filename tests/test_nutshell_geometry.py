@@ -620,6 +620,36 @@ def test_hover_says_the_time_and_only_a_click_brings_the_button():
     assert "moment(c, e, false)" in body and "moment(c, e, true)" in body
 
 
+def test_the_clicked_line_is_solid_in_the_text_colour_and_the_hovered_one_dotted():
+    css = (Path(ng.__file__).parent / "nutshell.css").read_text()
+    assert re.search(r"\.cov-line \{[^}]*2px dotted var\(--ink\)", css)
+    assert re.search(r"\.cov-line\.pin \{ border-left-style: solid; \}", css)   # the accent's solid line is "now"
+
+
+def test_hovering_elsewhere_moves_only_the_dotted_line_and_leaving_keeps_the_clicked_one():
+    body = _page_script()
+    assert "for (const l of pin ? [line, pinned] : [line])" in body
+    out = body.split('addEventListener("pointerout"', 1)[1].split("addEventListener", 1)[0]
+    assert '[".cov-line:not(.pin)", ".cov-at"]' in out and ".cov-sky" not in out
+
+
+def test_a_click_off_the_graph_clears_both_lines_the_time_and_the_button_and_one_on_it_does_not():
+    import shutil
+    import subprocess
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("node is not installed")
+    listener = re.search(r'doc\.addEventListener\("pointerup".*?\}, true\);', _page_script(), re.S).group(0)
+    run = """let heard; const marks = {".cov-line, .cov-at, .cov-sky": [{hidden: false}, {hidden: false}]};
+    const doc = {addEventListener: (_, f) => { heard = f; }, querySelectorAll: (s) => marks[s]};
+    """ + listener + """
+    const after = (inside) => { heard({target: {closest: (s) => inside && s === ".cov-chart"}});
+      return Object.values(marks)[0].map((m) => m.hidden); };
+    console.log(JSON.stringify([after(true), after(false)]));"""   # the button is inside the graph, so it keeps its moment
+    said = subprocess.run([node, "-e", run], capture_output=True, text=True, check=True).stdout
+    assert json.loads(said) == [[False, False], [True, True]]
+
+
 @pytest.mark.parametrize("answer", [None, {}, {"lat": 91, "lon": 0, "at": "2026-12-26T15:15:00.000Z"},
                                     {"lat": "nan", "lon": 0, "at": "2026-12-26T15:15:00.000Z"}, {"lat": 1, "lon": 2, "at": "soon"},
                                     {"lat": 1, "lon": 2, "at": 5}, {"lat": 1, "lon": 2, "at": "2026-12-20T15:15:00.000Z"}])

@@ -665,8 +665,8 @@ def _method_table(doc, name):
 
 _COV_SCRIPT = r"""<script>
 const page = window.parent.document;
-if (!page.getElementById("cov-detail-9")) {
-  const script = page.createElement("script"); script.id = "cov-detail-9";
+if (!page.getElementById("cov-detail-10")) {
+  const script = page.createElement("script"); script.id = "cov-detail-10";
   script.textContent = `(function () {
   // The coverage card (ui/nutshell_geometry.py): hovering a tile outlines it on both maps; a click turns the card's face
   // to that tile's day, drawn in the space the maps take (so the card keeps its size), and Back turns it back.
@@ -783,7 +783,7 @@ if (!page.getElementById("cov-detail-9")) {
     if (nowMin !== null) { const nx = x(nowMin / win);
       g += '<line x1="' + nx + '" x2="' + nx + '" y1="' + (T - 4) + '" y2="' + base + '" stroke="var(--accent)" stroke-width="2"/>';
       g += '<text x="' + nx + '" y="' + (T - 6) + '" fill="var(--accent-ink)" font-size="12" font-weight="600" text-anchor="' + (nx > wide - 70 ? "end" : nx < 70 ? "start" : "middle") + '">now ' + hhmm(start, nowMin) + " UTC</text>"; }
-    // over the picture, placed by moment(): the hovered moment's line and time, the clicked one's line and its button
+    // over the picture, placed by moment(): the hovered moment's dotted line and time, the clicked one's solid line and its button
     return {html: '<div class="cov-chart">' + g + '</svg><i class="cov-line" hidden></i><i class="cov-line pin" hidden></i>' +
         '<div class="cov-at" aria-hidden="true" hidden></div><button type="button" class="cov-sky" hidden></button></div>',
       plot: {W, L, R, T, wide, top, n, win, start, values, seen, base, foot: T + lineH, at: d.at}};
@@ -853,6 +853,10 @@ if (!page.getElementById("cov-detail-9")) {
     const c = chartOf(e); if (c) { moment(c, e, true); return; }
     const t = e.target.closest && e.target.closest(".cov-tile"); if (t) open(t, finer(t) ? t.dataset.small : "");
   });
+  // a click or tap off the graph lets the clicked moment go: pointerup, as an iPhone sends no click from plain page
+  // and a scroll never ends in one; captured, so nothing on the page can keep it back
+  doc.addEventListener("pointerup", (e) => { if (e.target.closest && e.target.closest(".cov-chart")) return;
+    for (const el of doc.querySelectorAll(".cov-line, .cov-at, .cov-sky")) el.hidden = true; }, true);
   doc.addEventListener("keydown", (e) => { if (e.key === "Escape") for (const p of doc.querySelectorAll(".cov-panel.open")) shut(p); });
 })();`;
   page.head.appendChild(script);

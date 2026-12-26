@@ -175,7 +175,7 @@
 .cov-chart { position: relative; cursor: pointer; }
 .cov-chart > [hidden] { display: none; }
 .cov-line { position: absolute; border-left: 2px dotted var(--ink); margin-left: -1px; pointer-events: none; }
-.cov-line.pin { border-color: var(--accent); }
+.cov-line.pin { border-left-style: solid; }   /* the text colour: the accent's solid line is now */
 .cov-at { position: absolute; top: -4px; padding: 1px 8px; border-radius: 999px; background: var(--surface); border: 1px solid var(--edge);
   color: var(--ink); font-size: var(--fs-small); font-variant-numeric: tabular-nums; white-space: nowrap; pointer-events: none; }
 .cov-sky { position: absolute; font: inherit; font-size: var(--fs-small); font-weight: 600; white-space: nowrap; color: var(--accent-ink);
