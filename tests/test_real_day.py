@@ -20,8 +20,10 @@ from ui.systems import SYSTEMS
 # pull request. The scores rest on made-up slot positions (tests/real_day.py), so they are not the ones the site showed.
 # 25 Dec, health × dependability: NavIC 45 to 28 (45.0 × 63%), with IRNSS-1I no longer healthy (80.0 × 90% = 72.0), and
 # GLONASS 82 to 81 (82.4 × 98.7%).
-SCORES = {"NavIC": (28, 0, 9, 3, 2), "QZSS": (63, 2, 6, 0, 0), "BeiDou-3": (88, 24, 40, 0, 3), "GPS": (94, 19, 32, 0, 0),
-          "GLONASS": (81, 20, 29, 0, 2), "Galileo": (84, 27, 32, 0, 0)}
+# 26 Dec, a loss counts the accuracy that goes, not only the positions: GPS 94 to 82, GLONASS 81 to 73, BeiDou-3 88 to 83,
+# Galileo 84 to 80. NavIC and QZSS stay: NavIC's four are each needed for any position, and no QZSS one is ageing.
+SCORES = {"NavIC": (28, 0, 9, 3, 2), "QZSS": (63, 2, 6, 0, 0), "BeiDou-3": (83, 24, 40, 0, 3), "GPS": (82, 19, 32, 0, 0),
+          "GLONASS": (73, 20, 29, 0, 2), "Galileo": (80, 27, 32, 0, 0)}
 SLOTTED = ("NavIC", "QZSS", "BeiDou-3")   # each satellite holds a longitude slot, so each has a next east-west manoeuvre
 
 

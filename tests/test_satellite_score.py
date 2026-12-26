@@ -128,7 +128,7 @@ def test_the_reason_is_one_plain_line():
     assert _read()["why"] == "Past its 10-year design life, and no other satellite can cover for it"
     assert _read(100.0, _loss(0.0))["why"] == "Past its 10-year design life, but losing it changes nothing: others cover"
     assert _read(word="low", used=0.2, loss=_loss(0.2549))["why"] == \
-        "20% through its 10-year design life, but losing it takes 25% of the service"
+        "20% through its 10-year design life, but without it a position is 25% less accurate on average"
 
 
 def test_a_reading_carries_the_loss_half_of_its_reason_for_the_risk_card():
@@ -287,6 +287,26 @@ def test_the_loss_is_the_share_of_the_position_giving_place_and_time(monkeypatch
     assert out["by_satellite"]["e"] == pytest.approx(1 / 3, abs=1e-4)   # the place at 60° weighs half the one at the equator
 
 
+@pytest.mark.parametrize("without, loss", [(np.nan, 1.0), (4.0, 0.5), (2.0, 0.0), (1.9, 0.0)])
+def test_the_loss_at_the_extremes(without, loss):
+    """No position left without it: all of it. PDOP doubled everywhere: half, as the position error doubles. Nothing changed:
+    none. A satellite that leaves a slightly lower PDOP behind (rounding, never geometry) is no gain."""
+    grid = lambda satellites, *_: (np.full((2, 3), 2.0 if "a" in satellites else without), None)
+    out = coverage_loss.figures({"a": 1, "b": 2}, np.array([0.0, 60.0]), np.zeros(2), [0, 1, 2], 5.0, grid)
+    assert (out["by_satellite"]["a"], out["by_satellite"]["b"]) == (loss, 0.0)
+    silent = coverage_loss.figures({"b": 2}, np.array([0.0, 60.0]), np.zeros(2), [0, 1, 2], 5.0, grid, silent={"a": 1})
+    assert silent is None if np.isnan(without) else silent["silent"] == {"a": loss}
+
+
+def test_the_loss_is_averaged_over_places_and_moments():
+    """At the equator PDOP goes from 2 to 4 at one moment of two; at 60°, half the weight, the position goes at both."""
+    def grid(satellites, *_):
+        return np.array([[2.0, 2.0], [2.0, 2.0]] if "a" in satellites else [[4.0, 2.0], [np.nan, np.nan]]), None
+    out = coverage_loss.figures({"a": 1, "b": 2}, np.array([0.0, 60.0]), np.zeros(2), [0, 1], 5.0, grid)
+    assert out["by_satellite"]["a"] == pytest.approx(0.5)   # (1 × 0.25 + 0.5 × 1) / 1.5
+    assert out["base"] == 1.0   # still the share of place and time with a position, whatever its accuracy
+
+
 def test_the_loss_is_a_share_of_what_there_was_not_of_everything():
     """Half the places have a position; the satellite that gives it to all of them takes all of it, not half."""
     def grid(satellites, *_):
@@ -333,21 +353,21 @@ def _published(monkeypatch, doc, name="NavIC"):
 
 def _file(days_ago=0, **more):
     day = datetime.now(timezone.utc).date() - timedelta(days=days_ago)
-    return {"made": "m", "day": day.isoformat(), "loss": {"base": 0.9, "by_satellite": {"a": 1.0}}, **more}
+    return {"made": "m", "day": day.isoformat(), coverage_loss.KEY: {"base": 0.9, "by_satellite": {"a": 1.0}}, **more}
 
 
-@pytest.mark.parametrize("doc", [None, _file(loss=None), _file(loss={"by_satellite": "broken"}),
-                                 _file(loss={"by_satellite": {"a": 2}}), _file(day="soon"), _file(days_ago=3)])
+@pytest.mark.parametrize("doc", [None, _file(accuracy_loss=None), _file(accuracy_loss={"by_satellite": "broken"}),
+                                 _file(accuracy_loss={"by_satellite": {"a": 2}}), _file(day="soon"), _file(days_ago=3)])
 def test_a_coverage_file_without_usable_figures_gives_none(monkeypatch, doc):
     """No file, a file from before the key, a broken one, or one older than coverage-data keeps."""
     assert _published(monkeypatch, doc)[0] is None
 
 
-def test_a_silent_satellites_figure_is_read_and_an_older_file_without_them_still_reads(monkeypatch):
+def test_a_silent_satellites_figure_is_read_and_a_file_without_them_still_reads(monkeypatch):
     loss = {"base": 0.9, "by_satellite": {"a": 1.0}}
-    assert _published(monkeypatch, _file(loss=loss))[0]["by_satellite"] == {"a": 1.0}
-    assert _published(monkeypatch, _file(loss={**loss, "silent": {"b": 0.25}}))[0]["by_satellite"] == {"a": 1.0, "b": 0.25}
-    assert _published(monkeypatch, _file(loss={**loss, "silent": {"b": 2}}))[0] is None   # as a broken figure of one in use
+    assert _published(monkeypatch, _file(accuracy_loss=loss))[0]["by_satellite"] == {"a": 1.0}
+    assert _published(monkeypatch, _file(accuracy_loss={**loss, "silent": {"b": 0.25}}))[0]["by_satellite"] == {"a": 1.0, "b": 0.25}
+    assert _published(monkeypatch, _file(accuracy_loss={**loss, "silent": {"b": 2}}))[0] is None   # as a broken figure of one in use
 
 
 def test_the_figures_are_read_once_for_both_beidou_parts(monkeypatch):
@@ -361,13 +381,15 @@ def test_the_figures_are_read_once_for_both_beidou_parts(monkeypatch):
     assert len(asked) == 6   # a failed read is not kept: the next page asks again (3 files each)
 
 
-@pytest.mark.parametrize("broken", [{}, {"loss": None}, {"loss": {"by_satellite": {}}}, {"loss": {"by_satellite": {"A": "x"}}},
-                                    {"day": "", "loss": {"by_satellite": {"A": 0.5}}}])
+@pytest.mark.parametrize("broken", [{}, {"accuracy_loss": None}, {"accuracy_loss": {"by_satellite": {}}},
+                                    {"accuracy_loss": {"by_satellite": {"A": "x"}}},
+                                    {"day": "", "accuracy_loss": {"by_satellite": {"A": 0.5}}},
+                                    {"loss": {"base": 1.0, "by_satellite": {"A": 0.9}}}])
 def test_a_newest_coverage_file_with_no_loss_figures_does_not_hide_the_day_before(monkeypatch, broken):
     """Without them there would be no score, beside a good file of yesterday."""
     today, before = (nutshell_geometry.day_file("GPS", date(2026, 12, day)) for day in (25, 24))
     files = {today: {"day": "2026-12-25", **broken},
-             before: {"day": "2026-12-24", "made": "m", "loss": {"base": 1.0, "by_satellite": {"A": 0.5}}}}
+             before: {"day": "2026-12-24", "made": "m", "accuracy_loss": {"base": 1.0, "by_satellite": {"A": 0.5}}}}
     monkeypatch.setattr(nutshell_geometry, "read", files.get)
     satellite_score._loss.clear()
     assert satellite_score._loss("GPS", date(2026, 12, 25))["day"] == "24 Dec"

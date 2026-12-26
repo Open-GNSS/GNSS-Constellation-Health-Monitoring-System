@@ -161,7 +161,7 @@ TERMS = {
     "l5": _entry("L5 band", "The carrier frequency 1176.45 MHz.", "GPS, NavIC, Galileo (E5a), BeiDou-3 (B2a) and QZSS each "
                  "have an open signal on it.", "L5", "MHz", [_sps("section 2"), *_BANDS, _NAVIC_ICD], ["Overview"]),
     "loss": _entry(
-        "Loss (if a satellite stops)", f"What the service would lose with it: {_RULE['Loss']}.", "It is 0 where the other satellites cover for it.",
+        "Loss (if a satellite stops)", f"How much worse a position is without it: {_RULE['Loss']}.", "It is 0 when the others fully cover for it, and 1 when no position is left without it.",
         sources=[_RULES], pages=["Overview"]),
     "meo": _entry(
         "Medium Earth orbit", "Any orbit between low Earth orbit and the geostationary orbit.",

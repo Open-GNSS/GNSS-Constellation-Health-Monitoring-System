@@ -1,8 +1,8 @@
 """A satellite's score: its health × its dependability / 100, for every satellite.
 
 Health is today's orbit score as measured. Dependability is 100 × (1 − chance × loss): chance is how likely it is to
-stop, from its age against its design life (RISK_CHANCE), and loss is the share of the constellation's service that
-stops with it (ui/coverage_loss.py, worked out once a day). One its operator marks not usable or retired has a
+stop, from its age against its design life (RISK_CHANCE), and loss is the share of the constellation's position
+accuracy that goes with it (ui/coverage_loss.py, worked out once a day). One its operator marks not usable or retired has a
 dependability of 0, as nobody can count on it, so it scores 0. The score says how much working service can be counted on:
 health is how much works now, dependability how much of that we can expect to keep, so it is a share of a share. An
 average would give a dead satellite that is brand new 50.
@@ -23,14 +23,14 @@ import streamlit as st
 
 from almanac import facts, risk
 from almanac import snapshot as almanac_snapshot
-from ui import almanac_status, nutshell_geometry, nutshell_settings as ns, systems
+from ui import almanac_status, coverage_loss, nutshell_geometry, nutshell_settings as ns, systems
 from ui.official_status_settings import OFFICIAL_STATUS_URLS
 from ui.overview_settings import (AGE_PAST, AGE_THROUGH, LOSS_ALL, LOSS_NONE, LOSS_READ_EVERY_SECONDS, LOSS_SOME,
                                   LOSS_SOURCE_WORDS, MISSING_LOSS, MISSING_NOT_COUNTED, MISSING_NOT_READ,
                                   MISSING_RISK, OPERATOR_SOURCE_WORDS, MARKED_SAYS, MARKED_WHY,
                                   RISK_CHANCE, RISK_ENGINE_SOURCE, RULES_ALL, RULES_LINK)
 
-RULE = "health-x-dependability-1"   # the rule a score was made by: a new name whenever the rule changes, so a score stored
+RULE = "health-x-dependability-2"   # the rule a score was made by: a new name whenever the rule changes, so a score stored
                                     # under an older one is never read as this one's (ui/system_summary.py "score_rule")
 MARKED = ("not usable", "retired")   # the statuses an operator's mark gives: a dependability of 0
 
@@ -45,9 +45,9 @@ def _day(doc):
 
 def _has_loss(doc):
     """A coverage file with its day and a share, 0 to 1, for the satellites it counted, and for any silent ones it gives."""
-    loss = doc.get("loss")
+    loss = doc.get(coverage_loss.KEY)
     shares = loss.get("by_satellite") if isinstance(loss, dict) else None
-    silent = loss.get("silent", {}) if shares else None   # a file from before 26 Dec gives none
+    silent = loss.get("silent", {}) if shares else None
     return _day(doc) is not None and isinstance(shares, dict) and bool(shares) and isinstance(silent, dict) and \
         all(isinstance(v, (int, float)) and 0 <= v <= 1 for v in [*shares.values(), *silent.values()])
 
@@ -60,7 +60,7 @@ def _loss(file, today):
     day = _day(doc)
     if day is None or (today - day).days > ns.COVERAGE_KEPT_DAYS:
         raise LookupError(file)
-    loss = doc["loss"]   # one satellite is in one of the two: in use, or silent
+    loss = doc[coverage_loss.KEY]   # one satellite is in one of the two: in use, or silent
     return {**loss, "by_satellite": {**loss.get("silent", {}), **loss["by_satellite"]}, "made": str(doc.get("made", "")), "day": f"{day:%-d %b}", "file": nutshell_geometry.day_file(file, day)}
 
 
@@ -74,14 +74,14 @@ def published_loss(name):
 
 
 def _lost(loss):
-    """What stops with it, in words: "no other satellite can cover for it"."""
+    """What goes with it, in words: "no other satellite can cover for it"."""
     if loss < 0.0005:   # 0.0 % at the one decimal the score shows
         return LOSS_NONE
     return LOSS_ALL if loss >= 0.9995 else LOSS_SOME.format(share=nutshell_geometry.pct(loss))
 
 
 def _why(word, card, loss):
-    """"Past its 10-year design life, and no other satellite can cover for it": its age, then what stops with it."""
+    """"Past its 10-year design life, and no other satellite can cover for it": its age, then what goes with it."""
     used, years = card["inputs"].get("used_fraction"), (card["inputs"].get("design_life") or {}).get("years")
     aged = RISK_CHANCE[word] > 0
     age = (AGE_PAST if used >= 1 else AGE_THROUGH).format(years=years, used=math.floor(100 * used))
@@ -113,7 +113,7 @@ def _dependability(card, share, loss):
 
 def readings(view_name, health_scores, reading, loss, unheard=None):
     """{satellite: {"score" (None: no data), "health" and "dependability" (its two parts, each None: no data), "why" (its
-    dependability's reason), "lost" (what stops with it, the why's second half; "" with no data), "missing" (why
+    dependability's reason), "lost" (what goes with it, the why's second half; "" with no data), "missing" (why
     dependability has no data), "sources": [(words, link or None)], and beside the number "status" ("", "silent",
     "not usable", "retired" or "no data"), "says" (that status in one line) and "status_sources"}} for every satellite
     in health_scores ({name: its orbit score, None when not scored, and it then stays without a score}).

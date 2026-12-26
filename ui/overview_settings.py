@@ -50,7 +50,7 @@ SIGNALS_NO_DATA_WORD = "no data"
 # A satellite's score is its health × its dependability / 100 (ui/satellite_score.py). Dependability is
 # 100 × (1 − chance × loss). These are the chances that a satellite stops, by the risk engine's word for its age:
 # under 80% of its design life, 80% to 100%, past it. A first setting, for the team to set. The chance alone
-# never lowers a score: an old satellite that others cover for costs the user nothing (the founder, 20 Dec). No data
+# never lowers a score: an old satellite that others fully cover for costs the user nothing (the founder, 20 Dec). No data
 # has no chance here on purpose: the score then is health alone and the card says what is missing.
 RISK_CHANCE = {"Low risk": 0.0, "Moderate risk": 0.1, "High risk": 0.3}
 RISK_CHANCE_SAYS = CHANCE.format(low=RISK_CHANCE["Low risk"], moderate=RISK_CHANCE["Moderate risk"], high=RISK_CHANCE["High risk"])
@@ -66,12 +66,12 @@ RISK_ENGINE_SOURCE = ("OpenGNSS risk rules v1", RULES_LINK.format(rule=RULES_ALL
 LOSS_READ_EVERY_SECONDS = 3600   # the figures change once a day; Home reads every constellation's, so not each 10 minutes
 LOSS_SOURCE_WORDS = "Coverage file, {day}"
 OPERATOR_SOURCE_WORDS = "its operator's status page"   # when the snapshot names no source for an operator's word
-# The one line that says why, in two halves: its age, then what stops with it.
+# The one line that says why, in two halves: its age, then what goes with it.
 AGE_PAST = "Past its {years:g}-year design life"
 AGE_THROUGH = "{used}% through its {years:g}-year design life"
 LOSS_ALL = "no other satellite can cover for it"
 LOSS_NONE = "losing it changes nothing: others cover"
-LOSS_SOME = "losing it takes {share} of the service"
+LOSS_SOME = "without it a position is {share} less accurate on average"
 MARKED_SAYS = "Marked {status} by its operator"
 MARKED_WHY = "Its operator marks it {status}, so its dependability is 0"
 MISSING_NOT_READ = "The operating status was not read."
