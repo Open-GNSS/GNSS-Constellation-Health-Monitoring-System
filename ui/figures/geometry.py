@@ -310,7 +310,8 @@ def _case_tip(case, constellation):
         facts.append(escape(gs.CASE_MISSING.format(parts=case["missing"])))
     if dual:
         facts.append(escape(gs.CASE_FACT_BANDS.format(qualified=case["used"], counted=case["counted"], day=case["day"])))
-    facts.append(escape(gs.CASE_FACT_CHECK).replace("{station}", source_link(*gs.CASE_CHECK_LINK)))
+    facts.append(escape(gs.CASE_FACT_CHECK).replace("{what}", gs.CASE_CHECKED[multi]).replace(
+        "{station}", source_link(*gs.CASE_CHECK_LINK)))
     return (f'<span class="geo-tip">{title}<span class="geo-tip-top">{_tip_metres(case["metres"])}'
             f'<span class="geo-tip-say">{escape(lead)}</span></span>'
             f'<span class="geo-tip-table">{rows}</span><span class="geo-tip-facts">'
