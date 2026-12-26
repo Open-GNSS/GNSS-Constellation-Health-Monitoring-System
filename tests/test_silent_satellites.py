@@ -131,7 +131,7 @@ def test_a_flagged_day_and_a_silent_day_score_the_same():
 
 def test_beidou_test_satellites_are_known_by_their_block():
     assert {name for page in ("BeiDou-3", "BeiDou-3 MEO") for name in system_summary.test_satellites(page)} == {
-        "BeiDou-3S IGSO-2S", "BeiDou-3S M1S", "BeiDou-3S M2S"}
+        "BeiDou-3S IGSO-2S"}
     assert not system_summary.test_satellites("GLONASS")
 
 

@@ -17,6 +17,7 @@ from evidence.registry_settings import (
     REGISTRY_SATELLITES_FILE,
     REGISTRY_SIGHTINGS_FILE
 )
+from scripts import build_registry
 
 PAGES = ("NavIC", "QZSS", "BeiDou", *MEO_SYSTEMS)
 
@@ -51,7 +52,34 @@ def test_every_tracked_and_left_out_satellite_belongs_to_exactly_one_page():
 def test_the_pages_say_who_is_left_out_and_why():
     assert "NVS-02" in left_out_notice("NavIC") and "IRNSS-1A" not in left_out_notice("NavIC")   # followed since 25 Dec
     assert "QZS-1 (Michibiki-1)" in left_out_notice("QZSS")
+    # no broadcast file has held C57 since we began to watch on 7 Nov, so the line may not say that they broadcast
+    assert left_out_notice("BeiDou-3 MEO").startswith("Not shown, on purpose: BeiDou-3S M1S: a test satellite")
     assert left_out_notice("BeiDou-3") == "" and left_out_notice("GPS") == ""
+
+
+def test_two_beidou_test_satellites_stay_off_the_dashboard_and_in_the_registry(monkeypatch):
+    """C57 and C58 (launched July 2015) were taken off on 26 Dec 2026. Neither comes back, by hand or by the weekly
+    registry job, and who they are, their launch and their signal IDs are kept."""
+    dropped = {"C102": ("40749", "C57"), "C103": ("40748", "C58")}
+    satellites, followed = read_table(REGISTRY_SATELLITES_FILE), read_table(REGISTRY_DASHBOARD_SATELLITES_FILE)
+    # the job's own steps: the followed list against today's signal IDs, then what CelesTrak's group holds that we do not
+    after, _, _, _ = build_registry.dashboard_updates(followed, satellites, "2026-12-28", {})
+    monkeypatch.setattr(build_registry, "celestrak_read", lambda catalogue_no: {})
+    group = [{"NORAD_CAT_ID": int(number), "OBJECT_NAME": f"BEIDOU-3S ({signal_id})", "OBJECT_ID": ""}
+             for number, signal_id in dropped.values()]
+    sightings, new, listed = build_registry.sightings_update([], satellites, group)
+    after = build_registry.dashboard_with_sightings(after, [], listed, "2026-12-28")
+    assert not new and not sightings
+    for rows in (followed, after):
+        assert not dropped.keys() & {row["svn"] for row in rows}
+    numbers = {str(number) for page in PAGES for number in dashboard_satellites(page).values()}
+    assert not numbers & {number for number, _ in dropped.values()}
+
+    kept = {row["svn"]: row for row in satellites}
+    assert all(kept[svn]["catalogue_no"] == number and "Launched 2015-07-25" in kept[svn]["note"]
+               for svn, (number, _) in dropped.items())
+    assert dropped.keys() <= {row["svn"] for row in read_table("signal_ids.csv")}
+    assert dropped.keys() <= {row["svn"] for row in read_table("catalogue.csv")}
 
 
 def test_every_tracked_regional_satellite_with_a_slot_has_its_targets():

@@ -163,7 +163,7 @@ def test_in_service_shows_exactly_the_satellites_the_page_counts_in_service_on_e
         groups = Counter(s["group"] for s in orbit_view_payload(
             rows, None, health, fleet_rows(GENERATION["BeiDou-3"], load_master_map_data()), celestrak.state, (),
             scored_elsewhere("BeiDou-3"))["satellites"])
-        assert sum(groups.values()) == sum(len(part["sats"]) for part in parts) == 40 and groups["GEO"] + groups["IGSO"] == 10
+        assert sum(groups.values()) == sum(len(part["sats"]) for part in parts) == 38 and groups["GEO"] + groups["IGSO"] == 10
 
 
 @pytest.mark.parametrize("status, broadcast, group, test, counted", [

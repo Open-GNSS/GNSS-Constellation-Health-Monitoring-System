@@ -46,7 +46,7 @@ def test_a_test_satellites_card_says_exactly_where_it_still_counts(day):
             counts = [check for check in ("orbit", "station", "clock_steady", "care") if sat[check] is not None]
             assert said == "left out of the share in service, but still counted in " + " and ".join(f"the {c} check" for c in counts)
             seen[sat["name"]] = counts
-    assert seen == {"BeiDou-3S IGSO-2S": ["orbit", "station"], "BeiDou-3S M1S": ["orbit"], "BeiDou-3S M2S": ["orbit"]}
+    assert seen == {"BeiDou-3S IGSO-2S": ["orbit", "station"]}
 
 
 def test_a_finding_names_its_part_and_only_the_clocks_heard(day):

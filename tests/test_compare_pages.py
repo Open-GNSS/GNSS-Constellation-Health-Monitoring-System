@@ -35,7 +35,8 @@ def test_plane_spacing_says_how_many_satellites_it_takes_where_the_sky_counts_fe
     planes = sum(int(found[1]) for text in said if (found := re.match(r"Plane \w+ · (\d+) satellites", text)))
     lines = [re.findall(r"\d+", text) for text in said if "with a place in a plane, in service or not" in text]
     assert planes and all(line == [str(planes), line[1]] and line[1] != line[0] for line in lines)
-    assert len(lines) == (part != "GPS")   # on this day every GPS satellite is in service
+    # on this day every GPS satellite is in service, and every BeiDou-3 MEO one since its two test satellites were dropped
+    assert len(lines) == (part not in ("GPS", "BeiDou-3 MEO"))
 
 
 @pytest.mark.parametrize("place", ["New York, United States", "Buenos Aires, Argentina", "Sao Paulo, Brazil"])
