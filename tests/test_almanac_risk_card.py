@@ -263,7 +263,7 @@ def test_a_raised_satellite_row_says_what_its_risk_does_to_its_score():
     rows = _rows(almanac_risk.card_html("Galileo", _reading(snap), readings))
     assert rows[prn[covered]].endswith("Losing it changes nothing: others cover, so its dependability is 100.0% and its score 100.0.")
     assert rows[prn[lowered]].endswith("No other satellite can cover for it, so its dependability is 70.0% and its score 66.0.")
-    assert rows[prn[orbit_lower]].endswith("Losing it takes 20% of the service, so its dependability is 94.0% and its score 57.5.")
+    assert rows[prn[orbit_lower]].endswith("Without it a position is 20% less accurate on average, so its dependability is 94.0% and its score 57.5.")
     assert "its score" not in rows[prn[unread]] and "its score" not in rows[prn[calm_one]]
     assert "its score" not in almanac_risk.card_html("Galileo", _reading(snap))   # no readings, no clause
 

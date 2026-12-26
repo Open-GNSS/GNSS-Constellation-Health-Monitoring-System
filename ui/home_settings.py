@@ -112,7 +112,7 @@ HOW = [
                    ("Health", "the four key health attributes, each its share of satellites that pass times its weight, "
                               "then the whole times the share of its satellites in use"),
                    ("Dependability", "that of every satellite in use, multiplied together: 100% less its chance of "
-                                     "stopping, from its age, times the service that would go with it. One with no data "
+                                     "stopping, from its age, times the position accuracy that would go with it. One with no data "
                                      "for it is left out and counted"),
                    ("A satellite's", "its orbit score today is its health, times its own dependability"),
                    ("The ring", "the constellation's satellites, coloured by state")], "gauge"),

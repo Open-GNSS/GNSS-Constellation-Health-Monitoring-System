@@ -2,9 +2,11 @@
 (tests/conftest.py). The app's own download code asks for them, so a test sees the dashboard the public saw, and can
 refuse any file, as GitHub or CelesTrak sometimes does.
 
-Two parts are not as published. The slot positions come from the made-up orbit history (tests/fixtures/orbit_history),
-as Space-Track's may not be passed on, so the scores are those of this saved day and not the ones the site showed. And
-each position-error file is cut to the 15 minutes the page reads: whole, they are 12 MB.
+Three parts are not as published. The slot positions come from the made-up orbit history (tests/fixtures/orbit_history),
+as Space-Track's may not be passed on, so the scores are those of this saved day and not the ones the site showed.
+Each position-error file is cut to the 15 minutes the page reads: whole, they are 12 MB. And each coverage file's
+"accuracy_loss" (ui/coverage_loss.py) was worked out on 26 Dec from this day's orbits, for the satellites the file counted
+and the silent ones: that day's files still held the loss by the rule before.
 
 To save a new day (a file changed shape, or the dashboard reads a new one): `python tests/real_day.py`, change NOW, copy
 the registry tables again, and write the new scores in tests/test_real_day.py after checking why each one moved.

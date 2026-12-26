@@ -327,6 +327,6 @@ def build(name, result, day, reading=None, other=None, now=None, uere=None):
         "points": {"lat": all_lats.tolist(), "lon": all_lons.tolist(), "city": city_labels},
         "sets": sets,
         "uere": made_from,
-        "loss": coverage_loss.figures(satellites, lats, lons, times, mask_deg, day_grid,   # the area's own tiles only
-                                      silent_set(name, result, reading=reading, other=other)),
+        coverage_loss.KEY: coverage_loss.figures(satellites, lats, lons, times, mask_deg, day_grid,   # the area's own tiles only
+                                                 silent_set(name, result, reading=reading, other=other)),
     }

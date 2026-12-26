@@ -21,7 +21,8 @@ LEVELS = (("S", "Satellite"), ("P", "Plane"), ("C", "Constellation"))
 WORDS_TITLE = "Words, in the order they count: the later one wins"   # so "No data" outranks "Low risk"
 
 SCORE_TITLE = "A satellite's score"
-LOSS_SAYS = "of the places and times that have a position fix, the share that lose it if this satellite alone stops"
+LOSS_SAYS = ("the share of position accuracy that goes if this satellite alone stops: accuracy is 1 ÷ PDOP, 0 where there "
+             "is no position, averaged over the places served and the day")
 # what each number says, in the words the Library's glossary takes too (ui/glossary_settings.py)
 SCORE_SAYS, HEALTH_SAYS = "how much working service you can count on", "how much works now"
 DEPENDABILITY_SAYS = "how much of {what} we can expect to keep"

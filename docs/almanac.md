@@ -348,8 +348,8 @@ The rule IDs and one-sentence explanations live in `almanac/settings.py` (`RISK_
   are high risk or out of service.”), so a calm plane count never sits above rows of high-risk satellites. Every
   level uses the same words (founder, 21 Dec). A satellite row says how much of its design life it has used (“Low
   risk. GSAT0219 has used 70% of its 12-year design life.”), and a high or moderate one adds what that does to its
-  tile's score, in the tile's words (“High risk. … Losing it changes nothing: others cover, so its
-  dependability is 100.0% and its score 100.0.”). Only planes holding a tracked
+  tile's score, in the tile's words (“High risk. … Without it a position is 3% less accurate on average, so its
+  dependability is 99.1% and its score 99.1.”). Only planes holding a tracked
   satellite are assessed. A page showing part of a constellation (BeiDou-3's MEO, and IGSO & GEO) takes its word
   from its own planes, and its panel says the whole constellation's word. A satellite with no plane
   counts only at its own level. Every registry plane is assessed, including GEO, IGSO and empty planes.
