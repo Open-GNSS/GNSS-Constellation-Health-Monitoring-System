@@ -186,14 +186,17 @@ def test_overviews_health_finding_and_station_keeping_card_count_the_same_satell
 
 def test_each_note_on_missing_data_is_on_its_page_and_goes_once_the_data_is_there(real_day, monkeypatch):
     """ui/contact_settings.py DATA_WANTED: the note on a status shows while a status is unknown, and the one on propellant
-    while a satellite shown has no budget of its own."""
+    while a satellite in its table has no budget of its own."""
     monkeypatch.setenv(URL_ENV, "http://localhost:8787/contact")
     monkeypatch.setenv(TOKEN_ENV, "test-write-token")
     notes = lambda page, part: [b.key.removeprefix("data_wanted_") for b in opened(page, scope=part).button  # noqa: E731
                                 if str(b.key).startswith("data_wanted_")]
-    budget = {"rate": 3.0, "years": (12.0, 18.0), "from_budget": False, "yearly": None}
-    monkeypatch.setattr(next_step, "satellite_forecast", lambda name, history, classes, now, *_, **__: worked_out(name, now, 60, 58))
-    monkeypatch.setattr(next_step, "fuel_forecast", lambda *_, **__: dict(budget))
+    first, second, settling = list(data.SATELLITES["NavIC"])[:3]
+    monkeypatch.setattr(next_step, "satellite_forecast", lambda name, history, classes, now, *_, **__: (
+        worked_out(name, now, 60, 58) if name in (first, second) else {"name": name, "status": "settling", "off": False, "confirm": False}))
+    monkeypatch.setattr(next_step, "fuel_forecast", lambda *_, **__: None)   # too little history for a rate
+    budgets = {first: {"budget_m_s": "400"}}
+    monkeypatch.setattr(next_step, "_budgets", lambda: budgets)
     with real_day.at():
         assert notes("Overview", "NavIC") == ["health_NavIC", "signals_NavIC"]
         assert notes("Overview", "GLONASS") == ["health_GLONASS"]
@@ -203,9 +206,8 @@ def test_each_note_on_missing_data_is_on_its_page_and_goes_once_the_data_is_ther
 
         monkeypatch.setattr(almanac_status, "any_unknown", lambda measured: False)
         assert notes("Overview", "NavIC") == ["signals_NavIC"] and notes("Overview", "GLONASS") == []
-        budget["from_budget"] = True
-        st.cache_data.clear()
-        assert notes("Station-keeping", "NavIC") == []
+        budgets[second] = {"budget_m_s": "400"}   # each satellite in the table has one: those not in it do not count
+        assert not next_step.has_budget(settling) and notes("Station-keeping", "NavIC") == []
 
 
 def test_a_status_is_unknown_while_any_satellite_has_none():

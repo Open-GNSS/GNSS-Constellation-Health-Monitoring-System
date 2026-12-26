@@ -226,7 +226,7 @@ def suggestion_hint(suggestion):
     """The line under a message field that holds a suggestion. SUGGESTION finds it by its class and works it. It also
     describes the field to a screen reader: the suggestion, then how to take it and how to leave it out."""
     return (f'<div class="contact-use" id="contact-use" role="status"><span class="sr">{escape(SUGGEST_HEARD.format(message=suggestion))} </span>'
-            f'<span class="tab">{escape(SUGGEST_TAB)}</span><span class="sr tab">. {escape(SUGGEST_ESCAPE)}. </span>'
+            f'<span class="tab">{escape(SUGGEST_TAB)}</span><span class="sr">. {escape(SUGGEST_ESCAPE)}. </span>'
             f'<button type="button">{escape(SUGGEST_USE)}</button></div>')
 
 

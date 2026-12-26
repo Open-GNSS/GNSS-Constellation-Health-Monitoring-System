@@ -279,7 +279,7 @@ surfaces.show(story.line(escape(W.AHEAD_LINE)))
 if fuel_html := outlook.fuel(forecasts, fuel, now):
     shown = {name: fuel.get(name) for name in forecasts}
     surfaces.show(surfaces.raised(story.claim(story.fuel_claim(shown)) + fuel_html))
-    if not all(own and own["from_budget"] for own in shown.values()):   # until each has its own budget in the registry
+    if not all(map(next_step.has_budget, outlook.fuel_names(forecasts, fuel))):   # until each row has its own in the registry
         contact.data_wanted("propellant")
 reveal.footer(W.HELP_KEY, "how a manoeuvre is found, what Δv and years left mean, and how the next manoeuvre is dated",
               forecast_explainer.body(slot=True, medium=bool(medium), thresholds=thresholds,

@@ -296,7 +296,7 @@ def test_every_ready_message_can_be_sent_as_it_is_and_fits_the_field_on_a_phone(
 
 
 # A stand-in for Streamlit's dialog: it closes on its X, on a press outside it and, as the real one, when Escape is let go.
-# Each step is a key, or the name of a thing done; after each: [message, grey text, line under it, open, asked, focused].
+# Each step is a key, or the name of a thing done; after each: [the message held to send, grey text, line under it, open, asked, focused].
 _STEPS = """<script>
 const $ = s => document.querySelector(s), log = [];
 const box = document.createElement("div");
@@ -304,6 +304,8 @@ box.setAttribute("role", "dialog");
 box.innerHTML = '<button aria-label="Close">x</button><div class="st-key-contact_form_footer"><input type="text">' +
   '<textarea></textarea>HINT<div data-testid="stFormSubmitButton"><button>send</button></div></div>';
 const field = box.querySelector("textarea");
+let held = "";   // what Streamlit holds, and would send: it hears of the field only through its input event
+field.addEventListener("input", () => { held = field.value; });
 field.placeholder = READY;
 document.addEventListener("keyup", e => { if (e.key === "Escape") box.remove(); });
 document.addEventListener("click", e => { if (!box.contains(e.target) && !$(".contact-ask")?.contains(e.target)) box.remove(); });
@@ -329,7 +331,7 @@ setTimeout(() => {
   field.focus();
   for (const step of STEPS) {
     acts[step] ? acts[step]() : press(step);
-    log.push([field.value, field.placeholder, $(".contact-use")?.textContent ?? "", box.isConnected, !!$(".contact-ask"),
+    log.push([held, field.placeholder, $(".contact-use")?.textContent ?? "", box.isConnected, !!$(".contact-ask"),
               document.activeElement.className || document.activeElement.tagName]);
   }
   document.title = JSON.stringify(log);
@@ -367,6 +369,8 @@ def test_escape_puts_the_suggestion_away_with_the_form_still_open_and_tab_then_l
 def test_a_screen_reader_hears_the_suggestion_with_how_to_take_it_and_how_to_leave_it_out():
     heard = html.unescape(re.sub(r"<[^>]+>", "", contact.suggestion_hint(READY)))   # the field's description
     assert heard == f"{SUGGEST_HEARD.format(message=READY)} {SUGGEST_TAB}. {SUGGEST_ESCAPE}. {SUGGEST_USE}"
+    hidden = contact.suggestion_hint(READY).replace(f'<span class="tab">{SUGGEST_TAB}</span>', "")   # all a phone hides: it has no Tab key
+    assert "tab" not in "".join(re.findall('class="([^"]*)"', hidden))
     assert 'field.setAttribute("aria-describedby", hint.id)' in contact.SUGGESTION
 
 

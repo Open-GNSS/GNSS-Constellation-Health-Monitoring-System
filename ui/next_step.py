@@ -137,6 +137,11 @@ def _budgets():
         return {}
 
 
+def has_budget(name):
+    """Whether the registry has this satellite's own propellant budget, even with too little history for a rate."""
+    return bool(_number((_budgets().get(name) or {}).get("budget_m_s")))
+
+
 def fuel_forecast(name, history, classes, now):
     """{rate, years (low, high) or None, from_budget, yearly} for one satellite, or None when too little history for a rate.
 

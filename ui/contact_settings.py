@@ -94,6 +94,6 @@ DATA_WANTED = {
 }
 # Under the message while the suggestion is grey, and once it is used. Only the button shows on a phone: it has no Tab key.
 SUGGEST_TAB = "Press Tab to complete"
-SUGGEST_HEARD, SUGGEST_ESCAPE = "Suggested message: {message}", "Press Escape to leave it out"   # for a screen reader
+SUGGEST_HEARD, SUGGEST_ESCAPE = "Suggested message: {message}", "Typing replaces it, Escape leaves it out"   # for a screen reader
 SUGGEST_USE = "Use this message"
 SUGGEST_USED = "Filled in. Edit it as you like."
