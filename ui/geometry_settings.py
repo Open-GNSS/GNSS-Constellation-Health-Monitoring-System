@@ -8,7 +8,8 @@ from config.config import (CHINA_KEY_POINTS, DEFAULT_PARAMS, DOP_QUALITY_THRESHO
 from analysis.score_rules import DRIFT_TOLERANCE_TILTED
 from ui import palette
 from ui.glossary_settings import said
-from ui.uere_settings import SIS_SOURCE, SIS_SOURCE_WORDS
+from ui.nutshell_settings import GEO_AREA_WORDS, GEO_AREAS
+from ui.uere_settings import LETTER_NAMES, SIS_AREA_WORDS, SIS_IN_AREA_M, SIS_PUBLISHED_M, SIS_SOURCE, SIS_SOURCE_WORDS
 
 # The page's sections, in the order offered.
 SECTIONS = ["Position quality", "Sky and ground", "Orbit trends"]
@@ -131,7 +132,8 @@ DOP_MEASURES = [
 # for some readers, so colour is never the only cue: the key names each step's range and every number is written
 # beside its square. The edges split the 19 Dec 2026 coverage files (one constellation alone, single frequency, every
 # tile and moment): GPS, Galileo and BeiDou run from about 0.8 m at their best to 5-6 m at their worst, so 1, 2, 3 and
-# 5 m split them; GLONASS 4-10 m and QZSS 4-17 m fall in 5-10 and 10-25; NavIC alone is 30 m and over, the last step.
+# 5 m split them; GLONASS 4-10 m and QZSS 4-17 m fall in 5-10 and 10-25; NavIC alone starts at about 13 m in its
+# service area, so it falls in the last two.
 # [(upper edge in metres, colour)], the last open-ended. No position and no data are grey (METRE_NONE).
 METRE_SCALE = [(1, "#00e400"), (2, "#9acd32"), (3, "#ffff00"), (5, "#ff7e00"), (10, "#ff0000"), (25, "#8f3f97"),
                (float("inf"), "#7e0023")]
@@ -149,6 +151,11 @@ CASE_ROW_LABELS = (
 # with its kind; three short facts; definitions only in the page's help.
 CASE_TOP = "mostly {what} ({share}{shared})"   # under the metres, which stand alone and large
 CASE_TOP_SHARED = ", shared across the sky"
+# ". NavIC: 2 m inside the service area, 5 m outside it; the area is India and 1,500 km around"
+_SIS_AREAS = "".join(
+    f". {name}: {SIS_AREA_WORDS.format(inside=metres, outside=SIS_PUBLISHED_M[letter])}; the area is "
+    + GEO_AREA_WORDS["regional"].format(country=GEO_AREAS[name][0], km=GEO_AREAS[name][1])
+    for letter, metres in SIS_IN_AREA_M.items() for name in [LETTER_NAMES[letter]]) if SIS_SOURCE == "published" else ""
 CASE_TERM_ROWS = (   # (term, the error's name, what it means, in the help; what it is in the top line)
     ("iono", "Ionospheric delay error",
      "the delay crossing the charged upper atmosphere: the newest global map (CODE's, else ESA's) at the same time of day, "
@@ -156,7 +163,7 @@ CASE_TERM_ROWS = (   # (term, the error's name, what it means, in the help; what
      "the ionospheric delay error"),
     ("sis", "Satellite orbit and clock error",
      "how far the satellite's broadcast orbit and clock are from the truth: "
-     f"{SIS_SOURCE_WORDS[SIS_SOURCE]}, per constellation",
+     f"{SIS_SOURCE_WORDS[SIS_SOURCE]}, per constellation{_SIS_AREAS}",
      "the satellites' orbit and clock error"),
     ("tropo", "Tropospheric delay error",
      "the delay in the lower atmosphere's air and water vapour, left after a receiver's standard correction",
@@ -197,7 +204,8 @@ CASE_CHECK_LINK = ("https://network.igs.org/IISC00IND", "IISC")
 CASE_SHARE_HEAD = ("Adds to the error", "m", "")
 CASE_FACT_SATELLITES = "{seen} in view, of {used} counted: {constellations}"
 CASE_FACT_MAP = "Ionosphere map: {map_name}, {map_day}"   # map_name: a link to the day's file
-CASE_FACT_CHECK = "Checked at {station} on 17 Dec: worked out about 25 % under the error measured there"
+CASE_FACT_CHECK = "Checked at {station} on 17 Dec, {what}: worked out about 25 % under the error measured there"
+CASE_CHECKED = ("GPS alone", "every constellation together")   # what was checked: a card for one constellation, for all
 CASE_FACT_NEAREST = "Read at the nearest point worked out, {km:,.0f} km away"
 CASE_FACT_FLAGGED = "Left out, each broadcasting an accuracy over 6,144 m: {names}"
 CASE_FACT_BANDS = "{qualified} of {counted} counted were tracked on two civil bands on {day}"

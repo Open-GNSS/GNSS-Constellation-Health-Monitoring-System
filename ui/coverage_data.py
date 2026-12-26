@@ -179,9 +179,10 @@ _CASE_UERE = {"alone/single": "own_single", "multi/single": "multi_single", "alo
               "multi/dual": "multi_dual"}   # ns.COVERAGE_CASE as uere-model's day_cases names it
 
 
-def _metres_case(name, satellites, reading, uere, lats, lons, times, mask_deg):
+def _metres_case(name, satellites, reading, uere, lats, lons, times, mask_deg, area_at=None):
     """uere-model's day_cases for the case the maps show (ns.COVERAGE_CASE) alone. Other constellations' satellites
-    are asked for only by a multi-constellation case: a constellation alone is worked out from its own."""
+    are asked for only by a multi-constellation case: a constellation alone is worked out from its own. area_at: as
+    day_cases takes it."""
     from ui import uere_data, uere_settings as us   # uere_data reads this module: imported here, not at the top
 
     kind = _CASE_UERE[ns.COVERAGE_CASE]
@@ -193,7 +194,7 @@ def _metres_case(name, satellites, reading, uere, lats, lons, times, mask_deg):
                 others.pop(part, None)
     case = uere_data.day_cases(satellites, others, uere["dual"], uere["accuracy"], uere["gim"], uere["coeffs"], lats,
                                lons, times, mask_deg, uere["map_day"], us.CONSTELLATION_LETTER[name],
-                               uere["factors"], kinds=(kind,))[kind]
+                               uere["factors"], kinds=(kind,), area_at=area_at)[kind]
     if case["no_data"]:
         raise ValueError(f"no position error for {name}: {case['no_data']}")
     return case
@@ -205,12 +206,15 @@ def metres_measure(name, satellites, reading, uere, lats, lons, times, mask_deg)
     from ui import uere_settings as us
 
     case = _metres_case(name, satellites, reading, uere, lats, lons, times, mask_deg)
-    sigma = case["sigma"]
+    sigma, letter = case["sigma"], us.CONSTELLATION_LETTER[name]
     # its own satellites in view: day_cases leaves out a satellite that flags itself, which PDOP's count keeps
     measure = {"per_unit": METRES_PER_UNIT, "values": [_ints(row, METRES_PER_UNIT) for row in sigma], **summary(sigma),
                "seen": case["seen"].tolist()}
     made_from = {"ionosphere": uere["sources"]["ionosphere"], "broadcast_model": uere["sources"]["broadcast_model"],
                  "sis_source": us.SIS_SOURCE,
+                 # its own area's figure and the one outside (us.SIS_IN_AREA_M), for the card's words; None: one everywhere
+                 "sis_area_m": ([us.SIS_IN_AREA_M[letter], us.SIS_PUBLISHED_M[letter]]
+                                if us.SIS_SOURCE == "published" and letter in us.SIS_IN_AREA_M else None),
                  "flagged": case["flagged"], "iono_without_map": case["iono_without_map"]}
     return measure, made_from
 
@@ -250,13 +254,17 @@ def build_fine(name, result, day, detail, reading=None, other=None, uere=None, n
     if ns.GEO_MEASURE == "metres":
         if uere is None:
             raise ValueError("no position error inputs")
-        values = _metres_case(name, satellites, reading, uere, lats, lons, times, mask_deg)["sigma"]
+        # a small square counts as in the service area when its tile does: the tile's figures are what a hover reads
+        per_tile = len(lats) // max(1, len(tiles))
+        held_by = tuple(np.repeat([points[key][i] for i in tiles], per_tile) for key in ("lat", "lon"))
+        values = _metres_case(name, satellites, reading, uere, lats, lons, times, mask_deg, area_at=held_by)["sigma"]
     else:
         values = day_grid(satellites, lats, lons, times, mask_deg)[0]
     day_summary = summary(values)
     return {"version": 1, "constellation": detail["constellation"], "made": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
             "day": detail["day"], "measure": ns.GEO_MEASURE, "case": ns.COVERAGE_CASE,
             "grid_deg": detail["grid_deg"], "draw_deg": ns.GEO_DRAW_DEG, "detail_points": len(tiles),
+            "sis_area_m": (detail.get("uere") or {}).get("sis_area_m"),   # the page pairs the two files by it
             **{key: day_summary[key] for key in ("best", "worst", "mean")}}
 
 

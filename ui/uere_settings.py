@@ -133,8 +133,17 @@ SIS_FLAG_M = 6144.0
 # R: Hauschild & Montenbruck, NAVIGATION 68(2):419–432, 2021, doi 10.1002/navi.416, §2 Fig. 1 p.421, Sept 2020.
 # G: Montenbruck & Steigenberger, GPS Solutions 29:33, 2025, Table 3 p.8, L1 C/A, Aug 2024.
 # E: same, E1. C: same, BDS-3 B1C. J: QZSS's own measured figure not found; GPS's L1 C/A value stands in.
-# I: Montenbruck, Steigenberger & Riley, ION ITM 2015, p.1 "five meter level"; 2014 data, old.
+# I: Montenbruck, Steigenberger & Riley, ION ITM 2015, p.1 "five meter level"; 2014 data, old. From laser ranging, whose
+#    stations "are located far off the service region where broadcast orbit errors result in larger projected orbit
+#    errors" (p.8): the figure outside NavIC's service area.
 SIS_PUBLISHED_M = {"R": 2.5, "G": 0.40, "E": 0.23, "C": 0.44, "J": 0.40, "I": 5.0}
+# Inside a regional constellation's own service area (ui/coverage_data.py in_area), in place of the figure above.
+# I, the same paper, p.8, a receiver at Chennai, 13-20 July 2014, IRNSS-1A and 1B: residuals with "a standard deviation of
+# about 2 m, which provides an independent SISRE estimate covering both orbit and clock errors but may include residual
+# ionospheric path delays". The team's decision, 26 Dec 2026. One day's check: at IISC, Bengaluru, on 20 Dec 2026, a
+# receiver on NavIC alone was off by 19.9 m (3D RMS); worked out, 91.5 m with 5.0 and 36.9 m with 2.0.
+SIS_IN_AREA_M = {"I": 2.0}
+SIS_AREA_WORDS = "{inside:g} m inside the service area, {outside:g} m outside it"
 SIS_PUBLISHED_FROM = {"R": "Hauschild and Montenbruck 2021", "G": "Montenbruck and Steigenberger 2025",
                       "E": "Montenbruck and Steigenberger 2025", "C": "Montenbruck and Steigenberger 2025",
                       "J": "GPS's figure, Montenbruck and Steigenberger 2025 (QZSS's own not found)",

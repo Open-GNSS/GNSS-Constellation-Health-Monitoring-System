@@ -736,6 +736,14 @@ def test_each_place_card_compares_four_cases():
     assert "geo-cases" not in gf.place_cards(_row("A", 9, 1.5), _row("B", 9, 2.0))
 
 
+def test_each_case_s_card_names_what_was_checked_at_iisc():
+    """The 17 Dec check was GPS alone and every constellation together: NavIC's card never reads as NavIC's check."""
+    for kind, checked in (("own_single", "GPS alone"), ("own_dual", "GPS alone"),
+                          ("multi_single", "every constellation together"), ("multi_dual", "every constellation together")):
+        cards = gf.place_cards(_row("A", 9, 1.5), _row("B", 9, 2.0), {"A": [_case(kind, 7.5, 1.5)]}, "NavIC")
+        assert f" on 17 Dec, {checked}: worked out about 25 % under the error measured there" in cards, kind
+
+
 def test_a_case_without_the_days_file_says_so_with_its_date():
     kinds = [kind for kind, *_ in gs.CASE_ROW_LABELS]
     for read, words in (({"status": "missing"}, "the position-error file could not be read"),
@@ -1467,6 +1475,7 @@ def test_nothing_inside_a_case_card_opens_a_hover_box_and_its_foot_leads_to_the_
     assert body.count(f'id="{gs.CASE_HELP_ID}"') == 1   # the entry the foot goes to
     for term, name, meaning, _ in gs.CASE_TERM_ROWS:
         assert body.count(f'<span class="how-lab">{name}</span>') == 1 and f"<span>{escape(meaning)}</span>" in body
+    assert "NavIC: 2 m inside the service area, 5 m outside it; the area is India and 1,500 km around" in body
     for tag in ("Measured", "Modelled", "Broadcast", "Assumed"):
         assert f'<span class="how-lab">{tag}</span>' in body
     for href in {href for href, _ in gs.CASE_SIS_PAPERS.values()} | {

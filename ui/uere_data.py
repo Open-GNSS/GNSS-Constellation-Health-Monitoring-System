@@ -45,7 +45,7 @@ def dual_factors(payload):
 
 
 def day_cases(own, others, dual, accuracy, gim, coeffs, lats, lons, times, mask_deg, map_day, own_letter,
-              factors=None, kinds=None):
+              factors=None, kinds=None, area_at=None):
     """{case: {...}} for the four cases of gs.CASE_ROW_LABELS at every place and window: the batched call the Geometry
     page's job and the coverage map's job share.
 
@@ -55,7 +55,9 @@ def day_cases(own, others, dual, accuracy, gim, coeffs, lats, lons, times, mask_
     (ui/data.py orbit_gap rows); gim: analysis/uere_model.read_ionex's map of map_day; coeffs: read_iono_coefficients
     of map_day's navigation file; times: the window instants (UTC); own_letter: the constellation's letter; factors:
     dual_factors' {satellite: noise factor}, a satellite not in it taking its constellation's DUAL_PAIR_HZ pair;
-    kinds: the cases to work out (all four when None), as the coverage map needs only one.
+    kinds: the cases to work out (all four when None), as the coverage map needs only one; area_at: (lats, lons), one
+    per place, that say whether it lies in a regional constellation's service area (us.SIS_IN_AREA_M), where that is not
+    the place's own: a map's small square is in the area when the tile it is part of is.
     The ionosphere for a window comes from the map at the same UTC time of day on map_day.
 
     Each case: {"satellites": [names], "no_data": None | "unreadable" | "none", "sigma": (places, windows) metres NaN
@@ -86,6 +88,11 @@ def day_cases(own, others, dual, accuracy, gim, coeffs, lats, lons, times, mask_
             sis.append(us.SIS_PUBLISHED_M[letter])
             if us.SIS_SOURCE == "broadcast":
                 sis_assumed.append(name)
+    sis = np.tile(sis, (len(lats), 1))   # a row per place: a regional constellation's own area has its own figure
+    for letter, metres in us.SIS_IN_AREA_M.items():
+        inside = cd.in_area(us.LETTER_NAMES[letter], *(area_at or (lats, lons)))
+        sis[np.ix_(inside, [x == letter and (us.SIS_SOURCE == "published" or name in sis_assumed)
+                            for name, x in zip(names, letters)])] = metres
     default = {x: um.iono_free_factor(*us.DUAL_PAIR_HZ[x][:2]) for x in set(letters)}
     factor = [(factors or {}).get(name, default[letter]) for name, letter in zip(names, letters)]
     fit = np.array([name not in flagged for name in names], bool)   # a satellite flagging itself is left out
@@ -177,7 +184,7 @@ def model_words(letter, coeffs):
     return {"iono_model": um.klobuchar_model_for_letter(letter, coeffs)[2], "iono_words": us.IONO_MODEL_WORDS[letter],
             "single_carrier_mhz": us.SINGLE_CARRIER_HZ[letter] / 1e6, "dual_pair": [n1, n2],
             "if_factor": round(um.iono_free_factor(f1, f2), 4), "sis_published_m": us.SIS_PUBLISHED_M[letter],
-            "sis_published_from": us.SIS_PUBLISHED_FROM[letter]}
+            "sis_in_area_m": us.SIS_IN_AREA_M.get(letter), "sis_published_from": us.SIS_PUBLISHED_FROM[letter]}
 
 
 def build(name, own, others, missing, dual, accuracy, gim, coeffs, day, map_day, sources, now=None, factors=None):
