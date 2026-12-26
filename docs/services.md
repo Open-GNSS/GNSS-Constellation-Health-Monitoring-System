@@ -10,7 +10,7 @@ provider's own page on 16 Dec 2026 unless marked; re-read them before quoting th
 
 | Service | What we use it for | Plan | Our use now | Free limit we would hit first | Next step and cost |
 |---|---|---|---|---|---|
-| Google Cloud | The server `opengnss` (e2-micro) running the dashboard and console; uptime check | Always Free | 1 e2-micro in us-central1; 30 GB disk (4.4 GB used); **about 2 GB a month of outbound traffic** (1.17 GB from 29 Nov to 16 Dec) | **1 GB a month of outbound traffic**: every page served through the tunnel counts | $0.12 per GiB over 1 GB (Premium tier). A bigger machine: $12 to $49 a month, [below](#a-bigger-server) |
+| Google Cloud | The server `opengnss` (e2-micro) running the dashboard and console; uptime check | Always Free | 1 e2-micro in us-central1 (an e2-medium from 26 to 27 Dec 2026, [a one-day trial](#a-bigger-server)); 30 GB disk (4.4 GB used); **about 2 GB a month of outbound traffic** (1.17 GB from 29 Nov to 16 Dec) | **1 GB a month of outbound traffic**: every page served through the tunnel counts | $0.12 per GiB over 1 GB (Premium tier). A bigger machine: $12 to $49 a month, [below](#a-bigger-server) |
 | Cloudflare | DNS, proxy, the tunnel, the domain, Email Routing, the newsletters Worker (with KV and email sending), the clock Worker, the Almanac Worker (`almanac.opengnss.org`) | **Workers Paid, $5 a month** (turned on 17 Dec 2026; in the costs ledger once its first invoice arrives) | 3 Workers (newsletters, clock, almanac), 1 KV namespace, **1 cron trigger** (the clock, every 5 minutes) | Paid plan: 10 million Worker requests a month included, then $0.30 per million; 30 s CPU per request | Nothing needed at our size; the next step is usage over the included amounts |
 | Cloudflare D1 | The Almanac's database `almanac`: identity, assertions, decisions, runs (`cloudflare/almanac/`) | Included in Workers Paid | 1 database; about 1,500 rows written a day in v1 (status engine and decisions); point-in-time restore for 30 days | Included a month: 25 billion rows read, 50 million rows written, 5 GB stored; 10 GB per database | $0.001 per million rows read, $1.00 per million rows written, $0.75 per GB-month over 5 GB |
 | Cloudflare R2 | The Almanac's snapshots (`almanac-snapshots`): one immutable file per write and the `latest.json` pointer | Free tier (billed apart from Workers Paid; needs a payment method on file) | 1 bucket; one snapshot of about 200 KB per write, a few writes a day | A month: 10 GB stored, 1 million writes, 10 million reads; egress free | $0.015 per GB-month, $4.50 per million writes, $0.36 per million reads |
@@ -26,12 +26,15 @@ provider's own page on 16 Dec 2026 unless marked; re-read them before quoting th
 
 ## A bigger server
 
-Not bought: the server is still the free e2-micro. Google's prices for `us-central1`, read from its price list on
-25 Dec 2026, before tax, for a month of 730 hours:
+**One-day trial:** on 26 Dec 2026 the server moved to an e2-medium for a team call, and it goes back to the free e2-micro
+on 27 Dec. We expect it to cost about **$0.92**: $0.80 for 24 hours of the machine and $0.12 for its internet address. The
+real amount goes in the costs ledger once Google bills it. No bigger server is paid for beyond that day.
+
+Google's prices for `us-central1`, read from its price list on 25 Dec 2026, before tax, for a month of 730 hours:
 
 | Machine | Memory | Steady processor share | Pay as you go | 1-year commitment | 3-year commitment |
 |---|---|---|---|---|---|
-| e2-micro (today) | 1 GB | 0.25 of one | Free | - | - |
+| e2-micro (our usual size) | 1 GB | 0.25 of one | Free | - | - |
 | e2-small | 2 GB | 0.5 of one | $12.23 a month | $7.70 | $5.50 |
 | **e2-medium (the comfortable size)** | 4 GB | 1 | **$24.46 a month** | $15.41 | $11.01 |
 | e2-standard-2 | 8 GB | 2 | $48.92 a month | $30.82 | $22.01 |
@@ -42,8 +45,9 @@ Not bought: the server is still the free e2-micro. Google's prices for `us-centr
   four times today's processor share, which is what the slow moments wait for: after an update on 25 Dec, the first
   visitor to Home waited 84 to 126 seconds. We expect 20 to 30 seconds on e2-medium; that is an estimate, not a test.
 - **When we would need it:** pages stay slow after the faster-loading work, memory runs short, or visitors grow.
-- **It can be tried first.** Google bills by time used, so e2-medium costs about $1 a day. Changing size either way takes
-  the site down for a few minutes. A commitment is billed for its whole term, so it comes only after a trial.
+- **It can be tried first.** Google bills by time used, so e2-medium costs about $1 a day. Changing size
+  took the site down for about a minute and a half on 26 Dec 2026, and free memory went from 0.3 GB to 3.3 GB. A
+  commitment is billed for its whole term, so it comes only after a trial.
 - **Credits could cover it:** Google for Startups Cloud's first step, $2,000 (below).
 
 ## Things to fix before they cost us
