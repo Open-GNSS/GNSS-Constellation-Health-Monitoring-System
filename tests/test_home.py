@@ -1,5 +1,11 @@
 """The Home page: a row per system with the count its Overview shows, and the "Worth a look" rules. No network."""
+import html
+import json
+import os
 import re
+import shutil
+import subprocess
+from pathlib import Path
 
 import pandas as pd
 import pytest
@@ -577,11 +583,58 @@ def test_a_flag_matches_where_it_says_what_we_count_and_a_constellations_burn_re
     assert (whole["burn_record"]["decided"], whole["burn_record"]["irregular"]) == (10, 1)
 
 
+def _chrome():
+    names = ("google-chrome", "google-chrome-stable", "chromium", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome")
+    return next(filter(None, map(shutil.which, names)), None)
+
+
+# Clicks cards in turn and writes down, after each click: [the card's top before and after, the cards row by row].
+_CLICK_AND_MEASURE = """<script>
+const cards = [...document.querySelectorAll("details.card")], y = el => Math.round(el.getBoundingClientRect().top);
+const rows = () => Object.values(Object.groupBy(cards, card => String(y(card)).padStart(9)))
+  .sort((a, b) => y(a[0]) - y(b[0]))
+  .map(row => row.sort((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left)
+    .map(card => cards.indexOf(card) + (card.open ? "*" : "")).join(" ")).join(" / ");
+document.title = JSON.stringify(CLICKS.map(n => {
+  const was = y(cards[n]);
+  cards[n].firstElementChild.click();
+  return [was, y(cards[n]), rows()];
+}));
+</script>"""
+
+
+@pytest.mark.skipif(not _chrome() and not os.environ.get("CI"), reason="needs Chrome, to lay the cards out")
+@pytest.mark.parametrize("width, clicks, rows", [
+    (1280, [1, 1, 5, 5, 1, 0, 5, 1, 0], [
+        "1* / 0 2 3 / 4 5", "0 1 2 / 3 4 5",   # a middle card, opened and closed
+        "0 1 2 / 5* / 3 4", "0 1 2 / 3 4 5",   # the right card of the second row
+        "1* / 0 2 3 / 4 5", "1* / 0* / 2 3 4 / 5", "1* / 0* / 2 3 4 / 5*",   # others open already
+        "0* / 1 2 3 / 5* / 4", "0 1 2 / 5* / 3 4"]),
+    (820, [3, 3], ["0 1 / 3* / 2 4 / 5", "0 1 / 2 3 / 4 5"]),   # two to a row
+    (600, [2, 4], ["0 / 1 / 2* / 3 / 4 / 5", "0 / 1 / 2* / 3 / 4* / 5"]),   # one to a row: nothing moves
+])
+def test_a_home_card_opens_at_the_row_it_was_clicked_in_with_no_gap(tmp_path, width, clicks, rows):
+    from views import home
+    card = ('<div><div class="st-key-home_card_0"><div><div><details class="sys card calm-card">'
+            '<summary>name</summary><div style="height:900px"></div></details></div></div></div></div>')
+    page = tmp_path / "cards.html"
+    page.write_text(f"<!doctype html><style>{Path('ui/theme.css').read_text()}</style>"
+                    '<div data-testid="stMain" style="height:700px;overflow:auto"><div style="height:200px"></div>'
+                    f'<div class="st-key-home_systems">{card * 6}</div><div style="height:3000px"></div></div>'
+                    + home._CARDS_SCRIPT + _CLICK_AND_MEASURE.replace("CLICKS", json.dumps(clicks)))
+    said = subprocess.run([_chrome(), "--headless", "--disable-gpu", "--force-prefers-reduced-motion", "--dump-dom",
+                           f"--user-data-dir={tmp_path / 'profile'}", f"--window-size={width},900", page.as_uri()],
+                          capture_output=True, text=True, timeout=60).stdout
+    steps = json.loads(html.unescape(said.split("<title>")[1].split("</title>")[0]))
+    assert [step[2] for step in steps] == rows
+    assert all(abs(was - now) <= 1 for was, now, _ in steps)   # the clicked card's top stays where it was on screen
+
+
 def test_home_cards_open_in_place_and_several_may_be_open_to_compare():
     from views import home
     script = home._CARDS_SCRIPT
 
-    assert 'card.setAttribute("open", "")' in script and 'card.removeAttribute("open")' in script
+    assert 'card.toggleAttribute("open")' in script
     assert 'details.card[open]").forEach' not in script   # opening one does not close the others
     assert "home-sheet" not in home._row.__code__.co_consts.__repr__()
     assert "{   // its own block" in script   # beside the links script in one frame, without a clash
