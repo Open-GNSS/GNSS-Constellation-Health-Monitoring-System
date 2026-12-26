@@ -122,6 +122,32 @@ def test_a_plane_card_says_which_way_its_node_drifts():
     assert "6.0° · over 2°" in meo_overview._plane_card("A", members, {**drift, "offset": -6.0})
 
 
+def test_a_plane_card_colours_its_average_age_by_the_design_life_used():
+    from ui import meo_overview
+
+    def said(*ages):
+        return meo_overview._average_age([{"name": name} for name in "STU"], dict(zip("STU", ages)))
+
+    assert said((10.0, 7.5), (20.0, 12.0), (12.0, 15.0)) == ("14.0 years · design life 11.5", "bad")
+    assert said((8.0, 10), (8.0, 10), (8.0, 10)) == ("8.0 years · design life 10.0", "warn")
+    assert said((7.9, 10), (7.9, 10), (7.9, 10)) == ("7.9 years · design life 10.0", "ok")
+    assert said((2.0, 10), (2.0, 10), (20.0, None)) == ("8.0 years · design life 10.0", "ok")   # like for like
+    assert said((10.0, None), (20.0, None)) == ("15.0 years, 2 of 3 satellites", "idle")
+    assert said() == ("no data", "idle")
+
+
+def test_ages_come_from_what_each_satellites_risk_was_worked_out_with(monkeypatch):
+    from datetime import date
+
+    from ui import almanac_risk
+
+    used = {"G001": {"launch": {"date": "2016-12-26"}, "design_life": {"years": 12.0}}, "G002": None}
+    monkeypatch.setattr(almanac_risk.almanac_status, "svns", lambda name, snapshot: {"S": "G001", "T": "G002"})
+    monkeypatch.setattr(almanac_risk.risk, "card", lambda snapshot, svn: {"inputs": used[svn]})
+    assert almanac_risk.ages("GPS", {"satellites": []}, date(2026, 12, 26)) == {"S": (pytest.approx(10.0, abs=0.01), 12.0)}
+    assert almanac_risk.ages("GPS", None, date(2026, 12, 26)) == {}
+
+
 def test_station_keeping_says_how_much_history_there_is():
     at = run(scope("Galileo", "Station-keeping"))
     bodies = htmls(at)

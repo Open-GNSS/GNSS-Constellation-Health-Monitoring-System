@@ -259,9 +259,26 @@ def _against(value, limit):
     return f"{abs(value):.1f}° · over {limit:g}°", "bad" if surfaces.band(part_score(value, limit)) == "bad" else "warn"
 
 
-def _plane_card(plane, members, drift, scored=None, operating=None):
+def _average_age(members, ages):
+    """'14.0 years · design life 10.8', the means over one plane's satellites, and its status by how much of that design
+    life is used: the risk rules' limits (almanac/risk.py), 80% and all of it. ages: almanac_risk.ages."""
+    known = [ages[row["name"]] for row in members if row["name"] in ages]
+    if not known:
+        return "no data", "idle"
+    words = f"{sum(age for age, _ in known) / len(known):.1f} years"
+    if len(known) < len(members):
+        words += f", {len(known)} of {len(members)} satellites"
+    held = [(age, life) for age, life in known if life]
+    if not held:
+        return words, "idle"
+    life = sum(life for _, life in held)
+    used = sum(age for age, _ in held) / life   # like for like: only the satellites whose design life is known
+    return f"{words} · design life {life / len(held):.1f}", "bad" if used >= 1 else "warn" if used >= 0.8 else "ok"
+
+
+def _plane_card(plane, members, drift, scored=None, operating=None, ages=None):
     """One plane, plane-level only: its strip (scored: as _strip), how many in step (of the satellites counted:
-    _counts) and outside a limit (and which), and its drift."""
+    _counts) and outside a limit (and which), its drift, and its average age (ages: almanac_risk.ages)."""
     in_step, counted, (outside, which) = _counts(members, operating, scored)
     facts = [_fact("Outside a limit", f"{outside} · {', '.join(which)}" if outside else "none",
                    "warn" if outside else "ok", plane)]
@@ -283,7 +300,8 @@ def _plane_card(plane, members, drift, scored=None, operating=None):
              _fact("Node", *_against(offset, drift["offset_limit"]), plane),
              _fact("Drift", moving, "idle", plane),
              _fact("Gaps", *(_against(drift["gap"], drift["gap_limit"]) if drift["gap"] is not None
-                             else ("not measured", "idle")), plane)]
+                             else ("not measured", "idle")), plane),
+             _fact("Average age", *_average_age(members, ages or {}), plane)]
     return surfaces.raised(_strip(members, scored) + f'<div class="facts">{"".join(facts)}</div>',
                            title=f"Plane {plane} · {len(members)}")
 
@@ -302,12 +320,14 @@ def page(name, result, measured, verdict, funnel_html="", notices=None, notice_p
                   notices=notices, notice_place=notice_place, scored=scored)
     today = datetime.now(timezone.utc).date()
     planes = by_plane(result["rows"])
+    reading = almanac_snapshot.read_for_page()
     view = shell.segment("meo_view", VIEWS, label="Show planes or satellites")
     if view == "Planes":   # each satellite first
         surfaces.show(_legend())
         drift = plane_drift(name, result["rows"])
+        ages = almanac_risk.ages(name, reading.get("snapshot") if reading else None, today)
         for plane, members in planes.items():
-            surfaces.show(_plane_card(plane, members, drift.get(plane), scored, measured.get("operating")))
+            surfaces.show(_plane_card(plane, members, drift.get(plane), scored, measured.get("operating"), ages))
     else:
         for plane, members in planes.items():
             line = reveal.count(len(members), "satellite") + ("" if plane in NOT_PLANES
@@ -318,7 +338,7 @@ def page(name, result, measured, verdict, funnel_html="", notices=None, notice_p
     surfaces.show(verdict(measured, three_measures.header(measured, measured["healthy"], measured["total"], "healthy and in step",
                                                           official_html=official_status.line(name), with_sum=False),
                           funnel_html))
-    surfaces.show(almanac_risk.card_html(name, almanac_snapshot.read_for_page(), measured["readings"]))
+    surfaces.show(almanac_risk.card_html(name, reading, measured["readings"]))
     surfaces.show(surfaces.notice(result["history_note"], "idle"))
     _gaps(name, result, today)
     in_order = [row for members in planes.values() for row in members]

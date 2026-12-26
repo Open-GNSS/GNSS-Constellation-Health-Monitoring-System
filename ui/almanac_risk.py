@@ -1,6 +1,6 @@
 """Risk card on a constellation Overview: reads the page snapshot and risk.card data."""
 import math
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from html import escape
 
 from almanac import risk, settings
@@ -57,6 +57,18 @@ def _card(snapshot, entity):
     within = WITHIN_SAYS.format(name=card.get("name"), used=math.floor(100 * used["used_fraction"]), years=years)
     return {**card, "findings": [{**finding, "says": within} if finding.get("rule") == "S0" else finding
                                  for finding in card.get("findings") or []]}
+
+
+def ages(view_name, snapshot, today):
+    """{satellite: (years since its launch, its design life in years or None)} for a page's satellites, from the launch
+    date and design life its risk was worked out with."""
+    found = {}
+    for name, svn in (almanac_status.svns(view_name, snapshot).items() if snapshot else ()):
+        used = risk.card(snapshot, svn).get("inputs") or {}
+        launched = (used.get("launch") or {}).get("date")
+        if launched:
+            found[name] = (today - date.fromisoformat(launched)).days / 365.25, (used.get("design_life") or {}).get("years")
+    return found
 
 
 def _score_clause(word, read):
