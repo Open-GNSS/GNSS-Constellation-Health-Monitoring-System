@@ -168,4 +168,9 @@ PLANE_MEANINGS = {
                                     ("Colour", "how much of that design life is used: green under 80%, amber from 80%, "
                                                "red past it"),
                                     ("Each satellite", "click the plane in the Risk card below")]),
+    "Average health": ("Average health", [("What", "how well each of this plane's satellites keeps its orbit today, out of "
+                                                   "100: the mean over the usable ones"),
+                                          ("Left out", "a satellite not usable, silent or with no data; the figure says "
+                                                       "how many"),
+                                          ("Colour", "green from 80, amber from 60, red under 60")]),
 }
