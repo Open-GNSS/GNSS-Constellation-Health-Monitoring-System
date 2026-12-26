@@ -262,8 +262,9 @@ RECORD_LINE = ("Not routine means a correction, or a manoeuvre of atypical size 
                "opens what was tested.")
 SCORE_TABLE = "Days since each satellite's last manoeuvre, as the score reads them"
 # the line under that table: what the score reads that the chart above does not, so two answers are never left unexplained
-SCORE_READS = ("The score reads only the days on which at least 75% of the constellation's satellites have an orbit record, so it "
-               "misses some of the manoeuvres charted above and its intervals can be longer: \"reads 4 of 6\" is how many it has.")
+SCORE_READS = ("The score counts days to each satellite's newest orbit record, not to today. It reads only the days on which at "
+               "least 75% of the constellation's satellites have a record, so it misses some of the manoeuvres charted above and "
+               "its intervals can be longer: \"reads 4 of 6\" is how many it has.")
 SCORE_READS_NEW = " No pattern yet: {names}, parked lately; the score still reads the manoeuvres that raised {them}."
 
 # ---- chapter 3: what is expected next, and what it costs --------------------------------------------------------------

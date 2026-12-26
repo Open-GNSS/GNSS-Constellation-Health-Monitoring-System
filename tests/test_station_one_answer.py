@@ -52,7 +52,7 @@ def test_the_score_table_says_how_many_of_the_manoeuvres_found_the_score_reads()
     one = measures.burn_row("IRNSS-1A", six[:1].assign(satellite="IRNSS-1A"), 89,
                             {**HEALTH, "EW Expected Interval (days)": 59.0, "EW Maneuvers": 1})[3]
     assert one["should"].startswith("one found, taken as every 59 d")
-    assert "75%" in W.SCORE_READS and "longer" in W.SCORE_READS
+    assert "75%" in W.SCORE_READS and "longer" in W.SCORE_READS and "newest orbit record, not to today" in W.SCORE_READS
 
 
 def test_overdue_starts_on_the_day_it_is_overdue_after():

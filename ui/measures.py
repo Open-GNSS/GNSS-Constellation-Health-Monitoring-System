@@ -209,7 +209,8 @@ def _no_pattern(new, since, reads):
 
 def upkeep(health, new=None):
     """The rhythm the upkeep part reads: a burn expected every N days, and the date of the last one. The count the score
-    uses runs to this satellite's own newest element set, so it is said in the note: a date reads the same on any page. new: a satellite parked lately (new_satellites), which has no pattern yet."""
+    uses runs to this satellite's own newest element set, so it is said in the note: a date reads the same on any page. new: a
+    satellite parked lately (new_satellites), which has no pattern yet."""
     if new:
         last = max((when for kind, when in new.items() if kind != "parked"), default=None)
         found = int(health.get("EW Maneuvers") or 0) + int(health.get("NS Maneuvers") or 0)
