@@ -381,6 +381,8 @@ def test_a_small_square_is_in_the_service_area_when_its_tile_is(monkeypatch):
     monkeypatch.setattr(cd, "counted_set", lambda name, res, **_: ("Counted", "NavIC", {"NavIC-1": object()}))
     monkeypatch.setattr(cd, "_metres_case", lambda *args, area_at=None: asked.update(at=area_at) or {"sigma": np.ones((len(args[4]), 1))})
     detail = {"constellation": "NavIC", "day": DAY.isoformat(), "grid_deg": 5, "window_minutes": 15, "mask_deg": MASK,
-              "points": {"lat": list(lats), "lon": list(lons), "city": [None] * len(lats)}}
-    cd.build_fine("NavIC", {}, DAY, detail, uere={})
+              "points": {"lat": list(lats), "lon": list(lons), "city": [None] * len(lats)},
+              "uere": {"sis_area_m": [2.0, 5.0]}}
+    fine = cd.build_fine("NavIC", {}, DAY, detail, uere={})
+    assert fine["sis_area_m"] == [2.0, 5.0]   # as its detail file's: the page pairs the two by it
     assert len(asked["at"][0]) == len(small[0]) and cd.in_area("NavIC", *asked["at"]).all()

@@ -572,6 +572,11 @@ def test_the_card_draws_the_detail_squares_and_says_so_when_the_fine_file_is_mis
     assert ng.fine_of("GPS", doc) is None   # not every square
     monkeypatch.setattr(ng, "read", lambda file: stored)
     assert ng.fine_of("GPS", doc)["worst"] == fine["worst"]
+    # NavIC's colours made with one orbit and clock error everywhere never pair with figures made with two, or back
+    two = {**doc, "uere": {"sis_area_m": [2.0, 5.0]}}
+    assert ng.fine_of("GPS", two) is None
+    monkeypatch.setattr(ng, "read", lambda file: {**stored, "sis_area_m": [2.0, 5.0]})
+    assert ng.fine_of("GPS", two)["worst"] == fine["worst"] and ng.fine_of("GPS", doc) is None
     _, coarse = ng._panel("GPS", doc, doc["sets"][0], date(2026, 12, 18), fine=None)
     assert escape(ns.GEO_DRAWN_COARSE.format(grid="10", draw=f"{ns.GEO_DRAW_DEG:g}")) in coarse
     assert "background:" in coarse and "image/png" not in _svg_text(coarse)

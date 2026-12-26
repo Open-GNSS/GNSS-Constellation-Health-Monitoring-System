@@ -50,12 +50,14 @@ def newest(name, today, usable=lambda doc: True):
 def fine_of(name, doc):
     """The drawing grid's colours for the detail file's day (coverage_data.build_fine): {"draw_deg", "best", "worst"},
     one value per drawing square in the measure the maps show, or None when that file is missing, is of another day or
-    grid, or holds another measure (the maps then draw the detail squares, and the card says so)."""
+    grid, holds another measure, or was made with other orbit and clock errors (the maps then draw the detail squares,
+    and the card says so)."""
     try:
         fine = read(fine_file(name, date.fromisoformat(doc["day"])))
         squares = _tile_count(doc["points"]) * round(float(doc["grid_deg"]) / float(fine["draw_deg"])) ** 2
         if (fine["day"] != doc["day"] or float(fine["grid_deg"]) != float(doc["grid_deg"])
                 or fine["measure"] != ns.GEO_MEASURE or fine["detail_points"] != _tile_count(doc["points"])
+                or fine.get("sis_area_m") != (doc.get("uere") or {}).get("sis_area_m")
                 or not all(len(fine[key]) == squares for key in ("best", "worst"))):
             return None
         return {"draw_deg": float(fine["draw_deg"]), "best": fine["best"], "worst": fine["worst"]}

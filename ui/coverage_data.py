@@ -264,6 +264,7 @@ def build_fine(name, result, day, detail, reading=None, other=None, uere=None, n
     return {"version": 1, "constellation": detail["constellation"], "made": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
             "day": detail["day"], "measure": ns.GEO_MEASURE, "case": ns.COVERAGE_CASE,
             "grid_deg": detail["grid_deg"], "draw_deg": ns.GEO_DRAW_DEG, "detail_points": len(tiles),
+            "sis_area_m": (detail.get("uere") or {}).get("sis_area_m"),   # the page pairs the two files by it
             **{key: day_summary[key] for key in ("best", "worst", "mean")}}
 
 
