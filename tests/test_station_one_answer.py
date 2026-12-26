@@ -71,7 +71,9 @@ def test_a_new_satellites_manoeuvres_before_it_parked_give_it_no_pattern():
     health = {**HEALTH, "EW Expected Interval (days)": 5.0, "EW Days Since Last": 17, "NS Expected Interval (days)": 0.0,
               "NS Days Since Last": 51, "NS Pattern Confidence": "Low", "EW Maneuvers": 5, "NS Maneuvers": 2}
     *_, ew, ns = measures.burn_row("NVS-03", QZS2, 89, health, new=NEW["NVS-03"])
-    assert (ew["now"], ew["should"], ew["status"]) == ("17 d ago", "no pattern yet", "idle")
+    assert (ew["now"], ew["should"], ew["status"]) == ("6 Dec 2026", "no pattern yet", "idle")    # the page's own date
+    missed = {**health, "EW Days Since Last": "N/A", "EW Maneuvers": 0}        # the score has none of it: no crash
+    assert measures.burn_row("NVS-03", QZS2, 89, missed, new=NEW["NVS-03"])[3]["now"] == "6 Dec 2026"
     assert (ns["now"], ns["should"], ns["status"]) == ("none since it parked", "no pattern yet", "idle")
     overview = {"Expected Interval (days)": 3.0, "Days Since Last": 90, "_last_maneuver": pd.Timestamp("2026-09-25"),
                 "_maintenance_score": 36.0, "EW Maneuvers": 6, "NS Maneuvers": 3}
@@ -129,6 +131,8 @@ def test_a_raise_its_newest_records_still_hold_is_the_end_of_life_not_a_record_e
     held = _raised_history(lambda d: 765.6)
     row = burn_classes.classify(_step(held), held, "NavIC").iloc[0]
     assert row["burn_class"] == burn_classes.DISPOSAL and not row["counted"] and "graveyard" in row["note"]
+    both = pd.concat([_step(held), _step(held).assign(kind="north-south", d_inc_deg=-0.29, post_inc_med=5.31)], ignore_index=True)
+    assert set(burn_classes.classify(both, held, "NavIC")["burn_class"]) == {burn_classes.DISPOSAL}   # one step, one answer
     undone = _raised_history(lambda d: np.where(d < 45, 765.6, 0.0))      # back at its old height since: a record error
     assert burn_classes.classify(_step(undone), undone, "NavIC").iloc[0]["burn_class"] == burn_classes.ARTEFACT
 
@@ -199,6 +203,13 @@ def test_the_year_is_one_year_for_the_list_the_classes_and_the_bar():   # 13
     dated = story.dated(table)
     assert burn_record.record_of(dated, NOW)["routine"] == 2 and story.class_counts([dated], NOW)["A"]["routine"] == 2
     assert story.dated(None) is None
+
+
+def test_a_range_of_a_year_begins_where_the_scores_year_does_and_a_longer_one_is_not_cut():
+    midnight = NOW.normalize()
+    assert story.range_start(365, midnight, NOW) == NOW - 365 * DAY
+    assert story.range_start(90, midnight, NOW) == midnight - 90 * DAY
+    assert story.range_start(700, midnight, NOW) == midnight - 700 * DAY
 
 
 def test_the_classes_count_says_routine():   # 14

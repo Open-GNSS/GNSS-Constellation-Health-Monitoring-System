@@ -337,7 +337,6 @@ def burn_row(name, burns_in_window, days_observed, health, year=None, new=None):
         return counts + [seen, cell("set aside"), cell("set aside")]
     kinds = (("EW", EAST_WEST), ("NS", NORTH_SOUTH))
     if new:
-        ago = {code: f"{as_number(health.get(f'{code} Days Since Last')):.0f} d ago" if kind in new else None for code, kind in kinds}
-        return counts + [seen] + [_no_pattern(new, ago[code], f"{health.get(f'{code} Maneuvers', 0)} {kind}") for code, kind in kinds]
+        return counts + [seen] + [_no_pattern(new, f"{new[kind]:%-d %b %Y}" if kind in new else None, f"{health.get(f'{code} Maneuvers', 0)} {kind}") for code, kind in kinds]
     found = {} if year is None else year.loc[year["satellite"] == name, "kind"].value_counts().to_dict()
     return counts + [seen] + [_pattern(health, code, found.get(kind)) for code, kind in kinds]

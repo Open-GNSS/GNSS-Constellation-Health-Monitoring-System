@@ -115,7 +115,7 @@ def _events(recent, satellites, rhythm_rows, words=None, kinds=None):
         if own.empty:
             continue
         ew, last = int((own["kind"] == EAST_WEST).sum()), pd.Timestamp(own["window_end"].iloc[0])
-        lines.append(f'<div class="bl-sat"><b>{escape(name)}</b><span class="muted">{reveal.count(story.steps(own), "manoeuvre")}: '
+        lines.append(f'<div class="bl-sat"><b>{escape(name)}</b><span class="muted">{reveal.count(len(own), "manoeuvre")}: '
                      f'{ew} {words.get(EAST_WEST, EAST_WEST)}, {len(own) - ew} {words.get(NORTH_SOUTH, NORTH_SOUTH)} · '
                      f'last {last.day} {last:%b %Y}</span>'
                      f'{surfaces.chip("past its usual interval", "warn") if late.get(name) else ""}</div>')
@@ -161,7 +161,7 @@ def _medium(name, result, mine, window_days, today, params, of=""):
     else:
         newest = pd.Timestamp(found["window_end"].max())
         reveal.section(f"medium_burns_{name}", f"{name}: manoeuvres found in the orbit records",
-                       f"{reveal.count(story.steps(found), 'manoeuvre')} in the last {window} · newest "
+                       f"{reveal.count(len(found), 'manoeuvre')} in the last {window} · newest "
                        f"{newest.day} {newest:%b %Y}", _events(found, mine, [], W.MEDIUM_WORDS), open=True)
     try:   # its planes: the one closest to its limit is the finding; nothing drawn when none is worked out
         drift = next_step_data.look_ahead(name, result, params).get("drift")
@@ -220,7 +220,7 @@ end, clock = max(e.max() for e in epochs), burn_record._now(None)
 # element set) to now. Chapter 2 takes the year the score reads, which is also where a range of a year begins.
 window = time_range.words(window_days).removeprefix("1 ")   # "the last year", not "the last 1 year"
 year_start = clock - pd.Timedelta(days=burn_class_settings.WINDOW_DAYS)
-start = min(max(today - pd.Timedelta(days=window_days), year_start), end.normalize() - pd.Timedelta(days=1))
+start = min(story.range_start(window_days, today, clock), end.normalize() - pd.Timedelta(days=1))
 recent = burns[pd.to_datetime(burns["window_end"]) >= start]
 raised_recent = raised[raised["window_end"] >= start] if raised is not None else None
 year = burns[pd.to_datetime(burns["window_end"]) > year_start]
@@ -248,7 +248,7 @@ with st.container(key="sk_timeline"):
 if len(recent):
     newest = pd.Timestamp(recent["window_end"].max())
     reveal.section("every_burn", W.EVERY_BURN.format(window=window),
-                   f"{reveal.count(story.steps(recent), 'manoeuvre')} · newest {newest.day} {newest:%b %Y}",
+                   f"{reveal.count(len(recent), 'manoeuvre')} · newest {newest.day} {newest:%b %Y}",
                    _events(recent, satellites, rhythm_rows, kinds=_kinds(tables)))
 
 # ---- 2. burn patterns and safety limits: the year the score reads ----------------------------------------------------

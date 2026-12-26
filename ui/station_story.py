@@ -200,6 +200,12 @@ def dated(table):
     return None if table is None else table.assign(when=pd.to_datetime(table["window_end"], utc=True).dt.tz_localize(None))
 
 
+def range_start(days, today, clock):
+    """Where a time range of `days` begins: at midnight, but a range of the year the score reads (S.WINDOW_DAYS) begins
+    where that year does, so chapter 1 and chapter 2 count the same manoeuvres."""
+    return clock - pd.Timedelta(days=days) if days == S.WINDOW_DAYS else today - pd.Timedelta(days=days)
+
+
 def aside_lines(names, tables):
     """One line under the timeline for each satellite shown that is set aside: that it is not scored and, where the
     classifier found the raise that took it out of its slot, by how much and when. '' with none."""

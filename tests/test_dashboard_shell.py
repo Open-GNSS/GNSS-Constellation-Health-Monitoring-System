@@ -494,6 +494,9 @@ def test_station_keeping_reads_as_three_chapters_each_opening_with_a_finding_fro
     assert findings[2] and "last chance" not in findings[2].lower()
     # in order down the page: the timeline's key (chapter 1 opens straight on the timeline), each satellite's pattern,
     # the burn record, the look ahead, the Δv table; how a manoeuvre is found is in the help at the foot
+    found = findings[0].split(": ")[1].split(" ")[0]
+    assert any(f">{found} manoeuvres · newest" in body or f"{found} manoeuvres · newest" in str(body) for body in
+               [*bodies, *(str(e.label) for e in at.checkbox)])   # the list counts what the heading counts
     marks = ['class="tk"', 'class="rhythm"', 'class="lb"', 'class="ol"', 'class="fu"', 'class="dt-row"']
     places = [page.index(mark) for mark in marks if mark in page]
     assert places == sorted(places) and len(places) >= 4 and 'class="dt-row"' in page
@@ -572,9 +575,9 @@ def test_every_burn_is_grouped_under_its_satellite_in_the_timelines_order():
     rows = json.loads(at.get("plotly_chart")[0].proto.spec)["layout"]["yaxis"]["ticktext"]
 
     assert names and names == [name for name in rows if name in names]
-    for group in burn_list.split('<div class="bl-sat">')[1:]:   # each header's count is the manoeuvres under it: one
-        said = int(group.split('class="muted">')[1].split(" manoeuvre")[0])   # found in both kinds has two rows
-        assert group.count('class="bl-row"') - group.count("same step, also ") == said
+    for group in burn_list.split('<div class="bl-sat">')[1:]:   # each header's count is the manoeuvres under it
+        said = int(group.split('class="muted">')[1].split(" manoeuvre")[0])
+        assert group.count('class="bl-row"') == said
 
 
 @pytest.mark.parametrize("page, scope, comparing", [("Station-keeping", "NavIC", True), ("Geometry", "NavIC", True),

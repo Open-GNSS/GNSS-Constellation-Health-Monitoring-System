@@ -195,9 +195,10 @@ def fuel(forecasts, fuel_by_satellite, now):
             incl = (f'<span class="fu-gauge{" out" if out else ""}"><em></em><i style="left:{50 + 50 * max(-1, min(1, off)):.1f}%"></i></span>'
                     f'<span class="num">{value}</span>')
         elif f.get("inclination") is not None:   # its number, and why there is no gauge
+            degrees = f"{f['inclination']:.2f}°"
             card = tooltip.glance(f"{n} · inclination", [("", "No date", N.TILT_NOT_DATED)],
-                                  figure=("Inclination now", f"{f['inclination']:.2f}°", f"{f['orbit_type']} orbit", ""))
-            incl = f'<span></span><span class="num">{tooltip.tip_html(f"{f["inclination"]:.2f}°", card, key=f"ns-{n}")}</span>'
+                                  figure=("Inclination now", degrees, f"{f['orbit_type']} orbit", ""))
+            incl = f'<span></span><span class="num">{tooltip.tip_html(degrees, card, key=f"ns-{n}")}</span>'
         else:
             incl = NONE
         rows.append(f'<div class="fu-row"><b>{escape(n)}</b><span class="fu-cell">{rate}</span>'

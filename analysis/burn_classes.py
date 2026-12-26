@@ -253,12 +253,14 @@ def classify(burns, history, constellation):
     last = history.sort_values("EPOCH").groupby("satellite")["SEMIMAJOR_AXIS"].last()
     graveyard = {n for n, a in last.items() if a - burn_context.R_EARTH >= GRAVEYARD_ORBIT_MIN}
     ends = _disposals(t, graveyard, out)      # found before relocations: a raise that ends in the graveyard moves the longitude too
-    for i in [i for i in out if t.at[i, "satellite"] in graveyard and t.at[i, "alt_after_km"] >= GRAVEYARD_ORBIT_MIN]:
-        # its newest records are up there too, so the step is real however much it cost: a raise, not a record error
-        # (IRNSS-1G, +766 km on 14 Dec 2026, held by every element set since)
+    held = [i for i in out if t.at[i, "satellite"] in graveyard and t.at[i, "alt_after_km"] >= GRAVEYARD_ORBIT_MIN]
+    steps = {(t.at[i, "satellite"], t.at[i, "window_end"]) for i in held}
+    for i in t.index[[step in steps for step in zip(t["satellite"], t["window_end"])]].difference(list(ends)):
+        # its newest records are up there too, so the step is real however much it cost: a raise, not a record error, in
+        # whichever kind it was found (IRNSS-1G, +766 km on 14 Dec 2026, held by every element set since)
         ends[i] = (f"altitude {t.at[i, 'alt_after_km']:.0f} km, at or above the graveyard {GRAVEYARD_ORBIT_MIN:.0f} km, "
                    "and its newest records are still there")
-        del out[i]
+        out.pop(i, None)
     found = _find_relocations(t, list(out) + list(ends))
     _reversals(t, found, out)
     found = {i: p for i, p in found.items() if i not in out}
