@@ -181,7 +181,8 @@ add rows or columns those parts do not have); no token and no network.
    seed (run 1 and the kinds) are in the CSVs too: skip those.
 
 If a part is named as missing or changed, take that folder back from the archive's git history
-(`git log -- almanac/parts/<part>`, then `git checkout <commit> -- almanac/parts/<part>`). If the live record itself was
+(`git log -- almanac/parts/<part>`, then `git checkout --no-overlay <commit> -- almanac/parts/<part>`). If a part is named as
+coming after the last verified one, no verified night wrote it: remove that folder. If the live record itself was
 taken back to an earlier moment, the parts no longer match it: move `almanac/parts`, `parts.json` and `export.json`
 to a folder outside `almanac/`, and the next night starts again at part 1 with the whole record.
 

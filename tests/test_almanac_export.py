@@ -522,11 +522,24 @@ def test_a_missing_part_is_named(tmp_path, database, three_parts, gone, message)
 
 @pytest.mark.parametrize("copy,message", [
     ("0002-2027-01-03", "expected part 0003, found 0002-2027-01-03"),   # the same number twice
-    ("0004-2027-01-04", "part 0004-2027-01-04: .* starts after row"),   # the same rows under the next number
+    ("0004-2027-01-04", "part 0004-2027-01-04 comes after the last verified one"),   # the same rows under the next number
 ])
 def test_a_part_written_twice_is_named(tmp_path, database, three_parts, copy, message):
     shutil.copytree(three_parts / "0002-2027-01-02", three_parts / copy)
     refuses(tmp_path, database, message)
+
+
+def test_a_part_written_twice_is_named_from_the_parts_alone(tmp_path, database, three_parts):
+    shutil.copytree(three_parts / "0002-2027-01-02", three_parts / "0004-2027-01-04")
+    (tmp_path / "almanac/parts.json").unlink()
+    refuses(tmp_path, database, "part 0004-2027-01-04: .* starts after row")
+
+
+def test_a_copy_of_a_part_with_no_new_rows_is_named(tmp_path, database, three_parts):
+    for day in (4, 5):   # the second has nothing new, so its copy changes no count and no hash
+        night(tmp_path, database, day)
+    shutil.copytree(three_parts / "0005-2027-01-05", three_parts / "0006-2027-01-06")
+    refuses(tmp_path, database, "part 0006-2027-01-06 comes after the last verified one, 0005-2027-01-05")
 
 
 @pytest.mark.parametrize("change,message", [
@@ -564,15 +577,16 @@ def test_a_column_added_later_reads_as_its_default_in_older_parts(tmp_path, data
     night(tmp_path, database, 1)
     folder = tmp_path / "migrations"
     shutil.copytree(export.MIGRATIONS, folder)
-    change = "ALTER TABLE block ADD COLUMN bus TEXT; ALTER TABLE block ADD COLUMN life REAL NOT NULL DEFAULT 12;"
+    change = "ALTER TABLE block ADD COLUMN bus TEXT; ALTER TABLE block ADD COLUMN life REAL NOT NULL DEFAULT 12;" \
+             "ALTER TABLE block ADD COLUMN clocks INTEGER DEFAULT 3.0;"   # SQLite stores the integer 3
     (folder / "9999_later.sql").write_text(change)
     monkeypatch.setattr(export, "MIGRATIONS", folder)
     database.executescript(change)
-    add_run(database, "INSERT INTO block VALUES ('GPS-III', 'G', ?, 'A2100', 15)")
+    add_run(database, "INSERT INTO block VALUES ('GPS-III', 'G', ?, 'A2100', 15, 4)")
     night(tmp_path, database, 2)
     assert read_csv(tmp_path / "almanac/parts/0001-2027-01-01", "block")[0] == ["id", "constellation", "run_id"]
-    assert read_csv(tmp_path / "almanac", "block")[1:] == [["GPS-IIF", "G", "2", "\\N", "12"],
-                                                           ["GPS-III", "G", "5", "A2100", "15"]]
+    assert read_csv(tmp_path / "almanac", "block")[1:] == [["GPS-IIF", "G", "2", "\\N", "12.0", "3"],
+                                                           ["GPS-III", "G", "5", "A2100", "15", "4"]]
 
 
 def test_the_single_copy_is_written_on_ten_good_nights_then_stays_as_it_is(tmp_path, database):

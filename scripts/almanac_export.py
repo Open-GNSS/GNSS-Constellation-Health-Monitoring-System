@@ -224,6 +224,8 @@ def _part_folders(almanac):
         raise ExportError(f"the kept parts.json cannot be read: {error}") from error
     if newest not in [path.name for path in folders]:
         raise ExportError(f"part {newest} is missing")
+    if newest != folders[-1].name:   # a copy of a night with no new rows changes no count and no hash
+        raise ExportError(f"part {folders[-1].name} comes after the last verified one, {newest}: it was not written by a verified night")
     return folders
 
 
@@ -271,8 +273,8 @@ def join_parts(parts, folder):
     with closing(_database(":memory:")) as schema:
         for table in TABLES:
             columns = _columns(schema, table)
-            # What SQLite itself reads for a column added after the row was written: the column's default.
-            defaults = [schema.execute(f"SELECT {row[4] or 'NULL'}").fetchone()[0]
+            # What SQLite itself reads for a column added after the row was written: the column's default, in its type.
+            defaults = [schema.execute(f"SELECT CAST({row[4] or 'NULL'} AS {row[2]})").fetchone()[0]
                         for row in schema.execute(f'PRAGMA table_info("{table}")').fetchall()]
             defaults = [NULL if value is None else _escape(str(value)) for value in defaults]
             digest, count = hashlib.sha256(), 0
