@@ -18,7 +18,8 @@ function almanac({ status = 404, pointer = { as_of: { status: "2026-12-16T00:01:
       if (url === "https://almanac/v1/files") return new Response(JSON.stringify({ files }), { status: files ? 200 : 404 });
       seen.push(url);
       if (error) throw error;
-      const body = status === 404 ? { error: "not_found", problem: NOTHING_PUBLISHED } : pointer;
+      const body = status === 404 ? { error: "not_found", problem: NOTHING_PUBLISHED }   // the scores are never late by default
+        : pointer.as_of && !Array.isArray(pointer.as_of) ? { ...pointer, as_of: { registry: "2026-12-31T00:00:00Z", ...pointer.as_of } } : pointer;
       return new Response(JSON.stringify(body), { status });
     },
   };
@@ -84,7 +85,7 @@ test("every line of the real table fires in a week of 5-minute ticks, and no two
 
 test("every watched engine has a real workflow with workflow_dispatch", () => {
   assert.deepEqual(TABLE.watch.map((row) => [row.engine, row.branch ?? row.file ?? null]),
-    [["status", null], ["coverage", "coverage-data"], ["uere", "uere-data"], ["news", "news-data"], ["orbit checks", "orbit-checks"],
+    [["status", null], ["registry", null], ["coverage", "coverage-data"], ["uere", "uere-data"], ["news", "news-data"], ["orbit checks", "orbit-checks"],
       ["broadcast health", "broadcast_live"]]);
   for (const row of TABLE.watch) {
     const path = new URL(`../../.github/workflows/${row.workflow}`, import.meta.url);
@@ -243,7 +244,7 @@ test("due jobs start before the watchdog reads the pointer", quiet(async () => {
   const ALMANAC = { fetch: async (url) => {
     if (url.endsWith("/v1/files")) return new Response(JSON.stringify({ files: SENT }));
     order.push(seen.some((request) => request.url.endsWith("/rinex-check.yml/dispatches")) ? "pointer after start" : "pointer first");
-    return new Response(JSON.stringify({ as_of: { status: "2026-12-16T00:00:00Z" } }));
+    return new Response(JSON.stringify({ as_of: { status: "2026-12-16T00:00:00Z", registry: FRESH } }));
   } };
   const result = await tick(at("2026-12-17T06:00:00Z"), { ALMANAC, GITHUB_TOKEN: "token-1" }, fetcher);
   assert.deepEqual(order, ["pointer after start"]);
@@ -453,6 +454,41 @@ test("a file's last write is when it was last sent; its silence, past the restar
   assert.deepEqual(await report("2026-12-18T00:00:00Z"), [true, "FAILED to watch broadcast health: silent since 2026-12-17T10:10:00Z"]);
   assert.equal(seen.filter((request) => request.url.includes("/dispatches")).length, 1);
 }));
+
+// Every 5-minute tick from one time to another, as Cloudflare runs them: when the scores were restarted, and when Healthchecks.io
+// was told of a failure. `last` gives the newest write under the scores' name at a tick.
+async function scoresWatched(from, to, last) {
+  const { fetcher } = github();
+  const pointer = { as_of: { status: FRESH } }, restarts = [], alarms = [];
+  const env = { ALMANAC: almanac({ status: 200, pointer }), GITHUB_TOKEN: "t", HEALTHCHECKS_PING_KEY: "k" };
+  for (let time = at(from); time <= at(to); time = new Date(time.getTime() + 300_000)) {
+    const stamp = time.toISOString().slice(8, 16);
+    pointer.as_of.registry = last(time.toISOString());
+    const { lines } = await tick(time, env, async (url, options) => {
+      if (url === `https://hc-ping.com/k/${CHECK}/1`) alarms.push(stamp);
+      return fetcher(url, options);
+    });
+    if (lines.some((line) => line.startsWith("re-started almanac-scores.yml: registry"))) restarts.push(stamp);
+  }
+  return { restarts, alarms };
+}
+
+test("scores no longer stored: restarted once 5 hours after the last, and the clock's check fails an hour later on three ticks, then daily", quiet(async () => {
+  assert.deepEqual(await scoresWatched("2026-12-17T10:20:00Z", "2026-12-19T00:05:00Z", () => "2026-12-17T10:18:00Z"),
+    { restarts: ["17T15:20"], alarms: ["17T16:20", "17T16:25", "17T16:30", "18T00:00", "19T00:00"] });
+}));
+
+test("a registry change, written under the scores' name, moves their deadline to 5 hours after it", quiet(async () => {
+  const last = (now) => (now < "2026-12-17T14:10" ? "2026-12-17T10:18:00Z" : "2026-12-17T14:00:00Z");
+  assert.deepEqual(await scoresWatched("2026-12-17T10:20:00Z", "2026-12-17T23:55:00Z", last),
+    { restarts: ["17T19:05"], alarms: ["17T20:05", "17T20:10", "17T20:15"] });
+}));
+
+test("the scores' cadence is the orbit copy's, which starts each run", () => {
+  const row = TABLE.watch.find((watched) => watched.engine === "registry");
+  const orbital = TABLE.jobs.find((job) => job.workflow === "archive.yml" && job.group === "orbital");
+  assert.equal(orbital.cron.split(" ")[1], `*/${row.cadence_hours}`);
+});
 
 test("a file the Almanac does not have, or a list it cannot give, is a failure", quiet(async () => {
   for (const [files, words] of [[[], "the Almanac has no file broadcast_live"], [null, "the Almanac answered 404 when asked for its files"]]) {

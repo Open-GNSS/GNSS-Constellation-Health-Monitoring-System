@@ -209,7 +209,7 @@ PARTS = {
              "Reads are open",
              f"Backed up {_schedule_word(ALMANAC_EXPORT_WORKFLOW, '')} UTC: each night adds one part to the private archive with only the new rows. It is kept only if all parts, joined, hold the same rows as the live record and restore into SQLite. D1 can also go back to any minute of the last 30 days"],
             ["The dashboard counts satellites from the status decisions; a satellite with no decision has no data",
-             "Down: status and risk writes wait in their outbox for the next run, and the dashboard keeps its last good snapshot. The clock Worker starts a silent status engine again once"],
+             "Down: status and risk writes wait in their outbox for the next run, and the dashboard keeps its last good snapshot. The clock Worker starts a silent status engine or scores job again once, and reports scores that stay silent"],
             "cloudflare/almanac/ · almanac/ · scripts/almanac_export.py · docs/almanac.md"),
     "ext": ("Claim extraction", "planned",
             "Reading each new article and pulling out the statements it makes about a satellite, for example 'satellite X has been retired'.",
