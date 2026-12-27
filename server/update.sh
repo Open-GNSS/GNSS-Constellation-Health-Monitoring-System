@@ -254,10 +254,11 @@ live_release=$(readlink -f "$APP_ROOT/copy-$live")
 
 cd "$REPO_DIR"
 timeout 120 git fetch -q origin main || keep_waiting "GitHub does not give out main"
-new_commit=$(git rev-list --first-parent -n 20 origin/main | "$TESTED_COMMIT" "$(basename "$live_release")" "$(basename "$old_release")") \
+new_commit=$(git rev-list --first-parent -n 100 origin/main | "$TESTED_COMMIT" "$(basename "$live_release")" "$(basename "$old_release")") \
     || keep_waiting "no newer commit of main is known to be tested"
 untested=$(git diff --name-only "$new_commit" origin/main | grep -vE "$NO_TESTS" || true)
-if [ -n "$untested" ] && [ "$new_commit" = "$(basename "$old_release")" ]; then
+skipped=$(cat "$SKIP_FILE" 2>/dev/null || true)
+if [ -n "$untested" ] && { [ "$new_commit" = "$(basename "$old_release")" ] || [ "$new_commit" = "$skipped" ]; }; then
     keep_waiting "$(git rev-parse --short=8 origin/main) is not tested yet, or its tests failed"
 fi
 stop_waiting

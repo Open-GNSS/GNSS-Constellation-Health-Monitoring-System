@@ -14,7 +14,7 @@ import urllib.request
 
 API = "https://api.github.com/repos/Open-GNSS/GNSS-Constellation-Health-Monitoring-System"
 RUNS = "/actions/workflows/tests.yml/runs?branch=main&per_page=20"
-JOBS = "/actions/runs/{run}/jobs?per_page=100"
+JOBS = "/actions/runs/{run}/jobs?filter=all&per_page=100"   # all: also what passed before only the failed ones ran again
 REQUIRED = {"pytest", "workers (almanac)", "workers (clock)", "workers (newsletters)"}   # as main's branch protection
 
 
@@ -31,7 +31,8 @@ def waits_for(run, ask):
         return "its tests have not ended"
     if run["conclusion"] != "success":
         return f"its tests ended with {run['conclusion']}"
-    passed = {job["name"] for job in ask(JOBS.format(run=run["id"]))["jobs"] if job["conclusion"] == "success"}
+    jobs = sorted(ask(JOBS.format(run=run["id"]))["jobs"], key=lambda job: job["run_attempt"])
+    passed = {name for name, conclusion in {job["name"]: job["conclusion"] for job in jobs}.items() if conclusion == "success"}   # the last one of each
     return "" if REQUIRED <= passed else f"it was not tested by {', '.join(sorted(REQUIRED - passed))}"
 
 

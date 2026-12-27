@@ -30,7 +30,7 @@ class GitHub(BaseHTTPRequestHandler):
             return self.send_error(503)
         if "/jobs" in self.path:
             part = said(self.path.split("/")[-2]) == "part"
-            answer = {"jobs": [{"name": name, "conclusion": "success"} for name in CHECKS if not (part and "clock" in name)]}
+            answer = {"jobs": [{"name": name, "conclusion": "success", "run_attempt": 1} for name in CHECKS if not (part and "clock" in name)]}
         else:
             answer = {"workflow_runs": list(runs())}
         self.send_response(200)

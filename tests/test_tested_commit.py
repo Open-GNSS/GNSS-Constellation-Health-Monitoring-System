@@ -20,7 +20,8 @@ def _newest(commits, runs, served=("live",), jobs=tested_commit.REQUIRED):
 
     def ask(path):
         asked.append(path)
-        return {"workflow_runs": runs} if path == tested_commit.RUNS else {"jobs": [{"name": name, "conclusion": "success"} for name in jobs]}
+        return {"workflow_runs": runs} if path == tested_commit.RUNS else {"jobs": [
+            {"name": name, "conclusion": "success", "run_attempt": 1} if isinstance(name, str) else name for name in jobs]}
 
     return tested_commit.newest_tested(commits, set(served), ask, said.append), asked, said
 
@@ -52,6 +53,16 @@ def test_a_pull_requests_run_or_a_missing_check_does_not_count():
     assert _newest(["a", "live"], [_run("a", event="pull_request")])[0] == "live"
     found, _, said = _newest(["a", "live"], [_run("a")], jobs=tested_commit.REQUIRED - {"pytest"})
     assert found == "live" and said == ["a waits: it was not tested by pytest"]
+
+
+def test_after_only_the_failed_checks_ran_again_the_last_of_each_counts():
+    def pytest_job(conclusion, attempt):
+        return {"name": "pytest", "conclusion": conclusion, "run_attempt": attempt}
+
+    others = sorted(tested_commit.REQUIRED - {"pytest"})
+    assert "filter=all" in tested_commit.JOBS   # GitHub's own choice is the last attempt alone, without what passed before
+    assert _newest(["a", "live"], [_run("a")], jobs=[pytest_job("success", 2), pytest_job("failure", 1), *others])[0] == "a"
+    assert _newest(["a", "live"], [_run("a")], jobs=[pytest_job("failure", 2), pytest_job("success", 1), *others])[0] == "live"
 
 
 def test_with_none_tested_or_no_answer_it_fails_and_names_no_commit():
