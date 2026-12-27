@@ -84,3 +84,9 @@ def test_the_same_place_named_two_ways_gives_the_same_electrons():
     rays = np.linspace(-3, 3, 7)
     assert ng.stec(12.0, 200.0, rays, 0.4, (80, 0, 0), 6, 3.0) == pytest.approx(
         ng.stec(12.0, -160.0, rays, 0.4, (80, 0, 0), 6, 3.0))
+
+
+def test_a_ray_gives_the_same_alone_and_among_thousands():
+    """On Python 3.14 with numpy 2.2.6 it does not: from about 2,000 rays numpy writes over a value still in use."""
+    ray = (12.2, 142.5, 4.7, 0.16, (80, 0, 0), 6, 12.0)
+    assert np.all(ng.stec(np.full(9000, ray[0]), *ray[1:]) == pytest.approx(ng.stec(*ray), rel=1e-12))
