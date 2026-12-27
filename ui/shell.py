@@ -11,6 +11,7 @@ data's state (the UTC clock, when the next update is, the data chip). Under it, 
 once a system is chosen, that system's pages with what filters them. On a phone the systems are a menu.
 """
 import json
+import math
 import random
 from datetime import datetime, timezone
 from html import escape
@@ -50,6 +51,7 @@ DEFAULT_PAGE = HOME   # the page the dashboard opens on
 # Seconds after the next check is due, a moment of its own for each open page: the first to ask makes the check, and the
 # others then rerun for the newer orbits over a longer time, so that they do not all draw their page at once.
 CHECK_SPREAD_SECONDS, NEWER_SPREAD_SECONDS = 15, 300
+ASK_SECONDS = 300   # the longest an open page goes without asking whether the check is due, or was made by another page
 
 # Under every page: the licences (LICENSE, LICENSE-DATA) and whose data the pages draw on, as NOTICE lists them.
 FOOTER_HTML = (
@@ -276,17 +278,18 @@ def _ring(live, now):
 
 
 def _clock():
-    """The wait to the next automatic refresh. The browser counts it down (ui/components/clock.html) and asks the server
-    nothing until the refresh is due: then the first open page to ask reruns and its top bar fetches, and the others
-    follow."""
+    """The wait to the next automatic refresh. The browser counts it down (ui/components/clock.html); the page asks the
+    server only every few minutes, in equal parts of the wait, so that the last one falls just after the refresh is due.
+    The first open page to ask then reruns and its top bar fetches, and the others follow."""
     tried = celestrak.state["tried"]
-    due_in = 1 + _left(tried, datetime.now(timezone.utc))
-    st.fragment(_wait, run_every=due_in + random.uniform(0, CHECK_SPREAD_SECONDS))()
+    left = _left(tried, datetime.now(timezone.utc))
+    due_in, parts = 1 + left, max(1, math.ceil(left / ASK_SECONDS))
+    st.fragment(_wait, run_every=(due_in + random.uniform(0, CHECK_SPREAD_SECONDS)) / parts)()
     st.fragment(_newer, run_every=due_in + random.uniform(CHECK_SPREAD_SECONDS, NEWER_SPREAD_SECONDS))(tried)
 
 
 def _wait():
-    """The words, drawn with the page and again once the check is due, unless this page is the one to make the check."""
+    """The words, drawn with the page and at each ask, unless this page is the one to make the check."""
     tried, now = celestrak.state["tried"], datetime.now(timezone.utc)
     if tried and celestrak.due(now):
         st.rerun()

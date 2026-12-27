@@ -331,14 +331,23 @@ def checked(monkeypatch):
     return done
 
 
-def test_an_open_page_asks_nothing_until_the_next_check_is_due(checked):
+def test_an_open_page_asks_every_few_minutes_and_once_right_after_the_next_check_is_due(checked):
     checked.at(minutes=5)   # a check every 20 minutes
     shell._clock()
     assert checked.reruns == 0 and "Next check in 15 m</span>" in checked.drawn[0]
     left = float(re.search(r'data-left="([0-9.]+)"', checked.drawn[0])[1])
     assert left == pytest.approx(900, abs=5)
     check, newer = checked.waits
-    assert left + 1 <= check <= left + 1 + shell.CHECK_SPREAD_SECONDS <= newer <= left + 1 + shell.NEWER_SPREAD_SECONDS
+    # 15 minutes in three parts, the third just after the check is due: a request lost while a laptop slept is made again
+    assert left + 1 <= 3 * check <= left + 1 + shell.CHECK_SPREAD_SECONDS <= newer <= left + 1 + shell.NEWER_SPREAD_SECONDS
+
+
+def test_the_wait_is_corrected_when_another_visitor_refreshes_before_the_check_is_due(checked):
+    checked.at(minutes=10)
+    shell._clock()
+    checked.at(minutes=0)   # another visitor pressed Refresh
+    checked.later[0]()
+    assert checked.waits[0] < 310 and checked.reruns == 0 and "Next check in 20 m</span>" in checked.drawn[1]
 
 
 def test_the_page_reruns_by_itself_when_the_check_is_due(checked):
