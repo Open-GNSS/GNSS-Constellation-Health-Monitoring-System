@@ -47,8 +47,9 @@ PAGES = [
 ]
 CONSTELLATIONS = tuple(data.SATELLITES)
 DEFAULT_PAGE = HOME   # the page the dashboard opens on
-# An open page reruns at most this long after the next check is due, each at its own moment: they do not all ask at once.
-CHECK_SPREAD_SECONDS = 15
+# Seconds after the next check is due, a moment of its own for each open page: the first to ask makes the check, and the
+# others then rerun for the newer orbits over a longer time, so that they do not all draw their page at once.
+CHECK_SPREAD_SECONDS, NEWER_SPREAD_SECONDS = 15, 300
 
 # Under every page: the licences (LICENSE, LICENSE-DATA) and whose data the pages draw on, as NOTICE lists them.
 FOOTER_HTML = (
@@ -249,9 +250,10 @@ def _data_chip(names, params, live, now):
 def next_words(left):
     """'Next check in 1 h 42 m' for `left` seconds to go; minutes are rounded up, so it never says 0 m too soon.
     A check is a look for a newer copy of the orbit data on GitHub; the copy itself is made every 2 hours."""
+    left = int(left)   # whole seconds, as the browser counts them
     if left <= 0:
         return "Next check due now"
-    hours, minutes = divmod(-(-int(left) // 60), 60)
+    hours, minutes = divmod(-(-left // 60), 60)
     parts = ([f"{hours} h"] if hours else []) + ([f"{minutes} m"] if minutes or not hours else [])
     return "Next check in " + " ".join(parts)
 
@@ -275,18 +277,27 @@ def _ring(live, now):
 
 def _clock():
     """The wait to the next automatic refresh. The browser counts it down (ui/components/clock.html) and asks the server
-    nothing until the refresh is due: then the whole page reruns and the top bar fetches."""
+    nothing until the refresh is due: then the first open page to ask reruns and its top bar fetches, and the others
+    follow."""
+    tried = celestrak.state["tried"]
+    due_in = 1 + _left(tried, datetime.now(timezone.utc))
+    st.fragment(_wait, run_every=due_in + random.uniform(0, CHECK_SPREAD_SECONDS))()
+    st.fragment(_newer, run_every=due_in + random.uniform(CHECK_SPREAD_SECONDS, NEWER_SPREAD_SECONDS))(tried)
+
+
+def _wait():
+    """The words, drawn with the page and again once the check is due, unless this page is the one to make the check."""
     tried, now = celestrak.state["tried"], datetime.now(timezone.utc)
-    left = _left(tried, now)
-    st.fragment(_wait, run_every=1 + left + random.uniform(0, CHECK_SPREAD_SECONDS))(tried, left)
-
-
-def _wait(tried, left):
-    """The words drawn with the page; run again, alone, once the check is due. Another visitor's page may have made that
-    check first (`tried` has moved on): this page reruns all the same, for the newer orbits and the next wait."""
-    if tried and (celestrak.state["tried"] != tried or celestrak.due(datetime.now(timezone.utc))):
+    if tried and celestrak.due(now):
         st.rerun()
+    left = _left(tried, now)
     st.html(f'<span class="next" data-left="{left}">{next_words(left)}</span>' if tried else '<span class="next"></span>')
+
+
+def _newer(tried):
+    """Reruns the page when another visitor's page has made a check since this one was drawn (at `tried`)."""
+    if celestrak.state["tried"] != tried:
+        st.rerun()
 
 
 def _refresh(names, gear_scope):

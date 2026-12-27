@@ -308,15 +308,15 @@ def test_next_words_say_hours_and_minutes_rounded_up():
 @pytest.fixture
 def checked(monkeypatch):
     """The last check for newer orbits was `minutes` ago; what the bar then does: the page reruns, and what it draws."""
-    done = SimpleNamespace(reruns=0, drawn=[], wait=None)
+    done = SimpleNamespace(reruns=0, drawn=[], waits=[], later=[])   # `later`: what each timer runs
 
     def rerun():
         done.reruns += 1
         raise StopIteration
 
     def fragment(func, run_every):
-        done.wait = run_every
-        return func
+        done.waits.append(run_every)
+        return lambda *args: (done.later.append(lambda: func(*args)), func(*args))
 
     monkeypatch.setattr(shell.st, "rerun", rerun)
     monkeypatch.setattr(shell.st, "fragment", fragment)
@@ -337,17 +337,28 @@ def test_an_open_page_asks_nothing_until_the_next_check_is_due(checked):
     assert checked.reruns == 0 and "Next check in 15 m</span>" in checked.drawn[0]
     left = float(re.search(r'data-left="([0-9.]+)"', checked.drawn[0])[1])
     assert left == pytest.approx(900, abs=5)
-    assert left + 1 <= checked.wait <= left + 1 + shell.CHECK_SPREAD_SECONDS
+    check, newer = checked.waits
+    assert left + 1 <= check <= left + 1 + shell.CHECK_SPREAD_SECONDS <= newer <= left + 1 + shell.NEWER_SPREAD_SECONDS
 
 
-def test_the_page_reruns_by_itself_when_the_check_is_due_also_when_another_visitor_s_page_made_it(checked):
-    before = checked.at(minutes=20)
+def test_the_page_reruns_by_itself_when_the_check_is_due(checked):
+    checked.at(minutes=5)
+    shell._clock()
+    checked.at(minutes=20)
     with pytest.raises(StopIteration):
-        shell._wait(before, 0.0)
+        checked.later[0]()
+    assert checked.reruns == 1 and len(checked.drawn) == 1
+
+
+def test_a_page_whose_check_another_visitor_s_page_made_shows_the_new_wait_and_reruns_a_little_later(checked):
+    checked.at(minutes=5)
+    shell._clock()
     checked.at(minutes=0)   # made by another page a moment ago
+    checked.later[0]()      # all open pages come here together: none of them draws its whole page now
+    assert checked.reruns == 0 and "Next check in 20 m</span>" in checked.drawn[1]
     with pytest.raises(StopIteration):
-        shell._wait(before, 0.0)
-    assert checked.reruns == 2 and not checked.drawn
+        checked.later[1]()  # each at its own moment
+    assert checked.reruns == 1
 
 
 def test_no_wait_is_shown_before_the_first_check(checked, monkeypatch):
@@ -360,7 +371,7 @@ def test_no_wait_is_shown_before_the_first_check(checked, monkeypatch):
 def test_the_browser_counts_down_in_the_same_words_as_the_page():
     from ui.components.clock import clock_html
     words = re.search(r"function nextWords.*?\n}\n", clock_html(), re.S)[0]
-    seconds = [-5, 0, 1, 20, 59, 60, 61, 1200, 3540, 3541, 3600, 3601, 6065, 7200]
+    seconds = [-5, 0, 0.5, 1, 20, 59.9, 59, 60, 61, 1200, 3540, 3541, 3600, 3601, 6065, 7200]
     said = subprocess.run(["node", "-e", f"{words} console.log(JSON.stringify({seconds}.map(nextWords)))"],
                           capture_output=True, text=True, check=True).stdout
     assert json.loads(said) == [next_words(s) for s in seconds]
