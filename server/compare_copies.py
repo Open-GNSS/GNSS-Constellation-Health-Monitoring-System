@@ -3,7 +3,8 @@
 /usr/local/sbin/opengnss-compare-copies, so a version is never judged by a script of its own (server/update.sh).
 
     opengnss-compare-copies scores <new> <visitors' copy>    do their Homes show about the same scores?
-    opengnss-compare-copies signs <new> [<the one before>]   which pages speak against the new copy: a line each, page, tab, why
+    opengnss-compare-copies signs <new> [<the one before> <new, a minute earlier>]
+                                                             which pages speak against the new copy: a line each, page, tab, why
 
 "scores" ends with 1, and prints why, when they differ. The limits are first guesses: they are to be
 set again from what the first releases show.
@@ -35,11 +36,17 @@ def scores(new, now):
     return "; ".join(says)
 
 
-def signs(new, before=None):
-    """[(page, why it speaks against `new`)]. With `before`, a slow page only counts if that one drew it much faster."""
+def signs(new, before=None, earlier=""):
+    """[(page, why it speaks against `new`)]. With `before`, a page that fails there too does not count, and a slow one only
+    if that one drew it much faster than `new` did at the faster of its two looks."""
     found = [(page or late, f"{page or late}: {error or how or 'an error'}") for page, error, late, how in _BAD.findall(new)]
-    before = None if before is None else {page: float(took) for page, took in _PAGE.findall(before)}
+    if before is not None:
+        fails_too = {page or late for page, _, late, _ in _BAD.findall(before)}
+        found = [(page, why) for page, why in found if page not in fails_too]
+        before = {page: float(took) for page, took in _PAGE.findall(before)}
+    earlier = dict(_PAGE.findall(earlier))
     for page, took in _PAGE.findall(new):
+        took = min(took, earlier.get(page, took), key=float)
         if float(took) > SLOW_SECONDS and before is None:
             found.append((page, f"{page} took {took} s"))
         elif float(took) > SLOW_SECONDS and page in before and float(took) > SLOWER_TIMES * before[page]:

@@ -226,7 +226,8 @@ TROUBLE
     echo fail > "/tmp/trouble/version 1d"; second_look rm "/tmp/trouble/version 1d"
     turn || fail "one failure was enough"; wait $helper
     check "a failure that passes changes nothing" test "$(served) $(held)" = "version 1d "
-    echo fail > "/tmp/trouble/version 1d"; back_on 1c "$good" "dry run: trouble" "two failures"
+    echo fail > "/tmp/trouble/version 1d"; echo fail > "/tmp/trouble/version 1c.news"   # another page of the version before
+    back_on 1c "$good" "dry run: trouble" "two failures"
 
     step "another bad commit after the step back"
     next=$(version 1e); echo fail > "/tmp/trouble/version 1e"

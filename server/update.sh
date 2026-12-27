@@ -224,7 +224,7 @@ record_service_release() {   # state file, release dir
     local tmp_file="$state_dir/.${state_file##*/}.tmp.$$"
     # The last two releases this service was started on: a crash or a failed restart between two records leaves the
     # one it may still be running in the list, so cleanup never deletes it.
-    { [ -f "$state_file" ] && tail -n 1 "$state_file"; printf "%s\n" "$release_dir"; } >"$tmp_file"
+    { [ -f "$state_file" ] && tail -n 1 "$state_file"; printf "%s\n" "$release_dir"; } >"$tmp_file" || return
     mv -f "$tmp_file" "$state_file"
 }
 
@@ -322,7 +322,7 @@ restart_console() {   # it answers in time, or this ends with 1
     return 1
 }
 
-signs() {   # what the old copy printed, if it was asked. What speaks against the copy visitors are on, a line each: its name, a tab, the words
+signs() {   # what the old copy printed, and the look before this one, if the old copy was asked. What speaks against the copy visitors are on, a line each: its name, a tab, the words
     local restarts holds limit=$before_mb
     "$COMPARE" signs "$SEEN/new" "$@"
     restarts=$(systemctl show -P NRestarts "opengnss-dashboard@$live")
@@ -353,10 +353,11 @@ only_seen_before() {   # keeps the signs that were there at the first look of th
     mv -f "$SEEN/both" "$SEEN/signs"
 }
 
-write_whole() {   # file, words. In one step and on the disk first, so a power cut leaves all of it or what was there before
+write_whole() {   # file, words. In one step and on the disk, then its name too: a power cut leaves all of it or what was there before
     printf "%s\n" "$2" >"$1.next"
     sync "$1.next"
     mv -f "$1.next" "$1"
+    sync "${1%/*}"
 }
 
 write_watch() {   # looks so far
@@ -364,7 +365,7 @@ write_watch() {   # looks so far
 }
 
 end_watch() {   # the release has been watched to the end: the old copy may go
-    printf "%s\n" $(($(watched_before) + 1)) >"$WATCHED_FILE"
+    write_whole "$WATCHED_FILE" $(($(watched_before) + 1))
     rm -f "$WATCH_FILE"
 }
 
@@ -380,31 +381,38 @@ watch() {   # one look at a new release. It returns when the watch is over and t
     warm "$live"
     look
     if [ -s "$SEEN/signs" ]; then
-        echo "it may have failed: $(cut -f 2 "$SEEN/signs" | paste -s -d ';'); looking again in $AGAIN_SECONDS s"
+        echo "it may have failed: $(cut -f 2 "$SEEN/signs" | paste -s -d ';' -); looking again in $AGAIN_SECONDS s"
         mv -f "$SEEN/signs" "$SEEN/first"
+        mv -f "$SEEN/new" "$SEEN/earlier"
         sleep "$AGAIN_SECONDS"
         look
         only_seen_before
+        cp "$SEEN/signs" "$SEEN/first"   # only what both looks saw can still count
     fi
-    if [ -s "$SEEN/signs" ]; then   # the same pages on the version before: if it fails too, a source is the cause
+    if [ -s "$SEEN/signs" ]; then   # the same signs in the version before: if it has them too, a source is the cause
+        says="$(cut -f 2 "$SEEN/signs" | paste -s -d ';' -)."
         swap_link "$before" "$APP_ROOT/copy-$spare"
         sudo -n /usr/bin/systemctl start "opengnss-dashboard@$spare" || true   # nothing happens to one that runs
         settle "$spare"   # its processor limit goes: it has one if it started again since, by itself too
         warm "$spare"
         check_pages "$before" "$spare" --page-timeout "$LOOK_TIMEOUT" >"$SEEN/before" 2>&1 || result=$?
         cat "$SEEN/before"
-        if [ "$result" -eq 0 ] && ! grep -q '^checker' "$SEEN/signs"; then
-            signs "$SEEN/before" >"$SEEN/signs"
+        if grep -q '^checker' "$SEEN/signs"; then
+            [ "$result" -eq 0 ] || : >"$SEEN/signs"
+        elif grep -q '^OK: home ' "$SEEN/before"; then   # another page of it may fail: that is no reason to stay
+            signs "$SEEN/before" "$SEEN/earlier" >"$SEEN/signs"
             only_seen_before
+        else
+            : >"$SEEN/signs"
         fi
-        says="$(cut -f 2 "$SEEN/signs" | paste -s -d ';')."
-        if [ ! -s "$SEEN/signs" ]; then
+        if [ -s "$SEEN/signs" ]; then says="$(cut -f 2 "$SEEN/signs" | paste -s -d ';' -)."; fi
+        if [ ! -s "$SEEN/signs" ] && [ "$result" -eq 0 ] && ! grep -q '^restarts' "$SEEN/first"; then
             echo "the version before is no better: no fault of the release"
-        elif [ "$result" -eq 0 ] && [ "$(watched_before)" -ge "$REPORT_ONLY" ]; then
+        elif [ -s "$SEEN/signs" ] && [ "$(watched_before)" -ge "$REPORT_ONLY" ]; then
             go_back "$spare"
         else
             if [ "$looks" -ge $((LOOKS - 1)) ]; then end_watch; stop_copy "$spare" || true; fi
-            [ "$result" -eq 0 ] || fail_update "$new_name may have failed, but the pages of the version before it do not open either, so going back would not help: visitors stay. $says"
+            [ -s "$SEEN/signs" ] || fail_update "$new_name may have failed, but the version before it fails too, so going back would not help: visitors stay. $says"
             fail_update "I would have gone back from $new_name to $before_name, but for the first $REPORT_ONLY releases I only report. Visitors stay on $new_name. $says"
         fi
     fi
@@ -424,7 +432,7 @@ go_back() {   # copy with the version before. Visitors get it, and no release af
 
 start_console() {   # release dir "current" names, where a console is installed
     systemctl is-enabled -q opengnss-console || return 0
-    record_service_release "$CONSOLE_RELEASE_FILE" "$1"
+    record_service_release "$CONSOLE_RELEASE_FILE" "$1" || fail_update "$CONSOLE_RELEASE_FILE cannot be written: the console is not restarted, the next run tries again"
     restart_console
 }
 
@@ -551,7 +559,7 @@ fi
 rm -f "$HOLD_FILE"   # only now that a commit which clears it is live
 [ "$update_dashboard" -eq 0 ] || rm -f "$SCORES_FILE"
 
-if grep -vqE '^(tests/|cloudflare/)' <<<"$since_current"; then echo "$old_release" >"$CONSOLE_PENDING"; fi
+if grep -vqE '^(tests/|cloudflare/)' <<<"$since_current"; then write_whole "$CONSOLE_PENDING" "$old_release"; fi
 swap_link "$release_dir" "$CURRENT_LINK"
 if [ -f "$CONSOLE_PENDING" ]; then console_or_back "$release_dir" "$old_release"; fi
 

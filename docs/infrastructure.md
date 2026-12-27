@@ -112,8 +112,9 @@ opens every page of the copy visitors are on, with the page checker of the versi
 | Restarts | it restarted by itself twice |
 
 1. A sign counts only if the same one is still there a minute later: the same page, or the memory, or the restarts.
-2. The version before is then looked at in the same way. If it is no better, the release is not the cause and visitors
-   stay. If its pages do not open at all, the updater alerts too.
+2. The version before is then looked at in the same way. If the same page fails there too, or it restarted twice as well,
+   or its Home does not open, visitors stay and the updater alerts. If a page is as slow there, or it takes as much memory,
+   they stay without an alert. Another page that fails only there is no reason to stay.
 3. Otherwise visitors go back to the version before, and so does the console. The alert names both commits and the reason.
 4. No release goes live after that until a commit on `main` has this line in its message (it can be typed when merging):
    `Clears-rollback: <the commit visitors went back from>`
