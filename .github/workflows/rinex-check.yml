@@ -188,6 +188,22 @@ jobs:
           cd "$GITHUB_WORKSPACE"
           git worktree remove --force "$ORBIT_BRANCH_DIR"
 
+      # Beside the branch, not instead of it (docs/almanac.md › Files). A failed send ends the job red after its own
+      # publishing is done, so its check emails; the Almanac keeps the files it had.
+      - name: Send them to the Almanac
+        if: ${{ !cancelled() && steps.gap.outcome == 'success' && !inputs.day }}
+        env:
+          ALMANAC_TOKEN_REGISTRY: ${{ secrets.ALMANAC_TOKEN_REGISTRY }}
+        run: |
+          SEND="$RUNNER_TEMP/almanac"
+          mkdir "$SEND"
+          cp "$RUNNER_TEMP/gap.json" "$SEND/orbit_gap.json"
+          cp "$RUNNER_TEMP/fitted.json" "$SEND/fitted_orbits.json"
+          # The steps that make these two may fail; the Almanac then keeps the ones it had, as the branch does.
+          if [ -f "$RUNNER_TEMP/signals.json" ]; then cp "$RUNNER_TEMP/signals.json" "$SEND/signals_heard.json"; fi
+          if [ -f "$RUNNER_TEMP/fit_accuracy.json" ]; then cp "$RUNNER_TEMP/fit_accuracy.json" "$SEND/"; fi
+          python -m almanac.files "$SEND"
+
       - name: Tell Healthchecks.io how rinex-check went
         if: always()
         env:

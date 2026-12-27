@@ -198,7 +198,7 @@ error 10063); opening Workers & Pages in the OpenGNSS dashboard once makes one. 
 
 The Almanac ([almanac.md](almanac.md)) is the Cloudflare D1 database `almanac` (id `9a3ffa79-d1d8-49d6-807d-394ec1d2039b`,
 created 17 Dec 2026, Western Europe) behind the Worker `opengnss-almanac` (`cloudflare/almanac/`) at
-`https://almanac.opengnss.org`, with its snapshots in the R2 bucket `almanac-snapshots`. It needs Workers Paid ($5 a
+`https://almanac.opengnss.org`, with its snapshots and the jobs' published files ([almanac.md › Files](almanac.md#files)) in the R2 bucket `almanac-snapshots`. It needs Workers Paid ($5 a
 month) and R2 turned on in the OpenGNSS account: an administrator of the account buys both.
 
 Its secrets, one token per writer, each also a GitHub repository secret of the same value. Make or replace them from
@@ -222,7 +222,8 @@ Healthchecks.io check `almanac-write` (created on its first ping). The first run
 the tokens are set (risk needs migration 0002 and the new RISK token pair; Actions › Almanac status › Run workflow).
 
 Deploy a change from `cloudflare/almanac/`: `npm ci`, `npm test`, then `npx wrangler d1 migrations apply almanac
---remote` (only when `migrations/` gained a file) and `npx wrangler deploy`. Migrations only ever add: a new file, never
+--remote` (only when `migrations/` gained a file) and `npx wrangler deploy`. When a job starts to use something new in the
+Worker, deploy the Worker before the job's change is merged; to undo, revert the job's change first. Migrations only ever add: a new file, never
 an edit to an applied one. D1 keeps every minute of the last 30 days (Time Travel): `npx wrangler d1 time-travel info
 almanac` shows the bookmark to restore to, and `npx wrangler d1 time-travel restore almanac --timestamp=<UTC time>`
 restores the whole database to it (writes after that moment are lost, so export first).
@@ -244,6 +245,7 @@ copies live in the private archive repository (`-archive`).
 | Orbit ages | Archive `runs/orbit-ages.csv`; checks `orbit-ages` (the run) and `orbit-fresh` (every satellite's record under 2 days) | Both up after 03:30 UTC each day |
 | RINEX check and fitted records | Archive `runs/rinex-check.csv`; branch `orbit-checks`, `orbit_gap.json` and `fitted_orbits.json`; check `rinex-check` | A new commit after each of its 06:00, 14:00 and 22:00 UTC starts |
 | Registry and source record | Archive `runs/registry-update.csv`; checks `registry-update` and `source-record`; Console › Approvals | Each Sunday's run ends well; a change arrives as a pull request to decide |
+| The jobs' files in the Almanac | `curl https://almanac.opengnss.org/v1/files` | Each file's `made_at` is as recent as its job's last good run |
 | The Almanac | `curl https://almanac.opengnss.org/v1/health` and `/v1/snapshot/latest`; Workers & Pages › `opengnss-almanac` › Logs | `{"ok": true}`; the pointer's `as_of` for each engine is within its cadence |
 | Dashboard and console | `dashboard.opengnss.org`, `console.opengnss.org`; the uptime check; `sudo journalctl -u opengnss-update -n 20` on the server | Each opens; the uptime check is passing; the last deploy ended well |
 

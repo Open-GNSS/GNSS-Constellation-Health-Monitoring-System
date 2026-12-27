@@ -121,7 +121,7 @@ function checkFields(value, allowed, required, path, badRequestProblems) {
   }
 }
 
-function parseIso(text) {
+export function parseIso(text) {
   if (typeof text !== "string" || !ISO_UTC_RE.test(text)) return null;
   const value = Date.parse(text);
   if (Number.isNaN(value) || new Date(value).toISOString().slice(0, 19) + "Z" !== text) return null;   // 30 Feb is not 2 Mar
@@ -228,7 +228,7 @@ function roleSections(payload) {
 // Storage (D1, R2) failing, a dropped connection included (a TypeError in the runtime), is marked as such, so the one
 // classifier below never mistakes it for the request's fault.
 class StorageError extends Error {}
-const storage = (promise) => promise.catch((error) => { throw new StorageError(String(error?.message ?? error)); });
+export const storage = (promise) => promise.catch((error) => { throw new StorageError(String(error?.message ?? error)); });
 function guardDb(db) {
   const statement = (inner) => ({ inner, bind: (...values) => statement(inner.bind(...values)),
     first: (...args) => storage(inner.first(...args)), all: () => storage(inner.all()), run: () => storage(inner.run()) });

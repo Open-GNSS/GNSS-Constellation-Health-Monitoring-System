@@ -43,7 +43,8 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       group: ${{ steps.due.outputs.group }}
-      orbits_changed: ${{ steps.orbit_files.outputs.orbits_changed }}  # CelesTrak's copy differs from the published one
+      orbits_changed: ${{ steps.orbit_files.outputs.orbits_changed }}  # CelesTrak's copy differs from the one on orbit-data
+      send_due: ${{ steps.orbit_files.outputs.send_due }}  # ...or from the Almanac's
       home_due: ${{ steps.orbit_files.outputs.home_due }}  # ...or Home's counts are older than HOME_COUNT_EVERY
     timeout-minutes: 35  # the fetch step's limit below, plus time to save
     steps:
@@ -96,7 +97,7 @@ jobs:
         # already published ends here: the two publish jobs below are skipped, so it costs one short job.
         # Fails open: if the check itself cannot decide, both publish jobs run as they always did, and the archive is
         # still saved by the next step.
-        run: python scripts/orbit_publish_due.py --archive archive >> "$GITHUB_OUTPUT" || printf 'orbits_changed=true\nhome_due=true\n' >> "$GITHUB_OUTPUT"
+        run: python scripts/orbit_publish_due.py --archive archive >> "$GITHUB_OUTPUT" || printf 'orbits_changed=true\nsend_due=true\nhome_due=true\n' >> "$GITHUB_OUTPUT"
 
       - name: Read twitterapi.io's credit balance
         if: steps.due.outputs.group == 'x' || steps.due.outputs.group == 'all'
@@ -173,6 +174,7 @@ jobs:
       - name: Install the one library the archive needs
         run: pip install "$(grep '^requests==' requirements.txt)"
       - name: Build latest news for the dashboard
+        id: build
         run: python scripts/news_items.py --archive archive --latest news-data/latest_news.json
       - name: Commit and push only when latest_news.json changed
         working-directory: news-data
@@ -186,12 +188,30 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit --quiet -m "Latest news for the dashboard"
           git push --quiet
+      # Beside the branch, not instead of it (docs/almanac.md › Files). A failed send ends the job red after its own
+      # publishing is done, so its check emails; the Almanac keeps the files it had.
+      - name: Send it to the Almanac
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        env:
+          ALMANAC_TOKEN_REGISTRY: ${{ secrets.ALMANAC_TOKEN_REGISTRY }}
+        run: python -m almanac.files news-data/latest_news.json
+      - name: Tell Healthchecks.io if publishing failed
+        # The Collector's own job has already reported this run as good, before this one began.
+        if: failure() && needs.archive.outputs.group == 'news'
+        env:
+          KEY: ${{ secrets.HEALTHCHECKS_PING_KEY }}
+        run: |
+          KEY=$(printf %s "$KEY" | tr -d '[:space:]')
+          [ -n "$KEY" ] || exit 0
+          curl -fsS -m 10 --retry 3 --data-binary "publish-news failed, run ${{ github.run_id }}" "https://hc-ping.com/$KEY/archive-news/1" \
+            || echo "::warning::Healthchecks.io did not take this report."
 
   publish-orbits:
     # CelesTrak refuses the hosted dashboard but answers GitHub, so the dashboard reads only this copy from orbit-data
     # and never contacts CelesTrak itself (data/celestrak.py, COPY_URL). Never touches main. Runs only when the archive
-    # job found the element sets changed (orbit_files step); the dashboard looks for a new copy every 20 minutes.
-    if: github.repository == 'Open-GNSS/GNSS-Constellation-Health-Monitoring-System' && always() && needs.archive.outputs.orbits_changed == 'true'
+    # job found the element sets changed, or the Almanac without them (orbit_files step): then the published file is sent
+    # as it is. The dashboard looks for a new copy every 20 minutes.
+    if: github.repository == 'Open-GNSS/GNSS-Constellation-Health-Monitoring-System' && always() && needs.archive.outputs.send_due == 'true'
     needs: archive
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -211,6 +231,8 @@ jobs:
       - name: Install the one library the archive needs
         run: pip install "$(grep '^requests==' requirements.txt)"
       - name: Write latest_gnss.json on orbit-data, made on the first run
+        env:
+          CHANGED: ${{ needs.archive.outputs.orbits_changed }}
         run: |
           if git ls-remote --exit-code --heads origin orbit-data >/dev/null 2>&1; then
             git fetch --quiet origin orbit-data
@@ -223,7 +245,10 @@ jobs:
             git checkout --quiet --orphan orbit-data
             git rm -rf --quiet . >/dev/null 2>&1 || true
           fi
-          python "$GITHUB_WORKSPACE/scripts/latest_orbits.py" --archive "$GITHUB_WORKSPACE/archive" --out latest_gnss.json --outside-group
+          # Only for new element sets: it asks CelesTrak for the satellites its group leaves out, and drops one it does not get.
+          if [ "$CHANGED" = true ]; then
+            python "$GITHUB_WORKSPACE/scripts/latest_orbits.py" --archive "$GITHUB_WORKSPACE/archive" --out latest_gnss.json --outside-group
+          fi
           git add latest_gnss.json
           if git diff --cached --quiet; then
             echo "No orbit copy change."
@@ -233,6 +258,22 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit --quiet -m "Latest CelesTrak GNSS copy for the dashboard"
           git push --quiet --set-upstream origin orbit-data
+      # Beside the branch, not instead of it (docs/almanac.md › Files). A failed send ends the job red after its own
+      # publishing is done, so its check emails; the Almanac keeps the files it had.
+      - name: Send it to the Almanac
+        env:
+          ALMANAC_TOKEN_REGISTRY: ${{ secrets.ALMANAC_TOKEN_REGISTRY }}
+        run: python -m almanac.files "$RUNNER_TEMP/orbit-data/latest_gnss.json"
+      - name: Tell Healthchecks.io if publishing failed
+        # The Collector's own job has already reported this run as good, before this one began.
+        if: failure() && needs.archive.outputs.group == 'orbital'
+        env:
+          KEY: ${{ secrets.HEALTHCHECKS_PING_KEY }}
+        run: |
+          KEY=$(printf %s "$KEY" | tr -d '[:space:]')
+          [ -n "$KEY" ] || exit 0
+          curl -fsS -m 10 --retry 3 --data-binary "publish-orbits failed, run ${{ github.run_id }}" "https://hc-ping.com/$KEY/archive-orbital/1" \
+            || echo "::warning::Healthchecks.io did not take this report."
 
   publish-home:
     # Home's counts, made with the dashboard's own code so the dashboard need not count them on every cold start

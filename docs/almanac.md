@@ -197,7 +197,7 @@ row says which one wrote it.
 |---|---|---|---|
 | `TOKEN_STATUS` | `ALMANAC_TOKEN_STATUS` | engine `status` | `assertions` (kinds `operating_status`, `lifecycle_phase`) |
 | `TOKEN_RISK` | `ALMANAC_TOKEN_RISK` | engine `risk` | `assertions` (kind `risk` only) |
-| `TOKEN_REGISTRY` | `ALMANAC_TOKEN_REGISTRY` | `registry` (identity sync) | `identity`, `assertions`, `retractions` |
+| `TOKEN_REGISTRY` | `ALMANAC_TOKEN_REGISTRY` | `registry` (identity sync, and the jobs that publish files) | `identity`, `assertions`, `retractions`, and the published files ([Files](#files)) |
 | `TOKEN_DECIDER` | `ALMANAC_TOKEN_DECIDER` | `decider` | `decisions` |
 | `TOKEN_EXPORT` | `ALMANAC_TOKEN_EXPORT` | `export` | nothing; reads `GET /v1/export/...` |
 
@@ -326,6 +326,8 @@ the answer is 503 with `Retry-After`; the client's retry (same key, same bytes) 
 | `GET /v1/trace/<entity>/<kind>` | anyone, 60 a minute per address | 5 min | The current decision, its rule and run, and each input: role, why, value, source (name, origin), evidence, observed time, retracted or not |
 | `GET /v1/history/<entity>/<kind>` | anyone, 60 a minute per address | 5 min | Every decision over time, oldest first |
 | `GET /v1/export/<table>?after=<rowid>&until=<run id>` | export token | no | Up to 5,000 rows after that rowid, oldest first, with `next`; only rows written by runs up to `until` (required, and no newer than the newest run), so one cutoff gives a consistent dump without a lock |
+| `GET /v1/files` | anyone, 300 a minute per address with the next | 60 s | The list of current published files ([Files](#files)) |
+| `GET /v1/files/<name>/<day or current>/<sha256>.json.gz` | anyone | a year (immutable) | One published file, gzipped |
 | `GET /v1/health` | anyone | no | `{"ok": true}` when D1 answers |
 
 Public reads carry public fields only: never a token, a request hash or an idempotency key.
@@ -353,6 +355,50 @@ same version always gives the same bytes.
 
 `as_of` is the latest finish time among each engine's `ok` runs, so the page can say "Status as of 06:41" instead of
 passing old data off as current. `sha256` is of the file's bytes; a reader checks it before keeping the file.
+
+## Files
+
+The files the jobs publish for the pages, beside their GitHub branches. No page reads them here yet.
+
+| Name | Day | Job |
+|---|---|---|
+| `latest_gnss` | none | `archive.yml` (orbital) |
+| `latest_news` | none | `archive.yml` (news) |
+| `orbit_gap`, `fitted_orbits`, `signals_heard`, `fit_accuracy` | none | `rinex-check.yml` |
+| `coverage-<constellation>`, `coverage-<constellation>-fine` | yes | `coverage-map.yml` |
+| `uere-<constellation>` | yes | `uere-map.yml` |
+
+Each is gzipped JSON in the snapshots' R2 bucket, under its own SHA-256: `files/<name>/<day or current>/<sha256>.json.gz`.
+One list, `files/catalogue.json`, says which are current:
+
+```json
+{"schema": "almanac-files/1", "updated_at": "2026-12-27T14:02:31Z",
+ "files": [{"name": "orbit_gap", "day": null, "key": "files/orbit_gap/current/1ae2….json.gz", "sha256": "1ae2…",
+            "size": 9045, "made_at": "2026-12-27T14:02:28Z", "run": "50912345678"}]}
+```
+
+`size` and `sha256` are of the gzipped bytes; `made_at` is when the job sent it, `run` its GitHub run. A reader takes
+the list, fetches the file its entry names, and keeps it only if the SHA-256 is the entry's (`almanac/files.py`
+`catalogue`, `fetch`).
+
+**A job sends in two steps** (`python -m almanac.files FILE_OR_FOLDER ... [--prefix coverage-]`), with the registry token:
+
+1. `PUT` each file to its address. The Worker checks that it is gzip, at most 8 MB, and that its SHA-256 is the one in the
+   address. No reader sees it yet.
+2. `POST /v1/files` with `{"run", "made_at", "files": [{"name", "day", "sha256"}]}`: all of a run's files become current
+   together, or none does. An older `made_at` never replaces a newer one, so runs that arrive out of order leave what
+   they would have left in order. The same send again changes nothing. A day may be at most two days ahead.
+
+Each request is tried four times, with waits of about 90 seconds in all; a refusal is not tried again. A send comes after
+the job's own publishing, so one that fails takes nothing away: the job ends red and its Healthchecks.io check emails (not
+for a run of all groups, started by hand). The Almanac then keeps the files it had, or, when only the last answer was lost,
+has the new ones. `scripts/orbit_publish_due.py` sends the published `latest_gnss` again at the next orbital run when the
+Almanac lacks it; every other job sends the files it made at each run. A day's map is made by two runs; if both sends
+fail, start the job by hand that day.
+
+**What is kept:** of a dated file its newest three days, as on the branches; of any other the current one. A replaced file
+stays until the next send of its name, for a reader that still holds the list naming it. The files are derived again
+by their jobs, so the nightly export does not hold them.
 
 ## Risk v1 (operational phase)
 

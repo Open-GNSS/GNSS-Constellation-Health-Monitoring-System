@@ -397,7 +397,7 @@ def test_a_check_that_breaks_publishes_the_orbits_rather_than_holding_them_back(
     env = {"PATH": f"{tmp_path}:/usr/bin:/bin", "GITHUB_OUTPUT": str(tmp_path / "out")}
     _, command = _archive_step("Is a new orbit copy or a new count of Home due?")
     subprocess.run(["bash", "-e", "-c", command], env=env, check=True)
-    assert (tmp_path / "out").read_text().split() == ["orbits_changed=true", "home_due=true"]
+    assert (tmp_path / "out").read_text().split() == ["orbits_changed=true", "send_due=true", "home_due=true"]
 
 
 def test_a_fetch_run_that_broke_turns_the_job_red():

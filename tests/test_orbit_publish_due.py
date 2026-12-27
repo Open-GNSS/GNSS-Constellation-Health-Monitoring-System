@@ -18,6 +18,10 @@ import orbit_publish_due  # noqa: E402
 NOW = datetime(2026, 11, 18, 12, 0, tzinfo=timezone.utc)
 
 
+def HELD(newest):
+    return True   # the Almanac has the newest copy
+
+
 class Reply:
     def __init__(self, body):
         self.body = body
@@ -45,14 +49,34 @@ def test_the_same_element_sets_are_unchanged_whatever_time_they_were_fetched(tmp
     files = {"latest_gnss.json": {"fetched_at": "2026-11-18T04:15:00Z", "rows": rows},
              "home_snapshot.json": {"made": (NOW - timedelta(hours=1)).strftime("%Y-%m-%dT%H:%M:%SZ")}}
 
-    assert orbit_publish_due.due(tmp_path, NOW, served(files)) == (False, False)
+    assert orbit_publish_due.due(tmp_path, NOW, served(files), HELD) == (False, False, False)
+
+
+def test_a_copy_the_almanac_lacks_is_sent_again_and_neither_it_nor_home_is_made_again(tmp_path):
+    archive_with(tmp_path, [IRNSS_1B])
+    files = {"latest_gnss.json": {"rows": [IRNSS_1B]}, "home_snapshot.json": {"made": "2026-11-18T11:00:00Z"}}
+
+    assert orbit_publish_due.due(tmp_path, NOW, served(files), lambda newest: False) == (False, True, False)
+
+
+def test_an_almanac_that_does_not_answer_or_holds_other_rows_does_not_have_the_copy(monkeypatch):
+    newest = orbit_publish_due.fingerprint([IRNSS_1B])
+    monkeypatch.setattr(orbit_publish_due.files, "catalogue", lambda **_: {("latest_gnss", None): {}})
+    for rows, held in (([IRNSS_1B], True), ([], False)):
+        monkeypatch.setattr(orbit_publish_due.files, "fetch", lambda entry, **_: {"rows": rows})
+        assert orbit_publish_due.in_almanac(newest) is held
+
+    def down(**_):
+        raise orbit_publish_due.files.FilesError("down")
+    monkeypatch.setattr(orbit_publish_due.files, "catalogue", down)
+    assert orbit_publish_due.in_almanac(newest) is False
 
 
 def test_new_element_sets_make_both_due(tmp_path):
     archive_with(tmp_path, [IRNSS_1B, {**IRNSS_1B, "NORAD_CAT_ID": 1}])
     files = {"latest_gnss.json": {"rows": [IRNSS_1B]}, "home_snapshot.json": {"made": "2026-11-18T11:00:00Z"}}
 
-    assert orbit_publish_due.due(tmp_path, NOW, served(files)) == (True, True)
+    assert orbit_publish_due.due(tmp_path, NOW, served(files), HELD) == (True, True, True)
 
 
 def test_home_alone_is_due_when_its_count_is_old(tmp_path):
@@ -60,17 +84,17 @@ def test_home_alone_is_due_when_its_count_is_old(tmp_path):
     made = (NOW - HOME_COUNT_EVERY).strftime("%Y-%m-%dT%H:%M:%SZ")
     files = {"latest_gnss.json": {"rows": [IRNSS_1B]}, "home_snapshot.json": {"made": made}}
 
-    assert orbit_publish_due.due(tmp_path, NOW, served(files)) == (False, True)
+    assert orbit_publish_due.due(tmp_path, NOW, served(files), HELD) == (False, False, True)
 
 
 def test_nothing_published_yet_or_unreadable_says_due(tmp_path):
     archive_with(tmp_path, [IRNSS_1B])
 
-    assert orbit_publish_due.due(tmp_path, NOW, served({})) == (True, True)
+    assert orbit_publish_due.due(tmp_path, NOW, served({}), HELD) == (True, True, True)
 
 
 def test_no_usable_copy_in_the_archive_publishes_nothing(tmp_path):
-    assert orbit_publish_due.due(tmp_path, NOW, served({})) == (False, False)
+    assert orbit_publish_due.due(tmp_path, NOW, served({}), HELD) == (False, False, False)
 
 
 def test_the_workflow_skips_both_publish_jobs_unless_the_copy_changed_or_home_is_old():
@@ -78,6 +102,8 @@ def test_the_workflow_skips_both_publish_jobs_unless_the_copy_changed_or_home_is
     orbits = text.split("  publish-orbits:")[1].split("  publish-home:")[0]
     home = text.split("  publish-home:")[1]
 
-    assert "needs.archive.outputs.orbits_changed == 'true'" in orbits
+    assert "needs.archive.outputs.send_due == 'true'" in orbits
+    build = orbits.index("scripts/latest_orbits.py")   # a file only sent again is not built again
+    assert orbits.index("CHANGED: ${{ needs.archive.outputs.orbits_changed }}") < orbits.index('if [ "$CHANGED" = true ]; then') < build
     assert "needs.archive.outputs.home_due == 'true'" in home
     assert "python scripts/orbit_publish_due.py --archive archive >> \"$GITHUB_OUTPUT\"" in text

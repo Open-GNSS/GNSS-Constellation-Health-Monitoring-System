@@ -17,7 +17,7 @@ export const ROLE_CONFIG = {
   registry: {
     secret: "TOKEN_REGISTRY",
     engine: "registry",
-    writes: new Set(["identity", "assertions", "retractions"]),
+    writes: new Set(["identity", "assertions", "retractions", "files"]),   // files: PUT and POST /v1/files (files.js)
     assertionKinds: null,
   },
   decider: {

@@ -82,6 +82,14 @@ jobs:
           git commit --quiet -m "Coverage map for $DAY"
           git push --quiet --force origin coverage-data
 
+      # Beside the branch, not instead of it (docs/almanac.md › Files). A failed send ends the job red after its own
+      # publishing is done, so its check emails; the Almanac keeps the files it had.
+      - name: Send them to the Almanac
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        env:
+          ALMANAC_TOKEN_REGISTRY: ${{ secrets.ALMANAC_TOKEN_REGISTRY }}
+        run: python -m almanac.files "$RUNNER_TEMP/coverage" --prefix coverage-
+
       - name: Tell Healthchecks.io how coverage-map went
         if: always()
         env:
