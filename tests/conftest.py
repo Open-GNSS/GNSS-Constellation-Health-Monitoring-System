@@ -47,8 +47,8 @@ from almanac import snapshot as almanac_snapshot
 from data import broadcast_live, celestrak, last_good, spacetrack
 from evidence import registry_tables
 from reviewed_registry import REVIEWED_REGISTRY, read_reviewed
-from scripts import home_snapshot
-from ui import count_up, data, home_data, satellite_score, scores, shell, stored_scores, uere_data
+from scripts import almanac_scores
+from ui import count_up, data, satellite_score, scores, shell, stored_scores, uere_data
 
 # Every satellite in service, and the made-up names of tests/test_nutshell_health.py too.
 MADE_UP = ("HELD", "UNLISTED", "SHARING", "OFF", "UNSPACED", "LATE")
@@ -72,7 +72,7 @@ def private_celestrak_copy(request, monkeypatch, tmp_path):
     scores._summary.clear()   # the one source of scores keeps its counts; a test must not read another test's
     stored_scores._shown.clear()   # nor the rows it last showed
     # A page reads the scores as the job would have stored them now, through JSON as from the Almanac; tests/test_stored_scores.py reads stored rows.
-    monkeypatch.setattr(scores, "stored", lambda name: json.loads(json.dumps(scores.work_out(name), default=home_snapshot._plain)))
+    monkeypatch.setattr(scores, "stored", lambda name: almanac_scores._plain(scores.work_out(name)))
     if "real_day" in request.fixturenames:
         return   # that test reads one saved day's files through the app's own download code: nothing below is put in its way
     monkeypatch.setattr(data, "orbit_gap", lambda: {"satellites": []})   # read, and it holds no satellite
@@ -81,7 +81,6 @@ def private_celestrak_copy(request, monkeypatch, tmp_path):
     monkeypatch.setattr(data, "signals_heard", lambda: {})
     monkeypatch.setattr(uere_data, "published", lambda name, day: {})   # no daily position-error file, unless a test gives one
     uere_data.window.clear()   # nor one kept from another test
-    monkeypatch.setattr(home_data, "_snapshot", lambda: {})
     monkeypatch.setattr(satellite_score, "published_loss", lambda name: None)   # no coverage file, unless a test gives one
     # No test asks the live Almanac: by default every satellite is in service; a test about another status sets its own.
     monkeypatch.setattr(almanac_snapshot, "read", lambda *args, **kwargs: {"snapshot": ALL_IN_SERVICE, "live": True, "error": None,

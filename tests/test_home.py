@@ -13,7 +13,7 @@ import pytest
 from test_dashboard_shell import (celestrak_answers_with_nothing_new, htmls, run,  # noqa: F401 (fixtures)
                                   segmented_controls_rerun)
 from test_meo_pages import celestrak_answers_with_two_galileo_satellites, scope  # noqa: F401 (a fixture)
-from ui import burn_groups, data, findings, home_data, home_settings, limits, palette, scores, shell, system_summary, systems
+from ui import burn_groups, data, findings, home_settings, limits, palette, scores, shell, system_summary, systems
 
 COUNT = re.compile(r"(\d+ of \d+) satellites healthy and in place")   # said with a card's score
 HEADLINE = re.compile(r"(\d+ of \d+)</span>")   # a constellation's own page leads with it
@@ -423,48 +423,6 @@ def test_a_constellations_own_page_declares_the_three_measures_and_each_tile_car
             assert page.count('class="sat-check-seg') >= counted * 3   # the face omits health flag; details still keep it
             assert "Clock steady: <b>not in the broadcast file</b>" in page and "Says healthy: <b>not read</b>" in page   # each square says its result
         assert "The score, satellite by satellite" not in page
-
-
-def published_copy(made, **changes):
-    """Home's parts as the archive job would publish them, counted here from the test's data."""
-    parts = {}
-    for name in (name for names in systems.SYSTEMS.values() for name in names):
-        try:
-            parts[name] = scores.summary(name)
-        except ValueError:   # no orbit data for it in the test's copy: the job would leave it out too
-            pass
-    return {"made": made, "parts": {**parts, **changes}}
-
-
-def test_a_published_count_that_is_old_or_malformed_is_counted_here_instead(monkeypatch):
-    from datetime import datetime, timedelta, timezone
-    now = datetime.now(timezone.utc)
-    fresh = (now - timedelta(hours=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
-    old = (now - home_settings.SNAPSHOT_MAX_AGE - timedelta(minutes=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
-    for copy in (published_copy(old), {"made": "yesterday"}, {}):
-        monkeypatch.setattr(home_data, "_snapshot", lambda copy=copy: copy)
-        assert home_data.published() == (None, {})
-    good = published_copy(fresh)["parts"]["NavIC"]
-    broken = published_copy(fresh, GPS={"healthy": 3}, Galileo={**good, "sats": [None]}, Bogus=good)
-    monkeypatch.setattr(home_data, "_snapshot", lambda: broken)
-    made, parts = home_data.published()
-    # a part without what Home reads, with a satellite not in shape, or not a part at all is left out; the rest kept
-    assert made and "NavIC" in parts and not {"GPS", "Galileo", "Bogus"} & set(parts)
-    assert run().exception == []   # and Home counts what was left out itself
-
-
-def test_the_job_writes_every_part_it_can_count_in_the_shape_home_reads(monkeypatch):
-    import json
-    from datetime import datetime, timezone
-    from scripts import home_snapshot
-    monkeypatch.setattr(data, "refresh", lambda clicked: None)   # no network in tests: count from the test's copy
-
-    payload = json.loads(json.dumps(home_snapshot.snapshot(datetime(2026, 11, 16, 6, tzinfo=timezone.utc)),
-                                    default=home_snapshot._plain))
-    monkeypatch.setattr(home_data, "_snapshot", lambda: payload)
-
-    made, parts = home_data.published(now=datetime(2026, 11, 16, 8, tzinfo=timezone.utc))
-    assert payload["made"] == "2026-11-16T06:00:00Z" and made and set(parts) == set(payload["parts"]) >= {"NavIC", "Galileo"}
 
 
 # --- one score per constellation ---

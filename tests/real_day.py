@@ -34,8 +34,8 @@ SOURCES = {"orbits": BRANCHES + "orbit-data/latest_gnss.json", "news": BRANCHES 
            "signals heard": BRANCHES + "orbit-checks/signals_heard.json", "coverage": BRANCHES + "coverage-data/",
            "position error": BRANCHES + "uere-data/", "operating status": ALMANAC,
            "operating status, copy on GitHub": BRANCHES + "almanac/snapshot.json"}
-# Asked for, and not saved: the page then counts for itself (Home) or reads its saved copy (BKG's live files).
-NOT_SAVED = (BRANCHES + "orbit-data/home_snapshot.json", "https://igs.bkg.bund.de/")
+# Asked for, and not saved: the page then reads its saved copy (BKG's live files).
+NOT_SAVED = ("https://igs.bkg.bund.de/",)
 
 
 def _file(url):

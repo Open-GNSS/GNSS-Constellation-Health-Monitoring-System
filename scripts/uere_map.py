@@ -120,7 +120,7 @@ def broadcast_model(day):
 
 
 def published():
-    """(the orbit-gap file, the signals file), each asked for up to three times, as scripts/home_snapshot.py asks. Stops
+    """(the orbit-gap file, the signals file), each asked for up to three times, as scripts/almanac_scores.py asks. Stops
     the job, saying why the last try failed, when either cannot be read or names no satellite: without the signals file
     every dual-frequency figure of the day would be written as unreadable."""
     said, hear = [], logging.Handler()

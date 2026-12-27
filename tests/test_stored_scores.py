@@ -205,4 +205,4 @@ def test_only_the_job_and_the_one_place_that_decides_work_a_score_out():
     root = Path(__file__).resolve().parent.parent
     found = {str(path.relative_to(root)) for folder in ("ui", "views", "console", "scripts") for path in (root / folder).rglob("*.py")
              if re.search(r"scores\.(work_out|stored)\(|SCORE_KIND", path.read_text())}
-    assert found == {"ui/stored_scores.py", "scripts/almanac_scores.py", "scripts/home_snapshot.py"}
+    assert found == {"ui/stored_scores.py", "scripts/almanac_scores.py"}

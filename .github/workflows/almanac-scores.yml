@@ -10,7 +10,7 @@ on:
     types: [completed]
   push:   # the code that makes a score, or the words stored with it
     branches: [main]
-    paths: ["ui/**", "analysis/**", "almanac/**", "config/**", "data/**", "evidence/*.py", "scripts/almanac_scores.py", "scripts/home_snapshot.py"]
+    paths: ["ui/**", "analysis/**", "almanac/**", "config/**", "data/**", "evidence/*.py", "scripts/almanac_scores.py"]
   workflow_dispatch:
     inputs:
       dry_run:

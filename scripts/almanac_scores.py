@@ -10,14 +10,17 @@ one run: a score can always be worked out again, so one that was not sent is cou
 import argparse
 import hashlib
 import json
-import subprocess
+import logging
 import sys
+import time
+import warnings
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from almanac import client, decider, settings, snapshot as almanac_snapshot  # noqa: E402
-from scripts import almanac_status as status_job, home_snapshot  # noqa: E402
+from data import last_good  # noqa: E402
+from scripts import almanac_status as status_job  # noqa: E402
 from ui import almanac_status, data, home_data, satellite_score, scores, stored_scores, system_summary, systems  # noqa: E402
 
 WHOLE = ("name", "score", "health", "dependability", "usable", "healthy", "total", "silent", "unknown", "score_rule")
@@ -27,7 +30,24 @@ INPUTS = "made_from"   # nor is this, for a satellite
 
 def _plain(value):
     """The value as JSON gives it back, so a new row compares equal to a stored one."""
-    return json.loads(json.dumps(value, default=home_snapshot._plain))
+    return json.loads(json.dumps(value, default=lambda number: number.item()))   # numpy's numbers
+
+
+def read_inputs():
+    """Everything the scores are made from (ui.scores.INPUTS), asked for up to three times. Stops the job when something
+    every constellation needs cannot be read: the last stored scores stay. A constellation without a file of its own is
+    left out."""
+    for wait in (0, 20, 60):
+        if wait:
+            time.sleep(wait)
+            last_good.ask_again()
+            almanac_snapshot.read(force=True)
+        data.refresh(clicked=wait > 0)   # as a click does: after a failed look the orbits would wait a minute
+        missing = {words for names in systems.SYSTEMS.values() for name in names for words in scores.missing(name)}
+        if not missing:
+            return
+    if missing - scores.OWN_INPUTS:
+        sys.exit(f"Not read: {' and '.join(sorted(missing))}. Nothing written.")
 
 
 def count(system, snapshot, at, code):
@@ -133,7 +153,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if not args.dry_run:
         client.token("registry"), client.token("decider")   # fail before the counting, not after it
-    home_snapshot.read_inputs()
+    read_inputs()
     reading = almanac_snapshot.read(force=True)
     if not reading["live"] or reading["snapshot"] is None:
         sys.exit(f"The Almanac could not be read, so nothing is stored: {reading['error']}")
@@ -166,5 +186,7 @@ def main(argv=None):
 
 
 if __name__ == "__main__":
+    warnings.filterwarnings("ignore")      # Streamlit warns that it runs without a page; the counting does not need one
+    logging.disable(logging.WARNING)
     settings.READ_EVERY_SECONDS = 3600   # longer than a run: every constellation is counted from the one snapshot read
     main()

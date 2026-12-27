@@ -1,6 +1,5 @@
 """A score is made from every input it needs, or not at all. 25 Dec 2026: a process that had never read the operating
 status scored Galileo 100 in place of 84, NavIC 83 in place of 48; without the orbits, GPS 91 in place of 94."""
-from datetime import datetime, timezone
 from html import unescape
 import re
 
@@ -9,7 +8,7 @@ from streamlit.testing.v1 import AppTest
 
 from data import broadcast_live, celestrak
 from real_day import SOURCES
-from scripts import home_snapshot
+from scripts import almanac_scores
 from test_home import NAME, rows
 from ui import data, scores, systems
 
@@ -124,19 +123,21 @@ def test_compare_keeps_the_others_when_one_constellation_lacks_its_own_file(real
     assert any("NavIC: Not read yet: the coverage worked out each day." in body for body in page)
 
 
-def test_the_home_job_leaves_out_only_the_constellation_without_its_file(monkeypatch):
-    monkeypatch.setattr(home_snapshot.time, "sleep", lambda _: None)
-    now = datetime(2026, 12, 25, 9, tzinfo=timezone.utc)
-    before = set(home_snapshot.snapshot(now)["parts"])
+def test_the_scores_job_goes_on_without_the_file_of_one_constellation(monkeypatch):
+    """That one keeps its last stored score; the others are scored."""
+    monkeypatch.setattr(almanac_scores.time, "sleep", lambda _: None)
     monkeypatch.setitem(scores.INPUTS, next(iter(scores.OWN_INPUTS)), lambda name: name != "NavIC")
-    assert "NavIC" in before and set(home_snapshot.snapshot(now)["parts"]) == before - {"NavIC"}
+    almanac_scores.read_inputs()   # it does not stop the job
+    with pytest.raises(scores.MissingInput) as error:
+        scores.work_out("NavIC")
+    assert not error.value.every and scores.missing("Galileo") == []
 
 
 def test_a_try_again_asks_for_the_orbits_again(real_day, monkeypatch):
     """27 Dec 2026, 10:16 UTC: one failed read of the orbits, and no score was stored. The two tries after it, 20 and 60
     seconds later, asked nobody: after a failed look the orbits wait a minute (data/celestrak.py LOOK_AGAIN)."""
     real_day.refused, waits = {"orbits"}, []
-    monkeypatch.setattr(home_snapshot.time, "sleep", lambda seconds: (waits.append(seconds), real_day.refused.clear()))
+    monkeypatch.setattr(almanac_scores.time, "sleep", lambda seconds: (waits.append(seconds), real_day.refused.clear()))
     with real_day.at():
-        home_snapshot.read_inputs()   # it does not stop the job
+        almanac_scores.read_inputs()   # it does not stop the job
     assert waits == [20] and real_day.asked["orbits"] == 2

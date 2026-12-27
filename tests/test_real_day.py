@@ -13,7 +13,7 @@ from streamlit.testing.v1 import AppTest
 
 from real_day import OWN_REGISTRY
 from test_dashboard_shell import ROOT, segmented_controls_rerun  # noqa: F401 (fixture)
-from ui import almanac_status, data, home_data, next_step, nutshell_health, scores, shell, system_summary
+from ui import almanac_status, data, next_step, nutshell_health, scores, shell, system_summary
 from ui.contact_settings import TOKEN_ENV, URL_ENV
 from ui.systems import SYSTEMS
 
@@ -149,10 +149,6 @@ def test_home_and_overview_name_the_same_next_manoeuvre(real_day, monkeypatch):
         return worked_out(name, now, *((20, 18) if name == first[constellation] else (24, 12)))
 
     monkeypatch.setattr(next_step, "satellite_forecast", forecast)
-    monkeypatch.setattr(home_data, "_snapshot", lambda: {
-        "made": "2026-12-25T09:00:00Z", "parts": {}, "next_figures": {part: "" for part in SLOTTED}, "next_steps": {
-            part: [f"1 of 6 satellites needs an east-west manoeuvre within 30 days: {first[part]} by 4 Jan.", "accent", "24 Dec"]
-            for part in SLOTTED}})
     said = lambda at: [re.sub(r"(\d) (?:st|nd|rd|th) ", r"\1 ", text) for text in words(at)]   # "6 th Jan": 6 Jan  # noqa: E731
     with real_day.at():
         home = said(opened(shell.HOME))
