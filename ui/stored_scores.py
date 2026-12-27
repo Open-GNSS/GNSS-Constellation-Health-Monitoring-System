@@ -36,6 +36,7 @@ def made_from(name, snapshot, gap):
     return {"orbits": orbits,
             # the newest: a decision that takes another's place always has a higher id
             "decision": max((held for kinds in decisions(name, snapshot).values() for held in kinds.values()), default=0),
+            "day": satellite_score.as_of(snapshot).isoformat(),   # the probability of leaving service is as of it
             "broadcast": {sat: broadcast.get(sat) for sat in orbits}, "coverage": [loss.get("file"), loss.get("made")],
             "orbit_history": history_timestamp(name), "daily_check": gap.get("checked"),
             "fitted_orbits": data.fitted_orbits().get("checked")}

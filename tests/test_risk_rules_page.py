@@ -152,5 +152,6 @@ def test_the_record_s_rows_say_which_year_what_the_test_knew_and_who_is_left_out
     """GPT's and DeepSeek's reviews, 26 and 27 Dec 2026."""
     html = risk_rules.html({"snapshot": None}, None)
     assert "in the 12 months around the end of its design life" in html and "a year for one at the end" not in html
-    assert "the design-life figures are those held today" in html and "from only what had happened by then" not in html
+    # NAVSTAR 53 left on 2 Dec 2021 and was declared removed on 18 Jan 2022: the day is our record's, not what was known then
+    assert "departures dated before it (with the corrected dates and the design lives we hold today, not those known at the time)" in html and "from only what had happened by then" not in html
     assert "GSAT0201 and GSAT0202" in html and "never part of the service" not in html   # usable as extras, 2020 to 2021

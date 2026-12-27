@@ -73,8 +73,10 @@ def chance(constellation, used, life, today):
 @lru_cache(maxsize=4)
 def tested(today):
     """How the rule would have done: {"since" (the first year), "expected", "left"}. For each 12 months from TESTED_FROM
-    up to `today`, the satellites it expects to leave service, by the record as it stood when they began, and those
-    that did. The design lives are today's: what was published for a design at the time is not kept."""
+    up to `today`, the satellites it expects to leave service, by what the record dates before they began, and those
+    that did. The dates and design lives are today's. A departure is dated by its first day out, weeks before some were
+    confirmed, and a removal later undone is not held: with GPS and Galileo read as their notices stood then, it
+    expects 0.1 more (27 Dec 2026)."""
     satellites, found = list(_counted()), {"since": today.year, "expected": 0.0, "left": 0}
     for back in range(1, today.year - TESTED_FROM + 1):
         start, end = today - timedelta(days=365.25 * back), today - timedelta(days=365.25 * (back - 1))

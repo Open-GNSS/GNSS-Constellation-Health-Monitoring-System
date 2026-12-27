@@ -229,3 +229,11 @@ def test_a_fitted_orbit_is_an_input_from_the_hour_it_stands_in(day, monkeypatch)
     for stands_in in (False, True):
         monkeypatch.setattr(data, "_fitted_rule", lambda *_: stands_in)
         assert (orbit() == stored_scores._time(fitted)) is stands_in
+
+
+def test_a_score_of_one_day_is_not_taken_for_the_next_day_s(day):
+    """The probability of leaving service is as of the day the snapshot was published (GPT's review, 27 Dec 2026)."""
+    snapshot = day[0]
+    today, later, tomorrow = (stored_scores.made_from("NavIC", {**snapshot, "published_at": at}, {})
+                              for at in ("2026-12-26T01:00:00Z", "2026-12-26T23:00:00Z", "2026-12-27T01:00:00Z"))
+    assert today == later != tomorrow

@@ -66,9 +66,9 @@ STOPS_UNSURE = {"NavIC": ". The days IRNSS-1C, 1D, 1E and 1G left service are no
                            "each counts as having left on the day it lost its slot",
                 "Galileo": ". GSAT0201 and GSAT0202 are not counted: put in the wrong orbit at launch, they were usable only as "
                            "extras, from 30 November 2020 to February 2021"}
-# The rule asked about the past, each 12 months from the record as it stood when they began (stop_chance.tested()).
+# The rule asked about the past, each 12 months from what our record dates before they began (stop_chance.tested()).
 TESTED_LABEL = "Tested on past years"
-TESTED_SAYS = ("each year since {since}, from only the launches and departures before it (the design-life figures are those held today), "
+TESTED_SAYS = ("each year since {since}, from only the launches and departures dated before it (with the corrected dates and the design lives we hold today, not those known at the time), "
                "it expected {expected:.0f} satellites in all to leave service within 12 months; {left} did. New satellites launched to "
                "replace them are not predicted")
 EXAMPLE = ("NavIC", "IRNSS-1B")   # (constellation, satellite) worked from today's figures

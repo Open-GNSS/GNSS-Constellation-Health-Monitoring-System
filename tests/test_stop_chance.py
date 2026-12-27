@@ -131,9 +131,9 @@ def test_one_recorded_from_its_signal_id_has_not_been_given_one_back():
     assert back == [] and "G044" not in _stops()
 
 
-def test_the_rule_is_tested_on_past_years_with_nothing_learnt_later(monkeypatch):
+def test_the_rule_is_tested_on_past_years_with_no_departure_dated_later(monkeypatch):
     """A satellite that leaves in the last 12 months is counted as left, and changes no year's expectation: each year
-    starts from the record as it stood then."""
+    starts from the departures dated before it."""
     today = date(2026, 12, 26)
     before = stop_chance.tested(today)
     assert before["since"] == 2008 and before["left"] == 53 and 0.75 < before["left"] / before["expected"] < 1.25

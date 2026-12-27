@@ -5,7 +5,7 @@ Home and a constellation's own Overview once disagreed (NavIC 75 against 82 on 5
 scheduled job had counted hours earlier, on older code, while Overview counted live with the reader's own limits.
 Here the same part, limits and data always give the same numbers, because they are counted once and kept:
 the key is what the count depends on (ui.home_data.keys: the UTC hour, the last orbit fetch, the broadcast check read,
-the Almanac's snapshot, the fitted orbits read and the day's loss figures).
+the Almanac's snapshot and its day, the fitted orbits read and the day's loss figures).
 
 A score is made from every one of INPUTS or not at all. An input left out is never neutral: on 25 Dec 2026 a process
 that had not read the operating status scored Galileo 100 in place of 84.
@@ -62,5 +62,5 @@ def summary(name, params=None):
     gap = data.orbit_gap()
     snapshot = almanac_snapshot.read_for_page()["snapshot"]
     loss = satellite_score.published_loss(name) or {}
-    return _summary(name, frozen(params), *home_data.keys(gap), almanac_snapshot.besides_scores(snapshot),
+    return _summary(name, frozen(params), *home_data.keys(gap), (almanac_snapshot.besides_scores(snapshot), satellite_score.as_of(snapshot)),
                     data.fitted_orbits().get("checked"), loss.get("made"))
