@@ -276,6 +276,7 @@ fi
 APP_CURRENT=$(readlink -f $APP/current)
 step "after the reboot"
 systemctl stop opengnss-update.timer opengnss-update.service
+systemd-run -q --unit=github python3 /src/tests/dry_run_github.py   # it does not come back by itself
 until curl -fs -o /dev/null http://127.0.0.1:9000/_stcore/health; do sleep 0.5; done
 rm -f /tmp/visitor.log; visitor
 check "visitors get the version they were on" test "$(served) $(live)" = "version 3 b"
