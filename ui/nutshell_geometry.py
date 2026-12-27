@@ -5,6 +5,7 @@ bands (the Geometry page's). Nothing is worked out on the page: scripts/coverage
 branch coverage-data (ui/nutshell_settings.py).
 """
 import base64
+import hashlib
 import io
 import json
 import math
@@ -12,6 +13,7 @@ from functools import lru_cache, partial
 import re
 from datetime import date, datetime, timedelta, timezone
 from html import escape
+from pathlib import Path
 
 import numpy as np
 import streamlit as st
@@ -22,7 +24,7 @@ from ui import geometry_settings as gs
 from ui import glossary, nutshell, palette, shell, tooltip
 from ui import nutshell_settings as ns
 from ui.components.sky_pick import sky_pick
-from ui.coverage_data import day_file, drawn_centres, fine_file, km_between
+from ui.coverage_data import cells, day_file, drawn_centres, fine_file, km_between
 from ui.figures import coast_tiles
 from ui.figures.geometry import latlon_words, metre_steps
 
@@ -364,21 +366,54 @@ def _gap(step, k):
     return round(min(ns.GEO_GAP_SHARE * step * k, ns.GEO_COAST_GAP), 2)
 
 
+# The world's coast on the drawing grid, worked out ahead: it takes a laptop half a second. Any change to
+# what it is made from (ui/figures/land.json, coast_tiles.py, the grid) fails tests/test_coast_tiles.py until it is made
+# again with `python -m ui.nutshell_geometry`. The regional grids take a few hundredths of a second, so they are not kept.
+WORLD_COAST = Path(__file__).parent / "figures" / "coast_world.json"
+
+
+def world_grid():
+    """The grid a world map is drawn in, as _cut_lines takes it."""
+    step = ns.GEO_DETAIL_DEG["global"]
+    lats, lons = drawn_centres(*(axis.tolist() for axis in cells("GPS")), step, ns.GEO_DRAW_DEG)
+    return -180, 180, -90, 90, WIDTH / 360, ns.GEO_DRAW_DEG, tuple(zip(lats, lons))
+
+
+def _grid_id(*grid):
+    return hashlib.sha256(repr(grid).encode()).hexdigest()
+
+
+def _worked_out(*grid):
+    """The coast on one grid of tiles (coast_tiles.coast) as the paths the map draws."""
+    land = coast_tiles.coast(*grid)
+    return {"sea": coast_tiles.path(_merged(land["sea"]), closed=True), "edges": coast_tiles.path(land["edges"]),
+            "coast": coast_tiles.path(land["cuts"] + land["uncut"]), "outside": coast_tiles.path(land["outside"])}
+
+
+def _coast_paths(*grid):
+    """_worked_out, or the same from WORLD_COAST when it was made for this very grid."""
+    if grid[:4] == (-180, 180, -90, 90):
+        kept = json.loads(WORLD_COAST.read_text(encoding="utf-8"))
+        if kept["grid"] == _grid_id(*grid):
+            return kept
+    return _worked_out(*grid)
+
+
 @lru_cache(maxsize=16)
 def _cut_lines(west, east, south, north, k, step, centres, tile_gap):
     """What the picture draws over the tiles: the sea's parts faded a little toward the page (ns.GEO_SEA_FADE says how
     far), then the gap between neighbouring tiles (`tile_gap` wide, none at 0) and, where the coast crosses a tile, the
     gap between its parts. The coast too fine to cut a tile is a gap too, so it runs on unbroken. The coast itself is a
     line only where the map has no tile."""
-    land = coast_tiles.coast(west, east, south, north, k, step, centres)
+    land = _coast_paths(west, east, south, north, k, step, centres)
     by_width = {tile_gap: land["edges"]} if tile_gap else {}   # one path per width: where the two meet, one stroke
-    by_width[ns.GEO_COAST_GAP] = by_width.get(ns.GEO_COAST_GAP, []) + land["cuts"] + land["uncut"]
-    drawn = [nutshell.el("path", {"d": coast_tiles.path(_merged(land["sea"]), closed=True),
+    by_width[ns.GEO_COAST_GAP] = by_width.get(ns.GEO_COAST_GAP, "") + land["coast"]
+    drawn = [nutshell.el("path", {"d": land["sea"],
                                   "fill": palette.WELL, "fill_rule": "evenodd", "fill_opacity": ns.GEO_SEA_FADE})]
-    drawn += [nutshell.el("path", {"d": coast_tiles.path(lines), "fill": "none", "stroke": palette.TILE_GAP,
+    drawn += [nutshell.el("path", {"d": lines, "fill": "none", "stroke": palette.TILE_GAP,
                                    "stroke_width": wide, "stroke_linejoin": "round"}) for wide, lines in by_width.items()]
     if land["outside"]:
-        drawn.append(nutshell.el("path", {"d": coast_tiles.path(land["outside"]), "fill": "none", "stroke": palette.INK,
+        drawn.append(nutshell.el("path", {"d": land["outside"], "fill": "none", "stroke": palette.INK,
                                           "stroke_opacity": 0.9, "stroke_width": 0.9, "stroke_linejoin": "round"}))
     return tuple(drawn)   # kept per grid: the coast and the grid do not change from day to day
 
@@ -889,3 +924,8 @@ def install(name):
     components.html(_COV_SCRIPT.replace("__BACK__", escape(ns.GEO_BACK)).replace("__NO_DATA__", escape(ns.GEO_NO_DATA))
                     .replace("__CHART_LINE__", escape(ns.GEO_CHART_LINE)),
                     height=0)
+
+
+if __name__ == "__main__":
+    made = {"grid": _grid_id(*world_grid()), **_worked_out(*world_grid())}
+    WORLD_COAST.write_text(json.dumps(made, indent=0) + "\n", encoding="utf-8")

@@ -1,12 +1,14 @@
 """Work a page click used to repeat is done once for as long as what it reads is unchanged."""
 import copy
+import os
 from datetime import datetime, timedelta, timezone
 
 import numpy as np
 import pytest
 
+from analysis import dop_calculations
 from data import broadcast_live, celestrak, spacetrack
-from evidence import news_stories
+from evidence import news_stories, registry_tables
 from ui import data, news
 from ui.figures import coast_tiles
 
@@ -98,3 +100,41 @@ def test_a_tile_no_coast_crosses_is_land_or_sea_by_one_point(monkeypatch):
         [((lon - west) * k, (north - lat) * k) for lon, lat in ring], coast_tiles.ns.GEO_COAST_DETAIL * step * k)
         for ring in coast_tiles._rings()])
     assert land["sea"] == [part for part in parts if not real(part, edges)]   # and the same answer as the vote everywhere
+
+
+@pytest.fixture
+def registry_file(monkeypatch, tmp_path):
+    """A registry with one table of one row, and every read of it from the disk."""
+    monkeypatch.setattr(registry_tables, "REGISTRY_DIR", tmp_path)
+    reads, real = [], registry_tables.csv.DictReader
+    monkeypatch.setattr(registry_tables.csv, "DictReader", lambda handle: reads.append(1) or real(handle))
+    registry_tables.write_table("t.csv", ["svn", "slot"], [["G001", "A1"]])
+    return tmp_path / "t.csv", reads
+
+
+def test_a_registry_table_is_read_from_the_disk_once_and_each_caller_gets_its_own_rows(registry_file):
+    _, reads = registry_file
+    mine = registry_tables.read_table("t.csv")
+    mine[0]["slot"] = "changed"
+    mine.append({})
+    assert registry_tables.read_table("t.csv") == [{"svn": "G001", "slot": "A1"}]
+    assert len(reads) == 1
+
+
+def test_a_registry_table_written_again_is_read_again(registry_file):
+    path, _ = registry_file
+    for slot in ("B2", "C3", "D4"):   # the same length each time, and too soon for the file's time to tell them apart
+        registry_tables.write_table("t.csv", ["svn", "slot"], [["G001", slot]])
+        os.utime(path, ns=(1, 1))
+        assert registry_tables.read_table("t.csv") == [{"svn": "G001", "slot": slot}]
+    path.write_text("svn,slot\nG002,E5\n", encoding="utf-8")   # by hand, or by git
+    assert registry_tables.read_table("t.csv") == [{"svn": "G002", "slot": "E5"}]
+    path.unlink()
+    with pytest.raises(FileNotFoundError):
+        registry_tables.read_table("t.csv")
+
+
+def test_the_time_table_is_not_loaded_again_for_each_place_and_moment(monkeypatch):
+    monkeypatch.setattr(dop_calculations.load, "timescale", lambda *a, **k: pytest.fail("loaded again"))
+    dop, seen, _ = dop_calculations.calculate_dop_for_location({}, 12.97, 77.59, datetime(2026, 12, 23, tzinfo=timezone.utc))
+    assert dop is None and seen == [] and dop_calculations.parse_tle_data("", {}) == {}

@@ -11,6 +11,7 @@ data's state (the UTC clock, when the next update is, the data chip). Under it, 
 once a system is chosen, that system's pages with what filters them. On a phone the systems are a menu.
 """
 import json
+import random
 from datetime import datetime, timezone
 from html import escape
 from zoneinfo import ZoneInfo
@@ -46,8 +47,8 @@ PAGES = [
 ]
 CONSTELLATIONS = tuple(data.SATELLITES)
 DEFAULT_PAGE = HOME   # the page the dashboard opens on
-# The clock and "next update" are redrawn this often, alone: never a page redraw, at most this far behind.
-CLOCK_TICK_SECONDS = 15
+# An open page reruns at most this long after the next check is due, each at its own moment: they do not all ask at once.
+CHECK_SPREAD_SECONDS = 15
 
 # Under every page: the licences (LICENSE, LICENSE-DATA) and whose data the pages draw on, as NOTICE lists them.
 FOOTER_HTML = (
@@ -272,15 +273,20 @@ def _ring(live, now):
             + "</style>")
 
 
-@st.fragment(run_every=CLOCK_TICK_SECONDS)
 def _clock():
-    """The wait to the next automatic refresh, redrawn alone every CLOCK_TICK_SECONDS (the clock above it ticks in the
-    browser: ui/components/clock.py); when the refresh is due the whole page reruns and the top bar fetches."""
-    now = datetime.now(timezone.utc)
-    if celestrak.state["tried"] and celestrak.due(now):
+    """The wait to the next automatic refresh. The browser counts it down (ui/components/clock.html) and asks the server
+    nothing until the refresh is due: then the whole page reruns and the top bar fetches."""
+    tried, now = celestrak.state["tried"], datetime.now(timezone.utc)
+    left = _left(tried, now)
+    st.fragment(_wait, run_every=1 + left + random.uniform(0, CHECK_SPREAD_SECONDS))(tried, left)
+
+
+def _wait(tried, left):
+    """The words drawn with the page; run again, alone, once the check is due. Another visitor's page may have made that
+    check first (`tried` has moved on): this page reruns all the same, for the newer orbits and the next wait."""
+    if tried and (celestrak.state["tried"] != tried or celestrak.due(datetime.now(timezone.utc))):
         st.rerun()
-    upcoming = next_words(_left(celestrak.state["tried"], now)) if celestrak.state["tried"] else ""
-    st.html(f'<span class="next">{upcoming}</span>')
+    st.html(f'<span class="next" data-left="{left}">{next_words(left)}</span>' if tried else '<span class="next"></span>')
 
 
 def _refresh(names, gear_scope):

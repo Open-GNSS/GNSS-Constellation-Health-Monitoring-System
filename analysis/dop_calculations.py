@@ -17,10 +17,11 @@ from skyfield.api import load, EarthSatellite, wgs84
 from config.config import NAVIK_SATS
 from data.catalogue_number import line_one_number
 
+_ts = load.timescale()   # once, not again for every place and moment
+
 
 def parse_tle_data(tle_text, sat_dict):
     """Parse TLE text and create satellite objects"""
-    ts = load.timescale()
     satellites = {}
     
     lines = tle_text.strip().split('\n')
@@ -42,7 +43,7 @@ def parse_tle_data(tle_text, sat_dict):
                     break
             
             if sat_name:
-                satellite = EarthSatellite(line1, line2, sat_name, ts)
+                satellite = EarthSatellite(line1, line2, sat_name, _ts)
                 satellites[sat_name] = satellite
         except (ValueError, IndexError):
             continue
@@ -219,8 +220,7 @@ def calculate_dop_for_location(satellites_dict, lat, lon, time, elevation_mask_d
             - visible_sat_names: List of satellite names above elevation mask
             - all_sat_positions: List of all satellite position dictionaries
     """
-    ts = load.timescale()
-    t = ts.utc(time.year, time.month, time.day, time.hour, time.minute, time.second)
+    t = _ts.utc(time.year, time.month, time.day, time.hour, time.minute, time.second)
     
     observer = wgs84.latlon(lat, lon)
     
@@ -253,8 +253,7 @@ def get_geo_box_vectorized(satellite, epoch, timestep_minutes, prop_duration_day
     time_offsets = time_offsets.tolist()
     epochs = [t1 + timedelta(seconds=t) for t in time_offsets]
     
-    ts = load.timescale()
-    ts_times = [ts.from_datetime(t) for t in epochs]
+    ts_times = [_ts.from_datetime(t) for t in epochs]
     
     positions = [satellite.at(t) for t in ts_times]
     

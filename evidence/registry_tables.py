@@ -7,6 +7,7 @@ file names and columns are in evidence/registry_settings.py.
 import csv
 import re
 from datetime import date, datetime, timedelta
+from functools import lru_cache
 
 from evidence.registry_settings import (
     REGISTRY_CONSTELLATIONS_FILE,
@@ -54,10 +55,19 @@ def launch_name(note):
     return note.split("; ", 1)[1].strip() if isinstance(note, str) and "; " in note else ""
 
 
-def read_table(name):
-    """One table as a list of rows, each a dict keyed by column name."""
-    with open(REGISTRY_DIR / name, newline="", encoding="utf-8") as handle:
+@lru_cache(maxsize=64)
+def _parsed(path, changed, size):
+    """One table's rows, read once for each version of the file (`changed`, `size`: its time and length on disk)."""
+    with open(path, newline="", encoding="utf-8") as handle:
         return list(csv.DictReader(handle))
+
+
+def read_table(name):
+    """One table as a list of rows, each a dict keyed by column name. The rows are the caller's own to change; the file
+    is read again only after it changes."""
+    path = REGISTRY_DIR / name
+    on_disk = path.stat()
+    return [dict(row) for row in _parsed(path, on_disk.st_mtime_ns, on_disk.st_size)]
 
 
 def write_table(name, columns, rows):
@@ -66,6 +76,7 @@ def write_table(name, columns, rows):
         writer = csv.writer(handle, lineterminator="\n")
         writer.writerow(columns)
         writer.writerows(rows)
+    _parsed.cache_clear()   # two writes can share a file time and length
 
 
 def constellation_names():

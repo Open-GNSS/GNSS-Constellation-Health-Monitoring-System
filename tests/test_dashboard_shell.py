@@ -4,8 +4,11 @@ These drive the real script without a browser, with the clock frozen as tests/te
 """
 import json
 import re
-from datetime import date, datetime, timedelta
+import shutil
+import subprocess
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
+from types import SimpleNamespace
 
 import pandas as pd
 import pytest
@@ -290,7 +293,7 @@ def test_rows_from_celestrak_make_the_chip_say_today_and_its_time(monkeypatch):
 def test_the_bar_says_how_long_to_the_next_automatic_refresh():
     chips = " ".join(htmls(run()))
 
-    assert '<span class="next">Next check in 20 m</span>' in chips   # tried at the frozen 12:00 UTC, a look every 20 minutes
+    assert '>Next check in 20 m</span>' in chips   # tried at the frozen 12:00 UTC, a look every 20 minutes
 
 
 def test_next_words_say_hours_and_minutes_rounded_up():
@@ -300,6 +303,67 @@ def test_next_words_say_hours_and_minutes_rounded_up():
     assert next_words(42 * 60) == "Next check in 42 m"
     assert next_words(20) == "Next check in 1 m"
     assert next_words(0) == "Next check due now"
+
+
+@pytest.fixture
+def checked(monkeypatch):
+    """The last check for newer orbits was `minutes` ago; what the bar then does: the page reruns, and what it draws."""
+    done = SimpleNamespace(reruns=0, drawn=[], wait=None)
+
+    def rerun():
+        done.reruns += 1
+        raise StopIteration
+
+    def fragment(func, run_every):
+        done.wait = run_every
+        return func
+
+    monkeypatch.setattr(shell.st, "rerun", rerun)
+    monkeypatch.setattr(shell.st, "fragment", fragment)
+    monkeypatch.setattr(shell.st, "html", done.drawn.append)
+
+    def at(minutes):
+        tried = datetime.now(timezone.utc) - timedelta(minutes=minutes)
+        monkeypatch.setattr(shell.celestrak, "state", {**shell.celestrak.state, "tried": tried, "ok": True})
+        return tried
+
+    done.at = at
+    return done
+
+
+def test_an_open_page_asks_nothing_until_the_next_check_is_due(checked):
+    checked.at(minutes=5)   # a check every 20 minutes
+    shell._clock()
+    assert checked.reruns == 0 and "Next check in 15 m</span>" in checked.drawn[0]
+    left = float(re.search(r'data-left="([0-9.]+)"', checked.drawn[0])[1])
+    assert left == pytest.approx(900, abs=5)
+    assert left + 1 <= checked.wait <= left + 1 + shell.CHECK_SPREAD_SECONDS
+
+
+def test_the_page_reruns_by_itself_when_the_check_is_due_also_when_another_visitor_s_page_made_it(checked):
+    before = checked.at(minutes=20)
+    with pytest.raises(StopIteration):
+        shell._wait(before, 0.0)
+    checked.at(minutes=0)   # made by another page a moment ago
+    with pytest.raises(StopIteration):
+        shell._wait(before, 0.0)
+    assert checked.reruns == 2 and not checked.drawn
+
+
+def test_no_wait_is_shown_before_the_first_check(checked, monkeypatch):
+    monkeypatch.setattr(shell.celestrak, "state", {**shell.celestrak.state, "tried": None})
+    shell._clock()
+    assert checked.reruns == 0 and checked.drawn == ['<span class="next"></span>']
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="needs node to run the page's script")
+def test_the_browser_counts_down_in_the_same_words_as_the_page():
+    from ui.components.clock import clock_html
+    words = re.search(r"function nextWords.*?\n}\n", clock_html(), re.S)[0]
+    seconds = [-5, 0, 1, 20, 59, 60, 61, 1200, 3540, 3541, 3600, 3601, 6065, 7200]
+    said = subprocess.run(["node", "-e", f"{words} console.log(JSON.stringify({seconds}.map(nextWords)))"],
+                          capture_output=True, text=True, check=True).stdout
+    assert json.loads(said) == [next_words(s) for s in seconds]
 
 
 def test_the_clock_starts_at_utc_and_a_double_click_or_key_switches_to_local_12_hour_time():
