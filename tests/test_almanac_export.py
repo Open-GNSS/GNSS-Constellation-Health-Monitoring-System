@@ -573,6 +573,15 @@ def test_a_changed_part_with_a_matching_hash_still_differs_from_the_live_record(
     refuses(tmp_path, database, "assertion: the joined parts")
 
 
+def test_a_shortened_newest_part_with_matching_counts_is_named_not_filled_up_again(tmp_path, database, three_parts):
+    folder = three_parts / "0003-2027-01-03"
+    part = json.loads((folder / "part.json").read_text())
+    del part["tables"]["run"]   # every row of the table gone, and part.json made to agree
+    (folder / "run.csv").unlink()
+    (folder / "part.json").write_text(json.dumps(part))
+    refuses(tmp_path, database, r"run: .*parts.* \(?5 rows")
+
+
 def test_a_column_added_later_reads_as_its_default_in_older_parts(tmp_path, database, monkeypatch):
     night(tmp_path, database, 1)
     folder = tmp_path / "migrations"

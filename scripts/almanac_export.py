@@ -327,9 +327,9 @@ def join_archive(archive, folder):
         folder = Path(temporary) / "joined"
         folder.mkdir()
         joined = join_parts(parts, folder)
-        restore_and_check(folder, joined)
         if (almanac / "parts.json").exists():   # what that night's export found equal to the live record
             _same_record(joined, json.loads((almanac / "parts.json").read_text(encoding="utf-8"))["tables"], "parts.json")
+        restore_and_check(folder, joined)
         os.replace(folder, target)
     return parts, joined
 
@@ -388,7 +388,7 @@ def restore_and_check(folder, expected):
             db.commit()
 
 
-def _never_smaller(kept_path, manifest):
+def _never_smaller(kept_path, manifest, holder=""):
     """The Almanac only grows, so a copy with an earlier cutoff or fewer rows in any table than the one kept is wrong
     (a lost pointer, a fresh deployment, a dropped page): refused, and the kept copy stays."""
     try:
@@ -401,7 +401,7 @@ def _never_smaller(kept_path, manifest):
         raise ExportError(f"cutoff run {manifest['until_run']} is earlier than the kept copy's {kept['until_run']}")
     for table, kept_table in kept.get("tables", {}).items():
         if manifest["tables"].get(table, {}).get("rows", 0) < kept_table.get("rows", 0):
-            raise ExportError(f"{table}: {manifest['tables'].get(table, {}).get('rows', 0)} rows, fewer than the kept copy's {kept_table['rows']}")
+            raise ExportError(f"{table}: {holder}{manifest['tables'].get(table, {}).get('rows', 0)} rows, fewer than the kept copy's {kept_table['rows']}")
 
 
 def _single_copy_stopped(parts, folder):
@@ -437,6 +437,9 @@ def export_archive(archive, *, session=None, sleep=time.sleep, rng=random.random
         for kept in ("export.json", "parts.json"):
             _never_smaller(destination / kept, manifest)
         held = {table: after + rows for path in parts for table, (after, rows, _) in _part_tables(path).items()}
+        # A shortened part would otherwise be filled up again tonight, and nobody would hear of it.
+        _never_smaller(destination / "parts.json", {"until_run": until, "tables": {t: {"rows": n} for t, n in held.items()}},
+                       "the parts hold ")
         old, tonight = sum(held.values()), []
         # One part a night, also with no new rows; more only when a table's new rows pass GitHub's file size.
         while not tonight or any(held.get(table, 0) < tables[table]["rows"] for table in TABLES):

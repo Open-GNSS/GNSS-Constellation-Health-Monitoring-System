@@ -178,7 +178,8 @@ add rows or columns those parts do not have); no token and no network.
 2. It ends with `Joined N part(s), <first> to <newest>: Verified M rows in 16 tables`. Check that the newest is last
    night's: with a copy of the parts alone, without `almanac/parts.json`, nothing else can tell that the end is missing.
 3. Load the CSVs in the order of `RESTORE_TABLES` in the script, after applying the migrations. The rows the migrations
-   seed (run 1 and the kinds) are in the CSVs too: skip those.
+   seed (run 1 and the kinds) are in the CSVs too: skip those. A cell that is exactly `\N` is NULL; one with more
+   backslashes before the N is text, and loses one of them. `_csv_rows` in the script reads them this way.
 
 If a part is named as missing or changed, take that folder back from the archive's git history
 (`git log -- almanac/parts/<part>`, then `git checkout --no-overlay <commit> -- almanac/parts/<part>`). If a part is named as
