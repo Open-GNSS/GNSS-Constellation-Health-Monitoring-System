@@ -65,6 +65,12 @@ def test_after_only_the_failed_checks_ran_again_the_last_of_each_counts():
     assert _newest(["a", "live"], [_run("a")], jobs=[pytest_job("failure", 2), pytest_job("success", 1), *others])[0] == "live"
 
 
+def test_as_many_test_runs_are_asked_for_as_commits_are_searched():
+    """With fewer, a tested commit below many whose tests failed looks as if it had no tests."""
+    searched = re.search(r"--first-parent -n (\d+) origin/main", (ROOT / "server/update.sh").read_text())[1]
+    assert f"per_page={searched}" in tested_commit.RUNS
+
+
 def test_with_none_tested_or_no_answer_it_fails_and_names_no_commit():
     assert _newest(["a", "b"], [])[0] is None
     script = (ROOT / "server/tested_commit.py").read_text().replace(tested_commit.API, "http://127.0.0.1:9")   # nothing answers there

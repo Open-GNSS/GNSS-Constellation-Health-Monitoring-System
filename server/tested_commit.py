@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The newest commit of main whose tests have passed: the only one server/update.sh takes.
 
-    git rev-list --first-parent -n 20 origin/main | opengnss-tested-commit <commits the server runs already>
+    git rev-list --first-parent -n 100 origin/main | opengnss-tested-commit <commits the server runs already>
 
 It prints that commit, or one the server runs already when nothing newer has passed, and says on stderr why each newer
 one waits. It ends with 1 when there is none, or when GitHub does not answer: the updater then changes nothing.
@@ -13,7 +13,7 @@ import sys
 import urllib.request
 
 API = "https://api.github.com/repos/Open-GNSS/GNSS-Constellation-Health-Monitoring-System"
-RUNS = "/actions/workflows/tests.yml/runs?branch=main&per_page=20"
+RUNS = "/actions/workflows/tests.yml/runs?branch=main&per_page=100"
 JOBS = "/actions/runs/{run}/jobs?filter=all&per_page=100"   # all: also what passed before only the failed ones ran again
 REQUIRED = {"pytest", "workers (almanac)", "workers (clock)", "workers (newsletters)"}   # as main's branch protection
 
