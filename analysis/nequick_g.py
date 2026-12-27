@@ -20,6 +20,8 @@ DEFAULT_COEFFICIENTS = (63.7, 0.0, 0.0)  # section 3.1: used in place of three z
 _TOP_KM = 23222.0                       # Galileo's height, where a ray ends when the caller gives none
 # Where N is read along a ray: Gauss-Legendre points in height between these heights (km, points)
 _SPANS = ((80.0, 600.0, 20), (600.0, 2000.0, 5), (2000.0, 6000.0, 3), (6000.0, None, 3))
+_SPANS_ACTIVE = ((80.0, 600.0, 20), (600.0, 2000.0, 10), (2000.0, 6000.0, 10), (6000.0, None, 10))
+_ACTIVE = 160.0                         # above this Az the topside is thick: _SPANS is off by up to 12 TECU at 240
 _CHUNK = 4096                           # rays worked out at once, so the arrays stay in the processor's cache
 
 
@@ -112,6 +114,7 @@ def _density(h, sin_lat, cos_lat, lon, az, month, ut_h, fourier):
     cos_lon, sin_lon = np.cos(lon), np.sin(lon)
     fo_f2 = _legendre(fourier[0], _GRADES_FOF2, az_r / 100.0, sin_modip, cos_lat, cos_lon, sin_lon)
     m = _legendre(fourier[1], _GRADES_M3000, az_r / 100.0, sin_modip, cos_lat, cos_lon, sin_lon)
+    m = np.maximum(m, 1.0)   # only near Az 400: Eq. 78-80 have no value below 0.878, which no ionosphere reaches
 
     # the Sun: Eq. 20-29
     day = 30.5 * month - 15.0 + (18.0 - ut_h) / 24.0
@@ -212,24 +215,26 @@ def _points(spans):
     return out
 
 
-def stec(lat_deg, lon_deg, az_rad, el_rad, coefficients, month, ut_h, height_km=0.0, top_km=_TOP_KM, spans=_SPANS):
+def stec(lat_deg, lon_deg, az_rad, el_rad, coefficients, month, ut_h, height_km=0.0, top_km=_TOP_KM, spans=None):
     """Slant total electron content (TECU) from a receiver towards a satellite at azimuth and elevation (radians, on the
     document's sphere), up to top_km. lat_deg, lon_deg, az_rad, el_rad, height_km and top_km broadcast together; NaN in,
     NaN out. coefficients: Galileo's (a0, a1, a2); month 1-12; ut_h: UTC hours of the day.
 
-    The document leaves the integration rule to the receiver (2.5.8). Here: Gauss-Legendre points in height."""
+    The document leaves the integration rule to the receiver (2.5.8). Here: Gauss-Legendre points in height, more of them
+    in years of high solar activity."""
     lat, lon, azimuth, el, h1, h2 = np.broadcast_arrays(*(np.asarray(v, float) for v in (
         lat_deg, lon_deg, az_rad, el_rad, height_km, top_km)))
     shape = lat.shape
     rays = np.stack([v.ravel() for v in (np.radians(lat), np.radians(lon), azimuth, el, h1, h2,
                                          ionisation_level(coefficients, modip(lat, lon)))])
     known = np.isfinite(rays).all(0)
+    points = _points(spans or (_SPANS_ACTIVE if np.any(rays[-1, known] > _ACTIVE) else _SPANS))
     out = np.full(known.shape, np.nan)
     fourier = tuple(_fourier(table, ut_h) for table in _ccir(month))
     at = np.flatnonzero(known)
     for first in range(0, len(at), _CHUNK):
         part = at[first:first + _CHUNK]
-        out[part] = _along(rays[:, part], month, ut_h, fourier, _points(spans))
+        out[part] = _along(rays[:, part], month, ut_h, fourier, points)
     return out.reshape(shape) if shape else float(out[0])
 
 

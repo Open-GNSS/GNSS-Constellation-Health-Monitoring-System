@@ -1489,10 +1489,12 @@ def test_a_card_says_when_galileo_was_corrected_with_gps_s_model():
     from ui import uere_data
     file = {letter: uere_data.model_words(letter, {}) for letter in "EG"}   # a day without Galileo's coefficients
     own = {letter: uere_data.model_words(letter, {"GAL": [80.0, 0.0, 0.0]}) for letter in "EG"}
-    said = escape(gs.CASE_FACT_GALILEO.format(words=file["E"]["iono_words"]))
+    before = {"E": {"iono_model": "klobuchar-gps", "iono_words": "GPS Klobuchar, not yet built"}}   # made before 27 Dec
+    said = escape(gs.CASE_FACT_GALILEO)
     def tip(kind, letter, models):
         return gf._case_tip(_case(kind, metres=2.0, read={**READ, "letter": letter, "models": models}), "x")
     assert said in tip("own_single", "E", file) and said in tip("multi_single", "G", file)
+    assert said in tip("own_single", "E", before) and "not yet built" not in tip("own_single", "E", before)
     assert said not in tip("own_single", "G", file) and said not in tip("own_dual", "E", file)
     assert said not in tip("own_single", "E", own) and said not in tip("multi_single", "G", own)
 

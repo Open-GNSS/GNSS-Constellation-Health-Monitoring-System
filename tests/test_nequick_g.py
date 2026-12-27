@@ -24,7 +24,10 @@ def _official():
         return [{k: float(v) for k, v in row.items()} for row in csv.DictReader(f)]
 
 
-def _errors(spans):
+DENSE = ((0.0, 120.0, 60), (120.0, 1000.0, 200), (1000.0, 2000.0, 40), (2000.0, 8000.0, 40), (8000.0, None, 40))
+
+
+def _errors(spans=None):
     out = []
     for r in _official():
         h1, h2 = r["h1_m"] / 1e3, r["h2_m"] / 1e3
@@ -38,11 +41,24 @@ def test_official_values_are_reproduced():
     # 36 rays each at high, medium and low solar activity. The document integrates to 0.1 % below 1000 km and 1 % above.
     official = np.array([r["stec_tecu"] for r in _official()])
     assert len(official) == 108
-    dense = _errors(((0.0, 120.0, 60), (120.0, 1000.0, 200), (1000.0, 2000.0, 40), (2000.0, 8000.0, 40),
-                     (8000.0, None, 40)))
+    dense = _errors(DENSE)
     assert np.all(np.abs(dense) <= 0.01 + 0.01 * official)   # 0.01: the published values have two decimals
-    used = _errors(ng._SPANS)                                # the points the maps use: 0.2 TECU is 3 cm on E1
+    used = _errors()                                         # the points the maps use: 0.2 TECU is 3 cm on E1
     assert np.abs(used).max() < 0.2 and np.sqrt((used ** 2).mean()) < 0.05
+
+
+@pytest.mark.parametrize("level", [76.0, 160.0, 240.0])   # late 2026; the last with the fewer points; a strong maximum
+def test_the_points_used_hold_at_every_solar_activity(level):
+    rng = np.random.default_rng(1)
+    lat, el = (np.degrees(np.arcsin(rng.uniform(-1, 1, 1000))), np.arcsin(rng.uniform(0.09, 1, 1000)))
+    rays = (lat, rng.uniform(-180, 180, 1000), rng.uniform(0, 2 * np.pi, 1000), el, (level, 0, 0))
+    for month, ut_h in ((3, 6.0), (6, 12.0), (12, 18.0)):
+        assert np.abs(ng.stec(*rays, month, ut_h) - ng.stec(*rays, month, ut_h, spans=DENSE)).max() < 0.4   # 6 cm
+
+
+def test_the_highest_level_still_gives_a_number():
+    """Here M(3000)F2 falls to 0.878, where the document's height of the F2 peak has no value."""
+    assert np.isfinite(ng.stec(13.0, 23.0, 2.7, 1.0, (400, 0, 0), 5, 18.0))
 
 
 def test_three_zeros_mean_the_documents_default():
