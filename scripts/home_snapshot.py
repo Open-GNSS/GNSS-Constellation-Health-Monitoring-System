@@ -4,7 +4,7 @@
 
 Each deploy restarts the dashboard, and a restart loses every count it kept, so the first visitor after one
 would wait for every constellation to be assessed. This runs the dashboard's own counting (ui.data.refresh, then
-ui.scores.summary per part, at the default limits) and writes it as one small file beside the
+ui.scores.work_out per part, at the default limits) and writes it as one small file beside the
 orbit copy on branch orbit-data. Home reads that file while it is fresh (ui/home_data.py, published) and counts live
 otherwise. Space-Track is asked when SPACETRACK_USERNAME and SPACETRACK_PASSWORD are set, as on the server.
 """
@@ -58,7 +58,7 @@ def snapshot(now):
     for names in systems.SYSTEMS.values():
         for name in names:
             try:
-                parts[name] = scores.summary(name)
+                parts[name] = scores.work_out(name)
             except Exception as error:   # one that fails is counted live by Home, as before; the others are kept
                 print(f"{name} not counted: {type(error).__name__}: {error}", file=sys.stderr)
     # window_days: not read here any more; a server still on the code before 25 Dec 2026 refuses a file without it

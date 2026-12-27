@@ -1,4 +1,4 @@
-"""The scores stored in the Almanac: the pages' own, stored when they change, and never read by a page."""
+"""The job that works the scores out and stores them in the Almanac when they change. How a page reads them: tests/test_stored_scores.py."""
 import json
 import re
 import subprocess
@@ -196,12 +196,6 @@ def test_a_page_keeps_its_count_when_a_score_is_stored(day, monkeypatch):
     after["decisions"].append({"id": newest + 2, "entity": "I003", "kind": settings.RISK_KIND, "value": "low"})
     scores.summary("NavIC")
     assert counted == ["NavIC"]
-
-
-def test_no_page_reads_a_stored_score():
-    readers = [path.name for folder in ("ui", "views", "console") for path in (ROOT / folder).rglob("*.py")
-               if re.search(r"SCORE_KIND|almanac_scores|stored_scores\.|current\([^)]*[\"']score[\"']", path.read_text())]
-    assert readers == ["stored_scores.py"]   # its own first lines name the job
 
 
 def test_the_time_of_a_history_file_is_read_without_the_file(tmp_path, monkeypatch):

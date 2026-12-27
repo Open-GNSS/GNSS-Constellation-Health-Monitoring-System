@@ -228,7 +228,7 @@ HOW = [
         ("Two sources, never mixed", ["orbit and station: public tracking records from CelesTrak and Space-Track",
                                       "clock: the IGS daily broadcast file; flag: BKG's hourly and real-time copies",
                                       "where the two disagree, the flag matches our check row of an opened card shows it"], "database"),
-        ("Counted ahead", ["Home's counts are made when the orbit data changes, and at least every 8 hours", "the headline says when they were made"],
+        ("Counted ahead", ["The scores and counts are made after each new copy of the orbits, of the operating status and of the day's coverage", "the headline says when they were made"],
          "hourglass"),
         ("Default limits", ["Home always uses the default limits",
                             "limits moved on a constellation's page apply there only"], "tool"),

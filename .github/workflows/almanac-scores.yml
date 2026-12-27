@@ -1,5 +1,5 @@
 # Every satellite's and constellation's score, worked out by the pages' own code and stored in the Almanac when it changed
-# (scripts/almanac_scores.py). No page reads the stored ones: a failed run only leaves the last ones standing.
+# (scripts/almanac_scores.py). Every page shows the stored ones: a failed run leaves the last ones standing, with their time.
 name: Almanac scores
 
 on:

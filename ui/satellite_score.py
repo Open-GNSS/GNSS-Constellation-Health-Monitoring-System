@@ -180,5 +180,5 @@ def readings(view_name, health_scores, reading, loss, unheard=None):
 
 def in_table(health, readings):
     """The health table with each satellite's score in place of its orbit score, and its status, for the 3D view's cards."""
-    reads = [readings[name] for name in health["Satellite"].astype(str)]
-    return health.assign(**{"Overall Score": [read["score"] for read in reads], "Status": [read["status"] for read in reads]})
+    reads = [readings.get(name) or {} for name in health["Satellite"].astype(str)]   # none: followed since the scores were stored
+    return health.assign(**{"Overall Score": [read.get("score") for read in reads], "Status": [read.get("status", "no data") for read in reads]})
