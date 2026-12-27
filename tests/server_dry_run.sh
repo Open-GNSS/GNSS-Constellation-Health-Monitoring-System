@@ -263,7 +263,7 @@ TROUBLE
     test "$(limit "$old")" = 1s || fail "the old copy has no limit to lift"
     for look in 1 2 3; do
         if turn; then fail "no alert"; fi
-        grep -q "going back would not help" /tmp/update.log || fail "the log does not say so"
+        grep -q "going back may not help" /tmp/update.log || fail "the log does not say so"
         check "look $look: visitors stay, nothing is held, and the old copy was judged without a processor limit" test "$(served) $(held) $(limit "$old")" = "version 1h  $([ $look = 3 ] && limit "$old" || echo infinity)"
     done
     check "then the watch is over" test "$(running) $(ls $STATE/watch 2>/dev/null)" = "opengnss-dashboard@$(live).service "
