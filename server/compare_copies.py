@@ -41,9 +41,11 @@ def signs(new, before=None, earlier=""):
     if that one drew it much faster than `new` did at the faster of its two looks."""
     found = [(page or late, f"{page or late}: {error or how or 'an error'}") for page, error, late, how in _BAD.findall(new)]
     if before is not None:
-        fails_too = {page or late for page, _, late, _ in _BAD.findall(before)}
-        found = [(page, why) for page, why in found if page not in fails_too]
+        bad = _BAD.findall(before)
+        fails_too, cut_short = {page or late for page, _, late, _ in bad}, any(late for _, _, late, _ in bad)
         before = {page: float(took) for page, took in _PAGE.findall(before)}
+        # open_pages.py stops at a page that is not drawn: then only what that copy did draw says anything
+        found = [(page, why) for page, why in found if page in before or not (cut_short or page in fails_too)]
     earlier = dict(_PAGE.findall(earlier))
     for page, took in _PAGE.findall(new):
         took = min(took, earlier.get(page, took), key=float)

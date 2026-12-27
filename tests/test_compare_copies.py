@@ -51,6 +51,10 @@ def test_a_page_that_fails_counts_unless_that_very_page_fails_in_the_version_bef
     assert compare_copies.signs(new, "OK: home 1.0 s\nERROR: library 0.2 s\n  - other\n") == []
     assert compare_copies.signs(new, "OK: home 1.0 s\nTOO SLOW: library was not drawn within 120 s\n") == []
     assert compare_copies.signs(new, "OK: home 1.0 s\n") == [("library", "library: RuntimeError: broken")]   # it has no such page
+    # the page checker stops at a page that is not drawn: whether the ones after it fail there too is not known
+    assert compare_copies.signs(new, "OK: home 1.0 s\nTOO SLOW: news was not drawn within 120 s\n") == []
+    assert compare_copies.signs(new, "OK: home 1.0 s\nOK: library 1.0 s\nTOO SLOW: news was not drawn within 120 s\n") == [
+        ("library", "library: RuntimeError: broken")]
 
 
 def test_each_page_that_fails_is_named_with_its_error(capsys):
