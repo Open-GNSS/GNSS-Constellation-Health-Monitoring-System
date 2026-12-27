@@ -151,6 +151,7 @@ install -m 440 -o root -g root "$SOURCE_DIR/opengnss-deploy.sudoers" /etc/sudoer
 rm -f /var/lib/opengnss/skip-commit "$UPDATE_STATE_DIR/skip-commit"   # a person re-applying clears any skipped commit
 
 install -m 755 "$SOURCE_DIR/update.sh" /usr/local/sbin/opengnss-update
+install -m 755 "$SOURCE_DIR/tested_commit.py" /usr/local/sbin/opengnss-tested-commit
 install -m 755 "$SOURCE_DIR/history-pull.sh" /usr/local/sbin/opengnss-history-pull
 install -m 755 "$SOURCE_DIR/copies.sh" /usr/local/sbin/opengnss-copies
 cp "$SOURCE_DIR"/*.service "$SOURCE_DIR"/*.timer "$SOURCE_DIR"/*.socket /etc/systemd/system/

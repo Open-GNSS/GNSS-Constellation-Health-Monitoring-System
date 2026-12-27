@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # Run by opengnss-update.timer every 5 minutes, as opengnss-deploy (installed as /usr/local/sbin/opengnss-update).
-# Builds an immutable release for origin/main. If it changes the dashboard, starts it as a second copy beside the one
-# visitors are on, opens every page there, and only then points /opt/opengnss/live.sock at it: new visitors get the new
-# copy, open pages stay on the old one until the next run stops it. A copy that fails is stopped and no visitor sees it.
+# Builds an immutable release for the newest commit of main whose tests have passed (server/tested_commit.py). If that
+# changes the dashboard, starts it as a second copy beside the one visitors are on, opens every page there, and only then
+# points /opt/opengnss/live.sock at it: new visitors get the new copy, open pages stay on the old one until the next run
+# stops it. A copy that fails is stopped and no visitor sees it. While GitHub does not answer, or nothing newer is
+# tested, everything stays as it is.
 set -euo pipefail
 
 APP_ROOT=/opt/opengnss
@@ -16,6 +18,10 @@ FAIL_DIR=/var/lib/opengnss-update/failures
 FAIL_LIMIT=3
 CONSOLE_RELEASE_FILE=/var/lib/opengnss-update/console-release
 COPY_NEEDS_MB=300   # free memory before a second copy starts: what one takes at its peak, this script, and a margin
+TESTED_COMMIT=/usr/local/sbin/opengnss-tested-commit
+WAITING_FILE=/var/lib/opengnss-update/waiting   # made when a commit began to wait for its tests, or GitHub stopped answering
+WAIT_MINUTES=60     # after this long it alerts; the tests take about 7
+NO_TESTS='^(README\.md$|registry/README\.md$|CLAUDE\.md$|\.lavish/|\.claude/)'   # .github/workflows/tests.yml: no run for these
 NOT_READY=3         # scripts/open_pages.py: nothing failed, but a page took too long or a score visitors see is missing
 KEEP_RELEASES=3
 HC_BASE_URL=https://hc-ping.com
@@ -63,6 +69,20 @@ on_error() {
     exit "$code"
 }
 trap on_error ERR
+
+keep_waiting() {   # why. Visitors keep what they have; the next run looks again
+    [ -f "$WAITING_FILE" ] || touch "$WAITING_FILE"
+    if waited_too_long; then fail_update "waiting for over $WAIT_MINUTES minutes: $1. Visitors stay on $(basename "$live_release")"; fi
+    echo "$1; visitors stay on $(basename "$live_release")" >&2
+    exit 0
+}
+
+waited_too_long() { [ -n "$(find "$WAITING_FILE" -mmin "+$WAIT_MINUTES" 2>/dev/null)" ]; }
+
+stop_waiting() {   # after an alert, it also says that all is well again
+    if waited_too_long; then hc_ping ok ""; fi
+    rm -f "$WAITING_FILE"
+}
 
 swap_link() {   # target, link: in one step, so nothing ever finds the link missing
     ln -sfn "$1" "$2.next.$$"
@@ -229,14 +249,20 @@ fi
 sudo -n /usr/bin/systemctl start "opengnss-dashboard@$live" || echo "copy $live, which visitors are on, does not start" >&2   # in case make_room was cut short; nothing happens to one that runs
 settle "$live"   # in case the last run was cut short right after its switch
 
-cd "$REPO_DIR"
-git fetch -q origin main
-
-new_commit=$(git rev-parse origin/main)
-[ -f "$SKIP_FILE" ] && [ "$(cat "$SKIP_FILE")" = "$new_commit" ] && exit 0
-
 old_release=$(readlink -f "$CURRENT_LINK")
 live_release=$(readlink -f "$APP_ROOT/copy-$live")
+
+cd "$REPO_DIR"
+timeout 120 git fetch -q origin main || keep_waiting "GitHub does not give out main"
+new_commit=$(git rev-list --first-parent -n 20 origin/main | "$TESTED_COMMIT" "$(basename "$live_release")" "$(basename "$old_release")") \
+    || keep_waiting "no newer commit of main is known to be tested"
+untested=$(git diff --name-only "$new_commit" origin/main | grep -vE "$NO_TESTS" || true)
+if [ -n "$untested" ] && [ "$new_commit" = "$(basename "$old_release")" ]; then
+    keep_waiting "$(git rev-parse --short=8 origin/main) is not tested yet, or its tests failed"
+fi
+stop_waiting
+[ -f "$SKIP_FILE" ] && [ "$(cat "$SKIP_FILE")" = "$new_commit" ] && exit 0
+
 # Compared with what each app runs, so an update cut short between the two is finished by the next run
 since_live=$(git diff --name-only "$(basename "$live_release")" "$new_commit")
 since_current=$(git diff --name-only "$(basename "$old_release")" "$new_commit")

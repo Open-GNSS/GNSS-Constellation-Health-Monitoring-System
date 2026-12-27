@@ -4,7 +4,9 @@
 # Run by .github/workflows/server-dry-run.yml on every pull request that changes server/. "GitHub" is a local bare copy
 # of this checkout, so the test can push commits to it. The tunnel is a stand-in (tests/dry_run_tunnel.py) that carries
 # connections as cloudflared does; a visitor asks for the dashboard through it five times a second from start to end.
+# What GitHub says of each commit's tests comes from a stand-in too (tests/dry_run_github.py): passed, unless a step says otherwise.
 # It proves, in order: setup moves a running single dashboard to two copies; an update; open pages stay on the old copy;
+# a commit whose tests run, fail or never started, and GitHub not answering;
 # Home opened on the hour; what passes visitors on is killed; two updates at once; too little memory, and still too little after the one restart;
 # a new copy that lost a score; a page that fails; a version that does not start; a reboot in the middle of a switch; a
 # tunnel that does not connect; the undo, and back again. Visitors are refused only during the restart for memory, the
@@ -61,7 +63,9 @@ if [ "$2" = before ]; then
     git -C /src push -q /srv/origin.git "$COMMIT:refs/heads/main"   # works from a detached pull request checkout too
     git -C /srv/origin.git symbolic-ref HEAD refs/heads/main
     # What is under test is this folder as it stands, committed or not
-    COMMIT=$(push_commit "under test" "tar -C /src --exclude=.git --exclude=__pycache__ -c . | tar -x; sed -i 's/CPUQuota=10%%/CPUQuota=100%%/' 'server/opengnss-dashboard@.service'")   # a new copy's limit, wider here: every update would take minutes
+    COMMIT=$(push_commit "under test" "tar -C /src --exclude=.git --exclude=__pycache__ -c . | tar -x; sed -i 's|^API = .*|API = \"http://127.0.0.1:9100\"|' server/tested_commit.py; sed -i 's/CPUQuota=10%%/CPUQuota=100%%/' 'server/opengnss-dashboard@.service'")   # a new copy's limit, wider here: every update would take minutes
+
+    systemd-run -q --unit=github python3 /src/tests/dry_run_github.py
 
     step "the server as it is today: one dashboard on port 8501, the tunnel on it"
     useradd --system --create-home --home-dir /var/lib/opengnss --shell /usr/sbin/nologin opengnss
@@ -135,6 +139,34 @@ if [ "$2" = before ]; then
     check "nothing new: visitors stay" test "$(served) $(live)" = "version 1 b"
     check "a protection that was missed is put right" test "$(kill_score b)" = -500
 
+    check "nobody was refused" nobody_refused
+
+    step "a commit that is not tested"
+    waits() {   # what for, words the log must have. The run changes nothing and does not alert
+        update || fail "$1: it alerted at once"
+        grep -q "$2" /tmp/update.log || fail "$1: the log does not say '$2'"
+        check "$1: visitors stay, no second copy" test "$(served) $(live) $(running) $(readlink -f $APP/current)" = "version 1 b opengnss-dashboard@b.service $APP/releases/$one"
+    }
+    mkdir -p /tmp/checks; untested=$(version untested)
+    echo running > "/tmp/checks/$untested"; waits "its tests run" "tests have not ended"
+    touch -d "61 minutes ago" /var/lib/opengnss-update/waiting
+    if update; then fail "it waited over an hour without an alert"; fi
+    grep -q "waiting for over 60 minutes" /tmp/update.log || fail "the alert does not say so"
+    check "after an hour it alerts, and visitors still stay" test "$(served) $(live) $(running)" = "version 1 b opengnss-dashboard@b.service"
+    rm /var/lib/opengnss-update/waiting
+    echo failure > "/tmp/checks/$untested"; waits "its tests failed" "tests ended with failure"
+    echo none > "/tmp/checks/$untested"; waits "it has no tests at all" "it has no tests"
+    echo part > "/tmp/checks/$untested"; waits "one of the four checks is missing" "not tested by workers (clock)"
+    touch /tmp/github-down; waits "GitHub does not say" "GitHub did not say"; rm /tmp/github-down
+    mv /srv/origin.git /srv/away.git; waits "GitHub does not give out main" "does not give out main"; mv /srv/away.git /srv/origin.git
+    readme=$(push_commit "a readme, which starts no tests" "echo >> README.md"); echo none > "/tmp/checks/$readme"
+    waits "a readme on top of it" "is not tested yet"
+    check "none of them was built" bash -c "! ls -d $APP/releases/$untested $APP/releases/$readme 2>/dev/null | grep ."
+    rm "/tmp/checks/$untested"; update || fail "with its tests passed"
+    check "once its tests pass it goes live, though the readme after it has none" test "$(served) $(basename "$(readlink -f $APP/current)")" = "version untested $untested"
+    check "nothing waits any more" test ! -e /var/lib/opengnss-update/waiting
+    update; check "a readme alone is nothing to wait for" test ! -e /var/lib/opengnss-update/waiting
+    version 1 > /dev/null; update || fail "back to version 1"; update
     check "nobody was refused" nobody_refused
 
     step "Home is opened on the hour, but never while the updater measures the memory"
