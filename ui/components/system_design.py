@@ -253,6 +253,7 @@ PARTS = {
     "host": ("Hosting and the domain", "built",
              "Where each part runs, and the project's own name on the internet, opengnss.org, so addresses outlive any one person's account.",
              ["opengnss.org is held in the project's own Cloudflare account, which answers for every name under it",
+              "Every address uses https: a plain http link is sent on to https, with TLS 1.2 or newer",
               "dashboard.opengnss.org and console.opengnss.org: both apps on one Google Compute Engine e2-micro (always-free tier), through the Cloudflare Tunnel opengnss; the server pulls main every 5 minutes",
               "feeds.opengnss.org: a Cloudflare Worker turns the posts Substack signed into feeds; the same Worker keeps the contact inbox, privately",
               "almanac.opengnss.org: the Almanac, a third Cloudflare Worker with its D1 database and R2 snapshots (Workers Paid, $5 a month)",

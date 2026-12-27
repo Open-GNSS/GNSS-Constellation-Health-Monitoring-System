@@ -11,6 +11,7 @@ Each outside service's free limits, our use and the next paid step are in [servi
 | Registrar | Cloudflare Registrar, in the Cloudflare account **OpenGNSS** (`16a8736db713b936302230f75fad84b2`) |
 | Registered | 27 Oct 2026, for 1 year: **expires 27 Oct 2027** |
 | Name servers | `grace.ns.cloudflare.com`, `vin.ns.cloudflare.com` |
+| HTTPS | Always Use HTTPS is on for every name: plain `http` answers 301 to `https`. Minimum TLS version 1.2 (27 Dec 2026) |
 | Public owner details | Redacted by Cloudflare; the registrant organisation is the OpenGNSS project |
 
 The OpenGNSS account is the project's own, kept apart from anyone's personal Cloudflare account.
