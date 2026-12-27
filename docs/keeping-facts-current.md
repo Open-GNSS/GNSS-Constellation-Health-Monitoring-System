@@ -60,7 +60,7 @@ Measured over 25 Nov to 25 Dec 2026, from the files' own times and the archive's
 | Launch date | IGS metadata and GCAT | Space-Track catalogue; news, within hours | a new satellite waits for the weekly registry job |
 | Design life | a person's table, with its source | manufacturers' pages, news | nothing to keep current: it does not change |
 | Orbit | CelesTrak, every 2 h (largest gap 49 h); Space-Track for what it lacks | our own fit to the broadcast orbits | 134 of 149 satellites under 2 days old; COSMOS 2460's record is 94 days old |
-| Risk | our rules, over the facts above and CelesTrak's catalogue | the archive job's copy of CelesTrak | 4 of 25 runs wrote no risk because CelesTrak's catalogue did not answer |
+| Risk | our rules, over the facts above and CelesTrak's catalogue | the collector's copy of CelesTrak | 4 of 25 runs wrote no risk because CelesTrak's catalogue did not answer |
 
 ## Replay: 10 to 25 Dec 2026
 
