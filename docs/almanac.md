@@ -381,7 +381,7 @@ One list, `files/catalogue.json`, says which are current:
 the list, fetches the file its entry names, and keeps it only if the SHA-256 is the entry's (`almanac/files.py`
 `catalogue`, `fetch`).
 
-**A job sends in two steps** (`python -m almanac.files FILE_OR_FOLDER ... [--prefix coverage-]`), with the registry token:
+**A job sends in two steps** (`python -m almanac.files FILE_OR_FOLDER ... [--prefix coverage-] [--if-different]`), with the registry token:
 
 1. `PUT` each file to its address. The Worker checks that it is gzip, at most 8 MB, and that its SHA-256 is the one in the
    address. No reader sees it yet.
@@ -393,8 +393,9 @@ Each request is tried four times, with waits of about 90 seconds in all; a refus
 the job's own publishing, so one that fails takes nothing away: the job ends red and its Healthchecks.io check emails (not
 for a run of all groups, started by hand). The Almanac then keeps the files it had, or, when only the last answer was lost,
 has the new ones. `scripts/orbit_publish_due.py` sends the published `latest_gnss` again at the next orbital run when the
-Almanac lacks it; every other job sends the files it made at each run. A day's map is made by two runs; if both sends
-fail, start the job by hand that day.
+Almanac lacks it. A RINEX check that finds no new day sends the files last published on `orbit-checks`, as they are, if the
+Almanac lacks them or holds others (`--if-different`), and still ends red. Every other job sends the files it made at each
+run. A day's map is made by two runs; if both sends fail, start the job by hand that day.
 
 **What is kept:** of a dated file its newest three days, as on the branches; of any other the current one. A replaced file
 stays until the next send of its name, for a reader that still holds the list naming it. The files are derived again

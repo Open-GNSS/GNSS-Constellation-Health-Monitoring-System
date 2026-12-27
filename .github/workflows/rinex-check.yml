@@ -204,6 +204,21 @@ jobs:
           if [ -f "$RUNNER_TEMP/fit_accuracy.json" ]; then cp "$RUNNER_TEMP/fit_accuracy.json" "$SEND/"; fi
           python -m almanac.files "$SEND"
 
+      # With no new day the branch keeps its last files, and the Almanac must hold the same ones. The run stays red.
+      - name: Send the last published files to the Almanac when nothing was measured
+        if: ${{ !cancelled() && steps.gap.outcome == 'failure' && !inputs.day }}
+        env:
+          ALMANAC_TOKEN_REGISTRY: ${{ secrets.ALMANAC_TOKEN_REGISTRY }}
+        run: |
+          SEND="$RUNNER_TEMP/almanac-published"
+          mkdir "$SEND"
+          git fetch --quiet origin orbit-checks
+          for NAME in orbit_gap fitted_orbits signals_heard fit_accuracy; do
+            # One the branch lacks is not sent: git show leaves an empty file, taken away here.
+            git show "FETCH_HEAD:$NAME.json" > "$SEND/$NAME.json" || rm "$SEND/$NAME.json"
+          done
+          python -m almanac.files "$SEND" --if-different
+
       - name: Tell Healthchecks.io how rinex-check went
         if: always()
         env:
