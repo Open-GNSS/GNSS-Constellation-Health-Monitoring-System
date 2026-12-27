@@ -67,8 +67,8 @@ cloudflared tunnel login                     # pick opengnss.org
 cloudflared tunnel create opengnss           # prints the tunnel id, writes ~/.cloudflared/<id>.json
 cloudflared tunnel route dns --overwrite-dns opengnss dashboard.opengnss.org
 cloudflared tunnel route dns --overwrite-dns opengnss console.opengnss.org
-gcloud compute scp ~/.cloudflared/<id>.json server/setup.sh dashboard.env console-secrets.toml opengnss:/tmp/ --zone us-central1-a
-gcloud compute ssh opengnss --zone us-central1-a   # then:
+gcloud compute scp ~/.cloudflared/<id>.json server/setup.sh dashboard.env console-secrets.toml opengnss:/tmp/ --zone us-central1-a --tunnel-through-iap
+gcloud compute ssh opengnss --zone us-central1-a --tunnel-through-iap   # Google's own tunnel (IAP); then:
 sudo install -d /etc/cloudflared /etc/opengnss
 sudo mv /tmp/<id>.json /etc/cloudflared/ && sudo mv /tmp/dashboard.env /tmp/console-secrets.toml /etc/opengnss/
 sudo bash /tmp/setup.sh <id> <setup-commit>
