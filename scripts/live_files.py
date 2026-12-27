@@ -109,8 +109,8 @@ def main():
     args = parser.parse_args()
     failed = False
     parts = [broadcast]
-    if args.newer_orbits:
-        parts.append(lambda clock, listed: newer_orbits(clock, listed, (os.environ["SPACETRACK_USERNAME"], os.environ["SPACETRACK_PASSWORD"])))
+    if args.newer_orbits:   # first: the Worker deletes no old file within two minutes of another send (files.js LIST_HELD_MS)
+        parts.insert(0, lambda clock, listed: newer_orbits(clock, listed, (os.environ["SPACETRACK_USERNAME"], os.environ["SPACETRACK_PASSWORD"])))
     for part in parts:   # each on its own: one that fails does not stop the other
         try:
             part(lambda: datetime.now(timezone.utc), files.catalogue())

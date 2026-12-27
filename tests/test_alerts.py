@@ -128,6 +128,13 @@ def test_green_streak_returns_no_runs_when_only_non_counting_runs_exist():
     assert streak == {"since": None, "hours": 0.0, "at_least": False, "broke_on": None}
 
 
+def test_the_live_files_which_the_console_reads_a_day_of_are_in_neither_the_streak_nor_the_failed_runs():
+    runs = [run("archive.yml", "2026-10-20T08:00:00Z"), run("live-files.yml", "2026-10-20T10:00:00Z", conclusion="failure", event="workflow_dispatch")]
+
+    assert alerts.green_streak(runs, NOW)["broke_on"] is None
+    assert alerts.failed_runs(runs) == []
+
+
 def test_failed_runs_are_newest_first_and_exclude_tests_and_successes():
     runs = [
         run("archive.yml", "2026-10-20T10:00:00Z", conclusion="failure", event="schedule"),

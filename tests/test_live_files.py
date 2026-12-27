@@ -172,6 +172,18 @@ def test_records_the_weekly_history_holds_are_dropped_but_never_the_newest(alman
     assert len(kept[str(one)]) == 2 and len(kept[str(other)]) == 1
 
 
+def test_newer_orbits_is_sent_first_or_its_old_files_would_never_be_deleted(almanac, monkeypatch):
+    ran = []
+    monkeypatch.setattr(live_files, "broadcast", lambda *_: ran.append("broadcast"))
+    monkeypatch.setattr(live_files, "newer_orbits", lambda *_: ran.append("orbits"))
+    monkeypatch.setattr(sys, "argv", ["live_files.py", "--newer-orbits"])
+    monkeypatch.setenv("SPACETRACK_USERNAME", "u")
+    monkeypatch.setenv("SPACETRACK_PASSWORD", "p")
+    with pytest.raises(SystemExit):
+        live_files.main()
+    assert ran == ["orbits", "broadcast"]
+
+
 def test_one_part_that_fails_does_not_stop_the_other_and_the_run_ends_red(almanac, space_track, monkeypatch, capsys):
     def down(now, before):
         raise ValueError("odd file")

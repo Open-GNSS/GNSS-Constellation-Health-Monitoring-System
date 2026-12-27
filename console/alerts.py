@@ -6,7 +6,7 @@ import requests
 import streamlit as st
 
 from console import common, pages
-from evidence import alerts
+from evidence import alerts, jobs
 from evidence.alert_settings import (
     CHECKS,
     FLIPS_DAYS,
@@ -106,7 +106,7 @@ with body:
         + f"<p class='muted'>{escape(meter_words)}</p>"
         + f"<p>{escape(goal_words)}</p>"
         + broke
-        + "<p>Only scheduled runs count; runs started by hand, such as failure drills, do not.</p>"
+        + f"<p>Only scheduled runs count; runs started by hand, such as failure drills, do not. {jobs.NOT_COUNTED}.</p>"
     )
     st.html(console.section("Green streak", green))
 
@@ -172,7 +172,7 @@ with body:
         )
     else:
         failed_body = console.notice("No failed runs in GitHub's recent record.", "ok")
-    st.html(console.section("Failed runs on GitHub", failed_body, right=f"last {RELIABILITY_DAYS} days", flush=bool(failed)))
+    st.html(console.section("Failed runs on GitHub", failed_body, right=f"last {RELIABILITY_DAYS} days; {jobs.NOT_COUNTED}", flush=bool(failed)))
 
 with actions:
     common.refresh_action()
