@@ -1,9 +1,12 @@
 """The scores stored in the Almanac: the pages' own, stored when they change, and never read by a page."""
 import json
 import re
+import subprocess
+import sys
 from copy import deepcopy
 from datetime import timedelta
 from pathlib import Path
+from types import SimpleNamespace
 
 import pandas as pd
 import pytest
@@ -40,7 +43,7 @@ def as_stored(rows, version=satellite_score.RULE):
 
 def test_what_is_stored_is_what_the_pages_show(day):
     """Every field of every satellite and part, not only the score: the rows give summary() back whole."""
-    _, counted = day
+    snapshot, counted = day
     evidence = {entity: row for entity, (_, row) in counted.items()}
     for system, names in SYSTEMS.items():
         parts = [scores.summary(name) for name in names]
@@ -52,6 +55,7 @@ def test_what_is_stored_is_what_the_pages_show(day):
             own = {held["satellite"]: held for held in evidence.values() if held.get("part") == name}
             assert stored_scores.read_back(name, row, own) == script._plain({k: v for k, v in part.items() if k != "almanac_line"})
             assert row["parts"][name]["next_step"] == script._plain(home_data.next_step(name)) and row["parts"][name]["next_step"][1]
+            assert row["made"]["as_of"] == snapshot["as_of"]
             shown = {held["satellite"]: now for now, held in counted.values() if held.get("part") == name}
             assert shown == {sat: "no data" if read["score"] is None else f"{read['score']:.1f}"
                              for sat, read in part["readings"].items()}
@@ -214,8 +218,44 @@ def test_the_job_starts_after_every_job_that_writes_an_input():
         assert f'"{name}"' in text
     archive = (ROOT / ".github" / "workflows" / "archive.yml").read_text()
     assert 'run-name: "Archive sources: ' in archive and "!startsWith(github.event.workflow_run.display_title, 'Archive sources:')" in text
+    wait, write = re.search(r"\n  wait:\n(.+)\n  write:\n(.+)", text, re.S).groups()
+    # in the group, a push could take the place of a run that waits, and read the file from before the one that started it
+    assert "sleep 300" in wait and "concurrency:" not in wait and "sleep" not in write and "group: almanac-scores" in write
+    assert "needs: wait" in write and "!cancelled()" in write and "needs.wait.result == 'success'" in write
     assert "workflow_run.name" not in text   # where run-name is set, that is the run's title, never the workflow's name
     assert "\nconcurrency:" not in text   # on the workflow, a run that is skipped would cancel the one that waits
+
+
+@pytest.mark.parametrize("event, title, conclusion, waits, writes", [
+    ("workflow_run", "Archive sources: orbital", "success", True, True), ("workflow_run", "Coverage map", "failure", True, True),
+    ("workflow_run", "Archive sources: news", "success", False, False), ("workflow_run", "Coverage map", "cancelled", False, False),
+    ("push", None, None, False, True), ("workflow_dispatch", None, None, False, True)])
+def test_a_run_another_job_started_waits_before_it_counts_and_the_others_do_not(event, title, conclusion, waits, writes):
+    text = (ROOT / ".github" / "workflows" / "almanac-scores.yml").read_text()
+    started = SimpleNamespace(display_title=title, conclusion=conclusion)
+    names = {"github": SimpleNamespace(repository="Open-GNSS/GNSS-Constellation-Health-Monitoring-System", event_name=event,
+                                       event=SimpleNamespace(workflow_run=started)),
+             "fromJSON": json.loads, "contains": lambda held, one: one in held, "startsWith": str.startswith,
+             "endsWith": str.endswith, "cancelled": lambda: False}
+
+    def runs(job):
+        condition = re.search(rf"\n  {job}:\n.*?    if: >-\n(.+?)\n    \w", text, re.S).group(1)
+        said = re.sub(r"!(?!=)", " not ", " ".join(condition.split()).replace("&&", "and").replace("||", "or"))
+        return eval(said, names)
+    assert runs("wait") is waits
+    names["needs"] = SimpleNamespace(wait=SimpleNamespace(result="success" if waits else "skipped"))
+    assert runs("write") is writes
+
+
+def test_a_release_that_changes_the_code_of_a_score_starts_the_job():
+    """Every folder of ours that the count runs. registry/ starts it through the status job, which writes it to the Almanac first."""
+    paths = re.search(r"paths: \[(.+)\]", (ROOT / ".github" / "workflows" / "almanac-scores.yml").read_text()).group(1)
+    ran = set(subprocess.run([sys.executable, "-c", "import sys, pathlib, scripts.almanac_scores\n"
+                              "for name in list(sys.modules): print(name.split('.')[0])"],
+                             cwd=ROOT, capture_output=True, text=True, check=True).stdout.split())
+    ran = {folder for folder in ran if (ROOT / folder).is_dir()}
+    assert {"ui", "config", "almanac"} < ran
+    assert not {folder for folder in ran - {"scripts"} if f'"{folder}/*' not in paths}
 
 
 def test_a_fitted_orbit_is_an_input_from_the_hour_it_stands_in(day, monkeypatch):

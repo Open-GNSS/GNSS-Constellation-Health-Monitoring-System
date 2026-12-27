@@ -38,7 +38,8 @@ def count(system, snapshot, at, code):
     whole = system_summary.whole(system, parts)
     inputs = {part["name"]: stored_scores.made_from(part["name"], snapshot, data.orbit_gap()) for part in parts}
     held = {row["svn"] for row in snapshot["satellites"]}
-    made = {"at": at, "code": code, "snapshot": snapshot["version"]}
+    made = {"at": at, "code": code, "snapshot": snapshot["version"],
+            "as_of": snapshot.get("as_of")}   # how old the status is that this was made from (ui/almanac_status.py _age_line)
     out = {}
     for part in parts:
         name, sats = part["name"], {sat["name"]: sat for sat in part["sats"]}

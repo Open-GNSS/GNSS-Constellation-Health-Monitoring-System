@@ -43,7 +43,7 @@ def read_inputs():
             time.sleep(wait)
             last_good.ask_again()
             almanac_snapshot.read(force=True)
-        data.refresh()
+        data.refresh(clicked=wait > 0)   # as a click does: after a failed look the orbits would wait a minute
         missing = {words for names in systems.SYSTEMS.values() for name in names for words in scores.missing(name)}
         if not missing:
             return

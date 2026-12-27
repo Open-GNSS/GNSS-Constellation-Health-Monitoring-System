@@ -130,3 +130,13 @@ def test_the_home_job_leaves_out_only_the_constellation_without_its_file(monkeyp
     before = set(home_snapshot.snapshot(now)["parts"])
     monkeypatch.setitem(scores.INPUTS, next(iter(scores.OWN_INPUTS)), lambda name: name != "NavIC")
     assert "NavIC" in before and set(home_snapshot.snapshot(now)["parts"]) == before - {"NavIC"}
+
+
+def test_a_try_again_asks_for_the_orbits_again(real_day, monkeypatch):
+    """27 Dec 2026, 10:16 UTC: one failed read of the orbits, and no score was stored. The two tries after it, 20 and 60
+    seconds later, asked nobody: after a failed look the orbits wait a minute (data/celestrak.py LOOK_AGAIN)."""
+    real_day.refused, waits = {"orbits"}, []
+    monkeypatch.setattr(home_snapshot.time, "sleep", lambda seconds: (waits.append(seconds), real_day.refused.clear()))
+    with real_day.at():
+        home_snapshot.read_inputs()   # it does not stop the job
+    assert waits == [20] and real_day.asked["orbits"] == 2
