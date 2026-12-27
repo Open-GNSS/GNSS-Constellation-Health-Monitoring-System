@@ -3,7 +3,9 @@ import csv
 import hashlib
 import json
 import re
+import shutil
 import sqlite3
+from datetime import datetime, timezone
 from urllib.parse import parse_qs, urlsplit
 
 import pytest
@@ -99,6 +101,10 @@ def run(folder, database, **kwargs):
     return export.export_archive(folder, session=Session(database), sleep=lambda _: None, **kwargs)
 
 
+def files(folder):
+    return {str(p.relative_to(folder)): p.read_bytes() for p in sorted(folder.rglob("*")) if p.is_file()}
+
+
 def read_csv(folder, table):
     with (folder / f"{table}.csv").open(newline="", encoding="utf-8") as handle:
         return list(csv.reader(handle))
@@ -117,7 +123,7 @@ def test_exports_all_tables_with_exact_columns_nulls_text_and_matching_restore_h
     folder = tmp_path / "almanac"
     assert json.loads((folder / "export.json").read_text()) == manifest
     assert re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ", manifest["exported_at"])
-    assert set(p.name for p in folder.iterdir()) == {"export.json", *(f"{t}.csv" for t in export.TABLES)}
+    assert set(p.name for p in folder.iterdir()) == {"export.json", "parts", "parts.json", *(f"{t}.csv" for t in export.TABLES)}
     for table in export.TABLES:
         columns = [row[1] for row in database.execute(f'PRAGMA table_info("{table}")')]
         rows = [list(row) for row in database.execute(f'SELECT * FROM "{table}" ORDER BY rowid')]
@@ -146,6 +152,13 @@ def test_export_table_order_matches_worker_policy():
     assert re.findall(r'"(\w+)"', roles) == list(export.TABLES)
 
 
+def test_every_table_the_migrations_make_is_exported():
+    """A migration that adds a table must add it to TABLES (and to the Worker's list), or no night would save it."""
+    with export._database(":memory:") as db:
+        made = {name for name, in db.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
+    assert made - {"prn_check"} == set(export.TABLES)   # prn_check stores no rows
+
+
 @pytest.mark.parametrize("table,change,check", [
     ("launch", lambda rows: rows.pop(), "CSV row count"),
     ("source", lambda rows: rows[1].__setitem__(2, "a changed source name"), "CSV sha256"),
@@ -155,7 +168,7 @@ def test_export_table_order_matches_worker_policy():
 ])
 def test_bad_csv_names_the_table_and_check_and_replaces_nothing(tmp_path, database, monkeypatch, table, change, check):
     run(tmp_path, database)
-    previous = {p.name: p.read_bytes() for p in (tmp_path / "almanac").iterdir()}
+    previous = files(tmp_path / "almanac")
     real_check = export.restore_and_check
 
     def damage_then_check(folder, expected):
@@ -165,7 +178,7 @@ def test_bad_csv_names_the_table_and_check_and_replaces_nothing(tmp_path, databa
     monkeypatch.setattr(export, "restore_and_check", damage_then_check)
     with pytest.raises(export.ExportError, match=f"{table}: .*{check}"):
         run(tmp_path, database)
-    assert {p.name: p.read_bytes() for p in (tmp_path / "almanac").iterdir()} == previous
+    assert files(tmp_path / "almanac") == previous
     assert sorted(p.name for p in tmp_path.iterdir()) == ["almanac"]
 
 
@@ -186,7 +199,8 @@ def test_files_are_renamed_only_after_every_check_passes(tmp_path, database, mon
     monkeypatch.setattr(export, "restore_and_check", check)
     monkeypatch.setattr(export.os, "replace", replace)
     run(tmp_path, database)
-    assert replaced == [*(f"{table}.csv" for table in export.TABLES), "export.json"]
+    assert re.fullmatch(r"0001-\d{4}-\d\d-\d\d", replaced[0])
+    assert replaced[1:] == [*(f"{table}.csv" for table in export.TABLES), "export.json", "parts.json"]
 
 
 @pytest.mark.parametrize("status", [301, 302, 400, 401, 403, 404, 408, 429])
@@ -316,10 +330,10 @@ def test_a_write_landing_mid_export_is_left_out_of_every_table_and_the_restore_p
 
 def test_a_smaller_or_older_copy_never_replaces_the_kept_one(tmp_path, database):
     run(tmp_path, database)
-    kept = {path.name: path.read_bytes() for path in (tmp_path / "almanac").iterdir()}
+    kept = files(tmp_path / "almanac")
     with pytest.raises(export.ExportError, match="earlier than the kept copy"):
         export.export_archive(tmp_path, session=Session(database, latest=1), sleep=lambda _: None)   # a lost pointer
-    assert {path.name: path.read_bytes() for path in (tmp_path / "almanac").iterdir()} == kept
+    assert files(tmp_path / "almanac") == kept
 
 
 def test_the_cutoff_read_is_retried_like_a_page(tmp_path, database, monkeypatch):
@@ -375,7 +389,277 @@ def test_a_copy_with_fewer_rows_never_replaces_the_kept_one(tmp_path, database):
     held = json.loads(kept_file.read_text())
     held["tables"]["decision"]["rows"] += 1   # the kept copy holds a decision the server no longer gives
     kept_file.write_text(json.dumps(held))
-    kept = {path.name: path.read_bytes() for path in (tmp_path / "almanac").iterdir()}
+    kept = files(tmp_path / "almanac")
     with pytest.raises(export.ExportError, match="decision: .* fewer than the kept copy"):
         run(tmp_path, database)
-    assert {path.name: path.read_bytes() for path in (tmp_path / "almanac").iterdir()} == kept
+    assert files(tmp_path / "almanac") == kept
+
+
+# ------------------------------------------------------------------ One part a night
+
+def night(folder, database, day, **kwargs):
+    return run(folder, database, now=lambda: datetime(2027, 1, day, 4, 35, tzinfo=timezone.utc), **kwargs)
+
+
+def add_run(database, *more):
+    """One more run with one more assertion, as an engine writes them; then any other statements."""
+    number = database.execute("SELECT max(id) + 1 FROM run").fetchone()[0]
+    database.execute("INSERT INTO run SELECT ?, 'status', 'almanac-status', 'abc', started_at, finished_at, 'ok', ?, "
+                     "request_sha256, 1, recorded_at FROM run WHERE id = 1", (number, f"test:{number}"))
+    database.execute("INSERT INTO assertion (run_id, ref, entity_id, kind, value, valid_from, observed_at, basis, source_id, "
+                     "evidence, written_by, recorded_at) SELECT ?, 'a', entity_id, kind, value, valid_from, observed_at, "
+                     "basis, source_id, evidence, written_by, recorded_at FROM assertion WHERE id = 1", (number,))
+    for statement in more:
+        database.execute(statement, (number,))
+
+
+def names(tmp_path):
+    return sorted(p.name for p in (tmp_path / "almanac/parts").iterdir())
+
+
+def test_each_night_adds_one_part_with_only_the_new_rows_and_never_touches_an_older_one(tmp_path, database):
+    night(tmp_path, database, 1)
+    first = files(tmp_path / "almanac/parts")
+    add_run(database)
+    manifest = night(tmp_path, database, 2)
+    assert names(tmp_path) == ["0001-2027-01-01", "0002-2027-01-02"]
+    second = tmp_path / "almanac/parts/0002-2027-01-02"
+    assert sorted(p.name for p in second.iterdir()) == ["assertion.csv", "part.json", "run.csv"]
+    assert [row[0] for row in read_csv(second, "run")] == ["id", "5"]
+    part = json.loads((second / "part.json").read_text())
+    assert part["until_run"] == 5 and part["tables"]["assertion"]["after"] == 1 and part["tables"]["assertion"]["rows"] == 1
+    assert {name: data for name, data in files(tmp_path / "almanac/parts").items() if name.startswith("0001")} == first
+    assert manifest["part"] == "0002-2027-01-02"
+    assert json.loads((tmp_path / "almanac/parts.json").read_text()) == manifest
+
+
+def test_the_joined_parts_are_the_same_bytes_as_one_full_copy(tmp_path, database):
+    night(tmp_path / "parts", database, 1)
+    add_run(database)
+    night(tmp_path / "parts", database, 2)
+    night(tmp_path / "whole", database, 2)
+    export.join_archive(tmp_path / "parts", tmp_path / "joined")
+    whole = {name: data for name, data in files(tmp_path / "whole/almanac").items() if name.endswith(".csv") and "/" not in name}
+    assert files(tmp_path / "joined") == whole
+
+
+def test_a_night_with_no_new_rows_keeps_a_part_that_says_so(tmp_path, database):
+    night(tmp_path, database, 1)
+    night(tmp_path, database, 2)
+    assert names(tmp_path) == ["0001-2027-01-01", "0002-2027-01-02"]
+    quiet = tmp_path / "almanac/parts/0002-2027-01-02"
+    assert [p.name for p in quiet.iterdir()] == ["part.json"]
+    assert json.loads((quiet / "part.json").read_text())["tables"] == {}
+    add_run(database)
+    assert night(tmp_path, database, 3)["tables"]["assertion"]["rows"] == 2
+
+
+def test_two_nights_in_one_day_are_two_parts(tmp_path, database):
+    night(tmp_path, database, 1)
+    add_run(database)
+    night(tmp_path, database, 1)
+    add_run(database)
+    assert night(tmp_path, database, 1)["tables"]["run"]["rows"] == 6
+    assert names(tmp_path) == ["0001-2027-01-01", "0002-2027-01-01", "0003-2027-01-01"]
+
+
+def test_a_failed_night_leaves_nothing_and_the_next_part_holds_both_nights(tmp_path, database, monkeypatch):
+    night(tmp_path, database, 1)
+    kept = files(tmp_path)
+    add_run(database)
+    with monkeypatch.context() as broken:
+        def fail(*args):
+            raise export.ExportError("decision: restored sha256 check failed")
+        broken.setattr(export, "restore_and_check", fail)
+        with pytest.raises(export.ExportError):
+            night(tmp_path, database, 2)
+    assert files(tmp_path) == kept
+    add_run(database)
+    night(tmp_path, database, 3)
+    assert names(tmp_path) == ["0001-2027-01-01", "0002-2027-01-03"]
+    assert [row[0] for row in read_csv(tmp_path / "almanac/parts/0002-2027-01-03", "run")] == ["id", "5", "6"]
+
+
+def test_a_retraction_of_an_older_row_is_a_new_row_and_the_older_part_stays(tmp_path, database):
+    add_run(database)
+    night(tmp_path, database, 1)
+    first = files(tmp_path / "almanac/parts")
+    add_run(database, "INSERT INTO retraction VALUES (2, 2, 'read wrongly', 'github:tester', NULL, ?, '2026-12-28T00:00:00Z')")
+    night(tmp_path, database, 2)
+    assert read_csv(tmp_path / "almanac/parts/0002-2027-01-02", "retraction")[1][:3] == ["2", "2", "read wrongly"]
+    assert {name: data for name, data in files(tmp_path / "almanac/parts").items() if name.startswith("0001")} == first
+    export.join_archive(tmp_path, tmp_path / "joined")
+    assert len(read_csv(tmp_path / "joined", "retraction")) == 3
+
+
+@pytest.fixture
+def three_parts(tmp_path, database):
+    for day in (1, 2, 3):
+        night(tmp_path, database, day)
+        add_run(database)
+    return tmp_path / "almanac/parts"
+
+
+def refuses(tmp_path, database, message):
+    """Tonight's export and a join by hand both name the fault, and nothing in the archive changes."""
+    kept = files(tmp_path)
+    with pytest.raises(export.ExportError, match=message):
+        night(tmp_path, database, 4)
+    with pytest.raises(export.ExportError, match=message):
+        export.join_archive(tmp_path, tmp_path / "joined")
+    assert files(tmp_path) == kept   # and no half-joined folder that could be taken for the whole record
+
+
+@pytest.mark.parametrize("gone,message", [
+    ("0001-2027-01-01", "expected part 0001, found 0002-2027-01-02"),
+    ("0002-2027-01-02", "expected part 0002, found 0003-2027-01-03"),
+    ("0003-2027-01-03", "part 0003-2027-01-03 is missing"),   # the newest: only parts.json knows it
+])
+def test_a_missing_part_is_named(tmp_path, database, three_parts, gone, message):
+    shutil.rmtree(three_parts / gone)
+    refuses(tmp_path, database, message)
+
+
+@pytest.mark.parametrize("copy,message", [
+    ("0002-2027-01-03", "expected part 0003, found 0002-2027-01-03"),   # the same number twice
+    ("0004-2027-01-04", "part 0004-2027-01-04 comes after the last verified one"),   # the same rows under the next number
+])
+def test_a_part_written_twice_is_named(tmp_path, database, three_parts, copy, message):
+    shutil.copytree(three_parts / "0002-2027-01-02", three_parts / copy)
+    refuses(tmp_path, database, message)
+
+
+def test_a_part_written_twice_is_named_from_the_parts_alone(tmp_path, database, three_parts):
+    shutil.copytree(three_parts / "0002-2027-01-02", three_parts / "0004-2027-01-04")
+    (tmp_path / "almanac/parts.json").unlink()
+    refuses(tmp_path, database, "part 0004-2027-01-04: .* starts after row")
+
+
+def test_a_copy_of_a_part_with_no_new_rows_is_named(tmp_path, database, three_parts):
+    for day in (4, 5):   # the second has nothing new, so its copy changes no count and no hash
+        night(tmp_path, database, day)
+    shutil.copytree(three_parts / "0005-2027-01-05", three_parts / "0006-2027-01-06")
+    refuses(tmp_path, database, "part 0006-2027-01-06 comes after the last verified one, 0005-2027-01-05")
+
+
+@pytest.mark.parametrize("change,message", [
+    (lambda rows: rows[1].__setitem__(5, "retired"), "part 0002-2027-01-02: assertion .* not the rows written"),
+    (lambda rows: rows.pop(), "part 0002-2027-01-02: assertion .* not the rows written"),
+    (lambda rows: rows[0].pop(), "part 0002-2027-01-02: assertion: CSV"),
+])
+def test_a_part_changed_afterwards_is_named(tmp_path, database, three_parts, change, message):
+    change_csv(three_parts / "0002-2027-01-02", "assertion", change)
+    refuses(tmp_path, database, message)
+
+
+def test_a_part_that_lost_a_file_or_gained_one_is_named(tmp_path, database, three_parts):
+    moved = (three_parts / "0002-2027-01-02/run.csv").rename(three_parts / "0003-2027-01-03/source.csv")
+    refuses(tmp_path, database, "part 0002-2027-01-02: its files are not the ones")
+    moved.rename(three_parts / "0002-2027-01-02/run.csv")
+    (three_parts / "0003-2027-01-03/source.csv").write_text("id\n")
+    refuses(tmp_path, database, "part 0003-2027-01-03: its files are not the ones")
+
+
+def test_a_changed_part_with_a_matching_hash_still_differs_from_the_live_record(tmp_path, database, three_parts):
+    folder = three_parts / "0002-2027-01-02"
+    change_csv(folder, "assertion", lambda rows: rows[1].__setitem__(5, "retired"))
+    part = json.loads((folder / "part.json").read_text())
+    digest = hashlib.sha256()
+    columns = export._columns(database, "assertion")
+    for cells in read_csv(folder, "assertion")[1:]:
+        export._hash_row(digest, export._values([None if c == "\\N" else c for c in cells], columns))
+    part["tables"]["assertion"]["sha256"] = digest.hexdigest()
+    (folder / "part.json").write_text(json.dumps(part))
+    refuses(tmp_path, database, "assertion: the joined parts")
+
+
+def test_a_shortened_newest_part_with_matching_counts_is_named_not_filled_up_again(tmp_path, database, three_parts):
+    folder = three_parts / "0003-2027-01-03"
+    part = json.loads((folder / "part.json").read_text())
+    del part["tables"]["run"]   # every row of the table gone, and part.json made to agree
+    (folder / "run.csv").unlink()
+    (folder / "part.json").write_text(json.dumps(part))
+    refuses(tmp_path, database, r"run: .*parts.* \(?5 rows")
+
+
+def test_a_column_added_later_reads_as_its_default_in_older_parts(tmp_path, database, monkeypatch):
+    night(tmp_path, database, 1)
+    folder = tmp_path / "migrations"
+    shutil.copytree(export.MIGRATIONS, folder)
+    change = "ALTER TABLE block ADD COLUMN bus TEXT; ALTER TABLE block ADD COLUMN life REAL NOT NULL DEFAULT 12;" \
+             "ALTER TABLE block ADD COLUMN clocks INTEGER DEFAULT 3.0;"   # SQLite stores the integer 3
+    (folder / "9999_later.sql").write_text(change)
+    monkeypatch.setattr(export, "MIGRATIONS", folder)
+    database.executescript(change)
+    add_run(database, "INSERT INTO block VALUES ('GPS-III', 'G', ?, 'A2100', 15, 4)")
+    night(tmp_path, database, 2)
+    assert read_csv(tmp_path / "almanac/parts/0001-2027-01-01", "block")[0] == ["id", "constellation", "run_id"]
+    assert read_csv(tmp_path / "almanac", "block")[1:] == [["GPS-IIF", "G", "2", "\\N", "12.0", "3"],
+                                                           ["GPS-III", "G", "5", "A2100", "15", "4"]]
+
+
+def test_the_single_copy_is_written_on_ten_good_nights_then_stays_as_it_is(tmp_path, database):
+    folder = tmp_path / "almanac"
+    for day in range(1, 11):
+        night(tmp_path, database, day)
+        night(tmp_path, database, day)   # a second run the same day is not another night
+        add_run(database)
+    assert len(names(tmp_path)) == 20
+    tenth = {name: data for name, data in files(folder).items() if "/" not in name and name != "parts.json"}
+    manifest = night(tmp_path, database, 11)
+    assert {name: data for name, data in files(folder).items() if "/" not in name and name != "parts.json"} == tenth
+    assert manifest["tables"]["run"]["rows"] == json.loads(tenth["export.json"])["tables"]["run"]["rows"] + 1
+    assert json.loads((folder / "parts.json").read_text()) == manifest
+
+
+def test_a_single_copy_near_githubs_limit_stops_while_the_parts_go_on(tmp_path, database, monkeypatch, capsys):
+    night(tmp_path, database, 1)
+    kept = (tmp_path / "almanac/assertion.csv").read_bytes()
+    monkeypatch.setattr(export.settings, "EXPORT_MAX_FILE_BYTES", (tmp_path / "almanac/kind.csv").stat().st_size - 1)
+    add_run(database)
+    night(tmp_path, database, 2)
+    assert (tmp_path / "almanac/assertion.csv").read_bytes() == kept
+    assert names(tmp_path)[-1] == "0002-2027-01-02"
+    assert re.search(r"single copy not written: \w+\.csv is .* near GitHub's limit", capsys.readouterr().out)
+
+
+def test_a_night_too_large_for_one_file_becomes_several_parts(tmp_path, database, monkeypatch):
+    monkeypatch.setattr(export.settings, "EXPORT_MAX_FILE_BYTES", 1200)
+    for _ in range(12):
+        add_run(database)
+    manifest = night(tmp_path, database, 1)
+    assert names(tmp_path) == ["0001-2027-01-01", "0002-2027-01-01", "0003-2027-01-01"]
+    assert manifest["part"] == "0003-2027-01-01" and manifest["tables"]["run"]["rows"] == 16
+    assert not (tmp_path / "almanac/run.csv").exists()   # the single copy would be past the limit
+    export.join_archive(tmp_path, tmp_path / "joined")
+    assert len(read_csv(tmp_path / "joined", "run")) == 17
+
+
+def test_the_first_part_never_replaces_a_larger_copy_kept_before_parts_existed(tmp_path, database):
+    night(tmp_path, database, 1)
+    shutil.rmtree(tmp_path / "almanac/parts")
+    (tmp_path / "almanac/parts.json").unlink()
+    held = json.loads((tmp_path / "almanac/export.json").read_text())
+    held["tables"]["decision"]["rows"] += 1
+    (tmp_path / "almanac/export.json").write_text(json.dumps(held))
+    kept = files(tmp_path)
+    with pytest.raises(export.ExportError, match="decision: .* fewer than the kept copy"):
+        night(tmp_path, database, 2)
+    assert files(tmp_path) == kept
+
+
+def test_a_join_never_writes_into_a_folder_that_exists(tmp_path, database):
+    night(tmp_path, database, 1)
+    with pytest.raises(FileExistsError):
+        export.join_archive(tmp_path, tmp_path / "almanac")
+
+
+def test_the_parts_alone_are_enough_to_restore(tmp_path, database, monkeypatch, capsys):
+    night(tmp_path, database, 1)
+    (tmp_path / "copy/almanac").mkdir(parents=True)
+    shutil.copytree(tmp_path / "almanac/parts", tmp_path / "copy/almanac/parts")
+    monkeypatch.setattr(export.sys, "argv", ["almanac_export.py", "--archive", str(tmp_path / "copy"),
+                                              "--join", str(tmp_path / "joined")])
+    export.main()
+    assert "Joined 1 part" in capsys.readouterr().out
+    assert read_csv(tmp_path / "joined", "run") == read_csv(tmp_path / "almanac", "run")

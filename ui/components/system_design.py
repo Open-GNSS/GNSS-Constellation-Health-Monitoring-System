@@ -10,6 +10,7 @@ from datetime import date, datetime
 from pathlib import Path
 import re
 
+from almanac.settings import EXPORT_SINGLE_COPY_NIGHTS
 from evidence import jobs, source_overview, sources
 from evidence.console_settings import (ALMANAC_EXPORT_WORKFLOW, ARCHIVE_WORKFLOW, COVERAGE_MAP_WORKFLOW, ORBIT_AGES_WORKFLOW,
                                        REGISTRY_UPDATE_WORKFLOW, RINEX_CHECK_WORKFLOW, UERE_MAP_WORKFLOW, UPDATE_TLE_WORKFLOW)
@@ -145,7 +146,8 @@ PARTS = {
     "arc": ("Archive", "built",
             "The memory: every copy ever fetched, dated and never overwritten, so any claim can be traced back to exactly what a source said, and when.",
             ["A separate private repository", "Each copy is named by its fingerprint (a SHA-256 hash), so an unchanged page is never stored twice",
-             "versions.csv lists every change; runs/ holds the run logs this console reads"],
+             "versions.csv lists every change; runs/ holds the run logs this console reads",
+             f"almanac/parts/ holds the Almanac's backup, one part a night, each written once. A whole copy of every table is kept beside the parts for their first {EXPORT_SINGLE_COPY_NIGHTS} nights, fewer if a file nears GitHub's 100 MB limit"],
             ["It grows for ever; moving it to object storage is parked (issue 45) until its size matters"],
             "the …-archive repository · evidence/archive.py"),
     "regjob": ("Registry job", "built",
@@ -202,10 +204,9 @@ PARTS = {
              "The database refuses UPDATE and DELETE; a wrong row is withdrawn by a retraction row with a reason and a name",
              "After each write an immutable, hashed snapshot with each decision's winning evidence goes to R2; the dashboard reads only that and keeps the last good copy",
              "Reads are open",
-             f"Backed up {_schedule_word(ALMANAC_EXPORT_WORKFLOW, '')} UTC: every table goes to the private archive, and is kept only if it restores with the same rows. D1 can also go back to any minute of the last 30 days"],
+             f"Backed up {_schedule_word(ALMANAC_EXPORT_WORKFLOW, '')} UTC: each night adds one part to the private archive with only the new rows. It is kept only if all parts, joined, hold the same rows as the live record and restore into SQLite. D1 can also go back to any minute of the last 30 days"],
             ["The dashboard counts satellites from the status decisions; a satellite with no decision has no data",
-             "Down: status and risk writes wait in their outbox for the next run, and the dashboard keeps its last good snapshot. The clock Worker starts a silent status engine again once",
-             "Each backup holds every table whole. Planned, before 6 January 2027: one part a night, with only the new rows"],
+             "Down: status and risk writes wait in their outbox for the next run, and the dashboard keeps its last good snapshot. The clock Worker starts a silent status engine again once"],
             "cloudflare/almanac/ · almanac/ · scripts/almanac_export.py · docs/almanac.md"),
     "ext": ("Claim extraction", "planned",
             "Reading each new article and pulling out the statements it makes about a satellite, for example 'satellite X has been retired'.",
@@ -279,7 +280,7 @@ PARTS = {
     "plan": ("Backend made ready for the AI layer", "planned",
              "Making the server, the Almanac and releases ready for more work.",
              ["Each problem is measured before a fix is chosen, and the gain after it"],
-             ["Being built since 27 Dec 2026: a lighter dashboard server, releases that go back by themselves, and the Almanac's backup in nightly parts. Each joins its own box when it is live"], "pull requests to come"),
+             ["Being built since 27 Dec 2026: a lighter dashboard server, and releases that go back by themselves. Each joins its own box when it is live"], "pull requests to come"),
 }
 
 # Following one item: (what happens, the parts it lights, the arrows it lights).

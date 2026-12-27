@@ -17,6 +17,9 @@ ATTEMPTS = 6
 BACKOFF_SECONDS = (10, 30, 90, 270, 300)
 RETRY_AFTER_CAP_SECONDS = 600   # the longest one wait in a run; a longer Retry-After leaves the batch for the next run
 TIMEOUT_SECONDS = (10, 60)
+# The nightly export (scripts/almanac_export.py)
+EXPORT_SINGLE_COPY_NIGHTS = 10   # the full copy is written beside the parts on this many verified nights, then left as it is
+EXPORT_MAX_FILE_BYTES = 95_000_000   # GitHub refuses a file over 100 MB
 GSC_TIMEOUT_SECONDS = (10, 60)
 # What each answer of POST /v1/write means is one table, shared with the Worker (cloudflare/almanac/answers.json).
 # The client retries the answers it marks "retry", and any other 5xx (Cloudflare's edge answers 502 or 504 itself).
