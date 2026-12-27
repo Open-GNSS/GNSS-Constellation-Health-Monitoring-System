@@ -41,7 +41,7 @@ version() { push_commit "version $1" "sed -i 's/page_title=\"[^\"]*\"/page_title
 served() { "$APP/current/.venv/bin/python" /src/tests/dry_run_visitor.py title; }   # the version a new visitor gets
 update() { systemctl reset-failed opengnss-update 2>/dev/null; systemctl start opengnss-update > /tmp/update.log 2>&1; local ok=$?; journalctl -u opengnss-update -n 30 --no-pager >> /tmp/update.log; return $ok; }
 live() { readlink "$APP/live.sock" | sed 's|.*dashboard-\(.\)/.*|\1|'; }
-running() { systemctl list-units --state=active --plain --no-legend 'opengnss-dashboard*' | awk '{print $1}' | sort | xargs; }
+running() { systemctl list-units --state=active,reloading --plain --no-legend 'opengnss-dashboard*' | awk '{print $1}' | sort | xargs; }
 visitor() { systemd-run -q --collect --unit=visitor "$(readlink -f "$APP/current/.venv/bin/python" || echo python3)" /src/tests/dry_run_visitor.py watch; }
 kill_score() { cat "/proc/$(systemctl show -P MainPID "opengnss-dashboard@$1")/oom_score_adj"; }   # higher goes first
 limit() { systemctl show -P CPUQuotaPerSecUSec "opengnss-dashboard@$1"; }   # processor time a copy may use in a second
