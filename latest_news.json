@@ -1,6 +1,22 @@
 {
- "generated_at": "2026-12-27T06:51:27Z",
+ "generated_at": "2026-12-27T09:52:17Z",
  "items": [
+  {
+   "address": "https://news.google.com/rss/articles/CBMizwFBVV95cUxNNkRNdHJmUlJqcjYwZ2o4NVdHbXVWVWdfTVAzb19kb0lPMGxVU0ZDVEp3RjBXaHNKcWJUcFdCRzNEZ0FSaW04WTI1U3lCcXBPeURCMjYyY0E0c2E3aVZBaVlMTC1KeDAtOXYwcmF5RG1INThwTV8zMGdhb0tMandMMXJLZ1RiSGQzTUkwR1BZN010YnFTb2VJNHpuUmtSS1hBYUZnRm9IbFVyQllRdU5jWjNsMWdSTnV6N2R2dDZCQzdtaFhTaGZFVE1sdXFkeVE?oc=5",
+   "category": "other",
+   "constellations": [
+    "BeiDou-3"
+   ],
+   "fetched_at": "2026-12-27T09:52:17Z",
+   "grade": "",
+   "grade_standing": "not graded",
+   "outlet": "联合早报",
+   "published_at": "2026-12-27T07:08:25Z",
+   "source_id": "zaobao.com.sg",
+   "summary": "",
+   "title": "All 47 reference stations in Taiwan supporting mainland China’s BeiDou satellite system dismantled: National Security Bureau",
+   "via": "https://news.google.com/rss/search?q=BeiDou+satellite&hl=en-IN&gl=IN&ceid=IN:en"
+  },
   {
    "address": "https://news.google.com/rss/articles/CBMiggFBVV95cUxPTTdsSVQ0RmFUQ1dHb1hoSE1qdDZhWnpfWnF4WkYxLXNBb3hVNEpJVXNFT1JRZXBzUDVIbzRraHpMa29lb2ZsdzNObkJlNVZFdWVWWDNLU29aUThuTVc0ejV3QW1hcUstMy1VX2hyU0hMUGZiak93bGlpQ3VYeW45TDd3?oc=5",
    "category": "signal and service",
@@ -11064,6 +11080,15 @@
    "name": "XenoSpectrum",
    "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
    "reason": "General news outlet"
+  },
+  "zaobao.com.sg": {
+   "grade": "",
+   "grade_standing": "not graded",
+   "graded_by": "",
+   "kind": "",
+   "name": "zaobao.com.sg",
+   "note": "",
+   "reason": ""
   }
  }
 }
