@@ -3,7 +3,7 @@
     python scripts/orbit_publish_due.py --archive FOLDER >> "$GITHUB_OUTPUT"
 
 Prints orbits_changed=true|false: the archive's newest GNSS copy differs from the one published as latest_gnss.json
-(its element sets are compared, not the time it was fetched). send_due=true|false: that, or it differs from the
+(its element sets are compared, not the time it was fetched). send_due=true|false: that, or the published copy is not the
 Almanac's, so a send that failed is made again at the next run, with the file already published. home_due=true|false:
 the copy on orbit-data differs, or Home's counts (home_snapshot.json) are older than HOME_COUNT_EVERY. Anything unreadable on the published side says true.
 """
@@ -38,11 +38,11 @@ def published(name, get=requests.get):
         return None
 
 
-def in_almanac(newest):
-    """Whether the Almanac's current latest_gnss holds the element sets with this fingerprint."""
+def in_almanac(copy):
+    """Whether the Almanac's current latest_gnss is this published copy, with the satellites outside the group too."""
     try:
         entry = files.catalogue(timeout=settings.TIMEOUT_SECONDS)["latest_gnss", None]
-        return fingerprint(files.fetch(entry, timeout=settings.TIMEOUT_SECONDS)["rows"]) == newest
+        return files.fetch(entry, timeout=settings.TIMEOUT_SECONDS) == copy
     except (files.FilesError, KeyError):
         return False
 
@@ -61,7 +61,7 @@ def due(archive, now, get=requests.get, held=in_almanac):
         old = now - made >= HOME_COUNT_EVERY
     except (TypeError, KeyError, ValueError, AttributeError):
         old = True
-    return changed, changed or not held(newest), changed or old
+    return changed, changed or not held(copy), changed or old
 
 
 def main():

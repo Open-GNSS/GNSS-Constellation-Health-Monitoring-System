@@ -18,6 +18,7 @@ const MAX_LIST_BYTES = 100_000;
 const MAX_FILES = 100;
 const DAYS_KEPT = 3;   // of each name: the newest day and the two before it, as the GitHub branches keep
 const UNNAMED_KEPT_MS = 3_600_000;   // a file stored and not yet named may belong to a run that is about to name it
+const LIST_HELD_MS = 120_000;   // a reader may use a list for 60 seconds after it changed, then fetch a file it names
 const DAY_MS = 86_400_000;
 
 const json = (status, body, headers = {}) =>
@@ -40,8 +41,9 @@ export async function handleFiles(request, env, path, role) {
 
 async function catalogueNow(bucket) {
   const object = await storage(bucket.get(CATALOGUE));
-  if (!object) return { files: [], etag: null };
-  return { files: (await storage(object.json())).files, etag: object.etag };
+  if (!object) return { files: [], etag: null, changed: 0 };
+  const { files, updated_at } = await storage(object.json());
+  return { files, etag: object.etag, changed: Date.parse(updated_at) };
 }
 
 async function readCatalogue(request, env) {
@@ -127,7 +129,7 @@ async function makeCurrent(request, env) {
   if (missing.length) return refused(...missing.map((entry) => `${entry.key} is not stored: send the file first`));
 
   for (let attempt = 0; attempt < 5; attempt += 1) {
-    const { files, etag } = await catalogueNow(env.SNAPSHOTS);
+    const { files, etag, changed } = await catalogueNow(env.SNAPSHOTS);
     const next = merged(files, sent);
     const current = () => json(200, { files: next.filter((entry) => sent.some((mine) => mine.name === entry.name && mine.day === entry.day)) });
     // The same send again (its answer was lost), or an older one: no write, and no clearing, which would take the files
@@ -138,6 +140,8 @@ async function makeCurrent(request, env) {
     const moved = await storage(env.SNAPSHOTS.put(CATALOGUE, bytes, { httpMetadata: { contentType: "application/json" },
       onlyIf: etag ? { etagMatches: etag } : { etagDoesNotMatch: "*" } }));
     if (!moved) continue;
+    // Soon after another send, a reader may still hold the list before that one: what it names goes at a later send.
+    if (Date.parse(now) - changed < LIST_HELD_MS) return current();
     try {
       // The files current until now stay one send longer: a reader may hold the catalogue that names them.
       const kept = new Set([...files, ...next].map((entry) => entry.key));

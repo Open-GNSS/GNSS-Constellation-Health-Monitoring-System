@@ -18,7 +18,7 @@ import orbit_publish_due  # noqa: E402
 NOW = datetime(2026, 11, 18, 12, 0, tzinfo=timezone.utc)
 
 
-def HELD(newest):
+def HELD(copy):
     return True   # the Almanac has the newest copy
 
 
@@ -56,20 +56,20 @@ def test_a_copy_the_almanac_lacks_is_sent_again_and_neither_it_nor_home_is_made_
     archive_with(tmp_path, [IRNSS_1B])
     files = {"latest_gnss.json": {"rows": [IRNSS_1B]}, "home_snapshot.json": {"made": "2026-11-18T11:00:00Z"}}
 
-    assert orbit_publish_due.due(tmp_path, NOW, served(files), lambda newest: False) == (False, True, False)
+    assert orbit_publish_due.due(tmp_path, NOW, served(files), lambda copy: False) == (False, True, False)
 
 
-def test_an_almanac_that_does_not_answer_or_holds_other_rows_does_not_have_the_copy(monkeypatch):
-    newest = orbit_publish_due.fingerprint([IRNSS_1B])
+def test_an_almanac_that_does_not_answer_or_holds_another_copy_does_not_have_this_one(monkeypatch):
+    copy = {"fetched_at": "2026-11-18T10:15:00Z", "rows": [IRNSS_1B], "outside_group": [{"NORAD_CAT_ID": 1}]}
     monkeypatch.setattr(orbit_publish_due.files, "catalogue", lambda **_: {("latest_gnss", None): {}})
-    for rows, held in (([IRNSS_1B], True), ([], False)):
-        monkeypatch.setattr(orbit_publish_due.files, "fetch", lambda entry, **_: {"rows": rows})
-        assert orbit_publish_due.in_almanac(newest) is held
+    for theirs, held in ((copy, True), ({**copy, "rows": []}, False), ({**copy, "outside_group": []}, False)):
+        monkeypatch.setattr(orbit_publish_due.files, "fetch", lambda entry, **_: theirs)
+        assert orbit_publish_due.in_almanac(copy) is held
 
     def down(**_):
         raise orbit_publish_due.files.FilesError("down")
     monkeypatch.setattr(orbit_publish_due.files, "catalogue", down)
-    assert orbit_publish_due.in_almanac(newest) is False
+    assert orbit_publish_due.in_almanac(copy) is False
 
 
 def test_new_element_sets_make_both_due(tmp_path):

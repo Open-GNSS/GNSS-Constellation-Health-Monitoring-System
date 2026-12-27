@@ -387,7 +387,7 @@ the list, fetches the file its entry names, and keeps it only if the SHA-256 is 
 
 **A job sends in two steps** (`python -m almanac.files FILE_OR_FOLDER ... [--prefix coverage-] [--if-different]`), with the registry token:
 
-1. `PUT` each file to its address. The Worker checks that it is gzip, at most 8 MB, and that its SHA-256 is the one in the
+1. `PUT` each file to its address. The Worker checks that it starts as gzip does, is at most 8 MB, and that its SHA-256 is the one in the
    address. No reader sees it yet.
 2. `POST /v1/files` with `{"run", "made_at", "files": [{"name", "day", "sha256"}]}`: all of a run's files become current
    together, or none does. An older `made_at` never replaces a newer one, so runs that arrive out of order leave what
@@ -418,8 +418,8 @@ run. A day's map is made by two runs; if both sends fail, start the job by hand 
   except a satellite's newest: the weekly orbit history holds them.
 
 **What is kept:** of a dated file its newest three days, as on the branches; of any other the current one. A replaced file
-stays until the next send of its name, for a reader that still holds the list naming it. The files are derived again
-by their jobs, so the nightly export does not hold them.
+stays until a later send of its name, at least two minutes after the list last changed, for a reader that still holds the
+list naming it. The files are derived again by their jobs, so the nightly export does not hold them.
 
 ## Risk v1 (operational phase)
 
