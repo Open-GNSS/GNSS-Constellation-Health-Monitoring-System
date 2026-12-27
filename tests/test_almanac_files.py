@@ -168,3 +168,56 @@ def test_the_orbit_check_sends_what_it_made_under_the_branchs_names(tmp_path):
         assert done.stdout.split() == expected, done.stderr
         expected = ["fit_accuracy.json", "fitted_orbits.json", "orbit_gap.json", "signals_heard.json"]
         subprocess.run(["rm", "-r", str(tmp_path / "almanac")], check=True)
+
+
+def test_only_the_files_the_almanac_lacks_or_holds_another_version_of_are_sent(tmp_path, monkeypatch, capsys):
+    almanac = Almanac()
+    monkeypatch.setattr(files, "send", lambda paths, prefix: sent.extend(path.name for path in paths) or [])
+    same, changed = written(tmp_path, "orbit_gap.json", {"day": "d"}), written(tmp_path, "signals_heard.json", {"day": "d"})
+    almanac.current = [{"name": path.stem, "day": None, "sha256": hashlib.sha256(files.packed(path)[2]).hexdigest()} for path in (same, changed)]
+    monkeypatch.setattr(files.catalogue, "__defaults__", (almanac, 5))
+    monkeypatch.setattr(files.different, "__defaults__", ("", almanac))
+    monkeypatch.setattr("sys.argv", ["files", str(tmp_path), "--if-different"])
+
+    sent = []
+    files.main()
+    assert sent == [] and "already holds" in capsys.readouterr().out
+
+    written(tmp_path, "signals_heard.json", {"day": "e"})
+    written(tmp_path, "fit_accuracy.json", {"day": "d"})
+    files.main()
+    assert sent == ["fit_accuracy.json", "signals_heard.json"]
+
+    monkeypatch.setattr(almanac, "get", lambda url, timeout: Reply(503))   # the list not read: all of them
+    sent.clear()
+    files.main()
+    assert sent == ["fit_accuracy.json", "orbit_gap.json", "signals_heard.json"]
+
+
+def test_with_no_new_day_the_orbit_check_sends_the_branchs_own_files(tmp_path):
+    """The step's own commands on a scratch repository, with a python that copies the folder it is given."""
+    text = (ROOT / ".github/workflows/rinex-check.yml").read_text()
+    step = text.split("- name: Send the last published files to the Almanac when nothing was measured\n", 1)[1].split("\n      - name:", 1)[0]
+    assert "steps.gap.outcome == 'failure' && !inputs.day" in step and "continue-on-error" not in step
+    command = "\n".join(line[10:] for line in step.split("run: |\n", 1)[1].splitlines())
+    published = {"orbit_gap.json": b'{"day":  "2026-12-22"}\r\n', "fitted_orbits.json": b'{"a": 1}', "signals_heard.json": b'{"b": 1.50}'}
+    remote, work = tmp_path / "remote", tmp_path / "work"
+
+    def git(where, *words):
+        subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *words], cwd=where, check=True, capture_output=True)
+    remote.mkdir()
+    git(remote, "init", "-q", "-b", "orbit-checks")
+    for name, body in published.items():   # fit_accuracy.json is not on the branch
+        (remote / name).write_bytes(body)
+    git(remote, "add", *published)
+    git(remote, "commit", "-q", "-m", "published")
+    git(tmp_path, "init", "-q", "work")
+    git(work, "remote", "add", "origin", str(remote))
+    (tmp_path / "bin").mkdir()
+    (tmp_path / "bin/python").write_text('#!/bin/sh\ncp -R "$3" "$RUNNER_TEMP/given"; echo "$4"\n')
+    (tmp_path / "bin/python").chmod(0o755)
+
+    done = subprocess.run(["bash", "-e", "-c", command], cwd=work, capture_output=True, text=True,
+                          env={**os.environ, "PATH": f"{tmp_path / 'bin'}:{os.environ['PATH']}", "RUNNER_TEMP": str(tmp_path)})
+    assert done.returncode == 0 and done.stdout.split() == ["--if-different"], done.stderr
+    assert {path.name: path.read_bytes() for path in (tmp_path / "given").iterdir()} == published

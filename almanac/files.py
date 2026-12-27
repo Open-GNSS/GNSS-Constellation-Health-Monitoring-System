@@ -1,10 +1,11 @@
 """The published files in the Almanac (docs/almanac.md › Files): a job sends the ones it made, and anyone reads the current one.
 
-    python -m almanac.files FILE_OR_FOLDER ... [--prefix coverage-]
+    python -m almanac.files FILE_OR_FOLDER ... [--prefix coverage-] [--if-different]
 
 sends JSON files after a job has published them on GitHub. A file's name in the Almanac is the prefix and its own name;
 a date at the end of it is its day (GPS-2026-12-27.json, prefix coverage-: name coverage-GPS, day 2026-12-27). All of them
-become current together, or none does. It needs only requests, as the publishing jobs install nothing else.
+become current together, or none does. --if-different leaves out the files the Almanac already
+holds. It needs only requests, as the publishing jobs install nothing else.
 """
 from __future__ import annotations
 
@@ -68,7 +69,8 @@ def fetch(entry, session=requests, timeout=settings.READ_TIMEOUT_SECONDS):
 
 
 def packed(path, prefix=""):
-    """(name, day or None, gzipped bytes) of one JSON file: the same content always gives the same bytes."""
+    """(name, day or None, gzipped bytes) of one JSON file: the same content gives the same bytes on every GitHub runner
+    (a Mac writes another system code into the gzip header, so there --if-different sends a file once more)."""
     path = Path(path)
     body = path.read_bytes()
     payload = json.loads(body)
@@ -77,6 +79,17 @@ def packed(path, prefix=""):
     dated = _DATED.fullmatch(path.stem)
     name, day = dated.groups() if dated else (path.stem, None)
     return prefix + name, day, gzip.compress(body, 6, mtime=0)
+
+
+def different(paths, prefix="", session=requests):
+    """Those of these files that the Almanac lacks, or holds another version of: all of them when its list was not read,
+    as a send is tried again and changes nothing when repeated."""
+    try:
+        held = {key: entry["sha256"] for key, entry in catalogue(session).items()}
+    except FilesError:
+        held = {}
+    packs = [(path, *packed(path, prefix)) for path in paths]
+    return [path for path, name, day, body in packs if held.get((name, day)) != hashlib.sha256(body).hexdigest()]
 
 
 def send(paths, prefix="", token=None, session=requests, sleep=time.sleep):
@@ -117,9 +130,15 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("paths", nargs="+", type=Path, help="JSON files, or folders of them")
     parser.add_argument("--prefix", default="", help="put before each file's own name")
+    parser.add_argument("--if-different", action="store_true", help="send only the files the Almanac lacks or holds another version of")
     args = parser.parse_args()
     paths = [file for path in args.paths for file in (sorted(path.glob("*.json")) if path.is_dir() else [path])]
     try:
+        if args.if_different and paths:
+            paths = different(paths, args.prefix)
+            if not paths:
+                print("The Almanac already holds these files.")
+                return
         current = send(paths, args.prefix)
     except (OSError, ValueError, RuntimeError) as error:   # FilesError is a RuntimeError, as is an unset token
         print(f"::error::Not in the Almanac: {error}")   # the file is published on GitHub all the same
