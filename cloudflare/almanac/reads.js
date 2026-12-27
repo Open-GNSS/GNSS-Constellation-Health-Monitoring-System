@@ -10,9 +10,9 @@ const addHeaders = (response, headers) => {
   return next;
 };
 
-async function rateLimit(request, env) {
+export async function rateLimit(request, limiter) {
   const ip = request.headers.get("CF-Connecting-IP") ?? "unknown";
-  const { success } = await env.PUBLIC_READS.limit({ key: ip });
+  const { success } = await limiter.limit({ key: ip });
   if (!success) return json(429, { error: "rate_limited", problem: "too many requests" }, { "Retry-After": "60" });   // the window is a minute
   return null;
 }
@@ -42,7 +42,7 @@ async function entityAndKindExist(env, entity, kind) {
 }
 
 export async function handleTrace(request, env, entity, kind) {
-  const limitResponse = await rateLimit(request, env);
+  const limitResponse = await rateLimit(request, env.PUBLIC_READS);
   if (limitResponse) return limitResponse;
 
   const cache = caches.default;
@@ -91,7 +91,7 @@ export async function handleTrace(request, env, entity, kind) {
 }
 
 export async function handleHistory(request, env, entity, kind) {
-  const limitResponse = await rateLimit(request, env);
+  const limitResponse = await rateLimit(request, env.PUBLIC_READS);
   if (limitResponse) return limitResponse;
 
   const cache = caches.default;

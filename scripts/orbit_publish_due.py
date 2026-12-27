@@ -3,8 +3,9 @@
     python scripts/orbit_publish_due.py --archive FOLDER >> "$GITHUB_OUTPUT"
 
 Prints orbits_changed=true|false: the archive's newest GNSS copy differs from the one published as latest_gnss.json
-(its element sets are compared, not the time it was fetched). And home_due=true|false: the copy changed, or Home's
-counts (home_snapshot.json) are older than HOME_COUNT_EVERY. Anything unreadable on the published side says true.
+(its element sets are compared, not the time it was fetched). send_due=true|false: that, or it differs from the
+Almanac's, so a send that failed is made again at the next run, with the file already published. home_due=true|false:
+the copy on orbit-data differs, or Home's counts (home_snapshot.json) are older than HOME_COUNT_EVERY. Anything unreadable on the published side says true.
 """
 import argparse
 import hashlib
@@ -17,6 +18,7 @@ import requests
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+from almanac import files, settings  # noqa: E402
 from evidence.settings import HOME_COUNT_EVERY, ORBIT_DATA_URL  # noqa: E402
 from latest_orbits import latest_copy  # noqa: E402
 
@@ -36,12 +38,21 @@ def published(name, get=requests.get):
         return None
 
 
-def due(archive, now, get=requests.get):
-    """(orbits_changed, home_due)."""
+def in_almanac(newest):
+    """Whether the Almanac's current latest_gnss holds the element sets with this fingerprint."""
+    try:
+        entry = files.catalogue(timeout=settings.TIMEOUT_SECONDS)["latest_gnss", None]
+        return fingerprint(files.fetch(entry, timeout=settings.TIMEOUT_SECONDS)["rows"]) == newest
+    except (files.FilesError, KeyError):
+        return False
+
+
+def due(archive, now, get=requests.get, held=in_almanac):
+    """(orbits_changed, send_due, home_due)."""
     try:
         newest = fingerprint(latest_copy(archive)["rows"])
     except (OSError, ValueError):
-        return False, False   # no usable copy: nothing to publish (publish-orbits would write nothing either)
+        return False, False, False   # no usable copy: nothing to publish (publish-orbits would write nothing either)
     copy = published("latest_gnss.json", get)
     changed = not (isinstance(copy, dict) and isinstance(copy.get("rows"), list) and fingerprint(copy["rows"]) == newest)
     snapshot = published("home_snapshot.json", get)
@@ -50,14 +61,14 @@ def due(archive, now, get=requests.get):
         old = now - made >= HOME_COUNT_EVERY
     except (TypeError, KeyError, ValueError, AttributeError):
         old = True
-    return changed, changed or old
+    return changed, changed or not held(newest), changed or old
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--archive", required=True)
-    changed, home = due(parser.parse_args().archive, datetime.now(timezone.utc))
-    print(f"orbits_changed={str(changed).lower()}\nhome_due={str(home).lower()}")
+    changed, send, home = due(parser.parse_args().archive, datetime.now(timezone.utc))
+    print(f"orbits_changed={str(changed).lower()}\nsend_due={str(send).lower()}\nhome_due={str(home).lower()}")
 
 
 if __name__ == "__main__":
