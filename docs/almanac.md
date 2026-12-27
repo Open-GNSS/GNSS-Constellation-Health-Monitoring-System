@@ -169,11 +169,14 @@ snapshot at all it says why and scores nothing.
 
 ### Joining the parts by hand
 
-Needs a checkout of this repository and of the archive; no token and no network.
+Needs a checkout of the archive, and of this repository as it was on the night of the newest part (a later migration can
+add rows or columns those parts do not have); no token and no network.
 
 1. `python scripts/almanac_export.py --archive <archive checkout> --join <new folder>`. It checks every part, writes one
-   CSV per table to the new folder and restores them into a temporary SQLite file as the nightly job does.
-2. It ends with `Joined N part(s) ... Verified M rows in 16 tables`. Compare M with the counts in `almanac/parts.json`.
+   CSV per table to the new folder and restores them into a temporary SQLite file as the nightly job does. If a check
+   fails, the folder is not made.
+2. It ends with `Joined N part(s), <first> to <newest>: Verified M rows in 16 tables`. Check that the newest is last
+   night's: with a copy of the parts alone, without `almanac/parts.json`, nothing else can tell that the end is missing.
 3. Load the CSVs in the order of `RESTORE_TABLES` in the script, after applying the migrations. The rows the migrations
    seed (run 1 and the kinds) are in the CSVs too: skip those.
 

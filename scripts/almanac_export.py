@@ -316,12 +316,19 @@ def join_archive(archive, folder):
     parts = _part_folders(almanac)
     if not parts:
         raise ExportError(f"no parts in {almanac / 'parts'}")
-    folder = Path(folder)
-    folder.mkdir(parents=True)   # never into a folder that exists
-    joined = join_parts(parts, folder)
-    restore_and_check(folder, joined)
-    if (almanac / "parts.json").exists():   # what that night's export found equal to the live record
-        _same_record(joined, json.loads((almanac / "parts.json").read_text(encoding="utf-8"))["tables"], "parts.json")
+    target = Path(folder)
+    if target.exists():
+        raise FileExistsError(f"{target} exists: give a new folder")
+    target.parent.mkdir(parents=True, exist_ok=True)
+    # The folder appears only when every check has passed, so half a join is never taken for the whole record.
+    with tempfile.TemporaryDirectory(prefix=".almanac-join-", dir=target.parent) as temporary:
+        folder = Path(temporary) / "joined"
+        folder.mkdir()
+        joined = join_parts(parts, folder)
+        restore_and_check(folder, joined)
+        if (almanac / "parts.json").exists():   # what that night's export found equal to the live record
+            _same_record(joined, json.loads((almanac / "parts.json").read_text(encoding="utf-8"))["tables"], "parts.json")
+        os.replace(folder, target)
     return parts, joined
 
 

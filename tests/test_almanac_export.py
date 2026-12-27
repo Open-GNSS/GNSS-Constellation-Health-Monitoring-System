@@ -152,6 +152,13 @@ def test_export_table_order_matches_worker_policy():
     assert re.findall(r'"(\w+)"', roles) == list(export.TABLES)
 
 
+def test_every_table_the_migrations_make_is_exported():
+    """A migration that adds a table must add it to TABLES (and to the Worker's list), or no night would save it."""
+    with export._database(":memory:") as db:
+        made = {name for name, in db.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
+    assert made - {"prn_check"} == set(export.TABLES)   # prn_check stores no rows
+
+
 @pytest.mark.parametrize("table,change,check", [
     ("launch", lambda rows: rows.pop(), "CSV row count"),
     ("source", lambda rows: rows[1].__setitem__(2, "a changed source name"), "CSV sha256"),
@@ -500,8 +507,7 @@ def refuses(tmp_path, database, message):
         night(tmp_path, database, 4)
     with pytest.raises(export.ExportError, match=message):
         export.join_archive(tmp_path, tmp_path / "joined")
-    shutil.rmtree(tmp_path / "joined", ignore_errors=True)
-    assert files(tmp_path) == kept
+    assert files(tmp_path) == kept   # and no half-joined folder that could be taken for the whole record
 
 
 @pytest.mark.parametrize("gone,message", [
