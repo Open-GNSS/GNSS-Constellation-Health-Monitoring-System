@@ -1,7 +1,7 @@
 """The query store: a SQLite file built from the archive and the registry.
 
-It is thrown away and rebuilt on every run, so it can never drift from what
-it was built from. The model is in evidence/store_schema.sql.
+It is built by hand with scripts/build_store.py, whole each time, never edited
+in place. The model is in evidence/store_schema.sql.
 
 The store holds references to documents, never the documents: a document row
 carries the hash that names its raw copy in the archive.

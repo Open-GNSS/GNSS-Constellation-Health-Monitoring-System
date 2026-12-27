@@ -1,6 +1,6 @@
 # GNSS evidence pipeline: system design
 
-**As of 19 Oct 2026.** The one page that says what the plan is, what is built, what remains,
+**As of 27 Dec 2026.** The one page that says what the plan is, what is built, what remains,
 and what is assumed. A pull request that changes any of this changes this page too.
 
 GNSS is Global Navigation Satellite System. IGS is the International GNSS Service.
@@ -32,19 +32,33 @@ flowchart TB
   archive --> regjob["Registry job"]:::built
   regjob --> pr["Pull request: a person approves"]:::built
   pr --> registry[("Registry")]:::built
-  archive --> store[("Query store")]:::built
+  archive --> store[("Query store: built by hand, not in use")]:::hold
   registry --> store
+  fetch --> branches[("Data branches")]:::built
+  live["Broadcast files and operators' notices"]:::built --> checks["Orbit checks and history"]:::built
+  live --> maps["Coverage and position-error maps"]:::built
+  live --> engines["Status, risk and scores"]:::built
+  checks --> branches
+  checks --> archive
+  maps --> branches
+  branches --> engines
   grades[("Source grades")]:::built --> store
-  store --> bar["Bar and labels"]:::built
+  store -.-> bar["Bar and labels: rules built, not in use"]:::hold
   archive -.-> extract["Filter and claim extraction"]:::planned
   extract -.-> bar
   bar -.-> trigger["Trigger rule"]:::planned
   trigger -.-> pr
   store -.-> pages["History and scoreboard pages"]:::planned
-  registry --> orbit["Orbit health dashboard"]:::built
-  registry --> almanac[("Almanac: D1 behind one API")]:::built
+  registry --> releases["Releases: every page opened, then live"]:::built
+  releases --> orbit["Orbit health dashboard"]:::built
+  registry --> engines
+  engines --> almanac[("Almanac: D1 behind one API")]:::built
+  branches --> orbit
+  live --> orbit
   almanac --> orbit
   admin["Administration console"]:::built --> pr
+  orbit -- "Contact us form" --> inbox["Contact inbox"]:::built
+  inbox --> admin
 
   classDef built fill:#d4edda,stroke:#2e7d32,color:#1b1b1b
   classDef planned fill:#dbeafe,stroke:#1d4ed8,color:#1b1b1b
@@ -57,7 +71,7 @@ flowchart TB
 | Green | Built and running |
 | Blue | Decided, not built |
 | Violet, dashed | Later |
-| Amber, dashed | On hold: not to be read until Adithya has been consulted and its maintainer emailed |
+| Amber, dashed | Not in use. Galmon is on hold: not to be read until Adithya has been consulted and its maintainer emailed |
 
 Solid arrows carry data today. Dotted arrows are not wired yet.
 
@@ -68,10 +82,15 @@ Solid arrows carry data today. Dotted arrows are not wired yet.
 | Registry job | Rebuilds the table of satellites from the archived copy, and proposes any change to a person |
 | Archive | A private repository of raw copies, each named by its hash and never overwritten, and the run log: one line per run of each scheduled job (job, start, end, result, what changed). In the documents, catalogues and orbital groups, copies over 5 MB leave the checkout after 14 days unless they are the newest copy of an address (today only the GCAT tables); they stay in the archive's git history. News, social and X copies are all kept, because the news reader re-reads every one. |
 | Registry | Plain-text tables saying which satellite is which, and what a second source (the catalogue) says about its owner and status. The master map page shows it: every identifier of a spacecraft resolved to one master ID, and who held each signal ID when. |
-| Query store | A small database rebuilt from the archive and the registry on every run |
-| Almanac | The one traceable record of what each source said, what we measured, and what we hold to be true: the Cloudflare D1 database `almanac` behind the Worker `opengnss-almanac` at `almanac.opengnss.org` ([almanac.md](almanac.md)). Engines write assertions through one API (`POST /v1/write`, one transaction per request, one token per engine); a separate decider writes decisions, each naming every assertion it used, beat, or was confirmed or contradicted by, and the decision it supersedes. Nothing is edited: the database refuses UPDATE and DELETE. After each write it publishes an immutable, hashed snapshot to R2. Built 17 Dec 2026: storage and API, then the identity sync, the status engine with its decider (operating status and lifecycle phase from four sources, in written rules), the dashboard reading the snapshot, the clock's watchdog (restarts a silent engine once) and the nightly export to the private archive, restored and checked before it counts. Risk v1 (18 Dec 2026) is a sibling of status: the snapshot's status, a reviewed design-life table (`registry/design_life.csv`), IGS launch dates checked against SATCAT and, for a MEO satellite with a plane but no slot, the measured plane, give findings for each satellite, plane and constellation. Every rule is checked and the worst finding sets the word (low, moderate, high, out of service, no data); one risk claim per entity carries all its findings, its decision renews when its evidence changes, and the snapshot carries each winning evidence. A risk card under each constellation's score shows the word, its planes, and why. |
-| Bar and labels | Decides whether an item is confirmed, probable or unconfirmed (section 6) |
-| Hosting | The project's domain, `opengnss.org`, is held in its own Cloudflare account. The dashboard and the console run on one Google Compute Engine e2-micro on Google Cloud's always-free tier, reached through a Cloudflare Tunnel at `dashboard.opengnss.org` and `console.opengnss.org`; Substack newsletters arrive by email and a Cloudflare Worker serves them as feeds at `feeds.opengnss.org`; the Almanac is a third Worker, `almanac.opengnss.org`, with its D1 database and R2 snapshots; the jobs run on GitHub Actions, started on time by a second Cloudflare Worker, the clock, from the one schedule table `evidence/schedule.json`. Accounts, renewal and how to recreate each part: [infrastructure.md](infrastructure.md) |
+| Query store | A small database made from the archive and the registry. A person builds it by hand (`scripts/build_store.py`); no job builds it and no page reads it |
+| Orbit history | Job, on Sundays and when a satellite is added: 365 days of orbit records from Space-Track, kept in the archive. The server copies it every hour, checks it and swaps it in whole |
+| Map jobs | The position-error map (branch `uere-data`, the Geometry page) and the coverage map (branch `coverage-data`, Overview and dependability), each made twice a day: tomorrow's file in the evening, today's again in the morning with a newer ionosphere map. The position-error map corrects Galileo's satellites with Galileo's own ionosphere correction, NeQuick-G, and the rest with GPS's. Three days of files are kept. If the morning run fails, the evening's file is used |
+| Scores | Job (`almanac-scores.yml`) after each orbit run, status run and coverage map: works out every score with the pages' own code and stores it in the Almanac when it changes. No page reads the stored scores yet |
+| Almanac | The one traceable record of what each source said, what we measured, and what we hold to be true: the Cloudflare D1 database `almanac` behind the Worker `opengnss-almanac` at `almanac.opengnss.org` ([almanac.md](almanac.md)). Engines write assertions through one API (`POST /v1/write`, one transaction per request, one token per engine); a separate decider writes decisions, each naming every assertion it used, beat, or was confirmed or contradicted by, and the decision it supersedes. Nothing is edited: the database refuses UPDATE and DELETE. After each write it publishes an immutable, hashed snapshot to R2. Built 17 Dec 2026: storage and API, then the identity sync, the status engine with its decider (operating status and lifecycle phase, in written rules: the operator's own notices first, Galileo's status page and NAGU and the GPS NANU, then the broadcast health flag), run after every RINEX check that finished, a failed one included, the dashboard reading the snapshot, the clock's watchdog (restarts a silent engine once) and the nightly export to the private archive, restored and checked before it counts. Each export holds every table whole; one part a night, with only the new rows, is planned before 6 January 2027. Reads are open. Risk v1 (18 Dec 2026) is a sibling of status: the snapshot's status, a reviewed design-life table (`registry/design_life.csv`), IGS launch dates checked against SATCAT and, for a MEO satellite with a plane but no slot, the measured plane, give findings for each satellite, plane and constellation. Every rule is checked and the worst finding sets the word (low, moderate, high, out of service, no data); one risk claim per entity carries all its findings, its decision renews when its evidence changes, and the snapshot carries each winning evidence. A risk card under each constellation's score shows the word, its planes, and why. |
+| Bar and labels | The rules that decide whether an item is confirmed, probable or unconfirmed (section 6). Built and tested; nothing is labelled until claims are extracted |
+| Releases | How a merged change reaches visitors. GitHub merges nothing into `main` until its tests pass, whoever asks. The server looks at `main` every 5 minutes, builds a new version in a folder of its own, starts it as a second copy, opens every page there, and only then moves visitors to it. Going back is done by hand; planned, by itself when a watched version fails. A person puts the Workers live with one command |
+| Contact inbox | Messages from the dashboard's Contact us form and from `contact@opengnss.org`, kept privately by the newsletters Worker and read in the console. Attachments wait for a virus scan (`contact-scan.yml`) |
+| Hosting | The project's domain, `opengnss.org`, is held in its own Cloudflare account; every address uses `https`, with TLS 1.2 or newer. The dashboard and the console run on one Google Compute Engine e2-micro on Google Cloud's always-free tier, reached through a Cloudflare Tunnel at `dashboard.opengnss.org` and `console.opengnss.org`; Substack newsletters arrive by email and a Cloudflare Worker serves them as feeds at `feeds.opengnss.org`; the Almanac is a third Worker, `almanac.opengnss.org`, with its D1 database and R2 snapshots; the jobs run on GitHub Actions, started on time by a second Cloudflare Worker, the clock, from the one schedule table `evidence/schedule.json`. Accounts and how to recreate each part: [infrastructure.md](infrastructure.md) |
 | Orbit health dashboard | Public at `dashboard.opengnss.org`. It reads which satellites to track, and their catalogue numbers, from the registry, and shows a notice for any tracked satellite it has to leave out. It draws each satellite against its own slot: flat, in 3D, and as a bar of score parts. It also shows each satellite's broadcast health and accuracy from the satellite's newest message in BKG's hourly and real-time copies (the daily IGS file for a satellite they do not give), with that message's time (not yet in the score); for QZSS, the six health bits are one signal each and a set bit means that signal must not be used (IS-QZSS-PNT-005 §4.1.2.3(4)). Which are in service is decided by the Almanac's status engine from written rules (docs/almanac.md); a satellite no source reports on has no data and is not counted as in service. Home's headline is one count line and a four-part bar built from operating status, and each card has the same four parts and marks, out of one denominator (every satellite in service, not usable or with no data); the constellation score scales by the in-service share, not broadcast flags. A World map page shows every tracked satellite's position and next-day ground track, coloured by broadcast health (work in progress). When regular orbit records are stale, the dashboard uses the RINEX check's fitted records (`fitted_orbits.json` on the `orbit-checks` branch). CelesTrak refuses the hosted server, so the dashboard reads the archive job's newest copy of CelesTrak's GNSS group (`latest_gnss.json` on the `orbit-data` branch) and never contacts CelesTrak itself; it looks for a newer copy every 20 minutes (the copy is made every 2 hours), and the top bar counts down to the next look; it says "CelesTrak via the archive job". |
 
 ## 3. How far along
@@ -109,7 +128,7 @@ pie showData title Estimated hours, all guesses
 | 15 | Claim extraction | 20 | Waiting on a model and a spending ceiling |
 | 16 | Change proposals from claims | 12 | Open |
 | 6 | Internet Archive capture | 3 | Later |
-| 31 | Orbital data into the archive | 6 | Built: CelesTrak's GNSS group, once a day |
+| 31 | Orbital data into the archive | 6 | Built: CelesTrak's GNSS group, every 2 hours |
 | 7 | Galmon snapshots | 8 | On hold |
 | 8, 9 | Phone database trend; NavIC signal status | 18 | Open |
 | 19, 20 | Service column; announced versus observed | 25 | Open |
@@ -126,7 +145,7 @@ flowchart TD
   b --> c{"Names a satellite we know?"}:::planned
   c -- "No" --> c0["Kept, not read further"]:::planned
   c -- "Yes" --> d["Statements extracted"]:::planned
-  d --> e["Judged: the bar and a label"]:::built
+  d --> e["Judged: the bar and a label"]:::planned
   e --> f{"Clears the bar and changes the registry?"}:::planned
   f -- "No" --> f0["History only"]:::planned
   f -- "Yes" --> g["Proposed to a person"]:::planned
@@ -242,18 +261,18 @@ Produced from the code. A test fails if this table and the code disagree.
 | - | What the archive records | Only changes, plus one line per run of each scheduled job in its run log (`runs/<job file>.csv`). "Last checked" is the last run logged as ok. |
 | - | When a failed source fails the job | A failed graded source fails the whole job. A failed news or social candidate is recorded in the run log but does not fail the job; the job fails only if the run breaks, nothing could be fetched at all, or a graded source fails. |
 | - | Run log | A file in the archive, not a hosted logging service: the free ones found (Grafana Cloud, Axiom, Better Stack) keep logs 3 to 30 days and need an account, for about four lines a day. Decided 19 Oct 2026 at Sumanth's request. |
-| - | Alerts | Healthchecks.io (open source, free hosted tier of 20 checks). Each run reports how it went, with its run log line, to one check per job: `archive-documents`, `archive-catalogues`, `archive-orbital`, `archive-news`, `archive-launches` (`archive-x` until twitterapi.io shut down on 19 Dec 2026; `archive-social` until Reddit's feeds, answering 404 since 18 Nov, left the schedule on 25 Dec), `registry-update`, `source-record`, `update-tle-data` (the `orbit-history.yml` workflow keeps this slug, and has no run log line, so it sends a short line of its own), `orbit-ages`, `orbit-fresh`, `rinex-check`; and the clock Worker reports each tick that started a job, or failed to, to `clock`. It emails when a run fails, or when none arrives within 8 hours of its written time, which also catches a run that never starts. GitHub's own failure email does not reach Sumanth (checked by him, 19 Oct 2026). |
+| - | Alerts | Healthchecks.io (open source, free hosted tier of 20 checks). Each run reports how it went, with its run log line, to one check per job: `archive-documents`, `archive-catalogues`, `archive-orbital`, `archive-news`, `archive-launches` (`archive-x` until twitterapi.io shut down on 19 Dec 2026; `archive-social` until Reddit's feeds, answering 404 since 18 Nov, left the schedule on 25 Dec), `registry-update`, `source-record`, `update-tle-data` (the `orbit-history.yml` workflow keeps this slug, and has no run log line, so it sends a short line of its own), `orbit-ages`, `orbit-fresh`, `rinex-check`, `coverage-map`, `uere-map`, `almanac-write` (status and risk), `almanac-export`; the server reports `server-update` and `server-history`; and the clock Worker reports each tick that started a job, or failed to, to `clock`. It emails when a run fails, or when none arrives within 8 hours of its written time, which also catches a run that never starts. |
 | - | Limits per source | One place, `MIN_GAP_BETWEEN_DOWNLOADS` in `evidence/settings.py`, read by the archive job and the dashboard. A retry that would come sooner than a source's gap is not made. |
 | - | Storage rule | The database keeps a reference to a document, never the document |
 | - | Cadence | Set in one table, `evidence/schedule.json`. Documents daily at 6 AM India time; catalogues daily at 6:15 AM; orbit records every 2 hours from 5:45 AM; news every 3 hours, to measure how often each feed changes (issue 13); Space-Track's list of recent launches daily at 7:50 AM; registry on Sundays at 6:30 AM. Short cadences first, accepting the storage; lengthen them as the product matures. |
 | - | Changes on the dashboard | Always shown visually, with colour. If there is too much to show, add filters. A satellite is added or removed only with approval and a traceable record. |
 | - | GitHub-only is temporary | Starting the jobs moved off GitHub on 16 Dec 2026 (issue 42): the clock Worker. The jobs, raw copies, code, registry tables and approvals stay on GitHub. |
-| - | Scheduler | One Cloudflare Worker cron trigger, every 5 minutes, starts each job due that minute from `evidence/schedule.json` through GitHub's workflow_dispatch API (decided 16 Dec 2026). GitHub's own timer dropped or delayed many runs: 2 to 15 Dec 2026, 25 of 168 orbital, 25 of 112 news and 20 of 56 X runs never ran, and daily jobs ran 9 to 20 hours late. It stays on Cloudflare's free plan (5 cron triggers an account; the clock uses one). The jobs have no GitHub schedule, so none runs twice. Kubernetes CronJob stays parked; Argo Workflows when a job first needs steps that wait on each other or on a person. |
+| - | Scheduler | One Cloudflare Worker cron trigger, every 5 minutes, starts each job due that minute from `evidence/schedule.json` through GitHub's workflow_dispatch API (decided 16 Dec 2026). GitHub's own timer dropped or delayed many runs: 2 to 15 Dec 2026, 25 of 168 orbital, 25 of 112 news and 20 of 56 X runs never ran, and daily jobs ran 9 to 20 hours late. The clock uses one cron trigger, on the account's Workers Paid plan. The jobs have no GitHub schedule, so none runs twice. Kubernetes CronJob stays parked; Argo Workflows when a job first needs steps that wait on each other or on a person. |
 | - | The dashboard's look | Neumorphic, after CRED's Synth: dark, one accent, pictures before text. Every colour is named once in `ui/palette.py`; pages compose reusable parts and carry no styling of their own. A status is always said in words as well as colour. |
 | - | A satellite and its slot | Each satellite is judged against its own slot, never the nearest one, so one that drifts onto another's slot still shows as drifted. |
 | - | How the work is run | One lead session talks to Sumanth, tracks progress, briefs helper sessions, reviews their work and is the only one that pushes. Sumanth approves every pull request. |
 | - | Where the console runs | The server `opengnss` (a Google Compute Engine e2-micro on Google Cloud's always-free tier) at `console.opengnss.org`, through the Cloudflare Tunnel `opengnss`, behind the console's own Google sign-in and list, beside the dashboard so both live on one host under the project's domain. It updates from `main` within about 5 minutes (`server/update.sh`). It is optional on the server: capped at 450 MB and stopped first if memory runs short, so it can never take the dashboard down. Its settings and token live on the server in `/etc/opengnss/console-secrets.toml`, never in the repository. First on Streamlit Community Cloud (decided 21 Oct 2026, issue 17); on Render's free plan from 28 Oct 2026 at Sumanth's request; moved to the server 29 Nov 2026, for the reasons under the dashboard. |
-| - | Where the dashboard runs | The server `opengnss` (a Google Compute Engine e2-micro on Google Cloud's always-free tier, $0, with a $1 budget alert) at `dashboard.opengnss.org`, through the Cloudflare Tunnel `opengnss`, because Streamlit Community Cloud cannot use the project's own domain. It runs all the time, with no sleep and no monthly hour limit, and updates from `main` within about 5 minutes, going back to the previous commit if the new one is not healthy within a minute (`server/update.sh`). Moved 29 Nov 2026: Render's free plan, where it ran from 27 Oct 2026 at Sumanth's request, suspended both apps on 19 Nov 2026 when the workspace's 750 shared free instance hours ran out, and Render's $7 plan needed the $25 a month Pro workspace plan because the workspace has more than one member. |
+| - | Where the dashboard runs | The server `opengnss` (a Google Compute Engine e2-micro on Google Cloud's always-free tier, $0, with a $1 budget alert) at `dashboard.opengnss.org`, through the Cloudflare Tunnel `opengnss`, because Streamlit Community Cloud cannot use the project's own domain. It runs all the time, with no sleep and no monthly hour limit, and looks for a new version on `main` every 5 minutes (`server/update.sh`). Since 26 Dec 2026 a new version starts as a second copy, `scripts/open_pages.py` opens every page there, and only then do visitors move to it; a copy that fails is stopped and no visitor sees it. Going back to an earlier version is done by hand. Moved 29 Nov 2026: Render's free plan, where it ran from 27 Oct 2026 at Sumanth's request, suspended both apps on 19 Nov 2026 when the workspace's 750 shared free instance hours ran out, and Render's $7 plan needed the $25 a month Pro workspace plan because the workspace has more than one member. |
 | - | Where the Almanac lives | Cloudflare D1 behind one API Worker, with snapshots in R2, on Workers Paid ($5 a month). Decided 17 Dec 2026 by Sumanth, replacing the draft that kept CSV logs on a git branch (PR #347): no transactions, no foreign keys, whole files on every read, and two writers race. SQLite on the e2-micro would tie the record to the machine that serves the dashboard; hosted Postgres free tiers pause or start cold. Design: the Almanac design page of 16 Dec 2026, built in slices (v1: storage, API, status engine, dashboard snapshot, watchdog and nightly export). |
 | - | The project's domain | `opengnss.org`, registered 27 Oct 2026 for one year in a Cloudflare account of the project's own, not anyone's personal one, so it can be handed on. Substack is read by email through it because Substack refuses GitHub's servers. Decided 27 Oct 2026 at Sumanth's request (issue 152). |
 | - | Who decides an item | One approval, from anyone on the console's list, including the person who raised it (decided 22 Oct 2026; the earlier rule that the raiser could not decide is gone). Two or more approvals, with an optional standing second approver such as a senior, are planned (issue 120). |
@@ -268,7 +287,7 @@ Produced from the code. A test fails if this table and the code disagree.
 | GitHub runs scheduled jobs close to on time | **No.** From 10 to 12 Oct 2026 runs were about 5¾ hours late; from 2 to 15 Dec 2026, 25 of 168 orbital, 25 of 112 news and 20 of 56 X runs never ran and daily jobs ran 9 to 20 hours late (checked). GitHub's own documentation says scheduled runs may be delayed or dropped. Since 16 Dec 2026 the clock Worker starts the jobs instead. Nothing may depend on two jobs running in a set order. |
 | Cloudflare runs a Worker's cron trigger on time, every time | Read in Cloudflare's documentation, not yet seen over weeks. The `clock` check emails if no tick that starts a job reports within 3 hours. |
 | GitHub keeps a job's run history for about 90 days | Read, not verified. The run log in the archive keeps every run since 19 Oct 2026. |
-| GitHub emails a failed scheduled run to the person who last changed its schedule line | Source summary (community answers, not GitHub's documentation). It does not reach Sumanth (checked by him, 19 Oct 2026), so alerts go through Healthchecks.io. |
+| GitHub emails a failed scheduled run to the person who last changed its schedule line | Source summary (community answers, not GitHub's documentation). Not relied on: alerts go through Healthchecks.io. |
 | A run starts within 8 hours of its written time | Runs were 4 to 6½ hours late from 10 to 16 Oct 2026 (checked). Healthchecks.io's grace time is set to 8 hours on that basis; a run later than that is reported as missing. |
 | The archive's change log is only ever added to | True by construction today. Document numbers depend on it. |
 | A source can be told apart by its website's host name | True for the three sources so far. |
@@ -277,7 +296,7 @@ Produced from the code. A test fails if this table and the code disagree.
 
 ## 10. Open questions
 
-These are for the team to settle together. The next team call is Thu 29 Oct 2026.
+These are for the team to settle together.
 
 | Topic | Question | Holds up |
 |---|---|---|

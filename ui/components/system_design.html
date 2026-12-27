@@ -15,11 +15,14 @@ html, body { overflow-x: hidden; }
 #sysmap .cols text { font-size: 10px; font-weight: 700; letter-spacing: .08em; text-anchor: middle; fill: var(--muted); }
 #sysmap #edges path { fill: none; stroke: var(--axis); stroke-width: 1.5; marker-end: url(#arr); }
 #sysmap #edges path[data-e="src-job"]:not(:first-child) { marker-end: none; }
+#sysmap #edges path.both { marker-start: url(#arr); }
+#sysmap #edges path.unused { stroke-dasharray: 2 4; }
 #sysmap #edges path.planned { stroke-dasharray: 5 4; stroke: var(--c-info); }
 #sysmap #edges path.on { stroke: var(--c-info); stroke-width: 3; marker-end: url(#arr-on); }
 #sysmap #nodes g { cursor: pointer; }
 #sysmap #nodes rect { fill: var(--pane); stroke: var(--c-ok); stroke-width: 2; }
 #sysmap #nodes g.planned rect { stroke: var(--c-info); stroke-dasharray: 6 4; }
+#sysmap #nodes g.unused rect { stroke: var(--muted); stroke-dasharray: 2 4; }
 #sysmap #nodes g.key rect { stroke: var(--c-c); stroke-width: 3; }
 #sysmap #nodes text { fill: var(--ink); font-weight: 700; }
 #sysmap #nodes text.s { font-weight: 400; fill: var(--muted); font-size: 11px; }
@@ -42,10 +45,10 @@ html, body { overflow-x: hidden; }
 .seg button[aria-pressed="true"]:hover { background: var(--select); color: var(--select-ink); }
 #stepword { width: 100%; }
 .card { margin-top: 18px; border: 2px solid var(--outline); border-top: 5px solid var(--c-ok); box-shadow: var(--hard); }
-.card.planned { border-top-color: var(--c-info); } .card.key { border-top-color: var(--c-c); }
+.card.planned { border-top-color: var(--c-info); } .card.unused { border-top-color: var(--muted); } .card.key { border-top-color: var(--c-c); }
 .card h3 { margin: 0; padding: 7px 12px; font-size: 14px; font-weight: 800; background: var(--head-bg); color: var(--head-ink); box-shadow: var(--th-bevel); }
 .card .st { padding: 6px 12px 0; font-weight: 700; }
-.card .st.built { color: var(--ok-ink); } .card .st.planned { color: var(--info); } .card .st.key { color: var(--warn-ink); }
+.card .st.built { color: var(--ok-ink); } .card .st.planned { color: var(--info); } .card .st.unused { color: var(--muted); } .card .st.key { color: var(--warn-ink); }
 .card h4 { margin: 10px 12px 2px; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .card p, .card ul { margin: 0 12px; } .card ul { padding-left: 1.4em; } .card li { margin: 2px 0; }
 .cols2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 0 12px; }
@@ -62,64 +65,90 @@ html, body { overflow-x: hidden; }
 </head>
 <body>
 <div class="diagram">
-<svg id="sysmap" viewBox="0 0 1000 470" role="group" aria-labelledby="sysmap-t">
-<title id="sysmap-t">The system: sources, archive, registry and evidence, pull requests, dashboard and console</title>
+<svg id="sysmap" viewBox="0 0 1016 602" role="group" aria-labelledby="sysmap-t">
+<title id="sysmap-t">The system: sources, archive, registry and evidence, pull requests; the orbit, map and judging jobs, the Almanac, dashboard and console</title>
 <defs>
 <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--axis)"/></marker>
 <marker id="arr-on" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--c-info)"/></marker>
 </defs>
-<g class="cols"><text x="85" y="16">SOURCES</text><text x="270" y="16">COLLECT</text><text x="450" y="16">KEEP</text><text x="645" y="16">BUILD AND JUDGE</text><text x="875" y="16">DECIDE AND USE</text></g>
+<g class="cols"><text x="85" y="16">SOURCES</text><text x="270" y="16">COLLECT, MEASURE</text><text x="450" y="16">KEEP</text><text x="645" y="16">BUILD AND JUDGE</text><text x="875" y="16">DECIDE AND USE</text></g>
 <g id="edges">
-<path data-e="src-job" d="M160 52H180V165H200"/><path data-e="src-job" d="M160 112H180"/><path data-e="src-job" d="M160 172H180"/><path data-e="src-job" d="M160 232H180"/><path data-e="src-job" d="M160 292H180V165"/>
-<path data-e="job-arc" d="M340 165H380"/>
-<path data-e="arc-reg" d="M520 150H540V52H560"/>
-<path data-e="arc-store" d="M520 175H560"/>
-<path data-e="arc-ext" class="planned" d="M520 195H540V292H560"/>
+<path data-e="src-job" d="M160 52H180V142H200"/>
+<path data-e="src-job" d="M160 112H180"/>
+<path data-e="src-job" d="M160 172H180"/>
+<path data-e="src-job" d="M160 232H180V142"/>
+<path data-e="job-arc" d="M340 142H380"/>
+<path data-e="job-hc" d="M270 187V222"/>
+<path data-e="orb-hc" d="M270 392V266"/>
+<path data-e="arc-reg" d="M520 127H540V52H560"/>
+<path data-e="arc-store" class="unused" d="M520 142H560"/>
+<path data-e="arc-ext" class="planned" d="M520 165H540V244H560"/>
 <path data-e="reg-pr" d="M730 52H770"/>
-<path data-e="pr-tab" d="M875 74V108"/>
-<path data-e="tab-store" d="M770 132H750V160H730"/>
-<path data-e="store-bar" d="M730 186H750V212H770"/>
-<path data-e="ext-bar" class="planned" d="M730 292H750V224H770"/>
-<path data-e="bar-prop" class="planned" d="M875 234V270"/>
-<path data-e="prop-pr" class="planned" d="M980 292H992V40H980"/>
-<path data-e="tab-dash" d="M770 140H758V392H730"/>
-<path data-e="admin-pr" d="M980 392H992V40H980"/>
-<path data-e="cel-dash" d="M85 194V446H645V414"/>
-<path data-e="job-hc" d="M270 210V300"/>
-<path data-e="host-dash" d="M340 392H560"/>
-<path data-e="alm-dash" class="built" d="M450 314V350H645V370"/>
+<path data-e="pr-tab" d="M875 74V94"/>
+<path data-e="tab-store" class="unused" d="M770 122H750V132H730"/>
+<path data-e="store-bar" class="unused" d="M730 155H750V174H770"/>
+<path data-e="ext-bar" class="planned" d="M730 244H750V188H770"/>
+<path data-e="bar-prop" class="planned" d="M875 202V222"/>
+<path data-e="prop-pr" class="planned" d="M980 244H1006V44H980"/>
+<path data-e="pr-rel" d="M980 60H992V310H980"/>
+<path data-e="tab-rel" d="M980 116H992V310H980"/>
+<path data-e="rel-dash" d="M940 332V392"/>
+<path data-e="admin-pr" d="M980 570H1006V44H980"/>
+<path data-e="job-data" d="M340 170H350V380H420V392"/>
+<path data-e="orb-arc" d="M340 403H366V175H380"/>
+<path data-e="arc-dash" d="M450 187V362H875V392"/>
+<path data-e="data-dash" d="M480 392V362H875V392"/>
+<path data-e="cel-orb" d="M85 254V408H200"/>
+<path data-e="live-orb" d="M160 446H180V424H200"/>
+<path data-e="live-maps" d="M160 462H180V484H200"/>
+<path data-e="live-eng" d="M85 476V524H545V424H560"/>
+<path data-e="live-dash" d="M85 476V524H875V506"/>
+<path data-e="orb-data" class="both" d="M340 422H380"/>
+<path data-e="maps-data" class="both" d="M340 484H380"/>
+<path data-e="data-eng" d="M520 406H560"/>
+<path data-e="eng-alm" class="both" d="M645 436V462"/>
+<path data-e="alm-dash" d="M730 484H770"/>
+<path data-e="dash-mail" d="M930 506V536H645V548"/>
+<path data-e="mail-admin" d="M730 570H770"/>
 </g>
 <g id="nodes">
-<g data-n="igs" class="built"><title>IGS satellite file</title><rect x="10" y="30" width="150" height="44"/><text x="20" y="49">IGS satellite file</text><text x="20" y="65" class="s">grade B · weekly</text></g>
-<g data-n="gcat" class="built"><title>GCAT catalogue</title><rect x="10" y="90" width="150" height="44"/><text x="20" y="109">GCAT catalogue</text><text x="20" y="125" class="s">grade C · daily</text></g>
-<g data-n="cel" class="built"><title>CelesTrak orbit records</title><rect x="10" y="150" width="150" height="44"/><text x="20" y="169">CelesTrak orbits</text><text x="20" y="185" class="s">grade B · 1 per 2 h</text></g>
-<g data-n="news" class="built"><title>News and official feeds</title><rect x="10" y="210" width="150" height="44"/><text x="20" y="229">News and official</text><text x="20" y="245" class="s">__NEWS_READ__</text></g>
-<g data-n="social" class="built"><title>Social feeds</title><rect x="10" y="270" width="150" height="44"/><text x="20" y="289">Social feeds</text><text x="20" y="305" class="s">for their links only</text></g>
-<g data-n="job" class="built"><title>Archive job</title><rect x="200" y="120" width="140" height="90"/><text x="212" y="146">Archive job</text><text x="212" y="164" class="s">__ARCHIVE_SCHEDULES__</text><text x="212" y="180" class="s">retries, back-off</text><text x="212" y="196" class="s">GitHub Actions</text></g>
-<g data-n="hc" class="built"><title>Healthchecks.io</title><rect x="200" y="300" width="140" height="44"/><text x="212" y="319">Healthchecks.io</text><text x="212" y="335" class="s">emails on a failure</text></g>
-<g data-n="arc" class="built"><title>Archive</title><rect x="380" y="120" width="140" height="90"/><text x="392" y="146">Archive</text><text x="392" y="164" class="s">private repository</text><text x="392" y="180" class="s">copies by fingerprint</text><text x="392" y="196" class="s">run log</text></g>
-<g data-n="regjob" class="built"><title>Registry job</title><rect x="560" y="30" width="170" height="44"/><text x="572" y="49">Registry job</text><text x="572" y="65" class="s">Sundays 01:00 UTC</text></g>
-<g data-n="store" class="built"><title>Query store</title><rect x="560" y="150" width="170" height="50"/><text x="572" y="170">Query store</text><text x="572" y="187" class="s">rebuilt every run</text></g>
-<g data-n="ext" class="planned"><title>Claim extraction (planned)</title><rect x="560" y="270" width="170" height="44"/><text x="572" y="289">Claim extraction</text><text x="572" y="305" class="s">planned · needs a model</text></g>
+<g data-n="igs" class="built"><title>IGS satellite file</title><rect x="10" y="30" width="150" height="44"/><text x="22" y="49">IGS satellite file</text><text x="22" y="65" class="s">grade B · weekly</text></g>
+<g data-n="gcat" class="built"><title>GCAT catalogue</title><rect x="10" y="90" width="150" height="44"/><text x="22" y="109">GCAT catalogue</text><text x="22" y="125" class="s">grade C · daily</text></g>
+<g data-n="news" class="built"><title>News and official feeds</title><rect x="10" y="150" width="150" height="44"/><text x="22" y="169">News and official</text><text x="22" y="185" class="s">__NEWS_READ__</text></g>
+<g data-n="cel" class="built"><title>Orbit records: CelesTrak and Space-Track</title><rect x="10" y="210" width="150" height="44"/><text x="22" y="229">Orbit records</text><text x="22" y="245" class="s">CelesTrak · Space-Track</text></g>
+<g data-n="live" class="built"><title>Broadcast files and operators' notices</title><rect x="10" y="432" width="150" height="44"/><text x="22" y="451">Broadcast, notices</text><text x="22" y="467" class="s">health flags · NANU</text></g>
+<g data-n="job" class="built"><title>Archive job</title><rect x="200" y="97" width="140" height="90"/><text x="212" y="123">Archive job</text><text x="212" y="139" class="s">__ARCHIVE_SCHEDULES__</text><text x="212" y="155" class="s">retries, back-off</text><text x="212" y="171" class="s">GitHub Actions</text></g>
+<g data-n="hc" class="built"><title>Healthchecks.io</title><rect x="200" y="222" width="140" height="44"/><text x="212" y="241">Healthchecks.io</text><text x="212" y="257" class="s">emails on a failure</text></g>
+<g data-n="orb" class="built"><title>Orbit checks and history</title><rect x="200" y="392" width="140" height="44"/><text x="212" y="411">Orbit checks</text><text x="212" y="427" class="s">health · age · history</text></g>
+<g data-n="maps" class="built"><title>Coverage and position-error maps</title><rect x="200" y="462" width="140" height="44"/><text x="212" y="481">Two map jobs</text><text x="212" y="497" class="s">coverage · error</text></g>
+<g data-n="arc" class="built"><title>Archive</title><rect x="380" y="97" width="140" height="90"/><text x="392" y="123">Archive</text><text x="392" y="139" class="s">private repository</text><text x="392" y="155" class="s">copies by fingerprint</text><text x="392" y="171" class="s">run log · backup</text></g>
+<g data-n="data" class="built"><title>Data branches</title><rect x="380" y="392" width="140" height="114"/><text x="392" y="418">Data branches</text><text x="392" y="434" class="s">orbits · news</text><text x="392" y="450" class="s">orbit checks</text><text x="392" y="466" class="s">coverage · error</text></g>
+<g data-n="regjob" class="built"><title>Registry job</title><rect x="560" y="30" width="170" height="44"/><text x="572" y="49">Registry job</text><text x="572" y="65" class="s">__REGISTRY_TIMES__</text></g>
+<g data-n="store" class="unused"><title>Query store (built, not in use yet)</title><rect x="560" y="117" width="170" height="50"/><text x="572" y="136">Query store</text><text x="572" y="152" class="s">built by hand, not in use</text></g>
+<g data-n="ext" class="planned"><title>Claim extraction (planned)</title><rect x="560" y="222" width="170" height="44"/><text x="572" y="241">Claim extraction</text><text x="572" y="257" class="s">planned · needs a model</text></g>
+<g data-n="eng" class="built"><title>Status, risk and scores</title><rect x="560" y="392" width="170" height="44"/><text x="572" y="411">Status, risk, scores</text><text x="572" y="427" class="s">the engines that judge</text></g>
+<g data-n="alm" class="built"><title>The Almanac: assertions, decisions and evidence snapshots</title><rect x="560" y="462" width="170" height="44"/><text x="572" y="481">The Almanac</text><text x="572" y="497" class="s">decisions · snapshots</text></g>
 <g data-n="pr" class="built key"><title>Pull request</title><rect x="770" y="30" width="210" height="44"/><text x="782" y="49">Pull request</text><text x="782" y="65" class="s">the only record · tests run</text></g>
-<g data-n="tab" class="built"><title>Registry tables</title><rect x="770" y="110" width="210" height="44"/><text x="782" y="129">Registry tables</text><text x="782" y="145" class="s">which satellite is which</text></g>
-<g data-n="bar" class="built"><title>The bar and labels</title><rect x="770" y="190" width="210" height="44"/><text x="782" y="209">The bar and labels</text><text x="782" y="225" class="s">confirmed · probable · unconfirmed</text></g>
-<g data-n="prop" class="planned"><title>Change proposals (planned)</title><rect x="770" y="270" width="210" height="44"/><text x="782" y="289">Change proposals</text><text x="782" y="305" class="s">planned · one per event</text></g>
-<g data-n="alm" class="built"><title>The Almanac: status and risk engines, decisions and evidence snapshots</title><rect x="380" y="270" width="140" height="44"/><text x="392" y="289">The Almanac</text><text x="392" y="305" class="s">status · risk · snapshots</text></g>
-<g data-n="host" class="built"><title>Hosting and the domain</title><rect x="200" y="370" width="140" height="44"/><text x="212" y="389">Hosting</text><text x="212" y="405" class="s">opengnss.org · server</text></g>
-<g data-n="dash" class="built"><title>Dashboard</title><rect x="560" y="370" width="170" height="44"/><text x="572" y="389">Dashboard</text><text x="572" y="405" class="s">Streamlit · orbit maths</text></g>
-<g data-n="admin" class="built key"><title>Admin console</title><rect x="770" y="370" width="210" height="44"/><text x="782" y="389">Admin console</text><text x="782" y="405" class="s">sign-in · approve · settings</text></g>
+<g data-n="tab" class="built"><title>Registry tables</title><rect x="770" y="94" width="210" height="44"/><text x="782" y="113">Registry tables</text><text x="782" y="129" class="s">which satellite is which</text></g>
+<g data-n="bar" class="unused"><title>The bar and labels (built, not in use yet)</title><rect x="770" y="158" width="210" height="44"/><text x="782" y="177">The bar and labels</text><text x="782" y="193" class="s">rules built, nothing labelled yet</text></g>
+<g data-n="prop" class="planned"><title>Change proposals (planned)</title><rect x="770" y="222" width="210" height="44"/><text x="782" y="241">Change proposals</text><text x="782" y="257" class="s">planned · one per event</text></g>
+<g data-n="rel" class="built"><title>Releases</title><rect x="770" y="288" width="210" height="44"/><text x="782" y="307">Releases</text><text x="782" y="323" class="s">every page opened, then live</text></g>
+<g data-n="dash" class="built"><title>Dashboard</title><rect x="770" y="392" width="210" height="114"/><text x="782" y="418">Dashboard</text><text x="782" y="434" class="s">Streamlit · orbit maths</text><text x="782" y="450" class="s">reads files the jobs finished</text><text x="782" y="466" class="s">contact form</text></g>
+<g data-n="plan" class="planned"><title>Backend made ready for the AI layer (planned)</title><rect x="10" y="548" width="170" height="44"/><text x="22" y="567">Backend made ready</text><text x="22" y="583" class="s">planned · for the AI layer</text></g>
+<g data-n="host" class="built"><title>Hosting and the domain</title><rect x="200" y="548" width="320" height="44"/><text x="212" y="567">Hosting</text><text x="212" y="583" class="s">opengnss.org · one server · GitHub · Cloudflare</text></g>
+<g data-n="mail" class="built"><title>Contact inbox</title><rect x="560" y="548" width="170" height="44"/><text x="572" y="567">Contact inbox</text><text x="572" y="583" class="s">form and email · private</text></g>
+<g data-n="admin" class="built key"><title>Administration console</title><rect x="770" y="548" width="210" height="44"/><text x="782" y="567">Admin console</text><text x="782" y="583" class="s">sign-in · approve · settings</text></g>
 </g>
 </svg>
 </div>
-<div class="legend"><span><b style="border-color:var(--c-ok)"></b>built and running</span><span><b style="border-color:var(--c-info);border-style:dashed"></b>planned</span><span><b style="border-color:var(--c-c)"></b>where a person decides</span><span>Arrows show where data goes. Click a part, or press Tab and Return.</span></div>
+<div class="legend"><span><b style="border-color:var(--c-ok)"></b>built and running</span><span><b style="border-color:var(--muted);border-style:dotted"></b>built, not in use yet</span><span><b style="border-color:var(--c-info);border-style:dashed"></b>planned</span><span><b style="border-color:var(--c-c)"></b>where a person decides</span><span>Arrows show where data goes. Click a part, or press Tab and Return.</span></div>
 <div class="stepper"><b>Follow one item:</b><span class="seg" id="steps"></span><span id="stepword">Press a step to light up where an item goes.</span></div>
 <div class="card" id="card" aria-live="polite"></div>
 <script>
 const DATA = __DATA__;
 const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
 function el(tag, text, cls) { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; return e; }
-const STATES = { built: "Built and running", planned: "Planned", key: "Where a person decides" };
+const STATES = { built: "Built and running", unused: "Built, not in use yet", planned: "Planned", key: "Where a person decides" };
 let stepIndex = -1;   // no step chosen yet; the arrows step from there, and wrap at both ends
 function list(items) { const u = el("ul"); for (const t of items) u.append(el("li", t)); return u; }
 function show(key) {

@@ -2,6 +2,7 @@
 import json
 import re
 
+from evidence import jobs
 from ui.components import system_design as sd
 
 PAGE = sd.PAGE_FILE.read_text()
@@ -20,7 +21,7 @@ def test_every_step_lights_parts_and_arrows_that_exist():
 
 def test_each_part_says_what_it_is_its_details_its_limits_and_where_it_lives():
     for key, (name, kind, simple, tech, limits, where) in sd.PARTS.items():
-        assert kind in ("built", "planned", "key") and name and simple and tech and limits and where, key
+        assert kind in ("built", "unused", "planned", "key") and name and simple and tech and limits and where, key
 
 
 def test_the_step_bar_has_previous_and_next_arrow_buttons():
@@ -47,3 +48,11 @@ def test_news_card_says_x_closed_and_when_it_was_last_read():
 
 def test_news_card_says_bluesky_accounts_count_as_their_outlet():
     assert "5 Bluesky accounts" in " ".join(sd.PARTS["news"][3])
+
+
+def test_every_schedule_is_put_into_words():
+    text = " ".join([sd.PARTS[k][2] + " ".join(sd.PARTS[k][3] + sd.PARTS[k][4]) for k in sd.PARTS])
+    assert " 0 times" not in text   # what the page once said of a job that runs every 2 hours
+    for workflow in ("rinex-check.yml", "uere-map.yml", "coverage-map.yml", "almanac-export.yml"):
+        for cron in jobs.schedules(workflow)[""]:
+            assert all(time in text for time in re.findall(r"\d\d:\d\d", jobs.schedule_words(cron))), workflow
