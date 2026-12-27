@@ -149,12 +149,38 @@ snapshot at all it says why and scores nothing.
   `clock`. After that hour, a still-silent engine gets one line a day at 00:00 UTC in that report; each engine's own
   check (`almanac-write`, `coverage-map`, `uere-map`, `archive-news`, `rinex-check`) emails. No new cron trigger.
 - **The nightly export** (`.github/workflows/almanac-export.yml`, started by the clock at 04:35 UTC) reads the
-  snapshot pointer's version as its one cutoff, pages every table up to it with the export token, writes
-  `almanac/<table>.csv` to the private archive (`\N` for NULL; text that reads like it gets one more backslash),
-  restores them into a fresh SQLite file built from every migration, and keeps them only when every table's row count
-  and SHA-256 match, `PRAGMA foreign_key_check` is empty, `integrity_check` is ok, and no table holds fewer rows (nor
-  the cutoff is earlier) than in the copy already kept; `almanac/export.json` records the cutoff, counts and hashes. It reports to the
-  Healthchecks.io check `almanac-export` and writes one line to the archive's `runs/almanac-export.csv`.
+  snapshot pointer's version as its one cutoff and pages every table up to it with the export token. It keeps one new
+  part a night in the private archive: `almanac/parts/<number>-<date>/`, with only the rows added since the part before
+  it, one CSV per table that has any (`\N` for NULL; text that reads like it gets one more backslash), and `part.json`
+  (the cutoff and, per table, how many rows came before, how many are here, and their SHA-256). A part is never
+  rewritten; a night with no new rows keeps a part that says so. Every table is append-only and read in rowid order, so
+  the number gives the order and the date only names the night. A table whose new rows pass 95 MB continues in the next
+  number, the same night.
+- **Every night all parts are joined**, checked against their own `part.json`, compared with the live record (row count
+  and SHA-256 of every table) and restored into a fresh SQLite file built from every migration, where
+  `PRAGMA foreign_key_check` must be empty and `integrity_check` ok. A missing, repeated or changed part is named, and
+  then nothing in the archive changes and the job fails. So does a cutoff or a table smaller than in the copy kept.
+  `almanac/parts.json` records the last verified night: its newest part, the cutoff, counts and hashes. The job reports
+  to the Healthchecks.io check `almanac-export` and writes one line to the archive's `runs/almanac-export.csv`.
+- **The single copy** (`almanac/<table>.csv` and `almanac/export.json`, the whole record in one file per table) is
+  written beside the parts on the first ten verified nights (`EXPORT_SINGLE_COPY_NIGHTS` in `almanac/settings.py`), or
+  until one of its files passes 95 MB, whichever is first. The job's own line says which. The last one stays where it
+  is; its `export.json` says which night it is from.
+
+### Joining the parts by hand
+
+Needs a checkout of this repository and of the archive; no token and no network.
+
+1. `python scripts/almanac_export.py --archive <archive checkout> --join <new folder>`. It checks every part, writes one
+   CSV per table to the new folder and restores them into a temporary SQLite file as the nightly job does.
+2. It ends with `Joined N part(s) ... Verified M rows in 16 tables`. Compare M with the counts in `almanac/parts.json`.
+3. Load the CSVs in the order of `RESTORE_TABLES` in the script, after applying the migrations. The rows the migrations
+   seed (run 1 and the kinds) are in the CSVs too: skip those.
+
+If a part is named as missing or changed, take that folder back from the archive's git history
+(`git log -- almanac/parts/<part>`, then `git checkout <commit> -- almanac/parts/<part>`). If the live record itself was
+taken back to an earlier moment, the parts no longer match it: move `almanac/parts`, `parts.json` and `export.json`
+to a folder outside `almanac/`, and the next night starts again at part 1 with the whole record.
 
 ## Tokens and roles
 

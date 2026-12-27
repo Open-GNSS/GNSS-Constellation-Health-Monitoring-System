@@ -1,4 +1,5 @@
-# The clock starts this at 04:35 UTC. Only a fully verified restore replaces the archive's CSVs.
+# The clock starts this at 04:35 UTC. A night adds one part to the archive, and only when all parts together restore the
+# live record.
 name: Almanac export
 
 on:
@@ -49,7 +50,7 @@ jobs:
           EXPORTED: ${{ steps.export.outcome }}
         run: |
           if [ "$EXPORTED" = "success" ]; then
-            CHANGED="verified Almanac export: almanac/export.json"
+            CHANGED="verified Almanac export: almanac/parts.json"
           else
             CHANGED="failed at: exporting and verifying the Almanac (or checking out or installing)"
           fi
