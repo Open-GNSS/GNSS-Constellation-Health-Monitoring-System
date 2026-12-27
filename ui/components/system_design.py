@@ -168,7 +168,7 @@ PARTS = {
              "Ages fails: no page changes. History fails, or its copy to the server: the last whole history stays in use"],
             "scripts/orbit_record_gap.py · scripts/orbit_ages.py · scripts/update_orbit_history.py · server/history-pull.sh"),
     "maps": ("Coverage and position-error maps", "built",
-             "Two jobs work out ahead of time, for every place and through the day, how well a receiver could find its position, so no page has to.",
+             "Two jobs work out ahead of time, for every place and through the day, how well a receiver could find its position. The pages work out only the satellite geometry at the places they list.",
              [f"Position error, {_twice_daily(UERE_MAP_WORKFLOW)} UTC, for the Geometry page: branch uere-data. Galileo's satellites take Galileo's own ionosphere correction, NeQuick-G; the rest take GPS's",
               f"Coverage, {_twice_daily(COVERAGE_MAP_WORKFLOW)} UTC, for Overview and for each satellite's dependability: branch coverage-data",
               "The evening run makes tomorrow's file; the morning run makes today's again with a newer ionosphere map",
@@ -262,7 +262,7 @@ PARTS = {
              "server/ · cloudflare/newsletters/ · cloudflare/clock/ · cloudflare/almanac/ · docs/infrastructure.md"),
     "plan": ("Backend made ready for the AI layer", "planned",
              "Making the server, the Almanac and releases ready for more work.",
-             ["Each change is measured before it is chosen"],
+             ["Each problem is measured before a fix is chosen, and the gain after it"],
              ["Nothing here is built yet"], "no code yet"),
 }
 

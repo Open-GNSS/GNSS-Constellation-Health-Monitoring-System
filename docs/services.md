@@ -42,8 +42,8 @@ Google's prices for `us-central1`, read from its price list on 25 Dec 2026, befo
 - **Allow up to $3.65 a month more** for the public internet address ($0.005 an hour), which Google lists for standard
   machines. Outbound traffic stays as today.
 - **What we would get:** e2-small has twice today's memory. e2-medium also has
-  four times today's processor share, which is what the slow moments wait for: after an update on 25 Dec, the first
-  visitor to Home waited 84 to 126 seconds. We expect 20 to 30 seconds on e2-medium; that is an estimate, not a test.
+  four times today's processor share, which is what the slow moments wait for. (An update
+  no longer makes a visitor wait: since 26 Dec a new version opens every page beside the old one first.)
 - **When we would need it:** pages stay slow after the faster-loading work, memory runs short, or visitors grow.
 - **It can be tried first.** Google bills by time used, so e2-medium costs about $1 a day. Changing size
   took the site down for about a minute and a half on 26 Dec 2026. A
