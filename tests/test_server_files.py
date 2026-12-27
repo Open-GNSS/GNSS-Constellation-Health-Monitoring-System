@@ -159,6 +159,9 @@ BAD_LIBRARY = FINE.replace("OK: library 1.0 s", "ERROR: library 0.2 s\n  - Runti
     ((FINE.replace("news 1.0", "news 12.5"), FINE.replace("news 1.0", "news 13.0")), FINE.replace("news 1.0", "news 6.0"), 200, (0, 0), "BACK: news took"),
     # as slow in the version before, where another page fails: no reason for an alert
     ((FINE.replace("news 1.0", "news 30.0"),) * 2, BAD_LIBRARY.replace("news 1.0", "news 20.0"), 200, (0, 0), "STAYS"),
+    # it stopped before News, after an error elsewhere: nobody knows how slow News is there
+    ((FINE.replace("news 1.0", "news 30.0"),) * 2, BAD_LIBRARY.replace("OK: news 1.0 s", "TOO SLOW: orbits was not drawn within 120 s"), 200, (0, 0),
+     "ALERT: new may have failed"),
     ((BAD_LIBRARY, BAD_LIBRARY), "OK: home 1.0 s\nKILLED\n", 200, (0, 0), "ALERT: new may have failed, but the version before it"),
 ])
 def test_visitors_go_back_only_for_what_lasts_and_the_version_before_does_better(tmp_path, looks, before, holds, restarts, says):
@@ -190,6 +193,20 @@ fail_update() {{ echo "ALERT: $1"; exit 1; }}
     run = subprocess.run(["bash", "-c", stand_ins + own + "\nwatch\necho STAYS\n", "bash", tmp_path], capture_output=True, text=True)
     ends = [line for line in run.stdout.splitlines() if line.startswith(("BACK", "ALERT", "STAYS"))]
     assert len(ends) == 1 and ends[0].startswith(says), run.stdout + run.stderr
+
+
+def test_a_home_that_fails_at_the_second_try_is_not_blamed_on_the_scores(tmp_path):
+    """The first try saw other scores, the second an error: the alert must give the error, so no reason is left behind."""
+    text = (ROOT / "server/update.sh").read_text()
+    own = text[text.index("\nsame_scores() {"):text.index("\nstop_copy() {")]
+    start = """set -euo pipefail
+SEEN=$1 SCORES_FILE=$1/none live=a live_release=/r/old COMPARE=differ AGAIN_SECONDS=0 refused=""
+differ() { echo "GPS from 94 to 80"; return 1; }; score_rule() { echo rule; }
+check_pages() { [ "$2" = a ] || [ ! -e "$SEEN/tried" ] || return 1; [ "$2" = a ] || touch "$SEEN/tried"; }
+"""
+    run = subprocess.run(["bash", "-c", start + own + '\nsame_scores b /r/new || echo "ended with $?, reason: $refused."\n', "bash", tmp_path],
+                         capture_output=True, text=True)
+    assert run.stdout == "ended with 1, reason: .\n", run.stdout + run.stderr
 
 
 def test_a_console_release_that_cannot_be_written_down_alerts(tmp_path):

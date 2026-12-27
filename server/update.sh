@@ -151,7 +151,7 @@ same_scores() {   # copy, its release: Home gives about the scores visitors see 
         if ! check_pages "$live_release" "$live" --home-only >"$SEEN/before" 2>&1; then
             echo "Home of the version visitors are on does not open: no scores to compare with"; return 0
         fi
-        check_pages "$live_release" "$1" --home-only >"$SEEN/new" 2>&1 || { local result=$?; cat "$SEEN/new"; return "$result"; }
+        check_pages "$live_release" "$1" --home-only >"$SEEN/new" 2>&1 || { local result=$?; refused=""; cat "$SEEN/new"; return "$result"; }
         refused=$("$COMPARE" scores "$SEEN/new" "$SEEN/before") && { refused=""; return 0; }
     done
     if [ "$(watched_before)" -lt "$REPORT_ONLY" ]; then
@@ -411,9 +411,9 @@ watch() {   # one look at a new release. It returns when the watch is over and t
             : >"$SEEN/signs"
         fi
         if [ -s "$SEEN/signs" ]; then says="$(cut -f 2 "$SEEN/signs" | paste -s -d ';' -)."; fi
-        # another page of it may fail (1), where only slowness or memory is the question
+        # where only slowness or memory is the question, another page of it may fail, if all of them were opened
         if [ ! -s "$SEEN/signs" ] && { { [ "$result" -eq 0 ] && ! grep -q '^restarts' "$SEEN/both-looks"; } ||
-            { [ "$result" -eq 1 ] && grep -q '^OK: home ' "$SEEN/before" && ! grep -qvE $'^memory\t|^([^\t]+)\t\\1 took ' "$SEEN/both-looks"; }; }; then
+            { grep -q '^OK: home ' "$SEEN/before" && ! grep -q '^TOO SLOW' "$SEEN/before" && ! grep -qvE $'^memory\t|^([^\t]+)\t\\1 took ' "$SEEN/both-looks"; }; }; then
             echo "the version before is no better: no fault of the release"
         elif [ -s "$SEEN/signs" ] && [ "$(watched_before)" -ge "$REPORT_ONLY" ]; then
             go_back "$spare"

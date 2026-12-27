@@ -120,9 +120,9 @@ opens every page of the copy visitors are on, with the page checker of the versi
 4. Otherwise visitors go back to the version before, and so does the console. The alert names both commits and the reason.
 5. No release goes live after that until a commit on `main` has this line in its message (it can be typed when merging):
    `Clears-rollback: <the commit visitors went back from>`
-   It counts once that commit's own tests have passed, so the version visitors went back from never returns without its
+   It counts once that commit, or a later one, has passed the tests, so the version visitors went back from never returns without its
    mending, and releases are held until it is live. A commit that changes only `README.md` and the like starts no tests,
-   and lets nothing through.
+   and lets nothing through by itself.
 
 It goes back one release, never further. **For the first 10 releases it only reports** "I would have gone back", so that the
 limits can be set from what it says (`REPORT_ONLY` in [server/update.sh](../server/update.sh); the count is in
