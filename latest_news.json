@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-27T15:53:12Z",
+ "generated_at": "2026-12-27T18:52:45Z",
  "items": [
   {
    "address": "https://news.google.com/rss/articles/CBMizwFBVV95cUxNNkRNdHJmUlJqcjYwZ2o4NVdHbXVWVWdfTVAzb19kb0lPMGxVU0ZDVEp3RjBXaHNKcWJUcFdCRzNEZ0FSaW04WTI1U3lCcXBPeURCMjYyY0E0c2E3aVZBaVlMTC1KeDAtOXYwcmF5RG1INThwTV8zMGdhb0tMandMMXJLZ1RiSGQzTUkwR1BZN010YnFTb2VJNHpuUmtSS1hBYUZnRm9IbFVyQllRdU5jWjNsMWdSTnV6N2R2dDZCQzdtaFhTaGZFVE1sdXFkeVE?oc=5",
@@ -917,6 +917,22 @@
    "summary": "",
    "title": "EUSPA/OP/37/26 - Machine Learning prototype for EGNOS and Galileo Operations and Service Provision (COMPASS)",
    "via": "https://www.euspa.europa.eu/rss.xml"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMijAFBVV95cUxNNVh2ZVhaTE5vVzZLVHJXaGZDOUJEUndSMzE4dEk1WG1UMWNGNUYzMXB3VFdnLXhBeFMyZGNsLXpTLXNwblhaYkZwR1BMNENXMjd3QjZMcC03Z2dvZF9YbGtKaHFYX2VQdDNfRmdZcmM2TFVOTU9YUVZqcURESkVyVDRyZWFCQVJoYzJSVg?oc=5",
+   "category": "other",
+   "constellations": [
+    "Galileo"
+   ],
+   "fetched_at": "2026-12-27T18:52:45Z",
+   "grade": "B",
+   "grade_standing": "confirmed",
+   "outlet": "ESA",
+   "published_at": "2026-12-07T14:58:40Z",
+   "source_id": "esa.int",
+   "summary": "",
+   "title": "Next Galileo satellites arrive at Europe’s Spaceport",
+   "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
    "address": "https://rntfnd.org/2026/12/07/gps-backup-south-korea-plans-three-more-eloran-stations-techtimes/",
@@ -7910,22 +7926,6 @@
    "via": "https://news.google.com/rss/search?q=GLONASS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
-   "address": "https://news.google.com/rss/articles/CBMi7gFBVV95cUxNVE9NaFhPam9xZFMtRl9qd0FaVDdSYjJVc0RkdV9aMU9kNlRnUXgzMHlYVjZXMUo3Tk9MdldiQzZVTFNNNEJuRnVpckVSTkVMbi1jc002YWZpdmRZUnpZRTN6aG1tTUdfVDFNc2tFMVZrVUljc1JXWnpnOC1HXzNEbkdtMVdndWJmSmpwV2p4YTU2NjRpdkVYSGp5NG5reFBXdVh6STVKOXh6YW93RzZ1TWNqdjVGSjhPVGFtTWZpVk9CSFRfQlo0V3hiTUYxZ1FUVjd0a0NyZlQwUHVCaG1MY0gzX1NaWVJBaUU0S053?oc=5",
-   "category": "other",
-   "constellations": [
-    "Galileo"
-   ],
-   "fetched_at": "2026-10-19T22:40:40Z",
-   "grade": "",
-   "grade_standing": "not graded",
-   "outlet": "https://defence-industry-space.ec.europa.eu/",
-   "published_at": "2026-05-29T07:00:00Z",
-   "source_id": "defence-industry-space.ec.europa.eu",
-   "summary": "",
-   "title": "EU Granted Full Ownership of Galileo Antenna located at the European Space Security and Education Centre in Redu",
-   "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
    "address": "https://news.google.com/rss/articles/CBMifEFVX3lxTE55SVlpc0RvamVEZUZ3OG9fdFlmMGpVbFJGelRhcUt1R2NOWjBNREN0V3Y5eHpFX2JvOEdTcm9kbWV4cnN6UUJTSlVVT0xNODN2YkFkVkpDelZfb1dOTVZrRUFQRmhza3hCeUxvd085RHduZVUzUXhkeFViYVo?oc=5",
    "category": "other",
    "constellations": [
@@ -9133,15 +9133,6 @@
    "name": "Deccan Herald",
    "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
    "reason": "General news outlet"
-  },
-  "defence-industry-space.ec.europa.eu": {
-   "grade": "",
-   "grade_standing": "not graded",
-   "graded_by": "",
-   "kind": "",
-   "name": "defence-industry-space.ec.europa.eu",
-   "note": "",
-   "reason": ""
   },
   "defence-industry.eu": {
    "grade": "C",
