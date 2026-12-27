@@ -150,6 +150,16 @@ BAD_LIBRARY = FINE.replace("OK: library 1.0 s", "ERROR: library 0.2 s\n  - Runti
     ((FINE, FINE), FINE, 200, (2, 0), "BACK: it restarted by itself 2 times."),
     ((FINE, FINE), FINE, 200, (2, 2), "ALERT: new may have failed, but the version before it fails too"),
     ((FINE.replace("news 1.0", "news 30.0"),) * 2, FINE.replace("news 1.0", "news 20.0"), 200, (0, 0), "STAYS"),   # a slow source
+    # 11 s is no failure beside 10 s in the version before: only the second look saw one
+    ((FINE.replace("library 1.0", "library 11.0"), BAD_LIBRARY), FINE.replace("library 1.0", "library 10.0"), 200, (0, 0), "STAYS"),
+    ((FINE, FINE), FINE, (350, 350, 600), (0, 0, 350), "STAYS"),   # as much as the version before, at both looks
+    ((BAD_LIBRARY, BAD_LIBRARY), FINE, 200, (2, 2), "BACK: library: "),   # both restart; the one before at least shows this page
+    # 11 s and then 13 s, beside 6 s: only the second is more than twice as long
+    ((FINE.replace("news 1.0", "news 11.0"), FINE.replace("news 1.0", "news 13.0")), FINE.replace("news 1.0", "news 6.0"), 200, (0, 0), "STAYS"),
+    ((FINE.replace("news 1.0", "news 12.5"), FINE.replace("news 1.0", "news 13.0")), FINE.replace("news 1.0", "news 6.0"), 200, (0, 0), "BACK: news took"),
+    # as slow in the version before, where another page fails: no reason for an alert
+    ((FINE.replace("news 1.0", "news 30.0"),) * 2, BAD_LIBRARY.replace("news 1.0", "news 20.0"), 200, (0, 0), "STAYS"),
+    ((BAD_LIBRARY, BAD_LIBRARY), "OK: home 1.0 s\nKILLED\n", 200, (0, 0), "ALERT: new may have failed, but the version before it"),
 ])
 def test_visitors_go_back_only_for_what_lasts_and_the_version_before_does_better(tmp_path, looks, before, holds, restarts, says):
     """The updater's own watch(), with stand-ins for the copies: a is the new one, b the one before it, which held 200 MB."""
@@ -168,10 +178,11 @@ printf '#!/bin/sh\\nexec {sys.executable} {ROOT}/server/compare_copies.py "$@"\\
 warm() {{ :; }}; settle() {{ :; }}; swap_link() {{ :; }}; stop_copy() {{ :; }}; sudo() {{ :; }}; hc_ping() {{ :; }}
 write_watch() {{ :; }}; end_watch() {{ :; }}; watched_before() {{ echo 10; }}
 systemctl() {{ case "$*" in *@a) echo {restarts[0]} ;; *) echo {restarts[1]} ;; esac; }}
-memory_mb() {{ if [ "$1" = b ]; then echo 200; else head -n 1 holds; sed 1d holds >left; mv left holds; fi; }}
+memory_mb() {{ if [ "$1" = b ]; then echo {restarts[2] if len(restarts) > 2 else 200}; else head -n 1 holds; sed 1d holds >left; mv left holds; fi; }}
 check_pages() {{
     local said=b; if [ "$2" = a ]; then said=a1; [ ! -e looked ] || said=a2; touch looked; fi
-    cat "$said"; [ -s "$said" ] && ! grep -q '^ERROR' "$said"
+    cat "$said"; ! grep -q KILLED "$said" || return 137
+    [ -s "$said" ] && ! grep -q '^ERROR' "$said"
 }}
 go_back() {{ echo "BACK: $says"; exit 0; }}
 fail_update() {{ echo "ALERT: $1"; exit 1; }}

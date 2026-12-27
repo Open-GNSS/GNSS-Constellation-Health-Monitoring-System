@@ -36,14 +36,6 @@ def test_a_slow_page_counts_only_if_the_version_before_draws_it_much_faster():
     assert compare_copies.signs(new, "OK: home 1.0 s\n") == []   # a page the version before did not have
 
 
-def test_a_page_counts_as_slow_by_the_faster_of_its_two_looks():
-    """11 s and a minute later 13 s, with 6 s in the version before: only the second is more than twice as long."""
-    assert compare_copies.signs("OK: news 13.0 s\n", "OK: news 6.0 s\n", "OK: news 11.0 s\n") == []
-    assert compare_copies.signs("OK: news 13.0 s\n", "OK: news 6.0 s\n", "OK: news 12.5 s\n") == [
-        ("news", "news took 12.5 s, 6 s in the version before")]
-    assert compare_copies.signs("OK: news 13.0 s\n", "OK: news 6.0 s\n", "ERROR: news 0.1 s\n")[0][0] == "news"
-
-
 def test_a_page_that_fails_counts_unless_that_very_page_fails_in_the_version_before():
     new = "OK: home 1.0 s\nERROR: library 0.2 s\n  - RuntimeError: broken\n"
     assert compare_copies.signs(new, "OK: home 1.0 s\nERROR: news 0.2 s\n  - other\nOK: library 1.0 s\n") == [

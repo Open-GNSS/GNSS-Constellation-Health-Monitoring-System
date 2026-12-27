@@ -322,15 +322,15 @@ restart_console() {   # it answers in time, or this ends with 1
     return 1
 }
 
-signs() {   # what the old copy printed, and the look before this one, if the old copy was asked. What speaks against the copy visitors are on, a line each: its name, a tab, the words
+signs() {   # a look at the copy visitors are on, and what the old copy printed if it was asked. What speaks against the first, a line each: its name, a tab, the words
     local restarts holds limit=$before_mb
-    "$COMPARE" signs "$SEEN/new" "$@"
+    "$COMPARE" signs "$@"
     restarts=$(systemctl show -P NRestarts "opengnss-dashboard@$live")
-    if [ "$restarts" -ge 2 ] && { [ $# -eq 0 ] || [ "$(systemctl show -P NRestarts "opengnss-dashboard@$spare")" -lt 2 ]; }; then   # once may be chance
+    if [ "$restarts" -ge 2 ] && { [ $# -eq 1 ] || [ "$(systemctl show -P NRestarts "opengnss-dashboard@$spare")" -lt 2 ]; }; then   # once may be chance
         printf "restarts\tit restarted by itself %s times\n" "$restarts"
     fi
-    holds=$(memory_mb "$live")
-    if [ $# -gt 0 ] && [ "$(memory_mb "$spare")" -gt "$limit" ]; then limit=$(memory_mb "$spare"); fi
+    holds=$(cat "$1.mb")
+    if [ $# -gt 1 ] && [ "$(memory_mb "$spare")" -gt "$limit" ]; then limit=$(memory_mb "$spare"); fi
     if [ "$limit" -gt 0 ] && [ $((holds * 2)) -gt $((limit * 3)) ]; then
         printf "memory\tit holds %s MB of memory, the version before %s MB\n" "$holds" "$limit"
     fi
@@ -343,13 +343,14 @@ warm() {   # copy
 look() {   # opens every page of the copy visitors are on, and writes down its signs
     local result=0
     check_pages "$before" "$live" --page-timeout "$LOOK_TIMEOUT" >"$SEEN/new" 2>&1 || result=$?
+    memory_mb "$live" >"$SEEN/new.mb"
     cat "$SEEN/new"
-    signs >"$SEEN/signs"
+    signs "$SEEN/new" >"$SEEN/signs"
     if [ "$result" -ne 0 ] && [ ! -s "$SEEN/signs" ]; then printf "checker\tthe page checker ended with %s\n" "$result" >"$SEEN/signs"; fi
 }
 
-only_seen_before() {   # keeps the signs that were there at the first look of this run
-    awk -F '\t' 'NR == FNR {first[$1]; next} $1 in first' "$SEEN/first" "$SEEN/signs" >"$SEEN/both"
+only_also_in() {   # file with signs: of the signs now, those that are in it too stay
+    awk -F '\t' 'NR == FNR {first[$1]; next} $1 in first' "$SEEN/$1" "$SEEN/signs" >"$SEEN/both"
     mv -f "$SEEN/both" "$SEEN/signs"
 }
 
@@ -384,10 +385,11 @@ watch() {   # one look at a new release. It returns when the watch is over and t
         echo "it may have failed: $(cut -f 2 "$SEEN/signs" | paste -s -d ';' -); looking again in $AGAIN_SECONDS s"
         mv -f "$SEEN/signs" "$SEEN/first"
         mv -f "$SEEN/new" "$SEEN/earlier"
+        mv -f "$SEEN/new.mb" "$SEEN/earlier.mb"
         sleep "$AGAIN_SECONDS"
         look
-        only_seen_before
-        cp "$SEEN/signs" "$SEEN/first"   # only what both looks saw can still count
+        only_also_in first
+        cp "$SEEN/signs" "$SEEN/both-looks"
     fi
     if [ -s "$SEEN/signs" ]; then   # the same signs in the version before: if it has them too, a source is the cause
         says="$(cut -f 2 "$SEEN/signs" | paste -s -d ';' -)."
@@ -396,23 +398,28 @@ watch() {   # one look at a new release. It returns when the watch is over and t
         settle "$spare"   # its processor limit goes: it has one if it started again since, by itself too
         warm "$spare"
         check_pages "$before" "$spare" --page-timeout "$LOOK_TIMEOUT" >"$SEEN/before" 2>&1 || result=$?
+        [ "$result" -le 1 ] || echo "TOO SLOW: checker ended with $result" >>"$SEEN/before"   # the pages it did not reach are not known
         cat "$SEEN/before"
         if grep -q '^checker' "$SEEN/signs"; then
             [ "$result" -eq 0 ] || : >"$SEEN/signs"
         elif grep -q '^OK: home ' "$SEEN/before"; then   # another page of it may fail: that is no reason to stay
-            signs "$SEEN/before" "$SEEN/earlier" >"$SEEN/signs"
-            only_seen_before
+            signs "$SEEN/earlier" "$SEEN/before" >"$SEEN/first"   # each look by itself has to be worse than it
+            signs "$SEEN/new" "$SEEN/before" >"$SEEN/signs"
+            only_also_in both-looks
+            only_also_in first
         else
             : >"$SEEN/signs"
         fi
         if [ -s "$SEEN/signs" ]; then says="$(cut -f 2 "$SEEN/signs" | paste -s -d ';' -)."; fi
-        if [ ! -s "$SEEN/signs" ] && [ "$result" -eq 0 ] && ! grep -q '^restarts' "$SEEN/first"; then
+        # another page of it may fail (1), where only slowness or memory is the question
+        if [ ! -s "$SEEN/signs" ] && { { [ "$result" -eq 0 ] && ! grep -q '^restarts' "$SEEN/both-looks"; } ||
+            { [ "$result" -eq 1 ] && grep -q '^OK: home ' "$SEEN/before" && ! grep -qvE $'^memory\t|^([^\t]+)\t\\1 took ' "$SEEN/both-looks"; }; }; then
             echo "the version before is no better: no fault of the release"
         elif [ -s "$SEEN/signs" ] && [ "$(watched_before)" -ge "$REPORT_ONLY" ]; then
             go_back "$spare"
         else
             if [ "$looks" -ge $((LOOKS - 1)) ]; then end_watch; stop_copy "$spare" || true; fi
-            [ -s "$SEEN/signs" ] || fail_update "$new_name may have failed, but the version before it fails too, so going back would not help: visitors stay. $says"
+            [ -s "$SEEN/signs" ] || fail_update "$new_name may have failed, but the version before it fails too, or could not be checked, so going back may not help: visitors stay. $says"
             fail_update "I would have gone back from $new_name to $before_name, but for the first $REPORT_ONLY releases I only report. Visitors stay on $new_name. $says"
         fi
     fi
