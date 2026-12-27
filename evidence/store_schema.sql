@@ -1,8 +1,8 @@
 -- The evidence model: source -> document -> claim -> event.
 --
 -- This file is the one description of the model. The query store is a SQLite
--- file built from it on every run (see evidence/store.py) and thrown away
--- after, so nothing here is edited by hand in a database. The types and
+-- file built from it by hand, whole, with scripts/build_store.py (see
+-- evidence/store.py), so nothing here is edited by hand in a database. The types and
 -- constraints are kept plain so the same file can serve Postgres later.
 --
 -- STORAGE RULE: this store holds references and a few small details, never a

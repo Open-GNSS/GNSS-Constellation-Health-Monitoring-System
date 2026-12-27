@@ -44,7 +44,7 @@ erDiagram
 |---|---|---|
 | The original pages and files | A private archive, each copy named by its hash and never overwritten | A later edit or deletion at the source is itself on record |
 | Which satellite is which | Plain-text tables in the repository, changed only through review | A person sees and approves every change |
-| What the apps query | A small database rebuilt from the two above on every run | It can never drift from what it was built from |
+| What the apps query | A small database built from the two above by hand, with `scripts/build_store.py` | It is built whole each time, so nothing in it is ever edited |
 
 The database holds a *reference* to each document (its hash, source, date and size), never
 the document itself. A page that lists a satellite's history reads only small rows; the

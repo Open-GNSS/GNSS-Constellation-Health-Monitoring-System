@@ -6,9 +6,7 @@ and passes None, so signing in failed with "'NoneType' object does not support i
 does (streamlit/web/server/authlib_tornado_integration.py, Apache License 2.0). tests/test_admin_page.py says when
 this file is no longer needed.
 
-Known limit, as in Streamlit 1.53: the state is not tied to the browser that started signing in, so someone could start
-a sign-in and trick another person into finishing it, signing them in as the first. The allow-list still decides who
-gets in, and every decision names the signed-in person.
+The allow-list decides who gets in, and every decision names the signed-in person.
 """
 import json
 
