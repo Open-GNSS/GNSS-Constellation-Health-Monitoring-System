@@ -82,7 +82,7 @@ def newer_orbits(clock, listed, login):
     now = clock()
     saved, copy = current(ORBITS, listed), current("latest_gnss", listed)
     if saved:
-        spacetrack.fill(saved)
+        spacetrack.state.update(spacetrack.from_saved(saved))
     state = spacetrack.state
     if (state["tried"] and now - state["tried"] < spacetrack.EVERY) or (state["refused_until"] and now < state["refused_until"]):
         return print(f"{ORBITS}: not due, last tried {state['tried']:%H:%M} UTC, {state['note']}")

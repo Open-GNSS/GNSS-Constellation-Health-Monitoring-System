@@ -11,9 +11,9 @@ read its comments first. Migration [`0002_risk.sql`](../cloudflare/almanac/migra
   the rule that chose it, and every assertion it used, beat, or was confirmed or contradicted by).
 - **Nothing is edited.** Create = a new row; update = a newer row; delete = a retraction. The database refuses
   UPDATE, DELETE, and any insert that would take a key already held (so `INSERT OR REPLACE` cannot delete a row).
-- **The dashboard reads only the snapshot**, keeps the last good copy on disk, and says how old it is. A machine with no
-  copy reads the one the job last checked and saved on GitHub (`snapshot.json`, branch `almanac`). With none of them
-  nothing is scored: without the statuses Galileo would read 100 in place of 84.
+- **The dashboard reads only the snapshot**, keeps the last good copy on disk, and says how old it is. With no copy
+  nothing is scored: without the statuses Galileo would read 100 in place of 84. Only a job then reads the one last
+  checked and saved on GitHub (`snapshot.json`, branch `almanac`).
 - **No engine posts by itself.** Every write goes through `almanac/client.py`: outbox first, retries, receipt.
 
 ## The writers (v1)
@@ -376,7 +376,8 @@ passing old data off as current. `sha256` is of the file's bytes; a reader check
 
 ## Files
 
-The files the jobs publish for the pages, most of them beside their GitHub branches. No page reads them here yet.
+The files the jobs publish for the pages. The dashboard reads them here and nowhere else; most are also on their GitHub branches,
+which jobs still read.
 
 | Name | Day | Job |
 |---|---|---|
@@ -386,7 +387,7 @@ The files the jobs publish for the pages, most of them beside their GitHub branc
 | `coverage-<constellation>`, `coverage-<constellation>-fine` | yes | `coverage-map.yml` |
 | `uere-<constellation>` | yes | `uere-map.yml` |
 | `broadcast_live` | none | `live-files.yml`, every 15 minutes; on no branch |
-| `newer_orbits` | none | `live-files.yml`, once it asks Space-Track (below) |
+| `newer_orbits` | none | `live-files.yml`, at most once an hour; on no branch |
 
 Each is gzipped JSON in the snapshots' R2 bucket, under its own SHA-256: `files/<name>/<day or current>/<sha256>.json.gz`.
 One list, `files/catalogue.json`, says which are current:
@@ -417,21 +418,21 @@ Almanac lacks it. A RINEX check that finds no new day sends the files last publi
 Almanac lacks them or holds others (`--if-different`), and still ends red. Every other job sends the files it made at each
 run. A day's map is made by two runs; if both sends fail, start the job by hand that day.
 
-**The live files** (`scripts/live_files.py`) are what the dashboard's server fetches itself today:
+**The live files** (`scripts/live_files.py`) come from sources that change through the day:
 
 - `broadcast_live`: every satellite's newest broadcast health in BKG's hourly and real-time copies, by the same rule
   the dashboard and the status engine use (`data/broadcast_live.py` `read`). When BKG gives no file of today, the last one
   stands, with the time it was `read`. Its `messages` are, for each satellite, the one that decided its health and the
   clear ones since: the next run needs them when a file cannot be read, or two separate "unhealthy" ones would look like
   two in a row.
-- `newer_orbits`: Space-Track's record of each tracked satellite whose CelesTrak record is two days old. **Not asked for yet:**
-  the dashboard still asks with the same login, and Space-Track allows one download of current records an hour. The change
-  that stops the dashboard asking adds `--newer-orbits` and the login to the workflow. The hour is kept by the file itself:
+- `newer_orbits`: Space-Track's record of each tracked satellite whose CelesTrak record is two days old.
+  Space-Track allows one download of current records an hour, so this job alone asks for them, and every other reads this file.
+  Only a visitor who gives a login of their own asks with it, for themselves. The hour is kept by the file itself:
   it holds when Space-Track was last tried, that time is sent before the try is made, and a run that cannot read it does not
   ask. No other job asks for current records; the two that log in for other ones (`archive.yml` launches,
   `orbit-history.yml`) are left about an hour either side of the time the clock starts them. A refused login is not
-  tried again for 24 hours, nor is one whose answer was never put on record. Records older than 14 days are dropped,
-  except a satellite's newest: the weekly orbit history holds them.
+  tried again for 24 hours, nor is one whose answer was never put on record. Records older than 14 days are dropped, except a
+  satellite's newest: the weekly orbit history holds them.
 
 **What is kept:** of a dated file its newest three days, as on the branches; of any other the current one. A replaced file
 stays until a later send of its name, at least two minutes after the list last changed, for a reader that still holds the

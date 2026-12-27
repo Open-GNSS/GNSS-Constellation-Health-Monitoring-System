@@ -5,7 +5,6 @@
 import argparse
 import csv
 import json
-import os
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -15,7 +14,8 @@ import requests
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from config import config  # noqa: E402
-from data import celestrak, spacetrack  # noqa: E402
+from almanac.files import FilesError  # noqa: E402
+from data import celestrak, last_good, spacetrack  # noqa: E402
 from evidence.archive import asked_site, log_run, read_runs  # noqa: E402
 from evidence.settings import ORBIT_AGE_COLUMNS, ORBIT_ALERT_DAYS, ORBIT_STALE_DAYS  # noqa: E402
 
@@ -114,11 +114,10 @@ def _last_orbital_check(archive):
     return max(asked, default=None)
 
 
-def run(archive, outcome, now=None, env=None):
+def run(archive, outcome, now=None):
     """Write orbit ages to the archive, one line to the run log, and one JSON outcome file."""
     fixed_now = now
     now = fixed_now or datetime.now(timezone.utc)
-    env = os.environ if env is None else env
     started = now.strftime("%Y-%m-%dT%H:%M:%SZ")
     notes = []
 
@@ -126,8 +125,8 @@ def run(archive, outcome, now=None, env=None):
     norads = sorted({norad for _, _, norad in satellites})
     celestrak_rows = {}
     try:
-        # The archive job's copy of CelesTrak's GNSS group (latest_gnss.json on orbit-data): this job never contacts
-        # CelesTrak, whose one download per 2 hours the archive's orbital group uses.
+        # The collector's copy of CelesTrak's GNSS group (latest_gnss in the Almanac): this job never contacts CelesTrak,
+        # whose one download per 2 hours the collector's orbital group uses.
         celestrak_rows, _, _ = celestrak.fetch_copy(norads)
         # The copy's own time is when its content last CHANGED, so it says nothing about a copy that is current but
         # unchanged. What shows the archive's orbital runs have stopped is the time of their last check.
@@ -147,18 +146,15 @@ def run(archive, outcome, now=None, env=None):
 
     spacetrack_rows = {}
     if stale_norads:
-        username, password = env.get("SPACETRACK_USERNAME"), env.get("SPACETRACK_PASSWORD")
-        if not username or not password:
-            notes.append("Space-Track: no login set")
+        try:   # what scripts/live_files.py last got for the old ones: it alone asks for current records with our login
+            held = spacetrack.from_saved(last_good.current("newer_orbits"))
+        except (FilesError, ValueError, KeyError, TypeError, AttributeError) as error:
+            notes.append(f"Space-Track's newer records not read: {_short_reason(error)}")
         else:
-            try:
-                spacetrack_rows = spacetrack.fetch(username, password, sorted(set(stale_norads)))
-            except spacetrack.LoginRefused:
-                notes.append("Space-Track: login refused")
-            except spacetrack.Busy:
-                notes.append("Space-Track: busy, not retried")
-            except spacetrack.SpaceTrackError:
-                notes.append("Space-Track failed")
+            spacetrack_rows = {norad: max(rows, key=lambda row: spacetrack._epoch(row["EPOCH"]))
+                               for norad, rows in held["rows"].items() if rows and norad in stale_norads}
+            if held["note"] != "ok":
+                notes.append(f"Space-Track: {held['note']}")
 
     checked = now.strftime("%Y-%m-%dT%H:%M:%SZ")
     day = now.strftime("%Y-%m-%d")

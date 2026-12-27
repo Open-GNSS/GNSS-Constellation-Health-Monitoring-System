@@ -41,9 +41,6 @@ jobs:
 
       - name: Measure orbit ages
         run: python scripts/orbit_ages.py --archive archive --outcome "$RUNNER_TEMP/orbit-ages.json"
-        env:
-          SPACETRACK_USERNAME: ${{ secrets.SPACETRACK_USERNAME }}
-          SPACETRACK_PASSWORD: ${{ secrets.SPACETRACK_PASSWORD }}
 
       - name: Commit this run's archive files
         if: always()

@@ -6,7 +6,10 @@ import pytest
 from skyfield.api import wgs84
 
 from analysis import uere_model as um
+from data import last_good
 from ui import geometry_settings as gs, uere_data, uere_settings as us
+
+PUBLISHED = uere_data.published   # the real one: conftest puts a stand-in in its place for every test
 
 KOLKATA = (22.57, 88.36)
 DAY, MAP_DAY = date(2026, 12, 17), date(2026, 12, 16)
@@ -301,9 +304,10 @@ def test_each_days_file_has_its_own_name_so_tomorrows_never_replaces_todays():
     assert us.file_name("BeiDou-3 MEO", date(2026, 12, 19)) == "BeiDou-3-MEO-2026-12-19"
 
 
-def test_the_page_asks_for_the_days_own_file():
+def test_the_page_asks_for_the_days_own_file(monkeypatch):
     # Grok: a one-hour cache of a single file kept yesterday's after midnight; the day is now in the name and the key
-    assert uere_data.url("GPS", "2026-12-17").endswith("/uere-data/GPS-2026-12-17.json")
+    monkeypatch.setattr(last_good, "unheld", lambda name, day: {"version": 1, "asked": (name, day)})
+    assert PUBLISHED("BeiDou-3 MEO", "2026-12-17")["asked"] == ("uere-BeiDou-3-MEO", "2026-12-17")
 
 
 def test_flagged_satellites_are_listed_only_in_the_cases_that_would_count_them():

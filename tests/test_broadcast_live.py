@@ -1,5 +1,6 @@
-"""BKG's live copies are held between visits (data/broadcast_live.py): a visitor gets the copy held at once and the
-download runs behind the page. On 24 Dec 2026 one of its two files took 40 s to arrive, with a visitor waiting."""
+"""The broadcast health a job reads from BKG's live copies is held between visits (data/broadcast_live.py): a visitor gets
+the copy held at once and the look for a newer one runs behind the page. On 24 Dec 2026 one of BKG's files took 40 s to
+arrive, with a visitor waiting: since then only the job waits for BKG."""
 import gzip
 import json
 import threading
@@ -10,7 +11,9 @@ import pytest
 import requests
 import time_machine
 
+from almanac.files import FilesError
 from data import broadcast_live as live
+from data import last_good
 
 FULL = (Path(__file__).parent / "fixtures" / "realtime_349.rnx").read_text(encoding="utf-8")   # 15 Dec 2026
 START = datetime(2026, 12, 15, 14, 0, tzinfo=timezone.utc)
@@ -28,21 +31,38 @@ class _Reply:
 
 @pytest.fixture
 def bkg(monkeypatch):
-    """A stand-in for BKG: `texts` answers per day, for both its files (None: not found), `asked` the addresses asked,
-    `gate` holds answers back."""
+    """A stand-in for BKG: `texts` answers per day, for both its files (None: not found), `asked` the addresses asked."""
     class Bkg:
-        texts, asked, gate = {TODAY: FULL, YESTERDAY: FULL}, [], threading.Event()
-
         def get(self, url, timeout, headers=None):
             self.asked.append(url)
-            assert self.gate.wait(10)
             text = next((text for day, text in self.texts.items() if day in url), None)
             return _Reply(text or "", 200 if text else 404)
 
     stand_in = Bkg()
-    stand_in.texts, stand_in.asked = dict(Bkg.texts), []
-    stand_in.gate.set()
+    stand_in.texts, stand_in.asked = {TODAY: FULL, YESTERDAY: FULL}, []
     monkeypatch.setattr(live.requests, "get", stand_in.get)
+    return stand_in
+
+
+@pytest.fixture
+def almanac(bkg, monkeypatch):
+    """The Almanac's file broadcast_live: at each look, what the job reads from BKG at that moment. `asked` counts the
+    looks, `down` makes them fail, `gate` holds the answers back. No other thread than the job's may ask BKG."""
+    class Almanac:
+        asked, down, texts = 0, False, bkg.texts
+
+        def current(self, name, day=None):
+            assert (name, day) == ("broadcast_live", None)
+            self.asked += 1
+            assert self.gate.wait(10)
+            if self.down:
+                raise FilesError("down")
+            return json.loads(json.dumps(live.as_saved(live.read(datetime.now(timezone.utc), (live.NOTHING, START)))))
+
+    stand_in = Almanac()
+    stand_in.gate = threading.Event()
+    stand_in.gate.set()
+    monkeypatch.setattr(last_good, "current", stand_in.current)
     with time_machine.travel(START, tick=False) as clock:
         stand_in.clock = clock
         yield stand_in
@@ -68,125 +88,141 @@ def _only(signal_id):
     return head + "END OF HEADER\n" + "\n".join(kept) + "\n"
 
 
-def test_a_copy_past_its_20_minutes_is_served_at_once_and_refreshed_behind(bkg):
+def test_a_copy_past_its_5_minutes_is_served_at_once_and_refreshed_behind(almanac):
     first = live.statuses()
-    assert len(bkg.asked) == 4 and first["statuses"]["G01"]["newest"]
-    bkg.clock.shift(timedelta(minutes=19))
-    assert live.statuses() == first and len(bkg.asked) == 4   # still fresh: nothing asked
+    assert almanac.asked == 1 and first["statuses"]["G01"]["newest"]
+    almanac.clock.shift(timedelta(minutes=4))
+    assert live.statuses() == first and almanac.asked == 1   # still fresh: nothing asked
 
-    bkg.clock.shift(timedelta(minutes=2))
-    bkg.texts[TODAY] = bkg.texts[YESTERDAY] = _only("G01")
-    bkg.gate.clear()   # BKG does not answer yet
+    almanac.clock.shift(timedelta(minutes=2))
+    almanac.texts[TODAY] = almanac.texts[YESTERDAY] = _only("G01")
+    almanac.gate.clear()   # the Almanac does not answer yet
     assert live.statuses() == first   # the visitor is not waiting for it
-    bkg.gate.set()
+    almanac.gate.set()
     _settled()
-    assert set(live.statuses()["statuses"]) == {"G01"} and len(bkg.asked) == 8
+    assert set(live.statuses()["statuses"]) == {"G01"} and almanac.asked == 2
 
 
-def test_only_one_refresh_runs_however_many_visitors_come(bkg):
+def test_only_one_refresh_runs_however_many_visitors_come(almanac):
     live.statuses()
-    bkg.clock.shift(timedelta(minutes=21))
-    bkg.gate.clear()
+    almanac.clock.shift(timedelta(minutes=21))
+    almanac.gate.clear()
     for _ in range(5):
         live.statuses()
-    bkg.gate.set()
+    almanac.gate.set()
     _settled()
     for _ in range(5):
         live.statuses()
     _settled()
-    assert len(bkg.asked) == 8   # the first read's four files and one refresh's four
+    assert almanac.asked == 2   # the first look and one refresh
 
 
-def test_first_visitors_together_share_one_download(bkg):
-    bkg.gate.clear()
+def test_first_visitors_together_share_one_download(almanac):
+    almanac.gate.clear()
     got = []
     visitors = [threading.Thread(target=lambda: got.append(live.statuses())) for _ in range(4)]
     for visitor in visitors:
         visitor.start()
-    bkg.gate.set()
+    almanac.gate.set()
     for visitor in visitors:
         visitor.join(10)
-    assert len(got) == 4 and all(found == got[0] and found for found in got) and len(bkg.asked) == 4
+    assert len(got) == 4 and all(found == got[0] and found for found in got) and almanac.asked == 1
 
 
-def test_a_copy_older_than_a_navigation_message_lasts_is_not_served(bkg):
+def test_a_copy_older_than_a_navigation_message_lasts_is_not_served(almanac):
     live.statuses()
-    bkg.clock.shift(live.OLDEST + timedelta(minutes=1))
-    bkg.texts[TODAY] = bkg.texts[YESTERDAY] = _only("G01")
+    almanac.clock.shift(live.OLDEST + timedelta(minutes=1))
+    almanac.texts[TODAY] = almanac.texts[YESTERDAY] = _only("G01")
     assert set(live.statuses()["statuses"]) == {"G01"}   # read while the visitor waits, as before a copy was held
-    bkg.clock.shift(live.OLDEST + timedelta(minutes=1))
-    bkg.texts.clear()
-    assert live.statuses() == live.NOTHING   # nor is the old copy used when BKG does not answer
+    almanac.clock.shift(live.OLDEST + timedelta(minutes=1))
+    almanac.down = True
+    assert live.statuses() == live.NOTHING   # nor is the old copy used when the Almanac does not answer
 
 
-def test_a_failed_refresh_keeps_the_copy_and_its_age_and_is_tried_again_later(bkg):
+def test_a_failed_refresh_keeps_the_copy_and_its_age_and_is_tried_again_later(almanac):
     first = live.statuses()
-    bkg.texts.clear()
+    almanac.down = True
     for tries in (1, 2):
-        bkg.clock.shift(timedelta(minutes=21))
+        almanac.clock.shift(timedelta(minutes=21))
         for _ in range(3):   # clicks between two tries ask nothing
             assert live.statuses() == first
             _settled()
-        assert len(bkg.asked) == 4 + 4 * tries
-    bkg.clock.shift(live.OLDEST - timedelta(minutes=41))   # its age counts from the read that worked, not the last try
+        assert almanac.asked == 1 + tries
+    almanac.clock.shift(live.OLDEST - timedelta(minutes=41))   # its age counts from the read that worked, not the last try
     assert live.statuses() == live.NOTHING
 
 
 def test_with_one_file_unread_the_other_is_added_to_the_copy_held(bkg):
-    first = live.statuses()
-    bkg.clock.shift(timedelta(minutes=21))
+    first, read = live.read(START, (live.NOTHING, START))
     bkg.texts = {TODAY: _only("G01")}   # yesterday's fails: its satellites must not read as silent
-    live.statuses()
-    _settled()
     said = lambda answer: {signal_id: (row["health"], row["newest"]) for signal_id, row in answer["statuses"].items()}
-    assert said(live.statuses()) == said(first) and live.statuses()["judged"] == first["judged"]
-    bkg.clock.shift(timedelta(days=2) - timedelta(minutes=21))   # those records are now from before yesterday
-    live._held = (live._held[0], datetime.now(timezone.utc) - timedelta(minutes=30))
+    second, read = live.read(START + timedelta(minutes=21), (first, read))
+    assert said(second) == said(first) and second["judged"] == first["judged"] and read == START + timedelta(minutes=21)
+    later = START + timedelta(days=2)   # those records are now from before yesterday
+    assert live.read(later, (first, later - timedelta(minutes=30)))[0] == live.NOTHING
+
+
+def test_with_nothing_read_the_copy_keeps_its_age(bkg):
+    held = live.read(START, (live.NOTHING, START))
+    bkg.texts = {}
+    live._files.clear()   # the job is a new process at each run
+    answer, read = live.read(START + timedelta(minutes=15), held)
+    assert read == START and answer["statuses"].keys() == held[0]["statuses"].keys()
+
+
+def test_the_dashboard_never_asks_bkg_and_an_older_file_never_replaces_a_newer_copy(monkeypatch, almanac, bkg):
+    newer = live.as_saved(live.read(START, (live.NOTHING, START)))
+    older = {**newer, "read": (START - timedelta(minutes=15)).isoformat(), "judged": ["X"]}
+    bkg.asked.clear()
+    given = [newer, older]
+    monkeypatch.setattr(last_good, "current", lambda name: given.pop(0))
+    first = live.statuses()
+    almanac.clock.shift(timedelta(minutes=5))
     live.statuses()
     _settled()
-    assert live.statuses() == live.NOTHING
+    assert not given and live.statuses() == first and not bkg.asked
 
 
-def test_an_error_nobody_foresaw_frees_the_next_refresh(bkg, monkeypatch):
+def test_an_error_nobody_foresaw_frees_the_next_refresh(almanac, monkeypatch):
     first = live.statuses()
-    bkg.clock.shift(timedelta(minutes=21))
-    monkeypatch.setattr(live, "_file", lambda address: 1 / 0)
+    almanac.clock.shift(timedelta(minutes=21))
+    monkeypatch.setattr(last_good, "current", lambda name: 1 / 0)
     assert live.statuses() == first
     _settled()
     assert live.statuses() == first
 
 
-def test_a_restarted_dashboard_starts_from_the_saved_copy(bkg, monkeypatch):
+def test_a_restarted_dashboard_starts_from_the_saved_copy(almanac, monkeypatch):
     first = live.statuses()
     monkeypatch.setattr(live, "_held", None)   # a new process
     monkeypatch.setattr(live, "_tried", None)
-    bkg.clock.shift(timedelta(minutes=30))
-    bkg.gate.clear()
-    assert live.statuses() == first   # at once, with BKG still to answer
-    bkg.gate.set()
+    almanac.clock.shift(timedelta(minutes=30))
+    almanac.gate.clear()
+    assert live.statuses() == first   # at once, with the Almanac still to answer
+    almanac.gate.set()
     _settled()
-    assert len(bkg.asked) == 8
+    assert almanac.asked == 2
     monkeypatch.setattr(live, "_held", None)
-    bkg.clock.shift(live.OLDEST + timedelta(minutes=1))
+    almanac.clock.shift(live.OLDEST + timedelta(minutes=1))
     live.statuses()
-    assert len(bkg.asked) == 12   # a saved copy that old is read again first
+    assert almanac.asked == 3   # a saved copy that old is read again first
 
 
 @pytest.mark.parametrize("saved", ["", "[]", "{}", '{"read": "2026-12-15T13:59:00+00:00", "statuses": {"G01": 5}}',
                                    '{"read": "2026-12-15T13:59:00+00:00", "statuses": {"G01": {"newest": "2026-12-15T12:00:00"}}}',
                                    '{"read": "2026-12-15T13:59:00", "statuses": {}}'])
-def test_an_unreadable_saved_copy_is_as_good_as_none(bkg, saved):
+def test_an_unreadable_saved_copy_is_as_good_as_none(almanac, saved):
     live.SAVED.write_text(saved)
-    assert len(live.statuses()["statuses"]) > 30 and len(bkg.asked) == 4
+    assert len(live.statuses()["statuses"]) > 30 and almanac.asked == 1
 
 
-def test_a_clock_set_back_keeps_the_copy_but_a_time_far_ahead_is_not_believed(bkg):
+def test_a_clock_set_back_keeps_the_copy_but_a_time_far_ahead_is_not_believed(almanac):
     first = live.statuses()
-    bkg.clock.shift(timedelta(seconds=-1))
-    bkg.texts.clear()
-    assert live.statuses() == first and len(bkg.asked) == 4
-    bkg.clock.shift(timedelta(hours=-5))   # the copy then says it was read 5 hours from now
-    assert live.statuses() == live.NOTHING and len(bkg.asked) == 8
+    almanac.clock.shift(timedelta(seconds=-1))
+    almanac.down = True
+    assert live.statuses() == first and almanac.asked == 1
+    almanac.clock.shift(timedelta(hours=-5))   # the copy then says it was read 5 hours from now
+    assert live.statuses() == live.NOTHING and almanac.asked == 2
 
 
 @pytest.mark.parametrize("hourly, realtime", [

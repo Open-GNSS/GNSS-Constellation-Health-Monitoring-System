@@ -41,8 +41,6 @@ jobs:
           python scripts/uere_map.py --out-dir "$RUNNER_TEMP/uere" --day "$DAY"
         env:
           ORBIT_HISTORY_DIR: archive/orbits/space-track-history
-          SPACETRACK_USERNAME: ${{ secrets.SPACETRACK_USERNAME }}
-          SPACETRACK_PASSWORD: ${{ secrets.SPACETRACK_PASSWORD }}
       # Its own branch, one commit replaced each day, as uere-data: the files are worked out again each day from the
       # archived element sets, the ionosphere map and the broadcast file, so their history would only slow every job
       # that fetches a data branch. Each day's file has its own name; a constellation that failed has none for that day, and

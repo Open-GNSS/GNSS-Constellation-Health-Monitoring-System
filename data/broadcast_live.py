@@ -1,12 +1,12 @@
 """Every satellite's newest broadcast health in BKG's two live copies (real-time and hourly) for today and yesterday
-(UTC), held so that a visitor does not wait for the download: BKG took between 3 and 40 s a file on 24 Dec 2026.
-The dashboard asks through statuses(); the status engine (scripts/almanac_status.py) reads once, through read(). Both
-get their answer from the same rule, analysis/broadcast_orbit.py newest_health.
+(UTC). Two jobs read them, through read(): scripts/live_files.py every 15 minutes, for the Almanac's file broadcast_live, and
+the status engine (scripts/almanac_status.py). The dashboard asks through statuses(), which reads that file and never BKG.
+All get their answer from the same rule, analysis/broadcast_orbit.py newest_health.
 
-A copy held is served at once. Once it is EVERY old, the next visit starts one download behind the page; the page
+A copy held is served at once. EVERY after the last look, the next visit looks for a newer one behind the page; the page
 keeps saying the time of the newest record it shows, so an older copy never passes for a newer one. A copy past OLDEST
-is not served: that visitor waits for the download, as every visitor did before. A file that has not changed since it
-was last read is not downloaded again.
+is not served: that visitor waits for the look. read() does not download again a file that has not changed since it last
+read it.
 The last copy is also saved to a file outside the repository, as data/celestrak.py's is, so a restarted dashboard
 starts from it.
 """
@@ -23,11 +23,13 @@ from pathlib import Path
 
 import requests
 
+from almanac.files import FilesError
 from analysis.broadcast_orbit import FIT, HEARD_WITHIN, newest_health, read_messages
+from data import last_good
 from evidence.settings import BROADCAST_HOURLY_SOURCE, BROADCAST_REALTIME_SOURCE
 
 LOG = logging.getLogger(__name__)
-EVERY = timedelta(minutes=20)   # between two tries, failed or not
+EVERY = timedelta(minutes=5)   # between two looks at the Almanac's file, which a job makes every 15 minutes
 OLDEST = timedelta(seconds=FIT)   # a navigation message is used for 4 hours: a receiver would go by nothing older either
 SAVED = Path.home() / ".cache" / "gnss-health-monitor" / "broadcast_live.json"
 
@@ -35,9 +37,9 @@ NOTHING = {"statuses": {}, "judged": [], "messages": {}}   # what no file read s
 LAST = "the last reading"   # its messages, among the files' own
 
 _held = None   # (an answer of read(), when it was read), replaced whole, never changed; None before the first visit
-_tried = None   # when the last download was started
+_tried = None   # when the last look was started
 _loading = threading.Lock()
-_reading = threading.Lock()   # held while downloading: one at a time
+_reading = threading.Lock()   # held while looking: one at a time
 _files = {}   # {address: (its ETag, its SHA-256, read_messages() of it)}: what BKG need not send again
 
 
@@ -58,10 +60,12 @@ def statuses():
             except RuntimeError:   # the server has no thread to spare: the next visit tries again
                 _reading.release()
         return held[0]
-    with _reading:   # visitors who come together wait for one download
+    with _reading:   # visitors who come together wait for one look
         now = datetime.now(timezone.utc)
         if not _servable(_held, now):
-            _refresh(now, (NOTHING, now))
+            _refresh(now)
+            if not _servable(_held, now):
+                _held = NOTHING, now   # nothing recent anywhere: asked for again EVERY from now
         return _held[0]
 
 
@@ -77,20 +81,25 @@ def _behind(now):
     """A refresh behind the page. The caller took _reading for it."""
     try:
         if _due(_held, now):   # not when another refresh ended between the caller's look and its taking the lock
-            _refresh(now, _held)
+            _refresh(now)
     except Exception as error:   # it must never take the page down; the next one retries
-        LOG.warning("BKG real-time copy not refreshed: %s", error)
+        LOG.warning("broadcast health not refreshed: %s", error)
     finally:
         _reading.release()
 
 
-def _refresh(now, before):
-    """Read both days and hold the answer."""
+def _refresh(now):
+    """Hold the Almanac's current file, unless the copy held is newer or it cannot be read."""
     global _held, _tried
     _tried = now
-    _held = read(now, before)
-    if _held[0]["statuses"]:
-        _save(_held)
+    try:
+        found = from_saved(last_good.current("broadcast_live"))
+    except (FilesError, ValueError, KeyError, TypeError, AttributeError) as error:
+        LOG.warning("broadcast health not read, the copy held is kept: %s", error)
+        return
+    if found[1] > _held[1] or not _held[0]["statuses"]:
+        _held = found
+        _save(found)
 
 
 def read(now, before):

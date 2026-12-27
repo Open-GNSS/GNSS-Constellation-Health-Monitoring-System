@@ -2,8 +2,8 @@
 
     python scripts/latest_orbits.py --archive FOLDER --out orbit-data/latest_gnss.json [--outside-group]
 
-CelesTrak refuses the hosted dashboard but still answers GitHub, so the archive job publishes its copy on branch
-orbit-data, and the dashboard reads only this copy, never CelesTrak itself (data/celestrak.py, COPY_URL). Writes
+CelesTrak refuses the hosted dashboard but still answers GitHub, so the collector publishes its copy on branch
+orbit-data and in the Almanac, where the dashboard reads it, never CelesTrak itself (data/celestrak.py). Writes
 nothing and exits non-zero when the archive holds no usable copy.
 
 With --outside-group the copy also holds, under "outside_group", the orbit record of each tracked satellite the group

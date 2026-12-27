@@ -34,7 +34,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 import tomllib
 
 from config.config import BEIDOU3_SATS, MEO_SATS, NAVIK_SATS, QZSS_SATS
-from data import celestrak, spacetrack
+from data import spacetrack
 from data.orbit_history import (
     history_key,
     get_data_file_path,
@@ -44,6 +44,7 @@ from data.orbit_history import (
 )
 from evidence.registry_settings import REGISTRY_SATELLITES_FILE, REGISTRY_SIGHTINGS_FILE
 from evidence.registry_tables import launch_date, read_table
+from evidence.settings import ORBIT_DATA_URL
 
 SPACETRACK_LOGIN_URL = spacetrack.LOGIN
 SPACETRACK_LOGOUT_URL = spacetrack.LOGOUT
@@ -51,7 +52,7 @@ SPACETRACK_LOGOUT_URL = spacetrack.LOGOUT
 SPACETRACK_QUERY_DELAY_SECONDS = 3
 
 # The archive job's copy of CelesTrak's GNSS group on branch orbit-data: GitHub, never CelesTrak itself.
-GNSS_GROUP_COPY_URL = celestrak.COPY_URL
+GNSS_GROUP_COPY_URL = ORBIT_DATA_URL + "latest_gnss.json"
 
 
 def print_actions_annotation(level: str, message: str) -> None:

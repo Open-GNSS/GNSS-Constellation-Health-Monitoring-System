@@ -1,6 +1,5 @@
 """The dashboard's data: one call per constellation, kept until the hour changes, a setting does, or fresh rows arrive."""
 import json
-import os
 from datetime import date, datetime, timezone
 from functools import lru_cache
 
@@ -25,15 +24,6 @@ OWN_LOGIN = "_spacetrack_login"
 OWN_ROWS = "_spacetrack_rows"
 OWN_TRIED = "_spacetrack_tried"
 OWN_NOTE = "_spacetrack_note"
-# The public copy the daily RINEX job publishes to the orbit-checks branch.
-ORBIT_GAP_URL = ("https://raw.githubusercontent.com/Open-GNSS/"
-                 "GNSS-Constellation-Health-Monitoring-System/orbit-checks/orbit_gap.json")
-FITTED_URL = ("https://raw.githubusercontent.com/Open-GNSS/"
-              "GNSS-Constellation-Health-Monitoring-System/orbit-checks/fitted_orbits.json")
-FIT_ACCURACY_URL = ("https://raw.githubusercontent.com/Open-GNSS/"
-                    "GNSS-Constellation-Health-Monitoring-System/orbit-checks/fit_accuracy.json")
-SIGNALS_URL = ("https://raw.githubusercontent.com/Open-GNSS/"
-               "GNSS-Constellation-Health-Monitoring-System/orbit-checks/signals_heard.json")
 # Every registry satellite of the generation each constellation shows, tracked or not (the 3D view's "All").
 # A MEO system's is the satellites it tracks: CelesTrak's GNSS group holds them, and asking for each
 # retired one by itself would mean dozens of requests every refresh.
@@ -43,7 +33,7 @@ GENERATION |= {name: list(dashboard_registry_rows(name).values()) for name in ME
 
 def _published_gap():
     """The published orbit-gap payload, or {} when this process has never read it."""
-    return last_good.read(ORBIT_GAP_URL, 1200) or {}
+    return last_good.read("orbit_gap", 1200) or {}
 
 
 def orbit_gap():
@@ -127,12 +117,12 @@ def with_broadcast(payload, live):
 
 def fitted_orbits():
     """The published fitted-orbit JSON, or {} when this process has never read it."""
-    return last_good.read(FITTED_URL, 3600) or {}
+    return last_good.read("fitted_orbits", 3600) or {}
 
 
 def fit_accuracy():
     """The published fitted-record accuracy JSON (scripts/fit_accuracy.py), or {} when this process has never read it."""
-    return last_good.read(FIT_ACCURACY_URL, 3600) or {}
+    return last_good.read("fit_accuracy", 3600) or {}
 
 
 def measured_drift(satellite):
@@ -148,7 +138,7 @@ def measured_drift(satellite):
 
 def signals_heard():
     """The published signals-heard JSON (scripts/signals_heard.py), or {} when this process has never read it."""
-    return last_good.read(SIGNALS_URL, 3600) or {}
+    return last_good.read("signals_heard", 3600) or {}
 
 
 def fitted_by_norad():
@@ -193,19 +183,6 @@ def _history_newest():
             if norad is not None and history.get(name):
                 newest[int(norad)] = max(row["EPOCH"] for row in history[name] if row.get("EPOCH"))
     return newest
-
-
-def _server_login():
-    """(username, password) from the server's env or secrets, else None."""
-    username, password = os.environ.get("SPACETRACK_USERNAME"), os.environ.get("SPACETRACK_PASSWORD")
-    if username and password:
-        return username, password
-    try:
-        creds = st.secrets["spacetrack"]
-        username, password = creds["username"], creds["password"]
-        return (username, password) if username and password else None
-    except Exception:
-        return None
 
 
 def _epoch(value):
@@ -283,18 +260,16 @@ def _stale_or_missing_tracked(now, celestrak_rows, own_rows=None):
 
 
 def refresh(clicked=False):
-    """Pull the newest element sets from the archive job's CelesTrak copy when one is due. Returns its state.
+    """Pull the newest element sets from the collector's CelesTrak copy when one is due. Returns its state.
 
-    The dashboard never contacts CelesTrak itself (see data.celestrak.refresh, direct=False). Asks for the tracked
-    satellites and every other satellite of their generations."""
+    The dashboard contacts neither CelesTrak nor Space-Track itself (see data.celestrak.refresh, direct=False, and
+    data.spacetrack.take). Asks for the tracked satellites and every other satellite of their generations."""
     now = datetime.now(timezone.utc)
     wanted = {n for norads in TRACKED.values() for n in norads}
     wanted |= {int(row["catalogue_no"]) for rows in GENERATION.values() for row in rows if row["catalogue_no"]}
     live = celestrak.refresh(sorted(wanted), now, clicked, direct=False)
-    stale = _stale_or_missing_tracked(now, live["rows"])
-    # Always called: with none stale it asks nothing, but reads the saved copy after a restart.
-    spacetrack.refresh(stale, now, _server_login())
-    # The viewer's own login is asked about the same stale set, recomputed so their rows already held count too.
+    spacetrack.take(last_good.read("newer_orbits", 1200))
+    # The viewer's own login is asked about what is still stale, their rows already held counted too.
     own_refresh(_stale_or_missing_tracked(now, live["rows"], _own_rows()), now)
     return live
 

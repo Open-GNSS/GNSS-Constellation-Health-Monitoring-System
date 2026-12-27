@@ -7,15 +7,15 @@ from datetime import datetime, timedelta, timezone
 from html import escape
 from pathlib import Path
 
-import requests
 import streamlit as st
 
+from data import last_good
 from evidence import news_stories, source_record
 from evidence.news import host_id
 from evidence.news_settings import (X_LAST_READ, CORROBORATING_GRADES, CORROBORATION_DAYS, GRADE_BARS, GRADE_E_MIN_CLAIMS,
                                     IMPACT_CHECK_ORDER, IMPACT_LABELS, IMPACT_OF_AN_ID, NEWS_CATEGORIES,
                                     NEWS_CYCLE_HOURS, NEWS_IMPACTS, NEWS_ITEMS_PER_SYSTEM,
-                                    NEWS_LATE_HOURS, NEWS_NEW_GRACE_HOURS, NEWS_URL, RECORD_WINDOW_DAYS, STORY_DAYS, STORY_SHARE,
+                                    NEWS_LATE_HOURS, NEWS_NEW_GRACE_HOURS, RECORD_WINDOW_DAYS, STORY_DAYS, STORY_SHARE,
                                     STORY_SHARED_WORDS)
 from evidence.settings import RELIABILITY_GRADES, TOO_LITTLE_EVIDENCE
 from ui import glossary, marks, reveal, surfaces, tooltip
@@ -120,23 +120,16 @@ def _safe_link(address):
 
 
 @st.cache_data(ttl=600, show_spinner=False)
-def load_news(source=NEWS_URL):
-    """Load latest-news JSON from a URL or local path. Returns (data, problem)."""
+def load_news(path=None):
+    """The Almanac's latest-news file, or the one at a local path. Returns (data, problem)."""
     try:
-        if (source or "").startswith(("http://", "https://")):
-            reply = requests.get(source, timeout=10)
-            reply.raise_for_status()
-            payload = reply.text
-        else:
-            payload = Path(source).read_text(encoding="utf-8")
-    except requests.HTTPError as error:
-        return {}, f"the news file could not be read (GitHub answered {error.response.status_code})"
-    except Exception:  # no answer, no file, or anything else: the page must still draw
-        return {}, "the news file could not be read"
-    try:
-        data = json.loads(payload)
+        data = json.loads(Path(path).read_text(encoding="utf-8")) if path else last_good.read("latest_news", 600)
+    except OSError:
+        data = None
     except ValueError:
         return {}, "it is not valid JSON"
+    if data is None:   # the page must still draw
+        return {}, "the news file could not be read"
     if not isinstance(data, dict):
         return {}, "it is not a JSON object"
     if not isinstance(data.get("items"), list):

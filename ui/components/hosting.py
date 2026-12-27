@@ -38,8 +38,8 @@ PARTS = {
                "Restarts itself if it stops and is protected from the out-of-memory killer; the console is stopped first",
                "Memory used in a rush is given back (MALLOC_ARENA_MAX=2)",
                "opengnss-update.timer takes the newest commit of main whose tests have passed every 5 minutes, builds it into its own folder under /opt/opengnss/releases, starts it as a second copy and opens every page there before new visitors are sent to it; a copy that fails is stopped while visitors stay on the version they had, and a commit that fails three times is skipped. The copy before runs on for about 15 minutes, and visitors go back to it if the new one fails",
-               "The Space-Track orbit history is pulled every hour from the private archive with a read-only key (opengnss-history.timer), checked, then swapped in whole; the previous copy is kept. The News page fetches latest_news.json from the news-data branch over HTTPS when it opens",
-               "CelesTrak refuses this server, so its newest orbits come from latest_gnss.json on the orbit-data branch"],
+               "The Space-Track orbit history is pulled every hour from the private archive with a read-only key (opengnss-history.timer), checked, then swapped in whole; the previous copy is kept. Every other file it shows comes from almanac.opengnss.org over HTTPS and is kept on the server's disk",
+               "CelesTrak refuses this server, so its newest orbits are the copy the collector sends to almanac.opengnss.org"],
               ["1 GB of memory plus 1 GB of swap and 2 shared vCPUs, shared with the console",
                "It goes back one version, never further; anything older is done by hand",
                "A Google Cloud Monitoring uptime check on /_stcore/health emails when it fails",
@@ -111,11 +111,11 @@ PARTS = {
             ["Grows without bound; object storage is parked until size matters"],
             "the …-archive repository · evidence/archive.py"),
     "news": ("The data branches", "built",
-             "Branches of this repository that hold the finished files the dashboard reads: orbits, news, orbit checks and maps.",
+             "Branches of this repository that hold the finished files the jobs publish: orbits, news, orbit checks and maps. The dashboard reads the same files at almanac.opengnss.org.",
              ["orbit-data, news-data, orbit-checks, coverage-data and uere-data",
-              "Never merged to main; the dashboard fetches each file over HTTPS"],
+              "Never merged to main; jobs read them over HTTPS"],
              ["If a job fails, its branch keeps the last files it published"],
-             "branches of this repository · data/last_good.py"),
+             "branches of this repository"),
 }
 
 

@@ -1,4 +1,5 @@
-"""Daily orbit ages are written to the archive and can fall back to Space-Track. No network."""
+"""Daily orbit ages are written to the archive, from CelesTrak's copy or Space-Track's newer records, both in the Almanac.
+No network."""
 import csv
 import json
 import sys
@@ -7,7 +8,7 @@ from pathlib import Path
 
 import requests
 
-from data.spacetrack import LoginRefused
+from almanac.files import FilesError
 from evidence.archive import log_run, read_runs
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
@@ -27,15 +28,21 @@ def track(monkeypatch):
     monkeypatch.setattr(orbit_ages.config, "MEO_SATS", {"GPS": {"GPS IIF-1": 36585}, "GLONASS": {}, "Galileo": {}})
 
 
+def newer_orbits(monkeypatch, rows=None, note="ok"):
+    """The Almanac's file of Space-Track's records: {catalogue number: [days since each record's epoch]}."""
+    saved = {"rows": {str(norad): [{"EPOCH": epoch(days)} for days in ages] for norad, ages in (rows or {}).items()},
+             "tried": NOW.isoformat(), "fetched": NOW.isoformat(), "refused_until": None, "note": note}
+    monkeypatch.setattr(orbit_ages.last_good, "current", {"newer_orbits": saved}.__getitem__)
+
+
 def by_name(rows):
     return {row["satellite"]: row for row in rows}
 
 
 def test_statuses_space_track_fallback_and_outcome_json(monkeypatch, tmp_path):
     track(monkeypatch)
-    asked = []
 
-    def celestrak_fetch(norads):   # the archive job's copy: the only CelesTrak data this job reads
+    def celestrak_fetch(norads):   # the collector's copy: the only CelesTrak data this job reads
         assert sorted(norads) == [36585, 39635, 40547, 44204]
         return {
             39635: {"EPOCH": epoch(1.9)},
@@ -43,21 +50,12 @@ def test_statuses_space_track_fallback_and_outcome_json(monkeypatch, tmp_path):
             44204: {"EPOCH": epoch(3.0)},
         }, {36585, 39635, 40547, 44204}, NOW
 
-    def spacetrack_fetch(username, password, norads):
-        asked.append((username, password, list(norads)))
-        return {
-            40547: {"EPOCH": epoch(1.0)},
-            44204: {"EPOCH": epoch(3.5)},
-        }
-
     monkeypatch.setattr(orbit_ages.celestrak, "fetch_copy", celestrak_fetch)
-    monkeypatch.setattr(orbit_ages.spacetrack, "fetch", spacetrack_fetch)
+    newer_orbits(monkeypatch, {40547: [1.5, 1.0], 44204: [3.5], 39635: [0.1]})   # the last is not old: CelesTrak's stands
     outcome = tmp_path / "outcome.json"
 
-    orbit_ages.run(tmp_path, outcome, now=NOW,
-                   env={"SPACETRACK_USERNAME": "member@example.com", "SPACETRACK_PASSWORD": "secret"})
+    orbit_ages.run(tmp_path, outcome, now=NOW)
 
-    assert asked == [("member@example.com", "secret", [36585, 40547, 44204])]
     rows = list(csv.DictReader((tmp_path / "runs" / "orbit-age-by-satellite.csv").open(newline="", encoding="utf-8")))
     named = by_name(rows)
     assert named["IRNSS-1B"]["status"] == "ok" and named["IRNSS-1B"]["source"] == "CelesTrak"
@@ -81,11 +79,10 @@ def test_statuses_space_track_fallback_and_outcome_json(monkeypatch, tmp_path):
 def test_space_track_login_refused_is_a_note_not_a_failure(monkeypatch, tmp_path):
     track(monkeypatch)
     monkeypatch.setattr(orbit_ages.celestrak, "fetch_copy", lambda norads: ({39635: {"EPOCH": epoch(2.1)}}, set(norads), NOW))
-    monkeypatch.setattr(orbit_ages.spacetrack, "fetch",
-                        lambda username, password, norads: (_ for _ in ()).throw(LoginRefused("no")))
+    newer_orbits(monkeypatch, note="login refused")
     outcome = tmp_path / "outcome.json"
 
-    orbit_ages.run(tmp_path, outcome, now=NOW, env={"SPACETRACK_USERNAME": "u", "SPACETRACK_PASSWORD": "p"})
+    orbit_ages.run(tmp_path, outcome, now=NOW)
 
     run_line = read_runs(tmp_path, "orbit-ages")[0]
     assert run_line["result"] == "success"
@@ -93,37 +90,27 @@ def test_space_track_login_refused_is_a_note_not_a_failure(monkeypatch, tmp_path
     assert json.loads(outcome.read_text())["all_fresh"] is False
 
 
-def test_space_track_is_not_called_without_login_and_csv_header_is_written_once(monkeypatch, tmp_path):
+def test_without_space_tracks_file_the_day_is_still_recorded_and_the_csv_header_is_written_once(monkeypatch, tmp_path):
     track(monkeypatch)
-    called = []
-
     monkeypatch.setattr(orbit_ages.celestrak, "fetch_copy", lambda norads: ({39635: {"EPOCH": epoch(1.0)}}, set(norads), NOW))
+    monkeypatch.setattr(orbit_ages.last_good, "current", lambda name: (_ for _ in ()).throw(FilesError("no such file")))
 
-    def should_not_run(*args, **kwargs):
-        called.append((args, kwargs))
-        raise AssertionError("Space-Track fetch called without a login")
-
-    monkeypatch.setattr(orbit_ages.spacetrack, "fetch", should_not_run)
-    first = tmp_path / "first.json"
-    second = tmp_path / "second.json"
-
-    orbit_ages.run(tmp_path, first, now=NOW, env={})
-    orbit_ages.run(tmp_path, second, now=NOW + timedelta(minutes=1), env={})
+    orbit_ages.run(tmp_path, tmp_path / "first.json", now=NOW)
+    orbit_ages.run(tmp_path, tmp_path / "second.json", now=NOW + timedelta(minutes=1))
 
     text = (tmp_path / "runs" / "orbit-age-by-satellite.csv").read_text(encoding="utf-8")
     assert text.count(",".join(orbit_ages.ORBIT_AGE_COLUMNS) + "\n") == 1
-    assert not called
-    assert "Space-Track: no login set" in read_runs(tmp_path, "orbit-ages")[0]["changed"]
+    assert "Space-Track's newer records not read: no such file" in read_runs(tmp_path, "orbit-ages")[0]["changed"]
 
 
 def test_celestrak_failure_is_not_fatal(monkeypatch, tmp_path):
     track(monkeypatch)
     monkeypatch.setattr(orbit_ages.celestrak, "fetch_copy",
                         lambda norads: (_ for _ in ()).throw(requests.Timeout("timed out")))
-    monkeypatch.setattr(orbit_ages.spacetrack, "fetch", lambda username, password, norads: {})
+    newer_orbits(monkeypatch)
     outcome = tmp_path / "outcome.json"
 
-    orbit_ages.run(tmp_path, outcome, now=NOW, env={"SPACETRACK_USERNAME": "u", "SPACETRACK_PASSWORD": "p"})
+    orbit_ages.run(tmp_path, outcome, now=NOW)
 
     run_line = read_runs(tmp_path, "orbit-ages")[0]
     assert run_line["result"] == "success"
@@ -133,17 +120,16 @@ def test_celestrak_failure_is_not_fatal(monkeypatch, tmp_path):
 def test_the_copy_note_follows_when_the_archive_last_checked_not_when_the_copy_last_changed(monkeypatch, tmp_path):
     track(monkeypatch)
     monkeypatch.setattr(orbit_ages.celestrak, "fetch_copy", lambda norads: ({}, set(), NOW - timedelta(days=1)))   # unchanged for a day
-    monkeypatch.setattr(orbit_ages.spacetrack, "fetch", lambda username, password, norads: {})
-    env = {"SPACETRACK_USERNAME": "u", "SPACETRACK_PASSWORD": "p"}
+    newer_orbits(monkeypatch)
     log_run(tmp_path, "archive", "archive orbital", (NOW - timedelta(hours=1)).strftime("%Y-%m-%dT%H:%M:%SZ"),
             NOW.strftime("%Y-%m-%dT%H:%M:%SZ"), "ok", "nothing")
 
-    orbit_ages.run(tmp_path, tmp_path / "a.json", now=NOW, env=env)
+    orbit_ages.run(tmp_path, tmp_path / "a.json", now=NOW)
     assert "last checked" not in read_runs(tmp_path, "orbit-ages")[0]["changed"]   # current but unchanged: no note
 
     log_run(tmp_path, "archive", "archive orbital", (NOW - timedelta(hours=2)).strftime("%Y-%m-%dT%H:%M:%SZ"),
             NOW.strftime("%Y-%m-%dT%H:%M:%SZ"), "ok; 1 skipped: asked less than the site's minimum gap ago", "nothing")
-    orbit_ages.run(tmp_path, tmp_path / "b.json", now=NOW + timedelta(hours=5), env=env)   # last real check 6 h ago
+    orbit_ages.run(tmp_path, tmp_path / "b.json", now=NOW + timedelta(hours=5))   # last real check 6 h ago
     assert "CelesTrak copy last checked" in read_runs(tmp_path, "orbit-ages")[1]["changed"]
 
 

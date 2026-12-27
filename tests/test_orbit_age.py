@@ -2,7 +2,6 @@
 import re
 from datetime import datetime, timedelta, timezone
 
-import requests
 
 from data import last_good
 from ui import orbit_age
@@ -156,32 +155,14 @@ def test_section_markup_says_counts_space_track_note_and_stale_since_when():
 
 
 def test_orbit_gap_reads_the_published_json_and_falls_back_to_empty(monkeypatch):
-    last_good.clear()
-
-    class Reply:
-        headers, status_code = {}, 200
-
-        status_code = 200
-
-        def json(self):
-            return GAP
-
-        @property
-        def content(self):
-            return b""
-
-        def raise_for_status(self):
-            pass
-
-    monkeypatch.setattr(requests, "get", lambda url, timeout, headers=None: Reply())
+    monkeypatch.setattr(last_good, "current", lambda name: (_ for _ in ()).throw(last_good.NotThere(name)))   # no live file
+    monkeypatch.setattr(last_good, "read", lambda name, every: {"orbit_gap": GAP}[name])
     payload = ORBIT_GAP()
     assert payload["day"] == GAP["day"] and payload["checked"] == GAP["checked"]
     assert all(row["health_from"] == "daily" for row in payload["satellites"])
     assert "broadcast_newest" in payload
 
-    last_good.clear()
-    monkeypatch.setattr(requests, "get",
-                        lambda url, timeout, headers=None: (_ for _ in ()).throw(requests.Timeout("down")))
+    monkeypatch.setattr(last_good, "read", lambda name, every: None)
     assert ORBIT_GAP() == {}
 
 
