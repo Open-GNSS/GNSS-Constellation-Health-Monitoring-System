@@ -159,7 +159,8 @@ _SIS_AREAS = "".join(
 CASE_TERM_ROWS = (   # (term, the error's name, what it means, in the help; what it is in the top line)
     ("iono", "Ionospheric delay error",
      "the delay crossing the charged upper atmosphere: the newest global map (CODE's, else ESA's) at the same time of day, "
-     "less the constellation's broadcast correction. Assumed where the map has no value, and on dual frequency",
+     "less the broadcast correction: Galileo's own NeQuick-G for Galileo, GPS's Klobuchar model for every other "
+     "constellation. Assumed where the map has no value, and on dual frequency",
      "the ionospheric delay error"),
     ("sis", "Satellite orbit and clock error",
      "how far the satellite's broadcast orbit and clock are from the truth: "
@@ -204,6 +205,7 @@ CASE_CHECK_LINK = ("https://network.igs.org/IISC00IND", "IISC")
 CASE_SHARE_HEAD = ("Adds to the error", "m", "")
 CASE_FACT_SATELLITES = "{seen} in view, of {used} counted: {constellations}"
 CASE_FACT_MAP = "Ionosphere map: {map_name}, {map_day}"   # map_name: a link to the day's file
+CASE_FACT_GALILEO = "Galileo's broadcast correction: {words}"   # said only where it was not Galileo's own
 CASE_FACT_CHECK = "Checked at {station} on 17 Dec, {what}: worked out about 25 % under the error measured there"
 CASE_CHECKED = ("GPS alone", "every constellation together")   # what was checked: a card for one constellation, for all
 CASE_FACT_NEAREST = "Read at the nearest point worked out, {km:,.0f} km away"
@@ -255,7 +257,11 @@ POSITION_ERROR = [
                 "measured from its observations; every constellation together 1.4 m against about 1.8 m"),
     ("Signal in space", f"{SIS_SOURCE_WORDS[SIS_SOURCE]}, per constellation"),
     ("Ionosphere", "measured: the newest global ionosphere map (CODE's, else ESA's) at the same time of day, less "
-                   "the constellation's broadcast correction; a card that used a map names it and its day"),
+                   "the broadcast correction (NeQuick-G for Galileo, GPS's Klobuchar model for every other "
+                   "constellation); a card that used a map names it and its day"),
+    ("NeQuick-G", "the correction Galileo broadcasts, used for its satellites since 27 Dec 2026 in place of GPS's model. "
+                  "Galileo alone that day: the median error fell from 2.0 to 1.4 m, and the day's worst rose from 8.4 to "
+                  "8.8 m, near the equator at local noon, where the model gives less than half the delay measured"),
     ("Troposphere", "modelled: what is left after a receiver's standard correction (RTCA DO-229)"),
     ("Receiver", "assumed: noise and multipath of an aviation-grade receiver (EU-US ARAIM Milestone 3); a phone's "
                  "are larger"),
@@ -277,6 +283,8 @@ _SAID_THERE = ("Signal in space", "Ionosphere", "Troposphere", "Receiver")
 _SOURCES = {
     "iono": [("https://www.aiub.unibe.ch/research/code___analysis_center/index_eng.html", "CODE"),
              ("http://navigation-office.esa.int/GNSS_based_products.html", "ESA"),
+             ("https://www.gsc-europa.eu/sites/default/files/sites/all/files/Galileo_Ionospheric_Model.pdf",
+              "NeQuick-G, © EU 2011-2026"),
              (CASE_KIND["iono"][True][1], CASE_KIND["iono"][True][2] + ", for dual frequency")],
     "sis": [(CASE_SIS_PAPERS["G"][0], CASE_SIS_PAPERS["G"][1] + " for GPS, Galileo and BeiDou, and GPS's figure for QZSS"),
             (CASE_SIS_PAPERS["R"][0], CASE_SIS_PAPERS["R"][1] + " for GLONASS"),

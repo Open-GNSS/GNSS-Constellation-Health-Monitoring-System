@@ -359,16 +359,27 @@ def test_the_daily_file_names_the_broadcast_file_its_metres_were_made_from(monke
     one = np.array([[1.44]])
     monkeypatch.setattr(cd, "_metres_case", lambda *args: {"sigma": one, "seen": np.array([[9]]), "flagged": [],
                                                           "iono_without_map": 0})
-    uere = {"sources": {"ionosphere": {"name": "CODE"}, "broadcast_model": model}}
+    uere = {"sources": {"ionosphere": {"name": "CODE"}, "broadcast_model": model}, "coeffs": {}}
     assert cd.metres_measure("GPS", {}, None, uere, [22.57], [88.36], [], 5.0)[1]["broadcast_model"] == model
 
 
 def test_the_daily_file_says_which_orbit_and_clock_errors_its_metres_took(monkeypatch):
     monkeypatch.setattr(cd, "_metres_case", lambda *args: {"sigma": np.array([[1.44]]), "seen": np.array([[9]]),
                                                           "flagged": [], "iono_without_map": 0})
-    uere = {"sources": {"ionosphere": {}, "broadcast_model": {}}}
+    uere = {"sources": {"ionosphere": {}, "broadcast_model": {}}, "coeffs": {}}
     said = {name: cd.metres_measure(name, {}, None, uere, [22.57], [88.36], [], 5.0)[1]["sis_area_m"] for name in ("NavIC", "GPS")}
     assert said == {"NavIC": [2.0, 5.0], "GPS": None}
+
+
+def test_the_daily_file_says_which_broadcast_ionosphere_model_its_metres_took(monkeypatch):
+    monkeypatch.setattr(cd, "_metres_case", lambda *args: {"sigma": np.array([[1.44]]), "seen": np.array([[9]]),
+                                                          "flagged": [], "iono_without_map": 0})
+    def said(name, coeffs):
+        uere = {"sources": {"ionosphere": {}, "broadcast_model": {}}, "coeffs": coeffs}
+        return cd.metres_measure(name, {}, None, uere, [22.57], [88.36], [], 5.0)[1]["iono_words"]
+    assert said("Galileo", {"GAL": [80.0, 0.0, 0.0]}) == "Galileo's own NeQuick-G"
+    assert said("Galileo", {}).startswith("GPS Klobuchar") and "no Galileo coefficients" in said("Galileo", {})
+    assert said("GPS", {"GAL": [80.0, 0.0, 0.0]}) == "IS-GPS-200 Klobuchar (GPSA/GPSB)"
 
 
 def test_a_small_square_is_in_the_service_area_when_its_tile_is(monkeypatch):
@@ -382,7 +393,7 @@ def test_a_small_square_is_in_the_service_area_when_its_tile_is(monkeypatch):
     monkeypatch.setattr(cd, "_metres_case", lambda *args, area_at=None: asked.update(at=area_at) or {"sigma": np.ones((len(args[4]), 1))})
     detail = {"constellation": "NavIC", "day": DAY.isoformat(), "grid_deg": 5, "window_minutes": 15, "mask_deg": MASK,
               "points": {"lat": list(lats), "lon": list(lons), "city": [None] * len(lats)},
-              "uere": {"sis_area_m": [2.0, 5.0]}}
+              "uere": {"sis_area_m": [2.0, 5.0], "iono_words": "GPS's"}}
     fine = cd.build_fine("NavIC", {}, DAY, detail, uere={})
-    assert fine["sis_area_m"] == [2.0, 5.0]   # as its detail file's: the page pairs the two by it
+    assert fine["sis_area_m"] == [2.0, 5.0] and fine["iono_words"] == "GPS's"   # as its detail file's: the page pairs the two by it
     assert len(asked["at"][0]) == len(small[0]) and cd.in_area("NavIC", *asked["at"]).all()

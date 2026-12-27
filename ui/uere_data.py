@@ -178,10 +178,16 @@ def points(name):
             [None] * len(lats) + list(named))
 
 
+def iono_words(letter, coeffs):
+    """The broadcast ionosphere model a constellation's satellites were corrected with, in words."""
+    stood_in = um.iono_model(letter, coeffs) != us.IONO_MODEL[letter]
+    return us.IONO_NO_GAL_WORDS if stood_in else us.IONO_MODEL_WORDS[letter]
+
+
 def model_words(letter, coeffs):
     """What the file says about one constellation's terms: its ionosphere model, carriers and assumed figures."""
     f1, f2, n1, n2 = us.DUAL_PAIR_HZ[letter]
-    return {"iono_model": um.klobuchar_model_for_letter(letter, coeffs)[2], "iono_words": us.IONO_MODEL_WORDS[letter],
+    return {"iono_model": um.iono_model(letter, coeffs), "iono_words": iono_words(letter, coeffs),
             "single_carrier_mhz": us.SINGLE_CARRIER_HZ[letter] / 1e6, "dual_pair": [n1, n2],
             "if_factor": round(um.iono_free_factor(f1, f2), 4), "sis_published_m": us.SIS_PUBLISHED_M[letter],
             "sis_in_area_m": us.SIS_IN_AREA_M.get(letter), "sis_published_from": us.SIS_PUBLISHED_FROM[letter]}

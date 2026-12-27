@@ -142,6 +142,9 @@ OTHERS = [
      "Which Galileo satellites their operator says are not usable.", ("rinex-check.yml", "")),
     ("CODE's global ionosphere map", "planet", "https://www.aiub.unibe.ch/research/code___analysis_center/index_eng.html",
      "The ionospheric delay in the position error; ESA's map stands in when CODE's is late.", ("uere-map.yml", "")),
+    ("NeQuick-G, Galileo's ionosphere correction", "planet",
+     "https://www.gsc-europa.eu/sites/default/files/sites/all/files/Galileo_Ionospheric_Model.pdf",
+     "The correction taken off Galileo's ionospheric delay in the position error, with its tables. © EU 2011-2026.", "hand"),
     ("CelesTrak's orbit records", "satellite", "https://celestrak.org/",
      "The newest public orbit record of each satellite.", ("archive.yml", "orbital")),
     ("Space-Track.org's orbit records", "hourglass", "https://www.space-track.org/",
@@ -199,5 +202,7 @@ OUTSIDE_CITATIONS = [
     ("CODE", "Dach, R., S. Schaer, D. Arnold, E. Brockmann, M. Kalarus, C. Kobel, M. Lasser, P. Stebler, A. Jaeggi (2026). "
              "CODE rapid product series for the IGS. Published by Astronomical Institute, University of Bern. "
              "DOI: 10.48620/97772."),
+    ("NeQuick-G", "European Commission (2016). Ionospheric Correction Algorithm for Galileo Single Frequency Users, "
+                  "issue 1.2. © EU 2011-2026."),
     ("Natural Earth", "Made with Natural Earth."),
 ]

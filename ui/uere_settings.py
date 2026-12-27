@@ -71,7 +71,7 @@ SPEED_OF_LIGHT_M_S = 299792458.0
 IONO_MODEL = {
     "G": "klobuchar-gps",
     "J": "klobuchar-gps",
-    "E": "klobuchar-gps",
+    "E": "nequick-g",      # analysis/nequick_g.py; GPS's where the day's file has no Galileo coefficients
     "C": "klobuchar-gps",
     "I": "klobuchar-gps",
     "R": "klobuchar-gps",
@@ -80,11 +80,12 @@ IONO_MODEL = {
 IONO_MODEL_WORDS = {
     "G": "IS-GPS-200 Klobuchar (GPSA/GPSB)",
     "J": "GPS Klobuchar, standing in for QZSS's own coefficients, which are not used",
-    "E": "GPS Klobuchar, standing in for Galileo's NeQuick-G, not yet built",
+    "E": "Galileo's own NeQuick-G",
     "C": "GPS Klobuchar, standing in for BeiDou's own model, not yet built",
     "I": "GPS Klobuchar, standing in for NavIC's own coefficients, which are not used",
     "R": "GPS Klobuchar: GLONASS broadcasts no ionosphere model; receivers commonly use GPS's",
 }
+IONO_NO_GAL_WORDS = "GPS Klobuchar, standing in for Galileo's NeQuick-G: the day's file has no Galileo coefficients"
 
 SINGLE_CARRIER_HZ = {
     "G": 1575.42e6,   # L1 C/A

@@ -202,6 +202,46 @@ def test_a_window_after_midnight_reads_its_own_hour_of_the_map_day():
     assert both == pytest.approx(alone)
 
 
+GAL = [80.0, -0.042969, 0.0022583]   # 25 Dec 2026
+
+
+def test_only_galileo_s_satellites_take_nequick_g():
+    own, galileo = ({f"{x}{i}": s for i, s in enumerate(_sky(13, 6))} for x in "GE")
+    def iono(letter, sats, coeffs):
+        case = uere_data.day_cases(sats, {}, None, {}, _gim([20.0] * 25), coeffs, np.array([KOLKATA[0]]), np.array([KOLKATA[1]]),
+                                   [datetime(2026, 12, 17, 6, tzinfo=timezone.utc)], 5.0, MAP_DAY, letter)["own_single"]
+        return case["sigma"][0, 0]
+    with_gal = dict(COEFFS, GAL=GAL)
+    for letter in "GRCJI":
+        assert iono(letter, {f"{letter}{i}": s for i, s in enumerate(own.values())}, with_gal) == iono(
+            letter, {f"{letter}{i}": s for i, s in enumerate(own.values())}, COEFFS)
+    assert iono("E", galileo, with_gal) != pytest.approx(iono("E", galileo, COEFFS))
+
+
+def test_galileo_s_range_error_is_the_map_less_nequick_g_at_the_map_s_month_and_utc_hour():
+    from analysis import nequick_g
+    sat = _sky(3, 1)[0]
+    enu = um.look(np.array([sat.km]), [KOLKATA[0]], [KOLKATA[1]])
+    when = datetime(2026, 12, 16, 6, 45, tzinfo=timezone.utc)
+    terms = um.range_terms(enu, [KOLKATA[0]], [KOLKATA[1]], ["E"], [0.2], _gim([20.0] * 25), when, dict(COEFFS, GAL=GAL), 0)
+    az, el = np.arctan2(enu[0, 0, 0], enu[0, 0, 1]), np.arcsin(enu[0, 0, 2])
+    metres = 40.3e16 / 1575.42e6 ** 2   # of delay on E1 for each TECU
+    said = metres * nequick_g.stec(*KOLKATA, az, el, GAL, 12, 6.75)
+    measured = metres * 20.0 * um.mapping(el, 6371.0, 450.0)
+    assert terms["iono_signed"][0, 0] == pytest.approx(measured - said, abs=1e-9)
+
+
+def test_a_file_without_galileo_s_coefficients_takes_gps_s_model_and_says_so():
+    own = {f"E{i}": s for i, s in enumerate(_sky(13, 6))}
+    args = (np.array([KOLKATA[0]]), np.array([KOLKATA[1]]), [datetime(2026, 12, 17, 6, tzinfo=timezone.utc)], 5.0, MAP_DAY)
+    galileo = uere_data.day_cases(own, {}, None, {}, _gim([20.0] * 25), COEFFS, *args, "E")["own_single"]["terms"]["iono"]
+    gps = uere_data.day_cases(own, {}, None, {}, _gim([20.0] * 25), COEFFS, *args, "G")["own_single"]["terms"]["iono"]
+    assert galileo == pytest.approx(gps)   # E1 is L1
+    fell_back, own_model = uere_data.model_words("E", COEFFS), uere_data.model_words("E", dict(COEFFS, GAL=[0.0, 0.0, 0.0]))
+    assert fell_back["iono_model"] == "klobuchar-gps" and "no Galileo coefficients" in fell_back["iono_words"]
+    assert own_model["iono_model"] == "nequick-g"   # three zeros are an answer: NeQuick-G's own default
+
+
 def test_klobuchar_reads_gps_time():
     # gpt-6-astra review: the model's time is GPS time, UTC + the header's leap seconds. With a map the same at every
     # hour, an hour of "leap seconds" at 06:00 UTC must give what no leap seconds gives at 07:00.

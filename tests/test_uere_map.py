@@ -105,6 +105,7 @@ IGS_HEADER = """\
 MergeMNfile.tcl     IGS                 20261224 173506 GMT PGM / RUN BY / DATE
 GPSA   8.3819D-09 -1.4901D-08 -5.9605D-08  1.1921D-07       IONOSPHERIC CORR
 GPSB   9.4208D+04 -1.3107D+05 -1.3107D+05  8.5197D+05       IONOSPHERIC CORR
+GAL    7.8000D+01  1.0547D-01 -3.2349D-03                   IONOSPHERIC CORR
 QZSA   1.6764D-08  1.4901D-08 -2.9802D-07 -5.9605D-07       IONOSPHERIC CORR
 QZSB   1.2698D+05  9.8304D+04 -1.3107D+05  3.3423D+06       IONOSPHERIC CORR
     18    18  1929     7                                    LEAP SECONDS
@@ -177,7 +178,8 @@ def test_qzss_takes_gpss_coefficients_from_either_file(monkeypatch, tmp_path, dl
     run, _ = _inputs(monkeypatch, tmp_path, lambda address: dlr if DLR_FILE in address else IGS_HEADER)
     coeffs = run()["coeffs"]
     assert "QZSA" in coeffs
-    assert uere_map.um.klobuchar_model_for_letter("J", coeffs) == (coeffs["GPSA"], coeffs["GPSB"], "klobuchar-gps")
+    assert uere_map.um.iono_model("J", coeffs) == "klobuchar-gps"
+    assert uere_map.um.iono_model("E", coeffs) == "nequick-g"   # both files carry Galileo's own line, too
 
 
 def test_with_neither_file_the_job_stops_and_names_both(monkeypatch, tmp_path):

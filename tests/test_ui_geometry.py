@@ -1485,6 +1485,18 @@ def test_nothing_inside_a_case_card_opens_a_hover_box_and_its_foot_leads_to_the_
     assert all(n == (label not in gs._SAID_THERE) for label, n in said.items())   # each error once, by the card's name
 
 
+def test_a_card_says_when_galileo_was_corrected_with_gps_s_model():
+    from ui import uere_data
+    file = {letter: uere_data.model_words(letter, {}) for letter in "EG"}   # a day without Galileo's coefficients
+    own = {letter: uere_data.model_words(letter, {"GAL": [80.0, 0.0, 0.0]}) for letter in "EG"}
+    said = escape(gs.CASE_FACT_GALILEO.format(words=file["E"]["iono_words"]))
+    def tip(kind, letter, models):
+        return gf._case_tip(_case(kind, metres=2.0, read={**READ, "letter": letter, "models": models}), "x")
+    assert said in tip("own_single", "E", file) and said in tip("multi_single", "G", file)
+    assert said not in tip("own_single", "G", file) and said not in tip("own_dual", "E", file)
+    assert said not in tip("own_single", "E", own) and said not in tip("multi_single", "G", own)
+
+
 @pytest.mark.parametrize("days", [22, 74, 90])
 def test_any_time_range_shows_the_files_metres(todays_file, days):
     # live, 20 Dec: the range shrinks itself to the days held (74 for Galileo, 22 for BeiDou), and every page then

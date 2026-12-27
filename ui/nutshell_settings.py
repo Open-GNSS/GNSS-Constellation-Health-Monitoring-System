@@ -228,7 +228,7 @@ GEO_PDOP = ("Where the satellites sit matters too: bunched in one patch of sky t
 GEO_METRES = ("Each tile's number is its <b>position error</b>{q}: the 3D error, one standard deviation, of a fix that "
               "weights every satellite in view by its own range error (UERE). Each satellite's UERE is the root-sum-"
               "square of four terms: <b>signal in space</b> ({sis}); <b>ionosphere</b>, measured, the {iono} map of "
-              "{iono_day} less the constellation's broadcast model; <b>troposphere</b>, modelled (RTCA DO-229); "
+              "{iono_day} less the {iono_model}; <b>troposphere</b>, modelled (RTCA DO-229); "
               "<b>receiver noise and multipath</b>, assumed (EU-US ARAIM report). The colours are the "
               "position-error steps Geometry's numbers use.")
 # The method's paragraph that explains the measure, and its tooltip's key (TIPS), by measure.
