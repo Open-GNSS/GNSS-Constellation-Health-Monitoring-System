@@ -8,6 +8,7 @@ from datetime import datetime, timedelta, timezone
 import numpy as np
 from skyfield.api import wgs84
 
+from analysis import nequick_g
 from ui import uere_settings as us
 
 _KLOBUCHAR_L1_HZ = 1575.42e6
@@ -263,9 +264,11 @@ def noise_sigma_single_m(el_rad):
     return np.hypot(0.13 + 0.53 * np.exp(-theta / 10.0), 0.15 + 0.43 * np.exp(-theta / 6.9))
 
 
-def klobuchar_model_for_letter(letter, coeffs):
-    """Return (alpha, beta, model_key) for a constellation letter."""
-    return coeffs["GPSA"], coeffs["GPSB"], us.IONO_MODEL[letter]
+def iono_model(letter, coeffs):
+    """The broadcast ionosphere model a constellation's satellites are corrected with (us.IONO_MODEL's key): GPS's where
+    the day's file has no Galileo coefficients."""
+    model = us.IONO_MODEL[letter]
+    return "klobuchar-gps" if model == "nequick-g" and "GAL" not in coeffs else model
 
 
 def look(sat_km, lats, lons):
@@ -294,8 +297,8 @@ def range_terms(enu, lats, lons, letters, sis, gim, map_when, coeffs, seconds_of
 
     letters: each satellite's constellation letter; sis: each satellite's signal-in-space σ (metres), or one row of
     them per place; dual_factor: each satellite's ionosphere-free noise factor (default: its constellation's
-    DUAL_PAIR_HZ pair). The ionosphere is the measured map at map_when minus the letter's broadcast model at
-    seconds_of_day (GPS time of day)."""
+    DUAL_PAIR_HZ pair). The ionosphere is the measured map at map_when (UTC) minus the letter's broadcast model: GPS's
+    at seconds_of_day (GPS time of day), Galileo's at map_when."""
     above = in_view(enu, 0)   # above the horizon; the elevation mask is the caller's
     el = np.where(above, np.arcsin(np.clip(np.nan_to_num(enu[..., 2]), -1, 1)), np.nan)
     az = np.arctan2(enu[..., 0], enu[..., 1])
@@ -309,10 +312,14 @@ def range_terms(enu, lats, lons, letters, sis, gim, map_when, coeffs, seconds_of
     single_hz = np.array([us.SINGLE_CARRIER_HZ[x] for x in letters])
     model = np.full(el.shape, np.nan)
     for letter in set(letters.tolist()):
-        alpha, beta, _ = klobuchar_model_for_letter(letter, coeffs)
         cols = letters == letter
-        model[:, cols] = klobuchar_m(alpha, beta, np.degrees(lat), np.degrees(lon), az[:, cols], el[:, cols],
-                                     seconds_of_day)
+        if iono_model(letter, coeffs) == "nequick-g":
+            ut_h = map_when.hour + map_when.minute / 60 + map_when.second / 3600
+            model[:, cols] = us.IONO_SLANT_COEFF / _KLOBUCHAR_L1_HZ ** 2 * nequick_g.stec(
+                np.degrees(lat), np.degrees(lon), az[:, cols], el[:, cols], coeffs["GAL"], map_when.month, ut_h)
+        else:
+            model[:, cols] = klobuchar_m(coeffs["GPSA"], coeffs["GPSB"], np.degrees(lat), np.degrees(lon), az[:, cols],
+                                         el[:, cols], seconds_of_day)
     model *= (_KLOBUCHAR_L1_HZ / single_hz) ** 2   # the L1 delay moved to each satellite's single carrier
     has_map = np.isfinite(vertical) & np.isfinite(el)
     measured = slant_delay_m(vertical, m_e, single_hz)

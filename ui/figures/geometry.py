@@ -298,6 +298,9 @@ def _case_tip(case, constellation):
         name = source_link(where, found["name"]) if where else escape(found["name"])
         facts.append(escape(gs.CASE_FACT_MAP).replace("{map_name}", name).replace(
             "{map_day}", escape(_day_words(found.get("day")))))
+    galileo = (read.get("models") or {}).get("E") or {}
+    if not dual and (multi or letter == "E") and galileo.get("iono_model") not in (None, us.IONO_MODEL["E"]):
+        facts.append(escape(gs.CASE_FACT_GALILEO))
     if read.get("km"):
         facts.append(escape(gs.CASE_FACT_NEAREST.format(km=read["km"])))
     if not dual and case.get("no_map"):

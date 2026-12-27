@@ -50,14 +50,14 @@ def newest(name, today, usable=lambda doc: True):
 def fine_of(name, doc):
     """The drawing grid's colours for the detail file's day (coverage_data.build_fine): {"draw_deg", "best", "worst"},
     one value per drawing square in the measure the maps show, or None when that file is missing, is of another day or
-    grid, holds another measure, or was made with other orbit and clock errors (the maps then draw the detail squares,
-    and the card says so)."""
+    grid, holds another measure, or was made with other orbit and clock errors or another broadcast ionosphere model (the
+    maps then draw the detail squares, and the card says so)."""
     try:
         fine = read(fine_file(name, date.fromisoformat(doc["day"])))
         squares = _tile_count(doc["points"]) * round(float(doc["grid_deg"]) / float(fine["draw_deg"])) ** 2
         if (fine["day"] != doc["day"] or float(fine["grid_deg"]) != float(doc["grid_deg"])
                 or fine["measure"] != ns.GEO_MEASURE or fine["detail_points"] != _tile_count(doc["points"])
-                or fine.get("sis_area_m") != (doc.get("uere") or {}).get("sis_area_m")
+                or any(fine.get(key) != (doc.get("uere") or {}).get(key) for key in ("sis_area_m", "iono_words"))
                 or not all(len(fine[key]) == squares for key in ("best", "worst"))):
             return None
         return {"draw_deg": float(fine["draw_deg"]), "best": fine["best"], "worst": fine["worst"]}
@@ -637,15 +637,16 @@ def card(name, result, params, rank):
 
 
 def _made_from(doc):
-    """What the file's metres were made from, for the method's words: the signal-in-space source and the named
-    ionosphere map with its day (uere-model's inputs)."""
+    """What the file's metres were made from, for the method's words: the signal-in-space source, the named ionosphere map
+    with its day and the broadcast model it was corrected with (uere-model's inputs)."""
     from ui import uere_settings as us
     made = (doc or {}).get("uere") or {}
     iono = made.get("ionosphere") or {}
     sis = us.SIS_SOURCE_WORDS.get(made.get("sis_source"), ns.GEO_NO_DATA)
     area = area_words(doc)
     return {"sis": f"{sis}: {area}" if area else sis, "iono": iono.get("name") or ns.GEO_NO_DATA,
-            "iono_day": _day_words(iono["day"]) if iono.get("day") else ns.GEO_NO_DATA}
+            "iono_day": _day_words(iono["day"]) if iono.get("day") else ns.GEO_NO_DATA,
+            "iono_model": f"broadcast model ({escape(made['iono_words'])})" if made.get("iono_words") else "broadcast model"}
 
 
 def area_words(doc):

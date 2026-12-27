@@ -24,6 +24,19 @@ class Change:
 
 CHANGES = [
     Change(
+        id="galileo-nequick-g",
+        date="2026-12-27",
+        constellations=("NavIC", "QZSS", "BeiDou-3", "BeiDou-3 MEO", "GPS", "GLONASS", "Galileo"),
+        headline="Position error on single frequency now corrects Galileo's satellites for the ionosphere with NeQuick-G, "
+                 "the model Galileo broadcasts, not with GPS's.",
+        meaning="The satellites did not change; the calculation did. The usual error is lower and the day's worst is "
+                "slightly higher. Galileo alone on 27 Dec 2026, before → after: median over places and times 2.0 → 1.4 m, "
+                "worst 8.4 → 8.8 m. Every constellation together, which counts Galileo's satellites: median 1.9 → 1.3 m, "
+                "worst 6.5 → 6.2 m. Dual frequency and every other constellation alone did not change.",
+        source="European Commission, Ionospheric Correction Algorithm for Galileo Single Frequency Users, September 2016 "
+               "(© EU 2011-2026), linked in the Library; before and after with the ionosphere map of 25 Dec 2026",
+    ),
+    Change(
         id="leaving-service-from-the-record",
         date="2026-12-27",
         constellations=("NavIC", "QZSS", "BeiDou-3", "BeiDou-3 MEO", "GPS", "GLONASS", "Galileo"),

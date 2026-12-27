@@ -55,8 +55,8 @@ FOOTER_HTML = (
     'Code <a href="https://www.apache.org/licenses/LICENSE-2.0" target="_blank" rel="noopener noreferrer">Apache-2.0</a> · '
     'Our data <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a> · '
     'With data from CelesTrak, Space-Track, the IGS via BKG, CODE, '
-    '<a href="https://planet4589.org/space/gcat/" target="_blank" rel="noopener noreferrer">GCAT (J. McDowell)</a> '
-    'and Natural Earth'
+    '<a href="https://planet4589.org/space/gcat/" target="_blank" rel="noopener noreferrer">GCAT (J. McDowell)</a>, '
+    'NeQuick-G (© EU 2011-2026) and Natural Earth'
     '</div>'
 )
 

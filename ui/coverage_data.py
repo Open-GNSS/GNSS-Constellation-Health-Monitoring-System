@@ -203,7 +203,7 @@ def _metres_case(name, satellites, reading, uere, lats, lons, times, mask_deg, a
 def metres_measure(name, satellites, reading, uere, lats, lons, times, mask_deg):
     """(the case's "metres" measure, what it was made from): each point's 3D position error (1 sigma) at every window
     from uere-model's day_cases, and its best, worst and mean as summary gives them for PDOP."""
-    from ui import uere_settings as us
+    from ui import uere_data, uere_settings as us
 
     case = _metres_case(name, satellites, reading, uere, lats, lons, times, mask_deg)
     sigma, letter = case["sigma"], us.CONSTELLATION_LETTER[name]
@@ -211,7 +211,7 @@ def metres_measure(name, satellites, reading, uere, lats, lons, times, mask_deg)
     measure = {"per_unit": METRES_PER_UNIT, "values": [_ints(row, METRES_PER_UNIT) for row in sigma], **summary(sigma),
                "seen": case["seen"].tolist()}
     made_from = {"ionosphere": uere["sources"]["ionosphere"], "broadcast_model": uere["sources"]["broadcast_model"],
-                 "sis_source": us.SIS_SOURCE,
+                 "sis_source": us.SIS_SOURCE, "iono_words": uere_data.iono_words(letter, uere["coeffs"]),
                  # its own area's figure and the one outside (us.SIS_IN_AREA_M), for the card's words; None: one everywhere
                  "sis_area_m": ([us.SIS_IN_AREA_M[letter], us.SIS_PUBLISHED_M[letter]]
                                 if us.SIS_SOURCE == "published" and letter in us.SIS_IN_AREA_M else None),
@@ -264,7 +264,8 @@ def build_fine(name, result, day, detail, reading=None, other=None, uere=None, n
     return {"version": 1, "constellation": detail["constellation"], "made": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
             "day": detail["day"], "measure": ns.GEO_MEASURE, "case": ns.COVERAGE_CASE,
             "grid_deg": detail["grid_deg"], "draw_deg": ns.GEO_DRAW_DEG, "detail_points": len(tiles),
-            "sis_area_m": (detail.get("uere") or {}).get("sis_area_m"),   # the page pairs the two files by it
+            # the page pairs the two files by these
+            **{key: (detail.get("uere") or {}).get(key) for key in ("sis_area_m", "iono_words")},
             **{key: day_summary[key] for key in ("best", "worst", "mean")}}
 
 
