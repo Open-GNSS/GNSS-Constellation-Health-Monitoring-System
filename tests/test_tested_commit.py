@@ -38,6 +38,11 @@ def test_nothing_newer_than_what_runs_gives_what_runs_without_asking():
     assert _newest(["red", "live", "good"], [_run("red", conclusion="failure"), _run("good")])[0] == "live"   # never an older one
 
 
+def test_github_is_asked_once_also_when_it_knows_no_runs():
+    found, asked, said = _newest([f"readme{n}" for n in range(19)] + ["live"], [])
+    assert (found, len(asked), len(said)) == ("live", 1, 19)
+
+
 def test_the_newest_run_of_a_commit_counts():
     assert _newest(["a", "live"], [_run("a", "queued", None), _run("a")])[0] == "live"
     assert _newest(["a", "live"], [_run("a"), _run("a", conclusion="failure")])[0] == "a"

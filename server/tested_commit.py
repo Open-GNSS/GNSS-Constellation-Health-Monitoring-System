@@ -37,11 +37,12 @@ def waits_for(run, ask):
 
 def newest_tested(commits, served, ask=ask, say=lambda words: print(words, file=sys.stderr)):
     """The first of commits (newest first) that the server runs already or whose tests have passed, or None."""
-    runs = {}
+    runs = None
     for commit in commits:
         if commit in served:
             return commit
-        if not runs:   # newest first: a run started again by hand counts, not the one before it
+        if runs is None:   # newest first: a run started again by hand counts, not the one before it
+            runs = {}
             for run in ask(RUNS)["workflow_runs"]:
                 if run["event"] != "pull_request":
                     runs.setdefault(run["head_sha"], run)
