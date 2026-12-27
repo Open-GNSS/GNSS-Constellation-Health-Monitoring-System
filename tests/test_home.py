@@ -457,7 +457,7 @@ def test_the_job_writes_every_part_it_can_count_in_the_shape_home_reads(monkeypa
     import json
     from datetime import datetime, timezone
     from scripts import home_snapshot
-    monkeypatch.setattr(data, "refresh", lambda: None)   # no network in tests: count from the test's copy
+    monkeypatch.setattr(data, "refresh", lambda clicked: None)   # no network in tests: count from the test's copy
 
     payload = json.loads(json.dumps(home_snapshot.snapshot(datetime(2026, 11, 16, 6, tzinfo=timezone.utc)),
                                     default=home_snapshot._plain))

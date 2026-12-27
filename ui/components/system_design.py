@@ -192,7 +192,7 @@ PARTS = {
             ["Status, then risk: after every orbit record check that finished, a failed one included, and when a registry table changes",
              "Status reads the operators' notices, the broadcast files, the registry and the orbit history; risk reads that status, design lives, launch dates checked against SATCAT, and the plane each satellite is measured in",
              "Every risk finding stays and the worst word wins; the risk card under a constellation's score shows the word, its planes and why",
-             "Scores (health × dependability): after each orbit run, status run and coverage map, by the pages' own code. Each is stored in the Almanac when it changes"],
+             "Scores (health × dependability): 5 minutes after each orbit run, status run and coverage map, and at once when their code changes, by the pages' own code. Each is stored in the Almanac when it changes"],
             ["Status or risk fails: the last ones stay, and the dashboard says how old the status is. If an operator's page cannot be read, no status changes in that run",
              "No page reads the stored scores yet; each works out its own, so a failed scores run changes no page"],
             "almanac/ · scripts/almanac_*.py"),

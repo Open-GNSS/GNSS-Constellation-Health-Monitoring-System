@@ -154,7 +154,7 @@ def test_without_the_daily_check_nothing_is_scored(monkeypatch):
 
 def test_the_home_job_writes_nothing_without_the_daily_check(monkeypatch, tmp_path):
     asked, waits, out = [], [], tmp_path / "home_snapshot.json"
-    monkeypatch.setattr(home_snapshot.data, "refresh", lambda: None)
+    monkeypatch.setattr(home_snapshot.data, "refresh", lambda clicked: None)
     monkeypatch.setattr(home_snapshot.data, "orbit_gap", lambda: asked.append(1) or {})
     monkeypatch.setattr(home_snapshot.time, "sleep", waits.append)
     monkeypatch.setattr("sys.argv", ["home_snapshot.py", "--out", str(out)])
@@ -170,7 +170,7 @@ def test_the_home_job_asks_again_before_it_gives_up(monkeypatch, github):
     monkeypatch.setattr(requests, "get", lambda *a, **k: (setattr(github, "says", answers.pop(0)), real(*a, **k))[1])
     monkeypatch.setattr(home_snapshot.data, "orbit_gap", data._published_gap)
     monkeypatch.setattr(home_snapshot.time, "sleep", lambda _: None)
-    monkeypatch.setattr(home_snapshot.data, "refresh", lambda: None)
+    monkeypatch.setattr(home_snapshot.data, "refresh", lambda clicked: None)
     home_snapshot.read_inputs()   # it does not stop the job
     assert not answers
 
@@ -187,7 +187,7 @@ def test_the_home_job_keeps_what_it_has_read_while_it_asks_for_the_rest(monkeypa
     monkeypatch.setattr(requests, "get", get)
     monkeypatch.setattr(scores, "INPUTS", {name: lambda _, read=READS[name][0]: read() for name in ("orbit_gap", "fitted_orbits")})
     monkeypatch.setattr(home_snapshot.time, "sleep", lambda _: None)
-    monkeypatch.setattr(home_snapshot.data, "refresh", lambda: None)
+    monkeypatch.setattr(home_snapshot.data, "refresh", lambda clicked: None)
     home_snapshot.read_inputs()   # it does not stop the job
 
 
