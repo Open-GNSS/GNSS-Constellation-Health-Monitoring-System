@@ -275,13 +275,13 @@ def test_a_card_has_the_bar_parts_and_no_mark_of_its_own():
 
 
 def test_the_amber_mark_is_one_part_whose_reasons_are_named_after_it():
-    """One amber diamond meant four things (score under 80, off its slot, off its plane, not in the broadcast file).
+    """One amber diamond meant four things (health under 80, off its slot, off its plane, not in the broadcast file).
     It now means the bar's one part, "in service, not counted healthy", and the reasons follow it in words."""
     from views import home
     system = {"name": "NavIC", "sats": _card_sats(), "settling": {}, "total": 6}
     counted = home._counted(system, home._split(system))
     assert counted.count('<i class="warn"></i>') == 1
-    assert '<i class="warn"></i>3 in service, not counted healthy: 2 score under 80, 1 set aside' in counted
+    assert '<i class="warn"></i>3 in service, not counted healthy: 2 health under 80, 1 set aside' in counted
     assert '<i class="no"></i>1 not usable, by its operator' in counted and '<i class="none"></i>1 no data' in counted
     assert 'class="bad"' not in counted
 

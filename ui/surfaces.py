@@ -114,11 +114,12 @@ def tile(name, orbit="", score=None, status="", slot="", slot_status="idle", wea
     row, so in a grid of tiles (.tiles.sat, ui/theme.css) the same kind of line sits at the same height in every tile.
     scored, when given, is the satellite's reading (ui/satellite_score.py): its score, as its own page shows it, takes
     the place of the orbit score, with its status first when it has one, then the multiplication that gives the score.
+    The word is for its health today, as every count of the healthy is, so it can say Healthy beside a score under 80.
     """
     _check_status(slot_status)
-    out = status_out(scored["status"]) if scored else ""
+    out, health = status_out(scored["status"]) if scored else "", scored["health"] if scored else score
     if scored:
-        score, status = scored["score"], status if scored["score"] is None else status_word(scored["score"])
+        score, status = scored["score"], status if scored["score"] is None else status_word(health)
         unscored = "no data" if scored["status"] == "no data" else unscored
         said = [scored["says"]] + ([_score_sum(scored), scored["missing"]] if score is not None else [])
         lines_html += "".join(f'<p class="small">{escape(_sentence_words(words))}</p>' for words in said if words)
@@ -127,7 +128,7 @@ def tile(name, orbit="", score=None, status="", slot="", slot_status="idle", wea
     kind = f' <span class="muted">{escape(orbit)}</span>' if orbit else ""
     big = (f'<div class="s idle">{escape(unscored)}</div>' if score is None
            else f'<div class="s num {tone}">{score:.1f}</div>')
-    chips = (chip(_first_upper(out), "bad") if out else "" if score is None else chip(status, edge)) + \
+    chips = (chip(_first_upper(out), "bad") if out else "" if score is None else chip(status, band(health))) + \
         chip(slot, "idle" if out and slot_status == "ok" else slot_status)   # no green on one that does not work
     low = _weakest(name, *weakest) if weakest and weakest[1] < 100 else ""
     return (f'<div class="tile {edge}"><div class="n">{escape(name)}{kind}{name_html}</div>{big}'

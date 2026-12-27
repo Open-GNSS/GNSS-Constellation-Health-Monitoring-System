@@ -72,15 +72,14 @@ def ages(view_name, snapshot, today):
 
 
 def _score_clause(word, read):
-    """"No other satellite can cover for it, so its dependability is 70.0% and its score 66.0." for a high or
-    moderate satellite whose dependability is known: what its risk does to the tile's score, so the two never read as a contradiction. A satellite with no score
-    (no health, as with no plane in the registry) has nothing to say it about."""
+    """"It is 30.0% likely to leave service within 12 months, and no other satellite can cover for it, so its dependability is
+    70.0% and its score 66.0." for a high or moderate satellite whose dependability is known: what its risk does to the
+    tile's score, so the two never read as a contradiction. A satellite with no score (no health, as with no plane in the
+    registry) has nothing to say it about."""
     if word not in ("High risk", "Moderate risk") or not read or read.get("score") is None \
-            or read.get("dependability") is None or not read.get("lost"):
+            or read.get("dependability") is None or not read.get("likely"):
         return ""
-    lost = read["lost"]
-    return RISK_SCORE_CLAUSE.format(lost=lost[:1].upper() + lost[1:], score=read["score"],
-                                    dependability=read["dependability"])
+    return RISK_SCORE_CLAUSE.format(likely=read["likely"], score=read["score"], dependability=read["dependability"])
 
 
 def _first_says(card):

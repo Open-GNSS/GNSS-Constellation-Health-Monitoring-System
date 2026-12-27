@@ -133,14 +133,15 @@ def funnel(measured, result, confirm=()):
                     state, ("idle", s["unjudged"][1] if s.get("unjudged") else says["unjudged"]))
 
     def healthy(s, reached):   # the summary's own word ("ok"), so the row's count is the headline's
-        score = s.get("score")
+        health = s.get("orbit_score", s.get("score"))   # its health today, not its score: ui/system_summary.py
+        said = "none" if health is None else f"{health:.1f}"
         if s.get("ok"):
-            return "ok", says["healthy"].format(score=score)
+            return "ok", says["healthy"].format(health=said)
         if reached != "ok":
             return "out", says["earlier"]
-        if score is not None and score >= ns.HEALTHY_FROM and s.get("broadcast") == "bad":
+        if health is not None and round(health, 1) >= ns.HEALTHY_FROM and s.get("broadcast") == "bad":
             return "drop", says["unflagged"]
-        return "drop", says["low"].format(score="none" if score is None else score, low=ns.HEALTHY_FROM)
+        return "drop", says["low"].format(health=said, low=ns.HEALTHY_FROM)
 
     in_pos = [placed(s) for s in sats] + gone
     well = [healthy(s, reached) for s, (reached, _) in zip(sats, in_pos)] + gone

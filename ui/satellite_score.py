@@ -1,8 +1,9 @@
 """A satellite's score: its health × its dependability / 100, for every satellite.
 
 Health is today's orbit score as measured. Dependability is 100 × (1 − chance × loss): chance is how likely it is to
-stop, from its age against its design life (RISK_CHANCE), and loss is the share of the constellation's position
-accuracy that goes with it (ui/coverage_loss.py, worked out once a day). One its operator marks not usable or retired has a
+leave service within the next 12 months, from its own constellation's record of satellites that did and its age against its
+design life (analysis/stop_chance.py), and loss is the share of the constellation's position accuracy that goes with it
+(ui/coverage_loss.py, worked out once a day). One its operator marks not usable or retired has a
 dependability of 0, as nobody can count on it, so it scores 0. The score says how much working service can be counted on:
 health is how much works now, dependability how much of that we can expect to keep, so it is a share of a share. An
 average would give a dead satellite that is brand new 50.
@@ -23,14 +24,16 @@ import streamlit as st
 
 from almanac import facts, risk
 from almanac import snapshot as almanac_snapshot
+from analysis import stop_chance
+from evidence.registry_tables import registry_name
 from ui import almanac_status, coverage_loss, nutshell_geometry, nutshell_settings as ns, systems
 from ui.official_status_settings import OFFICIAL_STATUS_URLS
-from ui.overview_settings import (AGE_PAST, AGE_THROUGH, LOSS_ALL, LOSS_NONE, LOSS_READ_EVERY_SECONDS, LOSS_SOME,
+from ui.overview_settings import (AGE_PAST, AGE_THROUGH, CHANCE_CLAUSE, CHANCE_LEAST, LOSS_ALL, LOSS_NONE, LOSS_READ_EVERY_SECONDS, LOSS_SOME,
                                   LOSS_SOURCE_WORDS, MISSING_LOSS, MISSING_NOT_COUNTED, MISSING_NOT_READ,
                                   MISSING_RISK, OPERATOR_SOURCE_WORDS, MARKED_SAYS, MARKED_WHY,
-                                  RISK_CHANCE, RISK_ENGINE_SOURCE, RULES_ALL, RULES_LINK)
+                                  RISK_ENGINE_SOURCE, STOPS_SOURCE)
 
-RULE = "health-x-dependability-2"   # the rule a score was made by: a new name whenever the rule changes, so a score stored
+RULE = "health-x-dependability-3"   # the rule a score was made by: a new name whenever the rule changes, so a score stored
                                     # under an older one is never read as this one's (ui/system_summary.py "score_rule")
 MARKED = ("not usable", "retired")   # the statuses an operator's mark gives: a dependability of 0
 
@@ -80,13 +83,20 @@ def _lost(loss):
     return LOSS_ALL if loss >= 0.9995 else LOSS_SOME.format(share=nutshell_geometry.pct(loss))
 
 
-def _why(word, card, loss):
-    """"Past its 10-year design life, and no other satellite can cover for it": its age, then what goes with it."""
-    used, years = card["inputs"].get("used_fraction"), (card["inputs"].get("design_life") or {}).get("years")
-    aged = RISK_CHANCE[word] > 0
-    age = (AGE_PAST if used >= 1 else AGE_THROUGH).format(years=years, used=math.floor(100 * used))
+def _likely(chance, loss):
+    """The two figures its dependability is made of: "20.4% likely to leave service within 12 months, and no other satellite can
+    cover for it"."""
     lost = _lost(loss)
-    return f"{age}, {'and' if aged == (lost != LOSS_NONE) else 'but'} {lost}"
+    likely = f"{100 * chance:.1f}%" if chance >= 0.0005 else CHANCE_LEAST
+    return f"{CHANCE_CLAUSE.format(chance=likely)}, {'but' if lost == LOSS_NONE else 'and'} {lost}"
+
+
+def _why(card, chance, loss):
+    """"Past its 10-year design life, 20.4% likely to leave service within 12 months, and no other satellite can cover for it": its
+    age and its chance, then what goes with it."""
+    used, years = card["inputs"].get("used_fraction"), (card["inputs"].get("design_life") or {}).get("years")
+    age = (AGE_PAST if used >= 1 else AGE_THROUGH).format(years=years, used=math.floor(100 * used))
+    return f"{age}, {_likely(chance, loss)}"
 
 
 def _age_finding(card):
@@ -94,26 +104,34 @@ def _age_finding(card):
     return next((f for f in card["findings"] if f["rule"] not in ("S1", "S2")), {})
 
 
-def age_word(card):
-    """The risk word its age gives, which sets its chance (RISK_CHANCE): low when no rule was raised for it."""
-    return _age_finding(card).get("word", "Low risk")
+def as_of(snapshot):
+    """The day a snapshot was published: the ages in it are of that day, so the record of stops is read up to it too."""
+    published = snapshot.get("published_at")
+    return date.fromisoformat(published[:10]) if published else datetime.now(timezone.utc).date()
 
 
-def _dependability(card, share, loss):
+def chance_of(view_name, card, snapshot):
+    """0 to 1: that it stops within the 12 months after the snapshot, or None when its age is not known."""
+    used, years = card["inputs"].get("used_fraction"), (card["inputs"].get("design_life") or {}).get("years")
+    if used is None or not years:
+        return None
+    return stop_chance.chance(registry_name(view_name), used, years, as_of(snapshot))
+
+
+def _dependability(card, chance, share, loss):
     """(dependability, not rounded, or None, its reason in one line, what has no data or "")."""
-    word = age_word(card)
-    if card["inputs"].get("used_fraction") is None or word not in RISK_CHANCE:
+    if chance is None:
         return None, "", _age_finding(card).get("says") or MISSING_RISK
     if loss is None:
         return None, "", MISSING_LOSS
     if share is None:
         return None, "", MISSING_NOT_COUNTED
-    return 100 * (1 - RISK_CHANCE[word] * share), _why(word, card, share), ""
+    return 100 * (1 - chance * share), _why(card, chance, share), ""
 
 
 def readings(view_name, health_scores, reading, loss, unheard=None):
     """{satellite: {"score" (None: no data), "health" and "dependability" (its two parts, each None: no data), "why" (its
-    dependability's reason), "lost" (what goes with it, the why's second half; "" with no data), "missing" (why
+    dependability's reason), "lost" (what goes with it) and "likely" (its chance, then what goes with it: the why after its age), each "" with no data, "missing" (why
     dependability has no data), "sources": [(words, link or None)], and beside the number "status" ("", "silent",
     "not usable", "retired" or "no data"), "says" (that status in one line) and "status_sources"}} for every satellite
     in health_scores ({name: its orbit score, None when not scored, and it then stays without a score}).
@@ -124,7 +142,7 @@ def readings(view_name, health_scores, reading, loss, unheard=None):
     out = {}
     for name, health in health_scores.items():
         health = None if health is None else round(health, 1)   # as every page prints it: 79.96 is 80.0, and counts as it
-        read = {"score": health, "health": health, "dependability": None, "why": "", "lost": "",
+        read = {"score": health, "health": health, "dependability": None, "why": "", "lost": "", "likely": "",
                 "missing": MISSING_NOT_READ, "sources": [], "status": "", "says": "", "status_sources": []}
         out[name] = read
         decision = operating.get(identities.get(name), {})
@@ -147,12 +165,13 @@ def readings(view_name, health_scores, reading, loss, unheard=None):
             continue
         card = risk.card(snapshot, identities.get(name))
         share = (loss or {}).get("by_satellite", {}).get(name)
-        depends, read["why"], read["missing"] = _dependability(card, share, loss)
-        rule = _age_finding(card).get("rule") or RULES_ALL   # the rule its chance comes from
-        read["sources"] = [(RISK_ENGINE_SOURCE[0], RULES_LINK.format(rule=rule.lower()))]
+        chance = chance_of(view_name, card, snapshot)
+        depends, read["why"], read["missing"] = _dependability(card, chance, share, loss)
+        read["sources"] = [RISK_ENGINE_SOURCE]
         if depends is None:
             continue
-        read["dependability"], read["lost"] = depends, _lost(share)
+        read.update(dependability=depends, lost=_lost(share), likely=_likely(chance, share))
+        read["sources"].append(STOPS_SOURCE)
         read["sources"].append((LOSS_SOURCE_WORDS.format(day=loss["day"]), ns.COVERAGE_URL.format(file=loss.get("file", ""))))
         if health is not None:   # the parts as printed, so the multiplication on the page comes out
             read["score"] = round(health * round(depends, 1) / 100, 1)

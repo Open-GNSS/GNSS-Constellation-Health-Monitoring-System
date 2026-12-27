@@ -372,7 +372,7 @@ def test_a_flag_is_not_set_against_a_satellite_whose_position_is_not_judged():
     off = {**sat("X1", ok=False), **base, "state": palette.SLOT_OFF}
     body = home._heat({"name": "GPS", "sats": [{**sat("H1"), **base}, unjudged, off], "burn_record": None}, 0)
     assert re.findall(r'<div class="sg-n">([^<]+)</div>', body)[-1] == "1 of 2"   # H1 of H1 and X1
-    # IRNSS-1I, 25 Dec: its orbit passes and its age brings its score under 80; its flag is about today, and agrees with the check
+    # one our orbit check passes that is not counted healthy for another reason: its flag is set against that check alone
     aged = home._heat({"name": "NavIC", "sats": [{**sat("A1", ok=False), **base, "placed": True}], "burn_record": None}, 0)
     assert "its flag matches our check" in aged
     assert "<b>U1</b><br>position not known" in body   # judged by longitude slot, and no current longitude
@@ -804,7 +804,8 @@ def test_a_satellite_not_counted_healthy_is_counted_under_the_first_reason_that_
     assert home._reason(sat(state=palette.SLOT_OFF, parts={**plane, "plane": 0.0}))[1] == "off its plane"   # a 0 score is still under
     assert home._reason(sat(state=palette.SLOT_OFF, parts={**plane, "spacing": 90.0}))[1] == "out of step"
     assert home._reason(sat(state=palette.SLOT_OFF, parts=plane))[1] == "not in its listed plane"
-    assert home._reason(sat(score=79.9, broadcast="silent"))[1] == "score under 80"
+    assert home._reason(sat(score=79.9, broadcast="silent"))[1] == "health under 80"
+    assert home._reason({**sat(score=64.0, broadcast="bad"), "orbit_score": 93.0, "broadcast": "ok"})[1] == "not counted healthy"
     assert home._reason(sat(state=palette.SLOT_UNKNOWN, score=None))[1] == "position not known"
     assert home._reason({**sat(state=palette.SLOT_UNKNOWN, parts={"plane": 100.0}),
                          "unjudged": ("no slot to check against", "")})[1] == "no slot to check against"
@@ -820,9 +821,9 @@ def test_a_satellite_not_counted_healthy_is_counted_under_the_first_reason_that_
 
 
 def test_the_not_counted_healthy_card_says_each_rule_as_the_code_applies_it():
-    """Review of #356 (17 Dec): the card claimed every status other than in service is shown, and that a score under
-    80 means the satellite is where it should be; "unknown" is no data, and the score rule also fires with no position."""
+    """Review of #356 (17 Dec): the card claimed every status other than in service is shown, and that a health under
+    80 means the satellite is where it should be; "unknown" is no data, and the health rule also fires with no position."""
     measured = next(items for _, title, items in home_settings.HOW if title == "What is measured")
     card = dict(next(item[1] for item in measured if isinstance(item, tuple) and item[0] == "In service, not counted healthy"))
     assert "Not usable" not in card   # its own part now, with its own mark (18 Dec)
-    assert "where it should be" not in card["Score under 80"] and "graveyard" in card["Set aside"]
+    assert "where it should be" not in card["Health under 80"] and "graveyard" in card["Set aside"]

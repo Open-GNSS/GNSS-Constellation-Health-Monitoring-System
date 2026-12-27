@@ -24,6 +24,19 @@ class Change:
 
 CHANGES = [
     Change(
+        id="leaving-service-from-the-record",
+        date="2026-12-27",
+        constellations=("NavIC", "QZSS", "BeiDou-3", "BeiDou-3 MEO", "GPS", "GLONASS", "Galileo"),
+        headline="The probability that a satellite leaves service within 12 months, which lowers its score, now comes "
+                 "from its constellation's own record, not from a fixed figure for its age.",
+        meaning="The satellites did not change overnight; the rule did. Each satellite is judged by how many of its "
+                "constellation's own satellites have left service, and by how much of its design life it has used. It "
+                "counts as healthy and in place by its health today, not by its score. Scores on the data of 26 Dec "
+                "2026, before → after: NavIC 26 → 27, QZSS 67 → 63, BeiDou-3 85 → 89, GPS 82 → 92, GLONASS 74 → 78, "
+                "Galileo 80 → 82.",
+        source="Our record of the 55 satellites that had left service by 26 Dec 2026; see the Library, Risk rules",
+    ),
+    Change(
         id="beidou3-slot-swap",
         date="2026-04",
         constellations=("BeiDou-3",),

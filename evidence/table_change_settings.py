@@ -13,6 +13,7 @@ from evidence.registry_settings import (
     REGISTRY_LEFT_OUT_COLUMNS,
     REGISTRY_SATELLITE_COLUMNS,
     REGISTRY_SIGNAL_ID_COLUMNS,
+    REGISTRY_STOPS_COLUMNS,
     REGISTRY_UNIDENTIFIED_COLUMNS
 )
 from evidence.sources import IGS_SATELLITE_METADATA_URL
@@ -70,6 +71,10 @@ TABLES = {
     "registry/clock_record.csv": {
         "name": "Satellites that lost atomic clocks in orbit", "columns": REGISTRY_CLOCK_RECORD_COLUMNS, "key": ("svn",),
         "label": ("svn", "name"), "source": BY_HAND, "shows": {"Overview": "the clock record beside the clock score"}},
+    "registry/stops.csv": {
+        "name": "Satellites that left service", "columns": REGISTRY_STOPS_COLUMNS, "key": ("svn",), "label": ("svn", "name"),
+        "source": BY_HAND, "shows": {"Overview": "every score: the probability of a satellite leaving service comes from this record",
+                                     "Library": "how many left service in each constellation"}},
     "registry/declared_use.csv": {
         "name": "What a named source says each satellite is used for", "columns": REGISTRY_DECLARED_USE_COLUMNS, "key": ("svn",),
         "label": ("svn", "name"), "source": BY_HAND, "shows": {"Overview": "which satellites are silent, and which are no data"}},

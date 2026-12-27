@@ -268,19 +268,33 @@ def _old(reading):
          "inputs": {"used_fraction": 1.26, "design_life": {"years": 12}}})})
 
 
-@pytest.mark.parametrize("share, score, healthy", [(1.0, 70.0, 0), (0.0, 100.0, 1)])
-def test_healthy_count_and_step_chart_follow_the_tile_s_score(reading, galileo, monkeypatch, share, score, healthy):
-    """GSAT0205 scores 100 on orbit and is past its design life: it counts healthy where others cover for it, and not
-    where none can. The step chart under the header says the same number."""
+@pytest.mark.parametrize("share, score", [(1.0, 70.0), (0.0, 100.0)])
+def test_the_healthy_count_is_of_what_works_today(reading, galileo, monkeypatch, share, score):
+    """The founder, 26 Dec: "It should count only what works today". GSAT0205 works in full and is past its design life:
+    what may leave service within 12 months lowers its score, never the count, the step chart or Home's reasons."""
     from ui import nutshell_health, satellite_score
     _old(reading)
+    monkeypatch.setattr(satellite_score.stop_chance, "chance", lambda *_: 0.3)   # enough to take it below 80
     monkeypatch.setattr(satellite_score, "published_loss", lambda name: {
         "day": "2026-12-17", "base": 1.0, "by_satellite": {"GSAT0205": share}})
     measured = system_summary.summary("Galileo", galileo)
     sat = {sat["name"]: sat for sat in measured["sats"]}["GSAT0205"]
-    assert (measured["healthy"], sat["score"], sat["orbit_score"], sat["ok"]) == (healthy, score, 100, bool(healthy))
+    assert (measured["healthy"], sat["score"], sat["orbit_score"], sat["ok"]) == (1, score, 100, True)
     chart = nutshell_health.funnel(measured, {"set_aside": {}, "moving": {}})
-    assert ("score 70.0: below 80" in chart) is not bool(healthy)
+    assert "<b>GSAT0205</b><br>health 100.0: healthy" in chart and "below 80" not in chart
+
+
+def test_a_satellite_whose_health_is_low_today_is_named_by_its_health(reading, galileo):
+    """Its score is lower still, so the reason gives the number that was judged, on Home and in the step chart alike."""
+    from ui import nutshell_health
+    from views import home
+    for row in galileo["rows"]:
+        if row["name"] == "GSAT0205":
+            row["score"] = 72.0
+    measured = system_summary.summary("Galileo", galileo)
+    sat = {sat["name"]: sat for sat in measured["sats"]}["GSAT0205"]
+    assert not sat["ok"] and home._reason(sat)[1] == "health under 80"
+    assert "<b>GSAT0205</b><br>health 72.0: below 80" in nutshell_health.funnel(measured, {"set_aside": {}, "moving": {}})
 
 
 def test_the_odd_one_out_is_judged_on_the_orbit_not_on_its_dependability():

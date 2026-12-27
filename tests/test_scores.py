@@ -61,19 +61,22 @@ def test_whole_system_uses_each_parts_operating_status_once():
     assert whole["usable"] == (10, 12) and whole["score"] == 83
 
 
-def test_a_kept_count_is_not_used_for_a_newer_status_fitted_orbits_or_coverage_file(monkeypatch):
-    """The kept count belongs to the files it was made from: a newer one of any of the three counts again."""
-    counted, held = [], {"version": 1, "checked": "08:42", "made": "25 Dec"}
+def test_a_kept_count_is_not_used_for_a_newer_status_fitted_orbits_coverage_file_or_day(monkeypatch):
+    """The kept count belongs to the files it was made from: a newer one of any of the three counts again. So does a
+    snapshot of another day, whatever else is in it: the probability of leaving service is as of that day."""
+    counted, held = [], {"version": 1, "checked": "08:42", "made": "25 Dec", "day": "2026-12-26"}
     monkeypatch.setattr(scores.home_data, "keys", lambda gap: ("this hour", "these orbits", "this check"))
     monkeypatch.setattr(data, "load", lambda *_: {})
-    monkeypatch.setattr(scores.almanac_snapshot, "read_for_page", lambda: {"snapshot": {"as_of": {"status": held["version"]}}})
+    monkeypatch.setattr(scores.almanac_snapshot, "read_for_page", lambda: {"snapshot": {
+        "as_of": {"status": held["version"]}, "published_at": held["day"] + "T05:00:00Z"}})
     monkeypatch.setattr(data, "fitted_orbits", lambda: {"checked": held["checked"], "satellites": []})
     monkeypatch.setattr(scores.satellite_score, "published_loss", lambda name: {"made": held["made"]})
     monkeypatch.setattr(system_summary, "summary", lambda *_: counted.append(tuple(held.values())) or {})
-    for newer in ({}, {}, {"version": 2}, {"checked": "08:52"}, {"made": "26 Dec"}):
+    for newer in ({}, {}, {"version": 2}, {"checked": "08:52"}, {"made": "26 Dec"}, {"day": "2026-12-27"}):
         held.update(newer)
         scores.summary("NavIC")
-    assert counted == [(1, "08:42", "25 Dec"), (2, "08:42", "25 Dec"), (2, "08:52", "25 Dec"), (2, "08:52", "26 Dec")]
+    assert counted == [(1, "08:42", "25 Dec", "2026-12-26"), (2, "08:42", "25 Dec", "2026-12-26"), (2, "08:52", "25 Dec", "2026-12-26"),
+                       (2, "08:52", "26 Dec", "2026-12-26"), (2, "08:52", "26 Dec", "2026-12-27")]
 
 
 # --- the constellation's score: its health × the dependability of its satellites in use (the founder, 25 Dec) ---
@@ -143,4 +146,4 @@ def test_a_silent_satellite_with_a_high_number_counts_healthy_nowhere(monkeypatc
     assert {k: [s["name"] for s in v] for k, v in home._bar_buckets({"Galileo": whole})[0].items() if v} == {
         "ok": ["W"], "silent": ["S"], "no": ["U"]}
     funnel = nutshell_health.funnel(whole, {"set_aside": [], "moving": {}})
-    assert funnel.count("score 95.0: healthy") == 1
+    assert funnel.count("health 95.0: healthy") == 1

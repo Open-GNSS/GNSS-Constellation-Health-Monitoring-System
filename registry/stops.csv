@@ -1,0 +1,59 @@
+svn,name,stopped_on,what,source_name,source_link
+C005,BEIDOU 5,2026-04-10,"signal ID C06 withdrawn, NABU 20260006",IGS satellite metadata file,https://files.igs.org/pub/station/general/igs_satellite_metadata.snx
+C007,BEIDOU 7,2026-04-17,"signal ID C07 withdrawn, NABU 20260007",IGS satellite metadata file,https://files.igs.org/pub/station/general/igs_satellite_metadata.snx
+C008,BEIDOU 8,2026-04-17,"signal ID C08 withdrawn, NABU 20260008",IGS satellite metadata file,https://files.igs.org/pub/station/general/igs_satellite_metadata.snx
+C009,BEIDOU 9,2026-04-18,"signal ID C09 withdrawn, NABU 20260010",IGS satellite metadata file,https://files.igs.org/pub/station/general/igs_satellite_metadata.snx
+C010,BEIDOU 10,2026-04-18,"signal ID C10 withdrawn, NABU 20260012",IGS satellite metadata file,https://files.igs.org/pub/station/general/igs_satellite_metadata.snx
+E104,GALILEO-FM4,2014-05-27,lost its E5 and E6 signals and never returned to the navigation service,"European GNSS Service Centre, NAGU 2014014",https://www.gsc-europa.eu/notice-advisory-to-galileo-users-nagu-2014014
+E201,GSAT0201,,"never part of the main constellation: put in the wrong orbit, and usable only as an extra from 30 November 2020 to February 2021","European GNSS Service Centre, Galileo Service Notice 05",https://www.gsc-europa.eu/sites/default/files/sites/all/files/Galileo-service-notice-05-v1.0.pdf
+E202,GSAT0202,,"never part of the main constellation: put in the wrong orbit, and usable only as an extra from 30 November 2020 to February 2021","European GNSS Service Centre, Galileo Service Notice 05",https://www.gsc-europa.eu/sites/default/files/sites/all/files/Galileo-service-notice-05-v1.0.pdf
+E204,GSAT0204,2017-12-08,removed from active service,"European GNSS Service Centre, NAGU 2017045",https://www.gsc-europa.eu/notice-advisory-to-galileo-users-nagu-2017045
+E205,GALILEO 9 (205),2025-10-27,"unavailable from this day; decommissioned on 15 December 2025 (NAGU 2025059), the day the IGS satellite metadata file withdraws its signal ID E24","European GNSS Service Centre, NAGU 2025040",https://www.gsc-europa.eu/notice-advisory-to-galileo-users-nagu-2025040
+E210,GSAT0210,2023-04-30,unavailable from this day; removed from active service on 5 September 2023 (NAGU 2023048),"European GNSS Service Centre, NAGU 2023032",https://www.gsc-europa.eu/notice-advisory-to-galileo-users-nagu-2023032
+G041,NAVSTAR 49,2023-01-23,unusable from this day and removed from the constellation on 25 January 2023; it had been removed in July 2020 and was usable again from 26 January 2022,"U.S. Coast Guard Navigation Center, NANU 2023006",https://www.navcen.uscg.gov/sites/default/files/gps/nanu/2023/2023006.nnu
+G043,NAVSTAR 43,2026-04-24,unusable from this day and removed from the constellation on it,"U.S. Coast Guard Navigation Center, NANU 2026038",https://www.navcen.uscg.gov/sites/default/files/gps/nanu/2026/2026038.nnu
+G045,NAVSTAR 52,2025-01-27,unusable from this day and removed from the constellation on it,"U.S. Coast Guard Navigation Center, NANU 2025010",https://www.navcen.uscg.gov/sites/default/files/gps/nanu/2025/2025010.nnu
+G046,NAVSTAR 46,2020-11-10,unusable from this day and removed from the constellation on it,"U.S. Coast Guard Navigation Center, NANU 2020075",https://www.navcen.uscg.gov/sites/default/files/gps/nanu/2020/2020075.nnu
+G047,NAVSTAR 53,2021-12-02,unusable from this day and removed from the constellation on 18 January 2022,"U.S. Coast Guard Navigation Center, NANU 2022001",https://www.navcen.uscg.gov/sites/default/files/gps/nanu/2022/2022001.nnu
+G049,NAVSTAR 63,,never entered service,"Wikipedia, USA-203",https://en.wikipedia.org/wiki/USA-203
+G051,NAVSTAR 47,2026-01-08,unusable from this day and removed from the constellation on it; it had been removed on 4 August 2025 and was usable again from 8 October 2025,"U.S. Coast Guard Navigation Center, NANU 2026006",https://www.navcen.uscg.gov/sites/default/files/gps/nanu/2026/2026006.nnu
+G054,NAVSTAR 50,2018-01-23,unusable from this day and removed from the constellation on 5 March 2018,"U.S. Coast Guard Navigation Center, NANU 2018009",https://www.navcen.uscg.gov/sites/default/files/gps/nanu/2018/2018009.nnu
+G060,NAVSTAR 55,2020-03-09,unusable from this day and removed from the constellation on 11 March 2020,"U.S. Coast Guard Navigation Center, NANU 2020012",https://www.navcen.uscg.gov/sites/default/files/gps/nanu/2020/2020012.nnu
+G063,NAVSTAR 66,2023-07-10,unusable from this day and removed from the constellation on 10 August 2023,"U.S. Coast Guard Navigation Center, NANU 2023044",https://www.navcen.uscg.gov/sites/default/files/gps/nanu/2023/2023044.nnu
+I001,IRNSS-1A,2017-01-30,"all three atomic clocks failed; the day is not published, this is the day it was reported","GPS World, 3 atomic clocks fail on 1 Indian satellite",https://www.gpsworld.com/3-atomic-clocks-fail-on-1-indian-satellite-replacement-prepped/
+I003,IRNSS-1C,2025-07-24,"all three atomic clocks failed; the day is not published, this is the day it was reported","WION, India's desi-GPS NAVIC is near-defunct",https://www.wionews.com/india-news/india-s-desi-gps-navic-is-near-defunct-satellites-need-urgent-replacement-1753359574919
+I004,IRNSS-1D,2025-07-24,"all three atomic clocks failed; the day is not published, this is the day it was reported","WION, India's desi-GPS NAVIC is near-defunct",https://www.wionews.com/india-news/india-s-desi-gps-navic-is-near-defunct-satellites-need-urgent-replacement-1753359574919
+I005,IRNSS-1E,2025-07-24,"all three atomic clocks failed; the day is not published, this is the day it was reported","WION, India's desi-GPS NAVIC is near-defunct",https://www.wionews.com/india-news/india-s-desi-gps-navic-is-near-defunct-satellites-need-urgent-replacement-1753359574919
+I006,IRNSS-1F,2026-03-13,its atomic clock stopped working,"ISRO, IRNSS-1F successfully completed its mission life of 10 years",https://www.isro.gov.in/IRNSS-F_successfully.html
+I007,IRNSS-1G,2025-07-24,"all three atomic clocks failed; the day is not published, this is the day it was reported","WION, India's desi-GPS NAVIC is near-defunct",https://www.wionews.com/india-news/india-s-desi-gps-navic-is-near-defunct-satellites-need-urgent-replacement-1753359574919
+R701,COSMOS 2404,2010-04-28,signal ID R06 withdrawn,IGS satellite metadata file,https://files.igs.org/pub/station/general/igs_satellite_metadata.snx
+R712,COSMOS 2411,2012-12-22,signal ID R08 withdrawn,IGS satellite metadata file,https://files.igs.org/pub/station/general/igs_satellite_metadata.snx
+R713,COSMOS 2418,2010-03-01,signal ID R24 withdrawn,IGS satellite metadata file,https://files.igs.org/pub/station/general/igs_satellite_metadata.snx
+R714,COSMOS 2419,2016-02-24,signal ID R17 withdrawn,IGS satellite metadata file,https://files.igs.org/pub/station/general/igs_satellite_metadata.snx
+R715,COSMOS 2424,2017-07-09,signal ID R14 withdrawn,IGS satellite metadata file,https://files.igs.org/pub/station/general/igs_satellite_metadata.snx
+R716,COSMOS 2425,2018-11-24,"moved off its slot's signal ID R15; its last one, R27, to 1 January 2020, has no slot",IGS satellite metadata file,https://files.igs.org/pub/station/general/igs_satellite_metadata.snx
+R717,COSMOS 2426,2019-08-02,"signal ID R10 withdrawn; the IGS file keeps it to 30 September 2019, the day another satellite took that ID","University of Bern, satellite file",https://zhw-b.s3.cloud.switch.ch/aiub/BSWUSER54/CONFIG/SATELLIT_I20.SAT
+R718,COSMOS 2431,2010-12-16,signal ID R17 withdrawn,IGS satellite metadata file,https://files.igs.org/pub/station/general/igs_satellite_metadata.snx
+R719,COSMOS 2432,2025-10-16,moved off its slot's signal ID to R28 (IDs above R24 have no slot),IGS satellite metadata file,https://files.igs.org/pub/station/general/igs_satellite_metadata.snx
+R720,COSMOS 2433,2025-05-16,moved off its slot's signal ID to R25 (IDs above R24 have no slot),IGS satellite metadata file,https://files.igs.org/pub/station/general/igs_satellite_metadata.snx
+R721,COSMOS 2434,2026-12-10,"moved off its slot's signal ID to R30, NAGU 071-261210 (IDs above R24 have no slot)",IGS satellite metadata file,https://files.igs.org/pub/station/general/igs_satellite_metadata.snx
+R722,COSMOS 2435,2011-10-13,signal ID R14 withdrawn,IGS satellite metadata file,https://files.igs.org/pub/station/general/igs_satellite_metadata.snx
+R723,COSMOS 2436,2026-10-20,"moved off its slot's signal ID to R28, NAGU 51-261020 (IDs above R24 have no slot)",IGS satellite metadata file,https://files.igs.org/pub/station/general/igs_satellite_metadata.snx
+R724,COSMOS 2442,2014-02-12,signal ID R18 withdrawn,IGS satellite metadata file,https://files.igs.org/pub/station/general/igs_satellite_metadata.snx
+R725,COSMOS 2443,2014-08-02,signal ID R21 withdrawn,IGS satellite metadata file,https://files.igs.org/pub/station/general/igs_satellite_metadata.snx
+R726,COSMOS 2444,2010-03-01,signal ID R22 withdrawn,IGS satellite metadata file,https://files.igs.org/pub/station/general/igs_satellite_metadata.snx
+R727,COSMOS 2447,2011-03-11,signal ID R03 withdrawn,IGS satellite metadata file,https://files.igs.org/pub/station/general/igs_satellite_metadata.snx
+R728,COSMOS 2448,2013-07-01,signal ID R02 withdrawn,IGS satellite metadata file,https://files.igs.org/pub/station/general/igs_satellite_metadata.snx
+R729,COSMOS 2449,2012-09-13,signal ID R08 withdrawn,IGS satellite metadata file,https://files.igs.org/pub/station/general/igs_satellite_metadata.snx
+R730,COSMOS 2456,2026-11-23,"moved off its slot's signal ID to R26, NAGU 063-261124 (IDs above R24 have no slot)",IGS satellite metadata file,https://files.igs.org/pub/station/general/igs_satellite_metadata.snx
+R731,COSMOS 2459,2020-06-25,signal ID R22 withdrawn,IGS satellite metadata file,https://files.igs.org/pub/station/general/igs_satellite_metadata.snx
+R732,COSMOS 2460,2026-09-10,moved off its slot's signal ID; it took R28 on 22 September 2026 (IDs above R24 have no slot),IGS satellite metadata file,https://files.igs.org/pub/station/general/igs_satellite_metadata.snx
+R733,COSMOS 2457,2025-12-24,moved off its slot's signal ID to R27 (IDs above R24 have no slot),IGS satellite metadata file,https://files.igs.org/pub/station/general/igs_satellite_metadata.snx
+R734,COSMOS 2458,2018-08-12,signal ID R05 withdrawn,IGS satellite metadata file,https://files.igs.org/pub/station/general/igs_satellite_metadata.snx
+R735,COSMOS 2461,2022-06-05,signal ID R22 withdrawn,IGS satellite metadata file,https://files.igs.org/pub/station/general/igs_satellite_metadata.snx
+R736,COSMOS 2464,2021-12-18,signal ID R16 withdrawn,IGS satellite metadata file,https://files.igs.org/pub/station/general/igs_satellite_metadata.snx
+R737,COSMOS 2465,2016-11-22,signal ID R12 withdrawn,IGS satellite metadata file,https://files.igs.org/pub/station/general/igs_satellite_metadata.snx
+R738,COSMOS 2466,2016-02-15,signal ID R16 withdrawn,IGS satellite metadata file,https://files.igs.org/pub/station/general/igs_satellite_metadata.snx
+R742,COSMOS 2474,2019-08-26,signal ID R04 withdrawn,IGS satellite metadata file,https://files.igs.org/pub/station/general/igs_satellite_metadata.snx
+R746,COSMOS 2478,2015-04-13,signal ID R17 withdrawn,IGS satellite metadata file,https://files.igs.org/pub/station/general/igs_satellite_metadata.snx
+R853,COSMOS 2516,2020-11-20,signal ID R11 withdrawn,IGS satellite metadata file,https://files.igs.org/pub/station/general/igs_satellite_metadata.snx

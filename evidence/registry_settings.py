@@ -62,6 +62,10 @@ REGISTRY_LEFT_OUT_COLUMNS = ["svn", "name", "reason", "source"]
 # constellation's page shows the count beside its clock score, which judges only today's satellites.
 REGISTRY_CLOCK_RECORD_FILE = "clock_record.csv"
 REGISTRY_CLOCK_RECORD_COLUMNS = ["svn", "name", "what", "when", "source_name", "source_link"]
+# Kept by hand: every satellite that left service and has not come back, with the day and a named source. An empty day is one
+# that was never part of the main constellation. The chance that a satellite stops is worked out from it (analysis/stop_chance.py).
+REGISTRY_STOPS_FILE = "stops.csv"
+REGISTRY_STOPS_COLUMNS = ["svn", "name", "stopped_on", "what", "source_name", "source_link"]
 # Kept by hand: what a named source says a satellite is used for, in its own words, and whether that means it is in use
 # (yes or no). The Almanac holds these as decided facts; pages read them there (almanac/facts.py), never from this file.
 REGISTRY_DECLARED_USE_FILE = "declared_use.csv"

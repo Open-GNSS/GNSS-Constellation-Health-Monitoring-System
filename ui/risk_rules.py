@@ -1,11 +1,13 @@
 """The risk rules, on the Library: the chain, each level's rules with their ids, the words, a satellite's score with
 one worked example, and where each input comes from. Built from the rules the code holds, so it cannot drift."""
+import math
 from html import escape
 
 from almanac import risk, settings
-from ui import almanac_risk, almanac_status, calm, satellite_score
+from analysis import stop_chance
+from evidence.registry_tables import registry_name
+from ui import almanac_risk, almanac_status, calm, satellite_score, systems
 from ui import risk_rules_settings as rs
-from ui.overview_settings import RISK_CHANCE, RISK_CHANCE_SAYS
 
 
 def anchor(rule):
@@ -65,15 +67,30 @@ def _example(reading, loss):
     if read["dependability"] is None or not read["lost"]:
         return rs.EXAMPLE_MISSING.format(name=name)
     snapshot = reading["snapshot"]
-    word = satellite_score.age_word(risk.card(snapshot, almanac_status.svns(constellation, snapshot)[name]))
-    return rs.EXAMPLE_SAYS.format(name=name, constellation=constellation, word=word, chance=RISK_CHANCE[word], lost=read["lost"],
-                                  loss=round(loss["by_satellite"][name], 2), dependability=read["dependability"])
+    card = risk.card(snapshot, almanac_status.svns(constellation, snapshot)[name])
+    return rs.EXAMPLE_SAYS.format(name=name, constellation=constellation, used=int(100 * card["inputs"]["used_fraction"]),
+                                  years=card["inputs"]["design_life"]["years"], lost=read["lost"],
+                                  chance=satellite_score.chance_of(constellation, card, snapshot), loss=round(loss["by_satellite"][name], 2), dependability=read["dependability"])
 
 
 def _score(reading, loss):
-    rows = [calm.row(label, said or RISK_CHANCE_SAYS) for label, said in rs.SCORE_ROWS]
+    rows = [calm.row(label, said) for label, said in rs.SCORE_ROWS]
     rows.append(calm.row(rs.EXAMPLE_LABEL, _example(reading, loss)))
     return calm.section(rs.SCORE_TITLE, rows)
+
+
+def _stops(snapshot):
+    """A row for each constellation: how many of its satellites left service, and the probability of it in a year
+    at the end of the design life; then how the rule did on past years."""
+    rows = [calm.row(*rs.STOPS_MEANS)]
+    today = satellite_score.as_of(snapshot or {})
+    records = stop_chance.records(today)
+    rows += [calm.row(rs.STOPS_NAMES.get(name, name),
+                      rs.STOPS_SAYS.format(**own, chance=100 * (1 - math.exp(-own["rate"]))) + rs.STOPS_UNSURE.get(name, "")
+                      if own else rs.STOPS_NONE)
+             for name in systems.SYSTEMS for own in [records.get(registry_name(name))]]
+    rows.append(calm.row(rs.TESTED_LABEL, rs.TESTED_SAYS.format(**stop_chance.tested(today))))
+    return calm.section(rs.STOPS_TITLE, rows)
 
 
 def _sources():
@@ -84,6 +101,7 @@ def _sources():
 def html(reading, loss):
     """The section's body. reading: almanac_snapshot.read_for_page(); loss: satellite_score.published_loss(), for the
     worked example."""
-    sections = [_words(), *(_level(letter, title) for letter, title in rs.LEVELS), _score(reading, loss), _sources()]
+    sections = [_words(), *(_level(letter, title) for letter, title in rs.LEVELS), _score(reading, loss),
+                _stops((reading or {}).get("snapshot")), _sources()]
     foot = f'<p class="risk-rules-foot small">{_a(*rs.DATA)} · {_a(*rs.CODE)}</p>'
     return f'<div class="risk-rules">{_chain()}{calm.list_html(sections)}{foot}</div>'
