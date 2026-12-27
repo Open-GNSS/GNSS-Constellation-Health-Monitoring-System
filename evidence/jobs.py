@@ -7,10 +7,12 @@ jobs and their names are in evidence/console_settings.py.
 import csv
 import io
 import json
+import re
 from datetime import datetime, timedelta
 from functools import cache
 
-from evidence.console_settings import JOBS, LOOK_AHEAD_DAYS, RELIABILITY_DAYS, RECENT_EVENTS, SCHEDULE_FILE, TESTS_WORKFLOW
+from evidence.console_settings import (JOBS, LIVE_FILES_WORKFLOW, LOOK_AHEAD_DAYS, RELIABILITY_DAYS, RECENT_EVENTS, SCHEDULE_FILE,
+                                       TESTS_WORKFLOW)
 
 _DAYS = ["Sundays", "Mondays", "Tuesdays", "Wednesdays", "Thursdays", "Fridays", "Saturdays"]
 _OK_RESULTS = ("ok", "success")   # the archive writes "ok"; jobs logged by scripts/log_run.py write GitHub's word
@@ -77,6 +79,8 @@ def schedule_words(cron):
     minute, hour, day, month, weekday = cron.split()
     if minute.startswith("*/") and minute[2:].isdigit() and hour == day == month == weekday == "*":
         return f"every {minute[2:]} minutes"
+    if (every := re.fullmatch(r"(\d+)-\d+/(\d+)", minute)) and hour == day == month == weekday == "*":
+        return f"every {every[2]} minutes from 00:{int(every[1]):02d}"
     if minute.isdigit() and day == month == "*":
         if all(h.isdigit() for h in hour.split(",")) and weekday == "*":
             return "daily " + ", ".join(f"{int(h):02d}:{int(minute):02d}" for h in hour.split(","))
@@ -153,10 +157,14 @@ def job_rows(workflows, runs, log, now):
     return rows
 
 
+NOT_COUNTED = "Live files, every 15 minutes, not counted"   # said wherever reliability() is shown
+
+
 def reliability(runs, now, days=RELIABILITY_DAYS):
-    """{'days': ['7 Oct', ...], 'rows': {workflow: [None or (succeeded, failed) per day]}} for scheduled workflows."""
+    """{'days': ['7 Oct', ...], 'rows': {workflow: [None or (succeeded, failed) per day]}} for scheduled workflows, but for the
+    live files: 96 runs a day, of which the console reads the newest 100."""
     dates = [(now - timedelta(days=back)).date() for back in range(days - 1, -1, -1)]
-    scheduled = list(dict.fromkeys(job.workflow for job in JOBS if job.workflow != TESTS_WORKFLOW))
+    scheduled = list(dict.fromkeys(job.workflow for job in JOBS if job.workflow not in (TESTS_WORKFLOW, LIVE_FILES_WORKFLOW)))
     rows = {workflow: [None] * days for workflow in scheduled}
     for run in runs:
         workflow, day = _file(run), parse_time(run["created_at"]).date()

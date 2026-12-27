@@ -37,7 +37,7 @@ with body:
                             + '<div class="c-legend" style="margin-top:8px"><span><span class="m ok">✓</span> every run that day '
                               'succeeded</span><span><span class="m bad">✕2</span> runs failed (how many)</span>'
                               '<span><span class="m none">–</span> did not run</span><span>Hover a day for its counts.</span></div>',
-                            right=f"scheduled runs on GitHub, last {RELIABILITY_DAYS} days"))
+                            right=f"scheduled runs on GitHub, last {RELIABILITY_DAYS} days; {jobs.NOT_COUNTED}"))
     with st.expander("The same, as a table"):
         st.html(console.list_view(["Job", "Day", "Succeeded", "Failed"],
                                   [[escape(names.get(w, w)), escape(day), str(counts[0]), str(counts[1])]

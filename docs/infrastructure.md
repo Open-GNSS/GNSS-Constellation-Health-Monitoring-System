@@ -246,6 +246,7 @@ copies live in the private archive repository (`-archive`).
 | RINEX check and fitted records | Archive `runs/rinex-check.csv`; branch `orbit-checks`, `orbit_gap.json` and `fitted_orbits.json`; check `rinex-check` | A new commit after each of its 06:00, 14:00 and 22:00 UTC starts |
 | Registry and source record | Archive `runs/registry-update.csv`; checks `registry-update` and `source-record`; Console › Approvals | Each Sunday's run ends well; a change arrives as a pull request to decide |
 | The jobs' files in the Almanac | `curl https://almanac.opengnss.org/v1/files` | Each file's `made_at` is as recent as its job's last good run |
+| Live files | Actions › Live files; `broadcast_live` in the list above | A run every 15 minutes; its `made_at` is under half an hour old. The check `clock` fails when it stops for 3 hours 15 minutes |
 | The Almanac | `curl https://almanac.opengnss.org/v1/health` and `/v1/snapshot/latest`; Workers & Pages › `opengnss-almanac` › Logs | `{"ok": true}`; the pointer's `as_of` for each engine is within its cadence |
 | Dashboard and console | `dashboard.opengnss.org`, `console.opengnss.org`; the uptime check; `sudo journalctl -u opengnss-update -n 20` on the server | Each opens; the uptime check is passing; the last deploy ended well |
 

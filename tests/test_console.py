@@ -166,7 +166,7 @@ def test_the_jobs_page_lists_every_job_with_its_schedule_in_words(monkeypatch):
     page = text(run(monkeypatch, page="console/jobs.py"))
 
     for words in ("Archive: documents", "daily 00:30", "every 3 hours from 00:50", "Sundays 01:00", "Turned off",
-                  "Reliability, day by day", "Run log", "failed: 6 of 44 sources"):
+                  "Reliability, day by day", "Live files, every 15 minutes, not counted", "Run log", "failed: 6 of 44 sources"):
         assert words in page, words
 
 

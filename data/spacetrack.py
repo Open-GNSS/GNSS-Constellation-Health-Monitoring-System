@@ -102,32 +102,41 @@ def _copy():
     return {**state, "rows": {norad: list(rows) for norad, rows in state["rows"].items()}}
 
 
-def _save():
-    """Write `state` to SAVED, whole or not at all."""
-    SAVED.parent.mkdir(parents=True, exist_ok=True)
-    held = {
+def as_saved():
+    """`state` as JSON can hold it: what SAVED and the Almanac's file newer_orbits both are. It never holds the login."""
+    return {
         "rows": {str(norad): rows for norad, rows in state["rows"].items()},
         "tried": state["tried"] and state["tried"].isoformat(),
         "fetched": state["fetched"] and state["fetched"].isoformat(),
         "refused_until": state["refused_until"] and state["refused_until"].isoformat(),
         "note": state["note"],
     }
+
+
+def _save():
+    """Write `state` to SAVED, whole or not at all."""
+    SAVED.parent.mkdir(parents=True, exist_ok=True)
     spare = SAVED.with_suffix(".tmp")
-    spare.write_text(json.dumps(held))
+    spare.write_text(json.dumps(as_saved()))
     os.replace(spare, SAVED)
+
+
+def fill(held):
+    """Set `state` from as_saved()'s answer, all of it or nothing. Raises ValueError, KeyError, TypeError or AttributeError
+    on anything else."""
+    state.update(
+        rows={int(norad): rows for norad, rows in held["rows"].items()},
+        tried=held["tried"] and datetime.fromisoformat(held["tried"]),
+        fetched=held["fetched"] and datetime.fromisoformat(held["fetched"]),
+        refused_until=held.get("refused_until") and datetime.fromisoformat(held["refused_until"]),
+        note=held.get("note", "ok"),
+    )
 
 
 def _load():
     """Fill an empty `state` from SAVED. A missing or unreadable file leaves it empty."""
     try:
-        held = json.loads(SAVED.read_text())
-        state.update(
-            rows={int(norad): rows for norad, rows in held["rows"].items()},
-            tried=held["tried"] and datetime.fromisoformat(held["tried"]),
-            fetched=held["fetched"] and datetime.fromisoformat(held["fetched"]),
-            refused_until=held.get("refused_until") and datetime.fromisoformat(held["refused_until"]),
-            note=held.get("note", "ok"),
-        )
+        fill(json.loads(SAVED.read_text()))
     except (OSError, ValueError, KeyError, TypeError, AttributeError):
         return
 

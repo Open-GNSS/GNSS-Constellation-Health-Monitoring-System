@@ -9,9 +9,10 @@
 // "clock": /0 when every start worked, /1 when anything failed, with the log lines as the body. Healthchecks.io then
 // emails on a failure, or when no tick has reported for the check's period plus grace time.
 // After due jobs, the Almanac pointer is read over its service binding, and each watch row with a branch reads that
-// branch's newest commit from GitHub. A silent engine is restarted once in the hour after its deadline (see tick), then
-// gets one silence line a day at 00:00 UTC; each engine's own Healthchecks check alerts.
-// Subrequests per tick (Workers Free allows 50): 1 table, 1 per due job, 1 pointer, 1 per branch row, per watched
+// branch's newest commit from GitHub, each with a file when the Almanac's list says it was last sent. A silent engine is
+// restarted once in the hour after its deadline (see tick), then gets one silence line a day at 00:00 UTC; each engine's own
+// Healthchecks check alerts. A file has no check of its own: its silence fails this one.
+// Subrequests per tick (Workers Free allows 50): 1 table, 1 per due job, 1 pointer, 1 list of files, 1 per branch row, per watched
 // engine in its hour 1 runs query and at most 1 restart, 1 ping: about 20 at most with today's table.
 
 export const REPOSITORY = "Open-GNSS/GNSS-Constellation-Health-Monitoring-System";
@@ -49,6 +50,7 @@ export function matches(cron, at) {
 
 export const NOTHING_PUBLISHED = "no snapshot has been published yet";   // the Almanac's words (cloudflare/almanac/reads.js)
 export const RESTART_WINDOW_MS = 60 * 60_000;
+const TICK_MS = 5 * 60_000;   // wrangler.toml's cron
 
 const reading = (token) => ({ headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json",
   "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "opengnss-clock" } });
@@ -75,6 +77,16 @@ async function lastCommit(branch, token, fetcher) {
   const date = (await response.json().catch(() => null))?.commit?.commit?.committer?.date;
   if (typeof date !== "string") throw new Error(`branch ${branch} shows no commit time`);
   return date;
+}
+
+// When a published file was last sent: the newest made_at under its name in the Almanac's list (docs/almanac.md › Files).
+async function lastSent(name, almanac) {
+  const response = await almanac.fetch("https://almanac/v1/files");
+  const files = (await response.json().catch(() => null))?.files;
+  if (!response.ok || !Array.isArray(files)) throw new Error(`the Almanac answered ${response.status} when asked for its files`);
+  const times = files.filter((file) => file.name === name).map((file) => file.made_at).sort();
+  if (!times.length) throw new Error(`the Almanac has no file ${name}`);
+  return times.at(-1);
 }
 
 const named = (job) => (job.group ? `${job.workflow} ${job.group}` : job.workflow);
@@ -163,6 +175,8 @@ export async function tick(at, env, fetcher = fetch) {
         if (typeof row.branch !== "string" || !row.branch) throw new Error("its branch must be a branch name");
         if (!token) throw new Error("the GITHUB_TOKEN secret is not set");
         last = await lastCommit(row.branch, token, fetcher);
+      } else if ("file" in row) {
+        last = await lastSent(row.file, env.ALMANAC);
       } else {
         if (!pointer) continue;   // nothing published yet, or the pointer's failure is already reported
         if (typeof row.engine !== "string" || !(row.engine in pointer.as_of)) {
@@ -182,7 +196,10 @@ export async function tick(at, env, fetcher = fetch) {
         if (await ranSince(row, new Date(deadline), token, fetcher)) continue;
         await start(row, token, fetcher);
         lines.push(`re-started ${named(row)}: ${row.engine} last wrote ${last}`);
+      } else if ("file" in row && lateBy <= RESTART_WINDOW_MS + 3 * TICK_MS) {   // three ticks: a lost one never hides it
+        throw new Error(`silent since ${last}`);
       } else if (at.getUTCHours() === 0 && at.getUTCMinutes() === 0) {
+        if ("file" in row) throw new Error(`silent since ${last}`);
         lines.push(`${row.engine} silent since ${last}`);
       }
     } catch (error) {   // one bad row or engine never stops the others

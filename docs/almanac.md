@@ -141,13 +141,15 @@ snapshot at all it says why and scores nothing.
 - **The watchdog** is the clock Worker (`cloudflare/clock/`), on its existing 5-minute tick. For each engine in
   `evidence/schedule.json` › `watch` it reads the engine's last write: the snapshot pointer's `as_of` (through a service
   binding to the Almanac), or, for a row with a `branch`, that branch's newest commit from GitHub's branch API (coverage
-  `coverage-data`, UERE `uere-data`, news `news-data`, orbit checks `orbit-checks`). On any tick in the hour after the
+  `coverage-data`, UERE `uere-data`, news `news-data`, orbit checks `orbit-checks`), or, for a row with a `file`, when that
+  published file was last sent ([Files](#files); broadcast health `broadcast_live`). On any tick in the hour after the
   engine's cadence plus grace (status: 24 h + 6 h; news: 3 h + 4 h, when the News page says news is late) it starts
   that engine's workflow, with its group, unless GitHub already holds a run of it (of that group: archive.yml's run
   title ends ": <group>") since that moment, or this tick has just started it on its schedule (so once, with no state
   of its own, and a missed tick never loses it), and says so in the tick's report to the Healthchecks.io check
   `clock`. After that hour, a still-silent engine gets one line a day at 00:00 UTC in that report; each engine's own
-  check (`almanac-write`, `coverage-map`, `uere-map`, `archive-news`, `rinex-check`) emails. No new cron trigger.
+  check (`almanac-write`, `coverage-map`, `uere-map`, `archive-news`, `rinex-check`) emails. A file has no check of its own: its
+  silence fails the check `clock` itself, on three ticks after that hour and then each day. No new cron trigger.
 - **The nightly export** (`.github/workflows/almanac-export.yml`, started by the clock at 04:35 UTC) reads the
   snapshot pointer's version as its one cutoff and pages every table up to it with the export token. It keeps one new
   part a night in the private archive: `almanac/parts/<number>-<date>/`, with only the rows added since the part before
@@ -358,7 +360,7 @@ passing old data off as current. `sha256` is of the file's bytes; a reader check
 
 ## Files
 
-The files the jobs publish for the pages, beside their GitHub branches. No page reads them here yet.
+The files the jobs publish for the pages, most of them beside their GitHub branches. No page reads them here yet.
 
 | Name | Day | Job |
 |---|---|---|
@@ -367,6 +369,8 @@ The files the jobs publish for the pages, beside their GitHub branches. No page 
 | `orbit_gap`, `fitted_orbits`, `signals_heard`, `fit_accuracy` | none | `rinex-check.yml` |
 | `coverage-<constellation>`, `coverage-<constellation>-fine` | yes | `coverage-map.yml` |
 | `uere-<constellation>` | yes | `uere-map.yml` |
+| `broadcast_live` | none | `live-files.yml`, every 15 minutes; on no branch |
+| `newer_orbits` | none | `live-files.yml`, once it asks Space-Track (below) |
 
 Each is gzipped JSON in the snapshots' R2 bucket, under its own SHA-256: `files/<name>/<day or current>/<sha256>.json.gz`.
 One list, `files/catalogue.json`, says which are current:
@@ -396,6 +400,22 @@ has the new ones. `scripts/orbit_publish_due.py` sends the published `latest_gns
 Almanac lacks it. A RINEX check that finds no new day sends the files last published on `orbit-checks`, as they are, if the
 Almanac lacks them or holds others (`--if-different`), and still ends red. Every other job sends the files it made at each
 run. A day's map is made by two runs; if both sends fail, start the job by hand that day.
+
+**The live files** (`scripts/live_files.py`) are what the dashboard's server fetches itself today:
+
+- `broadcast_live`: every satellite's newest broadcast health in BKG's hourly and real-time copies, by the same rule
+  the dashboard and the status engine use (`data/broadcast_live.py` `read`). When BKG gives no file of today, the last one
+  stands, with the time it was `read`. Its `messages` are, for each satellite, the one that decided its health and the
+  clear ones since: the next run needs them when a file cannot be read, or two separate "unhealthy" ones would look like
+  two in a row.
+- `newer_orbits`: Space-Track's record of each tracked satellite whose CelesTrak record is two days old. **Not asked for yet:**
+  the dashboard still asks with the same login, and Space-Track allows one download of current records an hour. The change
+  that stops the dashboard asking adds `--newer-orbits` and the login to the workflow. The hour is kept by the file itself:
+  it holds when Space-Track was last tried, that time is sent before the try is made, and a run that cannot read it does not
+  ask. No other job asks for current records; the two that log in for other ones (`archive.yml` launches,
+  `orbit-history.yml`) are left about an hour either side of the time the clock starts them. A refused login is not
+  tried again for 24 hours, nor is one whose answer was never put on record. Records older than 14 days are dropped,
+  except a satellite's newest: the weekly orbit history holds them.
 
 **What is kept:** of a dated file its newest three days, as on the branches; of any other the current one. A replaced file
 stays until the next send of its name, for a reader that still holds the list naming it. The files are derived again
