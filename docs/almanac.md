@@ -218,7 +218,7 @@ row says which one wrote it.
 | `TOKEN_RISK` | `ALMANAC_TOKEN_RISK` | engine `risk` | `assertions` (kind `risk` only) |
 | `TOKEN_REGISTRY` | `ALMANAC_TOKEN_REGISTRY` | `registry` (identity sync, and the jobs that publish files) | `identity`, `assertions`, `retractions`, and the published files ([Files](#files)) |
 | `TOKEN_DECIDER` | `ALMANAC_TOKEN_DECIDER` | `decider` | `decisions` |
-| `TOKEN_NEWS` | `ALMANAC_TOKEN_NEWS` | engine `news` | `news_readings` |
+| `TOKEN_NEWS` | `ALMANAC_TOKEN_NEWS` | engine `news` | `news_readings`; reads that table back, `GET /v1/export/news_reading` |
 | `TOKEN_EXPORT` | `ALMANAC_TOKEN_EXPORT` | `export` | nothing; reads `GET /v1/export/...` |
 
 An unset or empty secret matches no token. Tokens are compared in constant time.
@@ -345,7 +345,7 @@ the answer is 503 with `Retry-After`; the client's retry (same key, same bytes) 
 | `GET /v1/snapshot/<key>` | anyone | a year (immutable) | The snapshot file the pointer names |
 | `GET /v1/trace/<entity>/<kind>` | anyone, 60 a minute per address | 5 min | The current decision, its rule and run, and each input: role, why, value, source (name, origin), evidence, observed time, retracted or not |
 | `GET /v1/history/<entity>/<kind>` | anyone, 60 a minute per address | 5 min | Every decision over time, oldest first |
-| `GET /v1/export/<table>?after=<rowid>&until=<run id>` | export token | no | Up to 5,000 rows after that rowid, oldest first, with `next`; only rows written by runs up to `until` (required, and no newer than the newest run), so one cutoff gives a consistent dump without a lock |
+| `GET /v1/export/<table>?after=<rowid>&until=<run id>` | export token; the news token for `news_reading` alone | no | Up to 5,000 rows after that rowid, oldest first, with `next`; only rows written by runs up to `until` (required, and no newer than the newest run), so one cutoff gives a consistent dump without a lock |
 | `GET /v1/news-readings?after=<id>` | anyone, 60 a minute per address | 60 s | The answers that passed the checks, oldest first, 500 at a time, with `next` ([News readings](#news-readings)) |
 | `GET /v1/files` | anyone, 300 a minute per address with the next | 60 s | The list of current published files ([Files](#files)) |
 | `GET /v1/files/<name>/<day or current>/<sha256>.json.gz` | anyone | a year (immutable) | One published file, gzipped |
@@ -462,8 +462,8 @@ most 200 readings, and an address may send 10 requests a minute with this token.
 
 `GET /v1/news-readings` gives `id`, `item_address`, `text_sha256`, `constellation`, `constellation_words`, `kind`,
 `kind_words`, `news_group`, `item_use`, `rocket`, `satellites` and `read_at` of the readings that passed. The model, prompt
-version, tokens, cost, time, outcome, reason and the keyword rules' answer are in no public answer: only the export token
-reads them. The Worker names the public fields one by one (`readings.js`: `PUBLIC_FIELDS`), so a new column stays private
+version, tokens, cost, time, outcome, reason and the keyword rules' answer are in no public answer: only the export
+token and the news token read them, through `GET /v1/export/news_reading`. The Worker names the public fields one by one (`readings.js`: `PUBLIC_FIELDS`), so a new column stays private
 until it is added there.
 
 Going live needs, in this order: migration 0006 applied, the Worker deployed, then this change merged (the nightly export

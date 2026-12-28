@@ -59,8 +59,21 @@ test("only the news token writes readings, and it writes nothing else", async (t
     assert.equal((await write({ ...batch(`x:${section}`, [reading()]), [section]: section === "identity" ? {} : [] })).status, 403, section);
   }
   assert.equal((await call("/v1/files", { method: "POST", headers: { Authorization: "Bearer t-news" }, body: "{}" })).status, 403);
-  assert.equal((await call("/v1/export/news_reading?until=1", { headers: { Authorization: "Bearer t-news" } })).status, 403);
+  for (const table of ["run", "assertion", "decision", "source"]) {
+    assert.equal((await call(`/v1/export/${table}?until=1`, { headers: { Authorization: "Bearer t-news" } })).status, 403, table);
+  }
   assert.equal((await db.prepare("SELECT count(*) AS n FROM news_reading").first()).n, 0);
+});
+
+test("the news engine reads its own record whole, and no other writer does", async (t) => {
+  const { call, write } = await harness(t);
+  await write(batch("news:1", [reading(1), failed(2), reading(3, { outcome: "turned down", reason: "why" })]));
+  const own = await call("/v1/export/news_reading?until=2", { headers: { Authorization: "Bearer t-news" } });
+  assert.equal(own.status, 200);
+  assert.deepEqual((await own.json()).rows.map((row) => [row.outcome, row.model]), [["passed", "secret-model-name"], ["failed", "secret-model-name"], ["turned down", "secret-model-name"]]);
+  for (const token of ["t-status", "t-risk", "t-registry", "t-decider"]) {
+    assert.equal((await call("/v1/export/news_reading?until=2", { headers: { Authorization: `Bearer ${token}` } })).status, 403, token);
+  }
 });
 
 test("what a model cost, how it did and which it was is in no public answer", async (t) => {

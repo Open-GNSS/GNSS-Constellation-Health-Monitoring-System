@@ -43,5 +43,5 @@ enabled = true
 # TOKEN_STATUS: write token for engine "status" (assertions of kinds operating_status and lifecycle_phase only).
 # TOKEN_REGISTRY: write token for registry sync (identity, assertions, and retractions) and for the published files.
 # TOKEN_DECIDER: write token for the decision writer (decisions only).
-# TOKEN_NEWS: write token for engine "news" (news readings only).
+# TOKEN_NEWS: write token for engine "news" (writes news readings and reads them back; nothing else).
 # TOKEN_EXPORT: read token for GET /v1/export only.
