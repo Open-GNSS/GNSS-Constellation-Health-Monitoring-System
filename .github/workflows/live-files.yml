@@ -1,7 +1,6 @@
 # Fetches what changes through the day and sends it to the Almanac (scripts/live_files.py; docs/almanac.md › Files):
-# every satellite's newest broadcast health, from BKG's hourly and real-time copies. It publishes on no branch.
-# Space-Track is not asked yet. The dashboard still asks with the same login, and two askers would pass its one download an
-# hour: --newer-orbits and the login's two secrets are added here in the change that stops the dashboard asking.
+# every satellite's newest broadcast health, from BKG's hourly and real-time copies, and Space-Track's record of each
+# satellite whose record from CelesTrak is old, at most once an hour: this job alone asks for those. It publishes on no branch.
 # A source that does not answer ends the run well and leaves the last file, with its time; the clock's watch says when
 # it has stopped changing (evidence/schedule.json). So no Healthchecks.io check of its own.
 name: Live files
@@ -33,4 +32,6 @@ jobs:
       - name: Fetch, and send to the Almanac
         env:
           ALMANAC_TOKEN_REGISTRY: ${{ secrets.ALMANAC_TOKEN_REGISTRY }}
-        run: python scripts/live_files.py
+          SPACETRACK_USERNAME: ${{ secrets.SPACETRACK_USERNAME }}
+          SPACETRACK_PASSWORD: ${{ secrets.SPACETRACK_PASSWORD }}
+        run: python scripts/live_files.py --newer-orbits

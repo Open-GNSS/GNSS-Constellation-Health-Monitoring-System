@@ -93,6 +93,16 @@ def test_a_broken_copy_on_github_is_no_copy(tmp_path, body):
     assert result["snapshot"] is None and not list(tmp_path.glob("*.json"))
 
 
+def test_the_dashboard_asks_the_almanac_alone(tmp_path, monkeypatch):
+    seen = []
+    monkeypatch.setattr(reader.requests, "get", lambda url, timeout: seen.append(url) or Reply(503))
+    monkeypatch.setattr(reader, "cache_dir", lambda: tmp_path)
+    monkeypatch.setattr(reader, "_MEMO", {"at": None, "read": None})
+    monkeypatch.setattr(reader, "read", real_read)
+    shown = reader.read_for_page(NOW)
+    assert shown["snapshot"] is None and not shown["empty"] and seen == ["https://almanac.opengnss.org/v1/snapshot/latest"]
+
+
 @pytest.mark.parametrize("change", [{"schema": "almanac-snapshot/2"}, {"version": 43}])
 def test_a_file_of_another_schema_or_version_than_its_pointer_is_refused(change):
     with pytest.raises(reader.SnapshotError):

@@ -19,6 +19,7 @@ import numpy as np
 import streamlit as st
 import streamlit.components.v1 as components
 
+from almanac.files import slot
 from data import last_good
 from ui import geometry_settings as gs
 from ui import glossary, nutshell, palette, shell, tooltip
@@ -35,9 +36,10 @@ _MASK_TIP = 0
 
 
 def read(file):
-    """The coverage JSON for `file`, the last good copy when GitHub does not answer, or None when there is none: not
+    """The coverage JSON for `file`, the last good copy when the Almanac does not answer, or None when there is none: not
     made yet, or never read by this process."""
-    return last_good.read(ns.COVERAGE_URL.format(file=file), ns.COVERAGE_READ_EVERY_SECONDS, may_be_missing=True)
+    name, day = slot(file, "coverage-")
+    return last_good.read(name, ns.COVERAGE_READ_EVERY_SECONDS, day)
 
 
 def newest(name, today, usable=lambda doc: True):

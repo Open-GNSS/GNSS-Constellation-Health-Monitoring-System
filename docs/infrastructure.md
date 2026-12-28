@@ -49,8 +49,8 @@ within the free tier; a $1 budget alert emails if anything is ever billed. Every
 | [open-home.yml](../.github/workflows/open-home.yml) (GitHub) | After a merge it keeps a connection to the dashboard and opens Home again when that closes, so the first visitor after a restart finds Home already worked out. If it fails, that visitor waits a little longer; nothing else depends on it |
 | Uptime check | Google Cloud Monitoring checks <https://dashboard.opengnss.org/_stcore/health> and emails when it fails |
 
-Secrets are never in git. The dashboard's settings (`CONTACT_FORM_URL`, `CONTACT_FORM_TOKEN`, `SPACETRACK_USERNAME` /
-`SPACETRACK_PASSWORD`) are in `/etc/opengnss/dashboard.env`. The history pull key is `/etc/opengnss/archive-read-key`
+Secrets are never in git. The dashboard's settings (`CONTACT_FORM_URL`, `CONTACT_FORM_TOKEN`)
+are in `/etc/opengnss/dashboard.env`. The history pull key is `/etc/opengnss/archive-read-key`
 (read-only deploy key on the private archive repository). Optional updater/history pings use `/etc/opengnss/healthchecks-key`,
 loaded with systemd credentials and never written into unit files. The console's `secrets.toml`, laid out as
 `.streamlit/secrets.example.toml`, is `/etc/opengnss/console-secrets.toml`; setup copies it to
@@ -322,8 +322,8 @@ copies live in the private archive repository (`-archive`).
 | The clock | Check `clock`; `npx wrangler tail opengnss-clock` | Up; each tick that started a job says `started ...` |
 | Any job | Console › Jobs; Console › Alerts | Its last run ended well, and its Healthchecks.io check is up |
 | Collector, each group | Archive `runs/archive.csv` (one line per run: job, start, end, result, what changed); check `archive-<group>` | A line for each run; Console › Sources shows each source's last read time, from the archive's `versions.csv` |
-| Orbit records for the dashboard | Branch `orbit-data`, `latest_gnss.json` | A new commit after each orbital run (every 2 hours, at :15 past each even UTC hour) that finds CelesTrak's copy changed, which it does 2 to 3 times a day; the dashboard's chip says which copy it read and when the next is due |
-| News for the dashboard | Branch `news-data`, `latest_news.json` | A new commit after each news run that changed it |
+| Orbit records for the dashboard | Branch `orbit-data`, `latest_gnss.json`, sent to the Almanac as well | A new commit after each orbital run (every 2 hours, at :15 past each even UTC hour) that finds CelesTrak's copy changed, which it does 2 to 3 times a day; the dashboard's chip says which copy it read and when the next is due |
+| News for the dashboard | Branch `news-data`, `latest_news.json`, sent to the Almanac as well | A new commit after each news run that changed it |
 | Orbit history in the private archive | Archive `orbits/space-track-history/*.json`; check `update-tle-data` | A new archive commit on Sundays (and on tracked-satellite list changes), from `orbit-history.yml` |
 | Orbit ages | Archive `runs/orbit-ages.csv`; checks `orbit-ages` (the run) and `orbit-fresh` (every satellite's record under 2 days) | Both up after 03:30 UTC each day |
 | RINEX check and fitted records | Archive `runs/rinex-check.csv`; branch `orbit-checks`, `orbit_gap.json` and `fitted_orbits.json`; check `rinex-check` | A new commit after each of its 06:00, 14:00 and 22:00 UTC starts |
@@ -341,5 +341,5 @@ copies live in the private archive repository (`-archive`).
 | twitterapi.io (X posts; shut down for good 19 Dec 2026, X no longer scheduled) | key named `TWITTERAPI_IO_KEY` | repository secret, given only to the collector's `x` and `all` runs (by hand) |
 | Healthchecks.io | ping key `HEALTHCHECKS_PING_KEY` | repository secret, and the clock Worker's secret of the same name |
 | GitHub token for the clock | fine-grained token `opengnss-clock` (Open-GNSS, this repository only, Actions: read and write, Contents: read) | the clock Worker's secret `GITHUB_TOKEN` |
-| Google Cloud (Compute Engine, always-free tier) | the server `opengnss` (e2-micro, `us-central1-a`): the dashboard, and the console's standby; the $1 budget alert; the uptime check | on the server: `/etc/opengnss/dashboard.env` (contact form, Space-Track), `/etc/opengnss/archive-read-key` (read-only archive key), and `/etc/opengnss/console-secrets.toml` (sign-in, GitHub token, Space-Track, Healthchecks.io; see `.streamlit/secrets.example.toml`) |
+| Google Cloud (Compute Engine, always-free tier) | the server `opengnss` (e2-micro, `us-central1-a`): the dashboard, and the console's standby; the $1 budget alert; the uptime check | on the server: `/etc/opengnss/dashboard.env` (contact form), `/etc/opengnss/archive-read-key` (read-only archive key), and `/etc/opengnss/console-secrets.toml` (sign-in, GitHub token, Space-Track, Healthchecks.io; see `.streamlit/secrets.example.toml`) |
 | Cloudflare (OpenGNSS account) | the tunnels `opengnss` and `opengnss-m1`; the Workers `opengnss-newsletters` and `opengnss-clock` | each tunnel's credentials, `/etc/cloudflared/<tunnel-id>.json` on its own machine |

@@ -7,7 +7,7 @@ coverage-data (.github/workflows/coverage-map.yml), on the detail grid; beside i
 (GPS-fine-2026-12-19.json, ui/nutshell_settings.py GEO_DRAW_DEG). A constellation whose drawing file fails keeps its
 detail file: the card then draws the detail squares and says so. Without --day, the day uere_map makes: tomorrow from 20:00 UTC (the
 23:35 run), else today (the 07:20 run, with yesterday's ionosphere map), so Overview and Geometry share theirs.
-Space-Track is asked when SPACETRACK_USERNAME and SPACETRACK_PASSWORD are set, as on the server.
+The orbits are the ones the server shows: the Almanac's files, Space-Track's newer records included.
 """
 import argparse
 import json

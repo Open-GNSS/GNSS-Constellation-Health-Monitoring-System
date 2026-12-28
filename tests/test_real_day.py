@@ -11,7 +11,7 @@ import pytest
 import streamlit as st
 from streamlit.testing.v1 import AppTest
 
-from real_day import OWN_REGISTRY
+from real_day import OWN_REGISTRY, SOURCES
 from test_dashboard_shell import ROOT, segmented_controls_rerun  # noqa: F401 (fixture)
 from ui import almanac_status, data, next_step, nutshell_health, satellite_score, scores, shell, system_summary
 from ui.contact_settings import TOKEN_ENV, URL_ENV
@@ -107,6 +107,18 @@ def test_a_file_refused_after_it_was_read_moves_no_score(real_day, source):
             thread.join(10)
         assert counted() == read              # and now that the refusal has arrived
     assert real_day.asked[source] > before, "not asked for again, so nothing was refused"
+
+
+def test_a_restart_while_the_almanac_is_down_keeps_every_score_and_says_from_when(real_day):
+    with real_day.at():
+        read = counted()
+        opened("Geometry", scope="GPS")
+        real_day.restart(disk=True)
+        real_day.refused = set(SOURCES)
+        assert counted() == read
+        home, geometry = (" ".join(words(opened(page, scope="GPS"))) for page in (shell.HOME, "Geometry"))
+    assert "Operating status not refreshed; as of 25 th Dec 08:44 UTC" in home
+    assert "file could not be read" not in geometry   # the position-error file too large for memory comes from disk
 
 
 def opened(page, **state):

@@ -82,7 +82,7 @@ def newer_orbits(clock, listed, login):
     now = clock()
     saved, copy = current(ORBITS, listed), current("latest_gnss", listed)
     if saved:
-        spacetrack.fill(saved)
+        spacetrack.state.update(spacetrack.from_saved(saved))
     state = spacetrack.state
     if (state["tried"] and now - state["tried"] < spacetrack.EVERY) or (state["refused_until"] and now < state["refused_until"]):
         return print(f"{ORBITS}: not due, last tried {state['tried']:%H:%M} UTC, {state['note']}")
@@ -96,6 +96,7 @@ def newer_orbits(clock, listed, login):
     send(ORBITS, {**spacetrack.as_saved(), "tried": now.isoformat(), "refused_until": until.isoformat()})
     now = clock()   # that send may have taken minutes
     spacetrack.refresh(old, now, login)
+    state["tried"] = clock()   # the download comes after a login that may be slow: the hour starts here
     for norad, rows in state["rows"].items():
         newest = max(rows, key=lambda row: spacetrack._epoch(row["EPOCH"]))
         state["rows"][norad] = [row for row in rows if row is newest or now - spacetrack._epoch(row["EPOCH"]) < KEPT]

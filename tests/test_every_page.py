@@ -32,4 +32,17 @@ def test_every_page_is_drawn(real_day, part, refused):
             if page == "News" and not refused:
                 assert any(text.split(" ", 1)[0].isdigit() and int(text.split(" ", 1)[0]) and " news item" in text
                            for text in words(at)), "News lists nothing"
-    assert not real_day.unknown, "a page asks for a file that is not saved: see tests/real_day.py"
+    assert not real_day.unknown, "a page asks for an address that is not the Almanac's, or a file not saved: see tests/real_day.py"
+
+
+def test_the_dashboard_gets_its_data_from_the_almanac_alone(real_day):
+    """Beside the pages above, which answer to no other address, what a visitor sets off: the refresh button's read. The two
+    addresses a visitor's own act may reach are not data the dashboard gets: the contact form (ui/contact.py), and Space-Track
+    with the visitor's own login (tests/test_own_login.py)."""
+    assert all(address.startswith("https://almanac.opengnss.org/v1/") for address in SOURCES.values())
+    with real_day.at():
+        data.refresh(clicked=True)
+        data.orbit_gap()
+        for name in data.SATELLITES:
+            data.load(name)
+    assert real_day.asked and not real_day.unknown

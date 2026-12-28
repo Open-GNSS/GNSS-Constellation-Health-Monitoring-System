@@ -14,7 +14,7 @@ Type=exec
 User=opengnss
 WorkingDirectory=/opt/opengnss/copy-%i
 RuntimeDirectory=opengnss-dashboard-%i
-# CONTACT_FORM_URL, CONTACT_FORM_TOKEN and, if used, SPACETRACK_USERNAME / SPACETRACK_PASSWORD; root-only, never in git
+# CONTACT_FORM_URL and CONTACT_FORM_TOKEN; root-only, never in git
 EnvironmentFile=-/etc/opengnss/dashboard.env
 Environment=ORBIT_HISTORY_DIR=/var/lib/opengnss-history/current/orbits/space-track-history
 Environment=MALLOC_ARENA_MAX=2

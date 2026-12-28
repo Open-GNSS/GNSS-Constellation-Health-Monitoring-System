@@ -19,7 +19,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from almanac import client, decider, settings, snapshot as almanac_snapshot  # noqa: E402
-from data import last_good  # noqa: E402
+from data import broadcast_live, last_good  # noqa: E402
 from scripts import almanac_status as status_job  # noqa: E402
 from ui import almanac_status, data, home_data, satellite_score, scores, stored_scores, system_summary, systems  # noqa: E402
 
@@ -41,6 +41,7 @@ def read_inputs():
         if wait:
             time.sleep(wait)
             last_good.ask_again()
+            broadcast_live.ask_again()
             almanac_snapshot.read(force=True)
         data.refresh(clicked=wait > 0)   # as a click does: after a failed look the orbits would wait a minute
         missing = {words for names in systems.SYSTEMS.values() for name in names for words in scores.missing(name)}
