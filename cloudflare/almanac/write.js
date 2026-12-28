@@ -1,3 +1,5 @@
+import { MAX_READINGS, checkReadings, readingInserts } from "./readings.js";
+import { rateLimit } from "./reads.js";
 import { ROLE_CONFIG, WRITE_SECTIONS } from "./roles.js";
 import { ensureSnapshotAtLeastVersion, isoNow, publishSnapshot, sha256Hex } from "./snapshot.js";
 
@@ -9,7 +11,7 @@ const ISO_UTC_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/;
 const BASIS_VALUES = new Set(["reported", "measured", "projected", "person"]);
 const DECISION_INPUT_ROLES = new Set(["won", "beat", "confirms", "contradicts"]);
 
-const TOP_FIELDS = ["idempotency_key", "run", "identity", "assertions", "decisions", "retractions"];
+const TOP_FIELDS = ["idempotency_key", "run", "identity", "assertions", "decisions", "retractions", "news_readings"];
 const RUN_FIELDS = ["job", "code_version", "started_at", "finished_at", "result"];
 const IDENTITY_FIELDS = ["constellations", "planes", "slots", "blocks", "launches", "satellites", "identifiers", "slot_periods", "sources"];
 
@@ -108,7 +110,7 @@ const json = (status, body, extraHeaders = {}) =>
 
 const rows = (batchResult, index) => batchResult[index]?.results ?? [];
 
-function checkFields(value, allowed, required, path, badRequestProblems) {
+export function checkFields(value, allowed, required, path, badRequestProblems) {
   if (!value || typeof value !== "object" || Array.isArray(value)) {
     badRequestProblems.push(`${path}: must be an object`);
     return;
@@ -128,7 +130,7 @@ export function parseIso(text) {
   return value;
 }
 
-function checkTime(path, text, nowMs, problems) {
+export function checkTime(path, text, nowMs, problems) {
   const value = parseIso(text);
   if (value === null) {
     problems.push(`${path}: must be UTC YYYY-MM-DDTHH:MM:SSZ`);
@@ -272,7 +274,7 @@ export async function handleWrite(request, env, roleName) {
   const guarded = { ...env, DB: guardDb(env.DB), SNAPSHOTS: guardBucket(env.SNAPSHOTS) };
   let response;
   try {
-    response = await writeChecked(raw, guarded, roleName);
+    response = await writeChecked(request, raw, guarded, roleName);
   } catch (error) {
     response = classify(error);
   }
@@ -291,7 +293,7 @@ export async function handleWrite(request, env, roleName) {
   return response;
 }
 
-async function writeChecked(rawBody, env, roleName) {
+async function writeChecked(request, rawBody, env, roleName) {
   const role = ROLE_CONFIG[roleName];
   if (!role || roleName === "export") return json(403, { error: "forbidden", problem: "token may not write to /v1/write" });
 
@@ -330,6 +332,11 @@ async function writeChecked(rawBody, env, roleName) {
     if (refused) return json(403, { error: "forbidden", problem: `${roleName} token may not write assertions of kind ${JSON.stringify(refused?.kind ?? null)}` });
   }
 
+  if (roleName === "news") {
+    const limited = await rateLimit(request, env.NEWS_WRITES);   // a leaked token cannot fill the database quickly
+    if (limited) return limited;
+  }
+
   const replayed = await replayIfExists(env, payload.idempotency_key, requestSha256, role.engine);
   if (replayed) return replayed;
 
@@ -349,6 +356,9 @@ async function writeChecked(rawBody, env, roleName) {
   const assertions = asArray("assertions", payload.assertions, badRequestProblems);
   const decisions = asArray("decisions", payload.decisions, badRequestProblems);
   const retractions = asArray("retractions", payload.retractions, badRequestProblems);
+  const readings = asArray("news_readings", payload.news_readings, badRequestProblems);
+  if (readings.length > MAX_READINGS) return json(413, { error: "too_large", problem: `more than ${MAX_READINGS} news readings in one request` });
+  checkReadings(readings, nowMs, badRequestProblems, refusedProblems);
   if (badRequestProblems.length) return json(400, { error: "bad_request", problems: badRequestProblems });
 
   const rowCount =
@@ -364,7 +374,8 @@ async function writeChecked(rawBody, env, roleName) {
     assertions.length +
     decisions.length +
     decisions.reduce((sum, row) => sum + (Array.isArray(row?.inputs) ? row.inputs.length : 0), 0) +
-    retractions.length;
+    retractions.length +
+    readings.length;
   if (rowCount > MAX_ROWS) return json(413, { error: "too_large", problem: "more than 5000 rows in one request" });
 
   const runResult = payload.run.result;
@@ -805,7 +816,8 @@ async function writeChecked(rawBody, env, roleName) {
     toInsert.assertions.length +
     toInsert.retractions.length +
     toInsert.decisions.length +
-    toInsert.decisionInputs.length;
+    toInsert.decisionInputs.length +
+    readings.length;
 
   // The cap counts rows written, entity rows included (each new constellation, plane, slot, satellite or source
   // writes two), not only the rows sent.
@@ -913,6 +925,7 @@ async function writeChecked(rawBody, env, roleName) {
     );
   }
 
+  insertBatch.push(...readingInserts(env, readings, payload.idempotency_key));
   if (toInsert.identifiers.length) insertBatch.push(env.DB.prepare("INSERT INTO prn_check VALUES (NULL)"));
 
   await env.DB.batch(insertBatch);   // a refusal or a failure here is classified in handleWrite

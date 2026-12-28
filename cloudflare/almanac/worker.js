@@ -1,5 +1,6 @@
 import { handleFiles } from "./files.js";
 import { handleExport, handleHealth, handleHistory, handleSnapshotByKey, handleSnapshotLatest, handleTrace, methodNotAllowed } from "./reads.js";
+import { handleReadings } from "./readings.js";
 import { ROLE_CONFIG } from "./roles.js";
 import { handleWrite } from "./write.js";
 
@@ -64,6 +65,11 @@ export default {
       if (pathname === "/v1/files" || pathname.startsWith("/v1/files/")) {
         const path = pathname === "/v1/files" ? null : pathname.slice("/v1/files/".length);
         return await handleFiles(request, env, path, request.method === "GET" ? null : resolveRole(request, env));
+      }
+
+      if (pathname === "/v1/news-readings") {
+        if (request.method !== "GET") return methodNotAllowed("GET");
+        return await handleReadings(request, env);
       }
 
       if (pathname.startsWith("/v1/trace/")) {
