@@ -27,8 +27,10 @@ export async function handleSnapshotByKey(env, key) {
   if (!SNAPSHOT_KEY_RE.test(key)) return json(404, { error: "not_found", problem: "unknown snapshot key" });
   const object = await env.SNAPSHOTS.get(key);
   if (!object) return json(404, { error: "not_found", problem: "unknown snapshot key" });
-  // The stored bytes exactly as written: readers check them against the sha256 in the key and the pointer.
-  return new Response(object.body, { status: 200, headers: { "content-type": "application/json", "Cache-Control": "public, max-age=31536000, immutable" } });
+  // The bytes exactly as made: readers check them against the sha256 in the key and the pointer. The first
+  // ones, to the end of 2026, are stored uncompressed.
+  const body = object.httpMetadata?.contentEncoding === "gzip" ? object.body.pipeThrough(new DecompressionStream("gzip")) : object.body;
+  return new Response(body, { status: 200, headers: { "content-type": "application/json", "Cache-Control": "public, max-age=31536000, immutable" } });
 }
 
 async function entityAndKindExist(env, entity, kind) {
