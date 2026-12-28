@@ -124,10 +124,9 @@ def main():
     person = source_record.still_open(person, rejected)
     # A rise is asked about after the open questions about the same source: their answers change what it rests on.
     open_about = {row["source_id"] for row in doubtful}
-    held = [one for one in person if one.source_id in open_about and not source_record.is_fall(one)]
-    person = [one for one in person if one not in held]
     settled = [one for one in person if source_record.grade_id(one) in approved]
-    person = [one for one in person if one not in settled]
+    held = [one for one in person if one not in settled and one.source_id in open_about and not source_record.is_fall(one)]
+    person = [one for one in person if one not in settled and one not in held]
     before = {source_record._key(row) for row in old}
     added = [row for row in record if source_record._key(row) not in before]
 
@@ -141,7 +140,8 @@ def main():
 
     # A proposal with one rejected finding cannot merge. So once something is approved, nothing new is asked until it is merged.
     quiet = source_record.reporting_only(today)
-    most = len(person) + len(doubtful) if quiet else 0 if settled or confirmed else GRADE_QUESTIONS_PER_WEEK
+    waits = settled or confirmed or (approved and source_record.too_old(list_day, today))
+    most = len(person) + len(doubtful) if quiet else 0 if waits else GRADE_QUESTIONS_PER_WEEK
     text, changes, reports = proposal(most)
     while len(text) > PROPOSAL_MAX_CHARACTERS and most:
         most -= 1

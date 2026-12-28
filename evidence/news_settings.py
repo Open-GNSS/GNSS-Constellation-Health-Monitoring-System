@@ -73,6 +73,8 @@ SAME_OUTLET = {
     "news.lockheedmartin.com": "lockheedmartin.com", "investors.lockheedmartin.com": "lockheedmartin.com",
     "static.pib.gov.in": "pib.gov.in", "bbc.co.uk": "bbc.com", "economictimes.indiatimes.com": "m.economictimes.com",
     "m.rediff.com": "rediff.com", "xinhuanet.com": "english.news.cn", "newsroom.arianespace.com": "x.com/Arianespace",
+    "x.com/EU4Space": "euspa.europa.eu", "x.com/iSpaceFlight_in": "indianspaceflight.in",
+    "youtube.com/@indianspaceflight_in": "indianspaceflight.in",
 }
 # Corroboration counts only within this many days after the claim.
 CORROBORATION_DAYS = 30

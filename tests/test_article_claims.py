@@ -88,3 +88,26 @@ def test_what_was_taken_promises_no_credit_that_may_not_come():
     assert "If the list has it" in said and "copy" in said
     status = {**launch, "title": "NavIC loses a satellite", "category": "satellite status and outages", "constellations": ["NavIC"]}
     assert "names no one satellite, so it does not count" in taken_from(status, "Press")[-1]
+
+
+@pytest.mark.parametrize("title, system", [
+    ("ISRO NVS-03 launch: GSLV-F18 to place third domestic atomic clock into orbit", "NavIC"),
+    ("GSLV-F18 mission: A successful NVS-03 launch with desi atomic clock is vital for India", "NavIC"),
+    ("NavIC (IRNSS): history, launches & programme", "NavIC"),
+    ("Falcon 9 to deliver a GPS satellite to orbit", "GPS"), ("Falcon 9 to blast off with a GPS satellite", "GPS"),
+    ("As Space Force wraps up GPS III launches, lawmakers push for more anti-jam capability", "GPS")])
+def test_headlines_about_a_launch_that_do_not_report_one(title, system):
+    """All but the two about Falcon 9 are real, from the day of a launch or the day before."""
+    claims = read_claims({"title": title, "category": "launch", "constellations": [system], "published_at": "2026-10-30T09:00:00Z"})
+    assert not any(one.happened for one in claims)
+
+
+def test_a_launch_that_happened_is_never_said_to_be_still_to_come():
+    """A real headline; the words "to strengthen" keep it from counting."""
+    said = taken_from(item("ISRO Launches NVS-03 to Strengthen India's NavIC Navigation System"), "a.com")[-1]
+    assert "still to come" not in said and "does not say plainly that a launch happened" in said
+
+
+def test_the_author_of_the_list_of_launches_is_told_apart_in_what_was_taken():
+    said = taken_from({**item("ISRO launches NVS-03 satellite"), "source_id": "x.com/planet4589"}, "Jonathan McDowell")[-1]
+    assert "wrote the list of launches" in said and "does not count" in said

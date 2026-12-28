@@ -9,13 +9,14 @@ from datetime import date, timedelta
 from typing import NamedTuple
 
 from evidence import news_stories
-from evidence.news_settings import CORROBORATION_DAYS, IMPACT_LABELS, LAUNCH_DAYS_AFTER, LAUNCH_DAYS_BEFORE
+from evidence.news_settings import CORROBORATION_DAYS, IMPACT_LABELS, LAUNCH_DAYS_AFTER, LAUNCH_DAYS_BEFORE, LAUNCH_LIST_AUTHOR
 from evidence.registry_tables import registry_name
 
 CLAIM_CATEGORIES = {"launch": "launch", "satellite status and outages": "status"}
 # Words of a launch still to come, of a report about one, or of a question: none of them says that a launch happened.
 _NOT_YET = re.compile(
-    r"\b(to be (?:\w+ )?(?:launched|plac\w+|put|lifted|deployed|injected)|to launch|to lift|to take|to complete|will|"
+    r"\b(to be (?:\w+ )?(?:launched|plac\w+|put|lifted|deployed|injected)|to (?:launch|lift|take|complete|plac\w+|put|send|deliver|blast|haul|deploy)|"
+    r"will|history|wraps? up|(?:is|are) (?:vital|crucial|key)|"
     r"set to|set for|ahead of|preview|ready|prepar\w*|countdown|upcoming|schedul\w*|"
     r"plans?|planned|planning|before|last step|postpone\w*|delay\w*|scrub\w*|reassign\w*|wins|shifts?|soon|why|what|how|"
     r"explained|live|available|could|may|might|awaits?|eyes|gears|registration|to boost|to revive|to strengthen|next month|"
@@ -50,7 +51,7 @@ class Claim(NamedTuple):
     satellite: str       # as the registry's IDs write it (NVS-03), or "" when none is named
     event: str           # "launch" or "status"
     date: str            # YYYY-MM-DD, the day the article puts it on, or "" when it gives none or another than its own
-    happened: bool       # False: planned, still to come
+    happened: bool       # False: planned, or not said plainly
     words: str           # the exact words this rests on
 
 
@@ -115,8 +116,11 @@ def taken_from(item, source_name):
     elif not claims[0].date:
         lines.append(f"Its headline gives another date than the article's, so it does not count toward {source_name}'s grade.")
     elif not claims[0].happened:
-        lines.append(f"It says a launch is still to come (“{claims[0].words}”), so it does not count toward "
-                     f"{source_name}'s grade.")
+        lines.append(f"Its headline does not say plainly that a launch happened (“{claims[0].words}”), so it does not count "
+                     f"toward {source_name}'s grade.")
+    elif item.get("source_id") in LAUNCH_LIST_AUTHOR:
+        lines.append(f"{source_name} wrote the list of launches this would be checked against, so it does not count toward "
+                     "the grade.")
     elif claims[0].event == "launch":
         lines.append(f"Taken as a report that a launch happened (“{claims[0].words}”) and checked against the list of launches. "
                      f"If the list has it, that launch counts once toward {source_name}'s grade, however many articles report "

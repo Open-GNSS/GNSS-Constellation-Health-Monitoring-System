@@ -269,10 +269,15 @@ def reporting_only(today):
     return today < GRADE_MOVES_FROM
 
 
+def too_old(list_day, today):
+    """Whether the list of launches is too old, or could not be read, for any grade to move."""
+    return not list_day or today - list_day > timedelta(days=LAUNCH_LIST_MAX_AGE_DAYS)
+
+
 def changes(record, grades, list_day, past, today, asked=()):
     """(automatic, for a person): [Change] each. past lists the automatic changes' pull requests so far: title, closedAt and
     state, as GitHub gives them. asked holds the ids of the changes put to a person already: those stay a person's."""
-    if not list_day or today - list_day > timedelta(days=LAUNCH_LIST_MAX_AGE_DAYS):
+    if too_old(list_day, today):
         return [], []
     by_source = defaultdict(list)
     for row in record:
@@ -460,7 +465,8 @@ def report(added, doubtful, automatic, person, list_day, today, later=0, asked=(
         "# Source grades from the record of launches and status reports", "",
         (f"Report only until {GRADE_MOVES_FROM}: no grade is changed and no question is asked." if quiet else
          "Each automatic change has its own pull request. What waits for a person is under Approvals."), "",
-        f"List of launches: {f'as of {list_day}' if list_day else 'could not be read, so no grade can move'}.",
+        f"List of launches: {f'as of {list_day}' if list_day else 'could not be read'}."
+        + " No grade can move this week. A change already approved waits here for a newer list: leave this open." * too_old(list_day, today),
         *(["What was approved is in this pull request. Nothing new is asked this week, so that it can be merged: approve it.", ""]
           if answered else []),
         f"New in the record: {len(added)}.", *_event_lines(added[:PROPOSAL_NEW_EVENTS_SHOWN]),

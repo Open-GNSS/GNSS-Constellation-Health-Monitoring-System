@@ -213,6 +213,21 @@ def test_a_rise_a_person_decides_waits_for_the_open_question_about_the_same_sour
     assert [one["reliability"] for one in rows_of(job.files["GRADES"])] == ["F"]
 
 
+@pytest.mark.parametrize("today, in_tables", [("2027-02-03", "C"), ("2027-02-20", "D")])
+def test_an_approved_change_is_never_displaced_by_a_new_question(job, monkeypatch, today, in_tables):
+    """The second day the list of launches is too old, so no change can be worked out: nothing is asked then either."""
+    build_source_record.write_rows(job.files["GRADES"], SOURCE_GRADE_COLUMNS, [
+        {**rows_of(job.files["GRADES"])[0], "reliability": "D"}])
+    row = {**dict.fromkeys(source_record.RECORD_COLUMNS, "x"), "source_id": "press.example", "constellation": "GPS",
+           "event_date": "2026-12-01", "result": "wrong"}
+    change = source_record.Change("press.example", "D", "C", "reason", [])
+    monkeypatch.setattr(source_record, "rebuild", lambda *_: ([], [row]))
+    monkeypatch.setattr(source_record, "changes", lambda _r, _g, list_day, _p, day, _a: (
+        [], [] if source_record.too_old(list_day, day) else [change]))
+    _, report = job(today=today, last_proposal=last("", answer(APPROVE, source_record.grade_id(change))))
+    assert decisions.findings(report) == [] and [one["reliability"] for one in rows_of(job.files["GRADES"])] == [in_tables]
+
+
 def test_an_automatic_change_a_person_closed_is_rejected_once_for_all(job):
     closed = [{"title": source_record.move_title("press.example", "F", "D"), "state": "CLOSED", "closedAt": "2027-02-01T09:00:00Z"}]
     moves, report = job(today="2027-02-03", past=json.dumps(closed))
