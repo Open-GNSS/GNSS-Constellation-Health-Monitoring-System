@@ -5,7 +5,6 @@ import hashlib
 import json
 import os
 import threading
-import time
 from html import unescape
 
 import pytest
@@ -240,8 +239,9 @@ def test_a_file_that_is_current_again_is_the_copy_a_restart_takes(published):
     """A bad file put right by sending the one before it again: both are on disk, and the bad one was written last."""
     almanac, read, every = published
     good = read()
-    os.utime(next(last_good.FOLDER.glob("*")), (time.time() - 60,) * 2)
     for says in ({"day": "bad"}, good):
+        for path in last_good.FOLDER.glob("*"):   # a minute passes: Linux gives two files written at once the same time
+            os.utime(path, (path.stat().st_mtime - 60,) * 2)
         almanac.says = says
         almanac.later(every + 1)
         assert read() == says
