@@ -16,7 +16,10 @@ def test_a_claim_says_constellation_satellite_event_day_whether_it_happened_and_
 @pytest.mark.parametrize("title, said", [
     ("ISRO launches IRNSS-1F satellite", "launches IRNSS-1F"),
     ("ISRO launches GSLV-F15 rocket carrying NVS-02 satellite", "launches GSLV-F15 rocket carrying NVS-02"),
-    ("ISRO launches satellite with new clocks after NVS-02 setback", "launches satellite")])
+    ("ISRO Launches GSLV-F15 With NVS-02 Satellite", "Launches GSLV-F15 With NVS-02"),
+    ("ISRO launches satellite with new clocks after NVS-02 setback", "launches satellite"),
+    ("ISRO launches NavIC satellite with NVS-02 still stranded", "launches NavIC satellite"),
+    ("ISRO Launches NavIC Satellite With NVS-02 Still Stranded", "Launches NavIC Satellite")])
 def test_the_words_of_a_claim_hold_the_whole_name_of_what_was_launched_and_no_other_satellites(title, said):
     assert [claim.words for claim in read_claims(item(title))] == [said]
 

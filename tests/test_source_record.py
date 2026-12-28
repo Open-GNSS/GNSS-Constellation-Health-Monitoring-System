@@ -194,7 +194,7 @@ def test_the_satellite_a_headline_names_decides_the_launch_wherever_it_stands(ti
 
 
 @pytest.mark.parametrize("title", ["Japan successfully launches QZS-7 satellite", "QZS-7: Japan launched the satellite",
-                                   "Japan launches H3 rocket carrying the QZS-7 satellite"])
+                                   "Japan launches H3 rocket carrying the QZS-7 satellite", "Japan Launches H3 Rocket Carrying QZS-7 Satellite"])
 def test_a_report_that_names_a_satellite_launched_later_is_not_a_report_of_this_launch(title):
     """QZS-6 went up on 2 February 2025, QZS-7 on 10 August 2026. The list has a launch near that day, so it is no question
     either: only a report with no launch near it can be wrong."""
