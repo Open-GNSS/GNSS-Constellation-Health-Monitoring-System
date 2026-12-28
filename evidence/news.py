@@ -479,8 +479,8 @@ def latest_news(items, answers=None, hold=True):
             "via": item.get("via", ""),
             "grade": grade,
             "grade_standing": standing,
-            # Only the answer goes out, never which model gave it or what it cost. named: what our keyword rules list it
-            # under, which the source's grade is counted by (evidence/article_claims.py).
+            # Only the answer goes out, never which model gave it or what it cost. named: the constellations
+            # its text names, which the source's grade is counted by (evidence/article_claims.py).
             **({"impact": said["news_group"], "impact_words": said["kind_words"] or "", "named": _item_systems(item)}
                if said and said["outcome"] == "passed" else {}),
         })

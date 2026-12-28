@@ -21,6 +21,7 @@ MODEL_ANSWER_SECONDS = 45                                      # for the whole a
 # One run stops at the first of these; the items left wait for the next run, every NEWS_CYCLE_HOURS.
 ITEMS_PER_RUN = 100
 SECONDS_PER_RUN = 240
+SAVED_TOGETHER = 20                                           # readings in one write: the most a fault can lose and have paid for again
 FAILURES_IN_A_ROW = 3                                         # no balance, a wrong key or no service: asking on is no use
 # An item whose answer was not the form this many times is left to our keyword rules.
 FORM_FAILURES_PER_ITEM = 3

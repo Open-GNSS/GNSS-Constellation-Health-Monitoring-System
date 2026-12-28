@@ -3,6 +3,7 @@
 Tooltips follow one rule: a reader opens one to make the term easier, so it gives the term's real numbers and, where
 one helps, a picture; a definition alone is not enough. Example values in a tooltip are said to be examples.
 """
+from evidence.news_reader_settings import READER_ON
 from evidence.news_settings import GRADE_FALL_MIN_WRONG
 from evidence.settings import ORBIT_DATA_URL, RELIABILITY_GRADES
 from ui import palette
@@ -298,7 +299,8 @@ NEWS_AXIS = "fits two rows: the higher wins"
 NEWS_TODAY = "Today · {date}"
 NEWS_PICTURE = "Stories about {name} {span}, by what they change, up to today"
 # What evidence/news_stories.py impact() does; {first}, {second}, {third}: the rows in the order it checks them.
-NEWS_METHOD = ("News articles are read and sorted by AI. When a reading does not pass our checks, our keyword rules decide: they look for certain words in a story's headline and, only when the headline has none of them, in its "
+NEWS_METHOD = (("News articles are read and sorted by AI. When a reading does not pass our checks, our keyword rules decide: they look" if READER_ON else "Our keyword rules look") +
+               " for certain words in a story's headline and, only when the headline has none of them, in its "
                "summary. When words of more than one row match, “{first}” comes first, then “{second}”, then “{third}”. A "
                "story with none of these words goes to “{of_an_id}” when its headline names a satellite, and otherwise to "
                "“{rest}”.")

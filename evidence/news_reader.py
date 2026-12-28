@@ -34,13 +34,15 @@ from evidence.registry_tables import launch_date, page_name, read_table
 ANSWER_FIELDS = ("constellation", "constellation_words", "kind", "kind_words", "news_group", "item_use", "rocket", "satellites")
 NOT_THE_FORM = "the answer was not the form"
 REFUSED = "the model's service refused this item"
+UNREADABLE = KeyError, TypeError, ValueError, RecursionError   # the last: [[[[… deeper than Python follows
 LONGEST_ADDRESS, LONGEST_WORDS = 2000, 200   # the record takes no longer ones (cloudflare/almanac/readings.js)
 PROMPT_VERSION = "p-" + hashlib.sha256("\n".join([rs.PROMPT, json.dumps(rs.FORM), rs.LAUNCH_PROMPT, json.dumps(rs.LAUNCH_FORM)])
                                        .encode()).hexdigest()[:10]
 
 
 def run(items, published, *, now=None, session=None):
-    """(answers, problem) for this news run. answers go to latest_news(); None when the reader is off or has no key.
+    """(answers, problem) for this news run. answers go to latest_news(); None when the reader is off, or has
+    no token and the page no answers. Without the model's key the recorded answers still count, and nothing new is read.
     published is the news file as it stands: its answers are used again when the Almanac cannot be read. problem is one
     plain sentence when a person should look, else ""."""
     token, key = (os.getenv(name, "").strip() for name in (almanac_settings.TOKEN_ENV["news"], rs.MODEL_KEY_ENV))
@@ -54,17 +56,29 @@ def run(items, published, *, now=None, session=None):
         rows = record(token, session)
     except (requests.RequestException, KeyError, TypeError, ValueError) as error:
         return published_answers(published), f"the Almanac's news record could not be read ({type(error).__name__}): nothing new was read"
-    new = read_new(items, rows, key, now, session) if key else []
-    if new:
-        batch = {"news_readings": new, "run": {"job": "news-reader", "code_version": commit(), "started_at": _stamp(now),
+    new, trouble = [], ""
+
+    def save(part):
+        batch = {"news_readings": part, "run": {"job": "news-reader", "code_version": commit(), "started_at": _stamp(now),
                                               "finished_at": _stamp(datetime.now(timezone.utc)), "result": "ok"}}
         batch["idempotency_key"] = "news:" + hashlib.sha256(client.serialise(batch)).hexdigest()
         try:
             client.post(client.serialise(batch), token, session=session, sleep=short_wait)
         except (client.AlmanacRefused, client.AlmanacUnavailable) as error:   # not in the record: not on the page
-            return answers(rows), f"the Almanac did not take {len(new)} readings (HTTP {getattr(error, 'status', 'none')})"
+            raise NotSaved(f"the Almanac did not take {len(part)} readings (HTTP {getattr(error, 'status', 'none')})") from error
+        new.extend(part)
+
+    try:
+        if key:
+            read_new(items, rows, key, now, session, save)
+    except NotSaved as error:   # no more is asked, as it would be paid for and lost
+        trouble = str(error)
     rows = rows + [{**row, "id": float("inf")} for row in new]   # newer than any id the record holds
-    return answers(rows), problem([row for row in rows if row["read_at"][:10] == _stamp(now)[:10]], new)
+    return answers(rows), trouble or problem([row for row in rows if row["read_at"][:10] == _stamp(now)[:10]], new)
+
+
+class NotSaved(Exception):
+    """The Almanac did not take these readings."""
 
 
 # ---- The record
@@ -145,28 +159,32 @@ def problem(day_rows, new):
 
 # ---- Reading
 
-def read_new(items, rows, key, now, session):
-    """One record row for each item asked about now: those the page would show or hold and nobody has read, newest first,
-    those that failed before last."""
+def read_new(items, rows, key, now, session, save):
+    """Asks about the items the page would show or hold and that neither a person nor this model with this prompt has read,
+    newest first, those that failed before last. save() gets their record rows, SAVED_TOGETHER at a time."""
     done, misses, failed = set(), Counter(), Counter()
-    for row in rows:
+    standing = [row for row in rows if row["model"].startswith(rs.PERSON) or (row["model"], row["prompt_version"]) == (rs.MODEL, PROMPT_VERSION)]
+    for row in standing:
         at = row["item_address"], row["text_sha256"]
-        if row["model"].startswith(rs.PERSON) or (row["model"], row["prompt_version"]) == (rs.MODEL, PROMPT_VERSION) and row["outcome"] != "failed":
+        if row["model"].startswith(rs.PERSON) or row["outcome"] != "failed":
             done.add(at)
-        elif (row["model"], row["prompt_version"]) == (rs.MODEL, PROMPT_VERSION):
+        else:
             failed[at] += 1
             misses[at] += row["reason"] in (NOT_THE_FORM, REFUSED)   # its own fault, not a service that was away
     done |= {at for at, times in misses.items() if times >= rs.FORM_FAILURES_PER_ITEM}
     spent = sum(row["cost_usd"] or 0 for row in rows if row["read_at"][:10] == _stamp(now)[:10])
     new, started = [], time.monotonic()
-    waiting = [(text_key(item["address"], item["title"], item["summary"]), item) for item in latest_news(items, answers(rows), hold=False)["items"]]
+    waiting = [(text_key(item["address"], item["title"], item["summary"]), item) for item in latest_news(items, answers(standing), hold=False)["items"]]
     for _, item in sorted(((at, item) for at, item in waiting if at not in done and len(at[0]) <= LONGEST_ADDRESS), key=lambda one: failed[one[0]]):
         in_a_row = len(new) >= rs.FAILURES_IN_A_ROW and all(row["outcome"] == "failed" for row in new[-rs.FAILURES_IN_A_ROW:])
         if len(new) >= rs.ITEMS_PER_RUN or time.monotonic() - started > rs.SECONDS_PER_RUN or spent >= rs.DAY_COST_USD or in_a_row:
             break
         new.append(read_item(item, key, session))
         spent += new[-1]["cost_usd"] or 0
-    return new
+        if len(new) % rs.SAVED_TOGETHER == 0:
+            save(new[-rs.SAVED_TOGETHER:])
+    if rest := len(new) % rs.SAVED_TOGETHER:
+        save(new[-rest:])
 
 
 def read_item(item, key, session):
@@ -185,12 +203,12 @@ def read_item(item, key, session):
             try:
                 named = _ask(rs.LAUNCH_PROMPT, rs.LAUNCH_FORM, item, key, session, row, asked_at)
                 row.update({name: _words(named.get(name)) for name in rs.LAUNCH_FORM if _is_in(named.get(name), text)})
-            except (requests.RequestException, KeyError, TypeError, ValueError):
+            except (requests.RequestException, *UNREADABLE):
                 pass   # the first answer stands without its rocket
     except requests.HTTPError as error:
         status = error.response.status_code
         row["reason"] = REFUSED if status in (400, 413, 422) else f"the model's service answered HTTP {status}"
-    except (requests.RequestException, KeyError, TypeError, ValueError) as error:
+    except (requests.RequestException, *UNREADABLE) as error:
         row["reason"] = (f"the model's service did not answer ({type(error).__name__})"
                          if isinstance(error, requests.RequestException) and not isinstance(error, ValueError) else NOT_THE_FORM)
     row["duration_ms"] = round(1000 * (time.monotonic() - began))

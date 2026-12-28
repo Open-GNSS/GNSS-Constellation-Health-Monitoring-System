@@ -302,6 +302,44 @@ def test_a_day_that_reaches_its_cost_limit_asks_nothing_more():
     assert web.asked == [] and "reached its cost limit" in problem
 
 
+def test_readings_are_saved_as_they_come_so_a_fault_never_pays_for_a_whole_run_again(monkeypatch):
+    """28 Dec 2026, a reviewer: with one write at the end, an Almanac that took none let every run pay for the same 100 items."""
+    items = [raw(f"{word} NavIC satellite", n) for n, word in enumerate(("alpha bravo charlie delta echo foxtrot golf hotel india juliet kilo lima mike "
+             "november oscar papa quebec romeo sierra tango uniform victor whiskey xray yankee").split())]
+    monkeypatch.setattr(news, "same_title", lambda *_: False)
+    web, taken, post = Web(form(words="NavIC")), [], news_reader.client.post
+
+    def once(body, *args, **kwargs):
+        if taken:
+            raise news_reader.client.AlmanacUnavailable("no receipt")
+        taken.append(json.loads(body))
+        return post(body, *args, **kwargs)
+
+    monkeypatch.setattr(rs, "SAVED_TOGETHER", 10)
+    monkeypatch.setattr(news_reader.client, "post", once)
+    answers, problem = news_reader.run(items, {}, now=NOW, session=web)
+    assert len(web.asked) == 20 and problem == "the Almanac did not take 10 readings (HTTP none)"   # stopped asking at once
+    assert len(answers) == 10 == len(taken[0]["news_readings"])   # only what is in the record goes on the page
+
+
+def test_an_answer_too_deep_to_read_is_one_failed_item_not_the_end_of_the_run():
+    web = Web("[" * 100_000, form(words="NavIC"))
+    items = [raw("NavIC satellite explained", 1, published="2026-12-27T12:00:00Z"), raw("QZSS and NavIC compared by an engineer", 2)]
+    answers, _ = news_reader.run(items, {}, now=NOW, session=web)
+    first, second = web.sent[0]["news_readings"]
+    assert (first["outcome"], first["reason"], second["outcome"]) == ("failed", news_reader.NOT_THE_FORM, "passed")
+    assert first["cost_usd"] > 0 and len(answers) == 1
+
+
+def test_an_item_an_older_prompt_took_off_the_page_is_read_again():
+    item = raw("NavIC satellite explained")
+    old = recorded(item, prompt_version="p-old", constellation="none", news_group=rs.NOT_NAVIGATION, item_use="ignored")
+    file, _ = shown([item], Web(form(words="NavIC"), rows=[old]))
+    assert file["items"][0]["impact"] == "background"
+    web = Web(form(words="NavIC"), rows=[{**old, "model": "person: A"}])
+    assert not shown([item], web)[0]["items"] and web.asked == []   # a person's reading stands
+
+
 def test_many_answers_turned_down_in_a_day_are_told():
     day = [{"outcome": "turned down" if n < 3 else "passed", "cost_usd": 0, "model": rs.MODEL} for n in range(10)]
     assert "turned down 3 of the day's 10" in news_reader.problem(day, [])

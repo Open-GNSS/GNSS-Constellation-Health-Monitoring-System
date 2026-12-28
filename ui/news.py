@@ -12,6 +12,7 @@ import streamlit as st
 from data import last_good
 from evidence import article_claims, news_stories, source_record
 from evidence.news import host_id
+from evidence.news_reader_settings import READER_ON
 from evidence.news_settings import (X_LAST_READ, CORROBORATING_GRADES, CORROBORATION_DAYS, GRADE_BARS, GRADE_FALL_MIN_WRONG, GRADE_MOVES_FROM, GRADE_MOVES_PER_WEEK,
                                     IMPACT_CHECK_ORDER, IMPACT_LABELS, IMPACT_OF_AN_ID, NEWS_CATEGORIES,
                                     NEWS_CYCLE_HOURS, NEWS_IMPACTS, NEWS_ITEMS_PER_SYSTEM,
@@ -449,12 +450,12 @@ def sorting_rules_html():
         f"{escape(', '.join(rule['words'] + tuple(word for category in rule['categories'] for word in NEWS_CATEGORIES[category])))}"
         f"</li>" for impact, rule in ((name, NEWS_IMPACTS[name]) for name in IMPACT_CHECK_ORDER))
     return (
-        "<p><b>News articles are read and sorted by AI.</b> When a reading does not pass our checks, our keyword rules decide.</p>"
+        f"{'<p><b>News articles are read and sorted by AI.</b> When a reading does not pass our checks, our keyword rules decide.</p>' if READER_ON else ''}"
         f"<p>Our keyword rules look for these words in this order, on the headline, then on the feed text; the first whole word that matches "
         f"decides: {escape(' → '.join(IMPACT_LABELS[name] for name in IMPACT_CHECK_ORDER))}.</p><ul>{rules}</ul>"
         f"<p>No word matched: a headline naming one satellite in the registry (NVS-03, QZS-7) is "
         f"under {escape(IMPACT_LABELS[IMPACT_OF_AN_ID])}; anything else is under {IMPACT_LABELS['background']}. These rules list an item under "
-        "every constellation its headline names; AI lists it under the ones it is about.</p>"
+        f"every constellation its headline names{'; AI lists it under the ones it is about' if READER_ON else ''}.</p>"
         f"<p>One story: reports with the same impact whose headlines name the same mission or satellite (NVS-03, "
         f"GSLV-F18), or share at least {STORY_SHARED_WORDS} uncommon words making up {STORY_SHARE:.0%} of the shorter "
         f"headline, each within {STORY_DAYS} days of another in it. Rebuilt on every visit.</p>"

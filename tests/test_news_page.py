@@ -181,3 +181,9 @@ def test_a_story_with_no_summary_says_only_when_it_was_reported():
 
     assert "No feed gave" not in one + two
     assert "Reported" not in one and "Reported 5 Dec 2026 to 7 Dec 2026." in two
+
+
+def test_the_rules_section_names_ai_only_while_ai_reads(monkeypatch):
+    assert "sorted by AI" in news.sorting_rules_html()
+    monkeypatch.setattr(news, "READER_ON", False)
+    assert "AI" not in news.sorting_rules_html().replace("AIM", "") and "Our keyword rules look" in news.sorting_rules_html()
