@@ -72,6 +72,7 @@ def test_no_reason_in_the_source_tables_brings_how_we_work_to_the_page():
         for row in csv.DictReader((ROOT / "evidence" / table).open(encoding="utf-8")):
             said = news.plain_reason(row["source_id"], {"reason": row[column]})
             assert not INSIDE.search(said), said
+            assert said == row[column] or not row[column].startswith("Correction"), "a correction is shown whole"
 
 
 def test_a_grades_words_say_how_reliable_not_what_kind_of_outlet():
@@ -82,7 +83,7 @@ def test_a_grades_words_say_how_reliable_not_what_kind_of_outlet():
 
 
 def test_overview_the_glossary_and_the_library_say_the_same_of_a_grade():
-    """The Hindu is a B: on 26 Dec Overview still called a B "an intergovernmental or scientific body"."""
+    """The Hindu was then a B: on 26 Dec Overview still called a B "an intergovernmental or scientific body"."""
     assert dict(nutshell_settings.TIPS["grade"][1]) == RELIABILITY_GRADES
     card = shelf_settings.OURS["sources"]
     reliability = dict(card["fields"])["reliability"]

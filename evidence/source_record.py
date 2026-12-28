@@ -10,8 +10,8 @@ from evidence import decisions
 from evidence.registry_tables import launch_date
 from evidence.news_settings import (CHECK_GIVE_UP_DAYS, CORROBORATING_GRADES, CORROBORATION_DAYS, CORROBORATION_WEIGHT,
                                     DISAGREEMENT_MIN_CLAIMS, DISAGREEMENT_STEPS, GRADE_BARS, GRADE_DROP_MARGIN, GRADE_DROP_MIN_FAILED,
-                                    GRADE_E_MIN_CLAIMS, LAUNCH_DAYS_AFTER, LAUNCH_DAYS_BEFORE, RECORD_GRADED_BY,
-                                    RECORD_WINDOW_DAYS, REJECTED_WAIT_CLAIMS, SHORTLIST_FOR_A)
+                                    GRADE_E_MIN_CLAIMS, LAUNCH_DAYS_AFTER, LAUNCH_DAYS_BEFORE, RECORD_CORRECTED_BY,
+                                    RECORD_GRADED_BY, RECORD_WINDOW_DAYS, REJECTED_WAIT_CLAIMS, SHORTLIST_FOR_A)
 from evidence.registry_tables import read_table
 from evidence.settings import CANDIDATE_GRADED, SOURCE_RECORD_FILE
 from evidence.registry_settings import REGISTRY_SATELLITES_FILE
@@ -257,7 +257,7 @@ def grade_table(rows):
     for row in rows:
         source_id = row.get("source_id", "")
         if source_id:
-            table[source_id] = (row.get("reliability", ""), row.get("graded_by", "") != RECORD_GRADED_BY)
+            table[source_id] = (row.get("reliability", ""), row.get("graded_by", "") not in (RECORD_GRADED_BY, RECORD_CORRECTED_BY))
     return table
 
 
