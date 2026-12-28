@@ -7519,6 +7519,11 @@
    "fetched_at": "2026-10-20T12:16:53Z",
    "grade": "D",
    "grade_standing": "provisional",
+   "impact": "background",
+   "impact_words": "",
+   "named": [
+    "BeiDou-3"
+   ],
    "outlet": "36Kr",
    "published_at": "2026-10-20T05:43:15Z",
    "source_id": "eu.36kr.com",
@@ -7535,6 +7540,11 @@
    "fetched_at": "2026-10-20T05:23:24Z",
    "grade": "F",
    "grade_standing": "provisional",
+   "impact": "background",
+   "impact_words": "",
+   "named": [
+    "BeiDou-3"
+   ],
    "outlet": "IndexBox",
    "published_at": "2026-10-20T00:41:04Z",
    "source_id": "indexbox.io",
@@ -7551,6 +7561,11 @@
    "fetched_at": "2026-12-17T21:52:29Z",
    "grade": "",
    "grade_standing": "not graded",
+   "impact": "background",
+   "impact_words": "",
+   "named": [
+    "GPS"
+   ],
    "outlet": "KeepTrack",
    "published_at": "2026-10-17T07:00:00Z",
    "source_id": "keeptrack.space",
@@ -7567,6 +7582,11 @@
    "fetched_at": "2026-10-19T22:39:44Z",
    "grade": "A",
    "grade_standing": "confirmed",
+   "impact": "background",
+   "impact_words": "",
+   "named": [
+    "Galileo"
+   ],
    "outlet": "EU Agency for the Space Programme (EUSPA): news",
    "published_at": "2026-10-16T11:15:58Z",
    "source_id": "euspa.europa.eu",
@@ -7583,6 +7603,11 @@
    "fetched_at": "2026-10-19T22:39:44Z",
    "grade": "A",
    "grade_standing": "confirmed",
+   "impact": "background",
+   "impact_words": "",
+   "named": [
+    "Galileo"
+   ],
    "outlet": "EU Agency for the Space Programme (EUSPA): news",
    "published_at": "2026-10-16T10:17:51Z",
    "source_id": "euspa.europa.eu",
@@ -7599,6 +7624,11 @@
    "fetched_at": "2026-10-19T22:40:40Z",
    "grade": "C",
    "grade_standing": "provisional",
+   "impact": "plans and policy",
+   "impact_words": "",
+   "named": [
+    "Galileo"
+   ],
    "outlet": "Defensemirror.com",
    "published_at": "2026-10-14T02:37:24Z",
    "source_id": "defensemirror.com",
@@ -7615,6 +7645,11 @@
    "fetched_at": "2026-10-19T22:39:43Z",
    "grade": "A",
    "grade_standing": "confirmed",
+   "impact": "background",
+   "impact_words": "",
+   "named": [
+    "Galileo"
+   ],
    "outlet": "European GNSS Service Centre: news",
    "published_at": "2026-10-13T13:48:01Z",
    "source_id": "gsc-europa.eu",
@@ -7647,6 +7682,11 @@
    "fetched_at": "2026-10-19T22:39:50Z",
    "grade": "D",
    "grade_standing": "confirmed",
+   "impact": "affects service now",
+   "impact_words": "GPS Jamming",
+   "named": [
+    "GPS"
+   ],
    "outlet": "Resilient Navigation and Timing Foundation",
    "published_at": "2026-10-11T11:23:11Z",
    "source_id": "rntfnd.org",
@@ -7663,6 +7703,11 @@
    "fetched_at": "2026-10-19T22:39:50Z",
    "grade": "D",
    "grade_standing": "confirmed",
+   "impact": "plans and policy",
+   "impact_words": "",
+   "named": [
+    "GPS"
+   ],
    "outlet": "Resilient Navigation and Timing Foundation",
    "published_at": "2026-10-09T11:13:59Z",
    "source_id": "rntfnd.org",
@@ -7679,6 +7724,11 @@
    "fetched_at": "2026-10-19T22:40:19Z",
    "grade": "D",
    "grade_standing": "provisional",
+   "impact": "background",
+   "impact_words": "rescue of malfunctioning satellite",
+   "named": [
+    "BeiDou-3"
+   ],
    "outlet": "巴士的報",
    "published_at": "2026-10-09T06:45:00Z",
    "source_id": "bastillepost.com",
@@ -7695,6 +7745,11 @@
    "fetched_at": "2026-10-19T22:39:47Z",
    "grade": "C",
    "grade_standing": "confirmed",
+   "impact": "plans and policy",
+   "impact_words": "",
+   "named": [
+    "GPS"
+   ],
    "outlet": "Inside GNSS",
    "published_at": "2026-10-08T15:27:36Z",
    "source_id": "insidegnss.com",
@@ -7711,6 +7766,11 @@
    "fetched_at": "2026-10-19T22:40:19Z",
    "grade": "D",
    "grade_standing": "provisional",
+   "impact": "changes the constellation",
+   "impact_words": "completes in-orbit upgrade",
+   "named": [
+    "BeiDou-3"
+   ],
    "outlet": "巴士的報",
    "published_at": "2026-10-08T05:48:00Z",
    "source_id": "bastillepost.com",
@@ -7727,6 +7787,11 @@
    "fetched_at": "2026-10-19T22:39:43Z",
    "grade": "A",
    "grade_standing": "confirmed",
+   "impact": "affects service now",
+   "impact_words": "SHORT TERM HAS SERVICE OUTAGE",
+   "named": [
+    "Galileo"
+   ],
    "outlet": "European GNSS Service Centre: news",
    "published_at": "2026-10-06T21:12:31Z",
    "source_id": "gsc-europa.eu",
@@ -7743,6 +7808,11 @@
    "fetched_at": "2026-10-19T22:39:43Z",
    "grade": "A",
    "grade_standing": "confirmed",
+   "impact": "affects service now",
+   "impact_words": "SHORT TERM OSNMA SERVICE OUTAGE",
+   "named": [
+    "Galileo"
+   ],
    "outlet": "European GNSS Service Centre: news",
    "published_at": "2026-10-06T20:48:01Z",
    "source_id": "gsc-europa.eu",
@@ -7759,6 +7829,11 @@
    "fetched_at": "2026-10-19T22:39:50Z",
    "grade": "D",
    "grade_standing": "confirmed",
+   "impact": "background",
+   "impact_words": "",
+   "named": [
+    "GPS"
+   ],
    "outlet": "Resilient Navigation and Timing Foundation",
    "published_at": "2026-10-04T14:33:13Z",
    "source_id": "rntfnd.org",
@@ -7775,6 +7850,11 @@
    "fetched_at": "2026-10-19T22:40:40Z",
    "grade": "C",
    "grade_standing": "confirmed",
+   "impact": "background",
+   "impact_words": "",
+   "named": [
+    "Galileo"
+   ],
    "outlet": "Inside GNSS",
    "published_at": "2026-10-02T07:00:00Z",
    "source_id": "insidegnss.com",
@@ -7791,6 +7871,11 @@
    "fetched_at": "2026-10-19T22:40:19Z",
    "grade": "D",
    "grade_standing": "provisional",
+   "impact": "background",
+   "impact_words": "",
+   "named": [
+    "GPS"
+   ],
    "outlet": "The Brighter Side of News",
    "published_at": "2026-10-01T16:07:00Z",
    "source_id": "thebrighterside.news",
@@ -7807,6 +7892,11 @@
    "fetched_at": "2026-10-19T22:40:19Z",
    "grade": "D",
    "grade_standing": "provisional",
+   "impact": "background",
+   "impact_words": "",
+   "named": [
+    "BeiDou-3"
+   ],
    "outlet": "People's Daily Online",
    "published_at": "2026-09-30T01:39:00Z",
    "source_id": "en.people.cn",
@@ -7823,6 +7913,11 @@
    "fetched_at": "2026-10-19T22:40:19Z",
    "grade": "C",
    "grade_standing": "provisional",
+   "impact": "changes the constellation",
+   "impact_words": "Refuels",
+   "named": [
+    "BeiDou-3"
+   ],
    "outlet": "mediasat.info",
    "published_at": "2026-09-29T07:00:00Z",
    "source_id": "mediasat.info",
@@ -7839,6 +7934,11 @@
    "fetched_at": "2026-12-08T23:49:11Z",
    "grade": "",
    "grade_standing": "not graded",
+   "impact": "background",
+   "impact_words": "Refueling Claim",
+   "named": [
+    "BeiDou-3"
+   ],
    "outlet": "NeoTeo",
    "published_at": "2026-09-29T07:00:00Z",
    "source_id": "neoteo.com",
@@ -7855,6 +7955,11 @@
    "fetched_at": "2026-10-19T22:40:19Z",
    "grade": "D",
    "grade_standing": "provisional",
+   "impact": "background",
+   "impact_words": "",
+   "named": [
+    "BeiDou-3"
+   ],
    "outlet": "Xinhua",
    "published_at": "2026-09-29T01:19:15Z",
    "source_id": "english.news.cn",
@@ -7871,6 +7976,11 @@
    "fetched_at": "2026-10-19T22:40:19Z",
    "grade": "D",
    "grade_standing": "provisional",
+   "impact": "changes the constellation",
+   "impact_words": "refuelled in orbit",
+   "named": [
+    "BeiDou-3"
+   ],
    "outlet": "South China Morning Post",
    "published_at": "2026-09-27T07:00:00Z",
    "source_id": "scmp.com",
@@ -7887,6 +7997,11 @@
    "fetched_at": "2026-10-19T22:40:19Z",
    "grade": "",
    "grade_standing": "not graded",
+   "impact": "changes the constellation",
+   "impact_words": "refuelled in orbit",
+   "named": [
+    "BeiDou-3"
+   ],
    "outlet": "UA.NEWS",
    "published_at": "2026-09-27T07:00:00Z",
    "source_id": "ua.news",
@@ -7903,6 +8018,11 @@
    "fetched_at": "2026-10-19T22:40:40Z",
    "grade": "D",
    "grade_standing": "provisional",
+   "impact": "background",
+   "impact_words": "",
+   "named": [
+    "Galileo"
+   ],
    "outlet": "Hackaday",
    "published_at": "2026-09-27T07:00:00Z",
    "source_id": "hackaday.com",
@@ -7919,6 +8039,11 @@
    "fetched_at": "2026-10-20T17:35:11Z",
    "grade": "D",
    "grade_standing": "provisional",
+   "impact": "background",
+   "impact_words": "refuelled in orbit",
+   "named": [
+    "BeiDou-3"
+   ],
    "outlet": "South China Morning Post",
    "published_at": "2026-09-27T07:00:00Z",
    "source_id": "scmp.com",
@@ -7935,28 +8060,17 @@
    "fetched_at": "2026-10-28T00:47:34Z",
    "grade": "B",
    "grade_standing": "confirmed",
+   "impact": "background",
+   "impact_words": "",
+   "named": [
+    "Galileo"
+   ],
    "outlet": "European Space Agency",
    "published_at": "2026-09-25T11:02:23Z",
    "source_id": "esa.int",
    "summary": "",
    "title": "Galileo satellite navigation constellation",
    "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
-   "address": "https://www.esa.int/Applications/Satellite_navigation/Galileo/ESA_and_the_EU_partner_with_Museo_Galileo_on_new_exhibition",
-   "category": "other",
-   "constellations": [
-    "Galileo"
-   ],
-   "fetched_at": "2026-10-19T22:39:45Z",
-   "grade": "B",
-   "grade_standing": "confirmed",
-   "outlet": "European Space Agency: navigation",
-   "published_at": "2026-09-25T09:00:00Z",
-   "source_id": "esa.int",
-   "summary": "The European Space Agency (ESA), Italy’s Museo Galileo - Institute and Museum of the History of Science, and the European Commission (EC) have partnered to uncover the surprising and far-reaching connections between the pioneer astronomer Galileo Galilei and Europe’s satellite navigation system…",
-   "title": "ESA and the EU partner with Museo Galileo on new exhibition",
-   "via": "https://www.esa.int/rssfeed/Our_Activities/Navigation"
   },
   {
    "address": "https://news.google.com/rss/articles/CBMiigFBVV95cUxPMktvbGJoMzdld0p3OHVxWHdQSTFISU9fcDl1OVFJN3hLM2tZSllDTmF6c0swYmJsMUNqMWNyRU9EdThETjhzTVRkMjk4Snk4T1g5d256a0V0UHFyQXpyNkg5TlNxcmpoOUlJVFZJTGdidFRSanAzVmRJaU5HWGNxTVZYd01KenRmeFE?oc=5",
@@ -7967,6 +8081,11 @@
    "fetched_at": "2026-10-19T22:40:19Z",
    "grade": "C",
    "grade_standing": "provisional",
+   "impact": "plans and policy",
+   "impact_words": "",
+   "named": [
+    "BeiDou-3"
+   ],
    "outlet": "digitimes",
    "published_at": "2026-09-23T07:00:00Z",
    "source_id": "digitimes.com",
@@ -7983,6 +8102,11 @@
    "fetched_at": "2026-10-19T22:40:19Z",
    "grade": "",
    "grade_standing": "not graded",
+   "impact": "background",
+   "impact_words": "",
+   "named": [
+    "BeiDou-3"
+   ],
    "outlet": "UA.NEWS",
    "published_at": "2026-09-23T07:00:00Z",
    "source_id": "ua.news",
@@ -7999,6 +8123,11 @@
    "fetched_at": "2026-10-19T22:40:19Z",
    "grade": "D",
    "grade_standing": "provisional",
+   "impact": "plans and policy",
+   "impact_words": "",
+   "named": [
+    "BeiDou-3"
+   ],
    "outlet": "China Daily",
    "published_at": "2026-09-22T06:06:05Z",
    "source_id": "chinadaily.com.cn",
@@ -8015,6 +8144,11 @@
    "fetched_at": "2026-10-19T22:40:40Z",
    "grade": "C",
    "grade_standing": "confirmed",
+   "impact": "affects service now",
+   "impact_words": "achieves first civil authenticated position fix",
+   "named": [
+    "Galileo"
+   ],
    "outlet": "GPS World",
    "published_at": "2026-09-21T07:00:00Z",
    "source_id": "gpsworld.com",
@@ -8031,6 +8165,11 @@
    "fetched_at": "2026-10-24T11:41:04Z",
    "grade": "D",
    "grade_standing": "provisional",
+   "impact": "background",
+   "impact_words": "",
+   "named": [
+    "BeiDou-3"
+   ],
    "outlet": "Khmer Times",
    "published_at": "2026-09-21T07:00:00Z",
    "source_id": "khmertimeskh.com",
@@ -8047,6 +8186,11 @@
    "fetched_at": "2026-10-19T22:40:50Z",
    "grade": "D",
    "grade_standing": "provisional",
+   "impact": "background",
+   "impact_words": "",
+   "named": [
+    "GLONASS"
+   ],
    "outlet": "BGR",
    "published_at": "2026-09-20T07:00:00Z",
    "source_id": "bgr.com",
@@ -8063,6 +8207,11 @@
    "fetched_at": "2026-10-19T22:40:40Z",
    "grade": "F",
    "grade_standing": "provisional",
+   "impact": "affects service now",
+   "impact_words": "Passes Anti-Spoofing Test",
+   "named": [
+    "Galileo"
+   ],
    "outlet": "IndexBox",
    "published_at": "2026-09-18T10:30:20Z",
    "source_id": "indexbox.io",
@@ -8079,6 +8228,11 @@
    "fetched_at": "2026-10-19T22:40:40Z",
    "grade": "C",
    "grade_standing": "provisional",
+   "impact": "affects service now",
+   "impact_words": "Demonstrates",
+   "named": [
+    "Galileo"
+   ],
    "outlet": "SpaceWatch.GLOBAL",
    "published_at": "2026-09-18T07:00:00Z",
    "source_id": "spacewatch.global",
@@ -8095,6 +8249,11 @@
    "fetched_at": "2026-10-19T22:40:40Z",
    "grade": "C",
    "grade_standing": "provisional",
+   "impact": "affects service now",
+   "impact_words": "clears major hurdle",
+   "named": [
+    "Galileo"
+   ],
    "outlet": "Splash247",
    "published_at": "2026-09-18T07:00:00Z",
    "source_id": "splash247.com",
@@ -8111,6 +8270,11 @@
    "fetched_at": "2026-10-19T22:39:43Z",
    "grade": "A",
    "grade_standing": "confirmed",
+   "impact": "plans and policy",
+   "impact_words": "",
+   "named": [
+    "Galileo"
+   ],
    "outlet": "European GNSS Service Centre: news",
    "published_at": "2026-09-18T06:51:54Z",
    "source_id": "gsc-europa.eu",
@@ -8127,6 +8291,11 @@
    "fetched_at": "2026-10-19T22:39:43Z",
    "grade": "A",
    "grade_standing": "confirmed",
+   "impact": "affects service now",
+   "impact_words": "achieves first-ever civil authenticated GNSS position",
+   "named": [
+    "Galileo"
+   ],
    "outlet": "European GNSS Service Centre: news",
    "published_at": "2026-09-17T12:04:45Z",
    "source_id": "gsc-europa.eu",
@@ -8143,6 +8312,11 @@
    "fetched_at": "2026-10-19T22:40:40Z",
    "grade": "B",
    "grade_standing": "confirmed",
+   "impact": "affects service now",
+   "impact_words": "",
+   "named": [
+    "Galileo"
+   ],
    "outlet": "European Space Agency",
    "published_at": "2026-09-17T11:03:21Z",
    "source_id": "esa.int",
@@ -8159,6 +8333,11 @@
    "fetched_at": "2026-10-19T22:40:40Z",
    "grade": "B",
    "grade_standing": "provisional",
+   "impact": "plans and policy",
+   "impact_words": "",
+   "named": [
+    "Galileo"
+   ],
    "outlet": "https://eu-space.europa.eu/",
    "published_at": "2026-09-17T10:45:19Z",
    "source_id": "eu-space.europa.eu",
@@ -8175,6 +8354,11 @@
    "fetched_at": "2026-10-19T22:39:43Z",
    "grade": "A",
    "grade_standing": "confirmed",
+   "impact": "affects service now",
+   "impact_words": "",
+   "named": [
+    "Galileo"
+   ],
    "outlet": "European GNSS Service Centre: news",
    "published_at": "2026-09-17T08:26:32Z",
    "source_id": "gsc-europa.eu",
@@ -8191,6 +8375,11 @@
    "fetched_at": "2026-10-19T22:40:19Z",
    "grade": "",
    "grade_standing": "not graded",
+   "impact": "background",
+   "impact_words": "",
+   "named": [
+    "BeiDou-3"
+   ],
    "outlet": "UA.NEWS",
    "published_at": "2026-09-17T07:00:00Z",
    "source_id": "ua.news",
@@ -8207,6 +8396,11 @@
    "fetched_at": "2026-10-19T22:40:19Z",
    "grade": "D",
    "grade_standing": "provisional",
+   "impact": "background",
+   "impact_words": "",
+   "named": [
+    "BeiDou-3"
+   ],
    "outlet": "Xinhua",
    "published_at": "2026-09-17T07:00:00Z",
    "source_id": "english.news.cn",
@@ -8223,6 +8417,11 @@
    "fetched_at": "2026-10-19T22:40:40Z",
    "grade": "C",
    "grade_standing": "provisional",
+   "impact": "affects service now",
+   "impact_words": "demonstrate",
+   "named": [
+    "Galileo"
+   ],
    "outlet": "FlightGlobal",
    "published_at": "2026-09-17T07:00:00Z",
    "source_id": "flightglobal.com",
@@ -8239,6 +8438,11 @@
    "fetched_at": "2026-10-19T22:40:40Z",
    "grade": "C",
    "grade_standing": "provisional",
+   "impact": "affects service now",
+   "impact_words": "first civil position fix",
+   "named": [
+    "Galileo"
+   ],
    "outlet": "AeroMorning.com",
    "published_at": "2026-09-17T07:00:00Z",
    "source_id": "aeromorning.com",
@@ -8255,6 +8459,11 @@
    "fetched_at": "2026-10-19T22:40:19Z",
    "grade": "D",
    "grade_standing": "provisional",
+   "impact": "plans and policy",
+   "impact_words": "to go global with new satellites",
+   "named": [
+    "BeiDou-3"
+   ],
    "outlet": "China Daily",
    "published_at": "2026-09-16T07:00:00Z",
    "source_id": "chinadaily.com.cn",
@@ -8271,6 +8480,11 @@
    "fetched_at": "2026-10-19T22:40:19Z",
    "grade": "B",
    "grade_standing": "provisional",
+   "impact": "plans and policy",
+   "impact_words": "",
+   "named": [
+    "BeiDou-3"
+   ],
    "outlet": "English.gov.cn",
    "published_at": "2026-09-16T07:00:00Z",
    "source_id": "english.www.gov.cn",
@@ -8287,6 +8501,11 @@
    "fetched_at": "2026-10-26T07:25:54Z",
    "grade": "B",
    "grade_standing": "provisional",
+   "impact": "background",
+   "impact_words": "",
+   "named": [
+    "BeiDou-3"
+   ],
    "outlet": "ក្រសួងប្រៃសណីយ៍និងទូរគមនាគមន៍",
    "published_at": "2026-09-16T07:00:00Z",
    "source_id": "mptc.gov.kh",
@@ -8303,6 +8522,11 @@
    "fetched_at": "2026-10-19T22:39:43Z",
    "grade": "A",
    "grade_standing": "confirmed",
+   "impact": "affects service now",
+   "impact_words": "USABLE",
+   "named": [
+    "Galileo"
+   ],
    "outlet": "European GNSS Service Centre: news",
    "published_at": "2026-09-12T05:37:14Z",
    "source_id": "gsc-europa.eu",
@@ -8319,6 +8543,11 @@
    "fetched_at": "2026-10-23T17:30:33Z",
    "grade": "D",
    "grade_standing": "provisional",
+   "impact": "background",
+   "impact_words": "",
+   "named": [
+    "GLONASS"
+   ],
    "outlet": "Gadgets & Wearables",
    "published_at": "2026-09-11T07:00:00Z",
    "source_id": "gadgetsandwearables.com",
@@ -8330,12 +8559,18 @@
    "address": "https://news.google.com/rss/articles/CBMicEFVX3lxTE85WWF2VFItUngtcjJHQ2ZiZkFycVlSakN5XzhyNGFGRkVjM1RCZG1SbEJ0d0N1Vm45WFpzaFBLcWtRNXBqaDBUUjZrWmV5UHo5UExqQ1NuOUZHQ3A1ZUdmUlJOTnB1VTB2SkVxdVNFVjQ?oc=5",
    "category": "other",
    "constellations": [
-    "GPS",
-    "GLONASS"
+    "GLONASS",
+    "GPS"
    ],
    "fetched_at": "2026-10-25T05:23:37Z",
    "grade": "D",
    "grade_standing": "provisional",
+   "impact": "background",
+   "impact_words": "",
+   "named": [
+    "GPS",
+    "GLONASS"
+   ],
    "outlet": "iThinkDifferent",
    "published_at": "2026-09-11T07:00:00Z",
    "source_id": "ithinkdiff.com",
@@ -8352,6 +8587,11 @@
    "fetched_at": "2026-10-19T22:39:43Z",
    "grade": "A",
    "grade_standing": "confirmed",
+   "impact": "affects service now",
+   "impact_words": "END DATE OF UNPLANNED OUTAGE",
+   "named": [
+    "Galileo"
+   ],
    "outlet": "European GNSS Service Centre: news",
    "published_at": "2026-09-10T13:52:59Z",
    "source_id": "gsc-europa.eu",
@@ -8368,6 +8608,11 @@
    "fetched_at": "2026-11-20T02:40:50Z",
    "grade": "C",
    "grade_standing": "provisional",
+   "impact": "background",
+   "impact_words": "",
+   "named": [
+    "GLONASS"
+   ],
    "outlet": "GIM International",
    "published_at": "2026-09-09T05:24:28Z",
    "source_id": "gim-international.com",
@@ -8386,6 +8631,13 @@
    "fetched_at": "2026-12-23T00:53:36Z",
    "grade": "",
    "grade_standing": "not graded",
+   "impact": "background",
+   "impact_words": "",
+   "named": [
+    "GPS",
+    "GLONASS",
+    "Galileo"
+   ],
    "outlet": "ASCE Library",
    "published_at": "2026-09-06T18:00:28Z",
    "source_id": "ascelibrary.org",
@@ -8402,6 +8654,11 @@
    "fetched_at": "2026-11-21T02:52:32Z",
    "grade": "D",
    "grade_standing": "provisional",
+   "impact": "plans and policy",
+   "impact_words": "Opens",
+   "named": [
+    "BeiDou-3"
+   ],
    "outlet": "Seoul Economic Daily",
    "published_at": "2026-09-05T07:00:00Z",
    "source_id": "en.sedaily.com",
@@ -8418,6 +8675,11 @@
    "fetched_at": "2026-10-19T22:40:19Z",
    "grade": "D",
    "grade_standing": "provisional",
+   "impact": "affects service now",
+   "impact_words": "opens",
+   "named": [
+    "BeiDou-3"
+   ],
    "outlet": "Global Times",
    "published_at": "2026-09-04T07:00:00Z",
    "source_id": "globaltimes.cn",
@@ -8434,6 +8696,11 @@
    "fetched_at": "2026-10-19T22:40:19Z",
    "grade": "D",
    "grade_standing": "provisional",
+   "impact": "affects service now",
+   "impact_words": "makes BeiDou high-precision positioning data available",
+   "named": [
+    "BeiDou-3"
+   ],
    "outlet": "China Daily",
    "published_at": "2026-09-04T07:00:00Z",
    "source_id": "chinadaily.com.cn",
@@ -8450,6 +8717,11 @@
    "fetched_at": "2026-10-19T22:39:43Z",
    "grade": "A",
    "grade_standing": "confirmed",
+   "impact": "affects service now",
+   "impact_words": "UNAVAILABLE",
+   "named": [
+    "Galileo"
+   ],
    "outlet": "European GNSS Service Centre: news",
    "published_at": "2026-09-02T08:29:05Z",
    "source_id": "gsc-europa.eu",
@@ -8466,28 +8738,17 @@
    "fetched_at": "2026-11-25T19:38:24Z",
    "grade": "C",
    "grade_standing": "provisional",
+   "impact": "affects service now",
+   "impact_words": "disrupted",
+   "named": [
+    "GPS"
+   ],
    "outlet": "Universe Space Tech",
    "published_at": "2026-09-02T07:00:00Z",
    "source_id": "universemagazine.com",
    "summary": "",
    "title": "A significant solar storm disrupted GPS operations on Earth",
    "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
-   "address": "https://news.google.com/rss/articles/CBMizgFBVV95cUxQd09iS3FiZE14MmdEWmVoZGV4NU00d0RndWgyWXREaGl2dDBlQkxyTV9jVS16dUtzNE04SmR0WUc2VGxBdVVQenE5VU9BVlhXLUlFbjJnejd4Z082WmMtY2RXYnhvaFhKdzJ3ZUV2eUhqWFFyLVF0dGoxXzkyc2ktYXpVbEdJaE44anlwTXQwVnNPX2JRaWYxX1F2cEVieWg1c3pLaWxIWXRwMldRZ3djTTYyZFlnYkZLTTkxNC1tWGE3UFF1OWhBZXlXTFMxd9IB0wFBVV95cUxNRDdjUWlyR0o3Tl9lRnFoV1p0dE9tWjZuOE5PVG90cGZvU3I0ZF9obFpudUNqRUl0d25xX3p4bnNNWmQtMlNybTlXVF9oNXJPZUNlRzRDQlB5ekp6dklRd2tYMEpZTkhlNHNCcFBNUUFhMUdjMlZKdS1vMzN2b2F5RExtRW9lRFA4RV9zRnFIVmR3QUZzRFY2OXdpTG5ydE0yWU9NV04wTEdaQUFsTmtDUnpteFctNWRkb1djck9DMGVqV1RCUTZvc3l5VWJRWHVRM1dJ?oc=5",
-   "category": "other",
-   "constellations": [
-    "GPS"
-   ],
-   "fetched_at": "2026-10-19T22:39:58Z",
-   "grade": "F",
-   "grade_standing": "confirmed",
-   "outlet": "The Times of India",
-   "published_at": "2026-09-01T07:00:00Z",
-   "source_id": "timesofindia.indiatimes.com",
-   "summary": "",
-   "title": "India’s GPS problem: Why the armed forces need NavIC to work",
-   "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
    "address": "https://news.google.com/rss/articles/CBMiqAFBVV95cUxPODdnZmFnMVh2ZUlES3BMYzRXeVltVmI0M1FyNzJ1bi1Za3JrSWNmSUJaUW13Q2dkWUlYc3JMXzJlZHNBRVRjQ0FRaWswZzJlLW91WlpjX2FYeVhWM3I0OHIxbl96bHEzQXIxQ1JjaHFIWERQOGJyVDZ6ZzRmcjhNOG1nVHFMczdndUg5Q1ZCNkwzSFplblBJVXhsWnZLRHhyM0MyUkU5b0Q?oc=5",
@@ -8498,6 +8759,11 @@
    "fetched_at": "2026-10-19T22:40:19Z",
    "grade": "",
    "grade_standing": "not graded",
+   "impact": "background",
+   "impact_words": "",
+   "named": [
+    "BeiDou-3"
+   ],
    "outlet": "UA.NEWS",
    "published_at": "2026-08-28T07:00:00Z",
    "source_id": "ua.news",
@@ -8514,6 +8780,11 @@
    "fetched_at": "2026-12-16T11:57:20Z",
    "grade": "C",
    "grade_standing": "confirmed",
+   "impact": "background",
+   "impact_words": "demonstrates",
+   "named": [
+    "GPS"
+   ],
    "outlet": "GPS World",
    "published_at": "2026-08-28T07:00:00Z",
    "source_id": "gpsworld.com",
@@ -8530,6 +8801,11 @@
    "fetched_at": "2026-10-19T22:40:19Z",
    "grade": "D",
    "grade_standing": "provisional",
+   "impact": "affects service now",
+   "impact_words": "covers",
+   "named": [
+    "BeiDou-3"
+   ],
    "outlet": "South China Morning Post",
    "published_at": "2026-08-26T07:00:00Z",
    "source_id": "scmp.com",
@@ -8546,6 +8822,11 @@
    "fetched_at": "2026-10-19T22:40:19Z",
    "grade": "D",
    "grade_standing": "provisional",
+   "impact": "background",
+   "impact_words": "",
+   "named": [
+    "BeiDou-3"
+   ],
    "outlet": "The Japan News",
    "published_at": "2026-08-26T07:00:00Z",
    "source_id": "japannews.yomiuri.co.jp",
@@ -8562,6 +8843,11 @@
    "fetched_at": "2026-10-19T22:40:19Z",
    "grade": "D",
    "grade_standing": "provisional",
+   "impact": "background",
+   "impact_words": "",
+   "named": [
+    "BeiDou-3"
+   ],
    "outlet": "Global Times",
    "published_at": "2026-08-25T07:00:00Z",
    "source_id": "globaltimes.cn",
@@ -8578,6 +8864,11 @@
    "fetched_at": "2026-10-19T22:40:50Z",
    "grade": "C",
    "grade_standing": "confirmed",
+   "impact": "changes the constellation",
+   "impact_words": "delivers",
+   "named": [
+    "GLONASS"
+   ],
    "outlet": "Russian Space Web",
    "published_at": "2026-08-24T07:00:00Z",
    "source_id": "russianspaceweb.com",
@@ -8594,6 +8885,11 @@
    "fetched_at": "2026-12-26T03:52:15Z",
    "grade": "",
    "grade_standing": "not graded",
+   "impact": "background",
+   "impact_words": "",
+   "named": [
+    "QZSS"
+   ],
    "outlet": "DVIDS",
    "published_at": "2026-08-24T07:00:00Z",
    "source_id": "dvidshub.net",
@@ -8610,6 +8906,11 @@
    "fetched_at": "2026-10-19T22:40:40Z",
    "grade": "B",
    "grade_standing": "provisional",
+   "impact": "background",
+   "impact_words": "",
+   "named": [
+    "Galileo"
+   ],
    "outlet": "eu-space.europa.eu",
    "published_at": "2026-08-20T08:35:45Z",
    "source_id": "eu-space.europa.eu",
@@ -8626,44 +8927,17 @@
    "fetched_at": "2026-10-19T22:40:19Z",
    "grade": "D",
    "grade_standing": "provisional",
+   "impact": "background",
+   "impact_words": "",
+   "named": [
+    "BeiDou-3"
+   ],
    "outlet": "Pandaily",
    "published_at": "2026-08-20T07:00:00Z",
    "source_id": "pandaily.com",
    "summary": "",
    "title": "Zhuzhou Builds China's 'Beidou City': From Zero to Batch Satellite Delivery in Four Years",
    "via": "https://news.google.com/rss/search?q=BeiDou+satellite&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
-   "address": "https://news.google.com/rss/articles/CBMinAFBVV95cUxNM0kxRi1NeGhqWWZMVFZPVUQzU3NsSUpQX19NNnluY1ZMZmctelZGcFFKYVRJclJTOUlBTDVQS3EzRE1TelcxT3pJUmo1ZUZKcE1jVGIzeGU3Z01Rb1NCeGg4UG9XRmZ4b0ZBaTZoRU51aktqT2F4SjZ2MTJ6OEh1dHEtTnFDQy1BMDZIdkdyQ1Q5OTdsN1llbF9vWEs?oc=5",
-   "category": "satellite status and outages",
-   "constellations": [
-    "GPS"
-   ],
-   "fetched_at": "2026-10-19T22:39:58Z",
-   "grade": "E",
-   "grade_standing": "provisional",
-   "outlet": "Sanskriti IAS",
-   "published_at": "2026-08-19T07:00:00Z",
-   "source_id": "sanskritiias.com",
-   "summary": "",
-   "title": "NavIC Atomic Clock Failure and India’s GPS Ambitions",
-   "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
-   "address": "https://news.google.com/rss/articles/CBMizgFBVV95cUxPZVEyVjNmX293RlkwalpTWkNUR0VScGU0cTRmWFE1RVMxTThTZmMzdTNzSHB0TU0xOFVia1FWclZVcWF0MlJveXpmV2VJa05HT2xFdm95MlNrQlF0amFfZ3JwQ2VPazBrWDQtazg5RW9yVFBUbElDbHVkdTV0VTZNMWVURUhZS19vMXd0UG5HbTk5M2cwT2FtX19hXzBQT0xRY2ttUGYwRURWQ2hiWHJ1TlFKWUN3MzdUTEV1Mno3MHNzaTROZEhHd3RxRGpTZ9IB0wFBVV95cUxPN2dQQTJqQmlWazA0RFJVMDViaER3WEs2TnNlcnRYNTcxN0Rkb0J0ejk3RkR6OWtFRDM1VmhHYTl1bmJtRFhfZTlrNXRxSkNnNXI5ejUxdGhDVjhyMEtCSzBxblJ2bnA4M3h4NV93OGdEcEZ0V2dGV0luNEd1NHgyYnhOUklJVThJTFhXOTc3dmJVQVM4VTY5ZHplR0Z2Q2hhWlprVFItR0JKSjh3SDRiMlRFVGZGLUpDdGxUSmxJamlzVENlQTVpY0ItaFladkstcG1N?oc=5",
-   "category": "other",
-   "constellations": [
-    "GPS"
-   ],
-   "fetched_at": "2026-10-19T22:39:58Z",
-   "grade": "D",
-   "grade_standing": "provisional",
-   "outlet": "ETV Bharat",
-   "published_at": "2026-08-19T07:00:00Z",
-   "source_id": "etvbharat.com",
-   "summary": "",
-   "title": "NavIC More Accurate Than GPS, Big Tech Integrating Indigenous Tech: IN-SPACe Director",
-   "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
    "address": "https://news.google.com/rss/articles/CBMipgFBVV95cUxOUVY3SjN3UlB3YzRLdnJwR1pMOHlJOGNQUXBKYmQ5QUFoOUtXeDBuc1k4OVFQS3ZOZDFZZ2ZtYWthMVVkSnY1VmhPa1F6cENtTF9zTmZjb3NRbGxNcmhSX2p5cDRFeWtBV3J0Nm5BbGoxM3hBellxR3ZubXFCUVktVlBoODlFSXZfS2w5YVBSelJtOFdHSVZWTGliN0dwVVd3ekxxVlVR?oc=5",
@@ -8674,6 +8948,11 @@
    "fetched_at": "2026-10-19T22:40:19Z",
    "grade": "E",
    "grade_standing": "provisional",
+   "impact": "background",
+   "impact_words": "",
+   "named": [
+    "BeiDou-3"
+   ],
    "outlet": "富途牛牛",
    "published_at": "2026-08-18T07:00:00Z",
    "source_id": "news.futunn.com",
@@ -8690,28 +8969,17 @@
    "fetched_at": "2026-10-19T22:39:43Z",
    "grade": "A",
    "grade_standing": "confirmed",
+   "impact": "background",
+   "impact_words": "",
+   "named": [
+    "Galileo"
+   ],
    "outlet": "European GNSS Service Centre: news",
    "published_at": "2026-08-17T09:03:44Z",
    "source_id": "gsc-europa.eu",
    "summary": "GNSS Disruption & Galileo Differentiators: Impact on Offshore Operations penacel 18 October 2026 Mon, 08/17/2026 - 09:03 Exploring Galileo services and their role in maritime applications The European GNSS Service Centre (GSC) will contribute to the hybrid seminar “GNSS Disruption & Galileo…",
    "title": "GNSS Disruption & Galileo Differentiators: Impact on Offshore Operations",
    "via": "https://www.gsc-europa.eu/rss.xml"
-  },
-  {
-   "address": "https://news.google.com/rss/articles/CBMiiwFBVV95cUxNVnFVUFlXa25adjV4Nm9nMF9RMkNyZE04MTk4YjRyS1o2YTRGT3g5d2xSVHNQZmUzdWhQczFCVHpDZi1pclY2WWZRTjZWTUxFaWF6X3NnckV5Vlo3T1FxRnNvcjVqaTVjZ1czNUoydFVLRkJsZjF0MjZaQ1N4cy1xS1ZxYjl2RkYzeTdr0gGQAUFVX3lxTE9nNFlTR212elFxbFJvT3g3a0R6YUUzUV9sQ2Q2WGpsb3NXY3pvRGU1Yi1kYm1CV0tXeDBEZndaM0FDSkhtZGlZV0FSLWJqOWNFeXRHZ0EweEdVcTdKQXliaG9WM2gxVHBDVXFnLVpMZEhlN205Mk9MLUs5Q3F6VUtUTUwyWHBZZVFCamFxU3pVNQ?oc=5",
-   "category": "other",
-   "constellations": [
-    "GPS"
-   ],
-   "fetched_at": "2026-10-19T22:39:58Z",
-   "grade": "D",
-   "grade_standing": "provisional",
-   "outlet": "The Week",
-   "published_at": "2026-08-17T07:00:00Z",
-   "source_id": "theweek.in",
-   "summary": "",
-   "title": "NVS-03: India’s own GPS prepares a strong comeback",
-   "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
    "address": "https://news.google.com/rss/articles/CBMitgFBVV95cUxPMW1HSzJSOGlKYkRMdDR2RlB5djRVSFRrSDhuTjhiZ21DQ0pZT2xDeWcwZjM0VW80S3JrUmtKOVdQOWRTdFR5Mk55dGZRR042TjVWTTdmSlBuYVlYc29yTW5FRnBnaXQ1Y2lrZFk2dFZZaTRSX0N1X281ZWNybi1xN3VubE8tUFdPSE5CeDBpa0RfdmdJVklvOW5sLTNkVTFhc0c1eG1MaE55d1QzRXlSVWZ4cThfUQ?oc=5",
@@ -8722,6 +8990,11 @@
    "fetched_at": "2026-10-19T22:40:08Z",
    "grade": "C",
    "grade_standing": "provisional",
+   "impact": "changes the constellation",
+   "impact_words": "Launch",
+   "named": [
+    "QZSS"
+   ],
    "outlet": "SatNews Publishers",
    "published_at": "2026-08-16T07:00:00Z",
    "source_id": "satnews.com",
@@ -8738,6 +9011,11 @@
    "fetched_at": "2026-11-22T12:04:46Z",
    "grade": "C",
    "grade_standing": "provisional",
+   "impact": "changes the constellation",
+   "impact_words": "complete QZSS hosted-payload launches",
+   "named": [
+    "QZSS"
+   ],
    "outlet": "Defence Industry Europe",
    "published_at": "2026-08-16T07:00:00Z",
    "source_id": "defence-industry.eu",
@@ -8754,6 +9032,11 @@
    "fetched_at": "2026-10-19T22:40:08Z",
    "grade": "",
    "grade_standing": "not graded",
+   "impact": "changes the constellation",
+   "impact_words": "successfully launches",
+   "named": [
+    "QZSS"
+   ],
    "outlet": "The Japan Times",
    "published_at": "2026-08-11T07:00:00Z",
    "source_id": "japantimes.co.jp",
@@ -8770,6 +9053,11 @@
    "fetched_at": "2026-10-19T22:40:08Z",
    "grade": "D",
    "grade_standing": "provisional",
+   "impact": "changes the constellation",
+   "impact_words": "Successfully Launches",
+   "named": [
+    "QZSS"
+   ],
    "outlet": "Mezha.net",
    "published_at": "2026-08-12T07:00:00Z",
    "source_id": "mezha.net",
@@ -8786,6 +9074,11 @@
    "fetched_at": "2026-12-12T22:46:56Z",
    "grade": "C",
    "grade_standing": "provisional",
+   "impact": "changes the constellation",
+   "impact_words": "completes launch",
+   "named": [
+    "QZSS"
+   ],
    "outlet": "Telecompaper",
    "published_at": "2026-08-11T07:42:40Z",
    "source_id": "telecompaper.com",
@@ -8802,6 +9095,11 @@
    "fetched_at": "2026-10-19T22:40:08Z",
    "grade": "",
    "grade_standing": "not graded",
+   "impact": "changes the constellation",
+   "impact_words": "successfully launches",
+   "named": [
+    "QZSS"
+   ],
    "outlet": "Qazinform",
    "published_at": "2026-08-11T07:00:00Z",
    "source_id": "qazinform.com",
@@ -8813,12 +9111,17 @@
    "address": "https://news.google.com/rss/articles/CBMiX0FVX3lxTE1uVnpfYUxHdTBldjJ5N2tUaVpiNXRYb2xmTFNGUUVpemRIWWVkNU81ZnN1UlIwUmhlNnhQMWZuM1R3eVE5WnRzTmlWU05KTFEtTFU4OW5uMHFZcHgzT0VF?oc=5",
    "category": "launch",
    "constellations": [
-    "GPS",
     "QZSS"
    ],
    "fetched_at": "2026-10-19T22:40:08Z",
    "grade": "",
    "grade_standing": "not graded",
+   "impact": "changes the constellation",
+   "impact_words": "launches",
+   "named": [
+    "GPS",
+    "QZSS"
+   ],
    "outlet": "Nation Thailand",
    "published_at": "2026-08-11T07:00:00Z",
    "source_id": "nationthailand.com",
@@ -8835,6 +9138,11 @@
    "fetched_at": "2026-10-19T22:40:08Z",
    "grade": "",
    "grade_standing": "not graded",
+   "impact": "changes the constellation",
+   "impact_words": "successfully launches",
+   "named": [
+    "QZSS"
+   ],
    "outlet": "The Peninsula Qatar",
    "published_at": "2026-08-11T07:00:00Z",
    "source_id": "thepeninsulaqatar.com",
@@ -8846,12 +9154,17 @@
    "address": "https://news.google.com/rss/articles/CBMiiAFBVV95cUxOS1VQU3hOTF9fRFVCN3ViV1lwNE9rYmNfZDdCeVpBcmJPZnBMZlVFZ2FDLUNpaEpiN2lnbXRwZUNKSE1sOGxMSTJWSkFXY04tTmJMblpxOE15aDBIWGlmdURwZ2tpOTBkMUxRNFIxcTdXQzVQaXhyODlPQjlYNmc2RXNDODQ0OGVK0gGcAUFVX3lxTE5pX1NCOUhZcXBFa1dMMmlTVEhlbDEteU4zMklWV0w3V0lJSGwtcElDNXVFU2RXSktrLWZsZmVfRkMwdUpxWUxwNlJYTkNBXzBvSFlrWmVnbXNVWFpVdjJ2Q3NsMi00OWZZVVZ6YXlTY2prbXAxWmdkU3NZa3E2aGJ1ZHRVblpEM3l1a3FPaHRCakhsbGxzOXRvazI4ZA?oc=5",
    "category": "launch",
    "constellations": [
-    "GPS",
     "QZSS"
    ],
    "fetched_at": "2026-10-19T22:40:08Z",
    "grade": "",
    "grade_standing": "not graded",
+   "impact": "changes the constellation",
+   "impact_words": "launches",
+   "named": [
+    "GPS",
+    "QZSS"
+   ],
    "outlet": "Chosunbiz",
    "published_at": "2026-08-11T07:00:00Z",
    "source_id": "biz.chosun.com",
@@ -8868,6 +9181,11 @@
    "fetched_at": "2026-10-21T17:42:06Z",
    "grade": "A",
    "grade_standing": "confirmed",
+   "impact": "changes the constellation",
+   "impact_words": "Launch result",
+   "named": [
+    "QZSS"
+   ],
    "outlet": "Japan Aerospace Exploration Agency",
    "published_at": "2026-08-11T07:00:00Z",
    "source_id": "global.jaxa.jp",
@@ -8879,12 +9197,17 @@
    "address": "https://news.google.com/rss/articles/CBMifEFVX3lxTFBraTJVR1pLM0d0VXVOaFZKTzl1dS1YV08yR3MyQWxpZkZ3bUFWWUU1blA3OC03ZUZJX19sOEFGMmVweF9ZeG5DSTExY1FYNU1aWmFDeU02R0xUMXZ5MU41RXhjM2R2eFIxY2dYeThhdTJlYk45aVItX08tWGc?oc=5",
    "category": "launch",
    "constellations": [
-    "GPS",
     "QZSS"
    ],
    "fetched_at": "2026-10-21T22:00:24Z",
    "grade": "",
    "grade_standing": "not graded",
+   "impact": "changes the constellation",
+   "impact_words": "put into orbit",
+   "named": [
+    "GPS",
+    "QZSS"
+   ],
    "outlet": "Myanmar International TV",
    "published_at": "2026-08-11T07:00:00Z",
    "source_id": "myanmaritv.com",
@@ -8896,11 +9219,16 @@
    "address": "https://news.google.com/rss/articles/CBMiVEFVX3lxTFBKNVlJTWJOU1NwaWpEekNVWGJDOE5UdnJXSktLMW5tc3RDbTQxNG9uVWlhNTF4aWhpa3FLakRhbkFNU3ZjYU5ZSHdZcFlCVW5tUDhkZQ?oc=5",
    "category": "launch",
    "constellations": [
-    "GPS"
+    "QZSS"
    ],
    "fetched_at": "2026-11-24T14:20:14Z",
    "grade": "D",
    "grade_standing": "provisional",
+   "impact": "changes the constellation",
+   "impact_words": "Successfully Launches",
+   "named": [
+    "GPS"
+   ],
    "outlet": "News On Japan",
    "published_at": "2026-08-11T07:00:00Z",
    "source_id": "newsonjapan.com",
@@ -8917,6 +9245,11 @@
    "fetched_at": "2026-12-26T03:52:15Z",
    "grade": "D",
    "grade_standing": "provisional",
+   "impact": "changes the constellation",
+   "impact_words": "Launches",
+   "named": [
+    "QZSS"
+   ],
    "outlet": "NDTV",
    "published_at": "2026-08-11T07:00:00Z",
    "source_id": "ndtv.com",
@@ -8933,6 +9266,11 @@
    "fetched_at": "2026-10-19T22:40:08Z",
    "grade": "",
    "grade_standing": "not graded",
+   "impact": "plans and policy",
+   "impact_words": "scheduled to launch",
+   "named": [
+    "QZSS"
+   ],
    "outlet": "UA.NEWS",
    "published_at": "2026-08-10T07:00:00Z",
    "source_id": "ua.news",
@@ -8944,34 +9282,23 @@
    "address": "https://news.google.com/rss/articles/CBMidkFVX3lxTE5FdWJ4aGZzNzM3Q2NGMTBCY3ZBUUd5N0pVNnIwc0o0d0dycUpjamFuOC1UU21kWG9SQ2VpcUN1RmxVMHVWcTFBREZKSDAxd1N6aE1EbHJLeUdhamZSVTNkejJZaDBuQlhyVlZZWkFMUWJJYW11a1E?oc=5",
    "category": "launch",
    "constellations": [
-    "GPS",
     "QZSS"
    ],
    "fetched_at": "2026-10-19T22:40:08Z",
    "grade": "",
    "grade_standing": "not graded",
+   "impact": "changes the constellation",
+   "impact_words": "Successfully Launches, Deploys",
+   "named": [
+    "GPS",
+    "QZSS"
+   ],
    "outlet": "finance.biggo.com",
    "published_at": "2026-08-10T07:00:00Z",
    "source_id": "finance.biggo.com",
    "summary": "",
    "title": "Japan's H3 Rocket No. 9 Successfully Launches, Deploys Michibiki No. 7 Satellite, Advancing Stable Positioning for Japan's GPS",
    "via": "https://news.google.com/rss/search?q=QZSS+OR+Michibiki+satellite&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
-   "address": "https://news.google.com/rss/articles/CBMirAFBVV95cUxPcGgybi1BZDMxUkdpUEFkUXIzdktSaWRHMzlKMVFicjRHUlR4OFlHamhTQUtwaExEdkdpbW0teUpUR3poYmFUbEpzVlNRaTc4R1dHRGlrb0tWWXUwaHhUU2pUX1dFNy1QRVo4dTBOZHZ3VEJOd2pBVThmTU5LMzh0R19UODdqYnZsdzhZQnN3SF9XcEdkcFNlUTZJYnpxa3U1bG9lbXRsSGVaa1VU?oc=5",
-   "category": "other",
-   "constellations": [
-    "GPS"
-   ],
-   "fetched_at": "2026-10-21T17:41:55Z",
-   "grade": "D",
-   "grade_standing": "provisional",
-   "outlet": "Indian Masterminds",
-   "published_at": "2026-08-07T07:16:27Z",
-   "source_id": "indianmasterminds.com",
-   "summary": "",
-   "title": "India's Own GPS Gets A Boost With 4 New Satellites to Strengthen Its Homegrown GPS Network",
-   "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
    "address": "https://news.google.com/rss/articles/CBMi1gFBVV95cUxOeGxseTQ1MGhVZFh1RDB2d2UwbFNxZGlxVTZ4cGdaTWJyX01wV202NGh6NmZ3WGduUndZWkZoZ3B0cmZodGZKSVg1ME92OGlKSUUtT1czdFp6cG9RNmgzX3U0UVdVRVFwR0V5d1o1RkRmLUZ6M244M2lWWjQxbENuWjVjV2tvd3A0MmktdTZNUzFUVXFnV1hpbHNaY0hObWpmQ3RwY1ZnZDgxVG5FWDd1UnBDS21JVjZwLWZUSmJNaE5udTYtTWNqZExSeWtFTjR3RzMtdEx30gHbAUFVX3lxTE5qTUdIbGwxZ2xhY0hNM1FXNE1JU3ZMQkpuNmdiNnFLU0pkTUhOQjFCeVdyQ1FuT3NKTU85Mzd0VHk3aVo3SW9PMGxCZkZvald3U2xLclBMVi0zb1h4bUVrclo0emE3Sm91R0xBNXdFbUVQSHhob1VHWDZXSmNva1BUV19GLWJSWUFRME5hd19zbWJSV1VCRlE4U3BPRmNhZ2hraFgxQlNSM2xudE80QXhmVHJQZm8tamFZeGYzSlRVZVlzUDFjMDF5Y3hJTnlGTkNZX3hhU3ZsTzhrTQ?oc=5",
@@ -8984,28 +9311,19 @@
    "fetched_at": "2026-10-19T22:40:50Z",
    "grade": "D",
    "grade_standing": "provisional",
+   "impact": "plans and policy",
+   "impact_words": "jamming",
+   "named": [
+    "GPS",
+    "GLONASS",
+    "Galileo"
+   ],
    "outlet": "Первый технический",
    "published_at": "2026-08-06T07:00:00Z",
    "source_id": "www1.ru",
    "summary": "",
    "title": "Belarus unveils new Tarpan electronic warfare system: GPS, GLONASS, and Galileo jamming up to 50 km",
    "via": "https://news.google.com/rss/search?q=GLONASS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
-   "address": "https://news.google.com/rss/articles/CBMitAFBVV95cUxQMEh2dXUwd25XalZ6WmpEVG96RVlSZUVXUTg0bDdvRHJqeEQ1aFIyN0xidXJBTjhCTjN4d3hHanhNdGl1eXJlOWs3eGVQVVZyaG1mS29XUzI4emlxbmZPSjFNRFB0REVyNWJjOGY1T3lpUFMyZzFZVHBNMllZal9Od1d2ZWx0Zl9tZGlBc25FbVlxTC1mSzJEekZJTjU5RnZZWDgtanlKLVEzNTdnV2pEZDRyT0HSAcQBQVVfeXFMTUEtdkhPSEYyRkp2ZFJkTVpfaHBkbERsLVVPRTlGY0s4LUU0WWZselFaU1UzTnMtR09NTzVrQ0FaMDZVeU1FVWUxSWFEMXJpRno2cXFFRDJqcGxNdzc4eXJoS095SWhPeHV3ZkM4MkxjR1p0LVU2aUVYSjlvakE5X2h6cjRsbXk1ZWVwSHg0TFhVYlVGcFdjT0toaXZBa0R1SzFLTXJrSVQzc2JueTU0b3BLSE01eUxEU0NWdEFJb3B4ZnEwbQ?oc=5",
-   "category": "launch",
-   "constellations": [
-    "GPS"
-   ],
-   "fetched_at": "2026-10-19T22:39:58Z",
-   "grade": "D",
-   "grade_standing": "provisional",
-   "outlet": "Swarajya",
-   "published_at": "2026-08-05T07:00:00Z",
-   "source_id": "swarajyamag.com",
-   "summary": "",
-   "title": "India's Indigenous GPS Gets Revival Push With 4 Planned NaVIC Satellite Launches",
-   "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
    "address": "https://news.google.com/rss/articles/CBMivgFBVV95cUxOakVwUGp3Z2xXQW01UFU2T29oSkpnSnZMOVM0dFlQQmFVdDh2X2dwV1ZJU2pWRkZveDktYXp4LUdNQTM3NmkxYXRfTmotdTk2N2p0WUhkdFM2Q2RkWW1JU1RWME1kSnBhaUsyQmVra3NCVDlCV2dwbGJVX3ZyN1pJX0FOMUp6cWFRWXpwalpzdHphYXdQOXZHeUM5ZE5Odk1DQl8zV24zbkljbmhTcEtMNmRqY0ZKUU9yeXBBRUx3?oc=5",
@@ -9016,6 +9334,11 @@
    "fetched_at": "2026-12-06T00:37:58Z",
    "grade": "",
    "grade_standing": "not graded",
+   "impact": "background",
+   "impact_words": "",
+   "named": [
+    "GLONASS"
+   ],
    "outlet": "Мілітарний",
    "published_at": "2026-08-05T07:00:00Z",
    "source_id": "militarnyi.com",
@@ -9032,6 +9355,11 @@
    "fetched_at": "2026-10-19T22:40:40Z",
    "grade": "C",
    "grade_standing": "confirmed",
+   "impact": "background",
+   "impact_words": "",
+   "named": [
+    "Galileo"
+   ],
    "outlet": "Inside GNSS",
    "published_at": "2026-08-04T07:00:00Z",
    "source_id": "insidegnss.com",
@@ -9048,6 +9376,11 @@
    "fetched_at": "2026-10-19T22:40:40Z",
    "grade": "C",
    "grade_standing": "provisional",
+   "impact": "background",
+   "impact_words": "",
+   "named": [
+    "GPS"
+   ],
    "outlet": "AeroMorning.com",
    "published_at": "2026-08-04T07:00:00Z",
    "source_id": "aeromorning.com",
@@ -9064,6 +9397,11 @@
    "fetched_at": "2026-10-20T12:16:53Z",
    "grade": "C",
    "grade_standing": "provisional",
+   "impact": "background",
+   "impact_words": "",
+   "named": [
+    "BeiDou-3"
+   ],
    "outlet": "Defense Express",
    "published_at": "2026-08-04T07:00:00Z",
    "source_id": "en.defence-ua.com",
@@ -9080,6 +9418,11 @@
    "fetched_at": "2026-10-26T13:37:20Z",
    "grade": "A",
    "grade_standing": "confirmed",
+   "impact": "plans and policy",
+   "impact_words": "Launch Postponement",
+   "named": [
+    "QZSS"
+   ],
    "outlet": "Japan Aerospace Exploration Agency",
    "published_at": "2026-08-03T07:00:00Z",
    "source_id": "global.jaxa.jp",
@@ -9096,6 +9439,11 @@
    "fetched_at": "2026-10-19T22:40:19Z",
    "grade": "",
    "grade_standing": "not graded",
+   "impact": "affects service now",
+   "impact_words": "upgrades",
+   "named": [
+    "BeiDou-3"
+   ],
    "outlet": "Qazinform",
    "published_at": "2026-08-02T07:00:00Z",
    "source_id": "qazinform.com",
@@ -9112,6 +9460,11 @@
    "fetched_at": "2026-10-19T22:40:19Z",
    "grade": "D",
    "grade_standing": "provisional",
+   "impact": "affects service now",
+   "impact_words": "Software Upgrade Delivers",
+   "named": [
+    "BeiDou-3"
+   ],
    "outlet": "Tech Times",
    "published_at": "2026-08-01T07:00:00Z",
    "source_id": "techtimes.com",
@@ -12143,6 +12496,10 @@
  ],
  "left_out": [
   [
+   "https://www.esa.int/Applications/Satellite_navigation/Galileo/ESA_and_the_EU_partner_with_Museo_Galileo_on_new_exhibition",
+   "62110a71b5aa3baa7cddac65fbd16709f10db1b48ba99e677172483cf8f32f68"
+  ],
+  [
    "https://www.gsc-europa.eu/node/7857",
    "ec2638d6bf743ed1b52139d0093c0874e28359e443ca9c2fcdad125ea557194e"
   ],
@@ -13051,15 +13408,6 @@
    "name": "European Space Agency: navigation",
    "note": "",
    "reason": "Intergovernmental; designs and procures Galileo for the EU but does not run the service"
-  },
-  "etvbharat.com": {
-   "grade": "D",
-   "grade_standing": "provisional",
-   "graded_by": "",
-   "kind": "outlet found through a discovery feed",
-   "name": "ETV Bharat",
-   "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
-   "reason": "General news outlet"
   },
   "eu-space.europa.eu": {
    "grade": "B",
@@ -14338,15 +14686,6 @@
    "name": "RussianSpaceWeb (Anatoly Zak): GLONASS",
    "note": "Page, no feed tried; a second-hand route for Russian sources (guess)",
    "reason": "A specialist journalist on the Russian programme, GLONASS included"
-  },
-  "sanskritiias.com": {
-   "grade": "E",
-   "grade_standing": "provisional",
-   "graded_by": "",
-   "kind": "outlet found through a discovery feed",
-   "name": "Sanskriti IAS",
-   "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
-   "reason": "An exam-coaching site: rewrites the news for students, no reporting of its own"
   },
   "sarkaritel.com": {
    "grade": "D",
