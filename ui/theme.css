@@ -6,6 +6,11 @@
 
 /* ---- page ---- */
 html, body, .stApp, [data-testid="stApp"] { background: var(--platform); color: var(--ink); }
+/* A block's parts are as wide as the block, and what our rules place inside it is measured from it. Streamlit packs the
+   parts at the start, each as wide as its words. */
+[data-testid="stVerticalBlock"] { position: relative; align-items: normal; justify-content: normal; }
+[data-testid="stElementContainer"]:not(:has(> :is([data-testid="stButton"], [data-testid="stDownloadButton"]))) { width: auto; }
+[data-testid="stHtml"] :is(ul, ol, dl) { padding-left: 0; }   /* Streamlit indents every list by 2rem; ours say where they are indented */
 /* the theme's crossfade (ui/theme.py FADE_JS): its frame takes no room; the fade itself is the browser's own */
 .st-key-theme_fade { display: none; }
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .45s; }
@@ -72,6 +77,7 @@ button:focus-visible, [role="tab"]:focus-visible, summary:focus-visible, .tt-tri
   color: var(--accent-ink); background: var(--well); box-shadow: var(--pressed); border-color: var(--edge);
 }
 [data-testid="stButtonGroup"] button p { color: inherit; }
+[data-testid="stButtonGroup"] button :is(div, span) { gap: 0; }
 
 /* ---- tabs ---- */
 [data-testid="stTabs"] [role="tablist"] { gap: 10px; border-bottom: 0; padding: 6px 4px 12px; }
@@ -133,7 +139,9 @@ button:focus-visible, [role="tab"]:focus-visible, summary:focus-visible, .tt-tri
 /* ---- charts sit in a raised panel like everything else ---- */
 /* Streamlit draws a chart as wide as this box's outside, so no side padding or border here: they cut its right edge off.
    The edge is drawn as an inset ring instead; the figures' own margins keep the plot clear of it. */
-[data-testid="stPlotlyChart"] { background: var(--surface); border: 0; border-radius: var(--r); box-shadow: var(--raised), inset 0 0 0 1px var(--edge); padding: 8px 0; overflow: hidden; }
+/* a chart's card: the box around it, which Streamlit makes as tall as the figure. The padding is outside that height: the
+   chart is drawn as tall as its own element, so padding on the chart itself would cut its foot off. */
+[data-testid="stElementContainer"]:has(> [data-testid="stFullScreenFrame"] > [data-testid="stPlotlyChart"]) { box-sizing: content-box; background: var(--surface); border: 0; border-radius: var(--r); box-shadow: var(--raised), inset 0 0 0 1px var(--edge); padding: 8px 0; overflow: hidden; }
 
 /* ---- tables ---- */
 [data-testid="stDataFrame"] { border: 1px solid var(--edge); border-radius: var(--r); box-shadow: var(--pressed); overflow: hidden; }
@@ -151,9 +159,13 @@ button:focus-visible, [role="tab"]:focus-visible, summary:focus-visible, .tt-tri
 .st-key-page_foot > :has(.footer) { flex: 1 1 200px; order: 1; }
 .st-key-page_foot > .st-key-contact_open { flex: 0 0 auto; order: 2; }   /* the button is its own container: right of the credits */
 .st-key-page_foot > :has(iframe) { position: absolute; width: 0 !important; height: 0; overflow: hidden; }   /* the close guard: no room */
+/* Streamlit gives a frame's first height to the box around it; once the frame has fitted itself to its content (fitFrame
+   says so with data-fitted), and in a closed section, the box follows the frame. A frame of fixed height keeps the gap under a line. */
+[data-testid="stElementContainer"]:has(> iframe[data-fitted]), [class*="st-key-rv_"] > [data-testid="stElementContainer"]:has(> iframe) { flex: none; height: auto; }
+[data-testid="stElementContainer"]:not([height="0px"], .st-key-clock *):has(> iframe[data-testid="stIFrame"]:not([data-fitted])) { margin-bottom: 7px; }
 /* a script-only frame (components.html(..., height=0)) takes no room: its 24 px line box and the gaps either side left a
    blank band under the page tabs (NavIC Overview, 18 Dec) */
-[data-testid="stElementContainer"]:has(> iframe[data-testid="stIFrame"][height="0"]) { position: absolute; width: 0 !important; height: 0; overflow: hidden; }
+[data-testid="stElementContainer"][height="0px"]:has(> iframe[data-testid="stIFrame"]) { position: absolute; width: 0 !important; height: 0; overflow: hidden; }
 /* Contact us: a raised pill in the accent colour, its mail mark from the button's icon */
 .st-key-contact_open button { min-height: 0; padding: 10px 22px; border-radius: 999px; border: 0; background: var(--surface);
   box-shadow: var(--raised-sm); color: var(--accent-ink); font-weight: 600; transition: box-shadow 160ms ease, background 160ms ease; }
@@ -295,7 +307,7 @@ button:focus-visible, [role="tab"]:focus-visible, summary:focus-visible, .tt-tri
 
 /* ---- the dashboard frame: no side panel, one top bar ---- */
 /* only where the top bar is drawn, so app.py keeps its side panel */
-.stApp:has(.st-key-topbar) :is([data-testid="stSidebar"], [data-testid="stSidebarCollapsedControl"], [data-testid="collapsedControl"], [data-testid="stHeader"]) { display: none; }
+.stApp:has(.st-key-topbar) :is([data-testid="stSidebar"], [data-testid="stHeader"]) { display: none; }
 .stApp:has(.st-key-topbar) [data-testid="stMainBlockContainer"] { padding-top: 22px; }
 .st-key-topbar { background: var(--surface); border: 1px solid var(--edge); border-radius: var(--r); box-shadow: var(--raised); padding: 10px 16px; margin-bottom: 22px; }
 /* The bar (ui/shell.py top_bar): one row on a grid, so nothing moves when a piece arrives late or its words change
@@ -322,14 +334,14 @@ button:focus-visible, [role="tab"]:focus-visible, summary:focus-visible, .tt-tri
   .st-key-bar_clock .st-key-clock, .st-key-bar_clock .st-key-clock [data-testid="stHtml"] { align-items: flex-start; text-align: left; }
 }
 @media (max-width: 639.98px) {
-  .st-key-range button span:has(> [data-testid="stIconMaterial"]) { display: none; }   /* room for the menu, Compare and the range in one row */
+  .st-key-range button span:not(:last-child):has(> [data-testid="stIconMaterial"]) { display: none; }   /* room for the menu, Compare and the range in one row */
 }
 /* The OpenGNSS mark and the name: one button (ui/shell.py top_bar) that opens Home from any page. The mark is the
    button's ::before, so the mark, the gap and the name are one box that takes the click, with a little padding round it;
    nothing in it is selectable text. The name's typeface is set in ui/theme.py font_rules. */
 .st-key-brand { width: max-content !important; }
 .st-key-brand [data-testid="stButton"] button { display: inline-flex; align-items: center; gap: 12px; padding: 6px 10px;
-  margin: -6px -10px; min-height: 0; background: transparent; border: 0; border-radius: var(--r-in); box-shadow: none;
+  width: calc(100% + 20px); margin: -6px -10px; min-height: 0; background: transparent; border: 0; border-radius: var(--r-in); box-shadow: none;
   color: var(--fc-section); cursor: pointer; user-select: none; -webkit-user-select: none; transform: none; }
 .st-key-brand [data-testid="stButton"] button * { cursor: inherit; user-select: none; -webkit-user-select: none; }
 .st-key-brand [data-testid="stButton"] button::before { content: ""; width: 40px; height: 40px; flex: none;
@@ -348,11 +360,13 @@ button:focus-visible, [role="tab"]:focus-visible, summary:focus-visible, .tt-tri
 .right { display: flex; justify-content: flex-end; }
 
 /* segmented controls: a pressed track, the chosen item raised in the accent colour */
-[data-testid="stButtonGroup"] [data-baseweb="button-group"] { display: inline-flex; flex-wrap: nowrap; gap: 4px; padding: 4px; border-radius: 999px; background: var(--well); box-shadow: var(--pressed); }
+[data-testid="stButtonGroup"] [data-baseweb="button-group"] { display: inline-flex; flex-wrap: nowrap; gap: 4px; padding: 4px 3px 4px 4px; border-radius: 999px; background: var(--well); box-shadow: var(--pressed); }
 [data-testid="stButtonGroup"] button[data-testid^="stBaseButton-segmented"] {
   background: transparent; color: var(--muted); border: 1px solid transparent; border-radius: 999px; box-shadow: none; padding: 4px 13px; min-height: 0; font-size: var(--fs-small); white-space: nowrap;
 }
 [data-testid="stButtonGroup"] button[data-testid^="stBaseButton-segmented"]:hover { color: var(--accent-ink); border-color: transparent; }
+[data-testid="stButtonGroup"] button[data-testid^="stBaseButton-segmented"] { flex: 1 0 fit-content; }   /* a full row fills its tray, and the last one ends where its items do */
+[data-testid="stButtonGroup"] [data-baseweb="button-group"]::after { content: ""; flex: 10000 1 0%; }
 [data-testid="stButtonGroup"] button[data-testid^="stBaseButton-segmented"] :is([data-testid="stMarkdownContainer"], p) { color: inherit; }
 [data-testid="stButtonGroup"] button[data-testid="stBaseButton-segmented_controlActive"] { background: var(--surface); color: var(--accent-ink); border-color: var(--edge); box-shadow: var(--raised-sm); }
 
@@ -361,21 +375,23 @@ button:focus-visible, [role="tab"]:focus-visible, summary:focus-visible, .tt-tri
   min-height: 0; padding: 5px 12px 5px 16px; gap: 6px; border-radius: 999px; background: var(--surface); color: var(--muted);
   border: 1px solid var(--edge); box-shadow: var(--raised-sm); font-size: var(--fs-small); font-weight: 600; white-space: nowrap;
 }
+[data-testid="stPopover"] button > div { gap: 8px; }   /* the words, then the arrow */
 [data-testid="stPopover"] button:hover { color: var(--accent-ink); border-color: var(--accent); }
 [data-testid="stPopover"] button[aria-expanded="true"] { box-shadow: var(--pressed); background: var(--well); color: var(--accent-ink); }
 [data-testid="stPopover"] button :is(svg, span, p, [data-testid="stMarkdownContainer"]) { color: inherit; }
 .st-key-bar_buttons [data-testid="stPopover"] button { width: 36px; height: 36px; padding: 0; border-radius: 50%; }
-.st-key-bar_buttons [data-testid="stPopover"] button > :not(:first-child):not([data-testid="stMarkdownContainer"]) { display: none; }   /* only the icon: no arrow (its margins pushed the gear sideways) */
+.st-key-bar_buttons [data-testid="stPopover"] button > div { margin: 0; }
+.st-key-bar_buttons [data-testid="stPopover"] button > div > :last-child { display: none; }   /* only the icon: no arrow (its margins pushed the gear sideways) */
 /* its words ("Settings", "Your Space-Track login") stay for screen readers, out of sight */
-.st-key-bar_buttons [data-testid="stPopover"] button > [data-testid="stMarkdownContainer"] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.st-key-bar_buttons [data-testid="stPopover"] button [data-testid="stMarkdownContainer"] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 [data-testid="stPopoverBody"] { background: var(--surface); border: 1px solid var(--edge); border-radius: var(--r); box-shadow: var(--raised); color: var(--ink); }
 [data-testid="stPopoverBody"] > div { color: var(--ink); }   /* its wrapper takes Streamlit's own (dark) text colour */
 [data-testid="stNumberInputContainer"] { border-color: var(--well); }   /* Streamlit draws it in its own (dark) colour */
 [data-testid="stNumberInput"] [data-baseweb="input"] { background: var(--well); border: 1px solid var(--edge); border-radius: var(--r-in); box-shadow: var(--pressed); }
 [data-testid="stNumberInput"] [data-baseweb="base-input"] { background: transparent; border: 0; box-shadow: none; }
 [data-testid="stNumberInput"] input { color: var(--ink); background: transparent; }
-[data-testid="stNumberInput"] button { background: transparent; color: var(--muted); border: 0; box-shadow: none; }
-[data-testid="stNumberInput"] button:hover { color: var(--accent-ink); }
+[data-testid="stNumberInputContainer"] button { background: transparent; color: var(--muted); border: 0; box-shadow: none; }
+[data-testid="stNumberInputContainer"] button:hover { color: var(--accent-ink); }
 [data-testid="stNumberInput"] [data-baseweb="input"]:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* multi-select: a pressed field, raised tags, a raised list */
@@ -495,7 +511,7 @@ button:focus-visible, [role="tab"]:focus-visible, summary:focus-visible, .tt-tri
 .calm-dot.ok { color: var(--ok); } .calm-dot.warn { color: var(--warn); } .calm-dot.bad { color: var(--bad); }
 .calm-dot.idle { color: var(--idle); } .calm-dot.accent { color: var(--accent); }
 .risk-card { background: var(--surface); border-radius: var(--r); border: 1px solid var(--edge); box-shadow: var(--raised-sm); padding: 16px; min-width: 0; position: relative; display: grid; gap: 10px; margin: 0 0 18px; }   /* a calm card's look; not a calm-card itself, or :focus-within would open every row's detail at once */
-.risk-why { margin: 0; padding-left: 1.4em; } .risk-why li + li { margin-top: 6px; }
+ul.risk-why { margin: 0; padding-left: 1.4em; } .risk-why li + li { margin-top: 6px; }
 .risk-card .calm-card.risk-plane-row { box-shadow: none; border: 0; border-radius: 0; border-top: 1px solid var(--edge); padding: 12px 0 0; margin: 0; }
 .risk-card .calm-card.risk-plane-row:first-of-type { border-top: 0; padding-top: 0; }
 .risk-head { font-size: var(--fs-small); color: var(--muted); }
@@ -718,7 +734,7 @@ a.notice-src { color: inherit; text-decoration: underline dotted; text-decoratio
 .how > .dt-row { grid-column: 1 / -1; margin: 0 0 16px; }   /* in the page's help: across its card, over the rule */
 /* the burn timeline in one raised card with its heading, how to read it and its key (the chart itself is Plotly's) */
 .st-key-sk_timeline { gap: 6px; padding: 18px 20px 10px; background: var(--surface); border: 1px solid var(--edge); border-radius: var(--r); box-shadow: var(--raised); }
-.st-key-sk_timeline [data-testid="stPlotlyChart"] { background: none; box-shadow: none; padding: 0; border-radius: 0; }
+.st-key-sk_timeline [data-testid="stElementContainer"]:has(> [data-testid="stFullScreenFrame"] > [data-testid="stPlotlyChart"]) { background: none; box-shadow: none; padding: 0; border-radius: 0; }
 /* its key: a group per kind of sign, each mark drawn as the chart draws it (ui/burn_groups.py GROUP_SYMBOL) */
 .tk { display: flex; flex-wrap: wrap; gap: 8px 28px; margin-top: 12px; font-size: var(--fs-small); color: var(--muted); }
 .tk-g { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; }
@@ -854,7 +870,7 @@ table.grid .nt { margin-top: 2px; color: var(--idle-ink); font-size: var(--fs-sm
 .tiles.meo { grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 12px; margin: 12px 0 22px; }
 .tiles.meo .tile .s { font-size: var(--fs-section); }   /* narrower tiles: the number a step down */
 .raised > .facts { margin: 12px 0 0; }   /* a plane card's figures, under its strip */
-.meanings { margin: 0 0 10px; padding-left: 18px; }
+ul.meanings { margin: 0 0 10px; padding-left: 18px; }
 .sb-wrap { overflow-x: auto; }
 .sb { border-collapse: collapse; width: 100%; font-size: var(--fs-small); font-variant-numeric: tabular-nums; }
 .sb th, .sb td { padding: 6px 10px; text-align: left; white-space: nowrap; border-bottom: 1px solid var(--edge); }
@@ -873,6 +889,7 @@ table.grid .nt { margin-top: 2px; color: var(--idle-ink); font-size: var(--fs-sm
   .stApp:has(.st-key-topbar) [data-testid="stMainBlockContainer"] { padding-top: 16px; }
   .st-key-topbar { padding: 10px 12px; margin-bottom: 16px; }
   [data-testid="stMain"] iframe[data-testid="stIFrame"] { max-height: 72vh; }
+  [data-testid="stMain"] [data-testid="stElementContainer"]:has(> iframe[data-testid="stIFrame"]:not([data-fitted])) { max-height: 72vh; }
   /* a frame in a section takes its content's height and never scrolls inside, so it cannot trap a finger */
   [data-testid="stMain"] [class*="st-key-rv_"] iframe[data-testid="stIFrame"] { max-height: none; }
   [data-testid="stButtonGroup"] button, [data-testid="stButtonGroup"] button[data-testid^="stBaseButton-segmented"],
@@ -881,7 +898,7 @@ table.grid .nt { margin-top: 2px; color: var(--idle-ink); font-size: var(--fs-sm
   [data-testid="stPopover"] button { min-height: 40px; }
   .st-key-bar_buttons [data-testid="stPopover"] button, .st-key-refresh_button button { width: 40px; height: 40px; }
   [data-testid="stNumberInput"] [data-baseweb="input"] { min-height: 40px; }
-  [data-testid="stNumberInput"] button { min-width: 40px; min-height: 40px; }
+  [data-testid="stNumberInputContainer"] button { min-width: 40px; min-height: 40px; }
   .tt-trigger.pill { padding-block: 10px; }
   [data-testid="stExpander"] summary { min-height: 44px; }
 }
@@ -892,7 +909,7 @@ table.grid .nt { margin-top: 2px; color: var(--idle-ink); font-size: var(--fs-sm
   .st-key-compare_toggle button, [data-testid="stPopover"] button { min-height: 40px; }
   .st-key-bar_buttons [data-testid="stPopover"] button, .st-key-refresh_button button { width: 40px; height: 40px; }
   [data-testid="stNumberInput"] [data-baseweb="input"] { min-height: 40px; }
-  [data-testid="stNumberInput"] button { min-width: 40px; min-height: 40px; }
+  [data-testid="stNumberInputContainer"] button { min-width: 40px; min-height: 40px; }
   .th-more summary { min-height: 40px; }
 }
 
@@ -931,14 +948,15 @@ table.grid .nt { margin-top: 2px; color: var(--idle-ink); font-size: var(--fs-sm
   grid-template-rows: 1fr; visibility: visible; transition: grid-template-rows 200ms ease, visibility 0s;
 }
 [class*="st-key-rv_"] > [data-testid="stElementContainer"]:has(.rv-body, iframe, [data-testid="stPlotlyChart"]) > * { min-height: 0; overflow: hidden; }
-/* a component frame sets its own height, which a 0fr row cannot shrink: closed, it takes none */
+/* a chart's box and a component frame have a height of their own, which a 0fr row cannot shrink: closed, they take none */
+[class*="st-key-rv_"]:not(:has([class*="st-key-rvx_"] input:checked)) > [data-testid="stElementContainer"]:has(> [data-testid="stFullScreenFrame"] > [data-testid="stPlotlyChart"]) { height: 0; padding: 0; }
 [class*="st-key-rv_"]:not(:has([class*="st-key-rvx_"] input:checked)) > [data-testid="stElementContainer"] > iframe { height: 0 !important; }
 .rv-body { padding: 8px 20px 16px; }
 .rv-body ul:not([class]) { padding-left: 1.2em; }   /* a plain list's dots stay inside the panel */
 /* Loading: a blank outline of what is coming (a heading line, the picture's block, lines of words), a sheen passing
    over it from left to right; still for a reader who asks for less motion. ui/surfaces.py skeleton draws it in place
    of a section's body until the body is ready. */
-.stMainBlockContainer:has(.st-key-page_body :is(.stHtml > :not(style), .stMarkdown, .stPlotlyChart, .stButton, [data-testid="stButtonGroup"], iframe:not([height="0"]))) .st-key-page_outline { display: none; }
+.stMainBlockContainer:has(.st-key-page_body :is(.stHtml > :not(style), .stMarkdown, .stPlotlyChart, .stButton, [data-testid="stButtonGroup"], [data-testid="stElementContainer"]:not([height="0px"]) > iframe)) .st-key-page_outline { display: none; }
 .skel { display: grid; gap: 12px; padding-top: 4px; }
 .skel i { display: block; border-radius: var(--r-mark);
   background: linear-gradient(100deg, var(--well) 30%, color-mix(in srgb, var(--ink) 12%, var(--well)) 50%, var(--well) 70%) 100% 0 / 300% 100%;
@@ -1005,14 +1023,15 @@ table.grid .nt { margin-top: 2px; color: var(--idle-ink); font-size: var(--fs-sm
    filters strip and its line run the bar's full width. --bell: the bell's size; 48px (42px on phones): from the top of
    the bell's strip to the middle of the bar's button row, measured against the gear (17 Nov 2026). */
 :root { --bell: 36px; }   /* the size of the bar's other round controls (40px on phones, below) */
-[data-testid="stMainBlockContainer"] > div > [data-testid="stVerticalBlock"] > :has(.st-key-notices) {
+[data-testid="stMainBlockContainer"] > [data-testid="stVerticalBlock"] > :has(.st-key-notices) {
   order: -1; position: relative; z-index: 100; height: 0; margin-bottom: -16px; }
 .st-key-notices { position: absolute; top: calc(48px - var(--bell) / 2); right: 17px; width: auto !important; gap: 0; }
 .st-key-notices > div { width: auto !important; }
 /* a rounded square, not a circle: the same size as refresh, the gear and the key, but an inbox, not an action */
 .st-key-notices [data-testid="stPopover"] button { position: relative; width: var(--bell); height: var(--bell); padding: 0; border-radius: 30%; justify-content: center; }
-.st-key-notices [data-testid="stPopover"] button > :not(:first-child) { display: none; }   /* no arrow */
+.st-key-notices [data-testid="stPopover"] button > div > :last-child { display: none; }   /* no arrow */
 .st-key-notices [data-testid="stPopover"] button :is([data-testid="stMarkdownContainer"], p),
+[class*="st-key-ntread_"] button > div,
 [class*="st-key-ntread_"] button :is([data-testid="stMarkdownContainer"], p),
 .nt-sr {   /* the words stay for screen readers only */
   position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;

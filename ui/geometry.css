@@ -75,8 +75,8 @@
   [class*="st-key-geo_card_"] { padding: 12px 8px 4px; }
 }
 /* the city map is as wide as its card and half as tall, the shape its degrees are drawn in (MAP_ASPECT), so land fills it */
-[class*="st-key-geo_qmap_"] [data-testid="stPlotlyChart"], [class*="st-key-geo_qmap_"] .js-plotly-plot, [class*="st-key-geo_qmap_"] .plot-container { aspect-ratio: 2 / 1; height: auto !important; width: 100%; }
-[class*="st-key-geo_qmap_"] [data-testid="stPlotlyChart"] { box-sizing: content-box; }   /* the shape is the map's; the card's padding is outside it, or it cuts the longitudes */
+[class*="st-key-geo_qmap_"] :is([data-testid="stPlotlyChart"], .js-plotly-plot, .plot-container) { aspect-ratio: 2 / 1; height: auto !important; width: 100%; }
+[class*="st-key-geo_qmap_"] :is([data-testid="stElementContainer"], [data-testid="stFullScreenFrame"]) { flex: none; height: auto !important; }   /* the boxes around it follow */
 .geo-legend { list-style: none; margin: 4px 0 6px; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: var(--fs-small); color: var(--fc-small); }
 .geo-legend li { display: inline-flex; align-items: center; gap: 7px; }
 .geo-legend li.lead { color: var(--ink); font-weight: 600; }
@@ -84,10 +84,11 @@
 /* the ground map takes the shape of the degrees it draws (ui/figures/geometry.py map_shape_style sets the three numbers
    on its card): as tall as its width, less the side margins, over the map's width-to-height, plus the end margins */
 [class*="st-key-geo_gmap_"] { container-type: inline-size; }
-[class*="st-key-geo_gmap_"] :is([data-testid="stPlotlyChart"], .js-plotly-plot, .plot-container) {
+[class*="st-key-geo_gmap_"] [data-testid="stElementContainer"]:has([data-testid="stPlotlyChart"]) { flex: none; box-sizing: border-box; }
+[class*="st-key-geo_gmap_"] :is([data-testid="stElementContainer"]:has([data-testid="stPlotlyChart"]), [data-testid="stPlotlyChart"], .js-plotly-plot, .plot-container) {
   height: calc((100cqw - var(--map-sides, 48px)) / var(--map-wide, 2) + var(--map-ends, 32px)) !important; width: 100%; }
 /* in view by plane: the pictures sit inside the section's card, with its side padding */
-[class*="st-key-rv_geo_view_"] > [data-testid="stElementContainer"]:has([data-testid="stPlotlyChart"]) { padding: 0 12px; }
+[class*="st-key-rv_geo_view_"] > [data-testid="stElementContainer"]:has([data-testid="stPlotlyChart"]) { margin: 0 12px; }
 /* the help's two sketches, spread and bunched, side by side; one under the other on a narrow phone */
 .geo-sketches { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 8px 20px; margin-top: 8px; }
 .geo-sketch { margin: 0; display: grid; gap: 4px; }

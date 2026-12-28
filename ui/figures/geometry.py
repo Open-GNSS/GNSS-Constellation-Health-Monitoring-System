@@ -507,7 +507,7 @@ def quality_map(rows, you, other, ranges):
                            xanchor="right" if left else "left", yanchor="bottom" if up else "top",
                            xshift=-16 if left else 16, yshift=10 if up else -10,
                            font={"color": line, "size": type_scale.LEVELS["small"][1]}, **plotly_label_backing())
-    fig.update_xaxes(range=ranges[0], ticksuffix="°", showgrid=True, **AXIS)
+    fig.update_xaxes(range=ranges[0], ticksuffix="°", showgrid=True, constrain="domain", **AXIS)
     fig.update_yaxes(range=ranges[1], ticksuffix="°", showgrid=True, scaleanchor="x", constrain="domain", **AXIS)
     return _layout(fig, None, margin={"l": 40, "r": 4, "t": 4, "b": 24}, hovermode="closest", dragmode=False, showlegend=False)
 

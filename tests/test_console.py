@@ -13,7 +13,7 @@ from streamlit.testing.v1 import AppTest
 from console import common, pages
 from evidence import alerts, contact, decisions, github_api, jobs, pipeline as live_pipeline
 from evidence.decision_settings import AFTER_CHANGES, APPROVE, KINDS, LABEL_PREFIX, REJECT, REPOSITORY, REQUIRED_CHECKS
-from test_dashboard_shell import segmented_controls_rerun  # noqa: F401  (AppTest 1.45's segmented controls)
+from test_dashboard_shell import segmented_controls_rerun  # noqa: F401  (AppTest's segmented controls)
 from test_decisions import FINDINGS_STAND_IN, NOW, finding_comment, findings_body, pr
 from test_jobs import LOG, RUNS, WORKFLOWS, run as workflow_run
 from ui import admin, console as console_ui

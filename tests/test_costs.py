@@ -5,7 +5,7 @@ from pathlib import Path
 from console import common
 from evidence import costs
 from test_console import GitHub, fresh_reading, run, signed_in, text  # noqa: F401  (the console's stand-ins; fresh_reading is autouse)
-from test_dashboard_shell import segmented_controls_rerun  # noqa: F401  (AppTest 1.45's segmented controls)
+from test_dashboard_shell import segmented_controls_rerun  # noqa: F401  (AppTest's segmented controls)
 
 ROOT = Path(__file__).resolve().parent.parent
 FIXED_NOW = datetime(2026, 12, 17, 6, 0, tzinfo=timezone.utc)
