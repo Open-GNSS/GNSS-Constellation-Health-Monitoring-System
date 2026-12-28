@@ -10,7 +10,7 @@ from evidence import news_reader
 from evidence import news_reader_settings as rs
 from evidence.news_settings import IMPACT_LABELS
 
-FIELDS = ("constellation", "kind", "news_group")   # what a person can correct
+FIELDS = ("constellation", "kind", "news_group")   # what a person can correct, with the constellations it is listed under
 SECRETS_SECTION, SECRET = "almanac", "news_token"   # in the console's secrets file
 READ_EVERY_SECONDS = 600
 
@@ -26,6 +26,10 @@ def _at(row):
 def _corrections(rows):
     """{an item and its text: a person's newest reading of it}."""
     return {_at(row): row for row in sorted(filter(by_person, rows), key=lambda row: row["id"])}
+
+
+def _said(row):
+    return [row[field] for field in FIELDS] + [set(news_reader.listed_under(row))]
 
 
 def since(rows, days, now):
@@ -50,7 +54,7 @@ def performance(rows, every):
         found.append({"model": model, "version": version, "asked": len(own), "answered": len(answered), "passed": len(passed),
                       "turned down": sum(row["outcome"] == "turned down" for row in answered), "held": sum(row["outcome"] == "held" for row in answered),
                       "failed": len(own) - len(answered), "checked": len(checked),
-                      "wrong": sum(any(row[field] != people[_at(row)][field] for field in FIELDS) for row in checked),
+                      "wrong": sum(_said(row) != _said(people[_at(row)]) for row in checked),
                       "usual_ms": median(row["duration_ms"] for row in own), "slowest_ms": max(row["duration_ms"] for row in own),
                       "cost": spent, "per_100": 100 * spent / len(answered) if answered else None, "last": datetime.fromisoformat(max(row["read_at"] for row in own).replace("Z", "+00:00"))})
     return sorted(found, key=lambda one: one["last"], reverse=True)
@@ -75,9 +79,8 @@ def differs(row):
     rules = json.loads(row["rules_answer"] or "{}")
     if not rules:
         return ""
-    listed = [name.partition("-")[0] for name in rules["constellations"]]
     parts = []
-    if [row["constellation"].partition("-")[0]] != listed:
+    if set(news_reader.listed_under(row)) - {"none"} != set(rules["constellations"]):
         parts.append(", ".join(rules["constellations"]) or "none")
     if row["news_group"] != rules["group"]:
         parts.append(IMPACT_LABELS[rules["group"]])
@@ -106,11 +109,12 @@ def _stands(reached, tone, words):
     return (tone, words) if reached else ("ok", "within it")
 
 
-def person_reading(row, constellation, kind, group, who, now):
-    """A person's reading of the same item, as a row for the record: it outranks the model's, which stays as it was."""
+def person_reading(row, constellation, kind, group, who, now, also=()):
+    """A person's reading of the same item, as a row for the record: it outranks the model's, which stays as it was.
+    also: other constellations to list it under, by the names news_reader.listed_under() reads."""
     stamp, off = now.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), constellation == "none"
     return {**{name: row[name] for name in ("item_address", "text_sha256", "rocket", "satellites", "rules_answer")},
-            "constellation": constellation, "constellation_words": row["constellation_words"] if constellation == row["constellation"] else None, "kind": kind, "kind_words": None,
+            "constellation": constellation, "constellation_words": None if off or not also else ", ".join(also), "kind": kind, "kind_words": None,
             "news_group": rs.NOT_NAVIGATION if off else group,
             "item_use": "page" if not off else "context" if row["item_use"] == "context" else "ignored",
             "outcome": "passed", "reason": None, "model": f"{rs.PERSON}{who}"[:100], "prompt_version": f"read {stamp}",

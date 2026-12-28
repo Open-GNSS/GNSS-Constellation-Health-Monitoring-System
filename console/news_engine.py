@@ -9,9 +9,10 @@ import streamlit as st
 
 from almanac import client
 from console import common, pages
-from evidence import news_engine
+from evidence import news_engine, news_reader
 from evidence import news_reader_settings as rs
-from evidence.news_settings import IMPACT_LABELS
+from evidence.news_settings import IMPACT_LABELS, SYSTEM_WORDS
+from evidence.registry_tables import page_name
 from ui import console, news
 
 PAGE = pages.NEWS_ENGINE
@@ -45,7 +46,7 @@ def headline(row):
 
 
 def answer(row):
-    return f"{row['constellation']} · {row['kind']} · {NAMES[row['news_group']]}"
+    return f"{', '.join(news_reader.listed_under(row))} · {row['kind']} · {NAMES[row['news_group']]}"
 
 
 with body:
@@ -93,6 +94,9 @@ with body:
                 row = picks[st.selectbox("Item", list(picks), format_func=lambda n: headline(picks[n]), key="news_engine_item")]
                 at = row["id"]   # a new item starts from the model's answer
                 constellation = st.selectbox("Constellation it is mainly about", CONSTELLATIONS, index=CONSTELLATIONS.index(row["constellation"]), key=f"news_engine_c_{at}")
+                others = [name for name in SYSTEM_WORDS if name != constellation.partition("-")[0]]
+                also = st.multiselect("Also listed under", others, default=[name for name in others if page_name(name) in news_reader.listed_under(row)[1:]],
+                                      disabled=constellation == "none", key=f"news_engine_also_{at}_{constellation}")
                 kind = st.selectbox("Kind", rs.KINDS, index=rs.KINDS.index(row["kind"]), key=f"news_engine_k_{at}")
                 group = st.selectbox("Group on the News page", rs.GROUPS, format_func=NAMES.get, disabled=constellation == "none",
                                      index=rs.GROUPS.index(row["news_group"]) if row["news_group"] in rs.GROUPS else 0, key=f"news_engine_g_{at}")
@@ -100,7 +104,7 @@ with body:
                 if st.button("Save my reading", key="news_engine_save", type="primary"):
                     who = st.user.get("name") or st.user.get("email")
                     try:
-                        news_engine.save(news_engine.person_reading(row, constellation, kind, group, who, now), common.news_token())
+                        news_engine.save(news_engine.person_reading(row, constellation, kind, group, who, now, also), common.news_token())
                         common.news_rows.clear()
                         st.session_state["news_engine_saved"] = ("ok", "Saved.")
                     except (client.AlmanacRefused, client.AlmanacUnavailable):

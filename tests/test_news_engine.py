@@ -57,6 +57,20 @@ def test_a_limit_that_is_reached_says_what_it_means(monkeypatch):
     assert [tone for *_, tone, _ in news_engine.limits(ROWS, NOW)] == ["bad", "bad", "info"]
 
 
+def test_an_item_listed_under_the_same_constellations_as_our_keyword_rules_say_needs_no_look():
+    title = "GPS, GLONASS, and Galileo jamming"
+    row = {**one(title, form("GPS", words="GPS, GLONASS, and Galileo", group="affects service now")), "id": 1}
+    assert news_engine.differs({**row, "rules_answer": json.dumps({"constellations": ["GPS", "GLONASS", "Galileo"], "group": "affects service now"})}) == ""
+    assert "GPS" in news_engine.differs({**row, "rules_answer": json.dumps({"constellations": ["GPS"], "group": "affects service now"})})
+
+
+def test_a_wrong_extra_constellation_counts_against_the_model():
+    row = {**one("NavIC, India's rival to GPS", form("NavIC", words="NavIC, GPS")), "id": 1}
+    for also, wrong in (((), 1), (("GPS",), 0)):
+        mine = {**news_engine.person_reading(row, "NavIC", row["kind"], row["news_group"], "A", NOW, also=also), "id": 2}
+        assert news_engine.performance([row], [row, mine])[0]["wrong"] == wrong
+
+
 def test_a_persons_reading_decides_the_page_whatever_a_model_says_later():
     item = raw("NavIC satellite explained")
     model = {**one(item["title"], form(kind_words="explained")), "id": 1, "run_id": 1}

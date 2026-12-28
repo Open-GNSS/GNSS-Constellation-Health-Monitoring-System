@@ -424,11 +424,14 @@ def test_an_item_is_listed_under_every_constellation_its_quoted_words_name_alone
     assert latest_news([item], news_reader.published_answers(file))["items"][0]["constellations"] == listed
 
 
-def test_a_person_who_keeps_the_constellation_keeps_the_others_the_item_is_listed_under():
+def test_a_person_decides_every_constellation_an_item_is_listed_under():
     from evidence.news_engine import person_reading
-    row = {**one("GPS, GLONASS, and Galileo jamming", form("GPS", words="GPS, GLONASS, and Galileo")), "id": 1}
-    assert person_reading(row, "GPS", "other", "affects service now", "A", NOW)["constellation_words"] == "GPS, GLONASS, and Galileo"
-    assert person_reading(row, "Galileo", "other", "affects service now", "A", NOW)["constellation_words"] is None
+    item = raw("NavIC, India's rival to GPS, gets a satellite")
+    row = {**one(item["title"], form("NavIC", words="NavIC, GPS")), "id": 1, "item_address": item["address"]}
+    def listed(*also):
+        mine = {**person_reading(row, "NavIC", "other", "background", "A", NOW, also=also), "id": 2}
+        return latest_news([item], news_reader.answers([row, mine]))["items"][0]["constellations"]
+    assert (listed(), listed("GPS"), listed("GPS", "Galileo")) == (["NavIC"], ["NavIC", "GPS"], ["NavIC", "GPS", "Galileo"])
 
 
 def test_after_a_change_of_model_the_record_still_holds_what_our_keyword_rules_say(keys):
