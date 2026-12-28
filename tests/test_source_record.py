@@ -254,15 +254,23 @@ def test_a_word_for_word_copy_of_the_lists_author_gives_no_credit():
     assert built([article("x.com/planet4589"), article(day="2026-10-30T15:00:00Z")]) == ([], [])
 
 
-def test_posts_on_a_shared_platform_are_no_record_of_one_source():
+@pytest.mark.parametrize("platform", ["instagram.com", "finance.yahoo.com", "m.facebook.com", "in.linkedin.com"])
+def test_posts_on_a_shared_platform_are_no_record_of_one_source(platform):
     """Seven publishers' posts would otherwise add up to one grade for instagram.com."""
-    assert built([article("instagram.com")]) == ([], [])
+    assert built([article(platform)]) == ([], [])
 
 
-@pytest.mark.parametrize("title, day", [("GSLV rocket successfully places NVS-03", "2026-12-20"),   # ptinews.com
-                                        ("PSLV-C32 successfully launches India's sixth navigation satellite IRNSS-1F", "2025-05-15")])
-def test_a_report_naming_a_satellite_that_did_go_up_is_never_asked_about(title, day):
-    assert built([article(title=title, day=f"{day}T09:00:00Z")]) == ([], [])
+def test_a_late_report_of_a_satellite_that_did_go_up_is_not_asked_about():
+    """ptinews.com, 20 December 2026: seven weeks after the launch."""
+    assert built([article(title="GSLV rocket successfully places NVS-03", day="2026-12-20T09:00:00Z")]) == ([], [])
+
+
+@pytest.mark.parametrize("title, day", [
+    ("ISRO successfully launches NVS-03 satellite", "2026-09-20"),   # forty days before it went up
+    ("ISRO launches satellite to replace IRNSS-1A", "2026-07-20")])
+def test_a_report_of_a_launch_that_had_not_happened_is_asked_about_whatever_satellite_it_names(title, day):
+    found, doubtful = built([article(title=title, day=f"{day}T09:00:00Z")])
+    assert found == [] and [row["event_date"] for row in doubtful] == [day]
 
 
 def test_a_follow_up_the_day_before_the_next_launch_is_about_the_one_already_made():

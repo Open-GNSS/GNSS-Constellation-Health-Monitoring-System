@@ -66,9 +66,9 @@ LAUNCH_LATE_DAYS = 30
 LAUNCH_LIST_LEAD_DAYS = 14
 # No grade moves while the list of launches is older than this many days.
 LAUNCH_LIST_MAX_AGE_DAYS = 7
-# Sites where many publishers post: what they hold is no one source's record.
+# Sites where many publishers post, under any of their addresses (m.facebook.com): no one source's record.
 SHARED_PLATFORMS = {"facebook.com", "instagram.com", "linkedin.com", "msn.com", "reddit.com", "threads.net", "tiktok.com", "x.com",
-                    "yahoo.com", "tech.yahoo.com", "youtube.com"}
+                    "yahoo.com", "youtube.com"}
 # One outlet under another address: its site and its own accounts are one source, under the address on the right.
 SAME_OUTLET = {
     "x.com/SpaceflightNow": "spaceflightnow.com", "x.com/GPSWorld": "gpsworld.com", "x.com/RussianSpaceWeb": "russianspaceweb.com",

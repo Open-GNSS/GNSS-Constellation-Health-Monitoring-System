@@ -13,7 +13,7 @@ from math import comb
 from typing import NamedTuple
 
 from evidence import decisions
-from evidence.article_claims import read_claims
+from evidence.article_claims import read_claims, shared_platform
 from evidence.gcat import read_rows
 from evidence.library import PROGRAMME_SYSTEM, vague_date
 from evidence.library_settings import NOT_THESE
@@ -22,8 +22,7 @@ from evidence.news_settings import (CORROBORATING_GRADES, CORROBORATION_DAYS, FA
                                     LAUNCH_DAYS_AFTER, LAUNCH_DAYS_BEFORE, LAUNCH_LATE_DAYS, LAUNCH_LIST_AUTHOR,
                                     LAUNCH_LIST_LEAD_DAYS, LAUNCH_LIST_MAX_AGE_DAYS, PROPOSAL_MAX_CHARACTERS,
                                     PROPOSAL_NEW_EVENTS_SHOWN, RECORD_CORRECTED_BY, RECORD_GRADED_BY, RECORD_MOVED_BY,
-                                    RECORD_WINDOW_DAYS, REJECTED_WAIT_CLAIMS, SAME_OUTLET, SHARED_PLATFORMS,
-                                    STORY_NEAR_SAME)
+                                    RECORD_WINDOW_DAYS, REJECTED_WAIT_CLAIMS, SAME_OUTLET, STORY_NEAR_SAME)
 from evidence.news_stories import satellite_ids, words
 from evidence.registry_settings import REGISTRY_SATELLITES_FILE
 from evidence.registry_tables import launch_date, read_table
@@ -119,7 +118,7 @@ def rebuild(items, launches, list_day, grade_of, old, dismissed, today):
     checked; dismissed holds the ids of questions a person answered "not wrong"."""
     claims = [(outlet(item.get("source_id", "")), item, claim, _day(claim.date))
               for item in sorted(items, key=lambda item: item.get("published_at", "")) for claim in read_claims(item)
-              if claim.happened and _day(claim.date) and outlet(item.get("source_id", "")) not in SHARED_PLATFORMS]
+              if claim.happened and _day(claim.date) and not shared_platform(outlet(item.get("source_id", "")))]
     since, checked = today - timedelta(days=RECORD_WINDOW_DAYS), {_key(row): row["checked_on"] for row in old}
     rows, unmatched = _launch_rows([one for one in claims if one[2].event == "launch"], launches, today)
     rows += _status_rows([one for one in claims if one[2].event == "status" and one[3] >= since], grade_of, today)
@@ -133,7 +132,7 @@ def rebuild(items, launches, list_day, grade_of, old, dismissed, today):
     for source_id, item, claim, day in unmatched:
         near = any(source == source_id and system == claim.constellation and abs((day - other).days) <= LAUNCH_LATE_DAYS
                    for source, system, other in known)
-        if near or words(f"{claim.words} {claim.satellite}") & _launch_days().keys():   # the satellite it names did go up
+        if near or any(went_up <= day + timedelta(days=LAUNCH_DAYS_BEFORE) for went_up in _named_launches(claim)):
             continue
         if day < since or not list_day or list_day < day + timedelta(days=LAUNCH_LIST_LEAD_DAYS):
             continue
@@ -163,7 +162,7 @@ def _launch_rows(claims, launches, today):
         near = _near(launches, claim.constellation, day)
         if not near and source_id not in LAUNCH_LIST_AUTHOR:
             unmatched.append((source_id, item, claim, day))
-        named = [_launch_days()[name] for name in words(claim.words) if name in _launch_days()]   # the days its satellites went up
+        named = _named_launches(claim)
         near = [one for one in near if (day - one.day).days <= LAUNCH_DAYS_AFTER
                 and (not named or any(abs((went_up - one.day).days) <= 1 for went_up in named))]
         if not near:
@@ -178,6 +177,11 @@ def _launch_rows(claims, launches, today):
                 source_id, item, claim, launch.day, launch.name, RIGHT, today,
                 f"{launch.source}: {launch.constellation} launch on {launch.day}{', which failed' if launch.failed else ''}."))
     return list(rows.values()), unmatched
+
+
+def _named_launches(claim):
+    """The days the satellites that a claim says were launched went up, by our registry."""
+    return [_launch_days()[name] for name in words(claim.words) if name in _launch_days()]
 
 
 @cache

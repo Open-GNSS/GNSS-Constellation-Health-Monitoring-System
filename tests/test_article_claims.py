@@ -117,7 +117,8 @@ def test_the_author_of_the_list_of_launches_is_told_apart_in_what_was_taken():
     "GPS III satellite not yet launched, Space Force says", "New GPS III satellite being launched tonight from Florida",
     "If launched on time, GPS III satellite joins fleet in May", "Once launched, GPS III satellite will boost accuracy",
     "GPS III satellite launch slips; it was to have launched Tuesday", "GPS satellite never launched, GAO finds",
-    "GPS III satellite hasn’t been launched"])
+    "GPS III satellite hasn’t been launched", "GPS III satellite should be launched Monday, Space Force says",
+    "GPS III satellite cannot be launched yet", "GPS III satellite would be successfully launched", "GPS III satellite launched? Not yet"])
 def test_a_launch_said_not_to_have_happened_is_no_report_of_one(title):
     claims = read_claims({**item(title), "constellations": ["GPS"]})
     assert not any(one.happened for one in claims)

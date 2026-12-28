@@ -26,10 +26,10 @@ _PLAINLY_DONE = re.compile(
     r"(?<!\bbe )\b(successfully (?:launche[sd]|plac\w+|lift\w*|deploy\w+|inject\w+)|launche[sd] successfully|"
     r"(?<!be successfully )launched|lifted off)\b",
     re.I)
-# Words that turn "launched" into a launch that has not happened: "not yet launched", "once launched".
+# Words that turn "launched" into a launch that has not happened: "not yet launched", "should be launched", "launched?".
 _NOT_DONE = re.compile(
-    r"\b(?:not|never|\w+n['’]t|being|getting|get|if|once|until|unless|(?:to|will|would|should|could) have)\s+"
-    r"(?:(?:yet|been|be|being|successfully)\s+)*launche[sd]\b", re.I)
+    r"\b(?:not|never|\w+n['’]t|be|being|getting|get|if|once|until|unless|(?:to|will|would|should|could) have)\s+"
+    r"(?:(?:yet|been|be|being|successfully)\s+)*launche[sd]\b|\blaunche[sd]\?", re.I)
 _DONE = re.compile(
     r"\b(launched|launches|successful(?:ly)?|lifts? off|lifted off|lift-?off|(?:in|into|to|reaches) (?:\w+ ){0,2}orbit|hauls?|"
     r"delivers?|sends?|blasts? off)\b", re.I)
@@ -108,6 +108,11 @@ def _satellite(title):
     return named.pop().upper() if len(named) == 1 else ""
 
 
+def shared_platform(source_id):
+    """Whether many publishers post there (m.facebook.com, finance.yahoo.com): what it holds is no one source's record."""
+    return any(source_id == site or source_id.endswith(f".{site}") for site in SHARED_PLATFORMS)
+
+
 def taken_from(item, source_name):
     """Plain lines saying what the dashboard took from this item."""
     systems = item.get("constellations", [])
@@ -125,7 +130,7 @@ def taken_from(item, source_name):
     elif not claims[0].happened:
         lines.append(f"Its headline does not say plainly that a launch happened (“{claims[0].words}”), so it does not count "
                      f"toward {source_name}'s grade.")
-    elif item.get("source_id") in SHARED_PLATFORMS:
+    elif shared_platform(item.get("source_id", "")):
         lines.append(f"{source_name} carries posts of many publishers, so none counts toward a grade for it.")
     elif claims[0].event == "launch" and item.get("source_id") in LAUNCH_LIST_AUTHOR:
         lines.append(f"{source_name} wrote the list of launches this would be checked against, so it does not count toward "
