@@ -185,7 +185,7 @@ def test_one_story_lists_each_source_with_what_it_said_and_what_was_taken():
     assert html.count('class="news-item') == 3               # the story and its two sources
     assert "2 sources · B Times, A News" in html and "1 new" in html
     assert "<mark>QZS-7</mark>" in html                        # the word the reports share
-    assert "What the dashboard took from it" in html and "Taken as a report that a launch happened (“launches QZS”)" in html
+    assert "What the dashboard took from it" in html and "Taken as a report that a launch happened (“launches QZS-7”)" in html
 
 
 def test_an_outlet_s_site_and_its_own_account_count_as_one_source():
