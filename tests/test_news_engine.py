@@ -135,22 +135,23 @@ def test_a_correction_is_saved_for_the_item_picked_when_two_addresses_start_alik
     assert [reading["item_address"] for reading in saved] == [notice + "2026002"]
 
 
-@pytest.mark.parametrize("newer, saved_for", [([], ["https://a.example/1"]), ([4], [])])
-def test_a_correction_is_never_saved_for_an_item_that_was_not_on_screen(monkeypatch, newer, saved_for):
-    """The list can change between picking an item and pressing Save; the page then shows another item."""
+@pytest.mark.parametrize("listed_then, saved_for", [([1, 2, 3], [("https://a.example/1", "GPS")]), ([1, 2, 3, 4], [("https://a.example/1", "GPS")]), ([2, 3], [])])
+def test_a_correction_is_never_saved_for_an_item_that_was_not_on_screen(monkeypatch, listed_then, saved_for):
+    """The list can change between picking an item and pressing Save. An item still listed stays picked; when it has gone,
+    the page shows another one."""
     signed_in(monkeypatch, "member@example.com")
-    saved, rows = [], [row(1, "held"), row(2, "held"), row(3, "held")]
+    saved, listed = [], [1, 2, 3]
     monkeypatch.setattr(common, "now", lambda: NOW)
-    monkeypatch.setattr(news_reader, "record", lambda token, session: list(rows))
+    monkeypatch.setattr(news_reader, "record", lambda token, session: [row(number, "held") for number in listed])
     monkeypatch.setattr(news_engine, "save", lambda reading, token: saved.append(reading))
     at = run(monkeypatch, page="console/news_engine.py", secrets=KEYS)
     at.selectbox(key="news_engine_item").set_value(1).run()
     at.selectbox(key="news_engine_c_1").set_value("GPS").run()
-    rows += [row(number, "held") for number in newer]
+    listed[:] = listed_then
     st.cache_data.clear()   # its ten minutes are over
     at.button(key="news_engine_save").click().run()
-    assert not at.exception and [reading["item_address"] for reading in saved] == saved_for
-    assert ("Nothing was saved" in text(at)) == bool(newer)
+    assert not at.exception and [(reading["item_address"], reading["constellation"]) for reading in saved] == saved_for
+    assert ("Nothing was saved" in text(at)) == (not saved_for)
 
 
 @pytest.mark.parametrize("secrets, fault, words", [(SECRETS, None, "Not connected"), (KEYS, requests.ConnectionError("s3cret-news"), "did not give")])
