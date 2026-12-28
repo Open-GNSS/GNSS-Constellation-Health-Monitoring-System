@@ -169,6 +169,7 @@ def test_the_updaters_last_words_are_passed_on_before_it_ends(tmp_path):
     start = text[text.index("LOG_FILE=$(mktemp"):text.index("keep_waiting() {")].replace("/tmp/", f"{tmp_path}/")
     (tmp_path / "tee").write_text(f"#!/bin/sh\nsleep 0.3\ncat >> {tmp_path}/journal\n")   # a slow one
     (tmp_path / "tee").chmod(0o755)
+    subprocess.run([tmp_path / "tee"], stdin=subprocess.DEVNULL)   # a Mac checks a new program at its first run, for seconds when busy
 
     ended = subprocess.run(["bash", "-c", f"set -Eeuo pipefail\nPATH={tmp_path}:$PATH\nHC_BASE_URL=\n{start}\nfail_update 'the last words'"])
 
