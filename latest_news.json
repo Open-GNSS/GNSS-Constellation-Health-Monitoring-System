@@ -1,6 +1,22 @@
 {
- "generated_at": "2026-12-28T03:52:37Z",
+ "generated_at": "2026-12-28T06:52:14Z",
  "items": [
+  {
+   "address": "https://news.google.com/rss/articles/CBMiqgFBVV95cUxQMmdNN0U0emxNaWpXTlZGaGItMGJGVE5kbWNkaHdfcTlLek5CblRHTzNhSWxyT1NhUDZSeHVLdW9qblJNRzV5LVBOdG9lX2ROT01scmhBTVE3LW0yMGFLNDhIU1JFSHZCTHVkTWFLSGtldEQ4TkdGcWM4aFVtRm1qZUx1a09XeDhNcjE0TUt4Vnc4VG5IZE04VTBhbDBLUVE3VlJsRUFIZnlUZw?oc=5",
+   "category": "other",
+   "constellations": [
+    "BeiDou-3"
+   ],
+   "fetched_at": "2026-12-28T06:52:14Z",
+   "grade": "",
+   "grade_standing": "not graded",
+   "outlet": "The Defense Post",
+   "published_at": "2026-12-28T04:31:02Z",
+   "source_id": "thedefensepost.com",
+   "summary": "",
+   "title": "Taiwan Removes 47 Positioning Stations That Could Aid China’s BeiDou",
+   "via": "https://news.google.com/rss/search?q=BeiDou+satellite&hl=en-IN&gl=IN&ceid=IN:en"
+  },
   {
    "address": "https://news.google.com/rss/articles/CBMickFVX3lxTE9FcTVHQjhqYV9jeHZheFJMazRlZ0RHaHZkbWFqNFozTmsyaUlBd3ZHSlNFTWw1dkJNWDgyNmZCeWZ2aGFhaDF3WHNGUnNld2Y0MTJNZ1Z2SW5lMEx6VFZDRDhscmJYTW9JM0xOdm5pQ01rZw?oc=5",
    "category": "other",
@@ -10739,6 +10755,15 @@
    "name": "The Brighter Side of News",
    "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
    "reason": "General news outlet"
+  },
+  "thedefensepost.com": {
+   "grade": "",
+   "grade_standing": "not graded",
+   "graded_by": "",
+   "kind": "",
+   "name": "thedefensepost.com",
+   "note": "",
+   "reason": ""
   },
   "thefederal.com": {
    "grade": "D",
