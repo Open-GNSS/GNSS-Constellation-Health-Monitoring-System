@@ -5,7 +5,7 @@
 CREATE TABLE news_reading (
     id                   INTEGER PRIMARY KEY,
     run_id               INTEGER NOT NULL REFERENCES run (id),
-    item_address         TEXT NOT NULL CHECK (length(item_address) BETWEEN 1 AND 500),
+    item_address         TEXT NOT NULL CHECK (length(item_address) BETWEEN 1 AND 2000),
     text_sha256          TEXT NOT NULL CHECK (length(text_sha256) = 64 AND text_sha256 NOT GLOB '*[^0-9a-f]*'),   -- of the title and text read
     -- The answer; every column is NULL when the attempt failed. The words are copied from the item, letter for letter.
     constellation        TEXT CHECK (constellation IN ('GPS', 'Galileo', 'GLONASS', 'BeiDou', 'BeiDou-2', 'BeiDou-3', 'NavIC', 'QZSS', 'none')),

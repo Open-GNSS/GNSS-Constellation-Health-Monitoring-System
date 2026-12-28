@@ -65,6 +65,13 @@ test("only the news token writes readings, and it writes nothing else", async (t
   assert.equal((await db.prepare("SELECT count(*) AS n FROM news_reading").first()).n, 0);
 });
 
+test("a news search's long address fits (the longest of 540 was 894 characters on 28 Dec 2026), and 2,001 characters do not", async (t) => {
+  const { write } = await harness(t);
+  const address = (length) => "https://news.google.com/".padEnd(length, "a");
+  assert.equal((await write(batch("news:long", [reading(1, { item_address: address(2000) })]))).status, 200);
+  assert.equal((await write(batch("news:longer", [reading(2, { item_address: address(2001) })]))).status, 422);
+});
+
 test("the news engine reads its own record whole, and no other writer does", async (t) => {
   const { call, write } = await harness(t);
   await write(batch("news:1", [reading(1), failed(2), reading(3, { outcome: "turned down", reason: "why" })]));
@@ -129,7 +136,7 @@ test("a value outside the form is refused, and the whole request with it", async
   const cases = [
     [400, { surprise: 1 }], [400, { tokens_in: "643" }], [400, { item_address: 7 }], [400, { cost_usd: "0.1" }], [400, { rules_answer: { group: "x" } }],
     [422, { constellation: "Starlink" }], [422, { kind: "launch" }], [422, { news_group: "gossip" }], [422, { item_use: "maybe" }], [422, { outcome: "fine" }],
-    [422, { item_address: "" }], [422, { item_address: `https://x/${"a".repeat(500)}` }], [422, { constellation_words: "a".repeat(201) }],
+    [422, { item_address: "" }], [422, { item_address: `https://x/${"a".repeat(2000)}` }], [422, { constellation_words: "a".repeat(201) }],
     [422, { text_sha256: "ABC" }], [422, { read_at: "2026-02-30T00:00:00Z" }], [422, { read_at: iso(3_600_000) }],
     [422, { tokens_in: -1 }], [422, { tokens_in: 1.5 }], [422, { tokens_cached: 644 }], [422, { cost_usd: -0.1 }], [422, { duration_ms: -5 }],
     [422, { cost_usd: 1001 }], [422, failed(2, { tokens_cached: 1 })], [422, failed(2, { tokens_cached: 0 })], [422, { model: "a\u0000" }],

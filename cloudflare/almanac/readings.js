@@ -17,7 +17,7 @@ const OUTCOMES = ["passed", "turned down", "held", "failed"];
 
 // Each field: text with its longest length or its allowed values, or a number. Every one must be sent; "null" may be null.
 const FORM = {
-  item_address: { text: 500 }, text_sha256: { text: 64 },
+  item_address: { text: 2000 }, text_sha256: { text: 64 },
   constellation: { text: CONSTELLATIONS, null: true }, constellation_words: { text: 200, null: true },
   kind: { text: KINDS, null: true }, kind_words: { text: 200, null: true },
   news_group: { text: GROUPS, null: true }, item_use: { text: USES, null: true },
