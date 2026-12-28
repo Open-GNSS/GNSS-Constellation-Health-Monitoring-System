@@ -171,7 +171,10 @@ export async function publishSnapshot(env) {
   const snapshotBytes = textEncoder.encode(JSON.stringify(snapshot));
   const sha256 = await sha256Hex(snapshotBytes);
   const key = `snapshots/${String(body.version).padStart(10, "0")}-${sha256}.json`;
-  await env.SNAPSHOTS.put(key, snapshotBytes, jsonPutOptions);
+  // Stored compressed, about a sixteenth of the size, and handed out as made (reads.js): the key and the pointer name the
+  // bytes a reader gets. One already there has the same bytes and is left as it is.
+  const packed = await new Response(new Blob([snapshotBytes]).stream().pipeThrough(new CompressionStream("gzip"))).arrayBuffer();
+  await env.SNAPSHOTS.put(key, packed, { httpMetadata: { contentType: "application/json", contentEncoding: "gzip" }, onlyIf: { etagDoesNotMatch: "*" } });
 
   const pointer = {
     schema: "almanac-snapshot/1",

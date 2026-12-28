@@ -306,7 +306,8 @@ the tokens are set (risk needs migration 0002 and the new RISK token pair; Actio
 
 Deploy a change from `cloudflare/almanac/`: `npm ci`, `npm test`, then `npx wrangler d1 migrations apply almanac
 --remote` (only when `migrations/` gained a file) and `npx wrangler deploy`. When a job starts to use something new in the
-Worker, deploy the Worker before the job's change is merged; to undo, revert the job's change first. Migrations only ever add: a new file, never
+Worker, deploy the Worker before the job's change is merged; to undo, revert the job's change first. Snapshots are stored
+compressed since the end of 2026: never go back to a Worker whose `reads.js` cannot open them, or every reader refuses them. Migrations only ever add: a new file, never
 an edit to an applied one. D1 keeps every minute of the last 30 days (Time Travel): `npx wrangler d1 time-travel info
 almanac` shows the bookmark to restore to, and `npx wrangler d1 time-travel restore almanac --timestamp=<UTC time>`
 restores the whole database to it (writes after that moment are lost, so export first).

@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import { gunzipSync } from "node:zlib";
 import { localWorker, migrationStatements } from "./local_worker.mjs";
 import { classify, handleWrite } from "./write.js";
 import { buildSnapshot, publishSnapshot } from "./snapshot.js";
@@ -440,6 +441,23 @@ test("snapshot latest pointer moves forward and object sha256 matches", async (t
   const snapshotBytes = new Uint8Array(await snapshotResponse.arrayBuffer());
   const digest = createHash("sha256").update(snapshotBytes).digest("hex");
   assert.equal(digest, pointer2.sha256);
+});
+
+test("a snapshot is stored compressed and read as it was made; one stored before, uncompressed, reads as ever and stays as it is", async (t) => {
+  const h = await createHarness();
+  t.after(() => h.mf.dispose());
+  await seedIdentity(h, "registry:compressed");
+  const { key, sha256 } = await (await req(h, "/v1/snapshot/latest")).json();
+  const read = async () => Buffer.from(await (await req(h, `/v1/snapshot/${key}`)).arrayBuffer());
+  const stored = async () => Buffer.from(await (await h.bucket.get(key)).arrayBuffer());
+  const made = await read();
+  assert.equal(createHash("sha256").update(made).digest("hex"), sha256);
+  assert.deepEqual(gunzipSync(await stored()), made);
+
+  await h.bucket.put(key, made, { httpMetadata: { contentType: "application/json" } });   // as every one before was
+  assert.deepEqual(await read(), made);
+  await publishSnapshot({ DB: h.db, SNAPSHOTS: h.bucket });
+  assert.deepEqual(await stored(), made);
 });
 
 test("snapshot publish failure returns 503, retry with same key returns replay receipt", async (t) => {
@@ -1089,7 +1107,7 @@ test("the retry after a failed snapshot publishes one, and the pointer names it"
   const receipt = await (await call()).json();
   const pointer = JSON.parse(await (await h.bucket.get("latest.json")).text());
   assert.equal(pointer.version, receipt.snapshot.version);
-  const file = new Uint8Array(await (await h.bucket.get(pointer.key)).arrayBuffer());
+  const file = gunzipSync(await (await h.bucket.get(pointer.key)).arrayBuffer());
   assert.equal(createHash("sha256").update(file).digest("hex"), pointer.sha256);
 });
 
