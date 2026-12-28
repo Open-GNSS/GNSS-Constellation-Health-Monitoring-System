@@ -40,7 +40,7 @@ PARTS = {
                "The Space-Track orbit history is pulled every hour from the private archive with a read-only key (opengnss-history.timer), checked, then swapped in whole; the previous copy is kept. The News page fetches latest_news.json from the news-data branch over HTTPS when it opens",
                "CelesTrak refuses this server, so its newest orbits come from latest_gnss.json on the orbit-data branch"],
               ["1 GB of memory plus 1 GB of swap and 2 shared vCPUs, shared with the console",
-               "Going back to an earlier version is done by hand",
+               "It goes back one version, never further; anything older is done by hand",
                "A Google Cloud Monitoring uptime check on /_stcore/health emails when it fails",
                "About 2 GB a month leaves the server; Google's free tier covers 1 GB, then $0.12 per GiB (docs/services.md)"],
               "server/ · dashboard.py"),
