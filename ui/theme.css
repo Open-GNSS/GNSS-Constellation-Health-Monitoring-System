@@ -55,9 +55,9 @@ button span:has(> [data-testid="stIconMaterial"]), button [data-testid="stIconMa
 [data-testid="stPageLink-NavLink"] [data-testid="stIconMaterial"] { color: var(--ink); }   /* Streamlit colours it from its own config */
 /* Streamlit fixes the size of a button's words on the words' own container, so the sizes set on buttons here did not take */
 button [data-testid="stMarkdownContainer"] { font-size: inherit; }
-:is([data-testid="stButton"], [data-testid="stDownloadButton"], [data-testid="stFormSubmitButton"]) button:is(:hover, :focus-visible) { color: var(--accent-ink); border-color: var(--accent); }
+:is([data-testid="stButton"], [data-testid="stDownloadButton"], [data-testid="stFormSubmitButton"], [data-testid="stFileUploaderDropzone"]) button:is(:hover, :focus-visible) { color: var(--accent-ink); border-color: var(--accent); }
 /* Streamlit tints a button under the pointer and with keyboard focus; ours keep their own surface */
-:is([data-testid="stButton"], [data-testid="stDownloadButton"], [data-testid="stFormSubmitButton"], [data-testid="stButtonGroup"], [data-testid="stPopover"]) button:where(:not([data-testid="stBaseButton-pillsActive"])):is(:hover, :focus-visible) { background: var(--surface); }
+:is([data-testid="stButton"], [data-testid="stDownloadButton"], [data-testid="stFormSubmitButton"], [data-testid="stButtonGroup"], [data-testid="stPopover"], [data-testid="stFileUploaderDropzone"]) button:where(:not([data-testid="stBaseButton-pillsActive"])):is(:hover, :focus-visible) { background: var(--surface); }
 [data-testid="stButton"] button:active, [data-testid="stDownloadButton"] button:active, [data-testid="stFormSubmitButton"] button:active {
   box-shadow: var(--pressed); background: var(--well); color: var(--accent-ink); transform: translateY(1px);
 }

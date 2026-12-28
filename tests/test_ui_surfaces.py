@@ -68,7 +68,7 @@ def test_theme_keeps_icons_and_words_centred_in_controls():
     # hidden arrow pushed it 1.5px, and Avenir rode 1.4px high in chips. These rules are the fix; keep them.
     css = theme_css()
     assert 'button span:has(> [data-testid="stIconMaterial"]), button [data-testid="stIconMaterial"] { margin: 0; }' in css
-    assert '[data-testid="stPopover"] button > :not(:first-child) { display: none; }' in css
+    assert '.st-key-notices [data-testid="stPopover"] button > div > :last-child { display: none; }' in css
     assert "text-box: trim-both cap alphabetic" in css
     assert 'button [data-testid="stMarkdownContainer"] { font-size: inherit; }' in css
 
