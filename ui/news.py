@@ -17,7 +17,7 @@ from evidence.news_settings import (X_LAST_READ, CORROBORATING_GRADES, CORROBORA
                                     NEWS_CYCLE_HOURS, NEWS_IMPACTS, NEWS_ITEMS_PER_SYSTEM,
                                     NEWS_LATE_HOURS, NEWS_NEW_GRACE_HOURS, NEWS_URL, RECORD_WINDOW_DAYS, STORY_DAYS, STORY_SHARE,
                                     STORY_SHARED_WORDS)
-from evidence.settings import RELIABILITY_GRADES
+from evidence.settings import RELIABILITY_GRADES, TOO_LITTLE_EVIDENCE
 from ui import glossary, marks, reveal, surfaces, tooltip
 
 DATE_FILTERS = {"7 days": 7, "30 days": 30, "90 days": 90, "1 year": 365}   # the file holds nothing older (NEWS_MAX_AGE_DAYS)
@@ -65,6 +65,7 @@ CSS = """
 .news-cat-tile.idle .news-cat-dot { background: var(--idle); } .news-cat-tile.accent .news-cat-dot { background: var(--accent); }
 .news-cat-tile.ok b { color: var(--ok-ink); } .news-cat-tile.warn b { color: var(--warn-ink); } .news-cat-tile.accent b { color: var(--accent-ink); }
 @media (max-width: 375px) { .news-cat-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.news-item .chip { white-space: normal; }   /* the words for grade F stay whole on a phone */
 .news-list { display: grid; gap: 8px; width: 100%; max-width: 100%; }
 .news-item { border-radius: var(--r-in); border: 1px solid var(--edge); background: var(--well); box-shadow: var(--pressed); overflow: hidden; }
 .news-item summary { list-style: none; cursor: pointer; padding: 10px 12px; display: grid; grid-template-columns: auto 1fr auto;
@@ -339,7 +340,8 @@ def item_html(item, source, is_new=False, zone=timezone.utc, words=frozenset()):
     """One source's report within a story: outlet and date; opened, what it said (story words marked), what the
     dashboard took from it, its grade and the source's details. Escaped."""
     published = date_label(item, zone)
-    chip = tooltip.tip_html(surfaces.chip(grade_words(item), GRADE_TONES.get(item.get("grade_standing"), "idle")),
+    tone = "idle" if item.get("grade") == "F" else GRADE_TONES.get(item.get("grade_standing"), "idle")
+    chip = tooltip.tip_html(surfaces.chip(grade_words(item), tone),
                             escape(_capital(RELIABILITY_GRADES.get(item.get("grade", ""), "no grade yet: none of its claims has been checked")))
                             + glossary.foot("source-grade"),
                             key=item.get("address", ""))
@@ -397,10 +399,13 @@ def _capital(text):
 
 
 def grade_words(row, meaning=False):
-    """'Grade C · provisional', or 'Not graded yet'; with meaning, the grade's meaning follows the letter."""
+    """'Grade C · provisional', or 'Not graded yet'; with meaning, the grade's meaning follows the letter. Without it, F is
+    said in words (TOO_LITTLE_EVIDENCE)."""
     grade = row.get("grade", "")
     if not grade:
         return "Not graded yet"
+    if grade == "F" and not meaning:
+        return TOO_LITTLE_EVIDENCE
     said = f", {RELIABILITY_GRADES[grade]}" if meaning and grade in RELIABILITY_GRADES else ""
     from_record = " · from the record" if row.get("grade_from") == "record" else ""
     return f"Grade {grade}{said} · {row.get('grade_standing', '')}{from_record}"

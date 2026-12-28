@@ -153,3 +153,9 @@ def test_a_story_at_the_start_of_the_axis_is_drawn_whole():
 
 def test_a_story_its_source_dates_ahead_stands_at_today():
     assert nn._x(NOW + timedelta(days=2), NOW, NOW - timedelta(days=55)) == nn.X1
+
+
+@pytest.mark.parametrize("grade, said", [("F", "no source with enough evidence to grade yet"), ("", "no source graded yet"),
+                                         ("E", "best source grade E"), ("C", "best source grade C")])
+def test_a_story_whose_best_source_is_f_says_there_is_too_little_evidence(grade, said):
+    assert nn._facts({"date": NOW, "outlets": 2, "grade": grade}).endswith(f"2 outlets · {said}")

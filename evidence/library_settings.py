@@ -124,4 +124,4 @@ LIBRARY_COLUMN_HELP = {
 AMOUNT_SCALES = {"billion": 1e9, "million": 1e6, "crore": 1e7}
 # How sure a figure is: its publisher's reliability grade in evidence/source_grades.csv (matched on the address's
 # domain), shown as a status colour (ui/surfaces.py STATUSES). A publisher with no grade there is "not graded".
-GRADE_STATUS = {"A": "ok", "B": "ok", "C": "warn", "D": "warn", "E": "bad", "F": "bad"}
+GRADE_STATUS = {"A": "ok", "B": "ok", "C": "warn", "D": "warn", "E": "bad", "F": "idle"}

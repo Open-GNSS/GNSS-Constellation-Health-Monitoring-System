@@ -292,6 +292,7 @@ NEWS_KEY_LEAD = ("Each dot is <mark>one story</mark>; a bigger dot, more outlets
 NEWS_PLACED = "Placed by the words: {words}"
 NEWS_UNPLACED = "No word of the three rows above matched."
 NEWS_UNGRADED = "no source graded yet"
+NEWS_TOO_LITTLE = "no source with enough evidence to grade yet"   # its best source is F
 NEWS_AXIS = "fits two rows: the higher wins"
 NEWS_TODAY = "Today · {date}"
 NEWS_PICTURE = "Stories about {name} {span}, by what they change, up to today"

@@ -62,7 +62,7 @@ def _radius(outlets):
 
 
 def _facts(dot):
-    grade = f"best source grade {dot['grade']}" if dot["grade"] else ns.NEWS_UNGRADED
+    grade = {"": ns.NEWS_UNGRADED, "F": ns.NEWS_TOO_LITTLE}.get(dot["grade"], f"best source grade {dot['grade']}")
     return f"{_day(dot['date'])} · {dot['outlets']} outlet{'s' if dot['outlets'] != 1 else ''} · {grade}"
 
 
