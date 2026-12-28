@@ -258,3 +258,22 @@ def test_one_part_that_fails_does_not_stop_the_other_and_the_run_ends_red(almana
         live_files.main()
     out = capsys.readouterr().out
     assert stopped.value.code == 1 and "::error::ValueError: odd file" in out and "newer_orbits:" in out
+
+
+def test_a_private_copy_that_failed_does_not_stop_the_download_and_the_run_ends_red(almanac, space_track, monkeypatch):
+    # stopping between "about to ask" and the answer would leave Space-Track unasked for a day
+    almanac.held["latest_gnss"] = fresh_copy(but=TRACKED[:1])
+
+    def current_and_not_kept(paths, plain=almanac.send):
+        plain(paths)
+        raise files.NotKept("down")
+    monkeypatch.setattr(files, "send", current_and_not_kept)
+    monkeypatch.setattr(live_files, "NOT_KEPT", [])
+    monkeypatch.setattr(live_files, "broadcast", lambda *_: None)
+    monkeypatch.setattr(sys, "argv", ["live_files.py", "--newer-orbits"])
+    monkeypatch.setenv("SPACETRACK_USERNAME", "u")
+    monkeypatch.setenv("SPACETRACK_PASSWORD", "p")
+    with pytest.raises(SystemExit) as stopped:
+        live_files.main()
+    assert stopped.value.code == 1 and len(space_track.asked) == 1
+    assert almanac.held["newer_orbits"]["refused_until"] is None

@@ -11,7 +11,7 @@ newer_orbits     with --newer-orbits: Space-Track's record of each tracked satel
                  made: a run that cannot read it, or cannot say that it is about to ask, does not ask.
 
 A source that does not answer leaves the last file standing, with its own time. The run fails only when the Almanac cannot
-be read or does not take a file; the clock's watch says when a file has stopped changing (evidence/schedule.json).
+be read, does not take a file or cannot keep its private copy; the clock's watch says when a file has stopped changing (evidence/schedule.json).
 """
 import argparse
 import json
@@ -41,11 +41,18 @@ def current(name, listed):
     return files.fetch(entry) if entry else None
 
 
+NOT_KEPT = []   # the files of this run whose private copy failed
+
+
 def send(name, payload):
     with tempfile.TemporaryDirectory() as folder:
         path = Path(folder) / f"{name}.json"
         path.write_text(json.dumps(payload))
-        files.send([path])
+        try:
+            files.send([path])
+        except files.NotKept as error:   # the pages have the file: the rest goes on, and the run ends red
+            NOT_KEPT.append(name)
+            print(f"::error::{name}: {error}")
 
 
 def broadcast(clock, listed):
@@ -118,7 +125,7 @@ def main():
         except (files.FilesError, OSError, ValueError, KeyError, TypeError, AttributeError) as error:
             failed = True
             print(f"::error::{type(error).__name__}: {error}")
-    raise SystemExit(1 if failed else 0)
+    raise SystemExit(1 if failed or NOT_KEPT else 0)
 
 
 if __name__ == "__main__":
