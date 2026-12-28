@@ -83,6 +83,7 @@ def private_celestrak_copy(request, monkeypatch, tmp_path):
     monkeypatch.setattr(data, "signals_heard", lambda: {})
     monkeypatch.setattr(uere_data, "published", lambda name, day: {})   # no daily position-error file, unless a test gives one
     uere_data.window.clear()   # nor one kept from another test
+    uere_data._kept.clear()
     monkeypatch.setattr(satellite_score, "published_loss", lambda name: None)   # no coverage file, unless a test gives one
     # No test asks the live Almanac: by default every satellite is in service; a test about another status sets its own.
     monkeypatch.setattr(almanac_snapshot, "read", lambda *args, **kwargs: {"snapshot": ALL_IN_SERVICE, "live": True, "error": None,

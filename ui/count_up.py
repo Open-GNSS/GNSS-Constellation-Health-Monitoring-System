@@ -19,13 +19,13 @@ TO_COME = '<span class="to-come" aria-hidden="true">00</span>'   # the place of 
 
 
 def figure(value, key, waited):
-    """A whole number in words. Taking the place of a 00 the reader has seen (`waited`) it counts up from 0, and later on
+    """A number in words, whole or with decimals (it then counts in its last decimal). Taking the place of a 00 the reader has seen (`waited`) it counts up from 0, and later on
     from the value it had to a new one; `key` says which figure of the page it is. Never for a missing value: that is "no
-    data"; nor for the y of "x of y", or half way it would say "8 of 8"."""
+    data"; nor for the y of "x of y", or half way it would say "8 of 8". One with a thousands comma does not count."""
     return f'<span class="figure" data-figure="{escape(key)}"{" data-waited" if waited else ""}>{value}</span>'
 
 
-# Run once in the page: counts a figure from one whole number to the next, one a frame. A page too busy to draw 60 frames
+# Run once in the page: counts a figure from one number to the next in ones of its last digit, one a frame. A page too busy to draw 60 frames
 # a second shows fewer of the numbers, and the last one at its usual time. What was shown last is kept for the visit: the
 # same value again does nothing.
 _SCRIPT = """<script>
@@ -34,11 +34,14 @@ if (!page.getElementById("count-up")) {
   const script = page.createElement("script"); script.id = "count-up";
   script.textContent = `{
     const shown = {};
-    const count = (figure, from, to) => {
+    const count = (figure, start0, end0) => {
+      const places = (figure.textContent.split(".")[1] || "").length, unit = 10 ** places;
+      const from = Math.round(start0 * unit), to = Math.round(end0 * unit);
+      if (from === to) return;
       const by = Math.sign(to - from), each = Math.max(__STEP__, __AT_LEAST__ / Math.abs(to - from)), ring = figure.closest(".gauge");
       const start = performance.now(), due = now => Math.min(Math.abs(to - from), Math.floor((now - start) / Math.max(__BEHIND__, each)));
       let n = from, next = start + each;
-      const show = () => { figure.dataset.n = n; if (ring) ring.style.setProperty("--turn", (from ? 270 : 270 * n / to) + "deg"); };
+      const show = () => { figure.dataset.n = (n / unit).toFixed(places); if (ring) ring.style.setProperty("--turn", (from ? 270 : 270 * n / to) + "deg"); };
       const tick = now => {
         if (!figure.isConnected) return;
         if (now >= next) {
@@ -53,7 +56,7 @@ if (!page.getElementById("count-up")) {
     const arrived = figure => {
       const key = figure.dataset.figure, to = Number(figure.textContent), from = "waited" in figure.dataset ? 0 : shown[key] ?? to;
       shown[key] = to;
-      if (from !== to && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) count(figure, from, to);
+      if (from !== to && isFinite(to) && isFinite(from) && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) count(figure, from, to);
     };
     // one that came before this script did has been read: it does not jump back to 0
     document.querySelectorAll(".figure").forEach(figure => { shown[figure.dataset.figure] = Number(figure.textContent); });

@@ -964,7 +964,10 @@ ul.meanings { margin: 0 0 10px; padding-left: 18px; }
    of a section's body until the body is ready. */
 .stMainBlockContainer:has(.st-key-page_body :is(.stHtml > :not(style), .stMarkdown, .stPlotlyChart, .stButton, [data-testid="stButtonGroup"], [data-testid="stElementContainer"]:not([height="0px"]) > iframe)) .st-key-page_outline { display: none; }
 .skel { display: grid; gap: 12px; padding-top: 4px; }
-.skel i { display: block; border-radius: var(--r-mark);
+.skel i { display: block; }
+/* .later: words still to come, inside the real layout: their usual words hold the room, unseen */
+.later { color: transparent; user-select: none; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.skel i, .later, [class*="st-key-geo_qmap_"] [data-testid="stSkeleton"] { border-radius: var(--r-mark);
   background: linear-gradient(100deg, var(--well) 30%, color-mix(in srgb, var(--ink) 12%, var(--well)) 50%, var(--well) 70%) 100% 0 / 300% 100%;
   animation: skel-sheen 1.4s linear infinite; }
 .skel .sk-line { height: 12px; width: 62%; } .skel .sk-line.short { width: 34%; } .skel .sk-head { height: 16px; width: 28%; }
@@ -978,7 +981,7 @@ ul.meanings { margin: 0 0 10px; padding-left: 18px; }
 [data-testid="stElementContainer"][data-stale="true"]::after { content: ""; position: absolute; inset: 0; z-index: 5; border-radius: var(--r);
   pointer-events: none; background: linear-gradient(100deg, transparent 30%, color-mix(in srgb, var(--ink) 10%, transparent) 50%, transparent 70%) 100% 0 / 300% 100%;
   animation: skel-sheen 1.4s linear infinite; }
-@media (prefers-reduced-motion: reduce) { .skel i, [data-testid="stElementContainer"][data-stale="true"]::after { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .skel i, .later, [class*="st-key-geo_qmap_"] [data-testid="stSkeleton"], [data-testid="stElementContainer"][data-stale="true"]::after { animation: none; } }
 /* a table or card inside a section takes the section's card instead of its own */
 .rv-body :is(.tablewrap, .raised) { margin: 0; padding: 0; border: 0; background: transparent; box-shadow: none; }
 @media (max-width: 639.98px) {

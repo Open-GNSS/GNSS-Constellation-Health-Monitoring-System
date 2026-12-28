@@ -52,6 +52,11 @@
 .geo-place > span:last-child { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; margin-top: 4px; }
 /* under each of the two place pickers: why it stands at that place */
 .geo-why { margin: -10px 0 6px 2px; font-size: var(--fs-small); color: var(--fc-small); overflow-wrap: anywhere; }
+/* while the place to compare is worked out, its wheel's outline: the same label, field and edges as ui/components/reel */
+.geo-pick-later { padding: 3px; }
+[class*="st-key-geo_you_"], [class*="st-key-geo_vs_"], .geo-pick-later { min-height: 79px; }   /* a wheel's own height, kept while its frame loads */
+.geo-pick-later small { display: block; margin: 0 0 6px; font-size: var(--fs-small); line-height: normal; color: var(--muted); }
+.geo-pick-later i { display: block; height: 44px; border-radius: var(--r-in); }
 /* the frame that asks the browser for the reader's position draws nothing and takes no room */
 .st-key-geo_ask { position: absolute; width: 0; height: 0; overflow: hidden; }
 /* the one plain line under a picture or a card's head: what it says right now */
@@ -77,6 +82,8 @@
 /* the city map is as wide as its card and half as tall, the shape its degrees are drawn in (MAP_ASPECT), so land fills it */
 [class*="st-key-geo_qmap_"] :is([data-testid="stPlotlyChart"], .js-plotly-plot, .plot-container) { aspect-ratio: 2 / 1; height: auto !important; width: 100%; }
 [class*="st-key-geo_qmap_"] :is([data-testid="stElementContainer"], [data-testid="stFullScreenFrame"]) { flex: none; height: auto !important; }   /* the boxes around it follow */
+/* the map's place, before the map and while the browser fetches what draws it: the map's shape, and the room under a chart */
+[class*="st-key-geo_qmap_"] :is(.geo-map-later, [data-testid="stSkeleton"]) { aspect-ratio: 2 / 1; width: 100%; height: auto !important; margin-bottom: 16px; border-radius: var(--r); }
 .geo-legend { list-style: none; margin: 4px 0 6px; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: var(--fs-small); color: var(--fc-small); }
 .geo-legend li { display: inline-flex; align-items: center; gap: 7px; }
 .geo-legend li.lead { color: var(--ink); font-weight: 600; }

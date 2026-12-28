@@ -26,7 +26,7 @@ globalThis.document = {getElementById: () => null, createElement: () => ({}), he
                        querySelectorAll: () => [{dataset: {figure: "x"}, textContent: String(from)}]};
 globalThis.window = {parent: {document}, matchMedia: () => ({matches: false})};
 (0, eval)(code);
-figure.dataset = new Proxy(figure.dataset, {set: (all, key, n) => { all[key] = n; if (key === "n") drawn.push([now, n]); return true; }});
+figure.dataset = new Proxy(figure.dataset, {set: (all, key, n) => { all[key] = n; if (key === "n") drawn.push([now, Number(n)]); return true; }});
 arrive([{addedNodes: [figure]}]);
 while (frame && now < 60000) { const f = frame; frame = null; now += now ? gap : gap + stall; f(now); }
 console.log(JSON.stringify(drawn));
@@ -59,6 +59,11 @@ def test_where_frames_are_few_the_count_still_ends_at_its_usual_time(start, end,
     shown, usual = drawn(start, end, a_second), drawn(start, end, 60)[-1][0]
     assert shown[-1][1] == end and shown[-1][0] <= usual + 1000 / a_second + 20   # at the first frame after its time
     assert all((b - a) * (end - start) > 0 for (_, a), (_, b) in zip(shown, shown[1:]))   # never back, never past the value
+
+
+@needs_node
+def test_a_number_with_a_decimal_counts_in_tenths():
+    assert [n for _, n in drawn(0, 1.1, 60)] == [round(n / 10, 1) for n in range(12)]
 
 
 @needs_node

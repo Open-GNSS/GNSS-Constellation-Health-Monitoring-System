@@ -68,20 +68,30 @@ def read(name, every, day=None):
 
 
 def unheld(name, day=None):
-    """The same file, for a caller that keeps what it needs of it: too large to hold here. Read at every call, from disk
-    while the copy there is the current one."""
+    """The same file and its SHA-256, for a caller that keeps what it needs of it: too large to hold here. Read at every
+    call, from disk while the copy there is the current one. When the current one cannot be read: the newest copy on
+    disk, with None for its SHA-256, so it is not taken for the current one."""
     try:
-        return current(name, day)
+        entry = _entry(name, day)
+        return _payload(entry), entry["sha256"]
     except NotThere:
-        return None
+        return None, None
     except files.FilesError as error:
         LOG.warning("%s not read, the copy on disk is used if there is one: %s", _said(name, day), error)
-        return _on_disk(name, day)
+        return _on_disk(name, day), None
 
 
 def current(name, day=None):
     """The Almanac's current file. Raises FilesError when it cannot be read, NotThere when there is none."""
     return _payload(_entry(name, day))
+
+
+def version(name, day=None):
+    """The SHA-256 of the Almanac's current file, for a caller that keeps what it made of it; None when it cannot say."""
+    try:
+        return _entry(name, day)["sha256"]
+    except files.FilesError:
+        return None
 
 
 def _try(file, name, day, every, wait):
