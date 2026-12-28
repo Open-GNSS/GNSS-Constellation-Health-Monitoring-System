@@ -12,10 +12,9 @@ import streamlit as st
 from console import common, pages
 from evidence import costs, decisions
 from evidence.decision_settings import READ_EVERY_SECONDS
-from ui import console, sign_in_fix
+from ui import console
 
 st.set_page_config(page_title="GNSS Health Monitor - Administration", layout="wide", initial_sidebar_state="auto")
-sign_in_fix.apply()   # before anyone presses Sign in
 
 
 def _sign_out():

@@ -711,34 +711,18 @@ def test_the_weekly_registry_job_labels_its_pull_request_and_starts_its_tests():
 
 
 def test_google_sign_in_keeps_its_state_with_the_installed_authlib():
-    """Streamlit 1.45 passes no session; Authlib 1.6.6+ writes to one anyway, and sign-in failed with "'NoneType'
-    object does not support item assignment". ui/sign_in_fix.py keeps the state in the cache, as Streamlit 1.53 does."""
-    from streamlit.web.server.authlib_tornado_integration import TornadoIntegration
+    """What Streamlit saves when Sign in is pressed must be there when Google sends the person back, once. Streamlit has
+    no session of its own to give Authlib, and Streamlit 1.45 with Authlib 1.6.6 or later could not sign anyone in."""
+    from streamlit.auth_util import AuthCache
+    from streamlit.web.server.oidc_mixin import TornadoOAuth
 
-    from ui import sign_in_fix
+    sign_in = TornadoOAuth({"google": {"client_id": "id", "client_secret": "secret"}}, cache=AuthCache()).register("google")
+    sign_in._save_authorize_data(state="state", nonce="n", redirect_uri="https://here/oauth2callback")
 
-    assert sign_in_fix.needed(), "Streamlit now has this fix itself: delete ui/sign_in_fix.py and its two uses"
-    sign_in_fix.apply()
-
-    class Cache:   # like Streamlit's AuthCache: a plain object, so it is never empty-and-false like a dict
-        def __init__(self):
-            self.kept = {}
-
-        def get(self, key):
-            return self.kept.get(key)
-
-        def set(self, key, value, expires=None):
-            self.kept[key] = value
-
-        def delete(self, key):
-            self.kept.pop(key, None)
-
-    sign_in = TornadoIntegration("google", cache=Cache())
-    sign_in.set_state_data(None, "state", {"nonce": "n"})
-
-    assert sign_in.get_state_data(None, "state") == {"nonce": "n"}
-    sign_in.clear_state_data(None, "state")
-    assert sign_in.get_state_data(None, "state") is None
+    kept = sign_in.framework
+    assert kept.get_state_data({}, "state") == {"nonce": "n", "redirect_uri": "https://here/oauth2callback"}
+    kept.clear_state_data({}, "state")
+    assert kept.get_state_data({}, "state") is None
 
 
 def test_runs_are_read_page_by_page_and_the_tests_on_main_on_their_own(monkeypatch):
