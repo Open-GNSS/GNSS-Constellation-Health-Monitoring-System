@@ -3,12 +3,11 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { Miniflare } from "miniflare";
+import { localWorker } from "./local_worker.mjs";
 import { classify, handleWrite } from "./write.js";
 import { buildSnapshot, publishSnapshot } from "./snapshot.js";
 import { resolveRole } from "./worker.js";
 
-const scriptPath = new URL("./worker.js", import.meta.url).pathname;
 const migrationSql = readFileSync(new URL("./migrations/0001_core.sql", import.meta.url), "utf8");
 const allMigrations = ["0001_core", "0002_risk", "0003_declared_use", "0004_score"]
   .map((name) => readFileSync(new URL(`./migrations/${name}.sql`, import.meta.url), "utf8")).join("\n");
@@ -67,15 +66,10 @@ const iso = (deltaMs = -60_000) => new Date(Date.now() + deltaMs).toISOString().
 const run = (result = "ok") => ({ job: "almanac-job", code_version: "23209ef", started_at: iso(-90_000), finished_at: iso(-30_000), result });
 
 async function createHarness({ limit = 60 } = {}) {
-  const mf = new Miniflare({
-    modules: true,
-    scriptPath,
-    modulesRoot: new URL(".", import.meta.url).pathname,
-    modulesRules: [{ type: "ESModule", include: ["**/*.js"] }],
-    compatibilityDate: "2026-10-01",
+  const mf = localWorker({
     d1Databases: { DB: "almanac-test" },
     r2Buckets: { SNAPSHOTS: "almanac-snapshots-test" },
-    ratelimits: { PUBLIC_READS: { simple: { limit, period: 60 } } },
+    ratelimits: { PUBLIC_READS: { namespace_id: "1", simple: { limit, period: 60 } } },
     bindings: {
       TOKEN_STATUS: TOKENS.status,
       TOKEN_RISK: TOKENS.risk,
@@ -1048,9 +1042,8 @@ test("each token writes only its sections; export writes nothing; an unset secre
     const response = await post(h, token, { idempotency_key: `roles:${i}`, run: run(), ...sections });
     assert.equal(response.status, 403, `${i}`);
   }
-  const unset = new Miniflare({ modules: true, scriptPath, modulesRoot: new URL(".", import.meta.url).pathname,
-    modulesRules: [{ type: "ESModule", include: ["**/*.js"] }], compatibilityDate: "2026-10-01", d1Databases: { DB: "unset" },
-    r2Buckets: { SNAPSHOTS: "unset" }, ratelimits: { PUBLIC_READS: { simple: { limit: 60, period: 60 } } },
+  const unset = localWorker({ d1Databases: { DB: "unset" },
+    r2Buckets: { SNAPSHOTS: "unset" }, ratelimits: { PUBLIC_READS: { namespace_id: "1", simple: { limit: 60, period: 60 } } },
     bindings: { TOKEN_STATUS: TOKENS.status, TOKEN_DECIDER: "" } });
   t.after(() => unset.dispose());
   for (const token of ["", " ", TOKENS.decider]) {

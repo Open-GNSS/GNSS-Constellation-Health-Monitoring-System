@@ -4,5 +4,5 @@
   "type": "module",
   "scripts": { "test": "node --test", "deploy": "wrangler deploy" },
   "dependencies": { "postal-mime": "4.1.4" },
-  "devDependencies": { "wrangler": "4.45.0" }
+  "devDependencies": { "wrangler": "4.177.0" }
 }
