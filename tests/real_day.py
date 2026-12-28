@@ -2,11 +2,12 @@
 (tests/conftest.py), handed out as the Almanac does. The app's own download code asks for them, so a test sees the dashboard
 the public saw, and can refuse any file.
 
-Three parts are not as published. The slot positions come from the made-up orbit history (tests/fixtures/orbit_history),
+Four parts are not as published. The slot positions come from the made-up orbit history (tests/fixtures/orbit_history),
 as Space-Track's may not be passed on, so the scores are those of this saved day and not the ones the site showed.
 Each position-error file is cut to the 15 minutes the page reads: whole, they are 12 MB. And each coverage file's
 "accuracy_loss" (ui/coverage_loss.py) was worked out on 26 Dec from this day's orbits, for the satellites the file counted
-and the silent ones: that day's files still held the loss by the rule before.
+and the silent ones: that day's files still held the loss by the rule before. The file of Space-Track's newer orbits did not
+exist yet: the one here is made up, a try that brought no record.
 
 To save a new day (a file changed shape, or the dashboard reads a new one): `python tests/real_day.py`, change NOW, copy
 the registry tables again, and write the new scores in tests/test_real_day.py after checking why each one moved.
@@ -36,7 +37,8 @@ ALMANAC = V1 + "snapshot/"
 SOURCES = {"orbits": V1 + "files/latest_gnss/", "news": V1 + "files/latest_news/", "daily check": V1 + "files/orbit_gap/",
            "fitted orbits": V1 + "files/fitted_orbits/", "fit accuracy": V1 + "files/fit_accuracy/",
            "signals heard": V1 + "files/signals_heard/", "coverage": V1 + "files/coverage-", "position error": V1 + "files/uere-",
-           "broadcast health": V1 + "files/broadcast_live/", "list of files": V1 + "files", "operating status": ALMANAC}
+           "broadcast health": V1 + "files/broadcast_live/", "newer orbits": V1 + "files/newer_orbits/",
+           "list of files": V1 + "files", "operating status": ALMANAC}
 
 
 def _file(url):
@@ -115,7 +117,7 @@ if __name__ == "__main__":   # needs the internet
     today = f"{now:%Y-%m-%d}"
     windows = {slot(uere_data.us.file_name(name, today), "uere-"): name for name in uere_data.us.FILE_NAMES}
     for (name, day), entry in catalogue().items():
-        if day in (None, today):
+        if day in (None, today) and name != "newer_orbits":   # Space-Track's records: made up here, see above
             payload = uere_data.window(windows[name, day], day, now) if (name, day) in windows else fetch(entry)
             (FILES / f"{_file(V1 + entry['key'])}.gz").write_bytes(gzip.compress(json.dumps(payload, separators=(",", ":")).encode(), mtime=0))
     pointer = requests.get(ALMANAC + "latest", timeout=60)

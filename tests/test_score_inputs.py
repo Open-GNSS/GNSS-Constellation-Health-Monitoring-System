@@ -178,11 +178,12 @@ def test_the_scores_job_goes_on_without_the_file_of_one_constellation(monkeypatc
     assert not error.value.every and scores.missing("Galileo") == []
 
 
-def test_a_try_again_asks_for_the_orbits_again(real_day, monkeypatch):
+@pytest.mark.parametrize("source", ["orbits", "newer orbits"])
+def test_a_try_again_asks_for_the_orbits_again(real_day, monkeypatch, source):
     """27 Dec 2026, 10:16 UTC: one failed read of the orbits, and no score was stored. The two tries after it, 20 and 60
     seconds later, asked nobody: after a failed look the orbits wait a minute (data/celestrak.py LOOK_AGAIN)."""
-    real_day.refused, waits = {"orbits"}, []
+    real_day.refused, waits = {source}, []
     monkeypatch.setattr(almanac_scores.time, "sleep", lambda seconds: (waits.append(seconds), real_day.refused.clear()))
     with real_day.at():
         almanac_scores.read_inputs()   # it does not stop the job
-    assert waits == [20] and real_day.asked["orbits"] == 2
+    assert waits == [20] and real_day.asked[source] == 2

@@ -122,6 +122,7 @@ def real_day(private_celestrak_copy, monkeypatch):
         """A dashboard that has read nothing yet, on a machine with no copy of anything; `disk`: with the copies on disk."""
         monkeypatch.setattr(celestrak, "state", {"rows": {}, "listed": None, "tried": None, "fetched": None, "ok": True,
                                                  "failing_since": None, "copy_at": None})
+        monkeypatch.setattr(spacetrack, "state", {"rows": {}, "tried": None, "fetched": None, "refused_until": None, "note": "ok"})
         monkeypatch.setattr(almanac_snapshot, "_MEMO", {"at": None, "read": None})
         for name, empty in (("_held", None), ("_tried", None), ("_files", {})):
             monkeypatch.setattr(broadcast_live, name, empty)
