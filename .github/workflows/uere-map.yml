@@ -38,7 +38,7 @@ jobs:
         run: |
           DAY=$(date -u -d '+4 hours' +%Y-%m-%d)   # tomorrow from 20:00 UTC, else today (scripts/uere_map.py file_day)
           echo "day=$DAY" >> "$GITHUB_OUTPUT"
-          python scripts/uere_map.py --out-dir "$RUNNER_TEMP/uere" --day "$DAY"
+          python scripts/uere_map.py --out-dir "$RUNNER_TEMP/uere" --day "$DAY" --inputs-dir "$RUNNER_TEMP/uere-inputs"
         env:
           ORBIT_HISTORY_DIR: archive/orbits/space-track-history
       # Its own branch, one commit replaced each day, as uere-data: the files are worked out again each day from the
@@ -82,6 +82,13 @@ jobs:
         env:
           ALMANAC_TOKEN_REGISTRY: ${{ secrets.ALMANAC_TOKEN_REGISTRY }}
         run: python -m almanac.files "$RUNNER_TEMP/uere" --prefix uere-
+
+      # What the maps were made from, so this day can be worked out again: private, on no branch (docs/almanac.md › Files).
+      - name: Keep what they were made from, privately
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        env:
+          ALMANAC_TOKEN_REGISTRY: ${{ secrets.ALMANAC_TOKEN_REGISTRY }}
+        run: python -m almanac.files "$RUNNER_TEMP/uere-inputs" --keep
 
       - name: Tell Healthchecks.io how uere-map went
         if: always()
