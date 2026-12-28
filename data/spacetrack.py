@@ -113,6 +113,7 @@ def _copy():
 def as_saved():
     """`state` as JSON can hold it: what SAVED and the Almanac's file newer_orbits both are. It never holds the login."""
     return {
+        "source": "Source: Space-Track.org",   # asked for where these records are passed on (README.md)
         "rows": {str(norad): rows for norad, rows in state["rows"].items()},
         "tried": state["tried"] and state["tried"].isoformat(),
         "fetched": state["fetched"] and state["fetched"].isoformat(),

@@ -33,6 +33,8 @@ def almanac(monkeypatch):
                 raise files.FilesError("down")
             for path in paths:
                 self.held[path.stem] = json.loads(path.read_text())
+                if path.stem == "newer_orbits":   # public: no version goes out without its source, before a try or after, rows or none
+                    assert self.held[path.stem].get("source") == "Source: Space-Track.org"
                 self.sent.append((path.stem, self.held[path.stem]))
     stand_in = Almanac()
     stand_in.held, stand_in.sent = {}, []

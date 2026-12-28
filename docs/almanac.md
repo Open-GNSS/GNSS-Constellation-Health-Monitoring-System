@@ -432,7 +432,7 @@ run. A day's map is made by two runs; if both sends fail, start the job by hand 
   ask. No other job asks for current records; the two that log in for other ones (`archive.yml` launches,
   `orbit-history.yml`) are left about an hour either side of the time the clock starts them. A refused login is not
   tried again for 24 hours, nor is one that was not plainly accepted or whose answer was never put on record. Records older than 14 days are dropped, except a
-  satellite's newest: the weekly orbit history holds them.
+  satellite's newest: the weekly orbit history holds them. Every version of the file, also one with no records, says "Source: Space-Track.org".
 
 **What is kept:** of a dated file its newest three days, as on the branches; of any other the current one. A replaced file
 stays until a later send of its name, at least two minutes after the list last changed, for a reader that still holds the
