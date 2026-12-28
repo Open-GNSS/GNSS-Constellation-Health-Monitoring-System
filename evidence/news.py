@@ -18,7 +18,7 @@ from xml.etree import ElementTree
 from evidence.archive import object_path, read_runs, read_versions
 from evidence.confidence import read_source_grades
 from evidence.news_settings import (NEWS_CATEGORIES, NEWS_ITEMS_PER_SYSTEM, NEWS_MAX_AGE_DAYS, NEWS_SAME_TITLE_PREFIX,
-                                    NEWS_SAME_TITLE_SHARE, NEWS_TEXT_MATCH_KINDS, SUMMARY_CHARACTERS)
+                                    NEWS_SAME_TITLE_SHARE, NEWS_TEXT_MATCH_KINDS, SAME_OUTLET, SUMMARY_CHARACTERS)
 from evidence.settings import (
     CANDIDATE_BLUESKY_KIND,
     CANDIDATE_FEED_TYPE,
@@ -288,6 +288,8 @@ def _grade_tables():
 def _source_grade(source_id, confirmed, provisional):
     """(grade, standing, reason, who graded it). A source nobody graded has no grade: its record gives it one only through a
     pull request (evidence/source_record.py)."""
+    if source_id not in confirmed and not provisional.get(source_id, {}).get("proposed_grade"):
+        source_id = SAME_OUTLET.get(source_id, source_id)   # another address of an outlet: the outlet's grade
     if source_id in confirmed:
         row = confirmed[source_id]
         return row["reliability"], "confirmed", row["reason"], row["graded_by"]

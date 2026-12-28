@@ -52,3 +52,24 @@ def test_the_page_says_what_was_taken_and_how_it_counts():
     assert "“launches NVS-03”" in done[2]
     assert "counts once toward a.com's grade" in done[2]
     assert "does not count" in plan[2] and "No claim is taken" in other[2]
+
+
+@pytest.mark.parametrize("title", ["NavIC satellite will be successfully launched tomorrow",
+                                   "NVS-03 satellite to be successfully placed in orbit on Friday"])
+def test_words_of_success_about_the_future_are_still_a_plan(title):
+    assert [claim.happened for claim in read_claims(item(title))] == [False]
+
+
+def test_to_be_about_something_else_does_not_make_a_launch_a_plan():
+    title = "NavIC system to be operational again after NVS-03’s successful launch"   # Indian Express, 31 Oct 2026
+    assert [claim.happened for claim in read_claims(item(title))] == [True]
+
+
+@pytest.mark.parametrize("title, day", [
+    ("ISRO launched a NavIC satellite on January 3, 2026", ""), ("ISRO launched a NavIC satellite on 3rd January", ""),
+    ("Then: Ariane 5 launched four NavIC satellites at once in 2016", ""),
+    ("NavIC satellite launched Oct. 30", "2026-10-31"), ("ISRO launched NVS-03 satellite in 2026", "2026-10-31"),
+    ("NVS-03 satellite launched, orbit 3 may be reached soon", "2026-10-31")])
+def test_a_headline_that_states_another_day_or_year_gives_no_date_of_its_own(title, day):
+    """An article published today about an old launch is not a report of today's."""
+    assert [claim.date for claim in read_claims(item(title))] == [day]

@@ -655,3 +655,10 @@ def test_a_notice_naming_several_satellites_reaches_each_of_them():
     notices = operator_notices([{"source_id": "gsc-europa.eu", "summary": both,
                                  "address": "https://www.gsc-europa.eu/nagu/2026048", "published_at": ""}])
     assert set(notices) == {"GSAT0209", "GSAT0210"} and notices["GSAT0210"]["number"] == "NAGU 2026048"
+
+
+def test_an_outlets_other_address_shows_the_outlets_grade():
+    grades = {"m.economictimes.com": {"reliability": "F", "reason": "r", "graded_by": "Team"}}
+    assert news._source_grade("economictimes.indiatimes.com", grades, {})[:2] == ("F", "confirmed")
+    own = grades | {"economictimes.indiatimes.com": {"reliability": "D", "reason": "r", "graded_by": "Team"}}
+    assert news._source_grade("economictimes.indiatimes.com", own, {})[0] == "D"

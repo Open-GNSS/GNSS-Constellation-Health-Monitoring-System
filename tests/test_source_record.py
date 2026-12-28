@@ -176,6 +176,16 @@ def test_a_late_report_of_a_real_launch_is_neither_right_nor_asked_about():
     assert built([article(day="2026-11-25T09:00:00Z")]) == ([], [])
 
 
+def test_a_report_that_names_a_satellite_launched_earlier_is_not_a_report_of_this_launch():
+    """NVS-01 was launched in May 2023."""
+    assert built([article(title="ISRO launches NVS-01 satellite")]) == ([], [])
+    compares = article(title="ISRO launches third next-gen NavIC satellite after NVS-02 setback")   # ThePrint, 30 Oct 2026
+    assert [row["satellite"] for row in built([compares])[0]] == ["NVS-03"]
+    third = record.Launch("QZSS", date(2017, 8, 19), "Michibiki-3", False, "GCAT")
+    both = {"title": "QZS-2 signal analysis, QZS-3 launched", "systems": ("QZSS",)}   # GPS World, August 2017
+    assert len(built([article(day="2017-08-21T09:00:00Z", **both)], launches=[third])[0]) == 1
+
+
 def test_several_articles_about_one_missing_launch_are_one_question():
     assert len(built([article(title="ISRO launches NVS-04 satellite", day=f"2027-03-0{n}T09:00:00Z") for n in (1, 2, 3)])[1]) == 1
 
@@ -184,6 +194,23 @@ def test_a_claim_a_person_said_is_not_wrong_is_not_asked_about_again():
     asked = [article(title="ISRO launches NVS-04 satellite", day="2027-03-01T09:00:00Z")]
     question = record.wrong_id(built(asked)[1][0])
     assert built(asked, dismissed=[question])[1] == []
+
+
+def test_an_earlier_article_about_a_dismissed_question_does_not_ask_it_again():
+    asked = [article(title="ISRO launches NVS-04 satellite", day="2027-03-02T09:00:00Z")]
+    question = record.wrong_id(built(asked)[1][0])
+    earlier = article(title="ISRO launches NVS-04 satellite", day="2027-03-01T09:00:00Z")
+    assert built([earlier, *asked], dismissed=[question])[1] == []
+    assert len(built([article(title="ISRO launches NVS-04 satellite", day="2027-05-01T09:00:00Z")], dismissed=[question])[1]) == 1
+
+
+def test_a_status_report_older_than_five_years_does_not_hide_a_newer_one():
+    def pair(year):
+        return [article(title="IRNSS-1F clock fails", category="satellite status and outages", day=f"{year}-03-01T09:00:00Z"),
+                article("beta.example", "NavIC loses the last clock of IRNSS-1F", f"{year}-03-02T09:00:00Z",
+                        category="satellite status and outages")]
+    found, _ = built(pair(2020) + pair(2026), grade_of=lambda source: "B" if source == "beta.example" else "")
+    assert [row["event_date"] for row in found if row["source_id"] == "alpha.example"] == ["2026-03-01"]
 
 
 def test_a_confirmed_wrong_claim_stays_in_the_record_until_the_list_has_the_launch():
@@ -287,7 +314,7 @@ def test_the_first_four_weekly_runs_only_report():
 def test_a_record_is_said_in_plain_words():
     assert record.record_words(record.Counts(1, 0, 0), "F") == "1 launch in five years reported correctly, none confirmed wrong; judging it needs 7"
     assert record.record_words(record.Counts(8, 2, 1), "D") == ("8 different launches in five years reported correctly, 2 status reports "
-                                                                "confirmed by another source, 1 confirmed wrong")
+                                                                "that another source reported too, 1 confirmed wrong")
 
 
 def test_a_changed_grade_is_written_with_its_reason_and_the_others_stay_as_they_are():
@@ -331,6 +358,17 @@ def test_only_grades_the_record_set_or_a_person_corrected_are_the_records_to_mov
          {"source_id": "none.example", "proposed_grade": ""}])
     assert {name: (one.grade, one.by_person) for name, one in table.items()} == {
         "record.example": ("D", False), "fixed.example": ("F", False), "person.example": ("B", True), "guess.example": ("C", True)}
+
+
+def test_an_outlet_graded_under_its_other_address_keeps_that_grade():
+    """The record counts bbc.co.uk under bbc.com: without this, a grade the team set would be passed over."""
+    team = {"source_id": "bbc.co.uk", "reliability": "F", "graded_by": "Team review", "graded_on": "2026-10-22"}
+    table = record.standings([team])
+    assert table["bbc.com"] == table["bbc.co.uk"] and table["bbc.com"].by_person
+    own = {"source_id": "bbc.com", "reliability": "C", "graded_by": RECORD_GRADED_BY, "graded_on": "2027-01-31"}
+    assert record.standings([team, own])["bbc.com"].grade == "C"
+    fixed = {**team, "source_id": "news.lockheedmartin.com", "graded_by": RECORD_CORRECTED_BY}
+    assert record.standings([fixed, {**team, "source_id": "x.com/LMSpace"}])["lockheedmartin.com"].by_person
 
 
 def test_no_grade_stands_on_a_fall_from_a_with_too_few_checked_claims():

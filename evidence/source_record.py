@@ -21,8 +21,9 @@ from evidence.news_settings import (CORROBORATING_GRADES, CORROBORATION_DAYS, GR
                                     LAUNCH_LATE_DAYS, LAUNCH_LIST_LEAD_DAYS, LAUNCH_LIST_MAX_AGE_DAYS, RECORD_CORRECTED_BY,
                                     RECORD_GRADED_BY, RECORD_MOVED_BY, RECORD_WINDOW_DAYS, REJECTED_WAIT_CLAIMS, SAME_OUTLET,
                                     STORY_NEAR_SAME)
-from evidence.news_stories import words
-from evidence.registry_tables import launch_date
+from evidence.news_stories import satellite_ids, words
+from evidence.registry_settings import REGISTRY_SATELLITES_FILE
+from evidence.registry_tables import launch_date, read_table
 from evidence.settings import CANDIDATE_GRADED, RELIABILITY_GRADES, SOURCE_RECORD_FILE
 
 RECORD_COLUMNS = ["source_id", "event", "constellation", "satellite", "event_date", "result", "address", "published_at",
@@ -111,7 +112,7 @@ def rebuild(items, launches, list_day, grade_of, old, dismissed, today):
               if claim.happened and _day(claim.date)]
     since, checked = today - timedelta(days=RECORD_WINDOW_DAYS), {_key(row): row["checked_on"] for row in old}
     rows, unmatched = _launch_rows([one for one in claims if one[2].event == "launch"], launches, today)
-    rows += _status_rows([one for one in claims if one[2].event == "status"], grade_of, today)
+    rows += _status_rows([one for one in claims if one[2].event == "status" and one[3] >= since], grade_of, today)
     rows = [{**row, "checked_on": checked.get(_key(row), row["checked_on"])} for row in rows]
     held = {(row["source_id"], row["address"], row["constellation"]) for row in rows}
     rows += [row for row in old if row["result"] == WRONG and (row["source_id"], row["address"], row["constellation"]) not in held]
@@ -126,7 +127,7 @@ def rebuild(items, launches, list_day, grade_of, old, dismissed, today):
         known.append((source_id, claim.constellation, day))   # its other articles about it are the same question
         row = _row(source_id, item, claim, day, claim.satellite, WRONG, today,
                    f"No {claim.constellation} launch near {day} in the list of launches of {list_day}.")
-        if wrong_id(row) not in dismissed:
+        if not any(_same_question(row, one) for one in dismissed):
             doubtful.append(row)
     return sorted(rows, key=_key), doubtful
 
@@ -141,7 +142,8 @@ def _launch_rows(claims, launches, today):
             unmatched.append((source_id, item, claim, day))
             continue
         launch = near[-1]   # the newest: the list is in date order
-        if (day - launch.day).days > LAUNCH_DAYS_AFTER:
+        named = [_launch_days()[name] for name in words(claim.words) if name in _launch_days()]   # the days its satellites went up
+        if (day - launch.day).days > LAUNCH_DAYS_AFTER or (named and all(abs((one - launch.day).days) > 1 for one in named)):
             continue
         said = words(item.get("title", ""))
         copied = any(other != source_id and len(said & theirs) >= STORY_NEAR_SAME * len(said | theirs)
@@ -152,6 +154,13 @@ def _launch_rows(claims, launches, today):
                 source_id, item, claim, launch.day, launch.name, RIGHT, today,
                 f"{launch.source}: {launch.constellation} launch on {launch.day}{', which failed' if launch.failed else ''}."))
     return list(rows.values()), unmatched
+
+
+@cache
+def _launch_days():
+    """{a satellite's ID, as words() gives it: the day our registry says it was launched}"""
+    return {name: day for row in read_table(REGISTRY_SATELLITES_FILE) if (day := launch_date(row.get("note")))
+            for name in words(row["note"]) & satellite_ids()}
 
 
 def _status_rows(claims, grade_of, today):
@@ -222,7 +231,7 @@ def record_words(count, grade=""):
     """What a source's record says, in words a reader can check against the table."""
     parts = [f"{'1 launch' if count.launches == 1 else f'{count.launches} different launches'} in five years reported correctly"]
     if count.others:
-        parts.append(f"{count.others} status report{'' if count.others == 1 else 's'} confirmed by another source")
+        parts.append(f"{count.others} status report{'' if count.others == 1 else 's'} that another source reported too")
     parts.append(f"{count.wrong or 'none'} confirmed wrong")
     few = needed(GRADE_BARS["D"], count.wrong) if grade == "F" else 0
     return ", ".join(parts) + (f"; judging it needs {few}" if count.launches + count.wrong < few else "")
@@ -232,10 +241,14 @@ def record_words(count, grade=""):
 
 def standings(grade_rows, candidate_rows=()):
     """{source id: Standing}: the grades given, then the grades proposed for sources not graded yet. A proposed grade waits
-    for the team, so the rule does not move it by itself either."""
+    for the team, so the rule does not move it by itself either. An outlet graded only under another of its addresses has
+    that grade; of two, the one a person gave."""
     found = {row["source_id"]: Standing(row["proposed_grade"], True, "") for row in candidate_rows if row.get("proposed_grade")}
-    return found | {row["source_id"]: Standing(row["reliability"], row["graded_by"] not in (
+    given = {row["source_id"]: Standing(row["reliability"], row["graded_by"] not in (
         RECORD_GRADED_BY, RECORD_CORRECTED_BY, RECORD_MOVED_BY), row["graded_on"]) for row in grade_rows}
+    for source_id, standing in sorted(given.items(), key=lambda one: not one[1].by_person):
+        given.setdefault(outlet(source_id), standing)
+    return found | given
 
 
 def reporting_only(today):
@@ -339,6 +352,13 @@ def _slug(text):
 
 def wrong_id(row):
     return f"source-wrong-{_slug(row['source_id'])}-{_slug(row['constellation'])}-{row['event_date']}"
+
+
+def _same_question(row, dismissed_id):
+    """Whether a person already answered about this launch. An older article found later moves the question's first day."""
+    day = _day(dismissed_id[-10:])
+    return (dismissed_id[:-10] == wrong_id(row)[:-10] and day is not None
+            and abs((_day(row["event_date"]) - day).days) <= LAUNCH_LATE_DAYS)
 
 
 def grade_id(change):
