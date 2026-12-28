@@ -14,6 +14,7 @@ html, body { overflow-x: hidden; }
 #hostmap { display: block; width: 100%; min-width: 760px; height: auto; font: 12px __FONT__; }
 #hostmap #edges path { fill: none; stroke: var(--axis); stroke-width: 1.5; marker-end: url(#arr); }
 #hostmap #edges path.data { stroke-dasharray: 4 3; }
+#hostmap #edges path.both { marker-start: url(#arr); }
 #hostmap #nodes g { cursor: pointer; }
 #hostmap #nodes rect { fill: var(--pane); stroke: var(--c-ok); stroke-width: 2; }
 #hostmap #nodes g.key rect { stroke: var(--c-c); stroke-width: 3; }
@@ -44,8 +45,8 @@ html, body { overflow-x: hidden; }
 </head>
 <body>
 <div class="diagram">
-<svg id="hostmap" viewBox="0 0 1000 420" role="group" aria-labelledby="hostmap-t">
-<title id="hostmap-t">Hosting: DNS and the tunnel, the apps on their two machines, newsletters Worker, GitHub deploys, the clock Worker and the jobs it starts</title>
+<svg id="hostmap" viewBox="0 0 880 426" role="group" aria-labelledby="hostmap-t">
+<title id="hostmap-t">Hosting: DNS and the tunnel, the apps on their two machines, newsletters Worker, GitHub deploys, the clock Worker, the jobs it starts, and the Almanac, archive and data branches they write</title>
 <defs>
 <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--axis)"/></marker>
 </defs>
@@ -58,17 +59,19 @@ html, body { overflow-x: hidden; }
 <path data-e="sub-mail" d="M142 152H168"/>
 <path data-e="mail-wrk" d="M318 152H348"/>
 <path data-e="wrk-feed" d="M508 152H528"/>
-<path data-e="repo-sdash" d="M148 304V36H528"/>
-<path data-e="repo-scon" d="M88 304V96H528"/>
-<path data-e="clk-jobs" d="M210 236V276"/>
-<path data-e="jobs-arc" d="M338 304H388"/>
-<path data-e="jobs-news" d="M338 304H618"/>
-<path data-e="feed-jobs" class="data" d="M635 178V248H255V304"/>
-<path data-e="news-sdash" class="data" d="M725 304V44H688"/>
+<path data-e="repo-sdash" d="M78 332V416H870V34H696"/>
+<path data-e="repo-scon" d="M78 332V416H870V96H696"/>
+<path data-e="clk-jobs" d="M210 236V284"/>
+<path data-e="jobs-alm" class="both" d="M338 308H448V240H568"/>
+<path data-e="jobs-arc" class="both" d="M338 308H568"/>
+<path data-e="jobs-data" class="both" d="M338 308H448V372H568"/>
+<path data-e="feed-jobs" class="data" d="M548 180V196H378V260H300V284"/>
+<path data-e="alm-sdash" class="data" d="M778 240H830V52H696"/>
+<path data-e="arc-sdash" class="data" d="M778 310H830V52H696"/>
 </g>
 <g id="nodes">
 <g data-n="brw" class="built"><title>A visitor's browser</title><rect x="8" y="38" width="134" height="48"/><text x="18" y="58">A visitor's browser</text><text x="18" y="74" class="s">opengnss.org</text></g>
-<g data-n="dns" class="built"><title>Cloudflare DNS</title><rect x="168" y="32" width="150" height="56"/><text x="178" y="52">Cloudflare DNS</text><text x="178" y="68" class="s">opengnss.org · proxied</text><text x="178" y="82" class="s">apps via the tunnel</text></g>
+<g data-n="dns" class="built"><title>Cloudflare DNS</title><rect x="168" y="32" width="150" height="76"/><text x="178" y="52">Cloudflare DNS</text><text x="178" y="68" class="s">opengnss.org · proxied</text><text x="178" y="82" class="s">apps via the tunnel</text></g>
 <g data-n="dhost" class="built"><title>dashboard.opengnss.org</title><rect x="348" y="24" width="130" height="40"/><text x="358" y="42">dashboard.</text><text x="358" y="56" class="s">opengnss.org</text></g>
 <g data-n="chost" class="built"><title>console.opengnss.org</title><rect x="348" y="76" width="130" height="40"/><text x="358" y="94">console.</text><text x="358" y="108" class="s">opengnss.org</text></g>
 <g data-n="sdash" class="built"><title>Dashboard on the server</title><rect x="528" y="24" width="168" height="40"/><text x="538" y="42">Server: dashboard</text><text x="538" y="56" class="s">e2-micro · room for two copies</text></g>
@@ -77,15 +80,16 @@ html, body { overflow-x: hidden; }
 <g data-n="mail" class="built"><title>Email routing</title><rect x="168" y="124" width="150" height="56"/><text x="178" y="144">Email Routing</text><text x="178" y="160" class="s">newsletters@feeds…</text><text x="178" y="174" class="s">only this address</text></g>
 <g data-n="wrk" class="built"><title>Newsletters Worker</title><rect x="348" y="124" width="160" height="56"/><text x="358" y="144">Newsletters Worker</text><text x="358" y="160" class="s">DKIM · raw mail in KV</text><text x="358" y="174" class="s">public feeds out</text></g>
 <g data-n="feed" class="built"><title>Substack feeds</title><rect x="528" y="124" width="210" height="56"/><text x="538" y="144">feeds.opengnss.org</text><text x="538" y="160" class="s">/substack/…/feed</text><text x="538" y="174" class="s">collector reads it</text></g>
-<g data-n="repo" class="built"><title>GitHub main</title><rect x="8" y="280" width="140" height="48"/><text x="18" y="300">GitHub: main</text><text x="18" y="316" class="s">pulled every 5 min</text></g>
+<g data-n="repo" class="built"><title>GitHub main</title><rect x="8" y="284" width="140" height="48"/><text x="18" y="304">GitHub: main</text><text x="18" y="320" class="s">pulled every 5 min</text></g>
 <g data-n="clk" class="built"><title>Clock Worker</title><rect x="168" y="196" width="170" height="40"/><text x="178" y="214">Clock Worker</text><text x="178" y="228" class="s">every 5 min · starts the jobs</text></g>
-<g data-n="jobs" class="built"><title>GitHub Actions</title><rect x="168" y="276" width="170" height="48"/><text x="178" y="296">GitHub Actions</text><text x="178" y="312" class="s">archive · checks · maps…</text></g>
-<g data-n="arc" class="built"><title>Archive repository</title><rect x="388" y="276" width="175" height="48"/><text x="398" y="296">GitHub: -archive repo</text><text x="398" y="312" class="s">copies and run logs</text></g>
-<g data-n="news" class="built"><title>The data branches</title><rect x="618" y="276" width="210" height="48"/><text x="628" y="296">Data branches</text><text x="628" y="312" class="s">orbits · news · checks · maps</text></g>
+<g data-n="jobs" class="built"><title>GitHub Actions</title><rect x="168" y="284" width="170" height="48"/><text x="178" y="304">GitHub Actions</text><text x="178" y="320" class="s">archive · checks · maps…</text></g>
+<g data-n="alm" class="built"><title>The Almanac: assertions, decisions and the pages' files</title><rect x="568" y="212" width="210" height="56"/><text x="578" y="232">The Almanac</text><text x="578" y="248" class="s">almanac.opengnss.org</text><text x="578" y="262" class="s">Cloudflare Worker · D1 · R2</text></g>
+<g data-n="arc" class="built"><title>Archive</title><rect x="568" y="284" width="210" height="48"/><text x="578" y="304">GitHub: -archive repo</text><text x="578" y="320" class="s">copies · run logs · orbit history</text></g>
+<g data-n="data" class="built"><title>Data branches</title><rect x="568" y="348" width="210" height="48"/><text x="578" y="368">GitHub: data branches</text><text x="578" y="384" class="s">the jobs read them</text></g>
 </g>
 </svg>
 </div>
-<div class="legend"><span><b style="border-color:var(--c-ok)"></b>built and running</span><span><b style="border-color:var(--c-c)"></b>where a person decides</span><span>Dashed arrows: data the apps or jobs read, not DNS. Click a box, or press Tab and Return.</span></div>
+<div class="legend"><span><b style="border-color:var(--c-ok)"></b>built and running</span><span><b style="border-color:var(--c-c)"></b>where a person decides</span><span>Dashed arrows: data the dashboard or the jobs read. Two heads: the jobs write there and read it back. Click a box, or press Tab and Return.</span></div>
 <div class="card" id="card" aria-live="polite"></div>
 <script>
 const DATA = __DATA__;

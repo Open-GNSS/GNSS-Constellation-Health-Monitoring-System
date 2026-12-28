@@ -148,6 +148,7 @@ PARTS = {
             "The memory: every copy ever fetched, dated and never overwritten, so any claim can be traced back to exactly what a source said, and when.",
             ["A separate private repository", "Each copy is named by its fingerprint (a SHA-256 hash), so an unchanged page is never stored twice",
              "versions.csv lists every change; runs/ holds the run logs this console reads",
+             "It holds a year of orbit records from Space-Track; the dashboard's server copies them every hour, checks them and swaps them in whole",
              f"almanac/parts/ holds the Almanac's backup, one part a night, each written once. A whole copy of every table is kept beside the parts for their first {EXPORT_SINGLE_COPY_NIGHTS} nights, fewer if a file nears GitHub's 100 MB limit"],
             ["It grows for ever; moving it to object storage is parked (issue 45) until its size matters"],
             "the …-archive repository · evidence/archive.py"),

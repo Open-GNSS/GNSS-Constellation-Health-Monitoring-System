@@ -123,9 +123,11 @@ def _shown_strings(path):
 
 
 def test_no_public_page_says_almanac():
-    """The engine's name stays inside: the public pages (views/ and ui/, not the console's system design) never show
-    it to a reader."""
-    files = [*ROOT.glob("views/*.py"), *(p for p in ROOT.glob("ui/**/*.py") if p.name != "system_design.py")]
+    """The engine's name stays inside: the public pages (views/ and ui/, not the console's two pictures of the system)
+    never show it to a reader."""
+    console_only = ("system_design.py", "hosting.py")
+    files = [*ROOT.glob("views/*.py"), *(p for p in ROOT.glob("ui/**/*.py") if p.name not in console_only)]
+    assert not [p for p in files if re.search(r"import.*\b(system_design|hosting)", p.read_text())]   # no public page can show them
     said = [(p.relative_to(ROOT), s) for p in files for s in _shown_strings(p) if "Almanac" in s]
     assert not said, said
     assert "Almanac" not in _page()
