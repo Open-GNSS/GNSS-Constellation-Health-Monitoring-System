@@ -6,20 +6,26 @@ from datetime import timedelta
 
 import pytest
 
-from evidence.news_settings import NEWS_ITEMS_PER_SYSTEM
 from evidence.settings import RELIABILITY_GRADES
 from real_day import NOW, saved
 from test_dashboard_shell import ROOT, segmented_controls_rerun  # noqa: F401 (fixture)
 from test_real_day import opened, words
-from ui import glossary_settings, news, nutshell_settings, shelf_settings
+from ui import glossary_settings, news, nutshell_news, nutshell_settings, shelf_settings
 from ui.systems import SYSTEMS
 
 FILE = json.loads(saved("latest_news.json"))
+KEPT = 150   # what the saved file was cut at
 # How we work inside: names, tools and proposals still to be decided. "Aditya" is left out: Aditya-L1 is a spacecraft.
 INSIDE = re.compile(r"claude|sumanth|varma|adithya|at .{0,20} request|approvals? page|for approval|administration console|"
                     r"weekly (?:job|source record)|shortlisted|b bar|grade set by a person|waiting for|(?:raise|drop) \S+ from [A-F]|"
                     r"x-discovery|arguable|no grade proposed|discovery feed|twitterapi|latest_news\.json|issue \d", re.I)
 KINDS = re.compile(r"advisor|document|bod(?:y|ies)|press|news|media|posts?\b|author|intergovernmental|scientific", re.I)
+
+
+@pytest.fixture(autouse=True)
+def the_files_own_cut(monkeypatch):
+    for module in (news, nutshell_news):
+        monkeypatch.setattr(module, "NEWS_ITEMS_PER_SYSTEM", KEPT)
 
 
 def source_of(source_id):
@@ -103,7 +109,7 @@ def test_overviews_news_card_and_the_news_page_give_the_same_period(real_day):
         for system in SYSTEMS:
             card = " | ".join(words(opened("Overview", scope=system)))
             cut = "back to" in topline(opened("News", scope=system))
-            assert ("from the newest 150 news items" in card and "back to 31" in card) == cut, system
+            assert (f"from the newest {KEPT} news items" in card and "back to 31" in card) == cut, system
             assert bool(re.search(r"(?:story|stories) in 90 days", card)) != cut, system
 
 
@@ -119,9 +125,9 @@ def test_the_count_says_what_it_covers_when_the_file_is_cut_short(real_day):
     with real_day.at():
         navic, galileo = opened("News", scope="NavIC"), opened("News", scope="Galileo")
         year = opened("News", scope="Galileo", _news_date_was="1 year")
-    assert f"newest {NEWS_ITEMS_PER_SYSTEM}, back to 31" in topline(navic) and "Oct 2026" in topline(navic)
+    assert f"newest {KEPT}, back to 31" in topline(navic) and "Oct 2026" in topline(navic)
     assert "back to" not in topline(galileo)               # its 90 days are all in the file
-    assert f"newest {NEWS_ITEMS_PER_SYSTEM}, back to 29" in topline(year)
+    assert f"newest {KEPT}, back to 29" in topline(year)
     assert ranges(navic) == ["7 days", "30 days", "90 days"] and ranges(galileo)[-1] == "1 year"
 
 

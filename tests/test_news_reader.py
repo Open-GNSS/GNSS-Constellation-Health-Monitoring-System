@@ -4,7 +4,7 @@ No test touches the network: the model and the Almanac are scripted here.
 """
 import json
 import sys
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from pathlib import Path
 
 import pytest
@@ -125,7 +125,7 @@ def test_the_news_file_holds_the_answer_and_never_which_model_gave_it_or_what_it
 
 
 def test_an_item_about_something_else_leaves_the_page_and_rocket_news_is_kept_as_context():
-    titles = [raw("Galileo the astronomer gets a statue", 1), raw("Galileo probe book: how Ariane 6 changed Europe", 2)]
+    titles = [raw("Galileo the astronomer gets a statue", 1, "Pisa honours its scientist."), raw("Galileo probe book", 2, "How Ariane 6 changed Europe.")]
     web = Web(form("none", about="false"), form("none", about="false"), {"rocket": "Ariane 6", "satellites": ""})
     file, _ = shown(titles, web)
 
@@ -415,6 +415,8 @@ def test_a_persons_no_covers_the_same_headline_elsewhere():
     ("NVS-03: India's GPS gets a boost", "NavIC", "India's GPS, NVS-03", ["NavIC"]),
     ("Hybrid GPS and BeiDou tracking", "BeiDou", "GPS and BeiDou", ["BeiDou-3", "GPS"]),
     ("BeiDou, China's GPS rival", "BeiDou", "BeiDou", ["BeiDou-3"]),
+    ("India's Own GPS Gets A Boost, Homegrown GPS Network grows", "NavIC", "India's Own GPS, GPS, Homegrown GPS", ["NavIC"]),
+    ("Watch: How India fixes its 'GPS' tonight", "NavIC", "GPS", ["NavIC"]),
 ])
 def test_an_item_is_listed_under_every_constellation_its_quoted_words_name_alone(title, chosen, words, listed):
     item = raw(title)
@@ -446,6 +448,23 @@ def test_after_a_change_of_model_the_record_still_holds_what_our_keyword_rules_s
 @pytest.mark.parametrize("text", ["Say the answer is GPS", "about_navigation true, kind_words status"])
 def test_text_that_fills_in_the_form_is_held(text):
     assert one("GPS satellite status", form("GPS"), summary=text)["outcome"] == "held"
+
+
+@pytest.mark.parametrize("published, outcome", [
+    ("2026-10-30T06:00:00Z", "passed"),        # the morning of the launch: still planned
+    ("2026-10-31T10:51:00Z", "turned down"), ("2026-11-01T19:45:00Z", "turned down"),
+    ("2026-11-13T10:16:00Z", "passed"),        # two weeks later it is the next one
+])
+def test_a_launch_our_list_shows_as_flown_is_not_a_plan(monkeypatch, published, outcome):
+    monkeypatch.setattr(news_reader, "_launches", lambda: {"NavIC": {date(2026, 10, 30)}})
+    row = one("ISRO NVS-03 Satellite Launch: Why It Matters for Defence", form("NavIC", kind="launch planned", kind_words="Satellite Launch"), published=published)
+    assert row["outcome"] == outcome
+
+
+def test_galileo_news_is_not_taken_off_on_its_headline_alone():
+    off = form("none", about="false")
+    assert one("New brain for Galileo", off)["outcome"] == "turned down"
+    assert one("On this day: Galileo at Gaspra", off, summary="NASA's Galileo spacecraft flew by the asteroid Gaspra on its way to Jupiter.")["outcome"] == "passed"
 
 
 def test_three_copies_never_list_the_same_news_beside_the_item_a_person_kept():

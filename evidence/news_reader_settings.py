@@ -30,6 +30,7 @@ TURNED_DOWN_SHARE = 0.2                                       # of a day's answe
 TURNED_DOWN_FROM = 10
 
 # A person's correction is a reading too, by the "model" "person: <name>". It outranks every model's.
+JUST_FLOWN_DAYS = 3                                            # "planned" this many days after a launch means that launch, not the next one
 SAME_NEWS_DAYS = 7                                             # a person's reading covers the same headline elsewhere, this many days around
 PERSON = "person: "
 

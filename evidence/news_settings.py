@@ -11,8 +11,9 @@ NEWS_FILE_NAME = "latest_news.json"
 NEWS_URL = ("https://raw.githubusercontent.com/Open-GNSS/GNSS-Constellation-Health-Monitoring-System/"
             f"{NEWS_BRANCH}/{NEWS_FILE_NAME}")
 
-# The newest items kept per constellation.
-NEWS_ITEMS_PER_SYSTEM = 150
+# The newest items kept per constellation. At 150, NavIC's own news back to October 2026 no longer fitted once AI moved it there
+# from GPS (28 Dec 2026).
+NEWS_ITEMS_PER_SYSTEM = 200
 # Items published longer ago than this stay in the archive but are left out of the latest-news file.
 NEWS_MAX_AGE_DAYS = 365
 # The summary is cut at this many characters.

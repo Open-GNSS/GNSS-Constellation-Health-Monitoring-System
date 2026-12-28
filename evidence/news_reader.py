@@ -99,12 +99,12 @@ def record(token, session):
 
 
 def listed_under(row):
-    """The page's constellations for an answer: the one it chose, then any other its quoted words name alone, as in
-    "GPS, GLONASS, and Galileo". "India's GPS" names no other one."""
-    listed = [page_name(row["constellation"].partition("-")[0])]
+    """The page's constellations for an answer: the one it chose, then the others when its quoted words are a list with that
+    one in it, as in "GPS, GLONASS, and Galileo". Quoted alone, the "GPS" of "India's own GPS" is only its words for NavIC."""
+    chosen, listed = page_name(row["constellation"].partition("-")[0]), []
     for piece in re.split(r"[,/&;]|\band\b", row["constellation_words"] or ""):
         listed += [page_name(name) for name, words in SYSTEM_WORDS.items() if piece.strip().casefold() in (word.casefold() for word in words)]
-    return list(dict.fromkeys(listed))
+    return list(dict.fromkeys([chosen, *listed])) if chosen in listed else [chosen]
 
 
 def answers(rows):
@@ -257,6 +257,8 @@ def _check(said, row, text, published_at):
         return "turned down", "about navigation, but it names no constellation"
     if row["constellation"] == "none" and rs.NAMED.search(text):
         return "turned down", "called not about navigation, but the item names a constellation"
+    if row["constellation"] == "none" and not text.partition("\n")[2].strip() and dashboard_systems(text):
+        return "turned down", "called not about navigation on its headline alone"   # Galileo: the satellites or the astronomer?
     # Named by its own name, or by words the answer quotes: "India's GPS" is NavIC.
     if row["constellation"] != "none" and not re.search(r"\w", row["constellation_words"] or "") and page_name(row["constellation"].partition("-")[0]) not in dashboard_systems(unicodedata.normalize("NFKC", text)):
         return "turned down", "it quotes no words for a constellation the item does not name"
@@ -265,16 +267,18 @@ def _check(said, row, text, published_at):
         return "turned down", "its quoted words are not in the item"
     if row["kind"] == "launch happened" and row["item_use"] == "page" and not launched_near(row["constellation"], published_at):
         return "turned down", "it reports a launch that our list of launches does not have"
+    if row["kind"] == "launch planned" and launched_near(row["constellation"], published_at, first=1, last=rs.JUST_FLOWN_DAYS):
+        return "turned down", "it calls planned a launch that our list of launches shows as flown"
     return "passed", None
 
 
-def launched_near(constellation, published_at):
-    """Whether our registry has a launch of that constellation shortly before the article."""
+def launched_near(constellation, published_at, first=-LAUNCH_DAYS_BEFORE, last=LAUNCH_LATE_DAYS):
+    """Whether our registry has a launch of that constellation from `first` to `last` days before the article."""
     try:
         day = date.fromisoformat(published_at[:10])
     except ValueError:
         return False
-    return any(-timedelta(days=LAUNCH_DAYS_BEFORE) <= day - launch <= timedelta(days=LAUNCH_LATE_DAYS)
+    return any(timedelta(days=first) <= day - launch <= timedelta(days=last)
                for launch in _launches().get(constellation.partition("-")[0], ()))
 
 

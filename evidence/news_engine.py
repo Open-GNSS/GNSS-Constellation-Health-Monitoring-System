@@ -114,7 +114,7 @@ def person_reading(row, constellation, kind, group, who, now, also=()):
     also: other constellations to list it under, by the names news_reader.listed_under() reads."""
     stamp, off = now.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), constellation == "none"
     return {**{name: row[name] for name in ("item_address", "text_sha256", "rocket", "satellites", "rules_answer")},
-            "constellation": constellation, "constellation_words": None if off or not also else ", ".join(also), "kind": kind, "kind_words": None,
+            "constellation": constellation, "constellation_words": None if off or not also else ", ".join([constellation.partition("-")[0], *also]), "kind": kind, "kind_words": None,
             "news_group": rs.NOT_NAVIGATION if off else group,
             "item_use": "page" if not off else "context" if row["item_use"] == "context" else "ignored",
             "outcome": "passed", "reason": None, "model": f"{rs.PERSON}{who}"[:100], "prompt_version": f"read {stamp}",
