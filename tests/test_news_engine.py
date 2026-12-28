@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 
 import pytest
 import requests
+import streamlit as st
 
 from console import common
 from evidence import news_engine, news_reader
@@ -133,6 +134,24 @@ def test_a_correction_is_saved_for_the_item_picked_when_two_addresses_start_alik
     at.selectbox(key="news_engine_item").select(2).run()
     at.button(key="news_engine_save").click().run()
     assert [reading["item_address"] for reading in saved] == [notice + "2026002"]
+
+
+@pytest.mark.parametrize("newer, saved_for", [([], ["https://a.example/1"]), ([4], [])])
+def test_a_correction_is_never_saved_for_an_item_that_was_not_on_screen(monkeypatch, newer, saved_for):
+    """The list can change between picking an item and pressing Save; the page then shows another item."""
+    signed_in(monkeypatch, "member@example.com")
+    saved, rows = [], [row(1, "held"), row(2, "held"), row(3, "held")]
+    monkeypatch.setattr(common, "now", lambda: NOW)
+    monkeypatch.setattr(news_reader, "record", lambda token, session: list(rows))
+    monkeypatch.setattr(news_engine, "save", lambda reading, token: saved.append(reading))
+    at = run(monkeypatch, page="console/news_engine.py", secrets=KEYS)
+    at.selectbox(key="news_engine_item").set_value(1).run()
+    at.selectbox(key="news_engine_c_1").set_value("GPS").run()
+    rows += [row(number, "held") for number in newer]
+    st.cache_data.clear()   # its ten minutes are over
+    at.button(key="news_engine_save").click().run()
+    assert not at.exception and [reading["item_address"] for reading in saved] == saved_for
+    assert ("Nothing was saved" in text(at)) == bool(newer)
 
 
 @pytest.mark.parametrize("secrets, fault, words", [(SECRETS, None, "Not connected"), (KEYS, requests.ConnectionError("s3cret-news"), "did not give")])

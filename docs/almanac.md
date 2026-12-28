@@ -457,7 +457,8 @@ maps are not kept yet.
 
 The news engine's own record, table `news_reading`: one row for each time a model was asked to read a news item, failed
 attempts included. It answers which model gave an answer, how often its answers pass, what they cost and how long they
-take, for each model and prompt version. No other engine writes it, and its token writes nothing else. No job writes it yet.
+take, for each model and prompt version. No other engine writes it, and its token writes nothing else. The news job writes it, and
+the console: a person's own reading of an item is a row too, with `person:` and the name in place of the model, and it decides over the model's.
 
 A row holds:
 
