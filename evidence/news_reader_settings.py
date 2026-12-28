@@ -44,7 +44,8 @@ NOT_NAVIGATION = "not about satellite navigation"
 # The form, in the order the model fills it. launch_day is not used: it stays because the prompt was tested with it.
 FORM = {"about_navigation": "true or false", "constellation_words": "text", "constellation": " | ".join(CONSTELLATIONS),
         "kind_words": "text", "kind": " | ".join(KINDS), "launch_day": "text", "group": " | ".join(GROUPS)}
-# Tested word for word on 566 items on 28 Dec 2026. Any change here is a new prompt version, and every item is read again.
+# Tested word for word on 566 items on 28 Dec 2026. Any change here is a new prompt version: every item our keyword rules
+# would put on the page is read again.
 PROMPT = """You read one news item and fill in a form. Read what it means, not only its words.
 about_navigation: true if the item is about a satellite navigation system (GPS, Galileo, GLONASS, BeiDou, NavIC, QZSS), its satellites, signals, receivers, users or money. false if it is about something else that shares a name or a topic: Galileo the astronomer, NASA's old Galileo probe to Jupiter, a space agency in general, another company.
 constellation_words: the words that name the system, copied letter for letter from the item. Empty if none.
