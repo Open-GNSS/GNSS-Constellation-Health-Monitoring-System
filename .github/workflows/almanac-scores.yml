@@ -22,32 +22,19 @@ permissions:
   contents: read
 
 jobs:
-  # GitHub may hand out a branch's file for 5 minutes after a newer one is there. On 25 to 27 Dec 2026, 3 of 8 runs that a
-  # new orbit copy started read the copy before it, and those orbits waited for the next run, up to 2 hours. A job of its
-  # own, before the group below: a run that takes the place of one waiting there then starts late enough for both.
-  wait:
+  # At once: each of those jobs has sent its files to the Almanac before it ends, and the Almanac's list names a file from
+  # the moment it was sent (cloudflare/almanac/files.js; no copy of the list is kept on the way).
+  write:
     # The archive job runs for each group of sources; only the orbits move a score. By the run's
     # title, "Archive sources: <group>": where a workflow sets run-name, GitHub gives that as the run's name as well.
     # After a failed run too: each of these jobs can write its input and fail at a later step.
     if: >-
       github.repository == 'Open-GNSS/GNSS-Constellation-Health-Monitoring-System'
-      && github.event_name == 'workflow_run'
-      && contains(fromJSON('["success", "failure", "timed_out"]'), github.event.workflow_run.conclusion)
-      && (!startsWith(github.event.workflow_run.display_title, 'Archive sources:')
-          || endsWith(github.event.workflow_run.display_title, ': orbital')
-          || endsWith(github.event.workflow_run.display_title, ': all'))
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - run: sleep 300
-
-  write:
-    needs: wait
-    # A push or a run by hand has nothing to wait for: the job above is skipped, and this one runs all the same.
-    if: >-
-      !cancelled()
-      && github.repository == 'Open-GNSS/GNSS-Constellation-Health-Monitoring-System'
-      && (github.event_name != 'workflow_run' || needs.wait.result == 'success')
+      && (github.event_name != 'workflow_run'
+          || (contains(fromJSON('["success", "failure", "timed_out"]'), github.event.workflow_run.conclusion)
+              && (!startsWith(github.event.workflow_run.display_title, 'Archive sources:')
+                  || endsWith(github.event.workflow_run.display_title, ': orbital')
+                  || endsWith(github.event.workflow_run.display_title, ': all'))))
     # Its own group: only one run waits in a group, so sharing almanac-status's could cancel a waiting status run. On the
     # job, not the workflow: a run skipped above (the news archive, say) then never takes the place of one that waits.
     concurrency:
