@@ -30,8 +30,14 @@ LOG_FILE=$(mktemp /tmp/opengnss-update.XXXXXX.log)
 HC_SENT=0
 HEALTHCHECKS_KEY=""
 
-trap 'rm -f "$LOG_FILE"' EXIT
+trap 'rm -f "$LOG_FILE"; pass_on_last_words' EXIT
 exec > >(tee -a "$LOG_FILE") 2>&1
+TEE_PID=$!
+
+pass_on_last_words() {   # systemd ends tee with this script: without the wait, the line that says why was lost at times
+    exec >&- 2>&-
+    for _ in {1..20}; do kill -0 "$TEE_PID" 2>/dev/null || return 0; sleep 0.1; done   # 2 seconds at most
+}
 
 if [ -n "${CREDENTIALS_DIRECTORY:-}" ] && [ -f "$CREDENTIALS_DIRECTORY/healthchecks-key" ]; then
     HEALTHCHECKS_KEY=$(tr -d '[:space:]' <"$CREDENTIALS_DIRECTORY/healthchecks-key")
