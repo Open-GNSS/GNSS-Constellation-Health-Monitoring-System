@@ -16,20 +16,25 @@ A score is made from every one of INPUTS or not at all. An input left out is nev
 that had not read the operating status scored Galileo 100 in place of 84.
 """
 import os
+from datetime import timedelta
 
 import streamlit as st
 
 from almanac import snapshot as almanac_snapshot
-from analysis.broadcast_orbit import NOT_IN_FILE
 from data import celestrak
 from ui import data, home_data, satellite_score, stored_scores, system_summary
 
 
 def _silence_known(name):
-    """False when neither BKG's live files nor a daily file new enough says whether a satellite missing from that daily
-    file is still silent (ui.data.with_broadcast): on 28 Dec 2026 NavIC would then have scored 53 in place of 27."""
-    return not any(row.get("note") == NOT_IN_FILE and row.get("silent") is False for row in data.orbit_gap().get("satellites", [])
-                   if row.get("satellite") in data.SATELLITES[name])
+    """Whether it is known today which of its satellites are silent. False when one rests on a daily file more than
+    DAILY_OLDEST_DAYS old alone: BKG's live files neither heard it nor could say it was not heard, and it would be scored as
+    it was on that file's day (ui.data.with_broadcast). 28 Dec 2026: NavIC 53 in place of 27. One with no signal ID yet
+    has no part in it: no file can name it."""
+    gap = data.orbit_gap()
+    if (gap.get("day") or "") >= (data._today() - timedelta(days=data.DAILY_OLDEST_DAYS)).isoformat():
+        return True
+    return not any(row.get("signal_id") and row.get("health_from") == "daily" and not row["silent"]
+                   for row in gap.get("satellites", []) if row.get("satellite") in data.SATELLITES[name])
 
 
 # Everything downloaded that a score is made from: {what the page calls it: reads the copy held, however old, and gives

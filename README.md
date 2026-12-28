@@ -206,7 +206,7 @@ the wording is an open question for the team.
 | What | Licence | File |
 |---|---|---|
 | The source code | Apache License 2.0 | [LICENSE](LICENSE) |
-| The data the project makes itself: `registry/*.csv` except `registry/catalogue.csv` (the two library tables, counted from GCAT, also carry GCAT's credit), `evidence/*.csv`, and the files our own jobs publish (`orbit_gap.json`, `fitted_orbits.json`, `signals_heard.json`, `home_snapshot.json`) | Creative Commons Attribution 4.0 International (CC BY 4.0) | [LICENSE-DATA](LICENSE-DATA) |
+| The data the project makes itself: `registry/*.csv` except `registry/catalogue.csv` (the two library tables, counted from GCAT, also carry GCAT's credit), `evidence/*.csv`, and the files our own jobs publish (`orbit_gap.json`, `fitted_orbits.json`, `signals_heard.json`) | Creative Commons Attribution 4.0 International (CC BY 4.0) | [LICENSE-DATA](LICENSE-DATA) |
 | Everything from others (the table above) | Its owner's terms. Neither licence above applies to it | [NOTICE](NOTICE) lists which files are which |
 
 Copyright 2026 Adithya Kothandhapani, Aditya Jhunjhunwala, Krishi Tiwari, Sumanth Varma Vitrouthu and

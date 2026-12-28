@@ -6,6 +6,7 @@ import re
 import pytest
 from streamlit.testing.v1 import AppTest
 
+from analysis.broadcast_orbit import NOT_IN_FILE
 from data import broadcast_live, celestrak
 from real_day import SOURCES
 from scripts import almanac_scores
@@ -57,22 +58,52 @@ def test_a_source_never_read_gives_the_right_scores_or_no_data(real_day, source)
     assert not real_day.unknown
 
 
-def test_no_live_broadcast_and_an_old_daily_file_is_no_score_where_a_silence_is_no_longer_known(real_day, monkeypatch):
+def without_live(real_day):
+    """A new process, and BKG's live files not read."""
+    real_day.restart()
+    broadcast_live.SAVED.unlink()
+    data.refresh()
+
+
+def test_no_live_broadcast_and_an_old_daily_file_is_no_score(real_day, monkeypatch):
     """28 Dec 2026: with the daily file 6 days old, one run without BKG's live files would have stored NavIC at 53 in place
-    of 27, its four silent satellites taken for working ones. A constellation with none missing keeps its score."""
+    of 27, its four silent satellites taken for working ones. QZSS has none missing from that file, and one that fell
+    silent since would be scored as working too."""
     with real_day.at():
         data.refresh()
-        right = scores.work_out("NavIC"), scores.work_out("QZSS")
-        assert right[0]["silent"] == 3   # on the saved day
-        real_day.restart()
-        broadcast_live.SAVED.unlink()
-        data.refresh()
-        assert scores.work_out("NavIC")["score"] == right[0]["score"]   # the daily file still says it
+        right = {name: scores.work_out(name)["score"] for name in ("NavIC", "QZSS")}
+        without_live(real_day)
+        assert {name: scores.work_out(name)["score"] for name in right} == right   # a new daily file says it alone
         monkeypatch.setattr(data, "DAILY_OLDEST_DAYS", 0)
-        with pytest.raises(scores.MissingInput, match="which satellites are silent") as error:
+        for name in right:
+            with pytest.raises(scores.MissingInput, match="which satellites are silent") as error:
+                scores.work_out(name)
+            assert not error.value.every
+
+
+def test_an_old_daily_file_is_enough_where_the_live_files_heard_every_other_satellite(real_day, monkeypatch):
+    """One of BKG's four files not read: it calls none newly silent, and the silences known stand (data/broadcast_live.py)."""
+    monkeypatch.setattr(data, "DAILY_OLDEST_DAYS", 0)
+    with real_day.at():
+        data.refresh()
+        right, live = scores.work_out("NavIC")["score"], broadcast_live.statuses()
+        monkeypatch.setattr(broadcast_live, "statuses", lambda: {**live, "judged": []})
+        assert scores.work_out("NavIC")["score"] == right
+        heard = {signal_id: row for signal_id, row in live["statuses"].items() if signal_id != "I10"}
+        monkeypatch.setattr(broadcast_live, "statuses", lambda: {**live, "judged": [], "statuses": heard})
+        with pytest.raises(scores.MissingInput, match="which satellites are silent"):
             scores.work_out("NavIC")
-        assert not error.value.every
-        assert scores.work_out("QZSS")["score"] == right[1]["score"]
+
+
+def test_a_satellite_with_no_signal_id_yet_does_not_hold_back_its_constellation(real_day, monkeypatch):
+    """NVS-03 was followed without one from 6 to 30 Nov 2026: no broadcast file can name it, so none says it is silent."""
+    with real_day.at():
+        data.refresh()
+        gap = data._published_gap()
+        rows = [{**row, "signal_id": None, "health": None, "note": NOT_IN_FILE} if row["satellite"] == "NVS-03" else row
+                for row in gap["satellites"]]
+        monkeypatch.setattr(data, "_published_gap", lambda: {**gap, "satellites": rows})
+        assert scores.work_out("NavIC")["score"] is not None
 
 
 def test_a_constellation_without_its_own_file_is_no_data_alone(monkeypatch):

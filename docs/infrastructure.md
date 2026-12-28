@@ -165,6 +165,11 @@ sudo opengnss-copies one
 sudo systemctl restart opengnss-console   # if enabled
 ```
 
+A release that changed the rule of the score (`RULE` in [ui/satellite_score.py](../ui/satellite_score.py)): the stored
+scores are by the new rule, and the earlier release shows only those by its own. Revert on `main`, so that the scores are
+stored by the old rule again. To go back by hand first, put `WORK_OUT_SCORES=1` in `/etc/opengnss/dashboard.env` before
+these commands: every score is then worked out on the server. Take it out and restart once the revert is live.
+
 Day to day, on the server: `sudo journalctl -u 'opengnss-dashboard@*' -n 50` (the dashboard's log),
 `sudo journalctl -u opengnss-update -n 20` (the last deploys), `sudo journalctl -u opengnss-history -n 20` (the last
 history pulls), `systemctl status 'opengnss-dashboard@*' cloudflared`.
