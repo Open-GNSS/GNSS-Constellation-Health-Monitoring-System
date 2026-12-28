@@ -1,7 +1,10 @@
 """Guards for server-side updater files and privilege boundaries."""
 import re
 import subprocess
+import sys
 from pathlib import Path
+
+import pytest
 
 from scripts import open_pages
 
@@ -25,6 +28,8 @@ def test_update_script_stays_out_of_root_write_paths_and_uses_only_allowed_comma
     assert set(re.findall(r"sudo .*?systemctl \S+ \S+", text)) == {
         'sudo -n /usr/bin/systemctl start "opengnss-dashboard@$copy"',
         'sudo -n /usr/bin/systemctl start "opengnss-dashboard@$live"',
+        'sudo -n /usr/bin/systemctl start "opengnss-dashboard@$spare"',
+        'sudo -n /usr/bin/systemctl start "opengnss-dashboard@$back_on"',
         'sudo -n /usr/bin/systemctl stop "opengnss-dashboard@$live"',
         'sudo -n /usr/bin/systemctl stop "opengnss-dashboard@$1"',
         'sudo -n /usr/bin/systemctl reload "opengnss-dashboard@$1"',
@@ -36,11 +41,12 @@ def test_update_script_stays_out_of_root_write_paths_and_uses_only_allowed_comma
 def test_update_script_opens_every_page_of_the_new_copy_before_visitors_get_it():
     """Visitors' link moves only after the new copy has started and opened its pages; the old copy is not touched."""
     text = (ROOT / "server/update.sh").read_text()
-    switch = 'swap_link "$(socket_of "$spare")" "$LIVE_LINK"'
+    switch = '\n    send_visitors "$spare"\nfi\n'
 
-    assert '"$release_dir/scripts/open_pages.py" "$(socket_of "$copy")"' in text
-    assert text.count('"$LIVE_LINK"\n') == 1   # one place moves it
-    assert text.index('\n    start_copy "$spare" "$release_dir" || result=$?') < text.index("fail_update \"a page of") < text.index(switch)
+    # The checker is that of the version visitors are on; the new one's own only says whether a score was lost
+    assert text.index('check_pages "$live_release" "$copy" || return') < text.index('check_pages "$release_dir" "$copy" --home-only --beside')
+    assert text.count('"$LIVE_LINK"\n') == 1 and 'swap_link "$(socket_of "$1")" "$LIVE_LINK"' in text   # one place moves it
+    assert text.index('\n    start_copy "$spare" "$release_dir" || result=$?') < text.index("fail_update \"${refused:-a page of") < text.index(switch)
     assert 'stop_copy "$live"' not in text
 
 
@@ -98,20 +104,145 @@ def test_a_new_copy_may_take_its_time_and_leaves_visitors_the_processor():
     assert reloaded.endswith("; exec systemctl set-property --runtime %n CPUQuota=")   # any reload takes it away, or fails
     update, move = ((ROOT / "server" / script).read_text() for script in ("update.sh", "copies.sh"))   # and before the switch
     lifted = update.index('systemctl reload "opengnss-dashboard@$copy" || return "$NOT_READY"')
-    assert update.index("scripts/open_pages.py", update.index("start_copy() {")) < lifted < update.index("\nstop_copy() {")
+    assert update.index("check_pages", update.index("start_copy() {")) < lifted < update.index("\nstop_copy() {")
     assert re.search(r'--beside "\$ONE_URL" \\\n +&& systemctl reload opengnss-dashboard@a \\\n +&& as_deploy ln', move)
-    for script in ("update.sh", "copies.sh"):   # open_pages.py knows how long; only the undo, which cannot wait, is shorter
-        assert re.findall(r"--page-timeout \S+", (ROOT / "server" / script).read_text()) == ["--page-timeout 30"] * (script == "copies.sh")
+    # open_pages.py knows how long; only the undo, which cannot wait, and a look at a copy that has been warm for minutes are shorter
+    shorter = {"update.sh": ['--page-timeout "$WARM_TIMEOUT"'] + ['--page-timeout "$LOOK_TIMEOUT"'] * 2, "copies.sh": ["--page-timeout 30"]}
+    for script, limits in shorter.items():
+        assert re.findall(r"--page-timeout \S+", (ROOT / "server" / script).read_text()) == limits
     assert "default=1800" in (ROOT / "scripts/open_pages.py").read_text()
     timer = (ROOT / "server/opengnss-update.timer").read_text()
     assert "OnUnitInactiveSec=5min" in timer and "OnUnitActiveSec" not in timer
+
+
+def test_what_a_run_cut_short_leaves_is_finished_by_the_next():
+    """The watch and the hold are written in one step; the hold goes only once a later release is live."""
+    text = (ROOT / "server/update.sh").read_text()
+
+    # On the disk before it gets its name: after a power cut an empty hold would hold nothing
+    whole = text[text.index("\nwrite_whole() {"):text.index("\nwrite_watch() {")]
+    assert whole.index('printf') < whole.index('sync "$1.next"') < whole.index('mv -f "$1.next" "$1"') < whole.index('sync "${1%/*}"')
+    for state in ("WATCH", "HOLD", "CONSOLE_PENDING", "WATCHED"):   # the name too is on the disk before visitors are moved
+        name = state if state == "CONSOLE_PENDING" else f"{state}_FILE"
+        assert f'write_whole "${name}"' in text and f'>"${name}"' not in text
+    back = text[text.index("\ngo_back() {"):text.index("\nstart_console() {")]
+    assert back.index("HOLD_FILE") < back.index("send_visitors") < back.index("start_console") < back.index("end_watch") < back.index("fail_update")
+    assert text.index('\n    send_visitors "$spare"\nfi\n') < text.index('\nrm -f "$HOLD_FILE"   # only now')
+    assert text.index('\n    send_visitors "$spare"\nfi\n') < text.index('rm -f "$SCORES_FILE"')   # else what let it through is forgotten
+    assert text.index('write_whole "$CONSOLE_PENDING"') < text.index('\nswap_link "$release_dir" "$CURRENT_LINK"')
+
+
+FINE = "OK: home 1.0 s\nOK: library 1.0 s\nOK: news 1.0 s\n"
+BAD_LIBRARY = FINE.replace("OK: library 1.0 s", "ERROR: library 0.2 s\n  - RuntimeError: broken")
+
+
+@pytest.mark.parametrize("looks, before, holds, restarts, says", [
+    ((BAD_LIBRARY, BAD_LIBRARY), FINE, 200, (0, 0), "BACK: library: RuntimeError: broken."),
+    ((BAD_LIBRARY, FINE), FINE, 200, (0, 0), "STAYS"),
+    ((BAD_LIBRARY, BAD_LIBRARY), BAD_LIBRARY, 200, (0, 0), "ALERT: new may have failed"),
+    # another page of the version before fails: that is no reason to stay on the bad one
+    ((BAD_LIBRARY, BAD_LIBRARY), FINE.replace("OK: news 1.0 s", "ERROR: news 0.1 s"), 200, (0, 0), "BACK: library"),
+    ((BAD_LIBRARY, BAD_LIBRARY), "ERROR: home 0.1 s\n", 200, (0, 0), "ALERT: new may have failed"),   # it does not open
+    ((BAD_LIBRARY, BAD_LIBRARY), "", 200, (0, 0), "ALERT: new may have failed"),
+    ((FINE, FINE), FINE, 350, (0, 0), "BACK: it holds 350 MB of memory, the version before 200 MB."),
+    # memory at the first look and again while the version before is looked at, but not at the second look
+    ((FINE.replace("news 1.0", "news 30.0"),) * 2, FINE.replace("news 1.0", "news 20.0"), (350, 250, 350), (0, 0), "STAYS"),
+    ((FINE, FINE), FINE, 200, (2, 0), "BACK: it restarted by itself 2 times."),
+    ((FINE, FINE), FINE, 200, (2, 2), "ALERT: new may have failed, but the version before it fails too"),
+    ((FINE.replace("news 1.0", "news 30.0"),) * 2, FINE.replace("news 1.0", "news 20.0"), 200, (0, 0), "STAYS"),   # a slow source
+    # 11 s is no failure beside 10 s in the version before: only the second look saw one
+    ((FINE.replace("library 1.0", "library 11.0"), BAD_LIBRARY), FINE.replace("library 1.0", "library 10.0"), 200, (0, 0), "STAYS"),
+    ((FINE, FINE), FINE, (350, 350, 600), (0, 0, 350), "STAYS"),   # as much as the version before, at both looks
+    ((BAD_LIBRARY, BAD_LIBRARY), FINE, 200, (2, 2), "BACK: library: "),   # both restart; the one before at least shows this page
+    # 11 s and then 13 s, beside 6 s: only the second is more than twice as long
+    ((FINE.replace("news 1.0", "news 11.0"), FINE.replace("news 1.0", "news 13.0")), FINE.replace("news 1.0", "news 6.0"), 200, (0, 0), "STAYS"),
+    ((FINE.replace("news 1.0", "news 12.5"), FINE.replace("news 1.0", "news 13.0")), FINE.replace("news 1.0", "news 6.0"), 200, (0, 0), "BACK: news took"),
+    # as slow in the version before, where another page fails: no reason for an alert
+    ((FINE.replace("news 1.0", "news 30.0"),) * 2, BAD_LIBRARY.replace("news 1.0", "news 20.0"), 200, (0, 0), "STAYS"),
+    # it stopped before News, after an error elsewhere: nobody knows how slow News is there
+    ((FINE.replace("news 1.0", "news 30.0"),) * 2, BAD_LIBRARY.replace("OK: news 1.0 s", "TOO SLOW: orbits was not drawn within 120 s"), 200, (0, 0),
+     "ALERT: new may have failed"),
+    ((BAD_LIBRARY, BAD_LIBRARY), "OK: home 1.0 s\nKILLED\n", 200, (0, 0), "ALERT: new may have failed, but the version before it"),
+])
+def test_visitors_go_back_only_for_what_lasts_and_the_version_before_does_better(tmp_path, looks, before, holds, restarts, says):
+    """The updater's own watch(), with stand-ins for the copies: a is the new one, b the one before it, which held 200 MB."""
+    text = (ROOT / "server/update.sh").read_text()
+    own = text[text.index("\nsigns() {"):text.index("\nwarm() {")] + text[text.index("\nlook() {"):text.index("\nwrite_whole() {")]
+    own += text[text.index("\nwatch() {"):text.index("\ngo_back() {")]
+    holds = holds if isinstance(holds, tuple) else (holds,) * 3
+    for name, words in {"a1": looks[0], "a2": looks[1], "b": before}.items():
+        (tmp_path / name).write_text(words)
+    (tmp_path / "holds").write_text("".join(f"{mb}\n" for mb in holds))
+    stand_ins = f"""
+set -euo pipefail
+cd "$1"; SEEN=$1 APP_ROOT=$1 COMPARE="$1/compare" live=a spare=b LOOKS=3 looks=2 REPORT_ONLY=10 AGAIN_SECONDS=0 LOOK_TIMEOUT=1 before_mb=200
+watched=/r/new before=/r/old
+printf '#!/bin/sh\\nexec {sys.executable} {ROOT}/server/compare_copies.py "$@"\\n' >compare; chmod +x compare
+warm() {{ :; }}; settle() {{ :; }}; swap_link() {{ :; }}; stop_copy() {{ :; }}; sudo() {{ :; }}; hc_ping() {{ :; }}
+write_watch() {{ :; }}; end_watch() {{ :; }}; watched_before() {{ echo 10; }}
+systemctl() {{ case "$*" in *@a) echo {restarts[0]} ;; *) echo {restarts[1]} ;; esac; }}
+memory_mb() {{ if [ "$1" = b ]; then echo {restarts[2] if len(restarts) > 2 else 200}; else head -n 1 holds; sed 1d holds >left; mv left holds; fi; }}
+check_pages() {{
+    local said=b; if [ "$2" = a ]; then said=a1; [ ! -e looked ] || said=a2; touch looked; fi
+    cat "$said"; ! grep -q KILLED "$said" || return 137
+    [ -s "$said" ] && ! grep -q '^ERROR' "$said"
+}}
+go_back() {{ echo "BACK: $says"; exit 0; }}
+fail_update() {{ echo "ALERT: $1"; exit 1; }}
+"""
+    run = subprocess.run(["bash", "-c", stand_ins + own + "\nwatch\necho STAYS\n", "bash", tmp_path], capture_output=True, text=True)
+    ends = [line for line in run.stdout.splitlines() if line.startswith(("BACK", "ALERT", "STAYS"))]
+    assert len(ends) == 1 and ends[0].startswith(says), run.stdout + run.stderr
+
+
+def test_a_home_that_fails_at_the_second_try_is_not_blamed_on_the_scores(tmp_path):
+    """The first try saw other scores, the second an error: the alert must give the error, so no reason is left behind."""
+    text = (ROOT / "server/update.sh").read_text()
+    own = text[text.index("\nsame_scores() {"):text.index("\nstop_copy() {")]
+    start = """set -euo pipefail
+SEEN=$1 SCORES_FILE=$1/none live=a live_release=/r/old COMPARE=differ AGAIN_SECONDS=0 refused=""
+differ() { echo "GPS from 94 to 80"; return 1; }; score_rule() { echo rule; }
+check_pages() { [ "$2" = a ] || [ ! -e "$SEEN/tried" ] || return 1; [ "$2" = a ] || touch "$SEEN/tried"; }
+"""
+    run = subprocess.run(["bash", "-c", start + own + '\nsame_scores b /r/new || echo "ended with $?, reason: $refused."\n', "bash", tmp_path],
+                         capture_output=True, text=True)
+    assert run.stdout == "ended with 1, reason: .\n", run.stdout + run.stderr
+
+
+def test_a_console_release_that_cannot_be_written_down_alerts(tmp_path):
+    """Called from an "if", where bash ignores a command that fails: it would restart the console and say all is well."""
+    text = (ROOT / "server/update.sh").read_text()
+    own = text[text.index("\nrecord_service_release() {"):text.index("\ncleanup_releases() {")]
+    own += text[text.index("\nstart_console() {"):text.index("\nconsole_or_back() {")]
+    start = f"""set -euo pipefail
+CONSOLE_RELEASE_FILE={tmp_path}/none/console-release
+systemctl() {{ :; }}; restart_console() {{ echo RESTARTS; }}; fail_update() {{ echo "ALERT: $1"; exit 1; }}
+"""
+    run = subprocess.run(["bash", "-c", start + own + "\nif start_console /r/new; then echo well; fi\n"], capture_output=True, text=True)
+    assert run.returncode == 1 and run.stdout.startswith("ALERT: ") and "RESTARTS" not in run.stdout
+
+
+def test_an_unexpected_end_inside_a_function_alerts_once(tmp_path):
+    """Bash keeps an ERR trap out of functions, so the alert hangs on the end of the script."""
+    text = (ROOT / "server/update.sh").read_text()
+    alarm = text[text.index("\nfail_update() {"):text.index("\nkeep_waiting() {")]
+    start = 'set -euo pipefail\nHC_SENT=0; LOG_FILE=$1/log; SEEN=$1/seen; echo said >"$LOG_FILE"\nhc_ping() { echo "ping: $1 $2"; }\npass_on_last_words() { :; }\n'
+
+    def ends(last):
+        run = subprocess.run(["bash", "-c", start + alarm + last, "bash", tmp_path], capture_output=True, text=True)
+        return run.returncode, run.stdout.count("ping: fail")
+
+    assert ends("\nlook() { false; echo on; }\nlook\n") == (1, 1)
+    assert ends("\nfail_update known\n") == (1, 1)
+    assert ends("\nexit 0\n") == (0, 0)
+    assert not (tmp_path / "log").exists()
 
 
 def test_no_room_or_not_ready_never_counts_against_a_version():
     """Too little memory, or a score the new copy could not work out: visitors stay and the next run tries again."""
     text = (ROOT / "server/update.sh").read_text()
 
-    refused = text[text.index('if [ "$free_mb" -lt "$COPY_NEEDS_MB" ]'):text.index('\n    start_copy "$spare" "$release_dir" ||')]
+    refused = text[text.index('if [ "$has_mb" -lt "$COPY_NEEDS_MB" ]'):text.index('\n    start_copy "$spare" "$release_dir" ||')]
     assert "exit 0" in refused and "SKIP_FILE" not in refused and '"$new_commit.no-room"' in refused   # its own count
     assert '[ "$refusals" -eq "$FAIL_LIMIT" ]; then make_room' in refused   # one restart for a version, not one each time
     assert text.index("is not ready; visitors stay") < text.index('failures=$(record_failure "$new_commit")')
@@ -125,7 +256,7 @@ def test_a_copy_no_visitor_is_on_goes_first_when_memory_runs_out():
     started, reloaded = (re.search(rf"^{line}=\+/bin/sh -c '(.*)'$", unit, re.M)[1] for line in ("ExecStartPost", "ExecReload"))
     assert "else echo 0 >/proc/${MAINPID}/oom_score_adj" in started and "|| score=-500; echo $$score >" in reloaded
     text = (ROOT / "server/update.sh").read_text()
-    assert text.index('swap_link "$(socket_of "$spare")" "$LIVE_LINK"') < text.index('\n    settle "$spare"\n    settle "$live"\n')
+    assert 'swap_link "$(socket_of "$1")" "$LIVE_LINK"\n    settle a\n    settle b\n' in text
     assert text.index('\nsettle "$live"') < text.index("git fetch")   # a missed one is put right by the next run
     text = (ROOT / "server/copies.sh").read_text()   # the move to two copies and back: the one visitors are on goes last
     assert text.index("goes_last opengnss-dashboard ") < text.index("systemctl start opengnss-dashboard@a")
@@ -138,9 +269,8 @@ def test_update_script_records_the_consoles_release_before_its_restart():
 
     assert 'tmp_file="$state_dir/.${state_file##*/}.tmp.$$"' in text
     assert 'mv -f "$tmp_file" "$state_file"' in text
-    assert text.index('record_service_release "$CONSOLE_RELEASE_FILE" "$release_dir"') < text.index(
-        "sudo -n /usr/bin/systemctl restart opengnss-console"
-    )
+    assert re.search(r'record_service_release "\$CONSOLE_RELEASE_FILE" "\$1" \|\| fail_update .*\n    restart_console\n', text)
+    assert text.count("systemctl restart opengnss-console") == 1 and len(re.findall(r"^ +restart_console$", text, re.M)) == 1
 
 
 def test_update_script_prunes_venvs_not_referenced_by_kept_releases():
@@ -160,7 +290,7 @@ def test_update_script_stops_the_failed_copy_and_cleans_up_before_it_reports():
     text = (ROOT / "server/update.sh").read_text()
     failed = text.split('start_copy "$spare" "$release_dir" || result=$?', 1)[1]
 
-    assert failed.index('stop_copy "$spare"') < failed.index("cleanup_releases") < failed.index("fail_update \"a page of")
+    assert failed.index('stop_copy "$spare"') < failed.index("cleanup_releases") < failed.index("fail_update \"${refused:-a page of")
 
 
 def test_the_updaters_last_words_are_passed_on_before_it_ends(tmp_path):

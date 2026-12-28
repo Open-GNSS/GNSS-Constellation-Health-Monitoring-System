@@ -12,6 +12,8 @@ It ends with 1 when a page fails, and with 3, "not ready", when none fails but
 The server's updater (server/update.sh) runs it on a new copy before any visitor is sent there. What the pages share is
 then already worked out in that copy, so the first visitor does not wait for it. The pages are those the dashboard
 itself lists when it opens; the Overview, where choosing a constellation leads, is opened for each of them.
+What it prints is read by server/compare_copies.py, of a later version too: "OK: <page> <seconds> s" for a page, and
+"SCORE: <score>, <x> of <y> healthy, <constellation>" for each card of Home that has a score.
 """
 import argparse
 import asyncio
@@ -34,7 +36,7 @@ from evidence.registry_tables import dashboard_systems  # noqa: E402
 
 NOT_READY = 3   # the exit code; 1 is a page that failed, 2 is argparse's own
 _NAME = re.compile(r'class="sys-id"><b>(?:<[^>]*>)*([^<]+)')
-_SCORE = re.compile(r'aria-label="Score \d')
+_SCORE = re.compile(r'aria-label="Score (\d[\d.]*)(?:[^"]*?(\d+ of \d+) satellites healthy)?')
 
 
 def connection(address):
@@ -54,11 +56,11 @@ def connection(address):
 
 async def open_page(link, name):
     """Ask for one page ("" is Home) and read until it is drawn: (the errors it shows, the names of all the pages, the
-    constellations with a score on a card of theirs)."""
+    constellations with a score on a card of theirs: {name: "84, 27 of 31 healthy"})."""
     ask = BackMsg()
     ask.rerun_script.page_name, _, ask.rerun_script.query_string = name.partition("?")
     await link.write_message(ask.SerializeToString(), binary=True)
-    errors, pages, scored = [], [], set()
+    errors, pages, scored = [], [], {}
     while (message := await link.read_message()) is not None:
         reply = ForwardMsg.FromString(message)
         kind = reply.WhichOneof("type")
@@ -69,8 +71,8 @@ async def open_page(link, name):
         elif kind == "delta" and reply.delta.new_element.WhichOneof("type") == "exception":
             shown = reply.delta.new_element.exception
             errors.append(f"{shown.type}: {shown.message}")
-        elif kind == "delta" and _SCORE.search(card := reply.delta.new_element.html.body):
-            scored.update(_NAME.findall(card))
+        elif kind == "delta" and (score := _SCORE.search(card := reply.delta.new_element.html.body)):
+            scored.update({name: f"{score[1]}, {score[2]} healthy" for name in _NAME.findall(card)})
         elif kind == "script_finished" and reply.script_finished != ForwardMsg.FINISHED_EARLY_FOR_RERUN:
             if reply.script_finished != ForwardMsg.FINISHED_SUCCESSFULLY:
                 errors.append("the page did not run to its end")
@@ -93,14 +95,14 @@ async def visit(address, name, page_timeout):
     except TimeoutError:
         raise
     except Exception as error:   # nothing answers, or what answers is not the dashboard
-        return [f"no answer: {error}"], [], set()
+        return [f"no answer: {error}"], [], {}
 
 
 async def lost_scores(address, beside, page_timeout):
     """The constellations Home scores at `beside` and not at `address`: none if nothing answers at `beside`."""
     async def scored(where):
         try:
-            return (await visit(where, "", page_timeout))[2]
+            return set((await visit(where, "", page_timeout))[2])
         except TimeoutError:
             return set()
 
@@ -113,7 +115,7 @@ async def open_all(address, page_timeout, home_only=False):
     for name in names:   # Home's reply adds the others
         started = time.monotonic()
         try:
-            errors, pages, _ = await visit(address, name, page_timeout)
+            errors, pages, scored = await visit(address, name, page_timeout)
         except TimeoutError:
             print(f"TOO SLOW: {name or 'home'} was not drawn within {page_timeout} s", flush=True)
             return failed or None
@@ -125,7 +127,8 @@ async def open_all(address, page_timeout, home_only=False):
                 names += ["overview?" + urlencode({"c": row["page_name"]}) for row in dashboard_systems()]
         failed += bool(errors)
         print(f"{'ERROR' if errors else 'OK'}: {name or 'home'} {time.monotonic() - started:.1f} s"
-              + "".join(f"\n  - {error}" for error in errors), flush=True)
+              + "".join(f"\n  - {error}" for error in errors)
+              + "".join(f"\nSCORE: {score}, {constellation}" for constellation, score in scored.items() if not name), flush=True)
     return failed
 
 

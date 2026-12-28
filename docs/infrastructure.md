@@ -41,9 +41,9 @@ within the free tier; a $1 budget alert emails if anything is ever billed. Every
 |---|---|
 | Cloudflare Tunnel `opengnss` | `cloudflared` on the server dials out to Cloudflare, so the apps need no open port: they listen only on the server itself. `dashboard.opengnss.org` goes to 127.0.0.1:8500; `console.opengnss.org` to 127.0.0.1:8502 ([server/cloudflared.yml](../server/cloudflared.yml)). Both DNS records are proxied (orange cloud) CNAMEs to the tunnel, made by `cloudflared tunnel route dns`; Cloudflare issues the HTTPS certificates |
 | `opengnss-live` (systemd) | Listens on 127.0.0.1:8500 and passes each new connection to `/opt/opengnss/live.sock`, a link to the socket of the copy visitors get. It is systemd's own `systemd-socket-proxyd`. The tunnel does not open the link itself, because cloudflared refuses WebSockets to a `unix:` service while it runs over HTTP/2 |
-| `opengnss-dashboard@a` and `@b` (systemd) | Two places for a copy of the dashboard. One runs; both only from an update until the next run of the updater. A copy restarts itself if it stops. If memory runs out, the kernel stops the console first, then a copy no visitor is on yet, and the one they are on last. `opengnss-dashboard` without a letter is the single service used before 26 Dec 2026, kept for the undo below |
+| `opengnss-dashboard@a` and `@b` (systemd) | Two places for a copy of the dashboard. One runs; both only from an update until the new release has been watched for about 15 minutes. A copy restarts itself if it stops. If memory runs out, the kernel stops the console first, then a copy no visitor is on yet, and the one they are on last. `opengnss-dashboard` without a letter is the single service used before 26 Dec 2026, kept for the undo below |
 | `opengnss-console` (systemd) | The console. Optional: started only if its secrets file exists. Capped at 450 MB and stopped first if memory runs short, so it can never take the dashboard down |
-| `opengnss-update.timer` | Every 5 minutes runs [server/update.sh](../server/update.sh) as `opengnss-deploy`: it fetches `origin/main` into `/opt/opengnss/repo` and takes the newest commit whose four required checks have passed ([server/tested_commit.py](../server/tested_commit.py) asks GitHub; see [below](#tests-must-pass-before-a-release)). It prepares an immutable release under `/opt/opengnss/releases/<sha>`, and reuses or builds a venv under `/opt/opengnss/venvs/<sha256(requirements.txt)>`. If the commit changes the dashboard, it starts that release as the second copy, opens every page there ([scripts/open_pages.py](../scripts/open_pages.py)), and only then moves `/opt/opengnss/live.sock` to it: no visitor waits or is refused. Pages already open stay on the old copy, which the next run stops. A copy that does not start, or shows an error on a page, is stopped and visitors stay where they are; each failure alerts, and after 3 failed runs the commit is marked in `/var/lib/opengnss-update/skip-commit` until `main` moves on. Until the switch the new copy may use a tenth of a processor, so that visitors keep the rest; opening every page then takes several minutes, and nobody waits for it. Three things are tried again after 5 minutes without counting as a failure: too little free memory, when no second copy is started (see below); a page not drawn within 30 minutes, which alerts; and, with an alert too, a new copy whose Home has no score for a constellation that visitors see scored. Then it repoints `/opt/opengnss/current`, which the console runs from. The console restarts on every deploy except commits that only touch `tests/` and/or `cloudflare/`. As root this updater can only start, stop and reload `opengnss-dashboard@a` and `@b` (a reload settles which copy goes last if memory runs out, the one visitors are sent to, and takes away the processor limit, which the updater does before the switch) and restart `opengnss-console`; changes under `server/` are still applied by a person with setup |
+| `opengnss-update.timer` | Every 5 minutes runs [server/update.sh](../server/update.sh) as `opengnss-deploy`: it fetches `origin/main` into `/opt/opengnss/repo` and takes the newest commit whose four required checks have passed ([server/tested_commit.py](../server/tested_commit.py) asks GitHub; see [below](#tests-must-pass-before-a-release)). It prepares an immutable release under `/opt/opengnss/releases/<sha>`, and reuses or builds a venv under `/opt/opengnss/venvs/<sha256(requirements.txt)>`. If the commit changes the dashboard, it starts that release as the second copy, opens every page there ([scripts/open_pages.py](../scripts/open_pages.py)), and only then moves `/opt/opengnss/live.sock` to it: no visitor waits or is refused. Pages already open stay on the old copy, which runs on for about 15 minutes while the new one is watched, and can take visitors back ([below](#a-release-is-watched-and-can-be-taken-back)). A copy that does not start, or shows an error on a page, is stopped and visitors stay where they are; each failure alerts, and after 3 failed runs the commit is marked in `/var/lib/opengnss-update/skip-commit` until `main` moves on. Until the switch the new copy may use a tenth of a processor, so that visitors keep the rest; opening every page then takes several minutes, and nobody waits for it. Three things are tried again after 5 minutes without counting as a failure: too little free memory, when no second copy is started (see below); a page not drawn within 30 minutes, which alerts; and, with an alert too, a new copy whose Home has no score for a constellation that visitors see scored. Then it repoints `/opt/opengnss/current`, which the console runs from. The console restarts on every deploy except commits that only touch `tests/` and/or `cloudflare/`. As root this updater can only start, stop and reload `opengnss-dashboard@a` and `@b` (a reload settles which copy goes last if memory runs out, the one visitors are sent to, and takes away the processor limit, which the updater does before the switch) and restart `opengnss-console`; changes under `server/` are still applied by a person with setup |
 | `opengnss-history.timer` | Every hour runs [server/history-pull.sh](../server/history-pull.sh) as `opengnss-deploy`: it updates a sparse archive clone at `/var/lib/opengnss-history/archive`, copies `orbits/space-track-history` into a staging snapshot, validates every `*_gp_history.json`, and only then atomically repoints `/var/lib/opengnss-history/current` so the dashboard reads either the previous full snapshot or the new full snapshot |
 | `opengnss-ready.timer` | On the hour and every 5 minutes, opens Home on the copy visitors get (`scripts/open_pages.py --home-only`, as `opengnss-deploy`). Scores are kept per UTC hour and per set of orbits, so without it the first visitor after either changes waits while they are worked out again. It takes about 35 MB while it runs, so it skips its turn while the updater runs, and the updater waits for one that is running: it never makes the updater refuse a version for lack of memory. If it fails, that visitor waits; nothing else depends on it |
 | [open-home.yml](../.github/workflows/open-home.yml) (GitHub) | After a merge it keeps a connection to the dashboard and opens Home again when that closes, so the first visitor after a restart finds Home already worked out. If it fails, that visitor waits a little longer; nothing else depends on it |
@@ -98,6 +98,49 @@ minutes later. Until then, visitors keep the version they have:
 
 It looks again every 5 minutes. To see what it waits for: `sudo journalctl -u opengnss-update -n 20`. If tests failed only by
 chance, run them again on GitHub: the newest run of a commit counts.
+
+### A release is watched, and can be taken back
+
+The updater looks at a new release three times, about 5 minutes apart. Newer commits wait until the third look. Each look
+opens every page of the copy visitors are on, with the page checker of the version before it. These speak against a release:
+
+| Sign | Limit |
+|---|---|
+| A page | shows an error, or is not drawn within 120 s |
+| A slow page | over 10 s, and more than twice as long as in the version before |
+| Memory | over 1.5 times what the version before held when visitors left it |
+| Restarts | it restarted by itself twice |
+
+1. A sign counts only if the same one is still there a minute later: the same page, or the memory, or the restarts.
+2. The version before is then looked at in the same way. Each sign is compared by itself, for both looks: if the same page fails
+   there too, if it restarted twice as well, or if it takes as long or as much memory, that sign no longer counts.
+   Another page that fails only there is no reason to stay.
+3. If no sign is left, visitors stay. The updater alerts, except where the version before was only as slow or as large. It
+   also alerts, and visitors stay, if Home of the version before does not open.
+4. Otherwise visitors go back to the version before, and so does the console. The alert names both commits and the reason.
+5. No release goes live after that until a commit on `main` has this line in its message (it can be typed when merging):
+   `Clears-rollback: <the commit visitors went back from>`
+   It counts once that commit, or a later one, has passed the tests, so the version visitors went back from never returns without its
+   mending, and releases are held until it is live. A commit that changes only `README.md` and the like starts no tests,
+   and lets nothing through by itself.
+
+It goes back one release, never further. **For the first 10 releases it only reports** "I would have gone back", so that the
+limits can be set from what it says (`REPORT_ONLY` in [server/update.sh](../server/update.sh); the count is in
+`/var/lib/opengnss-update/watched`).
+
+**Before visitors get a release**, Home's scores in it are compared with those they see. If a score differs by 5 points or
+more, or the number of healthy satellites by more than 15, it does not go live. If that is meant, give the score rule
+a new name (`RULE` in [ui/satellite_score.py](../ui/satellite_score.py)), or use the line above with the refused commit.
+This too only reports for the first 10 releases.
+
+**The console** must answer within 60 s after its restart; otherwise it goes back to the commit it ran before, and the new
+one is skipped.
+
+**Little memory**: if memory runs short while both copies run, the old copy stops early. The new one is still watched, and the old one
+starts again if visitors have to go back.
+
+While releases are held, the updater alerts again after an hour, until a person has decided. To let releases go on without a commit: `sudo rm /var/lib/opengnss-update/hold`. The held version then goes live again if
+nothing newer is tested.
 
 Run setup only from a commit you have reviewed, for example (without the fetch, a commit the server does not have yet
 gives an empty script that seems to succeed):
