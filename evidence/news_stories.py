@@ -19,7 +19,6 @@ from evidence.registry_settings import (
     REGISTRY_SATELLITES_FILE,
     REGISTRY_SIGHTINGS_FILE
 )
-from evidence.source_record import CLAIM_CATEGORIES
 
 WORD = re.compile(r"[a-z0-9][a-z0-9\-]*")
 # A mission or satellite ID (nvs-03, gslv-f18, qzs-7, sv10, irnss-1l) or a notice number (2026047); not a year, not
@@ -224,24 +223,3 @@ def agency_ledger(items):
                              for item in story["items"])
         rows.append({"agency": agency, "country": country, "stories": quoting, "confirmed": confirmed})
     return rows
-
-
-def taken_from(item, source_name):
-    """Plain lines saying what the dashboard took from this item."""
-    category, systems = item.get("category", "other"), item.get("constellations", [])
-    impact_of, word = impact(item)
-    under = f"Under “{IMPACT_LABELS[impact_of]}”"
-    lines = [f'{under}: it says "{word}".' if word else f"{under}: no impact word matched."]
-    if systems:
-        lines.append(f"Listed under {', '.join(systems)}: the headline names {'it' if len(systems) == 1 else 'them'}.")
-    claim = CLAIM_CATEGORIES.get(category)
-    named = ", ".join(systems) or "its constellation"
-    if claim == "launch":
-        lines.append(f"Taken as a launch claim for {named}. It is checked against the launch dates of the "
-                     f"satellites we list, and the result counts toward {source_name}'s grade.")
-    elif claim == "status":
-        lines.append(f"Taken as a status claim for {named}. It holds when a different source graded A or B reports "
-                     f"it within {CORROBORATION_DAYS} days, and the result counts toward {source_name}'s grade.")
-    else:
-        lines.append("No claim is taken from it: only launch and status items count toward a source's grade.")
-    return lines

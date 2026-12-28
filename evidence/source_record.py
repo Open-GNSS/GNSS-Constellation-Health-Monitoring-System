@@ -1,32 +1,72 @@
-"""Checked claims per source: read and append rows, score them, and raise source-grade findings."""
+"""Each source's record, and the rule by which it moves the source's grade.
+
+The record holds one row for each launch or status event a source reported in five years: rebuilt every week from the
+archived articles, the list of launches (GCAT and our registry) and what a person confirmed as wrong. The numbers are in
+news_settings.py.
+"""
 import csv
 import re
-from collections import defaultdict
-from datetime import date, datetime, timedelta
-from pathlib import Path
+from collections import Counter, defaultdict
+from datetime import date, timedelta
+from functools import cache
+from math import comb
 from typing import NamedTuple
 
 from evidence import decisions
-from evidence.registry_tables import launch_date
-from evidence.news_settings import (CHECK_GIVE_UP_DAYS, CORROBORATING_GRADES, CORROBORATION_DAYS, CORROBORATION_WEIGHT,
-                                    DISAGREEMENT_MIN_CLAIMS, DISAGREEMENT_STEPS, GRADE_BARS, GRADE_DROP_MARGIN, GRADE_DROP_MIN_FAILED,
-                                    GRADE_E_MIN_CLAIMS, LAUNCH_DAYS_AFTER, LAUNCH_DAYS_BEFORE, RECORD_CORRECTED_BY,
-                                    RECORD_GRADED_BY, RECORD_WINDOW_DAYS, REJECTED_WAIT_CLAIMS, SHORTLIST_FOR_A)
-from evidence.registry_tables import read_table
-from evidence.settings import CANDIDATE_GRADED, SOURCE_RECORD_FILE
+from evidence.article_claims import read_claims, shared_platform
+from evidence.gcat import read_rows
+from evidence.library import PROGRAMME_SYSTEM, vague_date
+from evidence.library_settings import NOT_THESE
+from evidence.news_settings import (CORROBORATING_GRADES, CORROBORATION_DAYS, FAILED_NAVIGATION_NAMES, GRADE_BARS,
+                                    GRADE_BOUND_ERROR, GRADE_FALL_MIN_WRONG, GRADE_MOVES_FROM, GRADE_MOVES_PER_WEEK,
+                                    LAUNCH_DAYS_AFTER, LAUNCH_DAYS_BEFORE, LAUNCH_LATE_DAYS, LAUNCH_LIST_AUTHOR,
+                                    LAUNCH_LIST_LEAD_DAYS, LAUNCH_LIST_MAX_AGE_DAYS, PROPOSAL_MAX_CHARACTERS,
+                                    PROPOSAL_NEW_EVENTS_SHOWN, RECORD_CORRECTED_BY, RECORD_GRADED_BY, RECORD_MOVED_BY,
+                                    RECORD_WINDOW_DAYS, REJECTED_WAIT_CLAIMS, SAME_OUTLET, STORY_NEAR_SAME)
+from evidence.news_stories import satellite_ids, words
 from evidence.registry_settings import REGISTRY_SATELLITES_FILE
+from evidence.registry_tables import launch_date, read_table
+from evidence.settings import CANDIDATE_GRADED, RELIABILITY_GRADES, SOURCE_RECORD_FILE
 
-RECORD_COLUMNS = ["source_id", "address", "published_at", "claim", "constellation", "satellite", "checked_on", "result",
-                  "weight", "weight_reason", "evidence", "evidence_link"]
-GRADE_ORDER = ("A", "B", "C", "D", "E", "F")
-CLAIM_CATEGORIES = {"launch": "launch", "satellite status and outages": "status"}
+RECORD_COLUMNS = ["source_id", "event", "constellation", "satellite", "event_date", "result", "address", "published_at",
+                  "words", "checked_on", "evidence", "evidence_link"]
+RIGHT, WRONG = "right", "wrong"
+FALLS_TO = {"A": "B", "B": "C", "C": "D", "D": "E"}   # never to F: F is too little evidence, not a poor record
+_ASKED = re.compile(r"^<!-- put to a person: (.*) -->$", re.M)
+_MOVE_TITLE = re.compile(r"^Source grade: (\S+) from ([A-F]) to ([A-F]) \(automatic\)$")
 
 
-class Score(NamedTuple):
-    claims: int
-    held: int
-    score: float
-    failed: int
+class Launch(NamedTuple):
+    constellation: str
+    day: date
+    name: str
+    failed: bool
+    source: str
+
+
+class Counts(NamedTuple):
+    launches: int   # different launches reported correctly
+    others: int     # different status events another A or B source confirmed
+    wrong: int      # different events a person confirmed wrong
+
+
+class Standing(NamedTuple):
+    grade: str
+    by_person: bool   # set or proposed by a person: never moved by the rule alone
+    graded_on: str
+
+
+class Change(NamedTuple):
+    source_id: str
+    old: str
+    new: str
+    reason: str
+    rows: list
+
+
+def outlet(source_id):
+    """The one id of an outlet that has several addresses."""
+    return SAME_OUTLET.get(source_id, source_id)
 
 
 def read_record(path=SOURCE_RECORD_FILE):
@@ -38,264 +78,303 @@ def read_record(path=SOURCE_RECORD_FILE):
         return []
 
 
-def append_rows(rows, path=SOURCE_RECORD_FILE):
-    """Append rows to the source-record table; returns how many rows were written."""
-    rows = list(rows)
-    if not rows:
-        return 0
-    file = Path(path)
-    write_header = not file.exists() or file.stat().st_size == 0
-    with open(file, "a", newline="", encoding="utf-8") as handle:
-        writer = csv.DictWriter(handle, fieldnames=RECORD_COLUMNS, lineterminator="\n")
-        if write_header:
-            writer.writeheader()
-        for row in rows:
-            writer.writerow({name: row.get(name, "") for name in RECORD_COLUMNS})
-    return len(rows)
+# ---- The list of launches
+
+def newest_launch(text):
+    """The day of the newest launch in one of GCAT's files, None when it holds none."""
+    return max((when[0] for row in read_rows(text, ["LDate"]) if (when := vague_date(row["LDate"])) and when[1]), default=None)
 
 
-def claims_from(items):
-    """Claims from latest-news items: one launch/status claim per constellation named by the item."""
-    claims = []
-    for item in items:
-        claim = CLAIM_CATEGORIES.get(item.get("category", ""))
-        if not claim:
-            continue
-        seen = set()
-        for constellation in item.get("constellations", []):
-            if not constellation or constellation in seen:
-                continue
-            seen.add(constellation)
-            claims.append({
-                "source_id": item.get("source_id", ""),
-                "address": item.get("address", ""),
-                "published_at": item.get("published_at", ""),
-                "claim": claim,
-                "constellation": constellation,
-                "satellite": "",
-                "title": item.get("title", ""),
-            })
-    return claims
-
-
-def launches_from(satellites=None):
-    """[(constellation, launch date)] from registry data, as far as local rows can say.
-
-    # ponytail: if a future launch date is only available from a network source, pass launches in from that caller.
-    """
-    satellites = satellites if satellites is not None else read_table(REGISTRY_SATELLITES_FILE)
-    launches = []
+def launch_list(satellites, objects_text, payloads_text, failed_text):
+    """[Launch] in constellation and date order: GCAT's launches and failed launches, then our registry's that GCAT lacks.
+    Two dates a day apart are one launch (time zones)."""
+    ours = {row["catalogue_no"]: row["constellation"] for row in satellites if row.get("catalogue_no")}
+    programmes = {row["JCAT"]: PROGRAMME_SYSTEM.get(row["Program"]) for row in read_rows(payloads_text, ["JCAT", "Program"])
+                  if row["JCAT"] not in NOT_THESE}
+    found = [(ours.get(row["Satcat"]) or programmes.get(row["JCAT"]), row["LDate"], row["Name"], False)
+             for row in read_rows(objects_text, ["JCAT", "Satcat", "LDate", "Name"])]
+    found += [(next((system for system, pattern in FAILED_NAVIGATION_NAMES.items() if re.search(pattern, row["Name"], re.I)), None),
+               row["LDate"], row["Name"], True) for row in read_rows(failed_text, ["LDate", "Name"])]
+    launches = {}
+    for system, text, name, failed in found:
+        if system and (when := vague_date(text)) and when[1]:
+            launches.setdefault((system, when[0]), Launch(system, when[0], name, failed, "GCAT"))
     for row in satellites:
-        if not (constellation := row.get("constellation", "")):
+        if (day := launch_date(row.get("note"))) and not any((row["constellation"], day + timedelta(days=apart)) in launches
+                                                             for apart in (-1, 0, 1)):
+            launches[(row["constellation"], day)] = Launch(row["constellation"], day, row["note"].partition("; ")[2], False,
+                                                           "our registry")
+    return [launches[key] for key in sorted(launches)]
+
+
+# ---- The record
+
+def rebuild(items, launches, list_day, grade_of, old, dismissed, today):
+    """(rows, doubtful): the record of the last five years from every archived article, and the launch reports to ask a
+    person about.
+
+    items are news items (evidence/news.py claim_items); list_day is the day the list of launches was made, None when it
+    could not be read; old is the record as it stands, for what a person confirmed as wrong and the day each row was first
+    checked; dismissed holds the ids of questions a person answered "not wrong"."""
+    claims = [(outlet(item.get("source_id", "")), item, claim, _day(claim.date))
+              for item in sorted(items, key=lambda item: item.get("published_at", "")) for claim in read_claims(item)
+              if claim.happened and _day(claim.date) and not shared_platform(outlet(item.get("source_id", "")))]
+    since, checked = today - timedelta(days=RECORD_WINDOW_DAYS), {_key(row): row["checked_on"] for row in old}
+    rows, unmatched = _launch_rows([one for one in claims if one[2].event == "launch"], launches, today)
+    rows += _status_rows([one for one in claims if one[2].event == "status" and one[3] >= since], grade_of, today)
+    rows = [{**row, "checked_on": checked.get(_key(row), row["checked_on"])} for row in rows]
+    # What a person confirmed as wrong stays, until the list has a launch near that day after all.
+    rows += [row for row in old if row["result"] == WRONG and not _near(launches, row["constellation"], _day(row["event_date"]))]
+    rows = [row for row in rows if row["event_date"] >= since.isoformat()]   # an older event counts for nothing
+
+    known = [(row["source_id"], row["constellation"], _day(row["event_date"])) for row in rows if row["result"] == WRONG]
+    doubtful = []
+    for source_id, item, claim, day in unmatched:
+        near = any(source == source_id and system == claim.constellation and abs((day - other).days) <= LAUNCH_LATE_DAYS
+                   for source, system, other in known)
+        if near or any(went_up <= day + timedelta(days=LAUNCH_DAYS_BEFORE) for went_up in _named_launches(claim)):
             continue
-        if launch_day := _launch_day(row):
-            launches.append((constellation, launch_day))
-    return sorted(set(launches), key=lambda row: (row[0], row[1]))
+        if day < since or not list_day or list_day < day + timedelta(days=LAUNCH_LIST_LEAD_DAYS):
+            continue
+        known.append((source_id, claim.constellation, day))   # its other articles about it are the same question
+        row = _row(source_id, item, claim, day, claim.satellite, WRONG, today,
+                   f"No {claim.constellation} launch near {day} in the list of launches of {list_day}.")
+        if not answered_before(row, dismissed):
+            doubtful.append(row)
+    return sorted(rows, key=_key), doubtful
 
 
-def check_launch(claim, launches, today):
-    """A launch claim is held, failed or still waiting from the launch list and claim date."""
-    if claim.get("claim") != "launch":
+def _near_same(one, other):
+    """Whether two headlines, as sets of words, are nearly the same: one was then copied from the other."""
+    return len(one & other) >= STORY_NEAR_SAME * len(one | other)
+
+
+def _near(launches, constellation, day):
+    """The launches of that constellation a report of that day can be about, in date order."""
+    return [one for one in launches if one.constellation == constellation
+            and -LAUNCH_DAYS_BEFORE <= (day - one.day).days <= LAUNCH_LATE_DAYS]
+
+
+def _launch_rows(claims, launches, today):
+    """(one row for each launch each source reported, the reports with no launch near them)."""
+    rows, unmatched, told = {}, [], defaultdict(list)
+    for source_id, item, claim, day in claims:
+        near = _near(launches, claim.constellation, day)
+        if not near and source_id not in LAUNCH_LIST_AUTHOR:
+            unmatched.append((source_id, item, claim, day))
+        named = _named_launches(claim)
+        near = [one for one in near if (day - one.day).days <= LAUNCH_DAYS_AFTER
+                and (not named or any(abs((went_up - one.day).days) <= 1 for went_up in named))]
+        if not near:
+            continue
+        # The newest launch already made; one of the next day (time zones) only when there is none.
+        launch = ([one for one in near if one.day <= day] or near)[-1]
+        said = words(item.get("title", ""))
+        copied = any(other != source_id and _near_same(said, theirs) for other, theirs in told[launch])
+        told[launch].append((source_id, said))
+        if not copied and source_id not in LAUNCH_LIST_AUTHOR:   # his reports are not checked against his own list
+            rows.setdefault((source_id, launch), _row(
+                source_id, item, claim, launch.day, launch.name, RIGHT, today,
+                f"{launch.source}: {launch.constellation} launch on {launch.day}{', which failed' if launch.failed else ''}."))
+    return list(rows.values()), unmatched
+
+
+def _named_launches(claim):
+    """The days the satellites that a claim says were launched went up, by our registry."""
+    return [_launch_days()[name] for name in words(claim.words) if name in _launch_days()]
+
+
+@cache
+def _launch_days():
+    """{a satellite's ID, as words() gives it: the day our registry says it was launched}"""
+    return {name: day for row in read_table(REGISTRY_SATELLITES_FILE) if (day := launch_date(row.get("note")))
+            for name in words(row["note"]) & satellite_ids()}
+
+
+def _status_rows(claims, grade_of, today):
+    """One row for each satellite whose status a source reported and another A or B source then reported too."""
+    rows = {}
+    for source_id, item, claim, day in claims:
+        for other, confirming, theirs, later in claims if claim.satellite else ():
+            if (other != source_id and theirs[:2] == claim[:2] and 0 <= (later - day).days <= CORROBORATION_DAYS
+                    and grade_of(other) in CORROBORATING_GRADES
+                    and not _near_same(words(confirming["title"]), words(item["title"]))):
+                rows.setdefault((source_id, claim[:2]), {
+                    **_row(source_id, item, claim, day, claim.satellite, RIGHT, today, f"{other} reported it too, on {later}."),
+                    "evidence_link": confirming.get("address", "")})
+                break
+    return list(rows.values())
+
+
+def _row(source_id, item, claim, day, satellite, result, today, evidence):
+    return {"source_id": source_id, "event": claim.event, "constellation": claim.constellation, "satellite": satellite,
+            "event_date": day.isoformat(), "result": result, "address": item.get("address", ""),
+            "published_at": item.get("published_at", ""), "words": claim.words, "checked_on": today.isoformat(),
+            "evidence": evidence, "evidence_link": ""}
+
+
+def _key(row):
+    return row["source_id"], row["event_date"], row["event"], row["constellation"], row["satellite"], row["result"]
+
+
+def _day(text):
+    try:
+        return date.fromisoformat((text or "")[:10])
+    except ValueError:
         return None
-    if not (published := _day(claim.get("published_at", ""))):
-        return {"result": "could not check", "evidence": "The article gives no publish date for this launch claim.",
-                "evidence_link": ""}
-    # Held when the item came before the launch (by up to LAUNCH_DAYS_BEFORE) or at most LAUNCH_DAYS_AFTER after it:
-    # repeating a launch the records already show earns nothing.
-    start = published - timedelta(days=LAUNCH_DAYS_AFTER)
-    end = published + timedelta(days=LAUNCH_DAYS_BEFORE)
-    for constellation, launch_text in launches:
-        launch = _day(launch_text)
-        if constellation == claim.get("constellation", "") and launch and start <= launch <= end:
-            return {"result": "held", "evidence": f"{constellation} launch on {launch.isoformat()}.", "evidence_link": ""}
-    # ponytail: no launch in the window is not yet a failure. A "launch" item can be about a launch still to come,
-    # and the registry lists only satellites still in it; mark it failed once a model reads past from future (#152).
-    return None
 
 
-def check_corroboration(claim, items, grade_of, today):
-    """A status claim is corroborated by a different A/B source with a different title in the time window."""
-    if claim.get("claim") != "status":   # a launch claim is checked against the launch list instead
-        return None
-    published = _day(claim.get("published_at", ""))
-    if not published:
-        return None
-    claim_key = _title_key(claim.get("title", ""))
-    window_end = published + timedelta(days=CORROBORATION_DAYS)
-    for item in items:
-        if item.get("source_id", "") == claim.get("source_id", ""):
-            continue
-        if grade_of(item.get("source_id", "")) not in CORROBORATING_GRADES:
-            continue
-        if _title_key(item.get("title", "")) == claim_key:
-            continue
-        if claim.get("constellation", "") not in item.get("constellations", []):
-            continue
-        if CLAIM_CATEGORIES.get(item.get("category", "")) != claim.get("claim", ""):
-            continue
-        if not (other_day := _day(item.get("published_at", ""))):
-            continue
-        if published <= other_day <= window_end:
-            return {"result": "corroborated",
-                    "evidence": f"Corroborated by {item.get('source_id', '')} on {other_day.isoformat()}.",
-                    "evidence_link": item.get("address", "")}
-    # Status claims in this PR are corroborated-or-waiting only; they are never marked failed by this check.
-    return None
+# ---- How sure the record is
+
+def lower_bound(right, total):
+    """The one-sided 99% lower bound (Clopper-Pearson) on the share of a source's reports that are right, from `right` of
+    `total`: the share at which this many right would happen by chance one time in a hundred."""
+    if not right:
+        return 0.0
+    low, high = 0.0, 1.0
+    for _ in range(60):
+        middle = (low + high) / 2
+        chance = sum(comb(total, k) * middle**k * (1 - middle)**(total - k) for k in range(right, total + 1))
+        low, high = (middle, high) if chance < GRADE_BOUND_ERROR else (low, middle)
+    return low
 
 
-def check(claim, launches, items, grade_of, today):
-    """One checked source-record row for this claim, or None while the check window is still open."""
-    if launch_check := check_launch(claim, launches, today):
-        return _row(claim, today, **launch_check)
-    if corroboration := check_corroboration(claim, items, grade_of, today):
-        return _row(claim, today, **corroboration)
-    published = _day(claim.get("published_at", ""))
-    if not published:
-        return _row(claim, today, result="could not check",
-                    evidence="The article gives no publish date, so this claim cannot be checked.", evidence_link="")
-    if today >= published + timedelta(days=CHECK_GIVE_UP_DAYS):
-        return _row(claim, today, result="could not check",
-                    evidence=f"No launch or corroboration found after {CHECK_GIVE_UP_DAYS} days.", evidence_link="")
-    return None
+@cache
+def needed(bar, wrong=0):
+    """The fewest events a record needs, `wrong` of them wrong, for its lower bound to reach `bar`."""
+    total = wrong + 1
+    while lower_bound(total - wrong, total) < bar:
+        total += 1
+    return total
 
 
-def new_rows(items, record, launches, grade_of, today):
-    """Checks for new claims only, keyed by source/address/claim/constellation."""
-    seen = {_claim_key(row) for row in record}
-    rows = []
-    for claim in claims_from(items):
-        key = _claim_key(claim)
-        if key in seen:
-            continue
-        seen.add(key)
-        if found := check(claim, launches, items, grade_of, today):
-            rows.append(found)
-    return rows
+def counts(rows, today):
+    """One source's record in the last five years: only what the record says today, whoever wrote it."""
+    since = (today - timedelta(days=RECORD_WINDOW_DAYS)).isoformat()
+    found = Counter("wrong" if row.get("result") == WRONG else row.get("event") for row in rows if row.get("event_date", "") >= since)
+    return Counts(found["launch"], found["status"], found["wrong"])
 
 
-def score(rows, today):
-    """Weighted score and claim counts in the recent window."""
-    weighted_held, weighted_failed = 0.0, 0.0
-    claims, held, failed = 0, 0, 0
-    for row in _window_rows(rows, today):
-        result = row.get("result", "")
-        if result not in {"held", "failed", "corroborated"}:
-            continue
-        claims += 1
-        weight = _weight(row)
-        if result == "failed":
-            failed += 1
-            weighted_failed += weight
-        elif result == "held":
-            held += 1
-            weighted_held += weight
-        else:
-            held += 1
-            weighted_held += CORROBORATION_WEIGHT * weight
-    value = (weighted_held + 1.0) / (weighted_held + weighted_failed + 2.0)
-    return Score(claims=claims, held=held, score=value, failed=failed)
+def record_words(count, grade=""):
+    """What a source's record says, in words a reader can check against the table."""
+    parts = [f"{'1 launch' if count.launches == 1 else f'{count.launches} different launches'} in five years reported correctly"]
+    if count.others:
+        parts.append(f"{count.others} status report{'' if count.others == 1 else 's'} that another source reported too")
+    parts.append(f"{count.wrong or 'none'} confirmed wrong")
+    few = needed(GRADE_BARS["D"], count.wrong) if grade == "F" else 0
+    return ", ".join(parts) + (f"; judging it needs {few}" if count.launches + count.wrong < few else "")
 
 
-def record_grade(rows, current, today):
-    """The grade this source record proposes after one-step movement and drop rules."""
-    if current == "A":
-        return "A"
-    stats = score(rows, today)
-    target = _target_grade(stats.claims, stats.score)
-    now = current if current in GRADE_ORDER else "F"
-    if now == target:
-        return now
-    if _grade_index(target) < _grade_index(now):
-        step = GRADE_ORDER[_grade_index(now) - 1]
-        return "D" if step == "E" and target != "E" else step   # a source on its way up never passes through "unreliable"
-    if not _drop_allowed(now, stats):
-        return now
-    return GRADE_ORDER[_grade_index(now) + 1]
+# ---- The rule
+
+def standings(grade_rows, candidate_rows=()):
+    """{source id: Standing}: the grades given, then the grades proposed for sources not graded yet. A proposed grade waits
+    for the team, so the rule does not move it by itself either. An outlet graded only under another of its addresses has
+    that grade; of two, the one a person gave."""
+    found = {row["source_id"]: Standing(row["proposed_grade"], True, "") for row in candidate_rows if row.get("proposed_grade")}
+    given = {row["source_id"]: Standing(row["reliability"], row["graded_by"] not in (
+        RECORD_GRADED_BY, RECORD_CORRECTED_BY, RECORD_MOVED_BY), row["graded_on"]) for row in grade_rows}
+    for source_id, standing in sorted(given.items(), key=lambda one: not one[1].by_person):
+        given.setdefault(outlet(source_id), standing)
+    return found | given
 
 
-def record_line(rows, current, today):
-    """A short line saying what the source record implies right now."""
-    stats = score(rows, today)
-    grade = record_grade(rows, current, today)
-    if stats.claims < GRADE_E_MIN_CLAIMS:
-        return f"{grade} · cannot be judged yet: {stats.claims} of {GRADE_E_MIN_CLAIMS} claims checked"
-    return f"{grade} · {stats.held} of {stats.claims} checked claims held · from the record, waiting for approval"
+def reporting_only(today):
+    """Whether the weekly job still only says what it would change."""
+    return today < GRADE_MOVES_FROM
 
 
-def findings(record, grades, today):
-    """Source-grade findings from the source record and current source grades."""
+def too_old(list_day, today):
+    """Whether the list of launches is too old, or could not be read, for any grade to move."""
+    return not list_day or today - list_day > timedelta(days=LAUNCH_LIST_MAX_AGE_DAYS)
+
+
+def changes(record, grades, list_day, past, today, asked=()):
+    """(automatic, for a person): [Change] each. past lists the automatic changes' pull requests so far: title, closedAt and
+    state, as GitHub gives them. asked holds the ids of the changes put to a person already: those stay a person's."""
+    if too_old(list_day, today):
+        return [], []
     by_source = defaultdict(list)
     for row in record:
-        if row.get("source_id"):
-            by_source[row["source_id"]].append(row)
-    found = []
+        by_source[row["source_id"]].append(row)
+    waiting, last, this_week = _past(past, today)
+    automatic, person = [], []
     for source_id, rows in sorted(by_source.items()):
-        current, set_by_person = grades.get(source_id, ("", False))
-        current = current if current in GRADE_ORDER else "F"
-        stats = score(rows, today)
-        proposed = record_grade(rows, current, today)
-        signal = _target_grade(stats.claims, stats.score)
-        if current == "B" and _shortlisted_for_a(rows, stats, today):
-            found.append({**_finding_shortlist_a(source_id, current, stats), "target_grade": "A"})
-        dropping_a = current == "A" and _below_b_bar(stats)
-        if dropping_a:
-            found.append({**_finding_drop_from_a(source_id, current, stats), "target_grade": "B"})
-        if set_by_person:
-            lower = _grade_index(signal) > _grade_index(current)   # a disagreement that would lower the grade needs
-            if (not dropping_a and stats.claims >= DISAGREEMENT_MIN_CLAIMS and _grade_distance(current, signal) >= DISAGREEMENT_STEPS
-                    and (not lower or stats.failed >= GRADE_DROP_MIN_FAILED)):   # as many claims found wrong as a drop
-                found.append({**_finding_disagreement(source_id, current, signal, stats, rows, today), "target_grade": signal})
+        standing = grades.get(source_id, Standing("F", False, ""))
+        # Toward a fall a wrong claim counts from the run after the one that wrote it, so no run can count it for two falls.
+        settled = [row for row in rows if row["result"] == RIGHT or row["checked_on"] < today.isoformat()]
+        if fall := _fall(standing, settled, today):
+            rows = settled
+        new = fall or _rise(standing, rows, today)
+        if source_id in waiting or not new:
             continue
-        if proposed != current and proposed != "A":
-            found.append({**_finding_move(source_id, current, proposed, stats, rows, today), "target_grade": proposed})
-    return found
+        gave, finished = last.get(source_id, (standing.grade, ""))
+        undone = gave != standing.grade and standing.graded_on < finished   # not a grade decided since
+        change = Change(source_id, standing.grade, new, _reason(counts(rows, today), standing.grade, new, today), rows)
+        by_a_person = new == "C" and not fall or standing.by_person or undone or grade_id(change) in asked
+        (person if by_a_person else automatic).append(change)
+    if len(automatic) + this_week > GRADE_MOVES_PER_WEEK:
+        automatic, person = [], sorted(person + automatic)
+    return automatic, person
 
 
-def grade_table(rows):
-    """{source id: (grade, set by person)} from source-grade rows."""
-    table = {}
-    for row in rows:
-        source_id = row.get("source_id", "")
-        if source_id:
-            table[source_id] = (row.get("reliability", ""), row.get("graded_by", "") not in (RECORD_GRADED_BY, RECORD_CORRECTED_BY))
-    return table
+def _fall(standing, rows, today):
+    """The grade below, or None. Too little evidence lowers nothing."""
+    count, grade = counts(rows, today), standing.grade
+    right = count.launches + count.others
+    one_more = any(row["result"] == WRONG and row["checked_on"] >= standing.graded_on for row in rows)   # since the last change
+    if (grade in FALLS_TO and count.wrong >= GRADE_FALL_MIN_WRONG and one_more
+            and lower_bound(right, right + count.wrong) < GRADE_BARS[grade]):
+        return FALLS_TO[grade]
+    return None
 
 
-def grade_changes(found, today, names):
-    """Rows source_grades.csv would hold if these findings were approved."""
-    rows = []
-    for finding in found:
-        source_id = _finding_source_id(finding)
-        target = _target_grade_for_finding(finding)
-        if not source_id or target not in GRADE_ORDER:
+def _rise(standing, rows, today):
+    """The grade above that the record reaches, or None. C is only proposed: a person decides it."""
+    count = counts(rows, today)
+    right = count.launches + count.others
+    if standing.grade in "EF" and lower_bound(count.launches, count.launches + count.wrong) >= GRADE_BARS["D"]:
+        return "D"
+    if standing.grade == "D" and count.others and lower_bound(right, right + count.wrong) >= GRADE_BARS["C"]:
+        return "C"
+    return None
+
+
+def _past(past, today):
+    """(sources with a change still open, {source: (the grade its newest finished change gave, None if a person closed it,
+    the day it finished)}, changes merged this week). Last Sunday's are seven days old and do not count."""
+    waiting, last, this_week = set(), {}, 0
+    for one in sorted(past, key=lambda one: one.get("closedAt") or ""):
+        if not (said := _MOVE_TITLE.match(one.get("title", ""))):
             continue
-        _note_target_grade(finding, target)
-        rows.append({
-            "source_id": source_id,
-            "name": names.get(source_id) or source_id,
-            "reliability": target,
-            "graded_by": RECORD_GRADED_BY,
-            "graded_on": today.isoformat(),
-            "reason": finding.get("statement", ""),
-        })
-    return rows
+        if not (closed := _day(one.get("closedAt"))):
+            waiting.add(said[1])
+            continue
+        merged = one.get("state") == "MERGED"
+        last[said[1]] = (said[3] if merged else None, closed.isoformat())
+        this_week += merged and closed > today - timedelta(days=7)
+    return waiting, last, this_week
 
 
-def apply_changes(grade_rows, changes):
-    """source_grades rows with each changed source replaced; new sources sorted at the end."""
-    changed = {row.get("source_id", ""): row for row in changes if row.get("source_id", "")}
-    if not changed:
-        return list(grade_rows)
-    rows, replaced = [], set()
-    for row in grade_rows:
-        source_id = row.get("source_id", "")
-        if source_id in changed:
-            rows.append(changed[source_id])
-            replaced.add(source_id)
-        else:
-            rows.append(row)
-    new_rows = [changed[source_id] for source_id in sorted(changed) if source_id not in replaced]
-    return rows + new_rows
+def _reason(count, old, new, today):
+    """Why, and the day it was counted: the record goes on growing, and both are shown together."""
+    right = count.launches if new == "D" and old in "EF" else count.launches + count.others
+    bound = lower_bound(right, right + count.wrong)
+    if new == FALLS_TO.get(old):
+        return (f"{record_words(count)}: too many to say that its reports are right at least {GRADE_BARS[old]:.0%} of the time "
+                f"(one-sided 99% lower bound {bound:.2f}), counted on {today.day} {today:%B %Y}")
+    share = "half the time" if new == "D" else f"{GRADE_BARS[new]:.0%} of the time"
+    return (f"{record_words(count)}: enough to say that its {'launch ' if new == 'D' else ''}reports are right at least {share} "
+            f"(one-sided 99% lower bound {bound:.2f}), counted on {today.day} {today:%B %Y}")
+
+
+def regraded(grade_rows, moves, names, graded_by, today):
+    """source_grades rows with each Change written in; a source graded for the first time goes at the end."""
+    given = {row["source_id"]: row.get("name") for row in grade_rows}
+    new = {one.source_id: {"source_id": one.source_id, "name": given.get(one.source_id) or names.get(one.source_id, one.source_id),
+                           "reliability": one.new, "graded_by": graded_by, "graded_on": today.isoformat(), "reason": one.reason}
+           for one in moves}
+    return [new.get(row["source_id"], row) for row in grade_rows] + [row for name, row in new.items() if name not in given]
 
 
 def graded_standings(candidate_rows, grade_rows):
@@ -304,237 +383,120 @@ def graded_standings(candidate_rows, grade_rows):
     return [{**row, "standing": CANDIDATE_GRADED} if row.get("source_id", "") in graded else row for row in candidate_rows]
 
 
-def still_rejected(found, rejected_rows, record):
-    """Findings left after holding back recently rejected ones until more claims are checked."""
-    claims_now = defaultdict(int)
-    for row in record:
-        source_id = row.get("source_id", "")
-        if source_id:
-            claims_now[source_id] += 1
-    by_finding = {}
-    for row in rejected_rows:
-        finding_id = row.get("finding_id", "")
-        source_id = row.get("source_id", "")
-        if not finding_id or not source_id:
-            continue
-        by_finding[finding_id] = row
-    kept = []
-    for finding in found:
-        rejected = by_finding.get(finding.get("id", ""))
-        source_id = _finding_source_id(finding)
-        if not rejected or not source_id:
-            kept.append(finding)
-            continue
-        try:
-            needed = int(rejected.get("claims_at_rejection", "") or "0") + REJECTED_WAIT_CLAIMS
-        except ValueError:
-            needed = REJECTED_WAIT_CLAIMS
-        if claims_now.get(source_id, 0) >= needed:
-            kept.append(finding)
-    return kept
+def still_open(person, rejected_rows):
+    """The changes for a person, less those rejected until REJECTED_WAIT_CLAIMS more events are in the source's record."""
+    needs = {row["finding_id"]: int(row["claims_at_rejection"] or 0) + REJECTED_WAIT_CLAIMS for row in rejected_rows}
+    return [one for one in person if len(one.rows) >= needs.get(grade_id(one), 0)]
 
 
-def propose(items, record, grade_rows, rejected_rows, launches, today, names):
-    """(new rows, findings, source-grade rows) from this week's archived items and record."""
-    grades = grade_table(grade_rows)
-    grade_of = lambda source_id: grades.get(source_id, ("", False))[0]
-    rows = new_rows(items, record, launches, grade_of, today)
-    found = findings(record + rows, grades, today)
-    found = still_rejected(found, rejected_rows, record + rows)
-    return rows, found, apply_changes(grade_rows, grade_changes(found, today, names))
+# ---- What is written on a pull request
+
+def _slug(text):
+    return re.sub(r"[^A-Za-z0-9_-]+", "-", text).strip("-")
 
 
-def report(new_rows, found):
-    """The source-record pull-request body."""
-    by_result = defaultdict(int)
-    for row in new_rows:
-        by_result[row.get("result", "")] += 1
-    moves = sorted({_finding_source_id(finding) for finding in found if finding.get("id", "").startswith("source-grade-move-")})
-    moves_words = ", ".join(source for source in moves if source) if moves else "none"
-    lines = [
-        "# Source grades from the record of checked claims",
-        "",
-        "Source-grade findings this week are listed below for Approvals.",
-        "",
-        "## Summary",
-        f"- Claims checked this week: {len(new_rows)}",
-        (f"- By result: held {by_result['held']}, corroborated {by_result['corroborated']}, "
-         f"failed {by_result['failed']}, could not check {by_result['could not check']}"),
-        f"- Sources with a proposed move: {moves_words}",
-        "",
-        decisions.findings_block(found),
-    ]
-    return "\n".join(lines) + "\n"
+def wrong_id(row):
+    return f"source-wrong-{_slug(row['source_id'])}-{_slug(row['constellation'])}-{row['event_date']}"
 
 
-def _window_rows(rows, today):
-    start = today - timedelta(days=RECORD_WINDOW_DAYS)
-    kept = []
-    for row in rows:
-        if (published := _day(row.get("published_at", ""))) and start <= published <= today:
-            kept.append(row)
-    return kept
+def _same_question(row, dismissed_id):
+    """Whether a person already answered about this launch. An older article found later moves the question's first day."""
+    day = _day(dismissed_id[-10:])
+    return (dismissed_id[:-10] == wrong_id(row)[:-10] and day is not None
+            and abs((_day(row["event_date"]) - day).days) <= LAUNCH_LATE_DAYS)
 
 
-def _target_grade(claims, value):
-    for grade, (need_claims, need_score) in GRADE_BARS.items():
-        if claims >= need_claims and value >= need_score:
-            return grade
-    if claims >= GRADE_E_MIN_CLAIMS:
-        return "E"
-    return "F"
+def answered_before(row, ids):
+    """Whether one of these answers is about this report of a launch."""
+    return any(_same_question(row, one) for one in ids)
 
 
-def _drop_allowed(current, stats):
-    """Only claims found wrong lower a grade; too few checked claims never do."""
-    if current not in GRADE_BARS or stats.failed < GRADE_DROP_MIN_FAILED:
-        return False
-    return stats.score < GRADE_BARS[current][1] - GRADE_DROP_MARGIN
+def is_fall(change):
+    return change.new == FALLS_TO.get(change.old)
 
 
-def _shortlisted_for_a(rows, stats, today):
-    need_claims, need_score, days_without_failed = SHORTLIST_FOR_A
-    return stats.claims >= need_claims and stats.score >= need_score and not _failed_since(rows, today, days_without_failed)
+def grade_id(change):
+    return f"source-grade-{_slug(change.source_id)}-{change.new}"
 
 
-def _below_b_bar(stats):
-    """An A source is shortlisted to drop only when enough of its claims were found wrong."""
-    return stats.failed >= GRADE_DROP_MIN_FAILED and stats.score < GRADE_BARS["B"][1]
+def closed_changes(past):
+    """{finding id: (its source, the day)} of the automatic changes a person closed without merging: closing is a no."""
+    found = [(_MOVE_TITLE.match(one.get("title", "")), one) for one in past if one.get("state") == "CLOSED"]
+    return {f"source-grade-{_slug(said[1])}-{said[3]}": (said[1], one["closedAt"][:10])
+            for said, one in sorted((pair for pair in found if pair[0]), key=lambda pair: pair[1]["closedAt"])}
 
 
-def _failed_since(rows, today, days):
-    start = today - timedelta(days=days)
-    for row in rows:
-        when = _day(row.get("published_at", ""))
-        if when and start <= when <= today and row.get("result") == "failed":
-            return True
-    return False
+def move_title(source_id, old, new):
+    return f"Source grade: {source_id} from {old} to {new} (automatic)"
 
 
-def _finding_move(source_id, current, proposed, stats, rows, today):
-    action = "Raise" if _grade_index(proposed) < _grade_index(current) else "Drop"
-    statement = (f"{action} {source_id} from {current} to {proposed}: {stats.held} of {stats.claims} checked claims held "
-                 f"(score {stats.score:.2f}).")
-    return {"id": f"source-grade-move-{_id_part(source_id)}", "category": "Source grade", "statement": statement,
-            "detail": f"From the source record in the last {RECORD_WINDOW_DAYS} days; waiting for a person's approval.",
-            "sources": [_source_row(source_id, rows, current, today)],
-            "measured": _measured_rows(stats)}
+def _grade_finding(change):
+    return {"id": grade_id(change), "category": "Source grade", "statement": f"{change.source_id} from {change.old} to {change.new}: {change.reason}.",
+            "detail": f"{change.new} means: {RELIABILITY_GRADES[change.new]}.",
+            "sources": [{"source": change.source_id, "line": f"{row['event_date']} {row['constellation']} {row['satellite']}: {row['result']}",
+                         "grade": change.old, "link": row["address"]} for row in change.rows], "measured": []}
 
 
-def _finding_shortlist_a(source_id, current, stats):
-    days_without_failed = SHORTLIST_FOR_A[2]
-    statement = (f"Shortlisted for A: {source_id} has {stats.held} of {stats.claims} checked claims held "
-                 f"(score {stats.score:.2f}) and no failed claim in {days_without_failed} days.")
-    return {"id": f"source-grade-shortlist-a-{_id_part(source_id)}", "category": "Source grade", "statement": statement,
-            "detail": "A person decides A after reviewing this shortlist finding.",
-            "sources": [{"source": source_id, "line": f"Current grade {current}.", "grade": current}],
-            "measured": _measured_rows(stats)}
+def _wrong_finding(row):
+    return {"id": wrong_id(row), "category": "Source grade",
+            "statement": f"Did {row['source_id']} report a {row['constellation']} launch that did not happen? It said: “{row['words']}”.",
+            "detail": f"{row['evidence']} Approve if the report is wrong. Reject if it is right, late, or not about a finished "
+                      "launch. Three confirmed wrong can lower the source's grade.",
+            "sources": [{"source": row["source_id"], "line": f"published {row['published_at'][:10]}", "grade": "-", "link": row["address"]}],
+            "measured": []}
 
 
-def _finding_drop_from_a(source_id, current, stats):
-    need_claims, need_score = GRADE_BARS["B"]
-    statement = (f"Shortlisted to drop from A: {source_id} is below the B bar "
-                 f"({stats.claims} claims, score {stats.score:.2f}; B needs {need_claims} and {need_score:.2f}).")
-    return {"id": f"source-grade-drop-a-{_id_part(source_id)}", "category": "Source grade", "statement": statement,
-            "detail": "A person reviews whether A should be kept.",
-            "sources": [{"source": source_id, "line": "Current grade A.", "grade": current}],
-            "measured": _measured_rows(stats)}
+def _event_lines(rows, result=""):
+    return [f"- {row['event_date']} {row['constellation']}{' ' * bool(row['satellite'])}{row['satellite']}: {result or row['result']}. “{row['words']}” ({row['address']}). "
+            f"{row['evidence']}" for row in rows]
 
 
-def _finding_disagreement(source_id, current, proposed, stats, rows, today):
-    statement = (f"The record disagrees with the grade set by a person: {source_id} is {current}, "
-                 f"while the record points to {proposed} ({stats.held} of {stats.claims} held, score {stats.score:.2f}).")
-    return {"id": f"source-grade-disagree-{_id_part(source_id)}", "category": "Source grade", "statement": statement,
-            "detail": "The person's grade stays unless the team chooses to change it.",
-            "sources": [_source_row(source_id, rows, current, today)],
-            "measured": _measured_rows(stats)}
+def move_body(change):
+    """The pull request of one automatic change: every event counted, and how to undo it. Where the articles' addresses and
+    words would make it longer than GitHub takes, they are left to the record."""
+    events, finding = _event_lines(change.rows), _grade_finding(change)
+    if len("".join(events)) + len(decisions.findings_block([finding])) > PROPOSAL_MAX_CHARACTERS - 2_000:
+        events = [f"- {one['line']}" for one in finding["sources"]] + ["", "Each article's address is in evidence/source_record.csv."]
+        finding["sources"] = []
+    return "\n".join([
+        f"{change.source_id} goes from grade {change.old} to {change.new}: {change.reason}.", "",
+        "The weekly job made this change by the rule in evidence/source_record.py and merges it once all required checks pass.",
+        "To undo it, press Revert on this page and merge that. This source's grade then waits for a person. If GitHub cannot "
+        "revert it because a line beside it changed later, set the grade on the console's Sources page: a grade a person set "
+        "does not move by itself.", "",
+        "Every event counted:", *events, "", decisions.findings_block([finding])]) + "\n"
 
 
-def _source_row(source_id, rows, grade, today):
-    return {"source": source_id, "line": record_line(rows, grade, today), "grade": grade}
+def put_to_a_person(body):
+    """The ids of every change a proposal's text says was put to a person, that week or before."""
+    said = _ASKED.search(body or "")
+    return {found["id"] for found in decisions.findings(body)} | set(said[1].split() if said else ())
 
 
-def _measured_rows(stats):
-    return [{"what": "Checked claims", "value": str(stats.claims)},
-            {"what": "Held claims", "value": str(stats.held)},
-            {"what": "Score", "value": f"{stats.score:.2f}"}]
-
-
-def _row(claim, today, result, evidence, evidence_link):
-    return {"source_id": claim.get("source_id", ""), "address": claim.get("address", ""),
-            "published_at": claim.get("published_at", ""), "claim": claim.get("claim", ""),
-            "constellation": claim.get("constellation", ""), "satellite": claim.get("satellite", ""),
-            "checked_on": today.isoformat(), "result": result, "weight": "", "weight_reason": "",
-            "evidence": evidence, "evidence_link": evidence_link}
-
-
-def _claim_key(row):
-    return "|".join(row.get(name, "") for name in ("source_id", "address", "claim", "constellation"))
-
-
-def _title_key(title):
-    return " ".join((title or "").split()).casefold()
-
-
-def _weight(row):
-    try:
-        return int((row.get("weight") or "").strip() or "1")
-    except ValueError:
-        return 1
-
-
-def _grade_index(grade):
-    return GRADE_ORDER.index(grade if grade in GRADE_ORDER else "F")
-
-
-def _grade_distance(one, two):
-    return abs(_grade_index(one) - _grade_index(two))
-
-
-def _finding_source_id(finding):
-    sources = finding.get("sources", [])
-    if not sources or not isinstance(sources[0], dict):
-        return ""
-    return sources[0].get("source", "")
-
-
-def _target_grade_for_finding(finding):
-    if isinstance(finding.get("target_grade"), str) and finding["target_grade"] in GRADE_ORDER:
-        return finding["target_grade"]
-    return ""
-
-
-def _note_target_grade(finding, target):
-    sources = finding.get("sources", [])
-    if not sources or not isinstance(sources[0], dict):
-        return
-    words = f"Target grade {target} if approved."
-    note = sources[0].get("grade_note", "")
-    if words not in note:
-        sources[0]["grade_note"] = words if not note else f"{note} {words}"
-    detail = finding.get("detail", "")
-    if isinstance(detail, str) and f"Target grade {target}." not in detail:
-        finding["detail"] = f"{detail} Target grade {target}.".strip()
-
-
-def _id_part(source_id):
-    return re.sub(r"[^A-Za-z0-9_-]+", "-", source_id).strip("-") or "source"
-
-
-def _launch_day(row):
-    if found := launch_date(row.get("note", "")):
-        return found.isoformat()
-    return ""
-
-
-def _day(text):
-    text = (text or "").strip()
-    if not text:
-        return None
-    try:
-        return datetime.fromisoformat(text.replace("Z", "+00:00")).date()
-    except ValueError:
-        try:
-            return date.fromisoformat(text)
-        except ValueError:
-            return None
+def report(added, doubtful, automatic, person, list_day, today, later=0, asked=(), answered=(), held=(), waiting=False):
+    """The weekly report: also the body of the record's own pull request, with one finding for each thing a person decides.
+    later is how many more questions wait for the next weeks; asked the ids of the changes put to a person so far, kept in the
+    text for the next run; answered what a person approved that is not merged yet: it is in the proposal and not asked again; held
+    the rises that wait for an answer about one of the source's reports; waiting whether something approved is not merged yet."""
+    quiet = reporting_only(today)
+    moves = lambda group: [f"- {one.source_id} from {one.old} to {one.new}: {one.reason}." for one in group] or ["- none"]
+    findings = [] if quiet else [_grade_finding(one) for one in person] + [_wrong_finding(row) for row in doubtful]
+    return "\n".join([
+        "# Source grades from the record of launches and status reports", "",
+        (f"Report only until {GRADE_MOVES_FROM}: no grade is changed and no question is asked." if quiet else
+         "Each automatic change has its own pull request. What waits for a person is under Approvals."), "",
+        f"List of launches: {f'as of {list_day}' if list_day else 'could not be read'}."
+        + " No grade can move this week." * too_old(list_day, today)
+        + " A change already approved waits here for a newer list: leave this open." * (waiting and too_old(list_day, today)),
+        *(["What was approved is in this pull request. Nothing new is asked this week, so that it can be merged: approve it.", ""]
+          if answered else []),
+        f"New in the record: {len(added)}.", *_event_lines(added[:PROPOSAL_NEW_EVENTS_SHOWN]),
+        *([f"- {len(added) - PROPOSAL_NEW_EVENTS_SHOWN} more, in evidence/source_record.csv"]
+          if len(added) > PROPOSAL_NEW_EVENTS_SHOWN else []), "",
+        "## Changes the rule would make by itself" if quiet else "## Automatic changes not made yet", *moves(automatic), "",
+        "## Changes for a person", *moves(person), *(f"- approved: {one}" for one in answered),
+        *(f"- {one.source_id} from {one.old} to {one.new}: waits for the answer about its report below." for one in held), "",
+        "## Reports of a launch the list does not have", *(_event_lines(doubtful, "not in the list") or ["- none"]),
+        *(["", f"Questions left for the next weeks: {later}."] if later else []), "",
+        *([f"<!-- put to a person: {' '.join(sorted(asked))} -->"] if asked and not quiet else []),
+        decisions.findings_block(findings)]) + "\n"

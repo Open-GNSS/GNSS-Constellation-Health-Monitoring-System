@@ -14,7 +14,7 @@ from almanac.settings import EXPORT_SINGLE_COPY_NIGHTS
 from evidence import jobs, source_overview, sources
 from evidence.console_settings import (ALMANAC_EXPORT_WORKFLOW, ARCHIVE_WORKFLOW, COVERAGE_MAP_WORKFLOW, LIVE_FILES_WORKFLOW,
                                        ORBIT_AGES_WORKFLOW, REGISTRY_UPDATE_WORKFLOW, RINEX_CHECK_WORKFLOW, UERE_MAP_WORKFLOW, UPDATE_TLE_WORKFLOW)
-from evidence.news_settings import X_LAST_READ, X_SERVICE_CLOSED
+from evidence.news_settings import GRADE_MOVES_FROM, GRADE_MOVES_PER_WEEK, X_LAST_READ, X_SERVICE_CLOSED
 from evidence.settings import (CANDIDATE_BLUESKY_KIND, BACKOFF_FIRST, BACKOFF_LONGEST, DOWNLOAD_TRIES, MAX_COPY_BYTES, MIN_GAP_BETWEEN_DOWNLOADS,
                                WAIT_BETWEEN_TRIES_SECONDS)
 from ui.components.frame import embed, fill
@@ -126,7 +126,9 @@ PARTS = {
               f"{_BLUESKY_COUNT} Bluesky accounts are among them: each is an outlet's own, and counts as that outlet, never as a second source",
               "Substack newsletters arrive by email and are read as feeds from feeds.opengnss.org (Substack refuses GitHub's servers)",
               "Reddit is no longer read: its feeds answer 404 since 18 Nov 2026. Its archived posts stay",
-              "The News page shows them. They change no satellite's record; each Sunday their checked claims can propose a new grade for the source"],
+              "The News page shows them. They change no satellite's record; each Sunday the launches and status reports a source got right or wrong are counted, one launch once",
+              f"That record changes a source's grade by a written rule: up to D, or down by one, by itself, at most {GRADE_MOVES_PER_WEEK} a week "
+              f"and each through its own pull request; anything higher, or a grade the team set, a person decides. Only reported until {GRADE_MOVES_FROM.day} {GRADE_MOVES_FROM:%b %Y}"],
              ["Some fail in every run; the Jobs page shows which",
               "Two tracker sites are never fetched, by a rule in the settings"],
              "evidence/source_candidates.csv · evidence/news.py"),

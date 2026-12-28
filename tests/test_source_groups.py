@@ -8,7 +8,7 @@ from pathlib import Path
 from evidence.archive import min_gap, site
 from evidence.console_settings import SCHEDULE_FILE
 from evidence.settings import NEVER_FETCH, RUN_EARLY_WAIT, RUN_GATED_SITES, RUN_WAIT_BUDGET
-from evidence.sources import (ARCHIVED_SOURCES, CELESTRAK_GNSS_URL, GALMON_SATELLITES_URL, GCAT_FAILED_LAUNCHES_URL, GCAT_OBJECTS_URL,
+from evidence.sources import (GCAT_OBJECTS_100K_URL, GCAT_PAYLOADS_100K_URL, ARCHIVED_SOURCES, CELESTRAK_GNSS_URL, GALMON_SATELLITES_URL, GCAT_FAILED_LAUNCHES_URL, GCAT_OBJECTS_URL,
                               GCAT_PAYLOADS_URL, IGS_SATELLITE_METADATA_URL, archived_addresses, working_candidates)
 
 JOB = (Path(__file__).resolve().parent.parent / ".github" / "workflows" / "archive.yml").read_text()
@@ -18,7 +18,8 @@ ARCHIVE_ROWS = [row for row in SCHEDULES if row["workflow"] == "archive.yml"]
 
 def test_addresses_by_group():
     assert archived_addresses("documents") == [IGS_SATELLITE_METADATA_URL]
-    assert archived_addresses("catalogues") == [GCAT_OBJECTS_URL, GCAT_PAYLOADS_URL, GCAT_FAILED_LAUNCHES_URL]
+    assert archived_addresses("catalogues") == [
+        GCAT_OBJECTS_URL, GCAT_PAYLOADS_URL, GCAT_OBJECTS_100K_URL, GCAT_PAYLOADS_100K_URL, GCAT_FAILED_LAUNCHES_URL]
     assert archived_addresses("orbital") == [CELESTRAK_GNSS_URL]
     assert archived_addresses("news") and archived_addresses("social") == []   # Reddit's feeds answer 404 since 18 Nov
     assert archived_addresses() == [address for group in ARCHIVED_SOURCES.values() for address in group]

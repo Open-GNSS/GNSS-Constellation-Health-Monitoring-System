@@ -38,14 +38,6 @@ def test_shared_words_tie_headlines_without_an_id():
                                        news_stories.words("Galileo open service accuracy report"), common=set())
 
 
-def test_taken_from_says_the_rule_word_and_the_claim():
-    lines = news_stories.taken_from(item("ISRO launches NVS-03"), "a.com")
-    assert lines[0] == 'Under “Changes the constellation”: it says "launches".'
-    assert lines[1] == "Listed under NavIC: the headline names it."
-    assert "launch claim for NavIC" in lines[2] and "a.com's grade" in lines[2]
-    assert "No claim is taken" in news_stories.taken_from(item("A plan", category="programme and policy"), "a.com")[2]
-
-
 def test_word_endings_and_ids():
     assert news_stories.words("Launches satellites") == news_stories.words("launched satellite")
     assert "nvs-03" in news_stories.words("ISRO's NVS-03") and "l5" not in news_stories.words("the L5 signal")

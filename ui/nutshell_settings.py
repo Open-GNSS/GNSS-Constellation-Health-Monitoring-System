@@ -3,6 +3,7 @@
 Tooltips follow one rule: a reader opens one to make the term easier, so it gives the term's real numbers and, where
 one helps, a picture; a definition alone is not enough. Example values in a tooltip are said to be examples.
 """
+from evidence.news_settings import GRADE_FALL_MIN_WRONG
 from evidence.settings import ORBIT_DATA_URL, RELIABILITY_GRADES
 from ui import palette
 from ui.glossary_settings import said
@@ -348,7 +349,7 @@ TIPS = {
            "", "dv", "delta-v"),
     "grade": ("Source grade (Admiralty code)",
               list(RELIABILITY_GRADES.items()),
-              "Grades the outlet's record, not the story. An outlet drops a grade only after 3 of its checked claims "
-              "are found wrong.", "", "source-grade"),
+              "Grades the outlet's record, not the story. An outlet drops a grade only after a person confirms it "
+              f"got {GRADE_FALL_MIN_WRONG} different events wrong.", "", "source-grade"),
 }
 TIP_COLOURS = {"ok": palette.OK, "warn": palette.WARN, "bad": palette.BAD}
