@@ -15,6 +15,7 @@ from ui import data, scores, systems
 PARTS = [part for parts in systems.SYSTEMS.values() for part in parts]
 COPIES = ("operating status", "operating status, copy on GitHub")
 NO_STATUS = "both copies of the operating status"
+COVERAGE = "the coverage worked out each day"   # one of scores.OWN_INPUTS
 LIVE = "live broadcast files"   # not in SOURCES: that day's copy is kept on disk, as on the server
 
 
@@ -56,6 +57,24 @@ def test_a_source_never_read_gives_the_right_scores_or_no_data(real_day, source)
     assert not real_day.unknown
 
 
+def test_no_live_broadcast_and_an_old_daily_file_is_no_score_where_a_silence_is_no_longer_known(real_day, monkeypatch):
+    """28 Dec 2026: with the daily file 6 days old, one run without BKG's live files would have stored NavIC at 53 in place
+    of 27, its four silent satellites taken for working ones. A constellation with none missing keeps its score."""
+    with real_day.at():
+        data.refresh()
+        right = scores.work_out("NavIC"), scores.work_out("QZSS")
+        assert right[0]["silent"] == 3   # on the saved day
+        real_day.restart()
+        broadcast_live.SAVED.unlink()
+        data.refresh()
+        assert scores.work_out("NavIC")["score"] == right[0]["score"]   # the daily file still says it
+        monkeypatch.setattr(data, "DAILY_OLDEST_DAYS", 0)
+        with pytest.raises(scores.MissingInput, match="which satellites are silent") as error:
+            scores.work_out("NavIC")
+        assert not error.value.every
+        assert scores.work_out("QZSS")["score"] == right[1]["score"]
+
+
 def test_a_constellation_without_its_own_file_is_no_data_alone(monkeypatch):
     """The coverage file is one for each constellation: without NavIC's, the other five keep their scores."""
     def cards():
@@ -64,7 +83,7 @@ def test_a_constellation_without_its_own_file_is_no_data_alone(monkeypatch):
         return {NAME.search(card).group(1): card for card in map(unescape, rows(page))}
 
     before = cards()
-    monkeypatch.setitem(scores.INPUTS, next(iter(scores.OWN_INPUTS)), lambda name: name != "NavIC")
+    monkeypatch.setitem(scores.INPUTS, COVERAGE, lambda name: name != "NavIC")
     after = cards()
     assert "Score " in before["NavIC"] and "Score " not in after["NavIC"]
     assert "No data. Not read yet: the coverage worked out each day." in after["NavIC"]
@@ -115,7 +134,7 @@ def test_compare_shows_the_score_each_satellites_own_page_shows(real_day):
 def test_compare_keeps_the_others_when_one_constellation_lacks_its_own_file(real_day, monkeypatch):
     with real_day.at():
         data.refresh()
-        own = next(iter(scores.OWN_INPUTS))
+        own = COVERAGE
         monkeypatch.setitem(scores.INPUTS, own, lambda name, read=scores.INPUTS[own]: name != "NavIC" and read(name))
         page = compare({"NavIC": ["IRNSS-1B"], "Galileo": ["GSAT0101"]})
     grid = next(body for body in page if "tiles cmp" in body)
@@ -126,7 +145,7 @@ def test_compare_keeps_the_others_when_one_constellation_lacks_its_own_file(real
 def test_the_scores_job_goes_on_without_the_file_of_one_constellation(monkeypatch):
     """That one keeps its last stored score; the others are scored."""
     monkeypatch.setattr(almanac_scores.time, "sleep", lambda _: None)
-    monkeypatch.setitem(scores.INPUTS, next(iter(scores.OWN_INPUTS)), lambda name: name != "NavIC")
+    monkeypatch.setitem(scores.INPUTS, COVERAGE, lambda name: name != "NavIC")
     almanac_scores.read_inputs()   # it does not stop the job
     with pytest.raises(scores.MissingInput) as error:
         scores.work_out("NavIC")

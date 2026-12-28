@@ -20,8 +20,17 @@ import os
 import streamlit as st
 
 from almanac import snapshot as almanac_snapshot
+from analysis.broadcast_orbit import NOT_IN_FILE
 from data import celestrak
 from ui import data, home_data, satellite_score, stored_scores, system_summary
+
+
+def _silence_known(name):
+    """False when neither BKG's live files nor a daily file new enough says whether a satellite missing from that daily
+    file is still silent (ui.data.with_broadcast): on 28 Dec 2026 NavIC would then have scored 53 in place of 27."""
+    return not any(row.get("note") == NOT_IN_FILE and row.get("silent") is False for row in data.orbit_gap().get("satellites", [])
+                   if row.get("satellite") in data.SATELLITES[name])
+
 
 # Everything downloaded that a score is made from: {what the page calls it: reads the copy held, however old, and gives
 # nothing when this process has never read one}. An input added to a score is added here. Orbit history is not
@@ -29,12 +38,14 @@ from ui import data, home_data, satellite_score, stored_scores, system_summary
 STATUS = "the satellites' operating status"
 INPUTS = {
     "the daily check of the satellites' broadcast messages": lambda name: data.orbit_gap(),
+    "which satellites are silent": _silence_known,
     STATUS: lambda name: almanac_snapshot.read_for_page()["snapshot"],
     "the satellites' orbits": lambda name: any(norad in celestrak.state["rows"] for norad in data.SATELLITES[name].values()),
     "the orbits fitted to broadcast messages": lambda name: data.fitted_orbits(),
     "the coverage worked out each day": satellite_score.published_loss,
 }
-OWN_INPUTS = {"the coverage worked out each day"}   # one file for each constellation; the others are every one's
+# What one constellation can lack and another have; the others are every one's.
+OWN_INPUTS = {"the coverage worked out each day", "which satellites are silent"}
 MISSING_SAYS = "Not read yet: {inputs}. So there is no data to score. Reload the page in a minute or two."
 
 NOT_STORED_SAYS = "The score of {name} is not worked out yet. Reload the page in a few minutes."
