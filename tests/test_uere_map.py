@@ -321,6 +321,36 @@ def test_what_the_maps_were_made_from_is_written_apart_whole_and_by_catalogue_nu
     assert list(again.at(when).position.km) == list(satellite.at(when).position.km)   # the same orbit to the last digit
 
 
+def test_the_orbits_kept_are_the_ones_every_map_counted(monkeypatch, tmp_path, almanac):
+    """A record that turns two days old during the run gives way to a fitted one: the next load then answers another orbit.
+    And a constellation whose own load failed may still be counted in the maps after it."""
+    asked, used = [], []
+
+    def answer(name):
+        asked.append(name)
+        if name == next(iter(uere_map.gs.PLACES)) and asked.count(name) == 1:
+            raise ValueError("not read")
+        return {"history": (name, asked.count(name)), "set_aside": [], "moving": {}}
+
+    def orbit(history, names):
+        name, time_asked = history
+        number = 10000 * (list(uere_map.data.SATELLITES).index(name) + 1) + time_asked
+        lines = [f"{line[:2]}{number}{line[7:]}" for line in LINES]
+        return {f"{name} 1": EarthSatellite(*lines, f"{name} 1", load.timescale(builtin=True))}
+
+    monkeypatch.setattr(uere_map.data, "load", answer)
+    monkeypatch.setattr(uere_map.cd, "counted", lambda *_: [])
+    monkeypatch.setattr(uere_map.gd, "satellites_from_history", orbit)
+    monkeypatch.setattr(uere_map.uere_data, "build", lambda name, own, others, *_, **__: used.extend(
+        satellite.model.satnum for found in (own, *others.values()) for satellite in found.values()) or {"made": "now"})
+    monkeypatch.setattr(uere_map, "_download_ionex", lambda day: ({"text": "map"}, "CODE", "x.INX.gz"))
+    monkeypatch.setattr(sys, "argv", ["job", "--out-dir", str(tmp_path / "maps"), "--day", "2026-12-24", "--inputs-dir", str(tmp_path / "inputs")])
+    uere_map.main()
+    [file] = (tmp_path / "inputs").iterdir()
+    assert set(json.loads(file.read_text())["satellites"]) == {str(number) for number in used}
+    assert len(used) > len(set(used))   # the same satellites, counted in map after map
+
+
 def test_the_job_never_publishes_what_the_maps_were_made_from():
     workflow = (Path(uere_map.__file__).parent.parent / ".github/workflows/uere-map.yml").read_text()
     uses = [line.strip() for line in workflow.splitlines() if "/uere-inputs" in line]

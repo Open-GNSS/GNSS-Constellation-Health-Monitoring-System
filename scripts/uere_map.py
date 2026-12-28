@@ -6,6 +6,7 @@
 out again. It is kept privately (docs/almanac.md › Files) and never published: some of it is not ours to hand out.
 """
 import argparse
+import functools
 import gzip
 import json
 import logging
@@ -213,18 +214,20 @@ def main():
     sources_base = got["sources"]
 
     args.out_dir.mkdir(parents=True, exist_ok=True)
+    load = functools.cache(data.load)   # once for the run: a later load can answer another orbit, and what is kept must be what every map counted
     written, counted, left_out = 0, {}, {}
     for name in gs.PLACES:
         t0 = time.perf_counter()
         try:
-            result = data.load(name)
+            result = load(name)
             own_names = cd.counted(result, name, reading)
             own = gd.satellites_from_history(result["history"], own_names)
             if not own:
                 raise ValueError("no in-service satellites with orbit data")
             counted[name] = own
-            others, missing = cd.others_in_service(name, reading, data.load)
+            others, missing = cd.others_in_service(name, reading, load)
             left_out[name] = missing
+            counted = {**others, **counted}   # one whose own load failed can still be read for this map
             payload = uere_data.build(
                 name, own, others, missing, dual, accuracy, gim, coeffs, today, map_day, sources_base, factors=factors,
             )
