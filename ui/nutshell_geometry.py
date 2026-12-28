@@ -681,7 +681,7 @@ def _made_from(doc):
     iono = made.get("ionosphere") or {}
     sis = us.SIS_SOURCE_WORDS.get(made.get("sis_source"), ns.GEO_NO_DATA)
     area = area_words(doc)
-    return {"sis": f"{sis}: {area}" if area else sis, "iono": iono.get("name") or ns.GEO_NO_DATA,
+    return {"sis": f"{sis}: {area}" if area else sis, "iono": us.map_name(iono.get("name") or ns.GEO_NO_DATA, iono.get("day")),
             "iono_day": _day_words(iono["day"]) if iono.get("day") else ns.GEO_NO_DATA,
             "iono_model": f"broadcast model ({escape(made['iono_words'])})" if made.get("iono_words") else "broadcast model"}
 

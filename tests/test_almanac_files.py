@@ -270,3 +270,19 @@ def test_one_private_copy_that_stays_out_does_not_keep_the_others_from_a_second_
     with pytest.raises(files.NotKept) as error:
         files.send(paths, token="secret", session=almanac, sleep=waits.append)
     assert "orbit_gap" in str(error.value) and "signals_heard" not in str(error.value) and waits == list(files.KEPT_WAITS)
+
+
+def test_a_file_to_keep_is_stored_privately_and_never_made_current(tmp_path, monkeypatch, capsys):
+    almanac = Almanac(Reply(503))
+    path = written(tmp_path, "uere-inputs-2026-12-28.json", {"ionosphere_map": "text", "private": True})
+    [key] = files.keep([path], token="secret", session=almanac, sleep=lambda _: None)
+    assert [method for method, _ in almanac.asked] == ["PUT", "PUT"] and almanac.current == []
+    assert re.fullmatch(r"/v1/kept/uere-inputs/2026-12-28/[0-9a-f]{64}\.json\.gz", key)
+    with pytest.raises(ValueError, match="private"):   # sent without --keep, by mistake: not one byte goes out
+        files.send([path], token="secret", session=almanac)
+    assert len(almanac.asked) == 2
+    monkeypatch.setattr(sys, "argv", ["files", str(tmp_path / "none"), "--keep"])   # the job made no such file
+    (tmp_path / "none").mkdir()
+    with pytest.raises(SystemExit):
+        files.main()
+    assert "no file to keep" in capsys.readouterr().out

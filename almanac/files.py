@@ -5,7 +5,7 @@
 sends JSON files after a job has published them on GitHub. A file's name in the Almanac is the prefix and its own name;
 a date at the end of it is its day (GPS-2026-12-27.json, prefix coverage-: name coverage-GPS, day 2026-12-27). All of them
 become current together, or none does. --if-different leaves out the files the Almanac already
-holds. It needs only requests, as the publishing jobs install nothing else.
+holds. --keep stores them privately and nothing more: no list names them and no address hands them out. It needs only requests, as the publishing jobs install nothing else.
 """
 from __future__ import annotations
 
@@ -95,7 +95,7 @@ def slot(stem, prefix=""):
     return prefix + name, day
 
 
-def packed(path, prefix=""):
+def packed(path, prefix="", keeping=False):
     """(name, day or None, gzipped bytes) of one JSON file: the same content gives the same bytes on every GitHub runner
     (a Mac writes another system code into the gzip header, so there --if-different sends a file once more)."""
     path = Path(path)
@@ -103,6 +103,8 @@ def packed(path, prefix=""):
     payload = json.loads(body)
     if path.suffix != ".json" or not isinstance(payload, dict) or not payload:
         raise ValueError(f"{path.name} is not a .json file holding an object with anything in it")
+    if payload.get("private") and not keeping:
+        raise ValueError(f"{path.name} says it is private: only --keep may send it")
     return *slot(path.stem, prefix), gzip.compress(body, 6, mtime=0)
 
 
@@ -154,6 +156,16 @@ def _kept(session, method, path, body, headers):
         return False
 
 
+def keep(paths, prefix="", token=None, session=requests, sleep=time.sleep):
+    """Store these files among the private ones only (docs/almanac.md › Files). Returns their keys. Raises as send() does."""
+    files = [packed(path, prefix, keeping=True) for path in paths]
+    if not files:
+        raise ValueError("no file to keep")
+    headers = {"Authorization": f"Bearer {token or client.token('registry')}", "User-Agent": client.USER_AGENT}
+    return [_ask(session, "PUT", f"{KEPT_PATH}/{name}/{day or 'current'}/{hashlib.sha256(body).hexdigest()}.json.gz", body, headers, sleep)["key"]
+            for name, day, body in files]
+
+
 def _ask(session, method, path, body, headers, sleep, waits=SEND_WAITS):
     for wait in (*waits, None):
         try:
@@ -176,9 +188,13 @@ def main():
     parser.add_argument("paths", nargs="+", type=Path, help="JSON files, or folders of them")
     parser.add_argument("--prefix", default="", help="put before each file's own name")
     parser.add_argument("--if-different", action="store_true", help="send only the files the Almanac lacks or holds another version of")
+    parser.add_argument("--keep", action="store_true", help="store the files privately only; publish nothing")
     args = parser.parse_args()
     paths = [file for path in args.paths for file in (sorted(path.glob("*.json")) if path.is_dir() else [path])]
     try:
+        if args.keep:
+            print("\n".join(keep(paths, args.prefix)))
+            return
         if args.if_different and paths:
             paths = different(paths, args.prefix)
             if not paths:

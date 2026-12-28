@@ -74,7 +74,9 @@ test("other bytes than the address names, no gzip, too many bytes and other addr
   const plain = Buffer.from("{}");
   assert.equal(await put(`/orbit_gap/current/${sha(plain)}.json.gz`, plain), 422);
   const big = Buffer.alloc(8_000_001);
-  assert.equal(await put(`/orbit_gap/current/${sha(big)}.json.gz`, big), 413);
+  // refused before it is read whole: the sender may find the connection closed before it reads the answer
+  const cut = (error) => { if (["EPIPE", "ECONNRESET"].includes(error.cause?.code)) return 413; throw error; };
+  assert.equal(await put(`/orbit_gap/current/${sha(big)}.json.gz`, big).catch(cut), 413);
   for (const path of [`/orbit_gap/${sha(good)}.json.gz`, `/orbit_gap/2026-02-30/${sha(good)}.json.gz`, `/a/b/c/${sha(good)}.json.gz`,
     `/9x/current/${sha(good)}.json.gz`, "/catalogue.json"]) assert.equal(await put(path, good), 422, path);
   assert.equal((await h.bucket.list()).objects.length, 0);

@@ -450,8 +450,12 @@ go to the same store as the maps, orbit checks and news, whose jobs report it. T
 a kept file cannot say by itself when it was current: it may never have been named, or its bytes may have come back after others. An administrator of the Cloudflare account can read one from `cloudflare/almanac/`:
 `npx wrangler r2 object get almanac-snapshots/kept/files/<name>/<day>/<sha256>.json.gz --remote --file <file>`.
 
-They hold what the pages were given, not all it was made from: the ionosphere map and the broadcast file behind a night's
-maps are not kept yet.
+A job can also keep a file that is never published: `python -m almanac.files FILE_OR_FOLDER --keep`, which is `PUT /v1/kept/<name>/<day or current>/<sha256>.json.gz`
+with the registry token, by the same checks. No list names it, no send line, and it cannot be made current. `uere-map.yml` keeps
+`uere-inputs` so, at each run: what the day's position-error maps were made from (`scripts/uere_map.py` `made_from`). It holds the ionosphere map's
+whole text (the rapid maps are deleted at their source after about four days), the broadcast ionosphere coefficients, and for each satellite
+counted, by catalogue number: its element set, broadcast accuracy and dual-frequency factor; with the Almanac snapshot's version and the code's commit. The day
+can be worked out again from it alone, for any place: on 28 Dec 2026 every value of that day's maps came out the same. It is private also because Space-Track's element sets are not ours to hand out.
 
 ## News readings
 

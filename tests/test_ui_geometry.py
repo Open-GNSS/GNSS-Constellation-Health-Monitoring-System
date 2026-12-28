@@ -1344,7 +1344,7 @@ def test_the_map_named_is_the_one_used_and_the_dual_factor_is_not_one_constellat
                                "signals_day": "2026-12-16"}}
     cards = gf.place_cards(_row("A", 9, 1.5), _row("B", 9, 2.0),
                            {"A": [_case("own_single", 7.5, 1.5, read=esa), _case("own_dual", 3.0, 1.5, read=esa)]}, "NavIC")
-    assert ">ESA rapid global ionosphere map</a>, 16 Dec" in cards and "CODE rapid" not in cards
+    assert ">ESA rapid global ionosphere map (© Navigation Support Office at ESA/ESOC 2026)</a>, 16 Dec" in cards and "CODE rapid" not in cards
     assert "ESA0OPSRAP_20263500000_01D_01H_GIM.INX.gz" in cards
     assert "2.6 for L1 and L5" not in cards
     assert "CODE global ionosphere map of the day before" not in gs.POSITION_ERROR[2][1]

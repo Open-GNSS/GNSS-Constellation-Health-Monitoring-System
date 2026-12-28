@@ -38,7 +38,8 @@ These keep their owners' terms. Neither licence above applies to them.
     when using them.
   - the ionosphere in the uere-data branch: the global ionosphere map of CODE
     (Astronomical Institute, University of Bern, DOI 10.48620/97772), or of
-    ESA's Navigation Support Office on a day CODE's is not there.
+    ESA's Navigation Support Office (© Navigation Support Office at ESA/ESOC,
+    with the map's year) on a day CODE's is not there.
   - analysis/nequick_g_tables/ and tests/fixtures/nequick_g_official_values.csv:
     the tables and test values of NeQuick-G, from the European Commission's
     "Ionospheric Correction Algorithm for Galileo Single Frequency Users",
