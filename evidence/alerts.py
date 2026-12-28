@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 import requests
 
 from evidence.alert_settings import CHECKS, HEALTHCHECKS_API
-from evidence.console_settings import ARCHIVE_WORKFLOW, JOBS
+from evidence.console_settings import ARCHIVE_WORKFLOW, JOBS, LIVE_FILES_WORKFLOW
 from evidence.jobs import conclusion, parse_time, schedule_table
 
 _MIN_TIME = datetime.min.replace(tzinfo=timezone.utc)
@@ -78,7 +78,9 @@ def check_rows(checks, flips_by_slug):
 
 
 # The scheduled workflows by name; a run of archive.yml is one group, which GitHub does not name, so it reads "Archive".
-_SCHEDULED_WORKFLOWS = {row["workflow"] for row in schedule_table()}
+# Without the live files: the console reads about a day of their runs, so a failure would soon be forgotten and look like a
+# green streak (evidence/jobs.py NOT_COUNTED says so on the page). The check `clock` watches them.
+_SCHEDULED_WORKFLOWS = {row["workflow"] for row in schedule_table()} - {LIVE_FILES_WORKFLOW}
 JOB_NAMES = {ARCHIVE_WORKFLOW: "Archive",
              **{job.workflow: job.name for job in JOBS
                 if job.workflow in _SCHEDULED_WORKFLOWS and job.workflow != ARCHIVE_WORKFLOW}}

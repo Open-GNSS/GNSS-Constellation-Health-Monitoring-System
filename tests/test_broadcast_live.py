@@ -1,6 +1,7 @@
 """BKG's live copies are held between visits (data/broadcast_live.py): a visitor gets the copy held at once and the
 download runs behind the page. On 24 Dec 2026 one of its two files took 40 s to arrive, with a visitor waiting."""
 import gzip
+import json
 import threading
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -186,3 +187,35 @@ def test_a_clock_set_back_keeps_the_copy_but_a_time_far_ahead_is_not_believed(bk
     assert live.statuses() == first and len(bkg.asked) == 4
     bkg.clock.shift(timedelta(hours=-5))   # the copy then says it was read 5 hours from now
     assert live.statuses() == live.NOTHING and len(bkg.asked) == 8
+
+
+@pytest.mark.parametrize("hourly, realtime", [
+    ({11: 0, 12: 0}, {10: 1, 13: 1}),   # the two that say "unhealthy" had healthy ones between them
+    ({9: 0, 10: 0, 12: 0}, {11: 1, 13: 1}),
+])
+def test_a_file_that_cannot_be_read_never_changes_a_health(monkeypatch, hourly, realtime):
+    """A run of the 15-minute job starts with no file in memory, only what the last reading said (GPT, 27 Dec 2026)."""
+    def messages(healths):
+        return {"G01": {datetime(2026, 12, 15, hour): {"clear": True, "health": health, "word": health, "accuracy_m": 2.0, "iod": hour}
+                        for hour, health in healths.items()}}
+    now = START.replace(hour=14, minute=30)
+
+    def reading(before, **said):
+        monkeypatch.setattr(live, "_files", {})
+
+        def file(address):
+            text = said.get("hourly" if "BRDC00WRD_R" in address else "realtime")
+            if text is None or "20263490000" not in address:
+                return False
+            live._files[address] = (None, "sha of " + address[-9:], messages(text))
+            return True
+        monkeypatch.setattr(live, "_file", file)
+        return live.from_saved(json.loads(json.dumps(live.as_saved(live.read(now, before)))))
+    first = reading((live.NOTHING, now), hourly=hourly, realtime=realtime)
+    healthy = first[0]["statuses"]["G01"]
+    assert healthy["health"] == 0
+    second = reading(first, realtime=realtime)
+    assert second[0]["statuses"]["G01"] == healthy
+    assert reading(second, realtime=realtime)[0]["statuses"]["G01"] == healthy   # a run later the same
+    changed = reading(second, realtime={**realtime, 14: 1})[0]["statuses"]["G01"]
+    assert changed["health"] == 1 and changed["newest"].hour == 14   # two in a row: that is a change

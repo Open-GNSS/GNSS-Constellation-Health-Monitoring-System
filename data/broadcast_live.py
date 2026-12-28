@@ -31,7 +31,8 @@ EVERY = timedelta(minutes=20)   # between two tries, failed or not
 OLDEST = timedelta(seconds=FIT)   # a navigation message is used for 4 hours: a receiver would go by nothing older either
 SAVED = Path.home() / ".cache" / "gnss-health-monitor" / "broadcast_live.json"
 
-NOTHING = {"statuses": {}, "judged": []}   # what no file read says
+NOTHING = {"statuses": {}, "judged": [], "messages": {}}   # what no file read says
+LAST = "the last reading"   # its messages, among the files' own
 
 _held = None   # (an answer of read(), when it was read), replaced whole, never changed; None before the first visit
 _tried = None   # when the last download was started
@@ -42,8 +43,8 @@ _files = {}   # {address: (its ETag, its SHA-256, read_messages() of it)}: what 
 
 def statuses():
     """{"statuses": {signal ID: newest_health row, with its file's "sha256"}, "judged": the constellation letters in
-    which a satellite missing from them was not heard for a day}. Just after midnight today's files hold only
-    minutes of messages, hence yesterday's too. NOTHING when none can be read. Shared by every visitor: not to be
+    which a satellite missing from them was not heard for a day, "messages": for read()}. Just after midnight
+    today's files hold only minutes of messages, hence yesterday's too. NOTHING when none can be read. Shared by every visitor: not to be
     changed."""
     global _held
     with _loading:
@@ -94,7 +95,9 @@ def _refresh(now, before):
 
 def read(now, before):
     """(the answer statuses() describes, when it was read) from the four files. For a file that cannot be read now, the
-    messages it gave last time count, or, where this process has none, what `before` says."""
+    messages it gave last time count, or, where this process has none, what `before` says: its "messages" are, for each
+    satellite, the one that decided its health and the clear ones since. Without them a message only the unread file
+    holds would be forgotten, and two "unhealthy" ones it stood between would look like two in a row."""
     today, yesterday = now.date(), now.date() - timedelta(days=1)
     addresses = [(day, source, source[1].format(year=day.year, doy=day.timetuple().tm_yday))
                  for day in (yesterday, today) for source in (BROADCAST_HOURLY_SOURCE, BROADCAST_REALTIME_SOURCE)]
@@ -113,11 +116,17 @@ def read(now, before):
             if source is BROADCAST_HOURLY_SOURCE:
                 whole.append(name)
                 end = None if day == today else end
-    found, judged = newest_health({name: messages for name, (_, _, messages) in copies.items()},
-                                  clock, whole, end)
-    for row in found.values():
-        row["sha256"] = copies[row["file"]][1] if row["file"] else None
-    if len(copies) < len(addresses):
+    missing = len(copies) < len(addresses)
+    heard = {name: satellites for name, (_, _, satellites) in copies.items()}
+    if missing:
+        heard[LAST] = before[0].get("messages", {})
+    found, judged = newest_health(heard, clock, whole, end)
+    for signal_id, row in found.items():
+        if row["file"] == LAST:
+            row["file"], row["sha256"] = (heard[LAST][signal_id][row["newest"]][key] for key in ("file", "sha256"))
+        else:
+            row["sha256"] = copies[row["file"]][1] if row["file"] else None
+    if missing:
         for signal_id, row in before[0]["statuses"].items():
             # What the last reading heard holds, for the hours a reading may be served past the day a message counts.
             ours = found.get(signal_id)
@@ -125,9 +134,19 @@ def read(now, before):
                     not ours or row["newest"] > ours["newest"] or (ours["health"] is None and row["health"] is not None)):
                 found[signal_id] = row
         # The file not read may be the one that heard a satellite, so none is newly called silent.
-        heard = {signal_id[0] for signal_id in found}
-        judged = [] if new else [letter for letter in before[0]["judged"] if letter in heard]
-    return {"statuses": found, "judged": judged}, now if new else before[1]
+        letters = {signal_id[0] for signal_id in found}
+        judged = [] if new else [letter for letter in before[0]["judged"] if letter in letters]
+    since = {signal_id: datetime.min if row["health"] is None else row["newest"] for signal_id, row in found.items()}
+    messages = {}
+    for name, satellites in heard.items():
+        source = {} if name == LAST else {"file": name, "sha256": copies[name][1]}
+        for signal_id, said in satellites.items():
+            for at, message in said.items():
+                if message["clear"] and at >= since.get(signal_id, datetime.max) and at > clock - HEARD_WITHIN - OLDEST:
+                    held = messages.setdefault(signal_id, {})
+                    if at not in held or message["health"] > held[at]["health"]:   # as newest_health does with two that differ
+                        held[at] = {**message, **source}
+    return {"statuses": found, "judged": judged, "messages": messages}, now if new else before[1]
 
 
 def _file(address):
@@ -146,14 +165,32 @@ def _file(address):
         return False
 
 
+def as_saved(held):
+    """An answer of read() as JSON can hold it: what SAVED and the Almanac's file broadcast_live both are."""
+    return {**held[0], "read": held[1].isoformat(), "statuses": {
+        signal_id: {**row, "newest": row["newest"].isoformat()} for signal_id, row in held[0]["statuses"].items()},
+        "messages": {signal_id: {at.isoformat(): message for at, message in said.items()}
+                     for signal_id, said in held[0]["messages"].items()}}
+
+
+def from_saved(saved):
+    """as_saved() undone. Raises ValueError, KeyError, TypeError or AttributeError on anything else."""
+    read = datetime.fromisoformat(saved["read"])
+    if read.tzinfo is None or not saved["statuses"]:
+        raise ValueError("not a copy this module saved")
+    rows = {signal_id: {**row, "newest": datetime.fromisoformat(row["newest"])}
+            for signal_id, row in saved["statuses"].items()}
+    messages = {signal_id: {datetime.fromisoformat(at): message for at, message in said.items()}
+                for signal_id, said in saved.get("messages", {}).items()}   # a copy saved before 27 Dec 2026 has none
+    return {"statuses": rows, "judged": saved["judged"], "messages": messages}, read
+
+
 def _save(held):
     """Write the copy to SAVED, whole or not at all. An unwritable disk costs only the saved copy."""
     try:
         SAVED.parent.mkdir(parents=True, exist_ok=True)
         spare = SAVED.with_suffix(".tmp")
-        spare.write_text(json.dumps({**held[0], "read": held[1].isoformat(), "statuses": {
-            signal_id: {**row, "newest": row["newest"].isoformat()}
-            for signal_id, row in held[0]["statuses"].items()}}))
+        spare.write_text(json.dumps(as_saved(held)))
         os.replace(spare, SAVED)
     except OSError as error:
         LOG.warning("BKG real-time copy not saved: %s", error)
@@ -162,12 +199,6 @@ def _save(held):
 def _load():
     """The saved copy, or an empty one too old to serve when there is none to read."""
     try:
-        saved = json.loads(SAVED.read_text())
-        read = datetime.fromisoformat(saved["read"])
-        if read.tzinfo is None or not saved["statuses"]:
-            raise ValueError("not a copy this module saved")
-        rows = {signal_id: {**row, "newest": datetime.fromisoformat(row["newest"])}
-                for signal_id, row in saved["statuses"].items()}
-        return {"statuses": rows, "judged": saved["judged"]}, read
+        return from_saved(json.loads(SAVED.read_text()))
     except (OSError, ValueError, KeyError, TypeError, AttributeError):
         return NOTHING, datetime.min.replace(tzinfo=timezone.utc)

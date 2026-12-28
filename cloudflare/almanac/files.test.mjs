@@ -128,16 +128,25 @@ test("each name keeps its newest three days, whatever the others have", () => {
     ["orbit_gap null", "uere-GPS 2026-12-26", "uere-GPS 2026-12-27", "uere-GPS 2026-12-28", "uere-QZSS 2026-12-24"]);
 });
 
+// The bucket h.bucket, with every file stored and the list last changed two hours ago.
+function aged(h) {
+  const before = Date.now() - 7_200_000;
+  const real = Object.fromEntries(["head", "put", "delete"].map((name) => [name, (...args) => h.bucket[name](...args)]));
+  return { ...real,
+    get: async (key) => {
+      const object = await h.bucket.get(key);
+      return object && { etag: object.etag, json: async () => ({ ...await object.json(), updated_at: iso(before) }) };
+    },
+    list: async (options) => ({ objects: (await h.bucket.list(options)).objects.map(({ key }) => ({ key, uploaded: new Date(before) })) }) };
+}
+
 test("a replaced file stays one send longer; then it goes, as does one never named", async (t) => {
   const h = await harness(t);
   const versions = [];
   for (let n = 0; n < 3; n += 1) versions.push(await h.store("latest_news", { n }));
   const other = await h.store("latest_gnss", { n: 9 });
-  // The same bucket, with every file stored two hours ago.
-  const aged = { ...Object.fromEntries(["get", "head", "put", "delete"].map((method) => [method, (...args) => h.bucket[method](...args)])),
-    list: async (options) => ({ objects: (await h.bucket.list(options)).objects.map(({ key }) => ({ key, uploaded: new Date(Date.now() - 7_200_000) })) }) };
   const name = (file, back) => handleFiles(new Request(BASE, { method: "POST",
-    body: JSON.stringify({ run: "1", made_at: iso(Date.now() - back), files: [file] }) }), { SNAPSHOTS: aged }, null, "registry");
+    body: JSON.stringify({ run: "1", made_at: iso(Date.now() - back), files: [file] }) }), { SNAPSHOTS: aged(h) }, null, "registry");
   const stored = async () => (await h.bucket.list({ prefix: "files/latest_" })).objects.map(({ key }) => key.split("/").pop().slice(0, 64));
   assert.equal((await name(versions[0], 3000)).status, 200);
   assert.deepEqual((await stored()).sort(), [versions[0].sha256, other.sha256].sort());   // the other two were never named
@@ -149,10 +158,9 @@ test("a replaced file stays one send longer; then it goes, as does one never nam
   assert.deepEqual((await stored()).sort(), [versions[1].sha256, versions[2].sha256, other.sha256].sort());
 });
 
-// The bucket h.bucket, with every file stored two hours ago and `during` run once, in the middle of its next `method`.
+// That bucket, with `during` run once, in the middle of its next `method`.
 function meanwhile(h, method, during) {
-  const real = Object.fromEntries(["get", "head", "put", "delete"].map((name) => [name, (...args) => h.bucket[name](...args)]));
-  real.list = async (options) => ({ objects: (await h.bucket.list(options)).objects.map(({ key }) => ({ key, uploaded: new Date(Date.now() - 7_200_000) })) });
+  const real = aged(h);
   const plain = real[method];
   return { ...real, [method]: async (...args) => {
     const answer = await plain(...args);
@@ -189,6 +197,17 @@ test("the same send again, its first answer lost, changes nothing and deletes no
     assert.equal((await answer.json()).files[0].sha256, second.sha256);
     assert.ok(await h.bucket.head(keyOf(first)));   // a reader may still hold the list that names it
   }
+});
+
+test("the same file sent again within two minutes of its first send deletes nothing: a reader may hold the list before it", async (t) => {
+  const h = await harness(t);
+  const [first, second] = [await h.store("latest_news", { n: 1 }), await h.store("latest_news", { n: 2 })];
+  await h.name([first], iso(Date.now() - 9000));
+  const old = { ...aged(h), get: (key) => h.bucket.get(key) };   // its files are old, its list is as recent as it is
+  for (const back of [8000, 0]) assert.equal((await nameIn(old, second, back)).status, 200);
+  assert.ok(await h.bucket.head(keyOf(first)));
+  await nameIn(aged(h), second, -1000);   // two hours later it goes
+  assert.equal(await h.bucket.head(keyOf(first)), null);
 });
 
 test("a run that arrives late leaves what it would have left in time: the newest of each name", () => {

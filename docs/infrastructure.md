@@ -245,7 +245,8 @@ copies live in the private archive repository (`-archive`).
 | Orbit ages | Archive `runs/orbit-ages.csv`; checks `orbit-ages` (the run) and `orbit-fresh` (every satellite's record under 2 days) | Both up after 03:30 UTC each day |
 | RINEX check and fitted records | Archive `runs/rinex-check.csv`; branch `orbit-checks`, `orbit_gap.json` and `fitted_orbits.json`; check `rinex-check` | A new commit after each of its 06:00, 14:00 and 22:00 UTC starts |
 | Registry and source record | Archive `runs/registry-update.csv`; checks `registry-update` and `source-record`; Console › Approvals | Each Sunday's run ends well; a change arrives as a pull request to decide |
-| The jobs' files in the Almanac | `curl https://almanac.opengnss.org/v1/files` | Each file's `made_at` is as recent as its job's last good run |
+| The jobs' files in the Almanac | `curl https://almanac.opengnss.org/v1/files` | Each file's `made_at` is as recent as its job's last good run; `latest_gnss` only as its last run that found new orbits |
+| Live files | Actions › Live files; `broadcast_live` in the list above | A run every 15 minutes; its `made_at` is under half an hour old. The check `clock` fails for three ticks when it has stopped for 3 hours 15 minutes, then once a day at 00:00 UTC |
 | The Almanac | `curl https://almanac.opengnss.org/v1/health` and `/v1/snapshot/latest`; Workers & Pages › `opengnss-almanac` › Logs | `{"ok": true}`; the pointer's `as_of` for each engine is within its cadence |
 | Dashboard and console | `dashboard.opengnss.org`, `console.opengnss.org`; the uptime check; `sudo journalctl -u opengnss-update -n 20` on the server | Each opens; the uptime check is passing; the last deploy ended well |
 

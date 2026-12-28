@@ -9,7 +9,7 @@ import streamlit as st
 
 from console import pages
 from evidence import costs, costs_settings, decisions, github_api, jobs, pipeline, work
-from evidence.console_settings import ARCHIVE_REPOSITORY, JOBS, RELIABILITY_DAYS, RUN_LOGS, RUNS_READ, TESTS_WORKFLOW
+from evidence.console_settings import ARCHIVE_REPOSITORY, JOBS, LIVE_FILES_WORKFLOW, RELIABILITY_DAYS, RUN_LOGS, RUNS_READ, TESTS_WORKFLOW
 from evidence.decision_settings import READ_EVERY_SECONDS, SECRETS_SECTION
 from evidence.settings import ARCHIVE_VERSIONS_FILE
 from ui import console
@@ -272,10 +272,13 @@ def request_refresh():
 
 
 def _runs(token, workflow):
-    """A workflow's runs: the tests' runs on main, every other workflow page-by-page since the reliability window."""
+    """A workflow's runs: the tests' runs on main, the live files' newest (96 a day), every other workflow page-by-page
+    since the reliability window."""
     if workflow == TESTS_WORKFLOW:
         return github_api.ask("GET", f"/actions/workflows/{workflow}/runs", token,
                               params={"branch": "main", "event": "push", "per_page": 10})["workflow_runs"]
+    if workflow == LIVE_FILES_WORKFLOW:
+        return github_api.ask("GET", f"/actions/workflows/{workflow}/runs", token, params={"per_page": RUNS_READ})["workflow_runs"]
     since = _since()
     return github_api.paged(
         lambda page: github_api.ask("GET", f"/actions/workflows/{workflow}/runs", token,

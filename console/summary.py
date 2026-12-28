@@ -48,7 +48,7 @@ with body:
     runs_tile = console.tile(
         "bad" if failed else "ok", f"Scheduled runs, last {RELIABILITY_DAYS} days",
         console.status("bad" if failed else "ok", f"{failed} failed" if failed else "none failed"),
-        f"{ok} of {ok + failed}", "succeeded",
+        f"{ok} of {ok + failed}", f"succeeded; {jobs.NOT_COUNTED}",
         console.day_columns(per_day, grid["days"])
         + '<div class="c-legend"><span><b style="background:var(--c-quiet)"></b>succeeded</span>'
           '<span><b style="background:var(--c-bad)"></b>failed</span></div>')

@@ -30,9 +30,11 @@
     {"workflow": "coverage-map.yml", "group": "", "cron": "35 23 * * *",
      "why": "23:35 UTC = 05:05 India time, five minutes after uere-map (two lines never share a tick): tomorrow's coverage file (each tile's position error and PDOP), so Overview has one from midnight UTC; its ionosphere is the newest map then, two days old"},
     {"workflow": "coverage-map.yml", "group": "", "cron": "20 7 * * *",
-     "why": "07:20 UTC = 12:50 India time, five minutes after uere-map: today's file again with yesterday's ionosphere map, so Overview and Geometry read the same map all day"}
+     "why": "07:20 UTC = 12:50 India time, five minutes after uere-map: today's file again with yesterday's ionosphere map, so Overview and Geometry read the same map all day"},
+    {"workflow": "live-files.yml", "group": "", "cron": "10-55/15 * * * *",
+     "why": "every 15 minutes from 00:10 UTC, on ticks no other job uses: BKG's real-time file changes about every 14 minutes and its hourly file every hour (measured 27 Dec 2026), and the dashboard's own copy was at most 20 minutes old when a visit renewed it"}
   ],
-  "about_watch": "The clock's watchdog. An engine's last write is its time in the Almanac's pointer (as_of), or, with a branch, that branch's newest commit. Past cadence_hours plus grace_hours of silence it starts the workflow (with its group) once in the next hour, then writes one line a day at 00:00 UTC in the clock's report. Each engine's own Healthchecks check emails when its runs fail or stop.",
+  "about_watch": "The clock's watchdog. An engine's last write is its time in the Almanac's pointer (as_of), or, with a branch, that branch's newest commit, or, with a file, when that published file was last sent (made_at). Past cadence_hours plus grace_hours of silence it starts the workflow (with its group) once in the next hour, then writes one line a day at 00:00 UTC in the clock's report. Each engine's own Healthchecks check emails when its runs fail or stop; a file has none, so its silence fails the clock's own check: on three ticks after that hour, then each day.",
   "watch": [
     {"engine": "status", "workflow": "almanac-status.yml", "cadence_hours": 24, "grace_hours": 6,
      "why": "status writes after every RINEX check that finished, failed ones included (three a day); 30 hours of silence means its own runs fail or never start, so restart it once. Healthchecks almanac-write alerts if it stays silent"},
@@ -43,6 +45,8 @@
     {"engine": "news", "branch": "news-data", "workflow": "archive.yml", "group": "news", "cadence_hours": 3, "grace_hours": 4,
      "why": "news is collected every 3 hours and news-data changes when latest_news.json does; at 7 hours the News page says news is late (NEWS_LATE_HOURS), so restart the news group then. Healthchecks archive-news alerts"},
     {"engine": "orbit checks", "branch": "orbit-checks", "workflow": "rinex-check.yml", "cadence_hours": 8, "grace_hours": 4,
-     "why": "every RINEX check run (06:00, 14:00, 22:00 UTC, up to 40 minutes) commits to orbit-checks, its check time included, even when IGS's newest daily file is up to three days old (the page then shows its day); with an older one the run fails and commits nothing. 12 hours without a commit means a run failed, so restart it. Healthchecks rinex-check alerts"}
+     "why": "every RINEX check run (06:00, 14:00, 22:00 UTC, up to 40 minutes) commits to orbit-checks, its check time included, even when IGS's newest daily file is up to three days old (the page then shows its day); with an older one the run fails and commits nothing. 12 hours without a commit means a run failed, so restart it. Healthchecks rinex-check alerts"},
+    {"engine": "broadcast health", "file": "broadcast_live", "workflow": "live-files.yml", "cadence_hours": 0.25, "grace_hours": 2,
+     "why": "sent every 15 minutes while BKG answers. A page does not show a copy over 4 hours old, so the clock's check fails after 3 hours 15 minutes of silence, an hour after the restart"}
   ]
 }

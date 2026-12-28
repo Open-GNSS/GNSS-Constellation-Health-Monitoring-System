@@ -12,8 +12,8 @@ import re
 
 from almanac.settings import EXPORT_SINGLE_COPY_NIGHTS
 from evidence import jobs, source_overview, sources
-from evidence.console_settings import (ALMANAC_EXPORT_WORKFLOW, ARCHIVE_WORKFLOW, COVERAGE_MAP_WORKFLOW, ORBIT_AGES_WORKFLOW,
-                                       REGISTRY_UPDATE_WORKFLOW, RINEX_CHECK_WORKFLOW, UERE_MAP_WORKFLOW, UPDATE_TLE_WORKFLOW)
+from evidence.console_settings import (ALMANAC_EXPORT_WORKFLOW, ARCHIVE_WORKFLOW, COVERAGE_MAP_WORKFLOW, LIVE_FILES_WORKFLOW,
+                                       ORBIT_AGES_WORKFLOW, REGISTRY_UPDATE_WORKFLOW, RINEX_CHECK_WORKFLOW, UERE_MAP_WORKFLOW, UPDATE_TLE_WORKFLOW)
 from evidence.news_settings import X_LAST_READ, X_SERVICE_CLOSED
 from evidence.settings import (CANDIDATE_BLUESKY_KIND, BACKOFF_FIRST, BACKOFF_LONGEST, DOWNLOAD_TRIES, MAX_COPY_BYTES, MIN_GAP_BETWEEN_DOWNLOADS,
                                WAIT_BETWEEN_TRIES_SECONDS)
@@ -111,11 +111,12 @@ PARTS = {
     "live": ("Broadcast files and operators' notices", "built",
              "What each satellite says of itself in its own navigation message, and what its operator says about it. Jobs read these directly, not through the collector.",
              ["Navigation messages: BKG's real-time, hourly and IGS daily files. The dashboard reads the first two itself, behind the page",
+              f"A job (live-files.yml) reads the same two {_schedule_word(LIVE_FILES_WORKFLOW, '')} UTC and sends the newest health of every satellite to the Almanac. Planned: the pages read it there",
               "Operators: Galileo's status page and its notices (NAGU), and the GPS advisory and its notices (NANU)",
               "For the maps: the newest global ionosphere map, from CODE or else ESA"],
              ["The IGS daily file is often late, so it stands in only where the live files do not give a satellite",
               "GLONASS, BeiDou, QZSS and NavIC: no operator's page is read for status, only the broadcast health flag"],
-             "data/broadcast_live.py · almanac/gsc.py · almanac/nanu.py · ui/uere_settings.py"),
+             "data/broadcast_live.py · scripts/live_files.py · almanac/gsc.py · almanac/nanu.py · ui/uere_settings.py"),
     "news": ("News and official feeds", "built",
              "Operator pages, advisories, specialist press and newsletters: what people say about the satellites.",
              [f"{_CANDIDATE_COUNT} candidate sources, {_AWAITING_COUNT} with a proposed grade waiting for approval",
