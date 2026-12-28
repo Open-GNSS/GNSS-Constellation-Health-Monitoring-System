@@ -13,6 +13,17 @@ def test_a_claim_says_constellation_satellite_event_day_whether_it_happened_and_
         Claim("NavIC", "NVS-03", "launch", "2026-10-31", True, "successfully launches NVS-03")]
 
 
+@pytest.mark.parametrize("title, said", [
+    ("ISRO launches IRNSS-1F satellite", "launches IRNSS-1F"),
+    ("ISRO launches GSLV-F15 rocket carrying NVS-02 satellite", "launches GSLV-F15 rocket carrying NVS-02"),
+    ("ISRO Launches GSLV-F15 With NVS-02 Satellite", "Launches GSLV-F15 With NVS-02"),
+    ("ISRO launches satellite with new clocks after NVS-02 setback", "launches satellite"),
+    ("ISRO launches NavIC satellite with NVS-02 still stranded", "launches NavIC satellite"),
+    ("ISRO Launches NavIC Satellite With NVS-02 Still Stranded", "Launches NavIC Satellite")])
+def test_the_words_of_a_claim_hold_the_whole_name_of_what_was_launched_and_no_other_satellites(title, said):
+    assert [claim.words for claim in read_claims(item(title))] == [said]
+
+
 @pytest.mark.parametrize("title", ["ISRO to launch NVS-03 navigation satellite on October 30 from Sriharikota",
                                    "Countdown begins for GSLV-F18 carrying NVS-03", "Why the NVS-03 satellite matters",
                                    "All you need to know about ISRO's IRNSS-1I satellite scheduled to be launched on Thursday"])

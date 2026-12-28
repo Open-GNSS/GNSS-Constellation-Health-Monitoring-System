@@ -36,8 +36,9 @@ _DONE = re.compile(
 _SPACECRAFT = re.compile(
     r"\b(satellites?|spacecraft|sats?|space vehicle|GPS III|GPS IIF|NVS-?0\d|IRNSS|QZS|Michibiki|GLONASS-?[MK]\w*|H3|GSLV|"
     r"PSLV|Soyuz|Ariane|Falcon)\b", re.I)
-# The name right after it: "launched satellite NVS-01", but not "satellite after NVS-02 setback".
-_ITS_NAME = re.compile(r"(?:[\s,:(“\"']+(?:GPS|III|[A-Z][A-Za-z]*-?\d\w*))*")
+# The rest of the name, and the name right after it: "launches QZS" + "-7", "launched satellite NVS-01", "H3 rocket carrying
+# QZS-7", but not "satellite after NVS-02 setback" or "satellite with NVS-02 still stranded".
+_ITS_NAME = re.compile(r"[-\w]*(?:[\s,:(“\"']+(?:(?i:rocket|satellite|carrying|(?<!satellite )with|the)\s+)*(?:GPS|III|[A-Z][A-Za-z]*-?\d\w*))*")
 # "India's own GPS": the headline says GPS and means another constellation.
 _NOT_GPS = re.compile(
     r"\b(India\w*|ISRO|desi|homegrown|Japan\w*|China\w*|Chinese|Russia\w*|Korea\w*|Pakistan|Europe\w*|own GPS|version of GPS|"

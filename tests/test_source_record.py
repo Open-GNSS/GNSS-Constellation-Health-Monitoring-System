@@ -193,6 +193,16 @@ def test_the_satellite_a_headline_names_decides_the_launch_wherever_it_stands(ti
     assert built([article(title=title)]) == ([], [])
 
 
+@pytest.mark.parametrize("title", ["Japan successfully launches QZS-7 satellite", "QZS-7: Japan launched the satellite",
+                                   "Japan launches H3 rocket carrying the QZS-7 satellite", "Japan Launches H3 Rocket Carrying QZS-7 Satellite"])
+def test_a_report_that_names_a_satellite_launched_later_is_not_a_report_of_this_launch(title):
+    """QZS-6 went up on 2 February 2025, QZS-7 on 10 August 2026. The list has a launch near that day, so it is no question
+    either: only a report with no launch near it can be wrong."""
+    sixth = record.Launch("QZSS", date(2025, 2, 2), "QZS-6", False, "GCAT")
+    assert built([article(title=title, day="2025-02-03T09:00:00Z", systems=("QZSS",))], [sixth]) == ([], [])
+    assert len(built([article(title=title.replace("7", "6"), day="2025-02-03T09:00:00Z", systems=("QZSS",))], [sixth])[0]) == 1
+
+
 @pytest.mark.parametrize("system, name", [("NavIC", "NVS-04"), ("NavIC", "IRNSS-R1K"), ("QZSS", "QZS-5"), ("QZSS", "Michibiki-5"),
                                           ("Galileo", "GalileoSat-40"), ("BeiDou", "Beidou-3 M30"), ("GPS", "GPS III SV11"),
                                           ("GPS", "Navstar 7"), ("GLONASS", "Glonass-M 739")])
