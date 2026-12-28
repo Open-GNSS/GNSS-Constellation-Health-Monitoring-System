@@ -72,7 +72,7 @@
     "NavIC"
    ],
    "fetched_at": "2026-12-24T12:53:07Z",
-   "grade": "B",
+   "grade": "A",
    "grade_standing": "confirmed",
    "outlet": "Press Information Bureau",
    "published_at": "2026-12-22T23:57:28Z",
@@ -283,7 +283,7 @@
     "NavIC"
    ],
    "fetched_at": "2026-12-19T03:51:59Z",
-   "grade": "D",
+   "grade": "F",
    "grade_standing": "confirmed",
    "outlet": "Business Standard",
    "published_at": "2026-12-19T03:30:00Z",
@@ -380,7 +380,7 @@
     "NavIC"
    ],
    "fetched_at": "2026-12-18T09:52:03Z",
-   "grade": "D",
+   "grade": "F",
    "grade_standing": "confirmed",
    "outlet": "India Today",
    "published_at": "2026-12-18T07:26:54Z",
@@ -797,7 +797,7 @@
     "Galileo"
    ],
    "fetched_at": "2026-12-10T18:58:54Z",
-   "grade": "B",
+   "grade": "A",
    "grade_standing": "confirmed",
    "outlet": "European GNSS Service Centre: news",
    "published_at": "2026-12-10T14:37:58Z",
@@ -813,7 +813,7 @@
     "Galileo"
    ],
    "fetched_at": "2026-12-10T18:58:54Z",
-   "grade": "B",
+   "grade": "A",
    "grade_standing": "confirmed",
    "outlet": "European GNSS Service Centre: news",
    "published_at": "2026-12-10T14:25:51Z",
@@ -1085,7 +1085,7 @@
     "NavIC"
    ],
    "fetched_at": "2026-12-05T08:30:50Z",
-   "grade": "D",
+   "grade": "F",
    "grade_standing": "confirmed",
    "outlet": "The New Indian Express",
    "published_at": "2026-12-05T02:27:41Z",
@@ -1134,7 +1134,7 @@
     "NavIC"
    ],
    "fetched_at": "2026-12-04T22:46:19Z",
-   "grade": "B",
+   "grade": "D",
    "grade_standing": "confirmed",
    "outlet": "The Hindu",
    "published_at": "2026-12-04T19:20:10Z",
@@ -1166,7 +1166,7 @@
     "Galileo"
    ],
    "fetched_at": "2026-12-04T22:45:36Z",
-   "grade": "B",
+   "grade": "A",
    "grade_standing": "confirmed",
    "outlet": "European GNSS Service Centre: news",
    "published_at": "2026-12-04T16:01:50Z",
@@ -1182,7 +1182,7 @@
     "Galileo"
    ],
    "fetched_at": "2026-12-04T22:45:36Z",
-   "grade": "B",
+   "grade": "A",
    "grade_standing": "confirmed",
    "outlet": "European GNSS Service Centre: news",
    "published_at": "2026-12-04T15:34:19Z",
@@ -1214,7 +1214,7 @@
     "NavIC"
    ],
    "fetched_at": "2026-12-04T15:24:45Z",
-   "grade": "D",
+   "grade": "F",
    "grade_standing": "confirmed",
    "outlet": "The Economic Times",
    "published_at": "2026-12-04T11:05:56Z",
@@ -1230,7 +1230,7 @@
     "NavIC"
    ],
    "fetched_at": "2026-12-04T15:24:45Z",
-   "grade": "D",
+   "grade": "F",
    "grade_standing": "confirmed",
    "outlet": "The Times of India",
    "published_at": "2026-12-04T11:03:00Z",
@@ -1294,7 +1294,7 @@
     "NavIC"
    ],
    "fetched_at": "2026-12-04T15:24:45Z",
-   "grade": "D",
+   "grade": "F",
    "grade_standing": "confirmed",
    "outlet": "The Economic Times",
    "published_at": "2026-12-04T09:55:02Z",
@@ -1326,7 +1326,7 @@
     "NavIC"
    ],
    "fetched_at": "2026-12-04T15:24:45Z",
-   "grade": "D",
+   "grade": "F",
    "grade_standing": "confirmed",
    "outlet": "The News Mill",
    "published_at": "2026-12-04T09:43:00Z",
@@ -1342,7 +1342,7 @@
     "NavIC"
    ],
    "fetched_at": "2026-12-04T22:46:19Z",
-   "grade": "D",
+   "grade": "F",
    "grade_standing": "confirmed",
    "outlet": "ANI News",
    "published_at": "2026-12-04T09:38:00Z",
@@ -1457,7 +1457,7 @@
     "NavIC"
    ],
    "fetched_at": "2026-12-04T15:24:45Z",
-   "grade": "D",
+   "grade": "F",
    "grade_standing": "confirmed",
    "outlet": "Business Standard",
    "published_at": "2026-12-04T05:45:43Z",
@@ -1474,7 +1474,7 @@
     "NavIC"
    ],
    "fetched_at": "2026-12-04T15:24:45Z",
-   "grade": "D",
+   "grade": "F",
    "grade_standing": "confirmed",
    "outlet": "India Today",
    "published_at": "2026-12-04T05:40:57Z",
@@ -1506,7 +1506,7 @@
     "NavIC"
    ],
    "fetched_at": "2026-12-04T15:24:45Z",
-   "grade": "D",
+   "grade": "F",
    "grade_standing": "confirmed",
    "outlet": "The Times of India",
    "published_at": "2026-12-04T04:46:00Z",
@@ -1828,7 +1828,7 @@
     "Galileo"
    ],
    "fetched_at": "2026-11-25T19:37:02Z",
-   "grade": "B",
+   "grade": "A",
    "grade_standing": "confirmed",
    "outlet": "European GNSS Service Centre: news",
    "published_at": "2026-11-25T13:22:07Z",
@@ -1844,7 +1844,7 @@
     "Galileo"
    ],
    "fetched_at": "2026-11-25T19:37:02Z",
-   "grade": "B",
+   "grade": "A",
    "grade_standing": "confirmed",
    "outlet": "European GNSS Service Centre: news",
    "published_at": "2026-11-25T13:05:07Z",
@@ -1988,7 +1988,7 @@
     "Galileo"
    ],
    "fetched_at": "2026-11-20T20:45:47Z",
-   "grade": "B",
+   "grade": "A",
    "grade_standing": "confirmed",
    "outlet": "European GNSS Service Centre: news",
    "published_at": "2026-11-20T14:20:14Z",
@@ -2004,7 +2004,7 @@
     "Galileo"
    ],
    "fetched_at": "2026-11-20T20:45:47Z",
-   "grade": "B",
+   "grade": "A",
    "grade_standing": "confirmed",
    "outlet": "European GNSS Service Centre: news",
    "published_at": "2026-11-20T12:32:31Z",
@@ -2020,7 +2020,7 @@
     "Galileo"
    ],
    "fetched_at": "2026-11-20T12:13:37Z",
-   "grade": "B",
+   "grade": "A",
    "grade_standing": "confirmed",
    "outlet": "European GNSS Service Centre: news",
    "published_at": "2026-11-20T11:20:48Z",
@@ -2036,7 +2036,7 @@
     "Galileo"
    ],
    "fetched_at": "2026-11-20T12:13:37Z",
-   "grade": "B",
+   "grade": "A",
    "grade_standing": "confirmed",
    "outlet": "European GNSS Service Centre: news",
    "published_at": "2026-11-20T11:19:34Z",
@@ -2052,7 +2052,7 @@
     "Galileo"
    ],
    "fetched_at": "2026-11-20T12:13:37Z",
-   "grade": "B",
+   "grade": "A",
    "grade_standing": "confirmed",
    "outlet": "European GNSS Service Centre: news",
    "published_at": "2026-11-20T11:19:14Z",
@@ -2068,7 +2068,7 @@
     "Galileo"
    ],
    "fetched_at": "2026-11-20T12:13:37Z",
-   "grade": "B",
+   "grade": "A",
    "grade_standing": "confirmed",
    "outlet": "European GNSS Service Centre: news",
    "published_at": "2026-11-20T11:18:56Z",
@@ -2084,7 +2084,7 @@
     "Galileo"
    ],
    "fetched_at": "2026-11-20T12:13:37Z",
-   "grade": "B",
+   "grade": "A",
    "grade_standing": "confirmed",
    "outlet": "European GNSS Service Centre: news",
    "published_at": "2026-11-20T11:18:07Z",
@@ -2165,7 +2165,7 @@
     "Galileo"
    ],
    "fetched_at": "2026-11-17T16:30:43Z",
-   "grade": "B",
+   "grade": "A",
    "grade_standing": "confirmed",
    "outlet": "European GNSS Service Centre: news",
    "published_at": "2026-11-17T14:42:44Z",
@@ -2424,7 +2424,7 @@
     "Galileo"
    ],
    "fetched_at": "2026-11-11T17:29:09Z",
-   "grade": "B",
+   "grade": "A",
    "grade_standing": "confirmed",
    "outlet": "European GNSS Service Centre: news",
    "published_at": "2026-11-11T08:39:58Z",
@@ -2472,7 +2472,7 @@
     "Galileo"
    ],
    "fetched_at": "2026-11-10T17:19:42Z",
-   "grade": "B",
+   "grade": "A",
    "grade_standing": "confirmed",
    "outlet": "European GNSS Service Centre: news",
    "published_at": "2026-11-10T11:07:16Z",
@@ -2794,7 +2794,7 @@
     "NavIC"
    ],
    "fetched_at": "2026-11-05T20:19:00Z",
-   "grade": "B",
+   "grade": "D",
    "grade_standing": "confirmed",
    "outlet": "The Hindu: science",
    "published_at": "2026-11-05T17:14:46Z",
@@ -2858,7 +2858,7 @@
     "NavIC"
    ],
    "fetched_at": "2026-11-05T11:36:18Z",
-   "grade": "D",
+   "grade": "F",
    "grade_standing": "confirmed",
    "outlet": "The New Indian Express",
    "published_at": "2026-11-05T02:38:52Z",
@@ -2906,7 +2906,7 @@
     "NavIC"
    ],
    "fetched_at": "2026-11-04T20:05:15Z",
-   "grade": "B",
+   "grade": "D",
    "grade_standing": "confirmed",
    "outlet": "The Hindu: science",
    "published_at": "2026-11-04T18:03:27Z",
@@ -2986,7 +2986,7 @@
     "NavIC"
    ],
    "fetched_at": "2026-11-05T08:29:08Z",
-   "grade": "B",
+   "grade": "A",
    "grade_standing": "confirmed",
    "outlet": "isro.gov.in",
    "published_at": "2026-11-04T14:50:11Z",
@@ -3101,7 +3101,7 @@
     "NavIC"
    ],
    "fetched_at": "2026-11-04T16:34:29Z",
-   "grade": "D",
+   "grade": "F",
    "grade_standing": "confirmed",
    "outlet": "India Today",
    "published_at": "2026-11-04T09:45:02Z",
@@ -3118,7 +3118,7 @@
     "NavIC"
    ],
    "fetched_at": "2026-11-28T03:34:53Z",
-   "grade": "B",
+   "grade": "D",
    "grade_standing": "confirmed",
    "outlet": "The Hindu",
    "published_at": "2026-11-04T08:00:00Z",
@@ -3246,7 +3246,7 @@
     "Galileo"
    ],
    "fetched_at": "2026-11-03T11:24:18Z",
-   "grade": "B",
+   "grade": "A",
    "grade_standing": "confirmed",
    "outlet": "European GNSS Service Centre: news",
    "published_at": "2026-11-03T07:47:55Z",
@@ -3310,7 +3310,7 @@
     "NavIC"
    ],
    "fetched_at": "2026-11-03T03:07:13Z",
-   "grade": "D",
+   "grade": "F",
    "grade_standing": "confirmed",
    "outlet": "www.nationpathindia.com",
    "published_at": "2026-11-02T21:17:04Z",
@@ -3342,7 +3342,7 @@
     "Galileo"
    ],
    "fetched_at": "2026-11-02T19:50:09Z",
-   "grade": "B",
+   "grade": "A",
    "grade_standing": "confirmed",
    "outlet": "European GNSS Service Centre: news",
    "published_at": "2026-11-02T18:33:05Z",
@@ -3487,7 +3487,7 @@
     "NavIC"
    ],
    "fetched_at": "2026-11-01T16:27:16Z",
-   "grade": "D",
+   "grade": "F",
    "grade_standing": "confirmed",
    "outlet": "www.nationpathindia.com",
    "published_at": "2026-11-01T16:14:13Z",
@@ -3520,7 +3520,7 @@
     "NavIC"
    ],
    "fetched_at": "2026-11-01T16:27:16Z",
-   "grade": "D",
+   "grade": "F",
    "grade_standing": "confirmed",
    "outlet": "Business Standard",
    "published_at": "2026-11-01T10:27:35Z",
@@ -3744,7 +3744,7 @@
     "NavIC"
    ],
    "fetched_at": "2026-11-01T06:53:59Z",
-   "grade": "D",
+   "grade": "F",
    "grade_standing": "confirmed",
    "outlet": "The Times of India",
    "published_at": "2026-10-31T19:29:00Z",
@@ -3840,7 +3840,7 @@
     "NavIC"
    ],
    "fetched_at": "2026-10-31T17:24:13Z",
-   "grade": "D",
+   "grade": "F",
    "grade_standing": "confirmed",
    "outlet": "www.nationpathindia.com",
    "published_at": "2026-10-31T17:18:25Z",
@@ -3857,7 +3857,7 @@
     "NavIC"
    ],
    "fetched_at": "2026-10-31T17:24:13Z",
-   "grade": "D",
+   "grade": "F",
    "grade_standing": "confirmed",
    "outlet": "Livemint",
    "published_at": "2026-10-31T16:28:11Z",
@@ -3889,7 +3889,7 @@
     "NavIC"
    ],
    "fetched_at": "2026-11-01T08:06:57Z",
-   "grade": "B",
+   "grade": "A",
    "grade_standing": "confirmed",
    "outlet": "isro.gov.in",
    "published_at": "2026-10-31T15:39:10Z",
@@ -4033,7 +4033,7 @@
     "NavIC"
    ],
    "fetched_at": "2026-10-31T17:23:46Z",
-   "grade": "B",
+   "grade": "D",
    "grade_standing": "confirmed",
    "outlet": "The Hindu: science",
    "published_at": "2026-10-31T10:29:18Z",
@@ -4049,7 +4049,7 @@
     "NavIC"
    ],
    "fetched_at": "2026-10-31T17:24:13Z",
-   "grade": "D",
+   "grade": "F",
    "grade_standing": "confirmed",
    "outlet": "The Times of India",
    "published_at": "2026-10-31T10:25:10Z",
@@ -4081,7 +4081,7 @@
     "NavIC"
    ],
    "fetched_at": "2026-10-31T17:24:13Z",
-   "grade": "D",
+   "grade": "F",
    "grade_standing": "confirmed",
    "outlet": "www.nationpathindia.com",
    "published_at": "2026-10-31T10:03:29Z",
@@ -4161,7 +4161,7 @@
     "NavIC"
    ],
    "fetched_at": "2026-10-31T17:24:13Z",
-   "grade": "D",
+   "grade": "F",
    "grade_standing": "confirmed",
    "outlet": "The Times of India",
    "published_at": "2026-10-31T08:46:16Z",
@@ -4194,7 +4194,7 @@
     "NavIC"
    ],
    "fetched_at": "2026-11-07T01:16:19Z",
-   "grade": "D",
+   "grade": "F",
    "grade_standing": "confirmed",
    "outlet": "ANI News",
    "published_at": "2026-10-31T08:27:00Z",
@@ -4210,7 +4210,7 @@
     "NavIC"
    ],
    "fetched_at": "2026-10-31T17:24:13Z",
-   "grade": "D",
+   "grade": "F",
    "grade_standing": "confirmed",
    "outlet": "The News Mill",
    "published_at": "2026-10-31T08:22:54Z",
@@ -4226,7 +4226,7 @@
     "NavIC"
    ],
    "fetched_at": "2026-10-31T09:59:34Z",
-   "grade": "D",
+   "grade": "F",
    "grade_standing": "confirmed",
    "outlet": "ANI News",
    "published_at": "2026-10-31T08:16:00Z",
@@ -4306,7 +4306,7 @@
     "NavIC"
    ],
    "fetched_at": "2026-11-04T11:37:55Z",
-   "grade": "D",
+   "grade": "F",
    "grade_standing": "confirmed",
    "outlet": "ThePrint",
    "published_at": "2026-10-31T07:23:44Z",
@@ -4322,7 +4322,7 @@
     "NavIC"
    ],
    "fetched_at": "2026-10-31T09:59:03Z",
-   "grade": "B",
+   "grade": "D",
    "grade_standing": "confirmed",
    "outlet": "The Hindu: science",
    "published_at": "2026-10-31T07:22:55Z",
@@ -4370,7 +4370,7 @@
     "NavIC"
    ],
    "fetched_at": "2026-11-09T01:15:29Z",
-   "grade": "D",
+   "grade": "F",
    "grade_standing": "confirmed",
    "outlet": "The Economic Times",
    "published_at": "2026-10-31T07:00:00Z",
@@ -4386,7 +4386,7 @@
     "NavIC"
    ],
    "fetched_at": "2026-11-09T22:44:31Z",
-   "grade": "D",
+   "grade": "F",
    "grade_standing": "confirmed",
    "outlet": "The Economic Times",
    "published_at": "2026-10-31T07:00:00Z",
@@ -4418,7 +4418,7 @@
     "NavIC"
    ],
    "fetched_at": "2026-11-18T12:18:30Z",
-   "grade": "D",
+   "grade": "F",
    "grade_standing": "confirmed",
    "outlet": "WION",
    "published_at": "2026-10-31T07:00:00Z",
@@ -4434,7 +4434,7 @@
     "NavIC"
    ],
    "fetched_at": "2026-11-20T20:51:31Z",
-   "grade": "D",
+   "grade": "F",
    "grade_standing": "confirmed",
    "outlet": "The New Indian Express",
    "published_at": "2026-10-31T07:00:00Z",
@@ -4531,7 +4531,7 @@
     "NavIC"
    ],
    "fetched_at": "2026-11-25T19:38:45Z",
-   "grade": "B",
+   "grade": "A",
    "grade_standing": "confirmed",
    "outlet": "www.pib.gov.in",
    "published_at": "2026-10-31T07:00:00Z",
@@ -4563,7 +4563,7 @@
     "NavIC"
    ],
    "fetched_at": "2026-12-04T04:52:28Z",
-   "grade": "B",
+   "grade": "A",
    "grade_standing": "confirmed",
    "outlet": "pib.gov.in",
    "published_at": "2026-10-31T07:00:00Z",
@@ -4629,7 +4629,7 @@
     "NavIC"
    ],
    "fetched_at": "2026-10-31T09:59:03Z",
-   "grade": "B",
+   "grade": "D",
    "grade_standing": "confirmed",
    "outlet": "The Hindu: science",
    "published_at": "2026-10-31T06:26:57Z",
@@ -4741,7 +4741,7 @@
     "GPS"
    ],
    "fetched_at": "2026-10-31T01:06:36Z",
-   "grade": "D",
+   "grade": "F",
    "grade_standing": "confirmed",
    "outlet": "India Today",
    "published_at": "2026-10-30T18:21:39Z",
@@ -4821,7 +4821,7 @@
     "GPS"
    ],
    "fetched_at": "2026-10-30T13:39:30Z",
-   "grade": "D",
+   "grade": "F",
    "grade_standing": "confirmed",
    "outlet": "India Today",
    "published_at": "2026-10-30T11:20:56Z",
@@ -4853,7 +4853,7 @@
     "GPS"
    ],
    "fetched_at": "2026-11-18T01:20:55Z",
-   "grade": "D",
+   "grade": "F",
    "grade_standing": "confirmed",
    "outlet": "India TV News",
    "published_at": "2026-10-30T10:29:38Z",
@@ -4901,7 +4901,7 @@
     "GPS"
    ],
    "fetched_at": "2026-10-30T13:39:30Z",
-   "grade": "D",
+   "grade": "F",
    "grade_standing": "confirmed",
    "outlet": "The Economic Times",
    "published_at": "2026-10-30T06:34:07Z",
@@ -4949,7 +4949,7 @@
     "GPS"
    ],
    "fetched_at": "2026-10-30T06:31:36Z",
-   "grade": "D",
+   "grade": "F",
    "grade_standing": "confirmed",
    "outlet": "Hindustan Times",
    "published_at": "2026-10-30T03:29:38Z",
@@ -5415,7 +5415,7 @@
     "GPS"
    ],
    "fetched_at": "2026-10-27T15:35:00Z",
-   "grade": "D",
+   "grade": "F",
    "grade_standing": "confirmed",
    "outlet": "India Today",
    "published_at": "2026-10-27T09:42:15Z",
@@ -5447,7 +5447,7 @@
     "GPS"
    ],
    "fetched_at": "2026-10-27T09:22:51Z",
-   "grade": "D",
+   "grade": "F",
    "grade_standing": "confirmed",
    "outlet": "Moneycontrol.com",
    "published_at": "2026-10-27T05:42:59Z",
@@ -5820,7 +5820,7 @@
     "Galileo"
    ],
    "fetched_at": "2026-10-19T22:39:43Z",
-   "grade": "B",
+   "grade": "A",
    "grade_standing": "confirmed",
    "outlet": "European GNSS Service Centre: news",
    "published_at": "2026-10-13T13:48:01Z",
@@ -5933,7 +5933,7 @@
     "Galileo"
    ],
    "fetched_at": "2026-10-19T22:39:43Z",
-   "grade": "B",
+   "grade": "A",
    "grade_standing": "confirmed",
    "outlet": "European GNSS Service Centre: news",
    "published_at": "2026-10-06T21:12:31Z",
@@ -5949,7 +5949,7 @@
     "Galileo"
    ],
    "fetched_at": "2026-10-19T22:39:43Z",
-   "grade": "B",
+   "grade": "A",
    "grade_standing": "confirmed",
    "outlet": "European GNSS Service Centre: news",
    "published_at": "2026-10-06T20:48:01Z",
@@ -6303,7 +6303,7 @@
     "Galileo"
    ],
    "fetched_at": "2026-10-19T22:39:43Z",
-   "grade": "B",
+   "grade": "A",
    "grade_standing": "confirmed",
    "outlet": "European GNSS Service Centre: news",
    "published_at": "2026-09-18T06:51:54Z",
@@ -6319,7 +6319,7 @@
     "Galileo"
    ],
    "fetched_at": "2026-10-19T22:39:43Z",
-   "grade": "B",
+   "grade": "A",
    "grade_standing": "confirmed",
    "outlet": "European GNSS Service Centre: news",
    "published_at": "2026-09-17T12:04:45Z",
@@ -6367,7 +6367,7 @@
     "Galileo"
    ],
    "fetched_at": "2026-10-19T22:39:43Z",
-   "grade": "B",
+   "grade": "A",
    "grade_standing": "confirmed",
    "outlet": "European GNSS Service Centre: news",
    "published_at": "2026-09-17T08:26:32Z",
@@ -6496,7 +6496,7 @@
     "Galileo"
    ],
    "fetched_at": "2026-10-19T22:39:43Z",
-   "grade": "B",
+   "grade": "A",
    "grade_standing": "confirmed",
    "outlet": "European GNSS Service Centre: news",
    "published_at": "2026-09-12T05:37:14Z",
@@ -6545,7 +6545,7 @@
     "Galileo"
    ],
    "fetched_at": "2026-10-19T22:39:43Z",
-   "grade": "B",
+   "grade": "A",
    "grade_standing": "confirmed",
    "outlet": "European GNSS Service Centre: news",
    "published_at": "2026-09-10T13:52:59Z",
@@ -6643,7 +6643,7 @@
     "Galileo"
    ],
    "fetched_at": "2026-10-19T22:39:43Z",
-   "grade": "B",
+   "grade": "A",
    "grade_standing": "confirmed",
    "outlet": "European GNSS Service Centre: news",
    "published_at": "2026-09-02T08:29:05Z",
@@ -6675,7 +6675,7 @@
     "GPS"
    ],
    "fetched_at": "2026-10-19T22:39:58Z",
-   "grade": "D",
+   "grade": "F",
    "grade_standing": "confirmed",
    "outlet": "The Times of India",
    "published_at": "2026-09-01T07:00:00Z",
@@ -6885,7 +6885,7 @@
     "Galileo"
    ],
    "fetched_at": "2026-10-19T22:39:43Z",
-   "grade": "B",
+   "grade": "A",
    "grade_standing": "confirmed",
    "outlet": "European GNSS Service Centre: news",
    "published_at": "2026-08-17T09:03:44Z",
@@ -7068,7 +7068,7 @@
     "QZSS"
    ],
    "fetched_at": "2026-10-21T17:42:06Z",
-   "grade": "B",
+   "grade": "A",
    "grade_standing": "confirmed",
    "outlet": "Japan Aerospace Exploration Agency",
    "published_at": "2026-08-11T07:00:00Z",
@@ -7283,7 +7283,7 @@
     "QZSS"
    ],
    "fetched_at": "2026-10-26T13:37:20Z",
-   "grade": "B",
+   "grade": "A",
    "grade_standing": "confirmed",
    "outlet": "Japan Aerospace Exploration Agency",
    "published_at": "2026-08-03T07:00:00Z",
@@ -7364,7 +7364,7 @@
     "GPS"
    ],
    "fetched_at": "2026-10-19T22:39:58Z",
-   "grade": "D",
+   "grade": "F",
    "grade_standing": "confirmed",
    "outlet": "India Today",
    "published_at": "2026-07-30T07:00:00Z",
@@ -7380,7 +7380,7 @@
     "GPS"
    ],
    "fetched_at": "2026-10-19T22:39:58Z",
-   "grade": "D",
+   "grade": "F",
    "grade_standing": "confirmed",
    "outlet": "WION",
    "published_at": "2026-07-30T07:00:00Z",
@@ -7622,7 +7622,7 @@
     "GPS"
    ],
    "fetched_at": "2026-10-19T22:40:29Z",
-   "grade": "B",
+   "grade": "A",
    "grade_standing": "confirmed",
    "outlet": "Space Force — Space Systems Command (.mil)",
    "published_at": "2026-07-07T07:00:00Z",
@@ -7737,7 +7737,7 @@
     "QZSS"
    ],
    "fetched_at": "2026-10-19T22:40:08Z",
-   "grade": "B",
+   "grade": "A",
    "grade_standing": "confirmed",
    "outlet": "Japan Aerospace Exploration Agency",
    "published_at": "2026-06-22T07:00:00Z",
@@ -8370,7 +8370,7 @@
     "GPS"
    ],
    "fetched_at": "2026-10-19T22:40:29Z",
-   "grade": "B",
+   "grade": "A",
    "grade_standing": "confirmed",
    "outlet": "Space Force — Space Systems Command (.mil)",
    "published_at": "2026-04-21T07:00:00Z",
@@ -8546,7 +8546,7 @@
     "BeiDou-3"
    ],
    "fetched_at": "2026-10-19T22:40:19Z",
-   "grade": "D",
+   "grade": "F",
    "grade_standing": "confirmed",
    "outlet": "The Times of India",
    "published_at": "2026-03-12T07:00:00Z",
@@ -8578,7 +8578,7 @@
     "BeiDou-3"
    ],
    "fetched_at": "2026-11-21T02:52:32Z",
-   "grade": "D",
+   "grade": "F",
    "grade_standing": "confirmed",
    "outlet": "Moneycontrol.com",
    "published_at": "2026-03-12T07:00:00Z",
@@ -8913,13 +8913,13 @@
    "reason": "General news outlet"
   },
   "aninews.in": {
-   "grade": "D",
+   "grade": "F",
    "grade_standing": "confirmed",
-   "graded_by": "the source record (weekly job), approved on the Approvals page",
+   "graded_by": "the source record, corrected by hand",
    "kind": "outlet found through a discovery feed",
    "name": "ANI News",
    "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
-   "reason": "Raise aninews.in from F to D: 4 of 4 checked claims held (score 0.83)."
+   "reason": "Correction, 28 December 2026: not enough evidence to judge it yet. The 4 reports behind its D were about one launch (NVS-03, 30 October 2026), so they are one piece of evidence, not 4. None of them was wrong."
   },
   "ascelibrary.org": {
    "grade": "",
@@ -9023,13 +9023,13 @@
    "reason": "General news outlet"
   },
   "business-standard.com": {
-   "grade": "D",
+   "grade": "F",
    "grade_standing": "confirmed",
-   "graded_by": "the source record (weekly job), approved on the Approvals page",
+   "graded_by": "the source record, corrected by hand",
    "kind": "outlet found through a discovery feed",
    "name": "Business Standard",
    "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
-   "reason": "Raise business-standard.com from F to D: 3 of 3 checked claims held (score 0.80)."
+   "reason": "Correction, 28 December 2026: not enough evidence to judge it yet. The 3 reports behind its D were about one launch (NVS-03, 30 October 2026), so they are one piece of evidence, not 3. None of them was wrong."
   },
   "businesstoday.in": {
    "grade": "D",
@@ -9645,13 +9645,13 @@
    "reason": "A Chinese state-owned newspaper: carries official statements; graded as general news"
   },
   "global.jaxa.jp": {
-   "grade": "B",
+   "grade": "A",
    "grade_standing": "confirmed",
-   "graded_by": "the source record (weekly job), approved on the Approvals page",
+   "graded_by": "the team's grade of 22 October 2026, restored (correction)",
    "kind": "official page",
    "name": "JAXA press releases",
    "note": "Feed address tried was 404; the press page answered with only 857 bytes, probably a redirect or script page. Needs a look",
-   "reason": "Shortlisted to drop from A: global.jaxa.jp is below the B bar (1 claims, score 0.67; B needs 10 and 0.90)."
+   "reason": "Correction, 28 December 2026: A again, as the team set on 22 October. Japan's space agency; first-hand for the QZSS launches it carries out, and only for those. The move to B on 17 November rested on 1 checked report, and too few checked reports are no reason to lower a grade."
   },
   "globaltimes.cn": {
    "grade": "D",
@@ -9690,13 +9690,13 @@
    "reason": "General news outlet"
   },
   "gsc-europa.eu": {
-   "grade": "B",
+   "grade": "A",
    "grade_standing": "confirmed",
-   "graded_by": "the source record (weekly job), approved on the Approvals page",
+   "graded_by": "the team's grade of 22 October 2026, restored (correction)",
    "kind": "official advisories",
    "name": "European GNSS Service Centre: notices (NAGU)",
    "note": "Page, not a feed; snapshot and compare",
-   "reason": "Shortlisted to drop from A: gsc-europa.eu is below the B bar (0 claims, score 0.50; B needs 10 and 0.90)."
+   "reason": "Correction, 28 December 2026: A again, as the team set on 22 October. Galileo's service centre; its notices are operator advisories. The move to B on 17 November rested on 0 checked reports, and too few checked reports are no reason to lower a grade."
   },
   "gulfnews.com": {
    "grade": "D",
@@ -9726,13 +9726,13 @@
    "reason": "General news outlet"
   },
   "hindustantimes.com": {
-   "grade": "D",
+   "grade": "F",
    "grade_standing": "confirmed",
-   "graded_by": "the source record (weekly job), approved on the Approvals page",
+   "graded_by": "the source record, corrected by hand",
    "kind": "outlet found through a discovery feed",
    "name": "Hindustan Times",
    "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
-   "reason": "Raise hindustantimes.com from F to D: 4 of 4 checked claims held (score 0.83)."
+   "reason": "Correction, 28 December 2026: not enough evidence to judge it yet. The 4 reports behind its D were about one launch (NVS-03, 30 October 2026), so they are one piece of evidence, not 4. None of them was wrong."
   },
   "impriindia.com": {
    "grade": "",
@@ -9798,13 +9798,13 @@
    "reason": "Specialist or trade press in its field"
   },
   "indiatoday.in": {
-   "grade": "D",
+   "grade": "F",
    "grade_standing": "confirmed",
-   "graded_by": "the source record (weekly job), approved on the Approvals page",
+   "graded_by": "the source record, corrected by hand",
    "kind": "outlet found through a discovery feed",
    "name": "India Today",
    "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
-   "reason": "Raise indiatoday.in from F to D: 11 of 11 checked claims held (score 0.92)."
+   "reason": "Correction, 28 December 2026: not enough evidence to judge it yet. The 11 reports behind its D were about one launch (NVS-03, 30 October 2026), so they are one piece of evidence, not 11. None of them was wrong."
   },
   "indiatodayne.in": {
    "grade": "D",
@@ -9816,13 +9816,13 @@
    "reason": "General news outlet"
   },
   "indiatvnews.com": {
-   "grade": "D",
+   "grade": "F",
    "grade_standing": "confirmed",
-   "graded_by": "the source record (weekly job), approved on the Approvals page",
+   "graded_by": "the source record, corrected by hand",
    "kind": "outlet found through a discovery feed",
    "name": "India TV News",
    "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
-   "reason": "Raise indiatvnews.com from F to D: 4 of 4 checked claims held (score 0.83)."
+   "reason": "Correction, 28 December 2026: not enough evidence to judge it yet. The 4 reports behind its D were about one launch (NVS-03, 30 October 2026), so they are one piece of evidence, not 4. None of them was wrong."
   },
   "indragroup.com": {
    "grade": "",
@@ -9888,13 +9888,13 @@
    "reason": "Specialist or trade press in its field"
   },
   "isro.gov.in": {
-   "grade": "B",
+   "grade": "A",
    "grade_standing": "confirmed",
-   "graded_by": "the source record (weekly job), approved on the Approvals page",
+   "graded_by": "the team's grade of 22 October 2026, restored (correction)",
    "kind": "official page",
    "name": "ISRO press releases",
    "note": "No feed; read by snapshot and compare (decision 5)",
-   "reason": "Shortlisted to drop from A: isro.gov.in is below the B bar (0 claims, score 0.50; B needs 10 and 0.90)."
+   "reason": "Correction, 28 December 2026: A again, as the team set on 22 October. The operator of NavIC. The move to B on 17 November rested on 0 checked reports, and too few checked reports are no reason to lower a grade."
   },
   "ithinkdiff.com": {
    "grade": "D",
@@ -9982,13 +9982,13 @@
    "reason": "General news outlet"
   },
   "livemint.com": {
-   "grade": "D",
+   "grade": "F",
    "grade_standing": "confirmed",
-   "graded_by": "the source record (weekly job), approved on the Approvals page",
+   "graded_by": "the source record, corrected by hand",
    "kind": "outlet found through a discovery feed",
    "name": "Livemint",
    "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
-   "reason": "Raise livemint.com from F to D: 5 of 5 checked claims held (score 0.86)."
+   "reason": "Correction, 28 December 2026: not enough evidence to judge it yet. The 5 reports behind its D were about one launch (NVS-03, 30 October 2026), so they are one piece of evidence, not 5. None of them was wrong."
   },
   "londondaily.news": {
    "grade": "D",
@@ -10009,13 +10009,13 @@
    "reason": "A hosting address for digital magazines; which magazine is not said"
   },
   "m.economictimes.com": {
-   "grade": "D",
+   "grade": "F",
    "grade_standing": "confirmed",
-   "graded_by": "the source record (weekly job), approved on the Approvals page",
+   "graded_by": "the source record, corrected by hand",
    "kind": "outlet found through a discovery feed",
    "name": "The Economic Times",
    "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
-   "reason": "Raise m.economictimes.com from F to D: 15 of 15 checked claims held (score 0.94)."
+   "reason": "Correction, 28 December 2026: not enough evidence to judge it yet. The 15 reports behind its D were about one launch (NVS-03, 30 October 2026), so they are one piece of evidence, not 15. None of them was wrong."
   },
   "mediaindia.eu": {
    "grade": "D",
@@ -10081,13 +10081,13 @@
    "reason": "Specialist or trade press in its field"
   },
   "moneycontrol.com": {
-   "grade": "D",
+   "grade": "F",
    "grade_standing": "confirmed",
-   "graded_by": "the source record (weekly job), approved on the Approvals page",
+   "graded_by": "the source record, corrected by hand",
    "kind": "outlet found through a discovery feed",
    "name": "Moneycontrol.com",
    "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
-   "reason": "Raise moneycontrol.com from F to D: 8 of 8 checked claims held (score 0.90)."
+   "reason": "Correction, 28 December 2026: not enough evidence to judge it yet. The 8 reports behind its D were about one launch (NVS-03, 30 October 2026), so they are one piece of evidence, not 8. None of them was wrong."
   },
   "morungexpress.com": {
    "grade": "D",
@@ -10128,13 +10128,13 @@
    "record_line": "F · cannot be judged yet: 1 of 3 claims checked"
   },
   "nationpathindia.com": {
-   "grade": "D",
+   "grade": "F",
    "grade_standing": "confirmed",
-   "graded_by": "the source record (weekly job), approved on the Approvals page",
+   "graded_by": "the source record, corrected by hand",
    "kind": "outlet found through a discovery feed",
    "name": "www.nationpathindia.com",
    "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
-   "reason": "Raise nationpathindia.com from F to D: 5 of 5 checked claims held (score 0.86)."
+   "reason": "Correction, 28 December 2026: not enough evidence to judge it yet. The 5 reports behind its D were about one launch (NVS-03, 30 October 2026), so they are one piece of evidence, not 5. None of them was wrong."
   },
   "nationthailand.com": {
    "grade": "F",
@@ -10193,13 +10193,13 @@
    "reason": ""
   },
   "newindianexpress.com": {
-   "grade": "D",
+   "grade": "F",
    "grade_standing": "confirmed",
-   "graded_by": "the source record (weekly job), approved on the Approvals page",
+   "graded_by": "the source record, corrected by hand",
    "kind": "outlet found through a discovery feed",
    "name": "The New Indian Express",
    "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
-   "reason": "Raise newindianexpress.com from F to D: 3 of 3 checked claims held (score 0.80)."
+   "reason": "Correction, 28 December 2026: not enough evidence to judge it yet. The 3 reports behind its D were about one launch (NVS-03, 30 October 2026), so they are one piece of evidence, not 3. None of them was wrong."
   },
   "news.az": {
    "grade": "D",
@@ -10375,13 +10375,13 @@
    "reason": ""
   },
   "pib.gov.in": {
-   "grade": "B",
+   "grade": "A",
    "grade_standing": "confirmed",
-   "graded_by": "the source record (weekly job), approved on the Approvals page",
+   "graded_by": "the team's grade of 22 October 2026, restored (correction)",
    "kind": "official feed",
    "name": "Press Information Bureau, Government of India",
    "note": "Answered #84's check, then refused the archive job's request (403) later on 19 Oct; read through Google News instead (row below)",
-   "reason": "Shortlisted to drop from A: pib.gov.in is below the B bar (0 claims, score 0.50; B needs 10 and 0.90)."
+   "reason": "Correction, 28 December 2026: A again, as the team set on 22 October. The Government of India's own release channel; carries Department of Space statements. The move to B on 17 November rested on 0 checked reports, and too few checked reports are no reason to lower a grade."
   },
   "play.google.com": {
    "grade": "F",
@@ -10613,13 +10613,13 @@
    "reason": "Specialist or trade press in its field"
   },
   "ssc.spaceforce.mil": {
-   "grade": "B",
+   "grade": "A",
    "grade_standing": "confirmed",
-   "graded_by": "the source record (weekly job), approved on the Approvals page",
+   "graded_by": "the team's grade of 22 October 2026, restored (correction)",
    "kind": "official feed",
    "name": "US Space Force Space Systems Command: news",
    "note": "Feed answered 200 with an empty body; may refuse automated requests",
-   "reason": "Shortlisted to drop from A: ssc.spaceforce.mil is below the B bar (1 claims, score 0.67; B needs 10 and 0.90)."
+   "reason": "Correction, 28 December 2026: A again, as the team set on 22 October. Buys and launches the GPS satellites. The move to B on 17 November rested on 1 checked report, and too few checked reports are no reason to lower a grade."
   },
   "streetinsider.com": {
    "grade": "D",
@@ -10784,13 +10784,13 @@
    "reason": "General news outlet"
   },
   "thehindu.com": {
-   "grade": "B",
+   "grade": "D",
    "grade_standing": "confirmed",
-   "graded_by": "the source record (weekly job), approved on the Approvals page",
+   "graded_by": "the team's grade of 22 October 2026, restored (correction)",
    "kind": "general news feed",
    "name": "The Hindu: science",
    "note": "",
-   "reason": "The record disagrees with the grade set by a person: thehindu.com is D, while the record points to B (16 of 16 held, score 0.94)."
+   "reason": "Correction, 28 December 2026: D again, as the team set on 22 October. General news; covers ISRO and NavIC often. The move to B on 23 December rested on 16 reports of one launch (NVS-03, 30 October 2026), which are one piece of evidence, not 16."
   },
   "themachinemaker.com": {
    "grade": "C",
@@ -10802,13 +10802,13 @@
    "reason": "Specialist or trade press in its field"
   },
   "thenewsmill.com": {
-   "grade": "D",
+   "grade": "F",
    "grade_standing": "confirmed",
-   "graded_by": "the source record (weekly job), approved on the Approvals page",
+   "graded_by": "the source record, corrected by hand",
    "kind": "outlet found through a discovery feed",
    "name": "The News Mill",
    "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
-   "reason": "Raise thenewsmill.com from F to D: 4 of 4 checked claims held (score 0.83)."
+   "reason": "Correction, 28 December 2026: not enough evidence to judge it yet. The 4 reports behind its D were about one launch (NVS-03, 30 October 2026), so they are one piece of evidence, not 4. None of them was wrong."
   },
   "theopenpress.in": {
    "grade": "D",
@@ -10831,13 +10831,13 @@
    "record_line": "F · cannot be judged yet: 2 of 3 claims checked"
   },
   "theprint.in": {
-   "grade": "D",
+   "grade": "F",
    "grade_standing": "confirmed",
-   "graded_by": "the source record (weekly job), approved on the Approvals page",
+   "graded_by": "the source record, corrected by hand",
    "kind": "outlet found through a discovery feed",
    "name": "ThePrint",
    "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
-   "reason": "Raise theprint.in from F to D: 3 of 3 checked claims held (score 0.80)."
+   "reason": "Correction, 28 December 2026: not enough evidence to judge it yet. The 3 reports behind its D were about one launch (NVS-03, 30 October 2026), so they are one piece of evidence, not 3. None of them was wrong."
   },
   "theshillongtimes.com": {
    "grade": "D",
@@ -10867,13 +10867,13 @@
    "reason": ""
   },
   "timesofindia.indiatimes.com": {
-   "grade": "D",
+   "grade": "F",
    "grade_standing": "confirmed",
-   "graded_by": "the source record (weekly job), approved on the Approvals page",
+   "graded_by": "the source record, corrected by hand",
    "kind": "outlet found through a discovery feed",
    "name": "The Times of India",
    "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
-   "reason": "Raise timesofindia.indiatimes.com from F to D: 7 of 7 checked claims held (score 0.89)."
+   "reason": "Correction, 28 December 2026: not enough evidence to judge it yet. The 7 reports behind its D were about one launch (NVS-03, 30 October 2026), so they are one piece of evidence, not 7. None of them was wrong."
   },
   "twaslnews1.twaslnews.com": {
    "grade": "D",
@@ -10997,13 +10997,13 @@
    "reason": "General news outlet"
   },
   "wionews.com": {
-   "grade": "D",
+   "grade": "F",
    "grade_standing": "confirmed",
-   "graded_by": "the source record (weekly job), approved on the Approvals page",
+   "graded_by": "the source record, corrected by hand",
    "kind": "outlet found through a discovery feed",
    "name": "WION",
    "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
-   "reason": "Raise wionews.com from F to D: 5 of 5 checked claims held (score 0.86)."
+   "reason": "Correction, 28 December 2026: not enough evidence to judge it yet. The 5 reports behind its D were about one launch (NVS-03, 30 October 2026), so they are one piece of evidence, not 5. None of them was wrong."
   },
   "www1.ru": {
    "grade": "D",
