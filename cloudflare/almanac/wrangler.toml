@@ -29,6 +29,12 @@ name = "PUBLIC_FILES"
 namespace_id = "1002"
 simple = { limit = 300, period = 60 }
 
+# Writes with the news token (write.js); the news job sends one every 3 hours.
+[[ratelimits]]
+name = "NEWS_WRITES"
+namespace_id = "1003"
+simple = { limit = 10, period = 60 }
+
 [observability]
 enabled = true
 
@@ -37,4 +43,5 @@ enabled = true
 # TOKEN_STATUS: write token for engine "status" (assertions of kinds operating_status and lifecycle_phase only).
 # TOKEN_REGISTRY: write token for registry sync (identity, assertions, and retractions) and for the published files.
 # TOKEN_DECIDER: write token for the decision writer (decisions only).
+# TOKEN_NEWS: write token for engine "news" (writes news readings and reads them back; nothing else).
 # TOKEN_EXPORT: read token for GET /v1/export only.

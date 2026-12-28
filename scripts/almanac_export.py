@@ -43,7 +43,7 @@ MIGRATION = MIGRATIONS / "0001_core.sql"
 # cloudflare/almanac/roles.js: EXPORT_TABLES. prn_check stores no rows and is not exported.
 TABLES = ("run", "entity", "constellation", "plane", "slot", "block", "launch", "satellite",
           "satellite_identifier", "slot_period", "source", "kind", "assertion", "decision",
-          "decision_input", "retraction")
+          "decision_input", "retraction", "news_reading")
 # A retraction made after a decision must not prevent restoring that decision's historical inputs.
 RESTORE_TABLES = tuple(table for table in TABLES if table != "retraction") + ("retraction",)
 NULL = "\\N"

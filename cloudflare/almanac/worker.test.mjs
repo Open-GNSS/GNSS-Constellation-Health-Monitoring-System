@@ -3,35 +3,12 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { localWorker } from "./local_worker.mjs";
+import { localWorker, migrationStatements } from "./local_worker.mjs";
 import { classify, handleWrite } from "./write.js";
 import { buildSnapshot, publishSnapshot } from "./snapshot.js";
 import { resolveRole } from "./worker.js";
 
 const migrationSql = readFileSync(new URL("./migrations/0001_core.sql", import.meta.url), "utf8");
-const allMigrations = ["0001_core", "0002_risk", "0003_declared_use", "0004_score"]
-  .map((name) => readFileSync(new URL(`./migrations/${name}.sql`, import.meta.url), "utf8")).join("\n");
-const migrationStatements = (() => {
-  const cleanedLines = allMigrations.split("\n").map((line) => line.replace(/--.*$/, "").trim());
-  const statements = [];
-  let current = "";
-  let inTrigger = false;
-
-  for (const line of cleanedLines) {
-    if (!line) continue;
-    if (!inTrigger && /^CREATE TRIGGER /i.test(line)) inTrigger = true;
-    current = current ? `${current} ${line}` : line;
-    if (!line.endsWith(";")) continue;
-    if (inTrigger && !/END;$/i.test(line)) continue;
-    statements.push(current.slice(0, -1).replace(/\s+/g, " ").trim());
-    current = "";
-    inTrigger = false;
-  }
-
-  if (current.trim()) statements.push(current.replace(/\s+/g, " ").trim());
-  return statements;
-})();
-
 const TOKENS = {
   status: "token-status",
   risk: "token-risk",
@@ -1404,10 +1381,10 @@ test("a body over the limit is refused before it is held twice: by its Content-L
 
 test("every role's secret is compared whatever the token, and an export cursor past a safe integer is refused", async (t) => {
   const read = [];
-  const env = new Proxy({ TOKEN_STATUS: "s", TOKEN_RISK: "risk", TOKEN_REGISTRY: "r", TOKEN_DECIDER: "d", TOKEN_EXPORT: "e" },
+  const env = new Proxy({ TOKEN_STATUS: "s", TOKEN_RISK: "risk", TOKEN_REGISTRY: "r", TOKEN_DECIDER: "d", TOKEN_NEWS: "n", TOKEN_EXPORT: "e" },
     { get(target, name) { read.push(name); return target[name]; } });
   assert.equal(resolveRole(new Request("https://x/", { headers: { Authorization: "Bearer s" } }), env), "status");
-  assert.equal(new Set(read.filter((name) => String(name).startsWith("TOKEN_"))).size, 5);
+  assert.equal(new Set(read.filter((name) => String(name).startsWith("TOKEN_"))).size, 6);
   const h = await createHarness();
   t.after(() => h.mf.dispose());
   assert.equal((await req(h, "/v1/export/run?after=99999999999999999999&until=1", { token: TOKENS.export })).status, 400);
