@@ -5,12 +5,13 @@ from datetime import datetime, timedelta, timezone
 from itertools import combinations
 
 import numpy as np
-import requests
 import streamlit as st
 from skyfield.api import load
 from skyfield.framelib import itrs
 
+from almanac.files import slot
 from analysis import uere_model as um
+from data import last_good
 from ui import coverage_data as cd, geometry_settings as gs, nutshell_settings as ns, uere_settings as us
 from ui.signal_settings import CIVIL_BANDS
 
@@ -238,18 +239,10 @@ def build(name, own, others, missing, dual, accuracy, gim, coeffs, day, map_day,
     }
 
 
-def url(name, day):
-    """Where one constellation's file for one UTC day is published (us.UERE_URL)."""
-    return us.UERE_URL.format(file=us.file_name(name, day))
-
-
 def published(name, day):
-    """One constellation's published file for one UTC day ("YYYY-MM-DD"), or {} when it cannot be read. Not kept:
-    window() keeps the one window the page reads."""
-    try:
-        payload = requests.get(url(name, day), timeout=8).json()
-    except (requests.RequestException, ValueError, KeyError):
-        return {}
+    """One constellation's file for one UTC day ("YYYY-MM-DD") from the Almanac, or {} when it cannot be read. Not kept in
+    memory: window() keeps the one window the page reads."""
+    payload = last_good.unheld(*slot(us.file_name(name, day), "uere-"))
     return payload if isinstance(payload, dict) and payload.get("version") == 1 else {}
 
 

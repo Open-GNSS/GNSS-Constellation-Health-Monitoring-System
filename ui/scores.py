@@ -21,7 +21,7 @@ from datetime import timedelta
 import streamlit as st
 
 from almanac import snapshot as almanac_snapshot
-from data import celestrak
+from data import celestrak, spacetrack
 from ui import data, home_data, satellite_score, stored_scores, system_summary
 
 
@@ -46,6 +46,8 @@ INPUTS = {
     "which satellites are silent": _silence_known,
     STATUS: lambda name: almanac_snapshot.read_for_page()["snapshot"],
     "the satellites' orbits": lambda name: any(norad in celestrak.state["rows"] for norad in data.SATELLITES[name].values()),
+    # Read once the Almanac's file of them was: it says when Space-Track was last tried, also when no record came of it.
+    "the newer orbits from Space-Track": lambda name: spacetrack.state["tried"],
     "the orbits fitted to broadcast messages": lambda name: data.fitted_orbits(),
     "the coverage worked out each day": satellite_score.published_loss,
 }

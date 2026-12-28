@@ -150,9 +150,5 @@ SIS_PUBLISHED_FROM = {"R": "Hauschild and Montenbruck 2021", "G": "Montenbruck a
                       "J": "GPS's figure, Montenbruck and Steigenberger 2025 (QZSS's own not found)",
                       "I": "Montenbruck, Steigenberger and Riley 2015"}
 
-# The published files (scripts/uere_map.py, .github/workflows/uere-map.yml): {file} is file_name(constellation, day).
-UERE_URL = ("https://raw.githubusercontent.com/Open-GNSS/GNSS-Constellation-Health-Monitoring-System/uere-data/"
-            "{file}.json")
-
 # 40.3 m³/s² × 1e16 el/m² for slant ionosphere delay in metres.
 IONO_SLANT_COEFF = 40.3e16

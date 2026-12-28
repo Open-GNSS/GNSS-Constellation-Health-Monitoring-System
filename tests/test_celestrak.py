@@ -7,7 +7,7 @@ from skyfield.api import EarthSatellite
 
 from analysis.history_run import load_orbit_history_as_dataframes
 from config.config import NAVIK_SATS
-from data import celestrak
+from data import celestrak, last_good
 from evidence import settings
 
 # One row of a real reply from gp.php?CATNR=39635&FORMAT=json (IRNSS-1B), taken 15 Oct 2026.
@@ -18,7 +18,7 @@ IRNSS_1B = {"OBJECT_NAME": "IRNSS-1B", "OBJECT_ID": "2014-017A", "EPOCH": "2026-
             "REV_AT_EPOCH": 4592, "BSTAR": 0, "MEAN_MOTION_DOT": 7.6e-07, "MEAN_MOTION_DDOT": 0}
 NOW = datetime(2026, 10, 15, 10, 42, tzinfo=timezone.utc)
 COPY_ROWS = celestrak.copy_rows
-FETCH_COPY = celestrak.fetch_copy   # the real one: conftest swaps in one that fails, so no test reads GitHub
+FETCH_COPY = celestrak.fetch_copy   # the real one: conftest swaps in one that fails, so no test reads the Almanac
 
 
 class Reply:
@@ -209,17 +209,17 @@ def test_when_celestrak_refuses_the_archive_jobs_copy_fills_in_and_says_when_it_
     copy = {"fetched_at": taken.strftime("%Y-%m-%dT%H:%M:%SZ"), "rows": [IRNSS_1B, {**IRNSS_1B, "NORAD_CAT_ID": 1}]}
     asked = []
 
-    def get(url, timeout, **kwargs):
-        asked.append(url)
-        return Reply(copy)
+    def current(name):
+        asked.append(name)
+        return copy
 
     monkeypatch.setattr(celestrak, "fetch", refused)
     monkeypatch.setattr(celestrak, "fetch_copy", FETCH_COPY)
     monkeypatch.setattr(celestrak, "copy_rows", COPY_ROWS)
-    monkeypatch.setattr(requests, "get", get)
+    monkeypatch.setattr(last_good, "current", current)
     after = celestrak.refresh([39635], NOW)
 
-    assert asked == [celestrak.COPY_URL]
+    assert asked == ["latest_gnss"]
     assert set(after["rows"]) == {39635} and after["listed"] == {39635, 1}   # only wanted rows; the whole listing
     assert after["copy_at"] == taken and after["fetched"] == taken           # the data's own age, not now
     assert not after["ok"] and after["failing_since"] == NOW                 # CelesTrak itself is still failing
@@ -230,7 +230,7 @@ def test_when_celestrak_refuses_the_archive_jobs_copy_fills_in_and_says_when_it_
 def test_the_copy_carries_tracked_satellites_outside_the_group_without_listing_them(monkeypatch):
     qzs7 = {**IRNSS_1B, "NORAD_CAT_ID": 100270}
     copy = {"fetched_at": "2026-11-08T08:15:00Z", "rows": [IRNSS_1B], "outside_group": [qzs7]}
-    monkeypatch.setattr(requests, "get", lambda url, timeout, **kwargs: Reply(copy))
+    monkeypatch.setattr(last_good, "current", lambda name: copy)
 
     monkeypatch.setattr(celestrak, "copy_rows", COPY_ROWS)
     found, listed, _ = FETCH_COPY([39635, 100270])
@@ -249,7 +249,7 @@ def test_a_copy_that_is_not_one_is_ignored(monkeypatch):
     monkeypatch.setattr(celestrak, "fetch", refused)
     monkeypatch.setattr(celestrak, "fetch_copy", FETCH_COPY)
     monkeypatch.setattr(celestrak, "copy_rows", COPY_ROWS)
-    monkeypatch.setattr(requests, "get", lambda url, timeout, **kwargs: Reply(["not", "a", "copy"]))
+    monkeypatch.setattr(last_good, "current", lambda name: ["not", "a", "copy"])
     assert celestrak.refresh([39635], NOW)["copy_at"] is None
 
 

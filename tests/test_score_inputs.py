@@ -14,10 +14,7 @@ from test_home import NAME, rows
 from ui import data, scores, systems
 
 PARTS = [part for parts in systems.SYSTEMS.values() for part in parts]
-COPIES = ("operating status", "operating status, copy on GitHub")
-NO_STATUS = "both copies of the operating status"
 COVERAGE = "the coverage worked out each day"   # one of scores.OWN_INPUTS
-LIVE = "live broadcast files"   # not in SOURCES: that day's copy is kept on disk, as on the server
 
 
 def scored():
@@ -40,7 +37,7 @@ def scored():
 RIGHT = {}   # what each part reads when every source answers, kept for the tests after the first
 
 
-@pytest.mark.parametrize("source", [None, *SOURCES, LIVE, NO_STATUS])
+@pytest.mark.parametrize("source", [None, *SOURCES])
 def test_a_source_never_read_gives_the_right_scores_or_no_data(real_day, source):
     """Each source in turn does not answer, in a process that has read nothing. A new address a score comes to read is
     refused here once tests/real_day.py saves it, and fails the last line until then."""
@@ -48,9 +45,7 @@ def test_a_source_never_read_gives_the_right_scores_or_no_data(real_day, source)
         if not RIGHT:
             RIGHT.update(scored())
             real_day.restart()
-        if source == LIVE:
-            broadcast_live.SAVED.unlink()
-        real_day.refused = {*COPIES} if source == NO_STATUS else {source} - {None, LIVE}
+        real_day.refused = {source} - {None}
         read = scored()
     assert all(isinstance(part, dict) and part["score"] is not None for part in RIGHT.values())
     wrong = {part for part in PARTS if isinstance(read[part], dict) and read[part] != RIGHT[part]}
@@ -59,9 +54,9 @@ def test_a_source_never_read_gives_the_right_scores_or_no_data(real_day, source)
 
 
 def without_live(real_day):
-    """A new process, and BKG's live files not read."""
+    """A new process, and the live broadcast health not read."""
     real_day.restart()
-    broadcast_live.SAVED.unlink()
+    real_day.refused = {"broadcast health"}
     data.refresh()
 
 
@@ -156,7 +151,7 @@ def test_compare_shows_the_score_each_satellites_own_page_shows(real_day):
                    (("IRNSS-1C", "Silent", "idle"), ("GSAT0210", "Not usable", "bad")) for tile in grid.split('<div class="tile ') if f">{name}" in tile)
         assert tiles["GSAT0210"] == "0.0" and grid.count('<div class="s num idle">') == 1
         real_day.restart()
-        real_day.refused = {*COPIES}
+        real_day.refused = {"operating status"}
         refused = compare(picks)
     assert not any("tiles cmp" in body for body in refused)
     assert any("Not read yet: the satellites' operating status" in body for body in refused)
@@ -183,11 +178,12 @@ def test_the_scores_job_goes_on_without_the_file_of_one_constellation(monkeypatc
     assert not error.value.every and scores.missing("Galileo") == []
 
 
-def test_a_try_again_asks_for_the_orbits_again(real_day, monkeypatch):
+@pytest.mark.parametrize("source", ["orbits", "newer orbits"])
+def test_a_try_again_asks_for_the_orbits_again(real_day, monkeypatch, source):
     """27 Dec 2026, 10:16 UTC: one failed read of the orbits, and no score was stored. The two tries after it, 20 and 60
     seconds later, asked nobody: after a failed look the orbits wait a minute (data/celestrak.py LOOK_AGAIN)."""
-    real_day.refused, waits = {"orbits"}, []
+    real_day.refused, waits = {source}, []
     monkeypatch.setattr(almanac_scores.time, "sleep", lambda seconds: (waits.append(seconds), real_day.refused.clear()))
     with real_day.at():
         almanac_scores.read_inputs()   # it does not stop the job
-    assert waits == [20] and real_day.asked["orbits"] == 2
+    assert waits == [20] and real_day.asked[source] == 2

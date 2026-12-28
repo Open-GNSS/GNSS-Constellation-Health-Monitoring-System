@@ -5,12 +5,12 @@ meaning of "in service".
 
 The rows are held in memory only and merged onto the orbit history when it is read; the
 tracked data/*.json files are never rewritten. CelesTrak asks that unchanged data is not
-fetched more than every 2 hours (MIN_GAP_BETWEEN_DOWNLOADS in evidence/settings.py, shared with the archive job),
+fetched more than every 2 hours (MIN_GAP_BETWEEN_DOWNLOADS in evidence/settings.py, shared with the collector),
 so a direct fetch happens at most that often unless the last one failed.
-The dashboard never contacts celestrak.org: it reads only the archive job's copy of the GNSS group
-(latest_gnss.json on branch orbit-data, written from GitHub, which CelesTrak still answers), looking for a newer
-copy every COPY_LOOK_GAP (evidence/settings.py): the copy is on GitHub, so CelesTrak's 2 hours do not apply to reading it.
-The scheduled jobs read that same copy (orbit-ages, rinex-check); only the archive job's orbital group
+The dashboard never contacts celestrak.org: it reads only the collector's copy of the GNSS group in the Almanac
+(latest_gnss, fetched from GitHub's machines, which CelesTrak still answers), looking for a newer copy every
+COPY_LOOK_GAP (evidence/settings.py): CelesTrak's 2 hours do not apply to reading the copy.
+The scheduled jobs read that same copy (orbit-ages, rinex-check); only the collector's orbital group
 (.github/workflows/archive.yml, every 2 hours) downloads from CelesTrak.
 The last state is also saved to a file outside the repository, so a restarted dashboard reads it instead of
 downloading again: restarts in a row once got this machine blocked (17 Oct 2026, issue 76).
@@ -26,16 +26,18 @@ import requests
 from sgp4 import exporter, omm
 from sgp4.api import Satrec
 
+from almanac import files
+from data import last_good
 from evidence.archive import min_gap
-from evidence.settings import COPY_LOOK_GAP, ORBIT_DATA_URL
+from evidence.settings import COPY_LOOK_GAP
 
 URL = "https://celestrak.org/NORAD/elements/gp.php"
 CATALOGUE_URL = "https://celestrak.org/satcat/records.php"
 # The archive job's newest copy of the GNSS group (scripts/latest_orbits.py), read when CelesTrak refuses.
-COPY_URL = ORBIT_DATA_URL + "latest_gnss.json"
+COPY = "latest_gnss"   # its name in the Almanac
 TIMEOUT = 8          # seconds per request
 EVERY = min_gap(URL)   # between two downloads from CelesTrak itself
-LOOK_EVERY = COPY_LOOK_GAP   # between two looks at the archive job's copy on GitHub
+LOOK_EVERY = COPY_LOOK_GAP   # between two looks at the collector's copy
 LOOK_AGAIN = timedelta(minutes=1)   # the same after a look that failed with no orbits held: nothing can be scored
 # One saved copy per user, shared by every checkout and worktree on the machine, outside the repository.
 SAVED = Path.home() / ".cache" / "gnss-health-monitor" / "celestrak.json"
@@ -91,7 +93,7 @@ def fetch(norad_ids):
 
 
 def fetch_copy(norad_ids):
-    """fetch()'s result from the archive job's copy of the GNSS group, plus when the job took it (aware UTC).
+    """fetch()'s result from the collector's copy of the GNSS group in the Almanac, plus when the collector took it (aware UTC).
 
     The group, plus the tracked satellites it leaves out that the job asked for one by one (outside_group), as fetch()
     does; only the group counts as listed. No request per satellite from here. Raises as fetch() does.
@@ -106,10 +108,11 @@ def fetch_copy(norad_ids):
 
 def copy_rows():
     """(the GNSS group's rows, the tracked satellites' rows the group leaves out, when the copy was first fetched) as
-    CelesTrak wrote them, from the archive job's copy. Raises as fetch_copy() does."""
-    reply = requests.get(COPY_URL, timeout=TIMEOUT)
-    reply.raise_for_status()
-    copy = reply.json()
+    CelesTrak wrote them, from the collector's copy in the Almanac. Raises as fetch_copy() does."""
+    try:
+        copy = last_good.current(COPY)
+    except files.FilesError as error:
+        raise ValueError(str(error)) from error
     taken = datetime.fromisoformat(copy["fetched_at"].replace("Z", "+00:00"))
     return copy["rows"], copy.get("outside_group", []), taken if taken.tzinfo else taken.replace(tzinfo=timezone.utc)
 
@@ -155,7 +158,7 @@ def refresh(norad_ids, now, clicked=False, direct=True):
     With `direct` (the default, for the scripts that run on GitHub) the request goes to CelesTrak; a failure keeps
     the rows and the listing already held and sets ok to False; the archive job's copy then fills in what it can.
     With `direct=False` (the dashboard) no request goes to CelesTrak at all: only the archive job's copy is read, and
-    a click always reads that copy (the copy is on GitHub, so CelesTrak's 2-hour rule does not apply).
+    a click always reads that copy (CelesTrak's 2-hour rule does not apply to it).
     Returns a copy of `state`.
     Every try, failed or not, is saved, so a restart keeps to the same 2 hours.
     """

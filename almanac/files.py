@@ -55,17 +55,38 @@ def catalogue(session=requests, timeout=settings.READ_TIMEOUT_SECONDS):
 
 def fetch(entry, session=requests, timeout=settings.READ_TIMEOUT_SECONDS):
     """The JSON object this entry names, only if its bytes are the ones the catalogue vouches for."""
+    return opened(body(entry, session, timeout), entry["sha256"])
+
+
+def body(entry, session=requests, timeout=settings.READ_TIMEOUT_SECONDS):
+    """The bytes the Almanac hands out for this entry, not yet checked."""
     try:
         reply = session.get(f"{_base()}/v1/{entry['key']}", timeout=timeout)
         reply.raise_for_status()
-        if hashlib.sha256(reply.content).hexdigest() != entry["sha256"]:
+        return reply.content
+    except requests.RequestException as error:
+        raise FilesError(f"{entry['key']} was not read: {error}") from error
+
+
+def opened(body, sha256):
+    """The JSON object in these gzipped bytes, only if they are the ones with this SHA-256."""
+    try:
+        if hashlib.sha256(body).hexdigest() != sha256:
             raise ValueError("its SHA-256 is not the catalogue's")
-        payload = json.loads(gzip.decompress(reply.content))
+        payload = json.loads(gzip.decompress(body))
         if not isinstance(payload, dict) or not payload:
             raise ValueError("not a JSON object with anything in it")
         return payload
-    except (requests.RequestException, OSError, EOFError, zlib.error, ValueError) as error:
-        raise FilesError(f"{entry['key']} was not read: {error}") from error
+    except (OSError, EOFError, zlib.error, ValueError) as error:
+        raise FilesError(f"the file {sha256[:12]} is not usable: {error}") from error
+
+
+def slot(stem, prefix=""):
+    """(name, day or None) in the Almanac of the file a job calls `stem`: "GPS-2026-12-27" and "coverage-" give
+    ("coverage-GPS", "2026-12-27")."""
+    dated = _DATED.fullmatch(stem)
+    name, day = dated.groups() if dated else (stem, None)
+    return prefix + name, day
 
 
 def packed(path, prefix=""):
@@ -76,9 +97,7 @@ def packed(path, prefix=""):
     payload = json.loads(body)
     if path.suffix != ".json" or not isinstance(payload, dict) or not payload:
         raise ValueError(f"{path.name} is not a .json file holding an object with anything in it")
-    dated = _DATED.fullmatch(path.stem)
-    name, day = dated.groups() if dated else (path.stem, None)
-    return prefix + name, day, gzip.compress(body, 6, mtime=0)
+    return *slot(path.stem, prefix), gzip.compress(body, 6, mtime=0)
 
 
 def different(paths, prefix="", session=requests):

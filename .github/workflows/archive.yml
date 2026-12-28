@@ -226,8 +226,8 @@ jobs:
             || echo "::warning::Healthchecks.io did not take this report."
 
   publish-orbits:
-    # CelesTrak refuses the hosted dashboard but answers GitHub, so the dashboard reads only this copy from orbit-data
-    # and never contacts CelesTrak itself (data/celestrak.py, COPY_URL). Never touches main. Runs only when the archive
+    # CelesTrak refuses the hosted dashboard but answers GitHub, so the dashboard reads only this copy, in the
+    # Almanac, and never contacts CelesTrak itself (data/celestrak.py, COPY). Never touches main. Runs only when the archive
     # job found the element sets changed, or the Almanac without them (orbit_files step): then the published file is sent
     # as it is. The dashboard looks for a new copy every 20 minutes.
     if: github.repository == 'Open-GNSS/GNSS-Constellation-Health-Monitoring-System' && always() && needs.archive.outputs.send_due == 'true'

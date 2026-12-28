@@ -1,4 +1,6 @@
 """scripts/uere_map.py: what the job refuses to write."""
+import gzip
+import hashlib
 import json
 import sys
 from datetime import date
@@ -144,7 +146,7 @@ def test_dlrs_file_gives_the_broadcast_model_and_igss_is_not_asked_for(monkeypat
     assert got["coeffs"]["GPSB"] == pytest.approx([94208.0, -131070.0, -131070.0, 851970.0])
     assert got["coeffs"]["leap_seconds"] == 18
     assert len(asked) == 1
-    assert not list(tmp_path.iterdir())   # never saved where the RINEX check would read it as IGS's
+    assert not list(tmp_path.glob("*.json"))   # never saved where the RINEX check would read it as IGS's
 
 
 def _without_gps_lines(header):
@@ -200,20 +202,31 @@ def test_with_no_gps_lines_in_either_file_the_job_stops_and_says_so(monkeypatch,
 
 
 @pytest.fixture
-def github(monkeypatch):
-    """Answers for the two published files the maps need, each a list with one answer per try, the last one repeated: a
-    payload, a status code, or an exception. Also "asked" (the files asked for) and "waits" (the seconds waited)."""
-    says = {"orbit_gap.json": [GAP], "signals_heard.json": [SIGNALS], "asked": [], "waits": []}
+def almanac(monkeypatch):
+    """Answers for the two files of the Almanac's the maps need, each a list with one answer per try, the last one repeated:
+    a payload, a status code, or an exception. Also "asked" (the files asked for) and "waits" (the seconds waited)."""
+    says = {"orbit_gap": [GAP], "signals_heard": [SIGNALS], "asked": [], "waits": []}
+
+    def packed(name):
+        return gzip.compress(json.dumps(next((said for said in says[name] if isinstance(said, dict)), {})).encode(), mtime=0)
 
     def get(url, timeout, **_):
-        name = url.rsplit("/", 1)[1]
+        reply = requests.Response()
+        reply.status_code, reply.url = 200, url
+        if url.endswith("/v1/files"):
+            shas = {name: hashlib.sha256(packed(name)).hexdigest() for name in ("orbit_gap", "signals_heard")}
+            reply._content = json.dumps({"schema": "almanac-files/1", "files": [
+                {"name": name, "day": None, "sha256": sha, "key": f"files/{name}/current/{sha}.json.gz"}
+                for name, sha in shas.items()]}).encode()
+            return reply
+        name = url.split("/files/")[1].split("/")[0]
         says["asked"].append(name)
         answer = says[name].pop(0) if len(says[name]) > 1 else says[name][0]
         if isinstance(answer, Exception):
             raise answer
-        reply = requests.Response()
-        reply.status_code, reply.url = (answer, url) if isinstance(answer, int) else (200, url)
-        reply._content = json.dumps(answer).encode()
+        if isinstance(answer, int):
+            reply.status_code = answer
+        reply._content = packed(name)
         return reply
 
     last_good.clear()
@@ -243,33 +256,33 @@ def _run(job, monkeypatch, out):
 
 
 @pytest.mark.parametrize("job", [uere_map, coverage_map], ids=["UERE map", "Coverage map"])
-@pytest.mark.parametrize("file", ["orbit_gap.json", "signals_heard.json"])
-def test_a_file_refused_once_is_asked_for_again_and_the_map_is_written(monkeypatch, tmp_path, github, job, file):
+@pytest.mark.parametrize("file", ["orbit_gap", "signals_heard"])
+def test_a_file_refused_once_is_asked_for_again_and_the_map_is_written(monkeypatch, tmp_path, almanac, job, file):
     # 25 Dec 2026, 18:30 and 18:31 UTC: two runs stopped at one refused download; the next, two minutes later, did not
-    github[file].insert(0, 429)
+    almanac[file].insert(0, 429)
     _run(job, monkeypatch, tmp_path)
     assert (tmp_path / "GPS-2026-12-24.json").exists()
-    assert github["waits"] == [20]
-    assert sorted(github["asked"]) == sorted(["orbit_gap.json", "signals_heard.json", file])   # the one held is not asked again
+    assert almanac["waits"] == [20]
+    assert sorted(almanac["asked"]) == sorted(["orbit_gap", "signals_heard", file])   # the one held is not asked again
 
 
 @pytest.mark.parametrize("job", [uere_map, coverage_map], ids=["UERE map", "Coverage map"])
-@pytest.mark.parametrize("file, words", [("orbit_gap.json", "orbit-gap file"), ("signals_heard.json", "signals file")])
+@pytest.mark.parametrize("file, words", [("orbit_gap", "orbit-gap file"), ("signals_heard", "signals file")])
 @pytest.mark.parametrize("answer, reason", [(429, "429 Client Error"), (requests.ReadTimeout("Read timed out."), "Read timed out.")],
                          ids=["refused", "no answer"])
-def test_a_file_refused_three_times_stops_the_job_and_the_reason_is_named(monkeypatch, tmp_path, github, job, file, words,
+def test_a_file_refused_three_times_stops_the_job_and_the_reason_is_named(monkeypatch, tmp_path, almanac, job, file, words,
                                                                           answer, reason):
-    github[file] = [answer]
+    almanac[file] = [answer]
     with pytest.raises(SystemExit) as stopped:
         _run(job, monkeypatch, tmp_path)
     said = str(stopped.value)
     assert words in said and file in said and reason in said and "nothing written" in said
-    assert github["waits"] == [20, 60] and github["asked"].count(file) == 3
-    assert not list(tmp_path.iterdir())
+    assert almanac["waits"] == [20, 60] and almanac["asked"].count(file) == 3
+    assert not list(tmp_path.glob("*.json"))
 
 
-@pytest.mark.parametrize("file", ["orbit_gap.json", "signals_heard.json"])
-def test_a_file_that_names_no_satellite_stops_the_job(github, file):
-    github[file] = [{"day": "2026-12-23", "satellites": []}]
+@pytest.mark.parametrize("file", ["orbit_gap", "signals_heard"])
+def test_a_file_that_names_no_satellite_stops_the_job(almanac, file):
+    almanac[file] = [{"day": "2026-12-23", "satellites": []}]
     with pytest.raises(SystemExit, match="nothing written"):
         uere_map.inputs(date(2026, 12, 24))

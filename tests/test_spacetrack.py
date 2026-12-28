@@ -246,3 +246,20 @@ def test_saved_state_never_contains_login_details(monkeypatch):
 
     assert username not in saved and password not in saved
     assert "username" not in loaded and "password" not in loaded
+
+
+def test_the_dashboard_adds_the_published_records_and_never_asks_with_the_servers_login(monkeypatch):
+    """take() keeps what this machine fetched before the job did, adds the job's rows once, and ignores a file it cannot read."""
+    monkeypatch.setenv("SPACETRACK_USERNAME", "u")
+    monkeypatch.setenv("SPACETRACK_PASSWORD", "p")
+    monkeypatch.setattr(spacetrack, "fetch", lambda *_: pytest.fail("Space-Track was asked"))
+    own, newer = gp_row(39635, "2026-10-20T00:00:00"), gp_row(39635, "2026-10-25T00:00:00")
+    spacetrack.SAVED.write_text(json.dumps({"rows": {"39635": [own]}, "tried": NOW.isoformat(), "fetched": NOW.isoformat()}))
+    published = {"rows": {"39635": [newer], "41241": [gp_row(41241, "2026-10-25T00:00:00")]},
+                 "tried": NOW.isoformat(), "fetched": NOW.isoformat()}
+
+    for given in (None, published, published, {"rows": []}, {"error": "x"}):
+        spacetrack.take(given)
+
+    assert {norad: [row["EPOCH"] for row in rows] for norad, rows in spacetrack.state["rows"].items()} == {
+        39635: [own["EPOCH"], newer["EPOCH"]], 41241: ["2026-10-25T00:00:00"]}
