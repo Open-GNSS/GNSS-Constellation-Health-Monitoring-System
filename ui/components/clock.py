@@ -1,8 +1,8 @@
 """The top bar's clock: UTC, or on a double-click the reader's local time in 12-hour form.
 
 The page is ui/components/clock.html (plain JavaScript, no network): it ticks in the browser, so it is never behind
-the page's own redraws, and keeps the reader's choice in their browser. It is drawn once per page run; the wait to the
-next automatic refresh stays with the server (ui/shell.py).
+the page's own redraws, and keeps the reader's choice in their browser. It is drawn once per page run. It also counts
+down the wait to the next automatic refresh, which the page draws under it (ui/shell.py).
 """
 from pathlib import Path
 

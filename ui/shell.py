@@ -11,6 +11,8 @@ data's state (the UTC clock, when the next update is, the data chip). Under it, 
 once a system is chosen, that system's pages with what filters them. On a phone the systems are a menu.
 """
 import json
+import math
+import random
 from datetime import datetime, timezone
 from html import escape
 from zoneinfo import ZoneInfo
@@ -46,8 +48,10 @@ PAGES = [
 ]
 CONSTELLATIONS = tuple(data.SATELLITES)
 DEFAULT_PAGE = HOME   # the page the dashboard opens on
-# The clock and "next update" are redrawn this often, alone: never a page redraw, at most this far behind.
-CLOCK_TICK_SECONDS = 15
+# Seconds after the next check is due, a moment of its own for each open page: the first to ask makes the check, and the
+# others then rerun for the newer orbits over a longer time, so that they do not all draw their page at once.
+CHECK_SPREAD_SECONDS, NEWER_SPREAD_SECONDS = 15, 300
+ASK_SECONDS = 300   # the longest an open page goes without asking whether the check is due, or was made by another page
 
 # Under every page: the licences (LICENSE, LICENSE-DATA) and whose data the pages draw on, as NOTICE lists them.
 FOOTER_HTML = (
@@ -248,9 +252,10 @@ def _data_chip(names, params, live, now):
 def next_words(left):
     """'Next check in 1 h 42 m' for `left` seconds to go; minutes are rounded up, so it never says 0 m too soon.
     A check is a look for a newer copy of the orbit data on GitHub; the copy itself is made every 2 hours."""
+    left = int(left)   # whole seconds, as the browser counts them
     if left <= 0:
         return "Next check due now"
-    hours, minutes = divmod(-(-int(left) // 60), 60)
+    hours, minutes = divmod(-(-left // 60), 60)
     parts = ([f"{hours} h"] if hours else []) + ([f"{minutes} m"] if minutes or not hours else [])
     return "Next check in " + " ".join(parts)
 
@@ -272,15 +277,30 @@ def _ring(live, now):
             + "</style>")
 
 
-@st.fragment(run_every=CLOCK_TICK_SECONDS)
 def _clock():
-    """The wait to the next automatic refresh, redrawn alone every CLOCK_TICK_SECONDS (the clock above it ticks in the
-    browser: ui/components/clock.py); when the refresh is due the whole page reruns and the top bar fetches."""
-    now = datetime.now(timezone.utc)
-    if celestrak.state["tried"] and celestrak.due(now):
+    """The wait to the next automatic refresh. The browser counts it down (ui/components/clock.html); the page asks the
+    server only every few minutes, in equal parts of the wait, so that the last one falls just after the refresh is due.
+    The first open page to ask then reruns and its top bar fetches, and the others follow."""
+    tried = celestrak.state["tried"]
+    left = _left(tried, datetime.now(timezone.utc))
+    due_in, parts = 1 + left, max(1, math.ceil(left / ASK_SECONDS))
+    st.fragment(_wait, run_every=(due_in + random.uniform(0, CHECK_SPREAD_SECONDS)) / parts)()
+    st.fragment(_newer, run_every=due_in + random.uniform(CHECK_SPREAD_SECONDS, NEWER_SPREAD_SECONDS))(tried)
+
+
+def _wait():
+    """The words, drawn with the page and at each ask, unless this page is the one to make the check."""
+    tried, now = celestrak.state["tried"], datetime.now(timezone.utc)
+    if tried and celestrak.due(now):
         st.rerun()
-    upcoming = next_words(_left(celestrak.state["tried"], now)) if celestrak.state["tried"] else ""
-    st.html(f'<span class="next">{upcoming}</span>')
+    left = _left(tried, now)
+    st.html(f'<span class="next" data-left="{left}">{next_words(left)}</span>' if tried else '<span class="next"></span>')
+
+
+def _newer(tried):
+    """Reruns the page when another visitor's page has made a check since this one was drawn (at `tried`)."""
+    if celestrak.state["tried"] != tried:
+        st.rerun()
 
 
 def _refresh(names, gear_scope):

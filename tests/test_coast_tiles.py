@@ -1,7 +1,10 @@
 """The coverage map's tiles cut along the coast (ui/figures/coast_tiles.py), on the two grids the maps use."""
+import json
+
 import numpy as np
 import pytest
 
+from ui import nutshell_geometry as ng
 from ui import nutshell_settings as ns
 from ui.figures import coast_tiles as ct
 
@@ -113,3 +116,25 @@ def test_the_coast_is_a_line_only_where_the_map_has_no_tile():
         assert {line[0], line[-1]} <= ends
     middles = np.array([((a[0] + b[0]) / 2, (a[1] + b[1]) / 2) for line in land["outside"] for a, b in zip(line, line[1:])])
     assert not ((middles > (x0, y0)) & (middles < (x1, y1))).all(axis=1).any()
+
+
+def test_the_world_s_coast_kept_ready_is_the_one_worked_out_now():
+    """After a change to the land, the cutting or the grid: `python -m ui.nutshell_geometry` makes the file again."""
+    kept = json.loads(ng.WORLD_COAST.read_text(encoding="utf-8"))
+    assert kept.pop("grid") == ng._grid_id(*ng.world_grid())
+    assert kept == ng._worked_out(*ng.world_grid())
+
+
+def test_a_published_world_map_uses_the_coast_kept_ready_and_another_grid_is_worked_out(monkeypatch):
+    from real_day import FILES, saved
+    name = next(f.name.removesuffix(".gz") for f in sorted(FILES.glob("*GPS-fine-*.gz")))
+    fine, detail = (json.loads(saved(n)) for n in (name, name.replace("-fine", "")))
+    points, asked = detail["points"], []
+    monkeypatch.setattr(ct, "coast", lambda *grid: asked.append(grid) or {
+        "sea": [], "edges": [], "cuts": [], "uncut": [], "outside": []})
+    n = ng._tile_count(points)
+    centres = ng.drawn_centres(points["lat"][:n], points["lon"][:n], detail["grid_deg"], fine["draw_deg"])
+    grid = -180, 180, -90, 90, ng.WIDTH / 360, fine["draw_deg"], tuple(zip(*centres))
+    assert ng._coast_paths(*grid)["coast"] and not asked
+    fewer = *grid[:6], grid[6][1:]
+    assert not ng._coast_paths(*fewer)["coast"] and asked == [fewer]

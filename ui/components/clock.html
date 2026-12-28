@@ -39,6 +39,24 @@ clock.addEventListener("dblclick", flip);
 clock.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); flip(); } });
 draw();
 (function tick() { setTimeout(() => { draw(); tick(); }, 60000 - (Date.now() % 60000) + 50); })();
+
+// The wait to the next look for newer orbit data, under the clock: the page draws its words with the seconds left then
+// (ui/shell.py _wait), and they are counted down here. The same words as next_words there.
+function nextWords(left) {
+  left = Math.floor(left);
+  if (left <= 0) return "Next check due now";
+  const minutes = Math.ceil(left / 60), h = Math.floor(minutes / 60), m = minutes % 60;
+  return "Next check in " + [h ? `${h} h` : "", m || !h ? `${m} m` : ""].filter(Boolean).join(" ");
+}
+function countDown() {
+  const next = window.frameElement && window.frameElement.ownerDocument.querySelector(".st-key-clock .next[data-left]");
+  if (!next) return;
+  next.seen = next.seen || Date.now();   // a page rerun draws a new one: its count starts again
+  const words = nextWords(next.dataset.left - (Date.now() - next.seen) / 1000);
+  if (next.textContent !== words) next.textContent = words;
+}
+countDown();
+setInterval(countDown, 1000);
 </script>
 </body>
 </html>

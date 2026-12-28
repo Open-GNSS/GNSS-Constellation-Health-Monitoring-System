@@ -17,6 +17,7 @@ RuntimeDirectory=opengnss-dashboard-%i
 # CONTACT_FORM_URL, CONTACT_FORM_TOKEN and, if used, SPACETRACK_USERNAME / SPACETRACK_PASSWORD; root-only, never in git
 EnvironmentFile=-/etc/opengnss/dashboard.env
 Environment=ORBIT_HISTORY_DIR=/var/lib/opengnss-history/current/orbits/space-track-history
+Environment=MALLOC_ARENA_MAX=2
 ExecStart=/opt/opengnss/copy-%i/.venv/bin/streamlit run dashboard.py --server.address unix://%t/opengnss-dashboard-%i/app.sock --server.headless true
 # Only the copy that live.sock names keeps the protection (OOMScoreAdjust below). It is settled at the start and at each
 # reload; the updater reloads both after sending visitors to the other one.
