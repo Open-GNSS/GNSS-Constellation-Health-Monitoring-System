@@ -59,6 +59,9 @@ button:focus-visible, [role="tab"]:focus-visible, summary:focus-visible, .tt-tri
 }
 [data-testid="stButton"] button:focus:not(:focus-visible) { box-shadow: var(--raised-sm); }
 
+/* each writes its own `outline: none`, stronger than the rule above */
+[data-testid="stButtonGroup"] button[data-testid^="stBaseButton-"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
 /* ---- pills: one-of-several filters. Raised when off, pressed in the accent colour when on ---- */
 [data-testid="stButtonGroup"] button {
   background: var(--surface); color: var(--muted); border: 1px solid var(--edge); border-radius: 999px;
@@ -115,6 +118,10 @@ button:focus-visible, [role="tab"]:focus-visible, summary:focus-visible, .tt-tri
 [data-testid="stFileUploaderDropzone"] { background: var(--well); border: 1px dashed var(--edge); border-radius: var(--r-in); box-shadow: var(--pressed); color: var(--ink); }
 [data-testid="stFileUploaderDropzoneInstructions"] :is(span, small) { color: var(--muted); }
 [data-testid="stFileUploaderDropzoneInstructions"] span:first-child { color: var(--ink); }
+[data-testid="stFileUploaderFile"] :is(small, svg) { color: var(--muted); }
+[data-testid="stFileUploaderFile"] :is([data-testid="stFileUploaderFileName"], button, button svg) { color: var(--ink); }
+[data-testid="stFileUploaderFile"] small:has([data-testid="stFileUploaderFileErrorMessage"]), [data-testid="stFileUploaderFile"] small:has([data-testid="stFileUploaderFileErrorMessage"]) svg { color: var(--bad-ink); }   /* a refused file */
+[data-testid="stTooltipIcon"] [data-testid="stTooltipHoverTarget"] svg.icon { stroke: var(--muted); }
 [data-testid="stFileUploaderDropzone"] button { background: var(--surface); color: var(--ink); border: 1px solid var(--edge); box-shadow: var(--raised-sm); }
 .stApp :is(input, textarea)::placeholder, [role="dialog"] :is(input, textarea)::placeholder { color: var(--muted); opacity: 1; }   /* full strength: 4.5:1 in either theme */   /* .stApp: outranks Streamlit's own; a dialog sits outside it */
 [data-testid="stTextInput"] [data-baseweb="input"]:focus-within, [data-testid="stTextArea"] [data-baseweb="textarea"]:focus-within, [data-testid="stSelectbox"] [data-baseweb="select"] > div:focus-within {

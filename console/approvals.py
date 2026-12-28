@@ -262,7 +262,7 @@ def deeper(item, changes):
             for change in readable:
                 st.html(console.section(change["settings"]["name"], each_change_html(change), right=change["path"]))
     with st.expander("The pull request's description, by heading"):
-        st.html(admin.description_html(decisions.without_findings_block(item["body"])))
+        st.html(admin.description_html(decisions.without_findings_block(item["body"])) or "<p>It has no description.</p>")
 
 
 def old_style_item(item, reading, config, who):
