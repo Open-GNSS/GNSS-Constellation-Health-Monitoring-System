@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { test } from "node:test";
 import { gzipSync } from "node:zlib";
-import { Miniflare } from "miniflare";
+import { localWorker } from "./local_worker.mjs";
 import { handleFiles, merged, NO_FILES } from "./files.js";
 
 const BASE = "https://almanac.opengnss.org/v1/files";
@@ -13,14 +13,9 @@ const pack = (value) => gzipSync(JSON.stringify(value));
 const sha = (bytes) => createHash("sha256").update(bytes).digest("hex");
 
 async function harness(t, { limit = 1000 } = {}) {
-  const mf = new Miniflare({
-    modules: true,
-    scriptPath: new URL("./worker.js", import.meta.url).pathname,
-    modulesRoot: new URL(".", import.meta.url).pathname,
-    modulesRules: [{ type: "ESModule", include: ["**/*.js"] }],
-    compatibilityDate: "2026-10-01",
+  const mf = localWorker({
     r2Buckets: { SNAPSHOTS: "files-test" },
-    ratelimits: { PUBLIC_FILES: { simple: { limit, period: 60 } } },
+    ratelimits: { PUBLIC_FILES: { namespace_id: "2", simple: { limit, period: 60 } } },
     bindings: { TOKEN_REGISTRY: "registry", TOKEN_STATUS: "status", TOKEN_RISK: "risk", TOKEN_DECIDER: "decider", TOKEN_EXPORT: "export" },
   });
   t.after(() => mf.dispose());
