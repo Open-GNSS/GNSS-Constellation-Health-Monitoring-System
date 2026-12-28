@@ -31,6 +31,12 @@ IONEX_SOURCES = (
     # about 9 h after the day ends. IGS rapid maps are 2–9 TECU accurate (igs.org/products).
 )
 
+def map_name(name, day):
+    """The map's name as a page shows it: ESA's with the mark its terms ask for, and the map's year
+    (navigation-office.esa.int/Terms_and_Conditions.html, read 28 Dec 2026)."""
+    return f"{name} (© Navigation Support Office at ESA/ESOC {str(day)[:4]})" if name.startswith("ESA ") and day else name
+
+
 CONSTELLATION_LETTER = {
     "GPS": "G",
     "Galileo": "E",

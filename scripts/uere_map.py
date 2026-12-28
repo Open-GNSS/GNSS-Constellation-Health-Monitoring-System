@@ -1,11 +1,16 @@
 """Daily UERE map for every constellation (per place, per window).
 
-    python scripts/uere_map.py --out-dir DIR [--day YYYY-MM-DD]
+    python scripts/uere_map.py --out-dir DIR [--day YYYY-MM-DD] [--inputs-dir DIR]
+
+--inputs-dir: one more file, uere-inputs-<day>.json, with what the maps were made from (made_from), so the day can be worked
+out again. It is kept privately (docs/almanac.md › Files) and never published: some of it is not ours to hand out.
 """
 import argparse
+import functools
 import gzip
 import json
 import logging
+import os
 import sys
 import time
 import warnings
@@ -14,6 +19,7 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 import requests
+from sgp4.exporter import export_tle
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
@@ -36,7 +42,7 @@ def _gps_week(day):
 
 
 def _download_ionex(map_day):
-    """Return (gim, source_name, file_name) or (None, None, None)."""
+    """Return (gim, source_name, file_name) or (None, None, None). gim holds the file's own text too, for made_from."""
     year, doy = map_day.year, map_day.timetuple().tm_yday
     week = _gps_week(map_day)
     for name, template in us.IONEX_SOURCES:
@@ -47,7 +53,7 @@ def _download_ionex(map_day):
                 continue
             reply.raise_for_status()
             text = gzip.decompress(reply.content).decode("ascii", "replace")
-            return um.read_ionex(text), name, Path(url).name
+            return {**um.read_ionex(text), "text": text}, name, Path(url).name
         except (requests.RequestException, OSError, EOFError, zlib.error, ValueError):   # cut short or corrupt: the next
             continue
     return None, None, None
@@ -173,10 +179,27 @@ def inputs(today):
             "dual": gd.dual_frequency(signals), "factors": uere_data.dual_factors(signals), "sources": sources}
 
 
+def made_from(day, got, counted, missing, snapshot):
+    """What a day's maps were made from, whole: `got` is inputs(), `counted` {constellation: {name: EarthSatellite}},
+    `missing` {constellation: what its map lists as left out}. A satellite is told by its catalogue number, never by a name, which can change; the Almanac's snapshot says which it is."""
+    satellites = {}
+    for constellation in filter(counted.get, data.SATELLITES):   # in the order the job sums them: another differs in the last digit
+        for name, satellite in counted[constellation].items():
+            signal_id, accuracy_m = got["accuracy"].get(name, (None, None))
+            satellites[str(satellite.model.satnum)] = {
+                "constellation": constellation, "orbit": export_tle(satellite.model), "signal_id": signal_id, "accuracy_m": accuracy_m,
+                "dual_frequency": name in got["dual"], "dual_factor": got["factors"].get(name)}
+    return {"schema": "uere-inputs/1", "private": True, "day": day.isoformat(), "made": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            "code": os.getenv("GITHUB_SHA"), "run": os.getenv("GITHUB_RUN_ID"), "almanac_snapshot": snapshot["version"],
+            "sources": got["sources"], "ionosphere_map": got["gim"]["text"], "broadcast_coefficients": got["coeffs"], "satellites": satellites,
+            "missing": missing}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--out-dir", required=True, type=Path)
     parser.add_argument("--day", type=lambda s: datetime.strptime(s, "%Y-%m-%d").date())
+    parser.add_argument("--inputs-dir", type=Path)
     args = parser.parse_args()
 
     data.refresh()
@@ -191,16 +214,20 @@ def main():
     sources_base = got["sources"]
 
     args.out_dir.mkdir(parents=True, exist_ok=True)
-    written = 0
+    load = functools.cache(data.load)   # once for the run: a later load can answer another orbit, and what is kept must be what every map counted
+    written, counted, left_out = 0, {}, {}
     for name in gs.PLACES:
         t0 = time.perf_counter()
         try:
-            result = data.load(name)
+            result = load(name)
             own_names = cd.counted(result, name, reading)
             own = gd.satellites_from_history(result["history"], own_names)
             if not own:
                 raise ValueError("no in-service satellites with orbit data")
-            others, missing = cd.others_in_service(name, reading, data.load)
+            counted[name] = own
+            others, missing = cd.others_in_service(name, reading, load)
+            left_out[name] = missing
+            counted = {**others, **counted}   # one whose own load failed can still be read for this map
             payload = uere_data.build(
                 name, own, others, missing, dual, accuracy, gim, coeffs, today, map_day, sources_base, factors=factors,
             )
@@ -212,6 +239,12 @@ def main():
             print(f"{name}: skipped ({error})", file=sys.stderr)
     if written == 0:
         sys.exit(1)
+    if args.inputs_dir:
+        try:
+            args.inputs_dir.mkdir(parents=True, exist_ok=True)
+            _write(args.inputs_dir / f"uere-inputs-{today}.json", made_from(today, got, counted, left_out, reading["snapshot"]))
+        except Exception as error:   # the maps are made and go out; the step that keeps this file then finds none and fails
+            print(f"::error::What the maps were made from was not written: {type(error).__name__}: {error}")
 
 
 if __name__ == "__main__":

@@ -379,7 +379,7 @@ passing old data off as current. `sha256` is of the file's bytes; a reader check
 
 ## Files
 
-The files the jobs publish for the pages. The dashboard reads them here and nowhere else; most are also on their GitHub branches,
+The files the jobs publish for the pages. The dashboard fetches them here and nowhere else; most are also on their GitHub branches,
 which jobs still read.
 
 | Name | Day | Job |
@@ -437,9 +437,25 @@ run. A day's map is made by two runs; if both sends fail, start the job by hand 
   tried again for 24 hours, nor is one that was not plainly accepted or whose answer was never put on record. Records older than 14 days are dropped, except a
   satellite's newest: the weekly orbit history holds them. Every version of the file, also one with no records, says "Source: Space-Track.org".
 
-**What is kept:** of a dated file its newest three days, as on the branches; of any other the current one. A replaced file
+**What the list holds:** of a dated file its newest three days, as on the branches; of any other the current one. A replaced file
 stays until a later send of its name, at least two minutes after the list last changed, for a reader that still holds the
 list naming it. The files are derived again by their jobs, so the nightly export does not hold them.
+
+**What is kept for good** (decided 28 Dec 2026 by Sumanth): every file a job sends, privately. The Worker stores it a second time in the same
+bucket, as it came, at `kept/files/<name>/<day or current>/<sha256>.json.gz`, and writes one line for each send,
+`kept/sends/<made_at>-<first 12 characters of the line's SHA-256>.json`: `{"run", "made_at", "files": [{"name", "day", "sha256"}]}`, also of a send that came too late to become
+current. No route reads `kept/` and nothing deletes from it. A copy or line that fails never holds back the files the pages need: the answer says `"kept": false`,
+the job tries again once the files are current (`PUT /v1/kept/...`), and if that fails too it ends red, so its check emails. The live files
+go to the same store as the maps, orbit checks and news, whose jobs report it. The lines are there because
+a kept file cannot say by itself when it was current: it may never have been named, or its bytes may have come back after others. An administrator of the Cloudflare account can read one from `cloudflare/almanac/`:
+`npx wrangler r2 object get almanac-snapshots/kept/files/<name>/<day>/<sha256>.json.gz --remote --file <file>`.
+
+A job can also keep a file that is never published: `python -m almanac.files FILE_OR_FOLDER --keep`, which is `PUT /v1/kept/<name>/<day or current>/<sha256>.json.gz`
+with the registry token, by the same checks. No list names it, no send line, and it cannot be made current. `uere-map.yml` keeps
+`uere-inputs` so, at each run: what the day's position-error maps were made from (`scripts/uere_map.py` `made_from`). It holds the ionosphere map's
+whole text (the rapid maps are deleted at their source after about four days), the broadcast ionosphere coefficients, and for each satellite
+counted, by catalogue number: its element set, broadcast accuracy and dual-frequency factor; with the Almanac snapshot's version and the code's commit. The day
+can be worked out again from it alone, for any place: on 28 Dec 2026 every value of that day's maps came out the same. It is private also because Space-Track's element sets are not ours to hand out.
 
 ## News readings
 

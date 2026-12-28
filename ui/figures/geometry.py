@@ -244,7 +244,7 @@ def _kind(term, dual, read, letter, guessed):
     if term == "iono" and href is None:
         found = sources.get("ionosphere") or {}
         href = us.ionex_url(found.get("name"), found.get("day")) if found.get("name") and found.get("day") else None
-        name = f'{found.get("name", "")}, {_day_words(found.get("day"))}, {name}'
+        name = f'{us.map_name(found.get("name", ""), found.get("day"))}, {_day_words(found.get("day"))}, {name}'
     if not href:
         return kind, f'<span class="geo-tip-kind k-{kind}">{escape(kind)}</span>'
     return kind, source_link(href, kind, f"{kind}: {name}", f"geo-tip-kind k-{kind}")
@@ -295,7 +295,8 @@ def _case_tip(case, constellation):
     found = sources.get("ionosphere") or {}
     if not dual and found.get("name") and not guessed:   # no satellite on the map: it gave this case nothing
         where = us.ionex_url(found["name"], found.get("day")) if found.get("day") else None
-        name = source_link(where, found["name"]) if where else escape(found["name"])
+        shown = us.map_name(found["name"], found.get("day"))
+        name = source_link(where, shown) if where else escape(shown)
         facts.append(escape(gs.CASE_FACT_MAP).replace("{map_name}", name).replace(
             "{map_day}", escape(_day_words(found.get("day")))))
     galileo = (read.get("models") or {}).get("E") or {}

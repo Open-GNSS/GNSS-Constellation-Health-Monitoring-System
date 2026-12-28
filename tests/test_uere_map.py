@@ -4,9 +4,11 @@ import hashlib
 import json
 import sys
 from datetime import date
+from pathlib import Path
 
 import pytest
 import requests
+from skyfield.api import EarthSatellite, load
 
 from data import last_good
 from scripts import coverage_map, uere_map
@@ -286,3 +288,85 @@ def test_a_file_that_names_no_satellite_stops_the_job(almanac, file):
     almanac[file] = [{"day": "2026-12-23", "satellites": []}]
     with pytest.raises(SystemExit, match="nothing written"):
         uere_map.inputs(date(2026, 12, 24))
+
+
+LINES = ("1 24876U 97035A   26357.50000000  .00000012  00000-0  00000-0 0  9995",
+         "2 24876  55.9107 119.1234 0094321  55.1234 305.7654  2.00562345215432")
+
+
+def test_what_the_maps_were_made_from_is_written_apart_whole_and_by_catalogue_number(monkeypatch, tmp_path, almanac):
+    out, kept = tmp_path / "maps", tmp_path / "inputs"
+    satellite = EarthSatellite(*LINES, "NAVSTAR 64", load.timescale(builtin=True))
+    monkeypatch.setattr(uere_map, "_download_ionex", lambda day: ({"text": "the map's own text"}, "CODE", "x.INX.gz"))
+    monkeypatch.setattr(uere_map, "broadcast_model", lambda day: ({"GPSA": [1.0, 2.0]}, {}))
+    monkeypatch.setattr(uere_map.cd, "counted", lambda result, name, reading: [name])
+    monkeypatch.setattr(uere_map.cd, "others_in_service", lambda *_: ({}, ["QZSS"]))
+    monkeypatch.setattr(uere_map.gd, "satellites_from_history", lambda history, names: {"NAVSTAR 64": satellite} if names == ["GPS"] else {})
+    monkeypatch.setattr(uere_map.uere_data, "build", lambda *_, **__: {"made": "now"})
+    monkeypatch.setattr(sys, "argv", ["job", "--out-dir", str(out), "--day", "2026-12-24", "--inputs-dir", str(kept)])
+    uere_map.main()
+    assert [path.name for path in out.iterdir()] == ["GPS-2026-12-24.json"]   # what is published: not one word of the inputs
+    [file] = kept.iterdir()
+    assert file.name == "uere-inputs-2026-12-24.json"
+    said = json.loads(file.read_text())
+    assert said["ionosphere_map"] == "the map's own text" and said["broadcast_coefficients"] == {"GPSA": [1.0, 2.0]}
+    assert said["almanac_snapshot"] == 1 and said["sources"]["signals_day"] == SIGNALS["day"]
+    assert said["missing"]["GPS"] == ["QZSS"]
+    row = said["satellites"].pop("24876")
+    assert not said["satellites"] and "NAVSTAR" not in file.read_text()
+    assert {key: row[key] for key in ("constellation", "signal_id", "accuracy_m", "dual_frequency")} == {
+        "constellation": "GPS", "signal_id": "G05", "accuracy_m": 2.0, "dual_frequency": True}
+    when = load.timescale(builtin=True).utc(2026, 12, 24, 6)
+    again = EarthSatellite(*row["orbit"], "", load.timescale(builtin=True))
+    assert list(again.at(when).position.km) == list(satellite.at(when).position.km)   # the same orbit to the last digit
+
+
+def test_the_orbits_kept_are_the_ones_every_map_counted(monkeypatch, tmp_path, almanac):
+    """A record that turns two days old during the run gives way to a fitted one: the next load then answers another orbit.
+    And a constellation whose own load failed may still be counted in the maps after it."""
+    asked, used = [], []
+
+    def answer(name):
+        asked.append(name)
+        if name == next(iter(uere_map.gs.PLACES)) and asked.count(name) == 1:
+            raise ValueError("not read")
+        return {"history": (name, asked.count(name)), "set_aside": [], "moving": {}}
+
+    def orbit(history, names):
+        name, time_asked = history
+        number = 10000 * (list(uere_map.data.SATELLITES).index(name) + 1) + time_asked
+        lines = [f"{line[:2]}{number}{line[7:]}" for line in LINES]
+        return {f"{name} 1": EarthSatellite(*lines, f"{name} 1", load.timescale(builtin=True))}
+
+    monkeypatch.setattr(uere_map.data, "load", answer)
+    monkeypatch.setattr(uere_map.cd, "counted", lambda *_: [])
+    monkeypatch.setattr(uere_map.gd, "satellites_from_history", orbit)
+    monkeypatch.setattr(uere_map.uere_data, "build", lambda name, own, others, *_, **__: used.extend(
+        satellite.model.satnum for found in (own, *others.values()) for satellite in found.values()) or {"made": "now"})
+    monkeypatch.setattr(uere_map, "_download_ionex", lambda day: ({"text": "map"}, "CODE", "x.INX.gz"))
+    monkeypatch.setattr(sys, "argv", ["job", "--out-dir", str(tmp_path / "maps"), "--day", "2026-12-24", "--inputs-dir", str(tmp_path / "inputs")])
+    uere_map.main()
+    [file] = (tmp_path / "inputs").iterdir()
+    assert set(json.loads(file.read_text())["satellites"]) == {str(number) for number in used}
+    assert len(used) > len(set(used))   # the same satellites, counted in map after map
+
+
+def test_the_job_never_publishes_what_the_maps_were_made_from():
+    workflow = (Path(uere_map.__file__).parent.parent / ".github/workflows/uere-map.yml").read_text()
+    uses = [line.strip() for line in workflow.splitlines() if "/uere-inputs" in line]
+    assert len(uses) == 2 and "scripts/uere_map.py" in uses[0]
+    assert uses[1] == 'run: python -m almanac.files "$RUNNER_TEMP/uere-inputs" --keep'
+
+
+@pytest.mark.parametrize("trouble", ["contents", "folder"])
+def test_inputs_that_cannot_be_written_do_not_take_the_maps_with_them(monkeypatch, tmp_path, almanac, capsys, trouble):
+    if trouble == "folder":
+        (tmp_path / "inputs").write_text("a file stands where the folder should")
+    else:
+        monkeypatch.setattr(uere_map, "made_from", lambda *_: 1 / 0)
+    monkeypatch.setattr(sys, "exit", lambda code=0: pytest.fail(f"stopped: {code}"))
+    argv = ["job", "--out-dir", str(tmp_path / "maps"), "--day", "2026-12-24", "--inputs-dir", str(tmp_path / "inputs")]
+    monkeypatch.setattr(uere_map.argparse.ArgumentParser, "parse_args", lambda self, real=uere_map.argparse.ArgumentParser.parse_args: real(self, argv[1:]))
+    _run(uere_map, monkeypatch, tmp_path / "maps")
+    assert (tmp_path / "maps" / "GPS-2026-12-24.json").exists() and not list(tmp_path.glob("inputs/*"))
+    assert "::error::" in capsys.readouterr().out

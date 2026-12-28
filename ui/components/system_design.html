@@ -97,14 +97,17 @@ html, body { overflow-x: hidden; }
 <path data-e="job-data" d="M340 170H350V380H420V392"/>
 <path data-e="orb-arc" d="M340 403H366V175H380"/>
 <path data-e="arc-dash" d="M450 187V362H875V392"/>
-<path data-e="data-dash" d="M480 392V362H875V392"/>
 <path data-e="cel-orb" d="M85 254V408H200"/>
 <path data-e="live-orb" d="M160 446H180V424H200"/>
 <path data-e="live-maps" d="M160 462H180V484H200"/>
 <path data-e="live-eng" d="M85 476V524H545V424H560"/>
-<path data-e="live-dash" d="M85 476V524H875V506"/>
-<path data-e="orb-data" class="both" d="M340 422H380"/>
-<path data-e="maps-data" class="both" d="M340 484H380"/>
+<path data-e="orb-data" class="both" d="M340 416H380"/>
+<path data-e="maps-data" class="both" d="M340 474H362V430H380"/>
+<path data-e="job-alm" d="M350 380V515"/>
+<path data-e="orb-alm" d="M340 432H350V515"/>
+<path data-e="maps-alm" d="M270 506V515"/>
+<path data-e="live-alm" d="M110 476V515H552V495H560"/>
+<path data-e="alm-kept" d="M560 480H520"/>
 <path data-e="data-eng" d="M520 406H560"/>
 <path data-e="eng-alm" class="both" d="M645 436V462"/>
 <path data-e="alm-dash" d="M730 484H770"/>
@@ -122,18 +125,19 @@ html, body { overflow-x: hidden; }
 <g data-n="orb" class="built"><title>Orbit checks and history</title><rect x="200" y="392" width="140" height="44"/><text x="212" y="411">Orbit checks</text><text x="212" y="427" class="s">health · age · history</text></g>
 <g data-n="maps" class="built"><title>Coverage and position-error maps</title><rect x="200" y="462" width="140" height="44"/><text x="212" y="481">Two map jobs</text><text x="212" y="497" class="s">coverage · error</text></g>
 <g data-n="arc" class="built"><title>Archive</title><rect x="380" y="97" width="140" height="90"/><text x="392" y="123">Archive</text><text x="392" y="139" class="s">private repository</text><text x="392" y="155" class="s">copies by fingerprint</text><text x="392" y="171" class="s">run log · backup</text></g>
-<g data-n="data" class="built"><title>Data branches</title><rect x="380" y="392" width="140" height="114"/><text x="392" y="418">Data branches</text><text x="392" y="434" class="s">orbits · news</text><text x="392" y="450" class="s">orbit checks</text><text x="392" y="466" class="s">coverage · error</text></g>
+<g data-n="data" class="built"><title>Data branches</title><rect x="380" y="392" width="140" height="44"/><text x="392" y="411">Data branches</text><text x="392" y="427" class="s">the jobs read them</text></g>
+<g data-n="kept" class="built"><title>Kept files: every file the pages ever had, private</title><rect x="380" y="462" width="140" height="44"/><text x="392" y="481">Kept files</text><text x="392" y="497" class="s">every send · private</text></g>
 <g data-n="regjob" class="built"><title>Registry job</title><rect x="560" y="30" width="170" height="44"/><text x="572" y="49">Registry job</text><text x="572" y="65" class="s">__REGISTRY_TIMES__</text></g>
 <g data-n="store" class="unused"><title>Query store (built, not in use yet)</title><rect x="560" y="117" width="170" height="50"/><text x="572" y="136">Query store</text><text x="572" y="152" class="s">built by hand, not in use</text></g>
 <g data-n="ext" class="planned"><title>Claim extraction (planned)</title><rect x="560" y="222" width="170" height="44"/><text x="572" y="241">Claim extraction</text><text x="572" y="257" class="s">planned · needs a model</text></g>
 <g data-n="eng" class="built"><title>Status, risk and scores</title><rect x="560" y="392" width="170" height="44"/><text x="572" y="411">Status, risk, scores</text><text x="572" y="427" class="s">the engines that judge</text></g>
-<g data-n="alm" class="built"><title>The Almanac: assertions, decisions and evidence snapshots</title><rect x="560" y="462" width="170" height="44"/><text x="572" y="481">The Almanac</text><text x="572" y="497" class="s">decisions · snapshots</text></g>
+<g data-n="alm" class="built"><title>The Almanac: assertions, decisions and evidence snapshots</title><rect x="560" y="462" width="170" height="44"/><text x="572" y="481">The Almanac</text><text x="572" y="497" class="s">decisions · page files</text></g>
 <g data-n="pr" class="built key"><title>Pull request</title><rect x="770" y="30" width="210" height="44"/><text x="782" y="49">Pull request</text><text x="782" y="65" class="s">the only record · tests run</text></g>
 <g data-n="tab" class="built"><title>Registry tables</title><rect x="770" y="94" width="210" height="44"/><text x="782" y="113">Registry tables</text><text x="782" y="129" class="s">which satellite is which</text></g>
 <g data-n="bar" class="unused"><title>The bar and labels (built, not in use yet)</title><rect x="770" y="158" width="210" height="44"/><text x="782" y="177">The bar and labels</text><text x="782" y="193" class="s">rules built, nothing labelled yet</text></g>
 <g data-n="prop" class="planned"><title>Change proposals (planned)</title><rect x="770" y="222" width="210" height="44"/><text x="782" y="241">Change proposals</text><text x="782" y="257" class="s">planned · one per event</text></g>
 <g data-n="rel" class="built"><title>Releases</title><rect x="770" y="288" width="210" height="44"/><text x="782" y="307">Releases</text><text x="782" y="323" class="s">every page opened, then live</text></g>
-<g data-n="dash" class="built"><title>Dashboard</title><rect x="770" y="392" width="210" height="114"/><text x="782" y="418">Dashboard</text><text x="782" y="434" class="s">Streamlit · orbit maths</text><text x="782" y="450" class="s">reads files the jobs finished</text><text x="782" y="466" class="s">contact form</text></g>
+<g data-n="dash" class="built"><title>Dashboard</title><rect x="770" y="392" width="210" height="114"/><text x="782" y="418">Dashboard</text><text x="782" y="434" class="s">Streamlit · orbit maths</text><text x="782" y="450" class="s">reads the Almanac</text><text x="782" y="466" class="s">contact form</text></g>
 <g data-n="plan" class="planned"><title>Backend made ready for the AI layer (planned)</title><rect x="10" y="548" width="170" height="44"/><text x="22" y="567">Backend made ready</text><text x="22" y="583" class="s">planned · for the AI layer</text></g>
 <g data-n="host" class="built"><title>Hosting and the domain</title><rect x="200" y="548" width="320" height="44"/><text x="212" y="567">Hosting</text><text x="212" y="583" class="s">opengnss.org · two servers · GitHub · Cloudflare</text></g>
 <g data-n="mail" class="built"><title>Contact inbox</title><rect x="560" y="548" width="170" height="44"/><text x="572" y="567">Contact inbox</text><text x="572" y="583" class="s">form and email · private</text></g>
