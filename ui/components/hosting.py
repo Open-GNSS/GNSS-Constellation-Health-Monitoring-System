@@ -1,7 +1,7 @@
 """How the project is hosted, for the administration console: names, providers and deploy paths in one picture.
 
 The page is ui/components/hosting.html (plain JavaScript, no network); the words are here. They follow
-docs/infrastructure.md and server/ as of 27 Dec 2026. Text reaches the page as JSON escaped by embed() and is put in
+docs/infrastructure.md and server/ as of 28 Dec 2026. Text reaches the page as JSON escaped by embed() and is put in
 with textContent, so it is never read as markup.
 """
 from pathlib import Path
@@ -19,7 +19,7 @@ PARTS = {
             ["If the server or its tunnel is down, Cloudflare shows its own error page instead of the app"],
             "any web browser"),
     "dns": ("Cloudflare DNS: opengnss.org", "built",
-            "The project's own Cloudflare account answers for every name under opengnss.org. The two Streamlit apps' names are proxied (orange cloud) to the Cloudflare Tunnel opengnss.",
+            "The project's own Cloudflare account answers for every name under opengnss.org. The two Streamlit apps' names are proxied (orange cloud), each to its own Cloudflare Tunnel.",
             ["Registered 27 Oct 2026 with Cloudflare Registrar",
              "dashboard.opengnss.org and console.opengnss.org are proxied CNAMEs to <tunnel-id>.cfargotunnel.com, made by cloudflared tunnel route dns",
              "feeds.opengnss.org points at the newsletters Worker, almanac.opengnss.org at the database's Worker",
@@ -40,22 +40,23 @@ PARTS = {
                "opengnss-update.timer takes the newest commit of main whose tests have passed every 5 minutes, builds it into its own folder under /opt/opengnss/releases, starts it as a second copy and opens every page there before new visitors are sent to it; a copy that fails is stopped while visitors stay on the version they had, and a commit that fails three times is skipped. The copy before runs on for about 15 minutes, and visitors go back to it if the new one fails",
                "The Space-Track orbit history is pulled every hour from the private archive with a read-only key (opengnss-history.timer), checked, then swapped in whole; the previous copy is kept. The News page fetches latest_news.json from the news-data branch over HTTPS when it opens",
                "CelesTrak refuses this server, so its newest orbits come from latest_gnss.json on the orbit-data branch"],
-              ["1 GB of memory plus 1 GB of swap and 2 shared vCPUs, shared with the console",
+              ["1 GB of memory plus 1 GB of swap and 2 shared vCPUs",
                "It goes back one version, never further; anything older is done by hand",
                "A Google Cloud Monitoring uptime check on /_stcore/health emails when it fails",
                "About 2 GB a month leaves the server; Google's free tier covers 1 GB, then $0.12 per GiB (docs/services.md)"],
               "server/ · dashboard.py"),
     "chost": ("console.opengnss.org", "built",
               "The public name for this administration console.",
-              ["Proxied CNAME to the same tunnel, which sends it to 127.0.0.1:8502 on the server"],
-              ["Same tunnel as the dashboard: if the tunnel is down, both names are"],
+              ["Proxied CNAME to the Cloudflare Tunnel opengnss-m1, which sends it to 127.0.0.1:8502 on the console's machine"],
+              ["Works only while its own tunnel is connected to Cloudflare"],
               "Cloudflare DNS record · server/cloudflared.yml"),
-    "scon": ("Server: opengnss-console", "key",
-             "This console on the same server: Streamlit running admin.py as the systemd service opengnss-console, Google sign-in with an allow-list, settings in a secrets file on the server never stored in the repository.",
+    "scon": ("The console's machine: opengnss-console", "key",
+             "This console, on an Apple M1 computer (a Debian 12 virtual machine set up like the dashboard's server): Streamlit running admin.py as the systemd service opengnss-console, Google sign-in with an allow-list, settings in a secrets file on that machine, never stored in the repository.",
              ["Started only if its secrets file exists: /etc/opengnss/console-secrets.toml, copied to the console's own home so the dashboard cannot read it",
               "Reads GitHub with its token: pull requests, issues, workflow runs, archive run logs",
               "opengnss-update.timer restarts it on every change to main except test-only and Worker-only ones"],
-             ["Capped at 450 MB and stopped first if memory runs short, so it can never take the dashboard down",
+             ["Its standby is the e2-micro",
+              "Capped at 450 MB",
               "The Ask page needs a DeepSeek key in the secrets file, or an Ollama on the same computer"],
              "server/ · admin.py · console/"),
     "sub": ("A Substack newsletter email", "built",
