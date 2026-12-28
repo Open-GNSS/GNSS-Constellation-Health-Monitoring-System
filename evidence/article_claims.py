@@ -32,6 +32,8 @@ _DONE = re.compile(
 _SPACECRAFT = re.compile(
     r"\b(satellites?|spacecraft|sats?|space vehicle|GPS III|GPS IIF|NVS-?0\d|IRNSS|QZS|Michibiki|GLONASS-?[MK]\w*|H3|GSLV|"
     r"PSLV|Soyuz|Ariane|Falcon)\b", re.I)
+# The name right after it: "launched satellite NVS-01", but not "satellite after NVS-02 setback".
+_ITS_NAME = re.compile(r"(?:[\s,:(“\"']+(?:GPS|III|[A-Z][A-Za-z]*-?\d\w*))*")
 # "India's own GPS": the headline says GPS and means another constellation.
 _NOT_GPS = re.compile(
     r"\b(India\w*|ISRO|desi|homegrown|Japan\w*|China\w*|Chinese|Russia\w*|Korea\w*|Pakistan|Europe\w*|own GPS|version of GPS|"
@@ -75,7 +77,7 @@ def read_claims(item):
             if not craft or not said or _ONLY_USES_IT.search(title):
                 continue
             happened = not waits
-            words = title[min(craft.start(), said.start()):max(craft.end(), said.end())]
+            words = title[min(craft.start(), said.start()):_ITS_NAME.match(title, max(craft.end(), said.end())).end()]
         claims.append(Claim(name, _satellite(title), event, day, happened, words))
     return claims
 

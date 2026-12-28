@@ -7,7 +7,7 @@ import pytest
 
 from evidence import decisions, source_record as record
 from evidence.confidence import read_source_grades
-from evidence.news_settings import (GRADE_MOVES_FROM, GRADE_MOVES_PER_WEEK, RECORD_CORRECTED_BY, RECORD_GRADED_BY,
+from evidence.news_settings import (GRADE_MOVES_FROM, GRADE_MOVES_PER_WEEK, PROPOSAL_MAX_CHARACTERS, RECORD_CORRECTED_BY, RECORD_GRADED_BY,
                                     RECORD_MOVED_BY, RECORD_WINDOW_DAYS)
 
 TODAY = date(2027, 6, 6)
@@ -185,6 +185,12 @@ def test_a_report_that_names_a_satellite_launched_earlier_is_not_a_report_of_thi
     both = {"title": "QZS-2 signal analysis, QZS-3 launched", "systems": ("QZSS",)}   # GPS World, August 2017
     assert len(record.rebuild([article(day="2017-08-21T09:00:00Z", **both)], [third], None, lambda _source: "", [], set(),
                               date(2017, 9, 30))[0]) == 1
+
+
+@pytest.mark.parametrize("title", ["ISRO launched satellite NVS-01", "NVS-01: ISRO launched the satellite"])
+def test_the_satellite_a_headline_names_decides_the_launch_wherever_it_stands(title):
+    """It stands outside the words "launched satellite", and it went up on 29 May 2023, not with NVS-03."""
+    assert built([article(title=title)]) == ([], [])
 
 
 @pytest.mark.parametrize("system, name", [("NavIC", "NVS-04"), ("NavIC", "IRNSS-R1K"), ("QZSS", "QZS-5"), ("QZSS", "Michibiki-5"),
@@ -399,6 +405,14 @@ def test_the_pull_request_lists_every_launch_counted_and_how_to_undo_it():
     body = record.move_body(one)
     assert all(row["event_date"] in body and row["address"] in body for row in rows(7)) and "Revert" in body
     assert [found["id"] for found in decisions.findings(body)] == ["source-grade-alpha-example-D"]
+
+
+def test_a_long_change_still_fits_in_a_pull_request_and_lists_every_event():
+    """GitHub takes 65,536 characters; an address from Google News is up to 826."""
+    counted = [{**row, "address": "https://news.google.com/" + "a" * 800} for row in rows(right=90, wrong=0)]
+    body = record.move_body(record.Change("alpha.example", "F", "D", "reason", counted))
+    assert len(body) <= PROPOSAL_MAX_CHARACTERS and "evidence/source_record.csv" in body
+    assert all(f"- {row['event_date']} GPS {row['satellite']}" in body for row in counted)
 
 
 def test_the_report_carries_a_question_for_each_doubtful_claim_and_none_while_only_reporting():

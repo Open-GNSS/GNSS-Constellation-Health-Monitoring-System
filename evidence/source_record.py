@@ -17,11 +17,12 @@ from evidence.article_claims import read_claims
 from evidence.gcat import read_rows
 from evidence.library import PROGRAMME_SYSTEM, vague_date
 from evidence.library_settings import NOT_THESE
-from evidence.news_settings import (CORROBORATING_GRADES, CORROBORATION_DAYS, FAILED_NAVIGATION_NAMES, GRADE_BARS, GRADE_BOUND_ERROR, GRADE_FALL_MIN_WRONG,
-                                    GRADE_MOVES_FROM, GRADE_MOVES_PER_WEEK, LAUNCH_DAYS_AFTER, LAUNCH_DAYS_BEFORE,
-                                    LAUNCH_LATE_DAYS, LAUNCH_LIST_AUTHOR, LAUNCH_LIST_LEAD_DAYS, LAUNCH_LIST_MAX_AGE_DAYS, PROPOSAL_NEW_EVENTS_SHOWN, RECORD_CORRECTED_BY,
-                                    RECORD_GRADED_BY, RECORD_MOVED_BY, RECORD_WINDOW_DAYS, REJECTED_WAIT_CLAIMS, SAME_OUTLET,
-                                    STORY_NEAR_SAME)
+from evidence.news_settings import (CORROBORATING_GRADES, CORROBORATION_DAYS, FAILED_NAVIGATION_NAMES, GRADE_BARS,
+                                    GRADE_BOUND_ERROR, GRADE_FALL_MIN_WRONG, GRADE_MOVES_FROM, GRADE_MOVES_PER_WEEK,
+                                    LAUNCH_DAYS_AFTER, LAUNCH_DAYS_BEFORE, LAUNCH_LATE_DAYS, LAUNCH_LIST_AUTHOR,
+                                    LAUNCH_LIST_LEAD_DAYS, LAUNCH_LIST_MAX_AGE_DAYS, PROPOSAL_MAX_CHARACTERS,
+                                    PROPOSAL_NEW_EVENTS_SHOWN, RECORD_CORRECTED_BY, RECORD_GRADED_BY, RECORD_MOVED_BY,
+                                    RECORD_WINDOW_DAYS, REJECTED_WAIT_CLAIMS, SAME_OUTLET, STORY_NEAR_SAME)
 from evidence.news_stories import satellite_ids, words
 from evidence.registry_settings import REGISTRY_SATELLITES_FILE
 from evidence.registry_tables import launch_date, read_table
@@ -437,14 +438,19 @@ def _event_lines(rows, result=""):
 
 
 def move_body(change):
-    """The pull request of one automatic change: every event counted, and how to undo it."""
+    """The pull request of one automatic change: every event counted, and how to undo it. Where the articles' addresses and
+    words would make it longer than GitHub takes, they are left to the record."""
+    events, finding = _event_lines(change.rows), _grade_finding(change)
+    if len("".join(events)) + len(decisions.findings_block([finding])) > PROPOSAL_MAX_CHARACTERS - 2_000:
+        events = [f"- {one['line']}" for one in finding["sources"]] + ["", "Each article's address is in evidence/source_record.csv."]
+        finding["sources"] = []
     return "\n".join([
         f"{change.source_id} goes from grade {change.old} to {change.new}: {change.reason}.", "",
         "The weekly job made this change by the rule in evidence/source_record.py and merges it once all required checks pass.",
         "To undo it, press Revert on this page and merge that. This source's grade then waits for a person. If GitHub cannot "
         "revert it because a line beside it changed later, set the grade on the console's Sources page: a grade a person set "
         "does not move by itself.", "",
-        "Every event counted:", *_event_lines(change.rows), "", decisions.findings_block([_grade_finding(change)])]) + "\n"
+        "Every event counted:", *events, "", decisions.findings_block([finding])]) + "\n"
 
 
 def put_to_a_person(body):
