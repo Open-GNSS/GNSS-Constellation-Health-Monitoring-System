@@ -212,33 +212,24 @@ def test_the_job_starts_after_every_job_that_writes_an_input():
         assert f'"{name}"' in text
     archive = (ROOT / ".github" / "workflows" / "archive.yml").read_text()
     assert 'run-name: "Archive sources: ' in archive and "!startsWith(github.event.workflow_run.display_title, 'Archive sources:')" in text
-    wait, write = re.search(r"\n  wait:\n(.+)\n  write:\n(.+)", text, re.S).groups()
-    # in the group, a push could take the place of a run that waits, and read the file from before the one that started it
-    assert "sleep 300" in wait and "concurrency:" not in wait and "sleep" not in write and "group: almanac-scores" in write
-    assert "needs: wait" in write and "!cancelled()" in write and "needs.wait.result == 'success'" in write
+    assert "sleep" not in text and "needs:" not in text   # what those jobs sent is in the Almanac's list at once
+    assert "\n    concurrency:\n      group: almanac-scores" in text   # on the job: two counts never overlap
     assert "workflow_run.name" not in text   # where run-name is set, that is the run's title, never the workflow's name
     assert "\nconcurrency:" not in text   # on the workflow, a run that is skipped would cancel the one that waits
 
 
-@pytest.mark.parametrize("event, title, conclusion, waits, writes", [
-    ("workflow_run", "Archive sources: orbital", "success", True, True), ("workflow_run", "Coverage map", "failure", True, True),
-    ("workflow_run", "Archive sources: news", "success", False, False), ("workflow_run", "Coverage map", "cancelled", False, False),
-    ("push", None, None, False, True), ("workflow_dispatch", None, None, False, True)])
-def test_a_run_another_job_started_waits_before_it_counts_and_the_others_do_not(event, title, conclusion, waits, writes):
+@pytest.mark.parametrize("event, title, conclusion, writes", [
+    ("workflow_run", "Archive sources: orbital", "success", True), ("workflow_run", "Coverage map", "failure", True),
+    ("workflow_run", "Archive sources: news", "success", False), ("workflow_run", "Coverage map", "cancelled", False),
+    ("push", None, None, True), ("workflow_dispatch", None, None, True)])
+def test_which_runs_count_the_scores(event, title, conclusion, writes):
     text = (ROOT / ".github" / "workflows" / "almanac-scores.yml").read_text()
-    started = SimpleNamespace(display_title=title, conclusion=conclusion)
     names = {"github": SimpleNamespace(repository="Open-GNSS/GNSS-Constellation-Health-Monitoring-System", event_name=event,
-                                       event=SimpleNamespace(workflow_run=started)),
-             "fromJSON": json.loads, "contains": lambda held, one: one in held, "startsWith": str.startswith,
-             "endsWith": str.endswith, "cancelled": lambda: False}
-
-    def runs(job):
-        condition = re.search(rf"\n  {job}:\n.*?    if: >-\n(.+?)\n    \w", text, re.S).group(1)
-        said = re.sub(r"!(?!=)", " not ", " ".join(condition.split()).replace("&&", "and").replace("||", "or"))
-        return eval(said, names)
-    assert runs("wait") is waits
-    names["needs"] = SimpleNamespace(wait=SimpleNamespace(result="success" if waits else "skipped"))
-    assert runs("write") is writes
+                                       event=SimpleNamespace(workflow_run=SimpleNamespace(display_title=title, conclusion=conclusion))),
+             "fromJSON": json.loads, "contains": lambda held, one: one in held, "startsWith": str.startswith, "endsWith": str.endswith}
+    condition = re.search(r"\n  write:\n.*?    if: >-\n(.+?)\n    \S", text, re.S).group(1)
+    said = re.sub(r"!(?!=)", " not ", " ".join(condition.split()).replace("&&", "and").replace("||", "or"))
+    assert eval(said, names) is writes
 
 
 def test_a_release_that_changes_the_code_of_a_score_starts_the_job():
