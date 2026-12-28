@@ -44,7 +44,7 @@ version() { push_commit "version $1" "sed -i 's/page_title=\"[^\"]*\"/page_title
 served() { "$APP/current/.venv/bin/python" /src/tests/dry_run_visitor.py title; }   # the version a new visitor gets
 STATE=/var/lib/opengnss-update
 one_turn() { systemctl reset-failed opengnss-update 2>/dev/null; systemctl start opengnss-update > /tmp/update.log 2>&1; local ok=$?; journalctl -u opengnss-update -n 60 --no-pager >> /tmp/update.log; return $ok; }   # one run of the updater
-no_score() { journalctl "_SYSTEMD_INVOCATION_ID=$(systemctl show -P InvocationID opengnss-update)" --no-pager | grep -q "NOT READY: Home has no score"; }
+no_score() { grep -q "NOT READY: Home has no score" <(journalctl "_SYSTEMD_INVOCATION_ID=$(systemctl show -P InvocationID opengnss-update)" --no-pager); }
 turn() { one_turn && return; no_score && echo "     no score on the new copy: the updater runs again, as its timer would" && one_turn; }   # a file on the net was not read just then
 update() { turn || return; while [ -f $STATE/watch ]; do turn || return; done; }   # and those that watch the new copy
 live() { readlink "$APP/live.sock" | sed 's|.*dashboard-\(.\)/.*|\1|'; }
