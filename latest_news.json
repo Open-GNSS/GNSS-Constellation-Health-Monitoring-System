@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-28T09:53:22Z",
+ "generated_at": "2026-12-28T12:53:30Z",
  "items": [
   {
    "address": "https://news.google.com/rss/articles/CBMiqgFBVV95cUxQMmdNN0U0emxNaWpXTlZGaGItMGJGVE5kbWNkaHdfcTlLek5CblRHTzNhSWxyT1NhUDZSeHVLdW9qblJNRzV5LVBOdG9lX2ROT01scmhBTVE3LW0yMGFLNDhIU1JFSHZCTHVkTWFLSGtldEQ4TkdGcWM4aFVtRm1qZUx1a09XeDhNcjE0TUt4Vnc4VG5IZE04VTBhbDBLUVE3VlJsRUFIZnlUZw?oc=5",
@@ -853,6 +853,22 @@
    "summary": "Image: RNT Foundation What’s new: What appears to be the final version of the National Defense Authorization Act for 2027 (NDAA 2027) does not include provisions we saw in a draft that would: Change a cumbersome and unwieldy governance structure within DOD for PNT that involves far too many senior…",
    "title": "Congress Ignores Expert Advice on GPS & PNT improvements, for now – NDAA 2027",
    "via": "https://rntfnd.org/feed/"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMiX0FVX3lxTFBUQTdjSDgyR1RXMktzWHhSVG82VVZtZklXNG5YWEVzV1ZIWVNOc1N1QWdXTG1sUjYzS0VpMEFJNkJRUDhWT2xVOGhpclNnQ29kN21iUlA3QzBWdzRjRDlN?oc=5",
+   "category": "other",
+   "constellations": [
+    "Galileo"
+   ],
+   "fetched_at": "2026-12-28T12:52:48Z",
+   "grade": "B",
+   "grade_standing": "provisional",
+   "outlet": "Nature",
+   "published_at": "2026-12-10T08:00:00Z",
+   "source_id": "nature.com",
+   "summary": "",
+   "title": "Implications of one-way inter-satellite link range biases on Galileo orbit and clock determination",
+   "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
    "address": "https://x.com/LMSpace/status/2130769469353894002",
@@ -7857,22 +7873,6 @@
    "source_id": "esa.int",
    "summary": "Image: Antenna pointing mechanism for Galileo second generation intersatellite links, Airbus Defence and Space",
    "title": "Antenna pointing mechanism for Galileo second generation intersatellite links, Airbus Defence and Space",
-   "via": "https://www.esa.int/rssfeed/Our_Activities/Navigation"
-  },
-  {
-   "address": "https://www.esa.int/ESA_Multimedia/Images/2026/06/Thales_Alenia_Space_s_antenna_pointing_mechanism_for_Galileo_second_generation_satellites",
-   "category": "other",
-   "constellations": [
-    "Galileo"
-   ],
-   "fetched_at": "2026-10-19T22:39:45Z",
-   "grade": "B",
-   "grade_standing": "confirmed",
-   "outlet": "European Space Agency: navigation",
-   "published_at": "2026-06-10T09:21:00Z",
-   "source_id": "esa.int",
-   "summary": "Image: Thales Alenia Space’s antenna pointing mechanism for Galileo second generation satellites",
-   "title": "Thales Alenia Space’s antenna pointing mechanism for Galileo second generation satellites",
    "via": "https://www.esa.int/rssfeed/Our_Activities/Navigation"
   },
   {
