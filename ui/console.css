@@ -58,6 +58,8 @@ a:hover { text-decoration: underline; }
 [data-testid="stSidebarNavLink"] { gap: 6px; padding: 2px 8px 2px 4px; margin: 0; min-height: 0; border: 1px dotted transparent; font-size: 13px; line-height: 20px; }
 [data-testid="stSidebarNavLink"] span[label] { font-size: inherit; }
 [data-testid="stSidebarNavLink"]:hover { background: var(--hover); cursor: pointer; }
+[data-testid="stSidebarNavLink"][aria-current="page"], [data-testid="stSidebarNavLink"][aria-current="page"]:hover { background: var(--select); border-color: var(--select-edge); }
+[data-testid="stSidebarNavLink"][aria-current="page"] * { color: var(--select-ink) !important; font-weight: 700; }
 [data-testid="stSidebarNavLink"] [data-testid="stIconMaterial"] { font-size: 16px; color: var(--link) !important; }
 [data-testid="stNavSectionHeader"] { pointer-events: none; }
 /* Streamlit shows the tree's close button only under the pointer; it stays in view here, and the open button too */

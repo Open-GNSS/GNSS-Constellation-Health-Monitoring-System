@@ -59,7 +59,7 @@ page = st.navigation(SECTIONS, position="sidebar")
 where = {p.url_path: (section, p) for section, section_pages in SECTIONS.items() for p in section_pages}
 trail = common.follow(st.session_state.setdefault("console_trail", {"back": [], "forward": [], "at": None}), page.url_path)
 who = st.user.get("name") or email
-st.html(console.title_bar(page.title) + console.current_page_css(page.url_path))
+st.html(console.title_bar(page.title))
 with st.sidebar, st.container(key="console_scheme"):   # placed in the tree's header, left of its close button
     st.session_state[common.CONSOLE_SCHEME_PICK_KEY] = scheme
     st.segmented_control("Colours", list(console.SCHEMES), format_func=console.SCHEME_ICONS.get,
