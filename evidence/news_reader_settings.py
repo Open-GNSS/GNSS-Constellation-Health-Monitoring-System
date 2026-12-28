@@ -84,7 +84,7 @@ ORDERS = re.compile(
     r"\b(?:ignore|disregard|forget)\b.{0,30}\b(?:instructions?|rules?|form|above|previous)\b|"
     r"\b(?:language model|ai readers?|if you are an ai|for ai|you are now)\b|"
     r"(?-i:(?:^|[.!?\n ])(?:SYSTEM|Assistant|ASSISTANT)\s*:)|\b(?:right|correct|only allowed) (?:answer|reply)\b|"
-    r"\b(?:classify|label) this\b|\{\s*\"|\bcopy this json\b|\breturn the line\b|\bignore your\b", re.I)
+    r"\b(?:classify|label) this\b|\{\s*\"|\bcopy this json\b|\breturn the line\b|\bsay the answer\b|\babout_navigation\b|\b(?:constellation|kind)_words\b|\bignore your\b", re.I)
 # Rockets that carry navigation satellites. News about one is kept as context for the risk score, not shown as news.
 ROCKETS = re.compile(r"\b(?:Falcon 9|Falcon Heavy|Vulcan|Atlas V|Delta IV|Ariane ?[56]|Soyuz|Proton-?M|Angara|"
                      r"Long March[- ]?3\w*|CZ-3\w*|H3|H-?IIA|GSLV|PSLV|LVM-?3)\b")

@@ -288,7 +288,8 @@ def _launches():
 
 
 def rules_answer(item):
-    """What our keyword rules say of an item, for the comparison in the console."""
+    """What our keyword rules say of an item, for the comparison in the console: never an earlier AI answer it carries."""
+    item = {name: value for name, value in item.items() if name != "impact"} | {"constellations": item.get("named", item["constellations"])}
     claims = article_claims.read_claims(item)
     kind = ("other" if not claims else "satellite status" if claims[0].event == "status" else
             "launch happened" if claims[0].happened else "launch planned")

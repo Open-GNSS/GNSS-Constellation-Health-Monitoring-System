@@ -123,7 +123,7 @@ def taken_from(item, source_name):
     read = "impact" in item   # by AI (evidence/news_reader.py); else by our keyword rules
     lines = [f'{under}: it says "{word}".' if word else f"{under}." if read else f"{under}: no impact word matched."]
     if systems and read:
-        lines.append(f"Listed under {', '.join(systems)}: the report is mainly about it.")
+        lines.append(f"Listed under {', '.join(systems)}: the report is about {'it' if len(systems) == 1 else 'them'}.")
     elif systems:
         lines.append(f"Listed under {', '.join(systems)}: the headline names {'it' if len(systems) == 1 else 'them'}.")
     claims = read_claims(item)
