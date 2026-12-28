@@ -9,7 +9,7 @@ html, body, .stApp, [data-testid="stApp"] { background: var(--platform); color: 
 /* A block's parts are as wide as the block, and what our rules place inside it is measured from it. Streamlit packs the
    parts at the start, each as wide as its words. */
 [data-testid="stVerticalBlock"] { position: relative; align-items: normal; justify-content: normal; }
-[data-testid="stElementContainer"]:not(:has(> :is([data-testid="stButton"], [data-testid="stDownloadButton"]))) { width: auto; }
+[data-testid="stElementContainer"]:not(:has(> :is([data-testid="stButton"], [data-testid="stDownloadButton"])), :has([data-testid="stFormSubmitButton"])) { width: auto; }
 [data-testid="stHtml"] :is(ul, ol, dl) { padding-left: 0; }   /* Streamlit indents every list by 2rem; ours say where they are indented */
 /* the theme's crossfade (ui/theme.py FADE_JS): its frame takes no room; the fade itself is the browser's own */
 .st-key-theme_fade { display: none; }
@@ -55,7 +55,9 @@ button span:has(> [data-testid="stIconMaterial"]), button [data-testid="stIconMa
 [data-testid="stPageLink-NavLink"] [data-testid="stIconMaterial"] { color: var(--ink); }   /* Streamlit colours it from its own config */
 /* Streamlit fixes the size of a button's words on the words' own container, so the sizes set on buttons here did not take */
 button [data-testid="stMarkdownContainer"] { font-size: inherit; }
-[data-testid="stButton"] button:hover, [data-testid="stDownloadButton"] button:hover { color: var(--accent-ink); border-color: var(--accent); }
+:is([data-testid="stButton"], [data-testid="stDownloadButton"], [data-testid="stFormSubmitButton"]) button:is(:hover, :focus-visible) { color: var(--accent-ink); border-color: var(--accent); }
+/* Streamlit tints a button under the pointer and with keyboard focus; ours keep their own surface */
+:is([data-testid="stButton"], [data-testid="stDownloadButton"], [data-testid="stFormSubmitButton"], [data-testid="stButtonGroup"], [data-testid="stPopover"]) button:where(:not([data-testid="stBaseButton-pillsActive"])):is(:hover, :focus-visible) { background: var(--surface); }
 [data-testid="stButton"] button:active, [data-testid="stDownloadButton"] button:active, [data-testid="stFormSubmitButton"] button:active {
   box-shadow: var(--pressed); background: var(--well); color: var(--accent-ink); transform: translateY(1px);
 }
@@ -122,7 +124,11 @@ button:focus-visible, [role="tab"]:focus-visible, summary:focus-visible, .tt-tri
    button, and placeholders */
 [data-testid="stTextArea"] [data-baseweb="base-input"] { background: transparent; }
 [data-testid="stFileUploaderDropzone"] { background: var(--well); border: 1px dashed var(--edge); border-radius: var(--r-in); box-shadow: var(--pressed); color: var(--ink); }
-[data-testid="stFileUploaderDropzoneInstructions"] :is(span, small) { color: var(--muted); }
+[data-testid="stFileUploader"] [data-testid="stFileUploaderDropzone"] { height: auto; gap: 16px; }
+[data-testid="stFileUploaderDropzone"] > span { flex: none; }
+[data-testid="stFileUploaderDropzoneInstructions"] > div > span:first-child { margin-bottom: 4px; }
+[data-testid="stFileUploaderDropzoneInstructions"] > div > span:last-child { white-space: normal; line-height: 1.25; }   /* every file type we take is read, never cut off */
+[data-testid="stFileUploaderDropzoneInstructions"] span { color: var(--muted); }
 [data-testid="stFileUploaderDropzoneInstructions"] span:first-child { color: var(--ink); }
 [data-testid="stFileUploaderFile"] :is(small, svg) { color: var(--muted); }
 [data-testid="stFileUploaderFile"] :is([data-testid="stFileUploaderFileName"], button, button svg) { color: var(--ink); }
@@ -366,7 +372,7 @@ button:focus-visible, [role="tab"]:focus-visible, summary:focus-visible, .tt-tri
 }
 [data-testid="stButtonGroup"] button[data-testid^="stBaseButton-segmented"]:hover { color: var(--accent-ink); border-color: transparent; }
 [data-testid="stButtonGroup"] button[data-testid^="stBaseButton-segmented"] { flex: 1 0 fit-content; }   /* a full row fills its tray, and the last one ends where its items do */
-[data-testid="stButtonGroup"] [data-baseweb="button-group"]::after { content: ""; flex: 10000 1 0%; }
+[data-testid="stButtonGroup"] [data-baseweb="button-group"]:has(> button[data-testid^="stBaseButton-segmented"])::after { content: ""; flex: 10000 1 0%; }
 [data-testid="stButtonGroup"] button[data-testid^="stBaseButton-segmented"] :is([data-testid="stMarkdownContainer"], p) { color: inherit; }
 [data-testid="stButtonGroup"] button[data-testid="stBaseButton-segmented_controlActive"] { background: var(--surface); color: var(--accent-ink); border-color: var(--edge); box-shadow: var(--raised-sm); }
 
@@ -376,7 +382,7 @@ button:focus-visible, [role="tab"]:focus-visible, summary:focus-visible, .tt-tri
   border: 1px solid var(--edge); box-shadow: var(--raised-sm); font-size: var(--fs-small); font-weight: 600; white-space: nowrap;
 }
 [data-testid="stPopover"] button > div { gap: 8px; }   /* the words, then the arrow */
-[data-testid="stPopover"] button:hover { color: var(--accent-ink); border-color: var(--accent); }
+[data-testid="stPopover"] button:is(:hover, :focus-visible) { color: var(--accent-ink); border-color: var(--accent); }
 [data-testid="stPopover"] button[aria-expanded="true"] { box-shadow: var(--pressed); background: var(--well); color: var(--accent-ink); }
 [data-testid="stPopover"] button :is(svg, span, p, [data-testid="stMarkdownContainer"]) { color: inherit; }
 .st-key-bar_buttons [data-testid="stPopover"] button { width: 36px; height: 36px; padding: 0; border-radius: 50%; }
@@ -1178,7 +1184,7 @@ details.sys.card.waiting .skel { padding-top: 22px; }
    neumorphic style, its words in the accent colour, pressed in while held */
 [class*="st-key-home_card_"] { gap: 10px; }
 [class*="st-key-home_card_"]:has(details.card:not([open])) [class*="st-key-home_explore_"] { display: none; }
-[class*="st-key-home_explore_"] { padding: 0 18px 6px; }
+[class*="st-key-home_explore_"] { width: 100%; padding: 0 18px 6px; }
 [class*="st-key-home_explore_"] button { width: 100%; min-height: 48px; border-radius: 999px; font-weight: 700; font-size: var(--fs-body);
   background: var(--surface); border: 1px solid var(--edge); color: var(--accent-ink); box-shadow: var(--raised); }
 [class*="st-key-home_explore_"] button :is(p, span) { color: inherit; }
@@ -1550,6 +1556,7 @@ details.sys.card.waiting .skel { padding-top: 22px; }
 [class*="st-key-contact_form_"] .notice { margin: 0; }
 @media (max-width: 639.98px) {
   [class*="st-key-contact_form_"] { padding: 0 16px 14px; }
+  [class*="st-key-contact_form_"] [data-testid="stElementContainer"]:has([data-testid="stFormSubmitButton"]) { width: 100%; }
   [class*="st-key-contact_form_"] [data-testid="stFormSubmitButton"] button { width: 100%; min-height: 44px; }
 }
 /* the line under a message field that holds a ready message in grey; it keeps its room once the message is used */
