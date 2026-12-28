@@ -41,12 +41,12 @@ MIN_GAP_BETWEEN_DOWNLOADS = {
     # Seven search feeds in a row; how often Google allows them is not stated (guess).
     "news.google.com": timedelta(seconds=10),
 }
-# How often the dashboard looks for a newer copy of CelesTrak's GNSS group on GitHub (latest_gnss.json on branch
-# orbit-data). Reading a raw GitHub file is cheap and CelesTrak is not asked, so this is not bound by the 2-hour gap
+# How often the dashboard looks for a newer copy of CelesTrak's GNSS group in the Almanac (latest_gnss).
+# Reading it there is cheap and CelesTrak is not asked, so this is not bound by the 2-hour gap
 # above. The archive job publishes a new copy every 2 hours, a few minutes after its run starts (archive.yml), so a
 # look every 20 minutes shows a published copy within about 20 minutes of its publication.
 COPY_LOOK_GAP = timedelta(minutes=20)
-# Where the archive job publishes what the dashboard reads (branch orbit-data).
+# Where the archive job publishes it on GitHub (branch orbit-data).
 ORBIT_DATA_URL = "https://raw.githubusercontent.com/Open-GNSS/GNSS-Constellation-Health-Monitoring-System/orbit-data/"
 # A scheduled or manual run does not download from these sites when the archive's run log shows a run asked them less
 # than the site's FULL minimum gap ago (CelesTrak's rule is strict, and it blocked us on 17 Oct). This also keeps a manual
