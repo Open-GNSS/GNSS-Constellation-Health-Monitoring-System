@@ -32,6 +32,7 @@ fi
 
 hc_ping() {   # mode, body
     [ -n "$HEALTHCHECKS_KEY" ] || return 0
+    [ "$(uname -n)" = opengnss ] || return 0   # another machine writes to its own log only: the free plan's checks are used up
     local mode=$1
     local body=$2
     local url="$HC_BASE_URL/$HEALTHCHECKS_KEY/server-history"

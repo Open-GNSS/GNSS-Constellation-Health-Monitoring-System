@@ -25,13 +25,13 @@ Who administers it, and how to recover it, is not written here.
 | `almanac.opengnss.org` | The Almanac Worker `opengnss-almanac` (`cloudflare/almanac/`), a Worker custom domain: the write API, the snapshot, trace and history ([almanac.md](almanac.md)) |
 | `feeds.opengnss.org` (mail) | Cloudflare Email Routing. Only `newsletters@feeds.opengnss.org` is accepted; all other addresses bounce |
 | `dashboard.opengnss.org` | The dashboard (`dashboard.py`) on the server `opengnss`: a proxied CNAME to the Cloudflare Tunnel `opengnss` (`<tunnel-id>.cfargotunnel.com`) |
-| `console.opengnss.org` | The administration console (`admin.py`) on the server `opengnss`: a proxied CNAME to the same tunnel |
+| `console.opengnss.org` | The administration console (`admin.py`) on the [console's own machine](#the-consoles-machine-and-its-standby): a proxied CNAME to the Cloudflare Tunnel `opengnss-m1` |
 | `opengnss.org` (mail) | Cloudflare Email Routing. Only `contact@opengnss.org` is accepted, handed to the Worker `opengnss-newsletters` for the console's Contact inbox; all other addresses bounce |
 | `opengnss.org` (web) | Unused for now; kept free for the project's site |
 
 ## The dashboard and the console on the server
 
-Both apps run on one Google Compute Engine **e2-micro** virtual machine, `opengnss`, in the Google Cloud project
+The dashboard runs on one Google Compute Engine **e2-micro** virtual machine, `opengnss`, in the Google Cloud project
 `<project>`, zone `us-central1-a` (Iowa), on
 Google Cloud's always-free tier: Debian 12, 1 GB of memory plus 1 GB of swap, a 30 GB standard persistent disk, 2
 shared vCPUs that can burst. It runs all the time: no sleep, no wake-up delay, no monthly hour limit. It costs $0
@@ -39,10 +39,10 @@ within the free tier; a $1 budget alert emails if anything is ever billed. Every
 
 | Part | What it does |
 |---|---|
-| Cloudflare Tunnel `opengnss` | `cloudflared` on the server dials out to Cloudflare, so the apps need no open port: they listen only on the server itself. `dashboard.opengnss.org` goes to 127.0.0.1:8500; `console.opengnss.org` to 127.0.0.1:8502 ([server/cloudflared.yml](../server/cloudflared.yml)). Both DNS records are proxied (orange cloud) CNAMEs to the tunnel, made by `cloudflared tunnel route dns`; Cloudflare issues the HTTPS certificates |
+| Cloudflare Tunnel `opengnss` | `cloudflared` on the server dials out to Cloudflare, so the apps need no open port: they listen only on the server itself. `dashboard.opengnss.org` goes to 127.0.0.1:8500; `console.opengnss.org` to 127.0.0.1:8502 ([server/cloudflared.yml](../server/cloudflared.yml)). The DNS records are proxied (orange cloud) CNAMEs, `dashboard` to this tunnel and `console` to `opengnss-m1`, made by `cloudflared tunnel route dns`; Cloudflare issues the HTTPS certificates |
 | `opengnss-live` (systemd) | Listens on 127.0.0.1:8500 and passes each new connection to `/opt/opengnss/live.sock`, a link to the socket of the copy visitors get. It is systemd's own `systemd-socket-proxyd`. The tunnel does not open the link itself, because cloudflared refuses WebSockets to a `unix:` service while it runs over HTTP/2 |
 | `opengnss-dashboard@a` and `@b` (systemd) | Two places for a copy of the dashboard. One runs; both only from an update until the new release has been watched for about 15 minutes. A copy restarts itself if it stops. If memory runs out, the kernel stops the console first, then a copy no visitor is on yet, and the one they are on last. `opengnss-dashboard` without a letter is the single service used before 26 Dec 2026, kept for the undo below |
-| `opengnss-console` (systemd) | The console. Optional: started only if its secrets file exists. Capped at 450 MB and stopped first if memory runs short, so it can never take the dashboard down |
+| `opengnss-console` (systemd) | The console. Optional: started only if its secrets file exists, and turned off here since 28 Dec 2026, because it [runs on another machine](#the-consoles-machine-and-its-standby). Setup leaves it off. Capped at 450 MB and stopped first if memory runs short, so it can never take the dashboard down |
 | `opengnss-update.timer` | Every 5 minutes runs [server/update.sh](../server/update.sh) as `opengnss-deploy`: it fetches `origin/main` into `/opt/opengnss/repo` and takes the newest commit whose four required checks have passed ([server/tested_commit.py](../server/tested_commit.py) asks GitHub; see [below](#tests-must-pass-before-a-release)). It prepares an immutable release under `/opt/opengnss/releases/<sha>`, and reuses or builds a venv under `/opt/opengnss/venvs/<sha256(requirements.txt)>`. If the commit changes the dashboard, it starts that release as the second copy, opens every page there ([scripts/open_pages.py](../scripts/open_pages.py)), and only then moves `/opt/opengnss/live.sock` to it: no visitor waits or is refused. Pages already open stay on the old copy, which runs on for about 15 minutes while the new one is watched, and can take visitors back ([below](#a-release-is-watched-and-can-be-taken-back)). A copy that does not start, or shows an error on a page, is stopped and visitors stay where they are; each failure alerts, and after 3 failed runs the commit is marked in `/var/lib/opengnss-update/skip-commit` until `main` moves on. Until the switch the new copy may use a tenth of a processor, so that visitors keep the rest; opening every page then takes several minutes, and nobody waits for it. Three things are tried again after 5 minutes without counting as a failure: too little free memory, when no second copy is started (see below); a page not drawn within 30 minutes, which alerts; and, with an alert too, a new copy whose Home has no score for a constellation that visitors see scored. Then it repoints `/opt/opengnss/current`, which the console runs from. The console restarts on every deploy except commits that only touch `tests/` and/or `cloudflare/`. As root this updater can only start, stop and reload `opengnss-dashboard@a` and `@b` (a reload settles which copy goes last if memory runs out, the one visitors are sent to, and takes away the processor limit, which the updater does before the switch) and restart `opengnss-console`; changes under `server/` are still applied by a person with setup |
 | `opengnss-history.timer` | Every hour runs [server/history-pull.sh](../server/history-pull.sh) as `opengnss-deploy`: it updates a sparse archive clone at `/var/lib/opengnss-history/archive`, copies `orbits/space-track-history` into a staging snapshot, validates every `*_gp_history.json`, and only then atomically repoints `/var/lib/opengnss-history/current` so the dashboard reads either the previous full snapshot or the new full snapshot |
 | `opengnss-ready.timer` | On the hour and every 5 minutes, opens Home on the copy visitors get (`scripts/open_pages.py --home-only`, as `opengnss-deploy`). What is drawn from the orbits is kept per UTC hour and per set of orbits, so without it the first visitor after either changes waits while it is worked out again. It takes about 35 MB while it runs, so it skips its turn while the updater runs, and the updater waits for one that is running: it never makes the updater refuse a version for lack of memory. If it fails, that visitor waits; nothing else depends on it |
@@ -66,12 +66,12 @@ gcloud compute instances create opengnss --zone us-central1-a --machine-type e2-
 cloudflared tunnel login                     # pick opengnss.org
 cloudflared tunnel create opengnss           # prints the tunnel id, writes ~/.cloudflared/<id>.json
 cloudflared tunnel route dns --overwrite-dns opengnss dashboard.opengnss.org
-cloudflared tunnel route dns --overwrite-dns opengnss console.opengnss.org
 gcloud compute scp ~/.cloudflared/<id>.json server/setup.sh dashboard.env console-secrets.toml opengnss:/tmp/ --zone us-central1-a --tunnel-through-iap
 gcloud compute ssh opengnss --zone us-central1-a --tunnel-through-iap   # Google's own tunnel (IAP); then:
 sudo install -d /etc/cloudflared /etc/opengnss
 sudo mv /tmp/<id>.json /etc/cloudflared/ && sudo mv /tmp/dashboard.env /tmp/console-secrets.toml /etc/opengnss/
 sudo bash /tmp/setup.sh <id> <setup-commit>
+sudo systemctl disable --now opengnss-console   # a first setup starts it; here it is the standby
 ```
 
 On the server, the app layout is:
@@ -82,6 +82,24 @@ On the server, the app layout is:
 - `/opt/opengnss/copy-a`, `copy-b` - the release each copy of the dashboard runs; a copy without its link does not start
 - `/opt/opengnss/live.sock` - atomic symlink to the socket of the copy visitors get
 - `/opt/opengnss/current` - atomic symlink to the release the console runs
+
+### The console's machine and its standby
+
+Since 28 Dec 2026 the console runs on an Apple M1 computer, in a Debian 12 virtual machine (3 GB of memory) set up by
+the same [server/setup.sh](../server/setup.sh), with a tunnel of its own, `opengnss-m1`. It leaves the e2-micro's memory
+to the dashboard. Its updater reports to Healthchecks.io as `server-update-lima-opengnss`; its history pull writes to its
+own log only.
+
+Its standby is the e2-micro, which keeps the settings file with the console turned off. To move the console to it:
+
+```
+sudo systemctl enable --now opengnss-console                                 # on the e2-micro
+readlink -f /opt/opengnss/current | sudo tee -a /var/lib/opengnss-update/console-release   # so that its release is kept
+cloudflared tunnel route dns --overwrite-dns opengnss console.opengnss.org   # from a computer signed in to opengnss.org
+```
+
+To move it back, run the `cloudflared` line with `opengnss-m1` in place of `opengnss`, then `sudo systemctl disable --now opengnss-console` on the
+e2-micro. Each machine has its own tunnel: with one tunnel on both, Cloudflare would send visitors to either.
 
 ### Tests must pass before a release
 
@@ -176,9 +194,10 @@ history pulls), `systemctl status 'opengnss-dashboard@*' cloudflared`.
 If memory is short, the update waits and is tried again. The alert "no room for a second copy" means the updater could
 not make room by itself: see what uses the memory with `free -m` and `systemctl status`. The console may be stopped (`sudo systemctl stop opengnss-console`).
 
-After changing `dashboard.env`: `sudo systemctl restart 'opengnss-dashboard@*'`. After changing `console-secrets.toml`:
+After changing `dashboard.env`: `sudo systemctl restart 'opengnss-dashboard@*'`. After changing `console-secrets.toml`,
+on the console's machine and on its standby:
 `sudo install -o opengnss-console -g opengnss-console -m 600 /etc/opengnss/console-secrets.toml /var/lib/opengnss-console/.streamlit/secrets.toml`,
-then `sudo systemctl restart opengnss-console`.
+then `sudo systemctl try-restart opengnss-console`, which leaves a console that is off as it is.
 
 Until 29 Nov 2026 both apps ran on Render's free plan. Render suspended both on 19 Nov 2026 at 21:46 UTC ("Free Tier
 Usage Exceeded"): its 750 free instance hours a month are shared across a workspace, and two services awake most of the
@@ -322,5 +341,5 @@ copies live in the private archive repository (`-archive`).
 | twitterapi.io (X posts; shut down for good 19 Dec 2026, X no longer scheduled) | key named `TWITTERAPI_IO_KEY` | repository secret, given only to the collector's `x` and `all` runs (by hand) |
 | Healthchecks.io | ping key `HEALTHCHECKS_PING_KEY` | repository secret, and the clock Worker's secret of the same name |
 | GitHub token for the clock | fine-grained token `opengnss-clock` (Open-GNSS, this repository only, Actions: read and write, Contents: read) | the clock Worker's secret `GITHUB_TOKEN` |
-| Google Cloud (Compute Engine, always-free tier) | the server `opengnss` (e2-micro, `us-central1-a`): the dashboard and the console; the $1 budget alert; the uptime check | on the server: `/etc/opengnss/dashboard.env` (contact form, Space-Track), `/etc/opengnss/archive-read-key` (read-only archive key), and `/etc/opengnss/console-secrets.toml` (sign-in, GitHub token, Space-Track, Healthchecks.io; see `.streamlit/secrets.example.toml`) |
-| Cloudflare (OpenGNSS account) | the tunnel `opengnss`; the Workers `opengnss-newsletters` and `opengnss-clock` | its credentials, `/etc/cloudflared/<tunnel-id>.json` on the server |
+| Google Cloud (Compute Engine, always-free tier) | the server `opengnss` (e2-micro, `us-central1-a`): the dashboard, and the console's standby; the $1 budget alert; the uptime check | on the server: `/etc/opengnss/dashboard.env` (contact form, Space-Track), `/etc/opengnss/archive-read-key` (read-only archive key), and `/etc/opengnss/console-secrets.toml` (sign-in, GitHub token, Space-Track, Healthchecks.io; see `.streamlit/secrets.example.toml`) |
+| Cloudflare (OpenGNSS account) | the tunnels `opengnss` and `opengnss-m1`; the Workers `opengnss-newsletters` and `opengnss-clock` | each tunnel's credentials, `/etc/cloudflared/<tunnel-id>.json` on its own machine |

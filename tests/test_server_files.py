@@ -416,6 +416,68 @@ def test_update_and_history_healthcheck_pings_use_credentials_not_unit_literals(
     assert "https://hc-ping.com" in history_script
 
 
+@pytest.mark.parametrize("script, machine, reports_to", [
+    ("update.sh", "opengnss", "server-update"), ("update.sh", "lima-opengnss", "server-update-lima-opengnss"),
+    ("history-pull.sh", "opengnss", "server-history"), ("history-pull.sh", "lima-opengnss", None)])   # its own log only
+def test_each_machine_reports_under_its_own_name(script, machine, reports_to):
+    """With one name for two machines, a good run on one would hide a failure on the other."""
+    text = (ROOT / "server" / script).read_text()
+    ping = text[text.index("hc_ping() {"):]
+    ping = ping[:ping.index("\n}\n") + 3]
+    for mode, end in (("ok", "?create=1"), ("fail", "/fail?create=1")):
+        ran = subprocess.run(["bash", "-c", f"""set -euo pipefail
+uname() {{ echo {machine}; }}
+curl() {{ echo "${{@: -1}}" >&2; }}
+HC_BASE_URL=https://checks HEALTHCHECKS_KEY=key
+{ping}
+hc_ping {mode} words"""], capture_output=True, text=True, check=True)
+        assert ran.stderr.split() == ([f"https://checks/key/{reports_to}{end}"] if reports_to else [])
+
+
+@pytest.mark.parametrize("newest, state, reports", [
+    ("live", {}, ["ping: ok"]),          # nothing newer on main
+    ("untested", {}, []),                # a newer commit waits for its tests
+    ("tested", {"skip": "new"}, []),     # it failed three times
+    ("tested", {"hold": "new"}, [])])    # visitors went back from it
+def test_a_run_with_nothing_to_do_says_that_all_is_well(tmp_path, newest, state, reports):
+    """Without it a day with no release looks like an updater that has stopped, and the check alerts."""
+    text = (ROOT / "server/update.sh").read_text()
+    waiting = text[text.index("\nkeep_waiting() {"):text.index("\nswap_link() {")]
+    waiting += text[text.index("\ncleared() {"):text.index("\nwatched_before() {")]
+    decides = text[text.index("\nold_release=$("):text.index("\nrelease_dir=$(ensure_release_dir")]
+
+    def git(*words):
+        return subprocess.run(["git", "-C", tmp_path / "repo", "-c", "user.name=t", "-c", "user.email=t@t", *words],
+                              capture_output=True, text=True, check=True).stdout.strip()
+
+    (tmp_path / "repo").mkdir()
+    git("init", "-q", "-b", "main")
+    commits = {}
+    for name in ("old", "new")[:1 if newest == "live" else 2]:
+        (tmp_path / "repo/app.py").write_text(name)
+        git("add", "app.py")
+        git("commit", "-q", "-m", name)
+        commits[name] = git("rev-parse", "HEAD")
+    git("remote", "add", "origin", str(tmp_path / "repo"))
+    (tmp_path / commits["old"]).mkdir()
+    for link in ("current", "copy-a"):
+        (tmp_path / link).symlink_to(tmp_path / commits["old"])
+    for name, commit in state.items():
+        (tmp_path / name).write_text(commits[commit] + "\n")
+    before = {path.name for path in tmp_path.iterdir()}
+    ran = subprocess.run(["bash", "-c", f"""set -euo pipefail
+cd "$1"; APP_ROOT=$1 REPO_DIR=$1/repo CURRENT_LINK=$1/current live=a WAIT_MINUTES=60
+SKIP_FILE=$1/skip HOLD_FILE=$1/hold WAITING_FILE=$1/waiting NO_TESTS='^README' TESTED_COMMIT=tested
+tested() {{ cat >/dev/null; echo {commits["new" if newest == "tested" else "old"]}; }}
+timeout() {{ shift; "$@"; }}; hc_ping() {{ echo "ping: $1"; }}; fail_update() {{ echo "failed: $1"; exit 1; }}
+{waiting}
+{decides}
+echo goes on to an update""", "bash", tmp_path], capture_output=True, text=True)
+    assert (ran.returncode, ran.stdout.splitlines()) == (0, reports), ran.stderr
+    assert {path.name for path in tmp_path.iterdir()} - before <= {"waiting"}
+    assert (tmp_path / "current").resolve().name == commits["old"]
+
+
 def test_setup_script_migrates_to_repo_release_venv_current_layout():
     """setup.sh provisions repo/releases/venvs/current from an explicit reviewed commit."""
     text = (ROOT / "server/setup.sh").read_text()
@@ -459,6 +521,36 @@ def test_setup_script_records_the_consoles_release_and_moves_to_two_copies():
 
     assert 'record_service_release "$CONSOLE_RELEASE_FILE" "$release_dir"' in text
     assert text.index("    opengnss-copies two") < text.index("systemctl restart opengnss-console")
+
+
+@pytest.mark.parametrize("settings_before, was, starts", [
+    (True, "enabled", True), (True, "disabled", False),   # turned off by a person: the standby
+    (False, "disabled", True), (False, "", True)])        # it never had its settings, or this is the first setup
+def test_setup_leaves_a_console_that_was_turned_off_alone(tmp_path, settings_before, was, starts):
+    """Two machines hold the console's settings and one runs it: setup on the other must not start a second console."""
+    lines = (ROOT / "server/setup.sh").read_text().splitlines()
+    asks = next(i for i, line in enumerate(lines) if line.startswith("console_off="))
+    puts = next(i for i, line in enumerate(lines) if "install -o opengnss-console" in line)
+    tunnel = next(i for i, line in enumerate(lines) if "cloudflared service install" in line)
+    # Asked before this run puts the settings in place; put in place last, so that a first setup cut short on the way
+    # is not taken for a console a person turned off.
+    assert asks < tunnel < puts
+    first = next(i for i, line in enumerate(lines) if line.startswith('if [ "$console_off"'))
+    block = lines[first:lines.index("fi", first) + 1]
+    settings = tmp_path / "secrets.toml"
+    if settings_before:
+        settings.touch()
+    script = "\n".join(["set -euo pipefail", 'CONSOLE_RELEASE_FILE=x release_dir=y', 'record_service_release() { :; }',
+                        f'systemctl() {{ if [ "$1" = is-enabled ]; then echo "{was}"; [ "{was}" = enabled ]; else echo "did $1"; fi; }}',
+                        *lines[asks:asks + 2], f"touch {settings}", *block])
+    script = script.replace("/var/lib/opengnss-console/.streamlit/secrets.toml", str(settings))
+    ran = subprocess.run(["bash", "-c", script], capture_output=True, text=True, check=True).stdout
+    assert ("did restart" in ran) is starts and ("stays off" in ran) is not starts
+
+
+def test_setup_downloads_the_tunnel_for_the_machines_own_processor():
+    """The e2-micro is amd64 and an Apple computer's virtual machine arm64; the package names end in the same words."""
+    assert "cloudflared-linux-$(dpkg --print-architecture).deb" in (ROOT / "server/setup.sh").read_text()
 
 
 def test_sudoers_file_has_only_the_expected_non_comment_rule():
