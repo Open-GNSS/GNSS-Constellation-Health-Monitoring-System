@@ -85,6 +85,14 @@ def healthy_in_slot(constellation):
     return sum(1 for s in sats if (s.get("Overall Score") or 0) >= 80 and s.get("Lon Deviation Score") == 100)
 
 
+def test_streamlits_own_menu_and_stop_are_off_on_the_dashboard_alone(monkeypatch):
+    seen = []
+    monkeypatch.setattr(st, "set_option", lambda *option: seen.append(option))
+    run()
+    assert ("client.toolbarMode", "minimal") in seen
+    assert "toolbarMode" not in (ROOT / ".streamlit" / "config.toml").read_text(encoding="utf-8")   # the console reads it too
+
+
 def test_runs_with_no_side_panel():
     at = run()
 
