@@ -340,6 +340,15 @@ def test_an_item_an_older_prompt_took_off_the_page_is_read_again():
     assert not shown([item], web)[0]["items"] and web.asked == []   # a person's reading stands
 
 
+def test_a_copy_of_news_taken_off_stays_off_while_the_almanac_does_not_answer():
+    title = "GPS watch review for runners"
+    item = raw(title)
+    before, _ = shown([item], Web(form(), rows=[recorded(item, model="person: A", constellation="none", news_group=rs.NOT_NAVIGATION, item_use="ignored")]))
+    after, _ = shown([item, raw(title, 2)], Web(form(), almanac=503), before)
+    assert before["left_out"] and after["items"] == []
+    assert rs.PERSON not in json.dumps(after)
+
+
 def test_many_answers_turned_down_in_a_day_are_told():
     day = [{"outcome": "turned down" if n < 3 else "passed", "cost_usd": 0, "model": rs.MODEL} for n in range(10)]
     assert "turned down 3 of the day's 10" in news_reader.problem(day, [])

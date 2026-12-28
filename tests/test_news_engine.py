@@ -63,7 +63,7 @@ def test_a_limit_that_is_reached_says_what_it_means(monkeypatch):
     monkeypatch.setattr(rs, "DAY_COST_USD", 0.0005)
     monkeypatch.setattr(rs, "TURNED_DOWN_FROM", 4)
     monkeypatch.setattr(rs, "ITEMS_PER_RUN", 5)
-    assert [tone for *_, tone, _ in news_engine.limits(ROWS, NOW)] == ["bad", "bad", "info"]
+    assert [tone for *_, tone, _ in news_engine.limits(ROWS, NOW)] == ["bad", "bad"]
 
 
 def test_an_item_listed_under_the_same_constellations_as_our_keyword_rules_say_needs_no_look():

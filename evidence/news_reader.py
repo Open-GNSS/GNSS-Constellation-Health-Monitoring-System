@@ -136,7 +136,8 @@ def answers(rows):
 
 def published_answers(published):
     """The answers the published news file already carries, in the shape of answers()."""
-    left_out = {tuple(key): {"outcome": "passed", "item_use": "ignored"} for key in published.get("left_out", [])}
+    # as if by a person: the file does not say whose answer it was, and a copy of what a person took off must stay off too
+    left_out = {tuple(key): {"outcome": "passed", "item_use": "ignored", "model": rs.PERSON} for key in published.get("left_out", [])}
     return left_out | {text_key(item["address"], item["title"], item["summary"]):
             {"outcome": "passed", "item_use": "page", "constellations": item["constellations"], "news_group": item["impact"],
              "kind_words": item["impact_words"]} for item in published.get("items", []) if item.get("impact") in rs.GROUPS and item["constellations"]

@@ -107,11 +107,9 @@ def limits(rows, now):
     answered = [row for row in day if row["outcome"] != "failed"]
     spent, down = sum(row["cost_usd"] or 0 for row in day), sum(row["outcome"] == "turned down" for row in answered)
     share = down / len(answered) if answered else 0
-    largest = max((sum(row["run_id"] == run for row in day) for run in {row["run_id"] for row in day}), default=0)
     return [("Cost today", f"${spent:.4f}", f"${rs.DAY_COST_USD:.2f}", *_stands(spent >= rs.DAY_COST_USD, "bad", "reached: no more is read today")),
             ("Answers turned down today", f"{down} of {len(answered)}", f"{rs.TURNED_DOWN_SHARE:.0%}, once there are {rs.TURNED_DOWN_FROM}",
-             *_stands(len(answered) >= rs.TURNED_DOWN_FROM and share > rs.TURNED_DOWN_SHARE, "bad", "too many: look at the model's answers")),
-            ("Largest run today", str(largest), f"{rs.ITEMS_PER_RUN} items", *_stands(largest >= rs.ITEMS_PER_RUN, "info", "a full run: the rest waited for the next"))]
+             *_stands(len(answered) >= rs.TURNED_DOWN_FROM and share > rs.TURNED_DOWN_SHARE, "bad", "too many: look at the model's answers"))]
 
 
 def _stands(reached, tone, words):
