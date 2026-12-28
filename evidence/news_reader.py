@@ -27,7 +27,7 @@ from almanac import settings as almanac_settings
 from evidence import article_claims, news_stories
 from evidence import news_reader_settings as rs
 from evidence.news import dashboard_systems, gives_orders, latest_news, text_key
-from evidence.news_settings import LAUNCH_DAYS_BEFORE, LAUNCH_LATE_DAYS
+from evidence.news_settings import LAUNCH_DAYS_BEFORE, LAUNCH_LATE_DAYS, SYSTEM_WORDS
 from evidence.registry_settings import REGISTRY_SATELLITES_FILE
 from evidence.registry_tables import launch_date, page_name, read_table
 
@@ -98,6 +98,15 @@ def record(token, session):
     return rows
 
 
+def listed_under(row):
+    """The page's constellations for an answer: the one it chose, then any other its quoted words name alone, as in
+    "GPS, GLONASS, and Galileo". "India's GPS" names no other one."""
+    listed = [page_name(row["constellation"].partition("-")[0])]
+    for piece in re.split(r"[,/&;]|\band\b", row["constellation_words"] or ""):
+        listed += [page_name(name) for name, words in SYSTEM_WORDS.items() if piece.strip().casefold() in (word.casefold() for word in words)]
+    return list(dict.fromkeys(listed))
+
+
 def answers(rows):
     """{text_key: the answer that counts}: a person's newest reading, else the newest answer of any model. One a check
     turned down, or that makes no sense, is absent, so our keyword rules decide."""
@@ -107,16 +116,17 @@ def answers(rows):
     best = {}
     for row in sorted((row for row in rows if row["outcome"] != "failed"), key=lambda row: (row["model"].startswith(rs.PERSON), row["id"])):
         best[row["item_address"], row["text_sha256"]] = row
-    return {key: row for key, row in best.items() if row["outcome"] in ("passed", "held") and usable(row)}
+    return {key: {**row, "constellations": listed_under(row) if row["item_use"] == "page" else []}
+            for key, row in best.items() if row["outcome"] in ("passed", "held") and usable(row)}
 
 
 def published_answers(published):
     """The answers the published news file already carries, in the shape of answers()."""
     left_out = {tuple(key): {"outcome": "passed", "item_use": "ignored"} for key in published.get("left_out", [])}
     return left_out | {text_key(item["address"], item["title"], item["summary"]):
-            {"outcome": "passed", "item_use": "page", "constellation": item["constellations"][0], "news_group": item["impact"],
+            {"outcome": "passed", "item_use": "page", "constellations": item["constellations"], "news_group": item["impact"],
              "kind_words": item["impact_words"]} for item in published.get("items", []) if item.get("impact") in rs.GROUPS and item["constellations"]
-            and str(item["constellations"][0]).partition("-")[0] in set(rs.CONSTELLATIONS) - {"none"}}
+            and all(name in map(page_name, SYSTEM_WORDS) for name in item["constellations"])}
 
 
 def problem(day_rows, new):

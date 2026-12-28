@@ -410,7 +410,7 @@ def latest_news(items, answers=None, hold=True):
             return []
         if not said or said["outcome"] == "held":
             return _item_systems(item)
-        return [page_name(said["constellation"].partition("-")[0])] if said["item_use"] == "page" else []
+        return said["constellations"] if said["item_use"] == "page" else []
 
     confirmed, provisional = _grade_tables()
     counts = {page_name(system): 0 for system in SYSTEM_WORDS}
@@ -443,7 +443,7 @@ def latest_news(items, answers=None, hold=True):
         key = _title_key(item.get("title", ""))
         # ponytail: compares with every kept title (a few hundred); index by first words if the feed grows to thousands
         # A person's reading stands for the copies of its own days only: a title that comes back later is news again.
-        at = next((i for i, held in enumerate(keys) if same_title(key, held)
+        at = next((i for i, held in sorted(enumerate(keys), key=lambda one: not by_person(deduped[one[0]])) if same_title(key, held)
                    and (near(item, deduped[i]) or not (by_person(item) or by_person(deduped[i])))), None)
         if at is None:
             keys.append(key)

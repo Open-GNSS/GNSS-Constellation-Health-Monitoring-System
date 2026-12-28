@@ -409,6 +409,35 @@ def test_a_persons_no_covers_the_same_headline_elsewhere():
     assert [i["address"] for i in latest_news([items[0], later], answers)["items"]] == [later["address"]]
 
 
+@pytest.mark.parametrize("title, chosen, words, listed", [
+    ("GPS, GLONASS, and Galileo jamming up to 50 km", "GPS", "GPS, GLONASS, and Galileo", ["GPS", "GLONASS", "Galileo"]),
+    ("Codes tracked for GPS/Galileo at 440 stations", "GPS", "GPS/Galileo", ["GPS", "Galileo"]),
+    ("NVS-03: India's GPS gets a boost", "NavIC", "India's GPS, NVS-03", ["NavIC"]),
+    ("Hybrid GPS and BeiDou tracking", "BeiDou", "GPS and BeiDou", ["BeiDou-3", "GPS"]),
+    ("BeiDou, China's GPS rival", "BeiDou", "BeiDou", ["BeiDou-3"]),
+])
+def test_an_item_is_listed_under_every_constellation_its_quoted_words_name_alone(title, chosen, words, listed):
+    item = raw(title)
+    row = {**one(title, form(chosen, words=words)), "id": 1, "item_address": item["address"]}
+    file = latest_news([item], news_reader.answers([row]))
+    assert file["items"][0]["constellations"] == listed
+    assert latest_news([item], news_reader.published_answers(file))["items"][0]["constellations"] == listed
+
+
+def test_a_person_who_keeps_the_constellation_keeps_the_others_the_item_is_listed_under():
+    from evidence.news_engine import person_reading
+    row = {**one("GPS, GLONASS, and Galileo jamming", form("GPS", words="GPS, GLONASS, and Galileo")), "id": 1}
+    assert person_reading(row, "GPS", "other", "affects service now", "A", NOW)["constellation_words"] == "GPS, GLONASS, and Galileo"
+    assert person_reading(row, "Galileo", "other", "affects service now", "A", NOW)["constellation_words"] is None
+
+
+def test_three_copies_never_list_the_same_news_beside_the_item_a_person_kept():
+    social = {**raw("GPS and time", n=1, published="2026-12-20T10:00:00Z"), "social": True}
+    kept, copy = raw("GPS and time", n=2, published="2026-12-12T10:00:00Z"), raw("GPS and time", n=3, published="2026-12-10T10:00:00Z")
+    row = {**one(kept["title"], form("GPS")), "id": 1, "item_address": kept["address"], "model": "person: A"}
+    assert [i["address"] for i in latest_news([social, kept, copy], news_reader.answers([row]))["items"]] == [social["address"], kept["address"]]
+
+
 @pytest.mark.parametrize("read_by_model", [True, False])
 def test_a_newer_copy_never_takes_the_place_of_an_item_a_person_corrected(read_by_model):
     mine, copy = raw("GPS and Galileo test", n=1, published="2026-12-24T10:00:00Z"), raw("GPS and Galileo test", n=2)

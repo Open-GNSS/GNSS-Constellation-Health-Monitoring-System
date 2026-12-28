@@ -461,7 +461,7 @@ def sorting_rules_html():
         f"decides: {escape(' → '.join(IMPACT_LABELS[name] for name in IMPACT_CHECK_ORDER))}.</p><ul>{rules}</ul>"
         f"<p>No word matched: a headline naming one satellite in the registry (NVS-03, QZS-7) is "
         f"under {escape(IMPACT_LABELS[IMPACT_OF_AN_ID])}; anything else is under {IMPACT_LABELS['background']}. These rules list an item under "
-        "every constellation its headline names; AI lists it under the one it is mainly about.</p>"
+        "every constellation its headline names; AI lists it under the ones it is about.</p>"
         f"<p>One story: reports with the same impact whose headlines name the same mission or satellite (NVS-03, "
         f"GSLV-F18), or share at least {STORY_SHARED_WORDS} uncommon words making up {STORY_SHARE:.0%} of the shorter "
         f"headline, each within {STORY_DAYS} days of another in it. Rebuilt on every visit.</p>"
