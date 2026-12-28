@@ -63,6 +63,7 @@ hc_ping() {   # mode, body
     local mode=$1
     local body=$2
     local url="$HC_BASE_URL/$HEALTHCHECKS_KEY/server-update"
+    [ "$(uname -n)" = opengnss ] || url+="-$(uname -n)"   # another machine has a check of its own
     if [ "$mode" = fail ]; then
         printf "%s\n" "$body" | curl -fsS --max-time 10 --data-binary @- "$url/fail?create=1" >/dev/null || true
     else
@@ -526,7 +527,10 @@ update_dashboard=0
 if grep -vqE '^(docs/|tests/|console/|admin\.py$|cloudflare/|server/)|\.md$' <<<"$since_live"; then
     [ -n "$since_live" ] && update_dashboard=1
 fi
-[ "$update_dashboard" -eq 0 ] && [ "$(basename "$old_release")" = "$new_commit" ] && exit 0
+if [ "$update_dashboard" -eq 0 ] && [ "$(basename "$old_release")" = "$new_commit" ]; then
+    hc_ping ok ""   # every quiet run says so: a day without a release is not an updater that has stopped
+    exit 0
+fi
 
 release_dir=$(ensure_release_dir "$new_commit")
 ensure_release_venv "$release_dir"

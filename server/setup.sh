@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
-# One-time setup of the OpenGNSS server: a Google Compute Engine e2-micro (always-free tier) running Debian 12.
+# One-time setup of an OpenGNSS server: a Google Compute Engine e2-micro (always-free tier) or another machine running Debian 12.
 # Safe to run again. See docs/infrastructure.md for creating the machine and the tunnel. Run as root:
 #   sudo bash setup.sh <tunnel-id> <commit>
 # Before it runs, copy in:
 #   /etc/cloudflared/<tunnel-id>.json      the tunnel's credentials (from `cloudflared tunnel create`)
 #   /etc/opengnss/dashboard.env            the dashboard's settings (see server/opengnss-dashboard.service)
-#   /etc/opengnss/console-secrets.toml     optional: the console's secrets.toml; without it the console stays off
+#   /etc/opengnss/console-secrets.toml     optional: the console's secrets.toml; without it the console stays off, and
+#                                          so does one a person turned off (systemctl disable --now opengnss-console)
 # setup.sh is the only root entrypoint; deploy jobs remain non-root.
 set -euo pipefail
 TUNNEL_ID=${1:?usage: setup.sh <tunnel-id> <commit>}
@@ -136,15 +137,13 @@ if [ -d "$APP_ROOT/.venv" ] && [ ! -L "$APP_ROOT/.venv" ]; then
     echo "After both apps restart on the new layout, remove it manually with: sudo rm -rf $APP_ROOT/.venv" >&2
 fi
 
+console_off=""   # set up here before and turned off since, by a person: this is the standby, and it stays off
+if [ -f /var/lib/opengnss-console/.streamlit/secrets.toml ] && [ "$(systemctl is-enabled opengnss-console 2>/dev/null)" = disabled ]; then console_off=1; fi
 install -d -m 700 /etc/opengnss
 install -d -o "$DEPLOY_USER" -g "$DEPLOY_GROUP" -m 755 "$UPDATE_STATE_DIR"
 touch /etc/opengnss/dashboard.env
 touch /etc/opengnss/healthchecks-key
 chmod 600 /etc/opengnss/*
-if [ -f /etc/opengnss/console-secrets.toml ]; then
-    install -o opengnss-console -g opengnss-console -m 600 /etc/opengnss/console-secrets.toml \
-        /var/lib/opengnss-console/.streamlit/secrets.toml
-fi
 
 visudo -cf "$SOURCE_DIR/opengnss-deploy.sudoers"
 install -m 440 -o root -g root "$SOURCE_DIR/opengnss-deploy.sudoers" /etc/sudoers.d/opengnss-deploy
@@ -170,7 +169,7 @@ fi
 
 # The tunnel comes before the optional console, so a console that fails to start cannot keep the dashboard offline
 if ! command -v cloudflared >/dev/null; then
-    curl -fsSL -o /tmp/cloudflared.deb https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64.deb
+    curl -fsSL -o /tmp/cloudflared.deb https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-$(dpkg --print-architecture).deb
     dpkg -i /tmp/cloudflared.deb
 fi
 sed "s/TUNNEL_ID/$TUNNEL_ID/g" "$SOURCE_DIR/cloudflared.yml" > /etc/cloudflared/config.yml.new
@@ -182,7 +181,14 @@ else
     cloudflared service install
 fi
 
-if [ -f /var/lib/opengnss-console/.streamlit/secrets.toml ]; then
+# The settings go in last: a first setup cut short before here must not look like a console a person turned off
+if [ -f /etc/opengnss/console-secrets.toml ]; then
+    install -o opengnss-console -g opengnss-console -m 600 /etc/opengnss/console-secrets.toml \
+        /var/lib/opengnss-console/.streamlit/secrets.toml
+fi
+if [ "$console_off" ]; then
+    echo "The console is turned off on this machine and stays off. To turn it on, see its standby in docs/infrastructure.md"
+elif [ -f /var/lib/opengnss-console/.streamlit/secrets.toml ]; then
     if systemctl enable opengnss-console && systemctl restart opengnss-console; then
         record_service_release "$CONSOLE_RELEASE_FILE" "$release_dir"
     else

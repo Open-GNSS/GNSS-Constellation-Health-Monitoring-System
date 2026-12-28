@@ -14,8 +14,8 @@ dashboard.
 | What is planned, built and assumed | [docs/system-design.md](docs/system-design.md) |
 | Source code, issues and pull requests | <https://github.com/Open-GNSS/GNSS-Constellation-Health-Monitoring-System> |
 
-Both sites run on one Google Compute Engine e2-micro on Google Cloud's always-free tier, reached
-through a Cloudflare Tunnel ([server/](server/), [docs/infrastructure.md](docs/infrastructure.md)).
+The dashboard runs on a Google Compute Engine e2-micro on Google Cloud's always-free tier and the
+console on an Apple M1 computer, each reached through a Cloudflare Tunnel ([server/](server/), [docs/infrastructure.md](docs/infrastructure.md)).
 They run all the time, with no sleep, and a push to `main` reaches them within about 5 minutes.
 Until 29 Nov 2026 they ran on Render's free plan, which suspended both on 19 Nov 2026 when the
 workspace's free instance hours ran out; `render.yaml` is gone.
