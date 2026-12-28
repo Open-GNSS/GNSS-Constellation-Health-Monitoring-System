@@ -603,6 +603,7 @@ function fitFrame() {
   const parts = [...document.body.children].filter((e) => e.tagName !== "SCRIPT" && !e.hidden && e.id !== "lightbox" && e.id !== "tip");
   const bottom = Math.max(0, ...parts.map((e) => e.getBoundingClientRect().bottom + window.scrollY));
   window.frameElement.style.height = Math.ceil(bottom) + 12 + "px";
+  window.frameElement.dataset.fitted = "";
 }
 legend();
 // The key opens while the pointer is over it or it has focus, and a tap toggles it; Escape closes it.

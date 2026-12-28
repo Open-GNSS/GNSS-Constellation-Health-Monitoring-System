@@ -444,10 +444,10 @@ function contentHeight() {
 
 function postFrameHeight() {
   if (!isPanelOnly) return;
-  // Streamlit 1.45 ignores "streamlit:setFrameHeight" from st.components.v1.html frames, but the frame is the same
+  // Streamlit 1.54 ignores "streamlit:setFrameHeight" from st.components.v1.html frames, but the frame is the same
   // origin as the page (allow-same-origin), so it sets its own height: the panel grows and shrinks with its content
   // and never scrolls inside itself (checked in the browser, 22 Oct 2026).
-  if (window.frameElement) window.frameElement.style.height = contentHeight() + "px";
+  if (window.frameElement) { window.frameElement.style.height = contentHeight() + "px"; window.frameElement.dataset.fitted = ""; }
 }
 
 function setupCrossFrameSync() {

@@ -431,7 +431,7 @@ def open_sky(name, lat, lon, when):
 IN_ADDRESS = "c"
 _TO_ADDRESS = """<script>/* __PAGE__ */
 const page = window.parent, path = page.location.pathname;
-// Streamlit (1.45) adds the page being left to the browser's history once more at every change of page, so Back took two
+// Streamlit (1.54) adds the page being left to the browser's history once more at every change of page, so Back took two
 // presses: a step to the page we are on is taken in place. Made in the page itself, as this frame goes with the page.
 if (!page.oneStep) page.oneStep = page.history.pushState = new page.Function("push", `return function (state, title, url) {
   const stays = new URL(url, location.href).pathname === location.pathname;

@@ -12,50 +12,65 @@ a { color: var(--link); }
 a:hover { text-decoration: underline; }
 :where(p, li, td, th, dd) { overflow-wrap: anywhere; }
 
-/* ---- Streamlit's own frame: no Deploy button or menu; the header only keeps the sidebar's open control ---- */
-[data-testid="stHeader"] { background: transparent; height: 0; }
-[data-testid="stToolbar"], [data-testid="stDecoration"], [data-testid="stStatusWidget"] { display: none; }
+/* ---- Streamlit's own layout: every block is where parts are placed against, its parts run its full width, and no list
+   is indented unless it says so ---- */
+[data-testid="stVerticalBlock"] { position: relative; align-items: normal; justify-content: normal; }
+[data-testid="stElementContainer"]:not(:has(> :is([data-testid="stButton"], [data-testid="stDownloadButton"], [data-testid="stLinkButton"], [data-testid="stPageLink"])), :has([data-testid="stFormSubmitButton"])) { width: auto; }
+[data-testid="stHtml"] :is(ul, ol, dl) { padding-left: 0; }
+/* a frame that measures itself says so with data-fitted, and its box follows it; one of fixed height has the gap of a line under it */
+[data-testid="stElementContainer"]:has(> iframe:not([data-fitted])) { margin-bottom: 7px; }
+[data-testid="stElementContainer"]:has(> iframe[data-fitted]) { flex: none; height: auto; }
+
+/* ---- Streamlit's own frame: no Deploy button or menu; the header only keeps the sidebar's open button ---- */
+[data-testid="stHeader"] { background: transparent; height: 0; min-height: 0; }
+[data-testid="stToolbar"] { padding: 0; }
+[data-testid="stToolbarActions"], [data-testid="stAppDeployButton"], [data-testid="stMainMenu"], [data-testid="stStatusWidget"] { display: none; }
 [data-testid="stMain"] .block-container, [data-testid="stMainBlockContainer"] { max-width: 1600px; padding: 0 0 48px; }
 [data-testid="stMain"] .block-container, [data-testid="stMainBlockContainer"] { width: 100%; min-width: 0; }
-[data-testid="stMainBlockContainer"] > div > [data-testid="stVerticalBlock"] { gap: 0; }
+[data-testid="stMainBlockContainer"] > [data-testid="stVerticalBlock"] { gap: 0; }
 
 /* ---- the console tree: Streamlit's page list in the sidebar, drawn like the Windows console tree. Sections are
    folders in bold; their pages hang under them on dotted lines, each with its own icon. ---- */
 [data-testid="stSidebar"] { background: var(--tree-bg); border-right: 2px solid var(--chrome-edge); }
 [data-testid="stSidebar"][aria-expanded="true"] { min-width: 230px; max-width: 280px; }   /* closed, it must give its room back */
 [data-testid="stSidebar"] * { color: var(--tree-ink); }
-[data-testid="stSidebarHeader"] { padding: 4px 8px; height: auto; min-height: 40px; }
+[data-testid="stSidebarContent"] { padding: 0 6px; scrollbar-gutter: auto; }
+[data-testid="stSidebarHeader"] { align-items: flex-start; margin: 0; padding: 4px 8px; height: auto; min-height: 40px; }
 /* the colour picker sits in the tree's header, left of the close button, as three icon buttons */
 [data-testid="stSidebarUserContent"] [data-testid="stVerticalBlock"]:has(.st-key-console_scheme) { position: static; }   /* so it is placed against the tree, not the block under it */
-.st-key-console_scheme { position: absolute; top: 4px; left: 8px; z-index: 2; width: auto !important; }
+.st-key-console_scheme { position: absolute; top: 4px; left: 14px; z-index: 2; width: auto !important; }
 .st-key-console_scheme [data-testid="stButtonGroup"] button { min-height: 28px; padding: 2px 8px; }
 [data-testid="stSidebarNav"]::before { content: "Console tree"; display: block; padding: 6px 12px; font-weight: 700; color: var(--head-ink);
   background: var(--head-bg); border-bottom: 1px solid var(--chrome-edge); }
-[data-testid="stSidebarNavItems"] { padding: 6px 0; }
+[data-testid="stSidebarNavItems"] { padding: 6px 0; font-family: var(--font); }
+[data-testid="stSidebar"] [data-testid="stSidebarNavItems"] :is(div:has(> header), li) { margin: 0; }
 [data-testid="stNavSectionHeader"] { display: flex; align-items: center; gap: 6px; margin: 6px 0 0; padding: 2px 10px; font-size: 13px;
   font-weight: 700; letter-spacing: 0; text-transform: none; color: var(--tree-ink) !important; }
+[data-testid="stNavSectionHeader"] * { font: inherit; }
+[data-testid="stNavSectionHeader"] > div { display: none; }   /* the folders stay open: no arrow, and no click below */
 [data-testid="stNavSectionHeader"]::before { content: ""; width: 16px; height: 16px; flex: none;   /* an open folder */
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M1 3h5l1 1.5h7V13H1z' fill='%23f3d26b' stroke='%23a07d1c'/%3E%3Cpath d='M1 13l2-6h12l-2 6z' fill='%23fbe7a1' stroke='%23a07d1c'/%3E%3C/svg%3E") no-repeat; }
 [data-testid="stSidebarNavItems"] li { position: relative; padding-left: 30px; }
 [data-testid="stSidebarNavItems"] li::before, [data-testid="stSidebarNavItems"] li::after { content: ""; position: absolute; left: 17px; }
 [data-testid="stSidebarNavItems"] li::before { top: 0; bottom: 0; border-left: 1px dotted var(--tree-line); }   /* down from the folder */
-[data-testid="stSidebarNavItems"] li:is(:last-child, :has(+ header))::before { bottom: 50%; }   /* the last page ends the line */
+[data-testid="stSidebarNavItems"] li:last-child::before { bottom: 50%; }   /* the last page ends the line */
 [data-testid="stSidebarNavItems"] li::after { top: 50%; width: 11px; border-top: 1px dotted var(--tree-line); }   /* across to the page */
 [data-testid="stSidebarNavLink"] { gap: 6px; padding: 2px 8px 2px 4px; margin: 0; min-height: 0; border: 1px dotted transparent; font-size: 13px; line-height: 20px; }
+[data-testid="stSidebarNavLink"] span[label] { font-size: inherit; }
 [data-testid="stSidebarNavLink"]:hover { background: var(--hover); cursor: pointer; }
+[data-testid="stSidebarNavLink"][aria-current="page"], [data-testid="stSidebarNavLink"][aria-current="page"]:hover { background: var(--select); border-color: var(--select-edge); }
+[data-testid="stSidebarNavLink"][aria-current="page"] * { color: var(--select-ink) !important; font-weight: 700; }
 [data-testid="stSidebarNavLink"] [data-testid="stIconMaterial"] { font-size: 16px; color: var(--link) !important; }
-[data-testid="stNavSectionHeader"] { cursor: default; }
+[data-testid="stNavSectionHeader"] { pointer-events: none; }
 /* Streamlit shows the tree's close button only under the pointer; it stays in view here, and the open button too */
-[data-testid="stSidebarCollapseButton"] { display: flex !important; visibility: visible !important; opacity: 1 !important; }
-[data-testid="stSidebarCollapseButton"] button, [data-testid="stExpandSidebarButton"], [data-testid="stSidebarCollapsedControl"] button {
+[data-testid="stSidebarCollapseButton"] { display: flex !important; visibility: visible !important; opacity: 1 !important; margin: 0; }
+[data-testid="stSidebarCollapseButton"] button {
   border: 1px solid var(--btn-edge); background: var(--btn-bg); box-shadow: var(--btn-bevel); }
 /* closed, the tree leaves a thin strip down the left edge with its open button: always in view, covering nothing */
-[data-testid="stSidebarCollapsedControl"] { top: 0; left: 0; bottom: 0; z-index: 1000101; }
-[data-testid="stSidebarCollapsedControl"] button { position: fixed; top: 0; left: 0; width: 28px; height: 100vh; padding: 0;
+[data-testid="stExpandSidebarButton"] { position: fixed; top: 0; left: 0; width: 28px; height: 100vh; margin: 0; padding: 0;
   border: 0; border-right: 2px solid var(--chrome-edge); border-radius: 0; background: var(--tree-bg); box-shadow: none; }
-[data-testid="stSidebarCollapsedControl"] button:hover { background: var(--hover); }
+[data-testid="stExpandSidebarButton"]:hover { background: var(--hover); }
 .stApp:has([data-testid="stSidebar"][aria-expanded="false"]) [data-testid="stMain"] { padding-left: 28px; }
-.stApp:has([data-testid="stSidebar"][aria-expanded="true"]) [data-testid="stSidebarCollapsedControl"] { display: none; }
 
 /* ---- the window's top: title bar, then the toolbar of real controls ---- */
 .c-title { display: flex; align-items: center; gap: 8px; padding: 7px 12px; background: var(--title-bg); color: var(--title-ink);
@@ -83,8 +98,9 @@ a:hover { text-decoration: underline; }
 .stApp button[data-testid="stBaseButton-primary"] { background: var(--btn-def-bg); color: var(--btn-def-ink); }
 .stApp button[data-testid="stBaseButton-primary"]:hover { background: var(--btn-hover); border-color: var(--select-edge); color: var(--btn-ink); }
 .stApp button[data-testid^="stBaseButton"] p { color: inherit; }
-.stApp button:focus-visible { outline: 2px solid var(--c-info) !important; outline-offset: 1px; }
-[data-testid="stButtonGroup"] button { min-height: 30px; font-weight: 800; background: var(--btn-bg); color: var(--btn-ink); border: 2px solid var(--outline); box-shadow: var(--th-bevel), var(--hard); }
+.stApp :is(button, a):focus-visible { outline: 2px solid var(--c-info) !important; outline-offset: 1px; }
+[data-testid="stButtonGroup"] [data-baseweb="button-group"]::after { content: ""; flex: 10000 1 0%; }   /* the last row is not stretched */
+[data-testid="stButtonGroup"] button { flex: 1 0 fit-content; min-height: 30px; font-weight: 800; background: var(--btn-bg); color: var(--btn-ink); border: 2px solid var(--outline); box-shadow: var(--th-bevel), var(--hard); }
 [data-testid="stButtonGroup"] button:hover { background: var(--btn-hover); border-color: var(--select-edge); color: var(--btn-ink); cursor: pointer; }
 [data-testid="stButtonGroup"] button:active { transform: translate(2px, 2px); box-shadow: var(--btn-bevel-pressed), var(--hard-sm); }
 [data-testid="stButtonGroup"] button[data-testid$="Active"] { background: var(--select); color: var(--select-ink); box-shadow: var(--btn-bevel-pressed); }
@@ -107,6 +123,12 @@ a:hover { text-decoration: underline; }
 [data-testid="stExpander"] summary { background: var(--th-bg); color: var(--th-ink); box-shadow: var(--th-bevel); padding: 5px 10px; font-weight: 800; min-height: 40px; }
 [data-testid="stExpander"] [data-testid="stExpanderDetails"] { padding: 10px 14px; }
 [data-testid="stExpander"] summary * { color: var(--th-ink); font-weight: 800; }
+[data-testid="stExpander"] summary p { font-size: 14px; }
+[data-testid="stExpander"] summary > span { flex-direction: row-reverse; justify-content: space-between; width: 100%; }   /* the arrow at the end: down, and up when open */
+[data-testid="stExpander"] summary [data-testid="stIconMaterial"] { font-size: 0; }   /* one arrow, turned: Streamlit swaps two, and turns back before it has closed */
+[data-testid="stExpander"] summary [data-testid="stIconMaterial"]::before { content: "expand_more"; font-size: 20px; }
+[data-testid="stExpander"] details[open] > summary [data-testid="stIconMaterial"] { transform: rotate(180deg); }
+[data-testid="stTextArea"] textarea { min-height: 80px; }
 [data-baseweb="popover"] :is(ul, li, div) { background: var(--pane); color: var(--ink); }
 
 /* ---- Streamlit's text and chat built-ins, on the console's own palette. The base theme is dark, so in the
@@ -142,9 +164,11 @@ a:hover { text-decoration: underline; }
 .c-view h2 { margin: 0; padding: 0; font-size: 17px; font-weight: 800; color: inherit; }
 .c-view p { margin: 2px 0 0; color: var(--vhead-sub); }
 .st-key-console_page { padding: 12px 16px 0; }
-.st-key-console_page > [data-testid="stHorizontalBlock"] { gap: 14px; align-items: flex-start; }
+.st-key-console_page > [data-testid="stLayoutWrapper"] > [data-testid="stHorizontalBlock"] { gap: 14px; align-items: flex-start; }
 .st-key-console_actions { background: var(--pane-alt); border: 2px solid var(--outline); box-shadow: var(--hard); padding-bottom: 10px; margin-bottom: 18px; }
 .st-key-console_actions [data-testid="stVerticalBlock"] { gap: 0; }
+.st-key-console_actions [data-testid="stElementContainer"] { width: 100%; }   /* Streamlit makes the box around a button as narrow as its words */
+.st-key-console_actions a[data-testid^="stBaseLinkButton"] > div { justify-content: flex-start; }
 .st-key-console_actions [data-testid="stPageLink"] a, .st-key-console_actions :is(button[data-testid^="stBaseButton"], a[data-testid^="stBaseLinkButton"]) { justify-content: flex-start; width: 100%;
   background: transparent; border: 1px solid transparent; box-shadow: none; padding: 2px 12px; min-height: 30px; color: var(--link); cursor: pointer; }
 .st-key-console_actions :is([data-testid="stPageLink"] a, button[data-testid^="stBaseButton"], a[data-testid^="stBaseLinkButton"]):hover {
@@ -277,7 +301,7 @@ dl.c-kv .c-status { white-space: normal; }   /* a long status wraps in its row i
 .c-msg-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; padding: 5px 10px; border-bottom: 1px solid var(--edge-soft); color: var(--ink); }
 .c-msg-head > span:last-child { margin-left: auto; color: var(--muted); font-variant-numeric: tabular-nums; }
 .c-msg .c-mail { white-space: pre-wrap; overflow-wrap: anywhere; padding: 8px 10px; color: var(--ink); }
-.c-files { list-style: none; margin: 0; padding: 4px 10px 8px; display: grid; gap: 4px; }
+ul.c-files { list-style: none; margin: 0; padding: 4px 10px 8px; display: grid; gap: 4px; }
 .c-files li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; overflow-wrap: anywhere; color: var(--ink); }
 @media (max-width: 639.98px) { .c-msg.out { margin-left: 12px; } }
 
@@ -324,8 +348,8 @@ dl.c-kv .c-status { white-space: normal; }   /* a long status wraps in its row i
 .c-signin-words { margin: 0; }
 
 @media (max-width: 900px) {
-  .st-key-console_page > [data-testid="stHorizontalBlock"] { gap: 12px; flex-wrap: wrap; }
-  .st-key-console_page > [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] {
+  .st-key-console_page > [data-testid="stLayoutWrapper"] > [data-testid="stHorizontalBlock"] { gap: 12px; flex-wrap: wrap; }
+  .st-key-console_page > [data-testid="stLayoutWrapper"] > [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] {
     flex: 1 1 100% !important; width: 100% !important; max-width: 100% !important; min-width: 0;
   }
 }
@@ -358,20 +382,21 @@ dl.c-kv .c-status { white-space: normal; }   /* a long status wraps in its row i
 /* Streamlit paints its dark-theme gradient behind a cache spinner; in the light scheme that is a dark box */
 [data-testid="stSpinner"] { background: var(--pane-alt) !important; border: 1px solid var(--edge); margin: 0 0 18px; }
 [data-testid="stSpinner"] > div { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px 0; width: 100%; }
-[data-testid="stSpinner"] > div > i { display: block !important; position: relative; flex: none; width: 32px !important; height: 32px !important;
+[data-testid="stSpinner"] > div > span { width: auto; height: auto; }
+[data-testid="stSpinnerIcon"] { display: block !important; position: relative; flex: none; width: 32px !important; height: 32px !important;
   margin: 0 auto; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; background: transparent !important;
   font-size: 0 !important; line-height: 0 !important; animation: none !important; overflow: visible !important; }
-[data-testid="stSpinner"] > div > i::before { content: ""; position: absolute; inset: 3px; border: 1px solid var(--outline);
+[data-testid="stSpinnerIcon"]::before { content: ""; position: absolute; inset: 3px; border: 1px solid var(--outline);
   border-radius: 50% !important; box-sizing: border-box; }
-[data-testid="stSpinner"] > div > i::after { content: ""; position: absolute; top: 0; left: 50%; width: 6px; height: 6px; margin-left: -3px;
+[data-testid="stSpinnerIcon"]::after { content: ""; position: absolute; top: 0; left: 50%; width: 6px; height: 6px; margin-left: -3px;
   background: var(--ink); border: 1px solid var(--outline); box-sizing: border-box;
   transform-origin: 50% 16px; animation: console-orbit 1.4s linear infinite; }
 [data-testid="stSpinner"] p { margin: 0; font-weight: 400; font-size: 12px; color: var(--muted); text-align: center; }
-[data-testid="stChatMessage"] [data-testid="stSpinner"] > div > i { width: 24px !important; height: 24px !important; }
-[data-testid="stChatMessage"] [data-testid="stSpinner"] > div > i::before { inset: 2px; }
-[data-testid="stChatMessage"] [data-testid="stSpinner"] > div > i::after { width: 5px; height: 5px; margin-left: -2.5px; transform-origin: 50% 12px;
+[data-testid="stChatMessage"] [data-testid="stSpinnerIcon"] { width: 24px !important; height: 24px !important; }
+[data-testid="stChatMessage"] [data-testid="stSpinnerIcon"]::before { inset: 2px; }
+[data-testid="stChatMessage"] [data-testid="stSpinnerIcon"]::after { width: 5px; height: 5px; margin-left: -2.5px; transform-origin: 50% 12px;
   animation-duration: 1.2s; }
 @keyframes console-orbit { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) {
-  [data-testid="stSpinner"] > div > i::after { animation: none; transform: none; }
+  [data-testid="stSpinnerIcon"]::after { animation: none; transform: none; }
 }

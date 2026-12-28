@@ -16,7 +16,7 @@ ADDRESS_CHARACTERS = 254
 TEXT_CHARACTERS = 4000
 # Attachments, as the Worker accepts them (lib.js ATTACHMENT_*). Each is scanned for viruses before the team can open it.
 FILE_TYPES = ["pdf", "png", "jpg", "jpeg", "gif", "webp", "txt", "csv", "json", "docx", "xlsx"]
-# One file a message on the form: Streamlit 1.45 cannot cap how many files one uploader takes, and each sits in server
+# One file a message on the form: Streamlit (1.54) cannot cap how many files one uploader takes, and each sits in server
 # memory, so one uploader of one file (maxUploadSize 5 MB in .streamlit/config.toml) is the bound. Mail may carry 3.
 FILES = 1
 FILE_BYTES = 5 * 1024 * 1024   # all of one message's files together

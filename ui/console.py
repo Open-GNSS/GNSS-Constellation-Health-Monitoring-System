@@ -141,14 +141,6 @@ def status(tone, words):
     return f'<span class="c-status {_tone(tone)}">{icon(tone)}{escape(words)}</span>'
 
 
-def current_page_css(url_path):
-    """Selects the current page in the console tree. Streamlit 1.45 marks it only with a generated class name, so the
-    link is found by its address instead: the default page's ends in '/', the others in '/<url_path>'."""
-    link = f'[data-testid="stSidebarNavLink"][href$="/{escape(url_path, quote=True)}"]'
-    return (f"<style>:is({link}, {link}:hover) {{ background: var(--select); border-color: var(--select-edge); }}"
-            f"{link} * {{ color: var(--select-ink) !important; font-weight: 700; }}</style>")
-
-
 def title_bar(page_title):
     return (f'<div class="c-title">{icon("sat")}<b>GNSS Health Monitor</b><span class="sep">-</span>'
             f'<span>Administration Console</span><span class="sep">-</span><span>{escape(page_title)}</span></div>')

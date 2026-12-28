@@ -165,7 +165,7 @@ def _top(rows, positions):
     """The 3D view on the left, the cards for satellites away from their slot on the right."""
     view, cards = st.columns([3, 2])
     with view:
-        st.plotly_chart(constellation_3d(rows), use_container_width=True, config={"displayModeBar": False})
+        st.plotly_chart(constellation_3d(rows), config={"displayModeBar": False})
     with cards:
         _status_cards(rows, positions)
 

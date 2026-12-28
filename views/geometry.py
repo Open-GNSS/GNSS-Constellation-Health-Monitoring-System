@@ -44,7 +44,7 @@ from ui import almanac_status
 CSS = Path(__file__).resolve().parent.parent / "ui" / "geometry.css"
 # Every chart also takes a key that names its constellation: Streamlit stops the page at a second chart like the first,
 # as two constellations without a position at the same place have under Compare.
-CHART = {"use_container_width": True, "config": {"displayModeBar": False}}
+CHART = {"config": {"displayModeBar": False}}
 # A map's height is worked out from its card's width (ui/geometry.css), so it is measured again when the window changes.
 MAP_CHART = {**CHART, "config": {**CHART["config"], "responsive": True}}
 ALL_SATELLITES_NOTE = ("Position quality, the sky, when each satellite is in view and plane spacing count every "

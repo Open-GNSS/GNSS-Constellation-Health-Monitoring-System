@@ -270,6 +270,7 @@ function fitFrame() {
   const parts = [...document.body.children].filter(e => e.tagName !== "SCRIPT");
   const bottom = Math.max(0, ...parts.map(e => e.getBoundingClientRect().bottom + window.scrollY));
   window.frameElement.style.height = Math.ceil(bottom) + 12 + "px";
+  window.frameElement.dataset.fitted = "";
 }
 function toggle(id, flip) {
   const button = $(id);

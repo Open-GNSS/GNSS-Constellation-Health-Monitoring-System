@@ -71,7 +71,7 @@ def test_a_file_that_cannot_be_read_says_so_and_freshness_says_how_old_it_is():
 
 @pytest.fixture
 def library_page(monkeypatch):
-    """AppTest 1.45 reads a segmented control's single value as a list (as tests/test_dashboard_shell.py patches).
+    """AppTest (Streamlit 1.54) reads a segmented control's single value as a list (as tests/test_dashboard_shell.py patches).
     Returns open_page(files, jump=None) and the constellations the lifecycle timelines were asked to show first."""
     def indices(self):
         chosen = self.value if isinstance(self.value, list) else [] if self.value is None else [self.value]

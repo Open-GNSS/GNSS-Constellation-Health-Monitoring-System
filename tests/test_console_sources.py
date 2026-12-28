@@ -2,7 +2,7 @@
 import streamlit
 
 from test_console import GitHub, run, signed_in, text  # noqa: F401
-from test_dashboard_shell import segmented_controls_rerun  # noqa: F401  (AppTest 1.45's segmented controls)
+from test_dashboard_shell import segmented_controls_rerun  # noqa: F401  (AppTest's segmented controls)
 from test_decisions import pr
 
 GRADE_PR = pr(116, ["decision: source grade"], title="Sources: confirm proposed grade A for 13 candidate sources")
