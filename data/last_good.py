@@ -14,6 +14,7 @@ import logging
 import os
 import pickle
 import threading
+from contextlib import suppress
 from pathlib import Path
 from time import monotonic, time
 
@@ -133,7 +134,10 @@ def _payload(entry):
     """What the file this line names holds: from disk when these very bytes are there, else from the Almanac."""
     path = FOLDER / f"{entry['name']}.{entry['day'] or 'current'}.{entry['sha256']}.json.gz"
     try:
-        return files.opened(path.read_bytes(), entry["sha256"])
+        payload = files.opened(path.read_bytes(), entry["sha256"])
+        with suppress(OSError):
+            os.utime(path)   # _on_disk takes the newest: this one, though a file it replaces was written after it
+        return payload
     except (OSError, files.FilesError):
         body = files.body(entry)
     payload = files.opened(body, entry["sha256"])
@@ -144,7 +148,8 @@ def _payload(entry):
         os.replace(spare, path)
         with _asking:
             named = {(line["name"], line["sha256"]) for line in (_list.get("files") or {}).values()}
-        for old in FOLDER.glob(f"{entry['name']}.*"):   # the disk holds what the Almanac's list does, no more
+        # The disk holds what the Almanac's list does, no more. With no list held just now, none is known to be old.
+        for old in FOLDER.glob(f"{entry['name']}.*") if named else ():
             if (entry["name"], old.name.split(".")[2]) not in named and time() - old.stat().st_mtime > ON_DISK_FOR:
                 old.unlink(missing_ok=True)
     except OSError as error:   # an unwritable disk costs only the copy on it

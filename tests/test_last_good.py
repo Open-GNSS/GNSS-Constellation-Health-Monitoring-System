@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 import threading
+import time
 from html import unescape
 
 import pytest
@@ -233,6 +234,33 @@ def test_a_replaced_file_leaves_the_disk_after_an_hour_and_not_before(published)
     almanac.says = {"day": "2026-12-24"}
     almanac.later(every + 1)
     assert read() == almanac.says and len(on_disk()) == 1
+
+
+def test_a_file_that_is_current_again_is_the_copy_a_restart_takes(published):
+    """A bad file put right by sending the one before it again: both are on disk, and the bad one was written last."""
+    almanac, read, every = published
+    good = read()
+    os.utime(next(last_good.FOLDER.glob("*")), (time.time() - 60,) * 2)
+    for says in ({"day": "bad"}, good):
+        almanac.says = says
+        almanac.later(every + 1)
+        assert read() == says
+    last_good.clear()
+    almanac.says = "down"
+    assert read() == good
+
+
+def test_nothing_leaves_the_disk_while_no_list_is_held(almanac):
+    """The list could not be read while a file was on its way: what it names is not known, so no copy may go."""
+    almanac.slot = ("uere-GPS", "2026-12-24")
+    last_good.unheld(*almanac.slot)
+    for path in last_good.FOLDER.glob("*"):
+        os.utime(path, (0, 0))
+    almanac.slot, almanac.says = ("uere-GPS", "2026-12-25"), {"day": "2026-12-25"}
+    almanac.later(last_good.LISTED_FOR)
+    entry = last_good._entry(*almanac.slot)
+    last_good._list.update(files=None, error="down")
+    assert last_good._payload(entry) == almanac.says and len(on_disk()) == 2
 
 
 def test_a_damaged_copy_on_disk_is_not_used(almanac):
