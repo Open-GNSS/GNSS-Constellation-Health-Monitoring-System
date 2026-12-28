@@ -288,7 +288,7 @@ Its secrets, one token per writer, each also a GitHub repository secret of the s
 `cloudflare/almanac/`, signed in with `npx wrangler login` and `gh auth login` (the token is never shown or copied):
 
 ```bash
-for role in STATUS RISK REGISTRY DECIDER EXPORT; do t=$(openssl rand -hex 32); printf %s "$t" | npx wrangler secret put TOKEN_$role && printf %s "$t" | gh secret set ALMANAC_TOKEN_$role -R Open-GNSS/GNSS-Constellation-Health-Monitoring-System; done
+for role in STATUS RISK REGISTRY DECIDER NEWS EXPORT; do t=$(openssl rand -hex 32); printf %s "$t" | npx wrangler secret put TOKEN_$role && printf %s "$t" | gh secret set ALMANAC_TOKEN_$role -R Open-GNSS/GNSS-Constellation-Health-Monitoring-System; done
 ```
 
 To replace one leaked token, run the same line with only that role. Unset, that role's writes answer 401.

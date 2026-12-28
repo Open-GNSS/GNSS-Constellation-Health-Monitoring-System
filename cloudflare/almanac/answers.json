@@ -7,7 +7,7 @@
     "404": {"means": "no such route: the client's ALMANAC_URL is wrong, for every batch", "client": "hold"},
     "403": {"means": "this token may not write that section or kind", "client": "refuse"},
     "409": {"means": "conflicts with what the Almanac holds: the key was used for other bytes, or another decider got there first", "client": "refuse"},
-    "413": {"means": "more than 5,000 rows", "client": "refuse"},
+    "413": {"means": "more than 5,000 rows, or more than 200 news readings", "client": "refuse"},
     "422": {"means": "breaks a rule of the contract or the database (every problem listed)", "client": "refuse"},
     "408": {"means": "the request timed out on the way", "client": "retry"},
     "429": {"means": "too many requests: wait Retry-After", "client": "retry"},

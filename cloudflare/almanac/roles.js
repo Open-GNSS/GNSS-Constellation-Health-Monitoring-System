@@ -26,6 +26,12 @@ export const ROLE_CONFIG = {
     writes: new Set(["decisions"]),
     assertionKinds: null,
   },
+  news: {
+    secret: "TOKEN_NEWS",
+    engine: "news",
+    writes: new Set(["news_readings"]),
+    assertionKinds: null,
+  },
   export: {
     secret: "TOKEN_EXPORT",
     engine: "export",
@@ -34,7 +40,7 @@ export const ROLE_CONFIG = {
   },
 };
 
-export const WRITE_SECTIONS = ["identity", "assertions", "decisions", "retractions"];
+export const WRITE_SECTIONS = ["identity", "assertions", "decisions", "retractions", "news_readings"];
 
 // FK-safe export order from migrations/0001_core.sql.
 export const EXPORT_TABLES = [
@@ -54,4 +60,5 @@ export const EXPORT_TABLES = [
   "decision",
   "decision_input",
   "retraction",   // after decision_input: a retraction made after a decision must not block restoring its inputs
+  "news_reading",
 ];

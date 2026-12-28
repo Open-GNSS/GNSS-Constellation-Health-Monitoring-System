@@ -1,5 +1,6 @@
 import { handleFiles } from "./files.js";
 import { handleExport, handleHealth, handleHistory, handleSnapshotByKey, handleSnapshotLatest, handleTrace, methodNotAllowed } from "./reads.js";
+import { handleReadings } from "./readings.js";
 import { ROLE_CONFIG } from "./roles.js";
 import { handleWrite } from "./write.js";
 
@@ -66,6 +67,11 @@ export default {
         return await handleFiles(request, env, path, request.method === "GET" ? null : resolveRole(request, env));
       }
 
+      if (pathname === "/v1/news-readings") {
+        if (request.method !== "GET") return methodNotAllowed("GET");
+        return await handleReadings(request, env);
+      }
+
       if (pathname.startsWith("/v1/trace/")) {
         if (request.method !== "GET") return methodNotAllowed("GET");
         const parts = pathname.split("/");
@@ -84,7 +90,9 @@ export default {
         if (request.method !== "GET") return methodNotAllowed("GET");
         const role = resolveRole(request, env);
         if (!role) return unauthorized();
-        if (role !== "export") return json(403, { error: "forbidden", problem: "token may not read exports" });
+        // The news engine reads its own record too: what it has already asked about, answers turned down included.
+        const own = role === "news" && pathname === "/v1/export/news_reading";
+        if (role !== "export" && !own) return json(403, { error: "forbidden", problem: "token may not read exports" });
         const table = decodeURIComponent(pathname.slice("/v1/export/".length));
         return await handleExport(request, env, table);
       }

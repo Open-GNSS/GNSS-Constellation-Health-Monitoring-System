@@ -10,6 +10,7 @@ TOKEN_ENV = {
     "risk": "ALMANAC_TOKEN_RISK",
     "registry": "ALMANAC_TOKEN_REGISTRY",
     "decider": "ALMANAC_TOKEN_DECIDER",
+    "news": "ALMANAC_TOKEN_NEWS",
     "export": "ALMANAC_TOKEN_EXPORT",
 }
 
