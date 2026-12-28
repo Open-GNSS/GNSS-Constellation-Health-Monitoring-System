@@ -22,7 +22,8 @@ from evidence.news_settings import (CORROBORATING_GRADES, CORROBORATION_DAYS, FA
                                     LAUNCH_DAYS_AFTER, LAUNCH_DAYS_BEFORE, LAUNCH_LATE_DAYS, LAUNCH_LIST_AUTHOR,
                                     LAUNCH_LIST_LEAD_DAYS, LAUNCH_LIST_MAX_AGE_DAYS, PROPOSAL_MAX_CHARACTERS,
                                     PROPOSAL_NEW_EVENTS_SHOWN, RECORD_CORRECTED_BY, RECORD_GRADED_BY, RECORD_MOVED_BY,
-                                    RECORD_WINDOW_DAYS, REJECTED_WAIT_CLAIMS, SAME_OUTLET, STORY_NEAR_SAME)
+                                    RECORD_WINDOW_DAYS, REJECTED_WAIT_CLAIMS, SAME_OUTLET, SHARED_PLATFORMS,
+                                    STORY_NEAR_SAME)
 from evidence.news_stories import satellite_ids, words
 from evidence.registry_settings import REGISTRY_SATELLITES_FILE
 from evidence.registry_tables import launch_date, read_table
@@ -80,6 +81,11 @@ def read_record(path=SOURCE_RECORD_FILE):
 
 # ---- The list of launches
 
+def newest_launch(text):
+    """The day of the newest launch in one of GCAT's files, None when it holds none."""
+    return max((when[0] for row in read_rows(text, ["LDate"]) if (when := vague_date(row["LDate"])) and when[1]), default=None)
+
+
 def launch_list(satellites, objects_text, payloads_text, failed_text):
     """[Launch] in constellation and date order: GCAT's launches and failed launches, then our registry's that GCAT lacks.
     Two dates a day apart are one launch (time zones)."""
@@ -113,9 +119,9 @@ def rebuild(items, launches, list_day, grade_of, old, dismissed, today):
     checked; dismissed holds the ids of questions a person answered "not wrong"."""
     claims = [(outlet(item.get("source_id", "")), item, claim, _day(claim.date))
               for item in sorted(items, key=lambda item: item.get("published_at", "")) for claim in read_claims(item)
-              if claim.happened and _day(claim.date)]
+              if claim.happened and _day(claim.date) and outlet(item.get("source_id", "")) not in SHARED_PLATFORMS]
     since, checked = today - timedelta(days=RECORD_WINDOW_DAYS), {_key(row): row["checked_on"] for row in old}
-    rows, unmatched = _launch_rows([one for one in claims if one[2].event == "launch" and one[0] not in LAUNCH_LIST_AUTHOR], launches, today)
+    rows, unmatched = _launch_rows([one for one in claims if one[2].event == "launch"], launches, today)
     rows += _status_rows([one for one in claims if one[2].event == "status" and one[3] >= since], grade_of, today)
     rows = [{**row, "checked_on": checked.get(_key(row), row["checked_on"])} for row in rows]
     # What a person confirmed as wrong stays, until the list has a launch near that day after all.
@@ -127,7 +133,9 @@ def rebuild(items, launches, list_day, grade_of, old, dismissed, today):
     for source_id, item, claim, day in unmatched:
         near = any(source == source_id and system == claim.constellation and abs((day - other).days) <= LAUNCH_LATE_DAYS
                    for source, system, other in known)
-        if near or day < since or not list_day or list_day < day + timedelta(days=LAUNCH_LIST_LEAD_DAYS):
+        if near or words(f"{claim.words} {claim.satellite}") & _launch_days().keys():   # the satellite it names did go up
+            continue
+        if day < since or not list_day or list_day < day + timedelta(days=LAUNCH_LIST_LEAD_DAYS):
             continue
         known.append((source_id, claim.constellation, day))   # its other articles about it are the same question
         row = _row(source_id, item, claim, day, claim.satellite, WRONG, today,
@@ -153,17 +161,19 @@ def _launch_rows(claims, launches, today):
     rows, unmatched, told = {}, [], defaultdict(list)
     for source_id, item, claim, day in claims:
         near = _near(launches, claim.constellation, day)
-        if not near:
+        if not near and source_id not in LAUNCH_LIST_AUTHOR:
             unmatched.append((source_id, item, claim, day))
-            continue
-        launch = near[-1]   # the newest: the list is in date order
         named = [_launch_days()[name] for name in words(claim.words) if name in _launch_days()]   # the days its satellites went up
-        if (day - launch.day).days > LAUNCH_DAYS_AFTER or (named and all(abs((one - launch.day).days) > 1 for one in named)):
+        near = [one for one in near if (day - one.day).days <= LAUNCH_DAYS_AFTER
+                and (not named or any(abs((went_up - one.day).days) <= 1 for went_up in named))]
+        if not near:
             continue
+        # The newest launch already made; one of the next day (time zones) only when there is none.
+        launch = ([one for one in near if one.day <= day] or near)[-1]
         said = words(item.get("title", ""))
         copied = any(other != source_id and _near_same(said, theirs) for other, theirs in told[launch])
         told[launch].append((source_id, said))
-        if not copied:
+        if not copied and source_id not in LAUNCH_LIST_AUTHOR:   # his reports are not checked against his own list
             rows.setdefault((source_id, launch), _row(
                 source_id, item, claim, launch.day, launch.name, RIGHT, today,
                 f"{launch.source}: {launch.constellation} launch on {launch.day}{', which failed' if launch.failed else ''}."))
@@ -459,11 +469,11 @@ def put_to_a_person(body):
     return {found["id"] for found in decisions.findings(body)} | set(said[1].split() if said else ())
 
 
-def report(added, doubtful, automatic, person, list_day, today, later=0, asked=(), answered=(), held=()):
+def report(added, doubtful, automatic, person, list_day, today, later=0, asked=(), answered=(), held=(), waiting=False):
     """The weekly report: also the body of the record's own pull request, with one finding for each thing a person decides.
     later is how many more questions wait for the next weeks; asked the ids of the changes put to a person so far, kept in the
     text for the next run; answered what a person approved that is not merged yet: it is in the proposal and not asked again; held
-    the rises that wait for an answer about one of the source's reports."""
+    the rises that wait for an answer about one of the source's reports; waiting whether something approved is not merged yet."""
     quiet = reporting_only(today)
     moves = lambda group: [f"- {one.source_id} from {one.old} to {one.new}: {one.reason}." for one in group] or ["- none"]
     findings = [] if quiet else [_grade_finding(one) for one in person] + [_wrong_finding(row) for row in doubtful]
@@ -472,7 +482,8 @@ def report(added, doubtful, automatic, person, list_day, today, later=0, asked=(
         (f"Report only until {GRADE_MOVES_FROM}: no grade is changed and no question is asked." if quiet else
          "Each automatic change has its own pull request. What waits for a person is under Approvals."), "",
         f"List of launches: {f'as of {list_day}' if list_day else 'could not be read'}."
-        + " No grade can move this week. A change already approved waits here for a newer list: leave this open." * too_old(list_day, today),
+        + " No grade can move this week." * too_old(list_day, today)
+        + " A change already approved waits here for a newer list: leave this open." * (waiting and too_old(list_day, today)),
         *(["What was approved is in this pull request. Nothing new is asked this week, so that it can be merged: approve it.", ""]
           if answered else []),
         f"New in the record: {len(added)}.", *_event_lines(added[:PROPOSAL_NEW_EVENTS_SHOWN]),

@@ -39,8 +39,14 @@ def job(tmp_path, monkeypatch):
     record(archive, FEED, "2027-01-30T00:10:00Z", 200, f"<rss><channel>{entries}</channel></rss>".encode())
     objects = "#JCAT\tSatcat\tLDate\tName\n# Updated 2027 Jan 30 0900\n" + "".join(
         f"S{n}\t{70000 + n}\t{day:%Y %b %d}\tGPS III SV{n}\n" for n, day in enumerate(DAYS))
-    payloads = "#JCAT\tProgram\n# Updated 2027 Jan 30 0900\n" + "".join(f"S{n}\tGPS III\n" for n in range(len(DAYS)))
+    payloads = "#JCAT\tLDate\tProgram\n# Updated 2027 Jan 30 0900\n" + "".join(
+        f"S{n}\t{day:%Y %b %d}\tGPS III\n" for n, day in enumerate(DAYS))
+    # Satellites numbered from 100000 are in files of their own; this one keeps the list new.
+    more_objects = "#JCAT\tSatcat\tLDate\tName\nS100001\t100001\t2027 Jan 30\tStarlink 1\n"
+    more_payloads = "#JCAT\tLDate\tProgram\nS100001\t2027 Jan 30\tStarlink\n"
     for address, text in ((build_source_record.GCAT_OBJECTS_URL, objects), (build_source_record.GCAT_PAYLOADS_URL, payloads),
+                          (build_source_record.GCAT_OBJECTS_100K_URL, more_objects),
+                          (build_source_record.GCAT_PAYLOADS_100K_URL, more_payloads),
                           (build_source_record.GCAT_FAILED_LAUNCHES_URL, "#JCAT\tLDate\tName\n# Updated 2027 Jan 30 0900\n")):
         record(archive, address, "2027-01-30T00:40:00Z", 200, text.encode())
     candidate = {**dict.fromkeys(SOURCE_CANDIDATE_COLUMNS, ""), "source_id": "press.example", "kind": "press feed",
@@ -346,3 +352,26 @@ def test_the_jobs_time_covers_a_weeks_automatic_changes():
     workflow = (Path(__file__).resolve().parent.parent / ".github" / "workflows" / "source-record.yml").read_text()
     minutes = int(re.search(r"timeout-minutes: (\d+)", workflow)[1])
     assert minutes * 60 >= GRADE_MOVES_PER_WEEK * move_source_grades.CHECKS_WAIT_SECONDS + 15 * 60
+
+
+def test_the_list_is_only_as_new_as_the_newest_launch_it_holds(job):
+    """GCAT's satcat.tsv stopped at number 69999 (11 July 2026) and its date line went on: such a list moves nothing and asks nothing."""
+    for address in (build_source_record.GCAT_OBJECTS_100K_URL, build_source_record.GCAT_PAYLOADS_100K_URL):
+        record(job.folder / "archive", address, "2027-01-30T00:50:00Z", 404, b"")
+    moves, report = job()
+    assert moves == [] and decisions.findings(report) == [] and "as of 2026-07-03" in report
+
+
+def test_a_launch_in_the_file_of_newer_satellites_is_in_the_list(job):
+    for address, text in ((build_source_record.GCAT_OBJECTS_100K_URL, "#JCAT\tSatcat\tLDate\tName\nS100228\t100228\t2026 Dec  1\tNVS-04\nS100300\t100300\t2027 Jan 30\tX\n"),
+                          (build_source_record.GCAT_PAYLOADS_100K_URL, "#JCAT\tLDate\tProgram\nS100228\t2026 Dec  1\tIRNSS 2\nS100300\t2027 Jan 30\tY\n")):
+        record(job.folder / "archive", address, "2027-01-30T00:50:00Z", 200, text.encode())
+    launches, day = build_source_record.launch_list(job.folder / "archive")
+    assert ("NavIC", date(2026, 12, 1), "NVS-04") in {(one.constellation, one.day, one.name) for one in launches}
+    assert day == date(2027, 1, 30)
+
+
+@pytest.mark.parametrize("approved", [True, False])
+def test_the_report_speaks_of_a_waiting_approval_only_when_there_is_one(job, approved):
+    _, report = job(today="2027-02-20", last_proposal=last("", *([answer(APPROVE, "source-grade-press-example-C")] if approved else [])))
+    assert "No grade can move this week" in report and ("already approved" in report) == approved

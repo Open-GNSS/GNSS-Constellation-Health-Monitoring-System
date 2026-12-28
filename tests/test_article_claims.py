@@ -111,3 +111,20 @@ def test_a_launch_that_happened_is_never_said_to_be_still_to_come():
 def test_the_author_of_the_list_of_launches_is_told_apart_in_what_was_taken():
     said = taken_from({**item("ISRO launches NVS-03 satellite"), "source_id": "x.com/planet4589"}, "Jonathan McDowell")[-1]
     assert "wrote the list of launches" in said and "does not count" in said
+
+
+@pytest.mark.parametrize("title", [
+    "GPS III satellite not yet launched, Space Force says", "New GPS III satellite being launched tonight from Florida",
+    "If launched on time, GPS III satellite joins fleet in May", "Once launched, GPS III satellite will boost accuracy",
+    "GPS III satellite launch slips; it was to have launched Tuesday", "GPS satellite never launched, GAO finds",
+    "GPS III satellite hasn’t been launched"])
+def test_a_launch_said_not_to_have_happened_is_no_report_of_one(title):
+    claims = read_claims({**item(title), "constellations": ["GPS"]})
+    assert not any(one.happened for one in claims)
+
+
+def test_what_was_taken_is_true_for_the_lists_author_and_for_a_shared_platform():
+    status = {**item("QZS-3 satellite back in service", category="satellite status and outages"), "constellations": ["QZSS"]}
+    assert "wrote the list" not in taken_from({**status, "source_id": "x.com/planet4589"}, "Jonathan McDowell")[-1]
+    post = {**item("ISRO launches NVS-03 satellite"), "source_id": "instagram.com"}
+    assert "many publishers" in taken_from(post, "Instagram")[-1]

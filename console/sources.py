@@ -91,7 +91,7 @@ with body:
         st.html(console.notice(problem, "warn"))
     st.html(console.tiles([
         console.tile("info", "Sources known", "", str(len(rows)), f"{len({r['source'] for r in rows})} sites"),
-        console.tile("ok", "Graded sites", console.status("ok", "confirmed"), str(len(confirmed_sites)), "a person confirmed the grade"),
+        console.tile("ok", "Graded sites", console.status("ok", "confirmed"), str(len(confirmed_sites)), "set by a person or by the source record's rule"),
         console.tile("warn" if grade_waits else "info", "Awaiting a grade",
                      console.status("warn", f"{len(grade_waits)} decision{'' if len(grade_waits) == 1 else 's'} waiting")
                      if grade_waits else "", str(counts["awaiting a grade"]),

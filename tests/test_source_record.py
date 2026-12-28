@@ -250,6 +250,28 @@ def test_the_author_of_the_list_of_launches_is_not_checked_against_it(source):
     assert built([article(source)]) == ([], [])
 
 
+def test_a_word_for_word_copy_of_the_lists_author_gives_no_credit():
+    assert built([article("x.com/planet4589"), article(day="2026-10-30T15:00:00Z")]) == ([], [])
+
+
+def test_posts_on_a_shared_platform_are_no_record_of_one_source():
+    """Seven publishers' posts would otherwise add up to one grade for instagram.com."""
+    assert built([article("instagram.com")]) == ([], [])
+
+
+@pytest.mark.parametrize("title, day", [("GSLV rocket successfully places NVS-03", "2026-12-20"),   # ptinews.com
+                                        ("PSLV-C32 successfully launches India's sixth navigation satellite IRNSS-1F", "2025-05-15")])
+def test_a_report_naming_a_satellite_that_did_go_up_is_never_asked_about(title, day):
+    assert built([article(title=title, day=f"{day}T09:00:00Z")]) == ([], [])
+
+
+def test_a_follow_up_the_day_before_the_next_launch_is_about_the_one_already_made():
+    two = [record.Launch("GLONASS", date(2026, 8, 24), "A", False, "GCAT"), record.Launch("GLONASS", date(2026, 9, 2), "B", False, "GCAT")]
+    told = [article(title="Russia launches GLONASS satellite", systems=("GLONASS",), day="2026-08-25T09:00:00Z"),
+            article(title="Recently launched GLONASS satellite starts tests", systems=("GLONASS",), day="2026-09-01T09:00:00Z")]
+    assert [row["satellite"] for row in built(told, two)[0]] == ["A"]
+
+
 def test_the_record_holds_only_the_last_five_years():
     """A pull request lists the source's record as "every event counted", so nothing older may be in it."""
     old = TODAY - timedelta(days=RECORD_WINDOW_DAYS + 1)

@@ -9,7 +9,7 @@ from datetime import date, timedelta
 from typing import NamedTuple
 
 from evidence import news_stories
-from evidence.news_settings import CORROBORATION_DAYS, IMPACT_LABELS, LAUNCH_DAYS_AFTER, LAUNCH_DAYS_BEFORE, LAUNCH_LIST_AUTHOR
+from evidence.news_settings import CORROBORATION_DAYS, IMPACT_LABELS, LAUNCH_DAYS_AFTER, LAUNCH_DAYS_BEFORE, LAUNCH_LIST_AUTHOR, SHARED_PLATFORMS
 from evidence.registry_tables import registry_name
 
 CLAIM_CATEGORIES = {"launch": "launch", "satellite status and outages": "status"}
@@ -26,6 +26,10 @@ _PLAINLY_DONE = re.compile(
     r"(?<!\bbe )\b(successfully (?:launche[sd]|plac\w+|lift\w*|deploy\w+|inject\w+)|launche[sd] successfully|"
     r"(?<!be successfully )launched|lifted off)\b",
     re.I)
+# Words that turn "launched" into a launch that has not happened: "not yet launched", "once launched".
+_NOT_DONE = re.compile(
+    r"\b(?:not|never|\w+n['’]t|being|getting|get|if|once|until|unless|(?:to|will|would|should|could) have)\s+"
+    r"(?:(?:yet|been|be|being|successfully)\s+)*launche[sd]\b", re.I)
 _DONE = re.compile(
     r"\b(launched|launches|successful(?:ly)?|lifts? off|lifted off|lift-?off|(?:in|into|to|reaches) (?:\w+ ){0,2}orbit|hauls?|"
     r"delivers?|sends?|blasts? off)\b", re.I)
@@ -71,8 +75,9 @@ def read_claims(item):
         if event == "status":
             happened, words = True, title
         else:
-            craft, plain = _SPACECRAFT.search(title), _PLAINLY_DONE.search(title)
-            waits = None if plain else _NOT_YET.search(title)
+            craft, waits = _SPACECRAFT.search(title), _NOT_DONE.search(title)
+            plain = None if waits else _PLAINLY_DONE.search(title)
+            waits = waits or (None if plain else _NOT_YET.search(title))
             said = plain or waits or _DONE.search(title)
             if not craft or not said or _ONLY_USES_IT.search(title):
                 continue
@@ -120,7 +125,9 @@ def taken_from(item, source_name):
     elif not claims[0].happened:
         lines.append(f"Its headline does not say plainly that a launch happened (“{claims[0].words}”), so it does not count "
                      f"toward {source_name}'s grade.")
-    elif item.get("source_id") in LAUNCH_LIST_AUTHOR:
+    elif item.get("source_id") in SHARED_PLATFORMS:
+        lines.append(f"{source_name} carries posts of many publishers, so none counts toward a grade for it.")
+    elif claims[0].event == "launch" and item.get("source_id") in LAUNCH_LIST_AUTHOR:
         lines.append(f"{source_name} wrote the list of launches this would be checked against, so it does not count toward "
                      "the grade.")
     elif claims[0].event == "launch":

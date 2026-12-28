@@ -31,7 +31,8 @@ from evidence.settings import (
     SOURCE_RECORD_REJECTED_COLUMNS,
     SOURCE_RECORD_REJECTED_FILE
 )
-from evidence.sources import GCAT_FAILED_LAUNCHES_URL, GCAT_OBJECTS_URL, GCAT_PAYLOADS_URL, candidate_rows
+from evidence.sources import (GCAT_FAILED_LAUNCHES_URL, GCAT_OBJECTS_100K_URL, GCAT_OBJECTS_URL, GCAT_PAYLOADS_100K_URL,
+                              GCAT_PAYLOADS_URL, candidate_rows)
 
 
 def read_rows(path):
@@ -59,11 +60,27 @@ def read_json(path):
 
 
 def launch_list(archive):
-    """(launches, the day the oldest of GCAT's three files was made) from the archive's newest copies."""
-    texts = [object_path(archive, latest_version(archive, address)["sha256"]).read_text(encoding="utf-8")
-             for address in (GCAT_OBJECTS_URL, GCAT_PAYLOADS_URL, GCAT_FAILED_LAUNCHES_URL)]
-    days = [gcat_updated(text) for text in texts]
-    return source_record.launch_list(read_table(REGISTRY_SATELLITES_FILE), *texts), min(days) if all(days) else None
+    """(launches, the day they reach to) from the archive's newest copies of GCAT's files. A file's own date line goes on when
+    its launches stop, as satcat.tsv's did at number 69999, so the list is no newer than the newest launch it holds; somewhere
+    in the world there is one every few days."""
+    def text(address):
+        return object_path(archive, latest_version(archive, address)["sha256"]).read_text(encoding="utf-8")
+
+    def both(first, rest):
+        """One file and its other part, which an archive may not hold yet."""
+        base, newer = text(first), latest_version(archive, rest)
+        if not newer or not newer["sha256"]:
+            return base
+        more = text(rest)
+        if more.split("\n")[0] != base.split("\n")[0]:
+            raise ValueError(f"{rest} has other columns than {first}: its layout may have changed.")
+        return f"{base}\n{more}"
+
+    objects, payloads = both(GCAT_OBJECTS_URL, GCAT_OBJECTS_100K_URL), both(GCAT_PAYLOADS_URL, GCAT_PAYLOADS_100K_URL)
+    failed = text(GCAT_FAILED_LAUNCHES_URL)
+    days = [*map(gcat_updated, (objects, payloads, failed)), *map(source_record.newest_launch, (objects, payloads))]
+    return (source_record.launch_list(read_table(REGISTRY_SATELLITES_FILE), objects, payloads, failed),
+            min(days) if all(days) else None)
 
 
 def answers(last, past, today):
@@ -135,7 +152,7 @@ def main():
         changes, reports = person[:most], doubtful[:max(0, most - len(person))]
         text = source_record.report(
             added, reports, automatic, changes, list_day, today, len(person) + len(doubtful) - len(changes) - len(reports), asked,
-            [source_record.grade_id(one) for one in settled] + [source_record.wrong_id(row) for row in confirmed], held)
+            [source_record.grade_id(one) for one in settled] + [source_record.wrong_id(row) for row in confirmed], held, bool(approved))
         return text, changes, reports
 
     # A proposal with one rejected finding cannot merge. So once something is approved, nothing new is asked until it is merged.
