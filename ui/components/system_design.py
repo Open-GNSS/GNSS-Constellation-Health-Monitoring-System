@@ -197,7 +197,7 @@ PARTS = {
               "For each night's position-error maps also what they were made from: the ionosphere map, the broadcast ionosphere coefficients, and every satellite counted with its orbit record, accuracy and signals. The day can be worked out again from that alone, for any place",
               "Private: no public address reads it. It can be opened later; what has been public can never be taken back",
               "The same file sent twice is stored once",
-              "About 10 GB a year (an estimate from the files of 28 December 2026). With the Almanac's snapshots, the free 10 GB are full between mid-March and early July 2027"],
+              "About 10 GB a year (an estimate from the files of 28 December 2026). With the Almanac's snapshots, stored compressed, the free 10 GB are full between late August and early November 2027"],
              ["No page and no job reads it yet",
               "One copy, in Cloudflare R2; the nightly backup does not include it",
               "A copy that fails never holds back the pages: the job tries it again, then ends red, and its check emails"],

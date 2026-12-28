@@ -357,7 +357,8 @@ Public reads carry public fields only: never a token, a request hash or an idemp
 as an immutable file `snapshots/<version>-<sha256>.json`, then the pointer `latest.json` is moved to it (only ever
 forward: a slower write never moves it back). Its version is the newest run it covers. `published_at` is the newest recorded time among the runs it
 covers (it never goes back as versions go up), and the PRN, NORAD, COSPAR and slot shown are the ones in effect then: a snapshot is a function of the database alone, so the
-same version always gives the same bytes.
+same version always gives the same bytes. R2 holds it gzipped, about 0.09 MB in place of 1.5 MB, and the Worker opens it for the reader: the
+bytes, the key and the hash are those of the JSON itself. The older ones stay as they were stored, uncompressed.
 
 ```json
 {"schema": "almanac-snapshot/1", "version": 42, "published_at": "2026-12-17T06:41:21Z",
