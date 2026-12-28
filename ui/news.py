@@ -460,7 +460,7 @@ def sorting_rules_html():
         f"<p>One story: reports with the same impact whose headlines name the same mission or satellite (NVS-03, "
         f"GSLV-F18), or share at least {STORY_SHARED_WORDS} uncommon words making up {STORY_SHARE:.0%} of the shorter "
         f"headline, each within {STORY_DAYS} days of another in it. Rebuilt on every visit.</p>"
-        "<p>Grade standing: confirmed, we have reviewed the grade; provisional, an estimate that can still change; "
+        "<p>Grade standing: confirmed, a person reviewed the grade or the rule below set it; provisional, an estimate that can still change; "
         "not graded, no estimate yet.</p>"
         f"{grade_legend_html()}"
     )

@@ -23,8 +23,7 @@ from evidence.decision_settings import MERGE_METHOD
 from evidence.github_api import ask
 from evidence.grade_change import GRADE_LABEL
 from evidence.news_settings import RECORD_MOVED_BY
-from evidence.settings import (SOURCE_CANDIDATE_COLUMNS, SOURCE_CANDIDATES_FILE, SOURCE_GRADE_COLUMNS, SOURCE_GRADES_FILE,
-                               SOURCE_RECORD_FILE)
+from evidence.settings import (SOURCE_CANDIDATE_COLUMNS, SOURCE_CANDIDATES_FILE, SOURCE_GRADE_COLUMNS, SOURCE_GRADES_FILE)
 from evidence.sources import candidate_rows
 
 CHECKS_WAIT_SECONDS = 12 * 60   # the Tests workflow takes about 5 minutes
@@ -37,8 +36,8 @@ def run(*command):
 
 
 def write_tables(change, today):
-    """The change written in the tables as they stand: the grade, the source's record rows it rests on, and its candidate row.
-    False when main no longer gives the source the grade the change starts from."""
+    """The change written in the tables as they stand: the grade and its candidate row. The events it rests on are in the pull
+    request's text, and in the record's own pull request. False when main no longer gives the source the grade it starts from."""
     grades = read_rows(SOURCE_GRADES_FILE)
     candidates = candidate_rows()
     now = source_record.standings(grades, candidates).get(change.source_id, source_record.Standing("F", False, ""))
@@ -46,9 +45,7 @@ def write_tables(change, today):
         return False
     names = {row["source_id"]: row["name"] for row in candidates if row.get("name")}
     grades = source_record.regraded(grades, [change], names, RECORD_MOVED_BY, today)
-    others = [row for row in source_record.read_record(SOURCE_RECORD_FILE) if row["source_id"] != change.source_id]
     write_rows(SOURCE_GRADES_FILE, SOURCE_GRADE_COLUMNS, grades)
-    write_rows(SOURCE_RECORD_FILE, source_record.RECORD_COLUMNS, sorted(others + change.rows, key=source_record._key))
     write_rows(SOURCE_CANDIDATES_FILE, SOURCE_CANDIDATE_COLUMNS,
                source_record.graded_standings(read_rows(SOURCE_CANDIDATES_FILE), grades))
     return True
@@ -70,7 +67,7 @@ def move(change, token, now):
     if not write_tables(change, now.date()):
         return "its grade on main changed since the record was built, so nothing was opened"
     title = source_record.move_title(change.source_id, change.old, change.new)
-    run("git", "add", *(str(path) for path in (SOURCE_GRADES_FILE, SOURCE_RECORD_FILE, SOURCE_CANDIDATES_FILE)))
+    run("git", "add", *(str(path) for path in (SOURCE_GRADES_FILE, SOURCE_CANDIDATES_FILE)))
     run("git", "commit", "--quiet", "-m", title)
     run("git", "push", "--quiet", "origin", branch)
     sha = run("git", "rev-parse", "HEAD")

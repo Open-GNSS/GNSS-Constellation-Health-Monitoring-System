@@ -16,6 +16,9 @@ permissions:
   pull-requests: write   # to open the pull requests
   actions: write         # to start the Tests job on their branches
 
+concurrency:
+  group: source-record
+
 jobs:
   propose:
     # Only in the private working copy. Anyone who copies this file elsewhere must opt in.
@@ -146,6 +149,7 @@ jobs:
             || 'failed at a step not named here: see the run on GitHub')
             || steps.propose.outcome == 'success' && 'record changed, proposal opened or updated'
             || steps.tables.outputs.changed == 'true' && 'record changed, no proposal made'
+            || steps.moves.outcome == 'success' && 'automatic grade changes merged'
             || 'nothing' }}
         run: |
           python ../scripts/log_run.py --archive . --log source-record --job "source record" \

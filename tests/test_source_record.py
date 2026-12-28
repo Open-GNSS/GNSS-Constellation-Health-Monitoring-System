@@ -186,6 +186,22 @@ def test_a_report_that_names_a_satellite_launched_earlier_is_not_a_report_of_thi
     assert len(built([article(day="2017-08-21T09:00:00Z", **both)], launches=[third])[0]) == 1
 
 
+@pytest.mark.parametrize("system, name", [("NavIC", "NVS-04"), ("NavIC", "IRNSS-R1K"), ("QZSS", "QZS-5"), ("QZSS", "Michibiki-5"),
+                                          ("Galileo", "GalileoSat-40"), ("BeiDou", "Beidou-3 M30"), ("GPS", "GPS III SV11"),
+                                          ("GPS", "Navstar 7"), ("GLONASS", "Glonass-M 739")])
+def test_a_failed_launch_of_any_constellation_is_in_the_list(system, name):
+    failed = f"#LDate\tName\n2027 Mar  1\t{name}\n2027 Mar  2\tStarlink 9\n"
+    assert [(one.constellation, one.name, one.failed) for one in record.launch_list([], "#JCAT\tSatcat\tLDate\tName\n", "#JCAT\tProgram\n", failed)] == [
+        (system, name, True)]
+
+
+def test_a_status_headline_nearly_the_same_as_the_other_outlets_confirms_nothing():
+    status = {"category": "satellite status and outages"}
+    pair = [article(title="IRNSS-1F last atomic clock fails, NavIC loses satellite", day="2027-03-01T09:00:00Z", **status),
+            article("beta.example", "IRNSS-1F last atomic clock fails, NavIC loses a satellite", "2027-03-02T09:00:00Z", **status)]
+    assert built(pair, grade_of=lambda _source: "B")[0] == []
+
+
 def test_several_articles_about_one_missing_launch_are_one_question():
     assert len(built([article(title="ISRO launches NVS-04 satellite", day=f"2027-03-0{n}T09:00:00Z") for n in (1, 2, 3)])[1]) == 1
 
@@ -241,6 +257,12 @@ def test_a_wrong_claim_written_today_counts_from_the_next_run():
     assert moved("D", rows(1, 3, wrong_on=TODAY.isoformat())) == [{}, {}]
 
 
+def test_a_wrong_claim_written_today_still_holds_a_rise_back():
+    """Seven right and one confirmed wrong this morning is not "none wrong": with one wrong a rise takes eleven."""
+    today = rows(7) + rows(wrong=1, wrong_on=TODAY.isoformat())
+    assert moved("F", today) == [{}, {}]
+
+
 def test_too_little_evidence_never_lowers_a_grade():
     for grade in "ABCDEF":
         assert moved(grade, []) == moved(grade, rows(1)) == moved(grade, rows(0, 1)) == [{}, {}]
@@ -267,6 +289,13 @@ def test_more_than_three_moves_in_a_week_all_wait_for_a_person():
 
 def past(source, old, new, closed="2027-06-05T02:20:00Z", state="MERGED"):
     return {"title": record.move_title(source, old, new), "closedAt": closed, "state": state}
+
+
+def test_a_change_once_put_to_a_person_is_never_made_by_itself_later():
+    """Four waited because of the limit; the person rejected one, or has not answered yet. Alone, it is under the limit."""
+    grades = {"alpha.example": record.Standing("F", False, "")}
+    automatic, person = record.changes(rows(7), grades, LIST_DAY, [], TODAY, asked={"source-grade-alpha-example-D"})
+    assert automatic == [] and [one.new for one in person] == ["D"]
 
 
 def test_moves_already_made_this_week_count_toward_the_three():

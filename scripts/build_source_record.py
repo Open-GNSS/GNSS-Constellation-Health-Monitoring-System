@@ -19,7 +19,7 @@ from evidence import decisions, news, source_record
 from evidence.archive import latest_version, object_path
 from evidence.decision_settings import REJECT
 from evidence.library import gcat_updated
-from evidence.news_settings import RECORD_GRADED_BY
+from evidence.news_settings import GRADE_QUESTIONS_PER_WEEK, RECORD_GRADED_BY
 from evidence.registry_settings import REGISTRY_SATELLITES_FILE
 from evidence.registry_tables import read_table
 from evidence.settings import (
@@ -66,16 +66,22 @@ def launch_list(archive):
     return source_record.launch_list(read_table(REGISTRY_SATELLITES_FILE), *texts), min(days) if all(days) else None
 
 
-def add_rejections(rejected_rows, comments, open_body, record, today):
-    """The rejected findings, with those a comment on the last pull request adds: the newest comment on a finding decides."""
-    choices = {found["id"]: found["choice"] for comment in comments
+def rejections(comments, open_body, today):
+    """{finding id: (its source, the day)} of what a person rejected on the last pull request: the newest comment decides."""
+    choices = {found["id"]: (found["choice"], comment.get("created_at", "")[:10] or today.isoformat()) for comment in comments
                if (found := decisions._finding_marker(comment.get("body", "")))}
     sources = {row["id"]: row["sources"][0]["source"] for row in decisions.findings(open_body) if row["sources"]}
-    known = {row["finding_id"] for row in rejected_rows}
-    return rejected_rows + [
-        {"source_id": sources[one], "finding_id": one, "decided_on": today.isoformat(),
-         "claims_at_rejection": str(sum(row["source_id"] == sources[one] for row in record))}
-        for one, choice in choices.items() if choice == REJECT and one in sources and one not in known]
+    return {one: (sources[one], day) for one, (choice, day) in choices.items() if choice == REJECT and one in sources}
+
+
+def add_rejections(rejected_rows, found, record):
+    """The table of rejected findings with these in it. A finding asked again and rejected again counts from the later day."""
+    kept = {row["finding_id"]: row for row in rejected_rows}
+    for one, (source_id, day) in found.items():
+        if one not in kept or kept[one]["decided_on"] < day:
+            kept[one] = {"source_id": source_id, "finding_id": one, "decided_on": day,
+                         "claims_at_rejection": str(sum(row["source_id"] == source_id for row in record))}
+    return list(kept.values())
 
 
 def main():
@@ -97,19 +103,25 @@ def main():
     candidates = candidate_rows()
     grades = source_record.standings(grade_rows, candidates)
 
-    rejected = read_rows(SOURCE_RECORD_REJECTED_FILE)
-    known = {row["finding_id"] for row in rejected}   # the last proposal's branch is rebuilt from main: carry its answers over
-    rejected += [row for row in read_rows(args.carried_rejected) if row["finding_id"] not in known] if args.carried_rejected else []
+    # The last proposal's branch is rebuilt from main: carry its answers over, the newest of two on one finding.
+    carried = read_rows(args.carried_rejected) if args.carried_rejected else []
+    rejected = list({row["finding_id"]: row for row in sorted(read_rows(SOURCE_RECORD_REJECTED_FILE) + carried,
+                                                              key=lambda row: row["decided_on"])}.values())
     open_body = Path(args.open_body).read_text(encoding="utf-8") if args.open_body else ""
-    rejected = add_rejections(rejected, read_json(args.rejected_comments), open_body, old, today)
+    answered = rejections(read_json(args.rejected_comments), open_body, today)
+    dismissed = {row["finding_id"] for row in rejected} | set(answered)
 
     record, doubtful = source_record.rebuild(items, launches, list_day, lambda one: grades[one].grade if one in grades else "", old,
-                                             {row["finding_id"] for row in rejected}, today)
-    automatic, person = source_record.changes(record, grades, list_day, read_json(args.past), today)
+                                             dismissed, today)
+    rejected = add_rejections(rejected, answered, record)
+    asked = dismissed | {found["id"] for found in decisions.findings(open_body)}
+    automatic, person = source_record.changes(record, grades, list_day, read_json(args.past), today, asked)
     person = source_record.still_open(person, rejected)
     before = {source_record._key(row) for row in old}
     added = [row for row in record if source_record._key(row) not in before]
-    Path(args.report).write_text(source_record.report(added, doubtful, automatic, person, list_day, today), encoding="utf-8")
+    most = len(doubtful) if source_record.reporting_only(today) else GRADE_QUESTIONS_PER_WEEK
+    doubtful, later = doubtful[:most], len(doubtful[most:])
+    Path(args.report).write_text(source_record.report(added, doubtful, automatic, person, list_day, today, later), encoding="utf-8")
 
     if source_record.reporting_only(today):
         automatic, person, doubtful = [], [], []

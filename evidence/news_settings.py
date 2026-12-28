@@ -45,6 +45,11 @@ GRADE_BOUND_ERROR = 0.01
 GRADE_FALL_MIN_WRONG = 3
 # More automatic changes than this in one week are more likely a fault than news: then all of them wait for a person.
 GRADE_MOVES_PER_WEEK = 3
+# Questions one weekly proposal puts to a person; the others wait. GitHub takes 65,536 characters, a question about 1,500.
+GRADE_QUESTIONS_PER_WEEK = 10
+# How the catalogue names a navigation satellite whose launch failed: it gives those no programme.
+FAILED_NAVIGATION_NAMES = {"GPS": r"^(Navstar |GPS I)", "GLONASS": r"^(Glonass|Uragan)", "Galileo": r"^Galileo",
+                           "BeiDou": r"^(Beidou|Compass)", "NavIC": r"^(NVS|IRNSS)-", "QZSS": r"^(QZS-|Michibiki)"}
 # Before this day the weekly job only reports what it would change: the runs of 3, 10, 17 and 24 January 2027.
 GRADE_MOVES_FROM = date(2027, 1, 31)
 # Launches and reports older than this many days no longer count: five years, since we see about five launches a year.

@@ -15,8 +15,8 @@ from evidence import decisions
 from evidence.article_claims import read_claims
 from evidence.gcat import read_rows
 from evidence.library import PROGRAMME_SYSTEM, vague_date
-from evidence.library_settings import FAILED_LAUNCH_NAMES, NOT_THESE
-from evidence.news_settings import (CORROBORATING_GRADES, CORROBORATION_DAYS, GRADE_BARS, GRADE_BOUND_ERROR, GRADE_FALL_MIN_WRONG,
+from evidence.library_settings import NOT_THESE
+from evidence.news_settings import (CORROBORATING_GRADES, CORROBORATION_DAYS, FAILED_NAVIGATION_NAMES, GRADE_BARS, GRADE_BOUND_ERROR, GRADE_FALL_MIN_WRONG,
                                     GRADE_MOVES_FROM, GRADE_MOVES_PER_WEEK, LAUNCH_DAYS_AFTER, LAUNCH_DAYS_BEFORE,
                                     LAUNCH_LATE_DAYS, LAUNCH_LIST_LEAD_DAYS, LAUNCH_LIST_MAX_AGE_DAYS, RECORD_CORRECTED_BY,
                                     RECORD_GRADED_BY, RECORD_MOVED_BY, RECORD_WINDOW_DAYS, REJECTED_WAIT_CLAIMS, SAME_OUTLET,
@@ -85,7 +85,7 @@ def launch_list(satellites, objects_text, payloads_text, failed_text):
                   if row["JCAT"] not in NOT_THESE}
     found = [(ours.get(row["Satcat"]) or programmes.get(row["JCAT"]), row["LDate"], row["Name"], False)
              for row in read_rows(objects_text, ["JCAT", "Satcat", "LDate", "Name"])]
-    found += [(next((system for system, _, pattern in FAILED_LAUNCH_NAMES if re.search(pattern, row["Name"])), None),
+    found += [(next((system for system, pattern in FAILED_NAVIGATION_NAMES.items() if re.search(pattern, row["Name"], re.I)), None),
                row["LDate"], row["Name"], True) for row in read_rows(failed_text, ["LDate", "Name"])]
     launches = {}
     for system, text, name, failed in found:
@@ -132,6 +132,11 @@ def rebuild(items, launches, list_day, grade_of, old, dismissed, today):
     return sorted(rows, key=_key), doubtful
 
 
+def _near_same(one, other):
+    """Whether two headlines, as sets of words, are nearly the same: one was then copied from the other."""
+    return len(one & other) >= STORY_NEAR_SAME * len(one | other)
+
+
 def _launch_rows(claims, launches, today):
     """(one row for each launch each source reported, the reports with no launch near them)."""
     rows, unmatched, told = {}, [], defaultdict(list)
@@ -146,8 +151,7 @@ def _launch_rows(claims, launches, today):
         if (day - launch.day).days > LAUNCH_DAYS_AFTER or (named and all(abs((one - launch.day).days) > 1 for one in named)):
             continue
         said = words(item.get("title", ""))
-        copied = any(other != source_id and len(said & theirs) >= STORY_NEAR_SAME * len(said | theirs)
-                     for other, theirs in told[launch])
+        copied = any(other != source_id and _near_same(said, theirs) for other, theirs in told[launch])
         told[launch].append((source_id, said))
         if not copied:
             rows.setdefault((source_id, launch), _row(
@@ -170,7 +174,7 @@ def _status_rows(claims, grade_of, today):
         for other, confirming, theirs, later in claims if claim.satellite else ():
             if (other != source_id and theirs[:2] == claim[:2] and 0 <= (later - day).days <= CORROBORATION_DAYS
                     and grade_of(other) in CORROBORATING_GRADES
-                    and " ".join(confirming["title"].lower().split()) != " ".join(item["title"].lower().split())):
+                    and not _near_same(words(confirming["title"]), words(item["title"]))):
                 rows.setdefault((source_id, claim[:2]), {
                     **_row(source_id, item, claim, day, claim.satellite, RIGHT, today, f"{other} reported it too, on {later}."),
                     "evidence_link": confirming.get("address", "")})
@@ -256,42 +260,54 @@ def reporting_only(today):
     return today < GRADE_MOVES_FROM
 
 
-def changes(record, grades, list_day, past, today):
+def changes(record, grades, list_day, past, today, asked=()):
     """(automatic, for a person): [Change] each. past lists the automatic changes' pull requests so far: title, closedAt and
-    state, as GitHub gives them."""
+    state, as GitHub gives them. asked holds the ids of the changes put to a person already: those stay a person's."""
     if not list_day or today - list_day > timedelta(days=LAUNCH_LIST_MAX_AGE_DAYS):
         return [], []
-    # A wrong claim counts from the run after the one that wrote it, so no run can count it for two falls.
-    settled, by_source = [row for row in record if row["result"] == RIGHT or row["checked_on"] < today.isoformat()], defaultdict(list)
-    for row in settled:
+    by_source = defaultdict(list)
+    for row in record:
         by_source[row["source_id"]].append(row)
     waiting, last, this_week = _past(past, today)
     automatic, person = [], []
     for source_id, rows in sorted(by_source.items()):
         standing = grades.get(source_id, Standing("F", False, ""))
-        if source_id in waiting or not (found := _move(standing, rows, today)):
+        # Toward a fall a wrong claim counts from the run after the one that wrote it, so no run can count it for two falls.
+        settled = [row for row in rows if row["result"] == RIGHT or row["checked_on"] < today.isoformat()]
+        if fall := _fall(standing, settled, today):
+            rows = settled
+        new = fall or _rise(standing, rows, today)
+        if source_id in waiting or not new:
             continue
-        new, asks = found
         gave, finished = last.get(source_id, (standing.grade, ""))
         undone = gave != standing.grade and standing.graded_on < finished   # not a grade decided since
-        reason = _reason(counts(rows, today), standing.grade, new)
-        (person if asks or standing.by_person or undone else automatic).append(Change(source_id, standing.grade, new, reason, rows))
+        change = Change(source_id, standing.grade, new, _reason(counts(rows, today), standing.grade, new), rows)
+        by_a_person = new == "C" and not fall or standing.by_person or undone or grade_id(change) in asked
+        (person if by_a_person else automatic).append(change)
     if len(automatic) + this_week > GRADE_MOVES_PER_WEEK:
         automatic, person = [], sorted(person + automatic)
     return automatic, person
 
 
-def _move(standing, rows, today):
-    """(new grade, whether only a person may decide it), or None. Too little evidence moves nothing."""
+def _fall(standing, rows, today):
+    """The grade below, or None. Too little evidence lowers nothing."""
     count, grade = counts(rows, today), standing.grade
     right = count.launches + count.others
-    if (grade in FALLS_TO and count.wrong >= GRADE_FALL_MIN_WRONG and lower_bound(right, right + count.wrong) < GRADE_BARS[grade]
-            and any(row["result"] == WRONG and row["checked_on"] >= standing.graded_on for row in rows)):   # one more since the last
-        return FALLS_TO[grade], False
-    if grade in "EF" and lower_bound(count.launches, count.launches + count.wrong) >= GRADE_BARS["D"]:
-        return "D", False
-    if grade == "D" and count.others and lower_bound(right, right + count.wrong) >= GRADE_BARS["C"]:
-        return "C", True
+    one_more = any(row["result"] == WRONG and row["checked_on"] >= standing.graded_on for row in rows)   # since the last change
+    if (grade in FALLS_TO and count.wrong >= GRADE_FALL_MIN_WRONG and one_more
+            and lower_bound(right, right + count.wrong) < GRADE_BARS[grade]):
+        return FALLS_TO[grade]
+    return None
+
+
+def _rise(standing, rows, today):
+    """The grade above that the record reaches, or None. C is only proposed: a person decides it."""
+    count = counts(rows, today)
+    right = count.launches + count.others
+    if standing.grade in "EF" and lower_bound(count.launches, count.launches + count.wrong) >= GRADE_BARS["D"]:
+        return "D"
+    if standing.grade == "D" and count.others and lower_bound(right, right + count.wrong) >= GRADE_BARS["C"]:
+        return "C"
     return None
 
 
@@ -395,12 +411,15 @@ def move_body(change):
     return "\n".join([
         f"{change.source_id} goes from grade {change.old} to {change.new}: {change.reason}.", "",
         "The weekly job made this change by the rule in evidence/source_record.py and merges it once all required checks pass.",
-        "To undo it, press Revert on this page and merge that. This source's grade then waits for a person.", "",
+        "To undo it, press Revert on this page and merge that. This source's grade then waits for a person. If GitHub cannot "
+        "revert it because a line beside it changed later, set the grade on the console's Sources page: a grade a person set "
+        "does not move by itself.", "",
         "Every event counted:", *_event_lines(change.rows), "", decisions.findings_block([_grade_finding(change)])]) + "\n"
 
 
-def report(added, doubtful, automatic, person, list_day, today):
-    """The weekly report: also the body of the record's own pull request, with one finding for each thing a person decides."""
+def report(added, doubtful, automatic, person, list_day, today, later=0):
+    """The weekly report: also the body of the record's own pull request, with one finding for each thing a person decides.
+    later is how many more questions wait for the next weeks."""
     quiet = reporting_only(today)
     moves = lambda group: [f"- {one.source_id} from {one.old} to {one.new}: {one.reason}." for one in group] or ["- none"]
     findings = [] if quiet else [_grade_finding(one) for one in person] + [_wrong_finding(row) for row in doubtful]
@@ -410,7 +429,8 @@ def report(added, doubtful, automatic, person, list_day, today):
          "Each automatic change has its own pull request. What waits for a person is under Approvals."), "",
         f"List of launches: {f'as of {list_day}' if list_day else 'could not be read, so no grade can move'}.",
         f"New in the record: {len(added)}.", *_event_lines(added), "",
-        "## Changes the rule would make by itself" if quiet else "## Automatic changes", *moves(automatic), "",
+        "## Changes the rule would make by itself" if quiet else "## Automatic changes not made yet", *moves(automatic), "",
         "## Changes for a person", *moves(person), "",
-        "## Reports of a launch the list does not have", *(_event_lines(doubtful, "not in the list") or ["- none"]), "",
+        "## Reports of a launch the list does not have", *(_event_lines(doubtful, "not in the list") or ["- none"]),
+        *([f"- {later} more, asked in the next weeks"] if later else []), "",
         decisions.findings_block(findings)]) + "\n"

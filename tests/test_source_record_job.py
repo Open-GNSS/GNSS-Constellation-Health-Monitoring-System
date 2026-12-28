@@ -105,17 +105,53 @@ def test_a_report_a_person_called_not_wrong_is_not_asked_about_the_next_week(job
     assert [(row["finding_id"], row["decided_on"]) for row in rows_of(job.files["RECORD_REJECTED"])] == [(asked, "2027-02-03")]
 
 
-def test_answers_are_read_from_every_version_newest_first_and_kept_as_first_given():
-    def comment(choice, sha):
-        return {"body": f"<!-- admin-finding-decision: {choice}; finding: source-wrong-a; sha: {sha} -->\nDecision."}
-    body = decisions.findings_block([{"id": "source-wrong-a", "category": "Source grade", "statement": "s", "detail": "",
+def test_answers_are_read_from_every_version_and_a_later_no_starts_the_wait_again():
+    def comment(choice, sha, day="2027-02-07"):
+        return {"body": f"<!-- admin-finding-decision: {choice}; finding: source-grade-a-C; sha: {sha} -->\nDecision.",
+                "created_at": f"{day}T10:00:00Z"}
+    body = decisions.findings_block([{"id": "source-grade-a-C", "category": "Source grade", "statement": "s", "detail": "",
                                       "sources": [{"source": "a.example", "line": "l", "grade": "-"}], "measured": []}])
-    ask = lambda table, *comments: build_source_record.add_rejections(table, list(comments), body, [{"source_id": "a.example"}] * 4, date(2027, 2, 7))
-    first = [{"source_id": "a.example", "finding_id": "source-wrong-a", "decided_on": "2027-02-07", "claims_at_rejection": "4"}]
+    ask = lambda table, *comments: build_source_record.add_rejections(
+        table, build_source_record.rejections(list(comments), body, date(2027, 2, 14)), [{"source_id": "a.example"}] * 17)
+    first = [{"source_id": "a.example", "finding_id": "source-grade-a-C", "decided_on": "2027-02-07", "claims_at_rejection": "17"}]
     assert ask([], comment(APPROVE, "old"), comment(REJECT, "new")) == first
     assert ask([], comment(REJECT, "old"), comment(APPROVE, "new")) == []
-    kept = [{**first[0], "decided_on": "2027-01-31", "claims_at_rejection": "2"}]
-    assert ask(kept, comment(REJECT, "new")) == kept
+    kept = [{**first[0], "claims_at_rejection": "15"}]
+    assert ask(kept, comment(REJECT, "new")) == kept                      # the same answer, read again the next week
+    earlier = [{**first[0], "decided_on": "2027-01-31", "claims_at_rejection": "13"}]
+    assert ask(earlier, comment(REJECT, "new")) == first                  # asked again and rejected again
+
+
+def test_a_rejected_rise_is_counted_from_the_record_the_person_saw_and_never_made_by_itself(job):
+    """The proposal's rows are not on main when it is closed, so counting main's would ask again at once."""
+    moves, _ = job()
+    body = decisions.findings_block([source_record._grade_finding(source_record.Change(**moves[0]))])
+    comment = {"body": f"<!-- admin-finding-decision: {REJECT}; finding: source-grade-press-example-D; sha: abc -->\nDecision.",
+               "created_at": f"{NOW}T10:00:00Z"}
+    build_source_record.write_rows(job.files["RECORD"], source_record.RECORD_COLUMNS, [])
+    again, report = job(today="2027-02-03", rejected_comments=json.dumps([comment]), open_body=body)
+    assert again == [] and "source-grade-press-example-D" not in report
+    assert [row["claims_at_rejection"] for row in rows_of(job.files["RECORD_REJECTED"])] == ["7"]
+
+
+def test_the_newest_of_two_carried_answers_is_kept(job):
+    old = {"source_id": "a.example", "finding_id": "source-grade-a-C", "decided_on": "2027-01-31", "claims_at_rejection": "13"}
+    new = {**old, "decided_on": "2027-02-07", "claims_at_rejection": "17"}
+    build_source_record.write_rows(job.files["RECORD_REJECTED"], SOURCE_RECORD_REJECTED_COLUMNS, [old])
+    build_source_record.write_rows(job.folder / "branch.csv", SOURCE_RECORD_REJECTED_COLUMNS, [new])
+    job(carried_rejected=(job.folder / "branch.csv").read_text())
+    assert rows_of(job.files["RECORD_REJECTED"]) == [new]
+
+
+def test_a_week_asks_no_more_questions_than_a_pull_request_can_hold(job, monkeypatch):
+    """GitHub takes 65,536 characters; 53 outlets reported the launch of NVS-03."""
+    row = {**dict.fromkeys(source_record.RECORD_COLUMNS, "x" * 60), "event_date": "2026-12-01", "result": "wrong"}
+    many = [{**row, "source_id": f"s{n:02}.example", "address": f"https://news.google.com/{'a' * 300}{n}"} for n in range(53)]
+    monkeypatch.setattr(source_record, "rebuild", lambda *_: ([], list(many)))
+    _, report = job()
+    asked = len(decisions.findings(report))
+    assert 0 < asked < 53 and len(report) < 60_000 and f"{53 - asked} more" in report
+    assert len(rows_of(job.files["RECORD"])) == asked   # approving the proposal confirms only what was asked
 
 
 # ---- An automatic change
@@ -152,6 +188,13 @@ def test_an_automatic_change_is_one_pull_request_merged_at_the_commit_whose_chec
     assert any(one[:4] == ("gh", "workflow", "run", "tests.yml") for one in said)
 
 
+def test_an_automatic_change_leaves_the_record_to_its_own_pull_request_so_that_it_can_be_reverted(job, github, monkeypatch):
+    """The next weekly record adds lines beside its lines, and git then cannot take them out."""
+    job()
+    before = job.files["RECORD"].read_text()
+    assert moved(job, monkeypatch) == 0 and job.files["RECORD"].read_text() == before
+
+
 @pytest.mark.parametrize("state", ["failed", "running"])
 def test_a_change_whose_checks_do_not_pass_is_not_merged_and_fails_the_run(job, github, monkeypatch, capsys, state):
     job()
@@ -179,6 +222,7 @@ def test_source_record_workflow_schedule_branch_label_and_added_files():
     assert "name: Source record" in workflow
     assert jobs.schedules("source-record.yml") == {"": ["0 2 * * 0"]}
     assert "git switch -C source-record" in workflow
+    assert re.search(r"^concurrency:\n  group: source-record\n", workflow, re.M)   # two runs would each open the same change
     assert '--label "decision: source grade"' in workflow
     tables = ("evidence/source_record.csv evidence/source_grades.csv evidence/source_record_rejected.csv "
               "evidence/source_candidates.csv")
