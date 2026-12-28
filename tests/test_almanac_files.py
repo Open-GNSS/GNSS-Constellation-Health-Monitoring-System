@@ -5,6 +5,7 @@ import json
 import os
 import re
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -221,3 +222,51 @@ def test_with_no_new_day_the_orbit_check_sends_the_branchs_own_files(tmp_path):
                           env={**os.environ, "PATH": f"{tmp_path / 'bin'}:{os.environ['PATH']}", "RUNNER_TEMP": str(tmp_path)})
     assert done.returncode == 0 and done.stdout.split() == ["--if-different"], done.stderr
     assert {path.name: path.read_bytes() for path in (tmp_path / "given").iterdir()} == published
+
+
+def test_a_private_copy_that_failed_is_tried_again_after_the_files_are_current(tmp_path):
+    paths = [written(tmp_path, f"{name}.json", {"n": name}) for name in ("orbit_gap", "signals_heard")]
+    almanac = Almanac(Reply(value={"key": "k", "kept": False}))
+    sha = hashlib.sha256(files.packed(paths[0])[2]).hexdigest()
+    almanac.stored[f"files/orbit_gap/current/{sha}.json.gz"] = b"stored; only its copy failed"
+    assert len(files.send(paths, token="secret", session=almanac, sleep=lambda _: None)) == 2
+    assert [(method, path.split("/")[2]) for method, path in almanac.asked] == [("PUT", "files"), ("PUT", "files"), ("POST", "files"), ("PUT", "kept")]
+    assert almanac.asked[-1][1] == f"/v1/kept/orbit_gap/current/{sha}.json.gz"
+
+
+@pytest.mark.parametrize("trouble", ["file", "line"])
+def test_a_private_copy_that_stays_out_turns_the_job_red_with_the_files_current(tmp_path, monkeypatch, capsys, trouble):
+    path = written(tmp_path, "orbit_gap.json", {"n": 1})
+
+    class NoCopies(Almanac):
+        def request(self, method, url, data, **rest):
+            if "/v1/kept/" in url:
+                return Reply(503)
+            reply = super().request(method, url, data, **rest)
+            kept = trouble != ("file" if method == "PUT" else "line")
+            return Reply(value={**reply.json(), "kept": kept})
+
+    almanac = NoCopies()
+    monkeypatch.setattr(files, "send", lambda paths, prefix, send=files.send: send(paths, prefix, "secret", almanac, lambda _: None))
+    monkeypatch.setattr(sys, "argv", ["files", str(path)])
+    with pytest.raises(SystemExit) as stopped:
+        files.main()
+    assert stopped.value.code == 1 and [entry["name"] for entry in almanac.current] == ["orbit_gap"]
+    said = capsys.readouterr().out
+    assert "the files are current, but not kept privately" in said and "Not in the Almanac" not in said
+
+
+def test_one_private_copy_that_stays_out_does_not_keep_the_others_from_a_second_try(tmp_path):
+    paths = [written(tmp_path, f"{name}.json", {"n": name}) for name in ("orbit_gap", "signals_heard")]
+
+    class FirstStaysOut(Almanac):
+        def request(self, method, url, data, **rest):
+            if "/v1/kept/orbit_gap/" in url:
+                self.asked.append((method, "orbit_gap"))
+                return Reply(503)
+            reply = super().request(method, url, data, **rest)
+            return Reply(value={**reply.json(), "kept": "/v1/kept/" in url})
+    almanac, waits = FirstStaysOut(), []
+    with pytest.raises(files.NotKept) as error:
+        files.send(paths, token="secret", session=almanac, sleep=waits.append)
+    assert "orbit_gap" in str(error.value) and "signals_heard" not in str(error.value) and waits == list(files.KEPT_WAITS)
