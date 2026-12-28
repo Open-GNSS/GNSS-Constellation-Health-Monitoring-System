@@ -281,7 +281,7 @@ error 10063); opening Workers & Pages in the OpenGNSS dashboard once makes one. 
 
 The Almanac ([almanac.md](almanac.md)) is the Cloudflare D1 database `almanac` (id `9a3ffa79-d1d8-49d6-807d-394ec1d2039b`,
 created 17 Dec 2026, Western Europe) behind the Worker `opengnss-almanac` (`cloudflare/almanac/`) at
-`https://almanac.opengnss.org`, with its snapshots and the jobs' published files ([almanac.md › Files](almanac.md#files)) in the R2 bucket `almanac-snapshots`. It needs Workers Paid ($5 a
+`https://almanac.opengnss.org`, with its snapshots, the jobs' published files and the private copies kept of them ([almanac.md › Files](almanac.md#files)) in the R2 bucket `almanac-snapshots`. It needs Workers Paid ($5 a
 month) and R2 turned on in the OpenGNSS account: an administrator of the account buys both.
 
 Its secrets, one token per writer, each also a GitHub repository secret of the same value. Make or replace them from

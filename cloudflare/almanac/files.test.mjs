@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 import { test } from "node:test";
 import { gzipSync } from "node:zlib";
 import { localWorker } from "./local_worker.mjs";
-import { handleFiles, merged, NO_FILES } from "./files.js";
+import { handleFiles, handleKept, merged, NO_FILES } from "./files.js";
 
 const BASE = "https://almanac.opengnss.org/v1/files";
 const iso = (ms) => new Date(ms).toISOString().slice(0, 19) + "Z";
@@ -267,4 +267,94 @@ test("reads are limited per address", async (t) => {
   const seen = [];
   for (let i = 0; i < 3; i += 1) seen.push((await h.call("", { headers: { "CF-Connecting-IP": "192.0.2.1" } }, null)).status);
   assert.deepEqual(seen, [200, 200, 429]);
+});
+
+test("every file sent is kept for good beside the current ones, with a line for each send, and no address hands either out", async (t) => {
+  const h = await harness(t);
+  const days = [5, 4, 3, 2, 1, 0].map((back) => today(back));
+  const files = [];
+  for (const day of days) {
+    files.push(await h.store("uere-GPS", { day }, day));
+    const made = iso(Date.now() - 60_000 + files.length * 1000);
+    for (let again = 0; again < 2; again += 1) assert.equal((await h.name([files.at(-1)], made, "77")).status, 200);   // a send repeated is one send
+  }
+  assert.deepEqual((await h.catalogue()).map(({ day }) => day), days.slice(3));   // the pages' list is as before: three days
+  const names = async (prefix) => (await h.bucket.list({ prefix })).objects.map(({ key }) => key);
+  assert.deepEqual(await names("kept/files/"), files.map(({ day, sha256 }) => `kept/files/uere-GPS/${day}/${sha256}.json.gz`));
+  const kept = await h.bucket.get(`kept/files/uere-GPS/${days[0]}/${files[0].sha256}.json.gz`);
+  assert.equal(sha(Buffer.from(await kept.arrayBuffer())), files[0].sha256);
+  const sends = await names("kept/sends/");
+  assert.equal(sends.length, days.length);
+  const line = await (await h.bucket.get(sends[0])).json();
+  assert.deepEqual({ run: line.run, files: line.files }, { run: "77", files: [files[0]] });
+  for (const key of [kept.key, sends[0]]) {
+    for (const path of [`files/${key}`, `files/../${key}`, `files/%2e%2e%2f${encodeURIComponent(key)}`, key, `snapshot/${key}`, `snapshot/${encodeURIComponent(key)}`]) {
+      for (const token of [null, "registry", "export"]) {
+        const answer = await h.mf.dispatchFetch(`https://almanac.opengnss.org/v1/${path}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+        assert.ok([404, 405].includes(answer.status), path);   // 405: files/../kept/ is /v1/kept/, which only takes files in
+      }
+    }
+  }
+});
+
+test("the lines say which file was current when, also when the same bytes come back", async (t) => {
+  const h = await harness(t);
+  const [a, b] = [await h.store("latest_gnss", { n: 1 }), await h.store("latest_gnss", { n: 2 })];
+  const sent = [a, b, a];
+  for (let i = 0; i < 3; i += 1) await h.name([sent[i]], iso(Date.now() - 9000 + i * 1000));
+  assert.equal((await h.bucket.list({ prefix: "kept/files/" })).objects.length, 2);
+  const lines = (await h.bucket.list({ prefix: "kept/sends/" })).objects;
+  const said = await Promise.all(lines.map(async ({ key }) => (await (await h.bucket.get(key)).json()).files[0].sha256));
+  assert.deepEqual(said, sent.map(({ sha256 }) => sha256));   // their names sort by time
+});
+
+test("clearing never touches what is kept", async (t) => {
+  const h = await harness(t);
+  for (let n = 0; n < 4; n += 1) assert.equal((await nameIn(aged(h), await h.store("latest_news", { n }), 4000 - n * 1000)).status, 200);
+  assert.equal((await h.bucket.list({ prefix: "files/latest_news/" })).objects.length, 2);
+  assert.equal((await h.bucket.list({ prefix: "kept/files/latest_news/" })).objects.length, 4);
+});
+
+test("a file or a send that cannot be kept reaches the pages all the same, and the answer says it was not kept", async (t) => {
+  const h = await harness(t);
+  const real = Object.fromEntries(["get", "head", "put", "delete", "list"].map((method) => [method, (...args) => h.bucket[method](...args)]));
+  let fails = async () => { throw new Error("R2 is down"); };
+  const bucket = { ...real, put: async (key, ...rest) => (key.startsWith("kept/") ? fails() : h.bucket.put(key, ...rest)) };
+  const body = pack({ n: 1 });
+  const path = `orbit_gap/current/${sha(body)}.json.gz`;
+  const put = async (where) => handleFiles(new Request(`${BASE}/${path}`, { method: "PUT", body }), { SNAPSHOTS: where }, path, "registry");
+  const file = { name: "orbit_gap", day: null, sha256: sha(body) };
+  for (const answer of [await put(bucket), await nameIn(bucket, file, 1000)]) {
+    assert.equal(answer.status, 200);
+    assert.equal((await answer.json()).kept, false);
+  }
+  assert.equal((await h.catalogue())[0].sha256, file.sha256);
+  assert.equal((await handleKept(new Request(`${BASE}/${path}`, { method: "PUT", body }), { SNAPSHOTS: bucket }, path, "registry")).status, 503);
+  fails = () => new Promise(() => {});   // never answers: the sender gives up after 30 s, so the Worker must before
+  const from = Date.now();
+  for (const answer of await Promise.all([put(bucket), nameIn(bucket, file, 1000)])) assert.equal((await answer.json()).kept, false);
+  assert.ok(Date.now() - from < 10_000);
+  assert.deepEqual((await h.bucket.list({ prefix: "kept/" })).objects, []);
+  for (const answer of [await put(real), await nameIn(real, file, 1000)]) assert.equal((await answer.json()).kept, true);
+  assert.equal((await h.bucket.list({ prefix: "kept/" })).objects.length, 2);
+});
+
+test("a file that is only kept is in no list, no address hands it out, and only the registry token stores it", async (t) => {
+  const h = await harness(t);
+  const body = pack({ ionosphere_map: "text" });
+  const path = `uere-inputs/${today()}/${sha(body)}.json.gz`;
+  const ask = (method, token, of = path, bytes = body) => h.mf.dispatchFetch(`https://almanac.opengnss.org/v1/kept/${of}`,
+    { method, headers: token ? { Authorization: `Bearer ${token}` } : {}, ...(method === "GET" ? {} : { body: bytes }) });
+  for (const [token, status] of [[null, 401], ["wrong", 401], ["status", 403], ["export", 403]]) assert.equal((await ask("PUT", token)).status, status);
+  assert.equal((await ask("PUT", "registry", path, pack({ other: 1 }))).status, 422);
+  assert.equal((await ask("PUT", "registry", "sends/x.json")).status, 422);
+  assert.equal((await h.bucket.list()).objects.length, 0);
+  for (let again = 0; again < 2; again += 1) assert.equal((await (await ask("PUT", "registry")).json()).key, `kept/files/${path}`);
+  assert.deepEqual((await h.bucket.list()).objects.map(({ key }) => key), [`kept/files/${path}`]);
+  for (const token of [null, "registry", "export"]) {
+    assert.equal((await ask("GET", token)).status, 405);
+    assert.equal((await h.call(`/${path}`, {}, token)).status, 404);
+  }
+  assert.equal((await ask("DELETE", "registry")).status, 405);
+  assert.equal((await h.name([{ name: "uere-inputs", day: today(), sha256: sha(body) }])).status, 422);   // it cannot be made current
 });
