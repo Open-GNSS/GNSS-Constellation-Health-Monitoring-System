@@ -43,7 +43,9 @@ def titles():
 
 
 def headline(row):
-    return titles().get(row["item_address"]) or row["item_address"].removeprefix("https://")[:48]
+    """Its headline, or its address when it is not on the News page: both ends of a long one, as the end tells notices apart."""
+    address = row["item_address"].removeprefix("https://")
+    return titles().get(row["item_address"]) or (address if len(address) <= 80 else f"{address[:38]}…{address[-38:]}")
 
 
 def answer(row):
@@ -98,7 +100,8 @@ with body:
         if waiting:
             with st.expander("Read one yourself", expanded=False):
                 picks = {row["id"]: row for row in waiting}
-                row = picks[st.selectbox("Item", list(picks), format_func=lambda n: headline(picks[n]), key="news_engine_item")]
+                # The reading's number keeps every label different: Streamlit takes the last of two options with one label.
+                row = picks[st.selectbox("Item", list(picks), format_func=lambda n: f"{headline(picks[n])} · reading {n}", key="news_engine_item")]
                 at = row["id"]   # a new item starts from the model's answer
                 constellation = st.selectbox("Constellation it is mainly about", CONSTELLATIONS, index=CONSTELLATIONS.index(row["constellation"]), key=f"news_engine_c_{at}")
                 others = [name for name in SYSTEM_WORDS if name != constellation.partition("-")[0]]

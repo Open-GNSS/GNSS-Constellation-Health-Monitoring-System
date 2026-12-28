@@ -120,6 +120,21 @@ def test_an_item_past_the_end_of_the_list_can_still_be_corrected(monkeypatch):
     assert not at.exception and len(at.selectbox(key="news_engine_item").options) == 59
 
 
+def test_a_correction_is_saved_for_the_item_picked_when_two_addresses_start_alike(monkeypatch):
+    signed_in(monkeypatch, "member@example.com")
+    saved, notice = [], "https://www.gsc-europa.eu/notice-advisory-to-galileo-users-nagu-"
+    monkeypatch.setattr(common, "now", lambda: NOW)
+    monkeypatch.setattr(news_reader, "record", lambda token, session: [row(1, "held", item_address=notice + "2026001"), row(2, "held", item_address=notice + "2026002"),
+                                                                       row(3, "held", item_address=notice + "2026002")])   # the same page, its text changed
+    monkeypatch.setattr(news_engine, "save", lambda reading, token: saved.append(reading))
+    at = run(monkeypatch, page="console/news_engine.py", secrets=KEYS)
+    labels = at.selectbox(key="news_engine_item").options
+    assert len(set(labels)) == 3 and sum("2026002" in label for label in labels) == 2
+    at.selectbox(key="news_engine_item").select(2).run()
+    at.button(key="news_engine_save").click().run()
+    assert [reading["item_address"] for reading in saved] == [notice + "2026002"]
+
+
 @pytest.mark.parametrize("secrets, fault, words", [(SECRETS, None, "Not connected"), (KEYS, requests.ConnectionError("s3cret-news"), "did not give")])
 def test_without_the_record_the_page_says_why_and_the_costs_page_shows_no_figure(monkeypatch, secrets, fault, words):
     signed_in(monkeypatch, "member@example.com")
