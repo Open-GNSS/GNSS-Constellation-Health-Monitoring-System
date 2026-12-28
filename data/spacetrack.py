@@ -37,6 +37,10 @@ class Busy(SpaceTrackError):
     """Space-Track refused or did not answer this time."""
 
 
+class LoginUnanswered(Busy):
+    """The login was sent and no answer came: it may have been refused."""
+
+
 def _epoch(text):
     at = datetime.fromisoformat(text.replace("Z", "+00:00"))
     return at if at.tzinfo else at.replace(tzinfo=timezone.utc)
@@ -69,8 +73,10 @@ def fetch(username, password, norad_ids):
     try:
         try:
             login = session.post(LOGIN, data={"identity": username, "password": password}, timeout=30)
-        except requests.RequestException as error:
+        except requests.ConnectTimeout as error:   # it never reached Space-Track
             raise Busy("Space-Track is busy.") from error
+        except requests.RequestException as error:
+            raise LoginUnanswered("Space-Track is busy.") from error
         _check(login, login=True)
         if _login_failed(getattr(login, "text", "")):
             raise LoginRefused("Space-Track login refused.")
@@ -184,6 +190,9 @@ def refresh(norad_ids, now, login):
             found = fetch(login[0], login[1], norad_ids)
         except LoginRefused:
             state["note"] = "login refused"
+            state["refused_until"] = now + REFUSED_WAIT
+        except LoginUnanswered:
+            state["note"] = "busy"
             state["refused_until"] = now + REFUSED_WAIT
         except Busy:
             state["note"] = "busy"

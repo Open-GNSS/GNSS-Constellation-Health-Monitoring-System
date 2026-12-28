@@ -431,7 +431,7 @@ run. A day's map is made by two runs; if both sends fail, start the job by hand 
   it holds when Space-Track was last tried, that time is sent before the try is made, and a run that cannot read it does not
   ask. No other job asks for current records; the two that log in for other ones (`archive.yml` launches,
   `orbit-history.yml`) are left about an hour either side of the time the clock starts them. A refused login is not
-  tried again for 24 hours, nor is one whose answer was never put on record. Records older than 14 days are dropped, except a
+  tried again for 24 hours, nor is one that got no answer or whose answer was never put on record. Records older than 14 days are dropped, except a
   satellite's newest: the weekly orbit history holds them.
 
 **What is kept:** of a dated file its newest three days, as on the branches; of any other the current one. A replaced file

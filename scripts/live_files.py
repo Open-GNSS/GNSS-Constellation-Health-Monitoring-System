@@ -96,6 +96,7 @@ def newer_orbits(clock, listed, login):
     send(ORBITS, {**spacetrack.as_saved(), "tried": now.isoformat(), "refused_until": until.isoformat()})
     now = clock()   # that send may have taken minutes
     spacetrack.refresh(old, now, login)
+    state["tried"] = clock()   # the download comes after a login that may be slow: the hour starts here
     for norad, rows in state["rows"].items():
         newest = max(rows, key=lambda row: spacetrack._epoch(row["EPOCH"]))
         state["rows"][norad] = [row for row in rows if row is newest or now - spacetrack._epoch(row["EPOCH"]) < KEPT]

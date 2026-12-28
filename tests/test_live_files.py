@@ -5,6 +5,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
+import requests
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -150,6 +151,42 @@ def test_a_refused_login_waits_a_day(almanac, space_track):
     ask(NOW + timedelta(hours=23))
     assert len(space_track.asked) == 1 and almanac.held["newer_orbits"]["note"] == "login refused"
     ask(NOW + timedelta(hours=24))
+    assert len(space_track.asked) == 2
+
+
+@pytest.mark.parametrize("error, hours", [(requests.ReadTimeout(), 24), (requests.ConnectionError(), 24), (requests.ConnectTimeout(), 1)])
+def test_a_login_sent_and_not_answered_waits_a_day_as_a_refused_one(almanac, monkeypatch, error, hours):
+    """Space-Track may have refused it: repeated, it could lock the account. One that never reached Space-Track cannot."""
+    logins = []
+
+    def post(*_, **__):
+        logins.append(1)
+        raise error
+    monkeypatch.setattr(requests.Session, "post", post)
+    monkeypatch.setattr(requests.Session, "get", lambda *_, **__: None)   # the logout
+    monkeypatch.setattr(spacetrack, "state", {})
+    almanac.held["latest_gnss"] = fresh_copy(but=TRACKED[:1])
+    ask()
+    assert almanac.held["newer_orbits"]["note"] == "busy"
+    ask(NOW + timedelta(hours=hours, minutes=-1))
+    assert len(logins) == 1
+    ask(NOW + timedelta(hours=hours))
+    assert len(logins) == 2
+
+
+def test_the_hour_starts_when_space_track_has_answered(almanac, space_track, monkeypatch):
+    """The login comes before the download and may be slow: counted from before it, two downloads came less than an hour apart."""
+    almanac.held["latest_gnss"] = fresh_copy(but=TRACKED[:1])
+    at, plain = [NOW], space_track.fetch
+
+    def slow(*asked):
+        at[0] += timedelta(seconds=25)
+        return plain(*asked)
+    monkeypatch.setattr(spacetrack, "fetch", slow)
+    live_files.newer_orbits(lambda: at[0], files.catalogue(), ("user", "word"))
+    ask(NOW + timedelta(minutes=60))
+    assert len(space_track.asked) == 1
+    ask(NOW + timedelta(minutes=60, seconds=25))
     assert len(space_track.asked) == 2
 
 
