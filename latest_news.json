@@ -10,6 +10,11 @@
    "fetched_at": "2026-12-28T15:52:42Z",
    "grade": "B",
    "grade_standing": "confirmed",
+   "impact": "changes the constellation",
+   "impact_words": "enter service",
+   "named": [
+    "Galileo"
+   ],
    "outlet": "ESA",
    "published_at": "2026-12-28T07:53:30Z",
    "source_id": "esa.int",
@@ -26,6 +31,11 @@
    "fetched_at": "2026-12-28T06:52:14Z",
    "grade": "",
    "grade_standing": "not graded",
+   "impact": "plans and policy",
+   "impact_words": "Removes",
+   "named": [
+    "BeiDou-3"
+   ],
    "outlet": "The Defense Post",
    "published_at": "2026-12-28T04:31:02Z",
    "source_id": "thedefensepost.com",
@@ -42,6 +52,11 @@
    "fetched_at": "2026-12-28T00:52:19Z",
    "grade": "",
    "grade_standing": "not graded",
+   "impact": "plans and policy",
+   "impact_words": "Removes",
+   "named": [
+    "BeiDou-3"
+   ],
    "outlet": "International Business Times",
    "published_at": "2026-12-28T00:10:23Z",
    "source_id": "mx.ibtimes.com",
@@ -58,6 +73,11 @@
    "fetched_at": "2026-12-27T09:52:17Z",
    "grade": "",
    "grade_standing": "not graded",
+   "impact": "plans and policy",
+   "impact_words": "dismantled",
+   "named": [
+    "BeiDou-3"
+   ],
    "outlet": "联合早报",
    "published_at": "2026-12-27T07:08:25Z",
    "source_id": "zaobao.com.sg",
@@ -74,6 +94,11 @@
    "fetched_at": "2026-12-26T03:52:46Z",
    "grade": "",
    "grade_standing": "not graded",
+   "impact": "background",
+   "impact_words": "",
+   "named": [
+    "GPS"
+   ],
    "outlet": "NextGen Defense",
    "published_at": "2026-12-26T02:42:02Z",
    "source_id": "nextgendefense.com",
@@ -90,6 +115,11 @@
    "fetched_at": "2026-12-24T12:53:07Z",
    "grade": "A",
    "grade_standing": "confirmed",
+   "impact": "background",
+   "impact_words": "",
+   "named": [
+    "NavIC"
+   ],
    "outlet": "Press Information Bureau",
    "published_at": "2026-12-22T23:57:28Z",
    "source_id": "pib.gov.in",
@@ -122,6 +152,11 @@
    "fetched_at": "2026-12-22T12:52:44Z",
    "grade": "C",
    "grade_standing": "provisional",
+   "impact": "plans and policy",
+   "impact_words": "",
+   "named": [
+    "Galileo"
+   ],
    "outlet": "GIM International",
    "published_at": "2026-12-22T12:05:20Z",
    "source_id": "gim-international.com",
@@ -138,6 +173,11 @@
    "fetched_at": "2026-12-22T12:52:44Z",
    "grade": "",
    "grade_standing": "not graded",
+   "impact": "plans and policy",
+   "impact_words": "Advances Development",
+   "named": [
+    "Galileo"
+   ],
    "outlet": "aviationtoday.in",
    "published_at": "2026-12-22T10:58:31Z",
    "source_id": "aviationtoday.in",
@@ -154,6 +194,11 @@
    "fetched_at": "2026-12-22T06:52:41Z",
    "grade": "",
    "grade_standing": "not graded",
+   "impact": "plans and policy",
+   "impact_words": "",
+   "named": [
+    "Galileo"
+   ],
    "outlet": "The European Times",
    "published_at": "2026-12-22T05:58:06Z",
    "source_id": "europeantimes.news",
@@ -186,6 +231,11 @@
    "fetched_at": "2026-12-21T21:52:38Z",
    "grade": "",
    "grade_standing": "not graded",
+   "impact": "plans and policy",
+   "impact_words": "",
+   "named": [
+    "Galileo"
+   ],
    "outlet": "Phys.org",
    "published_at": "2026-12-21T20:30:01Z",
    "source_id": "phys.org",
@@ -202,6 +252,11 @@
    "fetched_at": "2026-12-21T15:52:42Z",
    "grade": "",
    "grade_standing": "not graded",
+   "impact": "plans and policy",
+   "impact_words": "",
+   "named": [
+    "Galileo"
+   ],
    "outlet": "KarloBag.eu",
    "published_at": "2026-12-21T13:23:40Z",
    "source_id": "karlobag.eu",
@@ -234,6 +289,11 @@
    "fetched_at": "2026-12-20T12:52:38Z",
    "grade": "",
    "grade_standing": "not graded",
+   "impact": "background",
+   "impact_words": "",
+   "named": [
+    "Galileo"
+   ],
    "outlet": "KeepTrack",
    "published_at": "2026-12-20T00:00:00Z",
    "source_id": "keeptrack.space",
@@ -245,12 +305,17 @@
    "address": "https://news.google.com/rss/articles/CBMimgFBVV95cUxNcEJLWWhNUHdscGFrX2lRUWFkTUF0ZGtscEpsdU1oeld0MG9CMlN5cWc2cVFpaUtWY3JEM2lqTkhVTV9lN0ljZGRURXJRWk5GTUtOdTYzMGRzNWZMUWhaaXFoUTdrS1lDV1ROZC1XYkNDRXpjMVVaMi1vYlhzNjBJTno0M0NtUENtWnA3ekhzeGllVktLTnpmSzlR?oc=5",
    "category": "other",
    "constellations": [
-    "GPS",
     "NavIC"
    ],
    "fetched_at": "2026-12-25T06:52:09Z",
    "grade": "",
    "grade_standing": "not graded",
+   "impact": "affects service now",
+   "impact_words": "shrinks",
+   "named": [
+    "GPS",
+    "NavIC"
+   ],
    "outlet": "TechPana",
    "published_at": "2026-12-19T20:38:21Z",
    "source_id": "techpana.com",
@@ -267,6 +332,11 @@
    "fetched_at": "2026-12-19T06:51:58Z",
    "grade": "",
    "grade_standing": "not graded",
+   "impact": "affects service now",
+   "impact_words": "revived",
+   "named": [
+    "NavIC"
+   ],
    "outlet": "The Financial Express",
    "published_at": "2026-12-19T06:21:12Z",
    "source_id": "financialexpress.com",
@@ -283,6 +353,11 @@
    "fetched_at": "2026-12-19T03:51:59Z",
    "grade": "F",
    "grade_standing": "confirmed",
+   "impact": "affects service now",
+   "impact_words": "restored",
+   "named": [
+    "NavIC"
+   ],
    "outlet": "Business Standard",
    "published_at": "2026-12-19T03:30:00Z",
    "source_id": "business-standard.com",
@@ -299,6 +374,11 @@
    "fetched_at": "2026-12-23T10:03:07Z",
    "grade": "A",
    "grade_standing": "confirmed",
+   "impact": "plans and policy",
+   "impact_words": "",
+   "named": [
+    "Galileo"
+   ],
    "outlet": "EU Agency for the Space Programme (EUSPA) (@euspa.bsky.social on Bluesky)",
    "published_at": "2026-12-18T10:59:00Z",
    "source_id": "euspa.europa.eu",
@@ -315,6 +395,11 @@
    "fetched_at": "2026-12-18T09:51:19Z",
    "grade": "A",
    "grade_standing": "confirmed",
+   "impact": "plans and policy",
+   "impact_words": "Moves Closer to Operational Launch",
+   "named": [
+    "Galileo"
+   ],
    "outlet": "EU Agency for the Space Programme (EUSPA): news",
    "published_at": "2026-12-18T10:39:57Z",
    "source_id": "euspa.europa.eu",
@@ -347,6 +432,11 @@
    "fetched_at": "2026-12-18T12:52:40Z",
    "grade": "B",
    "grade_standing": "confirmed",
+   "impact": "background",
+   "impact_words": "",
+   "named": [
+    "Galileo"
+   ],
    "outlet": "ESA",
    "published_at": "2026-12-18T08:37:44Z",
    "source_id": "esa.int",
@@ -363,6 +453,11 @@
    "fetched_at": "2026-12-18T09:52:03Z",
    "grade": "D",
    "grade_standing": "provisional",
+   "impact": "changes the constellation",
+   "impact_words": "operationalises",
+   "named": [
+    "NavIC"
+   ],
    "outlet": "NewsBytes",
    "published_at": "2026-12-18T07:43:55Z",
    "source_id": "newsbytesapp.com",
@@ -374,12 +469,17 @@
    "address": "https://news.google.com/rss/articles/CBMi0AFBVV95cUxPNHByaUYyRWtid1BFVkRTUWNhQzFodnpCaVdTaEZENVhTRUcwV0hxR040SUFtaWJ1M2xNWHh5ZGM4aVlpZ1pIVy1MXzg1a2JrdFNyT1VnVTFYTkRNd0FEMHhETS0zUUNZTjAyZVRMY3dpVlVBdy0ySmx2MTFWVExUbVRmUVNEZDItdnhaOWpfdk1MOUNSTVZNSl9haEhFQ3R0eVoxWWkxNWtoUER4eElKbDRNV3BwM0wzWnVxaXFWUTc2eHlCSTFxbzdFMHdZWm9Z0gHWAUFVX3lxTE03OEtHUFphVWxqaG1jazlCRWJVRUpzc0pNSGQwelFkR1hXUDk3QjdzQmV2b0EwM29LVU93UDJKZXlVUnVKaWZkM2dfU2paUFViT0R6bFVPeFNQUjZuU3pPanl6ZG5GZzU4Nk4zZWFaald6YnJBRnNjMmROZ08xLW9rOEdCWldqM21mbmxKVTJQcVRMSk5kSnR3RnNJbGxEcktiTHVHYm9VZjVBWDJ0X2NpSGZwQWtydXJ0eXFNWWdiVjQtT1JJT0dvLTgyZ1ZwODItdGUwQmc?oc=5",
    "category": "other",
    "constellations": [
-    "GPS",
     "NavIC"
    ],
    "fetched_at": "2026-12-18T09:52:03Z",
    "grade": "F",
    "grade_standing": "confirmed",
+   "impact": "affects service now",
+   "impact_words": "is back",
+   "named": [
+    "GPS",
+    "NavIC"
+   ],
    "outlet": "India Today",
    "published_at": "2026-12-18T07:26:54Z",
    "source_id": "indiatoday.in",
@@ -396,6 +496,11 @@
    "fetched_at": "2026-12-18T21:52:44Z",
    "grade": "B",
    "grade_standing": "confirmed",
+   "impact": "background",
+   "impact_words": "",
+   "named": [
+    "Galileo"
+   ],
    "outlet": "ESA",
    "published_at": "2026-12-18T06:37:23Z",
    "source_id": "esa.int",
@@ -412,6 +517,11 @@
    "fetched_at": "2026-12-17T21:52:50Z",
    "grade": "",
    "grade_standing": "not graded",
+   "impact": "plans and policy",
+   "impact_words": "Plans",
+   "named": [
+    "GLONASS"
+   ],
    "outlet": "The Times Of Central Asia",
    "published_at": "2026-12-17T19:04:33Z",
    "source_id": "timesca.com",
@@ -444,6 +554,11 @@
    "fetched_at": "2026-12-17T12:59:37Z",
    "grade": "D",
    "grade_standing": "confirmed",
+   "impact": "background",
+   "impact_words": "",
+   "named": [
+    "NavIC"
+   ],
    "outlet": "indianspaceflight.in (@iSpaceFlight_in)",
    "published_at": "2026-12-17T07:58:20Z",
    "source_id": "x.com/iSpaceFlight_in",
@@ -460,28 +575,17 @@
    "fetched_at": "2026-12-16T21:52:27Z",
    "grade": "B",
    "grade_standing": "confirmed",
+   "impact": "background",
+   "impact_words": "",
+   "named": [
+    "Galileo"
+   ],
    "outlet": "ESA",
    "published_at": "2026-12-16T19:34:48Z",
    "source_id": "esa.int",
    "summary": "",
    "title": "Galileo: the world’s most precise satellite navigation system",
    "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
-   "address": "https://x.com/ispaceflight_in/status/2133246392433098779",
-   "category": "other",
-   "constellations": [
-    "NavIC"
-   ],
-   "fetched_at": "2026-12-16T18:56:16Z",
-   "grade": "D",
-   "grade_standing": "confirmed",
-   "outlet": "indianspaceflight.in (@iSpaceFlight_in)",
-   "published_at": "2026-12-16T17:02:28Z",
-   "source_id": "x.com/iSpaceFlight_in",
-   "summary": "🇮🇳🇰🇷 India and South Korea held their first Joint Working Group on Space Cooperation in Bengaluru on Dec 15. It follows the April summit and the space MoU signed in Oct 2025, with annual meetings alternating between the two countries. >Korea gets Chandrayaan-3 south pole landing expertise for its…",
-   "title": "🇮🇳🇰🇷 India and South Korea held their first Joint Working Group on Space Cooperation in Bengaluru on Dec 15. It follows…",
-   "via": "https://x.com/iSpaceFlight_in"
   },
   {
    "address": "https://www.euspa.europa.eu/pressroom/in-the-news/galileo-ewss-czy-otrzymamy-ostrzezenie-o-zagrozeniu-nawet-bez-zasiegu-sieci",
@@ -492,6 +596,11 @@
    "fetched_at": "2026-12-16T18:51:08Z",
    "grade": "A",
    "grade_standing": "confirmed",
+   "impact": "background",
+   "impact_words": "",
+   "named": [
+    "Galileo"
+   ],
    "outlet": "EU Agency for the Space Programme (EUSPA): news",
    "published_at": "2026-12-16T15:45:44Z",
    "source_id": "euspa.europa.eu",
@@ -508,6 +617,11 @@
    "fetched_at": "2026-12-16T18:56:16Z",
    "grade": "D",
    "grade_standing": "confirmed",
+   "impact": "plans and policy",
+   "impact_words": "floats EOI",
+   "named": [
+    "NavIC"
+   ],
    "outlet": "indianspaceflight.in (@iSpaceFlight_in)",
    "published_at": "2026-12-16T12:28:30Z",
    "source_id": "x.com/iSpaceFlight_in",
@@ -524,6 +638,11 @@
    "fetched_at": "2026-12-16T11:58:19Z",
    "grade": "C",
    "grade_standing": "provisional",
+   "impact": "background",
+   "impact_words": "",
+   "named": [
+    "BeiDou-3"
+   ],
    "outlet": "digitimes",
    "published_at": "2026-12-16T06:47:49Z",
    "source_id": "digitimes.com",
@@ -540,6 +659,11 @@
    "fetched_at": "2026-12-15T23:53:24Z",
    "grade": "A",
    "grade_standing": "confirmed",
+   "impact": "background",
+   "impact_words": "",
+   "named": [
+    "Galileo"
+   ],
    "outlet": "EU Agency for the Space Programme (EUSPA): news",
    "published_at": "2026-12-15T17:32:14Z",
    "source_id": "euspa.europa.eu",
@@ -556,6 +680,11 @@
    "fetched_at": "2026-12-15T23:53:24Z",
    "grade": "A",
    "grade_standing": "confirmed",
+   "impact": "background",
+   "impact_words": "",
+   "named": [
+    "Galileo"
+   ],
    "outlet": "EU Agency for the Space Programme (EUSPA): news",
    "published_at": "2026-12-15T17:20:01Z",
    "source_id": "euspa.europa.eu",
@@ -572,6 +701,11 @@
    "fetched_at": "2026-12-15T23:54:44Z",
    "grade": "B",
    "grade_standing": "provisional",
+   "impact": "background",
+   "impact_words": "",
+   "named": [
+    "Galileo"
+   ],
    "outlet": "https://eu-space.europa.eu/",
    "published_at": "2026-12-15T09:59:02Z",
    "source_id": "eu-space.europa.eu",
@@ -588,6 +722,11 @@
    "fetched_at": "2026-12-15T23:54:44Z",
    "grade": "B",
    "grade_standing": "provisional",
+   "impact": "background",
+   "impact_words": "",
+   "named": [
+    "Galileo"
+   ],
    "outlet": "https://eu-space.europa.eu/",
    "published_at": "2026-12-15T08:38:07Z",
    "source_id": "eu-space.europa.eu",
@@ -604,6 +743,11 @@
    "fetched_at": "2026-12-18T15:52:29Z",
    "grade": "F",
    "grade_standing": "provisional",
+   "impact": "background",
+   "impact_words": "",
+   "named": [
+    "BeiDou-3"
+   ],
    "outlet": "IndexBox",
    "published_at": "2026-12-15T08:00:00Z",
    "source_id": "indexbox.io",
@@ -615,12 +759,17 @@
    "address": "https://news.google.com/rss/articles/CBMiugFBVV95cUxNTUdab3JyQ1hRME9Rakg2WXNPR1BZWUM5ZFlzaUNNUHRvalA1eWxnbUEwS3RVYkw2STd5NzFWYmxST2Fkd3liOHlrcFVwcDVMMUd5SHhNOHBMc0hCc0tfdVRpUUU0T2lxVW5GUjEwcTl0SkdRX1ZIY0M2UGhkWXlUamMxeUNGb0RIdmtRbER6WWFEcXo2eUxTOVlHdUpwU1BFN0tXaTExcWdoeEl2TzJjc2hmenNMOUROY2fSAcABQVVfeXFMTmRwZks5ak9kaHd1Xzg3ODlFeXRCZjVHVDIxOHNMVkctckJlRTFVYlZDb2s5SjNCb1c2WGd0T202N25RZjl0UFMzNEs2TzhEc1hlRE5GSjB3ZWRheElUcjduUDF1RHZUU3ZUQUs2NWd5S1ZPUy12ZDdMUGV5ZVl6U2R3b3d5cFRuNlk2S0RBS2V2RGluZUllQUR3S3JiRWVxemRRUW1vZWZTWVNPcTJDc3FuTzg1dEJOMFBCc3ZqV2U1?oc=5",
    "category": "other",
    "constellations": [
-    "GPS",
     "NavIC"
    ],
    "fetched_at": "2026-12-15T23:54:02Z",
    "grade": "D",
    "grade_standing": "provisional",
+   "impact": "background",
+   "impact_words": "",
+   "named": [
+    "GPS",
+    "NavIC"
+   ],
    "outlet": "The Indian Express",
    "published_at": "2026-12-15T00:30:50Z",
    "source_id": "indianexpress.com",
@@ -637,6 +786,11 @@
    "fetched_at": "2026-12-15T02:49:56Z",
    "grade": "A",
    "grade_standing": "confirmed",
+   "impact": "background",
+   "impact_words": "testează",
+   "named": [
+    "Galileo"
+   ],
    "outlet": "EU Agency for the Space Programme (EUSPA): news",
    "published_at": "2026-12-14T18:18:05Z",
    "source_id": "euspa.europa.eu",
@@ -653,6 +807,11 @@
    "fetched_at": "2026-12-15T23:54:55Z",
    "grade": "",
    "grade_standing": "not graded",
+   "impact": "plans and policy",
+   "impact_words": "install",
+   "named": [
+    "GLONASS"
+   ],
    "outlet": "Foro3D",
    "published_at": "2026-12-13T14:09:44Z",
    "source_id": "foro3d.com",
@@ -685,6 +844,11 @@
    "fetched_at": "2026-12-13T13:55:34Z",
    "grade": "D",
    "grade_standing": "confirmed",
+   "impact": "affects service now",
+   "impact_words": "spoofing affected",
+   "named": [
+    "GPS"
+   ],
    "outlet": "Resilient Navigation and Timing Foundation",
    "published_at": "2026-12-13T11:30:56Z",
    "source_id": "rntfnd.org",
@@ -701,6 +865,11 @@
    "fetched_at": "2026-12-12T06:17:51Z",
    "grade": "D",
    "grade_standing": "provisional",
+   "impact": "plans and policy",
+   "impact_words": "",
+   "named": [
+    "GLONASS"
+   ],
    "outlet": "IntelliNews",
    "published_at": "2026-12-11T22:04:40Z",
    "source_id": "intellinews.com",
@@ -717,28 +886,17 @@
    "fetched_at": "2026-12-11T11:11:37Z",
    "grade": "D",
    "grade_standing": "confirmed",
+   "impact": "background",
+   "impact_words": "",
+   "named": [
+    "GPS"
+   ],
    "outlet": "Resilient Navigation and Timing Foundation",
    "published_at": "2026-12-11T10:52:58Z",
    "source_id": "rntfnd.org",
    "summary": "Image: RNT Foundation What’s new: The date for the next meeting of the Civil GPS Service Interface Committee (CGSIC) has been announced for 26 & 27 April 2027 at the U.S. Dept. of Transportation (DOT) Headquarters in Washington, D.C. Why it’s important: CGSIC’s objectives are to: Provide a forum to…",
    "title": "US Govt will hear from GPS users – CGSIC Meeting Announced",
    "via": "https://rntfnd.org/feed/"
-  },
-  {
-   "address": "https://x.com/Stellarixorine/status/2131256886204973395",
-   "category": "other",
-   "constellations": [
-    "Galileo"
-   ],
-   "fetched_at": "2026-12-11T15:53:26Z",
-   "grade": "D",
-   "grade_standing": "confirmed",
-   "outlet": "Stellarix (@Stellarixorine)",
-   "published_at": "2026-12-11T05:16:53Z",
-   "source_id": "x.com/Stellarixorine",
-   "summary": "🪐 POV: You're Falling Into Jupiter. The deeper you descend, the darker it becomes. Pressure rises to unimaginable levels, temperatures soar, and there's no solid surface waiting below. This isn't pure science fiction. In 1995, NASA's Galileo atmospheric probe entered Jupiter's atmosphere to study…",
-   "title": "🪐 POV: You're Falling Into Jupiter. The deeper you descend, the darker it becomes. Pressure rises to unimaginable…",
-   "via": "https://x.com/Stellarixorine"
   },
   {
    "address": "https://rntfnd.org/2026/12/10/book-em-danno-gps-jamming-detection-response-for-law-enforcement-wray-castle/",
@@ -749,28 +907,17 @@
    "fetched_at": "2026-12-11T11:11:37Z",
    "grade": "D",
    "grade_standing": "confirmed",
+   "impact": "background",
+   "impact_words": "",
+   "named": [
+    "GPS"
+   ],
    "outlet": "Resilient Navigation and Timing Foundation",
    "published_at": "2026-12-11T01:16:01Z",
    "source_id": "rntfnd.org",
    "summary": "Image: Shutterstock What’s new: A training program for law enforcement professionals on how to detect GPS/GNSS jamming and spoofing and what to do about it. Why it’s important: Interference with GNSS signals is illegal in most countries. At the same time enforcement is often lax. GNSS interference…",
    "title": "“Book ’em Danno” – GPS Jamming Detection & Response for Law Enforcement – Wray Castle",
    "via": "https://rntfnd.org/feed/"
-  },
-  {
-   "address": "https://www.space.com/entertainment/galileo-the-musical-neil-degrasse-tyson-says-i-wept-during-emotional-telescope-scene",
-   "category": "other",
-   "constellations": [
-    "Galileo"
-   ],
-   "fetched_at": "2026-12-11T11:11:33Z",
-   "grade": "D",
-   "grade_standing": "confirmed",
-   "outlet": "Space.com",
-   "published_at": "2026-12-10T21:00:00Z",
-   "source_id": "space.com",
-   "summary": "Raúl Esparza stars as Galileo in a Broadway musical about the astronomer's discoveries, the cost of truth and a universe revealed through a telescope.",
-   "title": "'Galileo' the Musical: Neil deGrasse Tyson says 'I wept' during emotional telescope scene",
-   "via": "https://www.space.com/feeds/all"
   },
   {
    "address": "https://news.google.com/rss/articles/CBMikgFBVV95cUxQSmhldFlFTlE3bU5pM3RsdGRzR3ZzX1dDNWE1RDIyRjAwZkVXRjZreW1mVTViRC1vMDRlRy10OEx4SXFnUGt0ZWZDbU9wN29EcWs5MlQwc2RkSm5Vb0xpWktDSGVLMnNMSE1haUhNWHd5dEJ0bjNVOS1rc19ibVQ3SFpNbWxiYmFLVnVOX1B0Z0g4dw?oc=5",
@@ -781,6 +928,11 @@
    "fetched_at": "2026-12-23T03:52:34Z",
    "grade": "B",
    "grade_standing": "confirmed",
+   "impact": "plans and policy",
+   "impact_words": "reaches French Guiana launch site",
+   "named": [
+    "Galileo"
+   ],
    "outlet": "ESA",
    "published_at": "2026-12-10T18:55:19Z",
    "source_id": "esa.int",
@@ -797,6 +949,11 @@
    "fetched_at": "2026-12-10T18:58:54Z",
    "grade": "A",
    "grade_standing": "confirmed",
+   "impact": "affects service now",
+   "impact_words": "SERVICE AVAILABLE",
+   "named": [
+    "Galileo"
+   ],
    "outlet": "European GNSS Service Centre: news",
    "published_at": "2026-12-10T14:37:58Z",
    "source_id": "gsc-europa.eu",
@@ -813,6 +970,11 @@
    "fetched_at": "2026-12-10T18:58:54Z",
    "grade": "A",
    "grade_standing": "confirmed",
+   "impact": "affects service now",
+   "impact_words": "USABLE",
+   "named": [
+    "Galileo"
+   ],
    "outlet": "European GNSS Service Centre: news",
    "published_at": "2026-12-10T14:25:51Z",
    "source_id": "gsc-europa.eu",
@@ -829,6 +991,11 @@
    "fetched_at": "2026-12-23T10:03:07Z",
    "grade": "A",
    "grade_standing": "confirmed",
+   "impact": "plans and policy",
+   "impact_words": "successfully completed the testing phase",
+   "named": [
+    "Galileo"
+   ],
    "outlet": "EU Agency for the Space Programme (EUSPA) (@euspa.bsky.social on Bluesky)",
    "published_at": "2026-12-10T10:57:00Z",
    "source_id": "euspa.europa.eu",
@@ -845,6 +1012,11 @@
    "fetched_at": "2026-12-10T18:59:05Z",
    "grade": "D",
    "grade_standing": "confirmed",
+   "impact": "plans and policy",
+   "impact_words": "",
+   "named": [
+    "GPS"
+   ],
    "outlet": "Resilient Navigation and Timing Foundation",
    "published_at": "2026-12-10T10:21:52Z",
    "source_id": "rntfnd.org",
@@ -861,6 +1033,11 @@
    "fetched_at": "2026-12-28T12:52:48Z",
    "grade": "B",
    "grade_standing": "provisional",
+   "impact": "background",
+   "impact_words": "",
+   "named": [
+    "Galileo"
+   ],
    "outlet": "Nature",
    "published_at": "2026-12-10T08:00:00Z",
    "source_id": "nature.com",
@@ -877,6 +1054,11 @@
    "fetched_at": "2026-12-10T03:47:10Z",
    "grade": "C",
    "grade_standing": "confirmed",
+   "impact": "background",
+   "impact_words": "",
+   "named": [
+    "GPS"
+   ],
    "outlet": "Lockheed Martin Space (@LMSpace)",
    "published_at": "2026-12-09T21:00:03Z",
    "source_id": "x.com/LMSpace",
@@ -893,6 +1075,11 @@
    "fetched_at": "2026-12-10T03:47:10Z",
    "grade": "C",
    "grade_standing": "confirmed",
+   "impact": "plans and policy",
+   "impact_words": "",
+   "named": [
+    "GPS"
+   ],
    "outlet": "Lockheed Martin Space (@LMSpace)",
    "published_at": "2026-12-09T21:00:03Z",
    "source_id": "x.com/LMSpace",
@@ -909,28 +1096,17 @@
    "fetched_at": "2026-12-09T12:06:34Z",
    "grade": "C",
    "grade_standing": "confirmed",
+   "impact": "plans and policy",
+   "impact_words": "reached a major assembly milestone",
+   "named": [
+    "GPS"
+   ],
    "outlet": "Lockheed Martin Space (@LMSpace)",
    "published_at": "2026-12-08T23:12:27Z",
    "source_id": "x.com/LMSpace",
    "summary": "The next generation of GPS is taking shape. Fast. ⚡ GPS IIIF SV15 just reached a major assembly milestone — our fifth core mate in 18 months. With five core mated satellites on the production floor at once, we’re accelerating the next generation of GPS. https://t.co/0TNXgbA1TM",
    "title": "The next generation of GPS is taking shape. Fast. ⚡ GPS IIIF SV15 just reached a major assembly milestone — our fifth…",
    "via": "https://x.com/LMSpace"
-  },
-  {
-   "address": "https://www.space.com/space-exploration/on-this-day-in-space-december-8-2026",
-   "category": "other",
-   "constellations": [
-    "Galileo"
-   ],
-   "fetched_at": "2026-12-08T23:48:17Z",
-   "grade": "D",
-   "grade_standing": "confirmed",
-   "outlet": "Space.com",
-   "published_at": "2026-12-08T22:06:32Z",
-   "source_id": "space.com",
-   "summary": "On Dec. 8, 1990, NASA's Galileo spacecraft flew by Earth on its way to Jupiter. Here's why the gravity boost flyby mattered for the spacecraft.",
-   "title": "On this day space! Dec. 8, 1990: NASA's Galileo probe to Jupiter flies by Earth (for the 1st time!) before heading on to the outer solar system",
-   "via": "https://www.space.com/feeds/all"
   },
   {
    "address": "https://insidegnss.com/science-satellite-surveillance-exposing-gps-jamming-in-the-worlds-hotspots/",
@@ -941,6 +1117,11 @@
    "fetched_at": "2026-12-15T02:50:03Z",
    "grade": "C",
    "grade_standing": "confirmed",
+   "impact": "background",
+   "impact_words": "Jamming",
+   "named": [
+    "GPS"
+   ],
    "outlet": "Inside GNSS",
    "published_at": "2026-12-08T16:47:31Z",
    "source_id": "insidegnss.com",
@@ -957,6 +1138,11 @@
    "fetched_at": "2026-12-08T23:48:13Z",
    "grade": "A",
    "grade_standing": "confirmed",
+   "impact": "plans and policy",
+   "impact_words": "",
+   "named": [
+    "Galileo"
+   ],
    "outlet": "EU Agency for the Space Programme (EUSPA): news",
    "published_at": "2026-12-08T16:41:09Z",
    "source_id": "euspa.europa.eu",
@@ -973,6 +1159,11 @@
    "fetched_at": "2026-12-27T18:52:45Z",
    "grade": "B",
    "grade_standing": "confirmed",
+   "impact": "plans and policy",
+   "impact_words": "arrive",
+   "named": [
+    "Galileo"
+   ],
    "outlet": "ESA",
    "published_at": "2026-12-07T14:58:40Z",
    "source_id": "esa.int",
@@ -989,6 +1180,11 @@
    "fetched_at": "2026-12-07T23:20:42Z",
    "grade": "D",
    "grade_standing": "confirmed",
+   "impact": "plans and policy",
+   "impact_words": "",
+   "named": [
+    "GPS"
+   ],
    "outlet": "Resilient Navigation and Timing Foundation",
    "published_at": "2026-12-07T10:52:25Z",
    "source_id": "rntfnd.org",
@@ -1005,6 +1201,11 @@
    "fetched_at": "2026-12-19T03:52:41Z",
    "grade": "",
    "grade_standing": "not graded",
+   "impact": "plans and policy",
+   "impact_words": "to develop",
+   "named": [
+    "Galileo"
+   ],
    "outlet": "Indra Group",
    "published_at": "2026-12-07T07:15:53Z",
    "source_id": "indragroup.com",
@@ -1021,6 +1222,11 @@
    "fetched_at": "2026-12-06T08:18:58Z",
    "grade": "D",
    "grade_standing": "confirmed",
+   "impact": "background",
+   "impact_words": "",
+   "named": [
+    "GPS"
+   ],
    "outlet": "Stellarix (@Stellarixorine)",
    "published_at": "2026-12-06T01:30:23Z",
    "source_id": "x.com/Stellarixorine",
@@ -1037,6 +1243,11 @@
    "fetched_at": "2026-12-05T20:57:44Z",
    "grade": "E",
    "grade_standing": "confirmed",
+   "impact": "plans and policy",
+   "impact_words": "",
+   "named": [
+    "GPS"
+   ],
    "outlet": "Septentrio (@Septentrio)",
    "published_at": "2026-12-05T14:30:11Z",
    "source_id": "x.com/Septentrio",
@@ -1053,6 +1264,11 @@
    "fetched_at": "2026-12-05T18:27:38Z",
    "grade": "E",
    "grade_standing": "provisional",
+   "impact": "background",
+   "impact_words": "",
+   "named": [
+    "NavIC"
+   ],
    "outlet": "INSIGHTS IAS",
    "published_at": "2026-12-05T10:06:38Z",
    "source_id": "insightsonindia.com",
@@ -1064,11 +1280,16 @@
    "address": "https://news.google.com/rss/articles/CBMiqgFBVV95cUxPcFZkemZqTDRJekZKQWRseDU3Vnk3RWtvNnpoNVlDa1NVbVBLWGdoQzVoWmVZWXI3SVNSZUtoLXZCaXotOHZkWUNDc0Rleld2d3B5N283ZkNMRjdpVzFiOXhLTkJkYkc3YUdVNU9QQ1BjaTNzc04tdDF3ZnY5ekQ0azV1NlhvOVZKS3Z1c0lQbm13REp6WVM0dUVqOWtrVVR3UlByYTVkLWZ1QdIBrwFBVV95cUxOUFdtdXhwa0NnTkdwNkZGaUtZWm84NHRKOGVmN3B0UVBld1VsT2lSTlNzS0JWWFpkM2RydGw5NXl1bm5DU0hXS2NDLTZCblV1VnJuOFhsbVVheWpHMWN5VjhfZ3JsdWxlUGVad0FGN21rYWw0aE53bk5nSVhWVEJDQkkxcGFsM21BY3REdFFIa3liWXY5S193Q2ZwNUpDWlFNUm1IbkZjNThBdUZlNmdB?oc=5",
    "category": "other",
    "constellations": [
-    "GPS"
+    "NavIC"
    ],
    "fetched_at": "2026-12-05T18:27:38Z",
    "grade": "D",
    "grade_standing": "provisional",
+   "impact": "background",
+   "impact_words": "",
+   "named": [
+    "GPS"
+   ],
    "outlet": "The Week",
    "published_at": "2026-12-05T09:26:00Z",
    "source_id": "theweek.in",
@@ -1085,6 +1306,11 @@
    "fetched_at": "2026-12-17T03:51:57Z",
    "grade": "",
    "grade_standing": "not graded",
+   "impact": "affects service now",
+   "impact_words": "goes operational, restoring",
+   "named": [
+    "NavIC"
+   ],
    "outlet": "Decode Civils",
    "published_at": "2026-12-05T08:00:00Z",
    "source_id": "currentaffairs.decodecivils.com",
@@ -1101,6 +1327,11 @@
    "fetched_at": "2026-12-05T08:30:50Z",
    "grade": "F",
    "grade_standing": "confirmed",
+   "impact": "affects service now",
+   "impact_words": "active",
+   "named": [
+    "NavIC"
+   ],
    "outlet": "The New Indian Express",
    "published_at": "2026-12-05T02:27:41Z",
    "source_id": "newindianexpress.com",
@@ -1117,6 +1348,11 @@
    "fetched_at": "2026-12-06T18:19:15Z",
    "grade": "",
    "grade_standing": "not graded",
+   "impact": "background",
+   "impact_words": "",
+   "named": [
+    "NavIC"
+   ],
    "outlet": "DT Next",
    "published_at": "2026-12-05T01:54:32Z",
    "source_id": "dtnext.in",
@@ -1165,6 +1401,11 @@
    "fetched_at": "2026-12-04T22:46:19Z",
    "grade": "D",
    "grade_standing": "provisional",
+   "impact": "changes the constellation",
+   "impact_words": "operationalises",
+   "named": [
+    "NavIC"
+   ],
    "outlet": "EdexLive",
    "published_at": "2026-12-04T17:40:01Z",
    "source_id": "edexlive.com",
@@ -1181,6 +1422,11 @@
    "fetched_at": "2026-12-04T22:45:36Z",
    "grade": "A",
    "grade_standing": "confirmed",
+   "impact": "affects service now",
+   "impact_words": "SERVICE UNAVAILABLE",
+   "named": [
+    "Galileo"
+   ],
    "outlet": "European GNSS Service Centre: news",
    "published_at": "2026-12-04T16:01:50Z",
    "source_id": "gsc-europa.eu",
@@ -1197,6 +1443,11 @@
    "fetched_at": "2026-12-04T22:45:36Z",
    "grade": "A",
    "grade_standing": "confirmed",
+   "impact": "affects service now",
+   "impact_words": "PLANNED OSNMA OUTAGE",
+   "named": [
+    "Galileo"
+   ],
    "outlet": "European GNSS Service Centre: news",
    "published_at": "2026-12-04T15:34:19Z",
    "source_id": "gsc-europa.eu",
@@ -1213,6 +1464,11 @@
    "fetched_at": "2026-12-04T15:24:45Z",
    "grade": "D",
    "grade_standing": "provisional",
+   "impact": "changes the constellation",
+   "impact_words": "Becomes Operational",
+   "named": [
+    "NavIC"
+   ],
    "outlet": "Free Press Journal",
    "published_at": "2026-12-04T12:11:23Z",
    "source_id": "freepressjournal.in",
@@ -1229,6 +1485,11 @@
    "fetched_at": "2026-12-04T15:24:45Z",
    "grade": "F",
    "grade_standing": "confirmed",
+   "impact": "affects service now",
+   "impact_words": "restores",
+   "named": [
+    "NavIC"
+   ],
    "outlet": "The Economic Times",
    "published_at": "2026-12-04T11:05:56Z",
    "source_id": "m.economictimes.com",
@@ -1245,6 +1506,11 @@
    "fetched_at": "2026-12-04T15:24:45Z",
    "grade": "F",
    "grade_standing": "confirmed",
+   "impact": "affects service now",
+   "impact_words": "now operational, restores",
+   "named": [
+    "NavIC"
+   ],
    "outlet": "The Times of India",
    "published_at": "2026-12-04T11:03:00Z",
    "source_id": "timesofindia.indiatimes.com",
@@ -1277,6 +1543,11 @@
    "fetched_at": "2026-12-04T15:25:27Z",
    "grade": "D",
    "grade_standing": "provisional",
+   "impact": "plans and policy",
+   "impact_words": "",
+   "named": [
+    "Galileo"
+   ],
    "outlet": "CEO Magazyn",
    "published_at": "2026-12-04T10:00:09Z",
    "source_id": "ceo.com.pl",
@@ -1293,6 +1564,11 @@
    "fetched_at": "2026-12-04T15:24:45Z",
    "grade": "D",
    "grade_standing": "provisional",
+   "impact": "affects service now",
+   "impact_words": "Restored",
+   "named": [
+    "NavIC"
+   ],
    "outlet": "Asianet Newsable",
    "published_at": "2026-12-04T10:00:03Z",
    "source_id": "newsable.asianetnews.com",
@@ -1309,6 +1585,11 @@
    "fetched_at": "2026-12-04T15:24:45Z",
    "grade": "F",
    "grade_standing": "confirmed",
+   "impact": "affects service now",
+   "impact_words": "restores services",
+   "named": [
+    "NavIC"
+   ],
    "outlet": "The Economic Times",
    "published_at": "2026-12-04T09:55:02Z",
    "source_id": "m.economictimes.com",
@@ -1325,6 +1606,11 @@
    "fetched_at": "2026-12-12T22:46:46Z",
    "grade": "",
    "grade_standing": "not graded",
+   "impact": "changes the constellation",
+   "impact_words": "operational",
+   "named": [
+    "NavIC"
+   ],
    "outlet": "Awaz The Voice",
    "published_at": "2026-12-04T09:48:44Z",
    "source_id": "awazthevoice.in",
@@ -1341,6 +1627,11 @@
    "fetched_at": "2026-12-04T15:24:45Z",
    "grade": "F",
    "grade_standing": "confirmed",
+   "impact": "affects service now",
+   "impact_words": "restoring",
+   "named": [
+    "NavIC"
+   ],
    "outlet": "The News Mill",
    "published_at": "2026-12-04T09:43:00Z",
    "source_id": "thenewsmill.com",
@@ -1357,6 +1648,11 @@
    "fetched_at": "2026-12-04T22:46:19Z",
    "grade": "F",
    "grade_standing": "confirmed",
+   "impact": "changes the constellation",
+   "impact_words": "becomes operational",
+   "named": [
+    "NavIC"
+   ],
    "outlet": "ANI News",
    "published_at": "2026-12-04T09:38:00Z",
    "source_id": "aninews.in",
@@ -1373,6 +1669,11 @@
    "fetched_at": "2026-12-04T15:24:45Z",
    "grade": "E",
    "grade_standing": "provisional",
+   "impact": "changes the constellation",
+   "impact_words": "Enters Operational Service",
+   "named": [
+    "NavIC"
+   ],
    "outlet": "GK Today",
    "published_at": "2026-12-04T08:31:02Z",
    "source_id": "gktoday.in",
@@ -1389,6 +1690,11 @@
    "fetched_at": "2026-12-06T18:19:15Z",
    "grade": "",
    "grade_standing": "not graded",
+   "impact": "changes the constellation",
+   "impact_words": "Operationalising",
+   "named": [
+    "NavIC"
+   ],
    "outlet": "Mena FN",
    "published_at": "2026-12-04T08:15:43Z",
    "source_id": "menafn.com",
@@ -1400,12 +1706,18 @@
    "address": "https://news.google.com/rss/articles/CBMirwFBVV95cUxNSTFyakRDanhBbGw3alh2Y1h0U2laeXRjNlFURElUVDJFNDRJX1dUVVVRUDZFdEp4WFBJbzZjZWpjWEJyUkhvNTVyRkl6VjllWVpYcVR2Q0pRMUpnNEZiTHJ2RGZ6dkZKQlRDaE15bE94QW1MOE1reHU1dG9pQ1VTQUdKVW94SWNCdGN5MllyaEoxejNjaFM3MHhOTG5ablFDUFl1c3BEVnE1aVZ2dC130gG0AUFVX3lxTE5HWWRHTHhVN2NGaGhyaXNhUVRzSjZCSW4wWXVDY3VqQ3Fqa0x3S2YwU0ZJYnFOMWtrcWJxZWtmZm9TLWphV25WdU1GOEIxRUllRDNYbHZ2bnQ1aFE2VHRZTE9CYjZ4aTUxYmgtRENLSzVpS2lpTXJhdEhPLU5tZFp4TkRTV3p0bnJ5U3pzTl9rUnJSVXVzMXFUaVdhczZDQ0ZwWUNZQndvR2FaMDlQUmlJYXRKcQ?oc=5",
    "category": "signal and service",
    "constellations": [
-    "GPS",
-    "NavIC"
+    "NavIC",
+    "GPS"
    ],
    "fetched_at": "2026-12-04T15:24:45Z",
    "grade": "D",
    "grade_standing": "provisional",
+   "impact": "affects service now",
+   "impact_words": "restores",
+   "named": [
+    "GPS",
+    "NavIC"
+   ],
    "outlet": "News9live",
    "published_at": "2026-12-04T08:15:31Z",
    "source_id": "news9live.com",
@@ -1422,6 +1734,11 @@
    "fetched_at": "2026-12-04T15:24:45Z",
    "grade": "D",
    "grade_standing": "provisional",
+   "impact": "background",
+   "impact_words": "",
+   "named": [
+    "NavIC"
+   ],
    "outlet": "The Assam Tribune",
    "published_at": "2026-12-04T08:14:47Z",
    "source_id": "assamtribune.com",
@@ -1505,6 +1822,11 @@
    "fetched_at": "2026-12-04T08:12:42Z",
    "grade": "D",
    "grade_standing": "confirmed",
+   "impact": "background",
+   "impact_words": "",
+   "named": [
+    "GPS"
+   ],
    "outlet": "Stellarix (@Stellarixorine)",
    "published_at": "2026-12-04T05:39:34Z",
    "source_id": "x.com/Stellarixorine",
@@ -1521,6 +1843,11 @@
    "fetched_at": "2026-12-04T15:24:45Z",
    "grade": "F",
    "grade_standing": "confirmed",
+   "impact": "changes the constellation",
+   "impact_words": "enters operational service",
+   "named": [
+    "NavIC"
+   ],
    "outlet": "The Times of India",
    "published_at": "2026-12-04T04:46:00Z",
    "source_id": "timesofindia.indiatimes.com",
@@ -1537,6 +1864,11 @@
    "fetched_at": "2026-12-07T09:03:28Z",
    "grade": "D",
    "grade_standing": "provisional",
+   "impact": "background",
+   "impact_words": "",
+   "named": [
+    "BeiDou-3"
+   ],
    "outlet": "Intellinews",
    "published_at": "2026-12-04T04:16:44Z",
    "source_id": "intellinews.com",
@@ -1569,6 +1901,11 @@
    "fetched_at": "2026-12-04T08:12:54Z",
    "grade": "E",
    "grade_standing": "confirmed",
+   "impact": "background",
+   "impact_words": "",
+   "named": [
+    "Galileo"
+   ],
    "outlet": "Septentrio (@Septentrio)",
    "published_at": "2026-12-03T14:50:13Z",
    "source_id": "x.com/Septentrio",
@@ -1585,6 +1922,11 @@
    "fetched_at": "2026-12-04T22:46:19Z",
    "grade": "",
    "grade_standing": "not graded",
+   "impact": "background",
+   "impact_words": "",
+   "named": [
+    "NavIC"
+   ],
    "outlet": "IMPRI Impact and Policy Research Institute",
    "published_at": "2026-12-03T13:43:23Z",
    "source_id": "impriindia.com",
@@ -1596,12 +1938,17 @@
    "address": "https://news.google.com/rss/articles/CBMimgFBVV95cUxNOVpBaExXRDVZTlF2WnBiM01DaXV2ck9tS2tBNlM1djlJZ28xUFpBekgwa3RWcTd0YkJNaHV6Qk5DSXJDUzhzQnVKZ1E0UXZ4NWZ3R3B0Y2VfZ0tLVS03UDR0VnRuQVZqTC1mVDdMRVJ0Si1jYm5OZ0hIWkNYTHlDUDQxUkVOY3JTV1U4SW5QM3dpMXJMS3RORmp3?oc=5",
    "category": "other",
    "constellations": [
-    "GPS",
     "NavIC"
    ],
    "fetched_at": "2026-12-06T18:19:15Z",
    "grade": "D",
    "grade_standing": "provisional",
+   "impact": "affects service now",
+   "impact_words": "Restores",
+   "named": [
+    "GPS",
+    "NavIC"
+   ],
    "outlet": "Indian Masterminds",
    "published_at": "2026-12-03T08:00:00Z",
    "source_id": "indianmasterminds.com",
@@ -4651,10 +4998,411 @@
    "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
+   "address": "https://www.thehindu.com/sci-tech/science/to-overcome-technical-hurdles-isro-flew-nvs-03-satellite-with-pyro-valves-open-narayanan/article71648408.ece",
+   "category": "launch",
+   "constellations": [
+    "NavIC"
+   ],
+   "fetched_at": "2026-10-31T09:59:03Z",
+   "grade": "D",
+   "grade_standing": "confirmed",
+   "outlet": "The Hindu: science",
+   "published_at": "2026-10-31T06:26:57Z",
+   "source_id": "thehindu.com",
+   "summary": "Pyro valves are crucial in spacecraft propulsion, and it may be recalled that the NVS-02 (launched in 2025), the second spacecraft in the NVS series, was a failure",
+   "title": "To overcome technical hurdles, ISRO flew NVS-03 satellite with pyro valves open: Narayanan",
+   "via": "https://www.thehindu.com/sci-tech/science/feeder/default.rss"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE5FejdVNi1UVkpTYkZpU1lWS2E2bDhGRmwyWHJBckI4NDBLa0pUY3JudU45R2RWQjQteEdXRmhkSmNkQkRtSDE5OTFuaTYzaEw2cjdVcVl3?oc=5",
+   "category": "launch",
+   "constellations": [
+    "NavIC"
+   ],
+   "fetched_at": "2026-10-31T09:59:34Z",
+   "grade": "E",
+   "grade_standing": "provisional",
+   "outlet": "Instagram",
+   "published_at": "2026-10-31T06:21:41Z",
+   "source_id": "instagram.com",
+   "summary": "",
+   "title": "ISRO has successfully deployed its GSLV-F18 rocket carrying the next-generation navigation satellite NVS-03, placing it in the intended Geosynchronous Transfer Orbit (GTO). The rocket lifted off from the Satish Dhawan Space Centre in Sriharikota at 11:51 p.",
+   "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMi0wFBVV95cUxPTlcyTWZhRlNwZFhqdEVqNkJLUk9rc0V0dVd5TzZkQnhkMEozN0ZFWlNDNi1iekpDYjFQUV9HMkRmVkhNMENPODB5Rl8xQ1VTTHdJQ3IzREdUZk9KekZHeDNpMGNrLTkzZTFnRER4dzNfckJVdjVvQ2VoZUNadko3R2F0T3JTMS1aWVNDWGE2a2Z5ajFqQWNlaUJpQmFReUxRRGoySk9CZU9VYXB3VjYyRDEwWUFQM1JFYkNwaE9ZQjRfQXYtMHFWVUNsZENqVldHQ3pR?oc=5",
+   "category": "launch",
+   "constellations": [
+    "NavIC"
+   ],
+   "fetched_at": "2026-10-31T09:59:34Z",
+   "grade": "F",
+   "grade_standing": "confirmed",
+   "outlet": "Mid-Day",
+   "published_at": "2026-10-31T06:06:18Z",
+   "source_id": "mid-day.com",
+   "summary": "",
+   "title": "ISRO`s GSLV launches NVS-03, restoring NavIC to minimum operational configuration",
+   "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMiuAFBVV95cUxOZTFHRl9RZ0xmTENFemxkZzJkbnlJclUzY05EdHlrV2pacmtXLXc2TzdRUHVqTG1GQUk4RXdJWXp1OHNSQ3JTWGVnaUg3b0ZqSC02TC1tSEp3cDBCNDNHY3dhbndpbVBDc3FZVWVoeDZySk8zOXd3bEY3aE1ickNIS09jLW1Ic3JfMTc4R3BPVWtDUVZTSno4UkVXX25ONm5yWS1ueVJVY1FqdkI0YmhaQVNKcmV5RnJU?oc=5",
+   "category": "launch",
+   "constellations": [
+    "NavIC"
+   ],
+   "fetched_at": "2026-10-31T09:59:34Z",
+   "grade": "E",
+   "grade_standing": "provisional",
+   "outlet": "Manorama Yearbook",
+   "published_at": "2026-10-31T05:55:39Z",
+   "source_id": "manoramayearbook.in",
+   "summary": "",
+   "title": "GSLV-F18 places navigation satellite NVS-03 into orbit | What is NavIC? | Explained",
+   "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMic0FVX3lxTE4xRHJVOFo4SWFDcDZwMzFYb2Z6a3R0eWJUVTJmQlJJbDdNc3gyMHdYWlNKQ3RWX0lrYVlMMy1HQXQ2clp2UTJIT2p5ZGFvOThhY1ZfRzA1T21vT0NjZGxtOHdIdkpYUVB1aVpndnM4TU9NeWM?oc=5",
+   "category": "other",
+   "constellations": [
+    "NavIC"
+   ],
+   "fetched_at": "2026-10-31T09:59:34Z",
+   "grade": "D",
+   "grade_standing": "provisional",
+   "outlet": "prameyanews.com",
+   "published_at": "2026-10-31T05:37:54Z",
+   "source_id": "prameyanews.com",
+   "summary": "",
+   "title": "ISRO deploys next-generation NVS-03 navigation satellite for upgrading India's NavIC network",
+   "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMi2AFBVV95cUxQalZGZ2ZnaUtGLWw4amE0eFNIU0FkNFFkT2tFc0RwTWVNVGVqM2oxdXpWWC1mb1RmTDB1UmVGVmVDWjEtMnRNVkpNVS1WU1NsSW4wdDlOOExacU9mc2xNQ0FtSXJTRVRsZ2ZsMnBKQ0FLbkRVejNGTjlaQjZ0WFFGazE2Tm9aOUNXRGJrZ0RLSnk2bENZTDNvaXh4U3hBV25ZaGFsa2ZoT0ZLdXdvU3BTaXN0b1NaUjVyY1JvWG55X2pRbXNPbWNBVGVaZmc5Q0h5b1k0ODNOM2w?oc=5",
+   "category": "launch",
+   "constellations": [
+    "NavIC"
+   ],
+   "fetched_at": "2026-11-04T11:37:55Z",
+   "grade": "F",
+   "grade_standing": "confirmed",
+   "outlet": "The Economic Times",
+   "published_at": "2026-10-31T05:36:56Z",
+   "source_id": "m.economictimes.com",
+   "summary": "",
+   "title": "'Outstanding accomplishment': ISRO chief hails NVS-03 launch success, NavIC boost",
+   "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMirgFBVV95cUxNZElCVHlQczY1blJKMmsxNlgwUTFnRy1LWFFNYXF0bHRKT29xMlNFODJkdTVfaVhGOEJhLWlWT2xxTXlqSS1lUFlsS3FrWGhGS05UUFdJbTR5bXRRemotLTQxd2xZRFlwSF9Tam9OdW80RUVXNXhoSVBqQTJxa2owWGdfMXZta2Uyc1dRQkRxcnR0eUZpQUhBZlZUMVBXaDQ0NVZrTjV2UFhZbjdGMlE?oc=5",
+   "category": "launch",
+   "constellations": [
+    "NavIC"
+   ],
+   "fetched_at": "2026-10-31T09:59:34Z",
+   "grade": "D",
+   "grade_standing": "provisional",
+   "outlet": "India News Network",
+   "published_at": "2026-10-31T05:33:54Z",
+   "source_id": "indianewsnetwork.com",
+   "summary": "",
+   "title": "ISRO Successfully Launches NVS-03 Satellite to Enhance NavIC System",
+   "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMiygFBVV95cUxORGdBYXpMTTlwcDZ3ejJJQzd1U1hYYWhhSmNXWUFpVUhYeWdsLTNpSWhCR1hiZTVLWUNneHFQTjlGS3hNQnpIemxFdy1YQlVTeXdjNUlDRHdIaW9jd2QxLTk0aWVSaGFFQ3puVWd2NC13UWhGcWZfd1A4R3hiSEJfOHRRVEhhR2dWQ09WbE5HZ2tveEMzVzJRb0N1NTBkRUxkYXU4WnFZUnJ3bmpKd2laZEc0WmhJY0lMZl96VERlMnZ0ZGtmZEdpR1BR0gHPAUFVX3lxTE96bmRDbzhsektvUzNKbGdpejdRYU9EbWhpQTlZVnF0WVdIaTM1Q3laVVBNNUtpNkhTT1pHUkVaSzJrVG13LWw0QmdnSldpanFBSm5BOE9yZ1dpcHl5cWJsNTN0T0hvWmhxYWhEN2lXbEJrMndxMWpRajdPc0ZzVE9NWmZCRXpleWk3eTc5b2hLV3BNejlfOXNPbDMxN1E2aXdKRWVXOFdac3VHaU1sM2EyUXhYTUl3MVgyY0NyVjlUUExHVzZoSTlzQmY3VW1MVQ?oc=5",
+   "category": "launch",
+   "constellations": [
+    "NavIC"
+   ],
+   "fetched_at": "2026-10-31T09:59:34Z",
+   "grade": "D",
+   "grade_standing": "provisional",
+   "outlet": "Greater Kashmir",
+   "published_at": "2026-10-31T05:33:04Z",
+   "source_id": "greaterkashmir.com",
+   "summary": "",
+   "title": "PM Modi congratulates scientists, engineers at ISRO on successful launch of NVS-03",
+   "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMi2gFBVV95cUxNNUNaY2U5akZoQzNMWjlxUVVqeUJEVmNqTFozTEU0V29SeTEzYU91QjM3OElQSnBpTUJyeWhhMlpzOHVCeXRPSWl4MGo0djk2TG1JN1R5LXZ0QXdKMWRKUzdVUlJrMlR2cmlvenN0aVpXYnZ3czhjVW9DeFltTGR5SkI0ZVZPOVowZ2RJcVNybnpmSVpqLVYzVTVIXzlRLWV0QzlWYXo1MW8tdzFlM29nWmVEQnM1dllwVkRQeDlsRW1EV2VOQVpISkNMbU1zSzFHSDJPbU5KOURiZw?oc=5",
+   "category": "launch",
+   "constellations": [
+    "NavIC"
+   ],
+   "fetched_at": "2026-11-01T06:53:59Z",
+   "grade": "D",
+   "grade_standing": "provisional",
+   "outlet": "OpIndia",
+   "published_at": "2026-10-31T05:31:09Z",
+   "source_id": "opindia.com",
+   "summary": "",
+   "title": "ISRO successfully launches next-generation navigation satellite, NVS-03: Here is how it will benefit India",
+   "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMiyAFBVV95cUxPVUp2a0xCVUlJZnN1QzhSWncyYkFxRFkwbThwVTItLWxFSTRrT2ROMTI1cm91a3Vhb3FMVnctcG84YnJ2N3p5UUw2MGRQdXlKalhZYS15Znh4S0kyaTVLRXJwdGRVRXZrRXJITGlGVUFELWJfWVdVU05paTBHQy1tV25GNnduQ3lOWXJ6MkI0ZGNqMFhqTVhCVVk1RUlsbkFOOEdONm9IVUt6TERvSFdXYkEzWFFTaE1wQlBZbk9RdEVXRDRjQjNZbdIB1gFBVV95cUxNM3JIMVFPWTdPc0lVa3oyRVRjcnJwa2F1UW9JSGpPcFhwZm8wdGpaNmtUQ2I5Y3JXV1BpMUNzTW9kZVcxU0hqUzdpVVZGVXJFX2ZCeXhGQk1fT3pFRGRiSUt0bjVHazBJLW9paHZSRjdGVXNjR0tpbVlZQVZDNURQYkpKdjRCVXBGdVFjRjdnQXliNFN1S05vNndHeHRFNS1mVm90dlV1LW16SnVQMmxiZGdESDFLQ3M0MU5nVDVrSDVnTmRYTFdjaFJwOEpId1pvcmllM3ZR?oc=5",
+   "category": "launch",
+   "constellations": [
+    "NavIC"
+   ],
+   "fetched_at": "2026-10-31T09:59:34Z",
+   "grade": "D",
+   "grade_standing": "provisional",
+   "outlet": "Outlook India",
+   "published_at": "2026-10-31T05:27:31Z",
+   "source_id": "outlookindia.com",
+   "summary": "",
+   "title": "‘Continue To Make Our Nation Proud’: PM Modi Congratulates ISRO After Successful NVS-03 Launch",
+   "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMiygFBVV95cUxPeml0Q3MwZWJzdjM1aExWOGJyVEt5cExVSmYtMGwzOWVMZ1hId0ZLSXljUjJKYjdVWVZLRkpGemZFRVZDTGYxTzIyeUVTUHpMWHRrcDVUajBGXzFLSzlGYTVDQmVCWUtuMVl5X05oYVhUaDlGNjZfTE5qbDhsYUk2N1hYemJUVDQtNWJDdGxkVU5RTGVSdUxnVVpxLThvOUY1RHZTaHgwcUpIMHFOaVE2UWRhZDdWdjRlMXFwWXY3OE5hY3VaVzBpaWxR?oc=5",
+   "category": "launch",
+   "constellations": [
+    "NavIC"
+   ],
+   "fetched_at": "2026-11-07T22:20:52Z",
+   "grade": "D",
+   "grade_standing": "provisional",
+   "outlet": "NKTV",
+   "published_at": "2026-10-31T05:23:32Z",
+   "source_id": "nktv.in",
+   "summary": "",
+   "title": "ISRO Successfully Launches Next-Generation NVS-03 Satellite to Strengthen India's Indigenous Navigation System",
+   "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMi1wFBVV95cUxOXzNjU0tOZWtwV0tZOVFJMlJNYXZXSDRJSzliWGZpMVVnWkRsTXI1Q3JlSmxvVTd4YUpjNWdDdjJiRTVWeXExa3NySGNxSzhWdGtrV29rLUlWajBReExONUVwcmEySC1tOG43VC1kcUo4REZnQ19veDhEVjkwZkpCckFHSlhQOVdiaGZqUUUyRzBQQ1ltYzJEWlduUzJaNUNGUXFlQ0l5TEtzNmlibVQ3YjFlQTlET1ZYeG5KdS1xR2cwd1BDMFpUZnVCWDJNZ18wZ0FEeXN0SdIB3AFBVV95cUxQODFCbDd0UFRKaHJRS0xkQ25QalJ6UDg4OVhhZFEzdkR5SkNfWGNRaDRSX0JLc1RLNnBVb2lFSTB3TUNBcGR5amVBTGQxLTJjYWR5WlMybGxwdGY4QzBBQ2lBa2NqeDQyTHRwbjc2enZ3RWFnUUVwNlVLam01RHdqZFg3OVF3dzhINmlLMEctNVROUlZNUTZKX3llU0VNOFJ5OEt2aGZmQXdqTmxDSUtudkdORHNvbkU5QllCLUtINDFhVlMxR0dJRkdlRmJublI5NGtuenNOVFlzdGRT?oc=5",
+   "category": "launch",
+   "constellations": [
+    "NavIC"
+   ],
+   "fetched_at": "2026-10-31T09:59:34Z",
+   "grade": "D",
+   "grade_standing": "provisional",
+   "outlet": "Telegraph India",
+   "published_at": "2026-10-31T05:19:57Z",
+   "source_id": "telegraphindia.com",
+   "summary": "",
+   "title": "Isro successfully launches NVS-03 satellite, restores NavIC constellation to four satellites",
+   "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMikAFBVV95cUxNSWFlVW15NWpadkljbUNZWjFWS2x1SGNud0c1amV4YmJMNG51UkhOZi1fd1lDQmY4dUhlQkFkMWprM3Qwcnpfc1M4aFhyUUV2MlZQZkI5QkM5Wng4X3ZDRC1xbUZTUjBHZmVSMS1jdzhwY0JHMzdOVjdJQTV0dlJmcUFVRUJQLS1WUlZhSkhNc3k?oc=5",
+   "category": "launch",
+   "constellations": [
+    "NavIC"
+   ],
+   "fetched_at": "2026-10-31T09:59:34Z",
+   "grade": "D",
+   "grade_standing": "provisional",
+   "outlet": "INDToday",
+   "published_at": "2026-10-31T05:10:40Z",
+   "source_id": "indtoday.com",
+   "summary": "",
+   "title": "PM Modi Congratulates ISRO Scientists on Successful NVS-03 Launch",
+   "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMiqAFBVV95cUxNUzRVUDdFZXFvWWFINUdERFN5MVl1MWJuanNyZ2FCQ1JqeDR2UjNHWWowRFQyYldmR3B2Qmp2bklSZEFCY3Jkd3VuZ0pxUHlOQUhGbEtzcVFGVnBSOFpFZGR3UldobHRnRVR3emxwS3QyYWpkOFZPcUU4VnlMQWR3T1A3RHNJa2lKQ1VpYmpXT1hNMVhfc25hX1NCQXQ2eklPbFJxN1VwRWPSAa4BQVVfeXFMTUx4S3Bpc0tMaGxjLUhkbnJHbnZjbm5DQzhLY3BZelRVY1k4RFdneWgydFhZbGJ2aXV0UTBfNmJVa2swdm9GLUNhSmlQYjhMT2Y3S1lHU0EweW1YV1JRQnN5dGJOZnhJd2FrUGtGS1FJVnJTRmJNSWdPclIzdFJHT3RZQmhQT3VPaTljY3hoWmdRZG1yUlI1RDlfMFhvcE0ycnhjX21Qd01fRTRSTkt3?oc=5",
+   "category": "launch",
+   "constellations": [
+    "NavIC"
+   ],
+   "fetched_at": "2026-10-31T09:59:34Z",
+   "grade": "F",
+   "grade_standing": "confirmed",
+   "outlet": "ThePrint",
+   "published_at": "2026-10-31T05:10:26Z",
+   "source_id": "theprint.in",
+   "summary": "",
+   "title": "Why ISRO’s NVS-03 launch matters for India — From Kargil to smartphones",
+   "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMiuwFBVV95cUxORTJpYVd6VFlDd2oyRzVqTmQ2eFZfcWVGeFFIZG9UUEQ4TTZzMHoyMllmQWRwQ0ZjdFZDTVVVRHpHR3h0aHNoZ21pZnZKcEZKeEd1cjcxd0pMRWV5eEJqLVo3UGtEbFJEa2h1aFRseUZKUVBhOTJhQTVpX2I5NnFFbEtLeTF2OF9LZWhrY0dSRGhWanN2Y0U3UVZqZ2x4VEVqUExvZXBwUDVMdlFfXzBwS0pneTFhWW9IMmt3?oc=5",
+   "category": "launch",
+   "constellations": [
+    "NavIC"
+   ],
+   "fetched_at": "2026-10-31T09:59:34Z",
+   "grade": "C",
+   "grade_standing": "provisional",
+   "outlet": "Indian Television Dot Com",
+   "published_at": "2026-10-31T05:06:48Z",
+   "source_id": "indiantelevision.com",
+   "summary": "",
+   "title": "Isro launches NVS-03 to strengthen NavIC and expand civilian navigation access",
+   "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMixwFBVV95cUxQQ2FmejlDSDdrRzZWUWQ0amF4YTlSTVNfM1A3U3RGNTFXdk1lSmk0RkRselpVaWlfR1VlanFnUk9MMWs1UWFIZFByYVAyNVc1azFyRExpRXkwbVFELWF5MVAtb1hOOERBV0xjYUVJVko1MU5hTWNMeFYtRkthNWQ2OFhFQXBxd01vQkZOc0pIaWZVb3ZjUVk3alJYM0FnckZqVERaU21fSHlVdHdWbF9HQm9WTFBGbUVGazBjYVhJLU5zYXFHcldz0gHUAUFVX3lxTE9EUTRnakt4aWdiRjlTRVd0WTlGVURIdGNHRGJoRDN0RU9kdENkVDR2allGRXA1eVRSNGRoNzBkWEhSWmtHQm9XTzJwdEExNUhSOXpjcDZ6Rkw2MnM1eVhOR0RzT0E0eV90TG9zNzIwWWlSbTFNcGdzUmJPLXNvS21ORGZEelBnV0ozT0FTV3hleUNBMWk0dm5obkU0aHlEWVdHbnhjOTJRYWJ5UkdHMG90ZTdXLVBGVnhVSklVSzllbjFBalRtRDg2QUJoOG5pNnU2NUd4?oc=5",
+   "category": "launch",
+   "constellations": [
+    "NavIC"
+   ],
+   "fetched_at": "2026-10-31T09:59:34Z",
+   "grade": "D",
+   "grade_standing": "provisional",
+   "outlet": "Fortune India",
+   "published_at": "2026-10-31T05:02:23Z",
+   "source_id": "fortuneindia.com",
+   "summary": "",
+   "title": "Isro launches NVS-03 satellite aboard GSLV-F18 to strengthen navigation system",
+   "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMitgFBVV95cUxPc1ZjYnVjUlN5V0lqcTBkZEttUXM0Y1N4R1o4WjI1ZFB4UEhKT0U0M05PcFpFMXd0a3daaXNqY1N4bThwSlFQWXU4NllTMm4zQUtqaGxOYWRUNWFWQUdST0NHZjdXOXVrd29DblNXMmhScDNia2U0M3JjWGFoV1F2cjZYSV9Lc1ZfZHdoU1lzbEFXd3E0NjFCYm5pdW5FbzBOUEFBaXFRU1JrLVZjaF9IYTBJYm5Sd9IBuwFBVV95cUxNMTYtbVVoMTlnQ3JnNFNCTGh1Y3hDWTZ5czF5T3RXSE9uRFpsT2JRbjBzRXdvU0U4Vk9MWVZ0Z29KaUk4b21YM0ZGNURvUmhDRFE3d3FLZ0xuOGdHbndYUkZmQ3FQZm9oOC15SzRFOVJGZEZKVFh4eEZfckZNWEpLXzYyVkFURjVlLVpyU1BpbTZ6U2JVNDQtMmMwTlJER2hoUWVOVDFjNTRySUstOXg1cF84S29FR3JrTFJr?oc=5",
+   "category": "launch",
+   "constellations": [
+    "NavIC"
+   ],
+   "fetched_at": "2026-11-07T22:20:52Z",
+   "grade": "D",
+   "grade_standing": "provisional",
+   "outlet": "Deccan Chronicle",
+   "published_at": "2026-10-31T04:21:56Z",
+   "source_id": "deccanchronicle.com",
+   "summary": "",
+   "title": "Modi Hails Team ISRO for Successful Launch of NVS-03",
+   "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMizwFBVV95cUxNQ3V1WXBNbWRtTUFKWUc2WkxlSGpnZkxFNUtmQzVldHpFRFlWRG44cFN6ZVhkdHNUYm5BTS1PNl9OVWVtOW56WDFOWFFhZmxnT2tlQzVPcS1QVUF2SlRyVHNFVVBmRGRVanVIdVJKdHB0S3VNSDJGYTFUZ2gxX2lyWUxMY2VMUlE4ekotbnlDTUUxRTE5Y1RFTlpNT1FxbGI3QjlVaExiUDVzU05rZlBLZ0c1NGZJdTl1R2J0ZkxES0VnQ05VRTQxRnNQZ1B4Yk0?oc=5",
+   "category": "launch",
+   "constellations": [
+    "NavIC"
+   ],
+   "fetched_at": "2026-10-31T17:24:13Z",
+   "grade": "F",
+   "grade_standing": "confirmed",
+   "outlet": "WION",
+   "published_at": "2026-10-31T04:21:00Z",
+   "source_id": "wionews.com",
+   "summary": "",
+   "title": "ISRO's GSLV-F18 launch success: NVS-03 satellite enters orbit to boost India's NavIC",
+   "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMiyAFBVV95cUxNUnNocUZCMF95dTRPRV9reklBcTdEdHhKV3lCamVnQzFWTjZtWXViU0JlaUJBREVvSTNfYnVaQjI0S1RSSDZseXpEal95THFnNHBZNUtHTDJoQmdnUHJpQlhNWVRyd1BRbHEzWklHaTBQTWgwQ2s2VDJLMFA4Ni04VGlkUnpJQzViazd4VVRic0dJSmpXN0h3OTZGY0RKQzk1Nl9STkpxYS1XX3dTbUM1T2EwNmFVOXZnQ1VmN095SGlhdW5WR01VTA?oc=5",
+   "category": "launch",
+   "constellations": [
+    "NavIC"
+   ],
+   "fetched_at": "2026-10-31T09:59:34Z",
+   "grade": "D",
+   "grade_standing": "provisional",
+   "outlet": "Oherald",
+   "published_at": "2026-10-31T04:16:34Z",
+   "source_id": "heraldgoa.in",
+   "summary": "",
+   "title": "ISRO Successfully Launches GSLV-F18 Carrying NVS-03 Navigation Satellite to Strengthen NavIC",
+   "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMirgFBVV95cUxPNzY4aDgtbmFYdmdHaV8tbHV4WkNUOGJ3YV8zd3Q2QlB5eUpWYXRQMDFMRC1udXFaLWQzTk1XMGNyUDNQQ0VpalJzX0dzNFFOQXdtZlNhblBmZW5hUnA4aDNpajNlWHhTMWtIbGlWeFhmb0lIUE40VE1TcGZkbzZlWXJzWnRwUnVJMFNwT3JPNUl1Z1BGLUhpRldGTW5GMk1YSVZOUXBDenVWRWZhUkE?oc=5",
+   "category": "launch",
+   "constellations": [
+    "NavIC"
+   ],
+   "fetched_at": "2026-10-31T09:59:34Z",
+   "grade": "D",
+   "grade_standing": "provisional",
+   "outlet": "DD India",
+   "published_at": "2026-10-31T04:04:00Z",
+   "source_id": "ddindia.co.in",
+   "summary": "",
+   "title": "PM Modi Congratulates ISRO on Successful Launch of NVS-03 Navigation Satellite",
+   "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMiyAFBVV95cUxPdWI4dktCLXdxTjJVczZldnBxaGVpdkJHUGVHQzRVb2JTWWRLek1KTlpDdDhNeGk4S0VTTzcxajB0elV4eFYtR3hva0VxTUNTMVh0QzhPQmtrWTEzbGZQNE1hMW5SbUp5YzBZVU93amZnZjE0WGotaGdxYVgzVTBvVFc1Q214Wnd2MDM0S2hsV3FfdEFHd1g5SXBrbWpCeHpjdmtZY0NhcExicUcxYmptV1cxbHFta1Y5cUtUbGt6N0xKTXNFb1hkVtIByAFBVV95cUxPdWI4dktCLXdxTjJVczZldnBxaGVpdkJHUGVHQzRVb2JTWWRLek1KTlpDdDhNeGk4S0VTTzcxajB0elV4eFYtR3hva0VxTUNTMVh0QzhPQmtrWTEzbGZQNE1hMW5SbUp5YzBZVU93amZnZjE0WGotaGdxYVgzVTBvVFc1Q214Wnd2MDM0S2hsV3FfdEFHd1g5SXBrbWpCeHpjdmtZY0NhcExicUcxYmptV1cxbHFta1Y5cUtUbGt6N0xKTXNFb1hkVg?oc=5",
+   "category": "launch",
+   "constellations": [
+    "NavIC"
+   ],
+   "fetched_at": "2026-10-31T09:59:34Z",
+   "grade": "F",
+   "grade_standing": "confirmed",
+   "outlet": "The Economic Times",
+   "published_at": "2026-10-31T03:35:00Z",
+   "source_id": "m.economictimes.com",
+   "summary": "",
+   "title": "ISRO's NVS-03 launch: Third indigenous atomic clock now in orbit",
+   "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMi7wFBVV95cUxQSy1ySTNEdFZSbzlWSWVmdUlKNWRfQVBDenlld0xqWjlZSWF0TUY0eGNScW55eHVMYnhyX3FZRDJHTXNzcm9Wcnh6Y3NlS1dUYlNaS0MwRmhVU1RkamU2U1VzajJaSVgyX0ljWk5mcnNaLUtubks2dHBZRXZmbFA0UUladE1SYk1BUXI4a2NpT2xJQ1NGRTVOcTI5Q09RNm9sRmZkVlA5aXgwRTFQUWlRMDJ0aHhHYllGbTVORVhQTWRZUW9ZVzVzSjR3RFNPa1M2dzRxY3Jjb3hldkRCcWlxX1BBZ0JPV3huMXVBYTNIb9IB9AFBVV95cUxPR2FWYWhDZDVWOVNORl9iQ3Bzc0p3WlItLTJuZkw1NTJpV01pelRYcmIxZWxWRTZaRUlDaDJiTEpGVEhoUGtUY2Fyc0tDMHBzOHlPbFFaeVRCblFsNzJnZkh5V1hMYzVfLWdySGZsb0h5SVVzQkYwYXBqNnB2Y2gyZnFZSEhYb3BaZFJjbjlSVjhFOGhETVdYakdOamdsdDF1YXgwNjE2d0d0N0xZNnJScFFCR1hlUGk2b3A5NHZhNGtOMWpKeFpGZTFMbzkxWTFiS1BOTjhhNXl1UmtReDU5LXB5dUZIUWhNclhrQnMtdzllS3JZ?oc=5",
+   "category": "launch",
+   "constellations": [
+    "NavIC"
+   ],
+   "fetched_at": "2026-11-07T22:20:52Z",
+   "grade": "F",
+   "grade_standing": "confirmed",
+   "outlet": "India TV News",
+   "published_at": "2026-10-31T03:28:14Z",
+   "source_id": "indiatvnews.com",
+   "summary": "",
+   "title": "Watch: ISRO's NVS-03 launch restores NavIC's operational strength, boosts India's navigation capabilities",
+   "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMigAJBVV95cUxOYmVyczVPaEtUX3B0MjNoc3ltVEdEeHBuUEdIalg1X2dhQ3FUd292MjhwSlZPclBaSzZkcVlHNHVuMkwzT0VveHF0NEJzV0dXaUpLbnducVlYTGxWaGtlM0tfNDV3U0tRRXJ3bW1Yb0g2X3FSVGpWczBJV0RfWklEZlhrUVgwcV9IdXNXUjBsVTduUkpMVnN0SXdBc05HVU1zS1JzcXBsMEt3T1Y0aVljUkdaUzRDRDJicU5fYjNqaXZuemZpMUFiYkpJWV9GZHRfRkxkeEVTZmdpRkhYSW1MRkhyckxGYTlNY1c3STAtREpDWWw2VW4yWUZLRm9PSjFY0gGGAkFVX3lxTE1FMllkMDNwdmQwN3BkSWUwLXMwTlVlUlNOc20xWGxzSmdkay12bjNkbWdIc2ZuaGNKamNPSUNsOUVrU3pXb0NRbFJiLXlvMW80M3I4MFgwTHE0THdZR0FvY3VadzNGNFRXTWN0WTlERmxHZ2lpSzA3dk5zVlB3RHdpc0V1YlI1cW9Cem53aXo4a05VR0JjSXJMMU5GRDJtd0IzaU0tR1hYdUZRbzVJWkVNSXZZR0ZTUi1XUF8ySDFzQy1rd1B0bHJSVFNaODR0OFBMTzRqTTdnUDFOOXZMQl9OUWVMY0Z1bUN3SS02YnVkaEpnVGs4Y3YySUR0MVNJV3htUlpCQ2c?oc=5",
+   "category": "launch",
+   "constellations": [
+    "NavIC"
+   ],
+   "fetched_at": "2026-11-12T20:29:49Z",
+   "grade": "",
+   "grade_standing": "not graded",
+   "outlet": "India.com",
+   "published_at": "2026-10-31T03:27:16Z",
+   "source_id": "india.com",
+   "summary": "",
+   "title": "PM Modi hails ISRO scientists after successful NVS-03 launch, says mission will boost 'our pursuit of self-re",
+   "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMizAFBVV95cUxONUpyNTl0cVFlNVotVndYVm93RURCakRPSWhoTUk0RUt0Y0NvMWFBZW1VSW9RZHN5NGdiVFZoSlpFZkExNkpmcXdaeTM2b0VDOVVwMWxXNmFYaUpRcFdPMmVTT0pqaWtCQXEwZ1VZNEU4TGg2RDZMWGNNSjhIUWxqaXB4WDhWbUM0ZWhXVUNMZ1RVUi1SYVJvbnA1cGZGYmJwMG56eWpBdUxMVjhMcjZhYU1VWXhlU050cU8ybUVoa2lkbXB6SXY3RnpEak8?oc=5",
+   "category": "launch",
+   "constellations": [
+    "NavIC"
+   ],
+   "fetched_at": "2026-10-31T09:59:34Z",
+   "grade": "F",
+   "grade_standing": "confirmed",
+   "outlet": "Mid-Day",
+   "published_at": "2026-10-31T03:27:00Z",
+   "source_id": "mid-day.com",
+   "summary": "",
+   "title": "In Photos: ISRO's NVS-03 launch restores NavIC's minimum operational configuration",
+   "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMigwFBVV95cUxQYm0wbVN0WTBZSXZWT1BXdEEwNTcyU2RzM1NKYk9GTi1EenVSTFd3dVVSaXF6c2tPeW5YZjBVcTlMek0tOVFCQnJPQnk3bnJnQkdxM05DM3FVWHVsZS1JcjhWemRJUUlzcmhzX0g3a0hLa1ZZbU93V1dDRGZvNFA0LVVhSQ?oc=5",
+   "category": "launch",
+   "constellations": [
+    "NavIC"
+   ],
+   "fetched_at": "2026-11-08T13:54:45Z",
+   "grade": "",
+   "grade_standing": "not graded",
+   "outlet": "News Mobile",
+   "published_at": "2026-10-31T03:20:42Z",
+   "source_id": "newsmobile.in",
+   "summary": "",
+   "title": "ISRO Successfully Launches NVS-03 Satellite",
+   "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
    "address": "https://news.google.com/rss/articles/CBMiqwFBVV95cUxQaHlWQTJWQWhncWJTLUJHSUNpaXVFLWswRkJfVXVNMkxZQ0pQY0ZtZmtudHhBc0ljQVAwbEptWnpnX1FaNWwzSC1EYzl5b3RDMnllU0VnZFAyNHlHckRDZzBMVDNyT2FpampqOEEycDh5NnZwNGVTMGUzUlFoRnlldnFpZ3ZjSll2TTNGZ2lDWVBGZ0ZVVHhEZmFDQ1J0OHJrVTFCbXR1WFJQcW8?oc=5",
    "category": "launch",
    "constellations": [
-    "GPS"
+    "GPS",
+    "NavIC"
    ],
    "fetched_at": "2026-10-31T09:59:34Z",
    "grade": "D",
@@ -4670,7 +5418,8 @@
    "address": "https://news.google.com/rss/articles/CBMivAFBVV95cUxPN3hMOXE1cllrVHFwN1ZOTnhfVzM2WVh0cmlfTGFnclUxallJb1VfWjFRWmRkdy1rN1RVTXpWOGR6bVhZaHNTZDZ0Tm16UmhZX0pscGsxR2lkeDVUYnRMUnE2SGtHSVZqemw4cDAtYUVkazVCY010aDhiOVdudmNrU0VLZWlySDlobWE0N1YyTG9vcnEwaHFUZFduNUM2c1ZXZXRKOUxNUlNxd3B6N3VYR01iQXVtdVZycGx3b9IBvwFBVV95cUxPcEhtSFFUeFVIM3lGQmJ6YU9kMVExTVA5S2NfQTRIa1UxYzI0bjl4azdEeVRFMVVpZ29lanMxaURhdFBxUlNjZXN2TXlDUUprT250ZVNxaXJ6OE9MTERheHZLWGgwLXhnanMzZVl2aUQya2hxY2hWRFAwVnUtYVh5Wl84Mkk3eTNwVGx0dF9fRDZ5MjVhTW9GR21QdEVXU0lIaUw2eGNRN09CT2lrd2RJOWRETDltRldEMkpHWmppNA?oc=5",
    "category": "launch",
    "constellations": [
-    "GPS"
+    "GPS",
+    "NavIC"
    ],
    "fetched_at": "2026-10-31T09:59:34Z",
    "grade": "D",
@@ -4683,10 +5432,59 @@
    "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
+   "address": "https://news.google.com/rss/articles/CBMivgFBVV95cUxQeF9FUm1qa0VyaU5lZEpRbWFtSWdLN01RQ0E5eEttRFk0MURHVXYxQ2xuWWp2a3NNalI4dGF6RUtOcGZpSXlRSFkzejN6WW52QTNzamU2ZnRwVnYtbFQ5dEptajFLQ1ZrZTNHZnk3VEdQSmE3endZcFJEcW42YjJXOHd6UlBLYnFVWWlsc2hUaXItNnBOdzM5MlNuN3NSWmM2STNMM2JVVVpMTHdvbnQwbThXYUxxLTA5UF9zZG9n0gHDAUFVX3lxTE4xN0lfUjJ4a3lYc0V1WTBrSXpuQnVJTGJyUVNaazJkLUlKRzBJVTJkdWpUSEpWVGpabXFSbF95ck4zcUtjTHZoRlRDU3VZZW52UTdHQjZSVURIcUgzU2RVSGx6dG9BRGx1NGZQLXU1dEltOHZ5ZHVQbF9JVXBtZGFfTlZzQzhlZXZjX3FGcDZsZTRuNDl2V1NCN2l2cjZ0WlczbHhaXzRqaFZMZjROTnNNOXkxV2hsMmVfT3FoRWNTOVVydw?oc=5",
+   "category": "launch",
+   "constellations": [
+    "NavIC"
+   ],
+   "fetched_at": "2026-10-31T17:24:13Z",
+   "grade": "",
+   "grade_standing": "not graded",
+   "outlet": "Forbes India",
+   "published_at": "2026-10-31T03:04:46Z",
+   "source_id": "forbesindia.com",
+   "summary": "",
+   "title": "GSLV-F18 puts NVS-03 in orbit, gives India’s NavIC a key boost",
+   "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMi0AFBVV95cUxQNlNkbWFPYkRpYmlxLUNoWmhBc1dfV0NiR0tnNUdmY0JhakZUbF9DTlNWRTlWMkQtUlBpdnA2a3hsVlI5RFN3b25CdkEzWjRiam1BTHR6NkdfSFJoakNMWTRGTW5kMnJQSGp2dnFldlZjXzhqaE1sN0FFNFhXZzhRRUdpU3dEZEktMlJrZzdSY1IxOFpzeDFlWEJ6NHVuT3BwcGVwZWplckRvRFhZelp5NW9wN2Etd09QY3JFLXRqXy05NkdrRWxmcmx3aUVPczRo0gHWAUFVX3lxTFBxUHNUUnVETV80WXhyYUgyUVA0eHZ2ODl6eFpTUFVpOTRxQTdGM3RrX0duRTBHdHUyWmZVU043ZWdLeWRjdEJJMmdXcDNSVXFNVkIyMlJIRFpvOWRFcXItb2xUVVEtMTl4bFdSdjNUWXF5Vkg4QllUbWo2bjBjbHhKZ2FwUVdMbmtveWo5MWl4TTB3SFhuRmxjdXhDTEFEVzBlVWJzaXh4SDZZN1puSk5zbFRvSkJPdWlIYzBsQXB6eEZjTk1oM0Z2WDdFWTlwZE5PSHJUR0E?oc=5",
+   "category": "launch",
+   "constellations": [
+    "NavIC"
+   ],
+   "fetched_at": "2026-10-31T17:24:13Z",
+   "grade": "F",
+   "grade_standing": "confirmed",
+   "outlet": "Business Standard",
+   "published_at": "2026-10-31T03:03:40Z",
+   "source_id": "business-standard.com",
+   "summary": "",
+   "title": "Isro's GSLV successfully places NVS-03 satellite into 'designated' orbit",
+   "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMi5wFBVV95cUxNMExlVFlRdDJWR3ZyQ2pSSE9aN1o0M1RwNUdRT0ZKSmtVbDdITTR1ZE8xeFN2cXdyRno2SE9ZSENPdUp0N3A5Q2RCYUF3M2o1Z050Q0EyUGE3M2QzYTh4TmNTUEtHM1RveVZBcVJ3ZjZBM2VONFpRMlpLTm81eG8zZDlVU3BBY2dhN25rVEpNNzZaY1lQZ3N4VmlOSnBfQkttUjRJR2dWZ2tVSlN5UlBMOHhTclgyX2VQelg1d1F5RnNMRENaYUtwZWF3dVVDYlctSFp4bkZvTkJNM1ZPQ3NSOE1VMnVxb2vSAewBQVVfeXFMUFVySmlLd0JDa2UxTmxlX3B5Szl6VTdhWjhPN182REc1ZF9keDBaYzh4NWU2cTgzNUlGQktlbXVTNmdPUlVScFF5S1JXNENBT0JzQUsxYWVPeHhnSmtkYjhjbHE5Y1hYb2pCWXk4dkY3UHNKcXYwSkF0cTBpaVNDLWxEb3RWYmh0ZEtReEdiU3hUdVo5SlhxM2tuZnh2OGVySzM0cWhCZUFMa3lYT1N1YTVCVWRMNlBubVMwWENSbFNnd2hkR3gyQ3MxUTJNekgzXzk0NTZsNHhsVTRvR0RndjlFb1BadTl4enc4dS0?oc=5",
+   "category": "launch",
+   "constellations": [
+    "NavIC"
+   ],
+   "fetched_at": "2026-10-31T09:59:34Z",
+   "grade": "",
+   "grade_standing": "not graded",
+   "outlet": "News18",
+   "published_at": "2026-10-31T03:03:00Z",
+   "source_id": "news18.com",
+   "summary": "",
+   "title": "PM Modi Hails ISRO's GSLV-F18 Success | India's NavIC Gets Major Boost With NVS-03 Satellite | N18",
+   "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
    "address": "https://news.google.com/rss/articles/CBMiwwFBVV95cUxPT0VjcmxIdWRvZmZWLWpfaFpiOFo0MThMaFdoMEJnOVFnYXVJajkwcDJua2ZNQVVnVHRDR2hCc05WZVBvYTBWWWdDaGcxUWtBbkxEOFZ1RzdQNGxzSXBMYkY3ZVJCenhaekRSYVVNUnd0aVpSX2FSYUxySThxX3JWVnlhVVdHeE15bEVfbVQ0WDRyeG80aXoyMjZoOHdZdURZc0l0NGRYQjQ4MEx0dlNQT25IQ1cyNW9mUmQ3Y2p2TnBwcFE?oc=5",
    "category": "launch",
    "constellations": [
-    "GPS"
+    "GPS",
+    "NavIC"
    ],
    "fetched_at": "2026-11-01T22:28:16Z",
    "grade": "D",
@@ -4699,10 +5497,203 @@
    "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
+   "address": "https://news.google.com/rss/articles/CBMi3wFBVV95cUxPQnFGNHAzVC1uaGZLY290UzE3UjhDOW5iZzV2cnpTYk1xYURBQjJKU0Y1QWhzOGdBZTRyakdPTzdHbWRxbUkweWhoeTV0cVl6Y2J5RzdjeGljc0hWNGRHVGpLMWZJQ1lzNjlBdTNDMVQyaGRmbmQ5LUIwcHltVXdBV3pTWjFPenQzRnlYc0ZwdWp3REFlLWxXWUZBc2NxWC1kd1FoNXljSUYyWklaajJicmZmT01PQi13N19STWZ5NlNkb0xTdFhQa1E1bTdCQjdKTHNKY25nX3NkNUdzb09z?oc=5",
+   "category": "launch",
+   "constellations": [
+    "NavIC"
+   ],
+   "fetched_at": "2026-10-31T09:59:34Z",
+   "grade": "",
+   "grade_standing": "not graded",
+   "outlet": "SSBCrack",
+   "published_at": "2026-10-31T02:56:43Z",
+   "source_id": "ssbcrack.com",
+   "summary": "",
+   "title": "ISRO Successfully Launches NVS-03 Satellite Aboard GSLV-F18 to Revive and Strengthen NavIC Navigation System",
+   "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMihgFBVV95cUxOZzZnUFBaZUtXTGhLb1hqVFpoVEJ6V0NkTGx3N1VkaGdYUElzMkFfOGY3Sl9XcTdfX3Nqa3g3c2JkNUJLdWtrQWh4LS1WZ3RSbElYeTkydFE4eWRET0MwcllhZjB4ZWstY1E3cDBTMVhnMllua04wMHBSQk9XR2xLZ3VzN2E3UdIBiwFBVV95cUxQbHlVM1BzMXp6em13TE15MkRXM0ZXc21td0FXcXdHTDVyNlBOLXFZbVFMNlRWTDBVSFhPTWVfUmRobDFmcFZZVTVCR0g2anF3UGZ1WFhoYzZtdjRtVkplTTR5QlEtT2RMV0dsaUpYY3BmQ3BFTmJ6ZHVoa1F5NzEwOGRXb2VSdTNmcFNF?oc=5",
+   "category": "launch",
+   "constellations": [
+    "NavIC"
+   ],
+   "fetched_at": "2026-10-31T09:59:34Z",
+   "grade": "",
+   "grade_standing": "not graded",
+   "outlet": "FoneArena.com",
+   "published_at": "2026-10-31T02:56:08Z",
+   "source_id": "fonearena.com",
+   "summary": "",
+   "title": "ISRO deploys GSLV-F18 with NVS-03 3rd Gen NavIC satellite",
+   "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMi3AFBVV95cUxQYXdDRlQ4Z0xSM3BZVS1SOXI5UGktSTRkS3dUME1HVWVVQ29WMDB4Yy1NNVJaV2hyYUFpWHF4VmoxbHFyNTBHWWV5YmtmZHM5dktCNjdJbzFSWDhGR2hkTXg5dFFqSEtlaXlfVXF4WGFud2JQM0Mwd2NmYkV1emowclBIaVVCcmxMY2FKaERZRVFGbXdYN1AxNkFRT0pXRkR6eThJYU5jZGFteFhpRkpKQVhsTUJxT292VnZZMGhuREVXY0d3OTA3MkFUY1czS0xZcU96N2g2Mng2V2NZ0gHiAUFVX3lxTE1INmJhcUNMOHplMmJ0aEhaN2R0ZHJScUNwTWNMTWVWYTN3eVNSLWY4VVExVzRzUnhWd0tVMExRR1BsOGFaUE9EUlRjWDJhLUx5am5xLWY5N1lJUXAyUEhDRy1VcndPbWVKU1dGNlpqb1Jpbm1uSl8weVN4RUhCUkc4ZUR1TzR4Y3BWRm1QVFN6ZXhzYl8wbGZSLTFmWVdXTHZTQVozX01nbjVHdVZvRWpJS2gzcG1jRE9YNzRhMW5XNEVTR1VMaU82NWlMTzJ5UlEzeS15RjEwLXNZem5mczRaTXc?oc=5",
+   "category": "launch",
+   "constellations": [
+    "NavIC"
+   ],
+   "fetched_at": "2026-10-31T21:54:33Z",
+   "grade": "F",
+   "grade_standing": "confirmed",
+   "outlet": "The Economic Times",
+   "published_at": "2026-10-31T02:53:03Z",
+   "source_id": "m.economictimes.com",
+   "summary": "",
+   "title": "Isro successfully launches NVS-03 satellite to bolster NavIC constellation",
+   "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMixgFBVV95cUxOLTZtTHVYeHBmTFlVRjVOdTVrdU0taVBpTmZwamdSandBcGZGRDdsYUJwUVhJVkJ2OUxSTllxeGREOXZ2WW45MTdqVXVsaEZrYm1ZVlg0bHJ6R1Fhcl9GbDMyVDBRNldSMHJLOG5ER3NaMXY5dWpFRklFejU2VGgySWVQcVIxX20xUmNoMVpqRHdzUnJyXzVHcENZamlzUmpsNFNvVVpKbjdVSGduQktQWmg1elFlREJSZlFiYjkycWczbXNFTEHSAcsBQVVfeXFMUDVWbUY2eDRjblMwMHVaaEE4QmVqOTFBN2VFeE14ODBjQWRxVjMzVkpjRXF3MlpDYTlSSDRTc2RGMFJoamhJcC13ZEhDLW45cktHamhEZ0pvYmtNV0Zyamw4SktIZGw1bTFBTllZYzliNzR2NmtMZWVaaDVSemwzVlFpd3JZVzhGU2d2VVROZXJrNFl5dDk4NF9YeEVCNjZ3V25HM1AwaWp3NDU2aWpLV2FTYUdYa05XQVU3dUpmR2VKS1JWODNNRzhCSDQ?oc=5",
+   "category": "other",
+   "constellations": [
+    "NavIC"
+   ],
+   "fetched_at": "2026-10-31T09:59:34Z",
+   "grade": "",
+   "grade_standing": "not graded",
+   "outlet": "The Statesman",
+   "published_at": "2026-10-31T02:53:00Z",
+   "source_id": "thestatesman.com",
+   "summary": "",
+   "title": "India puts third indigenous atomic clock in space, but wider NavIC smartphone integration must wait",
+   "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMiugFBVV95cUxQMEpJZHJjUVlHN0Z3bnJULWxfUkNkVzhqaldDdTdDZFNTV0JxTC1WdGZwSmttSkc4ekZNLXBzQ1pDZ0dacEZteUJIemV0blAzSHFZR0Y4NmJMazJqTFBoYnVqMFU2c09xbXRWa0I3YzNZSWJEaWdzOUpCM3hNZjltWm5QQXZLYTU5ajdPZTVQOEZrbkwxajg4ZXBYUTk5dnVsV0VrUzl3MnloTFRwaDJ2S2N2Z0hPWDVFMFHSAccBQVVfeXFMTlRJWjU4WVBYcmdOZXVSaFEyMXlhSEF3QlRTQVRqcnJwSFRaeFVCckR0Y21iTWtROXFpd1VnQ3Zfc29vdGhELVg4aHJDWEdwUWdESkJQeE9VYjljWUpVV053aFdUOFloVEJNSXhudHdOZElvWG1BSDhtY2JIclVwanJ5WXNTT2NpUmN6NENXZmpKM3RzYXZSRGI3MEVrOXRHdWxuWVpaVU5WVVY1N3JFYU5ndU80YjJuYmIzQ1ZZdGZmX2lSaWVCWQ?oc=5",
+   "category": "launch",
+   "constellations": [
+    "NavIC"
+   ],
+   "fetched_at": "2026-10-31T09:59:34Z",
+   "grade": "",
+   "grade_standing": "not graded",
+   "outlet": "Daily Pioneer",
+   "published_at": "2026-10-31T02:50:40Z",
+   "source_id": "dailypioneer.com",
+   "summary": "",
+   "title": "ISRO launches NVS-03 satellite to strengthen NavIC and boost India's navigation autonomy",
+   "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMizwFBVV95cUxNZy04NkgtZ3MyanBQUnpFdklHandWWV9kYkgyNHhxV09lQ1l4MURRYS11TVgybGtFQkh6VGtrM1dqQWxiNkFvRi1MTlN6SlNVNkUzdFdCWXdLOWFRdHVXUWRtQmZZb2ppOTIwbjl6NXJab3pIS28xQVhOT1Q4Y2lyTGZsaUFxOXd1V2N3dF9SVHlJRS0zNmFzZnk2QUhmN21MVzFlR055WVZROVlkc3g0MV90OXBRazd6R1ZDTDRwWU1ZM28zcEczX0hfc2lzT1U?oc=5",
+   "category": "launch",
+   "constellations": [
+    "NavIC"
+   ],
+   "fetched_at": "2026-10-31T09:59:34Z",
+   "grade": "",
+   "grade_standing": "not graded",
+   "outlet": "Udayavani",
+   "published_at": "2026-10-31T02:49:53Z",
+   "source_id": "udayavani.com",
+   "summary": "",
+   "title": "ISRO successfully launches NVS-03 satellite to strengthen India's NavIC navigation system",
+   "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMiiAFBVV95cUxPOWNmTHoyM0RoNExDdEU5bWtKVWE3S0VDZ1dhak11VEE4OEQ3amFjM1ktVGtpNUJjWjlKSVlURjhDc1N2eFVSYzdZSkJTUUNVRDFINThLNzJiWV82U1k3ZHpqc0dlOTAzYmpkWl82WjFEb0dydHpRRFJPcjJYZnktSDVuajNqcEx2?oc=5",
+   "category": "launch",
+   "constellations": [
+    "NavIC"
+   ],
+   "fetched_at": "2026-10-31T09:59:34Z",
+   "grade": "F",
+   "grade_standing": "confirmed",
+   "outlet": "Telangana Today",
+   "published_at": "2026-10-31T02:41:31Z",
+   "source_id": "telanganatoday.com",
+   "summary": "",
+   "title": "Modi congratulates ISRO on successful launch of NVS-03",
+   "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMi5AFBVV95cUxNUEg2b0dkSE1LdDkwYkJ0YVJpVEpsclhhclpCdDZ6c3RES1NmNUVWWmk1Tmc4MWZpbkdfNnE3cmljMXhQbWFhN2N1Vmp1ZDFOOGNkdEVvMTdxSk9XZ2ctRmJkTzF6VHY1NTllaHVFRGhqTGFDZnY1eWZGT3RjT1dGVnBKYmZRMEVmRzc3XzRyaVR3b1ZjM19semU2M1hMakxrNGp6YVJZQS1NbEtYc2x5MU5ib0p3UEItZHhhYlVlQ2daS2hXMVlnM01sYkFPWmE5MDZ2bXhVd1FNajVkSkxBQW9pTy0?oc=5",
+   "category": "launch",
+   "constellations": [
+    "NavIC"
+   ],
+   "fetched_at": "2026-10-31T09:59:34Z",
+   "grade": "F",
+   "grade_standing": "confirmed",
+   "outlet": "Mid-Day",
+   "published_at": "2026-10-31T02:34:00Z",
+   "source_id": "mid-day.com",
+   "summary": "",
+   "title": "ISRO's GSLV launches NVS-03 satellite, restoring NavIC to its minimum operational configuration",
+   "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMivAFBVV95cUxNS2ZpOW5pUXZvbVd5c0NJMEU4Tk1GUjJ6N0FzVXpsVUVtYTBCU0FGdVpSLVlaa0ZFeF96aWljWk03cllhYXluV2hHbnlDNnU5aTIySDFXbzhJT0dEMkJtaVFpaW5hQkZTQ1N6Z3pmbmV2NlQyMWF2OTZnWTcwRlBmQTBWbVhPcE5BdWhtUi1LaExvOTdlNm96dEM4dnpCZmMwRFhhUVNVZDAxYi13dmtFXzZWVC1JMEEtTG5rSA?oc=5",
+   "category": "other",
+   "constellations": [
+    "NavIC"
+   ],
+   "fetched_at": "2026-10-31T09:59:34Z",
+   "grade": "",
+   "grade_standing": "not graded",
+   "outlet": "DT Next",
+   "published_at": "2026-10-31T02:30:55Z",
+   "source_id": "dtnext.in",
+   "summary": "",
+   "title": "NavIC constellation restored to operational configuration of 4 satellites: ISRO chief V Narayanan",
+   "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMixwFBVV95cUxOdHNZZGd5RFl3Ymt2X2NlT0FhT21jSFVaandFMlZ3SmR6OU1uMXpFZUN6SXlLTnhZY2Z2MUJYSC1PMmwyRlgxX01ncER1aDNCblBOd2w2endVT0R3NEVRR2JOWGp3QkVTYVJSUWswZXp1dE5JU0xJMTZPczNMVnlQMVVOVVpCT0VCci1nYUFZbjdZOXFUR1lUQzVfdmd4clVuTjFsNTlSZ21ZamdOTlo5OTFPQmdhaWdBbmRZNVJVNnMwTjdkQURB0gHMAUFVX3lxTE9nTk1DZlc5U3BKQmp2SDZBMmRfa3hiVkNkN2trQjVvVE02R19rQVVRdmdrYWV0Q2FYYzJsSFBnOE1aY2FTOE5aTm9oYjBITmx0akljS1pYX3Q3dWlhNllPV3djVzU5dVp1UzR0dHR3bHRzMFVPSF9zWFNDbHhob04ybGJKb1lJMkdGYmx3TkFLXzNKSzJGVFBVYkRoSlNnWWx2S1lJbW91SEhnV2I3U0JaSkl2SG1SbjZnMk9BejVPRXlwR0J0eklYYmNVVA?oc=5",
+   "category": "launch",
+   "constellations": [
+    "NavIC"
+   ],
+   "fetched_at": "2026-10-31T09:59:34Z",
+   "grade": "D",
+   "grade_standing": "provisional",
+   "outlet": "Firstpost",
+   "published_at": "2026-10-31T02:28:17Z",
+   "source_id": "firstpost.com",
+   "summary": "",
+   "title": "PM Modi congratulates ISRO on successful GSLV-F18 launch carrying NVS-03 satellite",
+   "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMihgFBVV95cUxQOXdyR01aWGs3ZzZfSUUxQjlhNzI1Qm9ra1VtY2FzWG9SeGJYcjBlSkZYOFcwMmtQeWFXRmUzRGtpMlZJX1BJazZDNVY2b1FqdWRTSXE0aTc3SlRTMm1ZQlN1WUlUY3lCa3gxNHI0MFBhQzZXZVQ5eWdDbnVDMXkwa3FkTzBaQQ?oc=5",
+   "category": "launch",
+   "constellations": [
+    "NavIC"
+   ],
+   "fetched_at": "2026-10-31T09:59:34Z",
+   "grade": "E",
+   "grade_standing": "provisional",
+   "outlet": "GK Today",
+   "published_at": "2026-10-31T02:27:53Z",
+   "source_id": "gktoday.in",
+   "summary": "",
+   "title": "ISRO Launches GSLV-F18 with NVS-03 Navigation Satellite",
+   "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://x.com/isro/status/2116354957180019079",
+   "category": "launch",
+   "constellations": [
+    "NavIC"
+   ],
+   "fetched_at": "2026-10-31T06:23:14Z",
+   "grade": "A",
+   "grade_standing": "confirmed",
+   "outlet": "ISRO (@isro)",
+   "published_at": "2026-10-31T02:21:56Z",
+   "source_id": "x.com/isro",
+   "summary": "GSLV-F18/NVS-03 Mission: Watch highlights of the journey from lift-off to spacecraft separation. Mission details: https://t.co/wtZ6TmjUhc #GSLVF18 #NVS03 #ISRO #NavIC https://t.co/wstykeeMK9",
+   "title": "GSLV-F18/NVS-03 Mission: Watch highlights of the journey from lift-off to spacecraft separation. Mission details:…",
+   "via": "https://x.com/isro"
+  },
+  {
    "address": "https://news.google.com/rss/articles/CBMi2wFBVV95cUxNV1RlMHIxWnVRU3NYN1hJOS1heC1OTGwta3FxVVIwYjZlZktwUlBJaGJwUkZTWGRmcnJJRGJ1d2VvLUpzSF9jYjZXa1RHVDJGTmtlZ3NEQ1VheGd0Ri1OcUlSeUlqZnRXRzdnVTZkaERKeldRQzVYcTRMM25lWk5oZTQ5NnRfdHRYSVBsU1pNQ2FFeWxNSnpZYW5GQThmR3hpcWpPdURFUk55M1RkWG5KS1p5aXdlTU5oajdHTEF5aF9Yc1R2YWFYY1FOTENLMlNtRlFDZFBNUVQ1MGvSAeABQVVfeXFMTnJPRElZSzFicHdBVUxnRmpDdlZRVlhpYU1hS0VrbTJDc3AzSHF4YWdCeTJ4WVI3d00xQ3AwakhjODBMajNWNENsRnFway0tNWpqVGpEeGtBTXZIZnN5V2VjTE1JdkNxaVk4RjNqZkNESTVFY1N0VnlTQWxEMVN2V0h0elFaSk9LbG1KeUhqSm5yd3R3MjRCcnFETjhwN21wX045S2JzdGJPaS1vMkJ5cGhIZ3psaGNnNWc5RUNsS3kwMGZERGxtYzNkOHFLNno3RkpPZ1hzT29EQlNadEwyY0c?oc=5",
    "category": "launch",
    "constellations": [
-    "GPS"
+    "GPS",
+    "NavIC"
    ],
    "fetched_at": "2026-11-07T22:20:52Z",
    "grade": "D",
@@ -4715,10 +5706,75 @@
    "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
+   "address": "https://news.google.com/rss/articles/CBMiU0FVX3lxTE5IQndZQUdkTGdyMGNKUXBiSGNzZ0liWFpfRVZBRXVKWFE4bEhLTnlWRFlQcWxZXzJSeXhEZnozNW00VzhjUGh3dW1KVWJRNkdkNHhr?oc=5",
+   "category": "launch",
+   "constellations": [
+    "NavIC"
+   ],
+   "fetched_at": "2026-10-31T09:59:34Z",
+   "grade": "D",
+   "grade_standing": "provisional",
+   "outlet": "شبكة تواصل الإخبارية",
+   "published_at": "2026-10-31T02:10:56Z",
+   "source_id": "twaslnews1.twaslnews.com",
+   "summary": "",
+   "title": "ISRO’s GSLV-F18 launch success revives NAVIC, but there’s a catch…",
+   "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMi0AFBVV95cUxQTldiaGdTd292c1FvNTBzdVotQW5odGVINHcxQ202ME9yUHpnUnczNXF2cDExMHdPbFI2dVFKazJxU3g5MWhjVXR5enkwUi14WEdIdkZwaDlLT3ZmZkNOM2dGelkwNmdhVlRBN1d6MFZ5bXJxX0p6ZkxTNkFrS0xqRDczRWJzazNhNjdMdS1NaTk3Q0d3TV9EV0tsaVV3MmtWQXdBS2ZZdXIxTm12dlJYYUxIOWFURUZsRWxBVGxkbUJZbGFoQTNVc2dRWVJGOWpU0gHWAUFVX3lxTFBZT0tDcl8zVGtsTGJ5MmR3QUtPWm5CRkE5RGxsVE5LOGZ5V3l3QWlpcEhDdWJoVktyN3NZSVJtWVB2a21VQUVNQTRmV2h2MWJ0TFFpVU0xODZsb24tNkt3OVMwRVM1Vi03eXNENjc5bHhsWGwwU1NzNlptb0pyTGFKcm9PM1pldmtjX0hMOGhYZ0Y3RnYyWmpOZXNrdUNTeVk0cDVEOFNxMV9iUUhaeGZ2TlVzNF9lZ3lkRWo4ZFJKbTIyQ3FTdU1kemdla3N4Tl91ZW5XVmc?oc=5",
+   "category": "launch",
+   "constellations": [
+    "NavIC"
+   ],
+   "fetched_at": "2026-10-31T09:59:34Z",
+   "grade": "F",
+   "grade_standing": "confirmed",
+   "outlet": "India Today",
+   "published_at": "2026-10-31T02:09:19Z",
+   "source_id": "indiatoday.in",
+   "summary": "",
+   "title": "ISRO Launches NVS-03 via GSLV-F18 to Boost NavIC Regional Navigation - India Today",
+   "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMi_gFBVV95cUxOSlZ1c19JX0JsRm5Kdjc2NUJ5aEJBRmJpcURyWDU2bk5sTTVmM2R2X2pORXA0TGFQM3NuWmVWbk8ycmprU1l5dzEzaEVxVWw5cVRhQVBNLVFxZHNyRWdxYnp4SXVmSG9sT3YwS2F2TUJVamUybVRjdVp5NzIzN1N6R2RTWjNlQzlPdlhKMGRIUlBuWFI2cl9iWFY5S2l5clAyV2s0Yl9USUFrSlgwYVh4RjVyUmw4MjJUVWZmLUo5dkNNYlI1MWZXMW5xamFGdnF5bXdfekRvZmIzQzQ0Qm02MUprTzdSUGNycE1BWllkVXdoTElYSnVMa3V2eUxyQdIBgwJBVV95cUxOazlCbzJfeGdNLTVZVVZVV0dBVmpYUFFYVUhTaTRRX1BHTUk4a0t0OFRod2tSNDByTGQ1MkwzZkhvS01US3UtLVRTSHBSaDhZM1ppTzMwaEFjV2sxcVhIeUYyTWZqdWU4WjFDaXBpdzVwSkFab1A1WUNEd0tqMFpfZjcwckh5YnU1eTJTV2RvcHhuNk52aXZSRVZlMjBhdkEwRFhKMWl4R0pMX1ZVUG5ZX2hCUE4xa0VFWFZvOGlzbzlBa1JKOHVmclJZWTl4Y0tmX1RmdEg4Q19BM293Y0JYTThrN195c190WU1YVWpMY1hfZnZhb0dIeDV5YVA3SnYtYzBJ?oc=5",
+   "category": "launch",
+   "constellations": [
+    "NavIC"
+   ],
+   "fetched_at": "2026-11-07T22:20:52Z",
+   "grade": "F",
+   "grade_standing": "confirmed",
+   "outlet": "Livemint",
+   "published_at": "2026-10-31T02:00:13Z",
+   "source_id": "livemint.com",
+   "summary": "",
+   "title": "NVS-03 satellite launch: ISRO places third next-gen satellite in orbit, PM Modi congratulates; 10 things to know",
+   "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMi9AFBVV95cUxNbGtoRUxrNnp2ZF9ZdHdsZUZRWlI4ME50ZHI3b3pKa3N3cmF4V2FKNlRPbVlXMjM5Um9VRXR5b3MyVTFJZGpVRm44N2x3aVo1R3FXMW1tUmE1eGdjSVFaaF91c0F2QVg0dFRIb3NLcWxfOXUxZXVzMnJPeklGeE0zOTN2U093cGZ1WU5nMmhTcXFFMHh0SVlPeS1EZVoxVkJYbTBYaS0wTWVsbTlMRDZTLWJ6NjBTczVuckk3S1hTQ0dYbEs5Qmx1czkwOWw4QmpQSmZQRlV3V24wT0UwN3lpeVVnaTBick1DZGNOWG4zTzhMaXdP0gH6AUFVX3lxTE82VnB4dFNaZVpteXgtdkM1UWdUdVpFNWZVTzRRS3ZYR0NCU2U1bHZTeVZsdGRpVzJTLU1GYVhyWWZENDNwUkt5VlhyQVJTS1FSRW11eVVGNHBKa0RPelVuVDlZR0RiRGFSVG5hTW5mMFRPZWppRVdONmhsa050TXhLMlh5V25aQ1B3cGFSMjRWMkstNFM4TUgzNU85eVFwWGk0ZnZKRFhNdzNGX2FsdGV2QlVzZEJiZVBGby1Sd3JTVW5kcExFVU9nRFdINDFpU3d6M2ppcXl3RzNmemQ0WlZRdV9DNGpUV2tTXzlYNmtpVGFIaUxVZ3NZWVE?oc=5",
+   "category": "launch",
+   "constellations": [
+    "NavIC"
+   ],
+   "fetched_at": "2026-11-03T03:07:13Z",
+   "grade": "F",
+   "grade_standing": "confirmed",
+   "outlet": "India Today",
+   "published_at": "2026-10-31T01:42:44Z",
+   "source_id": "indiatoday.in",
+   "summary": "",
+   "title": "Our space scientists make nation proud: PM after Isro launches NVS-03",
+   "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
    "address": "https://news.google.com/rss/articles/CBMirwFBVV95cUxOOU9qX0ZTOFkyS3Rub1JWZkc3bjk3T2hVTlV3NnozUnN2XzJ5dVRxMndLcmVQbERfaEk2VW9rZkVoejZEWUt5Rl9lM1NXbXBVNFU1VVBuU1FRY0hLd0ZGdFNEMEROc2JabXdaRzlOVzR4UUVHNkFTSVdDd0U5S1hTRVFTbF9UaGhKYUJ4cnM3MndBcEVXZWpyLWtMdXVqRGI4T1pkZGtLdHpUSWNKakIw?oc=5",
    "category": "launch",
    "constellations": [
-    "GPS"
+    "GPS",
+    "NavIC"
    ],
    "fetched_at": "2026-10-31T09:59:34Z",
    "grade": "D",
@@ -4728,6 +5784,22 @@
    "source_id": "voiceofsikkim.com",
    "summary": "",
    "title": "ISRO Launches NVS-03 Satellite to Strengthen India’s Indigenous GPS System NavIC",
+   "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMilAJBVV95cUxQOWlYQWY4d3MxQlh2YjY3d3VNQVlJNHA0LWdfMjZqQVZIX2NxYnZEbnlTSEFHZHRIcFFVVW42TVY3bnlsbDdYQmFMM2pTVFRRNFZGY2E5T0VqTXNkdXlLWTdRREZHTWlmV1c1eVdKUVJpdkt2Q3V4aXR2cjVIalNjY3lkRHh2aTJ2X3VIcjBzdGxNVWlRZ1pvRTFfRlExTy03UkJHa2JKS19fUFhpNTUxZzhndXBlQlFlNklXSTRiRkdtc2oxczRkSDJYN0VkeFlzX3lNOWdLQlNpYWRsRGthaGRMSkVkUl9kZm1uejBhQVZfdGJnZUFoT0s0SWExVVpwa1dQQWx4c3o0Qlp6TGFnSFlrWnTSAZoCQVVfeXFMT1lQekl2QUNZcW1OS01GYTRhY1ZhTDd6RVVEZzh0NkVMWkNFYmhRT2Mtc3lkd3RGWDB0SWo1bndDeFY3c2VwTXpZYWU5NmZsOElDUEtoWnpjOFVEa29CVDlKeHBaVzh1cXlDZld0U3NLa2d3b1NheXZoZXFLenZaS1YtNzJCUU9GNmpSaGxZT18zV1VURkFmU2I4V1FBWVdQdmQyLWZacEJ6eWxZdlJpSW15SkRWQUttLVhMV3pWaW1JR3lldXZrTkEwb0lMVUVkREpnWURuN3p2SUhaaDNodzV1TDVYQWUtOXNNX2dzNi1tVVhCWUw5RThBZW1zeFZvY3RUUkhla3dkZVpnaU1POVZQTnJwVk84WXZn?oc=5",
+   "category": "other",
+   "constellations": [
+    "NavIC"
+   ],
+   "fetched_at": "2026-10-31T09:59:34Z",
+   "grade": "D",
+   "grade_standing": "provisional",
+   "outlet": "ETV Bharat",
+   "published_at": "2026-10-31T01:08:15Z",
+   "source_id": "etvbharat.com",
+   "summary": "",
+   "title": "ISRO Successfully Places NVS-03 Satellite Into 'Designated' Orbit, NavIC Constellation Restored",
    "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
@@ -7850,6 +8922,22 @@
    "via": "https://www.esa.int/rssfeed/Our_Activities/Navigation"
   },
   {
+   "address": "https://www.esa.int/ESA_Multimedia/Images/2026/06/Thales_Alenia_Space_s_antenna_pointing_mechanism_for_Galileo_second_generation_satellites",
+   "category": "other",
+   "constellations": [
+    "Galileo"
+   ],
+   "fetched_at": "2026-10-19T22:39:45Z",
+   "grade": "B",
+   "grade_standing": "confirmed",
+   "outlet": "European Space Agency: navigation",
+   "published_at": "2026-06-10T09:21:00Z",
+   "source_id": "esa.int",
+   "summary": "Image: Thales Alenia Space’s antenna pointing mechanism for Galileo second generation satellites",
+   "title": "Thales Alenia Space’s antenna pointing mechanism for Galileo second generation satellites",
+   "via": "https://www.esa.int/rssfeed/Our_Activities/Navigation"
+  },
+  {
    "address": "https://news.google.com/rss/articles/CBMiywFBVV95cUxQOWpxclNOWjdlOWN4RjVvWXlWM3poakp1b0txOHBDOXlMUkxXNnVzUG9LNy1hcERFWEx3VXRHUmVKWW05ZTVCZ0xRWnF3d2FhX2w1YkF4UlJfWEhhaTFBaFd4OWpISmxWMWx6dkR4MDI3RUlUTGFSbEJ3QXpBT3hPRUJ6RG1KT1Z5V0RpNUVmajhMM19YanR4bi1LSXJQdF84OF80MnZUZ1BJQjRFSHFiZEk1NS1jZnBvcFJDNmFMUzA5X3hlQzVDTFFkdw?oc=5",
    "category": "other",
    "constellations": [
@@ -7932,6 +9020,70 @@
    "via": "https://news.google.com/rss/search?q=GLONASS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
+   "address": "https://news.google.com/rss/articles/CBMi7gFBVV95cUxNVE9NaFhPam9xZFMtRl9qd0FaVDdSYjJVc0RkdV9aMU9kNlRnUXgzMHlYVjZXMUo3Tk9MdldiQzZVTFNNNEJuRnVpckVSTkVMbi1jc002YWZpdmRZUnpZRTN6aG1tTUdfVDFNc2tFMVZrVUljc1JXWnpnOC1HXzNEbkdtMVdndWJmSmpwV2p4YTU2NjRpdkVYSGp5NG5reFBXdVh6STVKOXh6YW93RzZ1TWNqdjVGSjhPVGFtTWZpVk9CSFRfQlo0V3hiTUYxZ1FUVjd0a0NyZlQwUHVCaG1MY0gzX1NaWVJBaUU0S053?oc=5",
+   "category": "other",
+   "constellations": [
+    "Galileo"
+   ],
+   "fetched_at": "2026-10-19T22:40:40Z",
+   "grade": "",
+   "grade_standing": "not graded",
+   "outlet": "https://defence-industry-space.ec.europa.eu/",
+   "published_at": "2026-05-29T07:00:00Z",
+   "source_id": "defence-industry-space.ec.europa.eu",
+   "summary": "",
+   "title": "EU Granted Full Ownership of Galileo Antenna located at the European Space Security and Education Centre in Redu",
+   "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMiuwFBVV95cUxPcjFyeUJvNGprN2ZRZ3AxcTM1LUZTWE1tcjZrekVib2hSZWtSbHpOR2ROcjk1dFVOeUVXeHNSelVoYWRmcXM2X0pxQnJ4U2V0dFFRMUFsSE9XUERqN055bUpYQ1dIbGNsdVpXUGZITDMxdl9hM3VVaV9DYmI4LWE2S2RONzR0U3RsSHJiSTVrQU5XdGEtZnVLcjZEczRNaE1EWXpZSDcwNjBocE1YRE1kemJvNlMyNS1QUmF3?oc=5",
+   "category": "other",
+   "constellations": [
+    "Galileo"
+   ],
+   "fetched_at": "2026-10-19T22:40:40Z",
+   "grade": "D",
+   "grade_standing": "provisional",
+   "outlet": "The Brussels Times",
+   "published_at": "2026-05-29T07:00:00Z",
+   "source_id": "brusselstimes.com",
+   "summary": "",
+   "title": "EU takes over key Galileo tracking facility from European Space Agency",
+   "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMirAFBVV95cUxNVUU0WTlBVkVMRUtlYzNGMEZkRWtPNnpqZW51WGQxY1YyczhnZHc2dVZ1dlBCQmVLaktQbGdsOUVLcjFDZXRlcWNvUjIxX1hCVUE0T3BMNE5yb2diXzdvOHVBNGVQQVBMMGZCRXJ5b25hSUgzM2JwbHRUdnpsd2lrNHdudHZzdlcxVDVjSUkxaXpWNTFuWDJEaWlMV3pZQ01XcEZ6a1lqTjNQZUVO?oc=5",
+   "category": "other",
+   "constellations": [
+    "Galileo"
+   ],
+   "fetched_at": "2026-10-19T22:40:40Z",
+   "grade": "C",
+   "grade_standing": "confirmed",
+   "outlet": "Inside GNSS",
+   "published_at": "2026-05-27T07:00:00Z",
+   "source_id": "insidegnss.com",
+   "summary": "",
+   "title": "Inside Galileo: Europe Decides to Build Up its Own Global Satellite Navigation System",
+   "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMiqwFBVV95cUxNbHRuVlBBNXhFdkVfZVlKUkRrOWFOMHlLQTNSQVhFOE90NXVYOUpCLTBpekxXQVI0VG1YTjZBLWtma05rU1F2M2lfdWdlLWJ5eklpQUM5b25IXzZ5X0RfM1VXRXRqTDV1bno5TVREYWRQcHJDSnB4WWNYQ2tZY2dDZk5YZkxiZ2syMHpld1JJaV9fWVZpTTVBY0RmMUw4am5QdTdXWnZXbEhmY1U?oc=5",
+   "category": "other",
+   "constellations": [
+    "Galileo"
+   ],
+   "fetched_at": "2026-10-24T16:17:30Z",
+   "grade": "D",
+   "grade_standing": "provisional",
+   "outlet": "Cyprus Mail",
+   "published_at": "2026-05-25T07:00:00Z",
+   "source_id": "cyprus-mail.com",
+   "summary": "",
+   "title": "Cyprus showcases Galileo’s life-saving role during EU Space Days exercise",
+   "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
    "address": "https://news.google.com/rss/articles/CBMifEFVX3lxTE55SVlpc0RvamVEZUZ3OG9fdFlmMGpVbFJGelRhcUt1R2NOWjBNREN0V3Y5eHpFX2JvOEdTcm9kbWV4cnN6UUJTSlVVT0xNODN2YkFkVkpDelZfb1dOTVZrRUFQRmhza3hCeUxvd085RHduZVUzUXhkeFViYVo?oc=5",
    "category": "other",
    "constellations": [
@@ -7962,6 +9114,22 @@
    "summary": "",
    "title": "GPS III SV10 | The Last of Its Kind, and the First of What Comes Next",
    "via": "https://news.google.com/rss/search?q=%22GPS+III%22+OR+%22GPS+satellite%22+launch&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMibEFVX3lxTFBGNDJFdFZyRnl5UDc3X3ZNZVNnSzVxWUlBZGhSdUtZbDVuTm5wNG5td2JaWmkzaHQ0Rmw5TUJ0TWdkOEJ6TXF4dGNLRUN6TGdFZmF4UUlOQkpGcE1DNC0zNlZnRzR2VGdYN0txbg?oc=5",
+   "category": "other",
+   "constellations": [
+    "Galileo"
+   ],
+   "fetched_at": "2026-12-02T03:43:52Z",
+   "grade": "B",
+   "grade_standing": "provisional",
+   "outlet": "Springer Nature Link",
+   "published_at": "2026-05-22T07:00:00Z",
+   "source_id": "link.springer.com",
+   "summary": "",
+   "title": "Low cost GNSS instruments for monitoring applications using Galileo",
+   "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
    "address": "https://news.google.com/rss/articles/CBMiywFBVV95cUxNSG5zUXhQWThrU3ZDVUFENXBQb3R4X05LYUFnbkZCdnI5QnpJZnRiX1Q4c0FrVXB2VUNTaHFLZGFocUpNcXpFOWJTMG1rU05pNG9lN0pzakFGYlR1SG9mTUxtS3FGam5yLVJuVjZLdVhhZHRBcmRiQTdNNUtqWkhEcS03ZGdyMlhhdVI2SE9QYjIyNnNTMXZma1U4VWtUQ2ZKaFNKcG90azdIekdyUFJVUVZJZmtWb1o1YURNWktLRkhBQTlBcjNjd00xUdIBywFBVV95cUxOcUVRUXdwbEIyZHI1S3MwUFpHaW1ncTBnVGZvLXNrODNrbDYybFJsMGlKRkxYWWllRXlkOXJ0M0JBNHlvNWF1TU13eDBWRGQ2RTJxalphQTlpeDZ0MWhaTlVBdEJwNUNZRnRlSkpYZzFMYjdfbE4tbzNzck5CWmhHZ0ZqWFFXMEpadFRRbGh1bjI5UlhzTk5sc0ktWW53WmRxaTJnZEJjcHRxdFNCXzFvLUt0ZUJ4bVBtYjhZTE1HOUZfWkhBYjJIaGM4Zw?oc=5",
@@ -8173,6 +9341,22 @@
    "via": "https://news.google.com/rss/search?q=%22GPS+III%22+OR+%22GPS+satellite%22+launch&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
+   "address": "https://news.google.com/rss/articles/CBMiX0FVX3lxTFBRMU5HN3BQLXJvN3FxUmdGWFFBTms5czBkMHE2ZHlsV25UY1BOanVCMzJ5WHpmSnVZRUcxR3hoN1duUFUycDFMemVLN1h5RE1KV0tCMUwzZmRmLTQ1Tk9n?oc=5",
+   "category": "signal and service",
+   "constellations": [
+    "Galileo"
+   ],
+   "fetched_at": "2026-10-19T22:40:40Z",
+   "grade": "B",
+   "grade_standing": "provisional",
+   "outlet": "Nature",
+   "published_at": "2026-04-28T07:00:00Z",
+   "source_id": "nature.com",
+   "summary": "",
+   "title": "High-accuracy Galileo tracking algorithm with improved convergence for the SDR GNSS",
+   "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
    "address": "https://news.google.com/rss/articles/CBMisgFBVV95cUxPVjM1QUpodkdJQ2JoT1NmaURkeHI0THNrNk41ZVV5T01aRHNNbWxkYlNkeEEzXy1kLXFkbkRIaVlqYjA0S2RSaU5XNU1NeXZ0SlZQMnZsSTE0NmR1M3BXc09pNWpUSGVMUXlrMFp4S1NHb3dSN1ZkbUpuQkFHdUdWcG1Lb0F5SVozRHNJbzlRRFhMVlB3MUlPdFNjZjl0VnZfakttcWZzUkxEYXdlUVJlRHNB?oc=5",
    "category": "other",
    "constellations": [
@@ -8349,9 +9533,346 @@
    "via": "https://news.google.com/rss/search?q=%22GPS+III%22+OR+%22GPS+satellite%22+launch&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
+   "address": "https://news.google.com/rss/articles/CBMihgFBVV95cUxNUEM5NmhtMVE4MzZFMTU4VUo5OGZjdVJCUWNvQ2s2ZVpqQ19SS0l6T3piZW1FZW9WQjJldHFnZFVBcFlWdHUtMFlFOERBTmxpXzdTZmtmXy00OEV1X3lvSzV5SW50ZEhiVk1Eek9TNndoRmt0RVlRWFNndWhqNElBUDh5LUJ2dw?oc=5",
+   "category": "launch",
+   "constellations": [
+    "GPS"
+   ],
+   "fetched_at": "2026-10-19T22:40:29Z",
+   "grade": "",
+   "grade_standing": "not graded",
+   "outlet": "MeriTalk",
+   "published_at": "2026-04-21T07:00:00Z",
+   "source_id": "meritalk.com",
+   "summary": "",
+   "title": "Space Force Launches Final GPS III Satellite",
+   "via": "https://news.google.com/rss/search?q=%22GPS+III%22+OR+%22GPS+satellite%22+launch&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMilgFBVV95cUxNY3hiVjh2VXZSc042UEVGZzlDdU1Ob0E3QWhCUnBtRFdLZTlsTFlBbkdtaEl2c0VlT244MU4wa01lZ3QybTdmSmw5LWNmTWFaZXIydEg1QzR4VUREZE1jWndYQUhINEVtejlqc1A1VGw4eF9pLVlvQXB6Mm9qaWZSSXNNXzdEYkczRFd2R0ZXQmhWWTJjQWc?oc=5",
+   "category": "launch",
+   "constellations": [
+    "GPS"
+   ],
+   "fetched_at": "2026-10-19T22:40:29Z",
+   "grade": "",
+   "grade_standing": "not graded",
+   "outlet": "The Peninsula Qatar",
+   "published_at": "2026-04-21T07:00:00Z",
+   "source_id": "thepeninsulaqatar.com",
+   "summary": "",
+   "title": "SpaceX successfully launches GPS satellite",
+   "via": "https://news.google.com/rss/search?q=%22GPS+III%22+OR+%22GPS+satellite%22+launch&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMiZ0FVX3lxTE1SNzgtU1lUWHRGS3p0WGtVYjdfVzlncUttSGpMdjRyMGM0SXJBSFQ3b1JGS09jQ2xtQjZSM3pLTG5oQ1ZWZkxfTE9iVXE4ZEducXlVWGczQURNelJHRnhNZFVGV3dOQ1E?oc=5",
+   "category": "launch",
+   "constellations": [
+    "GPS"
+   ],
+   "fetched_at": "2026-10-19T22:40:29Z",
+   "grade": "",
+   "grade_standing": "not graded",
+   "outlet": "KeepTrack",
+   "published_at": "2026-04-21T07:00:00Z",
+   "source_id": "keeptrack.space",
+   "summary": "",
+   "title": "GPS III SV10 Launches on Falcon 9",
+   "via": "https://news.google.com/rss/search?q=%22GPS+III%22+OR+%22GPS+satellite%22+launch&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMi5wFBVV95cUxOQndXQ0E4cXQwNFpadk5XcmRVRUZaS3RkVldQdEtBdnRPRGxXMVU5UjZURXkyelQwTDFZSy1qb1FtbWpiX3hRS3E4OEpqRFZodzlTMzZ1N3dGMnNTSmVYazhyaWFWT3FTcjdQbDE4Ni1DYV93RVo1V19UQVFVNnZ1Mk9iemp1Y2taNFVtZVVneU4waDZzTC1zU2ZPc3pvRlhHS2l0VkR3ZkV0M0NCeW11MHQzSGgwdHc4NGJTUTB3SmM3RldzYktJYy1YVmVGa1huWnF5VDhnTnl2MFYyS0tsYUtoQTNuV2c?oc=5",
+   "category": "other",
+   "constellations": [
+    "GPS"
+   ],
+   "fetched_at": "2026-10-19T22:40:29Z",
+   "grade": "",
+   "grade_standing": "not graded",
+   "outlet": "DVIDS",
+   "published_at": "2026-04-21T07:00:00Z",
+   "source_id": "dvidshub.net",
+   "summary": "",
+   "title": ".S. Space Force delivers final GPS III to orbit, advancing its most resilient constellation for military, civil capabilities",
+   "via": "https://news.google.com/rss/search?q=%22GPS+III%22+OR+%22GPS+satellite%22+launch&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMipgFBVV95cUxPSkdWOGJCSjA1QzZYNk0wYmI2WUNWR2tIRXpxRHJhdFZHZ1dTMkRocm8wbG1JdmY5d054Wk1iS2RiS1M5N3kxOUlzNVVUWUtidkF0cV9hSFhpU0Q0QUE4N18wYVdSVDhvRENncHNfa2I3TGlXcXdxRXlZNURLY1lIR2puLWtYY2lweUZkNlZPX20zM1hOQVN3YUpnaHE0R3AzaGkxa2lR?oc=5",
+   "category": "launch",
+   "constellations": [
+    "GPS"
+   ],
+   "fetched_at": "2026-10-19T22:40:29Z",
+   "grade": "",
+   "grade_standing": "not graded",
+   "outlet": "Aviation Week",
+   "published_at": "2026-04-21T07:00:00Z",
+   "source_id": "aviationweek.com",
+   "summary": "",
+   "title": "SpaceX Launches 10th GPS III Sat For USSF Post-Vehicle Swap",
+   "via": "https://news.google.com/rss/search?q=%22GPS+III%22+OR+%22GPS+satellite%22+launch&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMinAFBVV95cUxNalZvakNwV1BMR01SQTItZmU1cGs4by1adGM5ZjlJbXpmazlDNlJBNW9ZNjA0VjlHUzVyUm1xWDJ5N1VMWlZFVU9BMTBnelM1S0xwY2M5ZnZoX2RSVHU0aXpNMlRZdGR2ZlhqLUVUcDI3ck5RTWtUTG5HYmhkQzdRVjctS2QzVjhwQWhPRmdJYXRUbWRGUTNaUjI0cFc?oc=5",
+   "category": "launch",
+   "constellations": [
+    "GPS"
+   ],
+   "fetched_at": "2026-10-19T22:40:29Z",
+   "grade": "",
+   "grade_standing": "not graded",
+   "outlet": "TalkOfTitusville.com",
+   "published_at": "2026-04-21T07:00:00Z",
+   "source_id": "talkoftitusville.com",
+   "summary": "",
+   "title": "Launch Report: SpaceX Launches GPS III-8 Aboard Falcon 9",
+   "via": "https://news.google.com/rss/search?q=%22GPS+III%22+OR+%22GPS+satellite%22+launch&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMi7AFBVV95cUxPc2lEeV84cldRbU9wVkV4VXJFY3BqcERlMXl5eTlNc0xGa1VIT0tBdFFKS1piUUFMMTZINmhRQnIzWGNXdXNNakdpX3FiYWRpUG5HeVNEZ01QU3g2VmFoWTE2eGx0UGhvejYzT0hxbG9NbUpUS0tlTFlPVmtqVWRacVR6RmNrVzhNc2VwLWY3T0lXM1ZmTDgwbFl4U3U5UG11aUl4aE1NQ0JDOUdIWmVRUDBTcHhzMTZGcWFvOWdKN0NNa3Q4cHFvbjJmSWEweDBXQ1BrTDVFZm1ialBLV19Tby1CUmlOLW9JQ0VkYw?oc=5",
+   "category": "launch",
+   "constellations": [
+    "GPS"
+   ],
+   "fetched_at": "2026-10-19T22:40:29Z",
+   "grade": "F",
+   "grade_standing": "confirmed",
+   "outlet": "Florida Today",
+   "published_at": "2026-04-21T07:00:00Z",
+   "source_id": "floridatoday.com",
+   "summary": "",
+   "title": "SpaceX rocket launches GPS III-8 SV 10 satellite from Cape Canaveral",
+   "via": "https://news.google.com/rss/search?q=%22GPS+III%22+OR+%22GPS+satellite%22+launch&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMihAJBVV95cUxON0pMTnIwTndHNDlTdlVsV1Y1MENLVElKRjF6ZTQzV1JwdmhDYUVfZFVablZlTGpyZUNoT1QxVmRNYXZKWFh4Wm1TUzdMQmlXWnVNZnE2SkhBS2U0RV9TdElsOVJZLTRRT1pSakp3bmlXTC11WjRBcHhmb1RHX1Bxa3luYjdndnpFNnFyMjdlaTNTcFVaZS1POW1GNG5lQ3Q0TjU4MlB0dFFSRHQ4S0NBcmNUQU1aSm44M3VUZWF6WjdheGhqeWswT0lwTlFXbVBNaFhsX25FUGNDUVg5dFZ2RzVFWE0xQlFoSnZOdWZCWktyQnQxSnNMd1ZGUEdtZHVYQmlNTQ?oc=5",
+   "category": "launch",
+   "constellations": [
+    "GPS"
+   ],
+   "fetched_at": "2026-10-19T22:40:29Z",
+   "grade": "F",
+   "grade_standing": "confirmed",
+   "outlet": "Florida Today",
+   "published_at": "2026-04-21T07:00:00Z",
+   "source_id": "floridatoday.com",
+   "summary": "",
+   "title": "See photos of the early Tuesday SpaceX launch of a GPS III satellite from Florida",
+   "via": "https://news.google.com/rss/search?q=%22GPS+III%22+OR+%22GPS+satellite%22+launch&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMitAFBVV95cUxNR3VxaHA3cWszbFpwRW9BSm1wWXdZT2p1UVd2eHZ0cTc5QVdLWFVpOVgyQmxZLURlU0tnWDNvSTZ6NVVLQnJudktneWxMaTZXME5XdGVIMGVVeUdQd0tIZnNSdVBlR3BjSmlCaThwVldQbHVpcVNtQ1Fid2RTN0JKeG42NkNEb1pXSU1xOHl6UjJWdDJBWXRqZHRPREo4c0xaR01DWEV6ZEExc3BXak1xOWRDLXM?oc=5",
+   "category": "launch",
+   "constellations": [
+    "GPS"
+   ],
+   "fetched_at": "2026-10-19T22:40:29Z",
+   "grade": "F",
+   "grade_standing": "confirmed",
+   "outlet": "Florida Today",
+   "published_at": "2026-04-21T07:00:00Z",
+   "source_id": "floridatoday.com",
+   "summary": "",
+   "title": "SpaceX launches GPS III-8 satellite",
+   "via": "https://news.google.com/rss/search?q=%22GPS+III%22+OR+%22GPS+satellite%22+launch&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMiwAFBVV95cUxPWWxveUpBTVY2bFZiUzhla2dkZ1A4aFBxR2w0RENmWWxrN09qMzZqLTBSX09GdW1jcjd1Tzc1bUJ5bmVLajk2ejVNaWZ5MUhseXNMMmpPRTFiYW9PRTVTdHRGdE4zVDFfZUhSc0NrV2ZnZ0d3MTNEampsLXlVbHExOVRZMm9vMkx4b0RLM25nZ3JoT3lDLUw3bUVNcFowN0ZiTFpSRHdiZzhDSE9CNUlrUVVGOHNFUXUyYmZYbjdUWHA?oc=5",
+   "category": "launch",
+   "constellations": [
+    "GPS"
+   ],
+   "fetched_at": "2026-10-19T22:40:29Z",
+   "grade": "",
+   "grade_standing": "not graded",
+   "outlet": "Space Coast Daily",
+   "published_at": "2026-04-21T07:00:00Z",
+   "source_id": "spacecoastdaily.com",
+   "summary": "",
+   "title": "SpaceX Launches GPS III-8 Mission Rocket Launch from Cape Canaveral Tuesday Morning",
+   "via": "https://news.google.com/rss/search?q=%22GPS+III%22+OR+%22GPS+satellite%22+launch&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMiUEFVX3lxTFBSU192RzNnLUZ1bnNMUk1PUjZIWEJqQzRhaW45VF9IaWxnNEo1UTUyTFBhUDNYYXh0a2ZUdE1RSmlUNFg2bGNyYXZZQ2E4Y281?oc=5",
+   "category": "other",
+   "constellations": [
+    "GPS"
+   ],
+   "fetched_at": "2026-10-21T05:22:23Z",
+   "grade": "C",
+   "grade_standing": "provisional",
+   "outlet": "SpaceX",
+   "published_at": "2026-04-21T07:00:00Z",
+   "source_id": "spacex.com",
+   "summary": "",
+   "title": "GPS III-8 Mission",
+   "via": "https://news.google.com/rss/search?q=%22GPS+III%22+OR+%22GPS+satellite%22+launch&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMiuAFBVV95cUxNaW5rSnNNYUFkMVo4MUN0M3lhS0Y2bmZYd1JmZ3R4MnlFLXJ3cFVMNDlJRHh1dklBSHRiVHgwSE5WcVNXWXAwM1VGTnVCRVpxUVFkOTRWbllHYTQwdnZ6VGhhbU1TY2daVDBxM2QzNExRX2FJVjlMQzFZM2k1U3BobTVycUNSYlFHdFYtOWJKYnJ0WU41UjIxbk1yc3BQSU03SFJLeXNaNENqRnlRRDg2c2NOV3JkaXE2?oc=5",
+   "category": "launch",
+   "constellations": [
+    "GPS"
+   ],
+   "fetched_at": "2026-10-21T05:22:23Z",
+   "grade": "C",
+   "grade_standing": "confirmed",
+   "outlet": "Spaceflight Now",
+   "published_at": "2026-04-21T07:00:00Z",
+   "source_id": "spaceflightnow.com",
+   "summary": "",
+   "title": "SpaceX launches final GPS III satellite for the U.S. Space Force",
+   "via": "https://news.google.com/rss/search?q=%22GPS+III%22+OR+%22GPS+satellite%22+launch&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMiogFBVV95cUxNVVl4LVp3bmRMUWJERlBBcmlXMVdiVE9nV2F5NDQ2UUVYeHFXTGJ3c3JLTnVLbmJhUDl0eFJFMnIwV2VqTDRzNURvYzhfcS1RcW1oUlBPRl92M2dfYUtwZFJ1X2hFV0NmLVk5QU92LXJjLVotNTNKUnFjSklfQXRZWFZXelhDOUs2ajcwRjR2R2VwakhPQ1Q5cWx1b2RrSFkwUWc?oc=5",
+   "category": "launch",
+   "constellations": [
+    "GPS"
+   ],
+   "fetched_at": "2026-12-13T13:56:33Z",
+   "grade": "",
+   "grade_standing": "not graded",
+   "outlet": "DVIDS",
+   "published_at": "2026-04-21T07:00:00Z",
+   "source_id": "dvidshub.net",
+   "summary": "",
+   "title": "GPS III-8 Mission Launches from Cape Canaveral Space Force Station [Image 1 of 11]",
+   "via": "https://news.google.com/rss/search?q=%22GPS+III%22+OR+%22GPS+satellite%22+launch&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMiekFVX3lxTE1lZDhPMWhZZnFRWjUyQ2hYaERqTXNteUl1ODg0RnNucUp0OU0yaTcyUHhVd29Gd0dxUEYyQU4wR29fTzlDX1lTWTdRd2RFX0Y5a1l6SU1rMEhtV2RDbnpmQlhNV2NuYTR1UlJSU1A4UklhSXVUQ3ZWTE1R?oc=5",
+   "category": "launch",
+   "constellations": [
+    "GPS"
+   ],
+   "fetched_at": "2026-10-19T22:40:29Z",
+   "grade": "",
+   "grade_standing": "not graded",
+   "outlet": "Spectrum News 13",
+   "published_at": "2026-04-20T07:00:00Z",
+   "source_id": "mynews13.com",
+   "summary": "",
+   "title": "SpaceX launches U.S. government GPS satellite named after Hedy Lamar",
+   "via": "https://news.google.com/rss/search?q=%22GPS+III%22+OR+%22GPS+satellite%22+launch&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMimwFBVV95cUxQUEhPQmxLbnY1ZjhibDFVVkdleGpONURrVnl3VjJlVE96WkZFYmhxZFVMY3g1LXJhZlhPRUdPRThuTHZ4TVFXZzhjVk5Fa0dCR3BWSDc1U0JWSTFhUFhrVDBxYzcxbXhQdV9qbF84Tmw4LXZLU21pdDRLZ1B0NXZGQW9VMDFoeXN4U3VyRkV1b244U09idHBDQU54WQ?oc=5",
+   "category": "launch",
+   "constellations": [
+    "GPS"
+   ],
+   "fetched_at": "2026-10-19T22:40:29Z",
+   "grade": "",
+   "grade_standing": "not graded",
+   "outlet": "BASENOR - Tesla Accessories",
+   "published_at": "2026-04-18T07:00:00Z",
+   "source_id": "basenor.com",
+   "summary": "",
+   "title": "SpaceX to Launch Final GPS III Satellite Monday: What to Know",
+   "via": "https://news.google.com/rss/search?q=%22GPS+III%22+OR+%22GPS+satellite%22+launch&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMiwwFBVV95cUxPR1ZuaXRZbWswaTVWVGptSnQ2bnBZc096a0lDd29hbkdBa3VkVWNpWUZ4VGdwM2hPVGdIWncwWThiWTEyNTBxZTBOS2dFbWNWWUFfWF9pYmZZZTI3M1FuXzlvV2F0YUhyRnNvOHU2bXA1TXVfeVZYQWZ4eEtEZVJQeWFKS1E5ai1MQVJxcjlad1ZuYXhWeTFVRDBfYkl6YmZSRDRLMVRJNGVHeURiZUNsYmhuRV91dWJVNXpRZE1wY3kxV1k?oc=5",
+   "category": "launch",
+   "constellations": [
+    "GPS"
+   ],
+   "fetched_at": "2026-10-19T22:40:29Z",
+   "grade": "C",
+   "grade_standing": "provisional",
+   "outlet": "Defense Daily",
+   "published_at": "2026-04-17T07:00:00Z",
+   "source_id": "defensedaily.com",
+   "summary": "",
+   "title": "Final GPS III Satellite To Launch On Monday With Optical Cross Link Demonstration Payload",
+   "via": "https://news.google.com/rss/search?q=%22GPS+III%22+OR+%22GPS+satellite%22+launch&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMi7wFBVV95cUxNVDJtTnU4ck9rcTZmdTdxcmRiZ1gwaHM3ZnZYNXRaa1pFeGlkTGtpdlRra2MtTnoydG1SNTBsV2FKVlc3UGJ2TENqZFQzZmFKbzZKTUlXYlF0MEM0MjUyQWtKOW54TERqZG03a2poam5objhxVnBKUVkzdVZmV1BCZE9JU3lJZ0RycVUtNm9PWWlqOThVN3VuN29HYU5MSWVCMTRZSWZRY2NEMlRvVmVBNmFJeHZCSjE2TWVuaTRwNHpmd3VTVHk5bzhVYkg3NmtLa1NMNGM1UDVGM25haXp6c3BFa25IODR2X2xXRnpGdw?oc=5",
+   "category": "launch",
+   "constellations": [
+    "GPS"
+   ],
+   "fetched_at": "2026-10-19T22:40:29Z",
+   "grade": "F",
+   "grade_standing": "confirmed",
+   "outlet": "Florida Today",
+   "published_at": "2026-04-17T07:00:00Z",
+   "source_id": "floridatoday.com",
+   "summary": "",
+   "title": "Blue Origin New Glenn 3 and SpaceX GPS III 8 launch from Cape Canaveral",
+   "via": "https://news.google.com/rss/search?q=%22GPS+III%22+OR+%22GPS+satellite%22+launch&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMitAFBVV95cUxOQlJkcDZkaWxjVzVEQWlSUFJrc0pGS28tQ0FSSUtsU1JZYldadHY3MnJNQWY5N2NaMldrVThvRmVkbVBtZ2Z6ZU9wS2hRbUY3UVBBc2ZlNjRVU1hibFFlRzItbGRZY2ZtTkJvNHloa2ZMVzFPTVFQTnZHOXg1OHM0aUlyQlBITTVYU3UxemFBTlN0RWp4dF9haU5zU29LbExKOXl4OVZmaWZBaURaMzYxYk5qaHU?oc=5",
+   "category": "launch",
+   "constellations": [
+    "GPS"
+   ],
+   "fetched_at": "2026-10-24T16:17:20Z",
+   "grade": "",
+   "grade_standing": "not graded",
+   "outlet": "Space Coast Daily",
+   "published_at": "2026-04-17T07:00:00Z",
+   "source_id": "spacecoastdaily.com",
+   "summary": "",
+   "title": "SpaceX Targets Tuesday Morning for GPS III-8 Mission Rocket Launch from Cape Canaveral",
+   "via": "https://news.google.com/rss/search?q=%22GPS+III%22+OR+%22GPS+satellite%22+launch&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMiugFBVV95cUxOb1h2S2lpck1ib0ZGZ19seFduY0dGMmZkTUJIZVkxbE9reVZQQl8yT2FiQjVoRzhnVmUtWVJQcHpNWWN6dGh3SE51UUN6eWUybVFva0RxTlB4X2VWY1FrVFZESEdOU2ZodmNoUVhSVHZFR19pN3FkQnNRRWZkeXk0QTJDWWx3cWVoaGhCcGc5cjJ1eTlKWXFXTWJOMUNIN0x5UkNpUU52WXpGVTJ6WDlQMFA0YmJ0a1JvNEE?oc=5",
+   "category": "launch",
+   "constellations": [
+    "GPS"
+   ],
+   "fetched_at": "2026-10-19T22:40:29Z",
+   "grade": "C",
+   "grade_standing": "provisional",
+   "outlet": "Lockheed Martin",
+   "published_at": "2026-04-16T07:00:00Z",
+   "source_id": "lockheedmartin.com",
+   "summary": "",
+   "title": "From a Rocket to Your Pocket: Behind the GPS III Evolution",
+   "via": "https://news.google.com/rss/search?q=%22GPS+III%22+OR+%22GPS+satellite%22+launch&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMiX0FVX3lxTE1nS05USjlKNVRxMzY1OUdmQU5ya2gwS21DVHBpZkZFN2hYdDFHR2JicC01cnBhR2dfYXZfbWdweDBKY0otM3dpaWVOUkJDRTlRNGNlaGJWdWoxOXRfWEdn?oc=5",
+   "category": "other",
+   "constellations": [
+    "Galileo"
+   ],
+   "fetched_at": "2026-11-22T12:05:17Z",
+   "grade": "C",
+   "grade_standing": "confirmed",
+   "outlet": "GPS World",
+   "published_at": "2026-04-07T07:00:00Z",
+   "source_id": "gpsworld.com",
+   "summary": "",
+   "title": "Galileo’s LuGRE proven for Moon navigation",
+   "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMiY0FVX3lxTE9fd3J2YzlyV1RiTy1GYXlMSzAyLW9DNTRHdThjYlc2RndMVWMzbG9YOTRBd01QN095UkpIS3ZTMDh2V0JvX1lmYl96TGJkVmt6bnJHX3REcGFIbXNYaHNjbGV6WQ?oc=5",
+   "category": "other",
+   "constellations": [
+    "Galileo"
+   ],
+   "fetched_at": "2026-12-25T00:52:39Z",
+   "grade": "B",
+   "grade_standing": "confirmed",
+   "outlet": "ESA",
+   "published_at": "2026-04-07T07:00:00Z",
+   "source_id": "esa.int",
+   "summary": "",
+   "title": "Galileo goes to the Moon",
+   "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
    "address": "https://news.google.com/rss/articles/CBMiswFBVV95cUxQY216cDRwZVd6UkNSTnpuMTVwdG1mNXoyNXZBQkpUdmI4UkJpX0RxbWx0aTQzbWZjMTZIa3dNaTc2b1hJdy1rcGRHXzRqNHBPODNOa3RzVWFubEJybVM3OWxhNHBJMGRSam9WR1B4TmltMWhKY09VZmFzUDF4bGY4WjhNb0prZi04Uk1BNC14aGZnUkFFVW53SVMtSm9FQzBBN0lkZzV0djIxd0laSjlrM043UdIBswFBVV95cUxPM2VrZUZoSzJYdnJfLVRDTGZFX0dOcjhzb3FiQ0dsbkFpTEhuVXFLVjJjeGJ3akoyQzZZa0h4blRLQ0g4c0ZIeXA4eDhKWFpSczFCbE4tMWp3cFNzdFFKN2NrXzE5MDFJYU9BaUt2b3d5OUhFUHpCMF84WjRrUUZFaTFaUlpqa3dkck9iLWxrd2VPcXJjZ2NHMGJCT1FzaWMta3FzTEd5TjdiMl9vTV8tMFpBZw?oc=5",
    "category": "other",
    "constellations": [
+    "GPS",
     "BeiDou-3"
    ],
    "fetched_at": "2026-10-19T22:40:19Z",
@@ -8363,6 +9884,22 @@
    "summary": "",
    "title": "China’s GPS rival, BeiDou, dominates at home. Now, it aims to convert the world",
    "via": "https://news.google.com/rss/search?q=BeiDou+satellite&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMiggFBVV95cUxPXzJVaTVvYVFzVXJaamlMMjE2VWdkUWFEc3RSSVlKVDAzaXUzbTl2cnpyXzFkT0h2NExUTzl2amhiSkdPc2hsMzNSR0NxMTA3dnJpYk5BN1ZFUjdYMlNvNmRVRWpoNkpzV3lKOEdfZ2l3Y0tNMlduSUxCbjAyNS1scnlR?oc=5",
+   "category": "signal and service",
+   "constellations": [
+    "GPS"
+   ],
+   "fetched_at": "2026-10-19T22:40:40Z",
+   "grade": "D",
+   "grade_standing": "provisional",
+   "outlet": "MiGFlug",
+   "published_at": "2026-04-04T07:00:00Z",
+   "source_id": "migflug.com",
+   "summary": "",
+   "title": "GPS Spoofing Up 193% — Pilots Are Flying Blind",
+   "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
    "address": "https://news.google.com/rss/articles/CBMiX0FVX3lxTFBuY1IwTWtLMEhFMm93R2hxNzFQaEx6ZUUzVWh3djBZQjdOMncweDM3NXg2WmRNb3dNUzVjbWQxd2VJZWlhSF9BMlFIZVo1T1BWd1F6dGllR2ZGVXJMem5B?oc=5",
@@ -8381,6 +9918,247 @@
    "via": "https://news.google.com/rss/search?q=BeiDou+satellite&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
+   "address": "https://news.google.com/rss/articles/CBMi4wFBVV95cUxOU0ljX0NvZmU3dTIxMzEwN2tpM29LenhqaF9scV9LdGxnUUxKTUVoa2I4Yi01cTY3OWI4eExrcUlsdHVkUVJkUThsUVNaTHNHMG91bWRLS0hrSndnajVkNklVa3NtaDNLbVpzRWN0UjFhbnhlN19qRlowaS1iTjV2NVZKUklhbzZSckFBWExod3l4cEhCY1ZYZW5YLUVTYWRBcFV2Zm9WNWZpejJwenRoVURmZS15WmxEM1BhR01Va3JQYkpfdlQ0M2gwMkhuT25WLTNva284WkpIdEd2N202UExva9IB6AFBVV95cUxPOU95dGxYbmVSajJ6RmEtX0gyYjZla1dvWGdnUmdnQTBYRHBDaFNOQzJMaVdIeTBCZk9JVUdFb1M0emNoc2FjZldwbzRGUFBSRTBBWmlxRWNwSzNjVlZ1c1p3OWhzZVBKczBOR2RDZVpya1REdGstRExpTGZtRUstUXRJWURveDN3YXBXXzhYMkw1cXQzREwyaVFPRGxFc0g1YjFyQlVPNVhNc1VWSENsd19HVTYxN3RwcEFCV1hIcEtfWUFsb3NrbzI3RHI4QkUzX1YyeFFFQTdpbm1qM2tVNFNZSDFFZ1Rw?oc=5",
+   "category": "other",
+   "constellations": [
+    "GPS"
+   ],
+   "fetched_at": "2026-10-19T22:39:58Z",
+   "grade": "F",
+   "grade_standing": "confirmed",
+   "outlet": "The Times of India",
+   "published_at": "2026-03-26T07:00:00Z",
+   "source_id": "timesofindia.indiatimes.com",
+   "summary": "",
+   "title": "NavIC explained: How India’s GPS alternative works and why it matters in a crisis",
+   "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMiiAFBVV95cUxQQlNnYTk2Q1hQYl9xaWRvMkl4WnFnbjFZOUZjRTd2eFJaZV8zOGxrTWJaeUJPU2UybXhBY1dnU190UnBEU2tRamU0ZFNJMVNqUndVRy1QQV9CYTJEc0xXelAxS1lSbFB3Uzh2V1pVU1h3cGU5THI4MUNlYS1tWmpkS0NaQTU3aWxG?oc=5",
+   "category": "other",
+   "constellations": [
+    "GPS"
+   ],
+   "fetched_at": "2026-10-21T17:41:55Z",
+   "grade": "D",
+   "grade_standing": "provisional",
+   "outlet": "Indian Masterminds",
+   "published_at": "2026-03-26T07:00:00Z",
+   "source_id": "indianmasterminds.com",
+   "summary": "",
+   "title": "NavIC Satellite System: How India is Building Its Own GPS Network for Aviation, Transport, and Disaster Management",
+   "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMikAFBVV95cUxNNTZ6MDhNQlh4ZUF4dzh4QkZzVUh3UDk3OHdXcVY2MVhmNmZKS2ltZTNoX0dGN2VYOGdDaGlFd3Fyb2FqLWVmZnNiSzZMTWNjV0pvTl9Xd05LY1VBX3ozMGVrY0dwNDJMbHV4YmI1U2JnVUJoMTc5UVZCeVhDZHBueml3VGtVOHdOamlsLW5PVzLSAZYBQVVfeXFMTV9ZRzlaV0VObFU4WF9kWWd2MW1DUlprckFDUUVHVm9sTlh0VmVCTEczZHdpY2R6NVMybV9jN091N08yZVYtYkRqcXhHanRrNHE0MkpsbnV1WFZvR19LX2VfOG9sXzE3T0pZMWJhdjJCdjBBWFBLS3NhTWdlMzFXQjNGQ2paVmpQZ3hlaFh1azJrQ1BuUXV3?oc=5",
+   "category": "signal and service",
+   "constellations": [
+    "GPS"
+   ],
+   "fetched_at": "2026-10-21T22:00:34Z",
+   "grade": "",
+   "grade_standing": "not graded",
+   "outlet": "CNBC",
+   "published_at": "2026-03-26T07:00:00Z",
+   "source_id": "cnbc.com",
+   "summary": "",
+   "title": "Electronic warfare in the Persian Gulf: How GPS interference is disrupting the Middle East",
+   "via": "https://news.google.com/rss/search?q=BeiDou+satellite&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMisAFBVV95cUxOVmR0NkFRbmlDY2RhNFF4b09rMWR1RG5EU2l1ZnEzQUFSZVdteFNmZGNqQWRaRjJPMDNLTF9VS1FlSzRzM1hUUi02YUs2emstaEtkZ21QNmpfbXdneTZyYTBVVFhZT2ltbzdrejZjZWVJZERiZkVuVkMyYy15eW1Qem00cXU4WXZXOTRKYU5jMnFxU05SczNRVDlHcUZ4T3RVbDRNLTc1MUw4Sk9UNjlJbQ?oc=5",
+   "category": "launch",
+   "constellations": [
+    "GPS",
+    "Galileo"
+   ],
+   "fetched_at": "2026-10-19T22:40:40Z",
+   "grade": "C",
+   "grade_standing": "provisional",
+   "outlet": "www.yacht.de",
+   "published_at": "2026-03-25T07:00:00Z",
+   "source_id": "yacht.de",
+   "summary": "",
+   "title": "GPS alternative Celeste strengthens Galileo: ESA launches on 25 March 2026",
+   "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMilgFBVV95cUxOLVlkcnROT3ZnMHlSZHZMVmJCZzRJT2N6T3FWN2lkTHFCQXpneDNrSDgzajVWdjhUXzhjeXVGVk1jOXZDY0xGdlRXUG1OaEJoTzAzdEc2NE8xRzRHaE5NelN3cmdpVG01NWd2czRNc2RDcGk3SnE2UldzbU1jeG5xSUpOZ2xJNGc3NG5Bc081d0U5TFV6NGc?oc=5",
+   "category": "launch",
+   "constellations": [
+    "GPS"
+   ],
+   "fetched_at": "2026-10-19T22:40:29Z",
+   "grade": "C",
+   "grade_standing": "confirmed",
+   "outlet": "Inside GNSS",
+   "published_at": "2026-03-24T07:00:00Z",
+   "source_id": "insidegnss.com",
+   "summary": "",
+   "title": "Space Force Shifts Final GPS III Launch to SpaceX Amid Vulcan Pause",
+   "via": "https://news.google.com/rss/search?q=%22GPS+III%22+OR+%22GPS+satellite%22+launch&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMirwFBVV95cUxPRjBBN2UyLUpsd1g5dVVzTUhSaUFfUmdVeEVsWHhKcTNZSElwbUdKRmotZUNpQ25FTE9NekJFUHM3ODRTT1NaNjg0QXByVWNDWmxSekFoTV9mTmNDWVJOZUNfZWR5bVdNWmZXc2NfSTlpV2xYSHk3dG9JdjJzcU8wZjBFNC1lT2pMMU1QQ0ZiN2xycVRPV1BpU0t2Y3NtWkNiQWYyTjhJeDdyVTdaR204?oc=5",
+   "category": "launch",
+   "constellations": [
+    "GPS"
+   ],
+   "fetched_at": "2026-10-19T22:40:29Z",
+   "grade": "C",
+   "grade_standing": "provisional",
+   "outlet": "SatNews Publishers",
+   "published_at": "2026-03-24T07:00:00Z",
+   "source_id": "satnews.com",
+   "summary": "",
+   "title": "Space Force Reassigns Final GPS III Mission to SpaceX Following Vulcan Anomaly",
+   "via": "https://news.google.com/rss/search?q=%22GPS+III%22+OR+%22GPS+satellite%22+launch&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMihAFBVV95cUxPR0paMXFkWEFWMFU2TDNxLWJheVJsWmZDY3JhRlRlQmdKUl9YaHRpaDVMRHJvdHZGOWJPdmd0d0VqQ0JRVk5EM0I1X1I4OWNFNm15UVhVX0JSNnE2LVQ2WVJnbHl3WFhMcWxuMVhnQ2tfaWFkN3lJejl6b2N5eHdyVktYYW0?oc=5",
+   "category": "launch",
+   "constellations": [
+    "GPS"
+   ],
+   "fetched_at": "2026-10-21T12:28:55Z",
+   "grade": "",
+   "grade_standing": "not graded",
+   "outlet": "ExecutiveGov",
+   "published_at": "2026-03-23T07:00:00Z",
+   "source_id": "executivegov.com",
+   "summary": "",
+   "title": "Space Force Reassigns GPS III Launch to SpaceX's Falcon 9 Amid ULA Vulcan Review",
+   "via": "https://news.google.com/rss/search?q=%22GPS+III%22+OR+%22GPS+satellite%22+launch&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMif0FVX3lxTE1udWZlV0R5WTVCQmVib215QXRsX0xPNzM4OEJrWElUdnR4c2pyTUVybzFhcUNpSEpxU2laSEJGRFc5SDgyVnJlV29mU0F4ejlDbXpEci1DMVI2QjkzT0tZZmZjeERfLTREcXJXNTZYZy1RNHF6dUdmMkdBNzhxXzQ?oc=5",
+   "category": "other",
+   "constellations": [
+    "GPS"
+   ],
+   "fetched_at": "2026-11-19T21:02:54Z",
+   "grade": "",
+   "grade_standing": "not graded",
+   "outlet": "El Mundo America",
+   "published_at": "2026-03-23T07:00:00Z",
+   "source_id": "mundoamerica.com",
+   "summary": "",
+   "title": "Celeste, a Satellite Network to Strengthen Europe's 'GPS': \"We Want to Reduce Dependence on Foreign Systems\"",
+   "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMinAFBVV95cUxOR2JaUVBvY3hEYS03ZlhlaXhHbFF3b3A0aG5PamNoTElNUDR5d1hfcWNTNE84OF9ienVPUzlWZmR0bWgtbmc2dURWRHIxeE54VW5hMVpaaHBYRTh4dktxalk5VlA4djMyTElXSEpXNklqazV1c2d1dkF5bkNKX3hXWHpGWWFBZEtUbWoyWUlNUURwQVVxeWxiMk4zV18?oc=5",
+   "category": "launch",
+   "constellations": [
+    "GPS"
+   ],
+   "fetched_at": "2026-10-19T22:40:29Z",
+   "grade": "",
+   "grade_standing": "not graded",
+   "outlet": "Techiexpert.com",
+   "published_at": "2026-03-21T07:00:00Z",
+   "source_id": "techiexpert.com",
+   "summary": "",
+   "title": "SpaceX Launched New GPS Satellite for the US Space Force in Record Time",
+   "via": "https://news.google.com/rss/search?q=%22GPS+III%22+OR+%22GPS+satellite%22+launch&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMi5AFBVV95cUxOOE5scFIweFZhMGhnbXAyaTZjQVhTOFhDVWpyZC1xUVpxRDRBUTBUa0JINHJ4UVprMDhnaHo3bmNXWlE0Q0IyUjE4QzU2ZUJFRVZ3bmY3YWVOZ3lSczh2MlA2QlVmblFiWXpfZnI3TFl6cjZqSFUweFhVX09yNm0yeWpqWFlzZ1JhSFM3VHVSS3RiU09oSVpIVkg3SVFac3VMbWFvOGxXU3BvVnI2MDlrVzBMY1lIYWZuNnNjX04wSG1GaVhoYkVzdm0ydF9BaURjUDZia0p2ek9sUFhPQ2Y2ZndnTTY?oc=5",
+   "category": "launch",
+   "constellations": [
+    "GPS"
+   ],
+   "fetched_at": "2026-10-19T22:40:29Z",
+   "grade": "A",
+   "grade_standing": "confirmed",
+   "outlet": "Space Force — Space Systems Command (.mil)",
+   "published_at": "2026-03-20T07:00:00Z",
+   "source_id": "ssc.spaceforce.mil",
+   "summary": "",
+   "title": "USSF prioritizes GPS III capability delivery timeline, executes launch provider exchange f",
+   "via": "https://news.google.com/rss/search?q=%22GPS+III%22+OR+%22GPS+satellite%22+launch&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMiqAFBVV95cUxQTHNVUVVvX0dPeVNiZ0hnU01ydXJ6X0VIeUJGeTVyOEw5dUFhZFFZMUg1UkVyNlcxdUtDTVpCMW1KWm8wMmhoekFyVnZScjRxYWtBczFmbG1PcDVUT2ladGJJbFpXX0RNMllGMFFyeG1MLVRRWENtc3R0SHNIVE53MDlKYkd1WEx4VDVKcGhLZ0ZOLXRYNjVVcFdEckg4M3BBdEk4c2VGbV8?oc=5",
+   "category": "launch",
+   "constellations": [
+    "GPS"
+   ],
+   "fetched_at": "2026-10-19T22:40:29Z",
+   "grade": "",
+   "grade_standing": "not graded",
+   "outlet": "Aviation Week",
+   "published_at": "2026-03-20T07:00:00Z",
+   "source_id": "aviationweek.com",
+   "summary": "",
+   "title": "USSF Reassigns Fourth GPS III Launch From ULA To SpaceX",
+   "via": "https://news.google.com/rss/search?q=%22GPS+III%22+OR+%22GPS+satellite%22+launch&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMiowFBVV95cUxPelZCNVl4SU0yYjNQbXVScWRDbm1sbFVtdkJTU2RndGFzMV9TMzBxM2YtN18yNk9VSkdPQjI5SS1qVlBkbDI4T21zdk1lVF85SmYzbWZkMFFYZlc0RUhvVm16VklUVmNaSzFKM2xyazlqSkZ5aXJLZ2tzTU1aUDR4RlNXTzJJVmhLby1aeTBRcDN1NUhEdmRKcURwN3hsT3FiR1Zv?oc=5",
+   "category": "launch",
+   "constellations": [
+    "GPS"
+   ],
+   "fetched_at": "2026-10-19T22:40:29Z",
+   "grade": "C",
+   "grade_standing": "confirmed",
+   "outlet": "SpaceNews",
+   "published_at": "2026-03-20T07:00:00Z",
+   "source_id": "spacenews.com",
+   "summary": "",
+   "title": "Another GPS launch shifts from ULA to SpaceX as Vulcan investigation continues",
+   "via": "https://news.google.com/rss/search?q=%22GPS+III%22+OR+%22GPS+satellite%22+launch&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMikwFBVV95cUxNVzVBOUdWZWlwaGlXTlBQMWJqV0RRQ0gxZmt3UmNXWk9oR2Z2RjVvQzNOWTA5M3BTb2ltVVQ1OU1rclNGMkVoXzVWSURZQjlBRWs0bWRGMHRuZW1CTUNRY3lMR0RCX05zd1RTbTBfel91MDF4RzNGOGJLQjNfZ21WdmFjYjVDeTdTenBoUEVTaTlhMGs?oc=5",
+   "category": "launch",
+   "constellations": [
+    "GPS"
+   ],
+   "fetched_at": "2026-10-19T22:40:29Z",
+   "grade": "C",
+   "grade_standing": "confirmed",
+   "outlet": "Breaking Defense",
+   "published_at": "2026-03-20T07:00:00Z",
+   "source_id": "breakingdefense.com",
+   "summary": "",
+   "title": "Space Force shifts GPS III launch from ULA to SpaceX",
+   "via": "https://news.google.com/rss/search?q=%22GPS+III%22+OR+%22GPS+satellite%22+launch&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMijAFBVV95cUxPZGtPdXQtSTl6UUJGZk4zOGdWSDBQdi1nYTN0eWhscmdpNVg3dU12UmtERGd1dkVqakllcEs3bHdYcVdiUXBzMkJPYTB6LS1YV011Y0hISDZJT3F6RFRWSS04TnRXTjJIekdTWS1QeHZmWmk2clJ4c2lya1c4ZTVuRkt2MEdJS3dZMjQzZw?oc=5",
+   "category": "launch",
+   "constellations": [
+    "GPS"
+   ],
+   "fetched_at": "2026-10-19T22:40:29Z",
+   "grade": "C",
+   "grade_standing": "confirmed",
+   "outlet": "Air & Space Forces Magazine",
+   "published_at": "2026-03-20T07:00:00Z",
+   "source_id": "airandspaceforces.com",
+   "summary": "",
+   "title": "Space Force Switches From ULA to SpaceX Rocket for Upcoming GPS Launch",
+   "via": "https://news.google.com/rss/search?q=%22GPS+III%22+OR+%22GPS+satellite%22+launch&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMiqAFBVV95cUxPcEZWLXYtTVNnWXlKdTVBN2FQNmlQSWRpM3NYLUdRMXNVVlk5UkY5SXdFVEk3TmR1aWlXenpsVVh6aXJ3V29CazdGazgwam9SbjltNlREQmRWaGU1S0ZqSTN0TDVXZFBBMXdQMDZfeWtNNUJUQmFfbHFRMEdhU21TdE9HS3NZdENWQWdqeHBaQmk5NTMtZW0yMDQ0ejJ2Sk50c3NxUWI3bVg?oc=5",
+   "category": "launch",
+   "constellations": [
+    "GPS"
+   ],
+   "fetched_at": "2026-10-19T22:40:29Z",
+   "grade": "",
+   "grade_standing": "not graded",
+   "outlet": "BASENOR - Tesla Accessories",
+   "published_at": "2026-03-20T07:00:00Z",
+   "source_id": "basenor.com",
+   "summary": "",
+   "title": "SpaceX Wins GPS III-8 Launch After Space Force Pulls Contract From ULA",
+   "via": "https://news.google.com/rss/search?q=%22GPS+III%22+OR+%22GPS+satellite%22+launch&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
    "address": "https://news.google.com/rss/articles/CBMiuAFBVV95cUxOX3RGME05MDF5TEE2UXltU2F6d0Z5YmpKeXZSdmZzNW45ZW1DNlNoVGxET3JMeF9ER2ZOSC1OZTVkLTBEY2pJdnZRY2pqeUgtcHFwZE5nMFB0NUdQUlhybkZsT1RwMXV0WW1sM2FsU1p6ZVFISTJRVUFqdUxQSTNVcGxMd3ctaFROTk1odEdaTmRzZ21aTFQySjBnWWtiX3Q2Nm1GajBQSjhGa3dlLV9qYWNoN1NHVy05?oc=5",
    "category": "other",
    "constellations": [
@@ -8397,6 +10175,150 @@
    "via": "https://news.google.com/rss/search?q=BeiDou+satellite&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
+   "address": "https://news.google.com/rss/articles/CBMiwAFBVV95cUxPZDEyMXBhYnFPRi1tV2pqT1p3Umt2QV9VNS0waGg5MWRGQlpfMHBROUFDQU1WT214b1FkclhhSVVOMy1kRFJ4ZnRSMmh3ZUZJM3NnWUJfZ19lXzItYmItTEUxV1hmY1Zvb21ja2ZOVXl3QTVQVXZfZXN6VElCaTBmNzNHbzV5bExlOFZEeEFjZ19wVnVNTFU3OUFUajZTUm05Tk8zLUs1c2tUSGVTWXlvRDhjZmVwbzFsanlsaFk2Q00?oc=5",
+   "category": "other",
+   "constellations": [
+    "GPS"
+   ],
+   "fetched_at": "2026-10-19T22:40:29Z",
+   "grade": "",
+   "grade_standing": "not graded",
+   "outlet": "NASA Science (.gov)",
+   "published_at": "2026-03-19T07:00:00Z",
+   "source_id": "science.nasa.gov",
+   "summary": "",
+   "title": "NASA Laser Reflecting Instrument Makes GPS Satellite More Accurate",
+   "via": "https://news.google.com/rss/search?q=%22GPS+III%22+OR+%22GPS+satellite%22+launch&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMisgFBVV95cUxQZy1EQUR4N2NxTnNyM0haRjVVbzZaTm84YmxhdGpvd0JUZFRGSVpUY3JhUG1ELURZWmw5Q2d0MVlUZHpNZEU2cmdFaFNwZXRqcDFkemVWYTVselo1MmRwVDRDRHJSeEF5NHhTZXczYXpwc2ExeHpPRE9LRGZCYzRhYS15X1NiUVJKQmVpUHFTRzZFMUZTdFlNVTRNR1VfRUU5RXRtb1NkdlRMTUdqZGFRTXFB0gG3AUFVX3lxTE1aSW85RU1MU2dPaVZtOUJjNV9jSllFRnloSm4wQWRKblZmODFycHNpbUt6dHNDWFNqUUxCV254SHE4UVFlQXVJd200U1p5QUs3T0tlSVZCYkVSZHZpVHhHekF5eXVkRjhpZFktN0l0RzZERGpxUTNHczJaTWtCY3BaTDRRU2MtZVZUd0d5NTJRT3M5UGwxbXdrOWVpTnJTaEJ0UTVHQ1MyTGY0TW83eml3ZFQ4ZFozZw?oc=5",
+   "category": "other",
+   "constellations": [
+    "GPS"
+   ],
+   "fetched_at": "2026-10-19T22:39:58Z",
+   "grade": "F",
+   "grade_standing": "confirmed",
+   "outlet": "WION",
+   "published_at": "2026-03-18T07:00:00Z",
+   "source_id": "wionews.com",
+   "summary": "",
+   "title": "What are India's options to revive desi-GPS NAVIC?",
+   "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMi5wFBVV95cUxOR1NyMnA1SW81eUxCcmRkb1lYMGplczEzbDdfbXJmYmZtRmhYeTZYR0kzc0dOVDJYWkRlTUxFX3lhb09tN0pxQ2JRUmJnVzJzbDV2WnhWZUFCWTBFN0NBNDFTcjFpME1vT0RvVmxjVVM3cHV5VXowbkNUWWFQT0RURjFlU1dQTGwzYm1xaHZGd25ONDJKVVJaN0lRMWpfd29xTDN5TE5qVG5UZF9fcFIyRi1oRDhUanQ0cW5qR2FWdDhnQ1ZBcDhZRXZmMGNRdm5tVFFIQ1NIYjVURG5YZGY0QWljNWdzSnPSAewBQVVfeXFMTS1vNl9OR1BvZkRsWDZzdGZlSndBZU1QZDR5MEE0dDFfOTdZd3k4cmlOdWhUOUltYW1rMm1URmFMb05sTnAyVUZOYXdoQmZUSENEVk1aVjJJaGNDM3VtN1JIN1loRWZUei01RENwbU1OSDhMTE9rTFRKS0dhU1FHVkh0Zkxfa05NSTJ5NmRTamNoMHZHWUdISHdta2NSQ3pBdFRCQlJheUlHaC1sWWVVbnBtZ1NoLW5qcTk5X0otSmVaRU1oV21VY2dNd2pKNHEtSDJ5eGFneFNrdE9xaXg1RndaMkpxQXM2RHNHRFQ?oc=5",
+   "category": "other",
+   "constellations": [
+    "GPS"
+   ],
+   "fetched_at": "2026-10-19T22:39:58Z",
+   "grade": "F",
+   "grade_standing": "confirmed",
+   "outlet": "Business Standard",
+   "published_at": "2026-03-18T07:00:00Z",
+   "source_id": "business-standard.com",
+   "summary": "",
+   "title": "India’s ‘desi GPS’ in trouble? Why NavIC Is down to just 3 satellites | What is NavIC? | Isro",
+   "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMiekFVX3lxTE5jbEpoaVd4bXlQRnFjS19xVjlqZ1Bwb1VQVjFRci13V2xxQnBsRDJEdTRBYW9sMERZeXY1bXFGT2VCcnhLNUpqN181N0lsbGNmRGNJSHo2SHpSNk54ZERmdE9fRDFXVlE2ekFKWUJQVXRuNnZ2M3drZkFR?oc=5",
+   "category": "satellite status and outages",
+   "constellations": [
+    "GPS"
+   ],
+   "fetched_at": "2026-10-19T22:39:58Z",
+   "grade": "E",
+   "grade_standing": "provisional",
+   "outlet": "Vajiram & Ravi",
+   "published_at": "2026-03-17T07:00:00Z",
+   "source_id": "vajiramandravi.com",
+   "summary": "",
+   "title": "NavIC Atomic Clock Failure: Impact on India’s GPS Ambitions Explained",
+   "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMi2AFBVV95cUxOQ0F0TUFidDRXOXhwVTFnZFBsQU1lMjF6T1dQZHJ2eWJiUEc4RUZSdEl4ek9velB3WE9BWjBPV0wwaTY1NXdUM2VQWVg2cHNOUHFRTHpuOWh1Z3ZJQXpDeVgtQU94cGZ0eU5vX2JEQktnRGxja05rUUxCNXFTSE5ETnpXQUhDb2JYN21JTXZPVmtaVzhoek42cF9XVFVrMXQ0YWdlaVZRQ19qN3RvcWlGbXJrVzRsUEdtbUlQZTM3cy1QR3E1bkFaRU92cDBJUHpVZWlnc24tLXDSAd4BQVVfeXFMTzAtQU5aeUxxYVZ5S1lVZFdQWE1QZTItRGlCdUlEbXhCZXVtcDlEd2ZFUngwLWZpSmRHeGhfUHF3U0o4ZDZEZjIwWGxHY0RJQmd4VkJoRUVlNVZKQ1FkUUVTUl82OENsZU4tcHB3Q24yX1lRdkhISmdjN2doUXVUNjNXamtOVVZOckwtNUlQTlVmVDlCbm1WQ1FYd0h5d20tSjRNT2ZfQzZhZzlZRVBzREtFOER6VnJLYVZ6QlJCWmVxby0tZzBCMVZtMUxDZU9CdXdkczkyLWg4bHhpOEJn?oc=5",
+   "category": "other",
+   "constellations": [
+    "GPS"
+   ],
+   "fetched_at": "2026-10-19T22:39:58Z",
+   "grade": "F",
+   "grade_standing": "confirmed",
+   "outlet": "India Today",
+   "published_at": "2026-03-16T07:00:00Z",
+   "source_id": "indiatoday.in",
+   "summary": "",
+   "title": "Isro's NavIC is down: What is an atomic clock that has put India's desi GPS in danger",
+   "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMizgFBVV95cUxQR2lwRUdWUWljb2xZNVBZYTRINEpIRFl3S21SenNSby1rbHRvTFJ5Qy1zYjkxOUhLcjJpejFlc05lWVpmbFB0UkhJQmlaMTdCaHVqczJNbzk0ME0zWmV3US05UHNTNVExczZ3S0VEQUo3T0ZnU2xFcHR6cWJHaXJVYkZnM1hBOV9mZGdpMG5PNENrakhIdkhMMHJrRXFNanBzZXYwdjUyanZ2RW9jcTgzRHVTME9xVVFEVG16Yjl4eGNuRzlaUXBlWFkwRXI3d9IB0wFBVV95cUxPamx4NURGcnNlczhaaGNuc3RkRmRTUW05UHdERE5vZk5DMDdsSFJ4eHFMUGV4SEhTbkg2TEpsTzNhMHRpQTRxS2lPemZTa1RncFpkUVp5VG5mOWx3bXVWMm93VlJDT0Z2cUdPcmZoY3p5a3g2VHFJTjd4bzNGdmp4WU94T19iZ2FuanljVkNpbWJ0TGZjNHFvQjUxNnNyTnpweUtPX3hqMHBNWXN3SjN2WTNxNGVjQmN5eElqMlhMY0FWOWg1R0tqSjdZOTlDOFotRHFz?oc=5",
+   "category": "other",
+   "constellations": [
+    "GPS"
+   ],
+   "fetched_at": "2026-10-19T22:39:58Z",
+   "grade": "F",
+   "grade_standing": "confirmed",
+   "outlet": "Business Standard",
+   "published_at": "2026-03-16T07:00:00Z",
+   "source_id": "business-standard.com",
+   "summary": "",
+   "title": "Isro's NavIC down to 3 satellites: What it means for India's GPS ambition",
+   "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMiugFBVV95cUxQX0p1NXJDR3VadEdFbndUeHFBY3lrLUZaaGpBQW1CZ3VOdnlFWHhZRkxLNkpXbVZEOGN4Y19FNkh2ZkI4czZYMTRDRV92dG5lZ1pKZHRSVlQ0SkFzU29qX3lvdk5YNGMtUFV4MTQ1QUhZQng4UnJVX1VNcU1WREFfcC1lVHM5bWwySWEtUGNLV2tocnpZSkZuTER5d1U0YkZSdDVfem5LZW5PVnB0TFMzU0J6NFAyYkh3SXfSAcABQVVfeXFMTl9razhVT3lvNFdxb2ZERFZPQmRiaDMxeV91cE5ncUVWZ3NvSlRETFJWbXNXTURJbHlFTmJ0V1ozdGo5c1dzdmR0cFdFQzk4VFlRdzJIaXhVaGtEeERNZnVTbTFXa0QwUDgzT1lQSU9ZSG9waUt0VlpfRXlOZ1Jxd3E2ZmtMWmwzU29DTTY3SXBSNkJzNUdadlpsaURKYU5lZGR4NGxRLUpLbTRxYktaUU93Z0t0UXZna2tweUk4U1JE?oc=5",
+   "category": "other",
+   "constellations": [
+    "GPS"
+   ],
+   "fetched_at": "2026-10-19T22:39:58Z",
+   "grade": "D",
+   "grade_standing": "provisional",
+   "outlet": "The Indian Express",
+   "published_at": "2026-03-16T07:00:00Z",
+   "source_id": "indianexpress.com",
+   "summary": "",
+   "title": "NavIC satellite loses its atomic clock: What this means for India’s bid for its own GPS",
+   "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMijgFBVV95cUxObVlIWGJvYXVGUVN4VU1IMmkyQThzNnN4SGY1Z3lDeThSQ2FJMWJ2TWFHWnA5eUE2VzRqT1RaQVpZaTFHQWRzWVZkQUVGeVZDMnZPWmR4aTc0RDFONkdfcF9objI2d25uWmxoOEpPdWtWZnJOWUN5TURuWHRIWmxsN1c5c0EtRzZCQTBTbHVB?oc=5",
+   "category": "other",
+   "constellations": [
+    "GPS"
+   ],
+   "fetched_at": "2026-10-19T22:39:58Z",
+   "grade": "D",
+   "grade_standing": "provisional",
+   "outlet": "Deccan Herald",
+   "published_at": "2026-03-16T07:00:00Z",
+   "source_id": "deccanherald.com",
+   "summary": "",
+   "title": "Why is India's 'desi' GPS 'NavIC' dying?",
+   "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMivgFBVV95cUxNVHFnSXNoNnB4NHdwZl9aYWlaYjZXcUl4WS1hUjFvYnRfY0YtOG5uUFkwR1Axb1NxQTl2NUljUDRJcmtCcUtsUk5KbG9XU2Q5endrTG5EcWZQbEJsY0ZpbnlHamFNLUYyRHRzTDhtZ1VNcGdOTno2V1l6YWxobGRBRlRPQXRnTnh1OUFxUW1WOUg3dTVUME5ObnR2cFJ1a1l6dmdNVENBSDV2VElGTWdmZEUzaXFydlE4NVRzN3VB0gHDAUFVX3lxTE5uRV95Q0luYlZkN3lvVjk0am95ZVZGYWplREN5MmIzWTE0aTUwc0w2cWVnZHJfSVFZMFZjNGpNMjFDa0hhczJ5RWtweWhydWRKVTQtTXZocDFPc2NXM3Y2eW1Sakx1WUUtNVlMQVVGUVhGbk9abjIyakJBZ1VMbm9BcmdRZVMtRjdIcEh2OVdrbzZDTWk4RFh3OWgxUTR4bFFSMUxMOXpDNjVjMUpQbGpteWhYcXBLQ1owNWlDNFYxNHZfVQ?oc=5",
+   "category": "other",
+   "constellations": [
+    "GPS"
+   ],
+   "fetched_at": "2026-10-19T22:39:58Z",
+   "grade": "D",
+   "grade_standing": "provisional",
+   "outlet": "The Week",
+   "published_at": "2026-03-16T07:00:00Z",
+   "source_id": "theweek.in",
+   "summary": "",
+   "title": "NavIC in crisis: Why India’s GPS alternative faces a race against time",
+   "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
    "address": "https://news.google.com/rss/articles/CBMib0FVX3lxTE5vZFNCLUdGRFZ4aS1QRklRRDdLSnc3aDJHX09PN0I3MnpCYmFZS29BU1duenNoNGFxeGE3RzA0aHozSWtaRDBydzlUVzRYOGx1Wm9KSExUM2NnMkVCdi00TFRlcGVZV1ZlTkppdHhlRQ?oc=5",
    "category": "signal and service",
    "constellations": [
@@ -8411,6 +10333,54 @@
    "summary": "",
    "title": "China Introduces Beidou Satellite Signals Underground, Enabling Navigation in Tunnels",
    "via": "https://news.google.com/rss/search?q=BeiDou+satellite&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMitgFBVV95cUxObm1aUXRIU1FybXlienJSd2dwel9lRmRaNmZvRTJ5THZVd3Nkem9DcVQwZzlxY3lqN2VDbEVmNWd0Yy04NzIzWXhRQWI5cDBkMzR2S1VaWklHNXdPRGNZZ1dhSHNXT2M5aXgxQU9yb052VDNRc0J6bkQ5aHFjdVEyYW53OFBZeElGVXo1X1FRSWRtekNBWXUyLThqMldsM3JERHgyQjloS0Vwbno0bWNQYi1TdFNaZ9IBuwFBVV95cUxPU0tlTk5GbFd2ako0OHV3TzIxbHYta3NncUdPY2VKS0ZSbUF1Z0lFblZUTzNiM0ZwX1lTMERqUnRCb0FkcC1MdFp0YWRjTlVhUG01a3FybVREMXdxbHZ4b0pKVl9zYlZxQVpRaTVMUk1pUTREd0Q0TkUwbGJSY05OdUxMMGJvQnA1YzRNVGo1cjFJeGl6QVduM2xGcFJuOWhocEhKS3JqYWpnMEtPbDBIZ05LNC1ISHZUVmtr?oc=5",
+   "category": "other",
+   "constellations": [
+    "GPS"
+   ],
+   "fetched_at": "2026-10-19T22:39:58Z",
+   "grade": "F",
+   "grade_standing": "confirmed",
+   "outlet": "India Today",
+   "published_at": "2026-03-15T07:00:00Z",
+   "source_id": "indiatoday.in",
+   "summary": "",
+   "title": "India's GPS is dying: Isro's NavIC satellite network is down to three satellites",
+   "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMi0wFBVV95cUxORFZBQWZvY1ktcXdicWtZU1YxQ2JjTVpYOVdVMEZfSzd2YU96QXBWV1BwTlJJY2kzbU5yRXBFN29LcHYtYTBodFhFOFVhVHJTOGhZaDBJUnRxUEJWOGotZGZEVzFYWWdqVjNlV3pZNDd2ZFdOWmVHSE9sSjZFXzZjQTdzYzNDNGNsTDFjenlJQ0hsdmRGcVdwblNXN3dhM0VuTGdsUXdJcnRkS2FkbnBoclRYSlU2QURxRDdNeHRwSmtqejVSVWlUR1ZkYjFSZHQ0d1dN?oc=5",
+   "category": "satellite status and outages",
+   "constellations": [
+    "GPS"
+   ],
+   "fetched_at": "2026-10-19T22:39:58Z",
+   "grade": "D",
+   "grade_standing": "provisional",
+   "outlet": "OpIndia",
+   "published_at": "2026-03-14T07:00:00Z",
+   "source_id": "opindia.com",
+   "summary": "",
+   "title": "India’s GPS alternative NavIC suffers major setback as last atomic clock on IRNSS-1F satellite fails",
+   "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMitgFBVV95cUxQa0daT2YyRTdNT0VvaEFlUGR4X3ItSmcyc1dEbl9WT1BPSzY0TS1YcDdCNEVlUnNOLUV2dnY2aDEzTkZLRnBFS3JQdzlvcXhSdTFvdDNkeFU0UFBpLXFPa2FoRk9mcWhFUF9mUlRBSWFhcEhGMlZCZVV2X2ZCWm43SW5CVGtMcXFXXzRZRmp1RkVPa0t0QkY0UHhIODZKZUtrcE9VNlotX1kwSlZGdThxdnhxYzM4d9IBuwFBVV95cUxPdnhwdElYeGN5NEhmdFU3Um9TQWxmM0N0dEd3TGdHNGs3Vk41bXNxQVd2bXJONFFDUGF1UlVQQzg4SlVBSVpVWWdkTXU5UHFsOVNNa3hDLW9YeDBVX0s5YWpyc2hHN29ZanRUZ0l4am1hdEhmVTBFRm8yMUFYWFNxY3llVUpwZUp2Vkg4OGctSEFtRFl1RWdkc1ZUTWZrbXltMUg3UXhiVlBEZlpTTUlCbG5NdFN1dkcwMDR3?oc=5",
+   "category": "satellite status and outages",
+   "constellations": [
+    "GPS"
+   ],
+   "fetched_at": "2026-10-19T22:39:58Z",
+   "grade": "F",
+   "grade_standing": "confirmed",
+   "outlet": "WION",
+   "published_at": "2026-03-14T07:00:00Z",
+   "source_id": "wionews.com",
+   "summary": "",
+   "title": "Explained: India's desi-GPS NAVIC is defunct; strategic capability lost",
+   "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
    "address": "https://news.google.com/rss/articles/CBMivAFBVV95cUxPZEd2RWZUa1NUNG54X2xrVXQ0UjVMcHVRMWxPbHVCbGdvdXZpdklhYldXcDBTbUFUdEEybHZYQnhyMzR2cVJVLUQ5YVlwWmJlR2RkZzhiZ0dUdk1WdFFfNG5lSVoxUGZQUXJuYlJDQjFqRmpNT2MyM3RoZS1BamhPcFNQcXJEaVhTU3pEcEVxckJ6R0RhdU5tUzVja2c3SFcwc3J3VHh5aGlyRFBVR2NHckRvTG5WQTZ4QXRWVA?oc=5",
@@ -8443,6 +10413,22 @@
    "summary": "",
    "title": "China's BeiDou Navigation Satellite System to undergo in-orbit upgrade",
    "via": "https://news.google.com/rss/search?q=BeiDou+satellite&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMinwFBVV95cUxOSFR1YUkyTVlSbHNidFJIdlVtMHFBRGFvUVhjUjRULTE4RGItdkprMGx4UmlOamg2cVByOGQwSm80UHVnWUpPUy13UXM3bmlTVVZIaTJzbENxcXllQ2xsMmlTcjJ5eGJsOTVOdU5WQnlIZmNaUFJJREduVG1ZTXVRRTV1VWREc2lQTEJzalJQN1AzdVoyNGJyUlpKeklkbnc?oc=5",
+   "category": "other",
+   "constellations": [
+    "Galileo"
+   ],
+   "fetched_at": "2026-11-17T16:33:02Z",
+   "grade": "B",
+   "grade_standing": "confirmed",
+   "outlet": "ESA",
+   "published_at": "2026-03-13T15:57:30Z",
+   "source_id": "esa.int",
+   "summary": "",
+   "title": "Galileo satellites",
+   "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
    "address": "https://news.google.com/rss/articles/CBMiYkFVX3lxTE84Tkx1UTZSNUc4eEtUSjV2ZDhMMUVFTWlKZUdPT3ZuOGtoemloWFBtVWtEMkh0N1NiOTlMSzU2Z1hERER3NEN2MDctMkxKZ2IwQ3lwV1JxWWVhVkJrcHY1UUFn?oc=5",
@@ -8573,9 +10559,26 @@
    "via": "https://news.google.com/rss/search?q=BeiDou+satellite&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
+   "address": "https://news.google.com/rss/articles/CBMieEFVX3lxTE5mZ2g3MTBPdU9BTVhpcjdtNW5Pc0h1MlQxQ3BfYm4teVl5TXIxZk5obHlDZko3NGhSYUliOVJEdThwZlUwZGJhWFdYRjBpM0R2a3h1aDNRUjV5WUQyYWtsYl84U3ZaXzFnMkNmbFNYZk1zM2VJNWNSUg?oc=5",
+   "category": "satellite status and outages",
+   "constellations": [
+    "GPS"
+   ],
+   "fetched_at": "2026-11-19T21:02:54Z",
+   "grade": "",
+   "grade_standing": "not graded",
+   "outlet": "The Japan Times",
+   "published_at": "2026-03-09T07:00:00Z",
+   "source_id": "japantimes.co.jp",
+   "summary": "",
+   "title": "Why have 1,000 ships at times lost their GPS in the Mideast?",
+   "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
    "address": "https://news.google.com/rss/articles/CBMivgFBVV95cUxQRGRFeExiVll1bXpFbkN4SDhoRFJHVjFkVkVwMVNJbFp5Yk5yREI5RWRZSEtCQ0RQM0tIR1ZrMjMtZFZIVHc1Xy1iS2FQbjc1MjVjWjZhb1ZzRFBXbFVJN2RHTnFpZVJnVHlWWWtFeV9JM0VFZl9CQUZBNldQS3BrV0hxVGlLWUtKalJFeUIxWkVMSE4zM2hmc2o0ZENMM0lfWi1aZGRtbTVDTXJNR2dhejRIZ0hBYVgzcnBBY21B?oc=5",
    "category": "other",
    "constellations": [
+    "GPS",
     "BeiDou-3"
    ],
    "fetched_at": "2026-10-19T22:40:19Z",
@@ -8589,9 +10592,26 @@
    "via": "https://news.google.com/rss/search?q=BeiDou+satellite&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
+   "address": "https://news.google.com/rss/articles/CBMisgFBVV95cUxOQjYxM1QxelNJX2VCcmUyTGE1ZkE4aFBJWVB1NnJjcGNBN3ptRGxuTGY4UXE1RlhhcTRERGxFdVRtYm1PY0dKVFFXRWxfWjhmenczR2ZwUHBWbzI1VXVVT1VLaVkwb3hIWHhjRFZKSmM0bFZFMmNleGw2YXdhTVFoN25YNVNSY2ZhVEZpb0wtd2EzZTBDTlBlYjlvTlVHeUN6cmZ6OXFtX2JWbE50SVhTQ3hR?oc=5",
+   "category": "other",
+   "constellations": [
+    "GPS"
+   ],
+   "fetched_at": "2026-10-19T22:40:50Z",
+   "grade": "F",
+   "grade_standing": "confirmed",
+   "outlet": "WION",
+   "published_at": "2026-03-07T08:00:00Z",
+   "source_id": "wionews.com",
+   "summary": "",
+   "title": "Which GPS technology does the Iranian Shahed-136 kamikaze drone use?",
+   "via": "https://news.google.com/rss/search?q=GLONASS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
    "address": "https://news.google.com/rss/articles/CBMiXEFVX3lxTE1ENU84bGQtbXNZM00tQWxyeFp5Z0l6ZS0zZHlvUXFVQU53UV9pZjdlUk1pU09tODkzSWY5c19BaGZrVVltYTlHLWQ2cGYzeXdLNFBXdGpfb2tVVGVD?oc=5",
    "category": "signal and service",
    "constellations": [
+    "GPS",
     "BeiDou-3"
    ],
    "fetched_at": "2026-10-19T22:40:19Z",
@@ -8603,6 +10623,39 @@
    "summary": "",
    "title": "Hidden signal shifts in GPS and BeiDou revealed and stabilized",
    "via": "https://news.google.com/rss/search?q=BeiDou+satellite&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMirgFBVV95cUxPT2NWWmM0UTlEdmFhdHV1cS1meURhWmRQbGxZZkdrTFVyeUhZX1ZGY3ZQVzNsajA4ZFJ6dkoyUlAwTE1Kd0tpOEQ1WnA1NGlxT0lVX3huT3pJeTRHWkVUaVV1c1FRVUdlMmp3UUttcHNPZE1ON2JPU2xyR0JjMkpVMF9ENDd3N3lobldPSU14VXFlMEpXRk5GSGhQbG9oMVZfRHNVdWh5dDZ4eXBILVE?oc=5",
+   "category": "signal and service",
+   "constellations": [
+    "GPS",
+    "Galileo"
+   ],
+   "fetched_at": "2026-10-19T22:40:40Z",
+   "grade": "C",
+   "grade_standing": "confirmed",
+   "outlet": "Breaking Defense",
+   "published_at": "2026-03-02T08:00:00Z",
+   "source_id": "breakingdefense.com",
+   "summary": "",
+   "title": "Austria military’s first satellite will hunt for GPS, Galileo interference",
+   "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMizAFBVV95cUxPSDYtVTUyYjJ5d1ZlT0NxdHpMcnZuc0pFSUdiLVEyV0Z4bVh1RERzOFd3QW8tZy1JdTFjaDUxb2NMaXVPQS1FWExSeTJkQlZvX0JuZVZnWVQ2Y0VWMEwwa3J0Z1QzbnpxNFhVMGdMRFQzNWpwb3dvdWhWVVptYnJ1WUtsN0VvRHZPanVhSmN6ck84TEkwUFpBVk82a1VWb1hhUjA4bW9UY0trNXY1dGY2RmV6LUtVTklGWWVyY0NlazJQN1lIT1RtMGVTMlI?oc=5",
+   "category": "launch",
+   "constellations": [
+    "Galileo"
+   ],
+   "fetched_at": "2026-10-21T17:42:37Z",
+   "grade": "D",
+   "grade_standing": "provisional",
+   "outlet": "autoevolution",
+   "published_at": "2026-03-02T08:00:00Z",
+   "source_id": "autoevolution.com",
+   "summary": "",
+   "title": "Europe Working To Upgrade the Galileo GNSS, World's Only Reusable Small Rocket Involved",
+   "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
    "address": "https://news.google.com/rss/articles/CBMiTEFVX3lxTE9obE42MWJfQ05SRklXeTVxd0JKWEgtYUlNT3djQkFoa3dwQ09yMFoxZ21jMG40NHJISzZ5UFVrR2ZhSWhvSHptTXRBNlI?oc=5",
@@ -8619,6 +10672,71 @@
    "summary": "",
    "title": "China Provides Stealth Aircraft Hunting Radar, BeiDou Satellite Link to Iran",
    "via": "https://news.google.com/rss/search?q=BeiDou+satellite&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMisAFBVV95cUxORDVDTGlJYllraERSNW1mdnlqeUJDazAyUnNDRDlFWFR4ZjJ5R3NETkRmSlpYZEFxR3dhSmRrSER1VC1aRmhScXRkd1dDWENqTjlhTlhzeUwyZENGQ0FYSlFfTUVUaW5ydW9HWktHeDVsemw2TVJTZzVTNW95VnhFNWlPeVp5N0RNWW9BTWUtbE9Xa3BtNnJCODhkdlItSV9NSEhnNklFVGxlZVZDZnlBNg?oc=5",
+   "category": "signal and service",
+   "constellations": [
+    "Galileo"
+   ],
+   "fetched_at": "2026-10-19T22:40:40Z",
+   "grade": "B",
+   "grade_standing": "confirmed",
+   "outlet": "European Space Agency",
+   "published_at": "2026-02-24T10:24:37Z",
+   "source_id": "esa.int",
+   "summary": "",
+   "title": "Galileo vs. spoofing: ESA tests in real-world environments",
+   "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMilAFBVV95cUxQZkdjWEdUTmNISWFlaXZySFJUamVuaWtEYkdzekdwTHJWbjlwUlYzVXFETWxyQWVZNjMydHBIS1FJc2I1cDJMaklocktMTWJpN1IzRzQ3TUJ4UmU3aE1xLVlJeDlXLVBDdWtsdGRhdDRzQkJsdGs4aFRXcDZZWmZnMVVCRXd0SUxDZi1RS1hQcUJsNVF4?oc=5",
+   "category": "other",
+   "constellations": [
+    "GPS"
+   ],
+   "fetched_at": "2026-10-19T22:40:29Z",
+   "grade": "C",
+   "grade_standing": "confirmed",
+   "outlet": "SpaceNews",
+   "published_at": "2026-02-18T08:00:00Z",
+   "source_id": "spacenews.com",
+   "summary": "",
+   "title": "Why GPS III, and what comes after it, still falls short in modern war",
+   "via": "https://news.google.com/rss/search?q=%22GPS+III%22+OR+%22GPS+satellite%22+launch&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMi8AFBVV95cUxQV2s5UmpMUDFTWTYtS2YtcnAtUG1iRllPODhsWk9wWms0WDNpTThmODFTTHFuejV4eU02R1oweFctbjdQSlV0dmRfMXZLLVB1ZndQQmNhRXBua1J4NjZ4YTZrUjNWYzVlUGtNekp6dXZnOTB1MlluOFpsaWt5LXo3VnlkRnVVMEFDVm55UERaaVl3VXlpVFl2alRucVUzYjlnWGUtemxpTXVWRENLTWhXLWNGRjRSdExJeV83MmVEUmhuMmVfU0J2aXpKX2M0UzNfSmtMLUQzdTljTGtnbU5CLVkzcUZSZmNzUVlJUENTMUg?oc=5",
+   "category": "signal and service",
+   "constellations": [
+    "GPS",
+    "Galileo"
+   ],
+   "fetched_at": "2026-10-22T12:31:14Z",
+   "grade": "B",
+   "grade_standing": "provisional",
+   "outlet": "NASA (.gov)",
+   "published_at": "2026-02-18T08:00:00Z",
+   "source_id": "nasa.gov",
+   "summary": "",
+   "title": "Flight Testing GPS-Galileo Interoperability for Positioning, Navigation, and Timing Applications",
+   "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMiggFBVV95cUxOS2piN1ZJVndzNWJPOGlKMlY5X1lyUjdPd0lZdkY3a2JsTVJNY1NLSWU3bEpuV3ZYcUNRdXJtYXd1WnlGZVRKLVQwVHc5VFRleFRVZUEtSTFhcy1KOEF0bWh3Y1VqZVBzWDVOMGlWRkpFR011R19kVUtham9LLV9MMFhB?oc=5",
+   "category": "other",
+   "constellations": [
+    "Galileo"
+   ],
+   "fetched_at": "2026-10-27T15:35:42Z",
+   "grade": "C",
+   "grade_standing": "confirmed",
+   "outlet": "GPS World",
+   "published_at": "2026-02-10T08:00:00Z",
+   "source_id": "gpsworld.com",
+   "summary": "",
+   "title": "Three ways R&D has shaped Galileo Second Generation",
+   "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
    "address": "https://news.google.com/rss/articles/CBMimgFBVV95cUxNNG9yWWlWQXBtTVpOWUx3Ml9FQWUzU2dzWWZxSDZzLTIySFdRQV9qdy0tUkYycXpkdnRVZllJdlM0N3B1d3pEUGtvVjNhTHlEaVRnYWxHdFJ3ZkVqSi1YZGhDMW5CaGFjcUVrOUtwbE5tc2VhV3RVYXVidG4wSHZ0WDZJWFBmQzE4VV8yanVOYkJlMnRnWnA3OXFB?oc=5",
@@ -8683,7 +10801,89 @@
    "summary": "",
    "title": "Iran Abandons US GPS for China’s BeiDou, Redrawing the Strategic Map of Middle East Electronic Warfare",
    "via": "https://news.google.com/rss/search?q=BeiDou+satellite&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMiU0FVX3lxTE9XMU0tbnVqS0I5WFVKYjI1WHdOOHc2VDNRUWNyN25CeEJ3S2NtanNCNjRUT2ktcm5MV24xNmFQaHpWYjJJeWhqenZ2Rl9LOTE0UWNr?oc=5",
+   "category": "launch",
+   "constellations": [
+    "Galileo"
+   ],
+   "fetched_at": "2026-10-19T22:40:40Z",
+   "grade": "B",
+   "grade_standing": "confirmed",
+   "outlet": "Newsroom Arianespace",
+   "published_at": "2026-01-27T08:00:00Z",
+   "source_id": "newsroom.arianespace.com",
+   "summary": "",
+   "title": "Arianespace signs Ariane 6 launch contract for Galileo's second pair of second-generation satellites (Galileo L18)",
+   "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMiY0FVX3lxTE8tOEYtV2l1YnBWTXVlUWx4a3ZfQUg4ZkpOam81c3ZxeERJT2FBZGV5UTJtTFRkOTBnWmtKbTVWeTZYMmNBeVlTTGZLQkd0d25FaUUwZGFKUTRfM1psODRQa19pcw?oc=5",
+   "category": "other",
+   "constellations": [
+    "Galileo"
+   ],
+   "fetched_at": "2026-10-19T22:40:40Z",
+   "grade": "C",
+   "grade_standing": "confirmed",
+   "outlet": "Inside GNSS",
+   "published_at": "2026-01-21T08:00:00Z",
+   "source_id": "insidegnss.com",
+   "summary": "",
+   "title": "Galileo OSNMA Looking Forward",
+   "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMikwFBVV95cUxQcWU4QkdNU3lod1kzbEdlM3JOVjFOVWtJXzE3UHdfTXlPQUsxSWg3V3NvQ3dYR1JoUGhkXzVDcEt2TWRWM09ZSGFyRExaWTRDMGFqay1lbDlqanlQMHliZjB2SlBfMWRiZEJIQkFYQ0ZTQTFzNXN5ZHZIWERVemRoNFRRNDVHOFo1UFZlb0NBbUROSEU?oc=5",
+   "category": "other",
+   "constellations": [
+    "Galileo"
+   ],
+   "fetched_at": "2026-12-22T09:52:42Z",
+   "grade": "C",
+   "grade_standing": "confirmed",
+   "outlet": "Inside GNSS",
+   "published_at": "2026-01-14T08:00:00Z",
+   "source_id": "insidegnss.com",
+   "summary": "",
+   "title": "Sentinel-3B GNSS Reconfiguration Highlights Dependence on Galileo",
+   "via": "https://news.google.com/rss/search?q=GLONASS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMibEFVX3lxTE1EREtFaGpUay1kbjV2U3VLSVQ3bUZpM0FEZmFSWnNBQjM3aG5Mc21jRlFaRVpkSGdiTGhiTXE4VkwtLVpQZFpTaWhtTnBTbHNSMmlydU01NmV1QVdNTnFBVjg3MElBWUtfb2NQWQ?oc=5",
+   "category": "other",
+   "constellations": [
+    "Galileo"
+   ],
+   "fetched_at": "2026-11-19T21:02:54Z",
+   "grade": "C",
+   "grade_standing": "confirmed",
+   "outlet": "GPS World",
+   "published_at": "2026-01-08T08:00:00Z",
+   "source_id": "gpsworld.com",
+   "summary": "",
+   "title": "ESA celebrates 30 years of Galileo",
+   "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
   }
+ ],
+ "left_out": [
+  [
+   "https://www.space.com/entertainment/galileo-the-musical-neil-degrasse-tyson-says-i-wept-during-emotional-telescope-scene",
+   "481b7373ec2adda7c11b5b8ccd8e8288bcb5c94cf7cea7883d858d35a5f443b3"
+  ],
+  [
+   "https://www.space.com/space-exploration/on-this-day-in-space-december-8-2026",
+   "8bfffe3df92aa08f3c8d3666c55bb8778ea2b05ecd99b807125e3a0884d0e08c"
+  ],
+  [
+   "https://x.com/Stellarixorine/status/2131256886204973395",
+   "42f0bb6d72131a34691a019c640b1b528320e5fd4fe34658a49fd15ff1edf5ea"
+  ],
+  [
+   "https://x.com/ispaceflight_in/status/2133246392433098779",
+   "941805fcae46aaeeede03d235693d1496cb11aa800d7e7093b16bf62798449da"
+  ]
  ],
  "notices": {
   "GSAT0208": {
@@ -8845,6 +11045,15 @@
    "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
    "reason": "A US federally funded research centre that works on GPS for the Space Force"
   },
+  "airandspaceforces.com": {
+   "grade": "C",
+   "grade_standing": "confirmed",
+   "graded_by": "the team, decided in the administration console",
+   "kind": "press feed",
+   "name": "Air & Space Forces Magazine",
+   "note": "Published by an association that advocates for the US Air and Space Forces",
+   "reason": "Specialist defence press; covers GPS and the Space Force"
+  },
   "airbus.com": {
    "grade": "C",
    "grade_standing": "provisional",
@@ -8917,6 +11126,15 @@
    "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
    "reason": "General news outlet"
   },
+  "autoevolution.com": {
+   "grade": "D",
+   "grade_standing": "provisional",
+   "graded_by": "",
+   "kind": "outlet found through a discovery feed",
+   "name": "autoevolution",
+   "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
+   "reason": "General news outlet"
+  },
   "aviationbusinessme.com": {
    "grade": "C",
    "grade_standing": "provisional",
@@ -8935,12 +11153,30 @@
    "note": "",
    "reason": ""
   },
+  "aviationweek.com": {
+   "grade": "",
+   "grade_standing": "not graded",
+   "graded_by": "",
+   "kind": "",
+   "name": "aviationweek.com",
+   "note": "",
+   "reason": ""
+  },
   "awazthevoice.in": {
    "grade": "",
    "grade_standing": "not graded",
    "graded_by": "",
    "kind": "",
    "name": "awazthevoice.in",
+   "note": "",
+   "reason": ""
+  },
+  "basenor.com": {
+   "grade": "",
+   "grade_standing": "not graded",
+   "graded_by": "",
+   "kind": "",
+   "name": "basenor.com",
    "note": "",
    "reason": ""
   },
@@ -8986,6 +11222,24 @@
    "graded_by": "",
    "kind": "outlet found through a discovery feed",
    "name": "Bloomberg.com",
+   "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
+   "reason": "General news outlet"
+  },
+  "breakingdefense.com": {
+   "grade": "C",
+   "grade_standing": "confirmed",
+   "graded_by": "the team, decided in the administration console",
+   "kind": "press feed",
+   "name": "Breaking Defense: space",
+   "note": "",
+   "reason": "Specialist defence press; covers military GPS"
+  },
+  "brusselstimes.com": {
+   "grade": "D",
+   "grade_standing": "provisional",
+   "graded_by": "",
+   "kind": "outlet found through a discovery feed",
+   "name": "The Brussels Times",
    "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
    "reason": "General news outlet"
   },
@@ -9061,6 +11315,15 @@
    "note": "",
    "reason": ""
   },
+  "cnbc.com": {
+   "grade": "",
+   "grade_standing": "not graded",
+   "graded_by": "",
+   "kind": "",
+   "name": "cnbc.com",
+   "note": "",
+   "reason": ""
+  },
   "computerweekly.com": {
    "grade": "C",
    "grade_standing": "provisional",
@@ -9097,6 +11360,15 @@
    "note": "",
    "reason": ""
   },
+  "cyprus-mail.com": {
+   "grade": "D",
+   "grade_standing": "provisional",
+   "graded_by": "",
+   "kind": "outlet found through a discovery feed",
+   "name": "Cyprus Mail",
+   "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
+   "reason": "General news outlet"
+  },
   "daily-sun.com": {
    "grade": "D",
    "grade_standing": "provisional",
@@ -9105,6 +11377,15 @@
    "name": "Daily Sun",
    "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
    "reason": "General news outlet"
+  },
+  "dailypioneer.com": {
+   "grade": "",
+   "grade_standing": "not graded",
+   "graded_by": "",
+   "kind": "",
+   "name": "dailypioneer.com",
+   "note": "",
+   "reason": ""
   },
   "ddindia.co.in": {
    "grade": "D",
@@ -9133,6 +11414,15 @@
    "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
    "reason": "General news outlet"
   },
+  "defence-industry-space.ec.europa.eu": {
+   "grade": "",
+   "grade_standing": "not graded",
+   "graded_by": "",
+   "kind": "",
+   "name": "defence-industry-space.ec.europa.eu",
+   "note": "",
+   "reason": ""
+  },
   "defence-industry.eu": {
    "grade": "C",
    "grade_standing": "provisional",
@@ -9148,6 +11438,15 @@
    "graded_by": "",
    "kind": "outlet found through a discovery feed",
    "name": "Defence Security Asia",
+   "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
+   "reason": "Specialist or trade press in its field"
+  },
+  "defensedaily.com": {
+   "grade": "C",
+   "grade_standing": "provisional",
+   "graded_by": "",
+   "kind": "outlet found through a discovery feed",
+   "name": "Defense Daily",
    "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
    "reason": "Specialist or trade press in its field"
   },
@@ -9511,6 +11810,33 @@
    "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
    "reason": "Specialist or trade press in its field"
   },
+  "floridatoday.com": {
+   "grade": "F",
+   "grade_standing": "confirmed",
+   "graded_by": "the source record, corrected by hand",
+   "kind": "",
+   "name": "floridatoday.com",
+   "note": "",
+   "reason": "Correction, 28 December 2026: not enough evidence to judge it yet. The 4 reports behind its D were about 2 GPS launches (28 January and 21 April 2026), so they are 2 pieces of evidence, not 4. None of them was wrong."
+  },
+  "fonearena.com": {
+   "grade": "",
+   "grade_standing": "not graded",
+   "graded_by": "",
+   "kind": "",
+   "name": "fonearena.com",
+   "note": "",
+   "reason": ""
+  },
+  "forbesindia.com": {
+   "grade": "",
+   "grade_standing": "not graded",
+   "graded_by": "",
+   "kind": "",
+   "name": "forbesindia.com",
+   "note": "",
+   "reason": ""
+  },
   "foro3d.com": {
    "grade": "",
    "grade_standing": "not graded",
@@ -9519,6 +11845,15 @@
    "name": "foro3d.com",
    "note": "",
    "reason": ""
+  },
+  "fortuneindia.com": {
+   "grade": "D",
+   "grade_standing": "provisional",
+   "graded_by": "",
+   "kind": "outlet found through a discovery feed",
+   "name": "Fortune India",
+   "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
+   "reason": "General news outlet"
   },
   "forum.chennaiastronomyclub.org": {
    "grade": "E",
@@ -9673,6 +12008,15 @@
    "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
    "reason": "General news outlet"
   },
+  "heraldgoa.in": {
+   "grade": "D",
+   "grade_standing": "provisional",
+   "graded_by": "",
+   "kind": "outlet found through a discovery feed",
+   "name": "Oherald",
+   "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
+   "reason": "General news outlet"
+  },
   "hindupost.in": {
    "grade": "D",
    "grade_standing": "provisional",
@@ -9709,12 +12053,30 @@
    "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
    "reason": "Machine-made market summaries with no named author or source"
   },
+  "india.com": {
+   "grade": "",
+   "grade_standing": "not graded",
+   "graded_by": "",
+   "kind": "",
+   "name": "india.com",
+   "note": "",
+   "reason": ""
+  },
   "indiablooms.com": {
    "grade": "D",
    "grade_standing": "provisional",
    "graded_by": "",
    "kind": "outlet found through a discovery feed",
    "name": "Indiablooms",
+   "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
+   "reason": "General news outlet"
+  },
+  "indianewsnetwork.com": {
+   "grade": "D",
+   "grade_standing": "provisional",
+   "graded_by": "",
+   "kind": "outlet found through a discovery feed",
+   "name": "India News Network",
    "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
    "reason": "General news outlet"
   },
@@ -9744,6 +12106,15 @@
    "name": "IndianSpaceflight",
    "note": "No feed; read by snapshot and compare. Its articles come through Google News",
    "reason": "One unnamed author's site, about 17 months old; its RTI replies quote ISRO's reply number and include the letter"
+  },
+  "indiantelevision.com": {
+   "grade": "C",
+   "grade_standing": "provisional",
+   "graded_by": "",
+   "kind": "outlet found through a discovery feed",
+   "name": "Indian Television Dot Com",
+   "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
+   "reason": "Specialist or trade press in its field"
   },
   "indiasentinels.com": {
    "grade": "C",
@@ -9790,6 +12161,15 @@
    "note": "",
    "reason": ""
   },
+  "indtoday.com": {
+   "grade": "D",
+   "grade_standing": "provisional",
+   "graded_by": "",
+   "kind": "outlet found through a discovery feed",
+   "name": "INDToday",
+   "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
+   "reason": "General news outlet"
+  },
   "infomance.com": {
    "grade": "D",
    "grade_standing": "provisional",
@@ -9816,6 +12196,15 @@
    "name": "INSIGHTS IAS",
    "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
    "reason": "An exam-coaching site: rewrites the news for students, no reporting of its own"
+  },
+  "instagram.com": {
+   "grade": "E",
+   "grade_standing": "provisional",
+   "graded_by": "",
+   "kind": "outlet found through a discovery feed",
+   "name": "Instagram",
+   "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
+   "reason": "Social media: a post counts only for what it links to"
   },
   "intellinews.com": {
    "grade": "D",
@@ -9934,6 +12323,15 @@
    "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
    "reason": "General news outlet"
   },
+  "link.springer.com": {
+   "grade": "B",
+   "grade_standing": "provisional",
+   "graded_by": "",
+   "kind": "outlet found through a discovery feed",
+   "name": "Springer Nature Link",
+   "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
+   "reason": "A peer-reviewed scientific publisher"
+  },
   "livemint.com": {
    "grade": "F",
    "grade_standing": "confirmed",
@@ -9942,6 +12340,15 @@
    "name": "Livemint",
    "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
    "reason": "Correction, 28 December 2026: not enough evidence to judge it yet. The 5 reports behind its D were about one launch (NVS-03, 30 October 2026), so they are one piece of evidence, not 5. None of them was wrong."
+  },
+  "lockheedmartin.com": {
+   "grade": "C",
+   "grade_standing": "provisional",
+   "graded_by": "",
+   "kind": "outlet found through a discovery feed",
+   "name": "Lockheed Martin",
+   "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
+   "reason": "A manufacturer's own announcements: first-hand on its products, not on a constellation's status"
   },
   "londondaily.news": {
    "grade": "D",
@@ -9970,6 +12377,15 @@
    "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
    "reason": "Correction, 28 December 2026: not enough evidence to judge it yet. The 15 reports behind its D were about one launch (NVS-03, 30 October 2026), so they are one piece of evidence, not 15. None of them was wrong."
   },
+  "manoramayearbook.in": {
+   "grade": "E",
+   "grade_standing": "provisional",
+   "graded_by": "",
+   "kind": "outlet found through a discovery feed",
+   "name": "Manorama Yearbook",
+   "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
+   "reason": "An exam-preparation yearbook site: rewrites the news, no reporting of its own"
+  },
   "mediaindia.eu": {
    "grade": "D",
    "grade_standing": "provisional",
@@ -9997,12 +12413,39 @@
    "note": "",
    "reason": ""
   },
+  "meritalk.com": {
+   "grade": "",
+   "grade_standing": "not graded",
+   "graded_by": "",
+   "kind": "",
+   "name": "meritalk.com",
+   "note": "",
+   "reason": ""
+  },
   "mezha.net": {
    "grade": "D",
    "grade_standing": "provisional",
    "graded_by": "",
    "kind": "outlet found through a discovery feed",
    "name": "Mezha.net",
+   "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
+   "reason": "General news outlet"
+  },
+  "mid-day.com": {
+   "grade": "F",
+   "grade_standing": "confirmed",
+   "graded_by": "the source record, corrected by hand",
+   "kind": "outlet found through a discovery feed",
+   "name": "Mid-Day",
+   "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
+   "reason": "Correction, 28 December 2026: not enough evidence to judge it yet. The 3 reports behind its D were about one launch (NVS-03, 30 October 2026), so they are one piece of evidence, not 3. None of them was wrong."
+  },
+  "migflug.com": {
+   "grade": "D",
+   "grade_standing": "provisional",
+   "graded_by": "",
+   "kind": "outlet found through a discovery feed",
+   "name": "MiGFlug",
    "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
    "reason": "General news outlet"
   },
@@ -10060,6 +12503,15 @@
    "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
    "reason": "A national ministry (Cambodia): official on its own decisions, not a GNSS operator"
   },
+  "mundoamerica.com": {
+   "grade": "",
+   "grade_standing": "not graded",
+   "graded_by": "",
+   "kind": "",
+   "name": "mundoamerica.com",
+   "note": "",
+   "reason": ""
+  },
   "mx.ibtimes.com": {
    "grade": "",
    "grade_standing": "not graded",
@@ -10077,6 +12529,24 @@
    "name": "myanmaritv.com",
    "note": "",
    "reason": ""
+  },
+  "mynews13.com": {
+   "grade": "",
+   "grade_standing": "not graded",
+   "graded_by": "",
+   "kind": "",
+   "name": "mynews13.com",
+   "note": "",
+   "reason": ""
+  },
+  "nasa.gov": {
+   "grade": "B",
+   "grade_standing": "provisional",
+   "graded_by": "",
+   "kind": "outlet found through a discovery feed",
+   "name": "NASA (.gov)",
+   "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
+   "reason": "A US government space agency: first-hand on its own work, not a GNSS operator"
   },
   "nationpathindia.com": {
    "grade": "F",
@@ -10186,6 +12656,15 @@
    "note": "",
    "reason": "A manufacturer's own announcements: first-hand on its products, not on a constellation's status"
   },
+  "news18.com": {
+   "grade": "",
+   "grade_standing": "not graded",
+   "graded_by": "",
+   "kind": "",
+   "name": "news18.com",
+   "note": "",
+   "reason": ""
+  },
   "news24online.com": {
    "grade": "D",
    "grade_standing": "provisional",
@@ -10240,6 +12719,15 @@
    "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
    "reason": "General news outlet"
   },
+  "newsmobile.in": {
+   "grade": "",
+   "grade_standing": "not graded",
+   "graded_by": "",
+   "kind": "",
+   "name": "newsmobile.in",
+   "note": "",
+   "reason": ""
+  },
   "newsonjapan.com": {
    "grade": "D",
    "grade_standing": "provisional",
@@ -10249,6 +12737,15 @@
    "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
    "reason": "General news outlet"
   },
+  "newsroom.arianespace.com": {
+   "grade": "B",
+   "grade_standing": "confirmed",
+   "graded_by": "Sumanth Varma (until the source record settles it)",
+   "kind": "",
+   "name": "newsroom.arianespace.com",
+   "note": "",
+   "reason": "Launch provider for Galileo; reports its own launches"
+  },
   "nextgendefense.com": {
    "grade": "",
    "grade_standing": "not graded",
@@ -10257,6 +12754,15 @@
    "name": "nextgendefense.com",
    "note": "",
    "reason": ""
+  },
+  "nktv.in": {
+   "grade": "D",
+   "grade_standing": "provisional",
+   "graded_by": "",
+   "kind": "outlet found through a discovery feed",
+   "name": "NKTV",
+   "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
+   "reason": "General news outlet"
   },
   "nordicdefencesector.com": {
    "grade": "C",
@@ -10273,6 +12779,15 @@
    "graded_by": "",
    "kind": "outlet found through a discovery feed",
    "name": "Oneindia",
+   "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
+   "reason": "General news outlet"
+  },
+  "opindia.com": {
+   "grade": "D",
+   "grade_standing": "provisional",
+   "graded_by": "",
+   "kind": "outlet found through a discovery feed",
+   "name": "OpIndia",
    "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
    "reason": "General news outlet"
   },
@@ -10354,6 +12869,15 @@
    "graded_by": "",
    "kind": "outlet found through a discovery feed",
    "name": "Pragativadi",
+   "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
+   "reason": "General news outlet"
+  },
+  "prameyanews.com": {
+   "grade": "D",
+   "grade_standing": "provisional",
+   "graded_by": "",
+   "kind": "outlet found through a discovery feed",
+   "name": "prameyanews.com",
    "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
    "reason": "General news outlet"
   },
@@ -10456,6 +12980,15 @@
    "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
    "reason": "Specialist or trade press in its field"
   },
+  "science.nasa.gov": {
+   "grade": "",
+   "grade_standing": "not graded",
+   "graded_by": "",
+   "kind": "",
+   "name": "science.nasa.gov",
+   "note": "",
+   "reason": ""
+  },
   "sciencefocus.com": {
    "grade": "C",
    "grade_standing": "provisional",
@@ -10492,6 +13025,15 @@
    "note": "Large feed (1.1 MB per read)",
    "reason": "Popular space news; often rewrites agency releases and wire copy"
   },
+  "spacecoastdaily.com": {
+   "grade": "",
+   "grade_standing": "not graded",
+   "graded_by": "",
+   "kind": "",
+   "name": "spacecoastdaily.com",
+   "note": "",
+   "reason": ""
+  },
   "spaceconnectonline.com.au": {
    "grade": "C",
    "grade_standing": "provisional",
@@ -10500,6 +13042,24 @@
    "name": "spaceconnectonline.com.au",
    "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
    "reason": "Specialist or trade press in its field"
+  },
+  "spaceflightnow.com": {
+   "grade": "C",
+   "grade_standing": "confirmed",
+   "graded_by": "the team, decided in the administration console",
+   "kind": "press feed",
+   "name": "Spaceflight Now",
+   "note": "",
+   "reason": "Specialist space press; strong on launches"
+  },
+  "spacenews.com": {
+   "grade": "C",
+   "grade_standing": "confirmed",
+   "graded_by": "the team, decided in the administration console",
+   "kind": "press feed",
+   "name": "SpaceNews",
+   "note": "",
+   "reason": "Specialist space press"
   },
   "spaceq.ca": {
    "grade": "C",
@@ -10518,6 +13078,15 @@
    "name": "SpaceWatch.GLOBAL",
    "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
    "reason": "Specialist or trade press in its field"
+  },
+  "spacex.com": {
+   "grade": "C",
+   "grade_standing": "provisional",
+   "graded_by": "",
+   "kind": "outlet found through a discovery feed",
+   "name": "SpaceX",
+   "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
+   "reason": "A manufacturer's own announcements: first-hand on its products, not on a constellation's status"
   },
   "spatialsource.com.au": {
    "grade": "",
@@ -10555,6 +13124,15 @@
    "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
    "reason": "Specialist or trade press in its field"
   },
+  "ssbcrack.com": {
+   "grade": "",
+   "grade_standing": "not graded",
+   "graded_by": "",
+   "kind": "",
+   "name": "ssbcrack.com",
+   "note": "",
+   "reason": ""
+  },
   "ssc.spaceforce.mil": {
    "grade": "A",
    "grade_standing": "confirmed",
@@ -10582,6 +13160,15 @@
    "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
    "reason": "General news outlet"
   },
+  "talkoftitusville.com": {
+   "grade": "",
+   "grade_standing": "not graded",
+   "graded_by": "",
+   "kind": "",
+   "name": "talkoftitusville.com",
+   "note": "",
+   "reason": ""
+  },
   "tbsnews.net": {
    "grade": "D",
    "grade_standing": "provisional",
@@ -10608,6 +13195,15 @@
    "name": "Tech Briefs",
    "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
    "reason": "Specialist or trade press in its field"
+  },
+  "techiexpert.com": {
+   "grade": "",
+   "grade_standing": "not graded",
+   "graded_by": "",
+   "kind": "",
+   "name": "techiexpert.com",
+   "note": "",
+   "reason": ""
   },
   "techinsights.com": {
    "grade": "C",
@@ -10654,6 +13250,15 @@
    "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
    "reason": "General news outlet"
   },
+  "telanganatoday.com": {
+   "grade": "F",
+   "grade_standing": "confirmed",
+   "graded_by": "the source record, corrected by hand",
+   "kind": "",
+   "name": "telanganatoday.com",
+   "note": "",
+   "reason": "Correction, 28 December 2026: not enough evidence to judge it yet. The 3 reports behind its D were about one launch (NVS-03, 30 October 2026), so they are one piece of evidence, not 3. None of them was wrong."
+  },
   "telecompaper.com": {
    "grade": "C",
    "grade_standing": "provisional",
@@ -10662,6 +13267,15 @@
    "name": "Telecompaper",
    "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
    "reason": "Specialist or trade press in its field"
+  },
+  "telegraphindia.com": {
+   "grade": "D",
+   "grade_standing": "provisional",
+   "graded_by": "",
+   "kind": "outlet found through a discovery feed",
+   "name": "Telegraph India",
+   "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
+   "reason": "General news outlet"
   },
   "tennews.in": {
    "grade": "D",
@@ -10789,6 +13403,15 @@
    "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
    "reason": "General news outlet"
   },
+  "thestatesman.com": {
+   "grade": "",
+   "grade_standing": "not graded",
+   "graded_by": "",
+   "kind": "",
+   "name": "thestatesman.com",
+   "note": "",
+   "reason": ""
+  },
   "theweek.in": {
    "grade": "D",
    "grade_standing": "provisional",
@@ -10842,6 +13465,15 @@
    "name": "UdaipurTimes.com",
    "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
    "reason": "General news outlet"
+  },
+  "udayavani.com": {
+   "grade": "",
+   "grade_standing": "not graded",
+   "graded_by": "",
+   "kind": "",
+   "name": "udayavani.com",
+   "note": "",
+   "reason": ""
   },
   "ukrmedia.news": {
    "grade": "D",
@@ -11041,6 +13673,15 @@
    "note": "About 2,950 followers; about 1.7 posts a day",
    "reason": "As indianspaceflight.in: the site's own account"
   },
+  "x.com/isro": {
+   "grade": "A",
+   "grade_standing": "confirmed",
+   "graded_by": "Sumanth Varma (until the source record settles it)",
+   "kind": "X account",
+   "name": "ISRO (@isro)",
+   "note": "",
+   "reason": "The operator of NavIC, as isro.gov.in"
+  },
   "x.com/planet4589": {
    "grade": "D",
    "grade_standing": "confirmed",
@@ -11058,6 +13699,15 @@
    "name": "XenoSpectrum",
    "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
    "reason": "General news outlet"
+  },
+  "yacht.de": {
+   "grade": "C",
+   "grade_standing": "provisional",
+   "graded_by": "",
+   "kind": "outlet found through a discovery feed",
+   "name": "www.yacht.de",
+   "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
+   "reason": "Specialist or trade press in its field"
   },
   "zaobao.com.sg": {
    "grade": "",
