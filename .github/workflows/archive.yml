@@ -151,7 +151,7 @@ jobs:
     if: github.repository == 'Open-GNSS/GNSS-Constellation-Health-Monitoring-System' && always() && (needs.archive.outputs.group == 'news' || needs.archive.outputs.group == 'x' || needs.archive.outputs.group == 'all')
     needs: archive
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     permissions:
       contents: write
     steps:
@@ -174,7 +174,19 @@ jobs:
         run: pip install "$(grep '^requests==' requirements.txt)"
       - name: Build latest news for the dashboard
         id: build
+        # Sorted by the AI answers the file already carries, and by our keyword rules for everything else.
         run: python scripts/news_items.py --archive archive --latest news-data/latest_news.json
+      - name: AI reads the new items
+        id: ai
+        # The Almanac keeps the record of it (evidence/news_reader.py). However this step ends, the file above, or a whole
+        # new one, goes out: it is stopped after 9 minutes, and a fault turns the job red only at its end.
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        continue-on-error: true
+        timeout-minutes: 9
+        env:
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+          ALMANAC_TOKEN_NEWS: ${{ secrets.ALMANAC_TOKEN_NEWS }}
+        run: python scripts/news_items.py --archive archive --latest news-data/latest_news.json --ai
       - name: Commit and push only when latest_news.json changed
         working-directory: news-data
         run: |
@@ -194,6 +206,14 @@ jobs:
         env:
           ALMANAC_TOKEN_REGISTRY: ${{ secrets.ALMANAC_TOKEN_REGISTRY }}
         run: python -m almanac.files news-data/latest_news.json
+      - name: Fail when the AI reader needs a look
+        # After the news is out: this only makes the check email.
+        if: ${{ !cancelled() && (steps.ai.outcome == 'failure' || steps.ai.outputs.problem != '') }}
+        env:
+          PROBLEM: ${{ steps.ai.outputs.problem || 'the reading step stopped before its end' }}
+        run: |
+          echo "::error::AI reader: $PROBLEM"
+          exit 1
       - name: Tell Healthchecks.io if publishing failed
         # The Collector's own job has already reported this run as good, before this one began.
         if: failure() && needs.archive.outputs.group == 'news'

@@ -7,6 +7,7 @@ the archive's raw copies each time, like the query store, so they cannot drift f
 Feed text is untrusted data: it is parsed, never followed. Python's XML parser fetches no
 outside entities, and its expat (2.4.1 or later) refuses runaway entity expansion.
 """
+import hashlib
 import html
 import re
 import unicodedata
@@ -19,6 +20,7 @@ from evidence.archive import object_path, read_runs, read_versions
 from evidence.confidence import read_source_grades
 from evidence.news_settings import (NEWS_CATEGORIES, NEWS_ITEMS_PER_SYSTEM, NEWS_MAX_AGE_DAYS, NEWS_SAME_TITLE_PREFIX,
                                     NEWS_SAME_TITLE_SHARE, NEWS_TEXT_MATCH_KINDS, SAME_OUTLET, SUMMARY_CHARACTERS)
+from evidence.news_reader_settings import ORDERS, PERSON, SAME_NEWS_DAYS
 from evidence.settings import (
     CANDIDATE_BLUESKY_KIND,
     CANDIDATE_FEED_TYPE,
@@ -230,7 +232,7 @@ def category_of(title, summary):
     return "other"
 
 
-def _dashboard_systems(title):
+def dashboard_systems(title):
     named = systems_named(title)
     return [page_name(system) for system in named]
 
@@ -250,11 +252,11 @@ def _too_old(item, newest_fetched):
 
 
 def _item_systems(item):
-    named = _dashboard_systems(item.get("title", ""))
+    named = dashboard_systems(item.get("title", ""))
     if named or item.get("kind", "") not in NEWS_TEXT_MATCH_KINDS:
         return named
     # Feed text may hold markup: match on its words only.
-    return _dashboard_systems(re.sub(r"<[^>]+>", " ", html.unescape(item.get("summary", ""))))
+    return dashboard_systems(re.sub(r"<[^>]+>", " ", html.unescape(item.get("summary", ""))))
 
 
 def claim_items(items):
@@ -380,33 +382,81 @@ def same_title(a, b):
                                  and longer.startswith(shorter))
 
 
-def latest_news(items):
-    """A latest-news dict for the dashboard file, capped per constellation."""
+def text_key(address, title, summary):
+    """What one AI reading belongs to: an address and the text shown for it. New text is a new item to read."""
+    return address, hashlib.sha256(f"{title}\n{summary}".encode()).hexdigest()
+
+
+def gives_orders(text):
+    """Whether an item's text gives a reader or a model orders, in plain or styled letters."""
+    return bool(ORDERS.search(unicodedata.normalize("NFKC", text)))
+
+
+def latest_news(items, answers=None, hold=True):
+    """A latest-news dict for the dashboard file, capped per constellation.
+
+    answers (evidence/news_reader.py run()) are the AI readings that passed our checks, by text_key: an item with one is
+    listed and grouped by it, any other by our keyword rules. None when nothing is read by AI. With answers, an item whose
+    text gives orders stays off the page (hold) until a person has read it."""
+    def shown_summary(item):
+        return summary_from(item.get("summary", ""), item.get("title", ""), item.get("outlet", ""))
+
+    def answer_for(item):
+        return answers.get(text_key(item.get("address", ""), item.get("title", ""), shown_summary(item))) if answers else None
+
+    def systems_of(item):
+        said = answer_for(item)
+        if hold and answers is not None and (said["outcome"] == "held" if said else gives_orders(f"{item.get('title', '')}\n{shown_summary(item)}")):
+            return []
+        if not said or said["outcome"] == "held":
+            return _item_systems(item)
+        return said["constellations"] if said["item_use"] == "page" else []
+
     confirmed, provisional = _grade_tables()
     counts = {page_name(system): 0 for system in SYSTEM_WORDS}
     picked, used_sources = [], set()
     fetched = [_moment(item.get("fetched_at", "")) for item in items]
     newest_fetched = max((moment for moment in fetched if moment), default=None)
+    def by_person(item):
+        return (answer_for(item) or {}).get("model", "").startswith(PERSON)
+
+    def near(item, other):
+        one, two = _moment(item.get("published_at", "")), _moment(other.get("published_at", ""))
+        return not (one and two and abs(one - two) > timedelta(days=SAME_NEWS_DAYS))
+
+    taken_off = [(_title_key(item.get("title", "")), item) for item in items
+                 if by_person(item) and answer_for(item)["item_use"] != "page"]
+
+    def copy_of_taken_off(item):
+        """The same headline elsewhere, about the same time, that no person has read for itself."""
+        return bool(taken_off) and not by_person(item) and any(
+            near(item, off) and same_title(_title_key(item.get("title", "")), title) for title, off in taken_off)
+
+    def rank(item):
+        return by_person(item), not item.get("social")
+
     # Items that would not be shown go before the duplicate check, so they never take the place of one that would.
-    recent = [item for item in items if not _too_old(item, newest_fetched) and _item_systems(item)]
+    recent = [item for item in items if not _too_old(item, newest_fetched) and systems_of(item) and not copy_of_taken_off(item)]
     newest_first = sorted(recent, key=lambda item: item["published_at"] or item["fetched_at"], reverse=True)
     deduped, keys = [], []
     for item in newest_first:
         key = _title_key(item.get("title", ""))
         # ponytail: compares with every kept title (a few hundred); index by first words if the feed grows to thousands
-        at = next((i for i, held in enumerate(keys) if same_title(key, held)), None)
+        # A person's reading stands for the copies of its own days only: a title that comes back later is news again.
+        at = next((i for i, held in sorted(enumerate(keys), key=lambda one: not by_person(deduped[one[0]])) if same_title(key, held)
+                   and (near(item, deduped[i]) or not (by_person(item) or by_person(deduped[i])))), None)
         if at is None:
             keys.append(key)
             deduped.append(item)
             continue
-        if deduped[at].get("social") and not item.get("social"):
+        if rank(item) > rank(deduped[at]):
             deduped[at] = item
     for item in deduped:
         address = item.get("address", "")
         if not (address.startswith("http://") or address.startswith("https://")):
             continue
         constellations, open_slots = [], []
-        for system in _item_systems(item):
+        for system in systems_of(item):
             if system not in constellations:
                 constellations.append(system)
             if counts[system] < NEWS_ITEMS_PER_SYSTEM:
@@ -415,7 +465,7 @@ def latest_news(items):
             continue
         source_id = item.get("source_id", "")
         grade, standing, _, _ = _source_grade(source_id, confirmed, provisional)
-        summary = summary_from(item.get("summary", ""), item.get("title", ""), item.get("outlet", ""))
+        summary, said = shown_summary(item), answer_for(item)
         picked.append({
             "constellations": open_slots,
             "category": category_of(item.get("title", ""), summary),
@@ -429,6 +479,10 @@ def latest_news(items):
             "via": item.get("via", ""),
             "grade": grade,
             "grade_standing": standing,
+            # Only the answer goes out, never which model gave it or what it cost. named: the constellations
+            # its text names, which the source's grade is counted by (evidence/article_claims.py).
+            **({"impact": said["news_group"], "impact_words": said["kind_words"] or "", "named": _item_systems(item)}
+               if said and said["outcome"] == "passed" else {}),
         })
         for system in open_slots:
             counts[system] += 1
@@ -455,6 +509,10 @@ def latest_news(items):
         "sources": sources,
         "rules": {category: list(words) for category, words in NEWS_CATEGORIES.items()},
         "notices": operator_notices(items),
+        # Items an answer keeps off the page, so they stay off when the next run cannot read the answers.
+        **({"left_out": sorted(key for item in items if not _too_old(item, newest_fetched) and _item_systems(item)
+                               and ((said := answer_for(item)) and said["item_use"] != "page" or copy_of_taken_off(item))
+                               for key in [list(text_key(item.get("address", ""), item.get("title", ""), shown_summary(item)))])} if answers else {}),
     }
 
 

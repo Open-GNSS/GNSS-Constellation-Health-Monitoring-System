@@ -8,8 +8,9 @@ NEWS_BRANCH = "news-data"
 # The latest-news file name on that branch.
 NEWS_FILE_NAME = "latest_news.json"
 
-# The newest items kept per constellation.
-NEWS_ITEMS_PER_SYSTEM = 150
+# The newest items kept per constellation. At 150, NavIC's own news back to October 2026 no longer fitted once AI moved it there
+# from GPS (28 Dec 2026).
+NEWS_ITEMS_PER_SYSTEM = 200
 # Items published longer ago than this stay in the archive but are left out of the latest-news file.
 NEWS_MAX_AGE_DAYS = 365
 # The summary is cut at this many characters.
@@ -106,7 +107,8 @@ NEWS_CATEGORIES = OrderedDict([
     ("other", ()),
 ])
 
-# Impact on health and service: how the News page groups items (evidence/news_stories.py impact()). Word rules, no model.
+# Impact on health and service: how the News page groups items (evidence/news_stories.py impact()) when AI did not read an item
+# (evidence/news_reader.py). These are our keyword rules.
 # Each impact's words are its own below plus every word of the categories it names (NEWS_CATEGORIES). Checked in
 # IMPACT_CHECK_ORDER on the headline, then on the feed text; the first impact with a matching whole word wins. A
 # headline that matches nothing but names a satellite or mission (NVS-03, SV10, QZS-7; not a notice number) takes

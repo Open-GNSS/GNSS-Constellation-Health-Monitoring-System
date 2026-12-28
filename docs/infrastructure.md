@@ -291,7 +291,8 @@ Its secrets, one token per writer, each also a GitHub repository secret of the s
 for role in STATUS RISK REGISTRY DECIDER NEWS EXPORT; do t=$(openssl rand -hex 32); printf %s "$t" | npx wrangler secret put TOKEN_$role && printf %s "$t" | gh secret set ALMANAC_TOKEN_$role -R Open-GNSS/GNSS-Constellation-Health-Monitoring-System; done
 ```
 
-To replace one leaked token, run the same line with only that role. Unset, that role's writes answer 401.
+The console's News engine page needs the news token too: `news_token` under `[almanac]` in
+`/etc/opengnss/console-secrets.toml` on the console's machine. To replace one leaked token, run the same line with only that role. Unset, that role's writes answer 401.
 
 The clock Worker watches it: a service binding `ALMANAC` (in `cloudflare/clock/wrangler.toml`) reads the snapshot
 pointer each tick and restarts a silent engine once (`evidence/schedule.json` › `watch`); deploy the Almanac before the
@@ -340,6 +341,7 @@ copies live in the private archive repository (`-archive`).
 |---|---|---|
 | GitHub | `Open-GNSS/GNSS-Constellation-Health-Monitoring-System` (the organisation's repository, public since 5 Dec 2026) and the private `Open-GNSS/GNSS-Constellation-Health-Monitoring-System-archive` (moved 5 Dec 2026) | repository secrets |
 | twitterapi.io (X posts; shut down for good 19 Dec 2026, X no longer scheduled) | key named `TWITTERAPI_IO_KEY` | repository secret, given only to the collector's `x` and `all` runs (by hand) |
+| The news reader's AI model (its service and prices: `evidence/news_reader_settings.py`) | API key `DEEPSEEK_API_KEY`; unset, no new item is read: the answers already recorded stay, and our keyword rules decide the rest | repository secret, given only to the publish-news step |
 | Healthchecks.io | ping key `HEALTHCHECKS_PING_KEY` | repository secret, and the clock Worker's secret of the same name |
 | GitHub token for the clock | fine-grained token `opengnss-clock` (Open-GNSS, this repository only, Actions: read and write, Contents: read) | the clock Worker's secret `GITHUB_TOKEN` |
 | Google Cloud (Compute Engine, always-free tier) | the server `opengnss` (e2-micro, `us-central1-a`): the dashboard, and the console's standby; the $1 budget alert; the uptime check | on the server: `/etc/opengnss/dashboard.env` (contact form), `/etc/opengnss/archive-read-key` (read-only archive key), and `/etc/opengnss/console-secrets.toml` (sign-in, GitHub token, Space-Track, Healthchecks.io; see `.streamlit/secrets.example.toml`) |

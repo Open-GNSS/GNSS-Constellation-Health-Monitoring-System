@@ -20,7 +20,7 @@ provider's own page on 16 Dec 2026 unless marked; re-read them before quoting th
 | CelesTrak | Newest orbits for the dashboard (copied to `orbit-data`) | Free | Every 2 hours, from GitHub | Each group once per 2-hour cycle; **more than 50 errors in 2 hours blocks the IP** (lifted only by hand) | None: free |
 | BKG / IGS | Broadcast messages (RINEX) for the daily health and clock check | Free, HTTPS | Daily | No published limit | None |
 | twitterapi.io | X posts for the News page, until it shut down for good on 19 Dec 2026 (every address answers 410); X has not been read since 19 Dec 06:56 UTC | Pay as you go (closed); a refund of the unused credit is being calculated (its refund page, 23 Dec 2026) | Key in a repository secret | Closed | $0.15 per 1,000 posts |
-| DeepSeek API | The console's Ask page | Pay as you go | A few questions a day | Credit runs out | deepseek-flash: $0.30 per million input tokens ($0.006 when cached), $1.20 per million output; half price off-peak |
+| DeepSeek API | The console's Ask page; the news reader, after each news run | Pay as you go | A few questions a day; at most 100 news items a run and $0.25 a day (`evidence/news_reader_settings.py`) | Credit runs out: Ask stops, and the keyword rules sort the news | deepseek-flash: $0.30 per million input tokens ($0.006 when cached), $1.20 per million output; half price off-peak |
 | Tailscale | Funnel, when the console's Ask page uses the local model on a Mac | Personal (free) | Occasional | Funnel is in beta; bandwidth limits not published | Standard, $8 per user a month |
 | Google sign-in | Who may open the console | Free | A few people | None | None |
 

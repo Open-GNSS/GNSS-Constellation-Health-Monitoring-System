@@ -1,6 +1,6 @@
 """What an article says happened, read from it: the one place that turns an article into claims.
 
-read_claims() is the only function the rest of the code calls. Today word rules on the headline stand behind it; a
+read_claims() is the only function the rest of the code calls. Today our keyword rules on the headline stand behind it; a
 language model can take their place without a change anywhere else, as long as it returns the same Claim.
 """
 import re
@@ -65,12 +65,14 @@ class Claim(NamedTuple):
 def read_claims(item):
     """[Claim] an article makes. item is a news item: title, category, constellations (the page's names), published_at.
 
-    ponytail: word rules on the headline, which misread at least 4 of 194 launch reports in the trial of 28 Dec 2026, and
+    An item read by AI is counted by what our keyword rules list it under (named), as the weekly job counts it.
+
+    ponytail: keyword rules on the headline, which misread at least 4 of 194 launch reports in the trial of 28 Dec 2026, and
     take the article's own day as the event's; a model that reads the text can return the day it states."""
     title = unicodedata.normalize("NFKC", item.get("title") or "")
     event = CLAIM_CATEGORIES.get(item.get("category", ""))
     claims, day = [], _own_day(title, (item.get("published_at") or "")[:10])
-    for name in dict.fromkeys(registry_name(page) for page in item.get("constellations", []) if page) if event else ():
+    for name in dict.fromkeys(registry_name(page) for page in item.get("named", item.get("constellations", [])) if page) if event else ():
         if name == "GPS" and _NOT_GPS.search(title):
             continue
         if event == "status":
@@ -119,8 +121,11 @@ def taken_from(item, source_name):
     systems = item.get("constellations", [])
     impact_of, word = news_stories.impact(item)
     under = f"Under “{IMPACT_LABELS[impact_of]}”"
-    lines = [f'{under}: it says "{word}".' if word else f"{under}: no impact word matched."]
-    if systems:
+    read = "impact" in item   # by AI (evidence/news_reader.py); else by our keyword rules
+    lines = [f'{under}: it says "{word}".' if word else f"{under}." if read else f"{under}: no impact word matched."]
+    if systems and read:
+        lines.append(f"Listed under {', '.join(systems)}: the report is about {'it' if len(systems) == 1 else 'them'}.")
+    elif systems:
         lines.append(f"Listed under {', '.join(systems)}: the headline names {'it' if len(systems) == 1 else 'them'}.")
     claims = read_claims(item)
     if not claims:

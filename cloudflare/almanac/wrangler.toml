@@ -29,7 +29,7 @@ name = "PUBLIC_FILES"
 namespace_id = "1002"
 simple = { limit = 300, period = 60 }
 
-# Writes with the news token (write.js); the news job sends one every 3 hours.
+# Writes with the news token (write.js); the news job sends at most five every 3 hours.
 [[ratelimits]]
 name = "NEWS_WRITES"
 namespace_id = "1003"
