@@ -64,6 +64,8 @@ DISAGREEMENT_STEPS = 2
 DISAGREEMENT_MIN_CLAIMS = 5
 # This marks grades set by the weekly source-record job and approved on the Approvals page.
 RECORD_GRADED_BY = "the source record (weekly job), approved on the Approvals page"
+# A grade the record set and a person corrected. The record may still move it; a grade the team set stays with the team.
+RECORD_CORRECTED_BY = "the source record, corrected by hand"
 # A rejected move is proposed again only after this many more checked claims for that source.
 REJECTED_WAIT_CLAIMS = 3
 

@@ -11,7 +11,7 @@ from html import escape
 from urllib.parse import urlparse
 
 from evidence.library_settings import AMOUNT_SCALES, GRADE_STATUS, LIBRARY_COLUMN_HELP, OTHER_PROGRAMME, SYSTEMS
-from evidence.settings import GCAT_CITATION, RELIABILITY_GRADES
+from evidence.settings import GCAT_CITATION, RELIABILITY_GRADES, TOO_LITTLE_EVIDENCE
 from ui import palette, surfaces, tooltip
 
 COUNTS = ("launched", "failed_at_launch", "failed_in_orbit", "retired", "operating", "status_not_recorded")
@@ -75,6 +75,7 @@ CSS = """<style>
 .cost-n b { font-size: var(--fs-num); font-weight: 700; line-height: 1.1; }
 .cost-src { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; font-size: var(--fs-small); }
 .cost-src a { color: var(--accent-ink); overflow-wrap: anywhere; }
+.cost-src .chip { white-space: normal; }
 .cost-part { display: flex; align-items: center; gap: 10px; font-size: var(--fs-small); color: var(--fc-small); }
 .cost-part i { flex: none; width: 34px; aspect-ratio: 1; border-radius: 50%;
   mask: radial-gradient(farthest-side, transparent calc(58% - 1px), #000 58%); -webkit-mask: radial-gradient(farthest-side, transparent calc(58% - 1px), #000 58%); }
@@ -397,7 +398,8 @@ def costs(figures, grades):
             grade = grade_of(figure, grades)
             link = (f'<a href="{escape(figure["source_link"], quote=True)}" target="_blank" rel="noopener noreferrer">'
                     f'{escape(source)}</a>' if figure["source_link"] else escape(source))
-            chip = surfaces.chip(f"grade {grade}" if grade else "not graded", GRADE_STATUS.get(grade, "idle"))
+            said = TOO_LITTLE_EVIDENCE if grade == "F" else f"grade {grade}" if grade else "not graded"
+            chip = surfaces.chip(said, GRADE_STATUS.get(grade, "idle"))
             grade_tip = tooltip.tip_html(chip, escape(f"Publisher's reliability grade {grade}: {RELIABILITY_GRADES[grade]}"
                                                       if grade else "This publisher has no reliability grade yet."),
                                          key=f"costgrade_{system}_{at}")

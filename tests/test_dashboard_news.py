@@ -231,3 +231,14 @@ def test_the_news_page_of_beidous_medium_orbit_part_reads_the_constellations_new
 
     assert systems.system_of("BeiDou-3 MEO") in item["constellations"]
     assert "system = shell.systems.system_of(scope)" in page and 'filter_items(data["items"], system,' in page
+
+
+def test_a_source_with_too_little_evidence_says_so_and_is_not_shown_green():
+    """Grade F read "Grade F · confirmed" in green, as if distrust had been confirmed."""
+    row = _item(grade="F", grade_standing="confirmed")
+    html = news_ui.item_html(row, {"name": "Source", "grade": "F", "grade_standing": "confirmed", "reason": "r"})
+    closed = html[:html.index("</summary>")]
+    assert "Not enough evidence to grade yet" in closed and "Grade F" not in closed and "confirmed" not in closed
+    assert '<span class="chip idle">Not enough evidence to grade yet</span>' in html
+    assert "Grade F, cannot be judged yet · confirmed" in html      # the opened source keeps the letter
+    assert "Grade C · confirmed" in news_ui.item_html(_item(grade="C", grade_standing="confirmed"), {"name": "S"})

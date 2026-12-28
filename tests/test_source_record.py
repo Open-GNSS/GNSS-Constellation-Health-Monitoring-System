@@ -1,10 +1,12 @@
 """Checked-claim record logic for source grades (evidence/source_record.py)."""
 from datetime import date, timedelta
+import re
 
 import pytest
 
 from evidence import decisions, source_record
-from evidence.news_settings import RECORD_GRADED_BY
+from evidence.confidence import read_source_grades
+from evidence.news_settings import GRADE_E_MIN_CLAIMS, RECORD_CORRECTED_BY, RECORD_GRADED_BY
 
 TODAY = date(2026, 10, 20)
 
@@ -194,6 +196,20 @@ def test_grade_table_marks_only_the_records_own_rows_as_not_set_by_a_person():
     ])
 
     assert table == {"record.example": ("D", False), "person.example": ("B", True)}
+
+
+def test_a_grade_the_record_set_and_a_person_corrected_can_still_be_moved_by_the_record():
+    table = source_record.grade_table([{"source_id": "fixed.example", "reliability": "F", "graded_by": RECORD_CORRECTED_BY}])
+
+    assert table == {"fixed.example": ("F", False)}
+
+
+def test_no_grade_stands_on_a_fall_from_a_with_too_few_checked_claims():
+    """The five official sites lowered on 17 Nov 2026 with 0 or 1 checked claims (corrected 28 Dec 2026)."""
+    fell = [row["source_id"] for row in read_source_grades()
+            if (found := re.search(r"below the B bar \((\d+) claims", row["reason"])) and int(found[1]) < GRADE_E_MIN_CLAIMS]
+
+    assert fell == []
 
 
 def test_grade_changes_cover_move_shortlist_drop_and_disagreement_and_apply_changes_updates_rows():

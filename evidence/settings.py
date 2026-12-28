@@ -202,6 +202,8 @@ RELIABILITY_GRADES = {
     "E": "a pointer only: look for the claim elsewhere",
     "F": "cannot be judged yet",
 }
+# Where a grade shows without its meaning, F is said in these words: the bare letter reads as distrust.
+TOO_LITTLE_EVIDENCE = "Not enough evidence to grade yet"
 
 # THE BAR an item must clear to reach the dashboard. A starting proposal, set by
 # Sumanth on 8 Oct 2026, to be confirmed with Adithya. Each line is one rule.

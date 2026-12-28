@@ -187,6 +187,11 @@ def test_money_keeps_each_currency_and_colours_by_the_publishers_grade():
     assert "BeiDou: none found" in library.costs_answer(figures)
 
 
+def test_a_publisher_with_too_little_evidence_says_so_and_is_not_shown_red():
+    html = library.costs(read_table(LIBRARY_FIGURES_FILE), {"insidegnss.com": "F"})
+    assert '<span class="chip idle">Not enough evidence to grade yet</span>' in html and "grade F</span>" not in html
+
+
 def test_the_library_note_says_when_the_registry_now_lists_more_satellites():
     matching = [{
         "system": "GLONASS",
