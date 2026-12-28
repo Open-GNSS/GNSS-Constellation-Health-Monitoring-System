@@ -148,8 +148,9 @@ snapshot at all it says why and scores nothing.
   title ends ": <group>") since that moment, or this tick has just started it on its schedule (so once, with no state
   of its own, and a missed tick never loses it), and says so in the tick's report to the Healthchecks.io check
   `clock`. After that hour, a still-silent engine gets one line a day at 00:00 UTC in that report; each engine's own
-  check (`almanac-write`, `coverage-map`, `uere-map`, `archive-news`, `rinex-check`) emails. A file has no check of its own: its
-  silence fails the check `clock` itself, on three ticks after that hour and then each day. No new cron trigger.
+  check (`almanac-write`, `coverage-map`, `uere-map`, `archive-news`, `rinex-check`) emails. A file has no check of its own, nor
+  have the scores (`registry` in the pointer, 2 h + 3 h; the row says `"own_check": false`): their silence fails the check
+  `clock` itself, on three ticks after that hour and then each day. No new cron trigger.
 - **The nightly export** (`.github/workflows/almanac-export.yml`, started by the clock at 04:35 UTC) reads the
   snapshot pointer's version as its one cutoff and pages every table up to it with the export token. It keeps one new
   part a night in the private archive: `almanac/parts/<number>-<date>/`, with only the rows added since the part before

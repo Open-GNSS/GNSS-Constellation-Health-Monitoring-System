@@ -11,7 +11,7 @@
 // After due jobs, the Almanac pointer is read over its service binding, and each watch row with a branch reads that
 // branch's newest commit from GitHub, each with a file when the Almanac's list says it was last sent. A silent engine is
 // restarted once in the hour after its deadline (see tick), then gets one silence line a day at 00:00 UTC; each engine's own
-// Healthchecks check alerts. A file has no check of its own: its silence fails this one.
+// Healthchecks check alerts. A file, or a row with "own_check": false, has none: its silence fails this one.
 // Subrequests per tick (Workers Free allows 50): 1 table, 1 per due job, 1 pointer, 1 list of files, 1 per branch row, per watched
 // engine in its hour 1 runs query and at most 1 restart, 1 ping: about 20 at most with today's table.
 
@@ -184,7 +184,7 @@ export async function tick(at, env, fetcher = fetch) {
         }
         last = pointer.as_of[row.engine];
       }
-      const hours = cadence + grace;
+      const hours = cadence + grace, unchecked = "file" in row || row.own_check === false;
       if (last == null) continue;   // never written: nothing to measure silence from
       const deadline = Date.parse(last) + hours * 3_600_000;
       if (!Number.isFinite(deadline)) throw new Error(`its as_of is not a time: ${JSON.stringify(last)}`);
@@ -196,10 +196,10 @@ export async function tick(at, env, fetcher = fetch) {
         if (await ranSince(row, new Date(deadline), token, fetcher)) continue;
         await start(row, token, fetcher);
         lines.push(`re-started ${named(row)}: ${row.engine} last wrote ${last}`);
-      } else if ("file" in row && lateBy <= RESTART_WINDOW_MS + 3 * TICK_MS) {   // three ticks: a lost one never hides it
+      } else if (unchecked && lateBy <= RESTART_WINDOW_MS + 3 * TICK_MS) {   // three ticks: a lost one never hides it
         throw new Error(`silent since ${last}`);
       } else if (at.getUTCHours() === 0 && at.getUTCMinutes() === 0) {
-        if ("file" in row) throw new Error(`silent since ${last}`);
+        if (unchecked) throw new Error(`silent since ${last}`);
         lines.push(`${row.engine} silent since ${last}`);
       }
     } catch (error) {   // one bad row or engine never stops the others
