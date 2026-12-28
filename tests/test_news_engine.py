@@ -9,7 +9,7 @@ from console import common
 from evidence import news_engine, news_reader
 from evidence import news_reader_settings as rs
 from evidence.news import latest_news
-from test_console import SECRETS, run, segmented_controls_rerun, signed_in, text  # noqa: F401
+from test_console import SECRETS, fresh_reading, run, segmented_controls_rerun, signed_in, text  # noqa: F401
 from test_news_reader import form, keys, one, raw  # noqa: F401
 
 NOW = datetime(2026, 10, 20, 12, 0, tzinfo=timezone.utc)

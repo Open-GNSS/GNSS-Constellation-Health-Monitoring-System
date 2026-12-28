@@ -18,6 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from evidence import news_reader
 from evidence.news import collected_items, feed_report, labelling_sample, latest_news
+from evidence.news_reader_settings import READER_ON
 from evidence.news_settings import (
     FEED_REPORT_COLUMNS,
     LABELLING_SHEET_COLUMNS,
@@ -26,15 +27,28 @@ from evidence.news_settings import (
 )
 
 
+def news_file(path):
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def kept_answers(path):
+    """The AI answers the news file already carries; None when the reader is off, and our keyword rules sort everything."""
+    try:
+        return news_reader.published_answers(news_file(path)) if READER_ON else None
+    except (AttributeError, IndexError, KeyError, TypeError):
+        return {}
+
+
 def read_by_ai(items, path):
     """The AI answers for this run. The news goes out whatever happens here: a fault is one line for the job's last step,
     which fails the job after publishing (.github/workflows/archive.yml)."""
-    published = {}
     try:
-        published = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
-        answers, problem = news_reader.run(items, published)
+        answers, problem = news_reader.run(items, news_file(path))
     except Exception as error:   # by its kind only: this log is public
-        answers, problem = news_reader.published_answers(published), f"the AI reader stopped ({type(error).__name__})"
+        answers, problem = kept_answers(path), f"the AI reader stopped ({type(error).__name__})"
     if problem:
         print(f"::warning::AI reader: {problem}", file=sys.stderr)
         if os.getenv("GITHUB_OUTPUT"):
@@ -63,9 +77,11 @@ def main():
         print(f"UNREADABLE {address} as fetched {fetched_at}: {reason}", file=sys.stderr)
     if args.latest:
         path = Path(args.latest)
-        latest = latest_news(items, read_by_ai(items, path) if args.ai else None)
+        latest = latest_news(items, read_by_ai(items, path) if args.ai else kept_answers(path))
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(json.dumps(latest, ensure_ascii=False, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+        part = path.with_name(path.name + ".part")   # whole or not at all: the job may be stopped at any moment
+        part.write_text(json.dumps(latest, ensure_ascii=False, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+        part.replace(path)
         print(f"{len(latest['items'])} items written to {path}", file=sys.stderr)
         return
     if args.sheet:

@@ -18,7 +18,7 @@ PAGE = pages.NEWS_ENGINE
 SPANS = {"7 days": 7, "30 days": 30, "All": None}
 SHOWN = 40   # items to look at, listed at once
 NAMES = {**IMPACT_LABELS, rs.NOT_NAVIGATION: "Not about satellite navigation"}
-CONSTELLATIONS = [name for name in rs.CONSTELLATIONS if name != "none"] + ["BeiDou-2", "BeiDou-3", "none"]
+CONSTELLATIONS = sorted(rs.ANSWERED_CONSTELLATIONS, key=lambda name: name == "none")   # "none" last
 
 rows, trouble = common.news_record()
 now = common.now()
@@ -104,7 +104,7 @@ with body:
                         common.news_rows.clear()
                         st.session_state["news_engine_saved"] = ("ok", "Saved.")
                     except (client.AlmanacRefused, client.AlmanacUnavailable):
-                        st.session_state["news_engine_saved"] = ("bad", "The Almanac did not take it. Nothing was saved; try again in a few minutes.")
+                        st.session_state["news_engine_saved"] = ("bad", "The Almanac did not confirm it. Press Refresh: if the item is still listed, save it again.")
                     st.rerun()
     elif not trouble:
         st.html(console.notice("The record is empty: nothing has been read yet.", "info"))

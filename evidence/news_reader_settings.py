@@ -15,7 +15,8 @@ PRICE_PER_MILLION = {"in": 0.30, "cached": 0.006, "out": 1.20}
 OFF_PEAK_SHARE = 0.5
 PEAK_HOURS_UTC = ((1, 4), (6, 10))                            # Monday to Friday
 ANSWER_TOKENS = 300                                           # the longest answer it may give
-MODEL_TIMEOUT_SECONDS = (10, 60)
+MODEL_TIMEOUT_SECONDS = (10, 30)                               # to connect, and between two parts of an answer
+MODEL_ANSWER_SECONDS = 45                                      # for the whole answer: a busy service sends blank lines to keep the line open
 
 # One run stops at the first of these; the items left wait for the next run, every NEWS_CYCLE_HOURS.
 ITEMS_PER_RUN = 100
@@ -32,6 +33,7 @@ TURNED_DOWN_FROM = 10
 PERSON = "person: "
 
 CONSTELLATIONS = ("GPS", "Galileo", "GLONASS", "BeiDou", "NavIC", "QZSS", "none")
+ANSWERED_CONSTELLATIONS = (*CONSTELLATIONS, "BeiDou-2", "BeiDou-3")   # code or a person can name the generation
 KINDS = ("launch happened", "launch planned", "satellite status", "other")
 GROUPS = ("affects service now", "changes the constellation", "plans and policy", "background")
 NOT_NAVIGATION = "not about satellite navigation"

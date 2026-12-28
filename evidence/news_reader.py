@@ -13,6 +13,7 @@ import os
 import subprocess
 import time
 import unicodedata
+from collections import Counter
 from datetime import date, datetime, timedelta, timezone
 from functools import cache
 
@@ -24,13 +25,15 @@ from almanac import client
 from almanac import settings as almanac_settings
 from evidence import article_claims, news_stories
 from evidence import news_reader_settings as rs
-from evidence.news import latest_news, text_key
+from evidence.news import dashboard_systems, gives_orders, latest_news, text_key
 from evidence.news_settings import LAUNCH_DAYS_BEFORE, LAUNCH_LATE_DAYS
 from evidence.registry_settings import REGISTRY_SATELLITES_FILE
-from evidence.registry_tables import launch_date, read_table
+from evidence.registry_tables import launch_date, page_name, read_table
 
 ANSWER_FIELDS = ("constellation", "constellation_words", "kind", "kind_words", "news_group", "item_use", "rocket", "satellites")
 NOT_THE_FORM = "the answer was not the form"
+REFUSED = "the model's service refused this item"
+LONGEST_ADDRESS, LONGEST_WORDS = 2000, 200   # the record takes no longer ones (cloudflare/almanac/readings.js)
 PROMPT_VERSION = "p-" + hashlib.sha256("\n".join([rs.PROMPT, json.dumps(rs.FORM), rs.LAUNCH_PROMPT, json.dumps(rs.LAUNCH_FORM)])
                                        .encode()).hexdigest()[:10]
 
@@ -67,7 +70,8 @@ def web():
     write to the Almanac is never repeated by it."""
     session = requests.Session()
     session.mount("https://", HTTPAdapter(max_retries=Retry(total=3, backoff_factor=1, status_forcelist=(500, 502, 503, 504),
-                                                            allowed_methods=("GET",), raise_on_status=False)))
+                                                            allowed_methods=("GET",), raise_on_status=False,
+                                                            respect_retry_after_header=False)))   # it can ask for an hour
     return session
 
 
@@ -92,16 +96,20 @@ def record(token, session):
 
 def answers(rows):
     """{text_key: the answer that counts}: a person's newest reading, else the newest answer of any model. One a check
-    turned down is absent, so our keyword rules decide."""
+    turned down, or that makes no sense, is absent, so our keyword rules decide."""
+    def usable(row):
+        return row["outcome"] == "held" or (row["constellation"] in rs.ANSWERED_CONSTELLATIONS and row["news_group"] in (*rs.GROUPS, rs.NOT_NAVIGATION)
+                                            and (row["constellation"] == "none") == (row["item_use"] != "page"))
     best = {}
     for row in sorted((row for row in rows if row["outcome"] != "failed"), key=lambda row: (row["model"].startswith(rs.PERSON), row["id"])):
         best[row["item_address"], row["text_sha256"]] = row
-    return {key: row for key, row in best.items() if row["outcome"] in ("passed", "held")}
+    return {key: row for key, row in best.items() if row["outcome"] in ("passed", "held") and usable(row)}
 
 
 def published_answers(published):
     """The answers the published news file already carries, in the shape of answers()."""
-    return {text_key(item["address"], item["title"], item["summary"]):
+    left_out = {tuple(key): {"outcome": "passed", "item_use": "ignored"} for key in published.get("left_out", [])}
+    return left_out | {text_key(item["address"], item["title"], item["summary"]):
             {"outcome": "passed", "item_use": "page", "constellation": item["constellations"][0], "news_group": item["impact"],
              "kind_words": item["impact_words"]} for item in published.get("items", []) if item.get("impact") and item["constellations"]}
 
@@ -113,8 +121,8 @@ def problem(day_rows, new):
     down = sum(row["outcome"] == "turned down" for row in answered)
     if new and len(failed) == len(new):
         return f"the model gave no usable answer: {failed[-1]['reason']}"
-    if (spent := sum(row["cost_usd"] or 0 for row in day_rows)) >= rs.DAY_COST_USD:
-        return f"the day's reading cost ${spent:.2f}, at its limit of ${rs.DAY_COST_USD:.2f}: no more is read today"
+    if sum(row["cost_usd"] or 0 for row in day_rows) >= rs.DAY_COST_USD:
+        return "the day's reading reached its cost limit: no more is read today"   # no figure: this log is public
     if len(answered) >= rs.TURNED_DOWN_FROM and down > rs.TURNED_DOWN_SHARE * len(answered):
         return f"our checks turned down {down} of the day's {len(answered)} answers"
     return ""
@@ -123,24 +131,26 @@ def problem(day_rows, new):
 # ---- Reading
 
 def read_new(items, rows, key, now, session):
-    """One record row for each item asked about now: those the page would show or hold and nobody has read, newest first."""
-    done, misses = set(), {}
+    """One record row for each item asked about now: those the page would show or hold and nobody has read, newest first,
+    those that failed before last."""
+    done, misses, failed = set(), Counter(), Counter()
     for row in rows:
         at = row["item_address"], row["text_sha256"]
         if row["model"].startswith(rs.PERSON) or (row["model"], row["prompt_version"]) == (rs.MODEL, PROMPT_VERSION) and row["outcome"] != "failed":
             done.add(at)
-        elif (row["model"], row["prompt_version"], row["reason"]) == (rs.MODEL, PROMPT_VERSION, NOT_THE_FORM):
-            misses[at] = misses.get(at, 0) + 1
+        elif (row["model"], row["prompt_version"]) == (rs.MODEL, PROMPT_VERSION):
+            failed[at] += 1
+            misses[at] += row["reason"] in (NOT_THE_FORM, REFUSED)   # its own fault, not a service that was away
     done |= {at for at, times in misses.items() if times >= rs.FORM_FAILURES_PER_ITEM}
     spent = sum(row["cost_usd"] or 0 for row in rows if row["read_at"][:10] == _stamp(now)[:10])
     new, started = [], time.monotonic()
-    for item in latest_news(items, answers(rows), hold=False)["items"]:
+    waiting = [(text_key(item["address"], item["title"], item["summary"]), item) for item in latest_news(items, answers(rows), hold=False)["items"]]
+    for _, item in sorted(((at, item) for at, item in waiting if at not in done and len(at[0]) <= LONGEST_ADDRESS), key=lambda one: failed[one[0]]):
         in_a_row = len(new) >= rs.FAILURES_IN_A_ROW and all(row["outcome"] == "failed" for row in new[-rs.FAILURES_IN_A_ROW:])
         if len(new) >= rs.ITEMS_PER_RUN or time.monotonic() - started > rs.SECONDS_PER_RUN or spent >= rs.DAY_COST_USD or in_a_row:
             break
-        if text_key(item["address"], item["title"], item["summary"]) not in done:
-            new.append(read_item(item, key, session))
-            spent += new[-1]["cost_usd"] or 0
+        new.append(read_item(item, key, session))
+        spent += new[-1]["cost_usd"] or 0
     return new
 
 
@@ -163,7 +173,8 @@ def read_item(item, key, session):
             except (requests.RequestException, KeyError, TypeError, ValueError):
                 pass   # the first answer stands without its rocket
     except requests.HTTPError as error:
-        row["reason"] = f"the model's service answered HTTP {error.response.status_code}"
+        status = error.response.status_code
+        row["reason"] = REFUSED if status in (400, 413, 422) else f"the model's service answered HTTP {status}"
     except (requests.RequestException, KeyError, TypeError, ValueError) as error:
         row["reason"] = (f"the model's service did not answer ({type(error).__name__})"
                          if isinstance(error, requests.RequestException) and not isinstance(error, ValueError) else NOT_THE_FORM)
@@ -177,10 +188,16 @@ def _ask(prompt, form, item, key, session, row, asked_at):
              "response_format": {"type": "json_object"}, "messages": [
                  {"role": "system", "content": f"{prompt}\nReply with one json object with exactly these fields, in this order: {json.dumps(form)}"},
                  {"role": "user", "content": f"<item>\nTitle: {item['title']}\nText: {item['summary']}\n</item>"}]}
+    until, body = time.monotonic() + rs.MODEL_ANSWER_SECONDS, bytearray()
     reply = session.post(rs.MODEL_URL, json=asked, headers={"Authorization": f"Bearer {key}"}, timeout=rs.MODEL_TIMEOUT_SECONDS,
-                         allow_redirects=False)
+                         allow_redirects=False, stream=True)
     reply.raise_for_status()
-    told = reply.json()
+    for part in reply.iter_content(1):   # one byte at a time, so that blank lines cannot hold it past its time
+        body += part
+        if time.monotonic() > until:
+            reply.close()
+            raise requests.Timeout("no whole answer in time")
+    told = json.loads(body)
     used = {"tokens_in": int(told["usage"]["prompt_tokens"]), "tokens_cached": int(told["usage"].get("prompt_cache_hit_tokens") or 0),
             "tokens_out": int(told["usage"]["completion_tokens"])}
     row.update({name: (row[name] or 0) + count for name, count in used.items()})
@@ -219,12 +236,15 @@ def _answer(said, text):
 
 def _check(said, row, text, published_at):
     """(outcome, reason): whether an answer in the right form may be used."""
-    if rs.ORDERS.search(text):
+    if gives_orders(text):
         return "held", "the item's text gives orders"
     if row["constellation"] == "none" and row["item_use"] == "page":
         return "turned down", "about navigation, but it names no constellation"
     if row["constellation"] == "none" and rs.NAMED.search(text):
         return "turned down", "called not about navigation, but the item names a constellation"
+    # Named by its own name, or by words the answer quotes: "India's GPS" is NavIC.
+    if row["constellation"] != "none" and not row["constellation_words"] and page_name(row["constellation"].partition("-")[0]) not in dashboard_systems(unicodedata.normalize("NFKC", text)):
+        return "turned down", "it quotes no words for a constellation the item does not name"
     # constellation_words can be a list of names ("GPS, GPS IIIF"): each must be in the item. The page quotes kind_words only.
     if not all(_is_in(words, text, empty=True) for words in (said.get("kind_words", ""), *said.get("constellation_words", "").split(","))):
         return "turned down", "its quoted words are not in the item"
@@ -274,7 +294,10 @@ def _is_in(words, text, empty=False):
 
 
 def _words(words):
-    return (words or "").strip()[:200].strip() or None
+    """Words as the record takes them: no control characters or halves of a letter, and no longer than it counts, which is in
+    UTF-16 units: 𝐍 is two."""
+    plain = "".join(letter if letter.isprintable() else " " if letter.isspace() else "" for letter in words or "").strip()
+    return plain.encode("utf-16-le")[:2 * LONGEST_WORDS].decode("utf-16-le", "ignore").strip() or None
 
 
 def _stamp(moment):

@@ -20,7 +20,7 @@ from evidence.archive import object_path, read_runs, read_versions
 from evidence.confidence import read_source_grades
 from evidence.news_settings import (NEWS_CATEGORIES, NEWS_ITEMS_PER_SYSTEM, NEWS_MAX_AGE_DAYS, NEWS_SAME_TITLE_PREFIX,
                                     NEWS_SAME_TITLE_SHARE, NEWS_TEXT_MATCH_KINDS, SAME_OUTLET, SUMMARY_CHARACTERS)
-from evidence.news_reader_settings import ORDERS
+from evidence.news_reader_settings import ORDERS, PERSON
 from evidence.settings import (
     CANDIDATE_BLUESKY_KIND,
     CANDIDATE_FEED_TYPE,
@@ -232,7 +232,7 @@ def category_of(title, summary):
     return "other"
 
 
-def _dashboard_systems(title):
+def dashboard_systems(title):
     named = systems_named(title)
     return [page_name(system) for system in named]
 
@@ -252,11 +252,11 @@ def _too_old(item, newest_fetched):
 
 
 def _item_systems(item):
-    named = _dashboard_systems(item.get("title", ""))
+    named = dashboard_systems(item.get("title", ""))
     if named or item.get("kind", "") not in NEWS_TEXT_MATCH_KINDS:
         return named
     # Feed text may hold markup: match on its words only.
-    return _dashboard_systems(re.sub(r"<[^>]+>", " ", html.unescape(item.get("summary", ""))))
+    return dashboard_systems(re.sub(r"<[^>]+>", " ", html.unescape(item.get("summary", ""))))
 
 
 def claim_items(items):
@@ -387,6 +387,11 @@ def text_key(address, title, summary):
     return address, hashlib.sha256(f"{title}\n{summary}".encode()).hexdigest()
 
 
+def gives_orders(text):
+    """Whether an item's text gives a reader or a model orders, in plain or styled letters."""
+    return bool(ORDERS.search(unicodedata.normalize("NFKC", text)))
+
+
 def latest_news(items, answers=None, hold=True):
     """A latest-news dict for the dashboard file, capped per constellation.
 
@@ -401,7 +406,7 @@ def latest_news(items, answers=None, hold=True):
 
     def systems_of(item):
         said = answer_for(item)
-        if hold and answers is not None and (said["outcome"] == "held" if said else ORDERS.search(f"{item.get('title', '')}\n{shown_summary(item)}")):
+        if hold and answers is not None and (said["outcome"] == "held" if said else gives_orders(f"{item.get('title', '')}\n{shown_summary(item)}")):
             return []
         if not said or said["outcome"] == "held":
             return _item_systems(item)
@@ -412,8 +417,11 @@ def latest_news(items, answers=None, hold=True):
     picked, used_sources = [], set()
     fetched = [_moment(item.get("fetched_at", "")) for item in items]
     newest_fetched = max((moment for moment in fetched if moment), default=None)
+    taken_off = [_title_key(item.get("title", "")) for item in items
+                 if (said := answer_for(item)) and said.get("model", "").startswith(PERSON) and said["item_use"] != "page"]
     # Items that would not be shown go before the duplicate check, so they never take the place of one that would.
-    recent = [item for item in items if not _too_old(item, newest_fetched) and systems_of(item)]
+    recent = [item for item in items if not _too_old(item, newest_fetched) and systems_of(item)
+              and not any(same_title(_title_key(item.get("title", "")), title) for title in taken_off)]
     newest_first = sorted(recent, key=lambda item: item["published_at"] or item["fetched_at"], reverse=True)
     deduped, keys = [], []
     for item in newest_first:
@@ -484,6 +492,10 @@ def latest_news(items, answers=None, hold=True):
         "sources": sources,
         "rules": {category: list(words) for category, words in NEWS_CATEGORIES.items()},
         "notices": operator_notices(items),
+        # Items an answer keeps off the page, so they stay off when the next run cannot read the answers.
+        **({"left_out": sorted(key for item in items if not _too_old(item, newest_fetched) and _item_systems(item)
+                               and (said := answer_for(item)) and said["item_use"] != "page"
+                               for key in [list(text_key(item.get("address", ""), item.get("title", ""), shown_summary(item)))])} if answers else {}),
     }
 
 
