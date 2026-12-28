@@ -30,6 +30,7 @@ TURNED_DOWN_SHARE = 0.2                                       # of a day's answe
 TURNED_DOWN_FROM = 10
 
 # A person's correction is a reading too, by the "model" "person: <name>". It outranks every model's.
+TAKEN_OFF_DAYS = 7                                             # a person's "none" covers the same headline elsewhere, this many days around
 PERSON = "person: "
 
 CONSTELLATIONS = ("GPS", "Galileo", "GLONASS", "BeiDou", "NavIC", "QZSS", "none")

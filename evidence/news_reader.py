@@ -10,6 +10,7 @@ time and outcome. Those stay in the record and the console: the published news f
 import hashlib
 import json
 import os
+import re
 import subprocess
 import time
 import unicodedata
@@ -43,8 +44,11 @@ def run(items, published, *, now=None, session=None):
     published is the news file as it stands: its answers are used again when the Almanac cannot be read. problem is one
     plain sentence when a person should look, else ""."""
     token, key = (os.getenv(name, "").strip() for name in (almanac_settings.TOKEN_ENV["news"], rs.MODEL_KEY_ENV))
-    if not rs.READER_ON or not token:
+    if not rs.READER_ON:
         return None, ""
+    if not token:
+        kept = published_answers(published)
+        return (kept, "the token for the Almanac's news record is missing: nothing new was read") if kept else (None, "")
     now, session = now or datetime.now(timezone.utc), session or web()
     try:
         rows = record(token, session)
@@ -111,7 +115,8 @@ def published_answers(published):
     left_out = {tuple(key): {"outcome": "passed", "item_use": "ignored"} for key in published.get("left_out", [])}
     return left_out | {text_key(item["address"], item["title"], item["summary"]):
             {"outcome": "passed", "item_use": "page", "constellation": item["constellations"][0], "news_group": item["impact"],
-             "kind_words": item["impact_words"]} for item in published.get("items", []) if item.get("impact") and item["constellations"]}
+             "kind_words": item["impact_words"]} for item in published.get("items", []) if item.get("impact") in rs.GROUPS and item["constellations"]
+            and str(item["constellations"][0]).partition("-")[0] in rs.CONSTELLATIONS}
 
 
 def problem(day_rows, new):
@@ -243,7 +248,7 @@ def _check(said, row, text, published_at):
     if row["constellation"] == "none" and rs.NAMED.search(text):
         return "turned down", "called not about navigation, but the item names a constellation"
     # Named by its own name, or by words the answer quotes: "India's GPS" is NavIC.
-    if row["constellation"] != "none" and not row["constellation_words"] and page_name(row["constellation"].partition("-")[0]) not in dashboard_systems(unicodedata.normalize("NFKC", text)):
+    if row["constellation"] != "none" and not re.search(r"\w", row["constellation_words"] or "") and page_name(row["constellation"].partition("-")[0]) not in dashboard_systems(unicodedata.normalize("NFKC", text)):
         return "turned down", "it quotes no words for a constellation the item does not name"
     # constellation_words can be a list of names ("GPS, GPS IIIF"): each must be in the item. The page quotes kind_words only.
     if not all(_is_in(words, text, empty=True) for words in (said.get("kind_words", ""), *said.get("constellation_words", "").split(","))):

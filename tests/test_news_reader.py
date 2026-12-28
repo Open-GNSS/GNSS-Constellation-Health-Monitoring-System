@@ -399,7 +399,35 @@ def test_a_persons_no_covers_the_same_headline_elsewhere():
     items = [raw("GPS watch review for runners", n=1), raw("GPS watch review for runners", n=2)]
     row = {**one(items[0]["title"], form("GPS")), "id": 1, "item_address": items[0]["address"], "model": "person: A",
            "constellation": "none", "news_group": rs.NOT_NAVIGATION, "item_use": "ignored"}
-    assert latest_news(items, news_reader.answers([row]))["items"] == []
+    answers = news_reader.answers([row])
+    file = latest_news(items, answers)
+    assert file["items"] == []
+    assert latest_news(items, news_reader.published_answers(file))["items"] == []   # nor when the record cannot be read
+    yes = {**row, "id": 2, "item_address": items[1]["address"], "constellation": "GPS", "news_group": "background", "item_use": "page"}
+    assert [i["address"] for i in latest_news(items, news_reader.answers([row, yes]))["items"]] == [items[1]["address"]]
+    later = raw(items[0]["title"], n=3, published="2026-12-10T10:00:00Z")
+    assert [i["address"] for i in latest_news([items[0], later], answers)["items"]] == [later["address"]]
+
+
+@pytest.mark.parametrize("item", [{"constellations": ["BDS"]}, {"constellations": [None]}, {"impact": "x"}])
+def test_an_answer_in_the_news_file_that_makes_no_sense_never_stops_the_news(item):
+    news_file = latest_news([raw("GPS explained")], {})
+    news_file["items"][0].update({"impact": "background", "impact_words": "", **item})
+    assert latest_news([raw("GPS explained")], news_reader.published_answers(news_file))["items"][0]["constellations"] == ["GPS"]
+
+
+def test_a_missing_token_keeps_the_answers_the_page_has_and_says_so(keys, monkeypatch):
+    item = raw("GPS explained")
+    row = {**one(item["title"], form("GPS", group="plans and policy")), "id": 1, "item_address": item["address"]}
+    file = latest_news([item], news_reader.answers([row]))
+    monkeypatch.setenv("ALMANAC_TOKEN_NEWS", "")
+    answers, problem = news_reader.run([item], file, now=NOW, session=Web(form("GPS")))
+    assert "token" in problem and latest_news([item], answers)["items"][0]["impact"] == "plans and policy"
+    assert news_reader.run([item], {}, now=NOW, session=Web(form("GPS"))) == (None, "")   # not set up yet
+
+
+def test_a_quote_without_a_letter_is_no_quote():
+    assert one("GPS watch review", form("GLONASS", words=" , "))["outcome"] == "turned down"
 
 
 def test_no_cost_is_printed_in_the_public_log(monkeypatch):

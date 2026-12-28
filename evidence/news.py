@@ -20,7 +20,7 @@ from evidence.archive import object_path, read_runs, read_versions
 from evidence.confidence import read_source_grades
 from evidence.news_settings import (NEWS_CATEGORIES, NEWS_ITEMS_PER_SYSTEM, NEWS_MAX_AGE_DAYS, NEWS_SAME_TITLE_PREFIX,
                                     NEWS_SAME_TITLE_SHARE, NEWS_TEXT_MATCH_KINDS, SAME_OUTLET, SUMMARY_CHARACTERS)
-from evidence.news_reader_settings import ORDERS, PERSON
+from evidence.news_reader_settings import ORDERS, PERSON, TAKEN_OFF_DAYS
 from evidence.settings import (
     CANDIDATE_BLUESKY_KIND,
     CANDIDATE_FEED_TYPE,
@@ -417,11 +417,21 @@ def latest_news(items, answers=None, hold=True):
     picked, used_sources = [], set()
     fetched = [_moment(item.get("fetched_at", "")) for item in items]
     newest_fetched = max((moment for moment in fetched if moment), default=None)
-    taken_off = [_title_key(item.get("title", "")) for item in items
-                 if (said := answer_for(item)) and said.get("model", "").startswith(PERSON) and said["item_use"] != "page"]
+    def by_person(item):
+        return (answer_for(item) or {}).get("model", "").startswith(PERSON)
+
+    taken_off = [(_title_key(item.get("title", "")), _moment(item.get("published_at", ""))) for item in items
+                 if by_person(item) and answer_for(item)["item_use"] != "page"]
+
+    def copy_of_taken_off(item):
+        """The same headline elsewhere, about the same time, that no person has read for itself."""
+        moment = _moment(item.get("published_at", ""))
+        return bool(taken_off) and not by_person(item) and any(
+            same_title(_title_key(item.get("title", "")), title) and not (moment and at and abs(moment - at) > timedelta(days=TAKEN_OFF_DAYS))
+            for title, at in taken_off)
+
     # Items that would not be shown go before the duplicate check, so they never take the place of one that would.
-    recent = [item for item in items if not _too_old(item, newest_fetched) and systems_of(item)
-              and not any(same_title(_title_key(item.get("title", "")), title) for title in taken_off)]
+    recent = [item for item in items if not _too_old(item, newest_fetched) and systems_of(item) and not copy_of_taken_off(item)]
     newest_first = sorted(recent, key=lambda item: item["published_at"] or item["fetched_at"], reverse=True)
     deduped, keys = [], []
     for item in newest_first:
@@ -494,7 +504,7 @@ def latest_news(items, answers=None, hold=True):
         "notices": operator_notices(items),
         # Items an answer keeps off the page, so they stay off when the next run cannot read the answers.
         **({"left_out": sorted(key for item in items if not _too_old(item, newest_fetched) and _item_systems(item)
-                               and (said := answer_for(item)) and said["item_use"] != "page"
+                               and ((said := answer_for(item)) and said["item_use"] != "page" or copy_of_taken_off(item))
                                for key in [list(text_key(item.get("address", ""), item.get("title", ""), shown_summary(item)))])} if answers else {}),
     }
 
