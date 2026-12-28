@@ -73,6 +73,20 @@ def test_theme_keeps_icons_and_words_centred_in_controls():
     assert 'button [data-testid="stMarkdownContainer"] { font-size: inherit; }' in css
 
 
+def test_parts_streamlit_paints_in_its_own_dark_colours_take_the_page_s():
+    # Seen in the light theme (28 Dec): an attached file's name and the help icon were pale on a pale card.
+    css = theme_css()
+    assert '[data-testid="stFileUploaderFile"] :is([data-testid="stFileUploaderFileName"], button, button svg) { color: var(--ink); }' in css
+    assert '[data-testid="stFileUploaderFile"] :is(small, svg) { color: var(--muted); }' in css
+    assert '[data-testid="stFileUploaderFile"] small:has([data-testid="stFileUploaderFileErrorMessage"]), ' in css   # a refused file stays red
+    assert '[data-testid="stTooltipIcon"] [data-testid="stTooltipHoverTarget"] svg.icon { stroke: var(--muted); }' in css
+
+
+def test_tabs_and_chips_show_the_keyboard_s_ring():
+    # Streamlit writes `outline: none` on each of them, stronger than the one rule for every button.
+    assert '[data-testid="stButtonGroup"] button[data-testid^="stBaseButton-"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }' in theme_css()
+
+
 def test_the_framework_theme_file_matches_the_palette():
     # .streamlit/config.toml cannot import Python, so its colours are typed again there.
     # This keeps the two from drifting apart.

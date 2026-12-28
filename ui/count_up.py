@@ -12,6 +12,7 @@ SEEN_WAIT = 0.3   # seconds
 # The count shows every whole number: this long each, or one frame where the screen is slower (17 ms at 60 Hz), and
 # longer when there are few, so that a count to 2 is seen too.
 STEP = 10         # milliseconds
+BEHIND = 17       # milliseconds: a number has had its time by then, and where frames are fewer the count goes on by the clock
 AT_LEAST = 800    # milliseconds, the whole count
 
 TO_COME = '<span class="to-come" aria-hidden="true">00</span>'   # the place of a figure still being worked out
@@ -24,8 +25,9 @@ def figure(value, key, waited):
     return f'<span class="figure" data-figure="{escape(key)}"{" data-waited" if waited else ""}>{value}</span>'
 
 
-# Run once in the page: counts a figure from one whole number to the next, never two in one frame, so a busy
-# page makes it wait, not skip. What was shown last is kept for the visit: the same value again does nothing.
+# Run once in the page: counts a figure from one whole number to the next, one a frame. A page too busy to draw 60 frames
+# a second shows fewer of the numbers, and the last one at its usual time. What was shown last is kept for the visit: the
+# same value again does nothing.
 _SCRIPT = """<script>
 const page = window.parent.document;
 if (!page.getElementById("count-up")) {
@@ -34,11 +36,16 @@ if (!page.getElementById("count-up")) {
     const shown = {};
     const count = (figure, from, to) => {
       const by = Math.sign(to - from), each = Math.max(__STEP__, __AT_LEAST__ / Math.abs(to - from)), ring = figure.closest(".gauge");
-      let n = from, next = performance.now() + each;
+      const start = performance.now(), due = now => Math.min(Math.abs(to - from), Math.floor((now - start) / Math.max(__BEHIND__, each)));
+      let n = from, next = start + each;
       const show = () => { figure.dataset.n = n; if (ring) ring.style.setProperty("--turn", (from ? 270 : 270 * n / to) + "deg"); };
       const tick = now => {
         if (!figure.isConnected) return;
-        if (now >= next) { n += by; next = Math.max(next + each, now); if (n === to) return figure.classList.remove("counting"); show(); }
+        if (now >= next) {
+          const done = Math.max(Math.abs(n - from) + 1, due(now)); n = from + by * done; next = start + each * (done + 1);
+          if (n === to) return figure.classList.remove("counting");
+          show();
+        }
         requestAnimationFrame(tick);
       };
       show(); figure.classList.add("counting"); requestAnimationFrame(tick);
@@ -56,7 +63,7 @@ if (!page.getElementById("count-up")) {
   }`;
   page.head.appendChild(script);
 }
-</script>""".replace("__STEP__", str(STEP)).replace("__AT_LEAST__", str(AT_LEAST))
+</script>""".replace("__STEP__", str(STEP)).replace("__BEHIND__", str(BEHIND)).replace("__AT_LEAST__", str(AT_LEAST))
 
 
 def watch():

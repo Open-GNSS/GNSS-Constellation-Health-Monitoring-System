@@ -525,6 +525,15 @@ def test_without_a_reading_the_card_falls_back_to_the_description(monkeypatch):
     assert "This is a proposed update." in page and "GitHub did not give its changes or checks" in page
 
 
+@pytest.mark.parametrize("body", [None, "", "<!-- findings\n{\"findings\": []}\n-->"])
+def test_a_pull_request_without_a_description_says_so(monkeypatch, body):
+    signed_in(monkeypatch, "member@example.com")
+
+    at = run(monkeypatch, GitHub([{**REGISTRY_PR, "body": body}], reviews={5: registry_reading()}), page="console/approvals.py")
+
+    assert not at.exception and "It has no description." in text(at)
+
+
 def test_the_description_folds_by_heading_and_leaves_out_the_findings_block():
     html = admin.description_html(decisions.without_findings_block(
         "Opening line.\n\n## What changed\n- G01\n\n<!-- findings\n{\"findings\": []}\n-->\n# Other\nText"))

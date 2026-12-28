@@ -6,6 +6,7 @@ with textContent, so it is never read as markup.
 """
 from pathlib import Path
 
+from ui.components import system_design
 from ui.components.frame import fill
 
 PAGE_FILE = Path(__file__).with_name("hosting.html")
@@ -22,7 +23,7 @@ PARTS = {
             "The project's own Cloudflare account answers for every name under opengnss.org. The two Streamlit apps' names are proxied (orange cloud), each to its own Cloudflare Tunnel.",
             ["Registered 27 Oct 2026 with Cloudflare Registrar",
              "dashboard.opengnss.org and console.opengnss.org are proxied CNAMEs to <tunnel-id>.cfargotunnel.com, made by cloudflared tunnel route dns",
-             "feeds.opengnss.org points at the newsletters Worker, almanac.opengnss.org at the database's Worker",
+             "feeds.opengnss.org points at the newsletters Worker, almanac.opengnss.org at the Almanac's Worker",
              "Always Use HTTPS is on for every name, and the oldest TLS version accepted is 1.2 (27 Dec 2026)"],
             ["If Cloudflare's DNS is down, no name under opengnss.org answers"],
             "Cloudflare OpenGNSS account · docs/infrastructure.md"),
@@ -99,24 +100,14 @@ PARTS = {
              "A start that fails is not tried again until the job's next time in the table, except the jobs under watch there: one silent for too long is started again once"],
             "cloudflare/clock/ · evidence/schedule.json"),
     "jobs": ("GitHub Actions: the jobs", "built",
-             "Workflows the clock Worker starts: archive (documents, catalogues, orbits, news, launches; X no longer, since twitterapi.io shut down on 19 Dec 2026, nor Reddit, whose feeds answer 404 since 18 Nov), registry update, source record, orbit ages, orbit record check, orbit history, the coverage and position-error maps and the nightly backup of the database. The status, risk and scores jobs start after the jobs they read.",
+             "Workflows the clock Worker starts: archive (documents, catalogues, orbits, news, launches; X no longer, since twitterapi.io shut down on 19 Dec 2026, nor Reddit, whose feeds answer 404 since 18 Nov), registry update, source record, orbit ages, orbit record check, orbit history, the coverage and position-error maps, the live files every 15 minutes, and the nightly backup of the Almanac. The status, risk and scores jobs start after the jobs they read.",
              ["The collector (archive.yml) fetches five groups, each at its own times in evidence/schedule.json; registry rebuilds weekly",
               "It also reads feeds.opengnss.org for Substack",
-              "Write to the -archive repository, the database (Cloudflare D1) and the data branches"],
+              "Write to the Almanac, the private archive and the data branches, and read there what another job has finished"],
              ["A start waits while the same workflow is running; GitHub keeps only one waiting, so a third start cancels the waiting one"],
              ".github/workflows/ · evidence/archive.py"),
-    "arc": ("GitHub: the -archive repository", "built",
-            "Private memory of every fetched copy and run logs the console can show.",
-            ["Separate repository from main",
-             "Archive workflow commits new copies and run summaries"],
-            ["Grows without bound; object storage is parked until size matters"],
-            "the …-archive repository · evidence/archive.py"),
-    "news": ("The data branches", "built",
-             "Branches of this repository that hold the finished files the jobs publish: orbits, news, orbit checks and maps. The dashboard reads the same files at almanac.opengnss.org.",
-             ["orbit-data, news-data, orbit-checks, coverage-data and uere-data",
-              "Never merged to main; jobs read them over HTTPS"],
-             ["If a job fails, its branch keeps the last files it published"],
-             "branches of this repository"),
+    # The same three stores as in the System design picture above it on the page, so the same words.
+    **{key: system_design.PARTS[key] for key in ("alm", "arc", "data")},
 }
 
 
