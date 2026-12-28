@@ -163,6 +163,19 @@ def test_update_script_stops_the_failed_copy_and_cleans_up_before_it_reports():
     assert failed.index('stop_copy "$spare"') < failed.index("cleanup_releases") < failed.index("fail_update \"a page of")
 
 
+def test_the_updaters_last_words_are_passed_on_before_it_ends(tmp_path):
+    """systemd ends what is left of the service with it, so the line that says why must have left tee by then."""
+    text = (ROOT / "server/update.sh").read_text()
+    start = text[text.index("LOG_FILE=$(mktemp"):text.index("keep_waiting() {")].replace("/tmp/", f"{tmp_path}/")
+    (tmp_path / "tee").write_text(f"#!/bin/sh\nsleep 0.3\ncat >> {tmp_path}/journal\n")   # a slow one
+    (tmp_path / "tee").chmod(0o755)
+
+    ended = subprocess.run(["bash", "-c", f"set -Eeuo pipefail\nPATH={tmp_path}:$PATH\nHC_BASE_URL=\n{start}\nfail_update 'the last words'"])
+
+    assert ended.returncode == 1
+    assert (tmp_path / "journal").exists() and "the last words" in (tmp_path / "journal").read_text()
+
+
 def test_update_service_runs_as_deploy_user_with_state_directory():
     """The update service runs as opengnss-deploy and gets a systemd state directory."""
     text = (ROOT / "server/opengnss-update.service").read_text()
