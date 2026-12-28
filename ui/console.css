@@ -167,7 +167,7 @@ a:hover { text-decoration: underline; }
 .st-key-console_page > [data-testid="stLayoutWrapper"] > [data-testid="stHorizontalBlock"] { gap: 14px; align-items: flex-start; }
 .st-key-console_actions { background: var(--pane-alt); border: 2px solid var(--outline); box-shadow: var(--hard); padding-bottom: 10px; margin-bottom: 18px; }
 .st-key-console_actions [data-testid="stVerticalBlock"] { gap: 0; }
-.st-key-console_actions [data-testid="stElementContainer"]:has(> [data-testid="stLinkButton"]) { width: auto; }
+.st-key-console_actions [data-testid="stElementContainer"] { width: 100%; }   /* Streamlit makes the box around a button as narrow as its words */
 .st-key-console_actions a[data-testid^="stBaseLinkButton"] > div { justify-content: flex-start; }
 .st-key-console_actions [data-testid="stPageLink"] a, .st-key-console_actions :is(button[data-testid^="stBaseButton"], a[data-testid^="stBaseLinkButton"]) { justify-content: flex-start; width: 100%;
   background: transparent; border: 1px solid transparent; box-shadow: none; padding: 2px 12px; min-height: 30px; color: var(--link); cursor: pointer; }
