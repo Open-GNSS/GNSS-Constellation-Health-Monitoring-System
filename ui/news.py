@@ -10,12 +10,12 @@ from pathlib import Path
 import requests
 import streamlit as st
 
-from evidence import news_stories, source_record
+from evidence import article_claims, news_stories, source_record
 from evidence.news import host_id
-from evidence.news_settings import (X_LAST_READ, CORROBORATING_GRADES, CORROBORATION_DAYS, GRADE_BARS, GRADE_E_MIN_CLAIMS,
+from evidence.news_settings import (X_LAST_READ, CORROBORATING_GRADES, CORROBORATION_DAYS, GRADE_BARS, GRADE_FALL_MIN_WRONG, GRADE_MOVES_FROM, GRADE_MOVES_PER_WEEK,
                                     IMPACT_CHECK_ORDER, IMPACT_LABELS, IMPACT_OF_AN_ID, NEWS_CATEGORIES,
                                     NEWS_CYCLE_HOURS, NEWS_IMPACTS, NEWS_ITEMS_PER_SYSTEM,
-                                    NEWS_LATE_HOURS, NEWS_NEW_GRACE_HOURS, NEWS_URL, RECORD_WINDOW_DAYS, STORY_DAYS, STORY_SHARE,
+                                    NEWS_LATE_HOURS, NEWS_NEW_GRACE_HOURS, NEWS_URL, STORY_DAYS, STORY_SHARE,
                                     STORY_SHARED_WORDS)
 from evidence.settings import RELIABILITY_GRADES, TOO_LITTLE_EVIDENCE
 from ui import glossary, marks, reveal, surfaces, tooltip
@@ -28,9 +28,7 @@ IMPACT_TONES = {"affects service now": "warn", "changes the constellation": "acc
                 "background": "idle"}
 # Words of how we work inside, which a reason written for the team can hold: a part of it with one is not shown.
 INSIDE = re.compile(r"claude|sumanth|varma|adithya|approv|console|shortlist|propos|waiting|arguable|x-discovery|decision \d|"
-                    r"issue \d|source summary", re.I)
-# The sentences evidence/source_record.py and evidence/news.py write when the checked claims set a grade.
-BY_RECORD = re.compile(r"checked claims held|to drop from A|disagrees with the grade")
+                    r"issue \d|source summary|b bar|checked claims|set by a person", re.I)
 CSS = """
 .news-asof { margin: 6px 0 12px; font-size: var(--fs-small); color: var(--fc-small); }
 .news-topline { margin: 6px 0 14px; font-size: var(--fs-side); color: var(--ink); }
@@ -300,35 +298,33 @@ def marked_html(text, words, rule_word=""):
 
 
 @st.cache_data(ttl=3600, show_spinner=False)
-def checked_claims():
-    """{source_id: its checked claims as the record stands (evidence/source_record.py score)}."""
+def records():
+    """{outlet: what it reported, as counted today (evidence/source_record.py counts)}."""
     rows, today = defaultdict(list), datetime.now(timezone.utc).date()
     for row in source_record.read_record():
         rows[row["source_id"]].append(row)
-    return {source_id: source_record.score(of, today) for source_id, of in rows.items()}
+    return {source_id: source_record.counts(of, today) for source_id, of in rows.items()}
 
 
-def plain_reason(source_id, source):
-    """One reason for a source's grade that a reader can check: its checked claims when the record set the grade, else the
-    words written with the grade, less any part about how we work (INSIDE). The claims are counted from the record: the
-    sentence written when a grade moved keeps that day's count (ISRO's said none on 26 Dec, with 2 of 2 held)."""
+def record_line(source_id, grade):
+    """What a source's record says today, or "" when nothing it reported could be checked."""
+    count = records().get(source_record.outlet(source_id))
+    return source_record.record_words(count, grade or "F") if count and any(count) else ""
+
+
+def plain_reason(source):
+    """The words written with a source's grade, less any part about how we work (INSIDE)."""
     reason = source.get("reason", "")
-    if source.get("grade_from") == "record" or BY_RECORD.search(reason):
-        checked = checked_claims().get(source_id)
-        if not checked or not checked.claims:
-            return "None of its claims has been checked yet"
-        few = (f"; judging it needs {GRADE_E_MIN_CLAIMS}" if checked.claims < GRADE_E_MIN_CLAIMS and source.get("grade") == "F" else
-               "; too few yet for A" if checked.claims < GRADE_BARS["B"][0] and "to drop from A" in reason else "")
-        return f"{checked.held} of {checked.claims} checked claims held{few}"
     kept = re.sub(r"\s*\([^)]*\)", lambda aside: "" if INSIDE.search(aside[0]) else aside[0], reason)
     return "; ".join(part for part in kept.split("; ") if not INSIDE.search(part))
 
 
 def source_html(item, source):
-    """A report's source: its name, its grade and what that means, one reason for it, and the feed it came through."""
+    """A report's source: its name, its grade, what that means and why, what its record says, and the feed it came through."""
     name, source_id = source.get("name") or item.get("source_id", ""), item.get("source_id", "")
     lines = [("Name", name if name == source_id else f"{name} ({source_id})"), ("Grade", grade_words(source, meaning=True)),
-             ("Why this grade", plain_reason(source_id, source)), ("Found through", host_id(item.get("via", "")))]
+             ("Why this grade", plain_reason(source)), ("Its record", record_line(source_id, source.get("grade", ""))),
+             ("Found through", host_id(item.get("via", "")))]
     said = "".join(f"<span><b>{label}:</b> {escape(value)}</span>" for label, value in lines if value)
     address = _safe_link(item.get("address", ""))
     link = (f'<a href="{escape(address, quote=True)}" target="_blank" rel="noopener noreferrer">Read the article</a>'
@@ -342,7 +338,7 @@ def item_html(item, source, is_new=False, zone=timezone.utc, words=frozenset()):
     published = date_label(item, zone)
     tone = "idle" if item.get("grade") == "F" else GRADE_TONES.get(item.get("grade_standing"), "idle")
     chip = tooltip.tip_html(surfaces.chip(grade_words(item), tone),
-                            escape(_capital(RELIABILITY_GRADES.get(item.get("grade", ""), "no grade yet: none of its claims has been checked")))
+                            escape(_capital(RELIABILITY_GRADES.get(item.get("grade", ""), "no grade yet: too little it reported could be checked")))
                             + glossary.foot("source-grade"),
                             key=item.get("address", ""))
     name = source.get("name") or item.get("source_id", "")
@@ -350,7 +346,7 @@ def item_html(item, source, is_new=False, zone=timezone.utc, words=frozenset()):
     said = f"<b>{marked_html(item.get('title', ''), words, rule)}</b>"
     if item.get("summary"):
         said += f"<br>{marked_html(item['summary'], words, rule)}"
-    took = "".join(f"<li>{escape(line)}</li>" for line in news_stories.taken_from(item, name))
+    took = "".join(f"<li>{escape(line)}</li>" for line in article_claims.taken_from(item, name))
     new_words = '<span class="news-new">new</span>' if is_new else ""
     return (
         f'<details class="news-item{" new" if is_new else ""}"><summary><span class="news-mark"><i aria-hidden="true"></i></span>'
@@ -407,19 +403,19 @@ def grade_words(row, meaning=False):
     if grade == "F" and not meaning:
         return TOO_LITTLE_EVIDENCE
     said = f", {RELIABILITY_GRADES[grade]}" if meaning and grade in RELIABILITY_GRADES else ""
-    from_record = " · from the record" if row.get("grade_from") == "record" else ""
-    return f"Grade {grade}{said} · {row.get('grade_standing', '')}{from_record}"
+    return f"Grade {grade}{said} · {row.get('grade_standing', '')}"
 
 
 def grade_legend_html():
     """The grade legend for the rules section."""
+    few, with_one = zip(*((source_record.needed(GRADE_BARS[grade]), source_record.needed(GRADE_BARS[grade], 1)) for grade in "CD"))
     reached = {
-        "A": "never by the record alone",
-        "B": f"at least {GRADE_BARS['B'][0]} checked claims and score at least {GRADE_BARS['B'][1]:.2f}",
-        "C": f"at least {GRADE_BARS['C'][0]} checked claims and score at least {GRADE_BARS['C'][1]:.2f}",
-        "D": f"at least {GRADE_BARS['D'][0]} checked claims and score at least {GRADE_BARS['D'][1]:.2f}",
-        "E": f"at least {GRADE_E_MIN_CLAIMS} checked claims, but below the D bar",
-        "F": f"1 to {GRADE_E_MIN_CLAIMS - 1} checked claims; with none checked, not graded",
+        "A": "A person's decision, always",
+        "B": "A person's decision, always",
+        "C": f"{few[0]} events reported correctly with none wrong ({with_one[0]} with one wrong), not launches alone, and a person's decision",
+        "D": f"{few[1]} different launches reported correctly with none wrong ({with_one[1]} with one wrong)",
+        "E": "A fall from D",
+        "F": "Less evidence than that: not enough to judge it, which is not distrust",
     }
     rows = "".join(
         f"<tr><th>{grade}</th><td>{escape(_capital(RELIABILITY_GRADES[grade]))}</td><td>{escape(reached[grade])}</td></tr>"
@@ -427,11 +423,19 @@ def grade_legend_html():
     )
     return (
         '<details class="news-grade-legend"><summary>How grades work</summary>'
-        "<table><thead><tr><th>Grade</th><th>Meaning</th><th>Reached by the record when</th></tr></thead>"
+        "<table><thead><tr><th>Grade</th><th>Meaning</th><th>Reached by</th></tr></thead>"
         f"<tbody>{rows}</tbody></table>"
-        f"<p>Score = (held + 1) ÷ (held + failed + 2) over the last {RECORD_WINDOW_DAYS} days, "
-        "so a few lucky claims are not enough. A source starts from a first estimate, and its record moves it one grade at "
-        "a time (from F straight to D), so it can stand below the grade its record reaches.</p></details>"
+        "<p>One launch counts once for a source, however many articles it wrote. Launches still to come do not count, nor does "
+        "a headline nearly the same as another outlet's earlier one. Each is checked against a list of launches the source had "
+        "no part in: Jonathan McDowell's General Catalog of Artificial Space Objects and our registry.</p>"
+        "<p>The numbers of launches come from a one-sided 99% lower bound (Clopper-Pearson): with that record we can say, with "
+        f"99% confidence, that at least {GRADE_BARS['D']:.0%} of the source's reports are right for D, and {GRADE_BARS['C']:.0%} for C. A grade falls by "
+        f"one after {GRADE_FALL_MIN_WRONG} different events a person confirmed it got wrong, when that bound no longer holds. "
+        "Too little evidence never lowers a grade.</p>"
+        f"<p>From {GRADE_MOVES_FROM.day} {GRADE_MOVES_FROM:%b %Y} the rise to D and the falls happen by themselves, at most "
+        f"{GRADE_MOVES_PER_WEEK} a week; a grade the team set never moves by itself. The letters are the Admiralty code, which "
+        f"gives no numbers: the 99%, the {GRADE_BARS['D']:.0%} and {GRADE_BARS['C']:.0%}, the {GRADE_FALL_MIN_WRONG} wrong events "
+        "and the five years a report counts for are our own choices.</p></details>"
     )
 
 
@@ -457,7 +461,7 @@ def sorting_rules_html():
         f"GSLV-F18), or share at least {STORY_SHARED_WORDS} uncommon words making up {STORY_SHARE:.0%} of the shorter "
         f"headline, each within {STORY_DAYS} days of another in it. Rebuilt on every visit.</p>"
         "<p>Grade standing: confirmed, we have reviewed the grade; provisional, an estimate that can still change; "
-        "not graded, no estimate and no checked claim yet.</p>"
+        "not graded, no estimate yet.</p>"
         f"{grade_legend_html()}"
     )
 

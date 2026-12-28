@@ -1,87 +1,177 @@
-"""Source-record weekly build script and workflow contract."""
+"""The weekly source-record job: its two scripts and its workflow."""
 import csv
+import json
+import re
 import sys
+from datetime import date, timedelta
 from pathlib import Path
 
-from evidence import jobs
+import pytest
+
+from evidence import decisions, jobs, source_record
 from evidence.archive import record
-from evidence.news_settings import RECORD_GRADED_BY
-from evidence.settings import SOURCE_CANDIDATE_COLUMNS
+from evidence.decision_settings import APPROVE, REJECT
+from evidence.news_settings import GRADE_MOVES_FROM, RECORD_CORRECTED_BY, RECORD_MOVED_BY
+from evidence.settings import SOURCE_CANDIDATE_COLUMNS, SOURCE_GRADE_COLUMNS, SOURCE_RECORD_REJECTED_COLUMNS
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 import build_source_record  # noqa: E402
+import move_source_grades  # noqa: E402
+
+FEED = "https://press.example/feed/"
+DAYS = [date(2026, month, 3) for month in range(1, 8)]   # seven launches of GPS satellites, one a month
+NOW = GRADE_MOVES_FROM.isoformat()
 
 
-def _write_rows(path, columns, rows):
-    with open(path, "w", newline="", encoding="utf-8") as handle:
-        writer = csv.DictWriter(handle, columns, lineterminator="\n")
-        writer.writeheader()
-        writer.writerows(rows)
+def rows_of(path):
+    with open(path, newline="", encoding="utf-8") as handle:
+        return list(csv.DictReader(handle))
 
 
-def test_build_source_record_script_writes_record_grades_rejected_and_report(tmp_path, monkeypatch):
+@pytest.fixture
+def job(tmp_path, monkeypatch):
+    """An archive with a feed that reported seven launches and one the list lacks, GCAT's three files, and the tables."""
     archive = tmp_path / "archive"
     archive.mkdir()
-    feed = "https://press.example/feed/"
-    body = b"""<rss><channel><item><title>GPS launch notice</title><link>https://press.example/story</link>
-               <pubDate>Fri, 10 Oct 2026 00:00:00 +0000</pubDate></item></channel></rss>"""
-    record(archive, feed, "2026-10-20T00:10:00Z", 200, body)
-    monkeypatch.setattr(build_source_record.news, "candidate_rows",
-                        lambda: [{"source_id": "press.example", "kind": "press feed", "address": feed,
-                                  "check_type": "feed; application/rss+xml"}])
-    monkeypatch.setattr(build_source_record.source_record, "launches_from", lambda satellites=None: [("GPS", "2026-10-10")])
-
-    record_file = tmp_path / "source_record.csv"
-    grade_file = tmp_path / "source_grades.csv"
-    rejected_file = tmp_path / "source_record_rejected.csv"
-    candidate_file = tmp_path / "source_candidates.csv"
-    report_file = tmp_path / "report.md"
-    _write_rows(record_file, build_source_record.source_record.RECORD_COLUMNS, [
-        {"source_id": "press.example", "address": "https://press.example/a", "published_at": "2026-10-09",
-         "claim": "status", "constellation": "GPS", "satellite": "", "checked_on": "2026-10-10", "result": "held",
-         "weight": "", "weight_reason": "", "evidence": "e", "evidence_link": ""},
-        {"source_id": "press.example", "address": "https://press.example/b", "published_at": "2026-10-08",
-         "claim": "status", "constellation": "GPS", "satellite": "", "checked_on": "2026-10-10", "result": "held",
-         "weight": "", "weight_reason": "", "evidence": "e", "evidence_link": ""},
-    ])
-    _write_rows(grade_file, build_source_record.SOURCE_GRADE_COLUMNS, [
-        {"source_id": "press.example", "name": "Press", "reliability": "F", "graded_by": RECORD_GRADED_BY,
-         "graded_on": "2026-10-01", "reason": "old"},
-    ])
-    _write_rows(rejected_file, build_source_record.SOURCE_RECORD_REJECTED_COLUMNS, [])
-    blank = dict.fromkeys(SOURCE_CANDIDATE_COLUMNS, "")
-    _write_rows(candidate_file, SOURCE_CANDIDATE_COLUMNS, [
-        {**blank, "source_id": "press.example", "address": "https://press.example/{year}/feed/", "standing": "provisional"},
-        {**blank, "source_id": "other.example", "address": "https://other.example/feed/", "standing": "provisional"}])
-
-    monkeypatch.setattr(build_source_record, "SOURCE_RECORD_FILE", record_file)
-    monkeypatch.setattr(build_source_record, "SOURCE_GRADES_FILE", grade_file)
-    monkeypatch.setattr(build_source_record, "SOURCE_RECORD_REJECTED_FILE", rejected_file)
-    monkeypatch.setattr(build_source_record, "SOURCE_CANDIDATES_FILE", candidate_file)
-    monkeypatch.setattr(build_source_record, "REGISTRY_SATELLITES_FILE", "unused.csv")
+    told = [*DAYS, date(2026, 12, 1)]
+    entries = "".join(f"<item><title>SpaceX launched GPS III satellite number {n}</title><link>https://press.example/{n}</link>"
+                      f"<pubDate>{day:%a, %d %b %Y} 12:00:00 +0000</pubDate></item>" for n, day in enumerate(told))
+    record(archive, FEED, "2027-01-30T00:10:00Z", 200, f"<rss><channel>{entries}</channel></rss>".encode())
+    objects = "#JCAT\tSatcat\tLDate\tName\n# Updated 2027 Jan 30 0900\n" + "".join(
+        f"S{n}\t{70000 + n}\t{day:%Y %b %d}\tGPS III SV{n}\n" for n, day in enumerate(DAYS))
+    payloads = "#JCAT\tProgram\n# Updated 2027 Jan 30 0900\n" + "".join(f"S{n}\tGPS III\n" for n in range(len(DAYS)))
+    for address, text in ((build_source_record.GCAT_OBJECTS_URL, objects), (build_source_record.GCAT_PAYLOADS_URL, payloads),
+                          (build_source_record.GCAT_FAILED_LAUNCHES_URL, "#JCAT\tLDate\tName\n# Updated 2027 Jan 30 0900\n")):
+        record(archive, address, "2027-01-30T00:40:00Z", 200, text.encode())
+    candidate = {**dict.fromkeys(SOURCE_CANDIDATE_COLUMNS, ""), "source_id": "press.example", "kind": "press feed",
+                 "check_type": "feed; application/rss+xml", "standing": "provisional"}
+    monkeypatch.setattr(build_source_record.news, "candidate_rows", lambda: [{**candidate, "address": FEED}])
     monkeypatch.setattr(build_source_record, "read_table", lambda _path: [])
-    monkeypatch.setattr(sys, "argv", ["build_source_record.py", "--archive", str(archive), "--report", str(report_file),
-                                      "--today", "2026-10-20"])
 
-    build_source_record.main()
+    files = {name: tmp_path / f"{name}.csv" for name in ("RECORD", "GRADES", "RECORD_REJECTED", "CANDIDATES")}
+    build_source_record.write_rows(files["RECORD"], source_record.RECORD_COLUMNS, [])
+    build_source_record.write_rows(files["GRADES"], SOURCE_GRADE_COLUMNS, [
+        {"source_id": "press.example", "name": "Press", "reliability": "F", "graded_by": RECORD_CORRECTED_BY,
+         "graded_on": "2026-12-28", "reason": "old"}])
+    build_source_record.write_rows(files["RECORD_REJECTED"], SOURCE_RECORD_REJECTED_COLUMNS, [])
+    build_source_record.write_rows(files["CANDIDATES"], SOURCE_CANDIDATE_COLUMNS, [
+        {**candidate, "address": "https://press.example/{year}/feed/"},
+        {**candidate, "source_id": "other.example", "address": "https://other.example/feed/"}])
+    for script in (build_source_record, move_source_grades):
+        for name, path in files.items():
+            if hasattr(script, f"SOURCE_{name}_FILE"):
+                monkeypatch.setattr(script, f"SOURCE_{name}_FILE", path)
+        monkeypatch.setattr(script, "candidate_rows", lambda: [])
 
-    with open(record_file, newline="", encoding="utf-8") as handle:
-        record_rows = list(csv.DictReader(handle))
-    with open(grade_file, newline="", encoding="utf-8") as handle:
-        grade_rows = list(csv.DictReader(handle))
-    with open(rejected_file, newline="", encoding="utf-8") as handle:
-        rejected_rows = list(csv.DictReader(handle))
-    with open(candidate_file, newline="", encoding="utf-8") as handle:
-        candidates = [(row["address"], row["standing"]) for row in csv.DictReader(handle)]
-    report = report_file.read_text(encoding="utf-8")
+    def build(today=NOW, past="[]", **extra):
+        (tmp_path / "past.json").write_text(past)
+        argv = ["build", "--archive", str(archive), "--report", str(tmp_path / "report.md"), "--moves", str(tmp_path / "moves.json"),
+                "--past", str(tmp_path / "past.json"), "--today", today]
+        for name, text in extra.items():
+            (tmp_path / name).write_text(text)
+            argv += [f"--{name.replace('_', '-')}", str(tmp_path / name)]
+        monkeypatch.setattr(sys, "argv", argv)
+        build_source_record.main()
+        return json.loads((tmp_path / "moves.json").read_text()), (tmp_path / "report.md").read_text()
 
-    # A graded source's candidate row says so; an ungraded one stays, and {year} stays a pattern (6, 13 and 20 Dec 2026).
-    assert candidates == [("https://press.example/{year}/feed/", "graded"), ("https://other.example/feed/", "provisional")]
-    assert len(record_rows) == 3
-    assert next(row for row in grade_rows if row["source_id"] == "press.example")["reliability"] == "D"
-    assert rejected_rows == []
-    assert "Source-grade findings this week" in report and "<!-- findings" in report
+    build.files, build.folder = files, tmp_path
+    return build
 
+
+def test_the_job_writes_the_record_and_leaves_the_automatic_change_to_its_own_pull_request(job):
+    moves, report = job()
+    written = rows_of(job.files["RECORD"])
+    assert [(row["event_date"], row["result"]) for row in written] == [(day.isoformat(), "right") for day in DAYS] + [("2026-12-01", "wrong")]
+    assert [(one["source_id"], one["old"], one["new"], len(one["rows"])) for one in moves] == [("press.example", "F", "D", 7)]
+    assert [row["reliability"] for row in rows_of(job.files["GRADES"])] == ["F"]   # its own pull request changes it
+    assert [found["id"] for found in decisions.findings(report)] == ["source-wrong-press-example-GPS-2026-12-01"]
+
+
+def test_while_only_reporting_nothing_is_changed_or_asked_and_the_report_says_what_would_be(job):
+    moves, report = job(today=(GRADE_MOVES_FROM - timedelta(days=1)).isoformat())
+    assert moves == [] and decisions.findings(report) == []
+    assert "press.example from F to D" in report and "2026-12-01" in report
+    assert "wrong" not in {row["result"] for row in rows_of(job.files["RECORD"])}
+    assert [row["reliability"] for row in rows_of(job.files["GRADES"])] == ["F"]
+
+
+def test_a_report_a_person_called_not_wrong_is_not_asked_about_the_next_week(job):
+    _, body = job()
+    asked = decisions.findings(body)[0]["id"]
+    build_source_record.write_rows(job.files["RECORD"], source_record.RECORD_COLUMNS, [])   # the proposal was not merged
+    comment = {"body": f"<!-- admin-finding-decision: {REJECT}; finding: {asked}; sha: abc123 -->\nDecision."}
+    _, again = job(today="2027-02-03", rejected_comments=json.dumps([comment]), open_body=body)
+    assert decisions.findings(again) == []
+    assert [(row["finding_id"], row["decided_on"]) for row in rows_of(job.files["RECORD_REJECTED"])] == [(asked, "2027-02-03")]
+
+
+def test_answers_are_read_from_every_version_newest_first_and_kept_as_first_given():
+    def comment(choice, sha):
+        return {"body": f"<!-- admin-finding-decision: {choice}; finding: source-wrong-a; sha: {sha} -->\nDecision."}
+    body = decisions.findings_block([{"id": "source-wrong-a", "category": "Source grade", "statement": "s", "detail": "",
+                                      "sources": [{"source": "a.example", "line": "l", "grade": "-"}], "measured": []}])
+    ask = lambda table, *comments: build_source_record.add_rejections(table, list(comments), body, [{"source_id": "a.example"}] * 4, date(2027, 2, 7))
+    first = [{"source_id": "a.example", "finding_id": "source-wrong-a", "decided_on": "2027-02-07", "claims_at_rejection": "4"}]
+    assert ask([], comment(APPROVE, "old"), comment(REJECT, "new")) == first
+    assert ask([], comment(REJECT, "old"), comment(APPROVE, "new")) == []
+    kept = [{**first[0], "decided_on": "2027-01-31", "claims_at_rejection": "2"}]
+    assert ask(kept, comment(REJECT, "new")) == kept
+
+
+# ---- An automatic change
+
+@pytest.fixture
+def github(monkeypatch):
+    """Git, gh and GitHub's API, noted instead of called; `state` is what the checks say, one reading at a time."""
+    said, state = [], ["not run", "running", "passed"]
+    answers = {"rev-parse": "sha9", "pr": "https://github.com/o/r/pull/9"}
+    monkeypatch.setattr(move_source_grades, "run", lambda *command: said.append(command) or answers.get(command[1], ""))
+    monkeypatch.setattr(move_source_grades, "ask", lambda method, path, token, **request: said.append((method, path, request["json"])))
+    monkeypatch.setattr(move_source_grades.decisions, "tests_state", lambda token, sha: state.pop(0) if len(state) > 1 else state[0])
+    monkeypatch.setattr(move_source_grades.time, "sleep", lambda _seconds: None)
+    monkeypatch.setenv("GH_TOKEN", "t")
+    said_state = lambda *readings: state.__setitem__(slice(None), readings)
+    return said, said_state
+
+
+def moved(job, monkeypatch):
+    monkeypatch.setattr(sys, "argv", ["move", "--moves", str(job.folder / "moves.json")])
+    return move_source_grades.main()
+
+
+def test_an_automatic_change_is_one_pull_request_merged_at_the_commit_whose_checks_passed(job, github, monkeypatch):
+    job()
+    said, _ = github
+    assert moved(job, monkeypatch) == 0
+    (row,) = rows_of(job.files["GRADES"])
+    assert (row["reliability"], row["graded_by"], row["name"]) == ("D", RECORD_MOVED_BY, "Press")
+    assert [one["standing"] for one in rows_of(job.files["CANDIDATES"])] == ["graded", "provisional"]
+    opened = next(one for one in said if one[:3] == ("gh", "pr", "create"))
+    assert "Source grade: press.example from F to D (automatic)" in opened and "decision: source grade" in opened
+    assert said[-1] == ("PUT", "/pulls/9/merge", {"merge_method": "squash", "sha": "sha9"})
+    assert any(one[:4] == ("gh", "workflow", "run", "tests.yml") for one in said)
+
+
+@pytest.mark.parametrize("state", ["failed", "running"])
+def test_a_change_whose_checks_do_not_pass_is_not_merged_and_fails_the_run(job, github, monkeypatch, capsys, state):
+    job()
+    said, set_state = github
+    set_state(state)
+    monkeypatch.setattr(move_source_grades, "CHECKS_WAIT_SECONDS", 0)
+    assert moved(job, monkeypatch) == 1
+    assert not any(one[0] == "PUT" for one in said) and "stays open under Approvals" in capsys.readouterr().out
+
+
+def test_a_grade_somebody_changed_meanwhile_is_left_alone(job, github, monkeypatch):
+    job()
+    said, _ = github
+    row = {**rows_of(job.files["GRADES"])[0], "reliability": "C", "graded_by": "Team"}
+    build_source_record.write_rows(job.files["GRADES"], SOURCE_GRADE_COLUMNS, [row])
+    assert moved(job, monkeypatch) == 1
+    assert rows_of(job.files["GRADES"]) == [row] and not any(one[:2] == ("gh", "pr") for one in said)
+
+
+# ---- The workflow
 
 def test_source_record_workflow_schedule_branch_label_and_added_files():
     workflow = (Path(__file__).resolve().parent.parent / ".github" / "workflows" / "source-record.yml").read_text()
@@ -96,36 +186,8 @@ def test_source_record_workflow_schedule_branch_label_and_added_files():
     assert f"git diff --quiet -- {tables};" in workflow
 
 
-def test_a_rejection_is_traced_to_its_source_through_the_open_proposals_own_findings():
-    from datetime import date
-    from evidence import decisions
-    from evidence.decision_settings import REJECT
-
-    body = decisions.findings_block([{"id": "source-grade-move-new-example", "category": "Source grade",
-                                      "statement": "Raise new.example from F to D.", "detail": "",
-                                      "sources": [{"source": "new.example", "line": "line", "grade": "F"}],
-                                      "measured": []}])
-    rows = build_source_record.add_rejections([], {"source-grade-move-new-example": REJECT},
-                                              decisions.findings(body), [{"source_id": "new.example"}] * 4,
-                                              date(2026, 10, 27))
-
-    assert rows == [{"source_id": "new.example", "finding_id": "source-grade-move-new-example",
-                     "claims_at_rejection": "4", "decided_on": "2026-10-27"}]
-
-
-def test_rejections_are_read_from_every_version_and_keep_their_first_claim_count():
-    from datetime import date
-    from evidence.decision_settings import APPROVE, REJECT
-
-    def marker(choice, finding_id, sha):
-        return {"body": f"<!-- admin-finding-decision: {choice}; finding: {finding_id}; sha: {sha} -->\nDecision."}
-
-    comments = [marker(REJECT, "source-grade-move-a-example", "old"), marker(APPROVE, "source-grade-move-b-example", "new")]
-    assert build_source_record.latest_decisions(comments) == {"source-grade-move-a-example": REJECT,
-                                                              "source-grade-move-b-example": APPROVE}
-
-    first = [{"source_id": "a.example", "finding_id": "source-grade-move-a-example", "claims_at_rejection": "4",
-              "decided_on": "2026-10-20"}]
-    again = build_source_record.add_rejections(first, {"source-grade-move-a-example": REJECT}, [],
-                                               [{"source_id": "a.example"}] * 9, date(2026, 10, 27))
-    assert again == first
+def test_the_jobs_time_covers_a_weeks_automatic_changes():
+    from evidence.news_settings import GRADE_MOVES_PER_WEEK
+    workflow = (Path(__file__).resolve().parent.parent / ".github" / "workflows" / "source-record.yml").read_text()
+    minutes = int(re.search(r"timeout-minutes: (\d+)", workflow)[1])
+    assert minutes * 60 >= GRADE_MOVES_PER_WEEK * move_source_grades.CHECKS_WAIT_SECONDS + 15 * 60

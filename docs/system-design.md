@@ -1,6 +1,6 @@
 # GNSS evidence pipeline: system design
 
-**As of 27 Dec 2026.** The one page that says what the plan is, what is built, what remains,
+**As of 28 Dec 2026.** The one page that says what the plan is, what is built, what remains,
 and what is assumed. A pull request that changes any of this changes this page too.
 
 GNSS is Global Navigation Satellite System. IGS is the International GNSS Service.
@@ -252,6 +252,7 @@ Produced from the code. A test fails if this table and the code disagree.
 | 2 | Where raw copies live | A second private repository; Internet Archive capture later |
 | 3 | Evidence model | Source, document, claim, event; observation kept apart from claims |
 | 4 | Confidence | Two grades stored, three labels shown; the bar in section 6. **To confirm with the team.** |
+| - | How a news source's grade changes | Each Sunday `source-record.yml` rebuilds the record of what every source reported (`evidence/source_record.csv`): one row for each launch or status event, however many articles, checked against GCAT and our registry. The rule in `evidence/source_record.py` then moves grades. By itself: up to D (7 different launches right, none wrong), or down by one (three events a person confirmed wrong, and the record no longer clears the grade's bar), at most three a week, each its own pull request merged once all required checks pass; Revert undoes it, and that source then waits for a person. A person decides C and above, every grade the team set, and whether a report was wrong. Too little evidence never lowers a grade. The first four runs of January 2027 only report. The numbers are in `evidence/news_settings.py` and are our own choice. Articles are read by one function, `read_claims` in `evidence/article_claims.py`: word rules on the headline today |
 | 5 | Sources for version one | Official pages, press feeds, and social posts only when they contain a link |
 | 6 | Claim extraction | A language model in the scheduled job; model and spending ceiling chosen after a test |
 | 7 | When to propose a change | A claim clears the bar and implies a registry change |

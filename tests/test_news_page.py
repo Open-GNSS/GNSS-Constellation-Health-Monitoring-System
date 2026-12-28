@@ -8,7 +8,6 @@ import pytest
 
 from evidence.news_settings import NEWS_ITEMS_PER_SYSTEM
 from evidence.settings import RELIABILITY_GRADES
-from evidence.source_record import Score
 from real_day import NOW, saved
 from test_dashboard_shell import ROOT, segmented_controls_rerun  # noqa: F401 (fixture)
 from test_real_day import opened, words
@@ -45,32 +44,21 @@ def test_no_word_of_how_we_work_is_said_of_any_source_in_the_file():
         assert not INSIDE.search(source_of(source_id)), source_of(source_id)
 
 
-RECORD = {"isro.gov.in": (2, 2), "global.jaxa.jp": (1, 1), "thehindu.com": (16, 16), "timesofindia.indiatimes.com": (6, 7),
-          "dtnext.in": (1, 1)}   # {source: (held, checked)}: made up, since the record in the repository grows each week
-
-
 @pytest.mark.parametrize("source_id, why", [
-    ("isro.gov.in", "2 of 2 checked claims held; too few yet for A"),   # its reason in the file still says 0 claims
-    ("gsc-europa.eu", "None of its claims has been checked yet"),
-    ("thehindu.com", "16 of 16 checked claims held"),
-    ("timesofindia.indiatimes.com", "6 of 7 checked claims held"),      # not the 7 of 7 of the day its grade moved
-    ("dtnext.in", "1 of 1 checked claims held; judging it needs 3"),
     ("x.com/Septentrio", "Social media"),
     ("eu-space.europa.eu", "The EU Space Programme's own site (European Commission and EUSPA)"),
     ("x.com/Stellarixorine", "3 of 3 checked launch posts held in 24 months"),
     ("euspa.europa.eu", "Galileo's service provider"),
 ])
-def test_a_source_shows_one_plain_reason_counted_from_the_record(source_id, why, monkeypatch):
-    monkeypatch.setattr(news, "checked_claims", lambda: {name: Score(checked, held, 0.9, checked - held)
-                                                         for name, (held, checked) in RECORD.items()})
-    assert news.plain_reason(source_id, FILE["sources"][source_id]) == why
+def test_a_sources_reason_is_shown_without_the_words_of_how_we_work(source_id, why):
+    assert news.plain_reason(FILE["sources"][source_id]) == why
 
 
 def test_no_reason_in_the_source_tables_brings_how_we_work_to_the_page():
     """Every reason written so far, whether or not its source is in the news today."""
     for table, column in (("source_grades.csv", "reason"), ("source_candidates.csv", "grade_reason")):
         for row in csv.DictReader((ROOT / "evidence" / table).open(encoding="utf-8")):
-            said = news.plain_reason(row["source_id"], {"reason": row[column]})
+            said = news.plain_reason({"reason": row[column]})
             assert not INSIDE.search(said), said
             assert said == row[column] or not row[column].startswith("Correction"), "a correction is shown whole"
 

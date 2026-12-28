@@ -4,7 +4,9 @@ import json
 from pathlib import Path
 import re
 
-from evidence.source_record import Score
+import pytest
+
+from evidence.source_record import Counts
 from ui import news as news_ui
 
 
@@ -76,17 +78,27 @@ def test_item_html_escapes_text_and_only_draws_http_links():
     assert "javascript:alert(1)" not in html and "Read the article" not in html
 
 
-def test_item_html_gives_the_checked_claims_as_the_reason_for_a_grade_the_record_set(monkeypatch):
-    monkeypatch.setattr(news_ui, "checked_claims", lambda: {"example.com": Score(claims=5, held=4, score=0.7, failed=1)})
-    html = news_ui.item_html(
-        _item(),
-        {"name": "Source", "kind": "feed", "grade": "D", "grade_standing": "provisional", "grade_from": "record",
-         "record_line": "D · 4 of 5 checked claims held · from the record, waiting for approval",
-         "reason": "From the checked-claims record, waiting for approval.", "graded_by": "", "note": ""},
-    )
+@pytest.mark.parametrize("grade, said", [("F", "judging it needs 7"), ("", "judging it needs 7"), ("C", "none confirmed wrong<")])
+def test_a_source_says_what_its_record_holds_beside_the_reason_for_its_grade(monkeypatch, grade, said):
+    monkeypatch.setattr(news_ui, "records", lambda: {"example.com": Counts(launches=3, others=1, wrong=0)})
+    html = news_ui.source_html({"source_id": "example.com"}, {"name": "Source", "grade": grade, "grade_standing": "confirmed",
+                                                              "reason": "GNSS trade press"})
 
-    assert "<b>Why this grade:</b> 4 of 5 checked claims held<" in html and "approval" not in html
-    assert "· provisional · from the record" in html
+    assert "<b>Its record:</b> 3 different launches in five years reported correctly, 1 status report confirmed" in html
+    assert said in html and (not grade or "GNSS trade press" in html)
+
+
+def test_a_source_nothing_could_be_checked_of_shows_no_record(monkeypatch):
+    monkeypatch.setattr(news_ui, "records", lambda: {"example.com": Counts(0, 0, 0)})
+    assert "Its record" not in news_ui.source_html({"source_id": "example.com"}, {"grade": "C", "grade_standing": "confirmed"})
+    assert "Its record" not in news_ui.source_html({"source_id": "other.com"}, {"grade": "C", "grade_standing": "confirmed"})
+
+
+def test_the_legend_says_the_rule_and_which_numbers_are_our_own():
+    legend = news_ui.grade_legend_html()
+    assert "7 different launches reported correctly with none wrong (11 with one wrong)" in legend
+    assert "17 events reported correctly with none wrong (24 with one wrong)" in legend
+    assert "31 Jan 2027" in legend and "our own choices" in legend and "Too little evidence never lowers a grade" in legend
 
 
 def test_item_html_uses_distinct_tooltip_ids_per_item_key():
@@ -162,7 +174,6 @@ def test_sorting_rules_html_includes_a_closed_grade_legend_for_a_to_f():
     assert '<details class="news-grade-legend"><summary>How grades work</summary>' in html
     for grade in ("A", "B", "C", "D", "E", "F"):
         assert f"<th>{grade}</th>" in html
-    assert "Score = (held + 1) ÷ (held + failed + 2) over the last 365 days" in html
 
 
 def test_one_story_lists_each_source_with_what_it_said_and_what_was_taken():
@@ -174,7 +185,7 @@ def test_one_story_lists_each_source_with_what_it_said_and_what_was_taken():
     assert html.count('class="news-item') == 3               # the story and its two sources
     assert "2 sources · B Times, A News" in html and "1 new" in html
     assert "<mark>QZS-7</mark>" in html                        # the word the reports share
-    assert "What the dashboard took from it" in html and "launch claim for QZSS" in html
+    assert "What the dashboard took from it" in html and "Taken as a report that a launch happened (“launches QZS”)" in html
 
 
 def test_an_outlet_s_site_and_its_own_account_count_as_one_source():

@@ -110,7 +110,7 @@ jobs ran 9 to 20 hours late). The clock Worker (`cloudflare/clock/`) starts each
 | `rinex-check.yml` | Daily, 06:00, 14:00 and 22:00 | The `orbit-checks` branch, and the private archive |
 | `orbit-history.yml` | Sundays 00:00, and whenever `registry/dashboard_satellites.csv` changes on `main` | `orbits/space-track-history/*.json` in the private archive repository |
 | `registry-update.yml` | Sundays 01:00 | A pull request when the IGS file or GCAT changed the registry tables |
-| `source-record.yml` | Sundays 02:00 | A pull request when the source record or grades changed |
+| `source-record.yml` | Sundays 02:00 | A pull request when the source record or grades changed; one more, merged by the job, for each grade its rule changes (from 31 January 2027) |
 | `orbit-ages.yml` | Daily, 03:30 | The private archive only |
 | `drills.yml` | By hand only | Nothing real: failure drills on a stand-in site |
 | `contact-scan.yml` | No schedule: the console starts it when the contact inbox has an attachment waiting, or by hand | Scans attachments for viruses; an infected one is deleted and its record kept |
@@ -161,7 +161,7 @@ All five are JSON. Times are UTC, as ISO 8601; a time with no zone mark (`EPOCH`
 |---|---|---|---|
 | `registry/*.csv` | Which satellite is which: one row per satellite, signal-ID periods, sightings, the tracked list and why some are left out ([registry/README.md](registry/README.md)) | The built tables (`satellites.csv`, `signal_ids.csv`, `sightings.csv`, `unidentified.csv`) are proposed weekly by `registry-update.yml`; the rest (`constellations.csv`, `dashboard_satellites.csv`, `dashboard_systems.csv`, `left_out.csv`, `clock_record.csv`, `bus_budgets.csv`, `lifecycle_events.csv`, `library_figures.csv`) are kept by a person. A person approves every change | Ours, built from the IGS satellite metadata file, except `catalogue.csv` below |
 | `registry/catalogue.csv`, `library_counts.csv`, `library_matching.csv` | Owner and status of each satellite as GCAT states them, and counts made from GCAT | Weekly, with the registry | `catalogue.csv`: GCAT's. The two library tables: ours, counted from GCAT, so they carry GCAT's credit as well as ours ([NOTICE](NOTICE)) |
-| `evidence/*.csv` | Source candidates, grades and the checked-claims record | Proposed weekly by `source-record.yml`, or by hand | Ours |
+| `evidence/*.csv` | Source candidates, grades and the record of what each source reported | Proposed weekly by `source-record.yml`, or by hand | Ours |
 | `ui/figures/land.json` | Land outlines for the maps | A fixed file | Natural Earth (public domain) |
 
 The raw copies behind all of this, and the run logs of the scheduled jobs, are in a separate private
