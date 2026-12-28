@@ -28,7 +28,11 @@ from evidence.registry_settings import (  # noqa: E402
 )
 from evidence.registry_tables import read_table  # noqa: E402
 from data import broadcast_live  # noqa: E402
-from ui.data import ORBIT_GAP_URL, with_broadcast  # noqa: E402
+from ui.data import with_broadcast  # noqa: E402
+
+# The daily RINEX job's file as its branch holds it: this job keeps the very bytes it decided from.
+ORBIT_GAP_URL = ("https://raw.githubusercontent.com/Open-GNSS/GNSS-Constellation-Health-Monitoring-System/"
+                 "orbit-checks/orbit_gap.json")
 
 
 class SourceReadError(RuntimeError):

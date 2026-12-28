@@ -38,7 +38,7 @@ def _lookup(host, *args, **kwargs):
 socket.socket.connect, socket.getaddrinfo = _connect, _lookup
 
 from evidence import registry_settings
-from real_day import FILES, OWN_REGISTRY, RealDay, saved
+from real_day import FILES, OWN_REGISTRY, RealDay
 
 if os.environ.get(OWN_REGISTRY):   # tests/test_real_day.py: the whole app then reads the registry of the saved day
     registry_settings.REGISTRY_DIR = FILES / "registry"
@@ -64,6 +64,7 @@ def private_celestrak_copy(request, monkeypatch, tmp_path):
     monkeypatch.setattr(spacetrack, "state", {"rows": {}, "tried": None, "fetched": None, "refused_until": None,
                                               "note": "ok"})
     monkeypatch.setattr(broadcast_live, "SAVED", tmp_path / "broadcast_live.json")
+    monkeypatch.setattr(last_good, "FOLDER", tmp_path / "files")
     monkeypatch.setattr(broadcast_live, "_held", None)   # no test sees another's copy, nor this machine's
     monkeypatch.setattr(broadcast_live, "_tried", None)
     monkeypatch.setattr(broadcast_live, "_files", {})
@@ -117,16 +118,19 @@ def real_day(private_celestrak_copy, monkeypatch):
         monkeypatch.setattr(module, "monotonic", lambda: time.time())
     kept = last_good, st.cache_data, st.cache_resource   # nothing kept crosses into this test or out of it
 
-    def restart():
-        """A dashboard that has read nothing yet, on a machine with no copy but BKG's live files."""
+    def restart(disk=False):
+        """A dashboard that has read nothing yet, on a machine with no copy of anything; `disk`: with the copies on disk."""
         monkeypatch.setattr(celestrak, "state", {"rows": {}, "listed": None, "tried": None, "fetched": None, "ok": True,
                                                  "failing_since": None, "copy_at": None})
-        celestrak.SAVED.unlink(missing_ok=True)
+        monkeypatch.setattr(spacetrack, "state", {"rows": {}, "tried": None, "fetched": None, "refused_until": None, "note": "ok"})
         monkeypatch.setattr(almanac_snapshot, "_MEMO", {"at": None, "read": None})
-        shutil.rmtree(almanac_snapshot.cache_dir(), ignore_errors=True)
         for name, empty in (("_held", None), ("_tried", None), ("_files", {})):
             monkeypatch.setattr(broadcast_live, name, empty)
-        broadcast_live.SAVED.write_bytes(saved("broadcast_live.json"))
+        if not disk:
+            celestrak.SAVED.unlink(missing_ok=True)
+            broadcast_live.SAVED.unlink(missing_ok=True)
+            shutil.rmtree(almanac_snapshot.cache_dir(), ignore_errors=True)
+            shutil.rmtree(last_good.FOLDER, ignore_errors=True)
         for copies in kept:
             copies.clear()
 

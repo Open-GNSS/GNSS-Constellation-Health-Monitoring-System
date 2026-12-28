@@ -2,12 +2,12 @@
 import gzip
 import importlib
 import json
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 import requests
 
-from data import last_good
+from data import broadcast_live, last_good
 from ui import palette
 from ui import system_summary
 
@@ -22,20 +22,14 @@ def _home():
 
 
 class _Reply:
-    def __init__(self, status_code=200, content=b"", payload=None):
+    def __init__(self, status_code=200, content=b""):
         self.headers = {}
         self.status_code = status_code
         self.content = content
-        self._payload = payload
 
     def raise_for_status(self):
         if self.status_code >= 400:
             raise requests.HTTPError(str(self.status_code))
-
-    def json(self):
-        if self._payload is None:
-            raise ValueError("no JSON payload")
-        return self._payload
 
 
 def _fresh_data_module():
@@ -44,6 +38,15 @@ def _fresh_data_module():
     dashboard_data = importlib.reload(dashboard_data)
     last_good.clear()
     return dashboard_data
+
+
+def _almanac(monkeypatch, daily_payload, get):
+    """The Almanac's two files: the daily check, and the broadcast health a job reads from BKG, for which `get` answers."""
+    monkeypatch.setattr(requests, "get", get)
+    now = datetime.now(timezone.utc)
+    live = broadcast_live.read(now, (broadcast_live.NOTHING, now))
+    monkeypatch.setattr(last_good, "read", lambda name, every: {"orbit_gap": daily_payload}[name])
+    monkeypatch.setattr(last_good, "current", lambda name: {"broadcast_live": broadcast_live.as_saved(live)}[name])
 
 
 def _orbit_gap_from_fixtures(monkeypatch, daily_json, realtime_rinex=None):
@@ -55,13 +58,11 @@ def _orbit_gap_from_fixtures(monkeypatch, daily_json, realtime_rinex=None):
     )
 
     def get(url, timeout, headers=None):
-        if url == dashboard_data.ORBIT_GAP_URL:
-            return _Reply(200, payload=daily_payload)
         if "BRDC00WRD_" in url:
             return _Reply(404) if compressed is None else _Reply(200, content=compressed)
         raise AssertionError(url)
 
-    monkeypatch.setattr(requests, "get", get)
+    _almanac(monkeypatch, daily_payload, get)
     return dashboard_data, dashboard_data.orbit_gap()
 
 
@@ -140,8 +141,6 @@ def test_complete_daily_without_realtime_keeps_galileo_count(monkeypatch):
 
 def test_just_after_midnight_yesterdays_copy_keeps_satellites_from_reading_silent(monkeypatch):
     """At 00:05 UTC today's real-time copy holds minutes of messages; yesterday's fills the rest, newest record wins."""
-    from datetime import datetime, timezone
-
     dashboard_data = _fresh_data_module()
     daily_payload = json.loads((FIXTURES / "orbit_gap_14dec_partial.json").read_text(encoding="utf-8"))
     full = (FIXTURES / "realtime_349.rnx").read_text(encoding="utf-8")
@@ -152,12 +151,10 @@ def test_just_after_midnight_yesterdays_copy_keeps_satellites_from_reading_silen
     today_tag = f"{today.year}{today.timetuple().tm_yday:03d}0000"
 
     def get(url, timeout, headers=None):
-        if url == dashboard_data.ORBIT_GAP_URL:
-            return _Reply(200, payload=daily_payload)
         text = one_record if today_tag in url else full
         return _Reply(200, content=gzip.compress(text.encode("ascii")))
 
-    monkeypatch.setattr(requests, "get", get)
+    _almanac(monkeypatch, daily_payload, get)
     gps = [row for row in dashboard_data.orbit_gap()["satellites"] if (row.get("signal_id") or "").startswith("G")]
     assert len(gps) == 32 and all(row["health"] == 0 for row in gps)
 

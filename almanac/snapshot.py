@@ -2,8 +2,8 @@
 
 The pointer names an immutable file and its sha256. A file is kept as the last good copy on disk only after its
 schema and hash check out, so a broken or half-new snapshot never reaches a page. When the Almanac cannot be reached,
-the last good copy is used and its age is shown: this machine's, else the one the job saved on GitHub. With none of
-them, the caller says the status was not read, and shows no status and no score.
+this machine's last good copy is used and its age is shown. A job with none reads the one the last check saved on GitHub; the
+dashboard does not. With no copy the caller says the status was not read, and shows no status and no score.
 """
 from __future__ import annotations
 
@@ -207,8 +207,10 @@ def _last_good(folder):
             fcntl.flock(lock, fcntl.LOCK_UN)
 
 
-def read(session=None, folder=None, now=None, force=False, timeout=None):
+def read(session=None, folder=None, now=None, force=False, timeout=None, spare=True):
     """{"snapshot": dict or None, "live": bool, "error": str or None, "empty": bool, "age_seconds": float or None}.
+
+    spare: whether the copy on GitHub may stand in, as for a job; never for a page.
 
     empty is True only when the Almanac answered that it has published nothing yet: an empty record, not an outage.
 
@@ -229,12 +231,12 @@ def read(session=None, folder=None, now=None, force=False, timeout=None):
             snapshot = held
         result = {"snapshot": snapshot, "live": True, "error": None, "empty": False}
     except NothingPublished as error:   # a copy kept earlier means the pointer was lost, not that nothing exists
-        kept = _last_good(folder) or _copy_on_github(session, timeout, folder)
+        kept = _last_good(folder) or (spare and _copy_on_github(session, timeout, folder))
         result = ({"snapshot": None, "live": True, "error": str(error), "empty": True} if kept is False
                   else {"snapshot": kept, "live": False, "error": str(error), "empty": False})
     except SnapshotError as error:
         LOG.warning("almanac snapshot: %s", error)
-        result = {"snapshot": _last_good(folder) or _copy_on_github(session, timeout, folder) or None, "live": False,
+        result = {"snapshot": _last_good(folder) or (spare and _copy_on_github(session, timeout, folder)) or None, "live": False,
                   "error": str(error), "empty": False}
     if default:
         with _MEMO_LOCK:
@@ -263,7 +265,7 @@ def read_for_page(now=None):
         # on disk at all does the first render wait for one read (short timeouts).
         kept = _last_good(cache_dir())
         if kept is None:
-            return read(now=now)
+            return read(now=now, spare=False)
         # Not "live": it was not just read from the Almanac (the background read, seconds away, replaces it).
         memo, at = ({"snapshot": kept, "live": False, "error": NOT_READ_YET, "empty": False},
                     monotonic() - settings.READ_EVERY_SECONDS)
@@ -273,7 +275,7 @@ def read_for_page(now=None):
     if monotonic() - at >= settings.READ_EVERY_SECONDS and _REFRESHING.acquire(blocking=False):
         def refresh():   # never clears the memory copy's time: a render meanwhile gets the copy it has
             try:
-                read(force=True)
+                read(force=True, spare=False)
             except Exception as error:   # a background refresh must never take the page down; the next one retries
                 LOG.warning("almanac snapshot refresh failed: %s", error)
             finally:

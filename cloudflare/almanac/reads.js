@@ -1,7 +1,7 @@
 import { EXPORT_TABLES } from "./roles.js";
 import { SNAPSHOT_KEY_RE } from "./snapshot.js";
 
-const json = (status, body, extraHeaders = {}) =>
+export const json = (status, body, extraHeaders = {}) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", ...extraHeaders } });
 
 const addHeaders = (response, headers) => {

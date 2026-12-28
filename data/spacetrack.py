@@ -37,6 +37,10 @@ class Busy(SpaceTrackError):
     """Space-Track refused or did not answer this time."""
 
 
+class LoginUnanswered(Busy):
+    """The login was sent and nothing says that it was accepted: it may have been refused."""
+
+
 def _epoch(text):
     at = datetime.fromisoformat(text.replace("Z", "+00:00"))
     return at if at.tzinfo else at.replace(tzinfo=timezone.utc)
@@ -54,6 +58,8 @@ def _check(reply, login=False):
         return
     if login and status in (401, 403):
         raise LoginRefused("Space-Track login refused.")
+    if login or status in (401, 403):   # an error page in the login's place, or a login that opened nothing
+        raise LoginUnanswered("Space-Track is busy.")
     if status == 429 or status >= 500:
         raise Busy("Space-Track is busy.")
     raise SpaceTrackError(f"Space-Track status {status}.")
@@ -69,8 +75,10 @@ def fetch(username, password, norad_ids):
     try:
         try:
             login = session.post(LOGIN, data={"identity": username, "password": password}, timeout=30)
-        except requests.RequestException as error:
+        except requests.ConnectTimeout as error:   # it never reached Space-Track
             raise Busy("Space-Track is busy.") from error
+        except requests.RequestException as error:
+            raise LoginUnanswered("Space-Track is busy.") from error
         _check(login, login=True)
         if _login_failed(getattr(login, "text", "")):
             raise LoginRefused("Space-Track login refused.")
@@ -89,8 +97,8 @@ def fetch(username, password, norad_ids):
             if norad not in newest or _epoch(row["EPOCH"]) > _epoch(newest[norad]["EPOCH"]):
                 newest[norad] = row
         return {norad: celestrak.as_history_row(row) for norad, row in newest.items()}
-    except (ValueError, KeyError, TypeError) as error:
-        raise SpaceTrackError("Space-Track reply was not GP JSON.") from error
+    except (ValueError, KeyError, TypeError, AttributeError, ArithmeticError) as error:   # what one who is not logged in gets
+        raise LoginUnanswered("Space-Track reply was not GP JSON.") from error
     finally:
         try:
             session.get(LOGOUT, timeout=30)
@@ -105,6 +113,7 @@ def _copy():
 def as_saved():
     """`state` as JSON can hold it: what SAVED and the Almanac's file newer_orbits both are. It never holds the login."""
     return {
+        "source": "Source: Space-Track.org",   # asked for where these records are passed on (README.md)
         "rows": {str(norad): rows for norad, rows in state["rows"].items()},
         "tried": state["tried"] and state["tried"].isoformat(),
         "fetched": state["fetched"] and state["fetched"].isoformat(),
@@ -121,28 +130,50 @@ def _save():
     os.replace(spare, SAVED)
 
 
-def fill(held):
-    """Set `state` from as_saved()'s answer, all of it or nothing. Raises ValueError, KeyError, TypeError or AttributeError
-    on anything else."""
-    state.update(
-        rows={int(norad): rows for norad, rows in held["rows"].items()},
-        tried=held["tried"] and datetime.fromisoformat(held["tried"]),
-        fetched=held["fetched"] and datetime.fromisoformat(held["fetched"]),
-        refused_until=held.get("refused_until") and datetime.fromisoformat(held["refused_until"]),
-        note=held.get("note", "ok"),
-    )
+def from_saved(held):
+    """as_saved() undone. Raises ValueError, KeyError, TypeError or AttributeError on anything else."""
+    return {
+        "rows": {int(norad): rows for norad, rows in held["rows"].items()},
+        "tried": held["tried"] and datetime.fromisoformat(held["tried"]),
+        "fetched": held["fetched"] and datetime.fromisoformat(held["fetched"]),
+        "refused_until": held.get("refused_until") and datetime.fromisoformat(held["refused_until"]),
+        "note": held.get("note", "ok"),
+    }
 
 
 def _load():
     """Fill an empty `state` from SAVED. A missing or unreadable file leaves it empty."""
     try:
-        fill(json.loads(SAVED.read_text()))
+        state.update(from_saved(json.loads(SAVED.read_text())))
     except (OSError, ValueError, KeyError, TypeError, AttributeError):
         return
 
 
+def _merge(found):
+    """Add each new record to the rows held; one already held (same EPOCH) is not added twice."""
+    for norad, rows in found.items():
+        held = state["rows"].setdefault(norad, [])
+        known = {old["EPOCH"] for old in held}
+        held.extend(row for row in rows if row["EPOCH"] not in known)
+
+
+def take(published):
+    """For the dashboard, which never asks Space-Track with the server's login: add the records in the Almanac's file
+    newer_orbits (scripts/live_files.py) to those held. None, or a file of another shape, changes nothing. The records this
+    machine fetched itself before that job did are read from SAVED once, and are held on."""
+    with _lock:
+        if state["tried"] is None:
+            _load()
+        try:
+            found = from_saved(published)
+            _merge(found["rows"])
+        except (ValueError, KeyError, TypeError, AttributeError):
+            return
+        state.update({key: found[key] for key in ("tried", "fetched", "refused_until", "note")})
+
+
 def refresh(norad_ids, now, login):
-    """Fetch stale satellites when due and a login is present; otherwise keep what is held."""
+    """Fetch these satellites when due and a login is present; otherwise keep what is held. For scripts/live_files.py."""
     with _lock:
         if state["tried"] is None:
             _load()
@@ -163,6 +194,9 @@ def refresh(norad_ids, now, login):
         except LoginRefused:
             state["note"] = "login refused"
             state["refused_until"] = now + REFUSED_WAIT
+        except LoginUnanswered:
+            state["note"] = "busy"
+            state["refused_until"] = now + REFUSED_WAIT
         except Busy:
             state["note"] = "busy"
             state["refused_until"] = None
@@ -170,10 +204,7 @@ def refresh(norad_ids, now, login):
             state["note"] = "busy"
             state["refused_until"] = None
         else:
-            for norad, row in found.items():
-                held = state["rows"].setdefault(norad, [])
-                if row["EPOCH"] not in {old["EPOCH"] for old in held}:
-                    held.append(row)
+            _merge({norad: [row] for norad, row in found.items()})
             state["note"] = "ok"
             state["refused_until"] = None
             state["fetched"] = now if found else state["fetched"]

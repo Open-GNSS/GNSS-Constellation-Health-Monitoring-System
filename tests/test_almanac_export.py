@@ -598,6 +598,28 @@ def test_a_column_added_later_reads_as_its_default_in_older_parts(tmp_path, data
                                                            ["GPS-III", "G", "5", "A2100", "15", "4"]]
 
 
+def test_news_readings_restore_and_parts_from_before_them_still_join(tmp_path, database):
+    night(tmp_path, database, 1)
+    with database:
+        database.executescript("""
+            INSERT INTO run SELECT 5, 'news', 'publish-news', 'abc', started_at, finished_at, 'ok', 'test:5', request_sha256, 2, recorded_at
+                FROM run WHERE id = 1;
+            INSERT INTO news_reading (run_id, item_address, text_sha256, constellation, constellation_words, kind, news_group, item_use, outcome,
+                    model, prompt_version, tokens_in, tokens_cached, tokens_out, cost_usd, duration_ms, rules_answer, read_at)
+                SELECT 5, 'https://news.example/1', request_sha256, 'NavIC', 'NVS-03, "NavIC"', 'other', 'background', 'page', 'passed',
+                    'm', '1', 643, 0, 54, 0.000257731, 880, '{"group":"background"}', '2026-12-28T09:00:00Z' FROM run WHERE id = 1;
+            INSERT INTO news_reading (run_id, item_address, text_sha256, outcome, reason, model, prompt_version, duration_ms, read_at)
+                SELECT 5, 'https://news.example/2', request_sha256, 'failed', 'timed out', 'm', '1', 30000, '2026-12-28T09:00:00Z' FROM run WHERE id = 1;
+        """)
+    night(tmp_path, database, 2)   # joined, compared with the live record and restored before anything is kept
+    first, second = sorted((tmp_path / "almanac" / "parts").iterdir())
+    assert not (first / "news_reading.csv").exists()
+    header, answer, failed = read_csv(second, "news_reading")
+    assert (answer[header.index("cost_usd")], answer[header.index("model")]) == ("0.000257731", "m")
+    assert failed[header.index("constellation")] == export.NULL and failed[header.index("reason")] == "timed out"
+
+
+
 def test_the_single_copy_is_written_on_ten_good_nights_then_stays_as_it_is(tmp_path, database):
     folder = tmp_path / "almanac"
     for day in range(1, 11):

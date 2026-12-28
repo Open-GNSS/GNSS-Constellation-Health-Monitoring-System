@@ -5,15 +5,16 @@ Cloudflare D1 database `almanac`, behind one Worker, `opengnss-almanac` (`cloudf
 `https://almanac.opengnss.org`. The schema is [`cloudflare/almanac/migrations/0001_core.sql`](../cloudflare/almanac/migrations/0001_core.sql);
 read its comments first. Migration [`0002_risk.sql`](../cloudflare/almanac/migrations/0002_risk.sql) adds risk for satellites, planes and constellations;
 [`0003_declared_use.sql`](../cloudflare/almanac/migrations/0003_declared_use.sql) adds what a source declares a satellite is used for;
-[`0004_score.sql`](../cloudflare/almanac/migrations/0004_score.sql) adds the score the dashboard shows.
+[`0004_score.sql`](../cloudflare/almanac/migrations/0004_score.sql) adds the score the dashboard shows;
+[`0006_news_reading.sql`](../cloudflare/almanac/migrations/0006_news_reading.sql) adds the news engine's own record ([News readings](#news-readings)).
 
 - **Engines write assertions** (what a source said or we measured). **The decider writes decisions** (what we hold,
   the rule that chose it, and every assertion it used, beat, or was confirmed or contradicted by).
 - **Nothing is edited.** Create = a new row; update = a newer row; delete = a retraction. The database refuses
   UPDATE, DELETE, and any insert that would take a key already held (so `INSERT OR REPLACE` cannot delete a row).
-- **The dashboard reads only the snapshot**, keeps the last good copy on disk, and says how old it is. A machine with no
-  copy reads the one the job last checked and saved on GitHub (`snapshot.json`, branch `almanac`). With none of them
-  nothing is scored: without the statuses Galileo would read 100 in place of 84.
+- **The dashboard reads only the snapshot**, keeps the last good copy on disk, and says how old it is. With no copy
+  nothing is scored: without the statuses Galileo would read 100 in place of 84. Only a job then reads the one last
+  checked and saved on GitHub (`snapshot.json`, branch `almanac`).
 - **No engine posts by itself.** Every write goes through `almanac/client.py`: outbox first, retries, receipt.
 
 ## The writers (v1)
@@ -193,7 +194,7 @@ add rows or columns those parts do not have); no token and no network.
 1. `python scripts/almanac_export.py --archive <archive checkout> --join <new folder>`. It checks every part, writes one
    CSV per table to the new folder and restores them into a temporary SQLite file as the nightly job does. If a check
    fails, the folder is not made.
-2. It ends with `Joined N part(s), <first> to <newest>: Verified M rows in 16 tables`. Check that the newest is last
+2. It ends with `Joined N part(s), <first> to <newest>: Verified M rows in 17 tables`. Check that the newest is last
    night's: with a copy of the parts alone, without `almanac/parts.json`, nothing else can tell that the end is missing.
 3. Load the CSVs in the order of `RESTORE_TABLES` in the script, after applying the migrations. The rows the migrations
    seed (run 1 and the kinds) are in the CSVs too: skip those. A cell that is exactly `\N` is NULL; one with more
@@ -217,6 +218,7 @@ row says which one wrote it.
 | `TOKEN_RISK` | `ALMANAC_TOKEN_RISK` | engine `risk` | `assertions` (kind `risk` only) |
 | `TOKEN_REGISTRY` | `ALMANAC_TOKEN_REGISTRY` | `registry` (identity sync, and the jobs that publish files) | `identity`, `assertions`, `retractions`, and the published files ([Files](#files)) |
 | `TOKEN_DECIDER` | `ALMANAC_TOKEN_DECIDER` | `decider` | `decisions` |
+| `TOKEN_NEWS` | `ALMANAC_TOKEN_NEWS` | engine `news` | `news_readings`; reads that table back, `GET /v1/export/news_reading` |
 | `TOKEN_EXPORT` | `ALMANAC_TOKEN_EXPORT` | `export` | nothing; reads `GET /v1/export/...` |
 
 An unset or empty secret matches no token. Tokens are compared in constant time.
@@ -276,7 +278,7 @@ client reads its retry set from it, the Worker turns every failure into one of t
 | 404 | No such route: the client's `ALMANAC_URL` is wrong | hold |
 | 403 | The role may not write a section it sent | refuse |
 | 409 | The same `idempotency_key` was written with different content, or by another writer; or a decision's `supersedes` is not the current decision (another decider got there first) | refuse |
-| 413 | More than 5,000 rows in one request | refuse |
+| 413 | More than 5,000 rows, or more than 200 news readings, in one request | refuse |
 | 422 | A check below fails, or the database itself refuses the rows (its triggers name the rule). The body lists every problem: `{"error": "refused", "problems": ["assertions[3].entity: no entity 'E299'", …]}` | refuse |
 | 408 | The request timed out on the way | retry |
 | 429 | Too many requests (`Retry-After`) | retry |
@@ -343,7 +345,8 @@ the answer is 503 with `Retry-After`; the client's retry (same key, same bytes) 
 | `GET /v1/snapshot/<key>` | anyone | a year (immutable) | The snapshot file the pointer names |
 | `GET /v1/trace/<entity>/<kind>` | anyone, 60 a minute per address | 5 min | The current decision, its rule and run, and each input: role, why, value, source (name, origin), evidence, observed time, retracted or not |
 | `GET /v1/history/<entity>/<kind>` | anyone, 60 a minute per address | 5 min | Every decision over time, oldest first |
-| `GET /v1/export/<table>?after=<rowid>&until=<run id>` | export token | no | Up to 5,000 rows after that rowid, oldest first, with `next`; only rows written by runs up to `until` (required, and no newer than the newest run), so one cutoff gives a consistent dump without a lock |
+| `GET /v1/export/<table>?after=<rowid>&until=<run id>` | export token; the news token for `news_reading` alone | no | Up to 5,000 rows after that rowid, oldest first, with `next`; only rows written by runs up to `until` (required, and no newer than the newest run), so one cutoff gives a consistent dump without a lock |
+| `GET /v1/news-readings?after=<id>` | anyone, 60 a minute per address | 60 s | The answers that passed the checks, oldest first, 500 at a time, with `next` ([News readings](#news-readings)) |
 | `GET /v1/files` | anyone, 300 a minute per address with the next | 60 s | The list of current published files ([Files](#files)) |
 | `GET /v1/files/<name>/<day or current>/<sha256>.json.gz` | anyone | a year (immutable) | One published file, gzipped |
 | `GET /v1/health` | anyone | no | `{"ok": true}` when D1 answers |
@@ -376,7 +379,8 @@ passing old data off as current. `sha256` is of the file's bytes; a reader check
 
 ## Files
 
-The files the jobs publish for the pages, most of them beside their GitHub branches. No page reads them here yet.
+The files the jobs publish for the pages. The dashboard reads them here and nowhere else; most are also on their GitHub branches,
+which jobs still read.
 
 | Name | Day | Job |
 |---|---|---|
@@ -386,7 +390,7 @@ The files the jobs publish for the pages, most of them beside their GitHub branc
 | `coverage-<constellation>`, `coverage-<constellation>-fine` | yes | `coverage-map.yml` |
 | `uere-<constellation>` | yes | `uere-map.yml` |
 | `broadcast_live` | none | `live-files.yml`, every 15 minutes; on no branch |
-| `newer_orbits` | none | `live-files.yml`, once it asks Space-Track (below) |
+| `newer_orbits` | none | `live-files.yml`, at most once an hour; on no branch |
 
 Each is gzipped JSON in the snapshots' R2 bucket, under its own SHA-256: `files/<name>/<day or current>/<sha256>.json.gz`.
 One list, `files/catalogue.json`, says which are current:
@@ -417,25 +421,54 @@ Almanac lacks it. A RINEX check that finds no new day sends the files last publi
 Almanac lacks them or holds others (`--if-different`), and still ends red. Every other job sends the files it made at each
 run. A day's map is made by two runs; if both sends fail, start the job by hand that day.
 
-**The live files** (`scripts/live_files.py`) are what the dashboard's server fetches itself today:
+**The live files** (`scripts/live_files.py`) come from sources that change through the day:
 
 - `broadcast_live`: every satellite's newest broadcast health in BKG's hourly and real-time copies, by the same rule
   the dashboard and the status engine use (`data/broadcast_live.py` `read`). When BKG gives no file of today, the last one
   stands, with the time it was `read`. Its `messages` are, for each satellite, the one that decided its health and the
   clear ones since: the next run needs them when a file cannot be read, or two separate "unhealthy" ones would look like
   two in a row.
-- `newer_orbits`: Space-Track's record of each tracked satellite whose CelesTrak record is two days old. **Not asked for yet:**
-  the dashboard still asks with the same login, and Space-Track allows one download of current records an hour. The change
-  that stops the dashboard asking adds `--newer-orbits` and the login to the workflow. The hour is kept by the file itself:
+- `newer_orbits`: Space-Track's record of each tracked satellite whose CelesTrak record is two days old.
+  Space-Track allows one download of current records an hour, so this job alone asks for them, and every other reads this file.
+  Only a visitor who gives a login of their own asks with it, for themselves. The hour is kept by the file itself:
   it holds when Space-Track was last tried, that time is sent before the try is made, and a run that cannot read it does not
   ask. No other job asks for current records; the two that log in for other ones (`archive.yml` launches,
   `orbit-history.yml`) are left about an hour either side of the time the clock starts them. A refused login is not
-  tried again for 24 hours, nor is one whose answer was never put on record. Records older than 14 days are dropped,
-  except a satellite's newest: the weekly orbit history holds them.
+  tried again for 24 hours, nor is one that was not plainly accepted or whose answer was never put on record. Records older than 14 days are dropped, except a
+  satellite's newest: the weekly orbit history holds them. Every version of the file, also one with no records, says "Source: Space-Track.org".
 
 **What is kept:** of a dated file its newest three days, as on the branches; of any other the current one. A replaced file
 stays until a later send of its name, at least two minutes after the list last changed, for a reader that still holds the
 list naming it. The files are derived again by their jobs, so the nightly export does not hold them.
+
+## News readings
+
+The news engine's own record, table `news_reading`: one row for each time a model was asked to read a news item, failed
+attempts included. It answers which model gave an answer, how often its answers pass, what they cost and how long they
+take, for each model and prompt version. No other engine writes it, and its token writes nothing else. No job writes it yet.
+
+A row holds:
+
+- **The item:** its address and the SHA-256 of the text that was read.
+- **The answer:** constellation, kind, group, use (`page`, `context` or `ignored`), rocket and satellites, and the words
+  copied from the item that support it. Empty when the attempt failed.
+- **How it went:** `passed`, `turned down` (our checks refused the answer), `held` (the text gives orders, so it waits for
+  a person) or `failed` (no answer came back), with the reason for the last three.
+- **What it took:** model, prompt version, tokens in, cached and out, cost in US dollars at the price of that day, and
+  milliseconds. An answer always has its tokens and cost.
+- **What the keyword rules said** of the same text, as JSON.
+
+One text gets one answer from each model and prompt version; a failed attempt may be tried again. A request carries at
+most 200 readings, and an address may send 10 requests a minute with this token.
+
+`GET /v1/news-readings` gives `id`, `item_address`, `text_sha256`, `constellation`, `constellation_words`, `kind`,
+`kind_words`, `news_group`, `item_use`, `rocket`, `satellites` and `read_at` of the readings that passed. The model, prompt
+version, tokens, cost, time, outcome, reason and the keyword rules' answer are in no public answer: only the export
+token and the news token read them, through `GET /v1/export/news_reading`. The Worker names the public fields one by one (`readings.js`: `PUBLIC_FIELDS`), so a new column stays private
+until it is added there.
+
+Going live needs, in this order: migration 0006 applied, the Worker deployed, then this change merged (the nightly export
+asks for every table by name), then the `TOKEN_NEWS` / `ALMANAC_TOKEN_NEWS` pair.
 
 ## Risk v1 (operational phase)
 

@@ -193,7 +193,7 @@ STAGES = {
             ],
             "limits": [
                 "CelesTrak is rate-limited in settings to one request every 2 hours.",
-                "If CelesTrak refuses the dashboard, it reads latest_gnss.json from branch orbit-data; if that fails too, its own held rows and orbit history data files.",
+                "The dashboard reads latest_gnss from the Almanac and never asks CelesTrak; if it cannot, it keeps its own held rows and orbit history data files.",
             ],
         },
     },
@@ -395,7 +395,7 @@ STAGES = {
             ],
             "inputs": [
                 "Tracked NORAD IDs from config/config.py",
-                "Newest CelesTrak rows and optional Space-Track login credentials",
+                "Newest CelesTrak rows, and Space-Track's newer ones from the Almanac's file newer_orbits",
             ],
             "outputs": [
                 "archive/runs/orbit-ages.csv",
@@ -417,7 +417,7 @@ STAGES = {
                 "evidence/settings.py",
             ],
             "limits": [
-                "Space-Track can be skipped when no login is set or when it refuses this run.",
+                "It never logs in to Space-Track: without the file newer_orbits it measures CelesTrak's records alone.",
                 "Old or missing orbit records do not fail the run; they are recorded as alert, stale, or missing.",
             ],
         },
@@ -428,7 +428,7 @@ STAGES = {
             "Three times a day, at 06:00, 14:00 and 22:00 UTC, a program compares each tracked satellite's nearest orbit record with its own broadcast orbit over the day, and fits a fresh orbit record to those broadcast positions where regular records are stale.",
             "It also checks yesterday's fitted record against today's broadcast positions, so a bad fit would be caught the next day.",
             "It saves the day's markdown report, gap JSON and fitted records in the private archive, then records one run-log line.",
-            "It publishes the day's derived JSON and fitted records to branch orbit-checks for the public dashboard to read.",
+            "It publishes the day's derived JSON and fitted records to branch orbit-checks, and sends them to the Almanac for the public dashboard to read.",
         ],
         "why_it_matters": "This checks daily whether orbit records still match broadcast orbits within expected kilometre gaps, and leaves behind a fresh fitted record when they do.",
         "technical": {
