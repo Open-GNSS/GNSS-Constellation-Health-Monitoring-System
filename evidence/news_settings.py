@@ -45,8 +45,11 @@ GRADE_BOUND_ERROR = 0.01
 GRADE_FALL_MIN_WRONG = 3
 # More automatic changes than this in one week are more likely a fault than news: then all of them wait for a person.
 GRADE_MOVES_PER_WEEK = 3
-# Questions one weekly proposal puts to a person; the others wait. GitHub takes 65,536 characters, a question about 1,500.
-GRADE_QUESTIONS_PER_WEEK = 10
+# Questions one weekly proposal puts to a person, and the characters its text may have (GitHub takes 65,536); the others wait.
+GRADE_QUESTIONS_PER_WEEK, PROPOSAL_MAX_CHARACTERS = 10, 60_000
+PROPOSAL_NEW_EVENTS_SHOWN = 20   # the table in the same pull request holds them all
+# The accounts of the author of GCAT, the list launches are checked against: his reports are not checked against it.
+LAUNCH_LIST_AUTHOR = {"planet4589.org", "x.com/planet4589"}
 # How the catalogue names a navigation satellite whose launch failed: it gives those no programme.
 FAILED_NAVIGATION_NAMES = {"GPS": r"^(Navstar |GPS I)", "GLONASS": r"^(Glonass|Uragan)", "Galileo": r"^Galileo",
                            "BeiDou": r"^(Beidou|Compass)", "NavIC": r"^(NVS|IRNSS)-", "QZSS": r"^(QZS-|Michibiki)"}

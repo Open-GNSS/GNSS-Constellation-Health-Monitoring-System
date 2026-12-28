@@ -78,6 +78,15 @@ def job(tmp_path, monkeypatch):
     return build
 
 
+def last(body, *comments, state="OPEN"):
+    """The last proposal as gh pr view gives it."""
+    return json.dumps({"body": body, "state": state, "comments": list(comments)})
+
+
+def answer(choice, one, day=NOW):
+    return {"body": f"<!-- admin-finding-decision: {choice}; finding: {one}; sha: abc -->\nDecision.", "createdAt": f"{day}T10:00:00Z"}
+
+
 def test_the_job_writes_the_record_and_leaves_the_automatic_change_to_its_own_pull_request(job):
     moves, report = job()
     written = rows_of(job.files["RECORD"])
@@ -100,7 +109,7 @@ def test_a_report_a_person_called_not_wrong_is_not_asked_about_the_next_week(job
     asked = decisions.findings(body)[0]["id"]
     build_source_record.write_rows(job.files["RECORD"], source_record.RECORD_COLUMNS, [])   # the proposal was not merged
     comment = {"body": f"<!-- admin-finding-decision: {REJECT}; finding: {asked}; sha: abc123 -->\nDecision."}
-    _, again = job(today="2027-02-03", rejected_comments=json.dumps([comment]), open_body=body)
+    _, again = job(today="2027-02-03", last_proposal=last(body, comment))
     assert decisions.findings(again) == []
     assert [(row["finding_id"], row["decided_on"]) for row in rows_of(job.files["RECORD_REJECTED"])] == [(asked, "2027-02-03")]
 
@@ -108,11 +117,12 @@ def test_a_report_a_person_called_not_wrong_is_not_asked_about_the_next_week(job
 def test_answers_are_read_from_every_version_and_a_later_no_starts_the_wait_again():
     def comment(choice, sha, day="2027-02-07"):
         return {"body": f"<!-- admin-finding-decision: {choice}; finding: source-grade-a-C; sha: {sha} -->\nDecision.",
-                "created_at": f"{day}T10:00:00Z"}
+                "createdAt": f"{day}T10:00:00Z"}
     body = decisions.findings_block([{"id": "source-grade-a-C", "category": "Source grade", "statement": "s", "detail": "",
                                       "sources": [{"source": "a.example", "line": "l", "grade": "-"}], "measured": []}])
     ask = lambda table, *comments: build_source_record.add_rejections(
-        table, build_source_record.rejections(list(comments), body, date(2027, 2, 14)), [{"source_id": "a.example"}] * 17)
+        table, build_source_record.answers({"body": body, "state": "OPEN", "comments": list(comments)}, [], date(2027, 2, 14))[0],
+        [{"source_id": "a.example"}] * 17)
     first = [{"source_id": "a.example", "finding_id": "source-grade-a-C", "decided_on": "2027-02-07", "claims_at_rejection": "17"}]
     assert ask([], comment(APPROVE, "old"), comment(REJECT, "new")) == first
     assert ask([], comment(REJECT, "old"), comment(APPROVE, "new")) == []
@@ -127,10 +137,10 @@ def test_a_rejected_rise_is_counted_from_the_record_the_person_saw_and_never_mad
     moves, _ = job()
     body = decisions.findings_block([source_record._grade_finding(source_record.Change(**moves[0]))])
     comment = {"body": f"<!-- admin-finding-decision: {REJECT}; finding: source-grade-press-example-D; sha: abc -->\nDecision.",
-               "created_at": f"{NOW}T10:00:00Z"}
+               "createdAt": f"{NOW}T10:00:00Z"}
     build_source_record.write_rows(job.files["RECORD"], source_record.RECORD_COLUMNS, [])
-    again, report = job(today="2027-02-03", rejected_comments=json.dumps([comment]), open_body=body)
-    assert again == [] and "source-grade-press-example-D" not in report
+    again, report = job(today="2027-02-03", last_proposal=last(body, comment))
+    assert again == [] and "source-grade-press-example-D" not in [found["id"] for found in decisions.findings(report)]
     assert [row["claims_at_rejection"] for row in rows_of(job.files["RECORD_REJECTED"])] == ["7"]
 
 
@@ -143,6 +153,73 @@ def test_the_newest_of_two_carried_answers_is_kept(job):
     assert rows_of(job.files["RECORD_REJECTED"]) == [new]
 
 
+def test_after_mixed_answers_a_week_asks_nothing_so_that_what_was_approved_can_be_merged(job, monkeypatch):
+    """A proposal with one rejected finding cannot merge, and each week's proposal replaces the last."""
+    row = {**dict.fromkeys(source_record.RECORD_COLUMNS, "x"), "constellation": "GPS", "event_date": "2026-12-01", "result": "wrong"}
+    three = [{**row, "source_id": f"{name}.example"} for name in "abc"]
+
+    def rebuild(_items, _launches, _day, _grade, _old, dismissed, _today):
+        return [], [one for one in three if source_record.wrong_id(one) not in dismissed]
+    monkeypatch.setattr(source_record, "rebuild", rebuild)
+    _, body = job()
+    a, b, c = (found["id"] for found in decisions.findings(body))
+    given = (answer(APPROVE, a), answer(REJECT, b))
+    _, settled = job(today="2027-02-07", last_proposal=last(body, *given))
+    assert decisions.findings(settled) == [] and "Nothing new is asked this week" in settled
+    assert [row["source_id"] for row in rows_of(job.files["RECORD"])] == ["a.example"]          # c was not answered: not confirmed
+    rejected = job.files["RECORD_REJECTED"].read_text()
+    _, still = job(today="2027-02-14", last_proposal=last(settled, *given), carried_rejected=rejected)   # not merged yet
+    assert decisions.findings(still) == [] and [row["source_id"] for row in rows_of(job.files["RECORD"])] == ["a.example"]
+    three.remove(three[0])                                                                       # merged: a is in the record now
+    _, after = job(today="2027-02-21", last_proposal=last(still, *given, state="MERGED"), carried_rejected=rejected)
+    assert [found["id"] for found in decisions.findings(after)] == [c]
+
+
+def test_an_approval_on_a_proposal_that_was_closed_or_merged_is_not_used_again():
+    body = decisions.findings_block([])
+    for state, kept in (("OPEN", {"source-grade-a-C"}), ("CLOSED", set()), ("MERGED", set())):
+        said = {"body": body, "state": state, "comments": [answer(APPROVE, "source-grade-a-C")]}
+        assert build_source_record.answers(said, [], date(2027, 2, 14))[1] == kept
+
+
+def test_a_change_put_to_a_person_is_remembered_through_weeks_that_do_not_list_it(job):
+    """A week with an old list of launches lists no change at all."""
+    main = {path: path.read_text() for path in job.files.values()}
+    _, body = job(last_proposal=last(source_record.report([], [], [], [], None, date(2027, 1, 31), asked={"source-grade-press-example-D"})))
+    assert "source-grade-press-example-D" in [found["id"] for found in decisions.findings(body)]
+    for path, text in main.items():       # that week's proposal was not merged
+        path.write_text(text)
+    _, empty = job(today="2027-02-20", last_proposal=last(body))          # the list is of 30 January
+    assert "source-grade-press-example-D" not in [found["id"] for found in decisions.findings(empty)]
+    for path, text in main.items():       # that week's proposal was not merged
+        path.write_text(text)
+    moves, again = job(today="2027-02-03", last_proposal=last(empty))
+    assert moves == [] and "source-grade-press-example-D" in [found["id"] for found in decisions.findings(again)]
+
+
+def test_an_automatic_change_a_person_closed_is_rejected_once_for_all(job):
+    closed = [{"title": source_record.move_title("press.example", "F", "D"), "state": "CLOSED", "closedAt": "2027-02-01T09:00:00Z"}]
+    moves, report = job(today="2027-02-03", past=json.dumps(closed))
+    assert moves == [] and "source-grade-press-example-D" not in [found["id"] for found in decisions.findings(report)]
+    assert [(row["finding_id"], row["decided_on"]) for row in rows_of(job.files["RECORD_REJECTED"])] == [
+        ("source-grade-press-example-D", "2027-02-01")]
+
+
+def test_a_proposal_always_fits_in_a_pull_request(job, monkeypatch):
+    """Eight changes of seven events each, and 53 outlets new in the record, with Google News addresses."""
+    row = {**dict.fromkeys(source_record.RECORD_COLUMNS, "x" * 60), "constellation": "GPS", "event_date": "2026-12-01", "result": "right",
+           "event": "launch", "address": f"https://news.google.com/{'a' * 400}"}
+    new = [{**row, "source_id": f"n{n:02}.example"} for n in range(120)]
+    waiting = [source_record.Change(f"s{n}.example", "D", "C", "reason", [{**row, "source_id": f"s{n}.example"}] * 17) for n in range(8)]
+    monkeypatch.setattr(source_record, "rebuild", lambda *_: (list(new), []))
+    monkeypatch.setattr(source_record, "changes", lambda *_: ([], list(waiting)))
+    _, report = job()
+    asked = [found["id"] for found in decisions.findings(report)]
+    assert 0 < len(asked) < 8 and len(report) <= 60_000 and f"next weeks: {8 - len(asked)}." in report
+    given = [row["source_id"] for row in rows_of(job.files["GRADES"]) if row["reliability"] == "C"]
+    assert len(given) == len(asked)      # only a change that is asked about is in the proposal's tables
+
+
 def test_a_week_asks_no_more_questions_than_a_pull_request_can_hold(job, monkeypatch):
     """GitHub takes 65,536 characters; 53 outlets reported the launch of NVS-03."""
     row = {**dict.fromkeys(source_record.RECORD_COLUMNS, "x" * 60), "event_date": "2026-12-01", "result": "wrong"}
@@ -150,7 +227,7 @@ def test_a_week_asks_no_more_questions_than_a_pull_request_can_hold(job, monkeyp
     monkeypatch.setattr(source_record, "rebuild", lambda *_: ([], list(many)))
     _, report = job()
     asked = len(decisions.findings(report))
-    assert 0 < asked < 53 and len(report) < 60_000 and f"{53 - asked} more" in report
+    assert 0 < asked < 53 and len(report) < 60_000 and f"next weeks: {53 - asked}." in report
     assert len(rows_of(job.files["RECORD"])) == asked   # approving the proposal confirms only what was asked
 
 
@@ -222,6 +299,8 @@ def test_source_record_workflow_schedule_branch_label_and_added_files():
     assert "name: Source record" in workflow
     assert jobs.schedules("source-record.yml") == {"": ["0 2 * * 0"]}
     assert "git switch -C source-record" in workflow
+    assert workflow.count("select(.isCrossRepository | not)") == 2      # this repository's own branch
+    assert "/permission" in workflow      # only an answer by somebody who may write to the repository counts
     assert re.search(r"^concurrency:\n  group: source-record\n", workflow, re.M)   # two runs would each open the same change
     assert '--label "decision: source grade"' in workflow
     tables = ("evidence/source_record.csv evidence/source_grades.csv evidence/source_record_rejected.csv "

@@ -1,7 +1,7 @@
 """Build this week's record of what each source reported, and the source grades it changes.
 
     python scripts/build_source_record.py --archive archive --report source-record.md --moves moves.json --past past.json
-    python scripts/build_source_record.py ... --rejected-comments comments.json --open-body body.md --carried-rejected rejected.csv
+    python scripts/build_source_record.py ... --last-proposal last.json --carried-rejected rejected.csv
 
 The tables are written as the record's own pull request proposes them: the record, the changes a person decides, and the
 answers "not wrong". The changes the rule makes by itself go to --moves, for scripts/move_source_grades.py.
@@ -17,9 +17,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from evidence import decisions, news, source_record
 from evidence.archive import latest_version, object_path
-from evidence.decision_settings import REJECT
+from evidence.decision_settings import APPROVE, REJECT
 from evidence.library import gcat_updated
-from evidence.news_settings import GRADE_QUESTIONS_PER_WEEK, RECORD_GRADED_BY
+from evidence.news_settings import GRADE_QUESTIONS_PER_WEEK, PROPOSAL_MAX_CHARACTERS, RECORD_GRADED_BY
 from evidence.registry_settings import REGISTRY_SATELLITES_FILE
 from evidence.registry_tables import read_table
 from evidence.settings import (
@@ -66,12 +66,15 @@ def launch_list(archive):
     return source_record.launch_list(read_table(REGISTRY_SATELLITES_FILE), *texts), min(days) if all(days) else None
 
 
-def rejections(comments, open_body, today):
-    """{finding id: (its source, the day)} of what a person rejected on the last pull request: the newest comment decides."""
-    choices = {found["id"]: (found["choice"], comment.get("created_at", "")[:10] or today.isoformat()) for comment in comments
-               if (found := decisions._finding_marker(comment.get("body", "")))}
-    sources = {row["id"]: row["sources"][0]["source"] for row in decisions.findings(open_body) if row["sources"]}
-    return {one: (sources[one], day) for one, (choice, day) in choices.items() if choice == REJECT and one in sources}
+def answers(last, past, today):
+    """({finding id: (its source, the day)} a person rejected, {finding id} approved and not merged yet), from the last
+    proposal's comments, the newest on a finding deciding, and from the automatic changes a person closed."""
+    choices = {found["id"]: (found["choice"], comment.get("createdAt", "")[:10] or today.isoformat())
+               for comment in last.get("comments", []) if (found := decisions._finding_marker(comment.get("body", "")))}
+    sources = {row["id"]: row["sources"][0]["source"] for row in decisions.findings(last.get("body")) if row["sources"]}
+    rejected = {one: (sources[one], day) for one, (choice, day) in choices.items() if choice == REJECT and one in sources}
+    approved = {one for one, (choice, _) in choices.items() if choice == APPROVE} if last.get("state") == "OPEN" else set()
+    return source_record.closed_changes(past) | rejected, approved
 
 
 def add_rejections(rejected_rows, found, record):
@@ -90,9 +93,8 @@ def main():
     parser.add_argument("--report", required=True, help="write the pull-request body markdown here")
     parser.add_argument("--moves", required=True, help="write the changes the rule makes by itself here, as JSON")
     parser.add_argument("--past", required=True, help="JSON from gh pr list: title, state and closedAt of the pull requests so far")
-    parser.add_argument("--rejected-comments", help="JSON from gh api issues/<n>/comments for the last source-record PR")
     parser.add_argument("--carried-rejected", help="source_record_rejected.csv from the last proposal's own branch")
-    parser.add_argument("--open-body", help="the last source-record PR's body, which names the source of each finding")
+    parser.add_argument("--last-proposal", help="JSON from gh pr view of the last source-record PR: body, state and comments")
     parser.add_argument("--today", help="day to use as YYYY-MM-DD (default: today UTC)")
     args = parser.parse_args()
     today = datetime.strptime(args.today, "%Y-%m-%d").date() if args.today else datetime.now(timezone.utc).date()
@@ -107,23 +109,42 @@ def main():
     carried = read_rows(args.carried_rejected) if args.carried_rejected else []
     rejected = list({row["finding_id"]: row for row in sorted(read_rows(SOURCE_RECORD_REJECTED_FILE) + carried,
                                                               key=lambda row: row["decided_on"])}.values())
-    open_body = Path(args.open_body).read_text(encoding="utf-8") if args.open_body else ""
-    answered = rejections(read_json(args.rejected_comments), open_body, today)
+    last, past = read_json(args.last_proposal) or {}, read_json(args.past)
+    answered, approved = answers(last, past, today)
     dismissed = {row["finding_id"] for row in rejected} | set(answered)
 
     record, doubtful = source_record.rebuild(items, launches, list_day, lambda one: grades[one].grade if one in grades else "", old,
                                              dismissed, today)
+    confirmed = [row for row in doubtful if source_record.answered_before(row, approved)]
+    record, doubtful = record + confirmed, [row for row in doubtful if row not in confirmed]
     rejected = add_rejections(rejected, answered, record)
-    asked = dismissed | {found["id"] for found in decisions.findings(open_body)}
-    automatic, person = source_record.changes(record, grades, list_day, read_json(args.past), today, asked)
+    asked = dismissed | source_record.put_to_a_person(last.get("body"))
+    automatic, person = source_record.changes(record, grades, list_day, past, today, asked)
     person = source_record.still_open(person, rejected)
+    settled = [one for one in person if source_record.grade_id(one) in approved]
+    person = [one for one in person if one not in settled]
     before = {source_record._key(row) for row in old}
     added = [row for row in record if source_record._key(row) not in before]
-    most = len(doubtful) if source_record.reporting_only(today) else GRADE_QUESTIONS_PER_WEEK
-    doubtful, later = doubtful[:most], len(doubtful[most:])
-    Path(args.report).write_text(source_record.report(added, doubtful, automatic, person, list_day, today, later), encoding="utf-8")
 
-    if source_record.reporting_only(today):
+    def proposal(most):
+        """(the text, the changes and the reports asked about) with at most that many questions, changes first."""
+        changes, reports = person[:most], doubtful[:max(0, most - len(person))]
+        text = source_record.report(
+            added, reports, automatic, changes, list_day, today, len(person) + len(doubtful) - len(changes) - len(reports),
+            asked | {source_record.grade_id(one) for one in changes},
+            [source_record.grade_id(one) for one in settled] + [source_record.wrong_id(row) for row in confirmed])
+        return text, changes, reports
+
+    # A proposal with one rejected finding cannot merge. So once something is approved, nothing new is asked until it is merged.
+    quiet = source_record.reporting_only(today)
+    most = len(person) + len(doubtful) if quiet else 0 if settled or confirmed else GRADE_QUESTIONS_PER_WEEK
+    text, changes, reports = proposal(most)
+    while len(text) > PROPOSAL_MAX_CHARACTERS and most:
+        most -= 1
+        text, changes, reports = proposal(most)
+    Path(args.report).write_text(text, encoding="utf-8")
+    person, doubtful = settled + changes, reports
+    if quiet:
         automatic, person, doubtful = [], [], []
     names = {row["source_id"]: row["name"] for row in candidates if row.get("name")}
     new_grades = source_record.regraded(grade_rows, person, names, RECORD_GRADED_BY, today)

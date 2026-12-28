@@ -49,13 +49,17 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cd "$RUNNER_TEMP"
-          touch comments.json body.md rejected-on-branch.csv   # empty when there is no proposal yet
-          # The latest proposal, open or closed: its decision comments say which findings were rejected.
-          number=$(gh pr list --repo "$GITHUB_REPOSITORY" --head source-record --state all --limit 1 --json number --jq '.[0].number // empty')
+          touch last.json rejected-on-branch.csv   # empty when there is no proposal yet
+          # The latest proposal, open or closed: its comments say what was decided. Only this repository's own branch is read.
+          number=$(gh pr list --repo "$GITHUB_REPOSITORY" --head source-record --state all --limit 100 --json number,isCrossRepository \
+            --jq '[.[] | select(.isCrossRepository | not)][0].number // empty')
           if [ -n "$number" ]; then
-            # One page of 100: a weekly proposal never gathers more decision comments than that.
-            gh api "repos/$GITHUB_REPOSITORY/issues/$number/comments?per_page=100" > comments.json
-            gh pr view "$number" --repo "$GITHUB_REPOSITORY" --json body --jq '.body' > body.md
+            gh pr view "$number" --repo "$GITHUB_REPOSITORY" --json body,state,comments > all.json
+            # An answer counts when its writer may write to this repository.
+            writers=$(for login in $(jq -r '[.comments[].author.login] | unique[]' all.json); do
+              if gh api "repos/$GITHUB_REPOSITORY/collaborators/$login/permission" --jq .permission | grep -qxE 'admin|write'; then echo "$login"; fi
+            done)
+            jq --arg writers "$writers" '.comments |= map(select(.author.login as $one | $writers | split("\n") | index([$one])))' all.json > last.json
           fi
           # Rejections the last proposal carried on its own branch, which is rebuilt from main each week.
           if git -C "$GITHUB_WORKSPACE" fetch --quiet origin source-record 2>/dev/null; then
@@ -70,8 +74,8 @@ jobs:
         id: build
         run: |
           python scripts/build_source_record.py --archive archive --report "$RUNNER_TEMP/source-record.md" \
-            --moves "$RUNNER_TEMP/moves.json" --past "$RUNNER_TEMP/past.json" --rejected-comments "$RUNNER_TEMP/comments.json" \
-            --open-body "$RUNNER_TEMP/body.md" --carried-rejected "$RUNNER_TEMP/rejected-on-branch.csv"
+            --moves "$RUNNER_TEMP/moves.json" --past "$RUNNER_TEMP/past.json" --last-proposal "$RUNNER_TEMP/last.json" \
+            --carried-rejected "$RUNNER_TEMP/rejected-on-branch.csv"
           cat "$RUNNER_TEMP/source-record.md" >> "$GITHUB_STEP_SUMMARY"
           echo "moves=$(jq length "$RUNNER_TEMP/moves.json")" >> "$GITHUB_OUTPUT"
 
@@ -92,8 +96,8 @@ jobs:
           git switch --quiet --detach --discard-changes FETCH_HEAD
           gh pr list --label "decision: source grade" --state all --limit 1000 --json title,state,closedAt > "$RUNNER_TEMP/past.json"
           python scripts/build_source_record.py --archive archive --report "$RUNNER_TEMP/source-record.md" \
-            --moves "$RUNNER_TEMP/moves-left.json" --past "$RUNNER_TEMP/past.json" --rejected-comments "$RUNNER_TEMP/comments.json" \
-            --open-body "$RUNNER_TEMP/body.md" --carried-rejected "$RUNNER_TEMP/rejected-on-branch.csv"
+            --moves "$RUNNER_TEMP/moves-left.json" --past "$RUNNER_TEMP/past.json" --last-proposal "$RUNNER_TEMP/last.json" \
+            --carried-rejected "$RUNNER_TEMP/rejected-on-branch.csv"
 
       - name: Did anything change?
         id: tables
@@ -116,8 +120,10 @@ jobs:
           git add evidence/source_record.csv evidence/source_grades.csv evidence/source_record_rejected.csv evidence/source_candidates.csv
           git commit -m "Source grades from the record of launches and status reports"
           git push --force origin source-record
-          if [ -n "$(gh pr list --head source-record --state open --json number --jq '.[].number')" ]; then
-            gh pr edit source-record --add-label "decision: source grade" --body-file "$RUNNER_TEMP/source-record.md"
+          number=$(gh pr list --head source-record --state open --limit 100 --json number,isCrossRepository \
+            --jq '[.[] | select(.isCrossRepository | not)][0].number // empty')
+          if [ -n "$number" ]; then
+            gh pr edit "$number" --add-label "decision: source grade" --body-file "$RUNNER_TEMP/source-record.md"
           else
             gh pr create --base main --head source-record \
               --title "Source grades from the record of launches and status reports" --label "decision: source grade" --body-file "$RUNNER_TEMP/source-record.md"

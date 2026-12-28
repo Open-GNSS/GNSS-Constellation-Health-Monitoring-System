@@ -19,7 +19,7 @@ from evidence.library import PROGRAMME_SYSTEM, vague_date
 from evidence.library_settings import NOT_THESE
 from evidence.news_settings import (CORROBORATING_GRADES, CORROBORATION_DAYS, FAILED_NAVIGATION_NAMES, GRADE_BARS, GRADE_BOUND_ERROR, GRADE_FALL_MIN_WRONG,
                                     GRADE_MOVES_FROM, GRADE_MOVES_PER_WEEK, LAUNCH_DAYS_AFTER, LAUNCH_DAYS_BEFORE,
-                                    LAUNCH_LATE_DAYS, LAUNCH_LIST_LEAD_DAYS, LAUNCH_LIST_MAX_AGE_DAYS, RECORD_CORRECTED_BY,
+                                    LAUNCH_LATE_DAYS, LAUNCH_LIST_AUTHOR, LAUNCH_LIST_LEAD_DAYS, LAUNCH_LIST_MAX_AGE_DAYS, PROPOSAL_NEW_EVENTS_SHOWN, RECORD_CORRECTED_BY,
                                     RECORD_GRADED_BY, RECORD_MOVED_BY, RECORD_WINDOW_DAYS, REJECTED_WAIT_CLAIMS, SAME_OUTLET,
                                     STORY_NEAR_SAME)
 from evidence.news_stories import satellite_ids, words
@@ -31,6 +31,7 @@ RECORD_COLUMNS = ["source_id", "event", "constellation", "satellite", "event_dat
                   "words", "checked_on", "evidence", "evidence_link"]
 RIGHT, WRONG = "right", "wrong"
 FALLS_TO = {"A": "B", "B": "C", "C": "D", "D": "E"}   # never to F: F is too little evidence, not a poor record
+_ASKED = re.compile(r"^<!-- put to a person: (.*) -->$", re.M)
 _MOVE_TITLE = re.compile(r"^Source grade: (\S+) from ([A-F]) to ([A-F]) \(automatic\)$")
 
 
@@ -113,11 +114,11 @@ def rebuild(items, launches, list_day, grade_of, old, dismissed, today):
               for item in sorted(items, key=lambda item: item.get("published_at", "")) for claim in read_claims(item)
               if claim.happened and _day(claim.date)]
     since, checked = today - timedelta(days=RECORD_WINDOW_DAYS), {_key(row): row["checked_on"] for row in old}
-    rows, unmatched = _launch_rows([one for one in claims if one[2].event == "launch"], launches, today)
+    rows, unmatched = _launch_rows([one for one in claims if one[2].event == "launch" and one[0] not in LAUNCH_LIST_AUTHOR], launches, today)
     rows += _status_rows([one for one in claims if one[2].event == "status" and one[3] >= since], grade_of, today)
     rows = [{**row, "checked_on": checked.get(_key(row), row["checked_on"])} for row in rows]
-    held = {(row["source_id"], row["address"], row["constellation"]) for row in rows}
-    rows += [row for row in old if row["result"] == WRONG and (row["source_id"], row["address"], row["constellation"]) not in held]
+    # What a person confirmed as wrong stays, until the list has a launch near that day after all.
+    rows += [row for row in old if row["result"] == WRONG and not _near(launches, row["constellation"], _day(row["event_date"]))]
     rows = [row for row in rows if row["event_date"] >= since.isoformat()]   # an older event counts for nothing
 
     known = [(row["source_id"], row["constellation"], _day(row["event_date"])) for row in rows if row["result"] == WRONG]
@@ -130,7 +131,7 @@ def rebuild(items, launches, list_day, grade_of, old, dismissed, today):
         known.append((source_id, claim.constellation, day))   # its other articles about it are the same question
         row = _row(source_id, item, claim, day, claim.satellite, WRONG, today,
                    f"No {claim.constellation} launch near {day} in the list of launches of {list_day}.")
-        if not any(_same_question(row, one) for one in dismissed):
+        if not answered_before(row, dismissed):
             doubtful.append(row)
     return sorted(rows, key=_key), doubtful
 
@@ -140,12 +141,17 @@ def _near_same(one, other):
     return len(one & other) >= STORY_NEAR_SAME * len(one | other)
 
 
+def _near(launches, constellation, day):
+    """The launches of that constellation a report of that day can be about, in date order."""
+    return [one for one in launches if one.constellation == constellation
+            and -LAUNCH_DAYS_BEFORE <= (day - one.day).days <= LAUNCH_LATE_DAYS]
+
+
 def _launch_rows(claims, launches, today):
     """(one row for each launch each source reported, the reports with no launch near them)."""
     rows, unmatched, told = {}, [], defaultdict(list)
     for source_id, item, claim, day in claims:
-        near = [one for one in launches if one.constellation == claim.constellation
-                and -LAUNCH_DAYS_BEFORE <= (day - one.day).days <= LAUNCH_LATE_DAYS]
+        near = _near(launches, claim.constellation, day)
         if not near:
             unmatched.append((source_id, item, claim, day))
             continue
@@ -316,8 +322,7 @@ def _rise(standing, rows, today):
 
 def _past(past, today):
     """(sources with a change still open, {source: (the grade its newest finished change gave, None if a person closed it,
-    the day it finished)}, changes merged this week). Six days, not seven: last week's run is seven days ago less the
-    minutes its tests took."""
+    the day it finished)}, changes merged this week). Last Sunday's are seven days old and do not count."""
     waiting, last, this_week = set(), {}, 0
     for one in sorted(past, key=lambda one: one.get("closedAt") or ""):
         if not (said := _MOVE_TITLE.match(one.get("title", ""))):
@@ -327,7 +332,7 @@ def _past(past, today):
             continue
         merged = one.get("state") == "MERGED"
         last[said[1]] = (said[3] if merged else None, closed.isoformat())
-        this_week += merged and closed > today - timedelta(days=6)
+        this_week += merged and closed > today - timedelta(days=7)
     return waiting, last, this_week
 
 
@@ -380,8 +385,20 @@ def _same_question(row, dismissed_id):
             and abs((_day(row["event_date"]) - day).days) <= LAUNCH_LATE_DAYS)
 
 
+def answered_before(row, ids):
+    """Whether one of these answers is about this report of a launch."""
+    return any(_same_question(row, one) for one in ids)
+
+
 def grade_id(change):
     return f"source-grade-{_slug(change.source_id)}-{change.new}"
+
+
+def closed_changes(past):
+    """{finding id: (its source, the day)} of the automatic changes a person closed without merging: closing is a no."""
+    found = [(_MOVE_TITLE.match(one.get("title", "")), one) for one in past if one.get("state") == "CLOSED"]
+    return {f"source-grade-{_slug(said[1])}-{said[3]}": (said[1], one["closedAt"][:10])
+            for said, one in sorted((pair for pair in found if pair[0]), key=lambda pair: pair[1]["closedAt"])}
 
 
 def move_title(source_id, old, new):
@@ -420,9 +437,16 @@ def move_body(change):
         "Every event counted:", *_event_lines(change.rows), "", decisions.findings_block([_grade_finding(change)])]) + "\n"
 
 
-def report(added, doubtful, automatic, person, list_day, today, later=0):
+def put_to_a_person(body):
+    """The ids of every change a proposal's text says was put to a person, that week or before."""
+    said = _ASKED.search(body or "")
+    return {found["id"] for found in decisions.findings(body)} | set(said[1].split() if said else ())
+
+
+def report(added, doubtful, automatic, person, list_day, today, later=0, asked=(), answered=()):
     """The weekly report: also the body of the record's own pull request, with one finding for each thing a person decides.
-    later is how many more questions wait for the next weeks."""
+    later is how many more questions wait for the next weeks; asked the ids of the changes put to a person so far, kept in the
+    text for the next run; answered what a person approved that is not merged yet: it is in the proposal and not asked again."""
     quiet = reporting_only(today)
     moves = lambda group: [f"- {one.source_id} from {one.old} to {one.new}: {one.reason}." for one in group] or ["- none"]
     findings = [] if quiet else [_grade_finding(one) for one in person] + [_wrong_finding(row) for row in doubtful]
@@ -431,9 +455,14 @@ def report(added, doubtful, automatic, person, list_day, today, later=0):
         (f"Report only until {GRADE_MOVES_FROM}: no grade is changed and no question is asked." if quiet else
          "Each automatic change has its own pull request. What waits for a person is under Approvals."), "",
         f"List of launches: {f'as of {list_day}' if list_day else 'could not be read, so no grade can move'}.",
-        f"New in the record: {len(added)}.", *_event_lines(added), "",
+        *(["What was approved is in this pull request. Nothing new is asked this week, so that it can be merged: approve it.", ""]
+          if answered else []),
+        f"New in the record: {len(added)}.", *_event_lines(added[:PROPOSAL_NEW_EVENTS_SHOWN]),
+        *([f"- {len(added) - PROPOSAL_NEW_EVENTS_SHOWN} more, in evidence/source_record.csv"]
+          if len(added) > PROPOSAL_NEW_EVENTS_SHOWN else []), "",
         "## Changes the rule would make by itself" if quiet else "## Automatic changes not made yet", *moves(automatic), "",
-        "## Changes for a person", *moves(person), "",
+        "## Changes for a person", *moves(person), *(f"- approved: {one}" for one in answered), "",
         "## Reports of a launch the list does not have", *(_event_lines(doubtful, "not in the list") or ["- none"]),
-        *([f"- {later} more, asked in the next weeks"] if later else []), "",
+        *(["", f"Questions left for the next weeks: {later}."] if later else []), "",
+        *([f"<!-- put to a person: {' '.join(sorted(asked))} -->"] if asked and not quiet else []),
         decisions.findings_block(findings)]) + "\n"

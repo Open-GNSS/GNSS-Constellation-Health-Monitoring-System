@@ -230,6 +230,20 @@ def test_a_status_report_older_than_five_years_does_not_hide_a_newer_one():
     assert [row["event_date"] for row in found if row["source_id"] == "alpha.example"] == ["2026-03-01"]
 
 
+def test_a_confirmed_wrong_report_goes_once_the_list_has_the_launch_even_when_its_headline_was_a_copy():
+    title = "ISRO launches NVS-04 satellite"
+    both = [article(title=title, day="2027-03-01T09:00:00Z"), article("beta.example", title, "2027-03-01T10:00:00Z")]
+    _, asked = built(both)
+    assert len(asked) == 2
+    found, _ = built(both, launches=[record.Launch("NavIC", date(2027, 3, 1), "NVS-04", False, "GCAT")], old=asked)
+    assert [(row["source_id"], row["result"]) for row in found] == [("alpha.example", record.RIGHT)]
+
+
+@pytest.mark.parametrize("source", ["planet4589.org", "x.com/planet4589"])
+def test_the_author_of_the_list_of_launches_is_not_checked_against_it(source):
+    assert built([article(source)]) == ([], [])
+
+
 def test_the_record_holds_only_the_last_five_years():
     """A pull request lists the source's record as "every event counted", so nothing older may be in it."""
     old = TODAY - timedelta(days=RECORD_WINDOW_DAYS + 1)
@@ -300,6 +314,13 @@ def test_more_than_three_moves_in_a_week_all_wait_for_a_person():
 
 def past(source, old, new, closed="2027-06-05T02:20:00Z", state="MERGED"):
     return {"title": record.move_title(source, old, new), "closedAt": closed, "state": state}
+
+
+def test_a_change_merged_on_monday_still_counts_on_sunday():
+    table, grades = many(1)
+    monday = (TODAY - timedelta(days=6)).isoformat()
+    earlier = [{**past(f"other{n}.example", "F", "D"), "closedAt": f"{monday}T09:00:00Z"} for n in range(3)]
+    assert [len(group) for group in record.changes(table, grades, LIST_DAY, earlier, TODAY)] == [0, 1]
 
 
 def test_a_change_once_put_to_a_person_is_never_made_by_itself_later():
