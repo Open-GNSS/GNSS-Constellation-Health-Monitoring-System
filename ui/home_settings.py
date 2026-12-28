@@ -2,10 +2,7 @@
 
 The numbers marked "our choice" are not from a standard: they are named on the page, in "Need help reading this page?".
 """
-from datetime import timedelta
-
 from evidence.registry_tables import dashboard_registry_rows
-from evidence.settings import ORBIT_DATA_URL
 from ui import limits
 from ui.limits import MISSION
 from ui.overview_settings import SCORE_WHY
@@ -17,12 +14,6 @@ LOST_CLOCKS = {"NavIC": f"NavIC: {_MADE_BY[0][0].lower()}{_MADE_BY[0][1:].rstrip
                         "IRNSS-1F: its atomic clock stopped working, 3 days after it finished its 10-year design life "
                         "(the sources give 10 or 13 March 2026). When each satellite lost its clocks, and who reported "
                         "it, is on its tile on Overview"}
-
-# Home's counts, made by the archive job when the orbit copy changes, and at least every 8 hours (HOME_COUNT_EVERY) (scripts/home_snapshot.py, .github/workflows/archive.yml).
-SNAPSHOT_URL = ORBIT_DATA_URL + "home_snapshot.json"
-# Older than this and Home counts again itself. Our choice: counts are made at least every 8 hours, so one missed
-# run is covered.
-SNAPSHOT_MAX_AGE = timedelta(hours=14)
 
 # Who runs each system and where it serves, for a reader new to them: {system (ui/systems.py): (who, where)}.
 SYSTEMS = {
@@ -228,7 +219,7 @@ HOW = [
         ("Two sources, never mixed", ["orbit and station: public tracking records from CelesTrak and Space-Track",
                                       "clock: the IGS daily broadcast file; flag: BKG's hourly and real-time copies",
                                       "where the two disagree, the flag matches our check row of an opened card shows it"], "database"),
-        ("Counted ahead", ["Home's counts are made when the orbit data changes, and at least every 8 hours", "the headline says when they were made"],
+        ("Counted ahead", ["The scores and counts are made after each new copy of the orbits, of the operating status and of the day's coverage", "the headline says when they were made"],
          "hourglass"),
         ("Default limits", ["Home always uses the default limits",
                             "limits moved on a constellation's page apply there only"], "tool"),

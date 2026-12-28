@@ -5,7 +5,7 @@ from almanac import facts, nanu, settings
 from almanac import snapshot as almanac_snapshot
 from evidence.registry_tables import dashboard_registry_rows
 from ui.overview_settings import (OPERATING_AS_OF_WORDS, OPERATING_NO_TIME_WORDS, OPERATING_NOT_READ_WORDS,
-                                  OPERATING_NOT_REFRESHED_WORDS)
+                                  OPERATING_NOT_REFRESHED_WORDS, SCORES_AS_OF_WORDS)
 
 COUNTED = ("in service", "not usable", "unknown")   # the operating statuses inside "x of y"
 
@@ -46,24 +46,30 @@ def placed(status, where):
     return bool(where) and status == "in service"
 
 
+def _time(stamp):
+    """A time of the Almanac's as a datetime, or None."""
+    try:
+        return datetime.strptime(stamp, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+    except (TypeError, ValueError):
+        return None
+
+
+def _said(when, dated=False):
+    """A time in words, with its date unless it is of today."""
+    return when.strftime("%d %b %H:%M UTC" if dated or when.date() != datetime.now(timezone.utc).date() else "%H:%M UTC")
+
+
 def _age_line(reading):
     snapshot = reading["snapshot"]
     if snapshot is None:
         return OPERATING_NOT_READ_WORDS
     # The page shows the decider's output, built from the status engine's: the older of the two is how old it is.
     as_of = snapshot.get("as_of") if isinstance(snapshot.get("as_of"), dict) else {}
-    times = []
-    for stamp in (as_of.get(engine) for engine in ("status", "decider")):   # the older of those that have written
-        try:
-            times.append(datetime.strptime(stamp, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc))
-        except (TypeError, ValueError):
-            pass
-    when = min(times) if times else None
+    when = min(filter(None, (_time(as_of.get(engine)) for engine in ("status", "decider"))), default=None)   # of those that have written
     reached = reading["live"] or reading.get("error") == almanac_snapshot.NOT_READ_YET   # not asked yet is not failed
     # one form for one time: a page that read the same snapshot from its cache says it the same way (Home printed
     # "as of 17 Dec 13:43 UTC · as of 13:43 UTC" for one status on 17 Dec)
-    dated = not reached or (when is not None and when.date() != datetime.now(timezone.utc).date())
-    words = when.strftime("%d %b %H:%M UTC" if dated else "%H:%M UTC") if when else OPERATING_NO_TIME_WORDS
+    words = _said(when, dated=not reached) if when else OPERATING_NO_TIME_WORDS
     return (OPERATING_AS_OF_WORDS.format(words=words) if reached
             else OPERATING_NOT_REFRESHED_WORDS.format(words=words))
 
@@ -164,16 +170,23 @@ def combine(parts):
     return {"silent": sum(part.get("silent", 0) for part in parts),
             "not_usable": sum(part.get("not_usable", 0) for part in parts),
             "unknown": sum(part.get("unknown", 0) for part in parts),
-            "almanac_line": " · ".join(lines) or OPERATING_NOT_READ_WORDS}
+            "almanac_line": " · ".join(lines) or OPERATING_NOT_READ_WORDS,
+            "scored_at": min(filter(None, (part.get("scored_at") for part in parts)), default=None)}   # the oldest
+
+
+def times(summary):
+    """How old what is shown is: the operating status, and the scores when they are the stored ones (ui/scores.py)."""
+    scored = _time(summary.get("scored_at"))
+    return summary.get("almanac_line", OPERATING_NOT_READ_WORDS) + (f" · {SCORES_AS_OF_WORDS.format(words=_said(scored))}" if scored else "")
 
 
 def count_words(summary, words):
     """The count's muted words, how many of its satellites are silent, not usable and without data (Home's
-    parts, in its order), and the operating-status age once."""
+    parts, in its order), and once how old they are."""
     if summary.get("silent"):
         words += f" · {summary['silent']} silent"
     if summary.get("not_usable"):
         words += f" · {summary['not_usable']} not usable"
     if summary.get("unknown"):
         words += f" · {summary['unknown']} no data"
-    return words + " · " + summary.get("almanac_line", OPERATING_NOT_READ_WORDS)
+    return words + " · " + times(summary)

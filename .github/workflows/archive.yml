@@ -45,7 +45,6 @@ jobs:
       group: ${{ steps.due.outputs.group }}
       orbits_changed: ${{ steps.orbit_files.outputs.orbits_changed }}  # CelesTrak's copy differs from the one on orbit-data
       send_due: ${{ steps.orbit_files.outputs.send_due }}  # ...or from the Almanac's
-      home_due: ${{ steps.orbit_files.outputs.home_due }}  # ...or Home's counts are older than HOME_COUNT_EVERY
     timeout-minutes: 35  # the fetch step's limit below, plus time to save
     steps:
       - uses: actions/checkout@v4
@@ -90,14 +89,14 @@ jobs:
             python scripts/archive_sources.py --archive archive --group "$GROUP"
           fi
 
-      - name: Is a new orbit copy or a new count of Home due?
+      - name: Is a new orbit copy due?
         id: orbit_files
         if: steps.due.outputs.group == 'orbital' || steps.due.outputs.group == 'all'
         # CelesTrak's GNSS group changes only 2 to 3 times a day. A run that finds the same element sets as the ones
-        # already published ends here: the two publish jobs below are skipped, so it costs one short job.
-        # Fails open: if the check itself cannot decide, both publish jobs run as they always did, and the archive is
+        # already published ends here: the publish job below is skipped, so it costs one short job.
+        # Fails open: if the check itself cannot decide, the publish job runs as it always did, and the archive is
         # still saved by the next step.
-        run: python scripts/orbit_publish_due.py --archive archive >> "$GITHUB_OUTPUT" || printf 'orbits_changed=true\nsend_due=true\nhome_due=true\n' >> "$GITHUB_OUTPUT"
+        run: python scripts/orbit_publish_due.py --archive archive >> "$GITHUB_OUTPUT" || printf 'orbits_changed=true\nsend_due=true\n' >> "$GITHUB_OUTPUT"
 
       - name: Read twitterapi.io's credit balance
         if: steps.due.outputs.group == 'x' || steps.due.outputs.group == 'all'
@@ -274,49 +273,3 @@ jobs:
           [ -n "$KEY" ] || exit 0
           curl -fsS -m 10 --retry 3 --data-binary "publish-orbits failed, run ${{ github.run_id }}" "https://hc-ping.com/$KEY/archive-orbital/1" \
             || echo "::warning::Healthchecks.io did not take this report."
-
-  publish-home:
-    # Home's counts, made with the dashboard's own code so the dashboard need not count them on every cold start
-    # (scripts/home_snapshot.py, ui/home_data.py). Runs after the orbit copy so it counts from the newest one. Never
-    # touches main. Runs when the orbit copy changed, and otherwise when the last count is HOME_COUNT_EVERY old
-    # (evidence/settings.py). A failed run only leaves the last copy, which Home stops using once it is SNAPSHOT_MAX_AGE old.
-    if: github.repository == 'Open-GNSS/GNSS-Constellation-Health-Monitoring-System' && always() && needs.archive.outputs.home_due == 'true'
-    needs: [archive, publish-orbits]
-    runs-on: ubuntu-latest
-    timeout-minutes: 15  # a cold pip cache installs the whole requirements.txt
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v4
-      - name: Check out the archive history folder
-        uses: actions/checkout@v4
-        with:
-          repository: Open-GNSS/GNSS-Constellation-Health-Monitoring-System-archive
-          ssh-key: ${{ secrets.ARCHIVE_DEPLOY_KEY }}
-          path: archive
-          sparse-checkout: orbits/space-track-history
-          sparse-checkout-cone-mode: true
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'  # matches runtime.txt
-          cache: pip
-          cache-dependency-path: requirements*.txt
-      - run: pip install -r requirements.txt
-      - name: Count Home
-        run: python scripts/home_snapshot.py --out "$RUNNER_TEMP/home_snapshot.json"
-        env:
-          ORBIT_HISTORY_DIR: archive/orbits/space-track-history
-          SPACETRACK_USERNAME: ${{ secrets.SPACETRACK_USERNAME }}
-          SPACETRACK_PASSWORD: ${{ secrets.SPACETRACK_PASSWORD }}
-      - name: Write home_snapshot.json on orbit-data
-        run: |
-          git fetch --quiet origin orbit-data
-          git worktree add "$RUNNER_TEMP/orbit-data" --detach FETCH_HEAD
-          cd "$RUNNER_TEMP/orbit-data"
-          git switch --quiet -C orbit-data
-          cp "$RUNNER_TEMP/home_snapshot.json" home_snapshot.json
-          git add home_snapshot.json
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit --quiet -m "Home's counts for the dashboard"
-          git push --quiet origin orbit-data

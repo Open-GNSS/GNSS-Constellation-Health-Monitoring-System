@@ -10,7 +10,7 @@ import streamlit as st
 from streamlit.testing.v1 import AppTest
 
 from data import last_good
-from scripts import home_snapshot
+from scripts import almanac_scores
 from ui import data, nutshell_geometry, nutshell_settings, scores, system_summary
 from ui.components import world_view
 
@@ -152,30 +152,29 @@ def test_without_the_daily_check_nothing_is_scored(monkeypatch):
         scores.summary("NavIC")
 
 
-def test_the_home_job_writes_nothing_without_the_daily_check(monkeypatch, tmp_path):
-    asked, waits, out = [], [], tmp_path / "home_snapshot.json"
-    monkeypatch.setattr(home_snapshot.data, "refresh", lambda clicked: None)
-    monkeypatch.setattr(home_snapshot.data, "orbit_gap", lambda: asked.append(1) or {})
-    monkeypatch.setattr(home_snapshot.time, "sleep", waits.append)
-    monkeypatch.setattr("sys.argv", ["home_snapshot.py", "--out", str(out)])
+def test_the_scores_job_writes_nothing_without_the_daily_check(monkeypatch, tmp_path):
+    asked, waits, out = [], [], tmp_path / "outbox"
+    monkeypatch.setattr(almanac_scores.data, "refresh", lambda clicked: None)
+    monkeypatch.setattr(almanac_scores.data, "orbit_gap", lambda: asked.append(1) or {})
+    monkeypatch.setattr(almanac_scores.time, "sleep", waits.append)
     with pytest.raises(SystemExit) as stopped:
-        home_snapshot.main()
+        almanac_scores.main(["--outbox", str(out), "--dry-run"])
     assert "Nothing written" in str(stopped.value) and not out.exists()
     assert len(waits) == 2
 
 
-def test_the_home_job_asks_again_before_it_gives_up(monkeypatch, github):
+def test_the_scores_job_asks_again_before_it_gives_up(monkeypatch, github):
     answers = ["down", {"day": "2026-12-22", "satellites": []}]
     real = github.get
     monkeypatch.setattr(requests, "get", lambda *a, **k: (setattr(github, "says", answers.pop(0)), real(*a, **k))[1])
-    monkeypatch.setattr(home_snapshot.data, "orbit_gap", data._published_gap)
-    monkeypatch.setattr(home_snapshot.time, "sleep", lambda _: None)
-    monkeypatch.setattr(home_snapshot.data, "refresh", lambda clicked: None)
-    home_snapshot.read_inputs()   # it does not stop the job
+    monkeypatch.setattr(almanac_scores.data, "orbit_gap", data._published_gap)
+    monkeypatch.setattr(almanac_scores.time, "sleep", lambda _: None)
+    monkeypatch.setattr(almanac_scores.data, "refresh", lambda clicked: None)
+    almanac_scores.read_inputs()   # it does not stop the job
     assert not answers
 
 
-def test_the_home_job_keeps_what_it_has_read_while_it_asks_for_the_rest(monkeypatch, github):
+def test_the_scores_job_keeps_what_it_has_read_while_it_asks_for_the_rest(monkeypatch, github):
     """The daily check answers at the first try and never again, the fitted orbits only at the second: both are held."""
     tries, real = [], github.get
 
@@ -186,9 +185,9 @@ def test_the_home_job_keeps_what_it_has_read_while_it_asks_for_the_rest(monkeypa
 
     monkeypatch.setattr(requests, "get", get)
     monkeypatch.setattr(scores, "INPUTS", {name: lambda _, read=READS[name][0]: read() for name in ("orbit_gap", "fitted_orbits")})
-    monkeypatch.setattr(home_snapshot.time, "sleep", lambda _: None)
-    monkeypatch.setattr(home_snapshot.data, "refresh", lambda clicked: None)
-    home_snapshot.read_inputs()   # it does not stop the job
+    monkeypatch.setattr(almanac_scores.time, "sleep", lambda _: None)
+    monkeypatch.setattr(almanac_scores.data, "refresh", lambda clicked: None)
+    almanac_scores.read_inputs()   # it does not stop the job
 
 
 def test_home_says_no_data_and_why_and_never_0_of_0(monkeypatch):

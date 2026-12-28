@@ -1,4 +1,4 @@
-"""The scores stored in the Almanac: the pages' own, stored when they change, and never read by a page."""
+"""The job that works the scores out and stores them in the Almanac when they change. How a page reads them: tests/test_stored_scores.py."""
 import json
 import re
 import subprocess
@@ -118,7 +118,7 @@ def test_a_run_stores_decides_and_the_next_one_supersedes(api, tmp_path):
 def test_nothing_is_stored_when_the_almanac_cannot_be_read(monkeypatch, tmp_path):
     for engine in ("registry", "decider"):
         monkeypatch.setenv(settings.TOKEN_ENV[engine], "test")
-    monkeypatch.setattr(script.home_snapshot, "read_inputs", lambda: None)
+    monkeypatch.setattr(script, "read_inputs", lambda: None)
     monkeypatch.setattr(almanac_snapshot, "read", lambda force: {"snapshot": {"decisions": []}, "live": False, "error": "down"})
     with pytest.raises(SystemExit, match="could not be read"):
         script.main(["--outbox", str(tmp_path)])
@@ -128,7 +128,7 @@ def test_nothing_is_stored_while_a_status_waits_to_be_decided(monkeypatch, tmp_p
     """Its decisions would date the status now, on every page, when the one shown is the last decided."""
     for engine in ("registry", "decider"):
         monkeypatch.setenv(settings.TOKEN_ENV[engine], "test")
-    monkeypatch.setattr(script.home_snapshot, "read_inputs", lambda: None)
+    monkeypatch.setattr(script, "read_inputs", lambda: None)
     monkeypatch.setattr(script.status_job, "_git", lambda *args: "sha")
     monkeypatch.setattr(script, "count", lambda *_: pytest.fail("counted"))
     held = {"decisions": [], "as_of": {"status": "2026-12-25T14:40:00Z", "decider": "2026-12-25T10:07:00Z"}}
@@ -140,7 +140,7 @@ def test_nothing_is_stored_while_a_status_waits_to_be_decided(monkeypatch, tmp_p
 def test_nothing_is_stored_when_a_status_was_read_during_the_count(monkeypatch, tmp_path, capsys):
     for engine in ("registry", "decider"):
         monkeypatch.setenv(settings.TOKEN_ENV[engine], "test")
-    monkeypatch.setattr(script.home_snapshot, "read_inputs", lambda: None)
+    monkeypatch.setattr(script, "read_inputs", lambda: None)
     monkeypatch.setattr(script.status_job, "_git", lambda *args: "sha")
     monkeypatch.setattr(script, "write", lambda *_: pytest.fail("stored"))
     monkeypatch.setattr(script, "count", lambda system, *_: {
@@ -156,7 +156,7 @@ def test_nothing_is_stored_when_a_status_was_read_during_the_count(monkeypatch, 
 def test_one_constellation_that_cannot_be_scored_leaves_the_others_stored_and_fails_the_job(monkeypatch, tmp_path):
     for engine in ("registry", "decider"):
         monkeypatch.setenv(settings.TOKEN_ENV[engine], "test")
-    monkeypatch.setattr(script.home_snapshot, "read_inputs", lambda: None)
+    monkeypatch.setattr(script, "read_inputs", lambda: None)
     monkeypatch.setattr(script.status_job, "_git", lambda *args: "sha")
     monkeypatch.setattr(almanac_snapshot, "read", lambda force: {"snapshot": {"decisions": []}, "live": True, "error": None})
 
@@ -196,12 +196,6 @@ def test_a_page_keeps_its_count_when_a_score_is_stored(day, monkeypatch):
     after["decisions"].append({"id": newest + 2, "entity": "I003", "kind": settings.RISK_KIND, "value": "low"})
     scores.summary("NavIC")
     assert counted == ["NavIC"]
-
-
-def test_no_page_reads_a_stored_score():
-    readers = [path.name for folder in ("ui", "views", "console") for path in (ROOT / folder).rglob("*.py")
-               if re.search(r"SCORE_KIND|almanac_scores|stored_scores\.|current\([^)]*[\"']score[\"']", path.read_text())]
-    assert readers == ["stored_scores.py"]   # its own first lines name the job
 
 
 def test_the_time_of_a_history_file_is_read_without_the_file(tmp_path, monkeypatch):

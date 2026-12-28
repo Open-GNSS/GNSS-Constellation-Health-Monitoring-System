@@ -24,7 +24,7 @@ read its comments first. Migration [`0002_risk.sql`](../cloudflare/almanac/migra
 | Status engine (token `status`) | `.github/workflows/almanac-status.yml`: after every RINEX check that finished, a failed one included (it then reads the last `orbit_gap.json` published), when a change to `registry/` reaches `main`, and when the clock's watchdog starts it | `operating_status` and `lifecycle_phase` assertions for every tracked satellite, from the sources below | `almanac/status.py`, `scripts/almanac_status.py` |
 | Risk engine (token `risk`) | the same job, after the status decider receipt | projected `risk` assertions for tracked satellites, every registry plane and constellation, including the evidence behind each finding | `almanac/risk.py`, `scripts/almanac_risk.py` |
 | Registry facts (token `registry`) | the same job, last, after risk, and when `registry/` changes on `main` | `declared_use` assertions, one per row of `registry/declared_use.csv`, only when what they say changed. Failing here never stops status or risk, but the job and its report fail | `almanac/facts.py`, `scripts/almanac_facts.py` |
-| Scores (token `registry`) | `.github/workflows/almanac-scores.yml`: after each orbit copy, after `almanac-status.yml`, after the coverage map (each time 5 minutes later, as GitHub may hand out the file before for that long), and when the code a score is made by changes on `main`. Every run counts everything again | `score` assertions: a satellite's when anything its pages show of it changed, a constellation's also when an input did, with what each was made from. Together they hold all that `summary()` returns, and Home's next-manoeuvre line. It stores nothing while a status that was read waits to be decided. Its decisions follow in the same run. **No page reads them**: every page counts for itself | `scripts/almanac_scores.py`, counted by `ui/scores.py` |
+| Scores (token `registry`) | `.github/workflows/almanac-scores.yml`: after each orbit copy, after `almanac-status.yml`, after the coverage map (each time 5 minutes later, as GitHub may hand out the file before for that long), and when the code a score is made by changes on `main`. Every run counts everything again | `score` assertions: a satellite's when anything its pages show of it changed, a constellation's also when an input did, with what each was made from. Together they hold all that `summary()` returns, and Home's next-manoeuvre line. It stores nothing while a status that was read waits to be decided. Its decisions follow in the same run. **Every page shows them** (see Reads) | `scripts/almanac_scores.py`, counted by `ui/scores.py` |
 | Decider (token `decider`) | the same job, after each engine's receipt | a decision per entity and kind when its value or rule changed; risk, registry facts and scores also renew when their evidence changes, and an operating status when the operator's notice behind it (NANU, NAGU number) changes, naming every input's part | `almanac/decider.py` |
 
 All writers but the scores keep their outbox on the branch `almanac` (`outbox/<engine>/`), pushed before and after
@@ -111,6 +111,21 @@ evidence: "Its operator marks it not usable: NANU 2026105, from 3 Dec.", the num
 satellites whose operating status decision is in service are counted; with no snapshot it leaves out only the
 satellites set aside and says "Operating status not read". The hand-typed list it used is gone from the dashboard
 (`config.INACTIVE_SATELLITES` stays for the team's earlier app, `app.py`).
+
+**The scores on every page** are the stored ones (`ui/scores.py` `summary()`, read by `ui/stored_scores.py`): each
+constellation's score, its parts and counts, and each satellite's, whole from one row and its satellites' rows. Beside the
+time of the status, the page says "Scores as of 08:19 UTC", the oldest of those shown. Orbits, slots and the next
+manoeuvre are still drawn from the newest records, on every page alike, so a satellite's own figures can be newer than
+its score by one run of the job. When the rows cannot be used:
+- *Stored by another rule, or without something this version reads.* Not shown. The last row this process could read
+  stays, with its time. A new version has none yet, so it says "The score of NavIC is not worked out yet", and visitors
+  stay on the version before it until the job has stored its rows, some minutes after the merge.
+- *None stored, or for other satellites than the ones followed.* The same. A constellation is shown whole or not at all:
+  BeiDou-3's two parts come from one run of the job.
+- *The Almanac does not answer.* The last copy read stays, with its time; with no copy at all, no score.
+A page never works a score out beside a stored one. Two readers get theirs worked out for them alone, all of it: one who
+moved a limit in the settings, and one signed in to Space-Track with a login of their own. To look at a new rule before it
+is merged, start the dashboard with `WORK_OUT_SCORES=1`: every score is then worked out as the job does.
 
 **The dashboard** reads only the snapshot (`ui/almanac_status.py`): a satellite counts as healthy only when its
 operating status is in service, its health today is 80 or more and it is in place (that it may leave service within

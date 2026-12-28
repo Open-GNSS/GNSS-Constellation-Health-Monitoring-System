@@ -13,7 +13,7 @@ from streamlit.testing.v1 import AppTest
 
 from real_day import OWN_REGISTRY
 from test_dashboard_shell import ROOT, segmented_controls_rerun  # noqa: F401 (fixture)
-from ui import almanac_status, data, home_data, next_step, nutshell_health, scores, shell, system_summary
+from ui import almanac_status, data, next_step, nutshell_health, satellite_score, scores, shell, system_summary
 from ui.contact_settings import TOKEN_ENV, URL_ENV
 from ui.systems import SYSTEMS
 
@@ -29,6 +29,15 @@ from ui.systems import SYSTEMS
 # health today alone (the founder, 26 Dec), so NavIC's count goes 0 to 2: IRNSS-1B and IRNSS-1I work, and may leave within a year.
 SCORES = {"NavIC": (29, 2, 9, 3, 2), "QZSS": (59, 2, 6, 0, 0), "BeiDou-3": (86, 24, 40, 0, 3), "GPS": (92, 19, 32, 0, 0),
           "GLONASS": (77, 20, 29, 0, 2), "Galileo": (82, 27, 32, 0, 0)}
+# The same day in full, under the name of the rule that made it (ui/satellite_score.py RULE): {constellation or part: (score,
+# health, dependability, its satellites' own scores added up)}. A new rule gets a new name and a new entry here. The figures
+# under a name that visitors have had stay as they are: a score stored under it is read as one by that same rule.
+BY_RULE = {"health-x-dependability-3": {
+    "NavIC": (29, 44.980, 64.279, 363.3), "QZSS": (59, 62.917, 94.362, 398.4),
+    "BeiDou-3": (84, 84.550, 99.648, 661.8), "BeiDou-3 MEO": (92, 93.750, 98.575, 2791.6), "BeiDou-3, whole": (86, 87.667, 98.228, 3453.4),
+    "GPS": (92, 93.698, 98.494, 3167.0), "GLONASS": (77, 82.280, 93.421, 2386.2), "Galileo": (82, 84.375, 97.473, 2698.0)}}
+MOVED_SAYS = ("With the same input, the scores are not those written down for the rule {rule}: {moved}. Either this move is not wanted, or RULE "
+              "in ui/satellite_score.py needs a new name, with its scores in BY_RULE here.")
 SLOTTED = ("NavIC", "QZSS", "BeiDou-3")   # each satellite holds a longitude slot, so each has a next east-west manoeuvre
 
 
@@ -47,10 +56,24 @@ def counted():
             for system, whole in wholes.items()}
 
 
+def in_full():
+    """BY_RULE's figures as the code works them out now."""
+    out = {}
+    for system, parts in SYSTEMS.items():
+        each = {part: scores.work_out(part) for part in parts}
+        named = {**each, f"{system}, whole": system_summary.whole(system, list(each.values()))} if len(parts) > 1 else each
+        own = {part: sum(reading["score"] or 0 for reading in measured["readings"].values()) for part, measured in each.items()}
+        for name, measured in named.items():
+            out[name] = (measured["score"], *(round(figure, 3) for figure in (
+                measured["health"], measured["dependability"][0], own.get(name, sum(own.values())))))
+    return out
+
+
 def test_the_six_scores_of_the_day():
     """In a Python of its own, on that day's registry: a weekly registry proposal must not be stopped by a fixed answer
     (13 and 20 Dec), and the app reads some tables as it starts."""
-    done = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", f"{__file__}::test_on_that_days_registry"],
+    done = subprocess.run([sys.executable, "-m", "pytest", "-q", "--tb=short", "--show-capture=no", "-p", "no:cacheprovider",
+                           f"{__file__}::test_on_that_days_registry"],
                           cwd=ROOT, env={**os.environ, OWN_REGISTRY: "1"}, capture_output=True, text=True)
     assert done.returncode == 0 and "1 passed" in done.stdout, done.stdout[-3000:]
 
@@ -58,6 +81,10 @@ def test_the_six_scores_of_the_day():
 @pytest.mark.skipif(not os.environ.get(OWN_REGISTRY), reason="run by test_the_six_scores_of_the_day")
 def test_on_that_days_registry(real_day):
     with real_day.at():
+        data.refresh()
+        now, held = in_full(), BY_RULE.get(satellite_score.RULE, {})
+        moved = {name: f"{held.get(name)} to {figures}" for name, figures in now.items() if figures != pytest.approx(held.get(name), abs=0.002)}
+        assert not moved, MOVED_SAYS.format(rule=satellite_score.RULE, moved=moved)
         assert counted() == SCORES
         for system, parts in SYSTEMS.items():
             each = [scores.summary(part) for part in parts]
@@ -149,10 +176,6 @@ def test_home_and_overview_name_the_same_next_manoeuvre(real_day, monkeypatch):
         return worked_out(name, now, *((20, 18) if name == first[constellation] else (24, 12)))
 
     monkeypatch.setattr(next_step, "satellite_forecast", forecast)
-    monkeypatch.setattr(home_data, "_snapshot", lambda: {
-        "made": "2026-12-25T09:00:00Z", "parts": {}, "next_figures": {part: "" for part in SLOTTED}, "next_steps": {
-            part: [f"1 of 6 satellites needs an east-west manoeuvre within 30 days: {first[part]} by 4 Jan.", "accent", "24 Dec"]
-            for part in SLOTTED}})
     said = lambda at: [re.sub(r"(\d) (?:st|nd|rd|th) ", r"\1 ", text) for text in words(at)]   # "6 th Jan": 6 Jan  # noqa: E731
     with real_day.at():
         home = said(opened(shell.HOME))

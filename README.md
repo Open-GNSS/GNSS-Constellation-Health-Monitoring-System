@@ -132,7 +132,6 @@ https://raw.githubusercontent.com/Open-GNSS/GNSS-Constellation-Health-Monitoring
 | Branch | File | Written by | How often | Whose data |
 |---|---|---|---|---|
 | `orbit-data` | `latest_gnss.json` | `archive.yml`, job `publish-orbits` ([scripts/latest_orbits.py](scripts/latest_orbits.py)) | After each orbit-records run (every 2 hours) that found a change | CelesTrak's |
-| `orbit-data` | `home_snapshot.json` | `archive.yml`, job `publish-home` ([scripts/home_snapshot.py](scripts/home_snapshot.py)) | After the orbit copy changes, and otherwise every 8 hours | Ours: Home's counts, made with the dashboard's own code |
 | `news-data` | `latest_news.json` | `archive.yml`, job `publish-news` ([scripts/news_items.py](scripts/news_items.py)) | After each news run (every 3 hours) | Headlines and excerpts: their publishers'. Categories and grades: ours |
 | `orbit-checks` | `orbit_gap.json` | `rinex-check.yml` ([scripts/orbit_record_gap.py](scripts/orbit_record_gap.py)) | Daily, normally for the day before | Ours, measured against IGS broadcast orbits |
 | `orbit-checks` | `fitted_orbits.json` | `rinex-check.yml` | Daily, normally for the day before | Ours: our own fit to IGS broadcast positions, not CelesTrak or Space-Track data |
@@ -146,13 +145,12 @@ source served it.
 
 ### Formats
 
-All six are JSON. Times are UTC, as ISO 8601; a time with no zone mark (`EPOCH` in an orbit record, `broadcast_newest`) is UTC too. The script that writes each file is the full reference.
+All five are JSON. Times are UTC, as ISO 8601; a time with no zone mark (`EPOCH` in an orbit record, `broadcast_newest`) is UTC too. The script that writes each file is the full reference.
 
 | File | Top level | One item |
 |---|---|---|
 | `latest_gnss.json` | `fetched_at`, `source` (the CelesTrak address), `rows`, `outside_group` | One CelesTrak GP record in its own field names (`OBJECT_NAME`, `NORAD_CAT_ID`, `EPOCH`, `MEAN_MOTION`, `ECCENTRICITY`, `INCLINATION`, ...). `outside_group` holds tracked satellites that CelesTrak's GNSS group leaves out, asked for one by one, kept apart so `rows` is the group as published |
 | `latest_news.json` | `generated_at`, `items`, `rules` (the words that put an item in each category), `sources` (each outlet's grade and why) | `title`, `summary`, `outlet`, `address`, `published_at`, `fetched_at`, `constellations`, `category`, `grade`, `grade_standing`, `source_id`, `via` (the feed it came through) |
-| `home_snapshot.json` | `made`, `window_days` (read only by servers before 25 Dec 2026), `parts` (the counts per constellation) | (one object; no page reads it since 25 Dec 2026: Home counts live) |
 | `orbit_gap.json` | `day`, `checked`, `satellites`, `broadcast_from` (`BKG` or `ESA GSSC`), `leap_seconds`, `time_corrections` (from the navigation file's header) | Per satellite: `satellite`, `signal_id`, `record_epoch`, `typical_km` and `largest_km` (gap between its orbit record and its broadcast orbit over the day), `mostly` (where the satellite mostly is against its record: ahead on its path or behind, off the record's orbit plane, higher or lower), `fitted_km`, broadcast `health`, `accuracy_m` and `broadcast_newest`, `clock` (how steadily its clock ran), `note` |
 | `fitted_orbits.json` | `day`, `checked`, `satellites` | `satellite`, `signal_id`, `norad`, `fit_km` (how closely the fit matches), `row` (the fitted record, in the same fields as a CelesTrak GP record) |
 | `signals_heard.json` | `day`, `checked`, `folder`, `sample_every`, `stations` (each: `code`, `name`, `place`, `read`, `megabytes`, `from`) | `satellite`, `signal_id`, `signals` (each signal heard, with the stations that heard it) |
@@ -208,7 +206,7 @@ the wording is an open question for the team.
 | What | Licence | File |
 |---|---|---|
 | The source code | Apache License 2.0 | [LICENSE](LICENSE) |
-| The data the project makes itself: `registry/*.csv` except `registry/catalogue.csv` (the two library tables, counted from GCAT, also carry GCAT's credit), `evidence/*.csv`, and the files our own jobs publish (`orbit_gap.json`, `fitted_orbits.json`, `signals_heard.json`, `home_snapshot.json`) | Creative Commons Attribution 4.0 International (CC BY 4.0) | [LICENSE-DATA](LICENSE-DATA) |
+| The data the project makes itself: `registry/*.csv` except `registry/catalogue.csv` (the two library tables, counted from GCAT, also carry GCAT's credit), `evidence/*.csv`, and the files our own jobs publish (`orbit_gap.json`, `fitted_orbits.json`, `signals_heard.json`) | Creative Commons Attribution 4.0 International (CC BY 4.0) | [LICENSE-DATA](LICENSE-DATA) |
 | Everything from others (the table above) | Its owner's terms. Neither licence above applies to it | [NOTICE](NOTICE) lists which files are which |
 
 Copyright 2026 Adithya Kothandhapani, Aditya Jhunjhunwala, Krishi Tiwari, Sumanth Varma Vitrouthu and

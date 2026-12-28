@@ -14,6 +14,7 @@ One file while you work: `python -m pytest -q tests/test_ui_measures.py`. The th
 | Layer | The question it answers | Where | Data |
 |---|---|---|---|
 | Rules | Does one rule give the right answer, also with nothing to go on? | most of `tests/test_*.py` | a few rows, made in the test |
+| Stored scores | Is each page the same from the stored scores as from scores worked out on the same day's files, and what does it show when a row cannot be used? | `test_stored_scores.py` | the same saved day |
 | One real day | Do one day's files, read by the app's own download code, give the right six scores, and does every page draw? | `test_real_day.py`, `test_every_page.py` | the files published on 25 Dec 2026, saved in `tests/fixtures/real_day` (the slot history is made up) |
 | Jobs | What does a job do when a source times out, refuses, or is a day late? | the job's own file, `test_scheduled_runs.py` | answers given by the test |
 | Almanac | Does each update say what the sources say, and is a batch lost, doubled or half sent? | `test_almanac_*.py` | saved source pages, rows made in the test, a stand-in for the Worker |
@@ -34,6 +35,7 @@ release before it goes live ([server/update.sh](../server/update.sh)).
 4. A new published file: save it in `tests/real_day.py` (`SOURCES`), and give it a row in
    `test_a_file_refused_after_it_was_read_moves_no_score`. `test_score_inputs.py` then also refuses it from a cold start.
    If a score is made from it, it needs a row in `INPUTS` (`ui/scores.py`) too: no score, never a different one.
+   A new figure in a summary goes in `PART`, `SAT` or `READING` (`ui/stored_scores.py`); `test_stored_scores.py` says so.
 5. A new source for a job: one test in which it does not answer.
 
 ## Rules for a test

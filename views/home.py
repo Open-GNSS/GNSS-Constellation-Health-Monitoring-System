@@ -21,7 +21,7 @@ from ui.home_settings import (LOST_CLOCKS, CAVEATS, CONTACT_ADDRESS, HEADLINE_BA
                               HEAT_NOT_SCORED,
                               HEAT_SILENT, HEAT_TEST, HEAT_ROWS, HEAT_SCALES, HEAT_SAYS, HEAT_SET_ASIDE, HEAT_WEIGHT_HEAD, HOW, HOW_LINKS,
                               SYSTEMS, WEIGHT_TONES)
-from ui.overview_settings import OPERATING_AS_OF_WORDS, SLOT_CONFIRM
+from ui.overview_settings import OPERATING_AS_OF_WORDS, SCORES_AS_OF_WORDS, SLOT_CONFIRM
 from ui.palette import SLOT_OFF
 from ui.limits import CARE_MAX_SHARE, CARE_RECENT_DAYS, MEASURE_WEIGHTS, MISSION
 from ui.system_summary import HEALTHY_FROM, whole
@@ -436,7 +436,7 @@ def _headline(wholes=None, failed=None, waited=False):
         # the loaded line's words with its figures still to come, so nothing below moves when they arrive
         count = f"{count_up.TO_COME} of {count_up.TO_COME.replace('00', '000')}"
         words = (HEADLINE_IN_PLACE.format(constellations=reveal.count(len(SYSTEMS_PARTS), "constellation"))
-                 + " · " + OPERATING_AS_OF_WORDS.format(words="…"))
+                 + " · " + OPERATING_AS_OF_WORDS.format(words="…") + " · " + SCORES_AS_OF_WORDS.format(words="…"))
         bar = _headline_bar({}, HEADLINE_BAR, counting=True)
     elif not wholes:
         count, words, bar = "No data", _why(next(iter(failed.values()))), ""
@@ -446,7 +446,7 @@ def _headline(wholes=None, failed=None, waited=False):
         buckets, combined = _bar_buckets(wholes)
         constellations = reveal.count(len(wholes), "constellation")
         # the bar says how many have no data; the line says it once, with the one status time
-        words = HEADLINE_IN_PLACE.format(constellations=constellations) + " · " + combined["almanac_line"]
+        words = HEADLINE_IN_PLACE.format(constellations=constellations) + " · " + almanac_status.times(combined)
         bar = _headline_bar(buckets, HEADLINE_BAR, healthy={name: whole["healthy"] for name, whole in wholes.items()},
                             waited=waited)
     loading = ' aria-busy="true" aria-label="Loading the count"' if wholes is None else ""
