@@ -7,6 +7,7 @@ the archive's raw copies each time, like the query store, so they cannot drift f
 Feed text is untrusted data: it is parsed, never followed. Python's XML parser fetches no
 outside entities, and its expat (2.4.1 or later) refuses runaway entity expansion.
 """
+import hashlib
 import html
 import re
 import unicodedata
@@ -19,6 +20,7 @@ from evidence.archive import object_path, read_runs, read_versions
 from evidence.confidence import read_source_grades
 from evidence.news_settings import (NEWS_CATEGORIES, NEWS_ITEMS_PER_SYSTEM, NEWS_MAX_AGE_DAYS, NEWS_SAME_TITLE_PREFIX,
                                     NEWS_SAME_TITLE_SHARE, NEWS_TEXT_MATCH_KINDS, SAME_OUTLET, SUMMARY_CHARACTERS)
+from evidence.news_reader_settings import ORDERS
 from evidence.settings import (
     CANDIDATE_BLUESKY_KIND,
     CANDIDATE_FEED_TYPE,
@@ -380,15 +382,38 @@ def same_title(a, b):
                                  and longer.startswith(shorter))
 
 
-def latest_news(items):
-    """A latest-news dict for the dashboard file, capped per constellation."""
+def text_key(address, title, summary):
+    """What one AI reading belongs to: an address and the text shown for it. New text is a new item to read."""
+    return address, hashlib.sha256(f"{title}\n{summary}".encode()).hexdigest()
+
+
+def latest_news(items, answers=None, hold=True):
+    """A latest-news dict for the dashboard file, capped per constellation.
+
+    answers (evidence/news_reader.py run()) are the AI readings that passed our checks, by text_key: an item with one is
+    listed and grouped by it, any other by our keyword rules. None when nothing is read by AI. With answers, an item whose
+    text gives orders stays off the page (hold) until a person has read it."""
+    def shown_summary(item):
+        return summary_from(item.get("summary", ""), item.get("title", ""), item.get("outlet", ""))
+
+    def answer_for(item):
+        return answers.get(text_key(item.get("address", ""), item.get("title", ""), shown_summary(item))) if answers else None
+
+    def systems_of(item):
+        said = answer_for(item)
+        if hold and answers is not None and (said["outcome"] == "held" if said else ORDERS.search(f"{item.get('title', '')}\n{shown_summary(item)}")):
+            return []
+        if not said or said["outcome"] == "held":
+            return _item_systems(item)
+        return [page_name(said["constellation"].partition("-")[0])] if said["item_use"] == "page" else []
+
     confirmed, provisional = _grade_tables()
     counts = {page_name(system): 0 for system in SYSTEM_WORDS}
     picked, used_sources = [], set()
     fetched = [_moment(item.get("fetched_at", "")) for item in items]
     newest_fetched = max((moment for moment in fetched if moment), default=None)
     # Items that would not be shown go before the duplicate check, so they never take the place of one that would.
-    recent = [item for item in items if not _too_old(item, newest_fetched) and _item_systems(item)]
+    recent = [item for item in items if not _too_old(item, newest_fetched) and systems_of(item)]
     newest_first = sorted(recent, key=lambda item: item["published_at"] or item["fetched_at"], reverse=True)
     deduped, keys = [], []
     for item in newest_first:
@@ -406,7 +431,7 @@ def latest_news(items):
         if not (address.startswith("http://") or address.startswith("https://")):
             continue
         constellations, open_slots = [], []
-        for system in _item_systems(item):
+        for system in systems_of(item):
             if system not in constellations:
                 constellations.append(system)
             if counts[system] < NEWS_ITEMS_PER_SYSTEM:
@@ -415,7 +440,7 @@ def latest_news(items):
             continue
         source_id = item.get("source_id", "")
         grade, standing, _, _ = _source_grade(source_id, confirmed, provisional)
-        summary = summary_from(item.get("summary", ""), item.get("title", ""), item.get("outlet", ""))
+        summary, said = shown_summary(item), answer_for(item)
         picked.append({
             "constellations": open_slots,
             "category": category_of(item.get("title", ""), summary),
@@ -429,6 +454,10 @@ def latest_news(items):
             "via": item.get("via", ""),
             "grade": grade,
             "grade_standing": standing,
+            # Only the answer goes out, never which model gave it or what it cost. named: what our keyword rules list it
+            # under, which the source's grade is counted by (evidence/article_claims.py).
+            **({"impact": said["news_group"], "impact_words": said["kind_words"] or "", "named": _item_systems(item)}
+               if said and said["outcome"] == "passed" else {}),
         })
         for system in open_slots:
             counts[system] += 1

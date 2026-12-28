@@ -174,7 +174,12 @@ jobs:
         run: pip install "$(grep '^requests==' requirements.txt)"
       - name: Build latest news for the dashboard
         id: build
-        run: python scripts/news_items.py --archive archive --latest news-data/latest_news.json
+        # AI reads the new items first and the Almanac keeps the record of it (evidence/news_reader.py). Without these two
+        # secrets, or when it fails, our keyword rules sort them.
+        env:
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+          ALMANAC_TOKEN_NEWS: ${{ secrets.ALMANAC_TOKEN_NEWS }}
+        run: python scripts/news_items.py --archive archive --latest news-data/latest_news.json --ai
       - name: Commit and push only when latest_news.json changed
         working-directory: news-data
         run: |
@@ -194,6 +199,14 @@ jobs:
         env:
           ALMANAC_TOKEN_REGISTRY: ${{ secrets.ALMANAC_TOKEN_REGISTRY }}
         run: python -m almanac.files news-data/latest_news.json
+      - name: Fail when the AI reader needs a look
+        # After the news is out: this only makes the check email.
+        if: ${{ !cancelled() && steps.build.outputs.problem != '' }}
+        env:
+          PROBLEM: ${{ steps.build.outputs.problem }}
+        run: |
+          echo "::error::AI reader: $PROBLEM"
+          exit 1
       - name: Tell Healthchecks.io if publishing failed
         # The Collector's own job has already reported this run as good, before this one began.
         if: failure() && needs.archive.outputs.group == 'news'

@@ -8,7 +8,7 @@ import requests
 import streamlit as st
 
 from console import pages
-from evidence import costs, costs_settings, decisions, github_api, jobs, pipeline, work
+from evidence import costs, costs_settings, decisions, github_api, jobs, news_engine, news_reader, pipeline, work
 from evidence.console_settings import ARCHIVE_REPOSITORY, JOBS, LIVE_FILES_WORKFLOW, RELIABILITY_DAYS, RUN_LOGS, RUNS_READ, TESTS_WORKFLOW
 from evidence.decision_settings import READ_EVERY_SECONDS, SECRETS_SECTION
 from evidence.settings import ARCHIVE_VERSIONS_FILE
@@ -258,6 +258,26 @@ def read_status():
 def read():
     """Backward-compatible alias: the Summary page's reading."""
     return read_page(pages.SUMMARY.path)
+
+
+def news_token():
+    return str(secret_section(news_engine.SECRETS_SECTION).get(news_engine.SECRET) or "").strip()
+
+
+@st.cache_data(ttl=news_engine.READ_EVERY_SECONDS, show_spinner="Reading the news engine's record…")
+def news_rows(token):
+    return news_reader.record(token, news_reader.web())
+
+
+def news_record():
+    """(rows, trouble): the news engine's record, or no rows and why in plain words."""
+    if not news_token():
+        return [], (f"Not connected: the console's secrets file has no {news_engine.SECRET} under [{news_engine.SECRETS_SECTION}] "
+                    "(see .streamlit/secrets.example.toml).")
+    try:
+        return news_rows(news_token()), ""
+    except (requests.RequestException, KeyError, TypeError, ValueError):   # never the token, nor the address with it
+        return [], "The Almanac did not give the news engine's record. Try Refresh in a few minutes."
 
 
 def clear_reading():

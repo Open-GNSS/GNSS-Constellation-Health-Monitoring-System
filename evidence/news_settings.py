@@ -109,7 +109,8 @@ NEWS_CATEGORIES = OrderedDict([
     ("other", ()),
 ])
 
-# Impact on health and service: how the News page groups items (evidence/news_stories.py impact()). Word rules, no model.
+# Impact on health and service: how the News page groups items (evidence/news_stories.py impact()) when AI did not read an item
+# (evidence/news_reader.py). These are our keyword rules.
 # Each impact's words are its own below plus every word of the categories it names (NEWS_CATEGORIES). Checked in
 # IMPACT_CHECK_ORDER on the headline, then on the feed text; the first impact with a matching whole word wins. A
 # headline that matches nothing but names a satellite or mission (NVS-03, SV10, QZS-7; not a notice number) takes

@@ -173,8 +173,11 @@ def _impact_words():
 
 
 def impact(item):
-    """(impact, the word or ID that decided it, as the item says it; "" for background). The rules are NEWS_IMPACTS in
-    evidence/news_settings.py: impact words on the headline, then on the feed text; then a satellite or mission ID."""
+    """(impact, the words that decided it, as the item says it; "" for none). An item read by AI carries its answer. For
+    any other our keyword rules decide, NEWS_IMPACTS in evidence/news_settings.py: impact words on the headline, then on
+    the feed text; then a satellite or mission ID."""
+    if item.get("impact") in IMPACT_LABELS:
+        return item["impact"], item.get("impact_words", "")
     for field in ("title", "summary"):
         text = unicodedata.normalize("NFKC", item.get(field) or "")   # styled letters (𝐈𝐒𝐑𝐎) read as plain ones
         for name, pattern in _impact_words().items():

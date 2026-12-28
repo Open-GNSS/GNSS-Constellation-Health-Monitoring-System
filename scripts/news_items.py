@@ -10,11 +10,13 @@ systems, with two empty columns for a person: the claims in each item, or "none"
 import argparse
 import csv
 import json
+import os
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+from evidence import news_reader
 from evidence.news import collected_items, feed_report, labelling_sample, latest_news
 from evidence.news_settings import (
     FEED_REPORT_COLUMNS,
@@ -24,12 +26,30 @@ from evidence.news_settings import (
 )
 
 
+def read_by_ai(items, path):
+    """The AI answers for this run. The news goes out whatever happens here: a fault is one line for the job's last step,
+    which fails the job after publishing (.github/workflows/archive.yml)."""
+    published = {}
+    try:
+        published = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+        answers, problem = news_reader.run(items, published)
+    except Exception as error:   # by its kind only: this log is public
+        answers, problem = news_reader.published_answers(published), f"the AI reader stopped ({type(error).__name__})"
+    if problem:
+        print(f"::warning::AI reader: {problem}", file=sys.stderr)
+        if os.getenv("GITHUB_OUTPUT"):
+            with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+                out.write(f"problem={problem}\n")
+    return answers
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--archive", required=True, help="folder holding objects/ and versions.csv")
     parser.add_argument("--sheet", action="store_true", help=f"write {LABELLING_SHEET_FILE.name} instead")
     parser.add_argument("--report", action="store_true", help="one row per feed: how often it changed, how on-topic")
     parser.add_argument("--latest", help="write latest news as JSON to this file")
+    parser.add_argument("--ai", action="store_true", help="with --latest: AI reads the new items first (evidence/news_reader.py)")
     args = parser.parse_args()
 
     if args.report:
@@ -42,8 +62,8 @@ def main():
     for address, fetched_at, reason in unreadable:
         print(f"UNREADABLE {address} as fetched {fetched_at}: {reason}", file=sys.stderr)
     if args.latest:
-        latest = latest_news(items)
         path = Path(args.latest)
+        latest = latest_news(items, read_by_ai(items, path) if args.ai else None)
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(latest, ensure_ascii=False, indent=1, sort_keys=True) + "\n", encoding="utf-8")
         print(f"{len(latest['items'])} items written to {path}", file=sys.stderr)

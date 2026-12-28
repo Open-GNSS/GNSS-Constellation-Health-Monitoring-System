@@ -80,6 +80,7 @@ ICONS = {
     "ask": '<path d="M1.5 2.5h13v8.5H7l-3.5 3v-3h-2z" fill="#fff" stroke="#3a6db0"/><path d="M4.5 5.5h7M4.5 8h4.5" stroke="#1d3c66" stroke-width="1.4"/>',
     "alerts": '<path d="M8 1.8a4.2 4.2 0 0 0-4.2 4.2v2.2l-1.5 2.5h11.4l-1.5-2.5V6A4.2 4.2 0 0 0 8 1.8z" fill="#fff" stroke="#3a6db0"/><circle cx="8" cy="12.8" r="1.2" fill="#f3b32a" stroke="#9a6a00"/>',
     "contact": '<rect x="1.5" y="3.5" width="13" height="9" fill="#fff" stroke="#3a6db0"/><path d="M1.5 3.5L8 9l6.5-5.5" fill="none" stroke="#1d3c66" stroke-width="1.3"/>',
+    "news": '<rect x="1.5" y="2.5" width="13" height="11" fill="#fff" stroke="#3a6db0"/><rect x="3.5" y="4.5" width="4" height="3.5" fill="#9cc3ec"/><path d="M9 5h3.5M9 7.5h3.5M3.5 10.5h9" stroke="#1d3c66" stroke-width="1.2"/>',
     "costs": '<rect x="1.5" y="3" width="13" height="10" rx="1" fill="#dff1e1" stroke="#217a2b"/><rect x="3" y="5" width="10" height="6" fill="#fff" stroke="#3a6db0"/><circle cx="8" cy="8" r="2.1" fill="#f3b32a" stroke="#9a6a00"/><path d="M6 10.8h4" stroke="#1d3c66" stroke-width="1.2"/>',
 }
 

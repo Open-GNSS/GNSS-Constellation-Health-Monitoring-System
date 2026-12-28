@@ -90,7 +90,7 @@ else:
     reveal.section("news_agencies", "State news agencies",
                    f"{len(quoted)} of {len(ledger)} quoted in the news file · every constellation",
                    news.ledger_html(ledger))
-    reveal.footer("news_rules", "How items are sorted: impact word rules, stories, and grade standing",
+    reveal.footer("news_rules", "How items are sorted: AI reading, our keyword rules, stories, and grade standing",
                   news.sorting_rules_html())
 
     stamp = now.strftime("%Y-%m-%dT%H:%M:%SZ")

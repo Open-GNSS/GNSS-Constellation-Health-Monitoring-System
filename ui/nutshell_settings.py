@@ -291,14 +291,14 @@ NEWS_NEWEST = "Newest about signals or service:"
 NEWS_KEY_LEAD = ("Each dot is <mark>one story</mark>; a bigger dot, more outlets. Hover or tap a dot for the story and "
                  "<mark>the words that placed it</mark>.")
 NEWS_PLACED = "Placed by the words: {words}"
-NEWS_UNPLACED = "No word of the three rows above matched."
+NEWS_UNPLACED = "It quotes no words for a row above."
 NEWS_UNGRADED = "no source graded yet"
 NEWS_TOO_LITTLE = "no source with enough evidence to grade yet"   # its best source is F
 NEWS_AXIS = "fits two rows: the higher wins"
 NEWS_TODAY = "Today · {date}"
 NEWS_PICTURE = "Stories about {name} {span}, by what they change, up to today"
 # What evidence/news_stories.py impact() does; {first}, {second}, {third}: the rows in the order it checks them.
-NEWS_METHOD = ("Rules look for certain words in a story's headline and, only when the headline has none of them, in its "
+NEWS_METHOD = ("News articles are read and sorted by AI. When a reading does not pass our checks, our keyword rules decide: they look for certain words in a story's headline and, only when the headline has none of them, in its "
                "summary. When words of more than one row match, “{first}” comes first, then “{second}”, then “{third}”. A "
                "story with none of these words goes to “{of_an_id}” when its headline names a satellite, and otherwise to "
                "“{rest}”.")

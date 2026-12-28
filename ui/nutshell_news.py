@@ -2,8 +2,8 @@
 
 The stories are the News page's own: the latest-news file (ui/news.py load_news), its filter (filter_items), grouped
 into stories (evidence/news_stories.py stories), its days the reader's own. The file keeps a constellation's newest items
-only: when they do not reach back 90 days, the card says how far back they do and its picture starts there. A story's row comes from placed(), the one call that decides it: today
-the word rules (impact()), later a model (planned pull request), without changing the card.
+only: when they do not reach back 90 days, the card says how far back they do and its picture starts there. A story's row comes from placed(), the one call that decides it: impact(),
+which gives AI's answer or our keyword rules'.
 """
 from datetime import datetime, timedelta
 from html import escape
@@ -22,8 +22,8 @@ ROW_Y, ROW_STEP = 34, 38     # the top row's line, and the step to the next
 
 
 def placed(story):
-    """(row, [the words that placed it]) for one story: the one place a story's row is decided. Today the word rules
-    (evidence/news_stories.py impact()) on each of its reports, which also grouped it; a model replaces them later."""
+    """(row, [the words that placed it]) for one story: the one place a story's row is decided. It is
+    evidence/news_stories.py impact() on each of its reports, which also grouped it."""
     said = {}
     for item in story["items"]:
         word = news_stories.impact(item)[1]

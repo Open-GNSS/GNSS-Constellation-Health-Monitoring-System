@@ -283,7 +283,11 @@ def impact_tiles_html(stories):
 
 
 def marked_html(text, words, rule_word=""):
-    """text, escaped, with each word of the story (and the word that set its impact) marked."""
+    """text, escaped, with each word of the story (and the words that set its impact) marked."""
+    at = (text or "").casefold().find(rule_word.casefold()) if " " in (rule_word or "") else -1
+    if at >= 0:   # AI quotes several words: marked as one
+        end = at + len(rule_word)
+        return f"{marked_html(text[:at], words)}<mark>{escape(text[at:end])}</mark>{marked_html(text[end:], words)}"
     parts, last = [], 0
     rule = (rule_word or "").casefold()
     for found in re.finditer(r"[A-Za-z0-9][A-Za-z0-9\-]*", text or ""):
@@ -452,11 +456,12 @@ def sorting_rules_html():
         f"{escape(', '.join(rule['words'] + tuple(word for category in rule['categories'] for word in NEWS_CATEGORIES[category])))}"
         f"</li>" for impact, rule in ((name, NEWS_IMPACTS[name]) for name in IMPACT_CHECK_ORDER))
     return (
-        f"<p>Impact, checked in this order on the headline, then on the feed text; the first whole word that matches "
+        "<p><b>News articles are read and sorted by AI.</b> When a reading does not pass our checks, our keyword rules decide.</p>"
+        f"<p>Our keyword rules look for these words in this order, on the headline, then on the feed text; the first whole word that matches "
         f"decides: {escape(' → '.join(IMPACT_LABELS[name] for name in IMPACT_CHECK_ORDER))}.</p><ul>{rules}</ul>"
         f"<p>No word matched: a headline naming one satellite in the registry (NVS-03, QZS-7) is "
-        f"under {escape(IMPACT_LABELS[IMPACT_OF_AN_ID])}; anything else is under {IMPACT_LABELS['background']}. Word rules only, no model; an item appears under "
-        "every constellation its headline names.</p>"
+        f"under {escape(IMPACT_LABELS[IMPACT_OF_AN_ID])}; anything else is under {IMPACT_LABELS['background']}. These rules list an item under "
+        "every constellation its headline names; AI lists it under the one it is mainly about.</p>"
         f"<p>One story: reports with the same impact whose headlines name the same mission or satellite (NVS-03, "
         f"GSLV-F18), or share at least {STORY_SHARED_WORDS} uncommon words making up {STORY_SHARE:.0%} of the shorter "
         f"headline, each within {STORY_DAYS} days of another in it. Rebuilt on every visit.</p>"

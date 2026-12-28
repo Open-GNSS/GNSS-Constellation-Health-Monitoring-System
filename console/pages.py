@@ -24,13 +24,14 @@ ASK = ConsolePage("Overview", "console/ask.py", "Ask", ":material/forum:", "ask"
 SOURCES = ConsolePage("Monitoring", "console/sources.py", "Sources", ":material/public:", "sources", "sources")
 JOBS = ConsolePage("Monitoring", "console/jobs.py", "Jobs", ":material/schedule:", "jobs", "jobs")
 PIPELINE = ConsolePage("Monitoring", "console/pipeline.py", "Live pipeline", ":material/conveyor_belt:", "pipeline", "pipeline")
+NEWS_ENGINE = ConsolePage("Monitoring", "console/news_engine.py", "News engine", ":material/newspaper:", "news", "news_engine")
 ALERTS = ConsolePage("Monitoring", "console/alerts.py", "Alerts", ":material/notifications_active:", "alerts", "alerts")
 
 WORK = ConsolePage("Work", "console/work.py", "Issues and pull requests", ":material/list_alt:", "work", "work")
 APPROVALS = ConsolePage("Work", "console/approvals.py", "Approvals", ":material/task_alt:", "approvals", "approvals")
 CONTACT = ConsolePage("Work", "console/contact.py", "Contact inbox", ":material/mail:", "contact", "contact")
 
-PAGES = (SUMMARY, COSTS, DESIGN, ASK, SOURCES, JOBS, PIPELINE, ALERTS, WORK, APPROVALS, CONTACT)
+PAGES = (SUMMARY, COSTS, DESIGN, ASK, SOURCES, JOBS, PIPELINE, NEWS_ENGINE, ALERTS, WORK, APPROVALS, CONTACT)
 BY_PATH = {entry.path: entry for entry in PAGES}
 
 

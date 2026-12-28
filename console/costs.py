@@ -9,7 +9,7 @@ from html import escape
 import streamlit as st
 
 from console import common, pages
-from evidence import costs, costs_settings
+from evidence import costs, costs_settings, news_engine
 from ui import console
 
 PAGE = pages.COSTS
@@ -82,6 +82,15 @@ def credits_tile(use_reading, readings):
     )
 
 
+def news_tile():
+    """What AI news reading cost this month, from the news engine's own record: no figure of it is kept here."""
+    record, trouble = common.news_record()
+    if trouble:
+        return console.tile("info", "News read by AI", "", "not known", trouble)
+    return console.tile("info", "News read by AI", "", f"${news_engine.month_cost(record, common.now()):.4f}",
+                        f"{today:%B %Y}, from the news engine's own record; not in the totals above, as it is paid from Sumanth's own DeepSeek account")
+
+
 with body:
     for problem in seen["problems"]:
         st.html(console.notice(problem, "warn"))
@@ -105,6 +114,7 @@ with body:
                                for p in planned_items),
                      console.donut(costs.donut_parts(monthly_parts), "Each month now, by service")),
         credits_tile(use, seen.get("credit_readings", [])),
+        news_tile(),
     ], columns=2), right=f"for {today.day} {today:%b %Y}"))
 
     # paid lines first, newest first; then the price list, planned lines last
