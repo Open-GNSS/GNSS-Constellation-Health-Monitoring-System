@@ -1,6 +1,22 @@
 {
- "generated_at": "2026-12-28T12:53:30Z",
+ "generated_at": "2026-12-28T15:52:42Z",
  "items": [
+  {
+   "address": "https://news.google.com/rss/articles/CBMifEFVX3lxTE90eWhBWWtYYkhnaklrS09JTFJ0N3RoRHllbVkwTTY1c2M5dVZOVlBoZnByckd6anRsVk1TVThIVWx1RFdvMmdrT1c5NVNUMXVkb0pJcWZWUFRLTDlyVWJZazBaUGJaemFfSUE2cE4zM1VIV0VEc0tadjFtalc?oc=5",
+   "category": "signal and service",
+   "constellations": [
+    "Galileo"
+   ],
+   "fetched_at": "2026-12-28T15:52:42Z",
+   "grade": "B",
+   "grade_standing": "confirmed",
+   "outlet": "ESA",
+   "published_at": "2026-12-28T07:53:30Z",
+   "source_id": "esa.int",
+   "summary": "",
+   "title": "Two new Galileo satellites enter service",
+   "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
+  },
   {
    "address": "https://news.google.com/rss/articles/CBMiqgFBVV95cUxQMmdNN0U0emxNaWpXTlZGaGItMGJGVE5kbWNkaHdfcTlLek5CblRHTzNhSWxyT1NhUDZSeHVLdW9qblJNRzV5LVBOdG9lX2ROT01scmhBTVE3LW0yMGFLNDhIU1JFSHZCTHVkTWFLSGtldEQ4TkdGcWM4aFVtRm1qZUx1a09XeDhNcjE0TUt4Vnc4VG5IZE04VTBhbDBLUVE3VlJsRUFIZnlUZw?oc=5",
    "category": "other",
@@ -216,9 +232,8 @@
     "Galileo"
    ],
    "fetched_at": "2026-12-20T12:52:38Z",
-   "grade": "F",
-   "grade_from": "record",
-   "grade_standing": "provisional",
+   "grade": "",
+   "grade_standing": "not graded",
    "outlet": "KeepTrack",
    "published_at": "2026-12-20T00:00:00Z",
    "source_id": "keeptrack.space",
@@ -244,31 +259,14 @@
    "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
-   "address": "https://news.google.com/rss/articles/CBMifEFVX3lxTE1oNm9KcWpzTWs2emVyYnR1TFVEaGNnWkJqQ2VSQjBtbVQtN1Y5SGxkcWZ5OWhJVnZKdVBaNzhNaUZaNlhoSThDOUhXZE9idl9MN2FJUnRUMDFBMjJlaFlaRFNpeGV1aVAzSVFvODRfOGd0WFFHdXBaWFhla18?oc=5",
-   "category": "signal and service",
-   "constellations": [
-    "Galileo"
-   ],
-   "fetched_at": "2026-12-20T00:52:35Z",
-   "grade": "B",
-   "grade_standing": "confirmed",
-   "outlet": "ESA",
-   "published_at": "2026-12-19T19:07:31Z",
-   "source_id": "esa.int",
-   "summary": "",
-   "title": "Two new Galileo satellites enter service",
-   "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
    "address": "https://news.google.com/rss/articles/CBMiiwJBVV95cUxQNFQ2ZW8yODVERkNOY29CLTdzR3oxMmdPTTQzRVZ0LXVmSGtqa1Q5Z2U0T0xpNmswOGFMOGhpRlpsejByeXpPdjd2TzB1cVhCS2hpdU13Q1VGQWt0SUExVDBVQXBLNFg1U1ZHc0EtRWdDZEs3QzE4ZUd1ZktQRVVCazgyVHd0d2pVSjU1UGVvSTdPdFFray1ubWM5MVV1d0FZODhqN0dYaUpYaGVtSThsYWE5SFhDc3JqTkRrV2NBc1EtUllqNm1SVTBrXzB0SXRVSExTaHVyTVVQakllelc2RDFwR2VNT29kczVwWTZ4MDUtaUs5UFJ5TmJDc05hMUpoZFZXODY1RGlCdGfSAZICQVVfeXFMTmx0MU1YN29KTkI1WDN1OGg5S1Y5MVpCM2plZlAzOFdTUE5Cdk4tekxKcnR6aUdLYVBEc2lCNWRzMWYxLWlLeWd6UUx1RlZWZjlpdTlCUnpyelM0TTZsWG5VQlBmUUNWVXdYbWkwQmFjSXowVzJKMXhmOEp0aDdKR1l2cjhfeEsxaGdEYXRBWHN4aVpwQWlyRWN5VGQtd1AzX3ZBQ29aZXVnR05fcTB4T2I4WjNGSHI1NVQxa2ZPd2xhNFZuclVOcVUxZ3J4M3l0dkUxWHg1R0N5bUlFcDNtWXUwVUZ3bHdtWnlDS3pVaDc4R1I1WjFvdkxhZHcwSlNyMU51QzhER0VxNlBaak4zV0U0Zw?oc=5",
    "category": "other",
    "constellations": [
     "NavIC"
    ],
    "fetched_at": "2026-12-19T06:51:58Z",
-   "grade": "F",
-   "grade_from": "record",
-   "grade_standing": "provisional",
+   "grade": "",
+   "grade_standing": "not graded",
    "outlet": "The Financial Express",
    "published_at": "2026-12-19T06:21:12Z",
    "source_id": "financialexpress.com",
@@ -1117,9 +1115,8 @@
     "NavIC"
    ],
    "fetched_at": "2026-12-06T18:19:15Z",
-   "grade": "F",
-   "grade_from": "record",
-   "grade_standing": "provisional",
+   "grade": "",
+   "grade_standing": "not graded",
    "outlet": "DT Next",
    "published_at": "2026-12-05T01:54:32Z",
    "source_id": "dtnext.in",
@@ -1758,6 +1755,22 @@
    "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
+   "address": "https://news.google.com/rss/articles/CBMitgFBVV95cUxPSmE2OVVxVm9aYTVZUmxQTnA4Z3Fzb2o3OEh5Z2xGeUhYMENzQzV4X2pEcEtLZHZNUThNQzFma1ZXYS0wT1N5LUVvX21yczRkX21ZNFZNb0JjMUVMX3lLTUxiTktNREdvQndSMDVuMm9DNXFNZTR6MkNRaGdTLWRLU1NMVWpaZGVWMTRKLWZ2UGRvTDlkSWhZbXRwREZRTlVCVG5rVm9FcHZsbmp5UFRsWUM4Wnc4QQ?oc=5",
+   "category": "other",
+   "constellations": [
+    "NavIC"
+   ],
+   "fetched_at": "2026-12-28T15:52:00Z",
+   "grade": "",
+   "grade_standing": "not graded",
+   "outlet": "Vision IAS",
+   "published_at": "2026-11-30T08:00:00Z",
+   "source_id": "visionias.in",
+   "summary": "",
+   "title": "Navigation Satellite NVS-03",
+   "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
    "address": "https://news.google.com/rss/articles/CBMigwJBVV95cUxOcURkQUxFMjRGWnhjd3B2WHZJMGVBSlVZcnRmTTh5QnVRODJUN09wQnE4NDNNVzFuQ1FvaFJFSmJlWkY5dWxCVXdhNWxqSE04NWU0Z3hueGdfZTlreDhHaFJxdUxEbzVfcm4xRUVVLXdlUkh6enVjbVZEQUdSTTk0Rm9VYmVYLW41YVhSLUJyUW9RRk15dFdKWVpvMzRQV2o0OUR0Qnd1UHpISHFDeEdoV1R2MVBGNzlQRV9NS2JHOXZyQ3l5T0ViOXRlQ0Z0TlF4VTUxQ3U0aUZ4QndJckJTcmhwUjJJVUE5TWJna3VsRFFXZEl1Zll6MUxYZUZSY3VYQy1V?oc=5",
    "category": "other",
    "constellations": [
@@ -2148,9 +2161,8 @@
     "QZSS"
    ],
    "fetched_at": "2026-11-19T12:13:33Z",
-   "grade": "F",
-   "grade_from": "record",
-   "grade_standing": "provisional",
+   "grade": "",
+   "grade_standing": "not graded",
    "outlet": "BigGo Finance",
    "published_at": "2026-11-19T03:55:00Z",
    "source_id": "finance.biggo.com",
@@ -4639,22 +4651,6 @@
    "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
-   "address": "https://www.thehindu.com/sci-tech/science/to-overcome-technical-hurdles-isro-flew-nvs-03-satellite-with-pyro-valves-open-narayanan/article71648408.ece",
-   "category": "launch",
-   "constellations": [
-    "NavIC"
-   ],
-   "fetched_at": "2026-10-31T09:59:03Z",
-   "grade": "D",
-   "grade_standing": "confirmed",
-   "outlet": "The Hindu: science",
-   "published_at": "2026-10-31T06:26:57Z",
-   "source_id": "thehindu.com",
-   "summary": "Pyro valves are crucial in spacecraft propulsion, and it may be recalled that the NVS-02 (launched in 2025), the second spacecraft in the NVS series, was a failure",
-   "title": "To overcome technical hurdles, ISRO flew NVS-03 satellite with pyro valves open: Narayanan",
-   "via": "https://www.thehindu.com/sci-tech/science/feeder/default.rss"
-  },
-  {
    "address": "https://news.google.com/rss/articles/CBMiqwFBVV95cUxQaHlWQTJWQWhncWJTLUJHSUNpaXVFLWswRkJfVXVNMkxZQ0pQY0ZtZmtudHhBc0ljQVAwbEptWnpnX1FaNWwzSC1EYzl5b3RDMnllU0VnZFAyNHlHckRDZzBMVDNyT2FpampqOEEycDh5NnZwNGVTMGUzUlFoRnlldnFpZ3ZjSll2TTNGZ2lDWVBGZ0ZVVHhEZmFDQ1J0OHJrVTFCbXR1WFJQcW8?oc=5",
    "category": "launch",
    "constellations": [
@@ -5237,9 +5233,8 @@
     "Galileo"
    ],
    "fetched_at": "2026-10-28T00:47:34Z",
-   "grade": "F",
-   "grade_from": "record",
-   "grade_standing": "provisional",
+   "grade": "",
+   "grade_standing": "not graded",
    "outlet": "Via Satellite",
    "published_at": "2026-10-27T19:44:20Z",
    "source_id": "satellitetoday.com",
@@ -5544,9 +5539,8 @@
     "GPS"
    ],
    "fetched_at": "2026-10-25T16:52:07Z",
-   "grade": "F",
-   "grade_from": "record",
-   "grade_standing": "provisional",
+   "grade": "",
+   "grade_standing": "not graded",
    "outlet": "KeepTrack",
    "published_at": "2026-10-25T09:02:51Z",
    "source_id": "keeptrack.space",
@@ -5722,9 +5716,8 @@
     "BeiDou-3"
    ],
    "fetched_at": "2026-10-20T12:16:53Z",
-   "grade": "F",
-   "grade_from": "record",
-   "grade_standing": "provisional",
+   "grade": "",
+   "grade_standing": "not graded",
    "outlet": "KeepTrack",
    "published_at": "2026-10-20T09:01:31Z",
    "source_id": "keeptrack.space",
@@ -5771,9 +5764,8 @@
     "GPS"
    ],
    "fetched_at": "2026-12-17T21:52:29Z",
-   "grade": "F",
-   "grade_from": "record",
-   "grade_standing": "provisional",
+   "grade": "",
+   "grade_standing": "not graded",
    "outlet": "KeepTrack",
    "published_at": "2026-10-17T07:00:00Z",
    "source_id": "keeptrack.space",
@@ -5852,9 +5844,8 @@
     "GPS"
    ],
    "fetched_at": "2026-10-19T22:40:29Z",
-   "grade": "F",
-   "grade_from": "record",
-   "grade_standing": "provisional",
+   "grade": "",
+   "grade_standing": "not graded",
    "outlet": "Vandenberg Space Force Base (.mil)",
    "published_at": "2026-10-12T12:32:43Z",
    "source_id": "vandenberg.spaceforce.mil",
@@ -6109,9 +6100,8 @@
     "BeiDou-3"
    ],
    "fetched_at": "2026-10-19T22:40:19Z",
-   "grade": "F",
-   "grade_from": "record",
-   "grade_standing": "provisional",
+   "grade": "",
+   "grade_standing": "not graded",
    "outlet": "UA.NEWS",
    "published_at": "2026-09-27T07:00:00Z",
    "source_id": "ua.news",
@@ -6190,9 +6180,8 @@
     "BeiDou-3"
    ],
    "fetched_at": "2026-10-19T22:40:19Z",
-   "grade": "F",
-   "grade_from": "record",
-   "grade_standing": "provisional",
+   "grade": "",
+   "grade_standing": "not graded",
    "outlet": "UA.NEWS",
    "published_at": "2026-09-23T07:00:00Z",
    "source_id": "ua.news",
@@ -6399,9 +6388,8 @@
     "BeiDou-3"
    ],
    "fetched_at": "2026-10-19T22:40:19Z",
-   "grade": "F",
-   "grade_from": "record",
-   "grade_standing": "provisional",
+   "grade": "",
+   "grade_standing": "not graded",
    "outlet": "UA.NEWS",
    "published_at": "2026-09-17T07:00:00Z",
    "source_id": "ua.news",
@@ -6707,9 +6695,8 @@
     "BeiDou-3"
    ],
    "fetched_at": "2026-10-19T22:40:19Z",
-   "grade": "F",
-   "grade_from": "record",
-   "grade_standing": "provisional",
+   "grade": "",
+   "grade_standing": "not graded",
    "outlet": "UA.NEWS",
    "published_at": "2026-08-28T07:00:00Z",
    "source_id": "ua.news",
@@ -6804,9 +6791,8 @@
     "QZSS"
    ],
    "fetched_at": "2026-12-26T03:52:15Z",
-   "grade": "F",
-   "grade_from": "record",
-   "grade_standing": "provisional",
+   "grade": "",
+   "grade_standing": "not graded",
    "outlet": "DVIDS",
    "published_at": "2026-08-24T07:00:00Z",
    "source_id": "dvidshub.net",
@@ -6965,9 +6951,8 @@
     "QZSS"
    ],
    "fetched_at": "2026-10-19T22:40:08Z",
-   "grade": "F",
-   "grade_from": "record",
-   "grade_standing": "provisional",
+   "grade": "",
+   "grade_standing": "not graded",
    "outlet": "The Japan Times",
    "published_at": "2026-08-11T07:00:00Z",
    "source_id": "japantimes.co.jp",
@@ -7014,9 +6999,8 @@
     "QZSS"
    ],
    "fetched_at": "2026-10-19T22:40:08Z",
-   "grade": "F",
-   "grade_from": "record",
-   "grade_standing": "provisional",
+   "grade": "",
+   "grade_standing": "not graded",
    "outlet": "Qazinform",
    "published_at": "2026-08-11T07:00:00Z",
    "source_id": "qazinform.com",
@@ -7032,9 +7016,8 @@
     "QZSS"
    ],
    "fetched_at": "2026-10-19T22:40:08Z",
-   "grade": "F",
-   "grade_from": "record",
-   "grade_standing": "provisional",
+   "grade": "",
+   "grade_standing": "not graded",
    "outlet": "Nation Thailand",
    "published_at": "2026-08-11T07:00:00Z",
    "source_id": "nationthailand.com",
@@ -7049,9 +7032,8 @@
     "QZSS"
    ],
    "fetched_at": "2026-10-19T22:40:08Z",
-   "grade": "F",
-   "grade_from": "record",
-   "grade_standing": "provisional",
+   "grade": "",
+   "grade_standing": "not graded",
    "outlet": "The Peninsula Qatar",
    "published_at": "2026-08-11T07:00:00Z",
    "source_id": "thepeninsulaqatar.com",
@@ -7067,9 +7049,8 @@
     "QZSS"
    ],
    "fetched_at": "2026-10-19T22:40:08Z",
-   "grade": "F",
-   "grade_from": "record",
-   "grade_standing": "provisional",
+   "grade": "",
+   "grade_standing": "not graded",
    "outlet": "Chosunbiz",
    "published_at": "2026-08-11T07:00:00Z",
    "source_id": "biz.chosun.com",
@@ -7101,9 +7082,8 @@
     "QZSS"
    ],
    "fetched_at": "2026-10-21T22:00:24Z",
-   "grade": "F",
-   "grade_from": "record",
-   "grade_standing": "provisional",
+   "grade": "",
+   "grade_standing": "not graded",
    "outlet": "Myanmar International TV",
    "published_at": "2026-08-11T07:00:00Z",
    "source_id": "myanmaritv.com",
@@ -7150,9 +7130,8 @@
     "QZSS"
    ],
    "fetched_at": "2026-10-19T22:40:08Z",
-   "grade": "F",
-   "grade_from": "record",
-   "grade_standing": "provisional",
+   "grade": "",
+   "grade_standing": "not graded",
    "outlet": "UA.NEWS",
    "published_at": "2026-08-10T07:00:00Z",
    "source_id": "ua.news",
@@ -7168,9 +7147,8 @@
     "QZSS"
    ],
    "fetched_at": "2026-10-19T22:40:08Z",
-   "grade": "F",
-   "grade_from": "record",
-   "grade_standing": "provisional",
+   "grade": "",
+   "grade_standing": "not graded",
    "outlet": "finance.biggo.com",
    "published_at": "2026-08-10T07:00:00Z",
    "source_id": "finance.biggo.com",
@@ -7315,9 +7293,8 @@
     "BeiDou-3"
    ],
    "fetched_at": "2026-10-19T22:40:19Z",
-   "grade": "F",
-   "grade_from": "record",
-   "grade_standing": "provisional",
+   "grade": "",
+   "grade_standing": "not graded",
    "outlet": "Qazinform",
    "published_at": "2026-08-02T07:00:00Z",
    "source_id": "qazinform.com",
@@ -7460,9 +7437,8 @@
     "Galileo"
    ],
    "fetched_at": "2026-10-19T22:40:40Z",
-   "grade": "F",
-   "grade_from": "record",
-   "grade_standing": "provisional",
+   "grade": "",
+   "grade_standing": "not graded",
    "outlet": "Via Satellite",
    "published_at": "2026-07-24T07:00:00Z",
    "source_id": "satellitetoday.com",
@@ -7493,9 +7469,8 @@
     "BeiDou-3"
    ],
    "fetched_at": "2026-10-19T22:40:19Z",
-   "grade": "F",
-   "grade_from": "record",
-   "grade_standing": "provisional",
+   "grade": "",
+   "grade_standing": "not graded",
    "outlet": "KeepTrack",
    "published_at": "2026-07-21T16:37:54Z",
    "source_id": "keeptrack.space",
@@ -7670,9 +7645,8 @@
     "GPS"
    ],
    "fetched_at": "2026-12-07T23:21:41Z",
-   "grade": "F",
-   "grade_from": "record",
-   "grade_standing": "provisional",
+   "grade": "",
+   "grade_standing": "not graded",
    "outlet": "Vandenberg Space Force Base (.mil)",
    "published_at": "2026-07-02T01:12:54Z",
    "source_id": "vandenberg.spaceforce.mil",
@@ -7980,9 +7954,8 @@
     "GPS"
    ],
    "fetched_at": "2026-10-19T22:40:29Z",
-   "grade": "F",
-   "grade_from": "record",
-   "grade_standing": "provisional",
+   "grade": "",
+   "grade_standing": "not graded",
    "outlet": "KeepTrack",
    "published_at": "2026-05-22T07:00:00Z",
    "source_id": "keeptrack.space",
@@ -8190,9 +8163,8 @@
     "GPS"
    ],
    "fetched_at": "2026-12-01T06:11:41Z",
-   "grade": "F",
-   "grade_from": "record",
-   "grade_standing": "provisional",
+   "grade": "",
+   "grade_standing": "not graded",
    "outlet": "DVIDS",
    "published_at": "2026-04-29T07:00:00Z",
    "source_id": "dvidshub.net",
@@ -8271,9 +8243,8 @@
     "GPS"
    ],
    "fetched_at": "2026-10-19T22:40:29Z",
-   "grade": "F",
-   "grade_from": "record",
-   "grade_standing": "provisional",
+   "grade": "",
+   "grade_standing": "not graded",
    "outlet": "ExecutiveGov",
    "published_at": "2026-04-22T07:00:00Z",
    "source_id": "executivegov.com",
@@ -8288,9 +8259,8 @@
     "GPS"
    ],
    "fetched_at": "2026-10-19T22:40:29Z",
-   "grade": "F",
-   "grade_from": "record",
-   "grade_standing": "provisional",
+   "grade": "",
+   "grade_standing": "not graded",
    "outlet": "DVIDS",
    "published_at": "2026-04-22T07:00:00Z",
    "source_id": "dvidshub.net",
@@ -8305,8 +8275,7 @@
     "GPS"
    ],
    "fetched_at": "2026-10-19T22:40:29Z",
-   "grade": "F",
-   "grade_from": "record",
+   "grade": "C",
    "grade_standing": "provisional",
    "outlet": "Lockheed Martin",
    "published_at": "2026-04-21T07:00:00Z",
@@ -9003,15 +8972,13 @@
    "reason": "Republishes institutions' press releases, no reporting of its own"
   },
   "biz.chosun.com": {
-   "grade": "F",
-   "grade_from": "record",
-   "grade_standing": "provisional",
+   "grade": "",
+   "grade_standing": "not graded",
    "graded_by": "",
    "kind": "",
    "name": "biz.chosun.com",
    "note": "",
-   "reason": "From the checked-claims record, waiting for approval.",
-   "record_line": "F · cannot be judged yet: 1 of 3 claims checked"
+   "reason": ""
   },
   "bloomberg.com": {
    "grade": "D",
@@ -9230,26 +9197,22 @@
    "reason": "Specialist or trade press in its field"
   },
   "dtnext.in": {
-   "grade": "F",
-   "grade_from": "record",
-   "grade_standing": "provisional",
+   "grade": "",
+   "grade_standing": "not graded",
    "graded_by": "",
    "kind": "",
    "name": "dtnext.in",
    "note": "",
-   "reason": "From the checked-claims record, waiting for approval.",
-   "record_line": "F · cannot be judged yet: 1 of 3 claims checked"
+   "reason": ""
   },
   "dvidshub.net": {
-   "grade": "F",
-   "grade_from": "record",
-   "grade_standing": "provisional",
+   "grade": "",
+   "grade_standing": "not graded",
    "graded_by": "",
    "kind": "",
    "name": "dvidshub.net",
    "note": "",
-   "reason": "From the checked-claims record, waiting for approval.",
-   "record_line": "F · cannot be judged yet: 2 of 3 claims checked"
+   "reason": ""
   },
   "dw.com": {
    "grade": "",
@@ -9495,15 +9458,13 @@
    "reason": "Specialist or trade press in its field"
   },
   "executivegov.com": {
-   "grade": "F",
-   "grade_from": "record",
-   "grade_standing": "provisional",
+   "grade": "",
+   "grade_standing": "not graded",
    "graded_by": "",
    "kind": "",
    "name": "executivegov.com",
    "note": "",
-   "reason": "From the checked-claims record, waiting for approval.",
-   "record_line": "F · cannot be judged yet: 2 of 3 claims checked"
+   "reason": ""
   },
   "facebook.com": {
    "grade": "E",
@@ -9515,26 +9476,22 @@
    "reason": "Social media: a post counts only for what it links to"
   },
   "finance.biggo.com": {
-   "grade": "F",
-   "grade_from": "record",
-   "grade_standing": "provisional",
+   "grade": "",
+   "grade_standing": "not graded",
    "graded_by": "",
    "kind": "",
    "name": "finance.biggo.com",
    "note": "",
-   "reason": "From the checked-claims record, waiting for approval.",
-   "record_line": "F · cannot be judged yet: 1 of 3 claims checked"
+   "reason": ""
   },
   "financialexpress.com": {
-   "grade": "F",
-   "grade_from": "record",
-   "grade_standing": "provisional",
+   "grade": "",
+   "grade_standing": "not graded",
    "graded_by": "",
    "kind": "",
    "name": "financialexpress.com",
    "note": "",
-   "reason": "From the checked-claims record, waiting for approval.",
-   "record_line": "F · cannot be judged yet: 1 of 3 claims checked"
+   "reason": ""
   },
   "firstpost.com": {
    "grade": "D",
@@ -9924,15 +9881,13 @@
    "reason": "General news outlet"
   },
   "japantimes.co.jp": {
-   "grade": "F",
-   "grade_from": "record",
-   "grade_standing": "provisional",
+   "grade": "",
+   "grade_standing": "not graded",
    "graded_by": "",
    "kind": "",
    "name": "japantimes.co.jp",
    "note": "",
-   "reason": "From the checked-claims record, waiting for approval.",
-   "record_line": "F · cannot be judged yet: 1 of 3 claims checked"
+   "reason": ""
   },
   "jharkhandstatenews.com": {
    "grade": "D",
@@ -9953,15 +9908,13 @@
    "reason": ""
   },
   "keeptrack.space": {
-   "grade": "F",
-   "grade_from": "record",
-   "grade_standing": "provisional",
+   "grade": "",
+   "grade_standing": "not graded",
    "graded_by": "",
    "kind": "",
    "name": "keeptrack.space",
    "note": "",
-   "reason": "From the checked-claims record, waiting for approval.",
-   "record_line": "F · cannot be judged yet: 2 of 3 claims checked"
+   "reason": ""
   },
   "keralakaumudi.com": {
    "grade": "D",
@@ -10117,15 +10070,13 @@
    "reason": ""
   },
   "myanmaritv.com": {
-   "grade": "F",
-   "grade_from": "record",
-   "grade_standing": "provisional",
+   "grade": "",
+   "grade_standing": "not graded",
    "graded_by": "",
    "kind": "",
    "name": "myanmaritv.com",
    "note": "",
-   "reason": "From the checked-claims record, waiting for approval.",
-   "record_line": "F · cannot be judged yet: 1 of 3 claims checked"
+   "reason": ""
   },
   "nationpathindia.com": {
    "grade": "F",
@@ -10137,15 +10088,13 @@
    "reason": "Correction, 28 December 2026: not enough evidence to judge it yet. The 5 reports behind its D were about one launch (NVS-03, 30 October 2026), so they are one piece of evidence, not 5. None of them was wrong."
   },
   "nationthailand.com": {
-   "grade": "F",
-   "grade_from": "record",
-   "grade_standing": "provisional",
+   "grade": "",
+   "grade_standing": "not graded",
    "graded_by": "",
    "kind": "",
    "name": "nationthailand.com",
    "note": "",
-   "reason": "From the checked-claims record, waiting for approval.",
-   "record_line": "F · cannot be judged yet: 1 of 3 claims checked"
+   "reason": ""
   },
   "natlawreview.com": {
    "grade": "C",
@@ -10229,15 +10178,13 @@
    "reason": "A stockbroker's news feed: republishes others' stories"
   },
   "news.lockheedmartin.com": {
-   "grade": "F",
-   "grade_from": "record",
+   "grade": "C",
    "grade_standing": "provisional",
    "graded_by": "",
    "kind": "",
    "name": "news.lockheedmartin.com",
    "note": "",
-   "reason": "From the checked-claims record, waiting for approval.",
-   "record_line": "F · cannot be judged yet: 1 of 3 claims checked"
+   "reason": "A manufacturer's own announcements: first-hand on its products, not on a constellation's status"
   },
   "news24online.com": {
    "grade": "D",
@@ -10420,15 +10367,13 @@
    "reason": ""
   },
   "qazinform.com": {
-   "grade": "F",
-   "grade_from": "record",
-   "grade_standing": "provisional",
+   "grade": "",
+   "grade_standing": "not graded",
    "graded_by": "",
    "kind": "",
    "name": "qazinform.com",
    "note": "",
-   "reason": "From the checked-claims record, waiting for approval.",
-   "record_line": "F · cannot be judged yet: 1 of 3 claims checked"
+   "reason": ""
   },
   "raksha-anirveda.com": {
    "grade": "C",
@@ -10494,15 +10439,13 @@
    "reason": "Specialist or trade press in its field"
   },
   "satellitetoday.com": {
-   "grade": "F",
-   "grade_from": "record",
-   "grade_standing": "provisional",
+   "grade": "",
+   "grade_standing": "not graded",
    "graded_by": "",
    "kind": "",
    "name": "satellitetoday.com",
    "note": "",
-   "reason": "From the checked-claims record, waiting for approval.",
-   "record_line": "F · cannot be judged yet: 1 of 3 claims checked"
+   "reason": ""
   },
   "satnews.com": {
    "grade": "C",
@@ -10820,15 +10763,13 @@
    "reason": "General news outlet"
   },
   "thepeninsulaqatar.com": {
-   "grade": "F",
-   "grade_from": "record",
-   "grade_standing": "provisional",
+   "grade": "",
+   "grade_standing": "not graded",
    "graded_by": "",
    "kind": "",
    "name": "thepeninsulaqatar.com",
    "note": "",
-   "reason": "From the checked-claims record, waiting for approval.",
-   "record_line": "F · cannot be judged yet: 2 of 3 claims checked"
+   "reason": ""
   },
   "theprint.in": {
    "grade": "F",
@@ -10885,15 +10826,13 @@
    "reason": "General news outlet"
   },
   "ua.news": {
-   "grade": "F",
-   "grade_from": "record",
-   "grade_standing": "provisional",
+   "grade": "",
+   "grade_standing": "not graded",
    "graded_by": "",
    "kind": "",
    "name": "ua.news",
    "note": "",
-   "reason": "From the checked-claims record, waiting for approval.",
-   "record_line": "F · cannot be judged yet: 1 of 3 claims checked"
+   "reason": ""
   },
   "udaipurtimes.com": {
    "grade": "D",
@@ -10950,15 +10889,13 @@
    "reason": "An exam-coaching site: rewrites the news for students, no reporting of its own"
   },
   "vandenberg.spaceforce.mil": {
-   "grade": "F",
-   "grade_from": "record",
-   "grade_standing": "provisional",
+   "grade": "",
+   "grade_standing": "not graded",
    "graded_by": "",
    "kind": "",
    "name": "vandenberg.spaceforce.mil",
    "note": "",
-   "reason": "From the checked-claims record, waiting for approval.",
-   "record_line": "F · cannot be judged yet: 1 of 3 claims checked"
+   "reason": ""
   },
   "varindia.com": {
    "grade": "C",
@@ -10968,6 +10905,15 @@
    "name": "varindia",
    "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
    "reason": "Specialist or trade press in its field"
+  },
+  "visionias.in": {
+   "grade": "",
+   "grade_standing": "not graded",
+   "graded_by": "",
+   "kind": "",
+   "name": "visionias.in",
+   "note": "",
+   "reason": ""
   },
   "voiceofsikkim.com": {
    "grade": "D",
