@@ -97,8 +97,8 @@ def fetch(username, password, norad_ids):
             if norad not in newest or _epoch(row["EPOCH"]) > _epoch(newest[norad]["EPOCH"]):
                 newest[norad] = row
         return {norad: celestrak.as_history_row(row) for norad, row in newest.items()}
-    except (ValueError, KeyError, TypeError) as error:
-        raise SpaceTrackError("Space-Track reply was not GP JSON.") from error
+    except (ValueError, KeyError, TypeError, AttributeError, ArithmeticError) as error:   # what one who is not logged in gets
+        raise LoginUnanswered("Space-Track reply was not GP JSON.") from error
     finally:
         try:
             session.get(LOGOUT, timeout=30)

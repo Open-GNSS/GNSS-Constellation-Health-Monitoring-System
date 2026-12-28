@@ -174,14 +174,17 @@ def test_a_login_sent_and_not_answered_waits_a_day_as_a_refused_one(almanac, mon
     assert len(logins) == 2
 
 
-@pytest.mark.parametrize("login, download, hours", [(502, 200, 24), (429, 200, 24), (404, 200, 24), (200, 401, 24), (200, 403, 24), (200, 502, 1)])
+@pytest.mark.parametrize("login, download, hours", [
+    (502, 200, 24), (429, 200, 24), (404, 200, 24), (200, 401, 24), (200, 403, 24), (200, "<html>log in</html>", 24),
+    (200, '{"error": "You must be logged in"}', 24), (200, '[{"NORAD_CAT_ID": 1, "EPOCH": null}]', 24), (200, 502, 1)])
 def test_only_a_login_that_was_accepted_is_tried_again_within_the_day(almanac, monkeypatch, login, download, hours):
-    """An error page in place of the login's answer does not say that it was accepted, nor does a download then refused."""
+    """An error page in place of the login's answer does not say that it was accepted, nor does a download that is then
+    refused or holds no records."""
     logins = []
 
     def answer(status):
         reply = requests.Response()
-        reply.status_code, reply._content = status, b"[]"
+        reply.status_code, reply._content = (200, status.encode()) if isinstance(status, str) else (status, b"[]")
         return reply
     monkeypatch.setattr(requests.Session, "post", lambda *_, **__: logins.append(1) or answer(login))
     monkeypatch.setattr(requests.Session, "get", lambda *_, **__: answer(download))
