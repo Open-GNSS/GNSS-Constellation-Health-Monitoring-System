@@ -133,7 +133,7 @@ def row(cards):
         with st.container(key=f"nut_card_{key}"):
             card_col, button_col = st.columns([1, 0.04], gap="small")
             card_col.html(html)
-            if button_col.button(ns.OPEN, key=f"nut_open_{key}", help=f"Open the {page} page", use_container_width=True):
+            if button_col.button(ns.OPEN, key=f"nut_open_{key}", help=f"Open the {page} page", width="stretch"):
                 st.switch_page(next(p for p in shell.pages() if p.title == page))
 
 

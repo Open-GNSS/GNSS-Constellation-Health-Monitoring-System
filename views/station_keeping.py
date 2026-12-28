@@ -33,7 +33,7 @@ from ui.figures import burns as burn_figures, forecast_marks
 from ui.figures.burns import EAST_WEST, NORTH_SOUTH, burn_timeline, rhythm
 from ui.picker import chosen_constellations
 
-CHART = {"use_container_width": True, "config": {"displayModeBar": False}}
+CHART = {"config": {"displayModeBar": False}}
 KEYS = ["satellite", "kind", "window_end"]   # what tells one burn from another
 
 
