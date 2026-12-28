@@ -11,7 +11,7 @@ from evidence.assistant_settings import (ANSWER_TOKENS, CONTEXT_TOKENS, DEEPSEEK
                                          HISTORY_TOKENS, HISTORY_TURNS, ISSUE_CHARACTERS, MODEL, OLLAMA, OLLAMA_URL,
                                          REMINDER, SOURCE_FILES, TRACKED)
 from test_console import SECRETS, fresh_reading, run, signed_in  # noqa: F401  (each test reads afresh)
-from test_dashboard_shell import segmented_controls_rerun  # noqa: F401  (AppTest 1.45's segmented controls)
+from test_dashboard_shell import segmented_controls_rerun  # noqa: F401  (AppTest's segmented controls)
 from ui.components.system_design import PARTS
 
 ISSUES = [{"number": 19, "title": "Operator status", "body": "word " * 500}]

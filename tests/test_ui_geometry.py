@@ -798,6 +798,7 @@ def test_the_quality_map_draws_a_dot_per_city_by_its_band_and_rings_the_two_chos
     rows = gd.dop_rows(beidou, {"Beijing, China": (39.9, 116.4), "Chongqing, China": (29.56, 106.55)}, WHEN, MASK)
 
     fig = gf.quality_map(rows, rows[0], rows[1], ([90, 130], [15, 50]))
+    assert fig.layout.xaxis.constrain == "domain"   # drawn first in a lower box, it keeps its range and its size
 
     dots = [t for t in fig.data if t.mode == "markers" and t.hovertemplate]
     assert sum(len(t.x) for t in dots) == 2 and {t.marker.symbol for t in dots} == {"circle", "diamond", "square"}

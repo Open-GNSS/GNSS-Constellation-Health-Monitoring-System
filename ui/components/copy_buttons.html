@@ -44,7 +44,7 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   };
   const wordsAtClick = text => text.replaceAll("{accessed}", stamp());
   const fitFrame = () => {   // the frame takes its content's height: nothing clipped, no gap (as the other frames)
-    if (window.frameElement) window.frameElement.style.height = Math.ceil(document.body.getBoundingClientRect().height) + 4 + "px";
+    if (window.frameElement) { window.frameElement.style.height = Math.ceil(document.body.getBoundingClientRect().height) + 4 + "px"; window.frameElement.dataset.fitted = ""; }
   };
   const say = message => { status.textContent = ""; status.textContent = message; };
   const copy = async (button, text) => {   // the button says what happened, then goes back to its words

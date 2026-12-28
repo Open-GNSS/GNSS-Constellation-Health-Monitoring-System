@@ -63,7 +63,7 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   shortBtn.addEventListener("click", () => copy(shortBtn, shortLine.textContent));
   longBtn.addEventListener("click", () => copy(longBtn, longLine.textContent));
   const fitFrame = () => {   // the frame takes its content's height: nothing clipped, no gap (as the other frames)
-    if (window.frameElement) window.frameElement.style.height = Math.ceil(document.body.getBoundingClientRect().height) + 4 + "px";
+    if (window.frameElement) { window.frameElement.style.height = Math.ceil(document.body.getBoundingClientRect().height) + 4 + "px"; window.frameElement.dataset.fitted = ""; }
   };
   fill(stamp());
   fitFrame();

@@ -33,7 +33,7 @@ FROZEN = datetime.fromisoformat(GOLDEN["frozen_utc"])
 
 @pytest.fixture(autouse=True)
 def segmented_controls_rerun(monkeypatch):
-    """AppTest 1.45 reads a segmented control's single value (a string or number) as a list of choices and
+    """AppTest (Streamlit 1.54) reads a segmented control's single value (a string or number) as a list of choices and
     fails on the next run. This reads it as one choice."""
     def indices(self):
         chosen = self.value if isinstance(self.value, list) else [] if self.value is None else [self.value]

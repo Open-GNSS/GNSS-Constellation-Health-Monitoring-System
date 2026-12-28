@@ -111,7 +111,7 @@ with body:
                 group = st.selectbox("Group on the News page", rs.GROUPS, format_func=NAMES.get, disabled=constellation == "none",
                                      index=rs.GROUPS.index(row["news_group"]) if row["news_group"] in rs.GROUPS else 0, key=f"news_engine_g_{at}")
                 st.caption("“none” takes the item off the News page. Your answer replaces the model's from the next news run, within three hours.")
-                # The click names the item that was on screen: if the list has changed since, the box above has gone back to its first item.
+                # The click names the item that was on screen: if it has left the list since, the box above has gone back to its first item.
                 if st.button("Save my reading", key="news_engine_save", type="primary", on_click=st.session_state.__setitem__, args=("news_engine_clicked", at)):
                     if st.session_state["news_engine_clicked"] != at:
                         st.session_state["news_engine_saved"] = ("bad", "Nothing was saved: the list has changed since you picked the item. Pick it again.")
