@@ -311,6 +311,16 @@ def test_the_scores_job_keeps_what_it_has_read_while_it_asks_for_the_rest(monkey
     almanac_scores.read_inputs()   # it does not stop the job
 
 
+def test_the_scores_job_asks_for_the_broadcast_health_again_too(monkeypatch):
+    asked = []
+    monkeypatch.setattr(almanac_scores.time, "sleep", lambda _: None)
+    monkeypatch.setattr(almanac_scores.data, "refresh", lambda clicked: None)
+    monkeypatch.setattr(almanac_scores.broadcast_live, "ask_again", lambda: asked.append(1))
+    monkeypatch.setattr(scores, "INPUTS", {"which satellites are silent": lambda _: bool(asked)})
+    almanac_scores.read_inputs()   # it does not stop the job
+    assert asked == [1]
+
+
 def test_home_says_no_data_and_why_and_never_0_of_0(monkeypatch):
     monkeypatch.setattr(data, "orbit_gap", lambda: {})
     page = AppTest.from_file("views/home.py", default_timeout=60).run()

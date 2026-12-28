@@ -69,6 +69,14 @@ def statuses():
         return _held[0]
 
 
+def ask_again():
+    """Forget that nothing could be read: the next statuses() asks the Almanac at once. A copy held stays."""
+    global _held
+    with _loading:
+        if _held is not None and not _held[0]["statuses"]:
+            _held = None
+
+
 def _servable(held, now):
     return abs(now - held[1]) <= OLDEST   # abs: the server's clock may be set back a little after a copy is read
 

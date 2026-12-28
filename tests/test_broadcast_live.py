@@ -183,6 +183,20 @@ def test_the_dashboard_never_asks_bkg_and_an_older_file_never_replaces_a_newer_c
     assert not given and live.statuses() == first and not bkg.asked
 
 
+def test_a_job_that_asks_again_gets_the_answer_a_visitor_would_wait_minutes_for(almanac):
+    """Nothing read is kept for EVERY, so that a page never waits twice. The scores job tries again after 20 seconds."""
+    almanac.down = True
+    assert live.statuses() == live.NOTHING
+    almanac.down = False
+    almanac.clock.shift(20)
+    assert live.statuses() == live.NOTHING and almanac.asked == 1
+    live.ask_again()
+    held = live.statuses()
+    assert held["statuses"] and almanac.asked == 2
+    live.ask_again()   # a copy held stays
+    assert live.statuses() is held and almanac.asked == 2
+
+
 def test_an_error_nobody_foresaw_frees_the_next_refresh(almanac, monkeypatch):
     first = live.statuses()
     almanac.clock.shift(timedelta(minutes=21))
