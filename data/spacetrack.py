@@ -38,7 +38,7 @@ class Busy(SpaceTrackError):
 
 
 class LoginUnanswered(Busy):
-    """The login was sent and no answer came: it may have been refused."""
+    """The login was sent and nothing says that it was accepted: it may have been refused."""
 
 
 def _epoch(text):
@@ -58,6 +58,8 @@ def _check(reply, login=False):
         return
     if login and status in (401, 403):
         raise LoginRefused("Space-Track login refused.")
+    if login or status in (401, 403):   # an error page in the login's place, or a login that opened nothing
+        raise LoginUnanswered("Space-Track is busy.")
     if status == 429 or status >= 500:
         raise Busy("Space-Track is busy.")
     raise SpaceTrackError(f"Space-Track status {status}.")

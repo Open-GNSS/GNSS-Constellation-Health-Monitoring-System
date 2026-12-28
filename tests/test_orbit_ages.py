@@ -103,6 +103,16 @@ def test_without_space_tracks_file_the_day_is_still_recorded_and_the_csv_header_
     assert "Space-Track's newer records not read: no such file" in read_runs(tmp_path, "orbit-ages")[0]["changed"]
 
 
+def test_a_record_without_its_time_costs_only_space_tracks_records(monkeypatch, tmp_path):
+    track(monkeypatch)
+    monkeypatch.setattr(orbit_ages.celestrak, "fetch_copy", lambda norads: ({39635: {"EPOCH": epoch(1.0)}}, set(norads), NOW))
+    newer_orbits(monkeypatch, {40547: [1.0]})
+    orbit_ages.last_good.current("newer_orbits")["rows"]["40547"][0].pop("EPOCH")
+    orbit_ages.run(tmp_path, tmp_path / "out.json", now=NOW)
+    assert "IRNSS-1B" in (tmp_path / "runs" / "orbit-age-by-satellite.csv").read_text(encoding="utf-8")
+    assert "Space-Track's newer records not read" in read_runs(tmp_path, "orbit-ages")[0]["changed"]
+
+
 def test_celestrak_failure_is_not_fatal(monkeypatch, tmp_path):
     track(monkeypatch)
     monkeypatch.setattr(orbit_ages.celestrak, "fetch_copy",

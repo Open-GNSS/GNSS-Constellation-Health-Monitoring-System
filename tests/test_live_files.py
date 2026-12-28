@@ -174,6 +174,27 @@ def test_a_login_sent_and_not_answered_waits_a_day_as_a_refused_one(almanac, mon
     assert len(logins) == 2
 
 
+@pytest.mark.parametrize("login, download, hours", [(502, 200, 24), (429, 200, 24), (404, 200, 24), (200, 401, 24), (200, 403, 24), (200, 502, 1)])
+def test_only_a_login_that_was_accepted_is_tried_again_within_the_day(almanac, monkeypatch, login, download, hours):
+    """An error page in place of the login's answer does not say that it was accepted, nor does a download then refused."""
+    logins = []
+
+    def answer(status):
+        reply = requests.Response()
+        reply.status_code, reply._content = status, b"[]"
+        return reply
+    monkeypatch.setattr(requests.Session, "post", lambda *_, **__: logins.append(1) or answer(login))
+    monkeypatch.setattr(requests.Session, "get", lambda *_, **__: answer(download))
+    monkeypatch.setattr(spacetrack, "state", {})
+    almanac.held["latest_gnss"] = fresh_copy(but=TRACKED[:1])
+    ask()
+    assert almanac.held["newer_orbits"]["note"] == "busy"
+    ask(NOW + timedelta(hours=hours, minutes=-1))
+    assert len(logins) == 1
+    ask(NOW + timedelta(hours=hours))
+    assert len(logins) == 2
+
+
 def test_the_hour_starts_when_space_track_has_answered(almanac, space_track, monkeypatch):
     """The login comes before the download and may be slow: counted from before it, two downloads came less than an hour apart."""
     almanac.held["latest_gnss"] = fresh_copy(but=TRACKED[:1])

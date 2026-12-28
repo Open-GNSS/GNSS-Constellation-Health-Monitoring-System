@@ -148,11 +148,11 @@ def run(archive, outcome, now=None):
     if stale_norads:
         try:   # what scripts/live_files.py last got for the old ones: it alone asks for current records with our login
             held = spacetrack.from_saved(last_good.current("newer_orbits"))
+            spacetrack_rows = {norad: max(rows, key=lambda row: spacetrack._epoch(row["EPOCH"]))
+                               for norad, rows in held["rows"].items() if rows and norad in stale_norads}
         except (FilesError, ValueError, KeyError, TypeError, AttributeError) as error:
             notes.append(f"Space-Track's newer records not read: {_short_reason(error)}")
         else:
-            spacetrack_rows = {norad: max(rows, key=lambda row: spacetrack._epoch(row["EPOCH"]))
-                               for norad, rows in held["rows"].items() if rows and norad in stale_norads}
             if held["note"] != "ok":
                 notes.append(f"Space-Track: {held['note']}")
 
