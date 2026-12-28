@@ -409,7 +409,20 @@ def test_a_persons_no_covers_the_same_headline_elsewhere():
     assert [i["address"] for i in latest_news([items[0], later], answers)["items"]] == [later["address"]]
 
 
-@pytest.mark.parametrize("item", [{"constellations": ["BDS"]}, {"constellations": [None]}, {"impact": "x"}])
+@pytest.mark.parametrize("read_by_model", [True, False])
+def test_a_newer_copy_never_takes_the_place_of_an_item_a_person_corrected(read_by_model):
+    mine, copy = raw("GPS and Galileo test", n=1, published="2026-12-24T10:00:00Z"), raw("GPS and Galileo test", n=2)
+    later = raw("GPS and Galileo test", n=3, published="2026-12-10T10:00:00Z")
+    def row(item, n, **more):
+        return {**one(item["title"], form("GPS")), "id": n, "item_address": item["address"], **more}
+    answers = news_reader.answers([row(mine, 1, model="person: A", constellation="Galileo", news_group="plans and policy")]
+                                  + [row(copy, 2)] * read_by_model)
+    shown = latest_news([copy, mine], answers)["items"]
+    assert [(i["address"], i["constellations"], i["impact"]) for i in shown] == [(mine["address"], ["Galileo"], "plans and policy")]
+    assert {i["address"] for i in latest_news([mine, later], answers)["items"]} == {mine["address"], later["address"]}   # weeks apart: two items
+
+
+@pytest.mark.parametrize("item", [{"constellations": ["none"]}, {"constellations": ["BDS"]}, {"constellations": [None]}, {"impact": "x"}])
 def test_an_answer_in_the_news_file_that_makes_no_sense_never_stops_the_news(item):
     news_file = latest_news([raw("GPS explained")], {})
     news_file["items"][0].update({"impact": "background", "impact_words": "", **item})

@@ -20,7 +20,7 @@ from evidence.archive import object_path, read_runs, read_versions
 from evidence.confidence import read_source_grades
 from evidence.news_settings import (NEWS_CATEGORIES, NEWS_ITEMS_PER_SYSTEM, NEWS_MAX_AGE_DAYS, NEWS_SAME_TITLE_PREFIX,
                                     NEWS_SAME_TITLE_SHARE, NEWS_TEXT_MATCH_KINDS, SAME_OUTLET, SUMMARY_CHARACTERS)
-from evidence.news_reader_settings import ORDERS, PERSON, TAKEN_OFF_DAYS
+from evidence.news_reader_settings import ORDERS, PERSON, SAME_NEWS_DAYS
 from evidence.settings import (
     CANDIDATE_BLUESKY_KIND,
     CANDIDATE_FEED_TYPE,
@@ -420,15 +420,20 @@ def latest_news(items, answers=None, hold=True):
     def by_person(item):
         return (answer_for(item) or {}).get("model", "").startswith(PERSON)
 
-    taken_off = [(_title_key(item.get("title", "")), _moment(item.get("published_at", ""))) for item in items
+    def near(item, other):
+        one, two = _moment(item.get("published_at", "")), _moment(other.get("published_at", ""))
+        return not (one and two and abs(one - two) > timedelta(days=SAME_NEWS_DAYS))
+
+    taken_off = [(_title_key(item.get("title", "")), item) for item in items
                  if by_person(item) and answer_for(item)["item_use"] != "page"]
 
     def copy_of_taken_off(item):
         """The same headline elsewhere, about the same time, that no person has read for itself."""
-        moment = _moment(item.get("published_at", ""))
         return bool(taken_off) and not by_person(item) and any(
-            same_title(_title_key(item.get("title", "")), title) and not (moment and at and abs(moment - at) > timedelta(days=TAKEN_OFF_DAYS))
-            for title, at in taken_off)
+            near(item, off) and same_title(_title_key(item.get("title", "")), title) for title, off in taken_off)
+
+    def rank(item):
+        return by_person(item), not item.get("social")
 
     # Items that would not be shown go before the duplicate check, so they never take the place of one that would.
     recent = [item for item in items if not _too_old(item, newest_fetched) and systems_of(item) and not copy_of_taken_off(item)]
@@ -437,12 +442,14 @@ def latest_news(items, answers=None, hold=True):
     for item in newest_first:
         key = _title_key(item.get("title", ""))
         # ponytail: compares with every kept title (a few hundred); index by first words if the feed grows to thousands
-        at = next((i for i, held in enumerate(keys) if same_title(key, held)), None)
+        # A person's reading stands for the copies of its own days only: a title that comes back later is news again.
+        at = next((i for i, held in enumerate(keys) if same_title(key, held)
+                   and (near(item, deduped[i]) or not (by_person(item) or by_person(deduped[i])))), None)
         if at is None:
             keys.append(key)
             deduped.append(item)
             continue
-        if deduped[at].get("social") and not item.get("social"):
+        if rank(item) > rank(deduped[at]):
             deduped[at] = item
     for item in deduped:
         address = item.get("address", "")

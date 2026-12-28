@@ -116,7 +116,7 @@ def published_answers(published):
     return left_out | {text_key(item["address"], item["title"], item["summary"]):
             {"outcome": "passed", "item_use": "page", "constellation": item["constellations"][0], "news_group": item["impact"],
              "kind_words": item["impact_words"]} for item in published.get("items", []) if item.get("impact") in rs.GROUPS and item["constellations"]
-            and str(item["constellations"][0]).partition("-")[0] in rs.CONSTELLATIONS}
+            and str(item["constellations"][0]).partition("-")[0] in set(rs.CONSTELLATIONS) - {"none"}}
 
 
 def problem(day_rows, new):
