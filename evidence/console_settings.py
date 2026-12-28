@@ -66,7 +66,7 @@ JOBS: list[Job] = [
         "Rebuilds the satellite tables from the IGS file; proposes any change", "registry update", "registry_update",
         (("registry-update", "Registry update"),), "runs/registry-update.csv", True),
     Job(SOURCE_RECORD_WORKFLOW, "", "Source record",
-        "Rebuilds source grades from checked claims; proposes any change", "source record", "source_record",
+        "Rebuilds what each source reported; changes its grade by rule or proposes it", "source record", "source_record",
         (("source-record", "Source record"),), "runs/source-record.csv", False),
     Job(ORBIT_AGES_WORKFLOW, "", "Orbit ages",
         "Measures each satellite's orbit record age; Space-Track fills in old ones", "orbit ages", "orbit_ages",

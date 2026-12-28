@@ -1,5 +1,6 @@
 """Settings for the latest-news file the dashboard reads."""
 from collections import OrderedDict
+from datetime import date
 from pathlib import Path
 
 # The branch that holds the latest-news file for the dashboard.
@@ -33,37 +34,59 @@ NEWS_NEW_GRACE_HOURS = 2 * NEWS_CYCLE_HOURS
 # News older than this is shown as late.
 NEWS_LATE_HOURS = 7
 
-# Bars a source record must meet for B, C or D: (checked claims at least, score at least).
-GRADE_BARS = OrderedDict([("B", (10, 0.90)), ("C", (5, 0.75)), ("D", (3, 0.50))])
-# With this many checked claims, a source at least reaches E.
-GRADE_E_MIN_CLAIMS = 3
-# A grade drops only once score falls this far below that grade's score bar.
-GRADE_DROP_MARGIN = 0.05
-# A grade drops only after at least this many of the source's claims were checked and found wrong. Too few checked
-# claims never lowers a grade: a missing record is not a bad record (owner, 30 Nov 2026).
-GRADE_DROP_MIN_FAILED = 3
-# Source-record scoring looks back this many days.
-RECORD_WINDOW_DAYS = 365
-# A launch claim may be this many days before the launch date and still hold.
-LAUNCH_DAYS_BEFORE = 3
-# A launch claim may be this many days after the launch date and still hold.
-LAUNCH_DAYS_AFTER = 1
-# If no check succeeded after this many days, the result becomes "could not check".
-CHECK_GIVE_UP_DAYS = 30
+# ---- How a source's record moves its grade (evidence/source_record.py; approved 28 Dec 2026). The letters are the Admiralty
+# code, which gives no number of reports and no share that must hold. So every number here is our own choice, and the News
+# page says so.
+# The share of its reports that must be right, at the one-sided 99% lower bound, for a source to hold each grade.
+GRADE_BARS = {"A": 0.90, "B": 0.90, "C": 0.75, "D": 0.50}
+# The chance the bound allows of being wrong. 1%, not 5%: the record is looked at again after every launch.
+GRADE_BOUND_ERROR = 0.01
+# A grade falls only after this many different events a source reported were confirmed wrong by a person.
+GRADE_FALL_MIN_WRONG = 3
+# More automatic changes than this in one week are more likely a fault than news: then all of them wait for a person.
+GRADE_MOVES_PER_WEEK = 3
+# Questions one weekly proposal puts to a person, and the characters its text may have (GitHub takes 65,536); the others wait.
+GRADE_QUESTIONS_PER_WEEK, PROPOSAL_MAX_CHARACTERS = 10, 60_000
+PROPOSAL_NEW_EVENTS_SHOWN = 20   # the table in the same pull request holds them all
+# The accounts of the author of GCAT, the list launches are checked against: his reports are not checked against it.
+LAUNCH_LIST_AUTHOR = {"planet4589.org", "x.com/planet4589"}
+# How the catalogue names a navigation satellite whose launch failed: it gives those no programme.
+FAILED_NAVIGATION_NAMES = {"GPS": r"^(Navstar |GPS I)", "GLONASS": r"^(Glonass|Uragan)", "Galileo": r"^Galileo",
+                           "BeiDou": r"^(Beidou|Compass)", "NavIC": r"^(NVS|IRNSS)-", "QZSS": r"^(QZS-|Michibiki)"}
+# Before this day the weekly job only reports what it would change: the runs of 3, 10, 17 and 24 January 2027.
+GRADE_MOVES_FROM = date(2027, 1, 31)
+# Launches and reports older than this many days no longer count: five years, since we see about five launches a year.
+RECORD_WINDOW_DAYS = 1826
+# A report of a launch counts from this many days before it (time zones) to this many after.
+LAUNCH_DAYS_BEFORE = 1
+LAUNCH_DAYS_AFTER = 10
+# A report this many days after a launch is late: it gives no credit, and is not asked about either.
+LAUNCH_LATE_DAYS = 30
+# A launch missing from the list is asked about only once the list is this many days newer than the article.
+LAUNCH_LIST_LEAD_DAYS = 14
+# No grade moves while the list of launches is older than this many days.
+LAUNCH_LIST_MAX_AGE_DAYS = 7
+# Sites where many publishers post, under any of their addresses (m.facebook.com): no one source's record.
+SHARED_PLATFORMS = {"facebook.com", "instagram.com", "linkedin.com", "msn.com", "reddit.com", "threads.net", "tiktok.com", "x.com",
+                    "yahoo.com", "youtube.com"}
+# One outlet under another address: its site and its own accounts are one source, under the address on the right.
+SAME_OUTLET = {
+    "x.com/SpaceflightNow": "spaceflightnow.com", "x.com/GPSWorld": "gpsworld.com", "x.com/RussianSpaceWeb": "russianspaceweb.com",
+    "x.com/esa": "esa.int", "x.com/isro": "isro.gov.in", "x.com/LMSpace": "lockheedmartin.com",
+    "news.lockheedmartin.com": "lockheedmartin.com", "investors.lockheedmartin.com": "lockheedmartin.com",
+    "static.pib.gov.in": "pib.gov.in", "bbc.co.uk": "bbc.com", "economictimes.indiatimes.com": "m.economictimes.com",
+    "m.rediff.com": "rediff.com", "xinhuanet.com": "english.news.cn", "newsroom.arianespace.com": "x.com/Arianespace",
+    "x.com/EU4Space": "euspa.europa.eu", "x.com/iSpaceFlight_in": "indianspaceflight.in",
+    "youtube.com/@indianspaceflight_in": "indianspaceflight.in",
+}
 # Corroboration counts only within this many days after the claim.
 CORROBORATION_DAYS = 30
-# A corroborated claim contributes this share of a held claim's weight.
-CORROBORATION_WEIGHT = 0.5
 # Only these grades may corroborate another source's claim.
 CORROBORATING_GRADES = ("A", "B")
-# A source on B is shortlisted for A at this bar: (claims, score, no-failed days).
-SHORTLIST_FOR_A = (20, 0.95, 90)
-# A disagreement finding needs at least this many steps between grades.
-DISAGREEMENT_STEPS = 2
-# A disagreement finding needs at least this many checked claims.
-DISAGREEMENT_MIN_CLAIMS = 5
 # This marks grades set by the weekly source-record job and approved on the Approvals page.
 RECORD_GRADED_BY = "the source record (weekly job), approved on the Approvals page"
+# This marks a grade the weekly job changed by itself, under the rule above.
+RECORD_MOVED_BY = "the source record, by its rule"
 # A grade the record set and a person corrected. The record may still move it; a grade the team set stays with the team.
 RECORD_CORRECTED_BY = "the source record, corrected by hand"
 # A rejected move is proposed again only after this many more checked claims for that source.

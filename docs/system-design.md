@@ -1,6 +1,6 @@
 # GNSS evidence pipeline: system design
 
-**As of 27 Dec 2026.** The one page that says what the plan is, what is built, what remains,
+**As of 28 Dec 2026.** The one page that says what the plan is, what is built, what remains,
 and what is assumed. A pull request that changes any of this changes this page too.
 
 GNSS is Global Navigation Satellite System. IGS is the International GNSS Service.
@@ -229,7 +229,7 @@ Produced from the code. A test fails if this table and the code disagree.
 | Orbit records are fetched | `15 */2 * * *` (orbital: every 2 hours from 00:15 UTC = 05:45 India time; CelesTrak allows one download per 2 hours and updates its GP data only that often. This is the only job that downloads from CelesTrak (orbit-ages and rinex-check read this run's copy on orbit-data). A run that finds the run log showing CelesTrak was asked less than 2 hours ago waits up to 3 minutes for the 2 hours to pass, and otherwise skips the download) | `evidence/schedule.json` |
 | News feeds and pages are fetched | `50 */3 * * *` (news: every 3 hours from 00:50 UTC = 06:20 India time; first, to measure how often feeds change (issue 13)) | `evidence/schedule.json` |
 | The registry is rebuilt | `0 1 * * 0` (Sundays 01:00 UTC = 06:30 India time: half an hour after that day's documents fetch, so the registry builds from a fresh copy) | `evidence/schedule.json` |
-| Sources archived, by group | documents: 1, catalogues: 3, orbital: 1, news: 54, social: 0, x: 18, launches: 1 | `evidence/sources.py` |
+| Sources archived, by group | documents: 1, catalogues: 5, orbital: 1, news: 54, social: 0, x: 18, launches: 1 | `evidence/sources.py` |
 | Grades that clear the bar alone | A | `evidence/settings.py` |
 | Grades lifted by a second source | B | `evidence/settings.py` |
 | Grades lifted by our own data | B | `evidence/settings.py` |
@@ -252,6 +252,7 @@ Produced from the code. A test fails if this table and the code disagree.
 | 2 | Where raw copies live | A second private repository; Internet Archive capture later |
 | 3 | Evidence model | Source, document, claim, event; observation kept apart from claims |
 | 4 | Confidence | Two grades stored, three labels shown; the bar in section 6. **To confirm with the team.** |
+| - | How a news source's grade changes | Each Sunday `source-record.yml` rebuilds the record of what every source reported in the last five years (`evidence/source_record.csv`): one row for each launch or status event, however many articles, checked against GCAT and our registry. GCAT (J. McDowell, planet4589.org/space/gcat, CC BY 4.0) keeps satellites numbered from 100000 in files of their own (`satcat100k.tsv`, `psatcat100k.tsv`; launches since 11 July 2026). The archive collects them once a day with the other catalogues, about 0.75 MB, and the job reads both parts. The list counts as no newer than the newest launch it holds, whatever its date line says. The rule in `evidence/source_record.py` then moves grades. By itself: up to D (7 different launches right, none wrong), or down by one (three events a person confirmed wrong, and the record no longer clears the grade's bar), at most three a week, each its own pull request merged once all required checks pass; Revert undoes it, and that source then waits for a person; where a later change to a line beside it stops Revert, a grade set on the console's Sources page does the same. A person decides C and above, every grade the team set, whether a report was wrong (at most ten such questions a week), and any change once put to a person. Every answer is kept from week to week, and counts when its writer may write to the repository. Once something in a proposal is approved, the job asks nothing new until that is merged, because a proposal with one rejected question cannot merge. A rise that a person decides is asked about after any open question about the same source. Too little evidence never lowers a grade. The first four runs of January 2027 only report. The numbers are in `evidence/news_settings.py` and are our own choice. Articles are read by one function, `read_claims` in `evidence/article_claims.py`: word rules on the headline today |
 | 5 | Sources for version one | Official pages, press feeds, and social posts only when they contain a link |
 | 6 | Claim extraction | A language model in the scheduled job; model and spending ceiling chosen after a test |
 | 7 | When to propose a change | A claim clears the bar and implies a registry change |

@@ -1,6 +1,7 @@
-# Rebuilds the checked-claims source record once a week from the archived news items.
-# If the record or source grades changed, it proposes the change as a pull request for a person
-# to review on the Approvals page. It never writes to main. Every run adds one line to the archive's run log,
+# Rebuilds the record of what each news source reported once a week, from the archived articles and the list of launches.
+# A grade the rule in evidence/source_record.py changes by itself gets its own pull request, merged by this job once every
+# required check has passed. The record and what a person decides go in one more pull request, for the Approvals page.
+# Until GRADE_MOVES_FROM (evidence/news_settings.py) it only reports. It never pushes to main. Every run adds one line to the archive's run log,
 # runs/source-record.csv, then tells Healthchecks.io how it went (check source-record), which emails when
 # a run fails or none arrives within its grace time.
 
@@ -11,16 +12,19 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write        # to push the proposal branch
-  pull-requests: write   # to open the pull request
-  actions: write         # to start the Tests job on the proposal branch
+  contents: write        # to push the branches, and merge an automatic change once its checks have passed
+  pull-requests: write   # to open the pull requests
+  actions: write         # to start the Tests job on their branches
+
+concurrency:
+  group: source-record
 
 jobs:
   propose:
     # Only in the private working copy. Anyone who copies this file elsewhere must opt in.
     if: github.repository == 'Open-GNSS/GNSS-Constellation-Health-Monitoring-System'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 60   # up to three automatic changes, one after another, each waiting for its checks
     steps:
       - name: Note the start
         id: start
@@ -39,43 +43,71 @@ jobs:
           cache-dependency-path: requirements*.txt
       - run: pip install -r requirements-dev.txt
 
-      - name: Read the last proposal's decisions
+      - name: Read the last proposal's decisions and the automatic changes so far
         id: open_pr
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          # The latest proposal, open or closed: its decision comments say which findings were rejected.
-          number=$(gh pr list --head source-record --state all --limit 1 --json number --jq '.[0].number // empty')
+          cd "$RUNNER_TEMP"
+          touch last.json rejected-on-branch.csv   # empty when there is no proposal yet
+          # The latest proposal, open or closed: its comments say what was decided. Only this repository's own branch is read.
+          number=$(gh pr list --repo "$GITHUB_REPOSITORY" --head source-record --state all --limit 100 --json number,isCrossRepository \
+            --jq '[.[] | select(.isCrossRepository | not)][0].number // empty')
           if [ -n "$number" ]; then
-            echo "number=$number" >> "$GITHUB_OUTPUT"
-            # One page of 100: a weekly proposal never gathers more decision comments than that.
-            gh api "repos/${{ github.repository }}/issues/$number/comments?per_page=100" > "$RUNNER_TEMP/source-record-comments.json"
-            gh pr view "$number" --json body --jq '.body' > "$RUNNER_TEMP/source-record-body.md"
-            echo "comments=$RUNNER_TEMP/source-record-comments.json" >> "$GITHUB_OUTPUT"
+            gh pr view "$number" --repo "$GITHUB_REPOSITORY" --json body,state,comments > all.json
+            # An answer counts when its writer may write to this repository.
+            writers=$(for login in $(jq -r '[.comments[].author.login] | unique[]' all.json); do
+              role=$(gh api "repos/$GITHUB_REPOSITORY/collaborators/$login/permission" --jq .permission 2> error.txt) \
+                || { role=none; grep -q "HTTP 404" error.txt || exit 1; }   # no such account; any other error stops the run
+              case "$role" in (admin|write) echo "$login" ;; esac
+            done)
+            jq --arg writers "$writers" '.comments |= map(select(.author.login as $one | $writers | split("\n") | index([$one])))' all.json > last.json
           fi
           # Rejections the last proposal carried on its own branch, which is rebuilt from main each week.
-          if git fetch --quiet origin source-record 2>/dev/null \
-             && git show FETCH_HEAD:evidence/source_record_rejected.csv > "$RUNNER_TEMP/rejected-on-branch.csv" 2>/dev/null; then
-            echo "carried=$RUNNER_TEMP/rejected-on-branch.csv" >> "$GITHUB_OUTPUT"
+          if [ -n "$(git -C "$GITHUB_WORKSPACE" ls-remote origin refs/heads/source-record)" ]; then
+            git -C "$GITHUB_WORKSPACE" fetch --quiet origin source-record
+            git -C "$GITHUB_WORKSPACE" show FETCH_HEAD:evidence/source_record_rejected.csv > rejected-on-branch.csv
           fi
+          gh pr list --repo "$GITHUB_REPOSITORY" --label "decision: source grade" --state all --limit 1000 \
+            --json title,state,closedAt > past.json
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
       - name: Build the source record and describe what changed
         id: build
         run: |
-          extra=()
-          if [ -n "${{ steps.open_pr.outputs.comments }}" ]; then
-            extra+=(--rejected-comments "${{ steps.open_pr.outputs.comments }}" --open-body "$RUNNER_TEMP/source-record-body.md")
-          fi
-          if [ -n "${{ steps.open_pr.outputs.carried }}" ]; then
-            extra+=(--carried-rejected "${{ steps.open_pr.outputs.carried }}")
-          fi
-          python scripts/build_source_record.py --archive archive --report "$RUNNER_TEMP/source-record.md" "${extra[@]}"
+          python scripts/build_source_record.py --archive archive --report "$RUNNER_TEMP/source-record.md" \
+            --moves "$RUNNER_TEMP/moves.json" --past "$RUNNER_TEMP/past.json" --last-proposal "$RUNNER_TEMP/last.json" \
+            --carried-rejected "$RUNNER_TEMP/rejected-on-branch.csv"
+          cat "$RUNNER_TEMP/source-record.md" >> "$GITHUB_STEP_SUMMARY"
+          echo "moves=$(jq length "$RUNNER_TEMP/moves.json")" >> "$GITHUB_OUTPUT"
+
+      - name: Make the automatic grade changes, one pull request each
+        id: moves
+        if: steps.build.outputs.moves != '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python scripts/move_source_grades.py --moves "$RUNNER_TEMP/moves.json"
+
+      - name: Build the record again on the main those changes made
+        id: rebuild
+        if: ${{ !cancelled() && steps.moves.outcome != 'skipped' && steps.build.outcome == 'success' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git fetch --quiet origin main
+          git switch --quiet --detach --discard-changes FETCH_HEAD
+          gh pr list --label "decision: source grade" --state all --limit 1000 --json title,state,closedAt > "$RUNNER_TEMP/past.json"
+          python scripts/build_source_record.py --archive archive --report "$RUNNER_TEMP/source-record.md" \
+            --moves "$RUNNER_TEMP/moves-left.json" --past "$RUNNER_TEMP/past.json" --last-proposal "$RUNNER_TEMP/last.json" \
+            --carried-rejected "$RUNNER_TEMP/rejected-on-branch.csv"
 
       - name: Did anything change?
         id: tables
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.rebuild.outcome != 'failure' }}
         run: |
           if git diff --quiet -- evidence/source_record.csv evidence/source_grades.csv evidence/source_record_rejected.csv evidence/source_candidates.csv; then
-            echo "Nothing changed in the checked-claims record. No proposal needed."
+            echo "Nothing changed in the source record. No proposal needed."
             echo "changed=false" >> "$GITHUB_OUTPUT"
           else
             echo "changed=true" >> "$GITHUB_OUTPUT"
@@ -83,21 +115,21 @@ jobs:
 
       - name: Open or update the proposal
         id: propose
-        if: steps.tables.outputs.changed == 'true'
+        if: ${{ !cancelled() && steps.tables.outputs.changed == 'true' }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git switch -C source-record
           git add evidence/source_record.csv evidence/source_grades.csv evidence/source_record_rejected.csv evidence/source_candidates.csv
-          git commit -m "Source grades from the record of checked claims"
+          git commit -m "Source grades from the record of launches and status reports"
           git push --force origin source-record
-          if [ -n "$(gh pr list --head source-record --state open --json number --jq '.[].number')" ]; then
-            gh pr edit source-record --add-label "decision: source grade" --body-file "$RUNNER_TEMP/source-record.md"
+          number=$(gh pr list --head source-record --state open --limit 100 --json number,isCrossRepository \
+            --jq '[.[] | select(.isCrossRepository | not)][0].number // empty')
+          if [ -n "$number" ]; then
+            gh pr edit "$number" --add-label "decision: source grade" --body-file "$RUNNER_TEMP/source-record.md"
           else
             gh pr create --base main --head source-record \
-              --title "Source grades from the record of checked claims" --label "decision: source grade" --body-file "$RUNNER_TEMP/source-record.md"
+              --title "Source grades from the record of launches and status reports" --label "decision: source grade" --body-file "$RUNNER_TEMP/source-record.md"
           fi
           # A pull request opened with this job's token starts no other job, so start the Tests job on its branch:
           # its result shows on the pull request, and the admin page merges only once it has passed.
@@ -105,7 +137,7 @@ jobs:
 
       - name: Run the tests on the new source record
         id: tests
-        if: steps.tables.outputs.changed == 'true'
+        if: ${{ !cancelled() && steps.tables.outputs.changed == 'true' }}
         # After the proposal, so a failing test shows on it instead of hiding it. The proposal's own Tests job blocks its
         # merge; this step makes a failure fail the run, which emails.
         run: python -m pytest -q
@@ -118,18 +150,19 @@ jobs:
           RESULT: ${{ job.status }}
           CHANGED: >-
             ${{ job.status != 'success' && (steps.build.outcome == 'failure' && 'failed at: building the source record'
+            || steps.moves.outcome == 'failure' && 'an automatic grade change was not merged: see the run on GitHub'
+            || steps.rebuild.outcome == 'failure' && 'failed at: building the record after the automatic changes'
             || steps.tests.outcome == 'failure' && 'record changed, proposal opened or updated; its tests failed'
             || steps.propose.outcome == 'failure' && 'failed at: opening the proposal'
             || steps.build.outcome == 'skipped' && 'failed at: checking out or installing'
             || 'failed at a step not named here: see the run on GitHub')
             || steps.propose.outcome == 'success' && 'record changed, proposal opened or updated'
             || steps.tables.outputs.changed == 'true' && 'record changed, no proposal made'
+            || steps.moves.outcome == 'success' && 'automatic grade changes merged'
             || 'nothing' }}
         run: |
           python ../scripts/log_run.py --archive . --log source-record --job "source record" \
             --started "$STARTED" --result "$RESULT" --changed "$CHANGED"
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add runs/source-record.csv
           git commit --quiet -m "Source record run: $RESULT"
           # The archive job may have saved meanwhile; it never touches this file.

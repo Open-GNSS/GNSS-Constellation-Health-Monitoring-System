@@ -17,9 +17,8 @@ from xml.etree import ElementTree
 
 from evidence.archive import object_path, read_runs, read_versions
 from evidence.confidence import read_source_grades
-from evidence import source_record
 from evidence.news_settings import (NEWS_CATEGORIES, NEWS_ITEMS_PER_SYSTEM, NEWS_MAX_AGE_DAYS, NEWS_SAME_TITLE_PREFIX,
-                                    NEWS_SAME_TITLE_SHARE, NEWS_TEXT_MATCH_KINDS, SUMMARY_CHARACTERS)
+                                    NEWS_SAME_TITLE_SHARE, NEWS_TEXT_MATCH_KINDS, SAME_OUTLET, SUMMARY_CHARACTERS)
 from evidence.settings import (
     CANDIDATE_BLUESKY_KIND,
     CANDIDATE_FEED_TYPE,
@@ -286,17 +285,18 @@ def _grade_tables():
     return confirmed, provisional
 
 
-def _source_grade(source_id, confirmed, provisional, record_rows, today):
+def _source_grade(source_id, confirmed, provisional):
+    """(grade, standing, reason, who graded it). A source nobody graded has no grade: its record gives it one only through a
+    pull request (evidence/source_record.py)."""
+    if source_id not in confirmed and not provisional.get(source_id, {}).get("proposed_grade"):
+        source_id = SAME_OUTLET.get(source_id, source_id)   # another address of an outlet: the outlet's grade
     if source_id in confirmed:
         row = confirmed[source_id]
-        return row["reliability"], "confirmed", row["reason"], row["graded_by"], ""
+        return row["reliability"], "confirmed", row["reason"], row["graded_by"]
     row = provisional.get(source_id, {})
     if row.get("proposed_grade"):
-        return row["proposed_grade"], "provisional", row.get("grade_reason", ""), "", ""
-    if source_record.score(record_rows, today).claims:   # no checked claim (only "could not check") is no grade, never F
-        grade = source_record.record_grade(record_rows, "", today)
-        return grade, "provisional", "From the checked-claims record, waiting for approval.", "", "record"
-    return "", "not graded", "", "", ""
+        return row["proposed_grade"], "provisional", row.get("grade_reason", ""), ""
+    return "", "not graded", "", ""
 
 
 def _title_key(title):
@@ -383,16 +383,10 @@ def same_title(a, b):
 def latest_news(items):
     """A latest-news dict for the dashboard file, capped per constellation."""
     confirmed, provisional = _grade_tables()
-    record = source_record.read_record()
-    by_source = {}
-    for row in record:
-        if row.get("source_id"):
-            by_source.setdefault(row["source_id"], []).append(row)
     counts = {page_name(system): 0 for system in SYSTEM_WORDS}
     picked, used_sources = [], set()
     fetched = [_moment(item.get("fetched_at", "")) for item in items]
     newest_fetched = max((moment for moment in fetched if moment), default=None)
-    today = newest_fetched.date() if newest_fetched else datetime(1970, 1, 1, tzinfo=timezone.utc).date()
     # Items that would not be shown go before the duplicate check, so they never take the place of one that would.
     recent = [item for item in items if not _too_old(item, newest_fetched) and _item_systems(item)]
     newest_first = sorted(recent, key=lambda item: item["published_at"] or item["fetched_at"], reverse=True)
@@ -420,10 +414,9 @@ def latest_news(items):
         if not open_slots:
             continue
         source_id = item.get("source_id", "")
-        record_rows = by_source.get(source_id, [])
-        grade, standing, _, _, grade_from = _source_grade(source_id, confirmed, provisional, record_rows, today)
+        grade, standing, _, _ = _source_grade(source_id, confirmed, provisional)
         summary = summary_from(item.get("summary", ""), item.get("title", ""), item.get("outlet", ""))
-        row = {
+        picked.append({
             "constellations": open_slots,
             "category": category_of(item.get("title", ""), summary),
             "title": item.get("title", ""),
@@ -436,20 +429,16 @@ def latest_news(items):
             "via": item.get("via", ""),
             "grade": grade,
             "grade_standing": standing,
-        }
-        if grade_from:
-            row["grade_from"] = grade_from
-        picked.append(row)
+        })
         for system in open_slots:
             counts[system] += 1
         used_sources.add(source_id)
     sources = {}
     for source_id in sorted(used_sources):
-        record_rows = by_source.get(source_id, [])
-        grade, standing, reason, graded_by, grade_from = _source_grade(source_id, confirmed, provisional, record_rows, today)
+        grade, standing, reason, graded_by = _source_grade(source_id, confirmed, provisional)
         confirmed_row = confirmed.get(source_id, {})
         provisional_row = provisional.get(source_id, {})
-        row = {
+        sources[source_id] = {
             "name": confirmed_row.get("name") or provisional_row.get("name") or source_id,
             "kind": provisional_row.get("kind", ""),
             "grade": grade,
@@ -458,12 +447,6 @@ def latest_news(items):
             "graded_by": graded_by if standing == "confirmed" else "",
             "note": provisional_row.get("note", ""),
         }
-        if record_rows and grade_from == "record":
-            current = confirmed_row.get("reliability") or provisional_row.get("proposed_grade", "")
-            row["record_line"] = source_record.record_line(record_rows, current, today)
-        if grade_from:
-            row["grade_from"] = grade_from
-        sources[source_id] = row
     seen = [item["fetched_at"] for item in items if item.get("fetched_at")]
     return {
         # The archive last saw news at this fetch time. It stays unchanged when nothing else changed.

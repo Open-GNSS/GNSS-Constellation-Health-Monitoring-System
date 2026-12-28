@@ -494,17 +494,6 @@ def test_source_grade_lookup_order_is_confirmed_then_candidate_then_record_then_
         {"source_id": "beta.example", "name": "Beta Feed", "kind": "press feed", "address": "https://beta.example/feed",
          "check_status": "200", "proposed_grade": "C", "grade_reason": "candidate", "note": ""},
     ])
-    record_rows = [{"source_id": "gamma.example", "address": "https://gamma.example/one", "published_at": "2026-10-20",
-                    "claim": "status", "constellation": "GPS", "satellite": "", "checked_on": "2026-10-20",
-                    "result": "held", "weight": "", "weight_reason": "", "evidence": "", "evidence_link": ""},
-                   {"source_id": "gamma.example", "address": "https://gamma.example/two", "published_at": "2026-10-19",
-                    "claim": "status", "constellation": "GPS", "satellite": "", "checked_on": "2026-10-20",
-                    "result": "held", "weight": "", "weight_reason": "", "evidence": "", "evidence_link": ""},
-                   {"source_id": "gamma.example", "address": "https://gamma.example/three", "published_at": "2026-10-18",
-                    "claim": "status", "constellation": "GPS", "satellite": "", "checked_on": "2026-10-20",
-                    "result": "held", "weight": "", "weight_reason": "", "evidence": "", "evidence_link": ""}]
-    monkeypatch.setattr(news.source_record, "read_record", lambda: record_rows)
-
     items = [
         {"source_id": "alpha.example", "address": "https://alpha.example/story", "title": "GPS alpha notice",
          "summary": "", "outlet": "Alpha", "published_at": "2026-10-20T10:00:00Z",
@@ -512,9 +501,6 @@ def test_source_grade_lookup_order_is_confirmed_then_candidate_then_record_then_
         {"source_id": "beta.example", "address": "https://beta.example/story", "title": "BeiDou beta notice",
          "summary": "", "outlet": "", "published_at": "2026-10-20T10:00:00Z",
          "fetched_at": "2026-10-20T12:00:00Z", "via": "https://beta.example/feed", "social": False},
-        {"source_id": "gamma.example", "address": "https://gamma.example/story", "title": "GLONASS gamma notice",
-         "summary": "", "outlet": "", "published_at": "2026-10-20T10:00:00Z",
-         "fetched_at": "2026-10-20T12:00:00Z", "via": "https://gamma.example/feed", "social": False},
         {"source_id": "none.example", "address": "https://none.example/story", "title": "QZSS none notice",
          "summary": "", "outlet": "", "published_at": "2026-10-20T10:00:00Z",
          "fetched_at": "2026-10-20T12:00:00Z", "via": "https://none.example/feed", "social": False},
@@ -527,47 +513,10 @@ def test_source_grade_lookup_order_is_confirmed_then_candidate_then_record_then_
     assert by_source["alpha.example"]["grade_standing"] == "confirmed"
     assert by_source["beta.example"]["grade"] == "C"
     assert by_source["beta.example"]["grade_standing"] == "provisional"
-    assert by_source["gamma.example"]["grade"] == "D"
-    assert by_source["gamma.example"]["grade_standing"] == "provisional"
-    assert by_source["gamma.example"]["grade_from"] == "record"
     assert by_source["none.example"]["grade"] == ""
     assert by_source["none.example"]["grade_standing"] == "not graded"
     assert latest["sources"]["alpha.example"]["graded_by"] == "Team"
     assert latest["sources"]["beta.example"]["reason"] == "candidate"
-
-
-def test_latest_news_uses_record_grade_when_no_other_grade_and_adds_record_line(monkeypatch):
-    monkeypatch.setattr(news, "read_source_grades", lambda: [])
-    monkeypatch.setattr(news, "candidate_rows", lambda: [])
-    monkeypatch.setattr(news.source_record, "read_record", lambda: [
-        {"source_id": "record.example", "address": "https://record.example/one", "published_at": "2026-10-20",
-         "claim": "status", "constellation": "GPS", "satellite": "", "checked_on": "2026-10-20", "result": "held",
-         "weight": "", "weight_reason": "", "evidence": "", "evidence_link": ""},
-        {"source_id": "record.example", "address": "https://record.example/two", "published_at": "2026-10-19",
-         "claim": "status", "constellation": "GPS", "satellite": "", "checked_on": "2026-10-20", "result": "held",
-         "weight": "", "weight_reason": "", "evidence": "", "evidence_link": ""},
-        {"source_id": "record.example", "address": "https://record.example/three", "published_at": "2026-10-18",
-         "claim": "status", "constellation": "GPS", "satellite": "", "checked_on": "2026-10-20", "result": "held",
-         "weight": "", "weight_reason": "", "evidence": "", "evidence_link": ""},
-    ])
-    items = [{
-        "source_id": "record.example",
-        "address": "https://record.example/story",
-        "title": "GPS service note",
-        "summary": "A service update",
-        "outlet": "Record source",
-        "published_at": "2026-10-20T10:00:00Z",
-        "fetched_at": "2026-10-20T10:10:00Z",
-        "via": "https://record.example/feed",
-        "social": False,
-    }]
-
-    latest = news.latest_news(items)
-
-    assert latest["items"][0]["grade"] == "D"   # three held claims: D, never E on the way up
-    assert latest["items"][0]["grade_standing"] == "provisional"
-    assert latest["items"][0]["grade_from"] == "record"
-    assert latest["sources"]["record.example"]["record_line"] == "D · 3 of 3 checked claims held · from the record, waiting for approval"
 
 
 def test_latest_news_deduplicates_titles_and_prefers_non_social(monkeypatch):
@@ -691,25 +640,6 @@ def test_one_article_under_several_titles_is_kept_once_but_another_outlets_short
     assert not any(same_title(_title_key(a), _title_key(b)) for a, b in apart)
 
 
-def test_a_source_with_no_checked_claims_is_not_graded_never_f(monkeypatch):
-    """Xinhua, CGTN, China Daily and SCMP showed F with 0 of 3 claims checked (19 Nov 2026): only "could not check"
-    rows in the record. No checked claim is no grade."""
-    monkeypatch.setattr(news, "read_source_grades", lambda: [])
-    monkeypatch.setattr(news, "candidate_rows", lambda: [])
-    monkeypatch.setattr(news.source_record, "read_record", lambda: [
-        {"source_id": "english.news.cn", "address": "https://english.news.cn/one", "published_at": "2026-10-20",
-         "claim": "launch", "constellation": "BeiDou-3", "satellite": "", "checked_on": "2026-11-19",
-         "result": "could not check", "weight": "", "weight_reason": "", "evidence": "", "evidence_link": ""}])
-    items = [{"source_id": "english.news.cn", "address": "https://english.news.cn/story", "title": "BeiDou launch",
-              "summary": "", "outlet": "Xinhua", "published_at": "2026-10-20T10:00:00Z",
-              "fetched_at": "2026-10-20T10:10:00Z", "via": "https://news.google.com/rss", "social": False}]
-
-    latest = news.latest_news(items)
-
-    assert latest["items"][0]["grade"] == "" and latest["items"][0]["grade_standing"] == "not graded"
-    assert "record_line" not in latest["sources"]["english.news.cn"]
-
-
 def test_notice_fields_read_fields_in_any_order_and_any_case():
     reordered = ("nagu number: 2026048 nagu type: UNP_UNUFN start date event (utc): 2026-11-17 14:01 "
                  "end date event (utc): N/A satellite affected: GSAT0209 nagu subject: UNAVAILABLE FROM 2026-11-17 "
@@ -725,3 +655,10 @@ def test_a_notice_naming_several_satellites_reaches_each_of_them():
     notices = operator_notices([{"source_id": "gsc-europa.eu", "summary": both,
                                  "address": "https://www.gsc-europa.eu/nagu/2026048", "published_at": ""}])
     assert set(notices) == {"GSAT0209", "GSAT0210"} and notices["GSAT0210"]["number"] == "NAGU 2026048"
+
+
+def test_an_outlets_other_address_shows_the_outlets_grade():
+    grades = {"m.economictimes.com": {"reliability": "F", "reason": "r", "graded_by": "Team"}}
+    assert news._source_grade("economictimes.indiatimes.com", grades, {})[:2] == ("F", "confirmed")
+    own = grades | {"economictimes.indiatimes.com": {"reliability": "D", "reason": "r", "graded_by": "Team"}}
+    assert news._source_grade("economictimes.indiatimes.com", own, {})[0] == "D"

@@ -19,6 +19,9 @@ GCAT_OBJECTS_URL = "https://planet4589.org/space/gcat/tsv/cat/satcat.tsv"     # 
 GCAT_PAYLOADS_URL = "https://planet4589.org/space/gcat/tsv/cat/psatcat.tsv"   # about 5 MB
 # GCAT's catalogue of launches that never reached orbit, for the Library page's counts (scripts/build_library_table.py).
 # Archived daily with the other two GCAT files; the weekly registry job builds from the archived copies.
+# The same two files for the satellites numbered from 100000, which GCAT keeps apart: every launch since 11 July 2026.
+GCAT_OBJECTS_100K_URL = "https://planet4589.org/space/gcat/tsv/cat/satcat100k.tsv"     # about 0.5 MB
+GCAT_PAYLOADS_100K_URL = "https://planet4589.org/space/gcat/tsv/cat/psatcat100k.tsv"   # about 0.2 MB
 GCAT_FAILED_LAUNCHES_URL = "https://planet4589.org/space/gcat/tsv/cat/ftocat.tsv"   # about 0.5 MB
 
 # CelesTrak: current orbits of every catalogued BeiDou object.
@@ -72,11 +75,13 @@ ARCHIVED_SOURCES = {
         IGS_SATELLITE_METADATA_URL,
     ],
     # Whole catalogues. Large, and regenerated daily with a new date line, so every
-    # fetch is a new copy: about 24 MB a day. Fetched daily for now, by decision;
+    # fetch is a new copy: about 25 MB a day. Fetched daily for now, by decision;
     # make it less often in archive.yml when the archive's size starts to matter.
     "catalogues": [
         GCAT_OBJECTS_URL,
         GCAT_PAYLOADS_URL,
+        GCAT_OBJECTS_100K_URL,
+        GCAT_PAYLOADS_100K_URL,
         GCAT_FAILED_LAUNCHES_URL,   # about 0.5 MB more a day; the Library page counts launch failures from it
     ],
     # Orbit records. They change several times a day, so nearly every fetch is a new
