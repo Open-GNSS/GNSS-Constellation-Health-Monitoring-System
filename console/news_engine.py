@@ -17,7 +17,8 @@ from ui import console, news
 
 PAGE = pages.NEWS_ENGINE
 SPANS = {"7 days": 7, "30 days": 30, "All": None}
-SHOWN = 40   # items to look at, listed at once
+SHOWN = 40   # items to look at, listed at once; the form below the list offers every one
+WEEKS = 12   # lines in the week by week table
 NAMES = {**IMPACT_LABELS, rs.NOT_NAVIGATION: "Not about satellite navigation"}
 CONSTELLATIONS = sorted(rs.ANSWERED_CONSTELLATIONS, key=lambda name: name == "none")   # "none" last
 
@@ -81,6 +82,12 @@ with body:
               escape(console.when(one["last"]))] for one in models],
             numeric=("Read", "No answer")) if models else console.notice("Nothing was read in this span.", "info"),
             flush=bool(models)))
+        if weeks := news_engine.weekly(rows)[:WEEKS]:
+            st.html(console.section("Week by week", console.list_view(
+                ["Week from", "Model", "Prompt", "Read", "Turned down", "Marked wrong", "Usual time", "Cost", "100 items"],
+                [[f"{monday:%d %b %Y}", escape(one["model"]), escape(one["version"]), str(one["answered"]), share(one["turned down"], one["answered"]),
+                  share(one["wrong"], one["checked"]), f"{one['usual_ms'] / 1000:.1f} s", money(one["cost"]), money(one["per_100"])] for monday, one in weeks],
+                numeric=("Read", "Cost", "100 items")), right="Monday to Sunday, UTC, whatever the span above", flush=True))
         st.html(console.section("Items to look at", console.list_view(
             ["Item", "The model said", "Our keyword rules say"],
             [[common.link(row["item_address"], headline(row)), escape(answer(row)),
@@ -90,7 +97,7 @@ with body:
             flush=bool(waiting)))
         if waiting:
             with st.expander("Read one yourself", expanded=False):
-                picks = {row["id"]: row for row in waiting[:SHOWN]}
+                picks = {row["id"]: row for row in waiting}
                 row = picks[st.selectbox("Item", list(picks), format_func=lambda n: headline(picks[n]), key="news_engine_item")]
                 at = row["id"]   # a new item starts from the model's answer
                 constellation = st.selectbox("Constellation it is mainly about", CONSTELLATIONS, index=CONSTELLATIONS.index(row["constellation"]), key=f"news_engine_c_{at}")

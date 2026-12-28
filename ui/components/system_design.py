@@ -127,7 +127,7 @@ PARTS = {
               "Substack newsletters arrive by email and are read as feeds from feeds.opengnss.org (Substack refuses GitHub's servers)",
               "Reddit is no longer read: its feeds answer 404 since 18 Nov 2026. Its archived posts stay",
               "An AI model reads each item once: which constellation, what kind of news, which group on the News page, and for a launch the rocket and satellites. "
-              "Our checks refuse an answer whose words are not in the item, or a launch our list does not have; then our keyword rules decide. The News engine page shows each model's results, time and cost",
+              "Our checks refuse an answer whose words are not in the item, or a launch our list does not have; then our keyword rules decide. The News engine page shows each model's results, time and cost, in all and week by week",
               "The News page shows them. They change no satellite's record; each Sunday the launches and status reports a source got right or wrong are counted, one launch once",
               f"That record changes a source's grade by a written rule: up to D, or down by one, by itself, at most {GRADE_MOVES_PER_WEEK} a week "
               f"and each through its own pull request; anything higher, or a grade the team set, a person decides. Only reported until {GRADE_MOVES_FROM.day} {GRADE_MOVES_FROM:%b %Y}"],

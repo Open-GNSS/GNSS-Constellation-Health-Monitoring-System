@@ -60,6 +60,15 @@ def performance(rows, every):
     return sorted(found, key=lambda one: one["last"], reverse=True)
 
 
+def weekly(rows):
+    """[(the week's Monday in UTC, figures as performance() gives them)], newest week first: how a model does over time."""
+    weeks = {}
+    for row in rows:
+        day = datetime.fromisoformat(row["read_at"].replace("Z", "+00:00")).date()
+        weeks.setdefault(day - timedelta(days=day.weekday()), []).append(row)
+    return [(monday, one) for monday in sorted(weeks, reverse=True) for one in performance(weeks[monday], rows)]
+
+
 def to_look_at(rows):
     """The newest answer for each item no person has read yet, when a person's look is worth it: those held first, then those
     where the model and our keyword rules differ, newest first. Each is a row with "why" added."""

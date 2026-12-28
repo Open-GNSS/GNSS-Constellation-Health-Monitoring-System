@@ -43,6 +43,14 @@ def test_each_models_figures_come_from_its_own_rows_and_a_persons_readings():
     assert len(news_engine.since(rows, 1, NOW)) == 7
 
 
+def test_each_week_has_its_own_figures_newest_first():
+    rows = [row(1, read_at="2026-10-18T23:59:59Z"), row(2, "turned down", read_at="2026-10-19T00:00:00Z"), row(3), row(4, model="other"),
+            {**news_engine.person_reading(row(3), "GPS", "other", "background", "A", NOW), "id": 5}]
+    weeks = [(f"{monday}", one["model"], one["answered"], one["turned down"], one["wrong"]) for monday, one in news_engine.weekly(rows)]
+    assert sorted(weeks[:2]) == sorted([("2026-10-19", rs.MODEL, 2, 1, 1), ("2026-10-19", "other", 1, 0, 0)])
+    assert weeks[2:] == [("2026-10-12", rs.MODEL, 1, 0, 0)]
+
+
 def test_held_items_come_first_then_those_where_the_model_and_our_keyword_rules_differ():
     assert [(r["id"], r["why"]) for r in news_engine.to_look_at(ROWS)] == [(3, "why 3"), (2, "Plans and policy")]
     read = {**news_engine.person_reading(ROWS[2], "none", "other", "background", "A", NOW), "id": 9}
@@ -96,11 +104,20 @@ def test_the_page_says_how_the_model_did_and_saves_a_correction(monkeypatch):
     page = text(at)
     assert rs.MODEL in page and "2 of 4 (50%)" in page and "held off the page" in page and "why 3" in page
     assert "s3cret-news" not in page
+    assert "Week by week" in page and "19 Oct 2026" in page and "1 of 4 (25%)" in page
     at.selectbox(key="news_engine_c_3").set_value("none").run()
     at.button(key="news_engine_save").click().run()
     assert not at.exception and "Saved." in text(at)
     reading, token = saved[0]
     assert token == "s3cret-news" and (reading["item_address"], reading["item_use"], reading["model"]) == ("https://a.example/3", "ignored", "person: A Member")
+
+
+def test_an_item_past_the_end_of_the_list_can_still_be_corrected(monkeypatch):
+    signed_in(monkeypatch, "member@example.com")
+    monkeypatch.setattr(common, "now", lambda: NOW)
+    monkeypatch.setattr(news_reader, "record", lambda token, session: [row(n, rules_group="plans and policy") for n in range(1, 60)])
+    at = run(monkeypatch, page="console/news_engine.py", secrets=KEYS)
+    assert not at.exception and len(at.selectbox(key="news_engine_item").options) == 59
 
 
 @pytest.mark.parametrize("secrets, fault, words", [(SECRETS, None, "Not connected"), (KEYS, requests.ConnectionError("s3cret-news"), "did not give")])
