@@ -73,3 +73,9 @@ def test_to_be_about_something_else_does_not_make_a_launch_a_plan():
 def test_a_headline_that_states_another_day_or_year_gives_no_date_of_its_own(title, day):
     """An article published today about an old launch is not a report of today's."""
     assert [claim.date for claim in read_claims(item(title))] == [day]
+
+
+def test_a_preview_of_a_launch_is_not_a_report_of_one():
+    item = {"title": "Preview: SpaceX launches GPS III satellite", "category": "launch", "constellations": ["GPS"],
+            "published_at": "2027-03-01T09:00:00Z"}
+    assert [one.happened for one in read_claims(item)] == [False]

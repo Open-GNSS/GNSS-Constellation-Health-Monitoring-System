@@ -1,7 +1,8 @@
 """Each source's record, and the rule by which it moves the source's grade.
 
-The record holds one row for each launch or status event a source reported: rebuilt every week from the archived articles,
-the list of launches (GCAT and our registry) and what a person confirmed as wrong. The numbers are in news_settings.py.
+The record holds one row for each launch or status event a source reported in five years: rebuilt every week from the
+archived articles, the list of launches (GCAT and our registry) and what a person confirmed as wrong. The numbers are in
+news_settings.py.
 """
 import csv
 import re
@@ -102,7 +103,8 @@ def launch_list(satellites, objects_text, payloads_text, failed_text):
 # ---- The record
 
 def rebuild(items, launches, list_day, grade_of, old, dismissed, today):
-    """(rows, doubtful): the whole record from every archived article, and the launch reports to ask a person about.
+    """(rows, doubtful): the record of the last five years from every archived article, and the launch reports to ask a
+    person about.
 
     items are news items (evidence/news.py claim_items); list_day is the day the list of launches was made, None when it
     could not be read; old is the record as it stands, for what a person confirmed as wrong and the day each row was first
@@ -116,6 +118,7 @@ def rebuild(items, launches, list_day, grade_of, old, dismissed, today):
     rows = [{**row, "checked_on": checked.get(_key(row), row["checked_on"])} for row in rows]
     held = {(row["source_id"], row["address"], row["constellation"]) for row in rows}
     rows += [row for row in old if row["result"] == WRONG and (row["source_id"], row["address"], row["constellation"]) not in held]
+    rows = [row for row in rows if row["event_date"] >= since.isoformat()]   # an older event counts for nothing
 
     known = [(row["source_id"], row["constellation"], _day(row["event_date"])) for row in rows if row["result"] == WRONG]
     doubtful = []

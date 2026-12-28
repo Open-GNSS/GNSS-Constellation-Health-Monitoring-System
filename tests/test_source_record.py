@@ -183,7 +183,8 @@ def test_a_report_that_names_a_satellite_launched_earlier_is_not_a_report_of_thi
     assert [row["satellite"] for row in built([compares])[0]] == ["NVS-03"]
     third = record.Launch("QZSS", date(2017, 8, 19), "Michibiki-3", False, "GCAT")
     both = {"title": "QZS-2 signal analysis, QZS-3 launched", "systems": ("QZSS",)}   # GPS World, August 2017
-    assert len(built([article(day="2017-08-21T09:00:00Z", **both)], launches=[third])[0]) == 1
+    assert len(record.rebuild([article(day="2017-08-21T09:00:00Z", **both)], [third], None, lambda _source: "", [], set(),
+                              date(2017, 9, 30))[0]) == 1
 
 
 @pytest.mark.parametrize("system, name", [("NavIC", "NVS-04"), ("NavIC", "IRNSS-R1K"), ("QZSS", "QZS-5"), ("QZSS", "Michibiki-5"),
@@ -227,6 +228,16 @@ def test_a_status_report_older_than_five_years_does_not_hide_a_newer_one():
                         category="satellite status and outages")]
     found, _ = built(pair(2020) + pair(2026), grade_of=lambda source: "B" if source == "beta.example" else "")
     assert [row["event_date"] for row in found if row["source_id"] == "alpha.example"] == ["2026-03-01"]
+
+
+def test_the_record_holds_only_the_last_five_years():
+    """A pull request lists the source's record as "every event counted", so nothing older may be in it."""
+    old = TODAY - timedelta(days=RECORD_WINDOW_DAYS + 1)
+    launches = [record.Launch("GPS", old, "GPS III SV01", False, "GCAT")]
+    confirmed = {**rows(wrong=1)[0], "event_date": old.isoformat(), "address": "https://alpha.example/old"}
+    found = record.rebuild([article(title="SpaceX launched a GPS III satellite", systems=("GPS",), day=f"{old}T09:00:00Z")],
+                           launches, LIST_DAY, lambda _source: "", [confirmed], set(), TODAY)
+    assert found == ([], [])
 
 
 def test_a_confirmed_wrong_claim_stays_in_the_record_until_the_list_has_the_launch():

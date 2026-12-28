@@ -16,7 +16,7 @@ CLAIM_CATEGORIES = {"launch": "launch", "satellite status and outages": "status"
 # Words of a launch still to come, of a report about one, or of a question: none of them says that a launch happened.
 _NOT_YET = re.compile(
     r"\b(to be (?:\w+ )?(?:launched|plac\w+|put|lifted|deployed|injected)|to launch|to lift|to take|to complete|will|"
-    r"set to|set for|ahead of|ready|prepar\w*|countdown|upcoming|schedul\w*|"
+    r"set to|set for|ahead of|preview|ready|prepar\w*|countdown|upcoming|schedul\w*|"
     r"plans?|planned|planning|before|last step|postpone\w*|delay\w*|scrub\w*|reassign\w*|wins|shifts?|soon|why|what|how|"
     r"explained|live|available|could|may|might|awaits?|eyes|gears|registration|to boost|to revive|to strengthen|next month|"
     r"faces?|heads? for|failed bid|launch day|when|watch|stress-tests?)\b", re.I)
