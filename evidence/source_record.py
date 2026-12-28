@@ -290,7 +290,7 @@ def changes(record, grades, list_day, past, today, asked=()):
             continue
         gave, finished = last.get(source_id, (standing.grade, ""))
         undone = gave != standing.grade and standing.graded_on < finished   # not a grade decided since
-        change = Change(source_id, standing.grade, new, _reason(counts(rows, today), standing.grade, new), rows)
+        change = Change(source_id, standing.grade, new, _reason(counts(rows, today), standing.grade, new, today), rows)
         by_a_person = new == "C" and not fall or standing.by_person or undone or grade_id(change) in asked
         (person if by_a_person else automatic).append(change)
     if len(automatic) + this_week > GRADE_MOVES_PER_WEEK:
@@ -336,15 +336,16 @@ def _past(past, today):
     return waiting, last, this_week
 
 
-def _reason(count, old, new):
+def _reason(count, old, new, today):
+    """Why, and the day it was counted: the record goes on growing, and both are shown together."""
     right = count.launches if new == "D" and old in "EF" else count.launches + count.others
     bound = lower_bound(right, right + count.wrong)
     if new == FALLS_TO.get(old):
         return (f"{record_words(count)}: too many to say that its reports are right at least {GRADE_BARS[old]:.0%} of the time "
-                f"(one-sided 99% lower bound {bound:.2f})")
+                f"(one-sided 99% lower bound {bound:.2f}), counted on {today.day} {today:%B %Y}")
     share = "half the time" if new == "D" else f"{GRADE_BARS[new]:.0%} of the time"
     return (f"{record_words(count)}: enough to say that its {'launch ' if new == 'D' else ''}reports are right at least {share} "
-            f"(one-sided 99% lower bound {bound:.2f})")
+            f"(one-sided 99% lower bound {bound:.2f}), counted on {today.day} {today:%B %Y}")
 
 
 def regraded(grade_rows, moves, names, graded_by, today):
@@ -388,6 +389,10 @@ def _same_question(row, dismissed_id):
 def answered_before(row, ids):
     """Whether one of these answers is about this report of a launch."""
     return any(_same_question(row, one) for one in ids)
+
+
+def is_fall(change):
+    return change.new == FALLS_TO.get(change.old)
 
 
 def grade_id(change):
@@ -443,10 +448,11 @@ def put_to_a_person(body):
     return {found["id"] for found in decisions.findings(body)} | set(said[1].split() if said else ())
 
 
-def report(added, doubtful, automatic, person, list_day, today, later=0, asked=(), answered=()):
+def report(added, doubtful, automatic, person, list_day, today, later=0, asked=(), answered=(), held=()):
     """The weekly report: also the body of the record's own pull request, with one finding for each thing a person decides.
     later is how many more questions wait for the next weeks; asked the ids of the changes put to a person so far, kept in the
-    text for the next run; answered what a person approved that is not merged yet: it is in the proposal and not asked again."""
+    text for the next run; answered what a person approved that is not merged yet: it is in the proposal and not asked again; held
+    the rises that wait for an answer about one of the source's reports."""
     quiet = reporting_only(today)
     moves = lambda group: [f"- {one.source_id} from {one.old} to {one.new}: {one.reason}." for one in group] or ["- none"]
     findings = [] if quiet else [_grade_finding(one) for one in person] + [_wrong_finding(row) for row in doubtful]
@@ -461,7 +467,8 @@ def report(added, doubtful, automatic, person, list_day, today, later=0, asked=(
         *([f"- {len(added) - PROPOSAL_NEW_EVENTS_SHOWN} more, in evidence/source_record.csv"]
           if len(added) > PROPOSAL_NEW_EVENTS_SHOWN else []), "",
         "## Changes the rule would make by itself" if quiet else "## Automatic changes not made yet", *moves(automatic), "",
-        "## Changes for a person", *moves(person), *(f"- approved: {one}" for one in answered), "",
+        "## Changes for a person", *moves(person), *(f"- approved: {one}" for one in answered),
+        *(f"- {one.source_id} from {one.old} to {one.new}: waits for the answer about its report below." for one in held), "",
         "## Reports of a launch the list does not have", *(_event_lines(doubtful, "not in the list") or ["- none"]),
         *(["", f"Questions left for the next weeks: {later}."] if later else []), "",
         *([f"<!-- put to a person: {' '.join(sorted(asked))} -->"] if asked and not quiet else []),

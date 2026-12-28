@@ -118,8 +118,11 @@ def taken_from(item, source_name):
         lines.append(f"It says a launch is still to come (“{claims[0].words}”), so it does not count toward "
                      f"{source_name}'s grade.")
     elif claims[0].event == "launch":
-        lines.append(f"Taken as a report that a launch happened (“{claims[0].words}”). It is checked against the list of "
-                     f"launches, and that launch counts once toward {source_name}'s grade, however many articles report it.")
+        lines.append(f"Taken as a report that a launch happened (“{claims[0].words}”) and checked against the list of launches. "
+                     f"If the list has it, that launch counts once toward {source_name}'s grade, however many articles report "
+                     "it; a copy of another source's headline does not count.")
+    elif not claims[0].satellite:
+        lines.append(f"Taken as a status report. It names no one satellite, so it does not count toward {source_name}'s grade.")
     else:
         lines.append(f"Taken as a status report. It counts toward {source_name}'s grade when a different source graded A or "
                      f"B reports the same satellite within {CORROBORATION_DAYS} days.")

@@ -323,7 +323,7 @@ def source_html(item, source):
     """A report's source: its name, its grade, what that means and why, what its record says, and the feed it came through."""
     name, source_id = source.get("name") or item.get("source_id", ""), item.get("source_id", "")
     lines = [("Name", name if name == source_id else f"{name} ({source_id})"), ("Grade", grade_words(source, meaning=True)),
-             ("Why this grade", plain_reason(source)), ("Its record", record_line(source_id, source.get("grade", ""))),
+             ("Why this grade", plain_reason(source)), ("Its record today", record_line(source_id, source.get("grade", ""))),
              ("Found through", host_id(item.get("via", "")))]
     said = "".join(f"<span><b>{label}:</b> {escape(value)}</span>" for label, value in lines if value)
     address = _safe_link(item.get("address", ""))

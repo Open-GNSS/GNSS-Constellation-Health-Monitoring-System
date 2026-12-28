@@ -391,7 +391,7 @@ def test_a_changed_grade_is_written_with_its_reason_and_the_others_stay_as_they_
 def test_a_changes_reason_can_be_checked_by_a_reader():
     (one,), _ = record.changes(rows(7), {"alpha.example": record.Standing("F", False, "")}, LIST_DAY, [], TODAY)
     assert one.reason == ("7 different launches in five years reported correctly, none confirmed wrong: enough to say that its launch "
-                          "reports are right at least half the time (one-sided 99% lower bound 0.52)")
+                          "reports are right at least half the time (one-sided 99% lower bound 0.52), counted on 6 June 2027")
 
 
 def test_the_pull_request_lists_every_launch_counted_and_how_to_undo_it():
@@ -435,3 +435,9 @@ def test_an_outlet_graded_under_its_other_address_keeps_that_grade():
 def test_no_grade_stands_on_a_fall_from_a_with_too_few_checked_claims():
     """The five official sites lowered on 17 Nov 2026 with 0 or 1 checked claims (corrected 28 Dec 2026)."""
     assert [row["source_id"] for row in read_source_grades() if "is below the B bar" in row["reason"]] == []
+
+
+def test_a_changes_reason_says_the_day_it_was_counted():
+    """The record goes on growing; the reason is shown beside it."""
+    (change,), _ = record.changes(rows(7), {"alpha.example": record.Standing("F", False, "")}, LIST_DAY, [], TODAY)
+    assert change.reason.endswith(f"counted on {TODAY.day} {TODAY:%B %Y}")

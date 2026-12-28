@@ -57,12 +57,15 @@ jobs:
             gh pr view "$number" --repo "$GITHUB_REPOSITORY" --json body,state,comments > all.json
             # An answer counts when its writer may write to this repository.
             writers=$(for login in $(jq -r '[.comments[].author.login] | unique[]' all.json); do
-              if gh api "repos/$GITHUB_REPOSITORY/collaborators/$login/permission" --jq .permission | grep -qxE 'admin|write'; then echo "$login"; fi
+              role=$(gh api "repos/$GITHUB_REPOSITORY/collaborators/$login/permission" --jq .permission 2> error.txt) \
+                || { role=none; grep -q "HTTP 404" error.txt || exit 1; }   # no such account; any other error stops the run
+              case "$role" in (admin|write) echo "$login" ;; esac
             done)
             jq --arg writers "$writers" '.comments |= map(select(.author.login as $one | $writers | split("\n") | index([$one])))' all.json > last.json
           fi
           # Rejections the last proposal carried on its own branch, which is rebuilt from main each week.
-          if git -C "$GITHUB_WORKSPACE" fetch --quiet origin source-record 2>/dev/null; then
+          if [ -n "$(git -C "$GITHUB_WORKSPACE" ls-remote origin refs/heads/source-record)" ]; then
+            git -C "$GITHUB_WORKSPACE" fetch --quiet origin source-record
             git -C "$GITHUB_WORKSPACE" show FETCH_HEAD:evidence/source_record_rejected.csv > rejected-on-branch.csv
           fi
           gh pr list --repo "$GITHUB_REPOSITORY" --label "decision: source grade" --state all --limit 1000 \

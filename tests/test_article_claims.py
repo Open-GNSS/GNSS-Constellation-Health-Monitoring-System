@@ -79,3 +79,12 @@ def test_a_preview_of_a_launch_is_not_a_report_of_one():
     item = {"title": "Preview: SpaceX launches GPS III satellite", "category": "launch", "constellations": ["GPS"],
             "published_at": "2027-03-01T09:00:00Z"}
     assert [one.happened for one in read_claims(item)] == [False]
+
+
+def test_what_was_taken_promises_no_credit_that_may_not_come():
+    launch = {"title": "SpaceX launched a GPS III satellite", "category": "launch", "constellations": ["GPS"],
+              "published_at": "2027-03-01T09:00:00Z"}
+    said = taken_from(launch, "Press")[-1]
+    assert "If the list has it" in said and "copy" in said
+    status = {**launch, "title": "NavIC loses a satellite", "category": "satellite status and outages", "constellations": ["NavIC"]}
+    assert "names no one satellite, so it does not count" in taken_from(status, "Press")[-1]

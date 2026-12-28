@@ -184,17 +184,33 @@ def test_an_approval_on_a_proposal_that_was_closed_or_merged_is_not_used_again()
 
 def test_a_change_put_to_a_person_is_remembered_through_weeks_that_do_not_list_it(job):
     """A week with an old list of launches lists no change at all."""
-    main = {path: path.read_text() for path in job.files.values()}
-    _, body = job(last_proposal=last(source_record.report([], [], [], [], None, date(2027, 1, 31), asked={"source-grade-press-example-D"})))
-    assert "source-grade-press-example-D" in [found["id"] for found in decisions.findings(body)]
-    for path, text in main.items():       # that week's proposal was not merged
-        path.write_text(text)
-    _, empty = job(today="2027-02-20", last_proposal=last(body))          # the list is of 30 January
-    assert "source-grade-press-example-D" not in [found["id"] for found in decisions.findings(empty)]
-    for path, text in main.items():       # that week's proposal was not merged
-        path.write_text(text)
-    moves, again = job(today="2027-02-03", last_proposal=last(empty))
-    assert moves == [] and "source-grade-press-example-D" in [found["id"] for found in decisions.findings(again)]
+    main, change = {path: path.read_text() for path in job.files.values()}, "source-grade-press-example-D"
+    body = source_record.report([], [], [], [], None, date(2027, 1, 31), asked={change})
+    for today in ("2027-02-20", "2027-02-03"):       # the list is of 30 January: too old for the first, not for the second
+        for path, text in main.items():       # that week's proposal was not merged
+            path.write_text(text)
+        moves, body = job(today=today, last_proposal=last(body))
+        assert moves == [] and change in source_record.put_to_a_person(body)
+    assert "press.example from F to D" in body
+
+
+def test_all_of_more_than_three_changes_stay_a_persons_even_those_the_proposal_had_no_room_for(job, monkeypatch):
+    waiting = [source_record.Change(f"s{n:02}.example", "F", "D", "reason", []) for n in range(12)]
+    monkeypatch.setattr(source_record, "rebuild", lambda *_: ([], []))
+    monkeypatch.setattr(source_record, "changes", lambda *_: ([], list(waiting)))
+    _, report = job()
+    assert len(decisions.findings(report)) == 10
+    assert source_record.put_to_a_person(report) == {source_record.grade_id(one) for one in waiting}
+
+
+def test_a_rise_a_person_decides_waits_for_the_open_question_about_the_same_source(job):
+    """Approving both at once would merge "none confirmed wrong" together with one confirmed wrong."""
+    row = rows_of(job.files["GRADES"])[0]
+    build_source_record.write_rows(job.files["GRADES"], SOURCE_GRADE_COLUMNS, [{**row, "graded_by": "Team"}])
+    moves, report = job()
+    assert moves == [] and [found["id"] for found in decisions.findings(report)] == ["source-wrong-press-example-GPS-2026-12-01"]
+    assert "press.example from F to D: waits for the answer" in report
+    assert [one["reliability"] for one in rows_of(job.files["GRADES"])] == ["F"]
 
 
 def test_an_automatic_change_a_person_closed_is_rejected_once_for_all(job):
@@ -300,6 +316,7 @@ def test_source_record_workflow_schedule_branch_label_and_added_files():
     assert jobs.schedules("source-record.yml") == {"": ["0 2 * * 0"]}
     assert "git switch -C source-record" in workflow
     assert workflow.count("select(.isCrossRepository | not)") == 2      # this repository's own branch
+    assert "HTTP 404" in workflow and "ls-remote" in workflow      # any other error stops the run: no answer is lost
     assert "/permission" in workflow      # only an answer by somebody who may write to the repository counts
     assert re.search(r"^concurrency:\n  group: source-record\n", workflow, re.M)   # two runs would each open the same change
     assert '--label "decision: source grade"' in workflow

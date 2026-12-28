@@ -84,7 +84,7 @@ def test_a_source_says_what_its_record_holds_beside_the_reason_for_its_grade(mon
     html = news_ui.source_html({"source_id": "example.com"}, {"name": "Source", "grade": grade, "grade_standing": "confirmed",
                                                               "reason": "GNSS trade press"})
 
-    assert "<b>Its record:</b> 3 different launches in five years reported correctly, 1 status report that another source reported too" in html
+    assert "<b>Its record today:</b> 3 different launches in five years reported correctly, 1 status report that another source reported too" in html
     assert said in html and (not grade or "GNSS trade press" in html)
 
 

@@ -120,7 +120,12 @@ def main():
     rejected = add_rejections(rejected, answered, record)
     asked = dismissed | source_record.put_to_a_person(last.get("body"))
     automatic, person = source_record.changes(record, grades, list_day, past, today, asked)
+    asked |= {source_record.grade_id(one) for one in person}   # also those this proposal has no room for
     person = source_record.still_open(person, rejected)
+    # A rise is asked about after the open questions about the same source: their answers change what it rests on.
+    open_about = {row["source_id"] for row in doubtful}
+    held = [one for one in person if one.source_id in open_about and not source_record.is_fall(one)]
+    person = [one for one in person if one not in held]
     settled = [one for one in person if source_record.grade_id(one) in approved]
     person = [one for one in person if one not in settled]
     before = {source_record._key(row) for row in old}
@@ -130,9 +135,8 @@ def main():
         """(the text, the changes and the reports asked about) with at most that many questions, changes first."""
         changes, reports = person[:most], doubtful[:max(0, most - len(person))]
         text = source_record.report(
-            added, reports, automatic, changes, list_day, today, len(person) + len(doubtful) - len(changes) - len(reports),
-            asked | {source_record.grade_id(one) for one in changes},
-            [source_record.grade_id(one) for one in settled] + [source_record.wrong_id(row) for row in confirmed])
+            added, reports, automatic, changes, list_day, today, len(person) + len(doubtful) - len(changes) - len(reports), asked,
+            [source_record.grade_id(one) for one in settled] + [source_record.wrong_id(row) for row in confirmed], held)
         return text, changes, reports
 
     # A proposal with one rejected finding cannot merge. So once something is approved, nothing new is asked until it is merged.
