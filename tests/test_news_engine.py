@@ -62,7 +62,6 @@ def test_a_limit_that_is_reached_says_what_it_means(monkeypatch):
     assert {tone for *_, tone, _ in news_engine.limits(ROWS, NOW)} == {"ok"}
     monkeypatch.setattr(rs, "DAY_COST_USD", 0.0005)
     monkeypatch.setattr(rs, "TURNED_DOWN_FROM", 4)
-    monkeypatch.setattr(rs, "ITEMS_PER_RUN", 5)
     assert [tone for *_, tone, _ in news_engine.limits(ROWS, NOW)] == ["bad", "bad"]
 
 

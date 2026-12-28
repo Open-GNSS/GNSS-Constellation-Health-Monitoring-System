@@ -87,18 +87,19 @@ test("what a model cost, how it did and which it was is in no public answer", as
   const { call, write } = await harness(t);
   // One decision, so that trace and history have an answer to give.
   const body = (key, rest) => ({ idempotency_key: key, run: batch("", []).run, ...rest });
-  const seeded = [await write(body("r", { identity: { constellations: [{ id: "G", name: "GPS" }], sources: [{ id: "s", name: "S", origin: "o" }] } }), TOKENS.TOKEN_REGISTRY)];
-  seeded.push(await write(body("a", { assertions: [{ ref: "a", entity: "G", kind: "risk", value: "low", valid_from: iso(-60_000), valid_to: null,
+  // Each reply is read at once: one left unread while others come can be thrown away by the test's own client.
+  const seed = async (reply) => assert.equal(reply.status, 200, await reply.text());
+  await seed(await write(body("r", { identity: { constellations: [{ id: "G", name: "GPS" }], sources: [{ id: "s", name: "S", origin: "o" }] } }), TOKENS.TOKEN_REGISTRY));
+  await seed(await write(body("a", { assertions: [{ ref: "a", entity: "G", kind: "risk", value: "low", valid_from: iso(-60_000), valid_to: null,
     observed_at: iso(-60_000), basis: "projected", method: "m", source: "s", evidence: "e", evidence_sha256: null }] }), TOKENS.TOKEN_RISK));
-  seeded.push(await write(body("d", { decisions: [{ ref: "d", entity: "G", kind: "risk", value: "low", valid_from: iso(-60_000), rule: "r", rule_version: "1",
+  await seed(await write(body("d", { decisions: [{ ref: "d", entity: "G", kind: "risk", value: "low", valid_from: iso(-60_000), rule: "r", rule_version: "1",
     supersedes: null, inputs: [{ assertion: 1, role: "won", why: "w" }] }] }), TOKENS.TOKEN_DECIDER));
   // And one published file, so that the list of files has one too.
   const bytes = gzipSync("{}");
   const hash = createHash("sha256").update(bytes).digest("hex");
   const headers = { Authorization: `Bearer ${TOKENS.TOKEN_REGISTRY}` };
-  seeded.push(await call(`/v1/files/orbit_gap/current/${hash}.json.gz`, { method: "PUT", headers, body: bytes }));
-  seeded.push(await call("/v1/files", { method: "POST", headers, body: JSON.stringify({ run: "1", made_at: iso(-60_000), files: [{ name: "orbit_gap", day: null, sha256: hash }] }) }));
-  for (const reply of seeded) assert.equal(reply.status, 200, await reply.text());
+  await seed(await call(`/v1/files/orbit_gap/current/${hash}.json.gz`, { method: "PUT", headers, body: bytes }));
+  await seed(await call("/v1/files", { method: "POST", headers, body: JSON.stringify({ run: "1", made_at: iso(-60_000), files: [{ name: "orbit_gap", day: null, sha256: hash }] }) }));
   await write(batch("news:1", [reading(1), failed(2),
     reading(3, { outcome: "turned down", reason: "secret-reason" }), reading(4, { outcome: "held", reason: "secret-orders" })]));
   assert.deepEqual(PUBLIC_FIELDS.filter((field) => PRIVATE.includes(field)), []);
