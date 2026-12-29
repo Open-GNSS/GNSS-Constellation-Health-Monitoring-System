@@ -139,7 +139,7 @@ HOW = [
                                  ("Position not known, no score",
                                   "nothing to show it healthy, which is not a fault found")],
          "mark:warn"),
-        ("Silent: no navigation message", [("Means", "a source says it is in use, but neither the newest IGS daily broadcast file nor BKG's "
+        ("Silent: no navigation message", [("Means", "a source says it is in use, but neither the newest daily broadcast file nor BKG's "
                                                      "live copies hold a navigation message from it, so a receiver "
                                                      "cannot use it; stations may still track its signal"),
                                           ("Counted?", "in the total, never healthy or in use, whatever its own score; "
@@ -217,7 +217,7 @@ HOW = [
     ]),
     ("calculator", "How", [
         ("Two sources, never mixed", ["orbit and station: public tracking records from CelesTrak and Space-Track",
-                                      "clock: the IGS daily broadcast file; flag: BKG's hourly and real-time copies",
+                                      "clock: the IGS daily broadcast file, or BKG's hourly copy on a day IGS posts none; flag: BKG's hourly and real-time copies",
                                       "where the two disagree, the flag matches our check row of an opened card shows it"], "database"),
         ("Counted ahead", ["The scores and counts are made after each new copy of the orbits, of the operating status and of the day's coverage", "the headline says when they were made"],
          "hourglass"),

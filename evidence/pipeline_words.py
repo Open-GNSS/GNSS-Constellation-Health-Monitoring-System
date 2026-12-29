@@ -441,7 +441,7 @@ STAGES = {
             ],
             "inputs": [
                 "Tracked satellites from registry tables",
-                "The IGS merged navigation file for the checked day",
+                "The IGS merged navigation file for the checked day, or BKG's hourly copy when there is none",
                 "History and current GNSS orbit records",
             ],
             "outputs": [
@@ -464,7 +464,7 @@ STAGES = {
                 "evidence/console_settings.py",
             ],
             "limits": [
-                "The IGS daily file for a day usually lands by 01:30 UTC the next day, but some days much later; until a run finds it, the newest day shown is a day older.",
+                "The IGS daily file for a day usually lands by 01:30 UTC the next day, but some days much later or never; a run without it reads BKG's hourly copy for that day, whose header has no system-time corrections.",
                 "The branch publish step touches only orbit-checks, never main.",
             ],
         },

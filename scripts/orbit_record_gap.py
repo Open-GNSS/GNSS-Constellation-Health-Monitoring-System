@@ -8,7 +8,7 @@ record still leaves a usable one behind. GLONASS broadcasts a position every 30 
 so it is compared and fitted at those moments, not every 15 minutes.
 Prints a Markdown report. Read-only apart from the files it is told to write.
 
-    python scripts/orbit_record_gap.py                   # the newest day a source has the IGS file for (BKG, else ESA GSSC)
+    python scripts/orbit_record_gap.py                   # the newest finished day a source has (evidence/settings.py BROADCAST_SOURCES)
     python scripts/orbit_record_gap.py --day 2026-10-17 --file BRDC00IGS_R_20262900000_01D_MN.rnx
     python scripts/orbit_record_gap.py --fitted fitted.json --previous-fitted-dir archive/orbits/fitted
 
@@ -42,7 +42,7 @@ from analysis.fit_accuracy import errors_km  # noqa: E402
 from analysis.orbit_fit import fit as fit_orbit  # noqa: E402
 from data import celestrak  # noqa: E402
 from data.orbit_history import load_orbit_history  # noqa: E402
-from evidence.settings import BROADCAST_SOURCES, ORBIT_FIT_MAX_KM, ORBIT_FIT_MIN_SAMPLES  # noqa: E402
+from evidence.settings import BROADCAST_HOURLY_SOURCE, BROADCAST_SOURCES, ORBIT_FIT_MAX_KM, ORBIT_FIT_MIN_SAMPLES  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 SAVED = Path.home() / ".cache" / "gnss-health-monitor" / "broadcast"   # one copy per day, outside the repository
@@ -115,7 +115,7 @@ def _finished_copy(day, content):
     except (OSError, EOFError, zlib.error):
         return False, "unreadable copy (not a whole gzip file)"
     line = next((line for line in header.splitlines() if "PGM / RUN BY / DATE" in line), "")
-    stamp = re.search(r"(\d{8})\s+(\d{6})\s+GMT", line)
+    stamp = re.search(r"(\d{8})\s+(\d{6})\s+(?:GMT|UTC)", line)
     if not stamp:
         return True, ""
     made = datetime.strptime(f"{stamp.group(1)} {stamp.group(2)}", "%Y%m%d %H%M%S").replace(tzinfo=timezone.utc)
@@ -150,7 +150,7 @@ def download(day):
         _saved(day).write_bytes(content)
         _saved(day, ".source").write_text(name + "\n", encoding="utf-8")
         return name
-    raise RuntimeError(f"No source gave the IGS broadcast file for {day.isoformat()}. {'; '.join(said)}")
+    raise RuntimeError(f"No source gave the broadcast file for {day.isoformat()}. {'; '.join(said)}")
 
 
 def broadcast_source(day, file=None):
@@ -161,17 +161,29 @@ def broadcast_source(day, file=None):
     return note.read_text(encoding="utf-8").strip() if note.exists() else BROADCAST_SOURCES[0][0]
 
 
+def _heard_twice(text):
+    """The navigation file's text without the satellites it holds only one message from (however many stations wrote it
+    down): one odd message is not a satellite heard, as in analysis/broadcast_orbit.py newest_health."""
+    head, end, body = text.partition("END OF HEADER")
+    first, *messages = re.split(r"(?m)^(?=[A-Z]\d\d )", body)
+    times = {}
+    for message in messages:
+        times.setdefault(message[:3], set()).add(message[4:23])
+    return head + end + first + "".join(message for message in messages if len(times[message[:3]]) > 1)
+
+
 def navigation_text(day, file=None):
     """The day's navigation file as text: the given file, the saved copy, or the first source's that has it (then saved)."""
     if file:
         return Path(file).read_text()
     if not _saved(day).exists():
         download(day)
-    return gzip.decompress(_saved(day).read_bytes()).decode("ascii", "replace")
+    text = gzip.decompress(_saved(day).read_bytes()).decode("ascii", "replace")
+    return _heard_twice(text) if broadcast_source(day) == BROADCAST_HOURLY_SOURCE[0] else text   # IGS's merge does this itself
 
 
 def newest_day(today):
-    """The newest day a source has a finished IGS file for: yesterday, else up to three days back."""
+    """The newest day a source has a finished file for: yesterday, else up to three days back."""
     for back in (1, 2, 3):
         day = today - timedelta(days=back)
         if _saved(day).exists():   # only download() saves, after the finished-copy check
@@ -381,8 +393,9 @@ def add_last_heard(rows, archive_dir, day):
                 row["last_heard"] = path.stem
 
 
-def markdown_report(day, leap, rows):
-    """Markdown report for one day from precomputed satellite rows."""
+def markdown_report(day, leap, rows, source=None):
+    """Markdown report for one day from precomputed satellite rows. source: broadcast_source's answer."""
+    file = source if source == BROADCAST_HOURLY_SOURCE[0] else "IGS merged navigation file"
     lines = [f"# How far off each orbit record is, {day.isoformat()}", "",
              "Gap = distance between where the orbit record nearest in time (rolled to the moment with SGP4) puts the satellite and "
              "where its own broadcast orbit puts it, every 15 minutes over the day (UTC) that a broadcast record covers. Along: + means the satellite "
@@ -402,7 +415,7 @@ def markdown_report(day, leap, rows):
         lines.append(f"| {satellite} | {signal} | {when:%d %b %H:%M} | {row['age_days']:.1f} days | "
                      f"{row['typical_km']:.1f} km | {row['largest_km']:.1f} km | {row['mostly']} | "
                      f"{row['mean_longitude_deg']:.2f}° | {fitted} |")
-    lines += ["", f"Broadcast file: IGS merged navigation file for the day, GPS - UTC = {leap} s from its header. "
+    lines += ["", f"Broadcast file: {file} for the day, GPS - UTC = {leap} s from its header. "
               "Orbit records: the orbit history plus CelesTrak's newest."]
     return "\n".join(lines)
 
@@ -510,13 +523,13 @@ def fitted_rows_for_day(day, file=None, now=None):
 
 def report(day, file=None, now=None):
     rows, leap, _, _ = rows_for_day(day, file, now)
-    return markdown_report(day, leap, rows)
+    return markdown_report(day, leap, rows, broadcast_source(day, file))
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--day", type=lambda s: datetime.strptime(s, "%Y-%m-%d").date(),
-                        help="the UTC day to check; default: the newest day a source has the IGS file for")
+                        help="the UTC day to check; default: the newest finished day a source has")
     parser.add_argument("--file", help="a local RINEX 3 navigation file instead of a downloaded one")
     parser.add_argument("--json", help="where to write a JSON payload for this day")
     parser.add_argument("--summary-out", help="where to write one line that summarises the rows")
@@ -531,7 +544,7 @@ if __name__ == "__main__":
     if arguments.checked_dir:
         add_last_heard(rows, arguments.checked_dir, day)
     source = broadcast_source(day, arguments.file)
-    print(markdown_report(day, leap, rows))
+    print(markdown_report(day, leap, rows, source))
     if arguments.json:
         write_json(arguments.json, day, checked_at, rows, leap, corrections, source)
     if arguments.fitted:

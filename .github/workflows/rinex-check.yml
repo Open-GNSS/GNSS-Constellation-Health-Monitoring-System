@@ -5,7 +5,7 @@
 # dashboard reads; it never touches main. One more step reads six IGS stations' observation files for the same
 # day and publishes signals_heard.json there too: which signals each satellite was heard sending. That step may
 # fail without stopping the orbit files (the dashboard then says the result is not available). The fitted
-# records are this project's own fit to the IGS broadcast file, not CelesTrak or Space-Track data. Two more steps,
+# records are this project's own fit to the IGS broadcast file (BKG's hourly copy on a day without one), not CelesTrak or Space-Track data. Two more steps,
 # allowed to fail the same way, measure the records fitted one to three days earlier against today's broadcast orbit
 # (archive/orbits/fit-accuracy/<day>.json) and pool every archived day into fit_accuracy.json (scripts/fit_accuracy.py).
 # Healthchecks.io comes last, so it covers the publish.

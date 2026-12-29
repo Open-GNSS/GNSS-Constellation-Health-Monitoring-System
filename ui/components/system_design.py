@@ -170,7 +170,7 @@ PARTS = {
                "Disposable by design: losing it loses nothing"], "scripts/build_store.py · evidence/store.py · evidence/store_schema.sql"),
     "orb": ("Orbit checks and history", "built",
             "Three jobs on the orbit records: one compares each with the satellite's own broadcast orbit and reads its health flag, one measures how old they are, one keeps a year of them.",
-            [f"Orbit record check, {_schedule_word(RINEX_CHECK_WORKFLOW, '')} UTC: reads the IGS daily navigation file, stations' files and our orbit records. It publishes health flags, fitted orbits and the signals heard on the branch orbit-checks",
+            [f"Orbit record check, {_schedule_word(RINEX_CHECK_WORKFLOW, '')} UTC: reads the IGS daily navigation file (BKG's hourly copy on a day without it), stations' files and our orbit records. It publishes health flags, fitted orbits and the signals heard on the branch orbit-checks",
              f"Orbit ages, {_schedule_word(ORBIT_AGES_WORKFLOW, '')} UTC: writes to the archive, and an email goes out when a satellite's newest record is too old",
              f"Orbit history, {_schedule_word(UPDATE_TLE_WORKFLOW, '')} UTC and when a satellite is added: 365 days from Space-Track, kept in the archive. The server copies it every hour"],
             ["Check fails: orbit-checks keeps its last files, which carry their day, and the clock starts the job again once",

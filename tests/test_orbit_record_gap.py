@@ -11,6 +11,7 @@ from skyfield.api import EarthSatellite
 from skyfield.framelib import itrs
 
 from data import celestrak
+from evidence.settings import BROADCAST_HOURLY_SOURCE
 from scripts import orbit_record_gap
 from test_celestrak import IRNSS_1B
 
@@ -258,6 +259,53 @@ def test_newest_day_skips_yesterday_when_only_an_early_copy_exists(monkeypatch, 
 
     assert orbit_record_gap.newest_day(date(2026, 12, 15)) == date(2026, 12, 13)
     assert orbit_record_gap._saved(date(2026, 12, 13)).read_bytes() == finished
+
+
+def test_a_day_igs_never_posted_comes_from_bkgs_hourly_copy(monkeypatch, tmp_path):
+    """IGS's file for 23 to 26 Dec 2026 never came, and for 27 and 28 Dec only a part-day copy: every run from
+    26 Dec 06:00 UTC failed. BKG's hourly copy had all six days, stamped "UTC" where IGS's says "GMT"."""
+    monkeypatch.setattr(orbit_record_gap, "SAVED", tmp_path)
+    monkeypatch.setattr(orbit_record_gap, "_UNREACHABLE", set())
+    part_day = gzip.compress(b"MergeMNfile.tcl     IGS                 20261228 134357 GMT PGM / RUN BY / DATE\n")
+    hourly = lambda stamp: gzip.compress(   # noqa: E731
+        f"GR50 V4.80          BKG Frankfurt       {stamp} UTC PGM / RUN BY / DATE\n".encode())
+    asked = []
+
+    def get(url, timeout=60):
+        asked.append(url)
+        if "BRDC00WRD_R" not in url:
+            return part_day if "/362/" in url else None
+        return hourly("20261229 052015" if "/362/" in url else "20261227 210000")   # 27 Dec's: made before its day ended
+
+    monkeypatch.setattr(orbit_record_gap, "_get", get)
+    day = date(2026, 12, 28)
+    assert orbit_record_gap.newest_day(date(2026, 12, 29)) == day
+    assert orbit_record_gap.broadcast_source(day) == BROADCAST_HOURLY_SOURCE[0]
+    assert ["BRDC00IGS_R" in url for url in asked] == [True, True, False]   # both IGS copies first
+    with pytest.raises(RuntimeError, match="BKG hourly copy: early copy .2026-12-27 21:00:00 UTC, before day end"):
+        orbit_record_gap.download(date(2026, 12, 27))
+
+
+def test_a_satellite_the_hourly_copy_heard_once_all_day_is_not_in_it(monkeypatch, tmp_path):
+    """24 Dec 2026: one message each named C56 (its own of the day before) and I06, silent for months, whose every angle
+    was the same number. They put two satellites 31,000 and 43,000 km from their orbit records. IGS's merge leaves such
+    messages out; BKG's hourly copy does not. Every satellite really heard that week sent six or more."""
+    monkeypatch.setattr(orbit_record_gap, "SAVED", tmp_path)
+    message = lambda name, hour, number="1": f"{name} 2026 12 24 {hour:02d} 00 00 {number}\n      {number}\n"   # noqa: E731
+    head, real = "    18    LEAP SECONDS\n    END OF HEADER\n", message("I02", 1) + message("I02", 3)
+    text = head + real + message("I06", 1) + message("C56", 7) + message("C56", 7, "2")   # C56's one, from two stations
+    day = date(2026, 12, 24)
+    orbit_record_gap._saved(day).write_bytes(gzip.compress(text.encode()))
+    for source, held in ((BROADCAST_HOURLY_SOURCE[0], head + real), ("BKG", text)):
+        orbit_record_gap._saved(day, ".source").write_text(source + "\n")
+        assert orbit_record_gap.navigation_text(day) == held
+
+
+def test_the_report_names_the_file_it_read():
+    said = orbit_record_gap.markdown_report(date(2026, 12, 28), 18, [], BROADCAST_HOURLY_SOURCE[0])
+    assert "Broadcast file: BKG hourly copy" in said and "IGS merged" not in said
+    assert "Broadcast file: IGS merged navigation file for the day" in orbit_record_gap.markdown_report(
+        date(2026, 12, 22), 18, [], "ESA GSSC")
 
 
 def test_fitted_json_payload_has_the_fitted_row_shape_for_one_satellite(monkeypatch):
