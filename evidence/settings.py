@@ -188,6 +188,7 @@ CANDIDATE_WORKED = "200"         # check_status of a row whose feed or page answ
 CANDIDATE_FEED_TYPE = "feed"     # check_type starts with this when the answer was a feed a program can read
 CANDIDATE_X_KIND = "X account"  # an X account read through twitterapi.io (evidence/x_reader.py): its posts are its own
 CANDIDATE_BLUESKY_KIND = "Bluesky account"  # a listed outlet's own account, read as a feed: filed under that outlet's source_id
+CANDIDATE_SEARCH_KIND = "discovery feed"  # a news search: it lists other outlets' articles, under its own dates
 CANDIDATE_SOCIAL_KIND = "social feed"  # kind of a social media feed: its posts count only for the link they hold
 # Source reliability, from the Admiralty code. The grade belongs to the source. Every page says a grade in these words: how
 # far to rely on the source, never what kind of outlet it is, since checked claims move a grade (The Hindu reached B on

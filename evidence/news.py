@@ -7,6 +7,7 @@ the archive's raw copies each time, like the query store, so they cannot drift f
 Feed text is untrusted data: it is parsed, never followed. Python's XML parser fetches no
 outside entities, and its expat (2.4.1 or later) refuses runaway entity expansion.
 """
+import csv
 import hashlib
 import html
 import re
@@ -24,6 +25,7 @@ from evidence.news_reader_settings import ORDERS, PERSON, SAME_NEWS_DAYS
 from evidence.settings import (
     CANDIDATE_BLUESKY_KIND,
     CANDIDATE_FEED_TYPE,
+    CANDIDATE_SEARCH_KIND,
     CANDIDATE_SOCIAL_KIND
 )
 from evidence.news_settings import (
@@ -31,6 +33,7 @@ from evidence.news_settings import (
     FEED_REPORT_COLUMNS,
     LABELLING_SHEET_SIZE,
     NAGU_FIELD_ORDER,
+    NEWS_DATES_FILE,
     NOT_AN_ARTICLE_HOSTS,
     NOTICE_HOSTS,
     SOCIAL_PLATFORM_HOSTS,
@@ -162,6 +165,13 @@ def items_from(candidate, body, fetched_at):
     return records
 
 
+def true_dates():
+    """{(source_id, plain title): date} for stories a news search lists under a wrong date (NEWS_DATES_FILE). By title, not
+    address: Google News gives a story a new address each time it lists it."""
+    with open(NEWS_DATES_FILE, newline="", encoding="utf-8") as handle:
+        return {(row["source_id"], _title_key(row["title"])): when(row["published_on"]) for row in csv.DictReader(handle)}
+
+
 def collected_items(archive):
     """Every news item in the archive's copies of the candidate feeds, each once, as first fetched.
 
@@ -171,7 +181,7 @@ def collected_items(archive):
     # ponytail: re-reads every archived copy each call; keep a running item list when that gets slow.
     # Every feed on the list, also one that has closed since (its check_status says so): its archived items stay.
     feeds = {row["address"]: row for row in candidate_rows() if row["check_type"].startswith(CANDIDATE_FEED_TYPE)}
-    seen, items, unreadable = set(), [], []
+    seen, items, unreadable, dates = set(), [], [], true_dates()
     for version in read_versions(archive):
         candidate = feeds.get(version["address"])
         if candidate is None or not version["sha256"]:
@@ -185,6 +195,8 @@ def collected_items(archive):
         for item in found:
             if item["address"] not in seen:
                 seen.add(item["address"])
+                if item["kind"] == CANDIDATE_SEARCH_KIND:   # an outlet's own feed keeps its own dates
+                    item["published_at"] = dates.get((item["source_id"], _title_key(item["title"])), item["published_at"])
                 items.append(item)
     return items, unreadable
 
