@@ -232,7 +232,7 @@ Produced from the code. A test fails if this table and the code disagree.
 | Orbit records are fetched | `15 */2 * * *` (orbital: every 2 hours from 00:15 UTC = 05:45 India time; CelesTrak allows one download per 2 hours and updates its GP data only that often. This is the only job that downloads from CelesTrak (orbit-ages and rinex-check read this run's copy on orbit-data). A run that finds the run log showing CelesTrak was asked less than 2 hours ago waits up to 3 minutes for the 2 hours to pass, and otherwise skips the download) | `evidence/schedule.json` |
 | News feeds and pages are fetched | `50 */3 * * *` (news: every 3 hours from 00:50 UTC = 06:20 India time; first, to measure how often feeds change (issue 13)) | `evidence/schedule.json` |
 | The registry is rebuilt | `0 1 * * 0` (Sundays 01:00 UTC = 06:30 India time: half an hour after that day's documents fetch, so the registry builds from a fresh copy) | `evidence/schedule.json` |
-| Sources archived, by group | documents: 1, catalogues: 5, orbital: 1, news: 54, social: 0, x: 18, launches: 1 | `evidence/sources.py` |
+| Sources archived, by group | documents: 1, catalogues: 5, orbital: 1, news: 57, social: 0, x: 18, launches: 1 | `evidence/sources.py` |
 | Grades that clear the bar alone | A | `evidence/settings.py` |
 | Grades lifted by a second source | B | `evidence/settings.py` |
 | Grades lifted by our own data | B | `evidence/settings.py` |

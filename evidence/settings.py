@@ -38,7 +38,7 @@ MIN_GAP_BETWEEN_DOWNLOADS = {
     # Refused a second request three seconds after the first (8 and 19 Oct 2026); five subreddits read 150 s apart
     # all answered (19 Oct). Read once a day (issue 13). The real limit is not published for feeds (guess).
     "reddit.com": timedelta(minutes=2),
-    # Seven search feeds in a row; how often Google allows them is not stated (guess).
+    # Twelve search feeds in a row; how often Google allows them is not stated (guess).
     "news.google.com": timedelta(seconds=10),
 }
 # How often the dashboard looks for a newer copy of CelesTrak's GNSS group in the Almanac (latest_gnss).
