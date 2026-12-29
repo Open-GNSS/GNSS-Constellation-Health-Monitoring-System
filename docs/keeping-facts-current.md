@@ -42,7 +42,7 @@ Measured over 25 Nov to 25 Dec 2026, from the files' own times and the archive's
 
 | Source | States | Age when read | Late or missing in 30 days | Leaves out | Independent of the operator? | Use |
 |---|---|---|---|---|---|---|
-| BKG hourly file (`BRDC00WRD_R`) | each satellite's broadcast health | under 1 h, plus the message's own age | never missing; stopped early on 2 days | NVS-01 (I10) from 23 Dec 22:00 to 25 Dec 02:00, which the real-time file heard | no: the satellite's own word | **decides, new** |
+| BKG hourly file (`BRDC00WRD_R`) | each satellite's broadcast health | under 1 h, plus the message's own age | never missing; stopped early on 2 days | NVS-01 (I10) from 23 Dec 22:00 to 25 Dec 02:00, which the real-time file heard | no: the satellite's own word | **decides, new**; also the daily check's file on a day IGS posts none |
 | BKG real-time file (`BRDC00WRD_S`) | the same | 15 min | never missing; stopped for hours on 14 and 15 Dec | some NavIC satellites | no, same messages | **decides, new** |
 | IGS daily file (`BRDC00IGS_R`) | the same | there by our 06:00 run on 6 of 8 days (16 to 23 Dec) | once at 14:00; once not there after 30 h | satellites few stations hear | no, same messages | stands in |
 | DLR daily file (`BRDM00DLR_S`) | the same | last rewritten 3 h after the day, up to 7 (BKG's listing; first arrival not measured) | never missing | QZS-6 since 11 Dec, and satellites few stations hear | no, but other stations | not used: older than the hourly file. Checked the replay |

@@ -41,7 +41,7 @@ def _read(health=95.0, loss=_loss(1.0), unheard=None, **snapshot):
                                     {"GSAT0201": unheard} if unheard else None)["GSAT0201"]
 
 
-SILENT = ("silent", "Silent, in no IGS daily file since 1 Dec", [("IGS daily file of 22 Dec", None)])
+SILENT = ("silent", "Silent, in no daily broadcast file since 1 Dec", [("IGS daily file of 22 Dec", None)])
 
 
 def test_the_score_is_health_times_dependability():

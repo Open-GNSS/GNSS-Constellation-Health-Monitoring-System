@@ -1,10 +1,10 @@
 # OpenGNSS: GNSS Constellation Health Monitoring System
 
 OpenGNSS watches the health of six navigation satellite systems: NavIC, QZSS, BeiDou, GPS, GLONASS
-and Galileo: 148 satellites on 12 Nov 2026. It judges each satellite against its own slot or orbital
-plane from public orbit records. It checks those records against the satellites' own broadcast orbits
-in the IGS navigation files, and gathers news about each system. The results are shown on a public
-dashboard.
+and Galileo: 148 satellites on 29 Dec 2026. It judges each satellite against its own slot or orbital
+plane from public orbit records. It checks those records against the satellites' own broadcast orbits,
+in the IGS navigation files or, on a day without one, BKG's hourly copy. It gathers news about each
+system. The results are shown on a public dashboard.
 
 | What | Address |
 |---|---|
@@ -77,6 +77,19 @@ skips it, since a new satellite is what its proposal is for, and merging that pr
 The world-map script test is skipped when Node.js is not installed.
 What each kind of test is for, and where a new one goes: [docs/testing.md](docs/testing.md).
 
+### What each page shows
+
+| Page | What it answers |
+|---|---|
+| Home | How many satellites of each constellation are in service, healthy and in place, its score, and which satellites are in each other status |
+| Overview | One constellation: its health, its satellites in their slots or planes (flat and in 3D), its risk with the planned launches, its geometry, signals, news and station-keeping. Each part gives its finding first and opens to the detail |
+| Station-keeping | When each satellite last manoeuvred to stay in its slot, and when the next one is due |
+| Geometry | The position error to expect at a place through the day, and how constellations compare |
+| News | What was reported, grouped into stories, with every source |
+| Master map | Every identifier of a satellite, tied to one master ID |
+| World map | Where the satellites are now |
+| Library | The datasets, the terms and how we score |
+
 ### Where the main parts live
 
 | Folder or file | What is in it |
@@ -84,6 +97,7 @@ What each kind of test is for, and where a new one goes: [docs/testing.md](docs/
 | `dashboard.py`, `views/`, `ui/` | The dashboard: one file per page in `views/` (Home, Overview, Station-keeping, Geometry, News, Master map, World map, Library; the list is `PAGES` in `ui/shell.py`), shared parts, theme and colours in `ui/` |
 | `admin.py`, `console/` | The administration console: Summary, System design, Ask, Sources, Jobs, Live pipeline, Alerts, Issues and pull requests, Approvals, Contact inbox (the list is in `console/pages.py`) |
 | `analysis/` | The orbit analysis: drift, manoeuvre detection, health scoring, DOP, broadcast orbits, fitted orbits, MEO geometry |
+| `almanac/`, `cloudflare/almanac/` | The Almanac: the record of what each source said and what we decided from it. The engines that write to it, and the Cloudflare Worker that keeps it ([docs/almanac.md](docs/almanac.md)) |
 | `config/` | Satellite lists (built from `registry/dashboard_satellites.csv`), slots and the MEO systems' nominal orbits |
 | `app.py`, `visualizations/` | The team's earlier app and its plots |
 | `api/`, `data/` | Clients for Space-Track.org and CelesTrak, and loaders for orbit history JSON from `ORBIT_HISTORY_DIR` |
@@ -95,12 +109,13 @@ What each kind of test is for, and where a new one goes: [docs/testing.md](docs/
 | `evidence/schedule.json` | When each job starts: the one schedule table |
 | `cloudflare/clock/` | The Cloudflare Worker that starts the jobs at the times in that table |
 | `cloudflare/newsletters/` | The Cloudflare Worker that serves Substack newsletters as feeds |
-| `docs/` | [System design](docs/system-design.md), [evidence model](docs/evidence-model.md), [infrastructure](docs/infrastructure.md), [the team's original notes on the method](docs/method-notes.md) |
+| `server/` | What installs, updates and watches the dashboard and the console on their computers |
+| `docs/` | [System design](docs/system-design.md), [the Almanac](docs/almanac.md), [evidence model](docs/evidence-model.md), [infrastructure](docs/infrastructure.md), [the team's original notes on the method](docs/method-notes.md) |
 
 ### The scheduled jobs
 
 All run on GitHub Actions, only in this repository (each job checks the repository name). None has a GitHub
-schedule: GitHub dropped or delayed many scheduled runs (2 to 15 Dec 2026, 25 of 168 orbital runs never ran and daily
+schedule; a job with no time below starts after another job or a merge: GitHub dropped or delayed many scheduled runs (2 to 15 Dec 2026, 25 of 168 orbital runs never ran and daily
 jobs ran 9 to 20 hours late). The clock Worker (`cloudflare/clock/`) starts each one at the times in
 [evidence/schedule.json](evidence/schedule.json), in UTC ([infrastructure](docs/infrastructure.md#the-clock-worker)).
 
@@ -108,10 +123,19 @@ jobs ran 9 to 20 hours late). The clock Worker (`cloudflare/clock/`) starts each
 |---|---|---|
 | `archive.yml` | Per group: documents daily 00:30, catalogues daily 00:45, orbit records every 2 hours from 00:15, news every 3 hours from 00:50, Space-Track launches daily 02:20 (X is no longer read: twitterapi.io shut down for good on 19 Dec 2026; last read 19 Dec 06:56 UTC. Nor is Reddit: its feeds answer 404 since 18 Nov 2026) | Raw copies to the private archive repository; the `news-data` and `orbit-data` branches |
 | `rinex-check.yml` | Daily, 06:00, 14:00 and 22:00 | The `orbit-checks` branch, and the private archive |
+| `live-files.yml` | Every 15 minutes | The Almanac's files: each satellite's newest broadcast health and, at most once an hour, Space-Track's record of a satellite whose CelesTrak record is old |
+| `almanac-status.yml` | After each RINEX check, and when `registry/` changes on `main` | The Almanac: satellite identities, operating status, then risk; its outbox on the `almanac` branch |
+| `almanac-scores.yml` | After each archive, status and coverage run, and when the code of a score changes on `main` | The Almanac: every score that changed |
+| `almanac-export.yml` | Daily, 04:35 | The private archive: the Almanac's backup, one part a night |
+| `uere-map.yml` | Daily, 07:15 and 23:30 | The `uere-data` branch and the Almanac's files |
+| `coverage-map.yml` | Daily, 07:20 and 23:35 | The `coverage-data` branch and the Almanac's files |
 | `orbit-history.yml` | Sundays 00:00, and whenever `registry/dashboard_satellites.csv` changes on `main` | `orbits/space-track-history/*.json` in the private archive repository |
 | `registry-update.yml` | Sundays 01:00 | A pull request when the IGS file or GCAT changed the registry tables |
 | `source-record.yml` | Sundays 02:00 | A pull request when the source record or grades changed; one more, merged by the job, for each grade its rule changes (from 31 January 2027) |
 | `orbit-ages.yml` | Daily, 03:30 | The private archive only |
+| `tests.yml` | On every pull request, and when a merge lands on `main` | Nothing: `main` takes a change only when it passes |
+| `server-dry-run.yml` | On a pull request that changes `server/` | Nothing: it runs the server's scripts in a container |
+| `open-home.yml` | After a merge that restarts the dashboard | Nothing: it opens Home so the first visitor does not wait |
 | `drills.yml` | By hand only | Nothing real: failure drills on a stand-in site |
 | `contact-scan.yml` | No schedule: the console starts it when the contact inbox has an attachment waiting, or by hand | Scans attachments for viruses; an infected one is deleted and its record kept |
 
@@ -121,7 +145,7 @@ Each run reports to Healthchecks.io, which emails when a run fails or does not a
 
 ### Published files on the data branches
 
-Each data branch holds only the files below (`news-data` also has a short `README.md`). The branches are written by the jobs and are never merged
+These are the files to use (`news-data` also has a short `README.md`; the `almanac` branch holds requests waiting for the Almanac). The branches are written by the jobs and are never merged
 into `main` or deleted. A run that changes nothing makes no commit, so the commit history of each
 branch is its record of changes. Read a file directly at:
 
@@ -133,25 +157,29 @@ https://raw.githubusercontent.com/Open-GNSS/GNSS-Constellation-Health-Monitoring
 |---|---|---|---|---|
 | `orbit-data` | `latest_gnss.json` | `archive.yml`, job `publish-orbits` ([scripts/latest_orbits.py](scripts/latest_orbits.py)) | After each orbit-records run (every 2 hours) that found a change | CelesTrak's |
 | `news-data` | `latest_news.json` | `archive.yml`, job `publish-news` ([scripts/news_items.py](scripts/news_items.py)) | After each news run (every 3 hours) | Headlines and excerpts: their publishers'. Categories and grades: ours |
-| `orbit-checks` | `orbit_gap.json` | `rinex-check.yml` ([scripts/orbit_record_gap.py](scripts/orbit_record_gap.py)) | Daily, normally for the day before | Ours, measured against IGS broadcast orbits |
-| `orbit-checks` | `fitted_orbits.json` | `rinex-check.yml` | Daily, normally for the day before | Ours: our own fit to IGS broadcast positions, not CelesTrak or Space-Track data |
+| `orbit-checks` | `orbit_gap.json` | `rinex-check.yml` ([scripts/orbit_record_gap.py](scripts/orbit_record_gap.py)) | Daily, normally for the day before | Ours, measured against broadcast orbits (the IGS file, or BKG's hourly copy on a day without one) |
+| `orbit-checks` | `fitted_orbits.json` | `rinex-check.yml` | Daily, normally for the day before | Ours: our own fit to those broadcast positions, not CelesTrak or Space-Track data |
 | `orbit-checks` | `signals_heard.json` | `rinex-check.yml` ([scripts/signals_heard.py](scripts/signals_heard.py)) | Daily, normally for the day before | Ours, measured from six IGS stations' observation files |
+| `orbit-checks` | `fit_accuracy.json` | `rinex-check.yml` ([scripts/fit_accuracy.py](scripts/fit_accuracy.py)) | When the job works it out again | Ours: how far our fitted records drift from the broadcast orbits with age |
+| `uere-data` | `<constellation>-<day>.json` | `uere-map.yml` ([scripts/uere_map.py](scripts/uere_map.py)) | Twice a day; three days are kept | Ours, worked out with others' ionosphere maps ([NOTICE](NOTICE)): the position error to expect, place by place through the day |
+| `coverage-data` | `<constellation>-<day>.json`, `<constellation>-fine-<day>.json` | `coverage-map.yml` ([scripts/coverage_map.py](scripts/coverage_map.py)) | Twice a day; three days are kept | Ours, worked out with the same maps: PDOP and satellites in view, place by place through the day |
 
-"Normally": when the day before's IGS file is not posted yet, the check takes the newest day up to three days
+"Normally": when no source has the day before's file yet, the check takes the newest day up to three days
 back. The IGS files behind `orbit-checks` come from BKG. When BKG does not give a day's file (it was unreachable on
 17 and 18 Nov 2026, and posts the broadcast file about a day late), they come from ESA GSSC's copy of the
-same file. `orbit_gap.json` (`broadcast_from`) and `signals_heard.json` (each station's `from`) record which
+same file. When neither has a finished one (from 23 to 28 Dec 2026), the navigation messages come from BKG's own
+hourly copy, without its satellites heard only once that day. `orbit_gap.json` (`broadcast_from`) and `signals_heard.json` (each station's `from`) record which
 source served it.
 
 ### Formats
 
-All five are JSON. Times are UTC, as ISO 8601; a time with no zone mark (`EPOCH` in an orbit record, `broadcast_newest`) is UTC too. The script that writes each file is the full reference.
+All are JSON. The two kinds of map file describe themselves: `made`, `day`, `window_minutes`, `grid_deg`, `mask_deg`, `points` and the values for each set of satellites. Times are UTC, as ISO 8601; a time with no zone mark (`EPOCH` in an orbit record, `broadcast_newest`) is UTC too. The script that writes each file is the full reference.
 
 | File | Top level | One item |
 |---|---|---|
 | `latest_gnss.json` | `fetched_at`, `source` (the CelesTrak address), `rows`, `outside_group` | One CelesTrak GP record in its own field names (`OBJECT_NAME`, `NORAD_CAT_ID`, `EPOCH`, `MEAN_MOTION`, `ECCENTRICITY`, `INCLINATION`, ...). `outside_group` holds tracked satellites that CelesTrak's GNSS group leaves out, asked for one by one, kept apart so `rows` is the group as published |
 | `latest_news.json` | `generated_at`, `items`, `rules` (the words that put an item in each category), `sources` (each outlet's grade and why), `left_out` (items that are not about satellite navigation, each by its address and its text's SHA-256) | `title`, `summary`, `outlet`, `address`, `published_at`, `fetched_at`, `constellations`, `category`, `grade`, `grade_standing`, `source_id`, `via` (the feed it came through); on an item AI has read also `impact` (its group), `impact_words` (the words quoted for it) and `named` (the constellations its text names) |
-| `orbit_gap.json` | `day`, `checked`, `satellites`, `broadcast_from` (`BKG` or `ESA GSSC`), `leap_seconds`, `time_corrections` (from the navigation file's header) | Per satellite: `satellite`, `signal_id`, `record_epoch`, `typical_km` and `largest_km` (gap between its orbit record and its broadcast orbit over the day), `mostly` (where the satellite mostly is against its record: ahead on its path or behind, off the record's orbit plane, higher or lower), `fitted_km`, broadcast `health`, `accuracy_m` and `broadcast_newest`, `clock` (how steadily its clock ran), `note` |
+| `orbit_gap.json` | `day`, `checked`, `satellites`, `broadcast_from` (`BKG` or `ESA GSSC` for the IGS file, `BKG hourly copy` for a day without one), `leap_seconds`, `time_corrections` (from the IGS file's header; empty for the hourly copy, which has none) | Per satellite: `satellite`, `signal_id`, `record_epoch`, `typical_km` and `largest_km` (gap between its orbit record and its broadcast orbit over the day), `mostly` (where the satellite mostly is against its record: ahead on its path or behind, off the record's orbit plane, higher or lower), `fitted_km`, broadcast `health`, `accuracy_m` and `broadcast_newest`, `clock` (how steadily its clock ran), `note` |
 | `fitted_orbits.json` | `day`, `checked`, `satellites` | `satellite`, `signal_id`, `norad`, `fit_km` (how closely the fit matches), `row` (the fitted record, in the same fields as a CelesTrak GP record) |
 | `signals_heard.json` | `day`, `checked`, `folder`, `sample_every`, `stations` (each: `code`, `name`, `place`, `read`, `megabytes`, `from`) | `satellite`, `signal_id`, `signals` (each signal heard, with the stations that heard it) |
 

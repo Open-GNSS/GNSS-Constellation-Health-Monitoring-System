@@ -215,6 +215,9 @@ FEED_REPORT_COLUMNS = ["via", "group", "runs", "copies", "copies_per_run", "item
 # The hand-labelled set for choosing a claim-extraction model (issue 15, week 1). Kept here, beside the
 # source lists, until the extraction step decides where its test data lives.
 LABELLING_SHEET_FILE = Path(__file__).resolve().parent / "labelling_sheet.csv"
+# Stories a news search lists under a wrong date, with the date on the publisher's own page (page, read_on). In December 2026
+# ESA moved its site to new addresses, and Google News dated its old stories as new; it can date an edited page so too.
+NEWS_DATES_FILE = Path(__file__).resolve().parent / "news_dates.csv"
 LABELLING_SHEET_COLUMNS = ["system", "title", "source_id", "published_at", "address", "claims_in_this_item", "none"]
 LABELLING_SHEET_SIZE = 30
 # For a new-satellite finding, a news item in the launch window counts only when its title also names the satellite

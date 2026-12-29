@@ -192,7 +192,7 @@ def test_with_neither_file_the_job_stops_and_names_both(monkeypatch, tmp_path):
         run()
     said = str(stopped.value)
     assert IGS_FILE in said and DLR_FILE in said and "nothing written" in said
-    assert said.count("BKG: no such file yet") == said.count("ESA GSSC: no such file yet") == 2 and len(asked) == 4
+    assert said.count(" BKG: no such file yet") == said.count("ESA GSSC: no such file yet") == 2 and len(asked) == 5
 
 
 def test_with_no_gps_lines_in_either_file_the_job_stops_and_says_so(monkeypatch, tmp_path):

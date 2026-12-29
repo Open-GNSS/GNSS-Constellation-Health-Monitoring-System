@@ -77,6 +77,9 @@ NANU_TYPES = {
 GSC_COLUMNS = (
     "Satellite Name", "SV ID", "Clock", "Status", "Active NAGU", "NAGU Type", "NAGU Subject",
 )
+# A name here is never edited once stored: the Almanac refuses a source with different content, and every status write with
+# it (cloudflare/almanac/write.js). On a day without an IGS file the daily file is BKG's hourly copy: orbit_gap.json, which
+# the evidence names with its day, says so (broadcast_from).
 SOURCES = (
     {"id": LEFT_OUT_SOURCE, "name": "Registry left_out.csv: a person's reviewed exclusion", "origin": "person"},
     {"id": GSC_SOURCE, "name": "European GNSS Service Centre: Galileo constellation status page and its NAGU notices",
@@ -110,7 +113,7 @@ STATUS_RULES = (
     # the same rule for GPS: the two operators never speak about the same satellite (version 3)
     ("rule_2_operator_status", NANU_SOURCE,
      "the operator's own notices, the US Coast Guard Navigation Center's NANUs"),
-    # one rule, two carriers of the same messages: BKG's live files, or the IGS daily file for a satellite they do not
+    # one rule, two carriers of the same messages: BKG's live files, or the daily file for a satellite they do not
     # give (version 4). Each satellite has one reading a run, never both (almanac/status.py).
     ("rule_3_broadcast_health", BROADCAST_LIVE_SOURCE, "the operator's own broadcast health flag"),
     ("rule_3_broadcast_health", BROADCAST_SOURCE, "the operator's own broadcast health flag"),

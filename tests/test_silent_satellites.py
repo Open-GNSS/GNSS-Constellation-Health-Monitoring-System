@@ -48,7 +48,7 @@ def test_one_that_stops_after_the_last_daily_file_is_silent_once_the_live_copies
     assert not _gap(monkeypatch, {"I09", "I10"})["I02"]["silent"]
     row = _gap(monkeypatch, {"I09", "I10"}, judged="I")["I02"]
     assert row["silent"] and row["health"] is None
-    assert orbit_age.unheard_words(row, "2026-12-12") == "in no IGS daily file since 12 Dec"   # that file still has it
+    assert orbit_age.unheard_words(row, "2026-12-12") == "in no daily broadcast file since 12 Dec"   # that file still has it
 
 
 def test_a_real_time_copy_of_a_few_hours_makes_nobody_silent_that_the_daily_file_heard(monkeypatch):
@@ -154,9 +154,9 @@ def test_a_silent_satellite_keeps_its_score_and_says_that_it_is_silent():
 
 
 @pytest.mark.parametrize("row, words", [
-    ({}, "not in the IGS daily file of 22 Dec"),
-    ({"last_heard": "2026-12-10"}, "in no IGS daily file since 10 Dec"),
-    ({"last_heard": None, "watched_from": "2026-10-24"}, "in no IGS daily file since 24 Oct or earlier"),
+    ({}, "not in the daily broadcast file of 22 Dec"),
+    ({"last_heard": "2026-12-10"}, "in no daily broadcast file since 10 Dec"),
+    ({"last_heard": None, "watched_from": "2026-10-24"}, "in no daily broadcast file since 24 Oct or earlier"),
 ])
 def test_since_when_says_only_what_the_files_support(row, words):
     assert orbit_age.unheard_words({"silent": True, **row}, "2026-12-22") == words
@@ -234,7 +234,7 @@ def test_the_finding_counts_the_satellites_in_either_file_without_naming_one():
     from ui import findings
     sats = [{**_sat(), "name": "A"}, {**_sat("unknown", "silent"), "name": "B"}]
     found, = findings.silent({"name": "NavIC", "sats": sats, "broadcast_source": "BKG real-time copy", "broadcast_day": "2026-12-22"})
-    assert "1 of 2 tracked are in the IGS daily file of 22 Dec or BKG's live copies" in found["numbers"]
+    assert "1 of 2 tracked are in the daily broadcast file of 22 Dec or BKG's live copies" in found["numbers"]
 
 
 def test_the_score_rule_in_the_library_says_what_silent_does_and_does_not_do():
@@ -273,7 +273,7 @@ def test_one_no_source_says_is_in_use_is_no_data_and_costs_nothing(monkeypatch):
     heard, unheard = whole["sats"]
     assert unheard["broadcast"] is None and unheard["score"] is None and not unheard["ok"]
     assert (whole["silent"], whole["unknown"], whole["usable"]) == (0, 1, (1, 1))
-    assert unheard["no_data_says"] == "No data: no source says it is in use. In no IGS daily file since 21 Nov"
+    assert unheard["no_data_says"] == "No data: no source says it is in use. In no daily broadcast file since 21 Nov"
     read = whole["readings"]["COSMOS 2433"]
     assert read["status"] == "no data" and read["score"] is None and read["health"] == 95.0 and heard["score"] == 95.0
 
@@ -314,7 +314,7 @@ def test_home_says_why_a_satellite_is_no_data():
 
 
 def test_a_no_data_card_shows_its_reason_whole_and_no_score():
-    why = "No data: no source says it is in use. In no IGS daily file since 27 Oct or earlier"
+    why = "No data: no source says it is in use. In no daily broadcast file since 27 Oct or earlier"
     read = satellite_score.readings("GLONASS", {"COSMOS 2460": 100.0}, {"snapshot": None}, None,
                                     {"COSMOS 2460": ("no data", why, [])})["COSMOS 2460"]
     card = surfaces.calm_tile("COSMOS 2460", "", None, "in step", "idle", scored=read, style="bezel")
@@ -324,7 +324,7 @@ def test_a_no_data_card_shows_its_reason_whole_and_no_score():
 
 def test_with_the_operating_status_not_read_no_page_says_that_no_source_names_it(monkeypatch):
     whole = _summary(monkeypatch, "GLONASS", [("COSMOS 2514", "R17", True), ("COSMOS 2433", "R25", False)], {}, read=False)
-    assert whole["sats"][1]["no_data_says"] == "No data: operating status not read. In no IGS daily file since 21 Nov"
+    assert whole["sats"][1]["no_data_says"] == "No data: operating status not read. In no daily broadcast file since 21 Nov"
 
 
 def test_a_no_data_satellites_health_flag_is_not_called_unread(monkeypatch):

@@ -33,7 +33,7 @@ def _broadcast_source(summary):
         return source
     if when:
         return when
-    return f"the IGS broadcast file for {_day(summary.get('broadcast_day'))}"
+    return f"the daily broadcast file for {_day(summary.get('broadcast_day'))}"
 
 
 def _split(rule, system, names):
@@ -58,7 +58,7 @@ def silent(summary):
     of the navigation messages its ground stations received that day."""
     counted = [sat for sat in summary["sats"] if sat["broadcast"] is not None and sat["group"] != "set aside"]
     missing = [sat["name"] for sat in counted if sat["broadcast"] == "silent"]
-    files = f"the IGS daily file of {_day(summary.get('broadcast_day'))}"   # both were read (ui/data.py orbit_gap)
+    files = f"the daily broadcast file of {_day(summary.get('broadcast_day'))}"   # both were read (ui/data.py orbit_gap)
     files += " or BKG's live copies" if summary.get("broadcast_source") == BROADCAST_REALTIME_SOURCE[0] else ""
     return _each("silent", summary["name"], missing, lambda names: _finding(
         "silent", summary["name"],

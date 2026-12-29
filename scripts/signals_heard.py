@@ -68,7 +68,7 @@ def summary(payload):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--day", type=lambda s: datetime.strptime(s, "%Y-%m-%d").date(),
-                        help="the UTC day; default: the newest day BKG has the IGS broadcast file for")
+                        help="the UTC day; default: the newest day with a finished broadcast file (scripts/orbit_record_gap.py newest_day)")
     parser.add_argument("--json", required=True, help="where to write the JSON payload")
     arguments = parser.parse_args()
     payload = measure(arguments.day or newest_day(datetime.now(timezone.utc).date()))

@@ -35,8 +35,8 @@ sending; never delete that branch. The scores' outbox lasts one run: a score not
 `person`), `gsc-status` (the European GNSS Service Centre Galileo constellation status page and its NAGU notices,
 origin `operator`), `gps-nanu` (the US Coast Guard Navigation Center's GPS operational advisory and its NANUs, origin
 `operator`), `broadcast-messages` (the operator's broadcast health flag in the satellite's newest messages, from BKG's
-hourly and real-time navigation files, origin `operator`), `broadcast-health` (the same flag in the IGS daily
-navigation file, via BKG, for a satellite the live files do not give, origin `operator`), `commissioning` (our orbit check: new and still moving to its slot, or parked under 30 days, origin
+hourly and real-time navigation files, origin `operator`), `broadcast-health` (the same flag in the daily
+navigation file, via BKG, IGS's or on a day without one BKG's hourly copy, for a satellite the live files do not give, origin `operator`), `commissioning` (our orbit check: new and still moving to its slot, or parked under 30 days, origin
 `opengnss`), `catalogue` (no signal ID today and operations ended, from the IGS metadata and GCAT, origin `gcat`), `isro-satellite-list` (ISRO's
 list "Satellites launched so far", origin `operator`: what it says each NavIC satellite is used for, in its own words), `score-engine` (the dashboard's own count, origin `opengnss`).
 
@@ -140,7 +140,7 @@ and not silent, out of those in service, not usable and silent (`ui/almanac_stat
 test (`evidence/registry_settings.py` `REGISTRY_TEST_BLOCKS`). **Silent** (`ui/data.py` `with_broadcast`) is a satellite a
 source says is in use (operating status in service or not usable, or `declared_use` in use) with no
 navigation message in BKG's live copies, when they cover its constellation for the whole day; when they do not, nor in the
-newest IGS daily broadcast file, which held its constellation. That file says so alone for 3 days, and for as long as the
+newest daily broadcast file, which held its constellation. That file says so alone for 3 days, and for as long as the
 live copies hold others of the constellation: a silence already known stands until the satellite is heard. A
 file that is late, unreadable or a few hours long makes no satellite silent. A satellite its operator marks not usable or
 retired has a dependability of 0, so it scores 0. Silent never changes a satellite's own score

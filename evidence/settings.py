@@ -88,15 +88,25 @@ NEVER_FETCH = ("vimpel", "spacemapper")  # matched anywhere in a host name
 # once unzipped. BKG timed out from GitHub's runners on 17 and 18 Nov 2026. ESA's GSSC serves its data over anonymous
 # FTP (its https address is the website, not the data). Left out: CDDIS needs a login; IGN refused anonymous FTP (530)
 # and did not answer over https on 20 Nov 2026.
+# Last comes BKG's own hourly copy, for a day IGS never posts: its file for 23 to 26 Dec 2026 was still missing on the
+# 29th, and 27 and 28 Dec had only a part-day copy, so the check failed on every run. On 20, 21 and 22 Dec, when both were
+# there, the two held the same tracked satellites and put them in the same place (median difference 0.00 m, 95 in 100
+# within 1.1 m). Unlike IGS's it can hold one false message of a silent satellite: a satellite heard once all day is left
+# out (scripts/orbit_record_gap.py). Its header has no system-time corrections and no ionosphere lines: those are then left out.
+BROADCAST_HOURLY_SOURCE = (
+    "BKG hourly copy",
+    "https://igs.bkg.bund.de/root_ftp/IGS/BRDC/{year}/{doy:03d}/BRDC00WRD_R_{year}{doy:03d}0000_01D_MN.rnx.gz",
+)
 BROADCAST_SOURCES = (
     ("BKG", "https://igs.bkg.bund.de/root_ftp/IGS/BRDC/{year}/{doy:03d}/BRDC00IGS_R_{year}{doy:03d}0000_01D_MN.rnx.gz"),
     ("ESA GSSC", "ftp://gssc.esa.int/gnss/data/daily/{year}/{doy:03d}/BRDC00IGS_R_{year}{doy:03d}0000_01D_MN.rnx.gz"),
+    BROADCAST_HOURLY_SOURCE,
 )
 # DLR's merged broadcast navigation file, in the same folders: the two position-error maps (scripts/uere_map.py) read its
 # header first, and IGS's above only when no source here has a usable copy. Over 6-24 Dec 2026 BKG had DLR's file for all
 # 19 days, a median 3 hours after the day ended and 7 at most; IGS's for 23 Dec was still not out 30 hours after, which
-# stopped both maps. For the maps only: the RINEX check, the clock check, the orbit gap and the fitted orbits stay on IGS's
-# file, since DLR's leaves some satellites out. BKG's real-time copy cannot stand in: its header has no ionosphere lines.
+# stopped both maps. For the maps only: the RINEX check, the clock check, the orbit gap and the fitted orbits read the
+# sources above, since DLR's leaves some satellites out. BKG's real-time copy cannot stand in: its header has no ionosphere lines.
 BROADCAST_DLR_SOURCES = (
     ("BKG", "https://igs.bkg.bund.de/root_ftp/IGS/BRDC/{year}/{doy:03d}/BRDM00DLR_S_{year}{doy:03d}0000_01D_MN.rnx.gz"),
     ("ESA GSSC", "ftp://gssc.esa.int/gnss/data/daily/{year}/{doy:03d}/BRDM00DLR_S_{year}{doy:03d}0000_01D_MN.rnx.gz"),
@@ -104,14 +114,10 @@ BROADCAST_DLR_SOURCES = (
 # BKG's two live copies of the same broadcast messages. The dashboard and the status engine both take each satellite's
 # health from the newest message in either (analysis/broadcast_orbit.py newest_health), and from the daily merged file
 # only for a satellite neither gives. The real-time copy comes from streams, every 15 minutes, and can miss satellites.
-# The hourly copy comes from the stations' own files, and is the one that can say a satellite was not heard at all.
+# The hourly copy (BROADCAST_HOURLY_SOURCE above) comes from the stations' own files, and is the one that can say a satellite was not heard at all.
 BROADCAST_REALTIME_SOURCE = (
     "BKG real-time copy",
     "https://igs.bkg.bund.de/root_ftp/IGS/BRDC/{year}/{doy:03d}/BRDC00WRD_S_{year}{doy:03d}0000_01D_MN.rnx.gz",
-)
-BROADCAST_HOURLY_SOURCE = (
-    "BKG hourly copy",
-    "https://igs.bkg.bund.de/root_ftp/IGS/BRDC/{year}/{doy:03d}/BRDC00WRD_R_{year}{doy:03d}0000_01D_MN.rnx.gz",
 )
 
 # --- The raw-copy archive ---
@@ -188,6 +194,7 @@ CANDIDATE_WORKED = "200"         # check_status of a row whose feed or page answ
 CANDIDATE_FEED_TYPE = "feed"     # check_type starts with this when the answer was a feed a program can read
 CANDIDATE_X_KIND = "X account"  # an X account read through twitterapi.io (evidence/x_reader.py): its posts are its own
 CANDIDATE_BLUESKY_KIND = "Bluesky account"  # a listed outlet's own account, read as a feed: filed under that outlet's source_id
+CANDIDATE_SEARCH_KIND = "discovery feed"  # a news search: it lists other outlets' articles, under its own dates
 CANDIDATE_SOCIAL_KIND = "social feed"  # kind of a social media feed: its posts count only for the link they hold
 # Source reliability, from the Admiralty code. The grade belongs to the source. Every page says a grade in these words: how
 # far to rely on the source, never what kind of outlet it is, since checked claims move a grade (The Hindu reached B on

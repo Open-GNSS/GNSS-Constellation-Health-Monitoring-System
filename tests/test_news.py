@@ -2,6 +2,7 @@
 
 Every feed here is a saved sample in tests/samples/news; no test touches the network.
 """
+import csv
 import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -15,6 +16,7 @@ from evidence import archive, news
 from evidence.archive import FetchFailed, pacer, record
 from evidence.news import (category_of, claim_items, collected_items, items_from, labelling_sample, latest_news,
                            notice_fields, operator_notices, parse_feed, summary_from, when)
+from evidence.news_settings import NEWS_DATES_FILE
 from evidence.settings import BACKOFF_FIRST, BACKOFF_LONGEST, DEFAULT_MIN_GAP, MIN_GAP_BETWEEN_DOWNLOADS
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
@@ -171,6 +173,44 @@ def test_each_item_is_listed_once_as_first_fetched_and_a_feed_turned_page_is_rep
 
     assert len(items) == 3 and {item["fetched_at"] for item in items} == {"2026-10-19T00:50:00Z"}
     assert unreadable == [(SEARCH["address"], "2026-10-19T03:50:10Z", "not a feed: its top element is <html>")]
+
+
+# ------------------------------------------------------------------ Dates a news search gets wrong
+
+def listed(title, link, day, source='<source url="https://www.esa.int">ESA</source>'):
+    return (f"<rss><channel><item><title>{title}</title><link>{link}</link><pubDate>{day} 21:49:19 GMT</pubDate>{source}"
+            "</item></channel></rss>").encode()
+
+
+def test_an_old_story_a_news_search_lists_as_new_takes_the_date_on_its_publishers_page(tmp_path, monkeypatch):
+    """29 Dec 2026: ESA's story of 22 Dec 2011 stood on Galileo's News card as news of 28 Dec 2026. Google News gives it a new
+    address each time, so the second listing must not bring the wrong date back."""
+    title = "First Galileo satellite producing full spectrum of signals"
+    monkeypatch.setattr(news, "candidate_rows", lambda: [SEARCH])
+    record(tmp_path, SEARCH["address"], "2026-12-29T03:52:43Z", 200, listed(f"{title} - ESA", "https://news.google.com/a", "Mon, 28 Dec 2026"))
+    record(tmp_path, SEARCH["address"], "2026-12-30T03:52:43Z", 200, listed(f"{title} - ESA", "https://news.google.com/b", "Tue, 29 Dec 2026"))
+    items = collected_items(tmp_path)[0]
+    assert [item["published_at"][:10] for item in items] == ["2011-12-22"] * 2
+    assert latest_news(items)["items"] == []   # over a year old: off the News page
+    assert claim_items(items)[0]["published_at"][:10] == "2011-12-22"   # and the source's record dates it so
+
+
+def test_a_correction_leaves_the_outlets_own_feed_and_other_outlets_alone(tmp_path, monkeypatch):
+    """ESA may well write "Next Galileo satellites arrive at Europe's Spaceport" again."""
+    title, own = "Next Galileo satellites arrive at Europe's Spaceport", {**DIRECT, "source_id": "esa.int"}
+    monkeypatch.setattr(news, "candidate_rows", lambda: [own, SEARCH])
+    record(tmp_path, own["address"], "2026-12-29T03:52:43Z", 200, listed(title, "https://www.esa.int/new", "Mon, 28 Dec 2026", ""))
+    record(tmp_path, SEARCH["address"], "2026-12-29T03:52:53Z", 200,
+           listed(f"{title} - Example", "https://news.google.com/c", "Mon, 28 Dec 2026", '<source url="https://example.org">Example</source>'))
+    assert [item["published_at"][:10] for item in collected_items(tmp_path)[0]] == ["2026-12-28"] * 2
+
+
+def test_every_correction_says_where_the_date_was_read():
+    with open(NEWS_DATES_FILE, newline="", encoding="utf-8") as handle:
+        rows = list(csv.DictReader(handle))
+    assert len(news.true_dates()) == len(rows)   # one line a story
+    for row in rows:
+        assert row["page"].startswith("https://") and when(row["published_on"])[:10] == row["published_on"] < row["listed_as"] <= row["read_on"]
 
 
 # ------------------------------------------------------------------ The labelling sheet

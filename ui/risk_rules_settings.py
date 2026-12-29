@@ -86,7 +86,7 @@ SOURCES = (
     ("Design life", (("design-life table, each block with its source", REPO + "blob/main/registry/design_life.csv"),)),
     ("Operating status", (("status rules: an operator's own page, then its broadcast health flag",
                            REPO + "blob/main/almanac/settings.py"),
-                          ("IGS daily navigation file via BKG", "https://igs.bkg.bund.de/"))),
+                          ("daily navigation file via BKG", "https://igs.bkg.bund.de/"))),
     ("Left service", (STOPS_TABLE, ("signal IDs, from the IGS satellite metadata file", IGS_SATELLITE_METADATA_URL))),
     ("Loss", (("daily coverage file", REPO + "tree/coverage-data"),)),
 )
