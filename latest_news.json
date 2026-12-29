@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-29T05:31:42Z",
+ "generated_at": "2026-12-29T06:57:45Z",
  "items": [
   {
    "address": "https://news.google.com/rss/articles/CBMilAFBVV95cUxPQVhGemhoZFYtRzl4Z0xoMEhQVGVQSXZBTWxPYmhfVlgzSGxiRS0ycnlfY3BIbGJGSExqai0xOHFLZlV0dm5BaEtpVk1KdHB3VXNuTmhlLTZzd3pSeTN4Ty12NkxyVDJ4cHdwWW5YOVZaZTk1Y0p3Z0tVUjVQTmcwbzhPbEV4VU1aM1hlUGluU3Vpc0FW?oc=5",
@@ -336,6 +336,27 @@
    "summary": "",
    "title": "More than 2,300 GPS spoofing incidents affect British airlines amid suspected Russian interference",
    "via": "https://news.google.com/rss/search?q=%22GPS+jamming%22+OR+%22GPS+spoofing%22+OR+%22GPS+outage%22+when%3A30d&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMiUkFVX3lxTE54U3VfWVlCOHJNLUMyZ2xJYTZkUEw5Rmx5NHhFcHViZERFWTFTU1FzMzRsVHhjOFVhZ2txaHdWOWRGak9GM040dW1TLUM0cE1zQ2c?oc=5",
+   "category": "other",
+   "constellations": [
+    "Galileo"
+   ],
+   "fetched_at": "2026-12-29T06:57:45Z",
+   "grade": "",
+   "grade_standing": "not graded",
+   "impact": "background",
+   "impact_words": "",
+   "named": [
+    "Galileo"
+   ],
+   "outlet": "Ejércitos",
+   "published_at": "2026-12-27T20:59:35Z",
+   "source_id": "ejercitos.org",
+   "summary": "",
+   "title": "Robust PNT: Galileo PRS and military navigation in contested environments",
+   "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
    "address": "https://news.google.com/rss/articles/CBMimwFBVV95cUxQamJQTTNTS3ItczNCbkxpUERBS0RyeGdnUG41R3FjMmFFelh0ekZtMEZZSk0td0RiOWt6UDJtVkIzaHFPN0U4cUFsOFlZay0tdHlfRG9ZT1oybW9KV0FiZnBscHQ2Q1FCek5Mc3J1dFZ0dUNHUjU1UDY5ZEVhaUlsVFdTaGxLcEM2WEJOVE41MWx5eUladlhodmY0WQ?oc=5",
@@ -3236,6 +3257,27 @@
    "summary": "",
    "title": "No direction home: How can GPS jamming be stopped?",
    "via": "https://news.google.com/rss/search?q=%22GPS+jamming%22+OR+%22GPS+spoofing%22+OR+%22GPS+outage%22+when%3A30d&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMizgFBVV95cUxQTkp5RWZER2hrUGdEeTVrRHZTX3hvY0dmT01BRnRDRzBHWFA4TzlsRm5nTk1UTVNxNnk2amluVDhwWjhWQ3ZSZkc1LUpGYjJlSmdxWDNUTlc0d0lUR2hRTlJQcEdQMEQycjJyUHE4LXFuekJUcENVUVYyajlzNFRkdHFaWTU3bFAzUTBRUHN3MVVkd2JSRDlER2dWdUlPYXNYV2hlaUE4S0VSeXl2eVd6ZmVicjlrN21nWF85R3lJdUFpWGRZam1NWURxaFJrdw?oc=5",
+   "category": "programme and policy",
+   "constellations": [
+    "NavIC"
+   ],
+   "fetched_at": "2026-12-29T06:57:03Z",
+   "grade": "",
+   "grade_standing": "not graded",
+   "impact": "background",
+   "impact_words": "successful in-orbit tests",
+   "named": [
+    "NavIC"
+   ],
+   "outlet": "News On AIR",
+   "published_at": "2026-12-04T08:00:00Z",
+   "source_id": "newsonair.gov.in",
+   "summary": "",
+   "title": "Science Minister Dr Jitendra Singh congratulates ISRO team on successful in-orbit tests of NVS-03 satellite",
+   "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
    "address": "https://news.google.com/rss/articles/CBMisgFBVV95cUxNcUdEdThiZnNPUzdwOTdheEx2Z3BYbG9CaU5mVGloWUE1UkVwaUE0RkFkblo1TFFHN19xRm5PaW1vbExsSmhidWRCeUJVczZTSlRuZE4yOVRqZk93V1RTN3VTakFnYlNIRXMxWHNlNTBEWVdaa2JJLTdNRzZseF9kS2VXc2hoZ2ZFdzhpbVNKMFNOZmc4X0t5WVZ5WHZFR2VqaGNoZHFVbVh2djFUWW05Z1BR?oc=5",
@@ -8197,27 +8239,6 @@
    "source_id": "livemint.com",
    "summary": "",
    "title": "NVS-03 satellite launch: ISRO places third next-gen satellite in orbit, PM Modi congratulates; 10 things to know",
-   "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
-   "address": "https://news.google.com/rss/articles/CBMi9AFBVV95cUxNbGtoRUxrNnp2ZF9ZdHdsZUZRWlI4ME50ZHI3b3pKa3N3cmF4V2FKNlRPbVlXMjM5Um9VRXR5b3MyVTFJZGpVRm44N2x3aVo1R3FXMW1tUmE1eGdjSVFaaF91c0F2QVg0dFRIb3NLcWxfOXUxZXVzMnJPeklGeE0zOTN2U093cGZ1WU5nMmhTcXFFMHh0SVlPeS1EZVoxVkJYbTBYaS0wTWVsbTlMRDZTLWJ6NjBTczVuckk3S1hTQ0dYbEs5Qmx1czkwOWw4QmpQSmZQRlV3V24wT0UwN3lpeVVnaTBick1DZGNOWG4zTzhMaXdP0gH6AUFVX3lxTE82VnB4dFNaZVpteXgtdkM1UWdUdVpFNWZVTzRRS3ZYR0NCU2U1bHZTeVZsdGRpVzJTLU1GYVhyWWZENDNwUkt5VlhyQVJTS1FSRW11eVVGNHBKa0RPelVuVDlZR0RiRGFSVG5hTW5mMFRPZWppRVdONmhsa050TXhLMlh5V25aQ1B3cGFSMjRWMkstNFM4TUgzNU85eVFwWGk0ZnZKRFhNdzNGX2FsdGV2QlVzZEJiZVBGby1Sd3JTVW5kcExFVU9nRFdINDFpU3d6M2ppcXl3RzNmemQ0WlZRdV9DNGpUV2tTXzlYNmtpVGFIaUxVZ3NZWVE?oc=5",
-   "category": "launch",
-   "constellations": [
-    "NavIC"
-   ],
-   "fetched_at": "2026-11-03T03:07:13Z",
-   "grade": "F",
-   "grade_standing": "confirmed",
-   "impact": "changes the constellation",
-   "impact_words": "launches",
-   "named": [
-    "NavIC"
-   ],
-   "outlet": "India Today",
-   "published_at": "2026-10-31T01:42:44Z",
-   "source_id": "indiatoday.in",
-   "summary": "",
-   "title": "Our space scientists make nation proud: PM after Isro launches NVS-03",
    "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
@@ -14922,6 +14943,15 @@
    "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
    "reason": "General news outlet"
   },
+  "ejercitos.org": {
+   "grade": "",
+   "grade_standing": "not graded",
+   "graded_by": "",
+   "kind": "",
+   "name": "ejercitos.org",
+   "note": "",
+   "reason": ""
+  },
   "electronicsweekly.com": {
    "grade": "C",
    "grade_standing": "provisional",
@@ -16242,6 +16272,15 @@
    "graded_by": "",
    "kind": "",
    "name": "newsmobile.in",
+   "note": "",
+   "reason": ""
+  },
+  "newsonair.gov.in": {
+   "grade": "",
+   "grade_standing": "not graded",
+   "graded_by": "",
+   "kind": "",
+   "name": "newsonair.gov.in",
    "note": "",
    "reason": ""
   },
