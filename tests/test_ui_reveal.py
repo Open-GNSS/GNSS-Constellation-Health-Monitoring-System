@@ -38,3 +38,13 @@ def test_sections_start_as_asked_and_stay_as_the_reader_leaves_them():
     assert at.session_state[reveal.MEMORY] == {"demo": True}
     at.run()
     assert at.checkbox(key="rvx_demo").value is True
+
+
+def test_the_overviews_sections_are_one_group():
+    """29 Dec: opening one closes the one that was open. Every section the page draws, its help included, says the group."""
+    import re
+    from pathlib import Path
+    for name in ("views/overview.py", "ui/orbit_age.py", "ui/signals_view.py", "ui/meo_overview.py"):
+        source = Path(name).read_text(encoding="utf-8")
+        calls = re.findall(r"reveal\.(?:section|footer)\(", source)
+        assert calls and source.count("group=") >= len(calls), name

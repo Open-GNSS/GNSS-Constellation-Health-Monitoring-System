@@ -264,12 +264,6 @@ SK_PLANE_PAST = "{constellation} plane {plane} is past its ±{limit:g}° RAAN li
 # A satellite kept steadily off the slot in our table (next_step's "confirm"): drawn grey, measured from its station
 SK_CONFIRM = "kept steadily off the slot in our table, so measured from where it is kept: slot to confirm"
 SK_PICTURE_MAX_DAYS = 180   # the slot picture spans its farthest edge, at least 2 × NEAR_DAYS and at most this
-# RAAN, for the medium-orbit card ({constellation}, {spacing} and {limit} from config/meo_nominal.py). Our wording.
-SK_RAAN_TIP = ("<b>RAAN</b>, right ascension of the ascending node: where an orbit crosses the equator going north, "
-               "measured from a fixed direction in space. {constellation} spaces its orbital planes <b>{spacing:g}°</b> "
-               "apart in RAAN. Earth's flattening turns every plane slowly westward, so we compare each plane with the "
-               "fitted pattern of equally spaced planes: a plane counts as in place within <b>±{limit:g}°</b> of it, "
-               "the dashboard's own tolerance (no document sets one).")
 
 # ---- News (ui/nutshell_news.py) ----
 NEWS_DAYS = 90   # the card's span, up to today, when the file reaches that far; the News page's "90 days" filter
@@ -347,6 +341,11 @@ TIPS = {
              [("What", said("elevation-mask")),
               ("This map", "{mask:g}°")],
              "", "", "elevation-mask"),
+    # {spacing} and {limit}: the constellation's own, from config/meo_nominal.py
+    "raan": ("RAAN: where an orbit crosses the equator going north",
+             [("Planes", "designed {spacing:g}° apart"),
+              ("Limit", "±{limit:g}° from its place among them, our own tolerance")],
+             "", "raan", "raan"),
     "dv": ("Δv, delta-v",
            [("What", f"{said('delta-v')}, in m/s"),
             ("Stands for", "propellant spent: the tank is filled once, before launch"),

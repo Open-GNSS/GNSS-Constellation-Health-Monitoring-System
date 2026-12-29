@@ -273,11 +273,7 @@ def _plane_method(constellation, limit):
 # ---- the card ----------------------------------------------------------------------------------------------------
 
 def _raan_q(constellation, limit):
-    nominal = NOMINAL.get(constellation, {})
-    spacing = nominal["plane_spacing_deg"].value if "plane_spacing_deg" in nominal else 0
-    text = ns.SK_RAAN_TIP.format(constellation=constellation, spacing=spacing, limit=limit)
-    return tooltip.tip_html('<span class="nut-q" aria-label="What does this mean?">?</span>', text,
-                            key=f"nut_q_raan_{constellation}")
+    return nutshell.q("raan", spacing=NOMINAL[constellation]["plane_spacing_deg"].value, limit=limit)
 
 
 def _plane_card(name, ahead, rank):

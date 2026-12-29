@@ -1,7 +1,7 @@
 """Overview: is each satellite healthy and in its slot? One constellation, or satellites picked across constellations.
 
 The tiles grouped by orbit type first, then the health section (score, count, heat map) and the slot picture; then the details, each in a section
-(ui/reveal.py): per orbit type a table of each satellite's numbers against its limits, open, then the orbit records'
+(ui/reveal.py): per orbit type a table of each satellite's numbers against its limits, the first open, then the orbit records'
 age, closed; the page's help at its foot. What is missing or left out goes to the notices
 inbox (ui/notices.py), not the page.
 """
@@ -182,13 +182,13 @@ def _table_rows(chosen, params, window, confirm=None):
     return out
 
 
-def _measures(key, rows, title="Each satellite against its limits"):
-    """The table of each satellite's numbers against its limits, open, with the summary saying how many are outside a
+def _measures(key, rows, title="Each satellite against its limits", open=True, group=None):
+    """The table of each satellite's numbers against its limits, with the summary saying how many are outside a
     limit and which columns (the tiles above carry each satellite's result)."""
     outside, which = measures.outside(rows)
     summary = f"{reveal.count(len(rows), 'satellite')} · " + (f"{outside} outside a limit: {', '.join(which)}" if outside
                                                               else "all within limits")
-    reveal.section(key, title, summary, surfaces.table([("Satellite", "")] + measures.COLUMNS, rows, head_tips=True), open=True)
+    reveal.section(key, title, summary, surfaces.table([("Satellite", "")] + measures.COLUMNS, rows, head_tips=True), open=open, group=group)
 
 
 def _slot_picture(rows, result, name, measured):
@@ -269,8 +269,8 @@ def _method(*shown):
         said = [(measured["name"], *nutshell_health.method(measured)) for measured in scored]
         summary = said[0][1] if len(said) == 1 else "what each constellation's score weighs"
         body = said[0][2] if len(said) == 1 else "".join(f"<h4>{escape(name)}</h4>{html}" for name, _, html in said)
-        reveal.footer(nutshell.ns.METHOD_KEY, summary, body)
-        reveal.links()   # the tooltips' links to it
+        reveal.footer(nutshell.ns.METHOD_KEY, summary, body, group=reveal.OVERVIEW)
+    reveal.links()   # its sections open one at a time, and the tooltips' links to the help
 
 
 def constellation(name, window_days, params):
@@ -326,11 +326,11 @@ def constellation(name, window_days, params):
     _sections(name, result, params)
     signals_view.section(name)
     contact.data_wanted("signals", name)
-    for kind, names in groups.items():
+    for at, (kind, names) in enumerate(groups.items()):
         scored = [(name, result, tiles[n][2]) for n in names if tiles[n][2] is not None]
         if scored:
             _measures(f"overview_measures_{kind}", _table_rows(scored, params, window, confirm),
-                      f"{kind} satellites against their limits")
+                      f"{kind} satellites against their limits", open=not at, group=reveal.OVERVIEW)
     orbit_age.show(name, result)
     _method(measured)
 

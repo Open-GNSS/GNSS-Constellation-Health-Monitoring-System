@@ -25,7 +25,7 @@ def test_the_newest_date_shows_and_the_older_one_is_how_it_moved():
     assert [row["date_words"] for row in first.dates] == ["2029", "May 2027"]
     assert first.rocket["launch_vehicle"] == "Vulcan" and first.plane == ""
     html = pl.html("GPS", TODAY)
-    assert html.index("<b>2029</b>") < html.index("how the date moved") < html.index("<b>May 2027</b>")
+    assert html.index("<b>May 2027</b>") < html.index('class="past"') < html.index("<b>2029</b>")   # a slip reads downwards
     assert "4 of 5 launches succeeded; the last failed, 15 Nov 2026" in html
     assert "no date stated" in html and "plane not stated" in html
 
@@ -35,6 +35,12 @@ def test_a_plan_without_a_calendar_date_draws_no_time_axis():
     assert "in approximately 10 months" in html and "pl-axis" not in html and "pl-track" not in html
     assert "12 of 14 GSLV Mk II launches succeeded" in html
     assert pl.line(pl.plans("NavIC")) == "Its 3 planned launches have no calendar date"
+
+
+def test_the_axis_names_its_years_and_a_window_that_runs_past_it_does_not_end():
+    html = pl.html("QZSS", TODAY)   # "2030s"
+    assert all(f">{year}</span>" in html for year in range(2027, 2032)) and ">today</span>" in html
+    assert 'class=" on"' in html and 'class=" on"' not in pl.html("GPS", TODAY)
 
 
 def test_no_plan_found_says_nothing():

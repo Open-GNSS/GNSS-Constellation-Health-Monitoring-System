@@ -8,6 +8,7 @@ The cards' words and the tooltips' text are in ui/nutshell_settings.py; each car
 """
 import itertools
 import re
+from math import cos, radians, sin
 from html import escape
 from pathlib import Path
 
@@ -56,21 +57,69 @@ PICTURES = {
 }
 
 
+def _raan_picture():
+    """The Earth and its equator, one orbit crossing it, and the angle to where it crosses going north: drawn as a view
+    from 24° above the equator, the near half of each circle solid."""
+    colour, tall, start, node, tilt = palette.ACCENT, sin(radians(24)), -165, -48, radians(56)
+
+    def at(x, y, z):
+        return 172 + x, 82 - (z * cos(radians(24)) + y * tall)
+
+    def equator(degrees, r=82):
+        return r * cos(radians(degrees)), r * sin(radians(degrees)), 0
+
+    def orbit(degrees, r=82):
+        along, up, n = r * cos(radians(degrees)), r * sin(radians(degrees)), radians(node)
+        return along * cos(n) - up * cos(tilt) * sin(n), along * sin(n) + up * cos(tilt) * cos(n), up * sin(tilt)
+
+    def line(points, **look):
+        return el("polyline", {"points": " ".join(f"{x:.1f},{y:.1f}" for x, y in (at(*p) for p in points)), "fill": "none", **look})
+
+    def halves(circle, stroke, width):
+        points = [circle(d) for d in range(0, 361, 4)]
+        near = [i for i, (_, y, _) in enumerate(points) if y <= 0]
+        runs, run = [], []
+        for i in range(len(points)):   # the near half in one stroke or two, where it starts part of the way round
+            if i in near:
+                run.append(points[i])
+            elif run:
+                runs, run = [*runs, run], []
+        return line(points, stroke=stroke, stroke_width=width, opacity=.35), "".join(
+            line(part, stroke=stroke, stroke_width=width) for part in [*runs, run] if len(part) > 1)
+
+    far_equator, near_equator = halves(equator, palette.MUTED, 1.5)
+    far_orbit, near_orbit = halves(orbit, colour, 2)
+    (cx, cy), (sx, sy), (nx, ny) = at(0, 0, 0), at(*equator(start)), at(*equator(node))
+    label = {"font_size": 12, "fill": palette.INK}
+    body = [far_equator, far_orbit, el("circle", {"cx": cx, "cy": cy, "r": 30, "fill": palette.TRACK}), near_equator, near_orbit,
+            el("line", {"x1": cx, "y1": cy, "x2": sx, "y2": sy, "stroke": palette.MUTED, "stroke_dasharray": "3 3"}),
+            el("line", {"x1": cx, "y1": cy, "x2": nx, "y2": ny, "stroke": palette.MUTED, "stroke_dasharray": "3 3"}),
+            line([equator(d, 54) for d in range(start, node + 1, 3)], stroke=palette.WARN, stroke_width=4),
+            el("circle", {"cx": nx, "cy": ny, "r": 5, "fill": palette.INK}),
+            el("text", {**label, "x": 146, "y": 132, "fill": palette.WARN, "font_weight": 600, "text_anchor": "middle"}, "RAAN"),
+            el("text", {**label, "x": nx + 11, "y": ny + 14}, "crosses going north"),
+            el("text", {**label, "x": 2, "y": sy - 5}, "fixed direction"), el("text", {**label, "x": 2, "y": sy + 9}, "in space")]
+    return surfaces.picture(f'<svg viewBox="0 0 350 164" font-family="{escape(palette.FONT, quote=True)}" role="img" '
+                            f'aria-label="An orbit crossing the equator">{"".join(body)}</svg>')
+
+
 def term_picture(key):
     """A term's small picture in its frame, as its tooltip and the glossary (ui/glossary.py) draw it."""
+    if key == "raan":   # an angle in space: the one that spans cannot draw
+        return f'<span class="tt-pic" aria-hidden="true">{_raan_picture()}</span>'
     cls, parts, caption = PICTURES[key]
     return (f'<span class="tt-pic" aria-hidden="true"><span class="tp {cls}">{parts}</span><span class="tt-cap">'
             + "".join(f"<span>{escape(words)}</span>" for words in caption) + "</span></span>")
 
 
-def q(key):
+def q(key, **more):
     """A ? beside a term: the shared tooltip with the term explained in short lines with its numbers and, where one
-    helps, a picture. Each ? gets its own tooltip id, so the same term may have a ? in more than one card."""
+    helps, a picture. more: the numbers only its card knows. Each ? gets its own tooltip id, so the same term may have a ? in more than one card."""
     from ui import limits   # the deadband's numbers
 
     lead, items, note, picture, term = ns.TIPS[key]
     values = {"geo": limits.SLOT_ALLOWED["GEO"], "tilted": limits.SLOT_ALLOWED_TILTED,
-              "geo_km": round(limits.SLOT_ALLOWED["GEO"] * ns.BELT_KM_PER_DEGREE, -1)}
+              "geo_km": round(limits.SLOT_ALLOWED["GEO"] * ns.BELT_KM_PER_DEGREE, -1), **more}
     body = tooltip.glance(lead, [("", about, words.format(**values)) for about, words in items], note,
                           picture_html=term_picture(picture) if picture else "", foot_html=glossary.foot(term))
     return tooltip.tip_html('<span class="nut-q" aria-label="What does this mean?">?</span>', body,

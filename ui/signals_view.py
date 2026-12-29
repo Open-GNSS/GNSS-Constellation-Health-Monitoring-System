@@ -34,7 +34,7 @@ def receivers(payload):
 def compare(signals_declared, row, can, place=str):
     """[(signal, state, why)] for one satellite's day: each declared signal as heard (tracked), missing (a station
     that recorded this satellite tracks the signal from others, yet not from it: likely not transmitted), closed (an
-    authorized signal public receivers cannot track), unseen (no station recorded the satellite at all) or untracked
+    encrypted signal public receivers cannot track), unseen (no station recorded the satellite at all) or untracked
     (no station that tracks the signal had it in view); then any signal tracked that is not declared, as extra. place(station) is how a
     station is named in the words (its place added, say)."""
     def named(stations):
@@ -49,7 +49,7 @@ def compare(signals_declared, row, can, place=str):
         if name in signals:
             out.append((name, "heard", "tracked by " + named(signals[name])))
         elif d.get("access") == "authorized":
-            out.append((name, "closed", "an authorized signal: public receivers cannot track it, so its absence from the files says nothing"))
+            out.append((name, "closed", "encrypted, not public: it needs special access, so public receivers cannot track it and its absence from the files says nothing"))
         elif not signals:
             out.append((name, "unseen", "no station tracked this satellite that day"))
         elif not able:
@@ -148,7 +148,7 @@ def _steps(payload, documents, day):
 def section(constellation):
     """The signals section: how a signal comes to count as tracked (three steps), then a row per signal the operator
     declares for any of the constellation's designs, in order of carrier frequency: a bar of the satellites that
-    declare it, cut into tracked, not tracked where it should be, no data and authorized, each part's tooltip naming
+    declare it, cut into tracked, not tracked where it should be, no data and encrypted, each part's tooltip naming
     its satellites and why; then the key, the services declared (not measured here) and the documents."""
     payload, by_name, can, declared = _read(constellation)
     names = [n for n in dashboard_data.SATELLITES[constellation] if (by_name.get(n) or {}).get("signal_id") and declared.get(n)]
@@ -194,7 +194,7 @@ def section(constellation):
     told = Counter(next(state for state in ("missing", "heard", "extra", "closed", "unseen", "untracked")
                         if any(s == state for _, s, _ in found_cells)) for found_cells in cells.values())
     parts = [(told["heard"], "tracked"), (told["missing"], "not tracked where a station should have"),
-             (told["unseen"] + told["untracked"], "with no station data"), (told["closed"], "authorized"),
+             (told["unseen"] + told["untracked"], "with no station data"), (told["closed"], "encrypted, not public"),
              (told["extra"], "tracked but not declared")]
     summary = (f"{reveal.count(len(signals) - told['extra'], 'signal')} declared · on {day}: "
                + ", ".join(f"{n} {words}" for n, words in parts if n))
@@ -205,8 +205,7 @@ def section(constellation):
             + (f'<div class="sv-services"><span class="small muted">Services declared on these signals (not measured here)</span>'
                f'{served}</div>' if served else "")
             + f'<p class="small">Declared in: {cited}.</p>')
-    reveal.section(section_key(constellation), SIGNAL_TITLE, summary, body)
-    reveal.links()
+    reveal.section(section_key(constellation), SIGNAL_TITLE, summary, body, group=reveal.OVERVIEW)
 
 
 def tile_tags(constellation):

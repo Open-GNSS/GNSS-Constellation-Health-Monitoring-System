@@ -10,6 +10,7 @@ from html import escape
 
 from evidence.registry_settings import REGISTRY_PLANNED_LAUNCHES_FILE, REGISTRY_ROCKETS_FILE, ROCKET_OF_A_FLIGHT
 from evidence.registry_tables import read_table, registry_name
+from ui import calm
 
 YEARS = 4   # the time axis: from today to the end of the YEARS-th year ahead, or later when no date starts within it
 Launch = namedtuple("Launch", "key satellites count plane rocket dates said")   # dates: newest first; said: its newest row
@@ -61,12 +62,39 @@ def _axis(found, today):
     return (today, date(max(today.year + YEARS, *(day.year + 1 for day in dates)), 12, 31)) if dates else None
 
 
-def _bar(row, axis, past=False):
-    """The days a date's words allow, on the time axis; past: a date said before, dashed."""
+def _share(day, axis):
+    """Where a day falls on the time axis, in percent of its width."""
     start, end = axis
-    share = lambda day: 100 * min(max((day - start).days / (end - start).days, 0), 1)   # noqa: E731
-    left, right = share(date.fromisoformat(row["date_from"])), share(date.fromisoformat(row["date_to"]) + timedelta(days=1))
-    return (f'<div class="pl-track" aria-hidden="true"><i{" class=past" if past else ""} '
+    return 100 * min(max((day - start).days / (end - start).days, 0), 1)
+
+
+def _grid(axis):
+    """The first day of each year, a line through every launch's row, so each bar is read against its years."""
+    return "".join(f'<i class="pl-line" style="left:{_share(date(year, 1, 1), axis):.1f}%"></i>'
+                   for year in range(axis[0].year + 1, axis[1].year + 1)) if axis else ""
+
+
+def _years(axis):
+    """The axis over the rows: each year named in the middle of its own span, from today."""
+    named = [(year, _share(date(year, 1, 1), axis), _share(date(year + 1, 1, 1), axis))
+             for year in range(axis[0].year + 1, axis[1].year + 1)]
+    every = -(-len(named) // 7)   # a far date makes many years: name every other one, or fewer, so the names never touch
+    names = "".join(f'<span style="left:{(left + right) / 2:.1f}%">{year}</span>' for year, left, right in named[::every])
+    return (f'<div class="pl-row pl-years" aria-hidden="true"><div></div><div class="pl-axis"><span class="now">today</span>{names}</div></div>')
+
+
+def _said(row, axis, today, past=False):
+    """One statement of a launch's date: its words and the day it was said, over the days those words allow on the time
+    axis. past: said before a newer one, dashed."""
+    words = f'<b>{escape(row["date_words"])}</b> said {_day(row["said_on"])}'
+    if not past and row["date_to"] and date.fromisoformat(row["date_to"]) < today:
+        words += " · no launch found"
+    if not (axis and row["date_from"]):
+        return f'<div class="pl-said">{words}</div>'
+    left, right = _share(date.fromisoformat(row["date_from"]), axis), _share(date.fromisoformat(row["date_to"]) + timedelta(days=1), axis)
+    on = " on" if date.fromisoformat(row["date_to"]) > axis[1] else ""   # it runs past the last year drawn: it fades, it does not end
+    side = f"padding-left:{left:.1f}%" if left < 55 else f"padding-right:{max(100 - right, 0):.1f}%;text-align:right"   # beside its bar
+    return (f'<div class="pl-said" style="{side}">{words}</div><div class="pl-track" aria-hidden="true"><i class="{"past" if past else ""}{on}" '
             f'style="left:{left:.1f}%;width:{max(right - left, 1.5):.1f}%"></i></div>')
 
 
@@ -78,47 +106,40 @@ def _source(row):
 
 
 def _record(rocket):
-    """(a dot a launch, "4 of 5 launches succeeded; ...") for a rocket whose launches are counted, else two blanks."""
+    """(a dot a launch, "4 of 5 launches succeeded", the last one that did not and where it was counted) for a rocket whose
+    launches are counted, else three blanks."""
     name = next((held for start, held in ROCKET_OF_A_FLIGHT.items() if rocket.startswith(start)), rocket)
     row = next((row for row in read_table(REGISTRY_ROCKETS_FILE) if row["rocket"] == name), None)
     if not row:
-        return "", ""
+        return "", "", ""
     results = row["results"]
     dots = "".join(f'<i class="{ {"S": "ok", "P": "warn", "F": "bad"}[said]}"></i>' for said in results)
-    words = f"{results.count('S')} of {len(results)}{'' if name == rocket else f' {name}'} launches succeeded"
+    words, last = f"{results.count('S')} of {len(results)}{'' if name == rocket else f' {name}'} launches succeeded", ""
     if row["last_missed_on"]:
         missed = "fell short" if results.rstrip("S")[-1] == "P" else "failed"
-        words += (f"; the last {missed}, {_day(row['last_missed_on'])}" if results[-1] != "S" else
-                  f"; the last that {missed}, {_day(row['last_missed_on'])}")
-    return (f'<span class="pl-dots" aria-hidden="true">{dots}</span>',
-            f'{escape(words)}. <a class="tt-src" href="https://planet4589.org/space/gcat/" target="_blank" '
+        last = (f"the last {missed}, {_day(row['last_missed_on'])}. " if results[-1] != "S" else
+                f"the last that {missed}, {_day(row['last_missed_on'])}. ")
+    return (f'<span class="pl-dots" aria-hidden="true">{dots}</span>', escape(words),
+            f'{escape(last)}<a class="tt-src" href="https://planet4589.org/space/gcat/" target="_blank" '
             f'rel="noopener noreferrer">GCAT</a>, {_day(row["counted_on"])}')
 
 
-def _rocket(plan):
-    row = plan.rocket
-    if not row:
-        return '<small>no rocket stated</small>'
-    if not row["launch_vehicle"]:
-        return f'<b>{escape(row["launch_provider"])}</b><small>rocket not named · {_source(row)}</small>'
-    dots, words = _record(row["launch_vehicle"])
-    return f'<b>{escape(row["launch_vehicle"])}{dots}</b><small>{words}{"<br>" if words else ""}named by {_source(row)}</small>'
-
-
-def _when(plan, axis, today):
-    if not plan.dates:
-        return f'<small>no date stated · {_source(plan.said)}</small>'
-    newest, *older = plan.dates
-    bar = _bar(newest, axis) if axis and newest["date_from"] else ""
-    said = f'<b>{escape(newest["date_words"])}</b> · {_source(newest)}'
-    if newest["date_to"] and date.fromisoformat(newest["date_to"]) < today:
-        said += " · no launch found"
-    if not older:
-        return f'{bar}<small>{said}</small>'
-    moved = "".join(f'<div>{_bar(row, axis, past=True) if axis and row["date_from"] else ""}'
-                    f'<small><b>{escape(row["date_words"])}</b> · {_source(row)}</small></div>' for row in older)
-    return (f'{bar}<small>{said}</small><details class="pl-moved"><summary>how the date moved</summary>'
-            f'<small>Said before:</small>{moved}</details>')
+def _row(plan, axis, today):
+    """One launch: closed, what flies on which rocket, and its dates on the time axis, the oldest first, so a slip reads
+    downwards; open, who said each thing and when."""
+    rocket, named = plan.rocket, "no rocket stated"
+    said = []
+    if rocket:
+        dots, record, last = _record(rocket["launch_vehicle"])
+        named = (f'{escape(rocket["launch_vehicle"])} {dots}<br>{record}' if rocket["launch_vehicle"] else
+                 f'{escape(rocket["launch_provider"])}, rocket not named')
+        said = [calm.row("Rocket", f'named by {_source(rocket)}', value_html=True)] + [calm.row("Its launches", f"{record}; {last}", value_html=True)] * bool(record)
+    dates = [_said(row, axis, today, past=row is not plan.dates[0]) for row in reversed(plan.dates)] or ['<div class="pl-said">no date stated</div>']
+    said += [calm.row(row["date_words"], _source(row), value_html=True) for row in plan.dates] or [calm.row("No date", _source(plan.said), value_html=True)]
+    where = ", ".join(filter(None, [plan.count and f"{plan.count} satellite" + "s" * (plan.count != "1"), f"plane {plan.plane}" if plan.plane else "plane not stated"]))
+    said.append(calm.row("Flies", where))
+    return (f'<details class="opens pl-launch"><summary class="pl-row"><div><b>{escape(plan.satellites)}</b><small>{named}</small></div>'
+            f'<div class="pl-when">{_grid(axis)}{"".join(dates)}</div></summary><div class="pl-more">{"".join(said)}</div></details>')
 
 
 def html(view_name, today):
@@ -127,15 +148,8 @@ def html(view_name, today):
     if not found:
         return ""
     axis = _axis(found, today)
-    rows = "".join(
-        f'<div class="pl-row"><div><b>{escape(plan.satellites)}</b><small>'
-        f'{escape(", ".join(filter(None, [plan.count and f"{plan.count} satellite" + "s" * (plan.count != "1"), f"plane {plan.plane}" if plan.plane else "plane not stated"])))}'
-        f'</small></div><div>{_rocket(plan)}</div><div>{_when(plan, axis, today)}</div></div>' for plan in found)
-    years = ""
-    if axis:
-        start, end = axis
-        ticks = "".join(f'<span style="left:{100 * (date(year, 1, 1) - start).days / (end - start).days:.1f}%">{year}</span>'
-                        for year in range(start.year + 1, end.year + 1))
-        years = f'<div class="pl-row pl-years" aria-hidden="true"><div></div><div></div><div class="pl-axis">{ticks}</div></div>'
+    moved = any(row["date_from"] for plan in found for row in plan.dates[1:])
+    key = ('<ul class="sg-key"><li><i class="pl-key"></i>latest date given</li>'
+           + '<li><i class="pl-key past"></i>earlier date, since changed</li>' * moved + "</ul>") if axis else ""
     return (f'<section class="pl" aria-label="Planned launches"><h4>Planned launches<span class="pl-new">new</span></h4>'
-            f'{rows}{years}</section>')
+            f'{_years(axis) if axis else ""}{"".join(_row(plan, axis, today) for plan in found)}{key}</section>')

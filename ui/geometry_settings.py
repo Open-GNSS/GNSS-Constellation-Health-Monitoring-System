@@ -270,7 +270,7 @@ POSITION_ERROR = [
     ("Multi-constellation", "every constellation's in-service satellites together, as a receiver that mixes them, "
                             "one receiver clock per constellation"),
     ("Counts", "the big number is this constellation alone, single frequency; the four rows under it compare "
-               "multi-constellation and dual frequency (open civil signals only, not authorized or precise signals)"),
+               "multi-constellation and dual frequency (open civil signals only, not encrypted or precise ones)"),
     ("For scale", "GPS.gov's SPS Performance Standard gives about 9 m horizontal (95 %) worldwide for civil GPS, "
                   "which has not been degraded since Selective Availability ended on 2 May 2000"),
 ]

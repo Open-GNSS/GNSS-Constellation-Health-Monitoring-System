@@ -66,14 +66,14 @@ def signal_name(system, code):
 
 # What a declared signal's day was (ui/signals_view.py compare): {state: (chip colour, bar segment, the words)}.
 # "missing" is the only one that points at the satellite: a station that recorded it tracks that signal from other
-# satellites, yet not from it. "No data" and "authorized" say what the data cannot tell. A receiver "tracks" a signal
+# satellites, yet not from it. "No data" and "encrypted" say what the data cannot tell. A receiver "tracks" a signal
 # when it locks onto it and records measurements; the state keys keep their first names.
 SIGNAL_STATES = {
     "heard": ("ok", "ok", "tracked"),
     "missing": ("bad", "bad", "not tracked where a station should have: likely not transmitted"),
     "unseen": ("idle", "idle", "no data: no station tracked the satellite that day"),
     "untracked": ("idle", "idle", "no data: no station that tracks this signal had it in view"),
-    "closed": ("idle", "out", "authorized: public receivers cannot track it"),
+    "closed": ("idle", "out", "encrypted, not public: it needs special access, so public receivers cannot track it"),
     "extra": ("accent", "accent", "tracked, not in the declared list"),
 }
 # The section's key, in the bar's order: (segment, short word, what it says about the satellite).
@@ -82,7 +82,8 @@ SIGNAL_KEY = [
     ("bad", "not tracked", "a station that tracks this signal from other satellites recorded this satellite, but not this "
                            "signal: likely not transmitted"),
     ("idle", "no data", "no station that can track it had the satellite in view: this says nothing about the satellite"),
-    ("out", "authorized", "an encrypted signal for authorized users: public receivers cannot track it"),
+    ("out", "encrypted, not public", "only a receiver with special access, a military or government one, can use it: public "
+                                     "receivers cannot track it"),
     ("accent", "tracked, not declared", "recorded by a station, but not in the operator's documents we hold"),
 ]
 # How a signal comes to count as tracked, as three steps drawn at the top of the section: (icon, step, words).

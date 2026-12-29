@@ -4,8 +4,8 @@ Every page reads top to bottom in the same order: the headline count, then the t
 view; then the details, each in one of these sections. Notices (warnings) go to the notices inbox behind its bell
 (ui/notices.py). Every table sits in a section. Tables open closed, except each page's one most important table,
 which opens by default:
-  Overview         the "Measured against limits" table: one per orbit type for NavIC, QZSS and BeiDou-3, one for every
-                   satellite for BeiDou-3 MEO, GPS, GLONASS and Galileo, one for the satellites picked under Compare
+  Overview         the "Measured against limits" table of the first orbit type for NavIC, QZSS and BeiDou-3, and of the
+                   satellites picked under Compare; its sections open one at a time (OVERVIEW)
   Station-keeping  none: each satellite's pattern is a picture, always in view; the score's table is a detail
   Geometry         position quality by place; in "Sky and ground", when each satellite is in view (the question asked)
                    and each satellite's node under plane spacing
@@ -26,6 +26,7 @@ from ui import dates, surfaces, tooltip
 from ui.theme import ORDINALS_KEY
 
 HELP_TITLE = "Need help reading this page?"
+OVERVIEW = "overview"   # the group of the Overview's sections, its help included: one open at a time
 MEMORY = "reveal_open"   # session_state: {section key: open}
 _REDRAW = "reveal_redraw"   # session_state: set when a lazy section is opened, so the page draws its body
 # Characters Streamlit's markdown would read as formatting, a colour, an icon or a formula.
@@ -82,8 +83,8 @@ def anchor(key):
 # a frame of no height adds it to the page.
 _LINKS_SCRIPT = """<script>
 const page = window.parent.document;
-if (!page.getElementById("reveal-links-4")) {   // a new id with each change, so an open page takes the new one
-  const script = page.createElement("script"); script.id = "reveal-links-4";
+if (!page.getElementById("reveal-links-5")) {   // a new id with each change, so an open page takes the new one
+  const script = page.createElement("script"); script.id = "reveal-links-5";
   script.textContent = `document.addEventListener("click", event => {
     // on the click, not the change: Streamlit's checkbox is controlled, so by "change" it reads unchecked again until
     // its own state comes back; on the click it already reads the state the reader asked for
@@ -96,6 +97,14 @@ if (!page.getElementById("reveal-links-4")) {   // a new id with each change, so
       const header = other !== grouped && other.querySelector("[class*='st-key-rvx_'] input");
       if (header && header.checked) header.click();   // closed by its own header, so its state stays the reader's
     }), 0);
+    if (!event.isTrusted) return;   // opened by a link (below), which goes to it itself
+    // one that closes above moves the page: hold the header the reader clicked where it is until it has closed
+    const main = grouped.closest("[data-testid='stMain']"), top = grouped.getBoundingClientRect().top, until = performance.now() + 450;
+    const hold = () => {
+      if (main) main.scrollTop += grouped.getBoundingClientRect().top - top;
+      if (performance.now() < until) requestAnimationFrame(hold);
+    };
+    requestAnimationFrame(hold);
   }, true);
   document.addEventListener("click", event => {
     const link = event.target.closest && event.target.closest("a[data-open]");
@@ -147,11 +156,11 @@ def help_foot(key, entry):
     return tooltip.foot(HELP_TITLE, entry, anchor(key))
 
 
-def footer(key, summary, body_html, title=HELP_TITLE):
+def footer(key, summary, body_html, title=HELP_TITLE, group=None):
     """A page's help, at its foot and set apart from the details above it (a groove across, then a pressed panel with
     a ? before its title; ui/theme.css): one look on every page that has one."""
     with st.container(key="help_" + re.sub(r"\W", "_", key)):
-        section(key, title, summary, body_html)
+        section(key, title, summary, body_html, group=group)
 
 
 @st.fragment

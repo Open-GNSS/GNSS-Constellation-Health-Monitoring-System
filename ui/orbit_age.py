@@ -413,4 +413,4 @@ def show(constellation, result):
     missing = _missing_notice(gap, rows)
     if missing:
         surfaces.show(surfaces.notice(missing, "warn"))
-    reveal.section(f"orbit_age_{constellation}", TITLE, summary, body)
+    reveal.section(f"orbit_age_{constellation}", TITLE, summary, body, group=reveal.OVERVIEW)

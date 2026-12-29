@@ -299,7 +299,7 @@ def _average_health(members, scored):
 
 def _plane_card(plane, members, drift, scored=None, operating=None, ages=None):
     """One plane, plane-level only: its strip (scored: as _strip) and how many are outside a limit (and which). A click
-    opens the rest: how many in step (of the satellites counted: _counts), its drift, its average age (ages:
+    opens the rest in place, as on Home: how many in step (of the satellites counted: _counts), its drift, its average age (ages:
     almanac_risk.ages) and its average health."""
     in_step, counted, (outside, which) = _counts(members, operating, scored)
     facts = [_fact("Outside a limit", f"{outside} · {', '.join(which)}" if outside else "none",
@@ -327,9 +327,9 @@ def _plane_card(plane, members, drift, scored=None, operating=None, ages=None):
              _fact("Average health", *_average_health(members, scored), plane)]
     title = f"Plane {plane}"
     says = f"<b>{outside} outside a limit</b>: {', '.join(which)}" if outside else "all within limits"
-    return (f'<div class="calm-card plane-card" tabindex="0"><div class="plane-top"><div class="part-title">{title} · {len(members)}</div>'
-            f'<span class="plane-says">{says}</span></div>{_strip(members, scored)}<i class="calm-scrim" aria-hidden="true"></i>'
-            f'<div class="calm-detail">{calm_marks.detail_head(title)}<div class="facts">{"".join(facts)}</div></div></div>')
+    return (f'<details class="opens calm-card plane-card"><summary><div class="plane-top"><div class="part-title">{title} · {len(members)}</div>'
+            f'<span class="plane-says">{says}</span></div>{_strip(members, scored)}</summary>'
+            f'<div class="card-more"><div class="facts">{"".join(facts)}</div></div></details>')
 
 
 def page(name, result, measured, verdict, funnel_html="", notices=None, notice_place=None):
@@ -389,5 +389,5 @@ def evidence(name, result):
     reveal.section("meo_should_be", "Every satellite against its limits",
                    f"{reveal.count(len(in_order), 'satellite')} · "
                    + (f"{outside} outside a limit: {', '.join(which)}" if outside else "all within limits"),
-                   _should_be_table(name, in_order) + f'<ul class="small meanings">{_sources(name)}</ul>')
+                   _should_be_table(name, in_order) + f'<ul class="small meanings">{_sources(name)}</ul>', group=reveal.OVERVIEW)
 

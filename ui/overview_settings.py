@@ -58,9 +58,6 @@ SIGNALS_NO_DATA_WORD = "no data"
 # engine's "No risk rule is raised for …". Only the words shown change: the engine's stored values, rule ids and rule
 # texts stay as they are (almanac/settings.py).
 WITHIN_SAYS = "{name} has used {used}% of its {years:g}-year design life."
-# A high or moderate satellite's row then says what its risk does to its score, in the tile's own words (LOSS_*), so
-# "High risk" beside a tile scoring 100 does not read as a contradiction.
-RISK_SCORE_CLAUSE = "It is {likely}, so its dependability is {dependability:.1f}% and its score {score:.1f}."
 RISK_ENGINE_SOURCE = ("OpenGNSS risk rules v1", RULES_LINK.format(rule=RULES_ALL))   # the rules on the Library
 STOPS_SOURCE = ("Satellites that left service", STOPS_TABLE[1])   # the record its probability comes from
 LOSS_READ_EVERY_SECONDS = 3600   # the figures change once a day; Home reads every constellation's, so not each 10 minutes

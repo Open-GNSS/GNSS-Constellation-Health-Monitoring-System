@@ -215,7 +215,7 @@ TERMS = {
     "raan": _entry(
         "Right ascension of the ascending node", "The angle, measured eastward along the equator from the vernal equinox, "
         "to the point where an orbit crosses the equator going north.", "It tells one orbital plane from another.", "RAAN, Ω", "°",
-        [_NASA, _sps("section 3.2")], ["Home", "Overview", "Station-keeping", "Geometry"]),
+        [_NASA, _sps("section 3.2")], ["Home", "Overview", "Station-keeping", "Geometry"], "raan"),
     "range-error": _entry(
         "Range error", "The error in the distance measured to one satellite.",
         "The user range error (URE) is the part that comes from the satellite, its broadcast orbit and clock; the user "
