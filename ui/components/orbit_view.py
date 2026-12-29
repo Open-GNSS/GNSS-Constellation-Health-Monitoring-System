@@ -90,10 +90,13 @@ def orbit_view_payload(rows, history, health_df, fleet=(), live=None, in_service
         # one of an earlier generation (BeiDou-2's) is not in the fleet: its orbit type is its group
         group = entry["group"] if entry else card["orbit"] if card["orbit"] in PLANE_KINDS.values() else OTHER_GROUP
         service = card["name"] in in_service
-        satellites.append({**card, **drawn, "tracked": tracked, "group": group, "service": service, "said": "in service" if service else "",
+        satellites.append({**card, **drawn, "tracked": tracked, "group": group, "service": service, "said": "in service" if service else "not counted in service" if tracked else "",
                            "note": _listing_note(listed, norad) if entry else ""})
     status = surfaces.statuses_out(health_df)
-    for sat, row in zip(satellites, rows):   # judged by plane, its place not judged: what is missing, and why in the note
+    for sat, row in zip(satellites, rows):
+        if words := row.get("words"):   # judged by plane: in step or off its plane, as its tile says, never "in slot"
+            sat.update(slot=words, state=words.split(", ")[0])
+        # judged by plane, its place not judged: what is missing, and why in the note
         if row.get("unjudged"):
             sat["state"] = sat["slot"] = row["unjudged"][0]
             sat["note"] = " · ".join(filter(None, [row["unjudged"][1].partition(": ")[2], sat["note"]]))

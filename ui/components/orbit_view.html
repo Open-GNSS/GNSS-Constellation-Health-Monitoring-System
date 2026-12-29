@@ -280,7 +280,7 @@ function fill(sat) {
     tip.append(el("div", "fig", "Score"), score);
   }
   const mark = sat.said && sat.said === sat.state ? "Status" : "Position";   // the dot stands by the words its colour is for
-  facts([["Status", sat.said], ["Position", sat.slot], ...sat.where].map(([name, words]) => [name, words, name === mark ? sat.status : ""]));
+  facts([["Score", sat.score == null && sat.tracked ? "no data" : ""], ["Status", sat.said], ["Position", sat.slot], ...sat.where].map(([name, words]) => [name, words, name === mark ? sat.status : ""]));
   if (sat.note) tip.append(el("div", "note", sat.note));
 }
 function facts(rows) {   // [name, words, the colour of its dot or ""]

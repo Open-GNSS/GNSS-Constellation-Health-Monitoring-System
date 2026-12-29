@@ -1,6 +1,7 @@
 """Overview: is each satellite healthy and in its slot? One constellation, or satellites picked across constellations.
 
-The tiles grouped by orbit type first, then the health section (score, count, heat map) and the slot picture; then the details, each in a section
+The satellites first (flat, in 3D, or a tile each), then the health card and the cards for risk, news and the rest, each with
+its finding first; then the details, each in a section, one open at a time
 (ui/reveal.py): per orbit type a table of each satellite's numbers against its limits, the first open, then the orbit records'
 age, closed; the page's help at its foot. What is missing or left out goes to the notices
 inbox (ui/notices.py), not the page.

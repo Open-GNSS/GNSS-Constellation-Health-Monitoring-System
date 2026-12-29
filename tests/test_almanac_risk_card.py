@@ -279,7 +279,8 @@ def test_every_dot_names_its_satellite_and_leads_to_its_row():
 def test_the_card_opens_one_row_at_a_time():
     """29 Dec: with every plane open there were as many "How this is decided" as planes."""
     html = almanac_risk.card_html("GPS", _reading(build_snapshot(live_inputs()[0])))
-    assert html.count('name="risk-open"') == html.count('class="opens risk-plane ') == 6
+    launches = html.count('class="opens pl-launch"')   # Grok review, 29 Dec: a launch's row stayed open beside a plane's
+    assert launches and html.count('name="risk-open"') == html.count('class="opens risk-plane ') + launches == 6 + launches
 
 
 def test_how_a_plane_was_decided_turns_the_row_over_and_back():

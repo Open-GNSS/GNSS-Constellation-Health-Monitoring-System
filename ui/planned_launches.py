@@ -126,7 +126,7 @@ def _record(rocket):
 
 def _row(plan, axis, today):
     """One launch: closed, what flies on which rocket, and its dates on the time axis, the oldest first, so a slip reads
-    downwards; open, who said each thing and when."""
+    downwards; open, who said each thing and when. Its name is the risk card's (ui/almanac_risk.py ONE_OPEN): one row open at a time."""
     rocket, named = plan.rocket, "no rocket stated"
     said = []
     if rocket:
@@ -138,7 +138,7 @@ def _row(plan, axis, today):
     said += [calm.row(row["date_words"], _source(row), value_html=True) for row in plan.dates] or [calm.row("No date", _source(plan.said), value_html=True)]
     where = ", ".join(filter(None, [plan.count and f"{plan.count} satellite" + "s" * (plan.count != "1"), f"plane {plan.plane}" if plan.plane else "plane not stated"]))
     said.append(calm.row("Flies", where))
-    return (f'<details class="opens pl-launch"><summary class="pl-row"><div><b>{escape(plan.satellites)}</b><small>{named}</small></div>'
+    return (f'<details class="opens pl-launch" name="risk-open"><summary class="pl-row"><div><b>{escape(plan.satellites)}</b><small>{named}</small></div>'
             f'<div class="pl-when">{_grid(axis)}{"".join(dates)}</div></summary><div class="pl-more">{"".join(said)}</div></details>')
 
 

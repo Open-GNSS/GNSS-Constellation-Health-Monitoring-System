@@ -246,3 +246,15 @@ def test_when_the_page_counts_every_satellite_in_service_the_switch_is_not_shown
 
     assert "if (SATS.length && SATS.every(s => s.service))" in page and "All ${SATS.length} satellites are in service" in page
     assert '$("mode").hidden = true' in page and ".seg[hidden] { display: none; }" in page   # a choice that changes nothing
+
+
+def test_a_satellite_judged_by_plane_says_step_and_plane_never_slot_and_one_outside_the_count_says_so(history):
+    """Grok review, 29 Dec: the GPS tiles said "in step" and "off its plane" where the 3D card said "in slot"."""
+    names = ["BeiDou-3 G1", "BeiDou-3 G2", "BeiDou-3 G3"]
+    words = [(palette.SLOT_IN, "in step", None), (palette.SLOT_OFF, "off its plane, 1.2°", 1.2), (palette.SLOT_OFF, "out of step, 4.0°", 4.0)]
+    rows = [{"name": name, "slot_lon": None, "actual_lon": None, "note": "", "state": state, "words": said, "deviation_deg": off}
+            for name, (state, said, off) in zip(names, words)]
+    satellites = orbit_view_payload(rows, history, None, in_service=names[:2])["satellites"]
+    assert [sat["slot"] for sat in satellites] == ["in step", "off its plane, 1.2°", "out of step, 4.0°"]
+    assert [sat["state"] for sat in satellites] == ["in step", "off its plane", "out of step"]   # the key and a plane's card
+    assert [sat["said"] for sat in satellites] == ["in service", "in service", "not counted in service"]
