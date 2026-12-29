@@ -118,7 +118,7 @@ def broadcast_model(day):
     try:
         coeffs = _coefficients(org.navigation_text(day))
     except (RuntimeError, ValueError) as error:
-        said.append(f"{igs}: {error}")
+        said.append(f"{igs}, or BKG's hourly copy: {error}")   # the hourly copy has none of these header lines
     else:
         print(f"Broadcast model from {igs}. Not usable: {' | '.join(said)}")
         return coeffs, {"file": igs, "day": day.isoformat(), "source": org.broadcast_source(day)}

@@ -24,10 +24,10 @@ COLUMNS = [
     ("Position difference", ("Orbit record against broadcast ephemeris",
                              [("", "What", "the typical distance over the day between the two, in km"),
                               ("", "Broadcast ephemeris", "the orbit the satellite itself sends, from the IGS daily RINEX "
-                                                          "navigation file"),
+                                                          "navigation file, or BKG's hourly copy on a day IGS posts none"),
                               ("", "fit", "the record was fitted to the broadcast ephemeris; the number is how closely")], "")),
     ("Broadcast health", ("Broadcast health", [("", "What", "the health flag in the satellite's navigation message"),
-                                               ("", "From", "the same IGS daily RINEX navigation file")], "")),
+                                               ("", "From", "the same daily RINEX navigation file")], "")),
     ("Broadcast accuracy", ("Broadcast accuracy",
                             [("", "What", "the range accuracy the satellite states for its own signal, in metres"),
                              ("", "Also called", "user range accuracy (URA); SISA for Galileo")], "")),

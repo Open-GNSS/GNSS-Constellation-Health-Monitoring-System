@@ -98,4 +98,14 @@ def test_homes_findings_name_the_time_as_the_card_does():
     from ui import findings
     said = findings._broadcast_source({"broadcast_source": "BKG", "broadcast_newest": "2026-12-15T12:59:00"})
     assert said == "BKG (clock reference time 15 Dec 12:59 UTC)"
-    assert findings._broadcast_source({"broadcast_newest": None, "broadcast_day": "2026-12-14"}) == "the IGS broadcast file for 14 Dec"
+    assert findings._broadcast_source({"broadcast_newest": None, "broadcast_day": "2026-12-14"}) == "the daily broadcast file for 14 Dec"
+
+
+def test_a_day_read_from_the_hourly_copy_is_not_called_the_igs_file():
+    from ui import orbit_age
+    gap = {"broadcast_newest": {"R": "2026-12-28T23:45:00"}, "broadcast_source": {"R": "BKG hourly copy"}}
+    said = orbit_age.broadcast_from_words(gap)
+    assert said.startswith("broadcast health from BKG's hourly copy, newest ") and "IGS" not in said
+    assert orbit_age.unheard_sources({**gap, "day": "2026-12-28", "broadcast_from": "BKG hourly copy"}, "R")[0][0] == "BKG hourly copy of 28 Dec"
+    gap["broadcast_source"]["R"] = "ESA GSSC"
+    assert "from the IGS daily file (via ESA GSSC)" in orbit_age.broadcast_from_words(gap)

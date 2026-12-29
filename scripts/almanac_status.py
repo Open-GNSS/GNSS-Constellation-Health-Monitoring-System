@@ -231,7 +231,7 @@ def read_broadcast(raw):
     now = datetime.now(timezone.utc)
     live, _ = broadcast_live.read(now, (broadcast_live.NOTHING, now))
     if not live["statuses"]:
-        print("BKG's live navigation files could not be read: the IGS daily file stands in", file=sys.stderr)
+        print("BKG's live navigation files could not be read: the daily file stands in", file=sys.stderr)
     return with_broadcast(json.loads(raw), live)
 
 

@@ -8,6 +8,7 @@ from analysis.broadcast_orbit import NOT_IN_FILE
 from data import spacetrack
 from evidence.registry_tables import constellation_names
 from evidence.settings import (
+    BROADCAST_HOURLY_SOURCE,
     BROADCAST_REALTIME_SOURCE,
     ORBIT_ALERT_DAYS,
     ORBIT_STALE_DAYS
@@ -54,6 +55,11 @@ def broadcast_time(iso, until=None):
     return f"clock reference time {when}" if timed else when
 
 
+def daily_file(gap):
+    """The daily check's file, by name: IGS's, or BKG's hourly copy on a day IGS never posted."""
+    return BROADCAST_HOURLY_SOURCE[0] if gap.get("broadcast_from") == BROADCAST_HOURLY_SOURCE[0] else "IGS daily file"
+
+
 def broadcast_from_words(gap, letters=None):
     """Words for where broadcast health comes from and how new it is, or '' when there is nothing to say."""
     if not isinstance(gap, dict):
@@ -81,6 +87,8 @@ def broadcast_from_words(gap, letters=None):
         when = broadcast_time(first, last)
         if source == _REALTIME_SOURCE:
             source_words = "BKG's live copies"
+        elif source == BROADCAST_HOURLY_SOURCE[0]:
+            source_words = "BKG's hourly copy"
         else:
             source_words = f"the IGS daily file (via {source})"
         if index == 0:
@@ -164,7 +172,7 @@ def health_words(status):
         return UNHEARD_WORDS.lower(), "idle"
     if health is None:
         missing = (status or {}).get("note") == NOT_IN_FILE
-        return ("not in the IGS broadcast file", "idle") if missing else ("-", "idle")
+        return (NOT_IN_FILE, "idle") if missing else ("-", "idle")
     if health == 0:
         return "healthy", "ok"
     signal_id = (status or {}).get("signal_id") or ""
@@ -174,19 +182,19 @@ def health_words(status):
 
 
 def unheard_words(status, day):
-    """"in no IGS daily file since 10 Dec": since when, as far as the daily files we hold say
+    """"in no daily broadcast file since 10 Dec": since when, as far as the daily files we hold say
     (scripts/orbit_record_gap.py add_last_heard); without those, the one file it was looked for in. It names the file
     because the real-time copy may have heard it since, on a day whose daily file is not out. day: the check's."""
     if last := _day_words(status.get("last_heard")):
-        return f"in no IGS daily file since {last}"
+        return f"in no daily broadcast file since {last}"
     if first := _day_words(status.get("watched_from")):
-        return f"in no IGS daily file since {first} or earlier"
-    return f"not in the IGS daily file of {_day_words(day) or 'the day'}"
+        return f"in no daily broadcast file since {first} or earlier"
+    return f"not in the daily broadcast file of {_day_words(day) or 'the day'}"
 
 
 def unheard_sources(gap, letter):
     """[(words, None)]: the files a satellite with no message was looked for in, each with how new it is."""
-    out = [(f"IGS daily file of {_day_words(gap.get('day')) or 'the day'}", None)]
+    out = [(f"{daily_file(gap)} of {_day_words(gap.get('day')) or 'the day'}", None)]
     if (gap.get("broadcast_source") or {}).get(letter) == _REALTIME_SOURCE:
         out.append((f"{_REALTIME_SOURCE}, newest message {broadcast_when(gap['broadcast_newest'][letter])}", None))
     return out
@@ -238,7 +246,7 @@ def _unhealthy_notice(gap, rows):
     day = _day_words(gap.get("day"))
     live = any(statuses[row["satellite"]].get("health_from") == "real-time"
                for row in rows if health_words(statuses.get(row["satellite"]))[1] == "bad")
-    source = "BKG's live copies of the broadcast messages" if live else f"the IGS broadcast file{f' of {day}' if day else ''}"
+    source = "BKG's live copies of the broadcast messages" if live else f"the {daily_file(gap)}{f' of {day}' if day else ''}"
     return f"Broadcasting unhealthy: {', '.join(names)}. From {source}."
 
 
