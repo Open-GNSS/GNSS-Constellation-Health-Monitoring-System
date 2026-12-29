@@ -34,6 +34,9 @@ from evidence.registry_tables import launch_date, page_name, read_table
 ANSWER_FIELDS = ("constellation", "constellation_words", "kind", "kind_words", "news_group", "item_use", "rocket", "satellites")
 NOT_THE_FORM = "the answer was not the form"
 REFUSED = "the model's service refused this item"
+# A check that overruled the model whenever an item named GPS, BeiDou, NavIC, GLONASS or QZSS. It was wrong 5 times of 5
+# (29 Dec 2026) and is gone; record() lets those five answers count, as the record takes no second one.
+CHECK_REMOVED = "called not about navigation, but the item names a constellation"
 UNREADABLE = KeyError, TypeError, ValueError, RecursionError   # the last: [[[[… deeper than Python follows
 LONGEST_ADDRESS, LONGEST_WORDS = 2000, 200   # the record takes no longer ones (cloudflare/almanac/readings.js)
 PROMPT_VERSION = "p-" + hashlib.sha256("\n".join([rs.PROMPT, json.dumps(rs.FORM), rs.LAUNCH_PROMPT, json.dumps(rs.LAUNCH_FORM)])
@@ -109,7 +112,7 @@ def record(token, session):
     while after is not None:
         page = ask(f"/v1/export/news_reading?after={int(after)}&until={newest}", Authorization=f"Bearer {token}")
         rows, after = rows + page["rows"], page["next"]
-    return rows
+    return [{**row, "outcome": "passed", "reason": None} if row["reason"] == CHECK_REMOVED else row for row in rows]
 
 
 def listed_under(row):
@@ -274,10 +277,8 @@ def _check(said, row, text, published_at):
         return "held", "the item's text gives orders"
     if row["constellation"] == "none" and row["item_use"] == "page":
         return "turned down", "about navigation, but it names no constellation"
-    if row["constellation"] == "none" and rs.NAMED.search(text):
-        return "turned down", "called not about navigation, but the item names a constellation"
-    if row["constellation"] == "none" and not text.partition("\n")[2].strip() and dashboard_systems(text):
-        return "turned down", "called not about navigation on its headline alone"   # Galileo: the satellites or the astronomer?
+    if row["constellation"] == "none" and not text.partition("\n")[2].strip() and "Galileo" in dashboard_systems(text):
+        return "turned down", "called not about navigation on its headline alone"   # the satellites or the astronomer?
     # Named by its own name, or by words the answer quotes: "India's GPS" is NavIC.
     if row["constellation"] != "none" and not re.search(r"\w", row["constellation_words"] or "") and page_name(row["constellation"].partition("-")[0]) not in dashboard_systems(unicodedata.normalize("NFKC", text)):
         return "turned down", "it quotes no words for a constellation the item does not name"

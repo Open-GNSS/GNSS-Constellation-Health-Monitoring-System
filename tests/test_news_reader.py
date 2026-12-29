@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 import requests
 
-from evidence import article_claims, news, news_reader, news_stories
+from evidence import article_claims, news, news_engine, news_reader, news_stories
 from evidence import news_reader_settings as rs
 from evidence.news import latest_news, text_key
 
@@ -149,7 +149,6 @@ def test_a_launch_to_come_is_a_plan_and_carries_its_rocket_and_satellite():
 # ---- The checks
 
 @pytest.mark.parametrize("title, said, reason", [
-    ("GPS jamming in the Baltic", form("none", about="false"), "names a constellation"),
     ("NavIC satellite explained", form(kind_words="was destroyed"), "quoted words are not in the item"),
     ("Russia launches GLONASS satellite", form("GLONASS", "launch happened", "changes the constellation"), "list of launches does not have"),
     ("NavIC satellite explained", form("none"), "names no constellation"),
@@ -508,9 +507,41 @@ def test_a_launch_our_list_shows_as_flown_is_not_a_plan(monkeypatch, published, 
     assert row["outcome"] == outcome
 
 
-def test_galileo_news_is_not_taken_off_on_its_headline_alone():
-    off = form("none", about="false")
-    assert one("New brain for Galileo", off)["outcome"] == "turned down"
+# Real headlines the model called not about satellite navigation (28 and 29 Dec 2026): right about these five, though each
+# names a constellation, and wrong about the five on Galileo.
+OFF_SUBJECT = [
+    "G-B to launch GPS tracking of snow leopards", "G-B to launch GPS tracking of snow leopards to curb human-wildlife conflict",
+    "How to Spoof Your Location With a VPN and Fake GPS in 2026", "New TV drama 'Beidou' draws attention at FILMART 2026",
+    "36Kr Exclusive: BeiDou Core Team Launches Startup Interstellar Origin to Build Space-Based Data Center, Secures Tens of "
+    "Millions of Yuan in Two Consecutive Financing Rounds"]
+
+
+@pytest.mark.parametrize("title", OFF_SUBJECT)
+def test_the_model_decides_what_is_not_about_navigation_though_it_names_a_constellation(title):
+    web = Web(form("none", about="false"))
+    file, _ = shown([raw(title)], web)
+    assert latest_news([raw(title)])["items"] and file["items"] == []   # our keyword rules alone would show it
+    # Nothing in code stops the model from taking real GPS news off the same way. A person can see it: whatever it takes
+    # off is on the console's list of items to look at, with what our keyword rules said.
+    assert [row["why"] for row in news_engine.to_look_at([{**web.sent[0]["news_readings"][0], "id": 1}])]
+
+
+def test_an_answer_the_removed_check_turned_down_counts_without_asking_again():
+    """The record keeps one answer for each text, model and prompt, and never changes a row."""
+    item = raw(OFF_SUBJECT[0])
+    old = recorded(item, constellation="none", news_group=rs.NOT_NAVIGATION, item_use="ignored", outcome="turned down",
+                   rules_answer=json.dumps({"constellations": ["GPS"], "group": "background"}))
+    web = Web(form("GPS"), rows=[{**old, "reason": news_reader.CHECK_REMOVED}])
+    assert shown([item], web)[0]["items"] == [] and web.asked == []
+    assert len(news_engine.to_look_at(news_reader.record("t-news", web))) == 1
+    assert len(shown([item], Web(form("GPS"), rows=[{**old, "reason": "another check"}]))[0]["items"]) == 1
+
+
+@pytest.mark.parametrize("title", ["New brain for Galileo", "What is Galileo?", "Galileo on the ground", "Galileo goes to the Moon",
+                                   "ESA celebrates 30 years of Galileo"])
+def test_galileo_news_is_not_taken_off_on_its_headline_alone(title):
+    off = form("none", about="false", words="Galileo")
+    assert one(title, off)["outcome"] == "turned down"
     assert one("On this day: Galileo at Gaspra", off, summary="NASA's Galileo spacecraft flew by the asteroid Gaspra on its way to Jupiter.")["outcome"] == "passed"
 
 
