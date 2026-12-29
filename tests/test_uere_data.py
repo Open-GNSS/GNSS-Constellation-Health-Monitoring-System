@@ -306,8 +306,9 @@ def test_each_days_file_has_its_own_name_so_tomorrows_never_replaces_todays():
 
 def test_the_page_asks_for_the_days_own_file(monkeypatch):
     # Grok: a one-hour cache of a single file kept yesterday's after midnight; the day is now in the name and the key
-    monkeypatch.setattr(last_good, "unheld", lambda name, day: {"version": 1, "asked": (name, day)})
-    assert PUBLISHED("BeiDou-3 MEO", "2026-12-17")["asked"] == ("uere-BeiDou-3-MEO", "2026-12-17")
+    monkeypatch.setattr(last_good, "unheld", lambda name, day: ({"version": 1, "asked": (name, day)}, "its SHA-256"))
+    page = PUBLISHED("BeiDou-3 MEO", "2026-12-17")
+    assert page["asked"] == ("uere-BeiDou-3-MEO", "2026-12-17") and page["sha256"] == "its SHA-256"
 
 
 def test_flagged_satellites_are_listed_only_in_the_cases_that_would_count_them():

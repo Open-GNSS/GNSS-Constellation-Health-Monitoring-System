@@ -10,6 +10,10 @@ import streamlit as st
 from ui import notices, shell, surfaces
 from ui.theme import apply_theme
 
+# Streamlit's own running figure, Stop and menu are not drawn while the page is still empty; the top bar hides them later
+# (ui/theme.css). The browser learns this as a visit starts, so it holds from a process's second visit: an update opens
+# every page before visitors come.
+st.set_option("client.toolbarMode", "minimal")
 # The tab icon: the OpenGNSS logo on the dashboard's own surface (ui/opengnss_tab_icon.svg, drawn to PNG with
 # rsvg-convert -w 128 so every browser shows it).
 st.set_page_config(page_title="GNSS Health Monitor", page_icon=str(Path(__file__).parent / "ui" / "opengnss_tab_icon.png"),

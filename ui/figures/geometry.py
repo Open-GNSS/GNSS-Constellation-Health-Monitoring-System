@@ -18,7 +18,7 @@ from analysis.signed import signed
 from analysis.dop_calculations import assess_dop_quality
 from ui import geometry_data as gd
 from ui import geometry_settings as gs
-from ui import glossary, palette, reveal, surfaces, type_scale
+from ui import count_up, glossary, palette, reveal, surfaces, type_scale
 from ui.figures.orbits_3d import LAND_FILE
 from ui.orbit_age import _day_words as _day, broadcast_when
 from ui import uere_settings as us
@@ -182,6 +182,12 @@ def metres_words(metres):
     if metres is None:
         return "no position"
     return f"{metres:.1f} m" if metres < 10 else f"{metres:,.0f} m"
+
+
+def _metres_figure(metres, key, waited):
+    """metres_words' "6.5 m" as markup, its number counting up when it comes while the reader waits (ui/count_up.py)."""
+    number, unit = metres_words(metres).rsplit(" ", 1)
+    return f'{count_up.figure(number, key, waited)} {unit}'
 
 
 def error_words(row):
@@ -384,7 +390,7 @@ def _counted_then(case):
     return gs.CASE_COUNTED_THEN.format(at=case["read"].get("at"), made=broadcast_when(case["read"].get("made")))
 
 
-def case_rows(cases, constellation, card_label):
+def case_rows(cases, constellation, card_label, waited=False):
     """The four position-error cases under a place card's big number, between hairlines: each a heading in two parts
     (the satellites used, stronger; the frequency, quieter), whose card defines the terms and names the sources; then
     on the right its metres after a square in its step's colour (metre_step), or "no data" / "no position" in grey in the
@@ -392,6 +398,7 @@ def case_rows(cases, constellation, card_label):
     lines = ""
     for case in cases:
         used, frequency = _case_label(case, constellation)
+        figure = f"geo {constellation} {card_label} {case['kind']}"
         heading = tip_html(f'<b>{escape(used)}</b><span>{escape(frequency)}</span>', _case_tip(case, constellation),
                            key=f"{card_label}_{case['kind']}")
         words = _case_words(case)
@@ -402,13 +409,13 @@ def case_rows(cases, constellation, card_label):
                      f'{why}</span>')
         else:
             value = (f'<span class="geo-case-value"><span>{metre_swatch(case["metres"])}<span class="geo-case-num num">'
-                     f'&asymp; {escape(metres_words(case["metres"]))}</span></span>'   # one line: square, number
+                     f'&asymp; {_metres_figure(case["metres"], figure, waited)}</span></span>'   # one line: square, number
                      + (f'<small>{escape(_counted_then(case))}</small>' if file_level else "") + '</span>')
         lines += f'<div class="geo-case"><span class="geo-case-head">{heading}</span>{value}</div>'
     return f'<div class="geo-cases">{lines}</div>'
 
 
-def place_card(label, row, cases=None, constellation=""):
+def place_card(label, row, cases=None, constellation="", waited=False):
     """One place's card: its name and where it is, the position error in metres (with the four cases under it, when
     given: case_rows), and the satellites in view."""
     word, status = _error_class(row)
@@ -417,15 +424,16 @@ def place_card(label, row, cases=None, constellation=""):
         f'<small>{escape(gs.CASE_NEAREST.format(km=row["read_km"]))}</small>' if row.get("read_km") else "")
     fix = "no position: fewer than 4 in view" if row["PDOP"] is None and row["seen"] < 4 else (
         "no position: layout too poor" if row["PDOP"] is None else f"{word}")
-    case_block = case_rows(cases, constellation, label) if cases else ""
+    case_block = case_rows(cases, constellation, label, waited) if cases else ""
+    figure = f"geo {constellation} {label}"
     return (f'<div class="geo-place {status}"><small>{escape(label)}</small><b class="gp">{escape(row["place"])}</b>'
             f'<small>{latlon_words(row["lat"], row["lon"])}</small>'
             f'<span>{metre_swatch(row["metres"]) if row.get("metres") is not None else ""}'   # one line: square, number
             f'<span class="geo-metres num{" idle" if metres == "no data" or row.get("no_position") else ""}">'   # no verdict on now: grey
-            f'{"&asymp; " if row.get("metres") is not None else ""}{escape(metres)}</span></span>'
+            f'{"&asymp; " + _metres_figure(row["metres"], figure, waited) if row.get("metres") is not None else escape(metres)}</span></span>'
             f'{note}<small>{error_tip("expected position error", key=label)}</small>'
             f'{case_block}'
-            f'<span>{row["seen"]} satellite{"" if row["seen"] == 1 else "s"} in view {surfaces.chip(fix, status)}</span>'
+            f'<span>{count_up.figure(row["seen"], f"{figure} seen", waited)} satellite{"" if row["seen"] == 1 else "s"} in view {surfaces.chip(fix, status)}</span>'
             f'{_served_test(row["PDOP"])}</div>')
 
 
@@ -465,12 +473,51 @@ def compare_words(you, other):
             f"than {worse['place']}.")
 
 
-def place_cards(you, other, cases=None, constellation=""):
+def later(words):
+    """Words still to come: their usual ones, unseen, keep the room (.later in ui/theme.css)."""
+    return f'<span class="later" aria-hidden="true">{escape(words)}</span>'
+
+
+def waiting_card(label, place, at, constellation, known=True):
+    """place_card's own layout while its numbers are worked out: a 00 for each, and what is known already. place, at: the
+    place and its (latitude, longitude); with known False, only a likely one, whose name is not shown."""
+    from ui.nutshell_settings import GEO_MAX_PDOP
+    said = escape if known else later
+    swatch = '<i aria-hidden="true" style="display:inline-block;width:.7em;height:.7em;border-radius:2px;margin-right:.3em;background:var(--well)"></i>'
+    metres = f'{swatch}<span class="{{}} num idle">&asymp; {count_up.TO_COME} m</span>'
+    cases = "".join(f'<div class="geo-case"><span class="geo-case-head"><span class="tt"><span class="tt-trigger"><b>{escape(used)}</b>'
+                    f'<span>{escape(frequency)}</span></span></span></span><span class="geo-case-value"><span>{metres.format("geo-case-num")}</span></span></div>'
+                    for used, frequency in (_case_label({"kind": kind}, constellation) for kind, *_ in gs.CASE_ROW_LABELS))
+    listed = place in gs.CITIES   # the file has its own point for each of these; for another place, the nearest one's distance is said
+    return (f'<div class="geo-place idle" aria-busy="true"><small>{escape(label)}</small><b class="gp">{said(place)}</b>'
+            f'<small>{said(latlon_words(*at))}</small><span>{metres.format("geo-metres")}</span>'
+            f'{"" if listed else f"<small>{later(gs.CASE_NEAREST.format(km=100))}</small>"}'
+            f'<small>{error_tip("expected position error", key=label)}</small><div class="geo-cases">{cases}</div>'
+            f'<span>{count_up.TO_COME} satellites in view <span class="chip idle">{later("good")}</span></span>'
+            f'<small>{later(gs.SERVED_TEST.format(pdop=1.5, side="within", limit=GEO_MAX_PDOP))}</small></div>')
+
+
+def waiting_cards(you, other, constellation):
+    """place_cards' layout before its numbers. you, other: waiting_card's (place, at, known)."""
+    cards = (waiting_card(gs.YOU_LABEL, *you[:2], constellation, you[2]) + waiting_card(gs.COMPARE_LABEL, *other[:2], constellation, other[2]))
+    line = f"{other[0]} is pinned down about 1.5 times more tightly than {you[0]}."
+    return f'<div class="geo-places">{cards}</div><p class="geo-say">{later(line)}</p>'
+
+
+def waiting_picker(label):
+    """The place wheel's own outline (ui/components/reel), until the place it stands at is known."""
+    return f'<div class="geo-pick-later"><small>{escape(label)}</small><i class="later" aria-hidden="true"></i></div>'
+
+
+WAITING_MAP = '<div class="geo-map-later later" aria-hidden="true"></div>'
+
+
+def place_cards(you, other, cases=None, constellation="", waited=False):
     """The two places side by side (one under the other on a phone), and the line that compares them. cases:
-    {place: [the four cases]}, as views/geometry.py builds them; None for none."""
+    {place: [the four cases]}, as views/geometry.py builds them; None for none. waited: their numbers count up."""
     cases = cases or {}
-    cards = (place_card(gs.YOU_LABEL, you, cases.get(you["place"]), constellation)
-             + place_card(gs.COMPARE_LABEL, other, cases.get(other["place"]), constellation))
+    cards = (place_card(gs.YOU_LABEL, you, cases.get(you["place"]), constellation, waited)
+             + place_card(gs.COMPARE_LABEL, other, cases.get(other["place"]), constellation, waited))
     return f'<div class="geo-places">{cards}</div><p class="geo-say">{escape(compare_words(you, other))}</p>'
 
 

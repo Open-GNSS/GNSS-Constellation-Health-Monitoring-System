@@ -10,6 +10,7 @@ from zoneinfo import ZoneInfo
 import numpy as np
 import pandas as pd
 import pytest
+import streamlit as st
 
 from analysis.dop_calculations import parse_tle_data
 from analysis.raan_analysis import analyze_raan_spacing
@@ -1537,6 +1538,92 @@ def test_a_file_that_counted_other_satellites_gives_no_metres_of_its_own_and_nam
         else:
             assert "no data" in value and "&asymp;" not in value
     assert "BEIDOU-3 M99" in cards
+
+
+@pytest.mark.usefixtures("history_day")
+def test_a_days_file_is_read_once_until_the_almanac_has_another(todays_file, monkeypatch):
+    from ui import uere_data
+    full, read, current = uere_data.published, [], ["a"]
+    sent = lambda name, day: {**full(name, day), "sha256": current[0]}
+    monkeypatch.setattr(uere_data, "published", lambda name, day: read.append(day) or sent(name, day))
+    monkeypatch.setattr(uere_data.last_good, "version", lambda name, day=None: current[0])
+    day, at = "2026-12-20", datetime(2026, 12, 20, 0, 10, tzinfo=timezone.utc)
+    for hour in range(20):   # a new quarter hour each time
+        assert uere_data.window("BeiDou-3", day, at + timedelta(hours=hour))["windows"] == 1
+    assert len(read) == 1
+    for version, reads in (("b", 2), (None, 2), ("b", 2)):   # made again; then the Almanac does not answer
+        current[0] = version
+        uere_data.window.clear()
+        assert uere_data.window("BeiDou-3", day, at)["cases"] and len(read) == reads
+    uere_data.window("BeiDou-3", "2026-12-21", at + timedelta(days=1))
+    assert len(read) == 3 and list(uere_data._kept) == ["BeiDou-3"]   # one day held, not two
+    # another file is listed and its download fails: the older copy from disk is shown, never taken for the new one
+    for answer, metres in (({"sha256": None}, 300), (None, 300), ({"sha256": "d"}, 999)):
+        def published(name, day):
+            whole = full(name, day)
+            grid = [[metres] * 96 for _ in whole["points"]["place"]]
+            return answer and {**whole, **answer, "cases": {"own_single": {**whole["cases"]["own_single"], "sigma_cm": grid}}}
+        monkeypatch.setattr(uere_data, "published", lambda name, day: published(name, day) or {})
+        current[0] = "d"
+        uere_data.window.clear()
+        assert uere_data.window("BeiDou-3", "2026-12-21", at + timedelta(days=1))["cases"]["own_single"]["sigma_cm"][0] == [metres]
+    # None and a figure past 16 bits come back as they were
+    monkeypatch.setattr(uere_data, "published", lambda name, day: {**(whole := full(name, day)), "cases": {
+        "own_single": {**whole["cases"]["own_single"], "sigma_cm": [[None, 40_000] * 48]}}})
+    current[0] = "c"
+    uere_data.window.clear()
+    assert [uere_data.window("BeiDou-3", day, at + timedelta(minutes=m))["cases"]["own_single"]["sigma_cm"] for m in (0, 15)] == [[[None]], [[40_000]]]
+
+
+def test_the_waiting_cards_have_the_real_cards_layout():
+    """What the reader sees first is the layout the numbers then fill, so nothing moves when they come."""
+    def layout(html):   # each tag and its classes, without what a number, its verdict and a tooltip bring
+        html = re.sub(r'<span class="tt-card".*?</span></span>(?=</)', "", html, flags=re.S)
+        return [(tag, *re.findall(r"\bgeo-[a-z-]+", "".join(re.findall('class="([^"]*)"', rest))))
+                for tag, rest in re.findall(r"<(small|b|p|div|i)\b([^>]*)>", html)]
+
+    rows = [{**_row(place, 9, 1.5), "metres": 1.2} for place in ("Kolkata, India", "Lima, Peru")]
+    cases = {row["place"]: [_case(kind, 1.5, 1.5) for kind, *_ in gs.CASE_ROW_LABELS] for row in rows}
+    waiting = gf.waiting_cards(*((row["place"], (row["lat"], row["lon"]), known) for row, known in zip(rows, (True, False))), "GPS")
+    assert waiting.count("to-come") == 2 * (1 + 4 + 1) and waiting.count('aria-busy="true"') == 2
+    assert not re.search(r"&asymp; [\d.]+ m", waiting)   # no number of ours before it is worked out
+    assert 'class="later" aria-hidden="true">Lima, Peru' in waiting and '<b class="gp">Kolkata, India</b>' in waiting
+    assert layout(waiting) == layout(gf.place_cards(*rows, cases, "GPS"))
+    assert ("div", "geo-place") in {each[:2] for each in layout(waiting)}
+
+
+def test_the_layout_comes_before_the_work_and_only_the_first_time(monkeypatch):
+    from ui import coverage_data
+    done, grid, cards = [], coverage_data.day_grid, gf.waiting_cards
+    monkeypatch.setattr(coverage_data, "day_grid", lambda *args: done.append("work") or grid(*args))
+    monkeypatch.setattr(gf, "waiting_cards", lambda *args: done.append("layout") or cards(*args))
+    monkeypatch.setattr("ui.next_step_data.geometry_lines", lambda *args: done.append("next steps") or {})   # Orbit trends' own
+    monkeypatch.setattr(shell, "DEFAULT_PAGE", "Geometry")   # each run is this page's
+    st.cache_resource.clear()   # the cities worked out for another test
+
+    def then(**state):
+        def setup(at):
+            assert done == ["layout", "work"]   # NavIC, on opening
+            for key, value in state.items():
+                at.session_state[key] = value
+        at = run(setup)
+        assert not any("to-come" in body for body in htmls(at) if "geo-place" in body)
+        return done.count("layout"), done.clear(), st.cache_resource.clear()
+
+    assert then()[0] == 1   # what is shown stays until its successor is ready
+    assert then(scope="QZSS")[0] == 2   # another constellation's places are not on the page yet
+    picks = {"NavIC": ["IRNSS-1B"], "QZSS": ["QZS-3 (Michibiki-3)"]}
+    assert then(compare=True, compare_picks=picks)[0] == 3   # a heading now stands above NavIC, so both are in new places
+
+    def one_leaves(at):
+        at.session_state["compare"], at.session_state["compare_picks"] = True, picks
+        at.run()
+        done.clear()
+        at.run()
+        assert "layout" not in done   # both stay where they are
+        at.session_state["compare_picks"] = {"QZSS": picks["QZSS"]}
+    run(one_leaves)
+    assert done.count("layout") == 1   # QZSS moves up to where NavIC's numbers were
 
 
 @pytest.mark.usefixtures("history_day")

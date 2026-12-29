@@ -289,15 +289,23 @@ def test_while_the_almanac_is_down_a_page_waits_for_one_answer_not_for_one_per_f
 
 
 def test_a_large_file_is_not_held_in_memory(almanac):
+    """And its reader is told which copy it got, so an older one is not taken for the one now listed."""
     almanac.slot = ("uere-GPS", "2026-12-25")
-    assert last_good.unheld(*almanac.slot) == last_good.unheld(*almanac.slot) == {"day": "2026-12-22"}
+    first = {"day": "2026-12-22"}, last_good.version(*almanac.slot)
+    assert first[1] and last_good.unheld(*almanac.slot) == last_good.unheld(*almanac.slot) == first
     assert not last_good._kept and len(almanac.sent) == 1
+    almanac.says = {"day": "2026-12-23"}
+    almanac.later(last_good.LISTED_FOR)
+    with pytest.MonkeyPatch.context() as broken:
+        broken.setattr(last_good.files, "body", lambda entry: (_ for _ in ()).throw(last_good.files.FilesError("cut off")))
+        assert last_good.version(*almanac.slot) != first[1] and last_good.unheld(*almanac.slot) == (first[0], None)
+    assert last_good.unheld(*almanac.slot) == (almanac.says, last_good.version(*almanac.slot))
     almanac.says = "down"
     almanac.later(last_good.LISTED_FOR)
-    assert last_good.unheld(*almanac.slot) == {"day": "2026-12-22"}
+    assert last_good.unheld(*almanac.slot) == ({"day": "2026-12-23"}, None)
     almanac.says = "gone"
     almanac.later(last_good.LISTED_FOR)
-    assert last_good.unheld(*almanac.slot) is None
+    assert last_good.unheld(*almanac.slot) == (None, None)
 
 
 # ---- the scores

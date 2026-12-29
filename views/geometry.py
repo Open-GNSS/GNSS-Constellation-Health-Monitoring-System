@@ -14,10 +14,12 @@ width, each opening with one computed line. How to read every picture, and DOP f
 the page's foot (ui/geometry_help.py); words on the page that it defines open a tooltip.
 """
 import re
+import time
 from datetime import datetime, timedelta, timezone
 from html import escape
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 import streamlit as st
 from skyfield.api import EarthSatellite
@@ -25,7 +27,7 @@ from skyfield.api import EarthSatellite
 from analysis.raan_analysis import analyze_raan_spacing
 from evidence.registry_tables import judged_by_plane
 from ui import limits, data, next_step, next_step_data, reveal, shell, surfaces, systems, tooltip, viewer_place
-from ui import contact, coverage_data, uere_data
+from ui import contact, count_up, coverage_data, uere_data
 from ui import nutshell_settings as ns
 from ui.session_keys import GEOMETRY_JUMP
 from ui import uere_settings as us
@@ -130,22 +132,32 @@ def _places(constellation, satellites, now, mask, choice):
     return you, vs, why_you, why_vs, by_name
 
 
-def _place_pickers(constellation, you, vs, why_you, why_vs):
-    """Your place and a second place to compare it with, each over the line that says why it is that one."""
-    left, right = st.columns(2)
-    for column, who, label, place, why in ((left, "you", gs.YOU_LABEL, you, why_you), (right, "vs", gs.COMPARE_LABEL, vs, why_vs)):
-        with column:
-            st.session_state[f"geo_{who}_{constellation}"] = place   # the picker stands at the place in use
-            reel(label, list(_cities()), key=f"geo_{who}_{constellation}", on_change=_remember_place,
-                   args=(constellation, who))
-            surfaces.show(f'<p class="geo-why">{escape(why)}</p>')
+def _picker(constellation, who, label, place, why, spots):
+    """A place picker, over the line that says why it stands at that place. spots: where the two go."""
+    with spots[0]:
+        st.session_state[f"geo_{who}_{constellation}"] = place   # the picker stands at the place in use
+        reel(label, list(_cities()), key=f"geo_{who}_{constellation}", on_change=_remember_place, args=(constellation, who))
+    spots[1].html(f'<p class="geo-why">{escape(why)}</p>')
+
+
+def _spot(first, later, box=None):
+    """A place on the page that is filled further on in the run (in `box`). The first time it shows `later` until then;
+    on a run after that, what is shown stays until its successor is ready."""
+    spot = box or st.container()
+    if first:
+        spot = spot.empty()
+        spot.html(later)
+    return spot
 
 
 # cache_resource, as the trend: the satellites count by their element set; the clock is on five-minute steps.
 @st.cache_resource(show_spinner=False, max_entries=16,
                    hash_funcs={EarthSatellite: lambda sat: (sat.name, sat.model.satnum, sat.epoch.tt)})
 def _city_rows(satellites, cities, when, mask):
-    return gd.dop_rows(satellites, dict(cities), when, mask)
+    """gd.dop_rows' place, PDOP and satellites in view for every city, all worked out together."""
+    pdop, seen = coverage_data.day_grid(satellites, *zip(*(at for _, at in cities)), [when], mask)
+    return [{"place": place, "lat": lat, "lon": lon, "seen": int(n), "PDOP": None if np.isnan(p) else float(p)}
+            for (place, (lat, lon)), p, n in zip(cities, pdop[:, 0], seen[:, 0])]
 
 
 def _read(constellation, place, lat, lon, now, mask, choice, names, live_fix=True, live_seen=None):
@@ -206,21 +218,46 @@ def _cases(constellation, places, now, mask, choice, live, names):
     return out
 
 
+def _stands(name):
+    """Where a constellation's places stand in Compare: under everything drawn above them. The browser keeps what a place
+    on the page held until something new comes, so one that moves up would stand over the numbers of the one it replaces."""
+    names = list(chosen)
+    return st.session_state["compare"], *names[:names.index(name) + 1]
+
+
 def _position_quality(constellation, satellites, now, mask, choice, more):
-    surfaces.show(gf.too_few_line(systems.full_name(constellation), list(satellites), choice, more))
+    """The two places and the map, their layout first and each number in it as it is worked out; then what stands under
+    them. A run after the first leaves what is shown in place until the new is ready, as Home does."""
+    full, started = systems.full_name(constellation), time.monotonic()
+    first = _stands(constellation) not in st.session_state["geo_shown"]
+    surfaces.show(gf.too_few_line(full, list(satellites), choice, more))
+    cities = _cities()
+    you, why_you = _your_place(constellation, cities)
+    picked = st.session_state.get(f"geo_vs_picked_{constellation}")
+    likely = picked if picked in cities else next(name for name in reversed(gs.default_places(constellation)) if name != you)
+    left, right = st.columns(2)
+    with left:
+        _picker(constellation, "you", gs.YOU_LABEL, you, why_you, (st.container(), st.container()))
+    with right:
+        other = (_spot(first, gf.waiting_picker(gs.COMPARE_LABEL)),
+                 _spot(first, f'<p class="geo-why">{gf.later(gs.COMPARE_SOURCES["best"].format(constellation=full))}</p>'))
+    cards = _spot(first, first and gf.waiting_cards((you, cities[you], True), (likely, cities[likely], likely == picked), full))
+    contact.data_wanted("position", constellation)
+    surfaces.show(gf.quality_legend_html())
+    chart = _spot(first, gf.WAITING_MAP, st.container(key="geo_qmap_" + re.sub(r"\W", "_", constellation)))   # its own: Compare draws one per constellation
+
     you, vs, why_you, why_vs, by_name = _places(constellation, satellites, now, mask, choice)
-    _place_pickers(constellation, you, vs, why_you, why_vs)
+    _picker(constellation, "vs", gs.COMPARE_LABEL, vs, why_vs, other)
     here, there = ((by_name[place]["lat"], by_name[place]["lon"]) for place in (you, vs))
     x_range, y_range = gf.map_ranges(list(gs.PLACES[constellation].values()), [here, there])
     rows = [row for name, row in by_name.items() if name in (you, vs)   # the map's cities: those inside it
             or (x_range[0] <= row["lon"] <= x_range[1] and y_range[0] <= row["lat"] <= y_range[1])]
     cases = _cases(constellation, {you: here, vs: there}, now, mask, choice, {place: by_name[place] for place in (you, vs)},
                    list(satellites))
-    surfaces.show(gf.place_cards(by_name[you], by_name[vs], cases, systems.full_name(constellation)))
-    contact.data_wanted("position", constellation)
-    surfaces.show(gf.quality_legend_html())
-    with st.container(key="geo_qmap_" + re.sub(r"\W", "_", constellation)):   # its own: Compare draws one per constellation
-        st.plotly_chart(gf.quality_map(rows, by_name[you], by_name[vs], (x_range, y_range)), key=f"geo_plot_map_{constellation}", **CHART)
+    waited = first and time.monotonic() - started > count_up.SEEN_WAIT
+    cards.html(gf.place_cards(by_name[you], by_name[vs], cases, full, waited))
+    chart.plotly_chart(gf.quality_map(rows, by_name[you], by_name[vs], (x_range, y_range)), key=f"geo_plot_map_{constellation}", **CHART)
+    st.session_state["geo_shown"] = {*st.session_state["geo_shown"], _stands(constellation)}
     key_rows = gd.dop_rows(satellites, gs.PLACES[constellation], now, mask)
     reveal.section(f"geo_dop_{constellation}", "Every DOP value at the key places",
                    f"{reveal.count(len(key_rows), 'place')} · {gf.dop_summary(key_rows)}", gf.dop_grid(key_rows))
@@ -471,13 +508,12 @@ def constellation(name, picks, section, choice, mask, window, now, in_service):
     satellites = gd.satellites_from_history(result["history"], counted)
     types = gd.orbit_types(result["health"], result["history"])
     own = [n for n in counted if picks is None or n in picks]
-    ahead = _next_step(name, result)   # under the heading: what should happen next to the layout
     if section == "Position quality":
         _position_quality(name, satellites, now, mask, choice, bool(left_out))
     elif section == "Sky and ground":
         _sky_and_ground(name, satellites, own, types, now, mask, window, result, choice)
     else:
-        _trends(name, result, own, types, now, ahead)
+        _trends(name, result, own, types, now, _next_step(name, result))
 
 
 def _mask_in_range():
@@ -492,6 +528,7 @@ def _mask_in_range():
 st.html(f"<style>{CSS.read_text(encoding='utf-8')}</style>")
 with st.container(key="geo_ask"):   # no room on the page (ui/geometry.css): the frame draws nothing
     browser_position()   # asked once a session; its answer, when it comes, draws the page again
+    count_up.watch()   # before the first figure comes
 chosen = chosen_constellations()
 if not chosen:
     surfaces.show('<p class="small">Pick satellites on the Overview to compare.</p>')
@@ -500,6 +537,8 @@ if not chosen:
 if jump := st.session_state.pop(GEOMETRY_JUMP, None):
     _arrive(jump)
 section = shell.segment("geo_section", gs.SECTIONS, label="Section")
+# the constellations whose places are on the page now, and where: another one, or another section, starts with its outline
+st.session_state["geo_shown"] = {place for place in map(_stands, chosen) if section == gs.SECTIONS[0]} & st.session_state.get("geo_shown", set())
 now = datetime.now(timezone.utc).replace(second=0, microsecond=0)
 reading = almanac_snapshot.read_for_page()
 choice, mask, window = gs.SATELLITE_CHOICES[0], gs.ELEVATION_MASK_DEG, gs.TRACK_WINDOWS[0]

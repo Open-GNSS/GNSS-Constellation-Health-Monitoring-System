@@ -240,42 +240,72 @@ def build(name, own, others, missing, dual, accuracy, gim, coeffs, day, map_day,
 
 
 def published(name, day):
-    """One constellation's file for one UTC day ("YYYY-MM-DD") from the Almanac, or {} when it cannot be read. Not kept in
-    memory: window() keeps the one window the page reads."""
-    payload = last_good.unheld(*slot(us.file_name(name, day), "uere-"))
-    return payload if isinstance(payload, dict) and payload.get("version") == 1 else {}
+    """One constellation's file for one UTC day ("YYYY-MM-DD") from the Almanac, or {} when it cannot be read. "sha256" says
+    which copy it is, None for an older one. Not kept as read, about 35 MB: _kept_day() keeps its numbers alone."""
+    payload, sha256 = last_good.unheld(*slot(us.file_name(name, day), "uere-"))
+    return {**payload, "sha256": sha256} if isinstance(payload, dict) and payload.get("version") == 1 else {}
 
 
 _ARRAYS = ("sigma_cm", "pdop_x100", "seen", "no_map")   # a case's [point][window] arrays; terms_cm and share_cm hold more
+_NONE = -1   # None in a kept array: no figure in the file is below 0
+_kept = {}   # {constellation: (day, payload)}: one day each, about 7 MB for a global file
 
 
-# One shared copy per constellation and window, for every reader: a global file is about 35 MB once read, and the page
-# needs only the window it shows (the server has under 1 GB). Ten minutes, so the 07:15 UTC remake of today's file, or
-# a late one, shows soon; a new window or day is a new key.
+def _each_array(cases, change):
+    """`cases` with change() made to every [point][window] array."""
+    return {kind: case if case.get("no_data") else
+            {**case, **{key: change(case[key]) for key in _ARRAYS if key in case},
+             **{key: {t: change(v) for t, v in case[key].items()} for key in ("terms_cm", "share_cm") if key in case}}
+            for kind, case in cases.items()}
+
+
+def _kept_day(name, day):
+    """published(name, day) with its arrays as whole numbers in NumPy, or {} when it cannot be read or is not of that
+    shape. Kept, and read again only once the Almanac has another file for the day: reading one took 1.0 to 1.4 seconds
+    of a visitor's wait on a server like ours (28 Dec), at each new quarter hour. While the Almanac does not answer, or its
+    newer file cannot be read, the kept one stands."""
+    sha256 = last_good.version(*slot(us.file_name(name, day), "uere-"))
+    held_day, held = _kept.get(name, (None, {}))
+    if held_day != day:
+        held = {}
+    if held and sha256 in (None, held.get("sha256")):
+        return held
+    payload = published(name, day)
+    if held and not payload.get("sha256"):   # none, or an older copy from disk
+        return held
+    try:
+        def whole(rows):
+            grid = np.array(rows, float)   # None becomes NaN; rows of unequal length raise ValueError
+            if grid.ndim != 2 or grid.shape[1] != payload["windows"]:
+                raise ValueError("not [point][window]")
+            grid = np.where(np.isnan(grid), _NONE, grid)
+            return grid.astype(np.int16 if grid.max() <= np.iinfo(np.int16).max else np.int32)
+
+        datetime.fromisoformat(payload["start"].replace("Z", "+00:00"))
+        if payload["windows"] < 1 or payload["window_minutes"] <= 0:
+            raise ValueError("no window in it")
+        payload = {**payload, "cases": _each_array(payload["cases"], whole)}
+    except (KeyError, TypeError, ValueError, AttributeError):
+        return {}
+    _kept[name] = day, payload
+    return payload
+
+
+# One shared copy per constellation and window, for every reader. Ten minutes, so the 07:15 UTC remake of today's file,
+# or a late one, shows soon; a new window or day is a new key.
 @st.cache_resource(ttl=600, max_entries=16, show_spinner=False)
 def window(name, day, at):
     """published(name, day) cut to the one window holding `at` (UTC): every [point][window] array keeps that window
     alone, so at_place reads it as before ("windows" 1, "start" that window's). {} when the file cannot be read or is
     not of that shape. Shared, never changed by a reader."""
-    payload = published(name, day)
-    try:
-        start = datetime.fromisoformat(payload["start"].replace("Z", "+00:00"))
-        step = timedelta(minutes=payload["window_minutes"])
-        w = min(max(int((at - start) // step), 0), payload["windows"] - 1)
-
-        def cut(grid):
-            rows = [row[w:w + 1] for row in grid]
-            if any(len(row) != 1 for row in rows):   # no such window in it: not the shape it says
-                raise ValueError("short row")
-            return rows
-
-        cases = {kind: case if case.get("no_data") else
-                 {**case, **{key: cut(case[key]) for key in _ARRAYS if key in case},
-                  **{key: {t: cut(v) for t, v in case[key].items()} for key in ("terms_cm", "share_cm") if key in case}}
-                 for kind, case in payload["cases"].items()}
-    except (KeyError, TypeError, ValueError, AttributeError, ZeroDivisionError):
+    payload = _kept_day(name, day)
+    if not payload:
         return {}
-    return {**payload, "cases": cases, "windows": 1, "start": (start + w * step).strftime("%Y-%m-%dT%H:%M:%SZ")}
+    start = datetime.fromisoformat(payload["start"].replace("Z", "+00:00"))
+    step = timedelta(minutes=payload["window_minutes"])
+    w = min(max(int((at - start) // step), 0), payload["windows"] - 1)
+    return {**payload, "cases": _each_array(payload["cases"], lambda grid: [[None if v == _NONE else v] for v in grid[:, w].tolist()]),
+            "windows": 1, "start": (start + w * step).strftime("%Y-%m-%dT%H:%M:%SZ")}
 
 
 def counted(payload, own_names):

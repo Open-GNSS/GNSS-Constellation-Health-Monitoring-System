@@ -181,6 +181,7 @@ PARTS = {
              [f"Position error, {_twice_daily(UERE_MAP_WORKFLOW)} UTC, for the Geometry page: branch uere-data. Galileo's satellites take Galileo's own ionosphere correction, NeQuick-G; the rest take GPS's",
               f"Coverage, {_twice_daily(COVERAGE_MAP_WORKFLOW)} UTC, for Overview and for each satellite's dependability: branch coverage-data",
               "The evening run makes tomorrow's file; the morning run makes today's again with a newer ionosphere map",
+              "The dashboard reads a day's position-error file once and holds its numbers, until the Almanac has a newer one",
               "They read the orbit records, which satellites the Almanac says are in service, the orbit-checks files, the broadcast file and the ionosphere map"],
              ["Morning run fails: the file made the evening before is used. With none for today, Overview shows yesterday's with its date and Geometry says no data",
               "The pages hold three days; older maps are in the kept files, and no page reads those yet"],
