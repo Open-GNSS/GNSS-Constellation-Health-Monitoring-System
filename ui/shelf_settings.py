@@ -132,7 +132,7 @@ OTHERS = [
      "The counts per constellation and each satellite's end of operations.", ("archive.yml", "catalogues")),
     ("IGS satellite metadata file", "satellite", "https://files.igs.org/pub/station/general/",
      "Which satellite is which, signal IDs over time, and launch dates.", ("registry-update.yml", "")),
-    ("IGS broadcast navigation files, via BKG", "broadcast", "https://igs.bkg.bund.de/",
+    ("Broadcast navigation files: IGS's, or BKG's hourly copy, via BKG", "broadcast", "https://igs.bkg.bund.de/",
      "The broadcast ephemeris, for the orbit record check.", ("rinex-check.yml", "")),
     # the operators' notices are read by the job that follows each RINEX check (almanac/settings.py SOURCES)
     ("GPS notices (NANU), US Coast Guard Navigation Center", "radar", "https://www.navcen.uscg.gov/gps-nanus-almanacs-opsadvisories-sof",
