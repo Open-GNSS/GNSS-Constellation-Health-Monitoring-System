@@ -114,7 +114,7 @@ PARTS = {
               f"A job (live-files.yml) reads the first two {_schedule_word(LIVE_FILES_WORKFLOW, '')} UTC and sends the newest health of every satellite to the Almanac, where the pages read it",
               "Operators: Galileo's status page and its notices (NAGU), and the GPS advisory and its notices (NANU)",
               "For the maps: the newest global ionosphere map, from CODE or else ESA"],
-             ["The IGS daily file is often late, so it stands in only where the live files do not give a satellite",
+             ["The daily file is often late, so it stands in only where the live files do not give a satellite",
               "GLONASS, BeiDou, QZSS and NavIC: no operator's page is read for status, only the broadcast health flag"],
              "data/broadcast_live.py · scripts/live_files.py · almanac/gsc.py · almanac/nanu.py · ui/uere_settings.py"),
     "news": ("News and official feeds", "built",

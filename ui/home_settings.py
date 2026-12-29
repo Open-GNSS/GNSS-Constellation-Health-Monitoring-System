@@ -40,7 +40,7 @@ HEAT_ROWS = {
     "care": ("manoeuvre record", {True: "no irregular manoeuvre", False: "made irregular manoeuvres", None: "too few manoeuvres judged"}),
 }
 HEAT_CONFIRM = "slot to confirm: kept steadily off the slot in our table"   # a station not held where the table may be out of date
-# The broadcast rows: what the satellite says of itself in its broadcast (BKG's live copies, else the IGS daily file), and whether that matches our count.
+# The broadcast rows: what the satellite says of itself in its broadcast (BKG's live copies, else the daily broadcast file), and whether that matches our count.
 # The heat map's weight column: its head, and what the two rows outside the score say there.
 HEAT_WEIGHT_HEAD = "Weight in health"
 HEAT_MEASURE = {"clock_steady": "clock"}   # a row's key where the score names that measure differently
@@ -180,7 +180,7 @@ HOW = [
                                          "out of those in service, not usable and silent; one with no data, set "
                                          "aside, still moving to its slot or flown as a test is in neither")], "power"),
         ("Says healthy", [("Means", "the broadcast health flag each satellite sends about itself"),
-                          ("From", "BKG's hourly and real-time copies of the broadcast messages, read every 20 minutes (the IGS daily file where they have none)"),
+                          ("From", "BKG's hourly and real-time copies of the broadcast messages, read every 20 minutes (the daily broadcast file where they have none)"),
                           ("In the score", "shown on an opened card, not multiplied into the score")], "broadcast"),
         ("Flag matches our check", [("Means", "the operator's flag says healthy exactly where our orbit check does"),
                                     ("Why it matters", "where they differ, one of the two needs a closer look")],

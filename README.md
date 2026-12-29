@@ -133,8 +133,8 @@ https://raw.githubusercontent.com/Open-GNSS/GNSS-Constellation-Health-Monitoring
 |---|---|---|---|---|
 | `orbit-data` | `latest_gnss.json` | `archive.yml`, job `publish-orbits` ([scripts/latest_orbits.py](scripts/latest_orbits.py)) | After each orbit-records run (every 2 hours) that found a change | CelesTrak's |
 | `news-data` | `latest_news.json` | `archive.yml`, job `publish-news` ([scripts/news_items.py](scripts/news_items.py)) | After each news run (every 3 hours) | Headlines and excerpts: their publishers'. Categories and grades: ours |
-| `orbit-checks` | `orbit_gap.json` | `rinex-check.yml` ([scripts/orbit_record_gap.py](scripts/orbit_record_gap.py)) | Daily, normally for the day before | Ours, measured against IGS broadcast orbits |
-| `orbit-checks` | `fitted_orbits.json` | `rinex-check.yml` | Daily, normally for the day before | Ours: our own fit to IGS broadcast positions, not CelesTrak or Space-Track data |
+| `orbit-checks` | `orbit_gap.json` | `rinex-check.yml` ([scripts/orbit_record_gap.py](scripts/orbit_record_gap.py)) | Daily, normally for the day before | Ours, measured against broadcast orbits (the IGS file, or BKG's hourly copy on a day without one) |
+| `orbit-checks` | `fitted_orbits.json` | `rinex-check.yml` | Daily, normally for the day before | Ours: our own fit to those broadcast positions, not CelesTrak or Space-Track data |
 | `orbit-checks` | `signals_heard.json` | `rinex-check.yml` ([scripts/signals_heard.py](scripts/signals_heard.py)) | Daily, normally for the day before | Ours, measured from six IGS stations' observation files |
 
 "Normally": when no source has the day before's file yet, the check takes the newest day up to three days
