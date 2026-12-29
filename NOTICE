@@ -28,9 +28,10 @@ These keep their owners' terms. Neither licence above applies to them.
   - registry/catalogue.csv: from the General Catalog of Artificial Space
     Objects (GCAT) by Jonathan McDowell, under CC BY. Cite it as
     "data from GCAT (J. McDowell, planet4589.org/space/gcat)".
-    registry/library_counts.csv and registry/library_matching.csv are
-    counted from GCAT, so they carry the same credit as well as ours. So
-    does evidence/source_record.csv, whose launches are checked against it.
+    registry/library_counts.csv, registry/library_matching.csv and
+    registry/rockets.csv are counted from GCAT, so they carry the same
+    credit as well as ours. So does evidence/source_record.csv, whose
+    launches are checked against it.
   - registry/satellites.csv and registry/signal_ids.csv are built from the
     International GNSS Service (IGS) satellite metadata file, and IGS
     broadcast navigation and station observation files are read from BKG,

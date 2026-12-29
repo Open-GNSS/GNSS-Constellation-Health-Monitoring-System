@@ -243,7 +243,7 @@ PARTS = {
            ["No job changes reference data without one"], "GitHub · evidence/decisions.py"),
     "tab": ("Registry tables", "built",
             "The answer to 'which satellite is which': every identifier of a spacecraft tied to one master ID, and who held each signal ID when.",
-            ["Plain-text tables: satellites, signal IDs, catalogue, the dashboard's tracked list", "Jobs and this console change them through a pull request",
+            ["Plain-text tables: satellites, signal IDs, catalogue, the dashboard's tracked list, planned launches and their rockets' record", "Jobs and this console change them through a pull request",
              "The dashboard reads each table once and keeps it; a new version brings new ones"],
             ["The Almanac's status engine decides which satellites are in service from written rules"],
             "registry/*.csv"),
