@@ -1,6 +1,48 @@
 {
- "generated_at": "2026-12-29T06:57:45Z",
+ "generated_at": "2026-12-29T09:54:05Z",
  "items": [
+  {
+   "address": "https://news.google.com/rss/articles/CBMif0FVX3lxTE9OWm9fZzh6UzF2TnphT0MtY3JieWxTVEFiRlVMelczTS1uajJJQnRDT1pzVmEtcTZELW43V1hZNTZHXy1XUS1SWTRBcWNzYm9kdzRNeXRGOWNIYWlGTkFieTFELTFoN3d6Y2JFU0RoZF9UUURwekx2dXZzbDY1cTQ?oc=5",
+   "category": "signal and service",
+   "constellations": [
+    "GPS"
+   ],
+   "fetched_at": "2026-12-29T09:54:05Z",
+   "grade": "",
+   "grade_standing": "not graded",
+   "impact": "affects service now",
+   "impact_words": "Fake GPS signals hit",
+   "named": [
+    "GPS"
+   ],
+   "outlet": "Travelling for Business",
+   "published_at": "2026-12-29T09:00:00Z",
+   "source_id": "travellingforbusiness.co.uk",
+   "summary": "",
+   "title": "Fake GPS signals hit UK airlines 2,355 times",
+   "via": "https://news.google.com/rss/search?q=%22GPS+jamming%22+OR+%22GPS+spoofing%22+OR+%22GPS+outage%22+when%3A30d&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMivwFBVV95cUxPY0JsQzlac1drNFk0ZWduelVFV2tzNHRpUGk1TkVOdjhSaThkeXJLYXRDR2xEbi10VG1nQi1tOGxnR3lMRUhXb1JtTHhvaHQyeFV6dmRQRXl1bVRiSHpIanU3dmM5dmJKUVVicjVVNTlTS2tkbG45RDA1cHZnVWRJX3VEM2toR0VyTDZtYWszSE5kYjROTHhaRUNHYl9UZ01uVTVYaVdoWXV3MXJTVW5XQ3NOSVZwUHZLZFRGc2lKVQ?oc=5",
+   "category": "signal and service",
+   "constellations": [
+    "GPS"
+   ],
+   "fetched_at": "2026-12-29T09:54:05Z",
+   "grade": "",
+   "grade_standing": "not graded",
+   "impact": "affects service now",
+   "impact_words": "Spoofing",
+   "named": [
+    "GPS"
+   ],
+   "outlet": "Мілітарний",
+   "published_at": "2026-12-29T07:33:32Z",
+   "source_id": "militarnyi.com",
+   "summary": "",
+   "title": "Russia Suspected of GPS Spoofing on More Than 2,300 British Flights in a Year - The Telegraph",
+   "via": "https://news.google.com/rss/search?q=%22GPS+jamming%22+OR+%22GPS+spoofing%22+OR+%22GPS+outage%22+when%3A30d&hl=en-IN&gl=IN&ceid=IN:en"
+  },
   {
    "address": "https://news.google.com/rss/articles/CBMilAFBVV95cUxPQVhGemhoZFYtRzl4Z0xoMEhQVGVQSXZBTWxPYmhfVlgzSGxiRS0ycnlfY3BIbGJGSExqai0xOHFLZlV0dm5BaEtpVk1KdHB3VXNuTmhlLTZzd3pSeTN4Ty12NkxyVDJ4cHdwWW5YOVZaZTk1Y0p3Z0tVUjVQTmcwbzhPbEV4VU1aM1hlUGluU3Vpc0FW?oc=5",
    "category": "signal and service",
@@ -13352,22 +13394,6 @@
    "via": "https://news.google.com/rss/search?q=%22GPS+III%22+OR+%22GPS+satellite%22+launch&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
-   "address": "https://news.google.com/rss/articles/CBMijgFBVV95cUxObVlIWGJvYXVGUVN4VU1IMmkyQThzNnN4SGY1Z3lDeThSQ2FJMWJ2TWFHWnA5eUE2VzRqT1RaQVpZaTFHQWRzWVZkQUVGeVZDMnZPWmR4aTc0RDFONkdfcF9objI2d25uWmxoOEpPdWtWZnJOWUN5TURuWHRIWmxsN1c5c0EtRzZCQTBTbHVB?oc=5",
-   "category": "other",
-   "constellations": [
-    "GPS"
-   ],
-   "fetched_at": "2026-10-19T22:39:58Z",
-   "grade": "D",
-   "grade_standing": "provisional",
-   "outlet": "Deccan Herald",
-   "published_at": "2026-03-16T07:00:00Z",
-   "source_id": "deccanherald.com",
-   "summary": "",
-   "title": "Why is India's 'desi' GPS 'NavIC' dying?",
-   "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
    "address": "https://news.google.com/rss/articles/CBMib0FVX3lxTE5vZFNCLUdGRFZ4aS1QRklRRDdLSnc3aDJHX09PN0I3MnpCYmFZS29BU1duenNoNGFxeGE3RzA0aHozSWtaRDBydzlUVzRYOGx1Wm9KSExUM2NnMkVCdi00TFRlcGVZV1ZlTkppdHhlRQ?oc=5",
    "category": "signal and service",
    "constellations": [
@@ -13618,27 +13644,6 @@
    "summary": "",
    "title": "Could Iran be using China’s highly accurate BeiDou navigation system?",
    "via": "https://news.google.com/rss/search?q=BeiDou+satellite&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
-   "address": "https://news.google.com/rss/articles/CBMieEFVX3lxTE5mZ2g3MTBPdU9BTVhpcjdtNW5Pc0h1MlQxQ3BfYm4teVl5TXIxZk5obHlDZko3NGhSYUliOVJEdThwZlUwZGJhWFdYRjBpM0R2a3h1aDNRUjV5WUQyYWtsYl84U3ZaXzFnMkNmbFNYZk1zM2VJNWNSUg?oc=5",
-   "category": "satellite status and outages",
-   "constellations": [
-    "GPS"
-   ],
-   "fetched_at": "2026-11-19T21:02:54Z",
-   "grade": "",
-   "grade_standing": "not graded",
-   "impact": "affects service now",
-   "impact_words": "lost",
-   "named": [
-    "GPS"
-   ],
-   "outlet": "The Japan Times",
-   "published_at": "2026-03-09T07:00:00Z",
-   "source_id": "japantimes.co.jp",
-   "summary": "",
-   "title": "Why have 1,000 ships at times lost their GPS in the Mideast?",
-   "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
    "address": "https://news.google.com/rss/articles/CBMivgFBVV95cUxQRGRFeExiVll1bXpFbkN4SDhoRFJHVjFkVkVwMVNJbFp5Yk5yREI5RWRZSEtCQ0RQM0tIR1ZrMjMtZFZIVHc1Xy1iS2FQbjc1MjVjWjZhb1ZzRFBXbFVJN2RHTnFpZVJnVHlWWWtFeV9JM0VFZl9CQUZBNldQS3BrV0hxVGlLWUtKalJFeUIxWkVMSE4zM2hmc2o0ZENMM0lfWi1aZGRtbTVDTXJNR2dhejRIZ0hBYVgzcnBBY21B?oc=5",
@@ -17057,6 +17062,15 @@
    "name": "The Times of India",
    "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
    "reason": "Correction, 28 December 2026: not enough evidence to judge it yet. The 7 reports behind its D were about one launch (NVS-03, 30 October 2026), so they are one piece of evidence, not 7. None of them was wrong."
+  },
+  "travellingforbusiness.co.uk": {
+   "grade": "",
+   "grade_standing": "not graded",
+   "graded_by": "",
+   "kind": "",
+   "name": "travellingforbusiness.co.uk",
+   "note": "",
+   "reason": ""
   },
   "twaslnews1.twaslnews.com": {
    "grade": "D",
