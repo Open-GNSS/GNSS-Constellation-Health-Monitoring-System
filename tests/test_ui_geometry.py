@@ -1104,6 +1104,7 @@ def _sky_page(at):
     return json.loads(re.search(r"const DATA = (.*);\n", page).group(1))
 
 
+@pytest.mark.usefixtures("history_day")
 def test_a_moment_asked_for_on_overview_shows_that_sky_there_and_then_and_a_way_back_to_now():
     when = (datetime.now(timezone.utc) + timedelta(hours=5)).replace(minute=15, second=0, microsecond=0)
     at = run(_asked("NavIC", when, geo_mask=30))
@@ -1124,6 +1125,7 @@ def test_a_moment_asked_for_on_overview_shows_that_sky_there_and_then_and_a_way_
     assert not [b for b in at.button if b.key == "geo_now_NavIC"]
 
 
+@pytest.mark.usefixtures("history_day")
 def test_the_sky_asked_for_has_the_pdop_the_graph_s_job_works_out_for_the_same_place_and_moment():
     from ui import coverage_data, data
     when = datetime.now(timezone.utc).replace(minute=15, second=0, microsecond=0)
@@ -1537,6 +1539,7 @@ def test_a_file_that_counted_other_satellites_gives_no_metres_of_its_own_and_nam
     assert "BEIDOU-3 M99" in cards
 
 
+@pytest.mark.usefixtures("history_day")
 def test_the_page_keeps_one_window_of_a_file_not_the_whole_day(todays_file):
     from ui import uere_data
     whole = uere_data.published("BeiDou-3", "2026-12-20")

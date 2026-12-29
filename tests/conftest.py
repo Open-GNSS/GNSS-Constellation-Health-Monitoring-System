@@ -13,6 +13,7 @@ os.environ["ORBIT_HISTORY_DIR"] = str((Path(__file__).resolve().parent / "fixtur
 import pytest
 import requests
 import streamlit as st
+import time_machine
 
 _REAL_CONNECT, _REAL_LOOKUP = socket.socket.connect, socket.getaddrinfo
 
@@ -95,6 +96,14 @@ def private_celestrak_copy(request, monkeypatch, tmp_path):
     # sets the default back.
     monkeypatch.setattr(shell, "DEFAULT_PAGE", "Overview")
     monkeypatch.setattr(count_up, "figure", lambda value, key, waited: str(value))   # tests read the figures; tests/test_count_up.py, how they arrive
+
+
+@pytest.fixture
+def history_day():
+    """A day on which the tests' orbit history (it ends on 4 Oct 2026) is inside the 90 days the scores look back. A test
+    that works a score out from it needs this, or it fails from January 2027 on."""
+    with time_machine.travel("2026-12-20T12:00:00Z", tick=True):
+        yield
 
 
 @pytest.fixture

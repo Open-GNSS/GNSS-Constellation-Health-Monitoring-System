@@ -149,6 +149,7 @@ def test_under_the_cards_come_the_newest_stories_then_the_satellites_lives_not_w
 
 # --- the count's parts ---
 
+@pytest.mark.usefixtures("history_day")
 def test_broadcast_health_is_read_per_satellite_as_healthy_unhealthy_or_silent():
     result = data.load("NavIC")
     names = [str(name) for name in result["health"]["Satellite"]][:3]
@@ -317,6 +318,7 @@ def test_a_second_visit_in_the_same_hour_does_not_count_a_constellation_again(mo
 
 
 
+@pytest.mark.usefixtures("history_day")
 def test_a_satellite_flagged_unhealthy_or_missing_from_the_broadcast_is_not_counted_healthy():
     """Galileo once read 32 of 32 healthy with E09, E14 and E18 flagging themselves unhealthy and E01, E22 silent."""
     result = data.load("NavIC")
@@ -339,6 +341,7 @@ def test_a_satellite_flagged_unhealthy_or_missing_from_the_broadcast_is_not_coun
 
 # --- the three measures: orbit kept, station held, clock steady ---
 
+@pytest.mark.usefixtures("history_day")
 def test_a_satellite_is_judged_on_orbit_station_and_clock_and_not_judged_where_nothing_shows_it():
     result = data.load("NavIC")
     names = [str(name) for name in result["health"]["Satellite"]][:2]
@@ -532,6 +535,7 @@ def test_the_burn_record_counts_what_the_burns_were_and_says_too_few_to_rate_und
     assert both["decided"] == 13 and both["irregular"] == 2 and both["routine"] == 11
 
 
+@pytest.mark.usefixtures("history_day")
 def test_a_flag_matches_where_it_says_what_we_count_and_a_constellations_burn_record_adds_its_parts_up():
     parts = [{"flag_agrees": (2, 3), "burn_record": {**dict.fromkeys(burn_groups.COUNT_KEYS, 0), "routine": 9, "response": 1}},
              {"flag_agrees": (5, 5), "burn_record": None}]
@@ -641,6 +645,7 @@ def test_a_constellation_of_two_parts_has_one_score_shown_alike_everywhere_with_
     assert three_measures.part_scores(system_summary.whole("NavIC", [part("NavIC", 3, 1)])) == ""
 
 
+@pytest.mark.usefixtures("history_day")
 def test_summary_counts_the_burn_record_over_the_satellites_it_judged():
     summary = system_summary.summary("NavIC", data.load("NavIC"))
     judged = [sat["care"] for sat in summary["sats"] if sat["care"] is not None]
