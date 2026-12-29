@@ -126,7 +126,7 @@ def test_the_payload_holds_both_parts_with_plane_and_slot_words(history, reviewe
     assert m7["orbit"] == "MEO · plane A, slot A-4" and m7["group"] == "Plane A" and len(m7["loop"]) == ORBIT_POINTS
     assert not m7["tracked"] and not m7["service"] and m7["score"] is None   # the page above counts it on the MEO page
     assert m7["slot"] == m7["state"] == "scored on the MEO page"
-    assert m7["note"] == "listed by CelesTrak" and m7["slot_at"] is None
+    assert m7["note"] == "" and m7["where"] == [] and m7["slot_at"] is None
     assert payload["notes"] == {"service": "", "all": f"Orbits known for 3 of {2 + len(SATELLITES['BeiDou-3 MEO'])}."}
 
 
@@ -186,7 +186,7 @@ def test_one_with_a_slot_to_confirm_or_no_data_is_said_so_as_in_the_flat_view_an
     health = pd.DataFrame([{"Satellite": "BeiDou-3S IGSO-2S", "Type": "IGSO", "Overall Score": None, "Status": "no data"}])
     row = {**row, "name": "BeiDou-3S IGSO-2S", "state": palette.SLOT_IN, "confirm": False}
     drawn, = orbit_view_payload([row], None, health)["satellites"]
-    assert (drawn["state"], drawn["slot"], drawn["status"], drawn["group"]) == ("no data", "no data; in slot", "idle", "IGSO")
+    assert (drawn["state"], drawn["said"], drawn["slot"], drawn["status"], drawn["group"]) == ("no data", "no data", "in slot", "idle", "IGSO")
     dot = slot_belt([{**row, "actual_lon": 129.5, "status": "no data"}]).split('class="sbelt-sat"')[1].split("</circle>")[0]
     assert f'stroke="{palette.IDLE}"' in dot and palette.OK not in dot
 
@@ -205,7 +205,9 @@ def test_hover_cards_say_the_state_in_words_and_band_the_score():
                      [{"name": "B", "slot_lon": 20.0, "actual_lon": None, "note": "set aside, graveyard orbit"}])
     health = pd.DataFrame([{"Satellite": "A", "Type": "GEO", "Overall Score": 65.0}])
     a, b = hover_cards(rows, health)
-    assert a == {"name": "A", "orbit": "GEO", "slot": "off its slot, 2.00°", "status": "warn", "score": 65.0, "band": "warn"}
+    assert a == {"name": "A", "orbit": "GEO", "slot": "off its slot, 2.00°", "status": "warn", "score": 65.0, "band": "warn",
+                 "where": [("Slot", "10° E"), ("Mean longitude", "12° E, 2.00° east of its slot")]}
+    assert b["where"] == [("Slot", "20° E")]   # where it is now is not known: not said
     assert b["orbit"] == "set aside, graveyard orbit" and b["score"] is None and b["status"] == "bad"
 
 

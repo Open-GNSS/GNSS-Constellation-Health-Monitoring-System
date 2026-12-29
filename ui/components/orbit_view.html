@@ -41,12 +41,17 @@ canvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: 
 /* the hover card: the dashboard's one tooltip card (ui/tooltip.py CARD_CSS), placed by the script beside the pointer
    or above a chip, always on screen. Words first, colour backing them up */
 __TIP__
-.tip { position: fixed; min-width: 190px; max-width: 280px; }
+.tip { position: fixed; min-width: 230px; max-width: 300px; }
+.tip .fig { margin: 8px 0 2px; color: var(--muted); }
 .tip .n { font-weight: 600; overflow-wrap: anywhere; }
 .tip .k { color: var(--muted); font-weight: 400; margin-left: 6px; }
 .tip .note { margin-top: 8px; color: var(--fc-small); font-size: var(--fs-small); }
-.tip .row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; margin-top: 10px; }
-.chip { display: inline-flex; font-size: var(--fs-small); font-weight: 600; padding: 3px 11px; border-radius: 999px; background: var(--well); box-shadow: var(--pressed); white-space: nowrap; }
+/* a row per fact a hairline apart, its name muted on the left, as every card's (ui/tooltip.py glance) */
+.tip .facts { display: grid; grid-template-columns: fit-content(45%) minmax(0, 1fr); column-gap: 16px; margin-top: 10px; }
+.tip .fact { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: baseline; padding: 7px 0; border-top: 1px solid var(--edge); }
+.tip .fact:last-child { padding-bottom: 0; }
+.tip .fact > b { font-weight: 400; color: var(--muted); }
+.tip .fact .dot { margin-right: 7px; }
 .s { font: var(--fw-num) var(--fs-num)/1 __FONT__; }
 .s small { font: var(--fw-small) var(--fs-small) __FONT__; color: var(--fc-small); margin-left: 4px; }
 /* zoom: three small raised buttons in the bottom-right corner, pressed while held */
@@ -268,15 +273,32 @@ function fill(sat) {
   tip.replaceChildren();
   const head = el("div", "n", sat.name);
   if (sat.orbit) head.append(el("span", "k", sat.orbit));
-  const row = el("div", "row");
-  row.append(el("span", "chip " + sat.status, sat.slot));
+  tip.append(head);
   if (sat.score != null) {
-    const score = el("span", "s " + sat.band, sat.score.toFixed(1));
-    score.append(el("small", null, "overall"));
-    row.append(score);
+    const score = el("div", "s " + sat.band, sat.score.toFixed(1));
+    score.append(el("small", null, "of 100"));
+    tip.append(el("div", "fig", "Score"), score);
   }
-  tip.append(head, row);
+  const mark = sat.said && sat.said === sat.state ? "Status" : "Position";   // the dot stands by the words its colour is for
+  facts([["Status", sat.said], ["Position", sat.slot], ...sat.where].map(([name, words]) => [name, words, name === mark ? sat.status : ""]));
   if (sat.note) tip.append(el("div", "note", sat.note));
+}
+function facts(rows) {   // [name, words, the colour of its dot or ""]
+  const list = el("div", "facts");
+  for (const [name, words, status] of rows) {
+    if (!words) continue;
+    const row = el("div", "fact"), value = el("span");
+    if (status) { const dot = el("span", "dot"); dot.style.background = C[status]; value.append(dot); }
+    value.append(words); row.append(el("b", null, name), " ", value); list.append(row);
+  }
+  tip.append(list);
+}
+function fillGroup(members) {   // a plane: how many of its satellites are in each state
+  tip.replaceChildren(el("div", "n", SATS[members[0]].group));
+  const states = new Map();
+  for (const i of members) { const s = SATS[i]; states.set(s.state, { status: s.status, count: (states.get(s.state)?.count || 0) + 1 }); }
+  facts([...states].sort((a, b) => ORDER.indexOf(a[1].status) - ORDER.indexOf(b[1].status))
+    .map(([words, s]) => [words, `${s.count} of ${members.length}`, s.status]));
 }
 function place(x, y, chip) {   // beside the pointer, or just above a chip; always on screen
   const pad = 14, w = tip.offsetWidth, h = tip.offsetHeight;
@@ -519,8 +541,12 @@ function addChips(entries) {
       button.append(dot);
     }
     button.append(el("span", null, label));
-    const on = () => one != null ? pick(one, 0, 0, button) : (tip.classList.remove("on"), light(members));
-    const off = () => { if (same(lit, new Set(members)) || (one != null && carded === one)) pick(null); };
+    const on = () => {
+      if (one != null) return pick(one, 0, 0, button);
+      light(members); fillGroup(members); carded = null;
+      tip.classList.add("on"); readout.classList.remove("on"); place(0, 0, button);
+    };
+    const off = () => { if (one == null || same(lit, new Set(members)) || carded === one) pick(null); };
     button.addEventListener("click", () => { const i = members.find(j => SATS[j].loop); if (i != null) enter(i); });
     button.addEventListener("pointerenter", on); button.addEventListener("focus", on);
     button.addEventListener("pointerleave", off); button.addEventListener("blur", off);

@@ -242,15 +242,22 @@ def _slot_card(group, rows, low, high):
                           [("", owner, _owner_words(of[owner], state, low, high)) for owner, state in group["owners"]])
 
 
+def longitude_facts(row):
+    """[(name, words)]: a satellite's own slot, and where it is now, how far and which way from it. Only what is known."""
+    slot, actual, off = row["slot_lon"], row["actual_lon"], deviation_of(row)
+    out = [("Slot", _lon_text(slot))] if slot is not None else []
+    if actual is not None:
+        way = "east" if slot is not None and _east(actual - slot) > 0 else "west"
+        out.append(("Mean longitude", _lon_text(actual) + (f", {off:.2f}° {way} of its slot" if off and slot is not None else "")))
+    return out
+
+
 def _satellite_card(row):
-    """The tooltip for one satellite: where it is, its state, and how far and which way from its own slot."""
-    off = deviation_of(row)
-    items = [("", "Status", row["status"])] if row.get("status") else []
-    items += [("", "Mean longitude", _lon_text(row["actual_lon"])), ("", "State", _state(row))]
-    if row["slot_lon"] is not None:
-        way = "east" if _east(row["actual_lon"] - row["slot_lon"]) > 0 else "west"
-        items.append(("", "Slot", _lon_text(row["slot_lon"]) + (f", {off:.2f}° {way} of it" if off else "")))
-    return tooltip.glance(row["name"], items, note=row["note"])
+    """The tooltip for one satellite, as the 3D view's (ui/components/orbit_view.py): its status, its position in words,
+    its slot and where it is."""
+    items = [("Status", row["status"])] if row.get("status") else []
+    items += [("Position", _state(row)), *longitude_facts(row)]
+    return tooltip.glance(row["name"], [("", *item) for item in items], note=row["note"])
 
 
 def _axis(low, high, step, x_of, ideal_y, actual_y, axis_y):

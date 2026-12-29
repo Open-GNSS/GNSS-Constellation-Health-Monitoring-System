@@ -278,9 +278,14 @@ button:focus-visible, [role="tab"]:focus-visible, summary:focus-visible, .tt-tri
 .tt-card > .tt-items > .tt-item:has(> span:empty) { display: block; padding: 2px 0; border: 0; }
 .tt-item:has(> .gen-dot) { grid-template-columns: 10px minmax(0, 1fr); column-gap: var(--sp-2); }   /* a colour, then what it counts */
 /* a long card taller than the window scrolls; it touches its trigger, so it needs no reach over the gap (::before) */
-.tt-card:has(> .tt-items.long), .tt-card:has(> .tt-items > .tt-item > span:empty) { max-height: calc(100dvh - 32px); margin-block: 0; overflow-y: auto; overscroll-behavior: contain; }
-.tt > .tt-card:has(> .tt-items.long)::before, .tt > .tt-card:has(> .tt-items > .tt-item > span:empty)::before { content: none; }
+.tt-card:has(> .tt-items:is(.long, .by-system)), .tt-card:has(> .tt-items > .tt-item > span:empty) { max-height: calc(100dvh - 32px); margin-block: 0; overflow-y: auto; overscroll-behavior: contain; }
+.tt > .tt-card:has(> .tt-items:is(.long, .by-system))::before, .tt > .tt-card:has(> .tt-items > .tt-item > span:empty)::before { content: none; }
 .tt-card .tt-item > span:not([class]) > b { color: var(--ink); font-weight: 600; }
+/* Home's bar (views/home.py _bar_legend): a constellation per row, its count, then which satellites under it */
+.tt-card:has(> .by-system) { width: min(440px, 100vw - 32px); max-width: none; }
+.tt-items.by-system { grid-template-columns: max-content minmax(0, 1fr); } .tt-items.by-system > .tt-item { align-items: start; }
+.tt-items.by-system > .tt-item > .tt-v > small { display: block; margin-top: 2px; font-size: inherit; color: var(--muted); }
+.tt-items.by-system > .tt-item > .tt-v > .num { color: var(--ink); font-weight: 600; } .tt-items.by-system > .tt-item.none { opacity: .6; }
 .nb { white-space: nowrap; }   /* a satellite's name keeps to one line */
 .tt-note { display: block; margin-top: var(--sp-3); color: var(--muted); }
 /* the small picture: pressed into the card, its few words under it, each at its share of the width */

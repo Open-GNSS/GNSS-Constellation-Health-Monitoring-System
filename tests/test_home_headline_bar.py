@@ -35,6 +35,12 @@ def test_count_words_writes_no_data_not_unknown():
     assert almanac_status.count_words(both, "healthy") == "healthy · 4 silent · 1 not usable · 1 no data · as of 06:41 UTC"
 
 
+def _healthy_rows(html):
+    """The healthy status's table: {constellation: how many}."""
+    card = html.split("in service, healthy and in place</span><span class=\"tt-items", 1)[1].split("tt-lead", 1)[0]
+    return dict(re.findall(r'mk-name">([^<]+)</span></b> <span class="tt-v"><b class="num">(\d+)</b> of', card))
+
+
 def _fixture_wholes():
     return {
         "A": {"name": "A", "healthy": 2, "total": 4, "unknown": 1,   # total: no data in it
@@ -70,7 +76,7 @@ def test_headline_renders_four_parts_tooltips_and_one_status_time():
     assert 'class="home-bar-seg no"' in html and 'class="home-bar-seg none"' in html
     assert "home-bar-seg no" in html   # one not-usable satellite; no part with count zero is drawn
     plain = unescape(html)
-    assert "A 2 · B 1" in plain and "SAT3" in plain and "SAT4" in plain
+    assert "SAT3" in plain and "SAT4" in plain
     assert "not counted healthy" in html
 
 
@@ -108,10 +114,11 @@ def test_the_bar_counts_every_satellite_the_line_counts_set_aside_included_and_d
                                 "score": None, "state": "left", "broadcast": None, "parts": {}})
     wholes["B"]["total"] += 1
     html = home._headline(wholes)
-    counts = [int(n) for n in re.findall(r'<b class="num">(\d+)</b>', html)]
+    counts = [int(n) for n in re.findall(r'<b class="num">(\d+)</b>(?! of)', html)]
+    in_rows = [int(n) for n in re.findall(r'<b class="num">(\d+)</b> of', html)]   # the tables' rows count the same satellites
     total = sum(whole["total"] for whole in wholes.values())   # DeepSeek, 18 Dec: one denominator, no data in it
-    assert sum(counts) == total == 7 and f"3 of {total}" in html and "SAT7" in unescape(html)
-    assert "SAT2: flagged unhealthy" in unescape(html)   # each not-counted-healthy one with its reason
+    assert sum(counts) == sum(in_rows) == total == 7 and f"3 of {total}" in html and "SAT7" in unescape(html)
+    assert "flagged unhealthy: SAT2" in unescape(html)   # each not-counted-healthy one with its reason
     wholes["A"]["sats"] = [sat for sat in wholes["A"]["sats"] if sat["operating_status"] != "unknown"]
     assert "home-bar-seg none" not in home._headline(wholes) and "no data" not in home._headline(wholes)
 
@@ -120,7 +127,7 @@ def test_the_healthy_part_lists_how_many_in_each_constellation_not_every_name():
     """18 Dec: 106 names in one tooltip is a text dump; the healthy part says how many in each constellation."""
     from views import home
     html = unescape(home._headline(_fixture_wholes()))
-    assert "A 2 · B 1" in html and "SAT1" not in html and "SAT5" not in html
+    assert _healthy_rows(html) == {"A": "1", "B": "1"} and "SAT1" not in html and "SAT5" not in html
     assert "SAT3" in html and "SAT4" in html   # the other parts still name each satellite
 
 
@@ -164,7 +171,7 @@ def test_a_set_aside_satellite_in_service_is_listed_as_set_aside_not_by_a_missin
     wholes["B"]["sats"].append({"name": "SAT9", "group": "set aside", "ok": False, "placed": False, "operating_status": "in service",
                                 "score": None, "state": "left", "broadcast": None, "parts": {}})
     html = unescape(home._headline(wholes))
-    assert "SAT9: set aside" in html and "SAT9: no score" not in html
+    assert "set aside: SAT9" in html and "no score" not in html
 
 
 def test_the_in_service_row_leaves_a_set_aside_satellite_out_of_its_squares_as_out_of_its_count():

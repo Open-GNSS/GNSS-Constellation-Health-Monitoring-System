@@ -267,10 +267,10 @@ def test_no_picture_shows_one_that_does_not_work_as_healthy(monkeypatch, status)
     import pandas as pd
     from ui.components.orbit_view import orbit_view_payload
     health = pd.DataFrame([{"Satellite": "GSAT0210", "Type": "MEO", "Overall Score": 100.0}])
-    row = {"name": "GSAT0210", "note": "", "state": "in slot", "deviation_deg": 0.0, "slot_lon": None, "unjudged": ("not judged", "why: x")}
+    row = {"name": "GSAT0210", "note": "", "state": "in slot", "deviation_deg": 0.0, "slot_lon": None, "actual_lon": None, "unjudged": ("not judged", "why: x")}
     read = {"GSAT0210": _reading(95.0, status)}
     sat, = orbit_view_payload([row], None, satellite_score.in_table(health, read))["satellites"]
-    assert (sat["score"], sat["band"], sat["state"], sat["status"]) == (95.0, "idle", status, "bad") and sat["slot"].startswith(status)
+    assert (sat["score"], sat["band"], sat["state"], sat["status"]) == (95.0, "idle", status, "bad") and sat["said"] == status
     belts = []
     monkeypatch.setattr(surfaces, "show", belts.append)
     monkeypatch.setattr(surfaces, "picture", str)   # the drawing itself, not packed into an image
