@@ -117,6 +117,7 @@ OPERATOR_NOTICES = {
 # (tone, filled, dashed), and the two states that have no band.
 PLANE_LEGEND = (("Score 80 or more", "ok", True, False), ("60 to 79", "warn", True, False), ("Under 60", "bad", True, False),
                 ("Silent, or not usable", "bad", False, False), ("No score", "idle", False, True))
+PLANE_SLOT = "its slot"   # the ring, after them
 BEZEL_ARIA_WORDS = "Score {score:.1f} of 100; {checks}"
 
 OPERATING_NOT_READ_WORDS = "Operating status not read"

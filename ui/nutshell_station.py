@@ -83,10 +83,20 @@ def closest_plane(drift):
     return max(sorted((drift or {}).items()), key=lambda kv: abs(kv[1]["offset"]) / kv[1]["offset_limit"], default=None)
 
 
+def moving_planes(drift):
+    """[(years until it reaches its limit, plane)], the soonest first, for those that do within MEO_YEARS_CAP."""
+    return sorted((y, p) for p, d in drift.items() if (y := years_to_limit(d)) is not None and y < N.MEO_YEARS_CAP)
+
+
 def plane_title(constellation, drift):
     plane, d = closest_plane(drift)
-    words = ns.SK_PLANE_PAST if abs(d["offset"]) > d["offset_limit"] else ns.SK_PLANE
-    return words.format(constellation=constellation, plane=plane, offset=abs(d["offset"]), limit=d["offset_limit"])
+    if abs(d["offset"]) > d["offset_limit"]:
+        return ns.SK_PLANE_PAST.format(constellation=constellation, plane=plane, limit=d["offset_limit"])
+    if not (moving := moving_planes(drift)):
+        return ns.SK_PLANE_NONE.format(constellation=constellation, cap=N.MEO_YEARS_CAP)
+    years, first = moving[0]
+    return (ns.SK_PLANE_MONTHS.format(constellation=constellation, plane=first, months=max(years * 12, 1)) if years < 1.5
+            else ns.SK_PLANE_YEARS.format(constellation=constellation, years=years))
 
 
 # ---- drawing -----------------------------------------------------------------------------------------------------
@@ -189,7 +199,7 @@ def plane_picture(drift, now):
         tone = palette.BAD if years == 0.0 else palette.WARN if years is not None and years < 1 else palette.OK
         lo, hi = sorted((gx, x(d["offset"])))
         value = ("past limit" if years == 0.0 else next_step.plane_word(d) if years is None or years >= N.MEO_YEARS_CAP
-                 else f"≈ {years * 12:.0f} mo to limit" if years < 1 else f"≈ {years:.0f} yr to limit")
+                 else f"≈ {years * 12:.0f} mo to limit" if years < 1.5 else f"≈ {years:.0f} yr to limit")
         body += [nutshell.el("text", {"x": 0, "y": y + 4, "font-size": 12, "fill": palette.INK}, f"Plane {plane}"),
                  nutshell.el("rect", {"x": gx - half, "y": y - 7, "width": 2 * half, "height": 14, "rx": 7,
                                       "fill": palette.PLATFORM, "stroke": palette.TRACK}),
@@ -221,6 +231,9 @@ def _m(text):
 
 def _slot_method():
     return nutshell.method([
+        "The Sun, the Moon and Earth's uneven gravity push each satellite towards the edge of its longitude "
+        f"deadband{nutshell.q('deadband')}. At the edge it needs a manoeuvre, and fuel cannot be refilled. Each bar runs from "
+        "today to the day it reaches its edge",
         _kv([("Fit", f"{_m('λ(t) = λ₀ + λ̇₀·t + ½·λ̈·t²')}, from its station (its median longitude over the last "
                      f"{N.STATION_DAYS} days while parked). λ₀ and λ̇₀ are a straight-line fit to the element sets of the "
                      f"last {N.FIT_DAYS} days since its last east-west manoeuvre, once λ̈'s part is taken out: at least "
@@ -244,6 +257,9 @@ def _plane_method(constellation, limit):
     nominal = NOMINAL.get(constellation, {})
     spacing = f", {nominal['plane_spacing_deg'].value:g}° apart" if "plane_spacing_deg" in nominal else ""
     return nutshell.method([
+        "Earth's flattening turns every orbital plane slowly westward. A plane whose satellites differ in tilt or height "
+        "turns at its own rate, so it drifts out of the equally spaced pattern towards its limit. Each bar runs from the "
+        "pattern to where the plane sits today",
         _kv([("Offset", f"how far a plane's RAAN sits from the fitted pattern of equally spaced planes{spacing}: the mean "
                         "of its satellites' offsets, from the newest element sets"),
              ("Limit", f"±{limit:g}°, the dashboard's own tolerance, the one each satellite's plane check uses")]),
@@ -270,19 +286,17 @@ def _plane_card(name, ahead, rank):
         return None
     plane, d = closest_plane(drift)
     limit = d["offset_limit"]
-    moving = sorted((y, p) for p, x in drift.items() if (y := years_to_limit(x)) is not None and y < N.MEO_YEARS_CAP)
-    head = _headline(f"{abs(d['offset']):.1f}°", f"plane {escape(plane)}'s RAAN{_raan_q(name, limit)} offset, of "
-                     f"±{limit:g}°", "bad" if abs(d["offset"]) > limit else "")
+    moving, past = moving_planes(drift), abs(d["offset"]) > limit
+    head = ""
     if moving:
         years, first = moving[0]
-        head += _headline("now" if years == 0 else f"{years * 12:.0f} mo" if years < 1 else f"{years:.0f} yr",
-                          f"until plane {escape(first)} reaches its limit at today's rate",
-                          "bad" if years == 0 else "warn" if years < 1 else "")
+        head = _headline("now" if years == 0 else f"{years * 12:.0f} months" if years < 1.5 else f"{years:.0f} years",
+                         f"until plane {escape(first)}, the first, reaches its limit",
+                         "bad" if years == 0 else "warn" if years < 1 else "")
+    head += _headline(f"{abs(d['offset']):.1f}°", f"plane {escape(plane)}'s RAAN{_raan_q(name, limit)} offset, the largest today; "
+                      f"the limit is {limit:g}°", "bad" if past else "")
     pic = plane_picture(drift, ahead["now"]) + _as_of(next_step._day(ahead["as_of"]))
-    why = head + ("<div>Earth's flattening turns every orbital plane slowly westward. A plane whose satellites differ in tilt "
-           "or height turns at its own rate, so it drifts out of the equally spaced pattern towards its "
-           "<mark>RAAN limit</mark>. Each bar runs from the pattern to where the plane sits <mark>today</mark>.</div>")
-    return nutshell.card(rank, plane_title(name, drift), CHIP, pic, why, _plane_method(name, limit))
+    return nutshell.card(rank, plane_title(name, drift), CHIP, pic, head, _plane_method(name, limit))
 
 
 def _slot_card(name, ahead, rank):
@@ -308,10 +322,7 @@ def _slot_card(name, ahead, rank):
     notes = ((f" Grey: {', '.join(confirm)}, {ns.SK_CONFIRM}." if confirm else "")
              + (f" Not drawn: {left}." if left else ""))
     pic = slot_picture(drawn, now) + _as_of(as_of, notes)
-    why = head + ("<div>The Sun, the Moon and Earth's uneven gravity push each satellite toward the edge of its "
-           f"<mark>longitude deadband</mark>{nutshell.q('deadband')}. At the edge it needs a manoeuvre, and fuel cannot be "
-           "refilled. Each bar runs from <mark>today</mark> to the day it reaches its edge.</div>")
-    return nutshell.card(rank, slot_title(name, forecasts, now), CHIP, pic, why, _slot_method())
+    return nutshell.card(rank, slot_title(name, forecasts, now), CHIP, pic, head, _slot_method())
 
 
 def card(name, result, params, rank):

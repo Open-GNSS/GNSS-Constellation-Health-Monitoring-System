@@ -191,7 +191,8 @@ def test_a_part_pages_first_reason_is_the_plane_that_set_its_word():
 
 
 def _headline(html):
-    return html.split('<div class="risk-sub">', 1)[1].split("</div>", 1)[0]
+    """What the constellation's word counts, in its panel (above the planes until 29 Dec)."""
+    return html.split('<span class="risk-counts">', 1)[1].split("</span>", 1)[0]
 
 
 def test_the_headline_names_high_risk_satellites_when_no_plane_is_high():
@@ -293,3 +294,34 @@ def test_the_headline_says_how_many_satellites_no_plane_counts_and_what_they_lac
     assert line({"E201": "A1", "E202": None}).endswith("1 more has no slot listed and is in no plane here.")
     assert line({"E201": "A1", "E202": "A9"}).endswith("1 more is in no plane here.")   # it has a slot: no other reason is given
     assert line({"E202": None}, "low") == "No plane is high risk. 1 satellite has no slot listed and is in no plane here."
+
+
+def test_the_finding_counts_the_satellites_past_their_design_life_and_says_if_they_still_work():
+    def sat(used, status="in service", word="High risk", reached="2020-05-01"):
+        return {"word": word, "inputs": {"used_fraction": used, "design_life_date": reached, "operating_status": {"value": status}}}
+    fleet = {"G01": sat(1.2), "G02": sat(1.5, reached="2008-01-09"), "G03": sat(0.9), "G04": sat(0.1), "G05": sat(None)}
+    assert almanac_risk.finding(fleet, "The next planned launch: 2029") == (
+        "2 of 5 satellites are past their design life. The next planned launch: 2029",
+        "All 2 are still in service. G02 reached its design life first, in January 2008.")
+    # a status we do not know is never said to be out of service
+    assert almanac_risk.finding({**fleet, "G01": sat(1.2, "unknown")}, "")[1].startswith("1 of the 2 is known to be in service.")
+    assert almanac_risk.finding({"G03": fleet["G03"], "G04": fleet["G04"]}, "")[0] == "No satellite is past its design life; 1 of 2 is in the last fifth of it"
+    assert almanac_risk.finding({"G05": fleet["G05"]}, "")[0] == "No design life is held for these satellites"
+    assert [almanac_risk._life(card) for card in [*fleet.values(), sat(1.1, word="Out of service")]] == ["drop", "drop", "late", "ok", "idle", "bad"]
+
+
+def test_a_planes_own_word_shows_only_where_the_planes_differ():
+    html = almanac_risk.card_html("GPS", _reading(build_snapshot(live_inputs()[0])))
+    faces = re.findall(r'<div class="risk-plane-face">(.*?)</div>', html)
+    assert len(faces) == 6 and len(set(re.findall(r"risk-word [a-z]+", html))) == 1 and not any("risk-plane-word" in face for face in faces)
+    assert all(face.count("sg-sq ") == int(re.search(r"\d+ of (\d+) past", face).group(1)) for face in faces)
+    html = almanac_risk.card_html("Galileo", _reading(build_snapshot(live_inputs()[0])))
+    assert all("risk-plane-word" in face for face in re.findall(r'<div class="risk-plane-face">(.*?)</div>', html))
+
+
+@pytest.mark.parametrize("page, name", [("NavIC", r"(?:IRNSS|NVS)-\w+"), ("QZSS", r"QZS-\w+"), ("GPS", r"G\d+")])
+def test_the_finding_names_a_satellite_as_the_page_does(page, name):
+    """29 Dec: NavIC's said "I01 reached its design life first" under tiles that say IRNSS-1A."""
+    html = almanac_risk.card_html(page, _reading(build_snapshot(live_inputs()[0])))
+    first = re.search(r"([\w-]+) reached its design life first", html)
+    assert first is None or re.fullmatch(name, first.group(1)), first.group(1)

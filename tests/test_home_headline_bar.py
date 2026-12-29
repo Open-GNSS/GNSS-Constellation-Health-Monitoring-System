@@ -326,17 +326,17 @@ def test_the_funnel_counts_every_row_of_the_same_satellites():
     from tests.test_nutshell_health import _measured
     result = {"health": pd.DataFrame({"Satellite": ["A", "B", "C"]}), "set_aside": ["D"], "moving": {}}
     html = nh.funnel(_measured(), result)
-    assert html.count("</b> of 4") == 4, html
+    assert html.count("</b> of 4") == 3, html
     # Grok, 18 Dec: a new satellite (and one testing, spare or retired) is drawn but is outside the header's count,
     # so it is outside every row's count too: the header says "1 of 4", so does the funnel's last row
     moving = {**result, "moving": {"E": "2026-11-01"}}
     html = nh.funnel(_measured(), moving)
-    assert html.count("</b> of 4") == 4 and "of 5" not in html and "<b>E</b><br>new since" in html
+    assert html.count("</b> of 4") == 3 and "of 5" not in html and "<b>E</b><br>new since" in html
     sats = _measured()["sats"] + [{"name": "F", "group": "GEO", "score": 99, "station": True, "ok": False, "placed": False,
                                    "operating_status": "retired"}]
     sats = [{**sat, "operating_status": sat.get("operating_status", "in service")} for sat in sats]
     html = nh.funnel(_measured(sats=sats, total=4), result)
-    assert html.count("</b> of 4") == 4 and "<b>F</b>" in html
+    assert html.count("</b> of 4") == 3 and "<b>F</b>" in html
 
 
 def test_no_reader_facing_unknown_for_no_data():

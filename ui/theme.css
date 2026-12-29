@@ -518,8 +518,6 @@ button:focus-visible, [role="tab"]:focus-visible, summary:focus-visible, .tt-tri
 .calm-dot.idle { color: var(--idle); } .calm-dot.accent { color: var(--accent); }
 .risk-card { background: var(--surface); border-radius: var(--r); border: 1px solid var(--edge); box-shadow: var(--raised-sm); padding: 16px; min-width: 0; position: relative; display: grid; gap: 10px; margin: 0 0 18px; }   /* a calm card's look; not a calm-card itself, or :focus-within would open every row's detail at once */
 ul.risk-why { margin: 0; padding-left: 1.4em; } .risk-why li + li { margin-top: 6px; }
-.risk-card .calm-card.risk-plane-row { box-shadow: none; border: 0; border-radius: 0; border-top: 1px solid var(--edge); padding: 12px 0 0; margin: 0; }
-.risk-card .calm-card.risk-plane-row:first-of-type { border-top: 0; padding-top: 0; }
 .risk-head { font-size: var(--fs-small); color: var(--muted); }
 .risk-word { display: flex; align-items: center; gap: 10px; font-size: var(--fs-num); font-weight: 250; line-height: 1.02; font-variant-numeric: tabular-nums; }
 .risk-word.ok { color: var(--ok-ink); } .risk-word.warn { color: var(--warn-ink); } .risk-word.bad { color: var(--bad-ink); } .risk-word.idle { color: var(--idle-ink); font-size: var(--fs-section); font-weight: 400; }
@@ -536,11 +534,9 @@ ul.risk-why { margin: 0; padding-left: 1.4em; } .risk-why li + li { margin-top: 
 .calm-card[tabindex]:focus-within:not(:has(.tt-trigger:focus-visible:not(.calm-detail *)))::after { opacity: 1; transform: rotate(90deg); }
 @media (prefers-reduced-motion: reduce) { .calm-card[tabindex]::after { transition: none; } }
 .calm-card[tabindex]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-/* [tabindex] lifts these past .risk-card .calm-card.risk-plane-row's padding and flat shadow */
+/* [tabindex] lifts these past the flat shadow of a card in the risk card */
 .risk-card .calm-card[tabindex] { border-radius: var(--r-in); padding-right: 40px; transition: box-shadow 160ms ease, background-color 160ms ease; }
 .risk-card .calm-card[tabindex]:is(:hover, :focus-visible) { box-shadow: var(--raised-sm); background-color: color-mix(in srgb, var(--accent) 5%, transparent); }
-/* a plane row pads 12px above its words and none below: the chevron sits at the words' middle, 6px down */
-.risk-card .calm-card.risk-plane-row[tabindex]::after { margin-top: -5px; }
 .plane-legend { font-size: var(--fs-small); margin: 0 0 10px; }
 .calm-detail a.tt-src, .nut-step a.tt-src { color: inherit; text-decoration: underline dotted; text-decoration-thickness: 1px; text-underline-offset: 3px; }   /* a source, as in a tooltip */
 /* The risk rules on the Library (ui/risk_rules.py): the chain, then each level's rules as hairline rows */
@@ -579,9 +575,47 @@ ul.risk-why { margin: 0; padding-left: 1.4em; } .risk-why li + li { margin-top: 
 @media (max-width: 640px) { .gl-row { grid-template-columns: minmax(0, 1fr); } .gl-row .tt-pic { grid-column: 1; } }
 @media (prefers-reduced-motion: reduce) { .gl-row { transition: none; } }
 .risk-sub, .risk-plane-face { font-size: var(--fs-small); color: var(--muted); }
-.risk-plane-face { display: grid; grid-template-columns: minmax(0, auto) minmax(0, 1fr) auto; gap: 8px 12px; align-items: baseline; }
+.risk-says { margin: 2px 0 0; font-size: var(--fs-section); font-weight: var(--fw-section); text-wrap: balance; }
+.risk-planes { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 6px; margin: 6px -10px 0; }
+.risk-card .calm-card.risk-plane { box-shadow: none; border: 0; margin: 0; padding: 10px 34px 10px 10px; }
+.risk-plane-face { display: grid; gap: 6px; }
 .risk-plane-face b { color: var(--ink); font-weight: 600; }
-.risk-plane-face .risk-plane-says { min-width: 0; overflow-wrap: anywhere; }
+.risk-squares { display: flex; flex-wrap: wrap; gap: 3px; }
+.risk-squares .sg-sq { width: 14px; }
+.sg-sq.late { background: color-mix(in srgb, var(--warn) 50%, var(--ok)); box-shadow: none; }   /* on its way to .drop */
+/* planned launches (ui/planned_launches.py), under the risk */
+.pl { background: var(--well); box-shadow: var(--pressed); border-radius: var(--r-in); padding: 14px 18px; margin-top: 6px; }
+.pl h4 { margin: 0 0 4px; font-size: var(--fs-side); font-weight: 600; }
+.pl-new { margin-left: 8px; color: var(--accent-ink); font-size: var(--fs-small); font-weight: 600; }
+.pl-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 2.6fr); gap: 6px 22px; align-items: start; padding: 12px 0; border-top: 1px solid var(--edge); }
+.pl h4 + .pl-row { border-top: 0; }
+.pl-row b { font-weight: 600; } .pl-row > div > b { display: flex; align-items: center; gap: 8px; }
+.pl-row small { display: block; font-size: var(--fs-small); color: var(--muted); overflow-wrap: anywhere; } .pl-row small b { color: var(--ink); }
+.pl a.tt-src { color: inherit; text-decoration: underline dotted; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.pl a.tt-src:is(:hover, :focus-visible) { color: var(--accent-ink); text-decoration-style: solid; }
+.pl-dots { display: inline-flex; flex-wrap: wrap; gap: 3px; }
+.pl-dots i { width: 7px; height: 7px; border-radius: 50%; } .pl-dots .ok { background: var(--ok); } .pl-dots .warn { background: var(--warn); } .pl-dots .bad { background: var(--bad); }
+.pl-track { position: relative; height: 10px; margin: 5px 0 8px; border-radius: 5px; background: var(--surface); box-shadow: var(--pressed); }
+.pl-track i { position: absolute; inset: 0 auto 0 0; border-radius: 5px; background: var(--accent); }
+.pl-track i.past { background: none; border: 1.5px dashed var(--accent); }
+.pl-moved { margin-top: 6px; font-size: var(--fs-small); } .pl-moved > div { margin-top: 6px; }
+.pl-moved summary { width: fit-content; cursor: pointer; padding: 4px 0; color: var(--accent-ink); }
+.pl-years { padding: 0; border: 0; } .pl-axis { position: relative; height: 20px; color: var(--muted); font-size: var(--fs-small); }
+.pl-axis span { position: absolute; top: 0; }
+@media (max-width: 760px) { .pl-row { grid-template-columns: minmax(0, 1fr); } .pl-years > div:empty { display: none; } }
+/* the planes, two in a row on a wide screen (ui/meo_overview.py) */
+.plane-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 14px; margin-bottom: 14px; }
+.calm-card.plane-card { margin: 0; padding: 14px 40px 10px 18px; }
+.plane-card .part-title { margin: 0; }
+.plane-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 2px 12px; }
+.plane-says { font-size: var(--fs-small); color: var(--muted); } .plane-says b { color: var(--warn-ink); font-weight: 600; }
+.sbelt.plane-strip { margin: 6px 0 0; min-width: 0; }
+.plane-card .calm-detail .facts { display: grid; justify-items: start; margin: 8px 0 0; }
+@media (max-width: 760px) {   /* the strip takes all the width it can: its labels shrink with it */
+  .calm-card.plane-card { padding: 12px 28px 8px 12px; } .plane-card[tabindex]::after { right: 4px; }
+  .risk-planes { grid-template-columns: 1fr 1fr; }
+}
+.calm-dot.slot { color: var(--accent); border-width: 2px; }
 /* a click (or tap, or Tab) on a card opens its detail as a floating window over the page, which does not move:
    centred on a wide screen, a bottom sheet on a phone; Done, Escape or the dimmed page close it (ui/calm.py) */
 .calm-scrim { display: block; position: fixed; inset: 0; z-index: calc(var(--calm-sheet-z) - 1); background: rgba(0,0,0,.35);
@@ -875,7 +909,7 @@ table.grid .nt { margin-top: 2px; color: var(--idle-ink); font-size: var(--fs-sm
 /* wide enough for the ring and a satellite's name on one line beside it */
 .tiles.meo { grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 12px; margin: 12px 0 22px; }
 .tiles.meo .tile .s { font-size: var(--fs-section); }   /* narrower tiles: the number a step down */
-.raised > .facts { margin: 12px 0 0; }   /* a plane card's figures, under its strip */
+.raised > .facts { margin: 12px 0 0; }   /* a group that is not a plane: its figures alone */
 ul.meanings { margin: 0 0 10px; padding-left: 18px; }
 .sb-wrap { overflow-x: auto; }
 .sb { border-collapse: collapse; width: 100%; font-size: var(--fs-small); font-variant-numeric: tabular-nums; }

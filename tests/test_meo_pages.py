@@ -99,9 +99,10 @@ def test_a_satellite_with_no_plane_in_the_registry_is_shown_with_no_score(monkey
     monkeypatch.setattr(celestrak, "fetch_copy", lambda norads: ({100744: row}, {100744}, FROZEN))
 
     at = run(scope("GLONASS"))
-    assert not at.exception
+    assert not at.exception and not any("COSMOS" in row["name"] for row in drawn)   # the 3D view is drawn only when asked for
     assert any('<div class="part-title">No plane in the IGS satellite file · 1</div>' in body for body in htmls(at))
     assert any("0 of 1</span>" in body for body in htmls(at))
+    at.button_group(key="meo_view").set_value("3D").run()
     assert drawn[-1]["unjudged"][1] == "no slot to check against: no plane in the IGS satellite file"   # the 3D view's words
 
     at.button_group(key="meo_view").set_value("Satellites").run()

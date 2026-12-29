@@ -90,13 +90,13 @@ def _stack(boxes):
     return [rows[i] for i in range(len(boxes))], len(row_ends)
 
 
-def centred_labels(items):
+def centred_labels(items, width=WIDTH):
     """Stack labels centred on their x. items are (x, text); returns (x, row, text) and the row count."""
     boxes = []
     for x, text in items:
-        width = len(text) * CHAR_PX
-        left = min(max(x - width / 2, EDGE_PX), WIDTH - EDGE_PX - width)
-        boxes.append((left, width))
+        wide = len(text) * CHAR_PX
+        left = min(max(x - wide / 2, EDGE_PX), width - EDGE_PX - wide)
+        boxes.append((left, wide))
     rows, count = _stack(boxes)
     return [(box[0] + box[1] / 2, row, text) for box, row, (_, text) in zip(boxes, rows, items)], count
 

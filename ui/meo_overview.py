@@ -1,10 +1,10 @@
 """The Overview for a medium Earth orbit (MEO) system: BeiDou-3 MEO, GPS, GLONASS or Galileo, by orbital plane.
 
-Two views, one switch (remembered for the session). Planes, the default: a card per plane with only what is
-true of the plane, its strip of slots and satellites along the orbit, how many are in step and how many need a
-look, and how the plane drifts (analysis/meo_geometry.plane_drift). Satellites: a tile per satellite, grouped by
-plane in orbit order. Under either the 3D view, then every measure against its limit, in its section
-(ui/reveal.py). The numbers come from analysis/meo_run.py; the nominal values and their sources from
+Three views, one switch (remembered for the session). Planes, the default: a card per plane with only what is
+true of the plane, its strip of slots and satellites along the orbit and what is outside a limit; a click opens how many
+are in step and how the plane drifts (analysis/meo_geometry.plane_drift). Satellites: a tile per satellite, grouped by
+plane in orbit order. 3D: the orbits around Earth. Under any of them the health and the risk, then every measure
+against its limit, in its section (ui/reveal.py). The numbers come from analysis/meo_run.py; the nominal values and their sources from
 config/meo_nominal.py.
 """
 from collections import Counter
@@ -27,10 +27,10 @@ from ui import (almanac_risk, almanac_status, calm as calm_marks, contact, gloss
                 reveal, satellite_score, shell, signals_view, surfaces, tooltip)
 from ui.data import SATELLITES
 from ui.figures.plane_strip import plane_strip
-from ui.overview_settings import PART_TERMS, PLANE_LEGEND
+from ui.overview_settings import PART_TERMS, PLANE_LEGEND, PLANE_SLOT
 
 HEALTHY_FROM = STATUS_FROM[0][1]
-VIEWS = ["Planes", "Satellites"]   # the switch over the planes, kept in session_state["meo_view"]
+VIEWS = ["Planes", "Satellites", "3D"]   # the switch at the top, kept in session_state["meo_view"]
 LABELS = {"plane": "Plane", "spacing": "Spacing", "inclination": "Inclination", "height": "Height",
           "eccentricity": "Eccentricity"}
 # For Compare: the parts the other systems do not have, (label, column of the health table).
@@ -208,9 +208,9 @@ def _strip(members, scored=None):
 
 
 def _legend():
-    """The strips' key: the tiles' score bands, each with its mark (ui/overview_settings.py PLANE_LEGEND)."""
+    """The strips' key: the tiles' score bands, each with its mark (ui/overview_settings.py PLANE_LEGEND), and a slot's ring."""
     return ('<div class="facts plane-legend" aria-label="Each satellite\'s score">'
-            + "".join(f"<span>{calm_marks.value(*entry)}</span>" for entry in PLANE_LEGEND) + "</div>")
+            + "".join(f"<span>{calm_marks.value(*entry)}</span>" for entry in PLANE_LEGEND) + f'<span>{calm_marks.value(PLANE_SLOT, "slot", filled=False)}</span></div>')
 
 
 def _outside(rows):
@@ -298,9 +298,9 @@ def _average_health(members, scored):
 
 
 def _plane_card(plane, members, drift, scored=None, operating=None, ages=None):
-    """One plane, plane-level only: its strip (scored: as _strip), how many in step (of the satellites counted:
-    _counts) and outside a limit (and which), its drift, its average age (ages: almanac_risk.ages) and its average
-    health."""
+    """One plane, plane-level only: its strip (scored: as _strip) and how many are outside a limit (and which). A click
+    opens the rest: how many in step (of the satellites counted: _counts), its drift, its average age (ages:
+    almanac_risk.ages) and its average health."""
     in_step, counted, (outside, which) = _counts(members, operating, scored)
     facts = [_fact("Outside a limit", f"{outside} · {', '.join(which)}" if outside else "none",
                    "warn" if outside else "ok", plane)]
@@ -325,14 +325,17 @@ def _plane_card(plane, members, drift, scored=None, operating=None, ages=None):
                              else ("not measured", "idle")), plane),
              _fact("Average age", *_average_age(members, ages or {}), plane),
              _fact("Average health", *_average_health(members, scored), plane)]
-    return surfaces.raised(_strip(members, scored) + f'<div class="facts">{"".join(facts)}</div>',
-                           title=f"Plane {plane} · {len(members)}")
+    title = f"Plane {plane}"
+    says = f"<b>{outside} outside a limit</b>: {', '.join(which)}" if outside else "all within limits"
+    return (f'<div class="calm-card plane-card" tabindex="0"><div class="plane-top"><div class="part-title">{title} · {len(members)}</div>'
+            f'<span class="plane-says">{says}</span></div>{_strip(members, scored)}<i class="calm-scrim" aria-hidden="true"></i>'
+            f'<div class="calm-detail">{calm_marks.detail_head(title)}<div class="facts">{"".join(facts)}</div></div></div>')
 
 
 def page(name, result, measured, verdict, funnel_html="", notices=None, notice_place=None):
-    """The top of a medium-orbit Overview: the planes (cards or tiles, by the switch), the health section
+    """The top of a medium-orbit Overview: the planes (cards, tiles or in 3D, by the switch), the health section
     (verdict(measured, header html, funnel html): the score with its sum, who is scored, in step and healthy, the
-    finding at its foot), the history line, then the 3D view. Its tables
+    finding), the risk and the history line. Its tables
     are in evidence(). measured: ui.system_summary's summary."""
     from ui import three_measures   # it reads this module's labels
 
@@ -349,8 +352,16 @@ def page(name, result, measured, verdict, funnel_html="", notices=None, notice_p
         surfaces.show(_legend())
         drift = plane_drift(name, result["rows"])
         ages = almanac_risk.ages(name, reading.get("snapshot") if reading else None, today)
-        for plane, members in planes.items():
-            surfaces.show(_plane_card(plane, members, drift.get(plane), scored, measured.get("operating"), ages))
+        surfaces.show('<div class="plane-grid">' + "".join(
+            _plane_card(plane, members, drift.get(plane), scored, measured.get("operating"), ages)
+            for plane, members in planes.items()) + "</div>")
+    elif view == "3D":
+        in_order = [row for members in planes.values() for row in members]
+        rows = [{"name": row["name"], "slot_lon": None, "actual_lon": None, "note": "", "state": state,
+                 "deviation_deg": off, "unjudged": unjudged(row)} for row in in_order for state, _, off in [state_of(row)]]
+        orbit_section.render_belt(rows, "3D", result["history"],
+                                  satellite_score.in_table(result["health"], measured["readings"]), name,
+                                  almanac_status.names_in_service(measured["sats"]))
     else:
         for plane, members in planes.items():
             line = reveal.count(len(members), "satellite") + ("" if plane in NOT_PLANES
@@ -366,12 +377,6 @@ def page(name, result, measured, verdict, funnel_html="", notices=None, notice_p
     surfaces.show(almanac_risk.card_html(name, reading, measured["readings"]))
     surfaces.show(surfaces.notice(result["history_note"], "idle"))
     _gaps(name, result, today)
-    in_order = [row for members in planes.values() for row in members]
-    rows = [{"name": row["name"], "slot_lon": None, "actual_lon": None, "note": "", "state": state,
-             "deviation_deg": off, "unjudged": unjudged(row)} for row in in_order for state, _, off in [state_of(row)]]
-    orbit_section.render_belt(rows, "3D", result["history"],
-                              satellite_score.in_table(result["health"], measured["readings"]), name,
-                              almanac_status.names_in_service(measured["sats"]))
 
 
 def evidence(name, result):

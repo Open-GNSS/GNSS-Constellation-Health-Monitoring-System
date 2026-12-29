@@ -13,7 +13,7 @@ from html import escape
 from ui import palette, tooltip
 from ui.figures.slot_belt import centred_labels, text
 
-WIDTH, LEFT, RIGHT = 1000, 20, 980
+WIDTH, LEFT, RIGHT = 420, 12, 408   # two planes stand side by side on a wide screen
 TONE_COLOURS = {"ok": palette.OK, "warn": palette.WARN, "bad": palette.BAD, "idle": palette.IDLE}
 LINE_Y, ROW_PX = 26, 15
 
@@ -52,7 +52,7 @@ def plane_strip(satellites):
         spots.append((_x(sat["u"]), sat["label"], tooltip.glance(
             f'{sat["name"]} ({sat["label"]})', [("", "Status", sat["status"])] * bool(sat["status"])
             + [("", "Score", sat["score"]), ("", "Orbit", sat["orbit"])])))
-    labels, rows = centred_labels([(_x(sat["u"]), sat["label"]) for sat in satellites])
+    labels, rows = centred_labels([(_x(sat["u"]), sat["label"]) for sat in satellites], WIDTH)
     out += [text(x, LINE_Y + 26 + ROW_PX * row, label, palette.MUTED) for x, row, label in labels]
     spoken = escape("Along the plane: " + "; ".join(sat["title"] for sat in satellites), quote=True)
     height = LINE_Y + 20 + ROW_PX * max(rows, 1)
@@ -60,4 +60,4 @@ def plane_strip(satellites):
            f'font-family="{escape(palette.FONT, quote=True)}">' + "".join(out) + "</svg>")
     marks = "".join(f'<span class="sbelt-spot" style="left:{100 * x / WIDTH:.2f}%;top:{100 * LINE_Y / height:.2f}%">'
                     f'{tooltip.tip_html("<i></i>", body, key=f"plane-{label}")}</span>' for x, label, body in spots)
-    return f'<div class="sbelt-scroll"><figure class="sbelt" style="margin:0">{svg}{marks}</figure></div>'   # the slot belt's spots
+    return f'<figure class="sbelt plane-strip">{svg}{marks}</figure>'   # the slot belt's spots

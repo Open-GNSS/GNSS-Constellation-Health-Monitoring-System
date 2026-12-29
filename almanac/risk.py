@@ -164,7 +164,7 @@ def assertions(inputs):
                         f"it {'reached' if used >= 1 else 'reaches'} design life in {month(end)}.")
             if used >= 1:
                 findings.append(_finding("S4", "high", sentence, "launch", "design_life", "snapshot"))
-            elif used >= 0.8:
+            elif used >= settings.RISK_LATE_LIFE:
                 findings.append(_finding("S5", "moderate", sentence, "launch", "design_life", "snapshot"))
         if not findings:
             findings.append(_finding("S0", "low", f"No risk rule is raised for {name}.", "operating_status", "launch", "design_life"))

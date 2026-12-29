@@ -4,8 +4,8 @@ from datetime import date, datetime, timezone
 from html import escape
 
 from almanac import risk, settings
-from evidence.registry_tables import _membership, constellation_names, registry_name
-from ui import almanac_status, calm, systems
+from evidence.registry_tables import _membership, constellation_names, judged_by_plane, registry_name
+from ui import almanac_status, calm, planned_launches, systems
 from ui.overview_settings import RISK_SCORE_CLAUSE, WITHIN_SAYS
 from ui.risk_rules_settings import ALL as RULES_ALL, CARD_LINK, LINK as RULES_LINK
 
@@ -82,9 +82,67 @@ def _score_clause(word, read):
     return RISK_SCORE_CLAUSE.format(likely=read["likely"], score=read["score"], dependability=read["dependability"])
 
 
+LIFE_KEY = [("ok", "within design life"), ("late", "in its last fifth"), ("drop", "past design life"),
+            ("bad", "out of service"), ("idle", "no design life held")]   # a square's class (ui/theme.css .sg-sq), what it says
+
+
+def _life(card):
+    """One satellite's square: which part of its design life it is in, or that it is out of service, whatever its age."""
+    if card.get("word") == "Out of service":
+        return "bad"
+    used = (card.get("inputs") or {}).get("used_fraction")
+    return "idle" if used is None else "drop" if used >= 1 else "late" if used >= settings.RISK_LATE_LIFE else "ok"
+
+
+def _past(card):
+    return ((card.get("inputs") or {}).get("used_fraction") or 0) >= 1
+
+
+def finding(cards, launches):
+    """(the finding, its smaller line) for a page's satellites, {label: its risk.card}: how many are past their design
+    life, what is planned, and whether the old ones still work. launches: planned_launches.line."""
+    past = {label: card for label, card in cards.items() if _past(card)}
+    late = sum(_life(card) == "late" for card in cards.values())
+    held = [card for card in cards.values() if (card.get("inputs") or {}).get("used_fraction") is not None]
+    if not held:
+        return "No design life is held for these satellites", ""
+    if past:
+        says = f"{len(past)} of {len(cards)} satellites {'is' if len(past) == 1 else 'are'} past {'its' if len(past) == 1 else 'their'} design life"
+    else:
+        says = "No satellite is past its design life" + (f"; {late} of {len(cards)} {'is' if late == 1 else 'are'} in the last fifth of it" if late else "")
+    small = ""
+    if past:
+        states = [((card["inputs"].get("operating_status") or {}).get("value")) for card in past.values()]
+        working, n = states.count("in service"), len(states)
+        known = "known to be" if "unknown" in states or None in states else "still"   # not known is never "not in service"
+        who = ("It is" if n == 1 else f"All {n} are") if working == n else f"{working} of the {n} {'is' if working == 1 else 'are'}"
+        first, oldest = min(past.items(), key=lambda pair: pair[1]["inputs"]["design_life_date"])
+        reached = date.fromisoformat(oldest["inputs"]["design_life_date"])
+        small = (f"{who} {known} in service. " if working else "") + f"{first} reached its design life first, in {reached:%B %Y}."
+    return ". ".join(filter(None, [says, launches])), small
+
+
 def _first_says(card):
     findings = card.get("findings") or []
     return findings[0]["says"] if findings else ""
+
+
+def _plane_face(card, cards, own_word):
+    """A plane in the row under the finding: a square per satellite, the oldest first, and how many are past their design
+    life. own_word: its risk word, said only where the planes differ."""
+    order = {"drop": 0, "late": 1, "ok": 2, "idle": 3, "bad": 4}
+    kinds = sorted((_life(sat) for sat in cards.values()), key=order.get)
+    past, late = sum(map(_past, cards.values())), kinds.count("late")
+    gone = kinds.count("bad")
+    says = (f"{past} of {len(cards)} past design life" if past else f"{late} of {len(cards)} in the last fifth" if late else
+            f"{gone} of {len(cards)} out of service" if gone else "no design life held" if set(kinds) == {"idle"} else
+            "none past design life")
+    word = ""
+    if own_word:
+        tone, filled, dashed = _tone(own_word)
+        word = f'<span class="risk-plane-word">{calm.value(own_word, tone, filled=filled, dashed=dashed)}</span>'
+    return (f'<div class="risk-plane-face"><b>{escape(card.get("name") or "")}</b>{word}<span class="risk-squares" aria-hidden="true">'
+            + "".join(f'<i class="sg-sq {kind}"></i>' for kind in kinds) + f'</span><span class="risk-plane-says">{escape(says)}</span></div>')
 
 
 def _high_line(plane_cards, tracked=None):
@@ -173,10 +231,13 @@ def _where_rows(snapshot, card):
     return [calm.row("", row) for row in rows]
 
 
-def _detail(title, card, snapshot, *, up_the_chain, scored=None):
+def _detail(title, card, snapshot, *, up_the_chain, scored=None, counts=""):
+    """counts: what the constellation's word counts (_high_line), under its reasons."""
     findings = card.get("findings") or []
     why = [calm.row("", '<ul class="risk-why">' + "".join(f"<li>{escape(finding['says'])}</li>" for finding in findings)
                     + "</ul>", value_html=True)] if findings else []
+    if counts:
+        why.append(calm.row("", f'<span class="risk-counts">{escape(counts)}</span>', value_html=True))
     seen = set()
     how = []
     for finding in findings:
@@ -272,37 +333,37 @@ def card_html(view_name, reading, readings=None):
 
     const_word = constellation.get("word")
     if snapshot is not None and const_word:
-        slots = {row["svn"]: row.get("slot") for row in snapshot.get("satellites") or []}
-        sub = escape(_high_line([card for _, card in plane_cards],
-                                {row["svn"]: slots.get(row["svn"])
-                                 for row in almanac_status.dashboard_registry_rows(view_name).values()}))
-        const_detail = _detail(system_name, constellation, snapshot, up_the_chain="Each plane is decided from its own satellites.")
+        held = {row["svn"]: row for row in snapshot.get("satellites") or []}
+        names = {row["svn"]: name for name, row in almanac_status.dashboard_registry_rows(view_name).items()}
+        tracked = list(names)
+        counts = _high_line([card for _, card in plane_cards], {svn: (held.get(svn) or {}).get("slot") for svn in tracked})
+        const_detail = _detail(system_name, constellation, snapshot, up_the_chain="Each plane is decided from its own satellites.",
+                               counts=counts)
         summary = _focus_card(system_name, const_face, const_detail, "risk-summary")
-        plane_bits = []
+        named = lambda svns: {(held.get(svn) or {}).get("prn") or svn: _card(snapshot, svn) for svn in svns}   # noqa: E731
+        launches = planned_launches.plans(view_name)
+        # in the page's own names: the letter and number where it draws planes, the satellite's name where it draws tiles
+        shown_as = named(tracked) if judged_by_plane(view_name) else {names[svn]: _card(snapshot, svn) for svn in tracked}
+        says, small = finding(shown_as, planned_launches.line(launches))
+        words = {card.get("word") for _, card in plane_cards}
+        if len(words) > 1:   # the planes differ: the worst one gives the page its word, so it says why
+            _, worst = next(pair for pair in plane_cards if pair[1].get("word") == const_word) if const_word in words else (None, {})
+            small = f"{const_word} because of {worst.get('name')}: {_first_says(worst)}" if worst else small
+        plane_bits, kinds = [], set()
         for plane_id, card in plane_cards:
-            says = _first_says(card)
-            p_word = card.get("word")
-            if p_word is None or p_word == "No data":
-                p_tone = "idle"
-                p_filled, p_dashed = False, True
-                pip = calm.dot(p_tone, filled=p_filled, dashed=p_dashed)
-                label = escape(p_word or card.get("says") or "No data")
-            else:
-                p_tone, p_filled, p_dashed = _tone(p_word)
-                pip = calm.dot(p_tone, filled=p_filled, dashed=p_dashed)
-                label = escape(p_word)
-            face = (f'<div class="risk-plane-face"><b>{escape(card.get("name") or plane_id)}</b>'
-                    f'<span class="risk-plane-says">{escape(says)}</span>'
-                    f'<span class="calm-value-dot">{pip}<span>{label}</span></span></div>')
+            sats = named((card.get("inputs") or {}).get("assigned") or [])
+            kinds |= {_life(sat) for sat in sats.values()}
             chain = (f"{system_name} takes its worst plane, so it is {const_word} too." if whole is None else
                      f"This page takes its worst plane, so it is {const_word}; {system_name} as a whole is {whole}.")
-            plane_bits.append(_focus_card(card.get("name") or plane_id, face,
+            plane_bits.append(_focus_card(card.get("name") or plane_id,
+                                          _plane_face(card, sats, (card.get("word") or "No data") if len(words) > 1 else ""),
                                           _detail(card.get("name") or plane_id, card, snapshot, up_the_chain=chain, scored=scored),
-                                          "risk-plane-row"))
-        body = f'<div class="risk-head">{head}</div>{summary}'
-        if sub:
-            body += f'<div class="risk-sub">{sub}</div>'
-        body += "".join(plane_bits)
+                                          "risk-plane"))
+        key = "".join(f'<li><i class="sg-sq {kind}"></i>{escape(meaning)}</li>' for kind, meaning in LIFE_KEY if kind in kinds)
+        body = (f'<div class="risk-head">{head}</div>{summary}<h3 class="risk-says">{escape(says)}</h3>'
+                + (f'<div class="risk-sub">{escape(small)}</div>' if small else "")
+                + (f'<div class="risk-planes">{"".join(plane_bits)}</div><ul class="sg-key">{key}</ul>' if plane_bits else "")
+                + planned_launches.html(view_name, datetime.now(timezone.utc).date()))
         return f'<section class="risk-card" aria-label="Risk">{body}</section>'
 
     return (f'<section class="risk-card" aria-label="Risk">'

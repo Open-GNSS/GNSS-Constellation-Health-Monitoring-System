@@ -7,7 +7,6 @@ and what comes next (the section). A card opens in place to a heat map of its sa
 with a button on to that system's Overview.
 """
 import re
-import time
 from collections import Counter
 from html import escape
 
@@ -617,9 +616,7 @@ def page():
     """The rows are drawn as each constellation is counted, so a first visit (when nothing is kept yet and the
     counting takes a while) shows every name at once and fills in row by row; the count across all of them comes last.
     A later run of the page still open leaves what is shown in its place, open cards too, until its successor is ready."""
-    started = time.monotonic()
-    again = st.session_state.get("home_head")
-    waited = lambda: not again and time.monotonic() - started > count_up.SEEN_WAIT
+    again = st.session_state.get("home_head")   # a first visit has none: every card counts up, however fast it came
     params = st.session_state.get("params")   # the reader's limits: the same as on each constellation's own page
     head = st.empty()
     head.html(again or _headline())
@@ -647,13 +644,13 @@ def page():
             with (slots[index] if slots else st).container(key=f"home_card_{index}"):
                 unread = {part_name(name) or name: failed[name] for name in names if name in failed}
                 ahead = {name: home_data.next_step(name, params) for name in names if name in parts}
-                st.html(_row(wholes[system], unread, index, _steps(names, ahead), _sentence(ahead), waited())
+                st.html(_row(wholes[system], unread, index, _steps(names, ahead), _sentence(ahead), not again)
                         if system in wholes else _failed(system, failed[names[0]]))
                 # shown only while the card is open (ui/theme.css), as the way on to the constellation's own pages
                 st.button(f"Explore {system} further", key=f"home_explore_{index}", type="primary",
                           icon=":material/arrow_forward:", on_click=shell.open_system,
                           args=(next((name for name in names if name in parts), names[0]),))
-    head.html(_headline(wholes, failed, waited()))
+    head.html(_headline(wholes, failed, not again))
     st.session_state["home_head"] = _headline(wholes, failed)
 
     # what is new and what each satellite has lived through (ui/library_shelves.py; Library has them too)

@@ -1,8 +1,7 @@
 """Overview's cards: one per section, under today's satellite cards, each a finding with its number and a picture.
 
 A card is a heading that states the finding, then one panel holding the picture and its plain line side by side.
-"Show the method" turns that panel over: the method's tiles share the panel's grid cell, so the card is the same size
-either way. Cards stack full width, each with a button down its right side to the section it sums up. What-ifs are CSS radio buttons over panels drawn in advance: no rerun to try one.
+"Show the method" turns that panel over. Cards stack full width, each with a button down its right side to the section it sums up. What-ifs are CSS radio buttons over panels drawn in advance: no rerun to try one.
 
 The cards' words and the tooltips' text are in ui/nutshell_settings.py; each card's numbers come from its own module
 (ui/nutshell_health.py, nutshell_geometry.py, nutshell_station.py, nutshell_news.py). This module only lays them out.
@@ -106,8 +105,7 @@ def method(steps):
 def card(rank, title, chip, pic_html, why_html, method_html):
     """One card's html: heading (the finding), then the panel with the picture and its words beside it (headline
     numbers first), which "Show the method" turns over to the method. A card whose words switch with a what-if puts
-    them inside its panels (nutshell.split) and passes no why_html. A CSS checkbox, so turning needs no rerun; both sides share one grid cell, so the card
-    keeps its size. `rank` is unused: the page orders them."""
+    them inside its panels (nutshell.split) and passes no why_html. A CSS checkbox, so turning needs no rerun; the card is as tall as the side shown. `rank` is unused: the page orders them."""
     flip = f"nut_flip_{next(_TIP_IDS)}"
     turn = (f'<input type="checkbox" class="nut-flip" id="{flip}">'
             f'<label class="nut-turn" for="{flip}"><span class="nut-arrow">{icons.mask("arrow-right-01")}</span><span class="nut-show">{escape(ns.METHOD_BUTTON)} '

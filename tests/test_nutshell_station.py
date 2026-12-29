@@ -103,7 +103,10 @@ def test_planes():
     assert st_card.years_to_limit(drift["E"]) == 10.0
     assert st_card.years_to_limit(drift["F"]) is None
     assert st_card.closest_plane(drift)[0] == "F"
-    assert st_card.plane_title("GPS", drift) == "GPS plane F sits closest to its RAAN limit: 2.3° of ±5°"
+    assert st_card.plane_title("GPS", drift) == "At today's drift, no GPS plane reaches its RAAN limit for about 10 years"
+    soon = {**drift, "E": {"offset": 4.8, "offset_limit": 5.0, "rate": 0.4}}
+    assert st_card.plane_title("GPS", soon) == "At today's drift, GPS plane E reaches its RAAN limit in about 6 months"
+    assert st_card.plane_title("GPS", {"F": drift["F"]}).startswith("At today's drift, no GPS plane reaches its RAAN limit within ")
     drift["F"]["offset"] = -5.2
     assert st_card.years_to_limit(drift["F"]) == 0.0
     assert st_card.plane_title("GPS", drift) == "GPS plane F is past its ±5° RAAN limit"
