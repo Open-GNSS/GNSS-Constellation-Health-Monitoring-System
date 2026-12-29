@@ -90,7 +90,7 @@ def test_overview_the_glossary_and_the_library_say_the_same_of_a_grade():
 def test_overviews_news_card_claims_no_effect_on_service(real_day):
     with real_day.at():
         page = " | ".join(words(opened("Overview", scope="NavIC")))
-    assert "stories about signals or service" in page and "Newest about signals or service:" in page
+    assert "signals or service" in page and "Most reported" in page
     assert not (found := re.search(r"affect\w* service|signal users get now", page, re.I)), found
 
 
@@ -109,7 +109,7 @@ def test_overviews_news_card_and_the_news_page_give_the_same_period(real_day):
         for system in SYSTEMS:
             card = " | ".join(words(opened("Overview", scope=system)))
             cut = "back to" in topline(opened("News", scope=system))
-            assert (f"from the newest {KEPT} news items" in card and "back to 31" in card) == cut, system
+            assert (f"From the newest {KEPT} news items" in card) == cut, system
             assert bool(re.search(r"(?:story|stories) in 90 days", card)) != cut, system
 
 

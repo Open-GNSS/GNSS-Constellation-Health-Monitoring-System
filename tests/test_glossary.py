@@ -15,7 +15,7 @@ def test_every_entry_is_complete(term):
     assert re.fullmatch(r"[a-z0-9-]+", term)   # it is part of an address
     assert entry["sources"] and all(name and re.match(r"https://|/library\?rule=", href) for name, href in entry["sources"])
     assert entry["pages"] and set(entry["pages"]) <= set(glossary.pages())
-    assert not entry["picture"] or entry["picture"] in nutshell.PICTURES
+    assert not entry["picture"] or "tt-pic" in nutshell.term_picture(entry["picture"])
     said = f'{entry["means"]} {entry["more"]}'
     assert "almanac" not in said.lower() and not re.search(r"\bsystems?\b", said)   # the dashboard's own words
 

@@ -1,7 +1,7 @@
 """Overview's Health section: what the score adds up, where satellites drop out, and what one more passing would add.
 
 Its numbers are the ones today's Overview header already shows (ui/system_summary.py summary); the card only opens
-them. The finding at its foot names the check that costs the most points; the what-ifs are the two costliest checks, one more
+them. The finding under it names the check that costs the most points; the what-ifs are the two costliest checks, one more
 satellite passing each; the funnel names the satellites that drop out at each step.
 """
 from collections import Counter
@@ -102,8 +102,8 @@ def _headline(scenario, line):
 
 
 def funnel(measured, result, confirm=()):
-    """Tracked, scored, in position, healthy as a heat map (ui/sat_grid.py): a row each, a column per satellite, so
-    one column is one satellite all the way down. Who drops out, and why, is in each square's tooltip (html)."""
+    """Tracked, scored, in position, healthy as a heat map (ui/sat_grid.py): a row each that not every satellite passes, a
+    column per satellite, so one column is one satellite all the way down. Who drops out, and why, is in each square's tooltip (html)."""
     kind = "plane" if judged_by_plane(measured["name"]) else "slot"
     moving = result.get("moving", {})
     sats = [s for s in measured["sats"] if s.get("group") != "set aside"]
@@ -162,6 +162,7 @@ def funnel(measured, result, confirm=()):
             (label(ns.FUNNEL_STEPS["scored"], scored), scored),
             (label(ns.FUNNEL_STEPS[kind], in_pos, q), in_pos),
             (label(ns.FUNNEL_STEPS["healthy"], well), well)]
+    rows = [row for row in rows if any(state != "ok" for state, _ in row[1])] or rows[-1:]   # one every satellite passes says nothing
     return sat_grid.grid(columns, rows, f"nut_funnel_{measured['name']}", ns.FUNNEL_KEY)
 
 
@@ -175,9 +176,9 @@ def _asks(measured):
 
 
 def verdict(measured, header_html, funnel_html="", confirm=()):
-    """The health section: today's header (score, count, chips), who drops out at each step (funnel_html), the
-    score's sum with what one more passing satellite would add for the two costliest checks, then the finding at its
-    foot: what the score comes to and which check costs the most."""
+    """The health section: today's header (score, count, chips), who drops out at each step (funnel_html), the finding
+    (what the score comes to and which check costs the most), then, folded, the score's sum with what one more passing
+    satellite would add for the two costliest checks."""
     if measured.get("score") is None:
         return f'<div class="nut-verdict">{header_html}{funnel_html}</div>'
     options = [("Today", _headline(measured, "today") + three_measures.score_sum(measured, total=False))]
@@ -200,8 +201,9 @@ def verdict(measured, header_html, funnel_html="", confirm=()):
            f'<mark class="warn">{lost[1]:.1f} points</mark> of 100.{judges}</span>') if lost[1] > 0 else ""
     what_ifs = nutshell.what_if(f"nut_health_{measured['name']}", options)
     finding = (f'<div class="nut-finding">{icons.mask("info-circle")}<div><b>{escape(title(measured, confirm))}</b>{why}</div></div>')
-    return (f'<section class="nut-verdict raised" aria-label="Health">{header_html}{funnel_html}'
-            f'{what_ifs}{finding}</section>')
+    made = (ns.MADE_AND_ONE_MORE if len(options) > 1 else ns.MADE).format(score=measured["score"])
+    return (f'<section class="nut-verdict raised" aria-label="Health">{header_html}{funnel_html}{finding}'
+            f'<details class="nut-fold"><summary>{icons.mask("chevron-right")}{escape(made)}</summary>{what_ifs}</details></section>')
 
 
 def method(measured):

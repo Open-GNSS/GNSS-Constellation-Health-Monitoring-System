@@ -157,6 +157,7 @@ HISTORY_SYSTEMS = {"NavIC": "NavIC", "QZSS": "QZSS", "BeiDou": "BeiDou-3"}
 
 # Risk v1: stored words from least to most severe; unknown is displayed as No data.
 RISK_KIND = "risk"
+RISK_LATE_LIFE = 0.8   # the share of its design life from which a satellite is moderate risk (rule S5)
 RISK_JOB = "almanac-risk"
 RISK_METHOD = "risk rules v1 (almanac/risk.py)"
 RISK_SEVERITY = ("low", "no data", "moderate", "high", "out of service")

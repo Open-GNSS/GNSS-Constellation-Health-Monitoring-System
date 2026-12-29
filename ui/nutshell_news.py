@@ -1,24 +1,22 @@
-"""Overview's News card: the constellation's stories of the last 90 days, a dot each, in a row by what it changes.
+"""Overview's News card: how much of the news about a constellation's signals is jamming and spoofing, a square a story,
+and the three stories most reported.
 
 The stories are the News page's own: the latest-news file (ui/news.py load_news), its filter (filter_items), grouped
 into stories (evidence/news_stories.py stories), its days the reader's own. The file keeps a constellation's newest items
-only: when they do not reach back 90 days, the card says how far back they do and its picture starts there. A story's row comes from placed(), the one call that decides it: impact(),
+only: when they do not reach back 90 days, the card says how far back they do and counts from there. What a story changes comes from placed(), the one call that decides it: impact(),
 which gives AI's answer or our keyword rules'.
 """
-from datetime import datetime, timedelta
+import re
+from datetime import datetime
 from html import escape
 
 from evidence import news_stories
 from evidence.news_settings import IMPACT_CHECK_ORDER, IMPACT_OF_AN_ID, NEWS_ITEMS_PER_SYSTEM
-from ui import news, nutshell, palette, shell, systems, tooltip
+from ui import news, nutshell, shell, systems, tooltip
 from ui import nutshell_settings as ns
 
-ROWS = [row for row, *_ in ns.NEWS_ROWS]
-# "fits two rows: the higher wins" is said only when it is true: when the rules check the rows from the top down.
-HIGHER_WINS = tuple(IMPACT_CHECK_ORDER) == tuple(ROWS[:len(IMPACT_CHECK_ORDER)])
-X0 = 34 if HIGHER_WINS else 12  # the time axis, in viewBox units: its start (after the arrow, when drawn; else a dot's room)...
-X1 = 392                        # ...to today
-ROW_Y, ROW_STEP = 34, 38     # the top row's line, and the step to the next
+SERVICE = ns.NEWS_ROWS[0][0]   # the impact the card counts
+_JAMMING = re.compile(ns.NEWS_JAMMING, re.I)
 
 
 def placed(story):
@@ -32,9 +30,10 @@ def placed(story):
     return story["impact"], list(said.values())
 
 
-def dots(items, system, now):
+def told(items, system, now):
     """One dict per story about `system` in the last NEWS_DAYS days, newest first: row, headline, date (its first
-    report), outlets (how many said it), best source grade, the words that placed it."""
+    report), outlets (how many said it), best source grade, the words that placed it, whether it is about jamming or
+    spoofing, and its best source's link."""
     shown = news.filter_items(items, system, set(news.NEWS_IMPACTS), set(news.GRADE_STANDINGS),
                               f"{ns.NEWS_DAYS} days", False, None, now)
     found = []
@@ -43,83 +42,81 @@ def dots(items, system, now):
         reports = story["items"]   # best grade first (evidence/news_stories.py)
         found.append({"row": row, "headline": story["headline"], "date": min(item["_published"] for item in reports),
                       "outlets": len({item.get("outlet") or item.get("source_id", "") for item in reports}),
-                      "grade": reports[0].get("grade", ""), "words": words})
-    return sorted(found, key=lambda dot: dot["date"], reverse=True)
+                      "grade": reports[0].get("grade", ""), "words": words, "outlet": reports[0].get("outlet") or reports[0]["source_id"],
+                      "jamming": any(_JAMMING.search(item["title"]) for item in reports),
+                      "link": news._safe_link(reports[0]["address"])})
+    return sorted(found, key=lambda story: story["date"], reverse=True)
 
 
 def _day(moment):
     return f"{moment.day} {moment:%b}"
 
 
-def _x(moment, now, since=None):
-    """Where a moment stands on the axis, from `since` (NEWS_DAYS ago when None) to now, where one dated ahead stands."""
-    span = now - since if since else timedelta(days=ns.NEWS_DAYS)
-    return X1 - (X1 - X0) * (now - min(moment, now)) / max(span, timedelta(hours=1))   # an hour at least: never a division by 0
+def _facts(story):
+    grade = {"": ns.NEWS_UNGRADED, "F": ns.NEWS_TOO_LITTLE}.get(story["grade"], f"best source grade {story['grade']}")
+    return f"{_day(story['date'])} · {story['outlets']} outlet{'s' if story['outlets'] != 1 else ''} · {grade}"
 
 
-def _radius(outlets):
-    return min(3 + 1.6 * outlets, 11)
-
-
-def _facts(dot):
-    grade = {"": ns.NEWS_UNGRADED, "F": ns.NEWS_TOO_LITTLE}.get(dot["grade"], f"best source grade {dot['grade']}")
-    return f"{_day(dot['date'])} · {dot['outlets']} outlet{'s' if dot['outlets'] != 1 else ''} · {grade}"
-
-
-def _tip(dot):
-    placed_by = (ns.NEWS_PLACED.format(words=", ".join(f"“{word}”" for word in dot["words"])) if dot["words"]
+def _tip(story):
+    placed_by = (ns.NEWS_PLACED.format(words=", ".join(f"“{word}”" for word in story["words"])) if story["words"]
                  else ns.NEWS_UNPLACED)
-    return f'<b>{escape(dot["headline"])}</b><br><span>{escape(_facts(dot))}</span><br><span>{escape(placed_by)}</span>'
+    return f'<b>{escape(story["headline"])}</b><br><span>{escape(_facts(story))}</span><br><span>{escape(placed_by)}</span>'
 
 
-def picture(found, name, now, since=None, back_to=""):
-    """The rows, from `since` (NEWS_DAYS ago when None) up to a Today line, a dot per story; each dot a mark that opens
-    its story. back_to: the day of `since`, in words."""
-    el = nutshell.el
-    body, marks = [], []
-    month = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
-    while (x := _x(month, now, since)) >= X0:
-        body.append(el("line", {"x1": x, "x2": x, "y1": 14, "y2": 160, "stroke": palette.TRACK, "stroke_dasharray": "2 4"}))
-        if x + 26 < X1:   # leave the Today line's end clear
-            body.append(el("text", {"x": x + 3, "y": 174, "fill": palette.MUTED, "font_size": 10}, f"{month:%b}"))
-        month = (month - timedelta(days=1)).replace(day=1)
-    body.append(el("line", {"x1": X1, "x2": X1, "y1": 10, "y2": 164, "stroke": palette.ACCENT, "stroke_width": 2.5}))
-    body.append(el("text", {"x": X1, "y": 190, "fill": palette.ACCENT, "font_size": 10.5, "font_weight": 600,
-                            "text_anchor": "end"}, ns.NEWS_TODAY.format(date=_day(now))))
-    if since:
-        body.append(el("text", {"x": X0, "y": 190, "fill": palette.MUTED, "font_size": 10},
-                       ns.NEWS_FROM.format(date=_day(since.astimezone(now.tzinfo)))))
-    if HIGHER_WINS:
-        body.append(el("line", {"x1": 10, "x2": 10, "y1": 156, "y2": 22, "stroke": palette.MUTED, "stroke_width": 1.5}))
-        body.append(el("path", {"d": "M5 26 L10 16 L15 26 z", "fill": palette.MUTED}))
-        body.append(el("text", {"transform": f"translate(24 {ROW_Y + 1.5 * ROW_STEP}) rotate(-90)", "fill": palette.MUTED,
-                                "font_size": 9, "text_anchor": "middle"}, ns.NEWS_AXIS))
-    for i, (row, label, _, tone) in enumerate(ns.NEWS_ROWS):
-        y, colour = ROW_Y + i * ROW_STEP, getattr(palette, tone.upper())
-        body.append(el("text", {"x": X0, "y": y - 12, "fill": colour, "font_size": 10.5, "font_weight": 600}, label))
-        body.append(el("line", {"x1": X0, "x2": X1, "y1": y, "y2": y, "stroke": palette.TRACK}))
-        for dot in sorted((d for d in found if d["row"] == row), key=lambda d: -d["outlets"]):   # small dots on top
-            x = _x(dot["date"], now, since)
-            body.append(el("circle", {"cx": f"{x:.1f}", "cy": y, "r": f"{_radius(dot['outlets']):.1f}", "fill": colour,
-                                      "fill_opacity": 0.85}))
-            trigger = f'<span class="nut-news-dot" role="img" aria-label="{escape(dot["headline"], quote=True)}"></span>'
-            marks.append((x, y, tooltip.tip_html(trigger, _tip(dot), key=f"nut_news_{row}_{dot['date']:%Y%m%d%H%M}")))
-    span = ns.NEWS_SPAN_CUT.format(date=back_to) if back_to else ns.NEWS_SPAN.format(days=ns.NEWS_DAYS)
-    return nutshell.svg("0 0 400 196", body, ns.NEWS_PICTURE.format(name=name, span=span), marks)
+def squares(shown, key):
+    """A square a story, jamming and spoofing first, each opening its story."""
+    return '<div class="nut-squares">' + "".join(tooltip.tip_html(
+        f'<i class="sg-sq {"bad" if story["jamming"] else "idle"}" role="img" aria-label="{escape(story["headline"], quote=True)}"></i>',
+        _tip(story), key=f"nut_news_{key}_{i}") for i, story in enumerate(sorted(shown, key=lambda s: not s["jamming"]))) + "</div>"
+
+
+def _same_news(one, other):
+    """Whether two headlines tell the same news: enough longer words in common, or one large number (2,355 and "more
+    than 2,300" flights)."""
+    longer, large = ([set(re.findall(pattern, story["headline"].casefold())) for story in (one, other)]
+                     for pattern in (r"\b[^\W\d]{4,}\b", r"\b\d{1,3}(?:,\d{3})+\b"))
+    a, b = ([int(number.replace(",", "")) for number in found] for found in large)
+    return len(longer[0] & longer[1]) >= ns.NEWS_ALIKE or any(abs(x - y) <= 0.05 * max(x, y) for x in a for y in b)
+
+
+def lines(shown):
+    """The stories most reported, the newest first among equals, without a second telling of the same news. A headline that
+    is only a notice's number, or is not in English, comes after the others."""
+    listed = []
+    for story in sorted(shown, key=lambda s: (s["headline"].isupper() or any(c.isalpha() and ord(c) > 127 for c in s["headline"]),
+                                              -s["outlets"])):
+        if len(listed) < ns.NEWS_LINES and not any(_same_news(story, other) for other in listed):
+            listed.append(story)
+    return listed
+
+
+def _line(story):
+    outlets = f" and {story['outlets'] - 1} more" if story["outlets"] > 1 else ""
+    head = escape(story["headline"])
+    if story["link"]:
+        head = f'<a class="tt-src" href="{escape(story["link"], quote=True)}" target="_blank" rel="noopener noreferrer">{head}</a>'
+    return f'<li><span>{head}</span><small>{escape(story["outlet"] + outlets)} · {_day(story["date"])}</small></li>'
+
+
+def period(back_to=""):
+    return ns.NEWS_PERIOD_CUT.format(date=back_to) if back_to else ns.NEWS_PERIOD.format(days=ns.NEWS_DAYS)
 
 
 def title(found, name, back_to=""):
-    """The finding: how many stories are sorted under signals or service, in NEWS_DAYS or, when the file stops short of
-    that, back to the day it starts."""
-    period = ns.NEWS_PERIOD_CUT.format(date=back_to) if back_to else ns.NEWS_PERIOD.format(days=ns.NEWS_DAYS)
-    n = sum(1 for dot in found if dot["row"] == ROWS[0])
+    """The finding: whether the news about its signals is mostly jamming and spoofing, else how much of it there is, in
+    NEWS_DAYS or, when the file stops short of that, back to the day it starts."""
+    service = [story for story in found if story["row"] == SERVICE]
+    n, jamming = len(service), sum(story["jamming"] for story in service)
+    if 2 * jamming > n > 1:
+        return ns.NEWS_TITLE_MOST.format(name=name)
     words = ns.NEWS_NUMBER_WORDS[n] if n < len(ns.NEWS_NUMBER_WORDS) else str(n)
-    return ns.NEWS_TITLE[1 if n == 1 else "other"].format(n=words, period=period, name=name)
+    return (ns.NEWS_TITLE[1 if n == 1 else "other"].format(n=words, period=period(back_to), name=name)
+            + (ns.NEWS_TITLE_NONE if n and not jamming else ""))
 
 
 def method_words():
     """How a story gets its row, with the rows' own labels in the order the rules check them."""
-    label = {row: words for row, words, *_ in ns.NEWS_ROWS}
+    label = dict(ns.NEWS_ROWS)
     first, second, third = (label[row] for row in IMPACT_CHECK_ORDER)
     return ns.NEWS_METHOD.format(first=first, second=second, third=third, of_an_id=label[IMPACT_OF_AN_ID], rest=label["background"])
 
@@ -131,19 +128,26 @@ def card(name, result, params, rank):
         return None
     system = systems.system_of(name)   # news is filed by constellation: BeiDou-3 MEO reads BeiDou-3's
     now = datetime.now(shell.viewer_zone())
-    found = [{**dot, "date": dot["date"].astimezone(now.tzinfo)} for dot in dots(data["items"], system, now)]
+    found = [{**story, "date": story["date"].astimezone(now.tzinfo)} for story in told(data["items"], system, now)]
     if not found:
         return None
     since = news.cut_at([item for item in data["items"] if system in item["constellations"]], f"{ns.NEWS_DAYS} days", now)
-    date = news.day_words(since, now.tzinfo) if since else ""
-    unit = ns.NEWS_COUNT_UNIT + (ns.NEWS_COUNT_CUT.format(n=NEWS_ITEMS_PER_SYSTEM) if since else "")
-    service = [dot for dot in found if dot["row"] == ROWS[0]]
-    count = (f'<div class="nut-hl"><span class="nut-num {"bad" if service else "ok"}">{len(service)}</span>'
-             f'<span class="nut-unit">{"story" if len(service) == 1 else "stories"} {escape(unit)}</span></div>')
-    newest = (f'<div class="nut-news-say"><b>{escape(ns.NEWS_NEWEST)}</b> {escape(service[0]["headline"])} · '
-              f'{escape(_facts(service[0]))}{nutshell.q("grade")}</div>') if service else ""
-    key = "".join(f'<div><b class="{tone}">{escape(label)}</b><span>{what.format(name=escape(system))}</span></div>'
-                  for _, label, what, tone in ns.NEWS_ROWS)
-    why = f'{count}{newest}<div>{ns.NEWS_KEY_LEAD}</div><div class="nut-news-key">{key}</div>'
-    return nutshell.card(rank, title(found, system, date), "News", picture(found, system, now, since, date), why,
-                         nutshell.method([escape(method_words())]))
+    back_to = news.day_words(since, now.tzinfo) if since else ""
+    service = [story for story in found if story["row"] == SERVICE]
+    jamming = sum(story["jamming"] for story in service)
+    kind = "jamming" if jamming else "service" if service else "none"
+    count = f"{jamming} of {len(service)}" if jamming else str(len(service))
+    unit = ns.NEWS_COUNT[kind].format(period=period(back_to), n=len(found))
+    if kind == "service":
+        unit = unit.rstrip(",")   # the period may end in one, for words after it
+        unit = ("story " if len(service) == 1 else "stories ") + unit
+    elif kind == "none":
+        unit = "stories " + unit
+    states = [("bad", ns.NEWS_KEY["jamming"])] * bool(jamming) + [("idle", ns.NEWS_KEY["other" if service else "none"])] * (jamming < len(service or found))
+    key = "".join(f'<li><i class="sg-sq {state}"></i>{escape(words)}</li>' for state, words in states)
+    face = (f'<div class="nut-hl"><span class="nut-num{" bad" if jamming else ""}">{count}</span><span class="nut-unit">{escape(unit)}</span></div>'
+            f'{squares(service or found, system)}<ul class="sg-key">{key}</ul>'
+            + (f'<div class="nut-small">{escape(ns.NEWS_COUNT_CUT.format(n=NEWS_ITEMS_PER_SYSTEM))}</div>' if since else ""))
+    why = f'<div class="nut-news-lines"><b>{ns.NEWS_LINES_LEAD}</b><ul>{"".join(map(_line, lines(service or found)))}</ul></div>'
+    return nutshell.card(rank, title(found, system, back_to), "News", face, why,
+                         nutshell.method([escape(ns.NEWS_METHOD_JAMMING), escape(method_words()) + nutshell.q("grade")]))

@@ -100,7 +100,7 @@ def test_a_system_of_two_parts_is_one_row_with_each_part_under_it():
 def test_a_part_of_a_system_shows_the_whole_systems_count_over_its_own(monkeypatch):
     lines = [body for body in htmls(run(scope("BeiDou-3"))) if 'class="sysline"' in body]
 
-    assert len(lines) == 1 and "BeiDou-3</b>" in lines[0] and "IGSO &amp; GEO" in lines[0]
+    assert len(lines) == 1 and "BeiDou-3</b>" in lines[0]
     assert not any('class="sysline"' in body for body in htmls(run(scope("NavIC"))))   # one part: no line
 
 
@@ -621,7 +621,7 @@ def test_the_bars_points_always_add_up_to_the_score_shown():
 
 
 def test_a_constellation_of_two_parts_has_one_score_shown_alike_everywhere_with_each_parts_own_beside_it():
-    from ui import system_summary, three_measures
+    from ui import system_summary
 
     def sat(ok):
         return {"name": "x", "orbit": ok, "station": ok, "clock_steady": ok, "clock": None,
@@ -637,12 +637,10 @@ def test_a_constellation_of_two_parts_has_one_score_shown_alike_everywhere_with_
     whole = system_summary.whole("BeiDou-3", [high, medium])
     assert whole["part_scores"] == [("IGSO & GEO", 60), ("MEO", 100)]
     assert 60 < whole["score"] < 100   # every satellite counted once: 26 of 30 pass
-    shown = three_measures.part_scores(whole, "MEO")
-    assert 'class="ps-box here ok"><small>MEO</small><b class="num">100</b>' in shown
-    assert "BeiDou-3&#x27;s score counts every satellite of its parts once" in shown
     # every dependability multiplies, so the whole can be under both parts: 81 and 81 gave 66 (review, 25 Dec)
-    assert "between their own scores" not in shown and "can be lower than both" in shown
-    assert three_measures.part_scores(system_summary.whole("NavIC", [part("NavIC", 3, 1)])) == ""
+    from ui.three_measures import PARTS_WORDS
+    assert "counts every satellite of its parts once" in PARTS_WORDS and "can be lower than both" in PARTS_WORDS
+    assert system_summary.whole("NavIC", [part("NavIC", 3, 1)])["part_scores"] == []
 
 
 @pytest.mark.usefixtures("history_day")

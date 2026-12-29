@@ -66,10 +66,11 @@ def test_one_more_uses_the_same_score_rule_as_the_header():
 def test_funnel_is_a_column_per_satellite_with_why_in_each_square():
     result = {"health": pd.DataFrame({"Satellite": ["A", "B", "C"]}), "set_aside": ["D"], "moving": {"E": "2026-11-01"}}
     html = nh.funnel(_measured(), result)
-    # tracked, scored, in position, healthy: each of the header's 4; new E is drawn, outside the count (18 Dec)
-    for count in ("<b>4</b> of 4", "<b>3</b> of 4", "<b>2</b> of 4", "<b>1</b> of 4"):
+    # scored, in position, healthy: each of the header's 4; new E is drawn, outside the count (18 Dec)
+    for count in ("<b>3</b> of 4", "<b>2</b> of 4", "<b>1</b> of 4"):
         assert count in html
-    assert html.count('class="sg-row"') == 4 and html.count("sg-sq ") == 4 * 5 + 4   # 4 rows of 5, then the key
+    assert "Tracked" not in html   # every one is: a row that all pass says nothing (29 Dec)
+    assert html.count('class="sg-row"') == 3 and html.count("sg-sq ") == 3 * 5 + 4   # 3 rows of 5, then the key
     assert "<b>D</b><br>set aside: not scored" in html and "<b>E</b><br>new since 2026-11-01" in html
     assert "<b>C</b><br>outside its longitude deadband" in html and "<b>B</b><br>health 67.0: below 80" in html
 
@@ -153,7 +154,7 @@ def test_a_satellite_whose_place_in_its_plane_is_not_judged_is_not_counted_in_st
     result = {"rows": rows, "health": pd.DataFrame({"Satellite": [row["name"] for row in rows]}), "set_aside": [], "moving": {}}
     measured = system_summary.summary("GPS", result)
 
-    assert _narrows(measured, result, monkeypatch)[2:] == [{"HELD"}, {"HELD"}] and measured["healthy"] == 1
+    assert _narrows(measured, result, monkeypatch) == [{"HELD"}, {"HELD"}] and measured["healthy"] == 1
     monkeypatch.undo()
     html = nh.funnel(measured, result)
     # we know where they are: what is missing is a slot of their own to check them against
@@ -168,7 +169,7 @@ def test_in_position_reads_where_the_satellite_is_not_how_fast_it_drifts(monkeyp
     drifting = {"name": "G1", "group": "GEO", "score": 84.5, "state": palette.SLOT_IN, "station": False, "ok": True}
     measured = _measured(name="BeiDou-3", sats=[drifting], total=1, healthy=1)
     result = {"set_aside": [], "moving": {}}
-    assert _narrows(measured, result, monkeypatch)[2:] == [{"G1"}, {"G1"}]
+    assert _narrows(measured, result, monkeypatch) == [{"G1"}]   # all pass every step: the last one alone is drawn
 
 
 @pytest.mark.parametrize("broadcast, score, words", [
@@ -189,7 +190,7 @@ def test_only_a_satellite_with_a_score_is_counted_as_scored(monkeypatch):
              "unjudged": ("no slot to check against", "no slot to check against: no plane in the IGS satellite file")}]
     measured, result = _measured(name="GLONASS", sats=sats, total=2, healthy=1), {"set_aside": [], "moving": {}}
 
-    assert _narrows(measured, result, monkeypatch) == [{"HELD", "NONE"}, {"HELD"}, {"HELD"}, {"HELD"}]
+    assert _narrows(measured, result, monkeypatch) == [{"HELD"}, {"HELD"}, {"HELD"}]
     monkeypatch.undo()
     html = nh.funnel(measured, result)
     assert "<b>NONE</b><br>no score, no slot to check against: no plane in the " in html

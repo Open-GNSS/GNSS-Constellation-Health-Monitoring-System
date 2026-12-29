@@ -278,9 +278,14 @@ button:focus-visible, [role="tab"]:focus-visible, summary:focus-visible, .tt-tri
 .tt-card > .tt-items > .tt-item:has(> span:empty) { display: block; padding: 2px 0; border: 0; }
 .tt-item:has(> .gen-dot) { grid-template-columns: 10px minmax(0, 1fr); column-gap: var(--sp-2); }   /* a colour, then what it counts */
 /* a long card taller than the window scrolls; it touches its trigger, so it needs no reach over the gap (::before) */
-.tt-card:has(> .tt-items.long), .tt-card:has(> .tt-items > .tt-item > span:empty) { max-height: calc(100dvh - 32px); margin-block: 0; overflow-y: auto; overscroll-behavior: contain; }
-.tt > .tt-card:has(> .tt-items.long)::before, .tt > .tt-card:has(> .tt-items > .tt-item > span:empty)::before { content: none; }
+.tt-card:has(> .tt-items:is(.long, .by-system)), .tt-card:has(> .tt-items > .tt-item > span:empty) { max-height: calc(100dvh - 32px); margin-block: 0; overflow-y: auto; overscroll-behavior: contain; }
+.tt > .tt-card:has(> .tt-items:is(.long, .by-system))::before, .tt > .tt-card:has(> .tt-items > .tt-item > span:empty)::before { content: none; }
 .tt-card .tt-item > span:not([class]) > b { color: var(--ink); font-weight: 600; }
+/* Home's bar (views/home.py _bar_legend): a constellation per row, its count, then which satellites under it */
+.tt-card:has(> .by-system) { width: min(440px, 100vw - 32px); max-width: none; }
+.tt-items.by-system { grid-template-columns: max-content minmax(0, 1fr); } .tt-items.by-system > .tt-item { align-items: start; }
+.tt-items.by-system > .tt-item > .tt-v > small { display: block; margin-top: 2px; font-size: inherit; color: var(--muted); }
+.tt-items.by-system > .tt-item > .tt-v > .num { color: var(--ink); font-weight: 600; } .tt-items.by-system > .tt-item.none { opacity: .6; }
 .nb { white-space: nowrap; }   /* a satellite's name keeps to one line */
 .tt-note { display: block; margin-top: var(--sp-3); color: var(--muted); }
 /* the small picture: pressed into the card, its few words under it, each at its share of the width */
@@ -517,13 +522,19 @@ button:focus-visible, [role="tab"]:focus-visible, summary:focus-visible, .tt-tri
 .calm-dot.ok { color: var(--ok); } .calm-dot.warn { color: var(--warn); } .calm-dot.bad { color: var(--bad); }
 .calm-dot.idle { color: var(--idle); } .calm-dot.accent { color: var(--accent); }
 .risk-card { background: var(--surface); border-radius: var(--r); border: 1px solid var(--edge); box-shadow: var(--raised-sm); padding: 16px; min-width: 0; position: relative; display: grid; gap: 10px; margin: 0 0 18px; }   /* a calm card's look; not a calm-card itself, or :focus-within would open every row's detail at once */
-ul.risk-why { margin: 0; padding-left: 1.4em; } .risk-why li + li { margin-top: 6px; }
-.risk-card .calm-card.risk-plane-row { box-shadow: none; border: 0; border-radius: 0; border-top: 1px solid var(--edge); padding: 12px 0 0; margin: 0; }
-.risk-card .calm-card.risk-plane-row:first-of-type { border-top: 0; padding-top: 0; }
+ul.risk-why { margin: 0; padding-left: 1.4em; max-width: 90ch; } .risk-why li + li { margin-top: 4px; }
 .risk-head { font-size: var(--fs-small); color: var(--muted); }
 .risk-word { display: flex; align-items: center; gap: 10px; font-size: var(--fs-num); font-weight: 250; line-height: 1.02; font-variant-numeric: tabular-nums; }
 .risk-word.ok { color: var(--ok-ink); } .risk-word.warn { color: var(--warn-ink); } .risk-word.bad { color: var(--bad-ink); } .risk-word.idle { color: var(--idle-ink); font-size: var(--fs-section); font-weight: 400; }
-.risk-summary { padding: 0; box-shadow: none; border: 0; }
+/* a card or a row that opens in place (a details element, as Home's cards are): a chevron at the end of its face, turned down while open */
+.opens > summary { position: relative; list-style: none; cursor: pointer; padding-right: 40px; border-radius: var(--r-in); }
+.opens > summary::-webkit-details-marker { display: none; }
+.opens > summary::after { content: ""; position: absolute; right: 10px; top: 50%; width: 22px; height: 22px; margin-top: -11px;
+  background-color: var(--accent); opacity: .55; pointer-events: none; transition: opacity 180ms ease, transform 180ms ease;
+  -webkit-mask: var(--ic-chevron-right) center / contain no-repeat; mask: var(--ic-chevron-right) center / contain no-repeat; }
+.opens > summary:hover::after { opacity: 1; } .opens[open] > summary::after { opacity: 1; transform: rotate(90deg); }
+.opens > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .opens > summary::after { transition: none; } }
 /* a card that opens shows it in form, not words: a chevron in its corner, a raised shadow and pointer on hover, a
    focus ring (19 Dec, founder: "just adding the text does not mean it looks clickable") */
 .calm-card[tabindex] { cursor: pointer; padding-right: 40px; }
@@ -536,13 +547,9 @@ ul.risk-why { margin: 0; padding-left: 1.4em; } .risk-why li + li { margin-top: 
 .calm-card[tabindex]:focus-within:not(:has(.tt-trigger:focus-visible:not(.calm-detail *)))::after { opacity: 1; transform: rotate(90deg); }
 @media (prefers-reduced-motion: reduce) { .calm-card[tabindex]::after { transition: none; } }
 .calm-card[tabindex]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-/* [tabindex] lifts these past .risk-card .calm-card.risk-plane-row's padding and flat shadow */
-.risk-card .calm-card[tabindex] { border-radius: var(--r-in); padding-right: 40px; transition: box-shadow 160ms ease, background-color 160ms ease; }
-.risk-card .calm-card[tabindex]:is(:hover, :focus-visible) { box-shadow: var(--raised-sm); background-color: color-mix(in srgb, var(--accent) 5%, transparent); }
-/* a plane row pads 12px above its words and none below: the chevron sits at the words' middle, 6px down */
-.risk-card .calm-card.risk-plane-row[tabindex]::after { margin-top: -5px; }
+.risk-card .opens > summary:hover { background-color: color-mix(in srgb, var(--accent) 5%, transparent); }
 .plane-legend { font-size: var(--fs-small); margin: 0 0 10px; }
-.calm-detail a.tt-src, .nut-step a.tt-src { color: inherit; text-decoration: underline dotted; text-decoration-thickness: 1px; text-underline-offset: 3px; }   /* a source, as in a tooltip */
+.calm-detail a.tt-src, .risk-more a.tt-src, .nut-step a.tt-src { color: inherit; text-decoration: underline dotted; text-decoration-thickness: 1px; text-underline-offset: 3px; }   /* a source, as in a tooltip */
 /* The risk rules on the Library (ui/risk_rules.py): the chain, then each level's rules as hairline rows */
 .risk-rules a.tt-src { color: inherit; text-decoration: underline dotted; text-decoration-thickness: 1px; text-underline-offset: 3px; }
 .risk-rules-chain { list-style: none; margin: 0 0 18px; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; }
@@ -579,9 +586,94 @@ ul.risk-why { margin: 0; padding-left: 1.4em; } .risk-why li + li { margin-top: 
 @media (max-width: 640px) { .gl-row { grid-template-columns: minmax(0, 1fr); } .gl-row .tt-pic { grid-column: 1; } }
 @media (prefers-reduced-motion: reduce) { .gl-row { transition: none; } }
 .risk-sub, .risk-plane-face { font-size: var(--fs-small); color: var(--muted); }
-.risk-plane-face { display: grid; grid-template-columns: minmax(0, auto) minmax(0, 1fr) auto; gap: 8px 12px; align-items: baseline; }
-.risk-plane-face b { color: var(--ink); font-weight: 600; }
-.risk-plane-face .risk-plane-says { min-width: 0; overflow-wrap: anywhere; }
+.risk-says { margin: 2px 0 0; font-size: var(--fs-section); font-weight: var(--fw-section); text-wrap: balance; }
+/* each plane a row, its satellites as dots on one scale, 0 to the oldest, with a line where the design life is used up */
+.risk-planes { margin-top: 8px; }
+.life-head, .risk-plane-face { display: grid; grid-template-columns: 150px minmax(0, 1fr) 250px; gap: 4px 20px; align-items: center; padding: 0 40px 0 10px; }
+.life-head { font-size: var(--fs-small); color: var(--muted); }
+.life-axis { position: relative; height: 20px; } .life-axis span { position: absolute; transform: translateX(-50%); }
+.risk-plane { margin-top: 4px; }
+.risk-plane > .risk-plane-face { padding-block: 10px; }
+/* a plane's row in the colour of its own risk word, so the word above the planes needs no explaining */
+.risk-plane.bad { --tint: var(--bad); } .risk-plane.warn { --tint: var(--warn); } .risk-plane.ok { --tint: var(--ok); }
+.risk-plane:is(.bad, .warn, .ok) > .risk-plane-face { background-color: color-mix(in srgb, var(--tint) 9%, transparent); }
+.risk-card .risk-plane:is(.bad, .warn, .ok) > .risk-plane-face:hover { background-color: color-mix(in srgb, var(--tint) 16%, transparent); }
+.risk-plane-face > span > b { display: block; color: var(--ink); font-size: var(--fs-body); font-weight: 600; }
+.life-track { position: relative; display: block; height: calc(var(--rows) * 13px + 7px); border-radius: 6px; background: var(--well); }
+.life-line { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--edge); } .life-line.full { width: 2px; margin-left: -1px; background: var(--ink); opacity: .55; }
+.life-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; flex: none; }
+/* a dot says which satellite it is, and a click goes to its row; its own space takes the pointer too, 13px tall as the dots stack */
+.life-at { position: absolute; top: calc(var(--row) * 13px + 3px); margin-left: -8px; }
+.life-at .tt-trigger { display: grid; place-items: center; width: 16px; height: 13px; cursor: pointer; text-decoration: none; }
+.life-at .life-dot { transition: scale 120ms ease; } .life-at .tt-trigger:is(:hover, :focus-visible) .life-dot { scale: 1.4; }
+.life-dot.ok, .life-fill.ok { background: var(--ok); } .life-dot.late, .life-fill.late { background: color-mix(in srgb, var(--warn) 50%, var(--ok)); }
+.life-dot.drop, .life-fill.drop { background: var(--warn); } .life-dot.old, .life-fill.old { background: color-mix(in srgb, var(--bad) 60%, var(--warn)); }
+.life-dot.bad { background: var(--surface); box-shadow: inset 0 0 0 2px var(--bad); }   /* hollow: nothing to count on, as on the planes */
+.life-fill.bad { background: color-mix(in srgb, var(--bad) 45%, transparent); }
+.risk-more { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 4px 10px 18px; font-size: var(--fs-body); }
+.risk-front { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; } .risk-more > :is(.risk-front, .nut-back) { grid-row: 1; } .risk-more > .nut-turn { grid-row: 2; }
+.nut-flip:checked ~ .risk-front { display: none; }
+.risk-more .nut-steps { grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); }   /* its five tiles in one row on a wide screen */
+.risk-counts { margin: 0; font-size: var(--fs-small); color: var(--muted); }
+/* a plane's satellites, the oldest first */
+.life-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.life-table th { text-align: left; vertical-align: bottom; font-size: var(--fs-small); font-weight: 400; color: var(--muted); padding: 0 20px 6px 0; }
+.life-table td { padding: 9px 20px 9px 0; border-top: 1px solid var(--edge); vertical-align: top; }
+.life-table :is(th, td):nth-child(2) { width: 34%; } .life-table :is(th, td):nth-child(4) { width: 17%; }
+.life-table small { display: block; color: var(--muted); font-size: var(--fs-small); }
+.life-word { display: block; color: var(--muted); font-size: var(--fs-small); }
+.life-table td:nth-child(2) b { margin-left: 10px; font-weight: 600; }
+.life-bar { position: relative; display: inline-block; vertical-align: middle; width: calc(100% - 60px); height: 10px; border-radius: 5px; background: var(--well); box-shadow: var(--pressed); overflow: hidden; }
+.life-fill { position: absolute; inset: 0 auto 0 0; border-radius: 5px; } .life-bar .life-line { display: none; } .life-bar .life-line.full { display: block; z-index: 1; }
+.life-table tr { transition: background-color 300ms ease; } .life-table tr.lit { --lit: color-mix(in srgb, var(--accent) 16%, transparent); background: var(--lit); box-shadow: -8px 0 0 var(--lit), 8px 0 0 var(--lit); } .life-table tr:focus { outline: none; }
+.opens { scroll-margin-top: 96px; }
+@media (max-width: 760px) {
+  .life-head, .risk-plane-face { grid-template-columns: minmax(0, 1fr); } .life-head > span { display: none; }
+  .life-table thead { display: none; } .life-table, .life-table tbody { display: block; }
+  .life-table tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 12px; padding: 12px 0; border-top: 1px solid var(--edge); }
+  .life-table td, .life-table td:nth-child(2), .life-table td:nth-child(4) { display: block; width: auto; padding: 0; border: 0; } .life-table td:nth-child(-n + 2) { grid-column: 1 / -1; }
+  .life-table td:nth-child(n + 3)::before { content: attr(data-label); display: block; color: var(--muted); font-size: var(--fs-small); line-height: 1.3; }
+}
+/* the planned launches (ui/planned_launches.py): a row a launch, its dates over the years they allow */
+.pl { background: var(--well); box-shadow: var(--pressed); border-radius: var(--r-in); padding: 14px 18px; margin-top: 6px; }
+.pl h4 { margin: 0 0 4px; font-size: var(--fs-side); font-weight: 600; }
+.pl-new { margin-left: 8px; color: var(--accent-ink); font-size: var(--fs-small); font-weight: 600; }
+.pl-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.9fr); gap: 6px 22px; align-items: stretch; padding: 0 40px 0 0; }
+.pl-launch { border-top: 1px solid var(--edge); } .pl-launch > .pl-row > div { padding: 12px 0; }
+.pl h4 + .pl-launch { border-top: 0; }
+.pl-row b { font-weight: 600; }
+.pl-row small, .pl-said { display: block; font-size: var(--fs-small); color: var(--muted); overflow-wrap: anywhere; } .pl-said b { color: var(--ink); }
+.pl-more { padding: 0 0 14px; font-size: var(--fs-small); }
+.pl a.tt-src { color: inherit; text-decoration: underline dotted; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.pl a.tt-src:is(:hover, :focus-visible) { color: var(--accent-ink); text-decoration-style: solid; }
+.pl-dots { display: inline-flex; flex-wrap: wrap; gap: 3px; margin-left: 4px; }
+.pl-dots i { width: 7px; height: 7px; border-radius: 50%; } .pl-dots .ok { background: var(--ok); } .pl-dots .warn { background: var(--warn); } .pl-dots .bad { background: var(--bad); }
+.pl-when { position: relative; } .pl-line { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--edge); }
+.pl-said, .pl-track { position: relative; } .pl-track + .pl-said { margin-top: 8px; }
+.pl-track { height: 12px; margin-top: 3px; }
+.pl-track i, .pl-key { border-radius: 5px; background: var(--accent); } .pl-track i { position: absolute; inset: 0 auto 0 0; }
+.pl-track i.past, .pl-key.past { background: none; border: 1.5px dashed var(--accent); box-sizing: border-box; }
+.pl-track i.on { -webkit-mask: linear-gradient(to right, black 40%, transparent); mask: linear-gradient(to right, black 40%, transparent); }
+.pl-key { display: inline-block; width: 22px; height: 10px; }
+.pl-axis { position: relative; height: 22px; color: var(--muted); font-size: var(--fs-small); }
+.pl-axis span { position: absolute; top: 0; transform: translateX(-50%); } .pl-axis .now { left: 0; transform: none; color: var(--ink); }
+@media (max-width: 760px) { .pl-row { grid-template-columns: minmax(0, 1fr); } .pl-years > div:empty { display: none; } .pl-axis { height: 38px; } .pl-axis .now { top: 17px; } .pl-launch > .pl-row > div + div { padding-top: 0; } }
+/* the planes, two in a row on a wide screen (ui/meo_overview.py) */
+.plane-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 14px; margin-bottom: 14px; }
+.plane-grid:has(details[open]) { align-items: start; }   /* one opened: only it grows */
+.calm-card.plane-card { margin: 0; padding: 0; } .plane-card > summary { padding: 14px 40px 10px 18px; border-radius: var(--r); }
+.plane-card .part-title { margin: 0; }
+.plane-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 2px 12px; }
+.plane-says { font-size: var(--fs-small); color: var(--muted); } .plane-says b { color: var(--warn-ink); font-weight: 600; }
+.sbelt.plane-strip { margin: 6px 0 0; min-width: 0; }
+.plane-card .card-more { padding: 2px 18px 16px; }
+/* its figures as rows, a line over each: the name at the left edge, the figure at the right */
+.plane-card .facts { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; margin: 0; }
+.plane-card .facts > span { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid var(--edge); }
+@media (max-width: 760px) {   /* the strip takes all the width it can: its labels shrink with it */
+  .plane-card > summary { padding: 12px 28px 8px 12px; } .plane-card > summary::after { right: 4px; }
+}
+.calm-dot.slot { color: var(--accent); border-width: 2px; }
 /* a click (or tap, or Tab) on a card opens its detail as a floating window over the page, which does not move:
    centred on a wide screen, a bottom sheet on a phone; Done, Escape or the dimmed page close it (ui/calm.py) */
 .calm-scrim { display: block; position: fixed; inset: 0; z-index: calc(var(--calm-sheet-z) - 1); background: rgba(0,0,0,.35);
@@ -875,7 +967,7 @@ table.grid .nt { margin-top: 2px; color: var(--idle-ink); font-size: var(--fs-sm
 /* wide enough for the ring and a satellite's name on one line beside it */
 .tiles.meo { grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 12px; margin: 12px 0 22px; }
 .tiles.meo .tile .s { font-size: var(--fs-section); }   /* narrower tiles: the number a step down */
-.raised > .facts { margin: 12px 0 0; }   /* a plane card's figures, under its strip */
+.raised > .facts { margin: 12px 0 0; }   /* a group that is not a plane: its figures alone */
 ul.meanings { margin: 0 0 10px; padding-left: 18px; }
 .sb-wrap { overflow-x: auto; }
 .sb { border-collapse: collapse; width: 100%; font-size: var(--fs-small); font-variant-numeric: tabular-nums; }
@@ -1367,15 +1459,13 @@ details.sys.card.waiting .skel { padding-top: 22px; }
 .measures { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
 /* a part of a system with several: the whole system's count over the part's own page (views/overview.py) */
 .sysline { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 12px; margin: 0 0 14px; }
-/* a constellation of several parts: each part's own score in a box, under the whole's (ui/three_measures.py part_scores) */
-.ps { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 0 0 14px; }
-.ps-boxes { display: flex; flex-wrap: wrap; gap: 8px; }
-.ps-box { display: inline-flex; align-items: baseline; gap: 8px; padding: 6px 12px; border-radius: var(--r-in); background: var(--surface);
-          border: 1px solid var(--edge); box-shadow: var(--raised-sm); }
-.ps-box small { font-size: var(--fs-small); color: var(--muted); }
-.ps-box b { font-size: var(--fs-section); } .ps-box.ok b { color: var(--ok-ink); } .ps-box.warn b { color: var(--warn-ink); } .ps-box.bad b { color: var(--bad-ink); }
-.ps-box.here { outline: 2px solid var(--accent); outline-offset: 2px; }   /* the part this page is about */
-.ps p { margin: 0; flex: 1 1 220px; }
+/* a constellation of several parts: a button for each, with its own score, that opens it (views/overview.py _system_line) */
+.st-key-parts { flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 0 0 14px; }
+.st-key-parts p { margin: 0; }
+.st-key-parts button strong { margin: 0 4px; font-size: var(--fs-section); font-variant-numeric: tabular-nums; }
+[class*="st-key-part_ok_"] strong { color: var(--ok-ink); } [class*="st-key-part_warn_"] strong { color: var(--warn-ink); }
+[class*="st-key-part_bad_"] strong { color: var(--bad-ink); }
+.st-key-parts [class*="_here_"] button { outline: 2px solid var(--accent); outline-offset: 2px; }   /* the part this page is about */
 /* "what should happen next" (ui/next_step.py line_html): one line, an edge in the tone of the step, the caveat muted after it */
 .nx { margin: 0 0 14px; padding: 8px 14px; border-left: 4px solid var(--idle); border-radius: 0 var(--r) var(--r) 0; background: var(--well); box-shadow: var(--pressed); overflow-wrap: anywhere; }
 .nx.ok { border-left-color: var(--ok); } .nx.warn { border-left-color: var(--warn); } .nx.accent { border-left-color: var(--accent); }

@@ -62,6 +62,19 @@ def test_where_frames_are_few_the_count_still_ends_at_its_usual_time(start, end,
 
 
 @needs_node
+@pytest.mark.parametrize("waited, first", [(True, 0), (False, None)])
+def test_a_figure_drawn_before_the_script_came_counts_when_it_took_the_place_of_a_00(waited, first):
+    """29 Dec: NavIC and QZSS come so fast that they were simply there, while the other four counted up."""
+    early = _SCREEN.replace('querySelectorAll: () => [{dataset: {figure: "x"}, textContent: String(from)}]', "querySelectorAll: () => [figure]")
+    early = early.replace('dataset: {figure: "x"}, textContent: String(to)', 'dataset: {figure: "x"' + (', waited: ""' if waited else "") + '}, textContent: String(to)')
+    early = early.replace("(0, eval)(code);\n", "").replace("arrive([{addedNodes: [figure]}]);", "(0, eval)(code);")
+    code = count_up._SCRIPT.replace("<script>", "").replace("</script>", "")
+    done = subprocess.run(["node", "-e", early], input=json.dumps([code, 0, 82, 17, 0]), capture_output=True, text=True, check=True)
+    shown = json.loads(done.stdout)
+    assert (shown[0][1] if shown else None) == first and (not waited or shown[-1][1] == 82)
+
+
+@needs_node
 def test_a_number_with_a_decimal_counts_in_tenths():
     assert [n for _, n in drawn(0, 1.1, 60)] == [round(n / 10, 1) for n in range(12)]
 

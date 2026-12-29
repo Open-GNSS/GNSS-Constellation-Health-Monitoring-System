@@ -126,7 +126,7 @@ def test_the_payload_holds_both_parts_with_plane_and_slot_words(history, reviewe
     assert m7["orbit"] == "MEO · plane A, slot A-4" and m7["group"] == "Plane A" and len(m7["loop"]) == ORBIT_POINTS
     assert not m7["tracked"] and not m7["service"] and m7["score"] is None   # the page above counts it on the MEO page
     assert m7["slot"] == m7["state"] == "scored on the MEO page"
-    assert m7["note"] == "listed by CelesTrak" and m7["slot_at"] is None
+    assert m7["note"] == "" and m7["where"] == [] and m7["slot_at"] is None
     assert payload["notes"] == {"service": "", "all": f"Orbits known for 3 of {2 + len(SATELLITES['BeiDou-3 MEO'])}."}
 
 
@@ -186,7 +186,7 @@ def test_one_with_a_slot_to_confirm_or_no_data_is_said_so_as_in_the_flat_view_an
     health = pd.DataFrame([{"Satellite": "BeiDou-3S IGSO-2S", "Type": "IGSO", "Overall Score": None, "Status": "no data"}])
     row = {**row, "name": "BeiDou-3S IGSO-2S", "state": palette.SLOT_IN, "confirm": False}
     drawn, = orbit_view_payload([row], None, health)["satellites"]
-    assert (drawn["state"], drawn["slot"], drawn["status"], drawn["group"]) == ("no data", "no data; in slot", "idle", "IGSO")
+    assert (drawn["state"], drawn["said"], drawn["slot"], drawn["status"], drawn["group"]) == ("no data", "no data", "in slot", "idle", "IGSO")
     dot = slot_belt([{**row, "actual_lon": 129.5, "status": "no data"}]).split('class="sbelt-sat"')[1].split("</circle>")[0]
     assert f'stroke="{palette.IDLE}"' in dot and palette.OK not in dot
 
@@ -205,7 +205,9 @@ def test_hover_cards_say_the_state_in_words_and_band_the_score():
                      [{"name": "B", "slot_lon": 20.0, "actual_lon": None, "note": "set aside, graveyard orbit"}])
     health = pd.DataFrame([{"Satellite": "A", "Type": "GEO", "Overall Score": 65.0}])
     a, b = hover_cards(rows, health)
-    assert a == {"name": "A", "orbit": "GEO", "slot": "off its slot, 2.00°", "status": "warn", "score": 65.0, "band": "warn"}
+    assert a == {"name": "A", "orbit": "GEO", "slot": "off its slot, 2.00°", "status": "warn", "score": 65.0, "band": "warn",
+                 "where": [("Slot", "10° E"), ("Mean longitude", "12° E, 2.00° east of its slot")]}
+    assert b["where"] == [("Slot", "20° E")]   # where it is now is not known: not said
     assert b["orbit"] == "set aside, graveyard orbit" and b["score"] is None and b["status"] == "bad"
 
 
@@ -244,3 +246,15 @@ def test_when_the_page_counts_every_satellite_in_service_the_switch_is_not_shown
 
     assert "if (SATS.length && SATS.every(s => s.service))" in page and "All ${SATS.length} satellites are in service" in page
     assert '$("mode").hidden = true' in page and ".seg[hidden] { display: none; }" in page   # a choice that changes nothing
+
+
+def test_a_satellite_judged_by_plane_says_step_and_plane_never_slot_and_one_outside_the_count_says_so(history):
+    """Grok review, 29 Dec: the GPS tiles said "in step" and "off its plane" where the 3D card said "in slot"."""
+    names = ["BeiDou-3 G1", "BeiDou-3 G2", "BeiDou-3 G3"]
+    words = [(palette.SLOT_IN, "in step", None), (palette.SLOT_OFF, "off its plane, 1.2°", 1.2), (palette.SLOT_OFF, "out of step, 4.0°", 4.0)]
+    rows = [{"name": name, "slot_lon": None, "actual_lon": None, "note": "", "state": state, "words": said, "deviation_deg": off}
+            for name, (state, said, off) in zip(names, words)]
+    satellites = orbit_view_payload(rows, history, None, in_service=names[:2])["satellites"]
+    assert [sat["slot"] for sat in satellites] == ["in step", "off its plane, 1.2°", "out of step, 4.0°"]
+    assert [sat["state"] for sat in satellites] == ["in step", "off its plane", "out of step"]   # the key and a plane's card
+    assert [sat["said"] for sat in satellites] == ["in service", "in service", "not counted in service"]

@@ -86,6 +86,8 @@ DESIGN = {"NavIC": "NavIC is designed for 7 satellites: 3 geostationary, fixed o
                     "geosynchronous satellites over Asia."}
 RANGE_M_PER_NS = 0.2998   # light travels 0.3 m in a nanosecond: a clock off by 1 ns puts a distance off by 30 cm
 HEALTHY_FROM = 80          # a satellite's health today from which it counts as healthy (ui/system_summary.py)
+MADE = "How {score} is made"   # the folded sum under the finding
+MADE_AND_ONE_MORE = MADE + ", and what one more satellite would add"
 # The funnel (ui/nutshell_health.py funnel): a row per step, a square per satellite; the words open on each square.
 FUNNEL_STEPS = {"tracked": "Tracked", "scored": "Scored", "slot": "In position", "plane": "In step in its plane",
                 "healthy": f"Health ≥ {HEALTHY_FROM}, in position"}
@@ -254,50 +256,45 @@ SK_LATER = ("No {constellation} satellite needs an east-west manoeuvre within {w
             "{name} is first, by {last}")
 SK_NONE = "Every {constellation} satellite stays inside its longitude deadband on its present drift"
 SK_OUT = {1: "{names} is outside its longitude deadband", 2: "{names} are outside their longitude deadbands"}
-# Medium orbit: the plane whose RAAN offset is the largest share of its limit.
-SK_PLANE = "{constellation} plane {plane} sits closest to its RAAN limit: {offset:.1f}° of ±{limit:g}°"
+# Medium orbit: when the first plane reaches its RAAN limit at today's drift.
+SK_PLANE_YEARS = "At today's drift, no {constellation} plane reaches its RAAN limit for about {years:.0f} years"
+SK_PLANE_MONTHS = "At today's drift, {constellation} plane {plane} reaches its RAAN limit in about {months:.0f} months"
+SK_PLANE_NONE = "At today's drift, no {constellation} plane reaches its RAAN limit within {cap} years"
 SK_PLANE_PAST = "{constellation} plane {plane} is past its ±{limit:g}° RAAN limit"
 # A satellite kept steadily off the slot in our table (next_step's "confirm"): drawn grey, measured from its station
 SK_CONFIRM = "kept steadily off the slot in our table, so measured from where it is kept: slot to confirm"
 SK_PICTURE_MAX_DAYS = 180   # the slot picture spans its farthest edge, at least 2 × NEAR_DAYS and at most this
-# RAAN, for the medium-orbit card ({constellation}, {spacing} and {limit} from config/meo_nominal.py). Our wording.
-SK_RAAN_TIP = ("<b>RAAN</b>, right ascension of the ascending node: where an orbit crosses the equator going north, "
-               "measured from a fixed direction in space. {constellation} spaces its orbital planes <b>{spacing:g}°</b> "
-               "apart in RAAN. Earth's flattening turns every plane slowly westward, so we compare each plane with the "
-               "fitted pattern of equally spaced planes: a plane counts as in place within <b>±{limit:g}°</b> of it, "
-               "the dashboard's own tolerance (no document sets one).")
 
 # ---- News (ui/nutshell_news.py) ----
-NEWS_DAYS = 90   # the picture's span, up to today, when the file reaches that far; the News page's "90 days" filter
-# The rows, top to bottom: (impact in evidence/news_settings.py NEWS_IMPACTS, label, what it holds, tone: a ui/palette
-# colour by its lower-case name). {name} is the constellation.
-NEWS_ROWS = [("affects service now", "signals and service",
-              "about the <b>signals or the service</b>: an outage, an operator notice, a restoration, or their accuracy and use", "bad"),
-             ("changes the constellation", "changes the constellation",
-              "a satellite <b>arrives, moves or leaves</b>: launch, reaching its slot, entering or leaving service", "warn"),
-             ("plans and policy", "plans and policy",
-              "what is <b>decided for later</b>: orders, contracts, the next generation, spectrum", "accent"),
-             ("background", "background", "about {name}, but none of the three", "idle")]
+NEWS_DAYS = 90   # the card's span, up to today, when the file reaches that far; the News page's "90 days" filter
+# What the method calls each impact (evidence/news_settings.py NEWS_IMPACTS). The first is the one the card counts.
+NEWS_ROWS = [("affects service now", "signals and service"), ("changes the constellation", "changes the constellation"),
+             ("plans and policy", "plans and policy"), ("background", "background")]
+# A story is about jamming or spoofing when a headline says so: "jammed", "jamming", "spoofed", "fake GPS signals", "GPS
+# hack", and the same in Polish, French and Spanish. A headline that only says "disrupted" does not count: that can be the Sun.
+NEWS_JAMMING = (r"\bjam(?:s|med|ming|mers?)?\b|\bspoof|\b(?:fake|false) (?:GPS|GNSS|signals?)\b|\b(?:GPS|GNSS) (?:hack|interference)|"
+                r"\binterference with (?:GPS|GNSS)|fałszow|zagłusz|brouill|leurr|interferencia")
 NEWS_NUMBER_WORDS = ("No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine")
+NEWS_TITLE_MOST = "Most news about {name}'s signals is about jamming and spoofing"   # more than half of the stories
 NEWS_TITLE = {1: "{n} story{period} is about {name}'s signals or service",
               "other": "{n} stories{period} are about {name}'s signals or service"}
-# The period, in the title and in the picture's description: the whole span, or as far back as the file reaches when it
-# keeps too few of a constellation's items for that (ui/news.py cut_at), in the News page's words.
-NEWS_PERIOD, NEWS_SPAN = " in {days} days", "over the last {days} days"
-NEWS_PERIOD_CUT, NEWS_SPAN_CUT = ", back to {date},", "back to {date}"
-NEWS_COUNT_UNIT = "about signals or service"
-NEWS_COUNT_CUT = ", from the newest {n} news items"
-NEWS_FROM = "Back to {date}"   # at the start of the time axis, when the file starts there
-NEWS_NEWEST = "Newest about signals or service:"
-NEWS_KEY_LEAD = ("Each dot is <mark>one story</mark>; a bigger dot, more outlets. Hover or tap a dot for the story and "
-                 "<mark>the words that placed it</mark>.")
+NEWS_TITLE_NONE = ", none about jamming or spoofing"   # after it, when there are stories and none is
+# The period, in the title and beside the count: the whole span, or as far back as the file reaches when it keeps too few
+# of a constellation's items for that (ui/news.py cut_at), in the News page's words.
+NEWS_PERIOD = " in {days} days"
+NEWS_PERIOD_CUT = ", back to {date},"
+NEWS_COUNT = {"jamming": "stories about its signals or service{period} are about jamming or spoofing",
+              "service": "about its signals or service{period}", "none": "about its signals or service{period}, of {n} in all"}
+NEWS_COUNT_CUT = "From the newest {n} news items."
+NEWS_KEY = {"jamming": "jamming or spoofing", "other": "something else about its signals or service", "none": "about something else"}
+NEWS_LINES, NEWS_LINES_LEAD = 3, "Most reported"   # the headlines beside the squares
+NEWS_ALIKE = 3   # a headline sharing this many longer words with one already listed tells the same news
 NEWS_PLACED = "Placed by the words: {words}"
-NEWS_UNPLACED = "It quotes no words for a row above."
+NEWS_UNPLACED = "It quotes no words for this."
 NEWS_UNGRADED = "no source graded yet"
 NEWS_TOO_LITTLE = "no source with enough evidence to grade yet"   # its best source is F
-NEWS_AXIS = "fits two rows: the higher wins"
-NEWS_TODAY = "Today · {date}"
-NEWS_PICTURE = "Stories about {name} {span}, by what they change, up to today"
+NEWS_METHOD_JAMMING = ("A story counts as jamming or spoofing when one of its headlines says so (jammed, spoofed, fake GPS signals). One "
+                       "that says only “disrupted” does not count, so the number can be a little low.")
 # What evidence/news_stories.py impact() does; {first}, {second}, {third}: the rows in the order it checks them.
 NEWS_METHOD = (("News articles are read and sorted by AI. When a reading does not pass our checks, our keyword rules decide: they look" if READER_ON else "Our keyword rules look") +
                " for certain words in a story's headline and, only when the headline has none of them, in its "
@@ -344,6 +341,11 @@ TIPS = {
              [("What", said("elevation-mask")),
               ("This map", "{mask:g}°")],
              "", "", "elevation-mask"),
+    # {spacing} and {limit}: the constellation's own, from config/meo_nominal.py
+    "raan": ("RAAN: where an orbit crosses the equator going north",
+             [("Planes", "designed {spacing:g}° apart"),
+              ("Limit", "±{limit:g}° from its place among them, our own tolerance")],
+             "", "raan", "raan"),
     "dv": ("Δv, delta-v",
            [("What", f"{said('delta-v')}, in m/s"),
             ("Stands for", "propellant spent: the tank is filled once, before launch"),

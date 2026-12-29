@@ -6,6 +6,7 @@ files of 23 and 24 Dec were missing, and BKG's real-time copy, read without yest
 IRNSS-1B, NVS-01 and NVS-03, all working, read as silent.
 """
 import json
+import re
 from datetime import date, datetime, timezone
 from pathlib import Path
 
@@ -366,3 +367,24 @@ def test_a_satellite_judged_by_plane_is_healthy_on_the_number_its_card_prints():
     assert meo_overview.healthy(row) and not meo_overview.healthy({**row, "score": 79.94})
     counts = lambda score: system_summary.in_slot_and_healthy(score, palette.SLOT_IN)   # by longitude slot, the same
     assert counts(79.96) and not counts(79.94) and not counts(None)
+
+
+def test_every_status_under_homes_bar_opens_the_same_table_a_row_per_constellation():
+    """29 Dec: "There is no organization and its hard to say how many satellites across constellations are in each status"."""
+    from views import home
+
+    def sat(name, **kw):
+        return {"name": name, "state": "in slot", "score": 90.0, "orbit_score": 90.0, "ok": True, "operating_status": "in service", **kw}
+    off = {"ok": False, "orbit_score": 50.0}
+    wholes = {"NavIC": {"sats": [sat("NVS-01"), sat("IRNSS-1D", operating_status="not usable", ok=False)], "total": 2},
+              "GPS": {"sats": [sat("NAVSTAR 51", **off), sat("NAVSTAR 48", **off), sat("NAVSTAR 9", ok=False, broadcast="bad")], "total": 3},
+              "Galileo": {"sats": [sat("GSAT0101")], "total": 1}}
+    wholes = {name: {**whole, "almanac_line": "", "unknown": 0} for name, whole in wholes.items()}
+    def rows(kind):
+        html = home._bar_legend(kind, "words", home._bar_buckets(wholes)[0][kind], 0, wholes)
+        return [re.sub(r"<[^>]+>", "", row.replace("<small>", " | ")).strip() for row in re.split(r'<span class="tt-item(?: none)?">', html)[1:]]
+    said = {kind: rows(kind) for kind in ("ok", "warn", "no")}
+    assert all([row.split()[0] for row in each] == ["NavIC", "GPS", "Galileo"] for each in said.values())   # none left out, one order
+    assert said["ok"] == ["NavIC 1 of 2", "GPS 0 of 3", "Galileo 1 of 1"]
+    assert said["no"] == ["NavIC 1 of 2 | IRNSS-1D", "GPS 0 of 3", "Galileo 0 of 1"]
+    assert said["warn"][1] == "GPS 3 of 3 | 2 health under 80: NAVSTAR 48, 51 | 1 flagged unhealthy: NAVSTAR 9"

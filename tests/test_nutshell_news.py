@@ -1,6 +1,5 @@
 """The News card's numbers: every story in one row, counted once, inside the 90 days, placed by the words it says."""
 import re
-from base64 import b64decode
 from datetime import datetime, timedelta, timezone
 from html import unescape
 
@@ -31,25 +30,47 @@ ITEMS = [
 ]
 
 
-def test_each_story_once_in_one_row_inside_the_window():
-    found = nn.dots(ITEMS, "NavIC", NOW)
+def test_each_story_once_inside_the_window():
+    found = nn.told(ITEMS, "NavIC", NOW)
     assert len(found) == 3   # the two outage reports are one story; the old one and GPS's are left out
-    assert sum(sum(1 for dot in found if dot["row"] == row) for row in nn.ROWS) == len(found)
-    dates = [dot["date"] for dot in found]
+    dates = [story["date"] for story in found]
     assert dates == sorted(dates, reverse=True) and all(NOW - timedelta(days=90) <= d <= NOW for d in dates)
     service = found[0]
-    assert service["row"] == "affects service now" and service["outlets"] == 2 and service["grade"] == "B"
+    assert service["row"] == nn.SERVICE and service["outlets"] == 2 and service["grade"] == "B" and not service["jamming"]
     assert service["date"] == NOW - timedelta(days=3)   # a story is dated by its first report
     assert [w.casefold() for w in service["words"]] == ["signals"]
-    assert {dot["row"] for dot in found[1:]} == {"plans and policy", "background"}
-    assert next(dot for dot in found if dot["row"] == "background")["words"] == []
-    assert all(nn.X0 <= nn._x(d, NOW) <= nn.X1 for d in dates)
+    assert {story["row"] for story in found[1:]} == {"plans and policy", "background"}
+    assert next(story for story in found if story["row"] == "background")["words"] == []
 
 
 def test_title_counts_service_stories():
-    found = nn.dots(ITEMS, "NavIC", NOW)
-    assert nn.title(found, "NavIC") == "One story in 90 days is about NavIC's signals or service"
+    found = nn.told(ITEMS, "NavIC", NOW)
+    assert nn.title(found, "NavIC") == "One story in 90 days is about NavIC's signals or service, none about jamming or spoofing"
     assert nn.title([], "QZSS") == "No stories in 90 days are about QZSS's signals or service"
+
+
+@pytest.mark.parametrize("headline, said", [
+    ("GPS jamming hits northern Europe", True), ("Fake GPS signals hit UK airlines 2,355 times", True), ("Ships spoofed off Hormuz", True),
+    ("Russia suspected of chilling GPS hack on 2,355 UK flights", True), ("2 355 incydentów fałszowania sygnału GPS", True),
+    ("Moon launch tore a hole in the atmosphere so huge it disrupted GPS signals", False), ("Receivers at Jammertest 2026", False),
+    ("NavIC satellite signals restored after outage", False)])
+def test_a_story_is_about_jamming_when_its_headline_says_so(headline, said):
+    assert nn.told([_item(headline, 1, "Paper")], "NavIC", NOW)[0]["jamming"] is said
+
+
+def test_the_title_says_jamming_only_when_more_than_half_of_the_stories_are():
+    stories = lambda jam, rest: [{"row": nn.SERVICE, "jamming": True}] * jam + [{"row": nn.SERVICE, "jamming": False}] * rest   # noqa: E731
+    assert nn.title(stories(3, 2), "GPS") == "Most news about GPS's signals is about jamming and spoofing"
+    assert nn.title(stories(2, 2), "GPS") == "Four stories in 90 days are about GPS's signals or service"
+    assert nn.title(stories(1, 0), "GPS") == "One story in 90 days is about GPS's signals or service"   # one is not "most"
+
+
+def test_the_lines_leave_out_the_same_news_told_twice_and_notices_come_last():
+    def story(headline, outlets=1):
+        return {"headline": headline, "outlets": outlets}
+    listed = nn.lines([story("NOTICE ADVISORY TO GALILEO USERS (NAGU) 2026056", 9), story("Fake GPS signals hit UK airlines 2,355 times", 2),
+                       story("Russia suspected of spoofing more than 2,300 flights", 16), story("Ships show up on land near Hormuz")])
+    assert [s["headline"][:6] for s in listed] == ["Russia", "Ships ", "NOTICE"]
 
 
 def test_no_card_without_stories(monkeypatch):
@@ -62,13 +83,8 @@ def capped(days_back, n=NEWS_ITEMS_PER_SYSTEM):
     return [_item("NavIC satellite signals restored after outage", days_back * i / (n - 1), f"Paper {i}") for i in range(n)]
 
 
-def svg(html):
-    """The picture inside the card, which is an image."""
-    return b64decode(re.search(r'base64,([^"]+)', html).group(1)).decode()
-
-
 def drawn(items, monkeypatch, system="NavIC", zone=timezone.utc):
-    """The card's words and its picture's; None with no card."""
+    """The card's words; None with no card."""
     class At(datetime):
         @classmethod
         def now(cls, tz=None):
@@ -79,16 +95,14 @@ def drawn(items, monkeypatch, system="NavIC", zone=timezone.utc):
     html = nn.card(system, None, None, 4)
     if html is None:
         return None
-    read_aloud = re.search(r'alt="(Stories[^"]*)"', html).group(1)
-    return " ".join(unescape(" ".join([read_aloud, *(re.sub(r"<[^>]+>", " ", part) for part in (svg(html), html))])).split())
+    return " ".join(unescape(re.sub(r"<[^>]+>", " ", html)).split())
 
 
 def test_the_card_says_the_period_the_file_covers_when_it_stops_short_of_90_days(monkeypatch):
     """On 26 Dec NavIC's newest 150 items reached back to 31 Oct, and the card said "in 90 days"."""
     said = drawn(capped(55), monkeypatch)
     assert "One story, back to 10 Oct 2026, is about NavIC's signals or service" in said
-    assert f"from the newest {NEWS_ITEMS_PER_SYSTEM} news items" in said
-    assert "Stories about NavIC back to 10 Oct 2026" in said and "Back to 10 Oct" in said
+    assert f"From the newest {NEWS_ITEMS_PER_SYSTEM} news items" in said
     assert "90 days" not in said
 
 
@@ -96,17 +110,8 @@ def test_the_card_says_the_period_the_file_covers_when_it_stops_short_of_90_days
                          ids=["a few items", "capped beyond 90 days", "capped at 90 days", "one short of the cap"])
 def test_a_file_that_covers_90_days_reads_90_days(items, monkeypatch):
     said = drawn(items, monkeypatch)
-    assert "in 90 days" in said and "Stories about NavIC over the last 90 days" in said
+    assert "in 90 days" in said
     assert "ack to" not in said and "newest 150" not in said
-
-
-def test_the_time_axis_starts_where_the_file_does(monkeypatch):
-    since = NOW - timedelta(days=55)
-    assert nn._x(since, NOW, since) == nn.X0 and nn._x(NOW, NOW, since) == nn.X1
-    html = svg(nn.picture(nn.dots(capped(55), "NavIC", NOW), "NavIC", NOW, since, "10 Oct 2026"))
-    marks = [float(x) for x in re.findall(r'cx="([\d.]+)"', html)]
-    assert min(marks) == nn.X0                      # the oldest story stands at the axis's start, with no empty time before it
-    assert ">Oct<" not in html and ">Nov<" in html  # October began before the file does
 
 
 def test_the_card_dates_the_file_as_the_news_page_does(monkeypatch):
@@ -128,13 +133,13 @@ def test_a_file_whose_150_items_came_at_once_still_draws(monkeypatch):
 
 def test_a_cut_title_with_none_and_with_many():
     assert nn.title([], "NavIC", "31 Oct 2026") == "No stories, back to 31 Oct 2026, are about NavIC's signals or service"
-    many = [{"row": nn.ROWS[0]}] * 13
-    assert nn.title(many, "NavIC", "31 Oct 2026") == "13 stories, back to 31 Oct 2026, are about NavIC's signals or service"
+    many = [{"row": nn.SERVICE, "jamming": False}] * 13
+    assert nn.title(many, "NavIC", "31 Oct 2026") == "13 stories, back to 31 Oct 2026, are about NavIC's signals or service, none about jamming or spoofing"
 
 
 def test_the_method_says_what_the_rules_do(monkeypatch):
     """Its order of rows, its headline before its summary and its rule for a satellite's name, each against impact()."""
-    said, label = drawn(ITEMS[:4], monkeypatch), {row: name for row, name, *_ in nutshell_settings.NEWS_ROWS}
+    said, label = drawn(ITEMS[:4], monkeypatch), dict(nutshell_settings.NEWS_ROWS)
     placed = lambda title, summary="": label[news_stories.impact({"title": title, "summary": summary})[0]]
     first, second, third = placed("Launch, signals and contract"), placed("Signals and contract"), placed("Contract")
     assert f"“{first}” comes first, then “{second}”, then “{third}”" in said
@@ -145,14 +150,6 @@ def test_the_method_says_what_the_rules_do(monkeypatch):
 def test_the_grade_tooltip_explains_every_grade_a_story_can_have():
     """NavIC's newest story read "best source grade F" beside a tooltip that stopped at C."""
     assert dict(nutshell_settings.TIPS["grade"][1]) == RELIABILITY_GRADES
-
-
-def test_a_story_at_the_start_of_the_axis_is_drawn_whole():
-    assert nn.X0 - nn._radius(99) >= 0   # the largest dot; the picture's left edge is 0
-
-
-def test_a_story_its_source_dates_ahead_stands_at_today():
-    assert nn._x(NOW + timedelta(days=2), NOW, NOW - timedelta(days=55)) == nn.X1
 
 
 @pytest.mark.parametrize("grade, said", [("F", "no source with enough evidence to grade yet"), ("", "no source graded yet"),

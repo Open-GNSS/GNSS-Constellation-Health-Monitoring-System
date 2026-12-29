@@ -4,8 +4,8 @@ Every page reads top to bottom in the same order: the headline count, then the t
 view; then the details, each in one of these sections. Notices (warnings) go to the notices inbox behind its bell
 (ui/notices.py). Every table sits in a section. Tables open closed, except each page's one most important table,
 which opens by default:
-  Overview         the "Measured against limits" table: one per orbit type for NavIC, QZSS and BeiDou-3, one for every
-                   satellite for BeiDou-3 MEO, GPS, GLONASS and Galileo, one for the satellites picked under Compare
+  Overview         the "Measured against limits" table of the first orbit type for NavIC, QZSS and BeiDou-3, and of the
+                   satellites picked under Compare; its sections open one at a time (OVERVIEW)
   Station-keeping  none: each satellite's pattern is a picture, always in view; the score's table is a detail
   Geometry         position quality by place; in "Sky and ground", when each satellite is in view (the question asked)
                    and each satellite's node under plane spacing
@@ -26,6 +26,7 @@ from ui import dates, surfaces, tooltip
 from ui.theme import ORDINALS_KEY
 
 HELP_TITLE = "Need help reading this page?"
+OVERVIEW = "overview"   # the group of the Overview's sections, its help included: one open at a time
 MEMORY = "reveal_open"   # session_state: {section key: open}
 _REDRAW = "reveal_redraw"   # session_state: set when a lazy section is opened, so the page draws its body
 # Characters Streamlit's markdown would read as formatting, a colour, an icon or a formula.
@@ -82,8 +83,8 @@ def anchor(key):
 # a frame of no height adds it to the page.
 _LINKS_SCRIPT = """<script>
 const page = window.parent.document;
-if (!page.getElementById("reveal-links-4")) {   // a new id with each change, so an open page takes the new one
-  const script = page.createElement("script"); script.id = "reveal-links-4";
+if (!page.getElementById("reveal-links-7")) {   // a new id with each change, so an open page takes the new one
+  const script = page.createElement("script"); script.id = "reveal-links-7";
   script.textContent = `document.addEventListener("click", event => {
     // on the click, not the change: Streamlit's checkbox is controlled, so by "change" it reads unchecked again until
     // its own state comes back; on the click it already reads the state the reader asked for
@@ -96,7 +97,25 @@ if (!page.getElementById("reveal-links-4")) {   // a new id with each change, so
       const header = other !== grouped && other.querySelector("[class*='st-key-rvx_'] input");
       if (header && header.checked) header.click();   // closed by its own header, so its state stays the reader's
     }), 0);
+    if (!event.isTrusted) return;   // opened by a link (below), which goes to it itself
+    hold(grouped);
   }, true);
+  // a card's rows that open one at a time (details of one name: the browser closes the others itself)
+  document.addEventListener("click", event => {
+    const row = event.target.closest && !event.target.closest("a") && event.target.closest("details[name] > summary");
+    if (!row || row.parentElement.open) return;
+    front(row.parentElement); hold(row);
+  }, true);
+  // one that closes above moves the page: hold the header the reader clicked where it is until it has closed
+  function hold(header) {
+    const main = header.closest("[data-testid='stMain']"), top = header.getBoundingClientRect().top, until = performance.now() + 450;
+    const step = () => {
+      if (main) main.scrollTop += header.getBoundingClientRect().top - top;
+      if (performance.now() < until) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
+  function front(row) { const turned = row.querySelector(".nut-flip"); if (turned) turned.checked = false; }   // opened on its content, not on the method
   document.addEventListener("click", event => {
     const link = event.target.closest && event.target.closest("a[data-open]");
     if (!link) return;
@@ -108,12 +127,7 @@ if (!page.getElementById("reveal-links-4")) {   // a new id with each change, so
     // the link's own address may name one entry inside the section: go to that one, and light it
     const named = document.getElementById(link.getAttribute("href").slice(1));
     const entry = named && section.contains(named) ? named : null, to = entry || section;
-    const card = link.closest(".tt-card");   // a link in a tooltip: its card closes, or a phone's sheet covers the entry
-    if (card) {   // closed until the reader's next move after the scroll: a tapped card can stay hovered on a phone
-      link.blur(); card.style.display = "none";
-      setTimeout(() => ["pointermove", "pointerdown", "keydown"].forEach(
-        kind => document.addEventListener(kind, () => { card.style.display = ""; }, {once: true, capture: true})), 900);
-    }
+    shut(link, link.closest(".tt-card"));   // a link in a tooltip: its card closes, or a phone's sheet covers the entry
     const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     // centred, where a reader who scrolled there would hold it to read; a section taller than the window shows its top
     const go = () => to.scrollIntoView({behavior: calm ? "auto" : "smooth",
@@ -124,12 +138,38 @@ if (!page.getElementById("reveal-links-4")) {   // a new id with each change, so
     }, 1400);
     setTimeout(() => {
       go();
-      if (!entry) return;
-      if (!entry.hasAttribute("tabindex")) entry.tabIndex = -1;
-      entry.focus({preventScroll: true});   // the keyboard goes on from the entry; a card opens its window on it
-      entry.classList.add("lit"); setTimeout(() => entry.classList.remove("lit"), 1600);
+      if (entry) light(entry);
     }, 260);
-  });`;
+  });
+  // a dot of the Risk card (data-row): open its plane, on its satellites, at that satellite's row
+  document.addEventListener("click", event => {
+    const dot = event.target.closest && event.target.closest("a[data-row]"), row = dot && document.getElementById(dot.dataset.row);
+    const plane = row && row.closest("details");
+    if (!plane) return;
+    event.preventDefault();
+    plane.open = true;
+    front(plane);
+    shut(dot, dot.nextElementSibling);
+    row.scrollIntoView({behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center"});
+    light(row);
+  });
+  // turned over, a long list becomes a few tiles: keep its heading in view, or the reader is left below them
+  document.addEventListener("change", event => {
+    const more = event.target.matches(".nut-flip") && event.target.closest("details.opens");
+    if (more && more.getBoundingClientRect().top < 96) more.scrollIntoView({block: "start"});
+  });
+  // a tooltip closes until the reader's next move after the scroll: a tapped card can stay hovered on a phone
+  function shut(link, card) {
+    if (!card) return;
+    link.blur(); card.style.display = "none";
+    setTimeout(() => ["pointermove", "pointerdown", "keydown"].forEach(
+      kind => document.addEventListener(kind, () => { card.style.display = ""; }, {once: true, capture: true})), 900);
+  }
+  function light(entry) {
+    if (!entry.hasAttribute("tabindex")) entry.tabIndex = -1;
+    entry.focus({preventScroll: true});   // the keyboard goes on from the entry; a card opens its window on it
+    entry.classList.add("lit"); setTimeout(() => entry.classList.remove("lit"), 1600);
+  }`;
   page.head.appendChild(script);
 }
 </script>"""
@@ -147,11 +187,11 @@ def help_foot(key, entry):
     return tooltip.foot(HELP_TITLE, entry, anchor(key))
 
 
-def footer(key, summary, body_html, title=HELP_TITLE):
+def footer(key, summary, body_html, title=HELP_TITLE, group=None):
     """A page's help, at its foot and set apart from the details above it (a groove across, then a pressed panel with
     a ? before its title; ui/theme.css): one look on every page that has one."""
     with st.container(key="help_" + re.sub(r"\W", "_", key)):
-        section(key, title, summary, body_html)
+        section(key, title, summary, body_html, group=group)
 
 
 @st.fragment

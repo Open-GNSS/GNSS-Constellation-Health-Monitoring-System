@@ -58,9 +58,6 @@ SIGNALS_NO_DATA_WORD = "no data"
 # engine's "No risk rule is raised for …". Only the words shown change: the engine's stored values, rule ids and rule
 # texts stay as they are (almanac/settings.py).
 WITHIN_SAYS = "{name} has used {used}% of its {years:g}-year design life."
-# A high or moderate satellite's row then says what its risk does to its score, in the tile's own words (LOSS_*), so
-# "High risk" beside a tile scoring 100 does not read as a contradiction.
-RISK_SCORE_CLAUSE = "It is {likely}, so its dependability is {dependability:.1f}% and its score {score:.1f}."
 RISK_ENGINE_SOURCE = ("OpenGNSS risk rules v1", RULES_LINK.format(rule=RULES_ALL))   # the rules on the Library
 STOPS_SOURCE = ("Satellites that left service", STOPS_TABLE[1])   # the record its probability comes from
 LOSS_READ_EVERY_SECONDS = 3600   # the figures change once a day; Home reads every constellation's, so not each 10 minutes
@@ -107,7 +104,7 @@ OPERATOR_NOTICES = {
                 "url": "https://www.gsc-europa.eu/system-service-status/nagu-information"},
     "GPS": {"words": "US Coast Guard Navigation Center notices (NANU)",
             "url": "https://www.navcen.uscg.gov/gps-nanus-almanacs-opsadvisories-sof"},
-    "QZSS": {"words": "QZSS notices to users (NAQU)", "url": "https://sys.qzss.go.jp/dod/en/naqu/index.html"},
+    "QZSS": {"words": "QZSS notices to users (NAQU)", "url": "https://sys.qzss.go.jp/dod/en/naqu.html"},
     "BeiDou": {"words": "BeiDou's test and assessment centre (CSNO-TARC)"},
     "GLONASS": {"words": "the GLONASS Information and Analysis Center (IAC)"},
     "NavIC": {"say": "We read no notices from ISRO."},
@@ -117,6 +114,7 @@ OPERATOR_NOTICES = {
 # (tone, filled, dashed), and the two states that have no band.
 PLANE_LEGEND = (("Score 80 or more", "ok", True, False), ("60 to 79", "warn", True, False), ("Under 60", "bad", True, False),
                 ("Silent, or not usable", "bad", False, False), ("No score", "idle", False, True))
+PLANE_SLOT = "its slot"   # the ring, after them
 BEZEL_ARIA_WORDS = "Score {score:.1f} of 100; {checks}"
 
 OPERATING_NOT_READ_WORDS = "Operating status not read"

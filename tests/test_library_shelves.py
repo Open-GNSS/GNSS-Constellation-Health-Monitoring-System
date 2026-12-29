@@ -1,6 +1,8 @@
 """The Library's shelves: only the project's own data is offered, each with how to get, use and cite it; others' data
 is credited and linked; a jump opens a shelf; and the page still draws when a published file cannot be read."""
+import csv
 import json
+import re
 from datetime import date
 from html import escape
 from pathlib import Path
@@ -11,7 +13,7 @@ from streamlit.testing.v1.element_tree import ButtonGroup
 
 import ui.components.lifecycle as lifecycle_component
 from ui import reveal, shelf
-from ui.shelf_settings import COLLEAGUES, FITTED, ORBIT_GAP, OTHERS, OURS, SHELVES
+from ui.shelf_settings import COLLEAGUES, FITTED, HEARD, ORBIT_GAP, OTHERS, OURS, SHELVES
 
 ROOT = Path(__file__).resolve().parent.parent
 NEWS_SAMPLE = {"generated_at": "2026-11-15T03:00:00Z", "rules": {}, "sources": {}, "invalid_items": 0, "items": [
@@ -20,6 +22,7 @@ NEWS_SAMPLE = {"generated_at": "2026-11-15T03:00:00Z", "rules": {}, "sources": {
     {"title": "Galileo L14 launched", "address": "https://example.com/b", "source_id": "example.com",
      "category": "launch", "constellations": ["Galileo"], "published_at": "2026-11-13T10:00:00Z"}]}
 FILES = {ORBIT_GAP: ({"day": "2026-11-13", "satellites": []}, ""), FITTED: ({}, "it cannot be read right now"),
+         HEARD: ({"day": "2026-11-13", "stations": [], "satellites": []}, ""),
          "news": (NEWS_SAMPLE, "")}
 
 
@@ -32,6 +35,21 @@ def test_every_dataset_of_ours_says_how_to_get_use_and_cite_it():
             assert words in html, (key, words)
         assert item["address"].startswith("https://raw.githubusercontent.com/")
         assert len(item["purpose"]) <= 110   # one line of purpose; the rest opens from the name
+
+
+def test_every_field_a_card_explains_is_a_column_of_its_file():
+    for key, item in OURS.items():
+        kind, path = item["file"]
+        if kind == "repo":
+            with open(ROOT / path, encoding="utf-8") as table:
+                columns = set(csv.DictReader(table).fieldnames)
+            assert {name for field, _ in item["fields"] for name in re.split(r",\s*", field)} <= columns, key
+            assert not item["date"] or item["date"][1] in columns, key
+
+
+def test_the_lifecycles_card_names_every_satellite_in_its_file():
+    with open(ROOT / "registry/lifecycle_events.csv", encoding="utf-8") as table:
+        assert {row["satellite"] for row in csv.DictReader(table)} == set(re.findall(r"NVS-\d+", OURS["lifecycles"]["purpose"]))
 
 
 def test_dataset_citations_have_short_and_long_forms_with_the_key_fields():
@@ -99,6 +117,8 @@ def test_the_library_draws_every_shelf_with_our_datasets_open_and_no_tiles_or_pa
     open_page, _ = library_page
     at = open_page(FILES)
     page = page_html(at)
+    signs = [page.index(f"<h2>{SHELVES[key][0]}</h2>") for key in ("datasets", "scores", "cite")]
+    assert signs == sorted(signs) and signs[1] < page.index("risk-rules-chain") < signs[2]   # the rules are not a dataset
     for key in ("datasets", "cite"):   # the stories and the satellites' lives are on Home
         assert f"<h2>{SHELVES[key][0]}</h2>" in page
     for key in ("stories", "satellites"):

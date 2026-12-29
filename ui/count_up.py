@@ -58,8 +58,8 @@ if (!page.getElementById("count-up")) {
       shown[key] = to;
       if (from !== to && isFinite(to) && isFinite(from) && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) count(figure, from, to);
     };
-    // one that came before this script did has been read: it does not jump back to 0
-    document.querySelectorAll(".figure").forEach(figure => { shown[figure.dataset.figure] = Number(figure.textContent); });
+    // one that came before this script did: it counts if it took the place of a 00, else it has been read and stays
+    document.querySelectorAll(".figure").forEach(figure => "waited" in figure.dataset ? arrived(figure) : shown[figure.dataset.figure] = Number(figure.textContent));
     new MutationObserver(changes => changes.forEach(change => change.addedNodes.forEach(node => {
       if (node.querySelectorAll) [node, ...node.querySelectorAll(".figure")].filter(e => e.matches(".figure")).forEach(arrived);
     }))).observe(document.body, {childList: true, subtree: true});

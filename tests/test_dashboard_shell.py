@@ -174,8 +174,8 @@ def test_the_overview_says_the_window_and_the_status_counts():
     # no separate bar of satellite scores: the funnel says who is scored, in position and healthy, the tiles each band
     assert 'aria-label="Satellite scores: ' not in "".join(bodies)
     # the funnel, a heat map of satellites, in the health section with the score: each step's count as "x of y"
-    assert 'class="sg counted"' in body and all(step in body for step in ("Tracked", "Scored", "In position"))
-    assert len(re.findall(r'<div class="sg-n"><b>\d+</b> of \d+</div>', body)) == 4
+    assert 'class="sg counted"' in body and "Health ≥ 80, in position" in body
+    assert 1 <= len(re.findall(r'<div class="sg-n"><b>\d+</b> of \d+</div>', body)) <= 4   # a step that all pass is not drawn
     # the satellites' tiles come first, the health section after them; the finding is at its foot, not a page heading
     tiles_at = next(i for i, b in enumerate(bodies) if 'class="calm-grid sat-grid"' in b)
     assert tiles_at < bodies.index(body) and "<h2>" not in body

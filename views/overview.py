@@ -1,7 +1,8 @@
 """Overview: is each satellite healthy and in its slot? One constellation, or satellites picked across constellations.
 
-The tiles grouped by orbit type first, then the health section (score, count, heat map) and the slot picture; then the details, each in a section
-(ui/reveal.py): per orbit type a table of each satellite's numbers against its limits, open, then the orbit records'
+The satellites first (flat, in 3D, or a tile each), then the health card and the cards for risk, news and the rest, each with
+its finding first; then the details, each in a section, one open at a time
+(ui/reveal.py): per orbit type a table of each satellite's numbers against its limits, the first open, then the orbit records'
 age, closed; the page's help at its foot. What is missing or left out goes to the notices
 inbox (ui/notices.py), not the page.
 """
@@ -182,13 +183,13 @@ def _table_rows(chosen, params, window, confirm=None):
     return out
 
 
-def _measures(key, rows, title="Each satellite against its limits"):
-    """The table of each satellite's numbers against its limits, open, with the summary saying how many are outside a
+def _measures(key, rows, title="Each satellite against its limits", open=True, group=None):
+    """The table of each satellite's numbers against its limits, with the summary saying how many are outside a
     limit and which columns (the tiles above carry each satellite's result)."""
     outside, which = measures.outside(rows)
     summary = f"{reveal.count(len(rows), 'satellite')} · " + (f"{outside} outside a limit: {', '.join(which)}" if outside
                                                               else "all within limits")
-    reveal.section(key, title, summary, surfaces.table([("Satellite", "")] + measures.COLUMNS, rows, head_tips=True), open=True)
+    reveal.section(key, title, summary, surfaces.table([("Satellite", "")] + measures.COLUMNS, rows, head_tips=True), open=open, group=group)
 
 
 def _slot_picture(rows, result, name, measured):
@@ -207,11 +208,12 @@ def _slot_picture(rows, result, name, measured):
 
 
 def _system_line(name, params):
-    """For one part of a system with several (ui/systems.py): the whole system's count, then each part's, so the part
-    below is read as a part. "" for a system that is one part. The other parts are counted at the default limits."""
+    """For one part of a system with several (ui/systems.py): the whole system's score and count, then a button for each
+    part with its own, which opens that part. Nothing for a system that is one part. The other parts are counted at the
+    default limits."""
     system = systems.system_of(name)
     if len(systems.SYSTEMS[system]) == 1:
-        return ""
+        return
     read = []
     for part in systems.SYSTEMS[system]:
         try:
@@ -221,14 +223,18 @@ def _system_line(name, params):
         except Exception:   # that part's own page says why it cannot be read
             pass
     both = whole(system, read)
-    chips = "".join(surfaces.chip(f"{label} {count} of {of}", "accent" if label == systems.part_name(name) else "idle")
-                    for label, count, of in both["parts"])
     score = (surfaces.chip(f"{system} score {both['score']} of 100", surfaces.band(both["score"]))
              if both["score"] is not None else "")   # the same number as Home's card
     words = almanac_status.count_words(both, "healthy and in place, across its parts")
-    return (f'<div class="sysline"><b>{marks.mark(system)}{escape(system)}</b>{score}<span class="num">{both["healthy"]} of {both["total"]}</span>'
-            f'<span class="muted">{escape(words)}</span>{chips}</div>'
-            + three_measures.part_scores(both, systems.part_name(name)))
+    surfaces.show(f'<div class="sysline"><b>{marks.mark(system)}{escape(system)}</b>{score}<span class="num">{both["healthy"]} of {both["total"]}</span>'
+            f'<span class="muted">{escape(words)}</span></div>')
+    with st.container(key="parts", horizontal=True):
+        for part, (label, count, of), (_, score) in zip((summary["name"] for summary in read), both["parts"], both["part_scores"]):
+            band = surfaces.band(score) if score is not None else "idle"   # the key carries the number's colour (ui/theme.css)
+            st.button(f"{label} **{score if score is not None else '–'}** {count} of {of} healthy and in place",
+                      key=f"part_{band}_{'here' if part == name else 'other'}_{systems.SYSTEMS[system].index(part)}",
+                      on_click=shell.open_system, args=(part,))
+        surfaces.show(f'<p class="small">{escape(three_measures.PARTS_WORDS.format(system=system))}</p>')
 
 
 def _next_step(name, result, params):
@@ -264,8 +270,8 @@ def _method(*shown):
         said = [(measured["name"], *nutshell_health.method(measured)) for measured in scored]
         summary = said[0][1] if len(said) == 1 else "what each constellation's score weighs"
         body = said[0][2] if len(said) == 1 else "".join(f"<h4>{escape(name)}</h4>{html}" for name, _, html in said)
-        reveal.footer(nutshell.ns.METHOD_KEY, summary, body)
-        reveal.links()   # the tooltips' links to it
+        reveal.footer(nutshell.ns.METHOD_KEY, summary, body, group=reveal.OVERVIEW)
+    reveal.links()   # its sections open one at a time, and the tooltips' links to the help
 
 
 def constellation(name, window_days, params):
@@ -275,7 +281,7 @@ def constellation(name, window_days, params):
     made."""
     result = data.load(name, params)
     nutshell.styles()
-    surfaces.show(_system_line(name, params))
+    _system_line(name, params)
     ahead, confirm, forecasts = _next_step(name, result, params)
     measured = scores.summary(name, params)   # the one source of the score Home shows too
     operator_notices, notice_place = dashboard_news.operator_notices(name)
@@ -321,11 +327,11 @@ def constellation(name, window_days, params):
     _sections(name, result, params)
     signals_view.section(name)
     contact.data_wanted("signals", name)
-    for kind, names in groups.items():
+    for at, (kind, names) in enumerate(groups.items()):
         scored = [(name, result, tiles[n][2]) for n in names if tiles[n][2] is not None]
         if scored:
             _measures(f"overview_measures_{kind}", _table_rows(scored, params, window, confirm),
-                      f"{kind} satellites against their limits")
+                      f"{kind} satellites against their limits", open=not at, group=reveal.OVERVIEW)
     orbit_age.show(name, result)
     _method(measured)
 

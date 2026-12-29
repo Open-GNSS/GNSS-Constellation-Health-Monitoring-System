@@ -206,7 +206,7 @@ def test_belt_shows_an_offset_by_an_ideal_ring_and_an_arrow_and_a_slot_to_confir
     ring = find(svg, "circle", **{"data-slot-lon": "131.5"})[0]
     assert ring.get("data-empty") == "false" and ring.get("stroke") == palette.IDLE   # never called empty
     assert not find(svg, "polygon", **{"data-arrow": "NVS-01"})
-    assert "NVS-01: slot to confirm" in svg.get("aria-label") and "<b>State</b> slot to confirm" in said(belt)
+    assert "NVS-01: slot to confirm" in svg.get("aria-label") and "<b>Position</b> slot to confirm" in said(belt)
 
 
 def test_belt_range_comes_from_the_slots():

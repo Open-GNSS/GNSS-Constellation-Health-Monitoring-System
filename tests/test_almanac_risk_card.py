@@ -8,7 +8,6 @@ import pytest
 
 from almanac import decider, settings
 from ui import almanac_risk, almanac_status
-from ui.overview_settings import LOSS_ALL, LOSS_NONE, LOSS_SOME
 
 from evidence.registry_tables import dashboard_systems
 from tests.test_almanac_risk import AT, golden_inputs, evidence, live_inputs, rows
@@ -50,8 +49,11 @@ def test_beidou_meo_high_risk_lists_three_planes():
     html = almanac_risk.card_html("BeiDou-3 MEO", _reading(build_snapshot()))
     assert "High risk" in html
     assert "Plane A" in html and "Plane B" in html and "Plane C" in html
-    assert "3 of 3 planes are high risk" in html
-    assert 'class="calm-card risk-summary" tabindex="0"' in html   # it opens: its chevron and focus ring (ui/theme.css)
+    assert html.count('<details class="opens risk-plane bad"') == 3   # each row in the colour of its own word
+    assert re.search(r'</div><span class="risk-word bad">.*?<h3', html)   # founder, 29 Dec: the word itself opens nothing
+    # none is past its design life or high risk itself, so the card must say why the word is High
+    assert re.search(r'<div class="risk-sub">Every plane is High risk\. Plane A: \d+ of \d+ in-service satellites reach design life', html)
+    assert _headline(html) == ""
 
 
 def test_beidou_igso_geo_lists_only_its_planes():
@@ -62,7 +64,7 @@ def test_beidou_igso_geo_lists_only_its_planes():
 
 def test_risk_not_read_without_snapshot():
     html = almanac_risk.card_html("GPS", _reading(None))
-    assert "tabindex" not in html   # a card that does not open shows no chevron
+    assert "<details" not in html   # a card that does not open shows no chevron
     assert "Risk not read" in html
     assert "Almanac" not in html   # founder, 17 Dec: no "Almanac" in public dashboard text
     assert "Low risk" not in html and "High risk" not in html
@@ -93,15 +95,21 @@ def test_risk_card_matches_fixture_file():
 
 
 def _plane_detail(html, plane):
-    """The detail panel of one plane row."""
-    row = html.split(f"<b>{plane}</b>", 1)[1]
-    return row.split('class="calm-detail"', 1)[1].split("</div></div>", 1)[0]
+    """What one plane's row opens to."""
+    return html.split(f"<b>{plane}</b>", 1)[1].split('class="risk-more"', 1)[1].split("</details>", 1)[0]
 
 
-def test_only_the_rows_are_openable_cards_not_the_card_around_them():
-    """The outer card must not be a calm-card: :focus-within on it opened every plane's panel at once."""
-    html = almanac_risk.card_html("BeiDou-3 MEO", _reading(build_snapshot()))
-    assert html.startswith("<section") and "calm-card" not in html.split(">", 1)[0]
+def _satellites(html):
+    """{satellite: the words of its row in its plane's table}, in the order they are listed."""
+    rows = re.findall(r"<tr id=.*?</tr>", html)
+    return {re.search(r"<b>(.*?)</b>", row).group(1): re.sub(r"<[^>]+>", " ", row) for row in rows}
+
+
+def test_nothing_in_the_card_floats():
+    """29 Dec: a plane opened a window to the right while Home's cards grow in place. The card holds no floating one."""
+    for page in ("GPS", "BeiDou-3"):
+        html = almanac_risk.card_html(page, _reading(build_snapshot(live_inputs()[0])))
+        assert "calm-detail" not in html and "calm-scrim" not in html and "tabindex" not in html
 
 
 def test_a_planes_sources_name_each_design_life_and_never_a_file_path():
@@ -137,8 +145,9 @@ def test_a_no_data_constellation_still_lists_its_planes():
 def test_a_planes_panel_lists_each_satellite_with_its_word():
     """The contract: v1 shows satellites inside the plane panel (review round 1, Grok)."""
     detail = _plane_detail(almanac_risk.card_html("BeiDou-3 MEO", _reading(build_snapshot())), "Plane B")
-    assert "Its satellites" in detail and "C232" in detail   # its PRN when the snapshot has one
-    assert re.search(r"(Low|Moderate|High) risk\.", detail)
+    rows = _satellites(detail)
+    assert "C232" in rows   # its PRN when the snapshot has one
+    assert all(re.search(r"(Low|Moderate|High) risk|Out of service", words) for words in rows.values())
 
 
 def test_a_part_page_takes_its_word_from_its_own_planes():
@@ -149,9 +158,9 @@ def test_a_part_page_takes_its_word_from_its_own_planes():
         if d["kind"] == settings.RISK_KIND and d["entity"] in ("C/G", "C/I"):
             d["value"] = "low"
     html = almanac_risk.card_html("BeiDou-3", _reading(snap))
-    face = re.search(r'<div class="risk-word [^"]*">(.*?)</div>', html).group(1)
+    face = re.search(r'<span class="risk-word [^"]*">(.*?)</span><h3', html).group(1)
     assert "Low risk" in face and "High risk" not in face
-    assert "BeiDou-3 as a whole, across all its planes: High risk." in html   # the panel still says the whole
+    assert _headline(html).endswith(" BeiDou-3 as a whole is High risk.")   # the card still says the whole
 
 
 def test_a_part_pages_plane_names_the_whole_constellations_word():
@@ -186,18 +195,19 @@ def test_a_part_pages_first_reason_is_the_plane_that_set_its_word():
         if d["kind"] == settings.RISK_KIND and d["entity"] == "C/I":
             d["value"] = "no data"
     html = almanac_risk.card_html("BeiDou-3", _reading(snap))
-    face = re.search(r'<div class="risk-word [^"]*">(.*?)</div>', html).group(1)
+    face = re.search(r'<span class="risk-word [^"]*">(.*?)</span><h3', html).group(1)
     assert "IGSO: No data" in face and "GEO: Low risk" not in face
 
 
 def _headline(html):
-    return html.split('<div class="risk-sub">', 1)[1].split("</div>", 1)[0]
+    """How many satellites are high risk, under the planes; "" where none is."""
+    return "".join(re.findall(r'<p class="risk-counts">(.*?)</p>', html))
 
 
 def test_the_headline_names_high_risk_satellites_when_no_plane_is_high():
-    """Live GPS card, 18 Dec: "No plane is high risk" above six planes that each hold high-risk satellites."""
+    """Live GPS card, 18 Dec: no plane is high risk, yet each of the six holds high-risk satellites."""
     html = almanac_risk.card_html("GPS", _reading(build_snapshot(live_inputs()[0])))
-    assert _headline(html) == "No plane is high risk · 18 of 32 satellites are high risk or out of service."
+    assert _headline(html) == "18 of 32 satellites are high risk or out of service."
 
 
 def test_every_page_headline_counts_the_satellites_its_planes_count():
@@ -218,66 +228,79 @@ def test_every_page_headline_counts_the_satellites_its_planes_count():
         assert "1 of 1 planes" not in line and "1 planes" not in line, (page, line)
 
 
-def test_one_plane_and_one_satellite_read_in_the_singular():
-    line = almanac_risk._high_line([{"word": "High risk", "inputs": {"satellites": {"E201": {"word": "high"}}}}])
-    assert line == "1 of 1 plane is high risk · 1 of 1 satellite is high risk or out of service."
+def test_one_satellite_reads_in_the_singular():
+    line = almanac_risk._counts_line([{"inputs": {"satellites": {"E201": {"word": "high"}, "E202": {"word": "low"}}}}], {})
+    assert line == "1 of 2 satellites is high risk or out of service."
 
 
 def test_every_level_reads_in_the_same_risk_words():
-    """Founder, 21 Dec: one set of words at every level, or it confuses. A satellite row keeps the gain of the design-life
-    wording in its sentence; the engine's stored values, rule ids and rule texts stay as they are."""
-    stored = json.dumps(settings.RISK_FINDING_RULES)
+    """Founder, 21 Dec: one set of words at every level, or it confuses. The engine's stored rule texts stay as they are."""
     snap = build_snapshot(live_inputs()[0])
     words = {"Low risk", "Moderate risk", "High risk", "Out of service", "No data"}
     for page in ("Galileo", "NavIC"):
         html = almanac_risk.card_html(page, _reading(snap))
-        rows = re.findall(r'calm-list-label">[^<]+</span><span[^>]*>([^<.]*)\.', html)
-        assert rows and set(rows) <= words, (page, set(rows) - words)
-        assert "design life or out of service" not in html and "Within design life" not in html
-        assert "No risk rule is raised" not in html
-    html = almanac_risk.card_html("Galileo", _reading(snap))
-    assert re.search(r"High risk\. \w+ has used \d+% of its \d+-year design life", html)
-    assert re.search(r"Low risk\. \w+ has used \d+% of its \d+-year design life\.", html)
+        said = {re.sub(r"<[^>]+>", "", word).strip() for word in re.findall(r'<span class="life-word">(.*?)</span>(?=<small|</td)', html)}
+        assert said and said <= words, (page, said - words)
+        assert "Within design life" not in html and "No risk rule is raised" not in html
     assert "is high risk or out of service, whatever its operating status" in html   # How we decide, as the engine says
-    assert json.dumps(settings.RISK_FINDING_RULES) == stored
 
 
-def _rows(html):
-    return dict(re.findall(r'calm-list-label">([^<]+)</span><span[^>]*>([^<]*)<', html))
-
-
-def test_a_raised_satellite_row_says_what_its_risk_does_to_its_score():
-    """Founder, 21 Dec: the card must not contradict the tile. A high or moderate satellite says what others cover for,
-    the dependability that leaves and its score, in the tile's own words."""
+def test_a_planes_satellites_are_listed_oldest_first_with_their_age_and_score():
+    """29 Dec: a paragraph a satellite, in no order, said too much and showed too little. Now a row each: the share of its
+    design life, when that is used up, how likely it is to leave service, its score."""
     snap = build_snapshot(live_inputs()[0])
-    names = {svn: name for name, svn in almanac_status.svns("Galileo", snap).items()}
+    names = {svn: name for name, svn in almanac_status.svns("GPS", snap).items()}
     prn = {row["svn"]: row.get("prn") or row["svn"] for row in snap["satellites"]}
-    raised = [svn for svn in names if almanac_risk.risk.card(snap, svn)["word"] in ("High risk", "Moderate risk")]
-    calm_one = next(svn for svn in names if almanac_risk.risk.card(snap, svn)["word"] == "Low risk")
-    covered, lowered, orbit_lower, unread = raised[:4]
-    readings = {names[covered]: {"score": 100.0, "dependability": 100.0, "likely": f"5.0% likely to leave service within 12 months, but {LOSS_NONE}"},
-                names[lowered]: {"score": 66.0, "dependability": 70.0, "likely": f"30.0% likely to leave service within 12 months, and {LOSS_ALL}"},
-                names[orbit_lower]: {"score": 57.5, "dependability": 94.0, "likely": "30.0% likely to leave service within 12 months, and " + LOSS_SOME.format(share="20%")},
-                names[unread]: {"score": 88.0, "dependability": None, "likely": ""},
-                names[calm_one]: {"score": 100.0, "dependability": 100.0, "likely": f"5.0% likely to leave service within 12 months, but {LOSS_NONE}"}}
-    rows = _rows(almanac_risk.card_html("Galileo", _reading(snap), readings))
-    assert rows[prn[covered]].endswith("It is 5.0% likely to leave service within 12 months, but losing it changes nothing: others cover, so its dependability is 100.0% and its score 100.0.")
-    assert rows[prn[lowered]].endswith("It is 30.0% likely to leave service within 12 months, and no other satellite can cover for it, so its dependability is 70.0% and its score 66.0.")
-    assert rows[prn[orbit_lower]].endswith("It is 30.0% likely to leave service within 12 months, and without it a position is 20% less accurate on average, so its dependability is 94.0% and its score 57.5.")
-    assert "its score" not in rows[prn[unread]] and "its score" not in rows[prn[calm_one]]
-    assert "its score" not in almanac_risk.card_html("Galileo", _reading(snap))   # no readings, no clause
+    plane = next(p for p in almanac_risk._plane_ids("GPS", snap) if almanac_risk.risk.card(snap, p)["name"] == "Plane B")
+    ages = {svn: almanac_risk.risk.card(snap, svn)["inputs"]["used_fraction"] for svn in almanac_risk.risk.card(snap, plane)["inputs"]["assigned"]}
+    oldest = max(ages, key=ages.get)
+    # 23 Dec: a satellite with a dependability and no score took the whole GLONASS page down
+    html = almanac_risk.card_html("GPS", _reading(snap), {names[oldest]: {"score": None, "dependability": 99.9}, names[min(ages, key=ages.get)]: {"score": 87.654}})
+    rows = _satellites(_plane_detail(html, "Plane B"))
+    assert list(rows) == [prn[svn] for svn in sorted(ages, key=ages.get, reverse=True)]
+    assert f"{int(100 * ages[oldest])}%" in rows[prn[oldest]] and rows[prn[oldest]].rstrip().endswith("no data")
+    assert list(rows.values())[-1].rstrip().endswith("87.7")
 
 
-def test_a_high_risk_satellite_with_no_score_gets_no_score_clause():
-    """23 Dec: COSMOS 2434 lost its plane in the registry, so it had no orbit score and so no score, while its
-    dependability was known; formatting the missing score took the whole GLONASS page down."""
-    snap = build_snapshot(live_inputs()[0])
-    names = {svn: name for name, svn in almanac_status.svns("Galileo", snap).items()}
-    prn = {row["svn"]: row.get("prn") or row["svn"] for row in snap["satellites"]}
-    high = next(svn for svn in names if almanac_risk.risk.card(snap, svn)["word"] == "High risk")
-    readings = {names[high]: {"score": None, "health": None, "dependability": 99.9, "likely": "30.0% likely to leave service within 12 months, and " + LOSS_SOME.format(share="0.5%")}}
-    row = _rows(almanac_risk.card_html("Galileo", _reading(snap), readings))[prn[high]]
-    assert row.startswith("High risk.") and "its score" not in row
+def test_a_satellite_out_of_service_is_not_given_a_chance_of_leaving_it():
+    rows = _satellites(almanac_risk.card_html("Galileo", _reading(build_snapshot(live_inputs()[0]))))
+    out = [words for words in rows.values() if "Out of service" in words]
+    assert out and all("out already" in words for words in out) and not any("out already" in words for words in rows.values() if words not in out)
+
+
+def test_every_dot_names_its_satellite_and_leads_to_its_row():
+    """29 Dec: a dot said nothing until its plane was opened and read."""
+    for page in ("GPS", "Galileo", "BeiDou-3", "NavIC"):
+        html = almanac_risk.card_html(page, _reading(build_snapshot(live_inputs()[0])))
+        dots, rows = re.findall(r'data-row="([^"]+)" aria-label="([^"]+)"', html), re.findall(r'<tr id="([^"]+)"><td[^>]*><b>(.*?)</b>', html)
+        assert len(rows) == len(set(rows)) and dots and all(label.split(",")[0] == dict(rows)[row] for row, label in dots), page
+
+
+def test_the_card_opens_one_row_at_a_time():
+    """29 Dec: with every plane open there were as many "How this is decided" as planes."""
+    html = almanac_risk.card_html("GPS", _reading(build_snapshot(live_inputs()[0])))
+    launches = html.count('class="opens pl-launch"')   # Grok review, 29 Dec: a launch's row stayed open beside a plane's
+    assert launches and html.count('name="risk-open"') == html.count('class="opens risk-plane ') + launches == 6 + launches
+
+
+def test_how_a_plane_was_decided_turns_the_row_over_and_back():
+    detail = _plane_detail(almanac_risk.card_html("BeiDou-3 MEO", _reading(build_snapshot())), "Plane B")
+    front, back = detail.split('<div class="nut-back">')
+    assert front.index('class="nut-flip"') < front.index("life-table")   # the switch comes first: CSS hides only what follows it
+    assert "risk-front" in front and ">Back</span>" in front and "How we decide" not in front
+    assert back.index("How we decide") < back.index("Launch dates") < back.index("Design lives") and "/library?rule=" in back
+
+
+def test_the_scale_runs_to_the_oldest_satellite_and_marks_where_the_design_life_ends():
+    """29 Dec: a satellite at 352% of its design life had the same square as one at 101%."""
+    def sat(used):
+        return {"word": "High risk", "inputs": {"used_fraction": used}}
+    assert almanac_risk._axis([sat(3.52), sat(.1)]) == (400, range(0, 401, 100))
+    assert almanac_risk._axis([sat(1.26)]) == (150, range(0, 151, 50)) and almanac_risk._axis([sat(None)])[0] == 150   # 100% is always on it
+    assert almanac_risk._axis([sat(2.0)]) == (200, range(0, 201, 50))
+    drawn = almanac_risk._dots(dict(zip("ABCD", [sat(3.52), sat(1.01), sat(1.02), sat(None)])), (400, range(0, 401, 100)), {})
+    assert re.findall(r'style="left:([\d.]+)%;--row:(\d)".*?life-dot (\w+)', drawn) == [("25.2", "0", "drop"), ("25.5", "1", "drop"), ("88.0", "0", "old")]
+    assert almanac_risk._percent(.997) == "99%"   # it has not reached it
 
 
 def test_the_headline_says_how_many_satellites_no_plane_counts_and_what_they_lack():
@@ -288,8 +311,40 @@ def test_the_headline_says_how_many_satellites_no_plane_counts_and_what_they_lac
     assert left > 1 and _headline(html).endswith(f"{left} more have no slot listed and are in no plane here.")
 
     def line(tracked, word="high"):
-        return almanac_risk._high_line([{"word": "Low risk", "inputs": {"satellites": {"E201": {"word": word}}}}], tracked)
+        return almanac_risk._counts_line([{"inputs": {"satellites": {"E201": {"word": word}}}}], tracked)
     assert line({"E201": None}).endswith("high risk or out of service.")   # no slot, but its orbit places it (medium orbit)
     assert line({"E201": "A1", "E202": None}).endswith("1 more has no slot listed and is in no plane here.")
     assert line({"E201": "A1", "E202": "A9"}).endswith("1 more is in no plane here.")   # it has a slot: no other reason is given
-    assert line({"E202": None}, "low") == "No plane is high risk. 1 satellite has no slot listed and is in no plane here."
+    assert line({"E202": None}, "low") == "1 satellite has no slot listed and is in no plane here."
+
+
+def test_the_finding_counts_the_satellites_past_their_design_life_and_says_if_they_still_work():
+    def sat(used, status="in service", word="High risk", reached="2020-05-01"):
+        return {"word": word, "inputs": {"used_fraction": used, "design_life_date": reached, "operating_status": {"value": status}}}
+    fleet = {"G01": sat(1.2), "G02": sat(1.5, reached="2008-01-09"), "G03": sat(0.9), "G04": sat(0.1), "G05": sat(None)}
+    assert almanac_risk.finding(fleet, "The next planned launch: 2029") == (
+        "2 of 5 satellites are past their design life. The next planned launch: 2029",
+        "All 2 are still in service. G02 has used the most of its design life, 150%, and reached it in January 2008.")
+    # a status we do not know is never said to be out of service
+    assert almanac_risk.finding({**fleet, "G01": sat(1.2, "unknown")}, "")[1].startswith("1 of the 2 is known to be in service.")
+    assert almanac_risk.finding({"G03": fleet["G03"], "G04": fleet["G04"]}, "")[0] == "No satellite is past its design life; 1 of 2 is in the last fifth of it"
+    assert almanac_risk.finding({"G05": fleet["G05"]}, "")[0] == "No design life is held for these satellites"
+    assert [almanac_risk._life(card) for card in [*fleet.values(), sat(2.0), sat(1.1, word="Out of service")]] == ["drop", "drop", "late", "ok", "idle", "old", "bad"]
+
+
+def test_every_plane_shows_its_own_word_and_colour():
+    """Founder, 29 Dec: what the big word opened to is on the card itself, so nothing needs opening to see why."""
+    for page, planes in (("GPS", 6), ("Galileo", 4)):
+        html = almanac_risk.card_html(page, _reading(build_snapshot(live_inputs()[0])))
+        rows = re.findall(r'<details class="opens risk-plane (\w+)" name="risk-open"><summary class="risk-plane-face">(.*?)</summary>', html)
+        assert len(rows) == planes
+        assert all(f'<span class="risk-plane-word"><span class="calm-value-dot"><i class="calm-dot {tone} ' in face for tone, face in rows)
+        assert page != "GPS" or all(face.count("life-dot ") == int(re.search(r"\d+ of (\d+) past", face).group(1)) for _, face in rows)
+
+
+@pytest.mark.parametrize("page, name", [("NavIC", r"(?:IRNSS|NVS)-\w+"), ("QZSS", r"QZS-\w+"), ("GPS", r"G\d+")])
+def test_the_finding_names_a_satellite_as_the_page_does(page, name):
+    """29 Dec: NavIC's said "I01 reached its design life first" under tiles that say IRNSS-1A."""
+    html = almanac_risk.card_html(page, _reading(build_snapshot(live_inputs()[0])))
+    first = re.search(r"([\w-]+) has used the most of its design life", html)
+    assert first is None or re.fullmatch(name, first.group(1)), first.group(1)

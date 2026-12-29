@@ -1,6 +1,5 @@
 /* Overview's cards (ui/nutshell.py), stacked full width. The heading across; then one panel (a well) with the picture
-   and its plain line side by side; "Show the method" turns the panel over: both sides share one grid cell, so the card
-   is the same size either way. Sizes are the dashboard's type levels (ui/type_scale.py), not literals. */
+   and its plain line side by side; "Show the method" turns the panel over, one side at a time. Sizes are the dashboard's type levels (ui/type_scale.py), not literals. */
 .nut { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-items: start; margin: 0; }
 .nut-head { grid-row: 1; display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: baseline; }
 .nut-head h3 { margin: 0; font-size: var(--fs-section); font-weight: var(--fw-section); flex: 1 1 320px; min-width: 0; text-wrap: balance; }
@@ -62,12 +61,10 @@
 .nut-shut, .nut-flip:checked + .nut-turn .nut-show { display: none; }
 .nut-flip:checked + .nut-turn .nut-shut { display: inline; }
 .nut-flip:checked + .nut-turn .nut-arrow { rotate: 180deg; }
-/* the two sides cross-fade: the side going out fades, then hides (its visibility waits for the fade), so neither
-   side's tooltips or what-if buttons can be reached while it is out of sight */
-.nut-face, .nut-back { transition: opacity 260ms ease, visibility 0s linear 0s; }
-.nut-back, .nut-flip:checked ~ .nut-face { visibility: hidden; opacity: 0; transition: opacity 260ms ease, visibility 0s linear 260ms; }
-.nut-flip:checked ~ .nut-face * { visibility: hidden !important; transition: visibility 0s linear 260ms; }   /* over a what-if's chosen panel, which sets visible */
-.nut-flip:checked ~ .nut-back { visibility: visible; opacity: 1; transition: opacity 260ms ease, visibility 0s linear 0s; }
+/* one side at a time, the card as tall as the side shown: the method is often taller than the picture, and its room would stand
+   empty under the picture (29 Dec: 240px under Geometry's maps) */
+.nut-back, .nut-flip:checked ~ .nut-face { display: none; }
+.nut-flip:checked ~ .nut-back { display: block; }
 .nut-steps { display: grid; gap: 12px 18px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); align-items: start; }
 .nut-step { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 10px; padding: 12px 14px; border-radius: var(--r-in);
   background: var(--surface); box-shadow: var(--raised-sm); font-size: var(--fs-side); line-height: 1.5; }
@@ -96,23 +93,23 @@
   [class*="st-key-nut_open_"] button p { writing-mode: horizontal-tb; transform: none; }
 }
 
-/* tablet and phone: one column; the method is then far taller than the picture, so the card is as tall as the side shown */
+/* tablet and phone: one column */
 @media (max-width: 900px) {
   .nut-face, .nut-split { grid-template-columns: minmax(0, 1fr); }
-  .nut-back, .nut-flip:checked ~ .nut-face { display: none; }
-  .nut-flip:checked ~ .nut-back { display: block; }
 }
-@media (prefers-reduced-motion: reduce) { .nut-arrow, .nut-turn, .nut-face, .nut-back, .nut-face * { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { .nut-arrow, .nut-turn { transition: none !important; } }
 
 /* news card */
-.nut-news-dot { display: block; width: 22px; height: 22px; border-radius: 50%; cursor: pointer; }
-.nut-mark .tt-trigger:has(.nut-news-dot) { display: block; text-decoration: none; border-radius: 50%; }
-.nut-news-say { font-size: var(--fs-small); color: var(--ink); }
-.nut-news-key { display: grid; gap: 6px; }
-.nut-news-key > div { display: grid; grid-template-columns: minmax(96px, 150px) minmax(0, 1fr); gap: 8px; font-size: var(--fs-small); }
-@media (max-width: 640px) { .nut-news-key > div { grid-template-columns: minmax(0, 1fr); gap: 0; } }
-.nut-news-key .bad { color: var(--bad-ink); } .nut-news-key .warn { color: var(--warn-ink); }
-.nut-news-key .accent { color: var(--accent-ink); } .nut-news-key .idle { color: var(--idle-ink); }
+.nut-squares { display: grid; grid-template-columns: repeat(auto-fill, 22px); gap: 4px; }
+.nut-squares .tt, .nut-squares .tt-trigger { display: block; text-decoration: none; border-radius: var(--r-mark); }
+.nut-squares .tt-trigger:is(:hover, :focus-visible) .sg-sq { outline: 2px solid var(--ink); outline-offset: 1px; }
+.nut-news-lines > b { font-size: var(--fs-small); color: var(--muted); font-weight: 400; }
+.nut-news-lines ul { list-style: none; margin: 0; padding: 0; }
+.nut-news-lines li { display: grid; gap: 2px; padding: 10px 0; margin: 0; border-top: 1px solid var(--edge); overflow-wrap: anywhere; }
+.nut-news-lines li:first-child { border-top: 0; padding-top: 4px; }
+.nut-news-lines small { color: var(--muted); font-size: var(--fs-small); }
+.nut-news-lines a.tt-src { color: inherit; text-decoration: underline dotted; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.nut-news-lines a.tt-src:is(:hover, :focus-visible) { color: var(--accent-ink); text-decoration-style: solid; }
 
 /* geometry card */
 .cov-map { position: relative; }
@@ -269,3 +266,10 @@ ul.nut-limits { margin: 12px 0 0; padding-left: 18px; display: grid; gap: 4px; f
   .sv { grid-template-columns: max-content minmax(0, 1fr); } .sv-h { display: none; }
   .sv-bar, .sv-w { grid-column: 1 / -1; } .sv-w { white-space: normal; margin-bottom: 6px; }
 }
+/* the score's sum, folded under the health section's finding */
+.nut-fold { border-top: 1px solid var(--edge); padding-top: 10px; }
+.nut-fold summary { display: flex; align-items: center; gap: 6px; width: fit-content; padding: 4px 0; cursor: pointer; list-style: none; color: var(--accent-ink); font-size: var(--fs-small); font-weight: 600; }
+.nut-fold summary::-webkit-details-marker { display: none; }
+.nut-fold summary .ic { width: 16px; height: 16px; transition: transform 180ms ease; } .nut-fold[open] summary .ic { transform: rotate(90deg); }
+.nut-fold > .nut-wi, .nut-fold > div { margin-top: 10px; }
+@media (prefers-reduced-motion: reduce) { .nut-fold summary .ic { transition: none; } }

@@ -84,13 +84,17 @@ def link_sources(body_html):
     return "".join(parts)
 
 
-def tip_html(trigger_html, body_html, pill=False, key=""):
+def tip_html(trigger_html, body_html, pill=False, key="", row="", label=""):
     """The trigger and the card it opens. Set pill for a stand-alone control (a raised pill with a label);
     without it the trigger is a word or heading with a dotted underline. key tells apart the same tip shown
-    more than once on a page, so each card's id is unique."""
+    more than once on a page, so each card's id is unique. row: the id of a table row on this page; the trigger is then a
+    mark that a click follows to that row (ui/reveal.py links), and label is its name, as a mark has no words."""
     card = _id(trigger_html, body_html, key)
     kind = "tt-trigger pill" if pill else "tt-trigger"
-    return (f'<span class="tt"><span class="{kind}" tabindex="0" aria-describedby="{card}">{trigger_html}</span>'
+    tag, more = "span", 'tabindex="0"'
+    if row:
+        tag, more = "a", f'href="#{escape(row, quote=True)}" data-row="{escape(row, quote=True)}" aria-label="{escape(label, quote=True)}"'
+    return (f'<span class="tt"><{tag} class="{kind}" {more} aria-describedby="{card}">{trigger_html}</{tag}>'
             f'<span class="tt-card" role="tooltip" id="{card}">{link_sources(body_html)}</span></span>')
 
 

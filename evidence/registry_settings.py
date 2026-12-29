@@ -38,6 +38,14 @@ REGISTRY_UNIDENTIFIED_COLUMNS = ["catalogue_no", "name", "cospar_id", "launched"
 # Kept by hand: a launch date the IGS file has wrong, with the date it gives, the right one and who says so.
 REGISTRY_LAUNCH_CORRECTIONS_FILE = "launch_corrections.csv"
 
+# Kept by hand: one row is one statement about one planned launch, by one source (ui/planned_launches.py, registry/README.md).
+REGISTRY_PLANNED_LAUNCHES_FILE = "planned_launches.csv"
+# Built by scripts/count_rocket_launches.py: how each rocket that carries navigation satellites has done.
+REGISTRY_ROCKETS_FILE = "rockets.csv"
+REGISTRY_ROCKET_COLUMNS = ["rocket", "results", "last_missed_on", "counted_on", "source_link"]
+ROCKET_TYPES = {"Vulcan": r"Vulcan", "Ariane 6": r"Ariane 6", "GSLV Mk II": r"GSLV Mk II$"}   # its types in the launch list; not GSLV Mk III
+ROCKET_OF_A_FLIGHT = {"GSLV-F": "GSLV Mk II"}   # a flight named by its number: the start of the name, its rocket
+
 REGISTRY_CONSTELLATIONS_FILE = "constellations.csv"  # kept by hand: system letter -> constellation
 # Kept by hand: which satellites the dashboard tracks, in display order, and its name for each.
 REGISTRY_DASHBOARD_SATELLITES_FILE = "dashboard_satellites.csv"

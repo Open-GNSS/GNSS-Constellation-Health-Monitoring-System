@@ -42,6 +42,21 @@ def on(scope, page):
     return setup
 
 
+def test_each_parts_score_on_its_overview_is_a_button_that_opens_that_part(monkeypatch):
+    """29 Dec: BeiDou-3's two score boxes looked like buttons and did nothing when clicked."""
+    from ui import scores
+    real = scores.summary
+    monkeypatch.setattr(scores, "summary", lambda name, params: {**real("BeiDou-3", params), "name": name})   # MEO has no data here
+    at = run(on("BeiDou-3", "Overview"))
+    here, other = (next(b for b in at.button if b.key.startswith("part_") and f"_{which}_" in b.key) for which in ("here", "other"))
+    assert here.label.startswith("IGSO & GEO **") and other.label.startswith("MEO **") and here.label.endswith(" healthy and in place")
+
+    other.click().run()
+
+    assert at.session_state["scope"] == "BeiDou-3 MEO"
+    assert not any(key.startswith("part_") for key in keys(run(on("NavIC", "Overview"))))   # one part: nothing to switch
+
+
 def test_home_offers_the_pages_across_every_system_and_the_systems_with_no_system_chosen():
     at = run()
 

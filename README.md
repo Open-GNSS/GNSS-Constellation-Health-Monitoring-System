@@ -1,10 +1,10 @@
 # OpenGNSS: GNSS Constellation Health Monitoring System
 
 OpenGNSS watches the health of six navigation satellite systems: NavIC, QZSS, BeiDou, GPS, GLONASS
-and Galileo: 148 satellites on 12 Nov 2026. It judges each satellite against its own slot or orbital
-plane from public orbit records. It checks those records against the satellites' own broadcast orbits
-in the IGS navigation files, and gathers news about each system. The results are shown on a public
-dashboard.
+and Galileo: 148 satellites on 29 Dec 2026. It judges each satellite against its own slot or orbital
+plane from public orbit records. It checks those records against the satellites' own broadcast orbits,
+in the IGS navigation files or, on a day without one, BKG's hourly copy. It gathers news about each
+system. The results are shown on a public dashboard.
 
 | What | Address |
 |---|---|
@@ -77,6 +77,19 @@ skips it, since a new satellite is what its proposal is for, and merging that pr
 The world-map script test is skipped when Node.js is not installed.
 What each kind of test is for, and where a new one goes: [docs/testing.md](docs/testing.md).
 
+### What each page shows
+
+| Page | What it answers |
+|---|---|
+| Home | How many satellites of each constellation are in service, healthy and in place, its score, and which satellites are in each other status |
+| Overview | One constellation: its health, its satellites in their slots or planes (flat and in 3D), its risk with the planned launches, its geometry, signals, news and station-keeping. Each part gives its finding first and opens to the detail |
+| Station-keeping | When each satellite last manoeuvred to stay in its slot, and when the next one is due |
+| Geometry | The position error to expect at a place through the day, and how constellations compare |
+| News | What was reported, grouped into stories, with every source |
+| Master map | Every identifier of a satellite, tied to one master ID |
+| World map | Where the satellites are now |
+| Library | The datasets, the terms and how we score |
+
 ### Where the main parts live
 
 | Folder or file | What is in it |
@@ -84,6 +97,7 @@ What each kind of test is for, and where a new one goes: [docs/testing.md](docs/
 | `dashboard.py`, `views/`, `ui/` | The dashboard: one file per page in `views/` (Home, Overview, Station-keeping, Geometry, News, Master map, World map, Library; the list is `PAGES` in `ui/shell.py`), shared parts, theme and colours in `ui/` |
 | `admin.py`, `console/` | The administration console: Summary, System design, Ask, Sources, Jobs, Live pipeline, Alerts, Issues and pull requests, Approvals, Contact inbox (the list is in `console/pages.py`) |
 | `analysis/` | The orbit analysis: drift, manoeuvre detection, health scoring, DOP, broadcast orbits, fitted orbits, MEO geometry |
+| `almanac/`, `cloudflare/almanac/` | The Almanac: the record of what each source said and what we decided from it. The engines that write to it, and the Cloudflare Worker that keeps it ([docs/almanac.md](docs/almanac.md)) |
 | `config/` | Satellite lists (built from `registry/dashboard_satellites.csv`), slots and the MEO systems' nominal orbits |
 | `app.py`, `visualizations/` | The team's earlier app and its plots |
 | `api/`, `data/` | Clients for Space-Track.org and CelesTrak, and loaders for orbit history JSON from `ORBIT_HISTORY_DIR` |
@@ -95,12 +109,13 @@ What each kind of test is for, and where a new one goes: [docs/testing.md](docs/
 | `evidence/schedule.json` | When each job starts: the one schedule table |
 | `cloudflare/clock/` | The Cloudflare Worker that starts the jobs at the times in that table |
 | `cloudflare/newsletters/` | The Cloudflare Worker that serves Substack newsletters as feeds |
-| `docs/` | [System design](docs/system-design.md), [evidence model](docs/evidence-model.md), [infrastructure](docs/infrastructure.md), [the team's original notes on the method](docs/method-notes.md) |
+| `server/` | What installs, updates and watches the dashboard and the console on their computers |
+| `docs/` | [System design](docs/system-design.md), [the Almanac](docs/almanac.md), [evidence model](docs/evidence-model.md), [infrastructure](docs/infrastructure.md), [the team's original notes on the method](docs/method-notes.md) |
 
 ### The scheduled jobs
 
 All run on GitHub Actions, only in this repository (each job checks the repository name). None has a GitHub
-schedule: GitHub dropped or delayed many scheduled runs (2 to 15 Dec 2026, 25 of 168 orbital runs never ran and daily
+schedule; a job with no time below starts after another job or a merge: GitHub dropped or delayed many scheduled runs (2 to 15 Dec 2026, 25 of 168 orbital runs never ran and daily
 jobs ran 9 to 20 hours late). The clock Worker (`cloudflare/clock/`) starts each one at the times in
 [evidence/schedule.json](evidence/schedule.json), in UTC ([infrastructure](docs/infrastructure.md#the-clock-worker)).
 
@@ -108,10 +123,19 @@ jobs ran 9 to 20 hours late). The clock Worker (`cloudflare/clock/`) starts each
 |---|---|---|
 | `archive.yml` | Per group: documents daily 00:30, catalogues daily 00:45, orbit records every 2 hours from 00:15, news every 3 hours from 00:50, Space-Track launches daily 02:20 (X is no longer read: twitterapi.io shut down for good on 19 Dec 2026; last read 19 Dec 06:56 UTC. Nor is Reddit: its feeds answer 404 since 18 Nov 2026) | Raw copies to the private archive repository; the `news-data` and `orbit-data` branches |
 | `rinex-check.yml` | Daily, 06:00, 14:00 and 22:00 | The `orbit-checks` branch, and the private archive |
+| `live-files.yml` | Every 15 minutes | The Almanac's files: each satellite's newest broadcast health and, at most once an hour, Space-Track's record of a satellite whose CelesTrak record is old |
+| `almanac-status.yml` | After each RINEX check, and when `registry/` changes on `main` | The Almanac: satellite identities, operating status, then risk; its outbox on the `almanac` branch |
+| `almanac-scores.yml` | After each archive, status and coverage run, and when the code of a score changes on `main` | The Almanac: every score that changed |
+| `almanac-export.yml` | Daily, 04:35 | The private archive: the Almanac's backup, one part a night |
+| `uere-map.yml` | Daily, 07:15 and 23:30 | The `uere-data` branch and the Almanac's files |
+| `coverage-map.yml` | Daily, 07:20 and 23:35 | The `coverage-data` branch and the Almanac's files |
 | `orbit-history.yml` | Sundays 00:00, and whenever `registry/dashboard_satellites.csv` changes on `main` | `orbits/space-track-history/*.json` in the private archive repository |
 | `registry-update.yml` | Sundays 01:00 | A pull request when the IGS file or GCAT changed the registry tables |
 | `source-record.yml` | Sundays 02:00 | A pull request when the source record or grades changed; one more, merged by the job, for each grade its rule changes (from 31 January 2027) |
 | `orbit-ages.yml` | Daily, 03:30 | The private archive only |
+| `tests.yml` | On every pull request, and when a merge lands on `main` | Nothing: `main` takes a change only when it passes |
+| `server-dry-run.yml` | On a pull request that changes `server/` | Nothing: it runs the server's scripts in a container |
+| `open-home.yml` | After a merge that restarts the dashboard | Nothing: it opens Home so the first visitor does not wait |
 | `drills.yml` | By hand only | Nothing real: failure drills on a stand-in site |
 | `contact-scan.yml` | No schedule: the console starts it when the contact inbox has an attachment waiting, or by hand | Scans attachments for viruses; an infected one is deleted and its record kept |
 
@@ -121,7 +145,7 @@ Each run reports to Healthchecks.io, which emails when a run fails or does not a
 
 ### Published files on the data branches
 
-Each data branch holds only the files below (`news-data` also has a short `README.md`). The branches are written by the jobs and are never merged
+These are the files to use (`news-data` also has a short `README.md`; the `almanac` branch holds requests waiting for the Almanac). The branches are written by the jobs and are never merged
 into `main` or deleted. A run that changes nothing makes no commit, so the commit history of each
 branch is its record of changes. Read a file directly at:
 
@@ -136,6 +160,9 @@ https://raw.githubusercontent.com/Open-GNSS/GNSS-Constellation-Health-Monitoring
 | `orbit-checks` | `orbit_gap.json` | `rinex-check.yml` ([scripts/orbit_record_gap.py](scripts/orbit_record_gap.py)) | Daily, normally for the day before | Ours, measured against broadcast orbits (the IGS file, or BKG's hourly copy on a day without one) |
 | `orbit-checks` | `fitted_orbits.json` | `rinex-check.yml` | Daily, normally for the day before | Ours: our own fit to those broadcast positions, not CelesTrak or Space-Track data |
 | `orbit-checks` | `signals_heard.json` | `rinex-check.yml` ([scripts/signals_heard.py](scripts/signals_heard.py)) | Daily, normally for the day before | Ours, measured from six IGS stations' observation files |
+| `orbit-checks` | `fit_accuracy.json` | `rinex-check.yml` ([scripts/fit_accuracy.py](scripts/fit_accuracy.py)) | When the job works it out again | Ours: how far our fitted records drift from the broadcast orbits with age |
+| `uere-data` | `<constellation>-<day>.json` | `uere-map.yml` ([scripts/uere_map.py](scripts/uere_map.py)) | Twice a day; three days are kept | Ours, worked out with others' ionosphere maps ([NOTICE](NOTICE)): the position error to expect, place by place through the day |
+| `coverage-data` | `<constellation>-<day>.json`, `<constellation>-fine-<day>.json` | `coverage-map.yml` ([scripts/coverage_map.py](scripts/coverage_map.py)) | Twice a day; three days are kept | Ours, worked out with the same maps: PDOP and satellites in view, place by place through the day |
 
 "Normally": when no source has the day before's file yet, the check takes the newest day up to three days
 back. The IGS files behind `orbit-checks` come from BKG. When BKG does not give a day's file (it was unreachable on
@@ -146,7 +173,7 @@ source served it.
 
 ### Formats
 
-All five are JSON. Times are UTC, as ISO 8601; a time with no zone mark (`EPOCH` in an orbit record, `broadcast_newest`) is UTC too. The script that writes each file is the full reference.
+All are JSON. The two kinds of map file describe themselves: `made`, `day`, `window_minutes`, `grid_deg`, `mask_deg`, `points` and the values for each set of satellites. Times are UTC, as ISO 8601; a time with no zone mark (`EPOCH` in an orbit record, `broadcast_newest`) is UTC too. The script that writes each file is the full reference.
 
 | File | Top level | One item |
 |---|---|---|
@@ -160,8 +187,8 @@ All five are JSON. Times are UTC, as ISO 8601; a time with no zone mark (`EPOCH`
 
 | Path | What | Updated | Whose data |
 |---|---|---|---|
-| `registry/*.csv` | Which satellite is which: one row per satellite, signal-ID periods, sightings, the tracked list and why some are left out ([registry/README.md](registry/README.md)) | The built tables (`satellites.csv`, `signal_ids.csv`, `sightings.csv`, `unidentified.csv`) are proposed weekly by `registry-update.yml`; the rest (`constellations.csv`, `dashboard_satellites.csv`, `dashboard_systems.csv`, `left_out.csv`, `clock_record.csv`, `bus_budgets.csv`, `lifecycle_events.csv`, `library_figures.csv`) are kept by a person. A person approves every change | Ours, built from the IGS satellite metadata file, except `catalogue.csv` below |
-| `registry/catalogue.csv`, `library_counts.csv`, `library_matching.csv` | Owner and status of each satellite as GCAT states them, and counts made from GCAT | Weekly, with the registry | `catalogue.csv`: GCAT's. The two library tables: ours, counted from GCAT, so they carry GCAT's credit as well as ours ([NOTICE](NOTICE)) |
+| `registry/*.csv` | Which satellite is which: one row per satellite, signal-ID periods, sightings, the tracked list and why some are left out ([registry/README.md](registry/README.md)) | The built tables (`satellites.csv`, `signal_ids.csv`, `sightings.csv`, `unidentified.csv`) are proposed weekly by `registry-update.yml`; the rest (`constellations.csv`, `dashboard_satellites.csv`, `dashboard_systems.csv`, `left_out.csv`, `clock_record.csv`, `bus_budgets.csv`, `lifecycle_events.csv`, `library_figures.csv`, `planned_launches.csv`) are kept by a person. A person approves every change | Ours, built from the IGS satellite metadata file, except `catalogue.csv` below |
+| `registry/catalogue.csv`, `library_counts.csv`, `library_matching.csv`, `rockets.csv` | Owner and status of each satellite as GCAT states them, and counts made from GCAT | Weekly, with the registry; `rockets.csv` when a person runs `scripts/count_rocket_launches.py` | `catalogue.csv`: GCAT's. The two library tables and `rockets.csv`: ours, counted from GCAT, so they carry GCAT's credit as well as ours ([NOTICE](NOTICE)) |
 | `evidence/*.csv` | Source candidates, grades and the record of what each source reported | Proposed weekly by `source-record.yml`, or by hand | Ours |
 | `ui/figures/land.json` | Land outlines for the maps | A fixed file | Natural Earth (public domain) |
 
@@ -194,7 +221,7 @@ the wording is an open question for the team.
 | [International GNSS Service (IGS)](https://igs.org/wp-content/uploads/2020/09/IGS-Data-and-Product-Disclaimer-and-Terms-of-Use-200805.pdf) | The satellite metadata file behind `registry/satellites.csv` and `signal_ids.csv`; the daily broadcast navigation files; six stations' daily observation files | Its Data and Product Disclaimer and Terms of Use (5 Aug 2020) says users agree to cite and attribute IGS resources to their providers and sponsors and acknowledge the IGS and its contributing organisations. It also says IGS data and products should not be used for life-critical functions. The metadata file cites its own format description: Steigenberger P, Montenbruck O (2024), IGS Satellite Metadata File Description, version 1.10, doi:[10.57677/metadata-sinex](https://doi.org/10.57677/metadata-sinex). | "Navigation messages from the IGS, via BKG" |
 | [BKG GNSS Data Center](https://igs.bkg.bund.de/) | Where the broadcast navigation and station observation files are downloaded from | Its site states no licence or credit request of its own. It serves the files as an IGS data centre. | Named in "via BKG" |
 | [ESA GSSC](https://gssc.esa.int/) (GNSS Science Support Centre) | The same IGS files, on a day BKG does not give them | It serves the IGS files as a data centre, by anonymous FTP. Its terms of use were not read for this README. | Named in `broadcast_from` and each station's `from` in the published files; not in the footer |
-| [GCAT](https://planet4589.org/space/gcat/), Jonathan McDowell | `registry/catalogue.csv` and the library tables, from its files `satcat.tsv`, `psatcat.tsv` and `ftocat.tsv` (failed launches); the list of launches that news sources are checked against (`evidence/source_record.csv`), from those three and `satcat100k.tsv` and `psatcat100k.tsv`, its files for satellites numbered from 100000 | Released under CC BY 4.0, free to reproduce as long as it is cited. Short form: "data from GCAT (J. McDowell, planet4589.org/space/gcat)". Full form: McDowell, Jonathan C., 2020. General Catalog of Artificial Space Objects, Release (the release used), https://planet4589.org/space/gcat | "Catalogue from GCAT (J. McDowell, planet4589.org/space/gcat)" |
+| [GCAT](https://planet4589.org/space/gcat/), Jonathan McDowell | `registry/catalogue.csv` and the library tables, from its files `satcat.tsv`, `psatcat.tsv` and `ftocat.tsv` (failed launches); `registry/rockets.csv`, from its launch list `launch.tsv`; the list of launches that news sources are checked against (`evidence/source_record.csv`), from those three and `satcat100k.tsv` and `psatcat100k.tsv`, its files for satellites numbered from 100000 | Released under CC BY 4.0, free to reproduce as long as it is cited. Short form: "data from GCAT (J. McDowell, planet4589.org/space/gcat)". Full form: McDowell, Jonathan C., 2020. General Catalog of Artificial Space Objects, Release (the release used), https://planet4589.org/space/gcat | "Catalogue from GCAT (J. McDowell, planet4589.org/space/gcat)" |
 | [European GNSS Service Centre](https://www.gsc-europa.eu/terms-of-use), for the European Commission | NeQuick-G, Galileo's broadcast ionosphere correction: its equations, tables (`analysis/nequick_g_tables/`) and test values | Reproduction and use of what the site publishes are authorised, provided the source is acknowledged as "© EU 2011-2026" (read on 27 Dec 2026). | "NeQuick-G (© EU 2011-2026)" |
 | [Natural Earth](https://www.naturalearthdata.com/about/terms-of-use/) | Land outlines on the maps | Public domain. No permission needed and crediting is unnecessary. It offers "Made with Natural Earth." for anyone who wants to credit it. | "Land from Natural Earth" |
 | Wikimedia Commons (ISRO pictures) | Pictures on the satellite lifecycle timelines | Shown from Wikimedia Commons, not stored here. Each row of `registry/lifecycle_events.csv` names its picture's credit and licence: five say GODL-India, two say "licence review pending". | The credit in that row, under each picture |
@@ -207,7 +234,7 @@ the wording is an open question for the team.
 | What | Licence | File |
 |---|---|---|
 | The source code | Apache License 2.0 | [LICENSE](LICENSE) |
-| The data the project makes itself: `registry/*.csv` except `registry/catalogue.csv` (the two library tables, counted from GCAT, also carry GCAT's credit), `evidence/*.csv`, and the files our own jobs publish (`orbit_gap.json`, `fitted_orbits.json`, `signals_heard.json`) | Creative Commons Attribution 4.0 International (CC BY 4.0) | [LICENSE-DATA](LICENSE-DATA) |
+| The data the project makes itself: `registry/*.csv` except `registry/catalogue.csv` (the two library tables and `rockets.csv`, counted from GCAT, also carry GCAT's credit), `evidence/*.csv`, and the files our own jobs publish (`orbit_gap.json`, `fitted_orbits.json`, `signals_heard.json`) | Creative Commons Attribution 4.0 International (CC BY 4.0) | [LICENSE-DATA](LICENSE-DATA) |
 | Everything from others (the table above) | Its owner's terms. Neither licence above applies to it | [NOTICE](NOTICE) lists which files are which |
 
 Copyright 2026 Adithya Kothandhapani, Aditya Jhunjhunwala, Krishi Tiwari, Sumanth Varma Vitrouthu and

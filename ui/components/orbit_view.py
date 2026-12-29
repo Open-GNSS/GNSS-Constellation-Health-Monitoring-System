@@ -22,6 +22,7 @@ from ui.components.frame import fill
 from ui.data import GENERATION, SATELLITES
 from ui.figures.fleet import OTHER_GROUP, fleet_rows
 from ui.figures.orbits_3d import latest_elements, orbit_scene
+from ui.figures.slot_belt import longitude_facts
 from ui.figures.slot_rows import as_number, slot_words
 from ui.overview_settings import SLOT_CONFIRM
 from ui.pages_data import load_master_map_data
@@ -34,13 +35,14 @@ SCORED_ELSEWHERE = "scored on the {part} page"
 
 
 def hover_cards(rows, health_df):
-    """One card's facts per row, in row order: name, orbit type, slot state in words, overall score and its band."""
+    """One card's facts per row, in row order: name, orbit type, position in words, its slot and longitude where it has
+    them, overall score and its band."""
     health = {str(h["Satellite"]): h for h in health_df.to_dict("records")} if health_df is not None else {}
     cards = []
     for row in rows:
         found = health.get(row["name"], {})
         score = as_number(found.get("Overall Score"))
-        cards.append({"name": row["name"], "orbit": str(found.get("Type") or row["note"]), "slot": slot_words(row),
+        cards.append({"name": row["name"], "orbit": str(found.get("Type") or row["note"]), "slot": slot_words(row), "where": longitude_facts(row),
                       "status": CHIP_STATUS[row["state"]], "score": score,
                       "band": None if score is None else surfaces.band(score)})
     return cards
@@ -56,11 +58,9 @@ def _newest_elements(held, names):
     return latest_elements(frame)
 
 
-def _listing_note(listed, norad, tracked):
-    """Whether CelesTrak lists it, in words: always for a satellite not tracked, for a tracked one only when it does not."""
-    if listed is None or (tracked and norad in listed):
-        return ""
-    return "listed by CelesTrak" if norad in listed else "not listed by CelesTrak"
+def _listing_note(listed, norad):
+    """"not listed by CelesTrak" for one it leaves out, else ""."""
+    return "" if listed is None or norad in listed else "not listed by CelesTrak"
 
 
 def orbit_view_payload(rows, history, health_df, fleet=(), live=None, in_service=(), elsewhere=None):
@@ -79,7 +79,7 @@ def orbit_view_payload(rows, history, health_df, fleet=(), live=None, in_service
     extra.sort(key=lambda entry: entry["group"] == OTHER_GROUP)   # so the page's plane chips end with Other
     elements = latest_elements(history) if history is not None else {}
     elements |= _newest_elements(held, {entry["norad"]: str(entry["norad"]) for entry in extra})   # by number: names repeat
-    unscored = [{"name": e["name"], "orbit": e["orbit"], "slot": elsewhere[e["name"]], "status": "muted", "score": None, "band": None}
+    unscored = [{"name": e["name"], "orbit": e["orbit"], "slot": elsewhere[e["name"]], "where": [], "status": "muted", "score": None, "band": None}
                 for e in extra]
     scene = orbit_scene([*rows, *({"name": str(e["norad"]), "slot_lon": None, "state": elsewhere[e["name"]]} for e in extra)], elements)
     satellites = []
@@ -89,17 +89,21 @@ def orbit_view_payload(rows, history, health_df, fleet=(), live=None, in_service
         norad = entry["norad"] if entry else None
         # one of an earlier generation (BeiDou-2's) is not in the fleet: its orbit type is its group
         group = entry["group"] if entry else card["orbit"] if card["orbit"] in PLANE_KINDS.values() else OTHER_GROUP
-        satellites.append({**card, **drawn, "tracked": tracked, "group": group, "service": card["name"] in in_service,
-                           "note": _listing_note(listed, norad, tracked) if entry else ""})
+        service = card["name"] in in_service
+        satellites.append({**card, **drawn, "tracked": tracked, "group": group, "service": service, "said": "in service" if service else "not counted in service" if tracked else "",
+                           "note": _listing_note(listed, norad) if entry else ""})
     status = surfaces.statuses_out(health_df)
-    for sat, row in zip(satellites, rows):   # judged by plane, its place not judged: what is missing, and why in the note
+    for sat, row in zip(satellites, rows):
+        if words := row.get("words"):   # judged by plane: in step or off its plane, as its tile says, never "in slot"
+            sat.update(slot=words, state=words.split(", ")[0])
+        # judged by plane, its place not judged: what is missing, and why in the note
         if row.get("unjudged"):
             sat["state"] = sat["slot"] = row["unjudged"][0]
             sat["note"] = " · ".join(filter(None, [row["unjudged"][1].partition(": ")[2], sat["note"]]))
         if row.get("confirm") and row["state"] == palette.SLOT_OFF:   # as the flat view and its card say it
             sat.update(state=SLOT_CONFIRM, slot=SLOT_CONFIRM, status="idle")
-        if out := status.get(row["name"]):   # said first and whatever its place: silent or not usable in red, no data in grey; its number grey
-            sat.update(state=out, slot=f"{out}; {sat['slot']}", status="idle" if out == "no data" else "bad", band=sat["band"] and "idle")
+        if out := status.get(row["name"]):   # said, and coloured, whatever its place: silent or not usable in red, no data in grey; its number grey
+            sat.update(state=out, said=out, status="idle" if out == "no data" else "bad", band=sat["band"] and "idle")
     drawn = sum(s["loop"] is not None for s in satellites)
     scene["satellites"] = satellites
     whole = len(rows) + len(others)

@@ -404,7 +404,7 @@ def test_contract_signal_answer_words_and_tones():
         checks=[{"key": "clock", "label": "clock", "status": "ok", "square": "ok", "now": "steady", "tip": "t"}],
         signals=[{"name": "E1", "state": "heard", "words": "tracked", "key": "k", "day": "16 Dec"},
                  {"name": "E5a", "state": "heard", "words": "tracked", "key": "k", "day": "16 Dec"},
-                 {"name": "E1 PRS", "state": "closed", "words": "authorized", "key": "k", "day": "16 Dec"}],
+                 {"name": "E1 PRS", "state": "closed", "words": "encrypted, not public", "key": "k", "day": "16 Dec"}],
     )
     missing = surfaces.calm_tile(
         "A", score=90.0, slot="in slot", slot_status="ok", style="bezel",

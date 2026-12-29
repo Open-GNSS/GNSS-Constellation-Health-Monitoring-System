@@ -7,7 +7,6 @@ and what comes next (the section). A card opens in place to a heat map of its sa
 with a button on to that system's Overview.
 """
 import re
-import time
 from collections import Counter
 from html import escape
 
@@ -393,26 +392,40 @@ def _by_name(sat):
     return [int(part) if part.isdigit() else part for part in re.split(r"(\d+)", sat["name"])]
 
 
-def _bar_legend(kind, label, sats, index, healthy=None, waited=False):
-    """One bar legend entry: its mark, count and words. Focus or hover shows who is in it: for the healthy part, how
-    many in each constellation (`healthy`, {constellation: count}); for the others each satellite by name, for those
-    not counted healthy with the reason the cards give (_reason), and for the silent since when."""
-    if kind == "ok" and healthy:
-        body = escape(" · ".join(f"{name} {count}" for name, count in healthy.items() if count))
-    elif kind in ("warn", "silent"):
-        def said(sat):
-            return _reason(sat)[1] if kind == "warn" else sat.get("silent_says", "").split(", ", 1)[-1]
-        body = '<span class="tt-items">' + "".join(
-            f'<span class="tt-item"><span></span><span>{escape(sat["name"])}: '
-            f'{escape(said(sat))}</span></span>'
-            for sat in sorted(sats, key=_by_name)) + "</span>"
-    else:
-        body = escape(", ".join(sat["name"] for sat in sorted(sats, key=_by_name)))
+def _each_name(sats):
+    """Satellites by name, what they share said once: "COSMOS 2434, 2456"."""
+    names, said = [sat["name"].split(" (")[0] for sat in sorted(sats, key=_by_name)], []
+    for before, name in zip([""] + names, names):
+        family, _, own = name.rpartition(" ")
+        said.append(own if family and before.rpartition(" ")[0] == family else name)
+    return ", ".join(said)
+
+
+def _bar_row(kind, name, whole, sats):
+    """One constellation in a status's card: how many of its satellites have this status, then which, under the reason
+    the cards give (_reason) or since when a silent one is silent, largest group first. The healthy are only counted."""
+    groups = {}
+    for sat in sats if kind != "ok" else ():
+        since = sat.get("silent_says", "").split(", ", 1)[-1] if kind == "silent" else ""
+        groups.setdefault(_reason(sat) if kind == "warn" else (0, since), []).append(sat)
+    which = ""
+    for (at, why), group in sorted(groups.items(), key=lambda pair: (-len(pair[1]), pair[0][0])):
+        why = surfaces.tally({(at, why): len(group)}) if kind == "warn" else why
+        which += f'<small>{escape(f"{why}: " if why else "")}{escape(_each_name(group))}</small>'
+    return (f'<span class="tt-item{"" if sats else " none"}"><b>{marks.named(name)}</b> '
+            f'<span class="tt-v"><b class="num">{len(sats)}</b> of {whole["total"]}{which}</span></span>')
+
+
+def _bar_legend(kind, label, sats, index, wholes, waited=False):
+    """One bar legend entry: its mark, count and words. Focus or hover opens the same card for every status: a row per
+    constellation, always all of them and in one order, so two statuses compare (_bar_row)."""
+    rows = "".join(_bar_row(kind, name, whole, _bar_buckets({name: whole})[0][kind]) for name, whole in wholes.items())
     trigger = f'<span class="home-bar-key"><i class="{kind}"></i><b class="num">{count_up.figure(len(sats), kind, waited)}</b> {escape(label)}</span>'
-    return tooltip.tip_html(trigger, body, key=f"home_bar_{index}_{kind}")
+    return tooltip.tip_html(trigger, f'<span class="tt-lead">{len(sats)} {escape(label)}</span><span class="tt-items by-system">{rows}</span>',
+                            key=f"home_bar_{index}_{kind}")
 
 
-def _headline_bar(buckets, parts, counting=False, healthy=None, waited=False):
+def _headline_bar(buckets, parts, counting=False, wholes=None, waited=False):
     """The five-part bar and legend under the headline count; empty while counting."""
     if counting:
         # in the same box as a loaded entry (tooltip.tip_html's trigger), so the legend keeps its height
@@ -424,7 +437,7 @@ def _headline_bar(buckets, parts, counting=False, healthy=None, waited=False):
     shown = [(kind, label, buckets[kind]) for kind, label in parts if buckets.get(kind)]
     aria = ", ".join(f"{len(sats)} {label}" for kind, label, sats in shown)
     segs = "".join(f'<span class="home-bar-seg {kind}" style="flex:{len(sats)}"></span>' for kind, label, sats in shown)
-    legend = "".join(_bar_legend(kind, label, sats, at, healthy, waited) for at, (kind, label, sats) in enumerate(shown))
+    legend = "".join(_bar_legend(kind, label, sats, at, wholes, waited) for at, (kind, label, sats) in enumerate(shown))
     return (f'<div class="home-bar" role="img" aria-label="{escape(aria)}">{segs}</div>'
             f'<div class="home-bar-keys dots mixw small muted">{legend}</div>')
 
@@ -447,8 +460,7 @@ def _headline(wholes=None, failed=None, waited=False):
         constellations = reveal.count(len(wholes), "constellation")
         # the bar says how many have no data; the line says it once, with the one status time
         words = HEADLINE_IN_PLACE.format(constellations=constellations) + " · " + almanac_status.times(combined)
-        bar = _headline_bar(buckets, HEADLINE_BAR, healthy={name: whole["healthy"] for name, whole in wholes.items()},
-                            waited=waited)
+        bar = _headline_bar(buckets, HEADLINE_BAR, wholes=wholes, waited=waited)
     loading = ' aria-busy="true" aria-label="Loading the count"' if wholes is None else ""
     return (f'<div class="head head-home"><span role="status"{loading}><span class="calm-headline-num">{count}</span> '
             f'<span class="muted">{escape(words)}</span></span>{bar}</div>')
@@ -617,9 +629,7 @@ def page():
     """The rows are drawn as each constellation is counted, so a first visit (when nothing is kept yet and the
     counting takes a while) shows every name at once and fills in row by row; the count across all of them comes last.
     A later run of the page still open leaves what is shown in its place, open cards too, until its successor is ready."""
-    started = time.monotonic()
-    again = st.session_state.get("home_head")
-    waited = lambda: not again and time.monotonic() - started > count_up.SEEN_WAIT
+    again = st.session_state.get("home_head")   # a first visit has none: every card counts up, however fast it came
     params = st.session_state.get("params")   # the reader's limits: the same as on each constellation's own page
     head = st.empty()
     head.html(again or _headline())
@@ -647,13 +657,13 @@ def page():
             with (slots[index] if slots else st).container(key=f"home_card_{index}"):
                 unread = {part_name(name) or name: failed[name] for name in names if name in failed}
                 ahead = {name: home_data.next_step(name, params) for name in names if name in parts}
-                st.html(_row(wholes[system], unread, index, _steps(names, ahead), _sentence(ahead), waited())
+                st.html(_row(wholes[system], unread, index, _steps(names, ahead), _sentence(ahead), not again)
                         if system in wholes else _failed(system, failed[names[0]]))
                 # shown only while the card is open (ui/theme.css), as the way on to the constellation's own pages
                 st.button(f"Explore {system} further", key=f"home_explore_{index}", type="primary",
                           icon=":material/arrow_forward:", on_click=shell.open_system,
                           args=(next((name for name in names if name in parts), names[0]),))
-    head.html(_headline(wholes, failed, waited()))
+    head.html(_headline(wholes, failed, not again))
     st.session_state["home_head"] = _headline(wholes, failed)
 
     # what is new and what each satellite has lived through (ui/library_shelves.py; Library has them too)

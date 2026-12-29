@@ -1,5 +1,5 @@
 """Library: the datasets (ours, offered to everyone; others' that we use, and which source says what about each
-satellite and how fresh it is; others who collect and share GNSS data), how to cite, the glossary, and the contact form, open.
+satellite and how fresh it is; others who collect and share GNSS data), how we score, how to cite, the glossary, and the contact form, open.
 The newest stories and the satellites' lives are on Home.
 
 What each shelf holds is in ui/shelf_settings.py; the cards are built in ui/shelf.py. Details sit in sections
@@ -76,12 +76,15 @@ reveal.section("library_identity", "Which source says what about each satellite"
                "where each comes from, how often we read it and how fresh it is",
                master_map_page.sources(master_map_page.freshness(with_live_feed(load_master_map_data(), celestrak.state),
                                                                  celestrak.state, now)))
-reading = almanac_snapshot.read_for_page()
-reveal.section("library_risk", risk_rules.rs.TITLE, risk_rules.summary(reading),
-               risk_rules.html(reading, satellite_score.published_loss(risk_rules.rs.EXAMPLE[0])))
 reveal.section("library_people", "Others who collect and share GNSS data",
                f"{reveal.count(sum(len(people) for _, people in COLLEAGUES), 'place')} to follow, by constellation; some of our data starts with them",
                shelf.colleagues_html(COLLEAGUES))
+
+# ---- How we score: the rules behind the scores and the risk words, on their own shelf ----
+surfaces.show(shelf.shelf_sign("scores"))
+reading = almanac_snapshot.read_for_page()
+reveal.section("library_risk", risk_rules.rs.TITLE, risk_rules.summary(reading),
+               risk_rules.html(reading, satellite_score.published_loss(risk_rules.rs.EXAMPLE[0])))
 
 # ---- How to cite ----
 surfaces.show(shelf.shelf_sign("cite"))
