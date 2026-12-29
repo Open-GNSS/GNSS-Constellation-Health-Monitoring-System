@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-29T12:56:11Z",
+ "generated_at": "2026-12-29T15:52:29Z",
  "items": [
   {
    "address": "https://news.google.com/rss/articles/CBMif0FVX3lxTE9OWm9fZzh6UzF2TnphT0MtY3JieWxTVEFiRlVMelczTS1uajJJQnRDT1pzVmEtcTZELW43V1hZNTZHXy1XUS1SWTRBcWNzYm9kdzRNeXRGOWNIYWlGTkFieTFELTFoN3d6Y2JFU0RoZF9UUURwekx2dXZzbDY1cTQ?oc=5",
@@ -63,27 +63,6 @@
    "summary": "",
    "title": "Russia Suspected of GPS Spoofing on More Than 2,300 British Flights in a Year - The Telegraph",
    "via": "https://news.google.com/rss/search?q=%22GPS+jamming%22+OR+%22GPS+spoofing%22+OR+%22GPS+outage%22+when%3A30d&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
-   "address": "https://news.google.com/rss/articles/CBMilAFBVV95cUxPQVhGemhoZFYtRzl4Z0xoMEhQVGVQSXZBTWxPYmhfVlgzSGxiRS0ycnlfY3BIbGJGSExqai0xOHFLZlV0dm5BaEtpVk1KdHB3VXNuTmhlLTZzd3pSeTN4Ty12NkxyVDJ4cHdwWW5YOVZaZTk1Y0p3Z0tVUjVQTmcwbzhPbEV4VU1aM1hlUGluU3Vpc0FW?oc=5",
-   "category": "signal and service",
-   "constellations": [
-    "Galileo"
-   ],
-   "fetched_at": "2026-12-29T03:52:43Z",
-   "grade": "B",
-   "grade_standing": "confirmed",
-   "impact": "affects service now",
-   "impact_words": "producing full spectrum of signals",
-   "named": [
-    "Galileo"
-   ],
-   "outlet": "ESA",
-   "published_at": "2026-12-28T21:49:19Z",
-   "source_id": "esa.int",
-   "summary": "",
-   "title": "First Galileo satellite producing full spectrum of signals",
-   "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
    "address": "https://news.google.com/rss/articles/CBMifEFVX3lxTE16Tnk0VkV0RXRlOXpNTUlVQ1cybGNUN1dlLUJTQ3FoSHFLOGs1QlRsYkdIQk4zajlYYV9FU3U4dEtjZU51eGdtMm9BTXNFLU9jRjQ4RVVNQnF2TmtQVzdIcXJvU1FvUXEzbW1Hck9sT3B3cEd4aENYcEplTFc?oc=5",
@@ -210,27 +189,6 @@
    "summary": "",
    "title": "Russia Suspected as GPS Spoofing Hits 2,355 British Airline Flights in Just One Year",
    "via": "https://news.google.com/rss/search?q=%22GPS+jamming%22+OR+%22GPS+spoofing%22+OR+%22GPS+outage%22+when%3A30d&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
-   "address": "https://news.google.com/rss/articles/CBMifEFVX3lxTE90eWhBWWtYYkhnaklrS09JTFJ0N3RoRHllbVkwTTY1c2M5dVZOVlBoZnByckd6anRsVk1TVThIVWx1RFdvMmdrT1c5NVNUMXVkb0pJcWZWUFRLTDlyVWJZazBaUGJaemFfSUE2cE4zM1VIV0VEc0tadjFtalc?oc=5",
-   "category": "signal and service",
-   "constellations": [
-    "Galileo"
-   ],
-   "fetched_at": "2026-12-28T15:52:42Z",
-   "grade": "B",
-   "grade_standing": "confirmed",
-   "impact": "changes the constellation",
-   "impact_words": "enter service",
-   "named": [
-    "Galileo"
-   ],
-   "outlet": "ESA",
-   "published_at": "2026-12-28T07:53:30Z",
-   "source_id": "esa.int",
-   "summary": "",
-   "title": "Two new Galileo satellites enter service",
-   "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
    "address": "https://news.google.com/rss/articles/CBMi4AFBVV95cUxQbXJ3cUJSRzFKWWxYd3AxRThvTVZKdHdkUXBKamRyZUJQWExucXFHZlYxWFhGazBPdFdLdW5GSTgwSGVCZ1NwZzZNYlpPeTcyNXFrd0plaFpLSnZNRnpROEhoWG8tdllzSjdJdGg2NDVNQzk0eXp5SnpDTjU3Y0I5XzN6Rzd6SXR0ZUtYQ2VFLVhYVHJBYm1lV1plUXdBRjBCdUtDSHFnNG1UUGtCelVHbGx5bE9iU0t3TFFKNWtQYUNSM3ZvS0dpaTdnVTZVRlh0Um5SMVdsT2Nydm8zQ1ZUUg?oc=5",
@@ -1373,28 +1331,6 @@
    "via": "https://news.google.com/rss/search?q=%22GPS+jamming%22+OR+%22GPS+spoofing%22+OR+%22GPS+outage%22+when%3A30d&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
-   "address": "https://news.google.com/rss/articles/CBMimgFBVV95cUxNcEJLWWhNUHdscGFrX2lRUWFkTUF0ZGtscEpsdU1oeld0MG9CMlN5cWc2cVFpaUtWY3JEM2lqTkhVTV9lN0ljZGRURXJRWk5GTUtOdTYzMGRzNWZMUWhaaXFoUTdrS1lDV1ROZC1XYkNDRXpjMVVaMi1vYlhzNjBJTno0M0NtUENtWnA3ekhzeGllVktLTnpmSzlR?oc=5",
-   "category": "other",
-   "constellations": [
-    "NavIC"
-   ],
-   "fetched_at": "2026-12-25T06:52:09Z",
-   "grade": "",
-   "grade_standing": "not graded",
-   "impact": "affects service now",
-   "impact_words": "shrinks",
-   "named": [
-    "GPS",
-    "NavIC"
-   ],
-   "outlet": "TechPana",
-   "published_at": "2026-12-19T20:38:21Z",
-   "source_id": "techpana.com",
-   "summary": "",
-   "title": "India's GPS system in crisis, ISRO's NavIC satellite network shrinks to 3 satellites",
-   "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
    "address": "https://news.google.com/rss/articles/CBMiZEFVX3lxTE9SMENUNUw0TWRRTXpzT1FmZW1TSm8wU3A0eFdsQVdFSU1ULVpRRXkyUGVxNDBiNllOQ3Y4aE5QdGdHRDVLYlBkd242c1ZwWmpDbkhDeDNKN01CT3BvY09URVdrOGI?oc=5",
    "category": "signal and service",
    "constellations": [
@@ -2180,27 +2116,6 @@
    "via": "https://rntfnd.org/feed/"
   },
   {
-   "address": "https://news.google.com/rss/articles/CBMikgFBVV95cUxQSmhldFlFTlE3bU5pM3RsdGRzR3ZzX1dDNWE1RDIyRjAwZkVXRjZreW1mVTViRC1vMDRlRy10OEx4SXFnUGt0ZWZDbU9wN29EcWs5MlQwc2RkSm5Vb0xpWktDSGVLMnNMSE1haUhNWHd5dEJ0bjNVOS1rc19ibVQ3SFpNbWxiYmFLVnVOX1B0Z0g4dw?oc=5",
-   "category": "launch",
-   "constellations": [
-    "Galileo"
-   ],
-   "fetched_at": "2026-12-23T03:52:34Z",
-   "grade": "B",
-   "grade_standing": "confirmed",
-   "impact": "plans and policy",
-   "impact_words": "reaches French Guiana launch site",
-   "named": [
-    "Galileo"
-   ],
-   "outlet": "ESA",
-   "published_at": "2026-12-10T18:55:19Z",
-   "source_id": "esa.int",
-   "summary": "",
-   "title": "Next Galileo satellite reaches French Guiana launch site",
-   "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
    "address": "https://www.gsc-europa.eu/notice-advisory-to-galileo-users-nagu-2026056",
    "category": "signal and service",
    "constellations": [
@@ -2598,27 +2513,6 @@
    "summary": "",
    "title": "Indigenous drone can navigate even if enemy jams GPS: Covers 1,000 km in 8 hours, uses surroundings to find...",
    "via": "https://news.google.com/rss/search?q=%22GPS+jamming%22+OR+%22GPS+spoofing%22+OR+%22GPS+outage%22+when%3A30d&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
-   "address": "https://news.google.com/rss/articles/CBMijAFBVV95cUxNNVh2ZVhaTE5vVzZLVHJXaGZDOUJEUndSMzE4dEk1WG1UMWNGNUYzMXB3VFdnLXhBeFMyZGNsLXpTLXNwblhaYkZwR1BMNENXMjd3QjZMcC03Z2dvZF9YbGtKaHFYX2VQdDNfRmdZcmM2TFVOTU9YUVZqcURESkVyVDRyZWFCQVJoYzJSVg?oc=5",
-   "category": "other",
-   "constellations": [
-    "Galileo"
-   ],
-   "fetched_at": "2026-12-27T18:52:45Z",
-   "grade": "B",
-   "grade_standing": "confirmed",
-   "impact": "plans and policy",
-   "impact_words": "arrive",
-   "named": [
-    "Galileo"
-   ],
-   "outlet": "ESA",
-   "published_at": "2026-12-07T14:58:40Z",
-   "source_id": "esa.int",
-   "summary": "",
-   "title": "Next Galileo satellites arrive at Europe’s Spaceport",
-   "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
    "address": "https://rntfnd.org/2026/12/07/gps-backup-south-korea-plans-three-more-eloran-stations-techtimes/",
@@ -3616,27 +3510,6 @@
    "via": "https://news.google.com/rss/search?q=%22GPS+jamming%22+OR+%22GPS+spoofing%22+OR+%22GPS+outage%22+when%3A30d&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
-   "address": "https://news.google.com/rss/articles/CBMimwFBVV95cUxNc3BHSlRJcXFIY3Q5d2Rxa01hY0hOYmRBcVptX0lndmFUREFhVWxlT3FNYU1fRnQ2Qi1xVzlJWmZhMzkyUHViemtCUUtYVldPdFdmT1lVZjR3OTltWk5nd1N1WGZNZ2ZiYnIxcU1EMl9zbG5xRDVUcDNnWGdVMzI3TmUzSEozNGlGUGkydmVrR2hKN01xQ2RQUDZ2OA?oc=5",
-   "category": "signal and service",
-   "constellations": [
-    "Galileo"
-   ],
-   "fetched_at": "2026-12-04T04:52:07Z",
-   "grade": "B",
-   "grade_standing": "confirmed",
-   "impact": "affects service now",
-   "impact_words": "recovered and transmitting navigation signals",
-   "named": [
-    "Galileo"
-   ],
-   "outlet": "ESA",
-   "published_at": "2026-12-02T22:21:40Z",
-   "source_id": "esa.int",
-   "summary": "",
-   "title": "Galileo satellite recovered and transmitting navigation signals",
-   "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
    "address": "https://rntfnd.org/2026/12/02/gps-backup-at-home-dod-needs-it-and-its-in-their-mission-inside-gnss/",
    "category": "other",
    "constellations": [
@@ -4183,27 +4056,6 @@
    "summary": "",
    "title": "OrbFIX Validates the Use of Galileo High Accuracy Service (HAS)",
    "via": "https://news.google.com/rss/search?q=site%3Agpsworld.com&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
-   "address": "https://news.google.com/rss/articles/CBMiowFBVV95cUxObzE3R2IyZjFia1pLS01kdmdsT0VYMlJPZ2ZzX3hCbk5Mc3pwb2tBRGxZOUtuQnNBd0UtdzBOMDZOU0YyOW1DVHRLZ2d6b2p2b01UbHViNC1DdXAwOXIybm5kbko4dkN2QWJXSThaNFVTaU85eUc5LWpVSXJWRUxGRG04VXN2VVJDb3JJSnY3SFRON1V4d2Z1dUsxdmhaQkNSb3pZ?oc=5",
-   "category": "launch",
-   "constellations": [
-    "BeiDou-3"
-   ],
-   "fetched_at": "2026-11-24T02:42:55Z",
-   "grade": "D",
-   "grade_standing": "provisional",
-   "impact": "plans and policy",
-   "impact_words": "postpones",
-   "named": [
-    "BeiDou-3"
-   ],
-   "outlet": "Yeni Safak English",
-   "published_at": "2026-11-22T10:13:53Z",
-   "source_id": "en.yenisafak.com",
-   "summary": "",
-   "title": "China postpones Beidou satellite launch over technical problem",
-   "via": "https://news.google.com/rss/search?q=BeiDou+satellite&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
    "address": "https://www.gsc-europa.eu/notice-advisory-to-galileo-users-nagu-2026050",
@@ -8326,6 +8178,27 @@
    "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
+   "address": "https://news.google.com/rss/articles/CBMi9AFBVV95cUxNbGtoRUxrNnp2ZF9ZdHdsZUZRWlI4ME50ZHI3b3pKa3N3cmF4V2FKNlRPbVlXMjM5Um9VRXR5b3MyVTFJZGpVRm44N2x3aVo1R3FXMW1tUmE1eGdjSVFaaF91c0F2QVg0dFRIb3NLcWxfOXUxZXVzMnJPeklGeE0zOTN2U093cGZ1WU5nMmhTcXFFMHh0SVlPeS1EZVoxVkJYbTBYaS0wTWVsbTlMRDZTLWJ6NjBTczVuckk3S1hTQ0dYbEs5Qmx1czkwOWw4QmpQSmZQRlV3V24wT0UwN3lpeVVnaTBick1DZGNOWG4zTzhMaXdP0gH6AUFVX3lxTE82VnB4dFNaZVpteXgtdkM1UWdUdVpFNWZVTzRRS3ZYR0NCU2U1bHZTeVZsdGRpVzJTLU1GYVhyWWZENDNwUkt5VlhyQVJTS1FSRW11eVVGNHBKa0RPelVuVDlZR0RiRGFSVG5hTW5mMFRPZWppRVdONmhsa050TXhLMlh5V25aQ1B3cGFSMjRWMkstNFM4TUgzNU85eVFwWGk0ZnZKRFhNdzNGX2FsdGV2QlVzZEJiZVBGby1Sd3JTVW5kcExFVU9nRFdINDFpU3d6M2ppcXl3RzNmemQ0WlZRdV9DNGpUV2tTXzlYNmtpVGFIaUxVZ3NZWVE?oc=5",
+   "category": "launch",
+   "constellations": [
+    "NavIC"
+   ],
+   "fetched_at": "2026-11-03T03:07:13Z",
+   "grade": "F",
+   "grade_standing": "confirmed",
+   "impact": "changes the constellation",
+   "impact_words": "launches",
+   "named": [
+    "NavIC"
+   ],
+   "outlet": "India Today",
+   "published_at": "2026-10-31T01:42:44Z",
+   "source_id": "indiatoday.in",
+   "summary": "",
+   "title": "Our space scientists make nation proud: PM after Isro launches NVS-03",
+   "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
    "address": "https://x.com/Arianespace/status/2116228604744847393",
    "category": "launch",
    "constellations": [
@@ -11372,6 +11245,27 @@
    "source_id": "satellitetoday.com",
    "summary": "",
    "title": "Two Galileo Satellites Enter Service for Europe",
+   "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMivAFBVV95cUxOa2xFZ285WERidlV5OEwySFh1ODZHbmhLRVhFcTZFQ1duWnRBSVdiS2NyMjg3eVdFMWNaaUZrY0huQWRRQ2wzZFJUTEc5TFo0QlFVYldvak1CaTcwdVBjOTRkV2JfdzdKSVRoZnpuZVBEWWdJaVM0MWpMUkh5elNqSVlfdzJhQ2RvTUIxTDJ4WEU0ajdfM1ZMZmpKVGpBbkF2aEYzV2Rid0YtbmxaRUR3OXNkY2UyWHdvaTB0NA?oc=5",
+   "category": "signal and service",
+   "constellations": [
+    "Galileo"
+   ],
+   "fetched_at": "2026-10-19T22:40:40Z",
+   "grade": "B",
+   "grade_standing": "confirmed",
+   "impact": "changes the constellation",
+   "impact_words": "enter service",
+   "named": [
+    "Galileo"
+   ],
+   "outlet": "European Space Agency (ESA)",
+   "published_at": "2026-07-24T00:00:00Z",
+   "source_id": "esa.int",
+   "summary": "",
+   "title": "Two new Galileo satellites enter service",
    "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
@@ -15045,15 +14939,6 @@
    "graded_by": "",
    "kind": "outlet found through a discovery feed",
    "name": "Seoul Economic Daily",
-   "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
-   "reason": "General news outlet"
-  },
-  "en.yenisafak.com": {
-   "grade": "D",
-   "grade_standing": "provisional",
-   "graded_by": "",
-   "kind": "outlet found through a discovery feed",
-   "name": "Yeni Safak English",
    "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
    "reason": "General news outlet"
   },
