@@ -172,17 +172,16 @@ def _dots(cards, axis, scored):
     return f'<span class="life-track" style="--rows:{max(len(ends), 1)}">{_lines(axis)}{dots}</span>'
 
 
-def _plane_face(card, cards, own_word, axis, scored):
-    """A plane's row: its name, its satellites by how much of their design life they have used, and the count past it.
-    own_word: its risk word, said only where the planes differ."""
+def _plane_face(card, cards, axis, scored):
+    """A plane's row: its name and risk word, its satellites by how much of their design life they have used, and the
+    count past it."""
     kinds = [_life(sat) for sat in cards.values()]
     past, gone, unheld = sum(map(_past, cards.values())), kinds.count("bad"), sum(_used(sat) is None for sat in cards.values())
     says = [f"{past} of {len(cards)} past design life"] + [f"{gone} out of service"] * bool(gone) + [f"{unheld} with no design life held"] * bool(unheld)
-    word = ""
-    if own_word:
-        tone, filled, dashed = _tone(own_word)
-        word = f'<span class="risk-plane-word">{calm.value(own_word, tone, filled=filled, dashed=dashed)}</span>'
-    return (f'<summary class="risk-plane-face"><span><b>{escape(card.get("name") or "")}</b>{word}</span>{_dots(cards, axis, scored)}'
+    word = card.get("word") or "No data"
+    tone, filled, dashed = _tone(word)
+    return (f'<summary class="risk-plane-face"><span><b>{escape(card.get("name") or "")}</b>'
+            f'<span class="risk-plane-word">{calm.value(word, tone, filled=filled, dashed=dashed)}</span></span>{_dots(cards, axis, scored)}'
             f'<span class="risk-plane-says">{escape(" · ".join(says))}</span></summary>')
 
 
@@ -216,38 +215,21 @@ def _satellites(view_name, cards, snapshot, scored, axis):
             + f"</tr></thead><tbody>{lines}</tbody></table>")
 
 
-def _high_line(plane_cards, tracked=None):
-    """How many planes and satellites are high risk, then how many of the page's `tracked` satellites ({SVN: its slot or
-    None}) no plane counts. A medium-orbit one without a slot can still be placed by its orbit (almanac/risk.py)."""
-    high = sum(1 for row in plane_cards if row.get("word") == "High risk")
-    total = len(plane_cards)
-    if not total:
-        return ""
-    if not high:
-        plane_part = "No plane is high risk"
-    else:
-        plane_part = (
-            f"{high} of {total} plane{'s' if total != 1 else ''} "
-            f"{'is' if high == 1 else 'are'} high risk"
-        )
+def _counts_line(plane_cards, tracked):
+    """How many of the planes' satellites are high risk, then how many of the page's `tracked` satellites ({SVN: its slot
+    or None}) no plane counts. A medium-orbit one without a slot can still be placed by its orbit (almanac/risk.py)."""
     satellites = {}
     for card in plane_cards:
         for svn, row in ((card.get("inputs") or {}).get("satellites") or {}).items():
             satellites.setdefault(svn, row.get("word"))
-    n = len(satellites)
     raised = sum(1 for word in satellites.values() if word in ("high", "out of service"))
-    if raised:
-        sat_part = (
-            f"{raised} of {n} satellite{'s' if n != 1 else ''} "
-            f"{'is' if raised == 1 else 'are'} high risk or out of service"
-        )
-        plane_part += f" · {sat_part}"
-    left = [slot for svn, slot in (tracked or {}).items() if svn not in satellites]
+    says = [f"{raised} of {len(satellites)} satellites {'is' if raised == 1 else 'are'} high risk or out of service."] * bool(raised)
+    left = [slot for svn, slot in tracked.items() if svn not in satellites]
     if left:
-        who = "more" if raised else "satellite" if len(left) == 1 else "satellites"
-        lacks = "" if any(left) else "has no slot listed and " if len(left) == 1 else "have no slot listed and "
-        plane_part += f". {len(left)} {who} {lacks}{'is' if len(left) == 1 else 'are'} in no plane here"
-    return f"{plane_part}."
+        one, more = len(left) == 1, " more" if raised else f" satellite{'s' * (len(left) > 1)}"
+        lacks = "" if any(left) else f"{'has' if one else 'have'} no slot listed and "
+        says.append(f"{len(left)}{more} {lacks}{'is' if one else 'are'} in no plane here.")
+    return " ".join(says)
 
 
 def _life_line(life):
@@ -293,14 +275,12 @@ def _where(snapshot, card):
             ("Design lives", list(dict.fromkeys(_life_line(s.get("design_life")) for s in satellites))),
             ("Which plane", ["Plane membership from the registry; a satellite with no slot counts once its measured orbit plane agrees."]
              if used.get("plane_checks") else [])]
-    said = [(what, lines) for what, lines in ((what, list(filter(None, lines))) for what, lines in said) if lines]
-    return said or [("Launch dates and design lives", ["Each plane's own row names its launch dates and design lives."])]
+    return [(what, lines) for what, lines in ((what, list(filter(None, lines))) for what, lines in said) if lines]
 
 
-def _more(card, snapshot, *, up_the_chain, counts="", table=""):
-    """What a plane's row, or the page's risk word, opens to in place: why, and a plane's satellites (table). Its button
-    turns that over to how it was decided and where the numbers come from, and Back, as the cards below do (nutshell.card).
-    counts: what the constellation's word counts (_high_line)."""
+def _more(card, snapshot, up_the_chain, table):
+    """What a plane's row opens to in place: why, and its satellites (table). Its button turns that over to how it was
+    decided and where the numbers come from, and Back, as the cards below do (nutshell.card)."""
     findings = card.get("findings") or []
     why = "".join(f"<li>{escape(finding['says'])}</li>" for finding in findings) or "<li>No finding is recorded.</li>"
     rule = (findings[0].get("rule") if findings else "") or RULES_ALL
@@ -311,8 +291,7 @@ def _more(card, snapshot, *, up_the_chain, counts="", table=""):
     told += [(what, lines, "") for what, lines in _where(snapshot, card)] + [(SAT_COLUMNS[3], [f"{CHANCE_FROM[0].upper()}{CHANCE_FROM[1:]}."], "")] * bool(table)
     steps = [f"<b>{escape(what)}</b>" + "".join(f"<div>{escape(line)}</div>" for line in lines) + more for what, lines, more in told]
     return ('<div class="risk-more">' + nutshell.turn("turn-" + _row_id(card), "How this is decided", "· and where the numbers come from")   # first: it hides what follows
-            + f'<div class="risk-front"><ul class="risk-why">{why}<li>{escape(up_the_chain)}</li></ul>'
-            + (f'<p class="risk-counts">{escape(counts)}</p>' if counts else "") + table + "</div>"
+            + f'<div class="risk-front"><ul class="risk-why">{why}<li>{escape(up_the_chain)}</li></ul>{table}</div>'
             + f'<div class="nut-back">{nutshell.method(steps)}</div></div>')
 
 
@@ -331,17 +310,12 @@ def _shown_line(card):
 _VALUE = {word: value for value, word in settings.RISK_WORDS.items() if value != "unknown"}
 
 
-def _page_card(constellation, plane_cards, system_name):
-    """A page that shows only some of a constellation's planes takes its word from those planes; the panel says what
-    the whole constellation is."""
+def _page_card(constellation, plane_cards):
+    """A page that shows only some of a constellation's planes takes its word from those planes."""
     word = settings.RISK_WORDS[risk.worst(_VALUE.get(card.get("word"), "no data") for _, card in plane_cards)]
-    whole = constellation.get("word") or "No data"
-    findings = [{"word": card.get("word"), "says": f"{card.get('name') or plane_id}: {card.get('word') or 'No data'}.",
-                 "rule": "page", "how": "This page takes its worst plane."}
+    findings = [{"word": card.get("word"), "says": f"{card.get('name') or plane_id}: {card.get('word') or 'No data'}."}
                 for plane_id, card in sorted(plane_cards, reverse=True,   # worst first: the first reason sets the word
                                              key=lambda pair: settings.RISK_SEVERITY.index(_VALUE.get(pair[1].get("word"), "no data")))]
-    findings.append({"word": whole, "says": f"{system_name} as a whole, across all its planes: {whole}.",
-                     "rule": "whole", "how": "The constellation takes its worst plane across all its pages."})
     return {**constellation, "word": word, "findings": findings, "inputs": {}}
 
 
@@ -360,7 +334,7 @@ def card_html(view_name, reading, readings=None):
     on_every_page = set((constellation.get("inputs") or {}).get("planes") or {})
     if plane_cards and on_every_page and {plane_id for plane_id, _ in plane_cards} != on_every_page:
         whole = constellation.get("word") or "No data"
-        constellation = _page_card(constellation, plane_cards, system_name)   # BeiDou's MEO, or IGSO & GEO, page
+        constellation = _page_card(constellation, plane_cards)   # BeiDou's MEO, or IGSO & GEO, page
     else:
         whole = None
 
@@ -376,9 +350,9 @@ def card_html(view_name, reading, readings=None):
         held = {row["svn"]: row for row in snapshot.get("satellites") or []}
         names = {row["svn"]: name for name, row in almanac_status.dashboard_registry_rows(view_name).items()}
         tracked = list(names)
-        counts = _high_line([card for _, card in plane_cards], {svn: (held.get(svn) or {}).get("slot") for svn in tracked})
-        summary = (f'<details class="opens risk-summary" {ONE_OPEN}><summary>{const_face}</summary>'
-                   + _more(constellation, snapshot, up_the_chain="Each plane is decided from its own satellites.", counts=counts) + "</details>")
+        counts = _counts_line([card for _, card in plane_cards], {svn: (held.get(svn) or {}).get("slot") for svn in tracked})
+        if whole and whole != const_word:
+            counts = f"{counts} {system_name} as a whole is {whole}.".strip()
         named = lambda svns: {(held.get(svn) or {}).get("prn") or svn: _card(snapshot, svn) for svn in svns}   # noqa: E731
         launches = planned_launches.plans(view_name)
         # in the page's own names: the letter and number where it draws planes, the satellite's name where it draws tiles
@@ -388,6 +362,8 @@ def card_html(view_name, reading, readings=None):
         if len(words) > 1:   # the planes differ: the worst one gives the page its word, so it says why
             _, worst = next(pair for pair in plane_cards if pair[1].get("word") == const_word) if const_word in words else (None, {})
             small = f"{const_word} because of {worst.get('name')}: {_first_says(worst)}" if worst else small
+        elif not small and const_word not in ("Low risk", "No data"):   # none is past its design life: why, all the same
+            small = f"Every plane is {const_word}. {plane_cards[0][1].get('name')}: {_first_says(plane_cards[0][1])}" if plane_cards else ""
         planes = [(plane_id, card, named((card.get("inputs") or {}).get("assigned") or [])) for plane_id, card in plane_cards]
         drawn = [sat for _, _, sats in planes for sat in sats.values()]
         axis, kinds = _axis(drawn), {_life(sat) for sat in drawn}
@@ -395,15 +371,15 @@ def card_html(view_name, reading, readings=None):
         for plane_id, card, sats in planes:
             chain = (f"{system_name} takes its worst plane, so it is {const_word}{' too' * (card.get('word') == const_word)}." if whole is None else
                      f"This page takes its worst plane, so it is {const_word}; {system_name} as a whole is {whole}.")
-            plane_bits += (f'<details class="opens risk-plane" {ONE_OPEN}>{_plane_face(card, sats, (card.get("word") or "No data") if len(words) > 1 else "", axis, scored)}'
-                           + _more(card, snapshot, up_the_chain=chain, table=_satellites(view_name, sats, snapshot, scored, axis) if sats else "")
+            plane_bits += (f'<details class="opens risk-plane {_tone(card.get("word"))[0]}" {ONE_OPEN}>{_plane_face(card, sats, axis, scored)}'
+                           + _more(card, snapshot, chain, _satellites(view_name, sats, snapshot, scored, axis) if sats else "")
                            + "</details>")
         key = "".join(f'<li><i class="life-dot {kind}"></i>{escape(meaning)}</li>' for kind, meaning in LIFE_KEY if kind in kinds)
         marks = "".join(f'<span style="left:{100 * mark / axis[0]:.1f}%">{mark}%</span>' for mark in axis[1])
-        body = (f'<div class="risk-head">{head}</div>{summary}<h3 class="risk-says">{escape(says)}</h3>'
+        body = (f'<div class="risk-head">{head}</div>{const_face}<h3 class="risk-says">{escape(says)}</h3>'
                 + (f'<div class="risk-sub">{escape(small)}</div>' if small else "")
                 + (f'<div class="risk-planes"><div class="life-head"><span>Design life used</span><div class="life-axis" aria-hidden="true">{marks}</div></div>'
-                   f'{plane_bits}</div><ul class="sg-key">{key}</ul>' if plane_bits else "")
+                   f'{plane_bits}</div><ul class="sg-key">{key}</ul>' + f'<p class="risk-counts">{escape(counts)}</p>' * bool(counts) if plane_bits else "")
                 + planned_launches.html(view_name, datetime.now(timezone.utc).date()))
         return f'<section class="risk-card" aria-label="Risk">{body}</section>'
 
