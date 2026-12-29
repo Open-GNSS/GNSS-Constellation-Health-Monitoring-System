@@ -16,7 +16,7 @@ from evidence import jobs
 from evidence.console_settings import JOBS
 from evidence.news_settings import IMPACT_LABELS
 from ui import icons, marks, tooltip
-from ui.shelf_settings import CITATION_FORMATS, FITTED, JOB_NAMES, ORBIT_GAP, OUR_LICENCE, OURS, SHELVES
+from ui.shelf_settings import CITATION_FORMATS, FITTED, HEARD, JOB_NAMES, ORBIT_GAP, OUR_LICENCE, OURS, SHELVES
 
 ROOT = Path(__file__).resolve().parent.parent
 _DAY = re.compile(r"\d{4}-\d{2}-\d{2}")
@@ -86,9 +86,10 @@ def published():
     once an hour at most (the loaders cache them). A file that cannot be read has the problem in words."""
     from ui import data, news
 
-    gap, fitted = data.orbit_gap(), data.fitted_orbits()
+    gap, fitted, heard = data.orbit_gap(), data.fitted_orbits(), data.signals_heard()
     return {ORBIT_GAP: (gap, "" if gap else "it cannot be read right now"),
             FITTED: (fitted, "" if fitted else "it cannot be read right now"),
+            HEARD: (heard, "" if heard else "it cannot be read right now"),
             "news": news.load_news()}
 
 
@@ -146,7 +147,7 @@ def size_words(size):
 
 def file_name(key):
     kind, where = OURS[key]["file"]
-    return Path(where).name if kind == "repo" else {ORBIT_GAP: "orbit_gap.json", FITTED: "fitted_orbits.json"}[where]
+    return Path(where).name if kind == "repo" else {ORBIT_GAP: "orbit_gap.json", FITTED: "fitted_orbits.json", HEARD: "signals_heard.json"}[where]
 
 
 def _link(address, words=""):
@@ -221,11 +222,12 @@ def card_html(key, content, day, problem, today=None):
     size = f" · {size_words(len(content))}" if content is not None else ""
     more = tooltip.glance(item["what"], [("", field, meaning) for field, meaning in item["fields"]]
                           + [("", "Example", item["example"]), ("", "Not for", item["not_for"])], item["made"])
+    new = '<span class="pl-new">new</span>' if item.get("new") else ""
     rows = [("database", "Source", escape(item["source"])), ("hourglass", "Updates", escape(cadence(item["job"]))),
             (f"dot:{status}", "Fresh", escape(fresh)), ("quote", "Licence", _link(OUR_LICENCE[1], OUR_LICENCE[0])),
             ("download", "Format", f"{name.rsplit('.', 1)[-1].upper()}{size} · {_link(item['address'], 'stable address')}")]
     return (f'<div class="obj"><span class="plinth">{icons.mask(item["icon"])}</span>'
-            f'<span class="lbl"><b>{tooltip.tip_html(escape(item["name"]), more, key=key)}</b>'
+            f'<span class="lbl"><b>{tooltip.tip_html(escape(item["name"]), more, key=key)}{new}</b>'
             f'<p>{escape(item["purpose"])}</p></span>{_facts(rows)}</div>')
 
 
@@ -233,7 +235,7 @@ def others_html(others):
     """The others' data we use: whose it is, what we use it for, how often we read it, and a link to its owner."""
     cards = ""
     for name, icon, link, used_for, job in others:
-        read = "a copy comes with the code" if job == "hand" else cadence(job)
+        read = {"hand": "a copy comes with the code", "person": "by hand, when it changes"}.get(job) or cadence(job)
         go = _link(link, name) if link else "each publisher's own site, linked from the News page"
         cards += (f'<div class="obj"><span class="plinth">{icons.mask(icon)}</span><span class="lbl"><b>{escape(name)}</b>'
                   f'<p>{escape(used_for)}</p></span>'

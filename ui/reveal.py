@@ -83,8 +83,8 @@ def anchor(key):
 # a frame of no height adds it to the page.
 _LINKS_SCRIPT = """<script>
 const page = window.parent.document;
-if (!page.getElementById("reveal-links-6")) {   // a new id with each change, so an open page takes the new one
-  const script = page.createElement("script"); script.id = "reveal-links-6";
+if (!page.getElementById("reveal-links-7")) {   // a new id with each change, so an open page takes the new one
+  const script = page.createElement("script"); script.id = "reveal-links-7";
   script.textContent = `document.addEventListener("click", event => {
     // on the click, not the change: Streamlit's checkbox is controlled, so by "change" it reads unchecked again until
     // its own state comes back; on the click it already reads the state the reader asked for
@@ -98,14 +98,24 @@ if (!page.getElementById("reveal-links-6")) {   // a new id with each change, so
       if (header && header.checked) header.click();   // closed by its own header, so its state stays the reader's
     }), 0);
     if (!event.isTrusted) return;   // opened by a link (below), which goes to it itself
-    // one that closes above moves the page: hold the header the reader clicked where it is until it has closed
-    const main = grouped.closest("[data-testid='stMain']"), top = grouped.getBoundingClientRect().top, until = performance.now() + 450;
-    const hold = () => {
-      if (main) main.scrollTop += grouped.getBoundingClientRect().top - top;
-      if (performance.now() < until) requestAnimationFrame(hold);
-    };
-    requestAnimationFrame(hold);
+    hold(grouped);
   }, true);
+  // a card's rows that open one at a time (details of one name: the browser closes the others itself)
+  document.addEventListener("click", event => {
+    const row = event.target.closest && !event.target.closest("a") && event.target.closest("details[name] > summary");
+    if (!row || row.parentElement.open) return;
+    front(row.parentElement); hold(row);
+  }, true);
+  // one that closes above moves the page: hold the header the reader clicked where it is until it has closed
+  function hold(header) {
+    const main = header.closest("[data-testid='stMain']"), top = header.getBoundingClientRect().top, until = performance.now() + 450;
+    const step = () => {
+      if (main) main.scrollTop += header.getBoundingClientRect().top - top;
+      if (performance.now() < until) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
+  function front(row) { const turned = row.querySelector(".nut-flip"); if (turned) turned.checked = false; }   // opened on its content, not on the method
   document.addEventListener("click", event => {
     const link = event.target.closest && event.target.closest("a[data-open]");
     if (!link) return;
@@ -138,7 +148,7 @@ if (!page.getElementById("reveal-links-6")) {   // a new id with each change, so
     if (!plane) return;
     event.preventDefault();
     plane.open = true;
-    const turned = plane.querySelector(".nut-flip"); if (turned) turned.checked = false;
+    front(plane);
     shut(dot, dot.nextElementSibling);
     row.scrollIntoView({behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center"});
     light(row);

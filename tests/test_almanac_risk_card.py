@@ -50,7 +50,7 @@ def test_beidou_meo_high_risk_lists_three_planes():
     assert "High risk" in html
     assert "Plane A" in html and "Plane B" in html and "Plane C" in html
     assert "3 of 3 planes are high risk" in html
-    assert '<details class="opens risk-summary"><summary>' in html   # it opens in place: its chevron and focus ring (ui/theme.css)
+    assert '<details class="opens risk-summary" name="risk-open"><summary>' in html   # it opens in place: its chevron and focus ring (ui/theme.css)
 
 
 def test_beidou_igso_geo_lists_only_its_planes():
@@ -271,6 +271,12 @@ def test_every_dot_names_its_satellite_and_leads_to_its_row():
         html = almanac_risk.card_html(page, _reading(build_snapshot(live_inputs()[0])))
         dots, rows = re.findall(r'data-row="([^"]+)" aria-label="([^"]+)"', html), re.findall(r'<tr id="([^"]+)"><td[^>]*><b>(.*?)</b>', html)
         assert len(rows) == len(set(rows)) and dots and all(label.split(",")[0] == dict(rows)[row] for row, label in dots), page
+
+
+def test_the_card_opens_one_row_at_a_time():
+    """29 Dec: with every plane open there were as many "How this is decided" as planes."""
+    html = almanac_risk.card_html("GPS", _reading(build_snapshot(live_inputs()[0])))
+    assert html.count('name="risk-open"') == html.count('class="opens risk-') == 1 + html.count('class="opens risk-plane"') > 2
 
 
 def test_how_a_plane_was_decided_turns_the_row_over_and_back():

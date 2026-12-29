@@ -141,6 +141,7 @@ def _lines(axis):
     return "".join(f'<i class="life-line{" full" if mark == 100 else ""}" style="left:{100 * mark / end:.1f}%"></i>' for mark in marks)
 
 
+ONE_OPEN = 'name="risk-open"'   # the browser keeps one open of those with a name: one plane, one "How this is decided" at a time
 DOT_GAP = 4   # percent of the scale's width: dots nearer than this go one above the other, and never cover each other
 
 
@@ -376,7 +377,7 @@ def card_html(view_name, reading, readings=None):
         names = {row["svn"]: name for name, row in almanac_status.dashboard_registry_rows(view_name).items()}
         tracked = list(names)
         counts = _high_line([card for _, card in plane_cards], {svn: (held.get(svn) or {}).get("slot") for svn in tracked})
-        summary = (f'<details class="opens risk-summary"><summary>{const_face}</summary>'
+        summary = (f'<details class="opens risk-summary" {ONE_OPEN}><summary>{const_face}</summary>'
                    + _more(constellation, snapshot, up_the_chain="Each plane is decided from its own satellites.", counts=counts) + "</details>")
         named = lambda svns: {(held.get(svn) or {}).get("prn") or svn: _card(snapshot, svn) for svn in svns}   # noqa: E731
         launches = planned_launches.plans(view_name)
@@ -394,7 +395,7 @@ def card_html(view_name, reading, readings=None):
         for plane_id, card, sats in planes:
             chain = (f"{system_name} takes its worst plane, so it is {const_word}{' too' * (card.get('word') == const_word)}." if whole is None else
                      f"This page takes its worst plane, so it is {const_word}; {system_name} as a whole is {whole}.")
-            plane_bits += (f'<details class="opens risk-plane">{_plane_face(card, sats, (card.get("word") or "No data") if len(words) > 1 else "", axis, scored)}'
+            plane_bits += (f'<details class="opens risk-plane" {ONE_OPEN}>{_plane_face(card, sats, (card.get("word") or "No data") if len(words) > 1 else "", axis, scored)}'
                            + _more(card, snapshot, up_the_chain=chain, table=_satellites(view_name, sats, snapshot, scored, axis) if sats else "")
                            + "</details>")
         key = "".join(f'<li><i class="life-dot {kind}"></i>{escape(meaning)}</li>' for kind, meaning in LIFE_KEY if kind in kinds)
