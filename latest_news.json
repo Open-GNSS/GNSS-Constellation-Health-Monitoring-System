@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-29T03:52:43Z",
+ "generated_at": "2026-12-29T05:31:42Z",
  "items": [
   {
    "address": "https://news.google.com/rss/articles/CBMilAFBVV95cUxPQVhGemhoZFYtRzl4Z0xoMEhQVGVQSXZBTWxPYmhfVlgzSGxiRS0ycnlfY3BIbGJGSExqai0xOHFLZlV0dm5BaEtpVk1KdHB3VXNuTmhlLTZzd3pSeTN4Ty12NkxyVDJ4cHdwWW5YOVZaZTk1Y0p3Z0tVUjVQTmcwbzhPbEV4VU1aM1hlUGluU3Vpc0FW?oc=5",
@@ -1010,22 +1010,6 @@
    "via": "https://news.google.com/rss/search?q=%22GPS+jamming%22+OR+%22GPS+spoofing%22+OR+%22GPS+outage%22+when%3A30d&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
-   "address": "https://news.google.com/rss/articles/CBMiV0FVX3lxTE1UbXNCY2lPaEpEZExvWW14V1dNX09xeFY2cVFFSkVsRE1wUWdLM09HMEJYZFJIaE1UOUlULTJoNmFGSnZpcS03dHF2XzlpaGV6ZVh2eHZDQQ?oc=5",
-   "category": "other",
-   "constellations": [
-    "GPS"
-   ],
-   "fetched_at": "2026-12-29T01:41:09Z",
-   "grade": "",
-   "grade_standing": "not graded",
-   "outlet": "01net.com",
-   "published_at": "2026-12-23T12:18:53Z",
-   "source_id": "01net.com",
-   "summary": "",
-   "title": "How to Spoof Your Location With a VPN and Fake GPS in 2026",
-   "via": "https://news.google.com/rss/search?q=%22GPS+jamming%22+OR+%22GPS+spoofing%22+OR+%22GPS+outage%22+when%3A30d&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
    "address": "https://news.google.com/rss/articles/CBMimgFBVV95cUxQeGxCdWpmcktRXzNOa1dKa3dsdnRqNUo3NFpUVGtqeU4tMlh1WGJQVzA4b3ZMTUgycnVaVmRoWkoxcHg2NV9mRTRtQ1RQTjB4YW9KTzhic3RVblMyeU54RHpLeWx4Z3lkQWh1VklaTE5qcUYtWktzVjJuWUVrRTdiaEhZVnFpZ0FuN1UtV2U2a1NpNWx4cnRTVld3?oc=5",
    "category": "launch",
    "constellations": [
@@ -1570,6 +1554,27 @@
    "via": "https://news.google.com/rss/search?q=%22GPS+jamming%22+OR+%22GPS+spoofing%22+OR+%22GPS+outage%22+when%3A30d&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
+   "address": "https://news.google.com/rss/articles/CBMivwFBVV95cUxNRkpOQWY3MHlaYUtjQmpmVVdUVkNaRFJ2U0lqTmxfTVV5R2NHRElzSVdtVl9jc1h3SFJ4clZ1M0NmSnNVTVpYbDFSMmd6endCQ3UwWUNUb19YMlBZRkZVeEI0Q1pld1hyRFQ1V2VqNmhaN01XOVJzTVFiWEhCQWViSGs3cVFZaTFZWkoyd2lXbk1ZTnVJZV9JYjdrY3hHRVhWUkYtcHMzOUNkSnE1M1NnNXpKQnlDWDEzMlEybkR1a9IBxAFBVV95cUxQODhXcUF3ZEdnZjlkaWdRN3RORFdQWXpMa092aGZqV1BORzIyc0NzU21kUHBIVG5ubjZ4emJkYzNsd2dtaldFRGlWczVDWU85RWdpMGgwVzlSdndCVHZ3a0gwWWFYeWhTYmtwNmxhWDExUzM1NGVpU1JveWR5RDhKOXRPQTlsVXF5c2t0UVhkS3ZMTmNiTWRnOGJkTmgxeE1sSWloOHROaS1YT0pUVFRwNmYzRzVITEp4Y0pQa2pjT2ZRQng0?oc=5",
+   "category": "signal and service",
+   "constellations": [
+    "GPS"
+   ],
+   "fetched_at": "2026-12-29T05:31:31Z",
+   "grade": "D",
+   "grade_standing": "provisional",
+   "impact": "affects service now",
+   "impact_words": "Spoofing",
+   "named": [
+    "GPS"
+   ],
+   "outlet": "Free Press Journal",
+   "published_at": "2026-12-17T08:00:00Z",
+   "source_id": "freepressjournal.in",
+   "summary": "",
+   "title": "Youth Arrested For Using GPS Spoofing To Fake Government Employees’ Attendance In MP",
+   "via": "https://news.google.com/rss/search?q=%22GPS+jamming%22+OR+%22GPS+spoofing%22+OR+%22GPS+outage%22+when%3A30d&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
    "address": "https://x.com/ispaceflight_in/status/2133471844678426733",
    "category": "other",
    "constellations": [
@@ -1589,22 +1594,6 @@
    "summary": "@arnavaspc28 Both NavIC and the upcoming KPS are regional systems. Most of their ground stations sit in one area, so every station sees the satellites from almost the same angle. That limits how accurately the orbit and clock can be worked out. A station in another country gives a wider view and…",
    "title": "@arnavaspc28 Both NavIC and the upcoming KPS are regional systems. Most of their ground stations sit in one area, so…",
    "via": "https://x.com/iSpaceFlight_in"
-  },
-  {
-   "address": "https://news.google.com/rss/articles/CBMihwFBVV95cUxNaDlzWlBqb3pTdmxTbzFwSm9kWkdXNmMyeEF3d04wUVlUZlBGQU9iUEFVWWlIdFd3a190SzBvYklKeHpobE5SX3h5REJLanlMY0x1NEs1aGE3RUNINzlDSUQwaGhPd0pnb3RjczdpelU5U3lPcHFSamVKa2lENUZEN3p6T05vVVnSAY8BQVVfeXFMUGFLTFBUY0N1TU00eUZhZ2hoLTcyemljQlozRlM5dDVYUHVZaHpPdFlEb3dJMjhkWVphaWNoLVNyQkJZZUJfVEhYT1R4eVZqVjNiVk5vQWU3T2lwRkFJYXNRU2xFd1F2dEQzVTFNOWhVd1dCWXNYZ3NKeXBlWVEtSTZuaDNBOVZhQnFHWHo3Z1k?oc=5",
-   "category": "launch",
-   "constellations": [
-    "GPS"
-   ],
-   "fetched_at": "2026-12-29T01:40:58Z",
-   "grade": "",
-   "grade_standing": "not graded",
-   "outlet": "The Express Tribune",
-   "published_at": "2026-12-16T22:26:42Z",
-   "source_id": "tribune.com.pk",
-   "summary": "",
-   "title": "G-B to launch GPS tracking of snow leopards",
-   "via": "https://news.google.com/rss/search?q=%22GPS+III%22+OR+%22GPS+IIIF%22+OR+%22GPS+satellite%22+OR+%22GPS+satellites%22+OR+%22GPS+constellation%22+when%3A30d&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
    "address": "https://news.google.com/rss/articles/CBMivgFBVV95cUxPODRUekpvV2tSd1E1ekFvLVlNM1ZQdnA2TW9vTFRsRFFNc09WT2F2dWxCMGlxUkRwU3ZpTkJ6clZDZlFuSUEzNzB4SjRWVlRlblBmdFhuLTdFUXJ3YU5FMVRwdTVUN1JxcklBckNWY3N0R04xVm1GT2NNMmpiUWE1bGlleFVrUVZReEQtdWhwSjNEZWN2Q1o0WFRra3ZuMFFsMEpQSWp3Q1hkaXFSa3VUYWVXLWs4SkxET203UHV3?oc=5",
@@ -1668,22 +1657,6 @@
    "summary": "🇮🇳 ISRO SAC floats EOI for private industry to do end-to-end Assembly, Integration & Testing (AIT) of communication and navigation payloads 📡 WHICH PAYLOADS • ~5 NavIC (NVS series): L and S band nav signals + C-band transponder. Four blocks: timing subsystem (space Rubidium Atomic Frequency Standard…",
    "title": "🇮🇳 ISRO SAC floats EOI for private industry to do end-to-end Assembly, Integration & Testing (AIT) of communication and…",
    "via": "https://x.com/iSpaceFlight_in"
-  },
-  {
-   "address": "https://news.google.com/rss/articles/CBMisgFBVV95cUxNREVoaVIwdGFDN2NTbi1xQ0huV1Y0NzBKR1A4RmpKaEVlUlVfZTNIZ3hVM2lQdV9xZHptTmpaZ1Y1U2o1QTRnTUs2M2dDSG9rRl9QMWVldEpteUo0VWRYcG15dzVta01MSUJrZUhGTzI3UnZ2azRiWDVWbUd0a2dJWlhNLUZKOWgtSzhST05YUDNoN2tLUUV5akM5X05wTjJWc19XRTRwZ0g1LW1CbEo3dWVR0gG6AUFVX3lxTE1HeFRhWXAzbTVQNkNPajZOT0VNOU0tbWx2cUU1cklsb0VSU0Mwdjk3a2liNldBc2gwakNNMkNvSjIxTlFXd1Z1X1ZJWWkzdnEwaW9NZ2NUak41dHVtblRPVkNRNmhRYVJkSHFBb0I4eFRJVGs1eVd0YmxfZmYzMHFVNFdlWjNaTWx6aWJrYTRIZEdZZ1ZiWV9kLTI5SHNmcDJSWU9oVlNiRGgzZ1ZpRmJrbkZjaVE2NWV3dw?oc=5",
-   "category": "launch",
-   "constellations": [
-    "GPS"
-   ],
-   "fetched_at": "2026-12-29T01:40:58Z",
-   "grade": "",
-   "grade_standing": "not graded",
-   "outlet": "The Express Tribune",
-   "published_at": "2026-12-16T08:00:00Z",
-   "source_id": "tribune.com.pk",
-   "summary": "",
-   "title": "G-B to launch GPS tracking of snow leopards to curb human-wildlife conflict",
-   "via": "https://news.google.com/rss/search?q=%22GPS+III%22+OR+%22GPS+IIIF%22+OR+%22GPS+satellite%22+OR+%22GPS+satellites%22+OR+%22GPS+constellation%22+when%3A30d&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
    "address": "https://news.google.com/rss/articles/CBMizgFBVV95cUxNZjdmWm9yQ25ocW5kNkZqZmp4WHNxUTQ1aEVwd1NhQ0wwc3hHRmY4dGowQ1lqbDlISGRWU3g3dVltdzVleURhME1ZQ1lXWS10dWVqZTJuaENLQ09NX013cmw4UG41bGN1RjVjQ0lZSjJjY0J3SnpxQ0lmanhrLUNwR2thOGJ6eGZDZkU5M3pNUXU4SWpDOTFkM0pmRzlJTVpObE54SkRVdlB0VlNZQkI5TWV6OGg4eHRxbHJzR2tqV1ViOHBaaUhxTFZCN2d0UdIB0wFBVV95cUxQcU5UQ0VkMkZ4ZWU1b3hoNEFQQTdPUTJSVHVXSk8xZUVGZWZmTlZ5elNtTWRZRXJoRkJ0MHhGd1RSZ2dFYnAwYlFnUU9hdEJqWE1hZkdyQkVXR2xWT0RMbjlvZmlSSjB0cWhXRDhoVGN1Wk8tQk14UkI2T01HMHRyTWRVeVVyNlJCT3hWZWxUdHVrczNpUjRaR2c3SE9sWVJRVWx1OG55cVg0ODBxMWx2bE9ONFZPOXdybENsQjVsaFVXZzBZVGV5VkU4ZVBIX0dYU280?oc=5",
@@ -11486,22 +11459,6 @@
    "via": "https://news.google.com/rss/search?q=BeiDou+satellite&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
-   "address": "https://news.google.com/rss/articles/CBMiU0FVX3lxTE4yeW96dnkybG1BcEhmUllPQ1Rld1Z0N3kyTEx0WmR0eWdVeXNpSUk5c3hYTFFJRUFERjctMDFncGtEX2dXZXRraTJiaURSTXo5NUJj?oc=5",
-   "category": "launch",
-   "constellations": [
-    "BeiDou-3"
-   ],
-   "fetched_at": "2026-10-19T22:40:19Z",
-   "grade": "D",
-   "grade_standing": "provisional",
-   "outlet": "36Kr",
-   "published_at": "2026-07-07T07:00:00Z",
-   "source_id": "eu.36kr.com",
-   "summary": "",
-   "title": "36Kr Exclusive: BeiDou Core Team Launches Startup Interstellar Origin to Build Space-Based Data Center, Secures Tens of Millions of Yuan in Two Consecutive Financing Rounds",
-   "via": "https://news.google.com/rss/search?q=BeiDou+satellite&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
    "address": "https://news.google.com/rss/articles/CBMi0wFBVV95cUxOSjhmbHl1enhBR3FDUVpYY2kxX29KSW5kZ3JsT09ubXlfeGNjVG0tQjcydHh0dVlBM192WWE0NjZMaUpWYUd3bkRUR2QtSWk5Y3lsUDVUWXVCOGRVSmZoOElFWGlqZWNiZXhhVWRXZ1ZQQm1PcGt6cVMxZ3ROYTJvR2p1bWxTeTNVSklsa1RQbFZEWTJFS3BJa2dlRFRoSVJOZFEtOElVRWtvMWo3UXhLbTM5WUJPSVBXbEd5czdQSFhsZE5SRXFIOFFWbWxzZFo3em9n?oc=5",
    "category": "launch",
    "constellations": [
@@ -13353,22 +13310,6 @@
    "via": "https://news.google.com/rss/search?q=%22GPS+III%22+OR+%22GPS+satellite%22+launch&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
-   "address": "https://news.google.com/rss/articles/CBMiuAFBVV95cUxOX3RGME05MDF5TEE2UXltU2F6d0Z5YmpKeXZSdmZzNW45ZW1DNlNoVGxET3JMeF9ER2ZOSC1OZTVkLTBEY2pJdnZRY2pqeUgtcHFwZE5nMFB0NUdQUlhybkZsT1RwMXV0WW1sM2FsU1p6ZVFISTJRVUFqdUxQSTNVcGxMd3ctaFROTk1odEdaTmRzZ21aTFQySjBnWWtiX3Q2Nm1GajBQSjhGa3dlLV9qYWNoN1NHVy05?oc=5",
-   "category": "other",
-   "constellations": [
-    "BeiDou-3"
-   ],
-   "fetched_at": "2026-10-20T17:35:11Z",
-   "grade": "D",
-   "grade_standing": "provisional",
-   "outlet": "CGTN",
-   "published_at": "2026-03-20T07:00:00Z",
-   "source_id": "news.cgtn.com",
-   "summary": "",
-   "title": "New TV drama 'Beidou' draws attention at FILMART 2026",
-   "via": "https://news.google.com/rss/search?q=BeiDou+satellite&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
    "address": "https://news.google.com/rss/articles/CBMiwAFBVV95cUxPZDEyMXBhYnFPRi1tV2pqT1p3Umt2QV9VNS0waGg5MWRGQlpfMHBROUFDQU1WT214b1FkclhhSVVOMy1kRFJ4ZnRSMmh3ZUZJM3NnWUJfZ19lXzItYmItTEUxV1hmY1Zvb21ja2ZOVXl3QTVQVXZfZXN6VElCaTBmNzNHbzV5bExlOFZEeEFjZ19wVnVNTFU3OUFUajZTUm05Tk8zLUs1c2tUSGVTWXlvRDhjZmVwbzFsanlsaFk2Q00?oc=5",
    "category": "other",
    "constellations": [
@@ -13388,6 +13329,22 @@
    "summary": "",
    "title": "NASA Laser Reflecting Instrument Makes GPS Satellite More Accurate",
    "via": "https://news.google.com/rss/search?q=%22GPS+III%22+OR+%22GPS+satellite%22+launch&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMijgFBVV95cUxObVlIWGJvYXVGUVN4VU1IMmkyQThzNnN4SGY1Z3lDeThSQ2FJMWJ2TWFHWnA5eUE2VzRqT1RaQVpZaTFHQWRzWVZkQUVGeVZDMnZPWmR4aTc0RDFONkdfcF9objI2d25uWmxoOEpPdWtWZnJOWUN5TURuWHRIWmxsN1c5c0EtRzZCQTBTbHVB?oc=5",
+   "category": "other",
+   "constellations": [
+    "GPS"
+   ],
+   "fetched_at": "2026-10-19T22:39:58Z",
+   "grade": "D",
+   "grade_standing": "provisional",
+   "outlet": "Deccan Herald",
+   "published_at": "2026-03-16T07:00:00Z",
+   "source_id": "deccanherald.com",
+   "summary": "",
+   "title": "Why is India's 'desi' GPS 'NavIC' dying?",
+   "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
    "address": "https://news.google.com/rss/articles/CBMib0FVX3lxTE5vZFNCLUdGRFZ4aS1QRklRRDdLSnc3aDJHX09PN0I3MnpCYmFZS29BU1duenNoNGFxeGE3RzA0aHozSWtaRDBydzlUVzRYOGx1Wm9KSExUM2NnMkVCdi00TFRlcGVZV1ZlTkppdHhlRQ?oc=5",
@@ -13640,6 +13597,27 @@
    "summary": "",
    "title": "Could Iran be using China’s highly accurate BeiDou navigation system?",
    "via": "https://news.google.com/rss/search?q=BeiDou+satellite&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMieEFVX3lxTE5mZ2g3MTBPdU9BTVhpcjdtNW5Pc0h1MlQxQ3BfYm4teVl5TXIxZk5obHlDZko3NGhSYUliOVJEdThwZlUwZGJhWFdYRjBpM0R2a3h1aDNRUjV5WUQyYWtsYl84U3ZaXzFnMkNmbFNYZk1zM2VJNWNSUg?oc=5",
+   "category": "satellite status and outages",
+   "constellations": [
+    "GPS"
+   ],
+   "fetched_at": "2026-11-19T21:02:54Z",
+   "grade": "",
+   "grade_standing": "not graded",
+   "impact": "affects service now",
+   "impact_words": "lost",
+   "named": [
+    "GPS"
+   ],
+   "outlet": "The Japan Times",
+   "published_at": "2026-03-09T07:00:00Z",
+   "source_id": "japantimes.co.jp",
+   "summary": "",
+   "title": "Why have 1,000 ships at times lost their GPS in the Mideast?",
+   "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
    "address": "https://news.google.com/rss/articles/CBMivgFBVV95cUxQRGRFeExiVll1bXpFbkN4SDhoRFJHVjFkVkVwMVNJbFp5Yk5yREI5RWRZSEtCQ0RQM0tIR1ZrMjMtZFZIVHc1Xy1iS2FQbjc1MjVjWjZhb1ZzRFBXbFVJN2RHTnFpZVJnVHlWWWtFeV9JM0VFZl9CQUZBNldQS3BrV0hxVGlLWUtKalJFeUIxWkVMSE4zM2hmc2o0ZENMM0lfWi1aZGRtbTVDTXJNR2dhejRIZ0hBYVgzcnBBY21B?oc=5",
@@ -14016,6 +13994,30 @@
  ],
  "left_out": [
   [
+   "https://news.google.com/rss/articles/CBMiU0FVX3lxTE4yeW96dnkybG1BcEhmUllPQ1Rld1Z0N3kyTEx0WmR0eWdVeXNpSUk5c3hYTFFJRUFERjctMDFncGtEX2dXZXRraTJiaURSTXo5NUJj?oc=5",
+   "986a627af2e7ae2457cf540d1bfa1fa113466b7cd36b40b865442b6f6cf0f258"
+  ],
+  [
+   "https://news.google.com/rss/articles/CBMiV0FVX3lxTE1UbXNCY2lPaEpEZExvWW14V1dNX09xeFY2cVFFSkVsRE1wUWdLM09HMEJYZFJIaE1UOUlULTJoNmFGSnZpcS03dHF2XzlpaGV6ZVh2eHZDQQ?oc=5",
+   "8aade86005de26039c754224ca9b0905604eaa80d821bff5f034045692272129"
+  ],
+  [
+   "https://news.google.com/rss/articles/CBMihwFBVV95cUxNaDlzWlBqb3pTdmxTbzFwSm9kWkdXNmMyeEF3d04wUVlUZlBGQU9iUEFVWWlIdFd3a190SzBvYklKeHpobE5SX3h5REJLanlMY0x1NEs1aGE3RUNINzlDSUQwaGhPd0pnb3RjczdpelU5U3lPcHFSamVKa2lENUZEN3p6T05vVVnSAY8BQVVfeXFMUGFLTFBUY0N1TU00eUZhZ2hoLTcyemljQlozRlM5dDVYUHVZaHpPdFlEb3dJMjhkWVphaWNoLVNyQkJZZUJfVEhYT1R4eVZqVjNiVk5vQWU3T2lwRkFJYXNRU2xFd1F2dEQzVTFNOWhVd1dCWXNYZ3NKeXBlWVEtSTZuaDNBOVZhQnFHWHo3Z1k?oc=5",
+   "2dcbdcea396f0dfde3050b01377d4542ce5d11e901b10061794c422ba40bb7c0"
+  ],
+  [
+   "https://news.google.com/rss/articles/CBMisgFBVV95cUxNREVoaVIwdGFDN2NTbi1xQ0huV1Y0NzBKR1A4RmpKaEVlUlVfZTNIZ3hVM2lQdV9xZHptTmpaZ1Y1U2o1QTRnTUs2M2dDSG9rRl9QMWVldEpteUo0VWRYcG15dzVta01MSUJrZUhGTzI3UnZ2azRiWDVWbUd0a2dJWlhNLUZKOWgtSzhST05YUDNoN2tLUUV5akM5X05wTjJWc19XRTRwZ0g1LW1CbEo3dWVR0gG6AUFVX3lxTE1HeFRhWXAzbTVQNkNPajZOT0VNOU0tbWx2cUU1cklsb0VSU0Mwdjk3a2liNldBc2gwakNNMkNvSjIxTlFXd1Z1X1ZJWWkzdnEwaW9NZ2NUak41dHVtblRPVkNRNmhRYVJkSHFBb0I4eFRJVGs1eVd0YmxfZmYzMHFVNFdlWjNaTWx6aWJrYTRIZEdZZ1ZiWV9kLTI5SHNmcDJSWU9oVlNiRGgzZ1ZpRmJrbkZjaVE2NWV3dw?oc=5",
+   "d41f2f988f518d14e36a489fa4ad48d986315869895cc1fcb4a87d78680d641f"
+  ],
+  [
+   "https://news.google.com/rss/articles/CBMiuAFBVV95cUxOX3RGME05MDF5TEE2UXltU2F6d0Z5YmpKeXZSdmZzNW45ZW1DNlNoVGxET3JMeF9ER2ZOSC1OZTVkLTBEY2pJdnZRY2pqeUgtcHFwZE5nMFB0NUdQUlhybkZsT1RwMXV0WW1sM2FsU1p6ZVFISTJRVUFqdUxQSTNVcGxMd3ctaFROTk1odEdaTmRzZ21aTFQySjBnWWtiX3Q2Nm1GajBQSjhGa3dlLV9qYWNoN1NHVy05?oc=5",
+   "b6f6c697dd42a2db814e5f8cd3783d2da550f223e791d38ec81c6de9fe150474"
+  ],
+  [
+   "https://news.google.com/rss/articles/CBMivgFBVV95cUxOc3ZheXdldWNkQzU3OTFmWFI3ZE5EbGd1dFlSR3dkSnQ2T090VkZCVUlCSS0tbXhyUF91b1p0RnFPMUsyQlBOV2xsbm0tMkx4Mm5HY3ctc2dsUEg1dVk0Y29xbjNKQnBiQlhoTEtSdUpMS1N0bTlRX1Y4cUZGbmFIUFdfanE4X3psV0c4YzJfa05WYzhUMlNJT003Vktta2hrb3ZQUWpvVzVOdV9NY1ZNdUtocnpZbWFvSW1qQWJn?oc=5",
+   "b6f6c697dd42a2db814e5f8cd3783d2da550f223e791d38ec81c6de9fe150474"
+  ],
+  [
    "https://www.esa.int/Applications/Satellite_navigation/Galileo/ESA_and_the_EU_partner_with_Museo_Galileo_on_new_exhibition",
    "62110a71b5aa3baa7cddac65fbd16709f10db1b48ba99e677172483cf8f32f68"
   ],
@@ -14245,15 +14247,6 @@
   ]
  },
  "sources": {
-  "01net.com": {
-   "grade": "",
-   "grade_standing": "not graded",
-   "graded_by": "",
-   "kind": "",
-   "name": "01net.com",
-   "note": "",
-   "reason": ""
-  },
   "aa.com.tr": {
    "grade": "",
    "grade_standing": "not graded",
@@ -17025,15 +17018,6 @@
    "name": "The Times of India",
    "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
    "reason": "Correction, 28 December 2026: not enough evidence to judge it yet. The 7 reports behind its D were about one launch (NVS-03, 30 October 2026), so they are one piece of evidence, not 7. None of them was wrong."
-  },
-  "tribune.com.pk": {
-   "grade": "",
-   "grade_standing": "not graded",
-   "graded_by": "",
-   "kind": "",
-   "name": "tribune.com.pk",
-   "note": "",
-   "reason": ""
   },
   "twaslnews1.twaslnews.com": {
    "grade": "D",
