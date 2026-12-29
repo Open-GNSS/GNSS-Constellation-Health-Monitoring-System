@@ -151,17 +151,21 @@ def method(steps):
     return f'<div class="nut-steps">{tiles}</div>'
 
 
+def turn(key, show, hint):
+    """The button that turns a card over to what is behind it (.nut-back) and, turned, says Back. key: its own id."""
+    return (f'<input type="checkbox" class="nut-flip" id="{key}">'
+            f'<label class="nut-turn" for="{key}"><span class="nut-arrow">{icons.mask("arrow-right-01")}</span><span class="nut-show">{escape(show)} '
+            f'<span class="nut-hint">{escape(hint)}</span></span>'
+            f'<span class="nut-shut">{escape(ns.METHOD_BACK)}</span></label>')
+
+
 def card(rank, title, chip, pic_html, why_html, method_html):
     """One card's html: heading (the finding), then the panel with the picture and its words beside it (headline
     numbers first), which "Show the method" turns over to the method. A card whose words switch with a what-if puts
     them inside its panels (nutshell.split) and passes no why_html. A CSS checkbox, so turning needs no rerun; the card is as tall as the side shown. `rank` is unused: the page orders them."""
-    flip = f"nut_flip_{next(_TIP_IDS)}"
-    turn = (f'<input type="checkbox" class="nut-flip" id="{flip}">'
-            f'<label class="nut-turn" for="{flip}"><span class="nut-arrow">{icons.mask("arrow-right-01")}</span><span class="nut-show">{escape(ns.METHOD_BUTTON)} '
-            f'<span class="nut-hint">{escape(ns.METHOD_HINT)}</span></span>'
-            f'<span class="nut-shut">{escape(ns.METHOD_BACK)}</span></label>') if method_html else ""
+    button = turn(f"nut_flip_{next(_TIP_IDS)}", ns.METHOD_BUTTON, ns.METHOD_HINT) if method_html else ""
     return (f'<section class="nut raised"><div class="nut-head"><h3>{escape(title)}</h3>'
-            f'<span class="nut-chip">{escape(chip)}</span></div>{turn}'
+            f'<span class="nut-chip">{escape(chip)}</span></div>{button}'
             f'<div class="nut-face"><div class="nut-pic">{pic_html}</div>'
             + (f'<div class="nut-why">{why_html}</div>' if why_html else "") + '</div>'
             f'<div class="nut-back">{method_html}</div></section>')

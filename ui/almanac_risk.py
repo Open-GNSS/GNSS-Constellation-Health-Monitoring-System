@@ -1,13 +1,14 @@
 """Risk card on a constellation Overview: reads the page snapshot and risk.card data."""
 import math
+import re
 from datetime import date, datetime, timezone
 from html import escape
 
 from almanac import risk, settings
 from evidence.registry_tables import _membership, constellation_names, judged_by_plane, registry_name
-from ui import almanac_status, calm, planned_launches, satellite_score, systems
+from ui import almanac_status, calm, nutshell, planned_launches, satellite_score, systems, tooltip
 from ui.overview_settings import CHANCE_LEAST, WITHIN_SAYS
-from ui.risk_rules_settings import ALL as RULES_ALL, CARD_LINK, LINK as RULES_LINK
+from ui.risk_rules_settings import ALL as RULES_ALL, CARD_LINK, CHANCE_FROM, LINK as RULES_LINK
 
 
 def _letter(view_name):
@@ -140,21 +141,37 @@ def _lines(axis):
     return "".join(f'<i class="life-line{" full" if mark == 100 else ""}" style="left:{100 * mark / end:.1f}%"></i>' for mark in marks)
 
 
-DOT_GAP = 3.2   # percent of the scale's width: dots nearer than this go one above the other, and never cover each other
+DOT_GAP = 4   # percent of the scale's width: dots nearer than this go one above the other, and never cover each other
 
 
-def _dots(cards, axis):
-    """A plane's satellites on the scale, a dot each, those of the same age stacked."""
+def _row_id(card):
+    return "risk-" + re.sub(r"\W", "-", card.get("entity") or "")
+
+
+def _score(card, scored):
+    score = (scored.get(card.get("entity")) or {}).get("score")
+    return "no data" if score is None else f"{score:.1f}"
+
+
+def _dots(cards, axis, scored):
+    """A plane's satellites on the scale, a dot each, those of the same age stacked. A dot says which satellite it is, and
+    a click on it opens the plane at that satellite's row (_satellites). cards, scored: as _satellites takes them."""
     ends, dots = [], ""
-    for card in sorted((card for card in cards if _used(card) is not None), key=_used):
+    for label, card in sorted(((label, card) for label, card in cards.items() if _used(card) is not None), key=lambda pair: _used(pair[1])):
         at = 100 * 100 * _used(card) / axis[0]
         row = next((i for i, last in enumerate(ends) if at - last >= DOT_GAP), len(ends))
         ends[row:row + 1] = [at]
-        dots += f'<i class="life-dot {_life(card)}" style="left:{at:.1f}%;--row:{row}"></i>'
-    return f'<span class="life-track" style="--rows:{max(len(ends), 1)}" aria-hidden="true">{_lines(axis)}{dots}</span>'
+        used, reaches = _percent(_used(card)), (card.get("inputs") or {}).get("design_life_date")
+        when = f"{'reached' if _past(card) else 'reaches'} it in {date.fromisoformat(reaches):%b %Y}" if reaches else ""
+        body = tooltip.glance(" ".join(filter(None, [label, card.get("name")])), [("", "Risk", card.get("word") or "No data"), ("", "Score", _score(card, scored))],
+                              figure=("Design life used", used, when, ""))
+        dots += (f'<span class="life-at" style="left:{at:.1f}%;--row:{row}">'
+                 + tooltip.tip_html(f'<i class="life-dot {_life(card)}"></i>', body, key=_row_id(card), row=_row_id(card),
+                                    label=f"{label}, {used} of its design life used") + "</span>")
+    return f'<span class="life-track" style="--rows:{max(len(ends), 1)}">{_lines(axis)}{dots}</span>'
 
 
-def _plane_face(card, cards, own_word, axis):
+def _plane_face(card, cards, own_word, axis, scored):
     """A plane's row: its name, its satellites by how much of their design life they have used, and the count past it.
     own_word: its risk word, said only where the planes differ."""
     kinds = [_life(sat) for sat in cards.values()]
@@ -164,7 +181,7 @@ def _plane_face(card, cards, own_word, axis):
     if own_word:
         tone, filled, dashed = _tone(own_word)
         word = f'<span class="risk-plane-word">{calm.value(own_word, tone, filled=filled, dashed=dashed)}</span>'
-    return (f'<summary class="risk-plane-face"><span><b>{escape(card.get("name") or "")}</b>{word}</span>{_dots(cards.values(), axis)}'
+    return (f'<summary class="risk-plane-face"><span><b>{escape(card.get("name") or "")}</b>{word}</span>{_dots(cards, axis, scored)}'
             f'<span class="risk-plane-says">{escape(" · ".join(says))}</span></summary>')
 
 
@@ -189,12 +206,11 @@ def _satellites(view_name, cards, snapshot, scored, axis):
         bar = "no data" if used is None else (f'<span class="life-bar" aria-hidden="true">{_lines(axis)}'
                                               f'<i class="life-fill {kind}" style="width:{100 * 100 * used / axis[0]:.1f}%"></i></span><b>{_percent(used)}</b>')
         reaches = (card.get("inputs") or {}).get("design_life_date")
-        score = (scored.get(card.get("entity")) or {}).get("score")
         cells = (f'<b>{escape(label)}</b> {escape(card.get("name") or "")}<span class="life-word">{calm.value(word, tone, filled=filled, dashed=dashed)}</span>'
                  + "".join(f"<small>{escape(says)}</small>" for says in said), bar,
                  f"{date.fromisoformat(reaches):%b %Y}" if reaches else "no data", "out already" if kind == "bad" else _leaves(view_name, card, snapshot),
-                 "no data" if score is None else f"{score:.1f}")
-        lines += "<tr>" + "".join(f'<td data-label="{escape(column)}">{cell}</td>' for column, cell in zip(SAT_COLUMNS, cells)) + "</tr>"
+                 _score(card, scored))
+        lines += f'<tr id="{_row_id(card)}">' + "".join(f'<td data-label="{escape(column)}">{cell}</td>' for column, cell in zip(SAT_COLUMNS, cells)) + "</tr>"
     return ('<table class="life-table"><thead><tr>' + "".join(f"<th>{escape(column)}</th>" for column in SAT_COLUMNS)
             + f"</tr></thead><tbody>{lines}</tbody></table>")
 
@@ -267,39 +283,36 @@ def _launch_line(checks):
     return f"{line}; {', '.join(parts)}."
 
 
-def _where_rows(snapshot, card):
-    """Where the numbers come from, in words: a satellite's own sources, a plane's from its satellites."""
+def _where(snapshot, card):
+    """Where the numbers come from: [(what, [a sentence each])]. A satellite's own sources, a plane's from its satellites."""
     used = card.get("inputs") or {}
     satellites = [used] if used.get("launch") or used.get("design_life") else \
         [_card(snapshot, svn).get("inputs") or {} for svn in used.get("members") or used.get("assigned") or []]
-    rows = []
-    launch = _launch_line([(s.get("launch") or {}).get("check") or "" for s in satellites if s.get("launch")])
-    if launch:
-        rows.append(launch)
-    rows.extend(dict.fromkeys(line for line in (_life_line(s.get("design_life")) for s in satellites) if line))
-    if used.get("plane_checks"):
-        rows.append("Plane membership from the registry; a satellite with no slot counts once its measured orbit "
-                    "plane agrees.")
-    if not rows:
-        rows.append("Each plane's own row names its launch dates and design lives.")
-    return [calm.row("", row) for row in rows]
+    said = [("Launch dates", [_launch_line([(s.get("launch") or {}).get("check") or "" for s in satellites if s.get("launch")])]),
+            ("Design lives", list(dict.fromkeys(_life_line(s.get("design_life")) for s in satellites))),
+            ("Which plane", ["Plane membership from the registry; a satellite with no slot counts once its measured orbit plane agrees."]
+             if used.get("plane_checks") else [])]
+    said = [(what, lines) for what, lines in ((what, list(filter(None, lines))) for what, lines in said) if lines]
+    return said or [("Launch dates and design lives", ["Each plane's own row names its launch dates and design lives."])]
 
 
 def _more(card, snapshot, *, up_the_chain, counts="", table=""):
-    """What a plane's row, or the page's risk word, opens to in place: why, a plane's satellites (table), then, closed,
-    how it was decided and where the numbers come from. counts: what the constellation's word counts (_high_line)."""
+    """What a plane's row, or the page's risk word, opens to in place: why, and a plane's satellites (table). Its button
+    turns that over to how it was decided and where the numbers come from, and Back, as the cards below do (nutshell.card).
+    counts: what the constellation's word counts (_high_line)."""
     findings = card.get("findings") or []
     why = "".join(f"<li>{escape(finding['says'])}</li>" for finding in findings) or "<li>No finding is recorded.</li>"
-    how = [calm.row("", says) for says in dict.fromkeys(finding.get("how", "") for finding in findings) if says]
     rule = (findings[0].get("rule") if findings else "") or RULES_ALL
     rule = rule.lower() if rule.lower() in {r.lower() for r in settings.RISK_FINDING_RULES} else RULES_ALL
-    how.append(calm.row("", f'<a class="tt-src" href="{escape(RULES_LINK.format(rule=rule), quote=True)}" target="_blank" '
-                            f'rel="noopener noreferrer">{escape(CARD_LINK)}</a>', value_html=True))
-    return (f'<div class="risk-more"><ul class="risk-why">{why}<li>{escape(up_the_chain)}</li></ul>'
-            + (f'<p class="risk-counts">{escape(counts)}</p>' if counts else "") + table
-            + '<details class="risk-how"><summary>How this is decided, and where the numbers come from</summary>'
-            + calm.list_html([calm.section("How we decide", how), calm.section("Where the numbers come from", _where_rows(snapshot, card))])
-            + "</details></div>")
+    link = (f'<div><a class="tt-src" href="{escape(RULES_LINK.format(rule=rule), quote=True)}" target="_blank" '
+            f'rel="noopener noreferrer">{escape(CARD_LINK)}</a></div>')
+    told = [("How we decide", [says for says in dict.fromkeys(finding.get("how", "") for finding in findings) if says], link)]
+    told += [(what, lines, "") for what, lines in _where(snapshot, card)] + [(SAT_COLUMNS[3], [f"{CHANCE_FROM[0].upper()}{CHANCE_FROM[1:]}."], "")] * bool(table)
+    steps = [f"<b>{escape(what)}</b>" + "".join(f"<div>{escape(line)}</div>" for line in lines) + more for what, lines, more in told]
+    return ('<div class="risk-more">' + nutshell.turn("turn-" + _row_id(card), "How this is decided", "· and where the numbers come from")   # first: it hides what follows
+            + f'<div class="risk-front"><ul class="risk-why">{why}<li>{escape(up_the_chain)}</li></ul>'
+            + (f'<p class="risk-counts">{escape(counts)}</p>' if counts else "") + table + "</div>"
+            + f'<div class="nut-back">{nutshell.method(steps)}</div></div>')
 
 
 def _shown_line(card):
@@ -381,7 +394,7 @@ def card_html(view_name, reading, readings=None):
         for plane_id, card, sats in planes:
             chain = (f"{system_name} takes its worst plane, so it is {const_word}{' too' * (card.get('word') == const_word)}." if whole is None else
                      f"This page takes its worst plane, so it is {const_word}; {system_name} as a whole is {whole}.")
-            plane_bits += (f'<details class="opens risk-plane">{_plane_face(card, sats, (card.get("word") or "No data") if len(words) > 1 else "", axis)}'
+            plane_bits += (f'<details class="opens risk-plane">{_plane_face(card, sats, (card.get("word") or "No data") if len(words) > 1 else "", axis, scored)}'
                            + _more(card, snapshot, up_the_chain=chain, table=_satellites(view_name, sats, snapshot, scored, axis) if sats else "")
                            + "</details>")
         key = "".join(f'<li><i class="life-dot {kind}"></i>{escape(meaning)}</li>' for kind, meaning in LIFE_KEY if kind in kinds)

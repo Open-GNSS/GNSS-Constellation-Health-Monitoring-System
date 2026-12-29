@@ -589,17 +589,23 @@ ul.risk-why { margin: 0; padding-left: 1.4em; max-width: 90ch; } .risk-why li + 
 .life-axis { position: relative; height: 20px; } .life-axis span { position: absolute; transform: translateX(-50%); }
 .risk-plane { border-top: 1px solid var(--edge); }
 .risk-plane > .risk-plane-face { padding-block: 10px; }
-.risk-plane-face b { display: block; color: var(--ink); font-size: var(--fs-body); font-weight: 600; }
+.risk-plane-face > span > b { display: block; color: var(--ink); font-size: var(--fs-body); font-weight: 600; }
 .life-track { position: relative; display: block; height: calc(var(--rows) * 13px + 7px); border-radius: 6px; background: var(--well); }
 .life-line { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--edge); } .life-line.full { width: 2px; margin-left: -1px; background: var(--ink); opacity: .55; }
 .life-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; flex: none; }
-.life-track .life-dot { position: absolute; top: calc(var(--row) * 13px + 5px); margin-left: -5px; }
+/* a dot says which satellite it is, and a click goes to its row; its own space takes the pointer too, 13px tall as the dots stack */
+.life-at { position: absolute; top: calc(var(--row) * 13px + 3px); margin-left: -8px; }
+.life-at .tt-trigger { display: grid; place-items: center; width: 16px; height: 13px; cursor: pointer; text-decoration: none; }
+.life-at .life-dot { transition: scale 120ms ease; } .life-at .tt-trigger:is(:hover, :focus-visible) .life-dot { scale: 1.4; }
 .life-dot.ok, .life-fill.ok { background: var(--ok); } .life-dot.late, .life-fill.late { background: color-mix(in srgb, var(--warn) 50%, var(--ok)); }
 .life-dot.drop, .life-fill.drop { background: var(--warn); } .life-dot.old, .life-fill.old { background: color-mix(in srgb, var(--bad) 60%, var(--warn)); }
 .life-dot.bad { background: var(--surface); box-shadow: inset 0 0 0 2px var(--bad); }   /* hollow: nothing to count on, as on the planes */
 .life-fill.bad { background: color-mix(in srgb, var(--bad) 45%, transparent); }
-.risk-more { display: grid; gap: 14px; padding: 4px 10px 18px; font-size: var(--fs-body); }
+.risk-more { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 4px 10px 18px; font-size: var(--fs-body); }
 .risk-summary .risk-more { padding-left: 0; }
+.risk-front { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; } .risk-more > :is(.risk-front, .nut-back) { grid-row: 1; } .risk-more > .nut-turn { grid-row: 2; }
+.nut-flip:checked ~ .risk-front { display: none; }
+.risk-more .nut-steps { grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); }   /* its five tiles in one row on a wide screen */
 .risk-counts { margin: 0; }
 /* a plane's satellites, the oldest first */
 .life-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
@@ -611,7 +617,8 @@ ul.risk-why { margin: 0; padding-left: 1.4em; max-width: 90ch; } .risk-why li + 
 .life-table td:nth-child(2) b { margin-left: 10px; font-weight: 600; }
 .life-bar { position: relative; display: inline-block; vertical-align: middle; width: calc(100% - 60px); height: 10px; border-radius: 5px; background: var(--well); box-shadow: var(--pressed); overflow: hidden; }
 .life-fill { position: absolute; inset: 0 auto 0 0; border-radius: 5px; } .life-bar .life-line { display: none; } .life-bar .life-line.full { display: block; z-index: 1; }
-.risk-how { font-size: var(--fs-small); } .risk-how > summary { width: fit-content; cursor: pointer; padding: 4px 0; color: var(--accent-ink); }
+.life-table tr { transition: background-color 300ms ease; } .life-table tr.lit { --lit: color-mix(in srgb, var(--accent) 16%, transparent); background: var(--lit); box-shadow: -8px 0 0 var(--lit), 8px 0 0 var(--lit); } .life-table tr:focus { outline: none; }
+.opens { scroll-margin-top: 96px; }
 @media (max-width: 760px) {
   .life-head, .risk-plane-face { grid-template-columns: minmax(0, 1fr); } .life-head > span { display: none; }
   .life-table thead { display: none; } .life-table, .life-table tbody { display: block; }
@@ -652,7 +659,9 @@ ul.risk-why { margin: 0; padding-left: 1.4em; max-width: 90ch; } .risk-why li + 
 .plane-says { font-size: var(--fs-small); color: var(--muted); } .plane-says b { color: var(--warn-ink); font-weight: 600; }
 .sbelt.plane-strip { margin: 6px 0 0; min-width: 0; }
 .plane-card .card-more { padding: 2px 18px 16px; }
-.plane-card .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); justify-items: start; margin: 0; }
+/* its figures as rows, a line over each: the name at the left edge, the figure at the right */
+.plane-card .facts { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; margin: 0; }
+.plane-card .facts > span { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid var(--edge); }
 @media (max-width: 760px) {   /* the strip takes all the width it can: its labels shrink with it */
   .plane-card > summary { padding: 12px 28px 8px 12px; } .plane-card > summary::after { right: 4px; }
 }

@@ -93,12 +93,12 @@ def test_risk_card_matches_fixture_file():
 
 def _plane_detail(html, plane):
     """What one plane's row opens to."""
-    return html.split(f"<b>{plane}</b>", 1)[1].split('class="risk-more"', 1)[1].split("</details></div></details>", 1)[0]
+    return html.split(f"<b>{plane}</b>", 1)[1].split('class="risk-more"', 1)[1].split("</details>", 1)[0]
 
 
 def _satellites(html):
     """{satellite: the words of its row in its plane's table}, in the order they are listed."""
-    rows = re.findall(r"<tr><td.*?</tr>", html)
+    rows = re.findall(r"<tr id=.*?</tr>", html)
     return {re.search(r"<b>(.*?)</b>", row).group(1): re.sub(r"<[^>]+>", " ", row) for row in rows}
 
 
@@ -265,6 +265,22 @@ def test_a_satellite_out_of_service_is_not_given_a_chance_of_leaving_it():
     assert out and all("out already" in words for words in out) and not any("out already" in words for words in rows.values() if words not in out)
 
 
+def test_every_dot_names_its_satellite_and_leads_to_its_row():
+    """29 Dec: a dot said nothing until its plane was opened and read."""
+    for page in ("GPS", "Galileo", "BeiDou-3", "NavIC"):
+        html = almanac_risk.card_html(page, _reading(build_snapshot(live_inputs()[0])))
+        dots, rows = re.findall(r'data-row="([^"]+)" aria-label="([^"]+)"', html), re.findall(r'<tr id="([^"]+)"><td[^>]*><b>(.*?)</b>', html)
+        assert len(rows) == len(set(rows)) and dots and all(label.split(",")[0] == dict(rows)[row] for row, label in dots), page
+
+
+def test_how_a_plane_was_decided_turns_the_row_over_and_back():
+    detail = _plane_detail(almanac_risk.card_html("BeiDou-3 MEO", _reading(build_snapshot())), "Plane B")
+    front, back = detail.split('<div class="nut-back">')
+    assert front.index('class="nut-flip"') < front.index("life-table")   # the switch comes first: CSS hides only what follows it
+    assert "risk-front" in front and ">Back</span>" in front and "How we decide" not in front
+    assert back.index("How we decide") < back.index("Launch dates") < back.index("Design lives") and "/library?rule=" in back
+
+
 def test_the_scale_runs_to_the_oldest_satellite_and_marks_where_the_design_life_ends():
     """29 Dec: a satellite at 352% of its design life had the same square as one at 101%."""
     def sat(used):
@@ -272,8 +288,8 @@ def test_the_scale_runs_to_the_oldest_satellite_and_marks_where_the_design_life_
     assert almanac_risk._axis([sat(3.52), sat(.1)]) == (400, range(0, 401, 100))
     assert almanac_risk._axis([sat(1.26)]) == (150, range(0, 151, 50)) and almanac_risk._axis([sat(None)])[0] == 150   # 100% is always on it
     assert almanac_risk._axis([sat(2.0)]) == (200, range(0, 201, 50))
-    drawn = almanac_risk._dots([sat(3.52), sat(1.01), sat(1.02), sat(None)], (400, range(0, 401, 100)))
-    assert re.findall(r'life-dot (\w+)" style="left:([\d.]+)%;--row:(\d)', drawn) == [("drop", "25.2", "0"), ("drop", "25.5", "1"), ("old", "88.0", "0")]
+    drawn = almanac_risk._dots(dict(zip("ABCD", [sat(3.52), sat(1.01), sat(1.02), sat(None)])), (400, range(0, 401, 100)), {})
+    assert re.findall(r'style="left:([\d.]+)%;--row:(\d)".*?life-dot (\w+)', drawn) == [("25.2", "0", "drop"), ("25.5", "1", "drop"), ("88.0", "0", "old")]
     assert almanac_risk._percent(.997) == "99%"   # it has not reached it
 
 

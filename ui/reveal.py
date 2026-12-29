@@ -83,8 +83,8 @@ def anchor(key):
 # a frame of no height adds it to the page.
 _LINKS_SCRIPT = """<script>
 const page = window.parent.document;
-if (!page.getElementById("reveal-links-5")) {   // a new id with each change, so an open page takes the new one
-  const script = page.createElement("script"); script.id = "reveal-links-5";
+if (!page.getElementById("reveal-links-6")) {   // a new id with each change, so an open page takes the new one
+  const script = page.createElement("script"); script.id = "reveal-links-6";
   script.textContent = `document.addEventListener("click", event => {
     // on the click, not the change: Streamlit's checkbox is controlled, so by "change" it reads unchecked again until
     // its own state comes back; on the click it already reads the state the reader asked for
@@ -117,12 +117,7 @@ if (!page.getElementById("reveal-links-5")) {   // a new id with each change, so
     // the link's own address may name one entry inside the section: go to that one, and light it
     const named = document.getElementById(link.getAttribute("href").slice(1));
     const entry = named && section.contains(named) ? named : null, to = entry || section;
-    const card = link.closest(".tt-card");   // a link in a tooltip: its card closes, or a phone's sheet covers the entry
-    if (card) {   // closed until the reader's next move after the scroll: a tapped card can stay hovered on a phone
-      link.blur(); card.style.display = "none";
-      setTimeout(() => ["pointermove", "pointerdown", "keydown"].forEach(
-        kind => document.addEventListener(kind, () => { card.style.display = ""; }, {once: true, capture: true})), 900);
-    }
+    shut(link, link.closest(".tt-card"));   // a link in a tooltip: its card closes, or a phone's sheet covers the entry
     const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     // centred, where a reader who scrolled there would hold it to read; a section taller than the window shows its top
     const go = () => to.scrollIntoView({behavior: calm ? "auto" : "smooth",
@@ -133,12 +128,38 @@ if (!page.getElementById("reveal-links-5")) {   // a new id with each change, so
     }, 1400);
     setTimeout(() => {
       go();
-      if (!entry) return;
-      if (!entry.hasAttribute("tabindex")) entry.tabIndex = -1;
-      entry.focus({preventScroll: true});   // the keyboard goes on from the entry; a card opens its window on it
-      entry.classList.add("lit"); setTimeout(() => entry.classList.remove("lit"), 1600);
+      if (entry) light(entry);
     }, 260);
-  });`;
+  });
+  // a dot of the Risk card (data-row): open its plane, on its satellites, at that satellite's row
+  document.addEventListener("click", event => {
+    const dot = event.target.closest && event.target.closest("a[data-row]"), row = dot && document.getElementById(dot.dataset.row);
+    const plane = row && row.closest("details");
+    if (!plane) return;
+    event.preventDefault();
+    plane.open = true;
+    const turned = plane.querySelector(".nut-flip"); if (turned) turned.checked = false;
+    shut(dot, dot.nextElementSibling);
+    row.scrollIntoView({behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center"});
+    light(row);
+  });
+  // turned over, a long list becomes a few tiles: keep its heading in view, or the reader is left below them
+  document.addEventListener("change", event => {
+    const more = event.target.matches(".nut-flip") && event.target.closest("details.opens");
+    if (more && more.getBoundingClientRect().top < 96) more.scrollIntoView({block: "start"});
+  });
+  // a tooltip closes until the reader's next move after the scroll: a tapped card can stay hovered on a phone
+  function shut(link, card) {
+    if (!card) return;
+    link.blur(); card.style.display = "none";
+    setTimeout(() => ["pointermove", "pointerdown", "keydown"].forEach(
+      kind => document.addEventListener(kind, () => { card.style.display = ""; }, {once: true, capture: true})), 900);
+  }
+  function light(entry) {
+    if (!entry.hasAttribute("tabindex")) entry.tabIndex = -1;
+    entry.focus({preventScroll: true});   // the keyboard goes on from the entry; a card opens its window on it
+    entry.classList.add("lit"); setTimeout(() => entry.classList.remove("lit"), 1600);
+  }`;
   page.head.appendChild(script);
 }
 </script>"""
