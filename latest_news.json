@@ -1,6 +1,27 @@
 {
- "generated_at": "2026-12-29T01:41:19Z",
+ "generated_at": "2026-12-29T03:52:43Z",
  "items": [
+  {
+   "address": "https://news.google.com/rss/articles/CBMilAFBVV95cUxPQVhGemhoZFYtRzl4Z0xoMEhQVGVQSXZBTWxPYmhfVlgzSGxiRS0ycnlfY3BIbGJGSExqai0xOHFLZlV0dm5BaEtpVk1KdHB3VXNuTmhlLTZzd3pSeTN4Ty12NkxyVDJ4cHdwWW5YOVZaZTk1Y0p3Z0tVUjVQTmcwbzhPbEV4VU1aM1hlUGluU3Vpc0FW?oc=5",
+   "category": "signal and service",
+   "constellations": [
+    "Galileo"
+   ],
+   "fetched_at": "2026-12-29T03:52:43Z",
+   "grade": "B",
+   "grade_standing": "confirmed",
+   "impact": "affects service now",
+   "impact_words": "producing full spectrum of signals",
+   "named": [
+    "Galileo"
+   ],
+   "outlet": "ESA",
+   "published_at": "2026-12-28T21:49:19Z",
+   "source_id": "esa.int",
+   "summary": "",
+   "title": "First Galileo satellite producing full spectrum of signals",
+   "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
+  },
   {
    "address": "https://news.google.com/rss/articles/CBMifEFVX3lxTE16Tnk0VkV0RXRlOXpNTUlVQ1cybGNUN1dlLUJTQ3FoSHFLOGs1QlRsYkdIQk4zajlYYV9FU3U4dEtjZU51eGdtMm9BTXNFLU9jRjQ4RVVNQnF2TmtQVzdIcXJvU1FvUXEzbW1Hck9sT3B3cEd4aENYcEplTFc?oc=5",
    "category": "signal and service",
