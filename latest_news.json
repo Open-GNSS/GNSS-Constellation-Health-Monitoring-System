@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-29T09:54:05Z",
+ "generated_at": "2026-12-29T12:56:11Z",
  "items": [
   {
    "address": "https://news.google.com/rss/articles/CBMif0FVX3lxTE9OWm9fZzh6UzF2TnphT0MtY3JieWxTVEFiRlVMelczTS1uajJJQnRDT1pzVmEtcTZELW43V1hZNTZHXy1XUS1SWTRBcWNzYm9kdzRNeXRGOWNIYWlGTkFieTFELTFoN3d6Y2JFU0RoZF9UUURwekx2dXZzbDY1cTQ?oc=5",
@@ -20,6 +20,27 @@
    "source_id": "travellingforbusiness.co.uk",
    "summary": "",
    "title": "Fake GPS signals hit UK airlines 2,355 times",
+   "via": "https://news.google.com/rss/search?q=%22GPS+jamming%22+OR+%22GPS+spoofing%22+OR+%22GPS+outage%22+when%3A30d&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMifkFVX3lxTE5sT1hKRmJJdFhUSEI2RnpBWllGWlVXdjl0Snc4YWxHQUVKWURSVEtvaktvc3Y1dzZ4TURibkttQ1FrZTFsVzJGckljaUlDRXhESnl6UVNKSGwtODVjMGRRUWFJbzNoZEp0NWotcFp1X1hHRHN5OFlUX05XdVJGdw?oc=5",
+   "category": "signal and service",
+   "constellations": [
+    "GPS"
+   ],
+   "fetched_at": "2026-12-29T12:56:01Z",
+   "grade": "",
+   "grade_standing": "not graded",
+   "impact": "affects service now",
+   "impact_words": "spoofing incidents",
+   "named": [
+    "GPS"
+   ],
+   "outlet": "Travel Radar",
+   "published_at": "2026-12-29T08:03:01Z",
+   "source_id": "travelradar.aero",
+   "summary": "",
+   "title": "UK airlines log multiple GPS spoofing incidents",
    "via": "https://news.google.com/rss/search?q=%22GPS+jamming%22+OR+%22GPS+spoofing%22+OR+%22GPS+outage%22+when%3A30d&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
@@ -986,6 +1007,27 @@
    "source_id": "timesnownews.com",
    "summary": "",
    "title": "Putin's Shadow War Over Europe: Over 2,000 Flights Hit By Suspected Russian GPS Spoofing",
+   "via": "https://news.google.com/rss/search?q=%22GPS+jamming%22+OR+%22GPS+spoofing%22+OR+%22GPS+outage%22+when%3A30d&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMickFVX3lxTE1pUjJzdUNXWUxJOEowbXZaUk5QTU1SeEFLSUNzejZiSlBRV3UzbjhOVEx1ZkdHQkdxamwtallqTTdvSk81bVVEMlJYSW0xNjlwU29EbzBvT0RRLXNvQWVEOEc1cWROdHJVb1dYT1ZLTktDdw?oc=5",
+   "category": "signal and service",
+   "constellations": [
+    "GPS"
+   ],
+   "fetched_at": "2026-12-29T12:56:01Z",
+   "grade": "C",
+   "grade_standing": "provisional",
+   "impact": "affects service now",
+   "impact_words": "hit by more than 2,000 GPS spoofing incidents",
+   "named": [
+    "GPS"
+   ],
+   "outlet": "ADS Advance",
+   "published_at": "2026-12-26T08:00:00Z",
+   "source_id": "adsadvance.co.uk",
+   "summary": "",
+   "title": "British Airways and five other UK airlines hit by more than 2,000 GPS spoofing incidents",
    "via": "https://news.google.com/rss/search?q=%22GPS+jamming%22+OR+%22GPS+spoofing%22+OR+%22GPS+outage%22+when%3A30d&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
@@ -13357,43 +13399,6 @@
    "via": "https://news.google.com/rss/search?q=%22GPS+III%22+OR+%22GPS+satellite%22+launch&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
-   "address": "https://news.google.com/rss/articles/CBMiqAFBVV95cUxPcEZWLXYtTVNnWXlKdTVBN2FQNmlQSWRpM3NYLUdRMXNVVlk5UkY5SXdFVEk3TmR1aWlXenpsVVh6aXJ3V29CazdGazgwam9SbjltNlREQmRWaGU1S0ZqSTN0TDVXZFBBMXdQMDZfeWtNNUJUQmFfbHFRMEdhU21TdE9HS3NZdENWQWdqeHBaQmk5NTMtZW0yMDQ0ejJ2Sk50c3NxUWI3bVg?oc=5",
-   "category": "launch",
-   "constellations": [
-    "GPS"
-   ],
-   "fetched_at": "2026-10-19T22:40:29Z",
-   "grade": "",
-   "grade_standing": "not graded",
-   "outlet": "BASENOR - Tesla Accessories",
-   "published_at": "2026-03-20T07:00:00Z",
-   "source_id": "basenor.com",
-   "summary": "",
-   "title": "SpaceX Wins GPS III-8 Launch After Space Force Pulls Contract From ULA",
-   "via": "https://news.google.com/rss/search?q=%22GPS+III%22+OR+%22GPS+satellite%22+launch&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
-   "address": "https://news.google.com/rss/articles/CBMiwAFBVV95cUxPZDEyMXBhYnFPRi1tV2pqT1p3Umt2QV9VNS0waGg5MWRGQlpfMHBROUFDQU1WT214b1FkclhhSVVOMy1kRFJ4ZnRSMmh3ZUZJM3NnWUJfZ19lXzItYmItTEUxV1hmY1Zvb21ja2ZOVXl3QTVQVXZfZXN6VElCaTBmNzNHbzV5bExlOFZEeEFjZ19wVnVNTFU3OUFUajZTUm05Tk8zLUs1c2tUSGVTWXlvRDhjZmVwbzFsanlsaFk2Q00?oc=5",
-   "category": "other",
-   "constellations": [
-    "GPS"
-   ],
-   "fetched_at": "2026-10-19T22:40:29Z",
-   "grade": "",
-   "grade_standing": "not graded",
-   "impact": "changes the constellation",
-   "impact_words": "Makes GPS Satellite More Accurate",
-   "named": [
-    "GPS"
-   ],
-   "outlet": "NASA Science (.gov)",
-   "published_at": "2026-03-19T07:00:00Z",
-   "source_id": "science.nasa.gov",
-   "summary": "",
-   "title": "NASA Laser Reflecting Instrument Makes GPS Satellite More Accurate",
-   "via": "https://news.google.com/rss/search?q=%22GPS+III%22+OR+%22GPS+satellite%22+launch&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
    "address": "https://news.google.com/rss/articles/CBMib0FVX3lxTE5vZFNCLUdGRFZ4aS1QRklRRDdLSnc3aDJHX09PN0I3MnpCYmFZS29BU1duenNoNGFxeGE3RzA0aHozSWtaRDBydzlUVzRYOGx1Wm9KSExUM2NnMkVCdi00TFRlcGVZV1ZlTkppdHhlRQ?oc=5",
    "category": "signal and service",
    "constellations": [
@@ -13995,6 +14000,29 @@
    "summary": "",
    "title": "ESA celebrates 30 years of Galileo",
    "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMiswFBVV95cUxQVVdfaGxEUzlNeTRKenRmTWUwLUtITlZRZGFIRkJiRll4ODJudGJLWTg4RVNHUzl5a0NQaHppeFVFRUJSc3ZOMjFscUk3ZmhmRHNBNl9TOVgzTDJxbnl1OTAxQVpRc0dYXzhqdnBEdFhORDJzdkUyblFCT2J4a0VMZnFqVV9rVl9TelNRX21GZ2xhN1VDVVFGV01nMENkNU0tVTVsRHNQdjJVdU8yVDNwQVJKaw?oc=5",
+   "category": "programme and policy",
+   "constellations": [
+    "GLONASS"
+   ],
+   "fetched_at": "2026-12-29T12:55:05Z",
+   "grade": "D",
+   "grade_standing": "provisional",
+   "impact": "plans and policy",
+   "impact_words": "Plan",
+   "named": [
+    "GPS",
+    "GLONASS",
+    "NavIC"
+   ],
+   "outlet": "Indian Masterminds",
+   "published_at": "2025-12-31T08:00:00Z",
+   "source_id": "indianmasterminds.com",
+   "summary": "",
+   "title": "India, Russia Plan Mutual NavIC and GLONASS Satellite Navigation Systems to Reduce GPS Dependence",
+   "via": "https://news.google.com/rss/search?q=GLONASS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
    "address": "https://news.google.com/rss/articles/CBMitgFBVV95cUxOM0FCRFdHRF9hbVo4SHhfUjZTSVlMc0diRGFXU3Q4M2p0RUxuYnVhN0p1bFlBcElsZkMtdWhVNERpNUMwaENxM1RFM3czNFhuYkl3OGZYQWlVbVNBdElTQl9xNk1XOU5UUDVqeERSQ3Vmc2xTZmh5b0xOc2J5Z0xDNXBSSWxSN09mRUI4cV9TS2EwZUhJQ0t2ZUV0NU5qTnkwVTNtb2twVkp6U05LLUlhUEZJUUlQUQ?oc=5",
@@ -16559,15 +16587,6 @@
    "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
    "reason": "Specialist or trade press in its field"
   },
-  "science.nasa.gov": {
-   "grade": "",
-   "grade_standing": "not graded",
-   "graded_by": "",
-   "kind": "",
-   "name": "science.nasa.gov",
-   "note": "",
-   "reason": ""
-  },
   "sciencefocus.com": {
    "grade": "C",
    "grade_standing": "provisional",
@@ -17069,6 +17088,15 @@
    "graded_by": "",
    "kind": "",
    "name": "travellingforbusiness.co.uk",
+   "note": "",
+   "reason": ""
+  },
+  "travelradar.aero": {
+   "grade": "",
+   "grade_standing": "not graded",
+   "graded_by": "",
+   "kind": "",
+   "name": "travelradar.aero",
    "note": "",
    "reason": ""
   },
