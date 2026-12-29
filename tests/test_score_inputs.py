@@ -101,6 +101,7 @@ def test_a_satellite_with_no_signal_id_yet_does_not_hold_back_its_constellation(
         assert scores.work_out("NavIC")["score"] is not None
 
 
+@pytest.mark.usefixtures("history_day")
 def test_a_constellation_without_its_own_file_is_no_data_alone(monkeypatch):
     """The coverage file is one for each constellation: without NavIC's, the other five keep their scores."""
     def cards():

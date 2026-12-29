@@ -368,6 +368,7 @@ def test_the_world_map_does_not_keep_a_failed_check_for_the_hour(monkeypatch):
     assert seen == [{}, {"satellites": []}]
 
 
+@pytest.mark.usefixtures("history_day")
 def test_a_system_of_several_parts_says_no_data_and_never_0_of_0(monkeypatch):
     monkeypatch.setattr(data, "orbit_gap", lambda: {})
     page = AppTest.from_file("dashboard.py", default_timeout=60)

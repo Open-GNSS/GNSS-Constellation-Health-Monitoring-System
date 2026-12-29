@@ -324,6 +324,7 @@ def test_the_explainer_is_one_line_a_picture_and_its_sources():
     assert "How a manoeuvre is found" in rule and "|Δa| ≥ 1.5 km" in rule and "|Δi| ≥ 0.1°" in rule and "z-score of the step ≥ 3.5" in rule
 
 
+@pytest.mark.usefixtures("history_day")
 def test_a_real_constellation_gets_a_line_per_satellite_and_for_the_constellation():
     from ui import data, next_step_data
     result = data.load("NavIC")
