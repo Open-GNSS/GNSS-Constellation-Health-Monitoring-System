@@ -269,6 +269,7 @@ def test_a_private_copy_that_failed_does_not_stop_the_download_and_the_run_ends_
         raise files.NotKept("down")
     monkeypatch.setattr(files, "send", current_and_not_kept)
     monkeypatch.setattr(live_files, "NOT_KEPT", [])
+    monkeypatch.setattr(live_files, "another_logs_in", lambda now: False)   # main() reads the real clock: from 01:20 to 03:20 UTC it would not ask
     monkeypatch.setattr(live_files, "broadcast", lambda *_: None)
     monkeypatch.setattr(sys, "argv", ["live_files.py", "--newer-orbits"])
     monkeypatch.setenv("SPACETRACK_USERNAME", "u")
