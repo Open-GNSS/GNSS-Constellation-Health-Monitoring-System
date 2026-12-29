@@ -114,19 +114,6 @@ def score_sum(summary, total=True):
 PARTS_WORDS = "{system}'s score counts every satellite of its parts once. Their dependabilities all multiply, so it can be lower than both"
 
 
-def part_scores(system, current=""):
-    """A constellation of several parts (BeiDou-3: IGSO & GEO, MEO): each part's own score in a small box beside the
-    whole's, the part being read marked, and one line saying how the whole is made. "" for a one-part constellation."""
-    if not system.get("part_scores"):
-        return ""
-    boxes = "".join(
-        f'<span class="ps-box{" here" if label == current else ""} {surfaces.band(score) if score is not None else "idle"}">'
-        f'<small>{escape(label)}</small><b class="num">{score if score is not None else "–"}</b></span>'
-        for label, score in system["part_scores"])
-    return (f'<div class="ps"><div class="ps-boxes">{boxes}</div>'
-            f'<p class="small">{escape(PARTS_WORDS.format(system=system["name"]))}</p></div>')
-
-
 def header(summary, healthy, total, words, meta_html="", official_html="", with_sum=True):
     """The page's one header: the score large in its band's colour, the count beside it ("2 of 8 healthy and in their
     slot"), then small chips (its own flag, the clock record, the window) and the operator's status link; under it
