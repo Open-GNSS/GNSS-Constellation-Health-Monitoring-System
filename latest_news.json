@@ -1,6 +1,27 @@
 {
- "generated_at": "2026-12-29T18:54:21Z",
+ "generated_at": "2026-12-29T21:54:09Z",
  "items": [
+  {
+   "address": "https://news.google.com/rss/articles/CBMiY0FVX3lxTFAtZWloakp2VFY5WHZVaVF6ZDJrRnc5N25XdXl2Y1ZhSWo4RzE4bmF0aWVaZEUyTTBiamhCZ0JTRUtpemdyb3RyXzQ3M2MtYmJYa0RucWtOckhxR0FBYVR4U0JjMA?oc=5",
+   "category": "signal and service",
+   "constellations": [
+    "GPS"
+   ],
+   "fetched_at": "2026-12-29T21:53:58Z",
+   "grade": "",
+   "grade_standing": "not graded",
+   "impact": "affects service now",
+   "impact_words": "Spoofing",
+   "named": [
+    "GPS"
+   ],
+   "outlet": "cwibc.co.id",
+   "published_at": "2026-12-29T19:08:00Z",
+   "source_id": "cwibc.co.id",
+   "summary": "",
+   "title": "British Airways Faces GPS Spoofing and Middle East Route Cuts",
+   "via": "https://news.google.com/rss/search?q=%22GPS+jamming%22+OR+%22GPS+spoofing%22+OR+%22GPS+outage%22+when%3A30d&hl=en-IN&gl=IN&ceid=IN:en"
+  },
   {
    "address": "https://news.google.com/rss/articles/CBMif0FVX3lxTE9OWm9fZzh6UzF2TnphT0MtY3JieWxTVEFiRlVMelczTS1uajJJQnRDT1pzVmEtcTZELW43V1hZNTZHXy1XUS1SWTRBcWNzYm9kdzRNeXRGOWNIYWlGTkFieTFELTFoN3d6Y2JFU0RoZF9UUURwekx2dXZzbDY1cTQ?oc=5",
    "category": "signal and service",
@@ -12318,6 +12339,27 @@
    "via": "https://news.google.com/rss/search?q=%22GPS+III%22+OR+%22GPS+satellite%22+launch&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
+   "address": "https://news.google.com/rss/articles/CBMinwFBVV95cUxQTlpma0FUSE1hbWpKQWdjUVl3dWJlVGRCRXI5d0lPdzBKSWstb0ZHR0NubUp4WmpzcG5ZcTBhNGVuQkUybm8xbE1XeTlhOF9LSzBQazFsWGh2elIzR1hPQUtnRXNEaU9jTVhjbHk1OUJjQnEtYmYzU04xSzdHWUsyazdIVjY2WnBnT3dSRlQzVW5wdXVZc0FxTkMzV0lZU2c?oc=5",
+   "category": "programme and policy",
+   "constellations": [
+    "GPS"
+   ],
+   "fetched_at": "2026-12-29T21:52:43Z",
+   "grade": "",
+   "grade_standing": "not graded",
+   "impact": "plans and policy",
+   "impact_words": "Budget Forecasts",
+   "named": [
+    "GPS"
+   ],
+   "outlet": "Aviation Week",
+   "published_at": "2026-04-29T07:00:00Z",
+   "source_id": "aviationweek.com",
+   "summary": "",
+   "title": "USSF 2027 Budget Forecasts Two New GPS III Sats Annually",
+   "via": "https://news.google.com/rss/search?q=%22GPS+III%22+OR+%22GPS+satellite%22+launch&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
    "address": "https://news.google.com/rss/articles/CBMiX0FVX3lxTFBRMU5HN3BQLXJvN3FxUmdGWFFBTms5czBkMHE2ZHlsV25UY1BOanVCMzJ5WHpmSnVZRUcxR3hoN1duUFUycDFMemVLN1h5RE1KV0tCMUwzZmRmLTQ1Tk9n?oc=5",
    "category": "signal and service",
    "constellations": [
@@ -13248,48 +13290,6 @@
    "source_id": "spacenews.com",
    "summary": "",
    "title": "Another GPS launch shifts from ULA to SpaceX as Vulcan investigation continues",
-   "via": "https://news.google.com/rss/search?q=%22GPS+III%22+OR+%22GPS+satellite%22+launch&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
-   "address": "https://news.google.com/rss/articles/CBMikwFBVV95cUxNVzVBOUdWZWlwaGlXTlBQMWJqV0RRQ0gxZmt3UmNXWk9oR2Z2RjVvQzNOWTA5M3BTb2ltVVQ1OU1rclNGMkVoXzVWSURZQjlBRWs0bWRGMHRuZW1CTUNRY3lMR0RCX05zd1RTbTBfel91MDF4RzNGOGJLQjNfZ21WdmFjYjVDeTdTenBoUEVTaTlhMGs?oc=5",
-   "category": "launch",
-   "constellations": [
-    "GPS"
-   ],
-   "fetched_at": "2026-10-19T22:40:29Z",
-   "grade": "C",
-   "grade_standing": "confirmed",
-   "impact": "plans and policy",
-   "impact_words": "shifts GPS III launch",
-   "named": [
-    "GPS"
-   ],
-   "outlet": "Breaking Defense",
-   "published_at": "2026-03-20T07:00:00Z",
-   "source_id": "breakingdefense.com",
-   "summary": "",
-   "title": "Space Force shifts GPS III launch from ULA to SpaceX",
-   "via": "https://news.google.com/rss/search?q=%22GPS+III%22+OR+%22GPS+satellite%22+launch&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
-   "address": "https://news.google.com/rss/articles/CBMijAFBVV95cUxPZGtPdXQtSTl6UUJGZk4zOGdWSDBQdi1nYTN0eWhscmdpNVg3dU12UmtERGd1dkVqakllcEs3bHdYcVdiUXBzMkJPYTB6LS1YV011Y0hISDZJT3F6RFRWSS04TnRXTjJIekdTWS1QeHZmWmk2clJ4c2lya1c4ZTVuRkt2MEdJS3dZMjQzZw?oc=5",
-   "category": "launch",
-   "constellations": [
-    "GPS"
-   ],
-   "fetched_at": "2026-10-19T22:40:29Z",
-   "grade": "C",
-   "grade_standing": "confirmed",
-   "impact": "plans and policy",
-   "impact_words": "Upcoming GPS Launch",
-   "named": [
-    "GPS"
-   ],
-   "outlet": "Air & Space Forces Magazine",
-   "published_at": "2026-03-20T07:00:00Z",
-   "source_id": "airandspaceforces.com",
-   "summary": "",
-   "title": "Space Force Switches From ULA to SpaceX Rocket for Upcoming GPS Launch",
    "via": "https://news.google.com/rss/search?q=%22GPS+III%22+OR+%22GPS+satellite%22+launch&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
@@ -14239,15 +14239,6 @@
    "name": "air-journal.fr",
    "note": "",
    "reason": ""
-  },
-  "airandspaceforces.com": {
-   "grade": "C",
-   "grade_standing": "confirmed",
-   "graded_by": "the team, decided in the administration console",
-   "kind": "press feed",
-   "name": "Air & Space Forces Magazine",
-   "note": "Published by an association that advocates for the US Air and Space Forces",
-   "reason": "Specialist defence press; covers GPS and the Space Force"
   },
   "airbus.com": {
    "grade": "C",
