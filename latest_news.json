@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-30T09:54:01Z",
+ "generated_at": "2026-12-30T12:54:07Z",
  "items": [
   {
    "address": "https://news.google.com/rss/articles/CBMiygFBVV95cUxOejdoQ2NUXzlCU3lzci1jczVZSXUwTXlGZWotc0hkTVpnbDJyODRnaVlRbDdyYk5GQ1UxRXp3YzBUMnJub3hYMlhsd1FkY2E0ZUJsUHhuX0JBRnZrMnBoUXNwSWotZzBNb0Vtb3NwNmNVYXZ5S2M0M216WU5nbjZVTlJsV0pjeUtKaHBFMXhWVWlUOS1QNXhjT0xiXzNuUi1WTkgtWnhZYlhNZWtlUDFvNG5TaTlCS0NkazlkY1N3N1lnSWtpMlVaTXZn?oc=5",
@@ -1313,6 +1313,27 @@
    "summary": "",
    "title": "Lockheed Martin wins $276.3M F-35 modification, and $31.8M GPS IIIF antenna award",
    "via": "https://news.google.com/rss/search?q=%22GPS+III%22+OR+%22GPS+IIIF%22+OR+%22GPS+satellite%22+OR+%22GPS+satellites%22+OR+%22GPS+constellation%22+when%3A30d&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMiggJBVV95cUxOSVR3Wno1WkxyenhzbmVYREttY2ZrQ2hQblpKZTlQS2lsWGZ5Mnp5aWVTSkdxNE9xbVQ2NmN1LURxY2V1VXhjSkRheDlYTjAwR3QwNmxhRkNDRlVncGtRb3lSUzBpa1ZRUEI5Tnl4cGdCR0JvMmxjdXlYcmFsaUxSZExBbWFUSGhCR19KUjhNZ1pwWUJ5cXBFejVLaFR2QVkzdG9zaGhrT2JCb3cxSDBuOTJjSGV0NTdaTFpYN0stdVlkM3c3OHRWeEtoNkNrbVduQVpuMlFCMjlLMWhiaVlTUVNwNXdYSTJ5c0F4MHlzTkNKTEJNZmJSMUI1M3V0Y2JHTlE?oc=5",
+   "category": "signal and service",
+   "constellations": [
+    "GPS"
+   ],
+   "fetched_at": "2026-12-30T12:53:57Z",
+   "grade": "",
+   "grade_standing": "not graded",
+   "impact": "plans and policy",
+   "impact_words": "",
+   "named": [
+    "GPS"
+   ],
+   "outlet": "NBAA - National Business Aviation Association",
+   "published_at": "2026-12-21T08:00:00Z",
+   "source_id": "nbaa.org",
+   "summary": "",
+   "title": "Safety Through Innovation: New Satellite-Based Tech Aims to Mitigate Aircraft GPS Jamming and Spoofing | NBAA",
+   "via": "https://news.google.com/rss/search?q=%22GPS+jamming%22+OR+%22GPS+spoofing%22+OR+%22GPS+outage%22+when%3A30d&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
    "address": "https://news.google.com/rss/articles/CBMi5gFBVV95cUxPU2ZlNktua3Y4TUVMZHhGVVVGbE5ZOTRIVjBEcEIzZWN4ckpYOU1BMDdRVEZwd3BvbWp0SDAwNVRPNy1JVmtnaTc4eHJFSE1hVlAzRjRzSE9pYXh4bnlIanVQaHRDcU1zVjlqMDByXzdUVng5TDFiOEx5QjdDWXBWSDJ1Q1RhSm1Fa2pNLXRUM3pSN05uWjBqWWhhMEdMTU5lTGczUkdTTFc3QU1SNjdZMWVBcDlYVzFRRzBNU29UZnpVWWt5NVJ1dVZBN0V5b3huMlhVeUlfbVg1M0RCN05MTmthcGhlUQ?oc=5",
@@ -13272,27 +13293,6 @@
    "via": "https://news.google.com/rss/search?q=%22GPS+III%22+OR+%22GPS+satellite%22+launch&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
-   "address": "https://news.google.com/rss/articles/CBMiowFBVV95cUxPelZCNVl4SU0yYjNQbXVScWRDbm1sbFVtdkJTU2RndGFzMV9TMzBxM2YtN18yNk9VSkdPQjI5SS1qVlBkbDI4T21zdk1lVF85SmYzbWZkMFFYZlc0RUhvVm16VklUVmNaSzFKM2xyazlqSkZ5aXJLZ2tzTU1aUDR4RlNXTzJJVmhLby1aeTBRcDN1NUhEdmRKcURwN3hsT3FiR1Zv?oc=5",
-   "category": "launch",
-   "constellations": [
-    "GPS"
-   ],
-   "fetched_at": "2026-10-19T22:40:29Z",
-   "grade": "C",
-   "grade_standing": "confirmed",
-   "impact": "plans and policy",
-   "impact_words": "launch shifts",
-   "named": [
-    "GPS"
-   ],
-   "outlet": "SpaceNews",
-   "published_at": "2026-03-20T07:00:00Z",
-   "source_id": "spacenews.com",
-   "summary": "",
-   "title": "Another GPS launch shifts from ULA to SpaceX as Vulcan investigation continues",
-   "via": "https://news.google.com/rss/search?q=%22GPS+III%22+OR+%22GPS+satellite%22+launch&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
    "address": "https://news.google.com/rss/articles/CBMib0FVX3lxTE5vZFNCLUdGRFZ4aS1QRklRRDdLSnc3aDJHX09PN0I3MnpCYmFZS29BU1duenNoNGFxeGE3RzA0aHozSWtaRDBydzlUVzRYOGx1Wm9KSExUM2NnMkVCdi00TFRlcGVZV1ZlTkppdHhlRQ?oc=5",
    "category": "signal and service",
    "constellations": [
@@ -13927,6 +13927,10 @@
   [
    "https://news.google.com/rss/articles/CBMiV0FVX3lxTE1UbXNCY2lPaEpEZExvWW14V1dNX09xeFY2cVFFSkVsRE1wUWdLM09HMEJYZFJIaE1UOUlULTJoNmFGSnZpcS03dHF2XzlpaGV6ZVh2eHZDQQ?oc=5",
    "8aade86005de26039c754224ca9b0905604eaa80d821bff5f034045692272129"
+  ],
+  [
+   "https://news.google.com/rss/articles/CBMihgFBVV95cUxQLTVEUUNZWTdCSnpBSFNSazRTUWRMa3l3R1pPbEFkNlBwUG5aYy1QZ3dxd2N5QjhuMGpTSVhQeDRmbFp4ak02YmhZQWFacWotZ0YwQU03SkZLcGd4cDFRcjFDNzFGM3FOZFlpRFFlcEk5UWdXYkthU3dZR2dELV9uR0k5N1dXZw?oc=5",
+   "7d3e9c42fd2c419219706562e576597875457e3b693c65b513a784f5fd53096c"
   ],
   [
    "https://news.google.com/rss/articles/CBMihwFBVV95cUxNaDlzWlBqb3pTdmxTbzFwSm9kWkdXNmMyeEF3d04wUVlUZlBGQU9iUEFVWWlIdFd3a190SzBvYklKeHpobE5SX3h5REJLanlMY0x1NEs1aGE3RUNINzlDSUQwaGhPd0pnb3RjczdpelU5U3lPcHFSamVKa2lENUZEN3p6T05vVVnSAY8BQVVfeXFMUGFLTFBUY0N1TU00eUZhZ2hoLTcyemljQlozRlM5dDVYUHVZaHpPdFlEb3dJMjhkWVphaWNoLVNyQkJZZUJfVEhYT1R4eVZqVjNiVk5vQWU3T2lwRkFJYXNRU2xFd1F2dEQzVTFNOWhVd1dCWXNYZ3NKeXBlWVEtSTZuaDNBOVZhQnFHWHo3Z1k?oc=5",
@@ -15996,6 +16000,15 @@
    "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
    "reason": "A peer-reviewed scientific publisher"
   },
+  "nbaa.org": {
+   "grade": "",
+   "grade_standing": "not graded",
+   "graded_by": "",
+   "kind": "",
+   "name": "nbaa.org",
+   "note": "",
+   "reason": ""
+  },
   "ndtv.com": {
    "grade": "D",
    "grade_standing": "provisional",
@@ -16526,15 +16539,6 @@
    "name": "Spaceflight Now",
    "note": "",
    "reason": "Specialist space press; strong on launches"
-  },
-  "spacenews.com": {
-   "grade": "C",
-   "grade_standing": "confirmed",
-   "graded_by": "the team, decided in the administration console",
-   "kind": "press feed",
-   "name": "SpaceNews",
-   "note": "",
-   "reason": "Specialist space press"
   },
   "spaceq.ca": {
    "grade": "C",
