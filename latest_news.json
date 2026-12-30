@@ -1,6 +1,27 @@
 {
- "generated_at": "2026-12-30T12:54:07Z",
+ "generated_at": "2026-12-30T15:54:06Z",
  "items": [
+  {
+   "address": "https://www.gsc-europa.eu/notice-advisory-to-galileo-users-nagu-2026057",
+   "category": "other",
+   "constellations": [
+    "Galileo"
+   ],
+   "fetched_at": "2026-12-30T15:51:27Z",
+   "grade": "A",
+   "grade_standing": "confirmed",
+   "impact": "plans and policy",
+   "impact_words": "PLANNED MANOEUVRE",
+   "named": [
+    "Galileo"
+   ],
+   "outlet": "European GNSS Service Centre: news",
+   "published_at": "2026-12-30T12:48:28Z",
+   "source_id": "gsc-europa.eu",
+   "summary": "NOTICE ADVISORY TO GALILEO USERS (NAGU) 2026057 garcigu 30 December 2026 Wed, 12/30/2026 - 12:48 DATE GENERATED (UTC): 2026-12-30 13:15 NAGU TYPE: PLN_MANV NAGU NUMBER: 2026057 NAGU SUBJECT: PLANNED MANOEUVRE FROM 2027-01-04 UNTIL 2027-02-05 NAGU REFERENCED TO: N/A START DATE EVENT (UTC): 2027-01-04…",
+   "title": "NOTICE ADVISORY TO GALILEO USERS (NAGU) 2026057",
+   "via": "https://www.gsc-europa.eu/rss.xml"
+  },
   {
    "address": "https://news.google.com/rss/articles/CBMiygFBVV95cUxOejdoQ2NUXzlCU3lzci1jczVZSXUwTXlGZWotc0hkTVpnbDJyODRnaVlRbDdyYk5GQ1UxRXp3YzBUMnJub3hYMlhsd1FkY2E0ZUJsUHhuX0JBRnZrMnBoUXNwSWotZzBNb0Vtb3NwNmNVYXZ5S2M0M216WU5nbjZVTlJsV0pjeUtKaHBFMXhWVWlUOS1QNXhjT0xiXzNuUi1WTkgtWnhZYlhNZWtlUDFvNG5TaTlCS0NkazlkY1N3N1lnSWtpMlVaTXZn?oc=5",
    "category": "other",
@@ -14077,6 +14098,20 @@
    "start": "2026-11-17 14:01",
    "subject": "UNAVAILABLE FROM 2026-11-17 UNTIL FURTHER NOTICE",
    "type": "UNP_UNUFN"
+  },
+  "GSAT0227": {
+   "address": "https://www.gsc-europa.eu/notice-advisory-to-galileo-users-nagu-2026057",
+   "end": "2027-02-05 13:20",
+   "number": "NAGU 2026057",
+   "published_at": "2026-12-30T12:48:28Z",
+   "referenced": "N/A",
+   "satellites": [
+    "GSAT0227"
+   ],
+   "signals": "ALL",
+   "start": "2027-01-04 05:00",
+   "subject": "PLANNED MANOEUVRE FROM 2027-01-04 UNTIL 2027-02-05",
+   "type": "PLN_MANV"
   },
   "GSAT0234": {
    "address": "https://www.gsc-europa.eu/notice-advisory-to-galileo-users-nagu-2026044",
