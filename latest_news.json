@@ -1,6 +1,27 @@
 {
- "generated_at": "2026-12-30T06:52:26Z",
+ "generated_at": "2026-12-30T09:54:01Z",
  "items": [
+  {
+   "address": "https://news.google.com/rss/articles/CBMiygFBVV95cUxOejdoQ2NUXzlCU3lzci1jczVZSXUwTXlGZWotc0hkTVpnbDJyODRnaVlRbDdyYk5GQ1UxRXp3YzBUMnJub3hYMlhsd1FkY2E0ZUJsUHhuX0JBRnZrMnBoUXNwSWotZzBNb0Vtb3NwNmNVYXZ5S2M0M216WU5nbjZVTlJsV0pjeUtKaHBFMXhWVWlUOS1QNXhjT0xiXzNuUi1WTkgtWnhZYlhNZWtlUDFvNG5TaTlCS0NkazlkY1N3N1lnSWtpMlVaTXZn?oc=5",
+   "category": "other",
+   "constellations": [
+    "Galileo"
+   ],
+   "fetched_at": "2026-12-30T09:52:47Z",
+   "grade": "B",
+   "grade_standing": "confirmed",
+   "impact": "background",
+   "impact_words": "",
+   "named": [
+    "Galileo"
+   ],
+   "outlet": "ESA",
+   "published_at": "2026-12-29T23:08:17Z",
+   "source_id": "esa.int",
+   "summary": "",
+   "title": "Galileo satellites and constellation",
+   "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
+  },
   {
    "address": "https://news.google.com/rss/articles/CBMiY0FVX3lxTFAtZWloakp2VFY5WHZVaVF6ZDJrRnc5N25XdXl2Y1ZhSWo4RzE4bmF0aWVaZEUyTTBiamhCZ0JTRUtpemdyb3RyXzQ3M2MtYmJYa0RucWtOckhxR0FBYVR4U0JjMA?oc=5",
    "category": "signal and service",
@@ -1535,27 +1556,6 @@
    "summary": "",
    "title": "India's desi GPS is back. But to keep NavIC running, Isro needs more satellites",
    "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
-   "address": "https://news.google.com/rss/articles/CBMiygFBVV95cUxNeE82VmxkZjJMbllBemdnT1VHYnh5elVoSEFVbENZcUpZX0xDMHBKZEdvUnlPVVVOTmM1TzBBSEFOZkZEdmVXd2ZiT3Z2UWM1OC04ZzJ1US1UMDRHR1NCdE5hTGFxWGhQXzRsRS1JaEJfZEQzSGt0TWRNZEMzWW1Hczl2em5FOXJJeHZidHdOd2VZNDlIdURtbXJ6cHFOSXJnbzczeUZPUmJNTTE0S3VKaUkxVU9GUVBCQ19WTFBXZGdVZGR2VmpSQTJB?oc=5",
-   "category": "other",
-   "constellations": [
-    "Galileo"
-   ],
-   "fetched_at": "2026-12-18T21:52:44Z",
-   "grade": "B",
-   "grade_standing": "confirmed",
-   "impact": "background",
-   "impact_words": "",
-   "named": [
-    "Galileo"
-   ],
-   "outlet": "ESA",
-   "published_at": "2026-12-18T06:37:23Z",
-   "source_id": "esa.int",
-   "summary": "",
-   "title": "Galileo satellites and constellation",
-   "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
    "address": "https://news.google.com/rss/articles/CBMif0FVX3lxTE14THE0Y05mR0dCamJ5S2x0LWlOakotVERDZU5vRmVTTXN4d1RhN0dJYmx6Wm00SWJoX3MxU241M3JrTFFySmNzMzR1b3BOSUt5OUJuTUZFc05oNVlHOGZON1BQS2lLMWc3MUhPajBaVGJZT3J3QW90TVpTd3UzYWs?oc=5",
@@ -13917,27 +13917,6 @@
    "summary": "",
    "title": "India, Russia Plan Mutual NavIC and GLONASS Satellite Navigation Systems to Reduce GPS Dependence",
    "via": "https://news.google.com/rss/search?q=GLONASS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
-   "address": "https://news.google.com/rss/articles/CBMitgFBVV95cUxOM0FCRFdHRF9hbVo4SHhfUjZTSVlMc0diRGFXU3Q4M2p0RUxuYnVhN0p1bFlBcElsZkMtdWhVNERpNUMwaENxM1RFM3czNFhuYkl3OGZYQWlVbVNBdElTQl9xNk1XOU5UUDVqeERSQ3Vmc2xTZmh5b0xOc2J5Z0xDNXBSSWxSN09mRUI4cV9TS2EwZUhJQ0t2ZUV0NU5qTnkwVTNtb2twVkp6U05LLUlhUEZJUUlQUQ?oc=5",
-   "category": "other",
-   "constellations": [
-    "QZSS"
-   ],
-   "fetched_at": "2026-11-18T12:18:40Z",
-   "grade": "",
-   "grade_standing": "not graded",
-   "impact": "plans and policy",
-   "impact_words": "",
-   "named": [
-    "GPS"
-   ],
-   "outlet": "Nikkei Asia",
-   "published_at": "2025-12-30T08:00:00Z",
-   "source_id": "asia.nikkei.com",
-   "summary": "",
-   "title": "Philippines to test Japanese version of GPS for road maintenance",
-   "via": "https://news.google.com/rss/search?q=QZSS+OR+Michibiki+satellite&hl=en-IN&gl=IN&ceid=IN:en"
   }
  ],
  "left_out": [
@@ -14324,15 +14303,6 @@
    "name": "ASDNews",
    "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
    "reason": "Specialist or trade press in its field"
-  },
-  "asia.nikkei.com": {
-   "grade": "",
-   "grade_standing": "not graded",
-   "graded_by": "",
-   "kind": "",
-   "name": "asia.nikkei.com",
-   "note": "",
-   "reason": ""
   },
   "assamtribune.com": {
    "grade": "D",
