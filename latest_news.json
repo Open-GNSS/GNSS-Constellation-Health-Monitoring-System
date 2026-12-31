@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-31T00:55:00Z",
+ "generated_at": "2026-12-31T03:55:57Z",
  "items": [
   {
    "address": "https://www.gsc-europa.eu/notice-advisory-to-galileo-users-nagu-2026057",
@@ -1171,6 +1171,27 @@
    "summary": "",
    "title": "China Launches Two Satellites to Improve BeiDou Positioning Accuracy",
    "via": "https://news.google.com/rss/search?q=BeiDou+satellite&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMiyAJBVV95cUxQaEsyNG1sRmhfcHI4R25oSXF6ZERUdS1jOF8tS0tsYlJnU0RXM1cxcVo5bGU2QXNzdFNPcDZibTdNTW9Qa0xRRzhNMjJqU1RxbkQ5elVCN1ZuRE5RSWY3blZvaUNmLXgwZkhDM0NLMkdIVDFvMlI0dlIySHRrZ3UyTVRnX0JYQzJKU1MxeTN4eE9QeVd5NmVHem9FM0NEeTF3QW93Q2xRYy1BNmx6dk5ha2xiTk9XZGtnY1R3YmF5V2ZEcHZDYWtzdTVwZndPeFMyOFhsdTNrTVhXV2lRRWpkMlh2d3prVVAtUjR2NmpzQVpBemtZRDI5NkJWSTU5bkxzd1k3aG5KbDlRcE9JSDkxaDdCWG1ZRUplaklyT3NzUTM0TUJBNkpVU2cwNm5DNkhEWGdXSDFPbGp5LTNKRVRPYm81RXVQd2h0?oc=5",
+   "category": "other",
+   "constellations": [
+    "GPS"
+   ],
+   "fetched_at": "2026-12-31T03:55:37Z",
+   "grade": "",
+   "grade_standing": "not graded",
+   "impact": "background",
+   "impact_words": "",
+   "named": [
+    "GPS"
+   ],
+   "outlet": "TechPana",
+   "published_at": "2026-12-22T21:04:24Z",
+   "source_id": "techpana.com",
+   "summary": "",
+   "title": "Our lives are being controlled by GPS",
+   "via": "https://news.google.com/rss/search?q=%22GPS+III%22+OR+%22GPS+IIIF%22+OR+%22GPS+satellite%22+OR+%22GPS+satellites%22+OR+%22GPS+constellation%22+when%3A30d&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
    "address": "https://news.google.com/rss/articles/CBMisgFBVV95cUxNaWFhX243VHlBYVAzQ2xfdmI1UGkzU0ZveUdHT3Z0cWJzOTFXTnFPalY3aklmZHFLTXZydGFyaWRXNjVoX3FGeUw1cFJzY20tcUJKZGk0bF9wZjdPdl9uSkM4eHlRaEQ4SXBhRHhzc2UxX29vZmNyT1pIUnQ3QXp1UDRSdVAxV21xMlZ4QlltRC1LNXZfNVZzaWs3TzZ2ckhvOTZLQUVNSjljWXBORGJ3YTVn?oc=5",
@@ -13290,27 +13311,6 @@
    "source_id": "ssc.spaceforce.mil",
    "summary": "",
    "title": "USSF prioritizes GPS III capability delivery timeline, executes launch provider exchange f",
-   "via": "https://news.google.com/rss/search?q=%22GPS+III%22+OR+%22GPS+satellite%22+launch&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
-   "address": "https://news.google.com/rss/articles/CBMiqAFBVV95cUxQTHNVUVVvX0dPeVNiZ0hnU01ydXJ6X0VIeUJGeTVyOEw5dUFhZFFZMUg1UkVyNlcxdUtDTVpCMW1KWm8wMmhoekFyVnZScjRxYWtBczFmbG1PcDVUT2ladGJJbFpXX0RNMllGMFFyeG1MLVRRWENtc3R0SHNIVE53MDlKYkd1WEx4VDVKcGhLZ0ZOLXRYNjVVcFdEckg4M3BBdEk4c2VGbV8?oc=5",
-   "category": "launch",
-   "constellations": [
-    "GPS"
-   ],
-   "fetched_at": "2026-10-19T22:40:29Z",
-   "grade": "",
-   "grade_standing": "not graded",
-   "impact": "plans and policy",
-   "impact_words": "Reassigns",
-   "named": [
-    "GPS"
-   ],
-   "outlet": "Aviation Week",
-   "published_at": "2026-03-20T07:00:00Z",
-   "source_id": "aviationweek.com",
-   "summary": "",
-   "title": "USSF Reassigns Fourth GPS III Launch From ULA To SpaceX",
    "via": "https://news.google.com/rss/search?q=%22GPS+III%22+OR+%22GPS+satellite%22+launch&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
