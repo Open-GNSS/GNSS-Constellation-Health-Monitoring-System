@@ -1,6 +1,27 @@
 {
- "generated_at": "2026-12-31T06:55:59Z",
+ "generated_at": "2026-12-31T09:59:02Z",
  "items": [
+  {
+   "address": "https://news.google.com/rss/articles/CBMijAFBVV95cUxNUGpNaTRLQjcyYTRDYUwzQXB2cUlXS1FpSnJINm9sZ1JOV0F6bEJ1MTVZUnA1SEM0bHZIU2ZBX0pDUlV0YUtIU0VoZUNxTVdKbzRzQ3NrWmx3aE1WNFVMNWN3S2x3VkkzdWV5bmNheGliNmQ4a1J5UE5wM1ZJQkdQcDJtc0hSdkdqT2ZIYw?oc=5",
+   "category": "other",
+   "constellations": [
+    "GPS"
+   ],
+   "fetched_at": "2026-12-31T09:57:58Z",
+   "grade": "",
+   "grade_standing": "not graded",
+   "impact": "background",
+   "impact_words": "",
+   "named": [
+    "GPS"
+   ],
+   "outlet": "Defence24.com",
+   "published_at": "2026-12-31T08:33:52Z",
+   "source_id": "defence24.com",
+   "summary": "",
+   "title": "GPS could bring Danish infrastructure to a standstill",
+   "via": "https://news.google.com/rss/search?q=GLONASS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
+  },
   {
    "address": "https://news.google.com/rss/articles/CBMiekFVX3lxTE5kQUcxZE40dkhJMW1ET2lsR1dlbDgxRkM1Z0ZPcU12R3l0WmpHbFp4ckR4VHY1SkhCWW1LYktsak9qNFdpQVhJV2hGWTlYczBnX2lMRW1keURmRGxpNU5pUHlzWmpYU1ZtTnBfdnBGUk41UFUxak9HTW93?oc=5",
    "category": "other",
@@ -13293,27 +13314,6 @@
    "via": "https://news.google.com/rss/search?q=%22GPS+III%22+OR+%22GPS+satellite%22+launch&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
-   "address": "https://news.google.com/rss/articles/CBMi5AFBVV95cUxOOE5scFIweFZhMGhnbXAyaTZjQVhTOFhDVWpyZC1xUVpxRDRBUTBUa0JINHJ4UVprMDhnaHo3bmNXWlE0Q0IyUjE4QzU2ZUJFRVZ3bmY3YWVOZ3lSczh2MlA2QlVmblFiWXpfZnI3TFl6cjZqSFUweFhVX09yNm0yeWpqWFlzZ1JhSFM3VHVSS3RiU09oSVpIVkg3SVFac3VMbWFvOGxXU3BvVnI2MDlrVzBMY1lIYWZuNnNjX04wSG1GaVhoYkVzdm0ydF9BaURjUDZia0p2ek9sUFhPQ2Y2ZndnTTY?oc=5",
-   "category": "launch",
-   "constellations": [
-    "GPS"
-   ],
-   "fetched_at": "2026-10-19T22:40:29Z",
-   "grade": "A",
-   "grade_standing": "confirmed",
-   "impact": "plans and policy",
-   "impact_words": "launch provider exchange",
-   "named": [
-    "GPS"
-   ],
-   "outlet": "Space Force — Space Systems Command (.mil)",
-   "published_at": "2026-03-20T07:00:00Z",
-   "source_id": "ssc.spaceforce.mil",
-   "summary": "",
-   "title": "USSF prioritizes GPS III capability delivery timeline, executes launch provider exchange f",
-   "via": "https://news.google.com/rss/search?q=%22GPS+III%22+OR+%22GPS+satellite%22+launch&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
    "address": "https://news.google.com/rss/articles/CBMib0FVX3lxTE5vZFNCLUdGRFZ4aS1QRklRRDdLSnc3aDJHX09PN0I3MnpCYmFZS29BU1duenNoNGFxeGE3RzA0aHozSWtaRDBydzlUVzRYOGx1Wm9KSExUM2NnMkVCdi00TFRlcGVZV1ZlTkppdHhlRQ?oc=5",
    "category": "signal and service",
    "constellations": [
@@ -13915,29 +13915,6 @@
    "summary": "",
    "title": "ESA celebrates 30 years of Galileo",
    "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
-   "address": "https://news.google.com/rss/articles/CBMiswFBVV95cUxQVVdfaGxEUzlNeTRKenRmTWUwLUtITlZRZGFIRkJiRll4ODJudGJLWTg4RVNHUzl5a0NQaHppeFVFRUJSc3ZOMjFscUk3ZmhmRHNBNl9TOVgzTDJxbnl1OTAxQVpRc0dYXzhqdnBEdFhORDJzdkUyblFCT2J4a0VMZnFqVV9rVl9TelNRX21GZ2xhN1VDVVFGV01nMENkNU0tVTVsRHNQdjJVdU8yVDNwQVJKaw?oc=5",
-   "category": "programme and policy",
-   "constellations": [
-    "GLONASS"
-   ],
-   "fetched_at": "2026-12-29T12:55:05Z",
-   "grade": "D",
-   "grade_standing": "provisional",
-   "impact": "plans and policy",
-   "impact_words": "Plan",
-   "named": [
-    "GPS",
-    "GLONASS",
-    "NavIC"
-   ],
-   "outlet": "Indian Masterminds",
-   "published_at": "2025-12-31T08:00:00Z",
-   "source_id": "indianmasterminds.com",
-   "summary": "",
-   "title": "India, Russia Plan Mutual NavIC and GLONASS Satellite Navigation Systems to Reduce GPS Dependence",
-   "via": "https://news.google.com/rss/search?q=GLONASS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
   }
  ],
  "left_out": [
@@ -14756,6 +14733,15 @@
    "name": "Defence Industry Europe",
    "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
    "reason": "Specialist or trade press in its field"
+  },
+  "defence24.com": {
+   "grade": "",
+   "grade_standing": "not graded",
+   "graded_by": "",
+   "kind": "",
+   "name": "defence24.com",
+   "note": "",
+   "reason": ""
   },
   "defencesecurityasia.com": {
    "grade": "C",
