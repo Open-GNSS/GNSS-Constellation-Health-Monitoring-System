@@ -1,6 +1,27 @@
 {
- "generated_at": "2026-12-31T03:55:57Z",
+ "generated_at": "2026-12-31T06:55:59Z",
  "items": [
+  {
+   "address": "https://news.google.com/rss/articles/CBMiekFVX3lxTE5kQUcxZE40dkhJMW1ET2lsR1dlbDgxRkM1Z0ZPcU12R3l0WmpHbFp4ckR4VHY1SkhCWW1LYktsak9qNFdpQVhJV2hGWTlYczBnX2lMRW1keURmRGxpNU5pUHlzWmpYU1ZtTnBfdnBGUk41UFUxak9HTW93?oc=5",
+   "category": "other",
+   "constellations": [
+    "NavIC"
+   ],
+   "fetched_at": "2026-12-31T06:52:03Z",
+   "grade": "",
+   "grade_standing": "not graded",
+   "impact": "background",
+   "impact_words": "",
+   "named": [
+    "NavIC"
+   ],
+   "outlet": "India's World",
+   "published_at": "2026-12-31T05:26:51Z",
+   "source_id": "indiasworld.in",
+   "summary": "",
+   "title": "NavIC and the Challenge of Staying Operational",
+   "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
+  },
   {
    "address": "https://www.gsc-europa.eu/notice-advisory-to-galileo-users-nagu-2026057",
    "category": "other",
@@ -8262,27 +8283,6 @@
    "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
-   "address": "https://news.google.com/rss/articles/CBMi9AFBVV95cUxNbGtoRUxrNnp2ZF9ZdHdsZUZRWlI4ME50ZHI3b3pKa3N3cmF4V2FKNlRPbVlXMjM5Um9VRXR5b3MyVTFJZGpVRm44N2x3aVo1R3FXMW1tUmE1eGdjSVFaaF91c0F2QVg0dFRIb3NLcWxfOXUxZXVzMnJPeklGeE0zOTN2U093cGZ1WU5nMmhTcXFFMHh0SVlPeS1EZVoxVkJYbTBYaS0wTWVsbTlMRDZTLWJ6NjBTczVuckk3S1hTQ0dYbEs5Qmx1czkwOWw4QmpQSmZQRlV3V24wT0UwN3lpeVVnaTBick1DZGNOWG4zTzhMaXdP0gH6AUFVX3lxTE82VnB4dFNaZVpteXgtdkM1UWdUdVpFNWZVTzRRS3ZYR0NCU2U1bHZTeVZsdGRpVzJTLU1GYVhyWWZENDNwUkt5VlhyQVJTS1FSRW11eVVGNHBKa0RPelVuVDlZR0RiRGFSVG5hTW5mMFRPZWppRVdONmhsa050TXhLMlh5V25aQ1B3cGFSMjRWMkstNFM4TUgzNU85eVFwWGk0ZnZKRFhNdzNGX2FsdGV2QlVzZEJiZVBGby1Sd3JTVW5kcExFVU9nRFdINDFpU3d6M2ppcXl3RzNmemQ0WlZRdV9DNGpUV2tTXzlYNmtpVGFIaUxVZ3NZWVE?oc=5",
-   "category": "launch",
-   "constellations": [
-    "NavIC"
-   ],
-   "fetched_at": "2026-11-03T03:07:13Z",
-   "grade": "F",
-   "grade_standing": "confirmed",
-   "impact": "changes the constellation",
-   "impact_words": "launches",
-   "named": [
-    "NavIC"
-   ],
-   "outlet": "India Today",
-   "published_at": "2026-10-31T01:42:44Z",
-   "source_id": "indiatoday.in",
-   "summary": "",
-   "title": "Our space scientists make nation proud: PM after Isro launches NVS-03",
-   "via": "https://news.google.com/rss/search?q=NavIC+OR+IRNSS+satellite&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
    "address": "https://x.com/Arianespace/status/2116228604744847393",
    "category": "launch",
    "constellations": [
@@ -15485,6 +15485,15 @@
    "name": "Indian Television Dot Com",
    "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
    "reason": "Specialist or trade press in its field"
+  },
+  "indiasworld.in": {
+   "grade": "",
+   "grade_standing": "not graded",
+   "graded_by": "",
+   "kind": "",
+   "name": "indiasworld.in",
+   "note": "",
+   "reason": ""
   },
   "indiatoday.in": {
    "grade": "F",
