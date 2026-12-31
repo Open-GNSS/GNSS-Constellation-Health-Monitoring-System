@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-31T15:54:06Z",
+ "generated_at": "2026-12-31T19:03:57Z",
  "items": [
   {
    "address": "https://news.google.com/rss/articles/CBMijAFBVV95cUxNUGpNaTRLQjcyYTRDYUwzQXB2cUlXS1FpSnJINm9sZ1JOV0F6bEJ1MTVZUnA1SEM0bHZIU2ZBX0pDUlV0YUtIU0VoZUNxTVdKbzRzQ3NrWmx3aE1WNFVMNWN3S2x3VkkzdWV5bmNheGliNmQ4a1J5UE5wM1ZJQkdQcDJtc0hSdkdqT2ZIYw?oc=5",
@@ -1094,6 +1094,27 @@
    "via": "https://news.google.com/rss/search?q=%22GPS+jamming%22+OR+%22GPS+spoofing%22+OR+%22GPS+outage%22+when%3A30d&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
+   "address": "https://news.google.com/rss/articles/CBMilgFBVV95cUxONTlwQmVXVW53SGNGM0lud1VCV1JPanhCdGZOYm01SFhRTEJEak92RUN5R3BhajRMaEFRRzl3R1lxWjZxRlF1aDQ0eDhMV1RoSGYtVW84Mm9adE5XM1RIaWFJbGg1cTExWURuZmZfS0ZKRldmVDVNcVhHMEZkd19mXy1IRnNJb2RKSERmQ2EzYmplMWNQRlE?oc=5",
+   "category": "launch",
+   "constellations": [
+    "NavIC"
+   ],
+   "fetched_at": "2026-12-31T19:03:24Z",
+   "grade": "A",
+   "grade_standing": "confirmed",
+   "impact": "background",
+   "impact_words": "",
+   "named": [
+    "NavIC"
+   ],
+   "outlet": "Press Information Bureau",
+   "published_at": "2026-12-26T03:42:49Z",
+   "source_id": "pib.gov.in",
+   "summary": "",
+   "title": "GSLV-F18/NVS-03 Mission",
+   "via": "https://news.google.com/rss/search?q=site%3Apib.gov.in+ISRO+OR+NavIC+OR+satellite&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
    "address": "https://news.google.com/rss/articles/CBMiggFBVV95cUxPTTdsSVQ0RmFUQ1dHb1hoSE1qdDZhWnpfWnF4WkYxLXNBb3hVNEpJVXNFT1JRZXBzUDVIbzRraHpMa29lb2ZsdzNObkJlNVZFdWVWWDNLU29aUThuTVc0ejV3QW1hcUstMy1VX2hyU0hMUGZiak93bGlpQ3VYeW45TDd3?oc=5",
    "category": "signal and service",
    "constellations": [
@@ -1176,27 +1197,6 @@
    "summary": "",
    "title": "Jammed furlers, GPS spoofing and drying anchorages: The sailing skills you read most in 2026",
    "via": "https://news.google.com/rss/search?q=%22GPS+jamming%22+OR+%22GPS+spoofing%22+OR+%22GPS+outage%22+when%3A30d&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
-   "address": "https://news.google.com/rss/articles/CBMimgFBVV95cUxQeGxCdWpmcktRXzNOa1dKa3dsdnRqNUo3NFpUVGtqeU4tMlh1WGJQVzA4b3ZMTUgycnVaVmRoWkoxcHg2NV9mRTRtQ1RQTjB4YW9KTzhic3RVblMyeU54RHpLeWx4Z3lkQWh1VklaTE5qcUYtWktzVjJuWUVrRTdiaEhZVnFpZ0FuN1UtV2U2a1NpNWx4cnRTVld3?oc=5",
-   "category": "launch",
-   "constellations": [
-    "NavIC"
-   ],
-   "fetched_at": "2026-12-24T12:53:07Z",
-   "grade": "A",
-   "grade_standing": "confirmed",
-   "impact": "background",
-   "impact_words": "",
-   "named": [
-    "NavIC"
-   ],
-   "outlet": "Press Information Bureau",
-   "published_at": "2026-12-22T23:57:28Z",
-   "source_id": "pib.gov.in",
-   "summary": "",
-   "title": "GSLV-F18/NVS-03 Mission",
-   "via": "https://news.google.com/rss/search?q=site%3Apib.gov.in+ISRO+OR+NavIC+OR+satellite&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
    "address": "https://news.google.com/rss/articles/CBMie0FVX3lxTE9ZeDVkcjVjX251OTh6bzFyN3dlTjl2SXhkbW9vbE1GeU0xNGpLRXQ0WEtUSlYxaXBsVWEtMEN6YnlRNGdNR21hUmpMWmNKemJxSGNybUZCQmQ1X2M3cDY2Z3R3WnJDcVowY0dvMUdxZWpMRXVCd2dfcGdpZw?oc=5",
