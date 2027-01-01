@@ -1,6 +1,27 @@
 {
- "generated_at": "2027-01-01T12:53:56Z",
+ "generated_at": "2027-01-01T15:53:48Z",
  "items": [
+  {
+   "address": "https://news.google.com/rss/articles/CBMibkFVX3lxTE9aVmRJaWl3ZGdjMlU1bmtBX0NVa2tfQmV4X3hpTXdsTl9sOTNod0RzR3BBVThad2R1RFozak9adVIzWWc3NzFHLTYwdFNKM3QtSVA5R2QxWjJ2WU10QzVabkE3WE5SSUdIeHdQQXdn?oc=5",
+   "category": "signal and service",
+   "constellations": [
+    "GPS"
+   ],
+   "fetched_at": "2027-01-01T15:53:37Z",
+   "grade": "",
+   "grade_standing": "not graded",
+   "impact": "background",
+   "impact_words": "",
+   "named": [
+    "GPS"
+   ],
+   "outlet": "North Texas e-News",
+   "published_at": "2027-01-01T02:55:34Z",
+   "source_id": "ntxe-news.com",
+   "summary": "",
+   "title": "Researchers test AI to detect GPS spoofing in drones",
+   "via": "https://news.google.com/rss/search?q=%22GPS+jamming%22+OR+%22GPS+spoofing%22+OR+%22GPS+outage%22+when%3A30d&hl=en-IN&gl=IN&ceid=IN:en"
+  },
   {
    "address": "https://news.google.com/rss/articles/CBMickFVX3lxTFBVOW9VLTlPSDlFMXhMZmczbDV2VENobkRlUm1Vc0RnQUlwZExocnZLRHdQekFabmo4M0NpMkV5ajE4eE84YW5hQ2xTWUVZYVdJZkFyQWU4aDlsWHY0NTk5bG1sUjhsNURsSVNGQmkyLW8xZw?oc=5",
    "category": "signal and service",
@@ -13298,27 +13319,6 @@
    "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
-   "address": "https://news.google.com/rss/articles/CBMilgFBVV95cUxOLVlkcnROT3ZnMHlSZHZMVmJCZzRJT2N6T3FWN2lkTHFCQXpneDNrSDgzajVWdjhUXzhjeXVGVk1jOXZDY0xGdlRXUG1OaEJoTzAzdEc2NE8xRzRHaE5NelN3cmdpVG01NWd2czRNc2RDcGk3SnE2UldzbU1jeG5xSUpOZ2xJNGc3NG5Bc081d0U5TFV6NGc?oc=5",
-   "category": "launch",
-   "constellations": [
-    "GPS"
-   ],
-   "fetched_at": "2026-10-19T22:40:29Z",
-   "grade": "C",
-   "grade_standing": "confirmed",
-   "impact": "plans and policy",
-   "impact_words": "Shifts Final GPS III Launch",
-   "named": [
-    "GPS"
-   ],
-   "outlet": "Inside GNSS",
-   "published_at": "2026-03-24T07:00:00Z",
-   "source_id": "insidegnss.com",
-   "summary": "",
-   "title": "Space Force Shifts Final GPS III Launch to SpaceX Amid Vulcan Pause",
-   "via": "https://news.google.com/rss/search?q=%22GPS+III%22+OR+%22GPS+satellite%22+launch&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
    "address": "https://news.google.com/rss/articles/CBMif0FVX3lxTE1udWZlV0R5WTVCQmVib215QXRsX0xPNzM4OEJrWElUdnR4c2pyTUVybzFhcUNpSEpxU2laSEJGRFc5SDgyVnJlV29mU0F4ejlDbXpEci1DMVI2QjkzT0tZZmZjeERfLTREcXJXNTZYZy1RNHF6dUdmMkdBNzhxXzQ?oc=5",
    "category": "other",
    "constellations": [
@@ -16298,6 +16298,15 @@
    "name": "Nordic Defence Sector",
    "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
    "reason": "Specialist or trade press in its field"
+  },
+  "ntxe-news.com": {
+   "grade": "",
+   "grade_standing": "not graded",
+   "graded_by": "",
+   "kind": "",
+   "name": "ntxe-news.com",
+   "note": "",
+   "reason": ""
   },
   "oneindia.com": {
    "grade": "D",
