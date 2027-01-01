@@ -1,6 +1,48 @@
 {
- "generated_at": "2027-01-01T00:53:55Z",
+ "generated_at": "2027-01-01T04:02:11Z",
  "items": [
+  {
+   "address": "https://news.google.com/rss/articles/CBMickFVX3lxTFBVOW9VLTlPSDlFMXhMZmczbDV2VENobkRlUm1Vc0RnQUlwZExocnZLRHdQekFabmo4M0NpMkV5ajE4eE84YW5hQ2xTWUVZYVdJZkFyQWU4aDlsWHY0NTk5bG1sUjhsNURsSVNGQmkyLW8xZw?oc=5",
+   "category": "signal and service",
+   "constellations": [
+    "GPS"
+   ],
+   "fetched_at": "2027-01-01T04:02:01Z",
+   "grade": "",
+   "grade_standing": "not graded",
+   "impact": "affects service now",
+   "impact_words": "Jamming and Spoofing",
+   "named": [
+    "GPS"
+   ],
+   "outlet": "The Aviation Hub",
+   "published_at": "2027-01-01T01:00:00Z",
+   "source_id": "theaviationhub.co.uk",
+   "summary": "",
+   "title": "GPS Jamming and Spoofing: Why Pilots Are Losing Their Signal",
+   "via": "https://news.google.com/rss/search?q=%22GPS+jamming%22+OR+%22GPS+spoofing%22+OR+%22GPS+outage%22+when%3A30d&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMitAFBVV95cUxNS3Y2eXM1TDFmV0x4RE4yZV9CNWZWUmFqSS1TaG5rdHo2R2VtaVNjRERtM3Atc1ptcER2MGVWeWdjUUxFVXRQeXJ5YWFUc0tQYUxUUHA3bXM0R2dhQnpMYkplZy15Umdya2Z1MmNZcFk5QllvbHlxX3hRLVl5UXE5UG1xc2JqUGZwdVlLLWxmb2c2T0JXakhOaDR4SFRxWjBTQ2Y4VFNyQzFFR0p6ZnEzUHcyTkI?oc=5",
+   "category": "signal and service",
+   "constellations": [
+    "GPS"
+   ],
+   "fetched_at": "2027-01-01T04:02:01Z",
+   "grade": "",
+   "grade_standing": "not graded",
+   "impact": "affects service now",
+   "impact_words": "spoofing hits",
+   "named": [
+    "GPS"
+   ],
+   "outlet": "Bol News",
+   "published_at": "2026-12-31T09:45:07Z",
+   "source_id": "bolnews.com",
+   "summary": "",
+   "title": "GPS spoofing hits 6 UK airlines with 2,355 incidents, raising aviation safety concerns",
+   "via": "https://news.google.com/rss/search?q=%22GPS+jamming%22+OR+%22GPS+spoofing%22+OR+%22GPS+outage%22+when%3A30d&hl=en-IN&gl=IN&ceid=IN:en"
+  },
   {
    "address": "https://news.google.com/rss/articles/CBMijAFBVV95cUxNUGpNaTRLQjcyYTRDYUwzQXB2cUlXS1FpSnJINm9sZ1JOV0F6bEJ1MTVZUnA1SEM0bHZIU2ZBX0pDUlV0YUtIU0VoZUNxTVdKbzRzQ3NrWmx3aE1WNFVMNWN3S2x3VkkzdWV5bmNheGliNmQ4a1J5UE5wM1ZJQkdQcDJtc0hSdkdqT2ZIYw?oc=5",
    "category": "other",
@@ -566,27 +608,6 @@
    "source_id": "clashreport.com",
    "summary": "",
    "title": "GPS Spoofing: British Airlines Log 2,355 Incidents in Past Year",
-   "via": "https://news.google.com/rss/search?q=%22GPS+jamming%22+OR+%22GPS+spoofing%22+OR+%22GPS+outage%22+when%3A30d&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
-   "address": "https://news.google.com/rss/articles/CBMirwFBVV95cUxQcXBVVzVkLUNneW5ubnlLbHRCZTA2bXFfU05yalVXaXNCRFc3cFZ3UmRhWXB2Y1FkMm1UVV9TTXZsNGJCaTBRT0o0czhzOGFBSm5DeXlTRlJCejBaZ29iczB4TjRIbkxsM1YtU1RSMEc0OE1FeEtDWElGdzd3ZDA3VkpRSEx2Ul9UN3g3TlA0dHBXZGxPZHAtdVBiRWszWnhwRHFLZkRoZHhNS0NUWUlZ?oc=5",
-   "category": "signal and service",
-   "constellations": [
-    "GPS"
-   ],
-   "fetched_at": "2026-12-29T01:41:09Z",
-   "grade": "",
-   "grade_standing": "not graded",
-   "impact": "affects service now",
-   "impact_words": "spoofing hits",
-   "named": [
-    "GPS"
-   ],
-   "outlet": "Bol News",
-   "published_at": "2026-12-27T16:01:27Z",
-   "source_id": "bolnews.com",
-   "summary": "",
-   "title": "GPS spoofing hits 6 UK airlines with 2,355 incidents, raising aviation safety concerns",
    "via": "https://news.google.com/rss/search?q=%22GPS+jamming%22+OR+%22GPS+spoofing%22+OR+%22GPS+outage%22+when%3A30d&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
@@ -13298,22 +13319,6 @@
    "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
-   "address": "https://news.google.com/rss/articles/CBMinAFBVV95cUxOR2JaUVBvY3hEYS03ZlhlaXhHbFF3b3A0aG5PamNoTElNUDR5d1hfcWNTNE84OF9ienVPUzlWZmR0bWgtbmc2dURWRHIxeE54VW5hMVpaaHBYRTh4dktxalk5VlA4djMyTElXSEpXNklqazV1c2d1dkF5bkNKX3hXWHpGWWFBZEtUbWoyWUlNUURwQVVxeWxiMk4zV18?oc=5",
-   "category": "launch",
-   "constellations": [
-    "GPS"
-   ],
-   "fetched_at": "2026-10-19T22:40:29Z",
-   "grade": "",
-   "grade_standing": "not graded",
-   "outlet": "Techiexpert.com",
-   "published_at": "2026-03-21T07:00:00Z",
-   "source_id": "techiexpert.com",
-   "summary": "",
-   "title": "SpaceX Launched New GPS Satellite for the US Space Force in Record Time",
-   "via": "https://news.google.com/rss/search?q=%22GPS+III%22+OR+%22GPS+satellite%22+launch&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
    "address": "https://news.google.com/rss/articles/CBMib0FVX3lxTE5vZFNCLUdGRFZ4aS1QRklRRDdLSnc3aDJHX09PN0I3MnpCYmFZS29BU1duenNoNGFxeGE3RzA0aHozSWtaRDBydzlUVzRYOGx1Wm9KSExUM2NnMkVCdi00TFRlcGVZV1ZlTkppdHhlRQ?oc=5",
    "category": "signal and service",
    "constellations": [
@@ -16705,15 +16710,6 @@
    "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
    "reason": "Specialist or trade press in its field"
   },
-  "techiexpert.com": {
-   "grade": "",
-   "grade_standing": "not graded",
-   "graded_by": "",
-   "kind": "",
-   "name": "techiexpert.com",
-   "note": "",
-   "reason": ""
-  },
   "techinsights.com": {
    "grade": "C",
    "grade_standing": "provisional",
@@ -16812,6 +16808,15 @@
    "name": "The 420.in",
    "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
    "reason": "General news outlet"
+  },
+  "theaviationhub.co.uk": {
+   "grade": "",
+   "grade_standing": "not graded",
+   "graded_by": "",
+   "kind": "",
+   "name": "theaviationhub.co.uk",
+   "note": "",
+   "reason": ""
   },
   "thebrighterside.news": {
    "grade": "D",
