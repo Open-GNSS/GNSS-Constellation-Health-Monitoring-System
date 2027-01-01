@@ -1,5 +1,5 @@
 {
- "generated_at": "2027-01-01T06:56:01Z",
+ "generated_at": "2027-01-01T09:57:59Z",
  "items": [
   {
    "address": "https://news.google.com/rss/articles/CBMickFVX3lxTFBVOW9VLTlPSDlFMXhMZmczbDV2VENobkRlUm1Vc0RnQUlwZExocnZLRHdQekFabmo4M0NpMkV5ajE4eE84YW5hQ2xTWUVZYVdJZkFyQWU4aDlsWHY0NTk5bG1sUjhsNURsSVNGQmkyLW8xZw?oc=5",
@@ -21,6 +21,27 @@
    "summary": "",
    "title": "GPS Jamming and Spoofing: Why Pilots Are Losing Their Signal",
    "via": "https://news.google.com/rss/search?q=%22GPS+jamming%22+OR+%22GPS+spoofing%22+OR+%22GPS+outage%22+when%3A30d&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMi-gFBVV95cUxQbzdSUDBqTldKNTRjRWg5UkpUMU9Xb2E1TG5RSTlJaTIzVXBCQThCR29pZndOanRtWVc0enBaLVdLd1VmTHhWaE4zM3BudGVueDBPZ3RFdEU0WE50MTBkUGJCNG9GOXd2LTFFX2pwb200aTBzTjZpNWRlMWRhZUVWclJmQW1RN0RmQ1VqZFBTNnphLXhMRGNRRHZ5NHVPbHY2VjFGcVhYTVMyM2RDV0VOd0xBcXhRbVdwemh5MW9veUN6YWp5YlpQRzZBQTh0Q2J2NGsxY0I1WkcwNk45c3BMY2lwY0RuVHBpY1F1QzFCZklvM1drUXE0SFhB?oc=5",
+   "category": "other",
+   "constellations": [
+    "Galileo"
+   ],
+   "fetched_at": "2027-01-01T09:56:45Z",
+   "grade": "B",
+   "grade_standing": "confirmed",
+   "impact": "plans and policy",
+   "impact_words": "testing",
+   "named": [
+    "Galileo"
+   ],
+   "outlet": "ESA",
+   "published_at": "2026-12-31T15:18:59Z",
+   "source_id": "esa.int",
+   "summary": "",
+   "title": "Galileo satellite payload testing",
+   "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
    "address": "https://news.google.com/rss/articles/CBMitAFBVV95cUxNS3Y2eXM1TDFmV0x4RE4yZV9CNWZWUmFqSS1TaG5rdHo2R2VtaVNjRERtM3Atc1ptcER2MGVWeWdjUUxFVXRQeXJ5YWFUc0tQYUxUUHA3bXM0R2dhQnpMYkplZy15Umdya2Z1MmNZcFk5QllvbHlxX3hRLVl5UXE5UG1xc2JqUGZwdVlLLWxmb2c2T0JXakhOaDR4SFRxWjBTQ2Y4VFNyQzFFR0p6ZnEzUHcyTkI?oc=5",
@@ -4477,6 +4498,27 @@
    "summary": "",
    "title": "BeiDou terminal devices in use near 42 million in China, up 27% y-o-y: report",
    "via": "https://news.google.com/rss/search?q=BeiDou+satellite&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMimwFBVV95cUxNRzEwZ3lVUUdJVUpUQ0pXNDNLQmxsZ2o2ekVTY2hWRW1LZ3gzTGJZaE9vTTM3aHBJTk43cDU1MGRQcGhmb0lMZFhKa0JjNXN4SFh0VzU2d0xqU19TYUY3VTVJSk1tanRENXJrZk5kVzlLSXFva3hxaVNSS3R6Rk5qNHZTd0RUc0RBb2hUN19ONGJCUEVnTk1kVlZQdw?oc=5",
+   "category": "signal and service",
+   "constellations": [
+    "GPS"
+   ],
+   "fetched_at": "2027-01-01T09:51:25Z",
+   "grade": "C",
+   "grade_standing": "confirmed",
+   "impact": "affects service now",
+   "impact_words": "Jamming",
+   "named": [
+    "GPS"
+   ],
+   "outlet": "GPS World",
+   "published_at": "2026-11-16T08:00:00Z",
+   "source_id": "gpsworld.com",
+   "summary": "",
+   "title": "Suspected GPS Jamming Over The Netherlands Affects Dozens of Aircraft",
+   "via": "https://news.google.com/rss/search?q=site%3Agpsworld.com&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
    "address": "https://news.google.com/rss/articles/CBMirgFBVV95cUxNVDQxVGpjZjNTMDUyRFp0dW5qc2NBUWZKXzE2ZEs4SzhkVHhrVUhKOWMtYm9VSDJUdlozS3BfY0l4UDg4bVNubXpSX2haRV9la3lSUXI5S1ZvTDR5c014SzNlY1BuZGtUS2NNR0tXQkJhX0F2QVJwS1h4Q2Jtc2Ewcll6ZFNKbEJDMFl5NEtnYld0aFZIRnB1emZYZWg4blhvN0tHTHV2ZEdQTWVWeVE?oc=5",
@@ -13274,27 +13316,6 @@
    "source_id": "insidegnss.com",
    "summary": "",
    "title": "Space Force Shifts Final GPS III Launch to SpaceX Amid Vulcan Pause",
-   "via": "https://news.google.com/rss/search?q=%22GPS+III%22+OR+%22GPS+satellite%22+launch&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
-   "address": "https://news.google.com/rss/articles/CBMirwFBVV95cUxPRjBBN2UyLUpsd1g5dVVzTUhSaUFfUmdVeEVsWHhKcTNZSElwbUdKRmotZUNpQ25FTE9NekJFUHM3ODRTT1NaNjg0QXByVWNDWmxSekFoTV9mTmNDWVJOZUNfZWR5bVdNWmZXc2NfSTlpV2xYSHk3dG9JdjJzcU8wZjBFNC1lT2pMMU1QQ0ZiN2xycVRPV1BpU0t2Y3NtWkNiQWYyTjhJeDdyVTdaR204?oc=5",
-   "category": "launch",
-   "constellations": [
-    "GPS"
-   ],
-   "fetched_at": "2026-10-19T22:40:29Z",
-   "grade": "C",
-   "grade_standing": "provisional",
-   "impact": "plans and policy",
-   "impact_words": "Reassigns",
-   "named": [
-    "GPS"
-   ],
-   "outlet": "SatNews Publishers",
-   "published_at": "2026-03-24T07:00:00Z",
-   "source_id": "satnews.com",
-   "summary": "",
-   "title": "Space Force Reassigns Final GPS III Mission to SpaceX Following Vulcan Anomaly",
    "via": "https://news.google.com/rss/search?q=%22GPS+III%22+OR+%22GPS+satellite%22+launch&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
