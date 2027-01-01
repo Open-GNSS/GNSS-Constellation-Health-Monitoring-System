@@ -1,5 +1,5 @@
 {
- "generated_at": "2027-01-01T04:02:11Z",
+ "generated_at": "2027-01-01T06:56:01Z",
  "items": [
   {
    "address": "https://news.google.com/rss/articles/CBMickFVX3lxTFBVOW9VLTlPSDlFMXhMZmczbDV2VENobkRlUm1Vc0RnQUlwZExocnZLRHdQekFabmo4M0NpMkV5ajE4eE84YW5hQ2xTWUVZYVdJZkFyQWU4aDlsWHY0NTk5bG1sUjhsNURsSVNGQmkyLW8xZw?oc=5",
@@ -1376,6 +1376,27 @@
    "summary": "",
    "title": "Reprogrammable signal generators will let Galileo satellites create new navigation signals in orbit",
    "via": "https://news.google.com/rss/search?q=Galileo+satellite+navigation&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "address": "https://news.google.com/rss/articles/CBMivwFBVV95cUxOeWtsbzlHYUZtNXpjTUJrZEdheTFTc2xibzItaE1mSlJGUEtJeXRDQ2k2YU1HVzBreFhWY3h1TWU0TjA4bmRvUkxWVkJLVHdWeFF4MmhVdDNpb3E1QTJZNlpCZ3NLTXBueGRLMmUtSlpJUEdrenBjR29VczEyMEdDQjVTa2s3TnEyS0NzbW9ra0JrLU9nZjFxMTczVWlGTFo0MWhGdW1aMzVRcmpDTlkzOF9qTTNtVGJHUUM1Z3FVSQ?oc=5",
+   "category": "other",
+   "constellations": [
+    "GPS"
+   ],
+   "fetched_at": "2027-01-01T06:55:40Z",
+   "grade": "",
+   "grade_standing": "not graded",
+   "impact": "plans and policy",
+   "impact_words": "",
+   "named": [
+    "GPS"
+   ],
+   "outlet": "Aerospace America",
+   "published_at": "2026-12-21T16:19:54Z",
+   "source_id": "aerospaceamerica.aiaa.org",
+   "summary": "",
+   "title": "First next-generation GPS satellite on track for mid-2027 delivery, Lockheed Martin says",
+   "via": "https://news.google.com/rss/search?q=%22GPS+III%22+OR+%22GPS+IIIF%22+OR+%22GPS+satellite%22+OR+%22GPS+satellites%22+OR+%22GPS+constellation%22+when%3A30d&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
    "address": "https://news.google.com/rss/articles/CBMivgFBVV95cUxQSUNPOWZHY3dVTlZNS0pjY1BRQ0ljMjV6RUNCRFZtZGgtUWMtTV9Xckk2TkNxTG50czI4Wk92RWg0cEFYSnhVNzFMYTZZVGZVSm50V3Z1TkZpY2FDaEJvU1REX0Z4Q2ZwOE1UaTBvVG53dTlQcHRfdW53bFVMVjVJczNHNGxYWWwyblFlR3lmV2xKazRMU0JhSGNkVmJBSkd0WDRZUE5STFMzNnFlQ1lrSVdMVVNxdFNJZFozMV9n?oc=5",
@@ -13277,27 +13298,6 @@
    "via": "https://news.google.com/rss/search?q=%22GPS+III%22+OR+%22GPS+satellite%22+launch&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
-   "address": "https://news.google.com/rss/articles/CBMihAFBVV95cUxPR0paMXFkWEFWMFU2TDNxLWJheVJsWmZDY3JhRlRlQmdKUl9YaHRpaDVMRHJvdHZGOWJPdmd0d0VqQ0JRVk5EM0I1X1I4OWNFNm15UVhVX0JSNnE2LVQ2WVJnbHl3WFhMcWxuMVhnQ2tfaWFkN3lJejl6b2N5eHdyVktYYW0?oc=5",
-   "category": "launch",
-   "constellations": [
-    "GPS"
-   ],
-   "fetched_at": "2026-10-21T12:28:55Z",
-   "grade": "",
-   "grade_standing": "not graded",
-   "impact": "plans and policy",
-   "impact_words": "Reassigns GPS III Launch",
-   "named": [
-    "GPS"
-   ],
-   "outlet": "ExecutiveGov",
-   "published_at": "2026-03-23T07:00:00Z",
-   "source_id": "executivegov.com",
-   "summary": "",
-   "title": "Space Force Reassigns GPS III Launch to SpaceX's Falcon 9 Amid ULA Vulcan Review",
-   "via": "https://news.google.com/rss/search?q=%22GPS+III%22+OR+%22GPS+satellite%22+launch&hl=en-IN&gl=IN&ceid=IN:en"
-  },
-  {
    "address": "https://news.google.com/rss/articles/CBMif0FVX3lxTE1udWZlV0R5WTVCQmVib215QXRsX0xPNzM4OEJrWElUdnR4c2pyTUVybzFhcUNpSEpxU2laSEJGRFc5SDgyVnJlV29mU0F4ejlDbXpEci1DMVI2QjkzT0tZZmZjeERfLTREcXJXNTZYZy1RNHF6dUdmMkdBNzhxXzQ?oc=5",
    "category": "other",
    "constellations": [
@@ -14234,6 +14234,15 @@
    "name": "The Aerospace Corporation",
    "note": "First estimate from the kind of outlet it is, made by Claude at Sumanth Varma's request on 4 Dec 2026; none of its claims has been checked yet. The weekly source record moves it from here.",
    "reason": "A US federally funded research centre that works on GPS for the Space Force"
+  },
+  "aerospaceamerica.aiaa.org": {
+   "grade": "",
+   "grade_standing": "not graded",
+   "graded_by": "",
+   "kind": "",
+   "name": "aerospaceamerica.aiaa.org",
+   "note": "",
+   "reason": ""
   },
   "air-journal.fr": {
    "grade": "",
