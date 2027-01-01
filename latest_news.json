@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-31T21:54:56Z",
+ "generated_at": "2027-01-01T00:53:55Z",
  "items": [
   {
    "address": "https://news.google.com/rss/articles/CBMijAFBVV95cUxNUGpNaTRLQjcyYTRDYUwzQXB2cUlXS1FpSnJINm9sZ1JOV0F6bEJ1MTVZUnA1SEM0bHZIU2ZBX0pDUlV0YUtIU0VoZUNxTVdKbzRzQ3NrWmx3aE1WNFVMNWN3S2x3VkkzdWV5bmNheGliNmQ4a1J5UE5wM1ZJQkdQcDJtc0hSdkdqT2ZIYw?oc=5",
@@ -695,21 +695,21 @@
    "via": "https://news.google.com/rss/search?q=%22GPS+jamming%22+OR+%22GPS+spoofing%22+OR+%22GPS+outage%22+when%3A30d&hl=en-IN&gl=IN&ceid=IN:en"
   },
   {
-   "address": "https://news.google.com/rss/articles/CBMikwFBVV95cUxPUUlxaEtpZ3hBYjBkMk54MHBmTHJaWXRLOHFDVmxSamZrak1MOWZxOWF6cmZWSWozNTRjU25jYjhvbDdzckwzc0ZZZlE2Y29WY3RkVHF5UmxPeUx6NGdVcGV5bmZQS0QzdHdWaWZ0LXFHTW1mZGNkRFVMeG9MRDBUQ2l5dUdncGg3VFBFSkNnNzVjeFk?oc=5",
+   "address": "https://news.google.com/rss/articles/CBMijwFBVV95cUxQa0xwcFJRSEZzek9FUG9aY0ZjcXhWRDB3VU52WHpQcUItVEVRbnJLODhySERBNFJJSzRxRW9EdWVWNV9jX1l1c0Z4NktUTEpLNzFVbEFyRVRzNU1LckM3MFA0ODBRZmJuMUxGVktKVkUyd2J3VWY5V0Ztei1tb1hKMUtwN2Rvck1hN0Z2bnNXTQ?oc=5",
    "category": "signal and service",
    "constellations": [
     "GPS"
    ],
-   "fetched_at": "2026-12-29T01:41:09Z",
+   "fetched_at": "2027-01-01T00:53:45Z",
    "grade": "",
    "grade_standing": "not graded",
    "impact": "affects service now",
-   "impact_words": "Suspected of GPS Spoofing",
+   "impact_words": "Spoofing",
    "named": [
     "GPS"
    ],
    "outlet": "gadget.qoo10.co.id",
-   "published_at": "2026-12-27T10:05:39Z",
+   "published_at": "2026-12-27T10:51:29Z",
    "source_id": "gadget.qoo10.co.id",
    "summary": "",
    "title": "Russia Suspected of GPS Spoofing on 2,355 British Airline Flights",
