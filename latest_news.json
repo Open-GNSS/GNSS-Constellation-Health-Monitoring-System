@@ -1,6 +1,27 @@
 {
- "generated_at": "2027-01-02T09:53:10Z",
+ "generated_at": "2027-01-02T12:53:54Z",
  "items": [
+  {
+   "address": "https://rntfnd.org/2027/01/02/gps-could-bring-danish-and-others-infrastructure-to-a-standstill-defense24/",
+   "category": "other",
+   "constellations": [
+    "GPS"
+   ],
+   "fetched_at": "2027-01-02T12:51:25Z",
+   "grade": "D",
+   "grade_standing": "confirmed",
+   "impact": "background",
+   "impact_words": "",
+   "named": [
+    "GPS"
+   ],
+   "outlet": "Resilient Navigation and Timing Foundation",
+   "published_at": "2027-01-02T12:21:08Z",
+   "source_id": "rntfnd.org",
+   "summary": "Image: Shutterstock What’s new: A fairly comprehensive discussion of how GPS is integrated with infrastructure and the risks that poses. The article also discusses some solutions in progress and proposed. Why it’s important: The threats and risks discussed are common to most western nations, though…",
+   "title": "GPS could bring Danish [and others’] infrastructure to a standstill – Defense24",
+   "via": "https://rntfnd.org/feed/"
+  },
   {
    "address": "https://news.google.com/rss/articles/CBMibkFVX3lxTE9aVmRJaWl3ZGdjMlU1bmtBX0NVa2tfQmV4X3hpTXdsTl9sOTNod0RzR3BBVThad2R1RFozak9adVIzWWc3NzFHLTYwdFNKM3QtSVA5R2QxWjJ2WU10QzVabkE3WE5SSUdIeHdQQXdn?oc=5",
    "category": "signal and service",
@@ -13299,8 +13320,7 @@
    "address": "https://news.google.com/rss/articles/CBMisAFBVV95cUxOVmR0NkFRbmlDY2RhNFF4b09rMWR1RG5EU2l1ZnEzQUFSZVdteFNmZGNqQWRaRjJPMDNLTF9VS1FlSzRzM1hUUi02YUs2emstaEtkZ21QNmpfbXdneTZyYTBVVFhZT2ltbzdrejZjZWVJZERiZkVuVkMyYy15eW1Qem00cXU4WXZXOTRKYU5jMnFxU05SczNRVDlHcUZ4T3RVbDRNLTc1MUw4Sk9UNjlJbQ?oc=5",
    "category": "launch",
    "constellations": [
-    "Galileo",
-    "GPS"
+    "Galileo"
    ],
    "fetched_at": "2026-10-19T22:40:40Z",
    "grade": "C",
